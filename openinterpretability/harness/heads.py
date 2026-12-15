@@ -56,6 +56,22 @@ def pattern_scores(
         sequences: Number of synthetic repeated-token sequences to average over.
         length: Length of one half-sequence before concatenation with itself.
         seed: Random seed for generating the synthetic token ids.
+
+    Returns:
+        Dictionary with ``previous_token_score``, ``duplicate_token_score``, and
+        ``induction_score``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> emb = SimpleNamespace(num_embeddings=10)
+        >>> att = torch.zeros(1, 1, 4, 4)
+        >>> att[0, 0, torch.arange(1, 4), torch.arange(0, 3)] = 1.0
+        >>> runner = SimpleNamespace(
+        ...     model=SimpleNamespace(get_input_embeddings=lambda: emb),
+        ...     attention_patterns=lambda ids, layer: att,
+        ... )
+        >>> pattern_scores(runner, layer=0, head=0, sequences=1, length=2, seed=0)
+        {'previous_token_score': 1.0, 'duplicate_token_score': 0.0, 'induction_score': 1.0}
     """
     vocab = runner.model.get_input_embeddings().num_embeddings
     generator = torch.Generator().manual_seed(seed)
@@ -82,6 +98,21 @@ def peak_attention(
         layer: Zero-based transformer layer containing the head.
         head: Zero-based attention head index within ``layer``.
         k: Maximum number of attended source token positions to record.
+
+    Returns:
+        Copy of ``example`` populated with ``attends_to`` indices and ``attention_weights``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ex = ActivatingExample(
+        ...     text="a b c", tokens=["a", "b", "c"], activations=[0.1, 0.2, 2.0],
+        ...     max_activation=2.0, max_token_index=2,
+        ... )
+        >>> att = torch.tensor([[[[1.0, 0.0, 0.0], [0.5, 0.5, 0.0], [0.2, 0.7, 0.1]]]])
+        >>> runner = SimpleNamespace(attention_patterns=lambda text, layer: att)
+        >>> out = peak_attention(runner, ex, layer=0, head=0, k=2)
+        >>> (out.attends_to, out.attention_weights)
+        ([1, 0], [0.7, 0.2])
     """
     att = runner.attention_patterns(example.text, layer)[0, head, example.max_token_index]
     top = att[: example.max_token_index + 1].float().topk(min(k, example.max_token_index + 1))
@@ -129,6 +160,12 @@ def scan_head(
         pattern_length: Half-sequence length used for attention pattern scores.
         pattern_seed: Random seed used to sample synthetic pattern sequences.
         taggers: Optional token taggers whose label confounds join the scan profile.
+
+    Returns:
+        :class:`HeadScanResult` containing top examples, values, confounds, and head profile.
+
+    Raises:
+        ValueError: When ``runner`` has no tokenizer.
     """
     if runner.tokenizer is None:
         raise ValueError("scan_head requires a tokenizer")
@@ -283,6 +320,15 @@ def head_write_norms(runner: NeuronHookRunner, layer: int, z: torch.Tensor) -> t
         runner: Model hook runner supplying each head's output projection weights.
         layer: Zero-based transformer layer index.
         z: Per-head output tensor ``[..., n_heads, head_dim]``.
+
+    Returns:
+        Tensor ``[..., n_heads]`` containing each head's residual-stream write norm.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(n_heads=2, head_output_weights=lambda layer, h: torch.eye(2))
+        >>> head_write_norms(runner, 0, torch.tensor([[3.0, 4.0], [0.0, 2.0]])).tolist()
+        [5.0, 2.0]
     """
     return torch.stack(
         [
@@ -304,6 +350,7 @@ def patch_heads(
     effect: Effect,
     positions: Positions = "all",
     freeze_downstream: bool = False,
+    direct_effect: bool = False,
     batch_size: int = 8,
 ) -> list[float]:
     """``effect`` of patching each head's output, one at a time, from source into target.
@@ -320,18 +367,27 @@ def patch_heads(
         effect: Callable scoring patched logits against clean target logits.
         positions: Token positions to patch, either ``"all"`` or ``"last"``.
         freeze_downstream: Whether to freeze later MLP outputs to prevent self-repair.
+        direct_effect: Whether to also freeze later attention outputs, this layer's MLP
+            output and the final norm's scale, so that only the direct effect is measured.
         batch_size: Maximum heads patched per forward batch.
+
+    Returns:
+        List of effect scores in the order of ``heads``.
+
+    Raises:
+        ValueError: When ``source`` or ``target`` has more than one prompt, or
+            ``positions == "all"`` with mismatched prompt lengths.
     """
+    from openinterpretability.harness.downstream import target_pass
     from openinterpretability.harness.memory import stream_rows
-    from openinterpretability.harness.patcher import ActivationPatcher
 
     d = runner.head_dim(layer)
     z_src = runner.head_outputs(source, layer).flatten(-2)  # [1, seq, n_heads * d]
     target_enc = runner.encode(target)
-    downstream = list(range(layer + 1, runner.n_layers)) if freeze_downstream else []
-    target_logits, _, downstream_out = ActivationPatcher(runner)._target_pass(
-        target_enc, downstream
-    )
+    target_logits, _, held = target_pass(
+        runner, target_enc, layer,
+        freeze_downstream=freeze_downstream, direct_effect=direct_effect, after_attention=True,
+    )  # fmt: skip
     if z_src.shape[0] != 1 or target_logits.shape[0] != 1:
         raise ValueError("patch_heads takes one source and one target prompt")
     if positions == "all" and z_src.shape[1] != target_logits.shape[1]:
@@ -345,8 +401,7 @@ def patch_heads(
         batch = {k: v.repeat(len(chunk), *[1] * (v.dim() - 1)) for k, v in target_enc.items()}
         inject = _head_patch_hook(z_src, chunk, d, span)
         n = len(chunk)
-        frozen = {i: _repeat(cached, n) for i, cached in downstream_out.items()}
-        patched = runner.run_with_interventions(batch, None, frozen, {layer: inject})
+        patched = held.run(runner, batch, head_interventions={layer: inject})
         effects += [effect(patched[row : row + 1], target_logits) for row in range(n)]
     return effects
 
@@ -376,14 +431,3 @@ def _head_patch_hook(z_src: torch.Tensor, chunk: list[int], d: int, span: slice)
         return z
 
     return inject
-
-
-def _repeat(cached: torch.Tensor, n: int):
-    """An output intervention returning ``cached`` for each of ``n`` batch rows.
-
-    Args:
-        cached: Clean downstream MLP output tensor for one prompt.
-        n: Number of batch rows to broadcast ``cached`` across.
-    """
-    value = cached.repeat(n, 1, 1)
-    return lambda _out: value

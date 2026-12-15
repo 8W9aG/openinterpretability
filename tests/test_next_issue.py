@@ -1,9 +1,11 @@
 """Choosing the next issue (scripts/next_issue.py)."""
 
 import importlib.util
+import subprocess
 import sys
 import time
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -146,6 +148,41 @@ def test_pick_skips_an_issue_that_waits_on_an_answer(monkeypatch):
     assert best["number"] == 2 and others == []
 
 
+def test_an_issue_waits_until_the_day_of_its_newest_comment():  # #13327
+    wait = _comments("**Plan** (agent a)", "**Waiting until 2026-12-16** (agent a): the date")
+    day = lambda d, h=0: datetime(2026, 12, d, h, tzinfo=UTC)  # noqa: E731
+    assert next_issue.waiting(wait, day(15, 23)) and next_issue.waiting(wait, day(14))
+    assert not next_issue.waiting(wait, day(16)) and not next_issue.waiting(wait, day(17))
+    assert not next_issue.waiting([*wait, *_comments("Do it now.")], day(14))  # a reply ends it
+    assert not next_issue.waiting(_comments("**Waiting until 2026-13-01**"), day(14))
+    assert not next_issue.waiting([{"author": {"login": "x"}, "body": wait[1]["body"]}], day(14))
+    assert not next_issue.waiting([], day(14))
+
+
+@pytest.mark.parametrize(("body", "skipped"), [
+    ("**Waiting until 2999-01-01** (agent a)", True),
+    ("**Waiting until 2000-01-01** (agent a)", False),
+    ("**Question** which?", True),
+    ("**Progress** (agent a)", False),
+])  # fmt: skip
+def test_pick_skips_an_issue_that_waits_on_an_answer_or_a_later_day(monkeypatch, body, skipped):
+    monkeypatch.setattr(next_issue, "comments_of", lambda n: _comments(body) if n == "1" else [])
+    monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))
+    best, others = next_issue.pick([_issue(1, "a"), _issue(2, "a")])
+    assert best["number"] == (2 if skipped else 1)
+
+
+def test_an_own_issue_that_waits_for_a_day_gives_the_next_pick(monkeypatch):  # #13327
+    wait = _comments("**Waiting until 2999-01-01** (agent a)")
+    _own_setup(monkeypatch, {"6": {"state": "In Progress"}}, comments={"6": wait})
+    result = next_issue.choose()
+    assert not result["resume"] and result["pick"]["number"] == 9
+    _own_setup(monkeypatch, {"6": {"state": "In Progress"}}, comments={"6": _comments(
+        "**Waiting until 2000-01-01** (agent a)")})  # fmt: skip
+    result = next_issue.choose()
+    assert result["resume"] == "own" and result["pick"]["number"] == 6
+
+
 def test_a_release_of_waiting_issues_falls_through_to_the_backlog(monkeypatch):
     release, backlog = [_issue(5, "pipe", "high")], [_issue(8, "site", "medium")]
     monkeypatch.setattr(next_issue, "next_milestone", lambda: "v9.9.9")
@@ -235,7 +272,7 @@ def test_answered_issues_carry_the_time_of_the_reply(monkeypatch):
     assert issue["answer"] == "1" and issue["reply_at"] == "20261125T080102Z"
 
 
-def _own_setup(monkeypatch, states, comments=None, mentions=""):
+def _own_setup(monkeypatch, states, comments=None, mentions="", prs=None):
     """A release with one new candidate, 9, and this agent's claims on 5 and 6 (#7221)."""
     monkeypatch.setattr(next_issue, "next_milestone", lambda: "v9.9.9")
     monkeypatch.setattr(next_issue, "linear_states", lambda: states)
@@ -243,6 +280,7 @@ def _own_setup(monkeypatch, states, comments=None, mentions=""):
     monkeypatch.setattr(next_issue, "own_claims", lambda: [5, 6])
     monkeypatch.setattr(next_issue, "open_pr_mentions", lambda repo, maintainer: mentions)
     monkeypatch.setattr(next_issue, "comments_of", lambda n: (comments or {}).get(n, []))
+    monkeypatch.setattr(next_issue, "prs_of", lambda n: (prs or {}).get(n, []))
     monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))
     monkeypatch.setattr(next_issue, "answered", lambda states: [])
 
@@ -368,6 +406,30 @@ def test_a_lapsed_claim_with_an_open_pr_or_a_question_is_not_offered(monkeypatch
     assert not result["resume"] and result["pick"]["number"] == 9
 
 
+def test_a_recent_pr_for_the_issue_keeps_its_claim_from_lapsing(monkeypatch):  # #12477
+    states = {"5": {"state": "In Progress"}, "7": {"state": "In Progress"}}
+    asked = []
+    now = time.time()
+    iso = lambda hours_ago: datetime.fromtimestamp(now - hours_ago * 3600, UTC).isoformat()  # noqa: E731
+    _own_setup(monkeypatch, states, prs={"5": [iso(2)], "7": [iso(30)]})
+    prs_of = next_issue.prs_of
+    monkeypatch.setattr(next_issue, "prs_of", lambda n: asked.append(n) or prs_of(n))
+    ages = {5: 30, 7: 30, 8: 1}
+    monkeypatch.setattr(next_issue, "issue_claims", lambda: {
+        n: {f"issue-{n}": ("sha", _claim_message(n, "agent-x", h))}
+        for n, h in ages.items()})  # fmt: skip
+    states["8"] = {"state": "In Progress"}
+    assert next_issue.lapsed_claims(states) == [7]  # 5 had a PR 2 hours ago, 7 only 30
+    assert sorted(asked) == ["5", "7"]  # 8 still holds by its claim, so GitHub is not asked
+
+
+def test_prs_of_asks_for_the_maintainers_prs_in_the_repository(monkeypatch):  # #12477
+    calls = []
+    monkeypatch.setattr(next_issue, "pr_activity", lambda *a: calls.append(a) or ["T"])
+    assert next_issue.prs_of("7") == ["T"]
+    assert calls == [(next_issue.issue_state.REPO, "7", next_issue.issue_state.MAINTAINER)]
+
+
 def test_main_prints_a_lapsed_claim_with_its_claim_command(monkeypatch, capsys):  # #9630
     monkeypatch.setattr(next_issue, "choose", lambda: {
         "milestone": "v9.9.9", "pulled": False, "resume": "lapsed",
@@ -378,3 +440,39 @@ def test_main_prints_a_lapsed_claim_with_its_claim_command(monkeypatch, capsys):
     assert out.startswith("Next (its claim lapsed: take it over): #6 ")
     assert "no progress update for 24 hours" in out
     assert "Claim it: python3 scripts/issue_state.py --claim 6\n" in out
+
+
+@pytest.mark.parametrize("milestone", ["v0.7.3", "0.7.3"])
+def test_pull_into_creates_the_release_label_before_editing_the_issue(monkeypatch, milestone):
+    """pull_into ensures the release label exists before gh issue edit (#13331)."""
+    calls = []
+    monkeypatch.setattr(next_issue.subprocess, "run", lambda args, **kw: calls.append((args, kw)))
+    next_issue.pull_into(milestone, {"number": 13327})
+    repo = next_issue.issue_state.REPO
+    assert calls == [
+        (
+            ["gh", "label", "create", "release: 0.7.3", "--repo", repo, "--color",
+             next_issue.RELEASE_LABEL_COLOR, "--description", "Planned for release 0.7.3",
+             "--force"],
+            {"check": True, "capture_output": True},
+        ),
+        (
+            ["gh", "issue", "edit", "13327", "--repo", repo, "--milestone", milestone,
+             "--add-label", "release: 0.7.3"],
+            {"check": True, "capture_output": True},
+        ),
+    ]  # fmt: skip
+
+
+def test_pull_into_stops_if_label_creation_fails(monkeypatch):
+    """If creating the release label fails, gh issue edit is not run (#13331)."""
+    calls = []
+
+    def fail_on_create(args, **kw):
+        calls.append(args)
+        raise subprocess.CalledProcessError(1, args)
+
+    monkeypatch.setattr(next_issue.subprocess, "run", fail_on_create)
+    with pytest.raises(subprocess.CalledProcessError):
+        next_issue.pull_into("v0.7.3", {"number": 13327})
+    assert len(calls) == 1 and calls[0][:3] == ["gh", "label", "create"]

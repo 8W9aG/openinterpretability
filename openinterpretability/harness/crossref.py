@@ -69,6 +69,20 @@ def latent_writes(runner: NeuronHookRunner, layer: int, d: Dictionary):
         runner: Hook runner supplying the model's MLP write projection.
         layer: Transformer layer index.
         d: Loaded dictionary whose decoder weights are read.
+
+    Returns:
+        Float32 decoder weight matrix ``[n, d_model]`` in residual-stream coordinates.
+
+    Raises:
+        ArchitectureNotSupportedError: When the MLP output is normalised before the residual stream.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> proj = object()
+        >>> runner = SimpleNamespace(mlp_write=lambda layer: proj, down_proj=lambda layer: proj)
+        >>> d = SimpleNamespace(w_dec=torch.tensor([[1.0, 2.0]]))
+        >>> latent_writes(runner, 0, d).tolist()
+        [[1.0, 2.0]]
     """
     if runner.mlp_write(layer) is not runner.down_proj(layer):
         # Gemma 2 normalises the MLP's output, and its dictionaries decode after that norm.
@@ -91,6 +105,17 @@ def latent_reads(
         spec: Dictionary specification naming the encoder's input site.
         layer: Transformer layer index.
         d: Loaded dictionary whose encoder weights are read.
+
+    Returns:
+        Float32 encoder read directions ``[n, d_model]``, or ``None`` when ``spec`` does not read
+        the MLP input.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> spec = SimpleNamespace(input_site="resid_mid")
+        >>> d = SimpleNamespace(w_enc=torch.tensor([[1.0, 3.0], [2.0, 4.0]]))
+        >>> latent_reads(SimpleNamespace(), spec, 0, d).tolist()
+        [[1.0, 2.0], [3.0, 4.0]]
     """
     if spec.input_site not in READS_MLP_INPUT:
         return None
@@ -144,6 +169,13 @@ def orientation(channel: str, pole: str) -> float:
     Args:
         channel: Weight channel name (``"gate"``, ``"up"``, ``"in"``, or ``"out"``).
         pole: Pole direction (``"positive"`` or ``"negative"``).
+
+    Returns:
+        ``1.0`` for the gate channel or positive pole, else ``-1.0``.
+
+    Examples:
+        >>> (orientation("gate", "negative"), orientation("up", "negative"))
+        (1.0, -1.0)
     """
     return 1.0 if channel == "gate" or pole == "positive" else -1.0
 
@@ -209,6 +241,10 @@ def align_layer(
         layer: Transformer layer index.
         poles: Target ``(neuron_idx, pole)`` pairs to align in ``layer``.
         k: Maximum number of top latents returned per side.
+
+    Returns:
+        Mapping from each ``(neuron_idx, pole)`` pair to its ``(write, read)`` :class:`Side`
+        alignment results. ``read`` is ``None`` when the dictionary does not read MLP input.
     """
     poles = list(poles)
     device = runner.device

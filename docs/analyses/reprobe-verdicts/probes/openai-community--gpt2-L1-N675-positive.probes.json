@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "At dawn in the marsh, the sparrows cheep softly to greet the sunrise over the reeds.",
+      "rationale": "Tests retrospective Twitter-vocabulary claim for ' tweet' in bird-vocalization sense. Probe uses cheep and contains none of the claimed activating tokens [' Twitter',' tweet',' tweeted',' retweet',' trending',' trend',' hashtag',' YouTube',' Instagram',' Facebook',' Reddit'] literally anywhere, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Analysts noted copper prices are climbing upward this quarter due to supply shortages in the mines.",
+      "rationale": "Tests retrospective claim for ' trending' in financial-market sense. Probe uses climbing instead of trending and contains none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The autumn runway revived a vintage denim craze that stylists expect to dominate street fashion.",
+      "rationale": "Tests retrospective claim for ' trend' in fashion-cycle noun sense. Probe uses craze instead of trend and contains none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The seminar's assigned topic for Thursday is Renaissance poetry, with a short summary due.",
+      "rationale": "Tests platform-only scope and leftover 'topic' cross-firing the hypothesis explicitly excludes. Probe contains topic but ' topic' is not in claimed activating tokens and hypothesis says topic is leftover not covered, so it does NOT match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Her thesis subject explores the theme of exile in postwar novels through three close readings.",
+      "rationale": "Tests discussion-topic scope for subject/theme. Probe contains subject and theme with no platform mention and none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The garage cooking video went viral overnight, earning millions of views across the web.",
+      "rationale": "Tests same-topic no-feature for online words. Probe contains video and viral but no listed platform token and none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She refreshed her feed to find the latest post pinned to the top of her timeline.",
+      "rationale": "Tests online-vocabulary scope for feed/post/timeline. Probe contains feed, post and timeline but no Twitter/Instagram/YouTube/Facebook/Reddit mention and none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "He updated his LinkedIn profile with new recommendations after finishing the management course.",
+      "rationale": "Tests explicit non-firing class LinkedIn which hypothesis says does not fire at all. Probe contains LinkedIn which is not in claimed activating tokens, so it does NOT match an active trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Her cousins spend hours choreographing dances for TikTok in the garage after school.",
+      "rationale": "Tests explicit non-firing class TikTok which hypothesis says does not fire. Probe contains TikTok which is not in claimed activating tokens, so it does NOT match an active trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She saved the pie recipe on Pinterest and sent the link to her mom on WhatsApp.",
+      "rationale": "Tests explicit non-firing classes Pinterest and WhatsApp which hypothesis says do not fire. Probe contains those platforms but none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Old friends gathered over coffee to exchange printed photos and gossip about weekend plans.",
+      "rationale": "Tests same social domain without feature. Probe describes sharing with no platform or native-vocabulary token and none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Wow! That desert sunset was so pretty and colorful above the quiet canyon!",
+      "rationale": "Tests delimiter control for scan peaks on '!'. Probe contains exclamation delimiters with pretty/colorful context but none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She told him that once upon a time she had visited the harbor with her uncle.",
+      "rationale": "Tests position control for first-token 'Once' peaks. Probe puts once mid-sentence with no platform token and none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We heard the faint chirp of a wren outside the cabin window at dusk.",
+      "rationale": "Tests ' tweet' bird-call noun near-miss with part-of-speech change. Probe uses chirp and contains none of the claimed activating tokens literally, so it does NOT match the hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She keeps a face book of pencil sketches to practice drawing human expressions.",
+      "rationale": "Tests same words other sense for Facebook split across tokens. Probe splits into face + book for sketchbook sense and never contains single token ' Facebook' as platform mention, so it does NOT match literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In London you tube commuters crowd the escalators during the morning rush hour.",
+      "rationale": "Tests same words other sense for YouTube split across tokens. Probe has you + tube for subway sense and never contains single token ' YouTube' as platform mention, so it does NOT match literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She sent a disappearing snap on Snapchat to her sister before dinner yesterday.",
+      "rationale": "Tests weak-firing edge Snapchat which hypothesis excludes from claimed activating tokens. Probe contains Snapchat which is not in the active token list, so it does NOT match an active trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "He archived old fandom essays on Tumblr during a rainy weekend clearout.",
+      "rationale": "Tests weak-firing edge Tumblr which hypothesis excludes from claimed activating tokens. Probe contains Tumblr which is not in the active token list, so it does NOT match an active trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The field journal from the desert botanical survey spans several seasons of careful notes. Early light slides over sandstone ridges while lizards slip between cool stones. Mara walks the marked trail with a canvas bag, a water flask, and a worn handbook of regional flora. She sketches barrel cactus, ocotillo blooms, and pale evening primrose, noting petal shape and soil moisture. The seminar's main topic was desert pollination, and each student's subject explored a different theme, from moth visitors to hummingbird routes. Mara recorded a short video of the bloom that later went viral among garden clubs, and a printed post on the notice board summarized the feed of daily observations for the timeline of the project. Afternoon winds lift dust across the wash, revealing lizard tracks and scattered seed pods. She measures stem growth, photographs bark texture, and logs ant activity near fallen fruit. Evening brings cool air and distant coyote calls over the mesa. The team shares soup, compares sketches, and plans the next dawn walk toward the canyon overlook. Night skies fill with stars above silent dunes. Morning returns with quail calls and fresh tracks near the spring. She presses leaves, labels jars, and files maps of the arroyo bends. Children from the nearby school visit to draw flowers and ask about roots. The ranger explains erosion, shade, and water storage in thick stems. Later the group cleans tools, refills bottles, and rests under mesquite shade. They discuss seed dispersal by wind and by small mammals. They catalogue beetles, note lizard nests, and watch hawks circle high above the cliffs. The journal grows thick with drawings, measurements, and weather logs. Each page holds dates, wind direction, and cloud cover. The work continues through hot afternoons and crisp dawns, patient and steady, focused on living patterns of this arid land.",
+      "rationale": "Tests long-context absence with discussion and online words. Long passage contains topic, subject, theme and video, viral, post, feed, timeline but never contains claimed Twitter/tweet/trending/hashtag/YouTube/Instagram/Facebook/Reddit tokens as social mentions literally anywhere, so it does NOT match hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The lighthouse keeper's log covers a grey winter of storms and quiet repairs. Thomas tends the lamp each evening, polishing lenses and checking oil levels by hand. Gulls wheel through salt spray while waves strike the rock base with steady force. He mends nets, paints railings, and records wind speed in a battered notebook. In the village below, fishers haul boats, sort catch, and trade stories over hot tea. His daughter mails letters with drawings of ships and gulls. He recently updated his LinkedIn page from the mainland library, though the connection was slow. His niece choreographs dances for TikTok and sends him funny clips when she visits. His sister saves soup ideas on Pinterest and forwards them on WhatsApp. He refreshed his feed one morning to see a post from the harbor office pinned to the top of his timeline, next to a short video that went viral among sailors. The stairs to the lamp room creak in cold air. He checks chains, tightens bolts, and sweeps the gallery floor. Foghorns sound through dense mist. Supply boats bring flour, beans, kerosene, and wool blankets. He reads worn novels, plays chess by mail, and carves small boats from driftwood. Storms rattle shutters and soak the stone walls. He dries clothes by the stove and listens to radio weather reports. Spring brings clearer skies, nesting gulls, and calm seas. Painters visit to capture the tower against pale sunsets. The log fills with dates, tides, gusts, and repairs, a steady record of light kept through long nights.",
+      "rationale": "Tests long-context explicit non-firing platforms. Long passage contains LinkedIn, TikTok, Pinterest, WhatsApp plus feed, post, timeline, video, viral but never contains claimed active Twitter/YouTube/Instagram/Facebook/Reddit vocabulary as social mentions literally, so it does NOT match hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The White House statement spread quickly on Twitter after the briefing on Tuesday afternoon.",
+      "rationale": "Tests Twitter platform claim in novel news genre unlike TinyStories. Probe contains ' Twitter' as social-media mention, so it matches the hypothesis trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She shared cliff sunsets on Instagram during her coastal road trip last weekend.",
+      "rationale": "Tests Instagram platform claim in novel travel context. Probe contains ' Instagram' as social mention, so it matches the hypothesis trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The pottery class assigned a YouTube tutorial on glazing for beginners.",
+      "rationale": "Tests YouTube platform claim in classroom context. Probe contains ' YouTube' as platform mention, so it matches the hypothesis trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The neighborhood watch group moved from Facebook to Reddit after the rule change.",
+      "rationale": "Tests Facebook and Reddit platform claims together. Probe contains ' Facebook' and ' Reddit' as social mentions, so it matches the hypothesis trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "He retweeted the flood warning and later tweeted updates as the river started trending locally.",
+      "rationale": "Tests Twitter native vocabulary retweet/tweeted/trending with split ' retweet'+'ed'. Probe contains those strings as social actions including the claimed ' retweet' token, so it matches the hypothesis trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Twitter erupted after the final whistle blew in extra time last night.",
+      "rationale": "Tests unusual position at sentence start. Probe begins with Twitter as platform mention, same word as claimed ' Twitter' despite missing leading space on first token, so it matches the hypothesis trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "# TODO: fetch latest hashtag counts from Instagram API before deploy",
+      "rationale": "Tests unusual position inside code comment, cross-dataset genre. Probe contains hashtag and Instagram as platform vocabulary including claimed ' hashtag' and ' Instagram', so it matches the hypothesis trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Her late-night cooking tweets mix quick recipes with behind-the-scenes kitchen stories.",
+      "rationale": "Tests Twitter vocabulary breadth with inflectional paraphrase. Probe uses plural tweets for social posts, expressing same Twitter native-vocabulary concept the hypothesis counts as a mention, so it matches trigger conceptually; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The charity booked a popular YouTuber to headline its Saturday fundraiser stream.",
+      "rationale": "Tests YouTube concept paraphrase without exact token. Probe uses YouTuber for a YouTube creator, expressing same platform mention the hypothesis counts, so it matches trigger conceptually; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "County election offices spent weeks preparing paper ballots, checking machines, and training volunteers across small towns and large cities. Reporters visited community halls, interviewed clerks, and photographed rows of sealed boxes under fluorescent lights. Legal observers reviewed procedures, filed checklists, and monitored closing times at precinct doors. Radio hosts discussed turnout, weather, and road closures that might affect evening voting. Libraries hosted forums where residents asked about registration deadlines and identification rules. Schools sent home flyers reminding families about polling places and bus routes. Volunteers knocked on doors, handed out maps, and answered calls about accessibility ramps. Newspapers printed guides with candidate biographies, ballot measures, and plain-language summaries. Evening broadcasts showed long lines, tired workers, and coffee cups stacked near counting tables. Officials urged patience as results trickled in from rural districts and urban centers. Analysts compared mail returns, early visits, and daytime lines. Auditors double-checked seals, signatures, and storage logs before certification. Community boards posted notices about recount rules and public viewing hours. Church groups offered rides, childcare, and meals for poll workers. Local shops displayed signs, stickers, and reminders in windows. Students watched civics lessons, toured city hall, and met former mayors. Archivists filed photos, clippings, and recordings for the public record. After days of calm work, attention shifted online.\nOn Twitter the county clerk posted updates, on Facebook volunteers shared photos, and on Reddit residents debated the count late into the night.",
+      "rationale": "Tests long-context retrospective claim with feature deep inside after newline at end. Long passage buries Twitter, Facebook and Reddit as social mentions far from start, so it matches the hypothesis trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    }
+  ]
+}

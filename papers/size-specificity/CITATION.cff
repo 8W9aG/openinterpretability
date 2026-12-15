@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: Do neurons become more specific as language models grow?
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2026-12-12'
+version: preprint
+url: https://open-interpretability.com/research/size-specificity/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0

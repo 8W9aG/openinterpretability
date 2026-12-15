@@ -1,0 +1,12 @@
+{
+  "model": "stanford-crfm/arwen-gpt2-medium-x21",
+  "slug": "stanford-crfm--arwen-gpt2-medium-x21/L5/N84-negative",
+  "layer": 5,
+  "index": 84,
+  "pole": "negative",
+  "rank": 10260,
+  "gain": null,
+  "issue": 13045,
+  "note": "Random pole for size-specificity (#13045)",
+  "selection": "random"
+}

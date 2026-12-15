@@ -30,10 +30,19 @@ SUPERPOSITION_WEIGHT = BASE_WEIGHTS["sister"]
 
 
 def load_definitions(path: Path) -> list[dict]:
-    """Return the definitions in the JSONL file ``path``, one per non-empty line.
+    r"""Return the definitions in the JSONL file ``path``, one per non-empty line.
 
     Args:
         path: Path to the JSONL file holding superposition definitions.
+
+    Returns:
+        Parsed definition dictionaries in file order.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "defs.jsonl"
+        >>> _ = p.write_text('{"model": "toy/m", "layer": 0}\n\n')
+        >>> load_definitions(p)
+        [{'model': 'toy/m', 'layer': 0}]
     """
     lines = path.read_bytes().decode().splitlines()
     return [json.loads(line) for line in lines if line.strip()]
@@ -44,6 +53,17 @@ def definition_identifier(definition: dict):
 
     Args:
         definition: Parsed superposition definition mapping with model, layer, and members.
+
+    Returns:
+        Validated :class:`SuperpositionIdentifier` for ``definition``.
+
+    Examples:
+        >>> defn = {
+        ...     "model": "o/m", "layer": 1, "method": "c", "source": "t",
+        ...     "members": [{"neuron_idx": 3, "weight": 2.0}, {"neuron_idx": 7, "weight": -1.0}],
+        ... }
+        >>> definition_identifier(defn).slug.startswith("o--m/L1/S")
+        True
     """
     from openinterpretability.core.identifiers import SuperpositionIdentifier
     from openinterpretability.core.profiles import SuperpositionProfile, superposition_id
@@ -62,6 +82,13 @@ def default_definitions(model: str) -> Path:
 
     Args:
         model: The Hugging Face model identifier whose definitions file path to build.
+
+    Returns:
+        Relative path ``data/superpositions/<model-slug>.jsonl``.
+
+    Examples:
+        >>> default_definitions("toy/model").as_posix()
+        'data/superpositions/toy--model.jsonl'
     """
     from openinterpretability.core.identifiers import model_slug
 
@@ -73,12 +100,19 @@ def definition_file(slug: str) -> str:
 
     Args:
         slug: The superposition unit slug used to name its exchange folder.
+
+    Returns:
+        Exchange file path ``exchange/<claim-key>/superposition.json``.
+
+    Examples:
+        >>> Path(definition_file("o--m/L1/Sabc")).parts
+        ('exchange', 'o--m-L1-Sabc', 'superposition.json')
     """
     return f"{DEFAULT_EXCHANGE_DIR}/{claim_key(slug)}/superposition.json"
 
 
 def superposition_candidates(states, claims: Sequence[str], root: Path) -> list[Candidate]:
-    """Return a ``superposition`` draw for each unstudied definition under ``root``.
+    r"""Return a ``superposition`` draw for each unstudied definition under ``root``.
 
     The definitions are in every ``root/data/superpositions/*.jsonl``. A definition is
     left out when ``states`` has an experiment on it, or when an open PR in ``claims``
@@ -89,6 +123,21 @@ def superposition_candidates(states, claims: Sequence[str], root: Path) -> list[
         states: Registry unit states keyed by slug, used to skip studied units.
         claims: Texts and claim keys of open PRs and claim branches to skip.
         root: Repository root holding the superpositions folder, wiki archive, and config.
+
+    Returns:
+        Unclaimed superposition :class:`Candidate` objects under ``root``.
+
+    Examples:
+        >>> root = getfixture("tmp_path")
+        >>> d = root / DEFINITIONS_DIR
+        >>> d.mkdir(parents=True)
+        >>> line = json.dumps({
+        ...     "model": "o/m", "layer": 1, "method": "c", "source": "t",
+        ...     "members": [{"neuron_idx": 3, "weight": 2.0}, {"neuron_idx": 7, "weight": -1.0}],
+        ... })
+        >>> _ = (d / "o--m.jsonl").write_text(line + "\n")
+        >>> [(c.kind, c.model, c.layer) for c in superposition_candidates({}, [], root)]
+        [('superposition', 'o/m', 1)]
     """
     stopped = _stopped(root / DEFAULT_WIKI_DIR)
     folder = root / DEFINITIONS_DIR

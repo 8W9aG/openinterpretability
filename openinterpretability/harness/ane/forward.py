@@ -53,6 +53,14 @@ def shape_inputs(config, seq: int, start: int = 0) -> dict[str, torch.Tensor]:
         config: Hugging Face model configuration describing architecture and head sizes.
         seq: Fixed sequence length for the causal mask and position tables.
         start: First zero-based decoder layer of the chunk.
+
+    Returns:
+        Mapping from auxiliary Core ML input names to shape tensors.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sorted(shape_inputs(SimpleNamespace(model_type="gpt2"), 4))
+        ['mask', 'positions']
     """
     out = {"mask": torch.full((seq, seq), MASK).triu(1)}
     if config.model_type == "gpt2":
@@ -71,6 +79,14 @@ def supported(model: nn.Module) -> bool:
 
     Args:
         model: Loaded Hugging Face model whose ``config.model_type`` is checked.
+
+    Returns:
+        True when ``model.config.model_type`` is in :data:`ARCHITECTURES`.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> supported(SimpleNamespace(config=SimpleNamespace(model_type="gpt2")))
+        True
     """
     return getattr(getattr(model, "config", None), "model_type", None) in ARCHITECTURES
 
@@ -83,6 +99,13 @@ def gelu_new(x: torch.Tensor) -> torch.Tensor:
 
     Args:
         x: Pre-activation MLP tensor.
+
+    Returns:
+        Tensor with the ANE-safe tanh GELU applied elementwise.
+
+    Examples:
+        >>> round(float(gelu_new(torch.tensor(1.0))), 4)
+        0.8412
     """
     z = math.sqrt(2.0 / math.pi) * (x + 0.044715 * x * x * x)
     return x / (1.0 + torch.exp(-2.0 * z))
@@ -96,6 +119,13 @@ def swiglu(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
     Args:
         gate: Output of the MLP gate projection.
         up: Output of the MLP up projection.
+
+    Returns:
+        Tensor holding ``silu(gate) * up``.
+
+    Examples:
+        >>> float(swiglu(torch.tensor(0.0), torch.tensor(4.0)))
+        0.0
     """
     return gate * up / (1.0 + torch.exp(-gate))
 
@@ -123,6 +153,15 @@ class Rescaled(nn.Module):
 
         Args:
             x: Input tensor passed to the scaled projection.
+
+        Returns:
+            Unscaled output tensor matching the original ``inner(x)``.
+
+        Examples:
+            >>> layer = nn.Linear(2, 2, bias=False)
+            >>> _ = nn.init.ones_(layer.weight)
+            >>> Rescaled(layer, 2.0)(torch.ones(1, 2)).tolist()
+            [[2.0, 2.0]]
         """
         return self.inner(x) / self.scale
 
@@ -132,6 +171,14 @@ def calibration_ids(config) -> torch.Tensor:
 
     Args:
         config: Hugging Face model configuration providing ``vocab_size`` and context length.
+
+    Returns:
+        Deterministic random token-id tensor of shape ``(rows, min(seq, context))``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tuple(calibration_ids(SimpleNamespace(vocab_size=32, n_positions=8)).shape)
+        (4, 8)
     """
     context = getattr(config, "n_positions", None) or config.max_position_embeddings
     rows, seq = CALIBRATION
@@ -196,6 +243,19 @@ class ToLayer(nn.Module):
         Args:
             rows: Temporary batch row count during the context.
             seq: Temporary sequence length during the context.
+
+        Yields:
+            Control while :attr:`rows`, :attr:`seq`, and :attr:`extra` use the temporary shape.
+
+        Examples:
+            >>> from transformers import GPT2Config, GPT2LMHeadModel
+            >>> cfg = GPT2Config(vocab_size=16, n_positions=8, n_embd=4, n_layer=1, n_head=2,
+            ...     bos_token_id=None, eos_token_id=None)
+            >>> net = ToLayer(GPT2LMHeadModel(cfg), 0, 1, 4)
+            >>> with net.shaped(2, 3):
+            ...     shape = (net.rows, net.seq)
+            >>> (shape, (net.rows, net.seq))
+            ((2, 3), (1, 4))
         """
         saved = self.rows, self.seq, self.extra
         self.rows, self.seq = rows, seq
@@ -206,11 +266,33 @@ class ToLayer(nn.Module):
             self.rows, self.seq, self.extra = saved
 
     def names(self) -> list[str]:
-        """The names of the inputs after the first, in order."""
+        """The names of the inputs after the first, in order.
+
+        Returns:
+            Ordered list of auxiliary shape input names.
+
+        Examples:
+            >>> from transformers import GPT2Config, GPT2LMHeadModel
+            >>> cfg = GPT2Config(vocab_size=16, n_positions=8, n_embd=4, n_layer=1, n_head=2,
+            ...     bos_token_id=None, eos_token_id=None)
+            >>> ToLayer(GPT2LMHeadModel(cfg), 0, 1, 4).names()
+            ['mask', 'positions']
+        """
         return list(self.extra)
 
     def blocks(self) -> nn.ModuleList:
-        """The decoder layers."""
+        """The decoder layers.
+
+        Returns:
+            Module list of transformer decoder blocks.
+
+        Examples:
+            >>> from transformers import GPT2Config, GPT2LMHeadModel
+            >>> cfg = GPT2Config(vocab_size=16, n_positions=8, n_embd=4, n_layer=1, n_head=2,
+            ...     bos_token_id=None, eos_token_id=None)
+            >>> len(ToLayer(GPT2LMHeadModel(cfg), 0, 1, 4).blocks())
+            1
+        """
         return self.body.h if self.gpt2 else self.body.layers
 
     def rms(self, x: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
@@ -219,6 +301,18 @@ class ToLayer(nn.Module):
         Args:
             x: Residual stream tensor to normalize along its last dimension.
             weight: Learned per-channel gain vector of the layer norm.
+
+        Returns:
+            Normalized tensor with the same shape as ``x``.
+
+        Examples:
+            >>> from transformers import Qwen2Config, Qwen2ForCausalLM
+            >>> cfg = Qwen2Config(vocab_size=16, max_position_embeddings=8, hidden_size=4,
+            ...     intermediate_size=8, num_hidden_layers=1, num_attention_heads=2,
+            ...     num_key_value_heads=2)
+            >>> net = ToLayer(Qwen2ForCausalLM(cfg), 0, 1, 2)
+            >>> tuple(net.rms(torch.ones(1, 2, 4), torch.ones(4)).shape)
+            (1, 2, 4)
         """
         peak = x.abs().amax(-1, keepdim=True).clamp_min(1e-6)
         s, e = x / peak, self.eps_root / peak
@@ -230,11 +324,23 @@ class ToLayer(nn.Module):
         Args:
             x: Query or key tensor with shape ``[rows, heads, seq, head_dim]``.
             extra: Shape input mapping containing precomputed ``cos`` and ``sin`` tables.
+
+        Returns:
+            Rotated query or key tensor with the same shape as ``x``.
+
+        Examples:
+            >>> from transformers import Qwen2Config, Qwen2ForCausalLM
+            >>> cfg = Qwen2Config(vocab_size=16, max_position_embeddings=8, hidden_size=4,
+            ...     intermediate_size=8, num_hidden_layers=1, num_attention_heads=2,
+            ...     num_key_value_heads=2)
+            >>> net = ToLayer(Qwen2ForCausalLM(cfg), 0, 1, 2)
+            >>> tuple(net.rope(torch.ones(1, 2, 2, 2), net.extra).shape)
+            (1, 2, 2, 2)
         """
         h = self.hd // 2
         return x * extra["cos"] + torch.cat([-x[..., h:], x[..., :h]], -1) * extra["sin"]
 
-    def attend(self, q, k, v, extra: dict | None = None) -> torch.Tensor:
+    def attend(self, q, k, v, extra: dict | None = None, inv_scale: float = 1.0) -> torch.Tensor:
         """Causal attention over ``[rows, seq, heads × dim]`` q, k and v.
 
         Args:
@@ -242,6 +348,19 @@ class ToLayer(nn.Module):
             k: Projected key tensor before splitting into heads.
             v: Projected value tensor before splitting into heads.
             extra: Optional shape input mapping with ``mask`` (and ``cos``/``sin`` for Qwen2).
+            inv_scale: Inverse layer-index divisor for GPT-2 attention scores.
+
+        Returns:
+            Attention output tensor with shape ``[rows, seq, hidden_size]``.
+
+        Examples:
+            >>> from transformers import GPT2Config, GPT2LMHeadModel
+            >>> cfg = GPT2Config(vocab_size=16, n_positions=8, n_embd=4, n_layer=1, n_head=2,
+            ...     bos_token_id=None, eos_token_id=None)
+            >>> net = ToLayer(GPT2LMHeadModel(cfg), 0, 1, 2)
+            >>> z = torch.zeros(1, 2, 4)
+            >>> tuple(net.attend(z, z, z).shape)
+            (1, 2, 4)
         """
         extra = self.extra if extra is None else extra
         q, k, v = (t.view(self.rows, self.seq, -1, self.hd).transpose(1, 2) for t in (q, k, v))
@@ -249,7 +368,8 @@ class ToLayer(nn.Module):
             q, k = self.rope(q, extra), self.rope(k, extra)
             rep = self.nh // self.nkv
             k, v = k.repeat_interleave(rep, 1), v.repeat_interleave(rep, 1)
-        scores = (q * self.hd**-0.5) @ k.transpose(2, 3) + extra["mask"]
+        scale = (self.hd**-0.5) / inv_scale
+        scores = (q * scale) @ k.transpose(2, 3) + extra["mask"]
         return (scores.softmax(-1) @ v).transpose(1, 2).reshape(self.rows, self.seq, -1)
 
     def forward(self, inp: torch.Tensor, *extra: torch.Tensor) -> torch.Tensor:
@@ -258,6 +378,17 @@ class ToLayer(nn.Module):
         Args:
             inp: Token ids ``[rows, seq]`` when ``start`` is 0, else the residual stream.
             *extra: Positional shape tensors matching :meth:`names`, or empty to use defaults.
+
+        Returns:
+            MLP activations ``[rows, seq, width]`` or residual stream ``[rows, seq, d_model]``.
+
+        Examples:
+            >>> from transformers import GPT2Config, GPT2LMHeadModel
+            >>> cfg = GPT2Config(vocab_size=16, n_positions=8, n_embd=4, n_layer=1, n_head=2,
+            ...     bos_token_id=None, eos_token_id=None)
+            >>> net = ToLayer(GPT2LMHeadModel(cfg), 0, 1, 2).eval()
+            >>> tuple(net(torch.zeros((1, 2), dtype=torch.long)).shape)
+            (1, 2, 16)
         """
         named = dict(zip(self.names(), extra, strict=True)) if extra else self.extra
         return self._gpt2(inp, named) if self.gpt2 else self._qwen(inp, named)
@@ -273,10 +404,12 @@ class ToLayer(nn.Module):
         x = inp
         if self.start == 0:
             x = b.wte(inp) + b.wpe(extra["positions"])
+        scale_by_idx = self.config.scale_attn_by_inverse_layer_idx
         for i in range(self.start, self.layer + 1):
             blk = b.h[i]
             qkv = blk.attn.c_attn(blk.ln_1(x)).chunk(3, -1)
-            x = x + blk.attn.c_proj(self.attend(*qkv, extra))
+            inv = float(i + 1) if scale_by_idx else 1.0
+            x = x + blk.attn.c_proj(self.attend(*qkv, extra, inv_scale=inv))
             hidden = gelu_new(blk.mlp.c_fc(blk.ln_2(x)))
             if i == self.layer and not self.resid_out:
                 return hidden
@@ -315,6 +448,12 @@ def rescale_projections(net: ToLayer, blocks: nn.ModuleList, sample: torch.Tenso
         net: :class:`ToLayer` chunk run once in fp32 to measure projection output peaks.
         blocks: Decoder layer list whose linear and Conv1D submodules are wrapped in place.
         sample: Calibration input tensor passed through ``net``.
+
+    Examples:
+        >>> blocks = nn.ModuleList([nn.Sequential(nn.Linear(2, 2))])
+        >>> rescale_projections(lambda x: blocks[0](x), blocks, torch.ones(1, 2))
+        >>> isinstance(blocks[0][0], Rescaled)
+        True
     """
     found = {p: m for p, m in blocks.named_modules() if type(m).__name__ in ("Linear", "Conv1D")}
     peaks: dict[str, float] = {}

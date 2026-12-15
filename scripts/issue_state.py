@@ -25,7 +25,8 @@ An issue is eligible when one of these holds:
 - the maintainer gave it a thumbs up.
 
 An issue labelled `proposed` is never eligible, whoever opened it. The maintainer uses
-the label to hold an issue back, and removes it to release the issue.
+the label to hold an issue back, and removes it to release the issue. A closed issue is
+never eligible (#13265).
 
 `--check` prints whether each issue is eligible, and why. It exits 1 if one is not.
 `--muse-check` does the same for the `muse` label, with a stricter rule. Only an issue
@@ -65,7 +66,13 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from claim_expiry import LAPSE_HOURS, issue_comments, take_over, updates  # noqa: E402
+from claim_expiry import (  # noqa: E402
+    LAPSE_HOURS,
+    issue_comments,
+    pr_activity,
+    take_over,
+    updates,
+)
 from claims import (  # noqa: E402
     CLAIMED,
     agent_id,
@@ -73,6 +80,7 @@ from claims import (  # noqa: E402
     reply_key,
     unclaim,
 )
+from issue_github import closing_prs, issue_edits  # noqa: E402
 from labinacan.config import config  # noqa: E402  (claims points it at this repository)
 from release_claim import claim_release, finish_release, name_release  # noqa: E402
 from repo_config import automatic_workflows  # noqa: E402
@@ -142,6 +150,10 @@ def eligibility(number: str) -> tuple[bool, str]:
         number: GitHub issue number.
     """
     issue = gh_api(f"repos/{REPO}/issues/{number}")
+    if issue.get("state", "").lower() == "closed":
+        prs = closing_prs(REPO, number)
+        by = f" by {', '.join(f'#{n}' for n in prs)}" if prs else ""
+        return False, f"closed{by}"
     author = issue["user"]["login"]
     if PROPOSED in {label["name"] for label in issue.get("labels", [])}:
         return False, f"labelled {PROPOSED!r}: the maintainer has not triaged it"
@@ -203,20 +215,6 @@ def muse_eligibility(number: str) -> tuple[bool, str]:
     return approval(number, issue)
 
 
-EDITS_QUERY = """
-query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) {
-    issue(number: $number) {
-      userContentEdits(last: 100) { nodes { editedAt editor { login } } }
-      timelineItems(itemTypes: [RENAMED_TITLE_EVENT], last: 100) {
-        nodes { ... on RenamedTitleEvent { createdAt actor { login } } }
-      }
-    }
-  }
-}
-"""
-
-
 def edits(number: str) -> list[tuple[str, str]]:
     """Each change of the issue's body or title, as ``(ISO time, login)``, oldest first.
 
@@ -226,20 +224,7 @@ def edits(number: str) -> list[tuple[str, str]]:
     Args:
         number: GitHub issue number.
     """
-    owner, name = REPO.split("/")
-    args = ["gh", "api", "graphql", "-f", f"query={EDITS_QUERY}", "-f", f"owner={owner}"]
-    args += ["-f", f"name={name}", "-F", f"number={number}"]
-    out = subprocess.run(args, capture_output=True, text=True, check=True)
-    issue = json.loads(out.stdout)["data"]["repository"]["issue"]
-    found = [
-        (n["editedAt"], (n.get("editor") or {}).get("login", ""))
-        for n in issue["userContentEdits"]["nodes"]
-    ]
-    found += [
-        (n["createdAt"], (n.get("actor") or {}).get("login", ""))
-        for n in issue["timelineItems"]["nodes"]
-    ]
-    return sorted(found)
+    return issue_edits(REPO, number)
 
 
 def linear(query: str, variables: dict) -> dict:
@@ -342,7 +327,8 @@ def block(number: str, blocker: str) -> str:
 def claim_issue(number: str, reply: str | None = None) -> int:
     """Claim issue ``number``, or the resume after ``reply``, and set it In Progress.
 
-    When another claim holds the issue but has lapsed, this takes it over (#9630).
+    When another claim holds the issue but has lapsed, this takes it over (#9630). A recent pull
+    request that names the issue keeps the claim from lapsing (#12477).
 
     Args:
         number: The issue's number.
@@ -358,7 +344,8 @@ def claim_issue(number: str, reply: str | None = None) -> int:
     won, detail = claim(key)
     if not won:
         comments = issue_comments(REPO, number)
-        won, detail = take_over(number, key, comments, MAINTAINER)
+        activity = pr_activity(REPO, number, MAINTAINER)
+        won, detail = take_over(number, key, comments, MAINTAINER, activity=activity)
         if won:
             last = [c["url"] for c in updates(comments, MAINTAINER)[-1:]]
             print(f"#{number}: the earlier claim lapsed. Continue from its last progress update:",

@@ -3,7 +3,8 @@
 import pytest
 
 from openinterpretability.agents.reviewer import evaluate_submission, probes_from_verdict
-from openinterpretability.core.rivals import compare, rival_prompt
+from openinterpretability.core.fence import fence
+from openinterpretability.core.rivals import balanced_accuracy, compare, rival_prompt
 from openinterpretability.core.schemas import AuditRecord
 from tests.test_agents import SMALL, _probes, _submission
 from tests.test_reproduce import draft, ident  # noqa: F401  (fixtures)
@@ -35,10 +36,20 @@ def test_a_probe_without_matching_rival_labels_counts_for_the_hypothesis_only():
 
 def test_the_reviewer_is_asked_for_rival_labels_only_when_there_are_rivals():
     assert rival_prompt([], 30) == ""
-    text = rival_prompt(["Fires on any vowel.", "Fires on any consonant."], 30)
-    assert "rival_expected_active" in text
-    assert "1. Fires on any vowel.\n2. Fires on any consonant." in text
-    assert "at least 6 probes" in text
+    listed = "1. Fires on any vowel.\n2. Fires on any consonant."
+    expected = (
+        "Rival readings of the same unit, scored beside the hypothesis on your probes "
+        f"(reported, not gated):\n{fence(listed)}\n"
+        "For every probe, also give rival_expected_active: what each rival predicts, in this "
+        "order. Write at least 6 probes where a rival and the hypothesis predict "
+        "differently, so the probes can tell the readings apart.\n"
+    )
+    assert rival_prompt(["Fires on any vowel.", "Fires on any consonant."], 30) == expected
+
+
+def test_balanced_accuracy_rejects_mismatched_lengths():
+    with pytest.raises(ValueError):
+        balanced_accuracy([True], [True, False])
 
 
 def test_reading_rounds_balanced_accuracy_to_six_decimals():

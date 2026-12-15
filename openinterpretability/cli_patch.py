@@ -378,3 +378,38 @@ def check_command(ref, model_name, corpus, texts, strength, wiki_dir, device, dt
         except ZeroStartError as error:
             raise _fail(error) from error
     click.echo(f"zero-start check passed on {len(sample)} texts: largest |Δ logit| {worst:.3g}")
+
+
+@patch_group.command(name="export")
+@click.argument("ref")
+@model_option
+@click.option("--out", required=True, type=click.Path(file_okay=False, path_type=Path),
+              help="An empty or new directory for the patched model.")  # fmt: skip
+@wiki_dir_option()
+def export_command(ref: str, model_name: str, out: Path, wiki_dir: Path) -> None:
+    """Write the base model with REF baked in, in the Hugging Face format, to --out (#13182).
+
+    ``AutoModelForCausalLM.from_pretrained(OUT)`` then loads the fixed model. Only a patch of
+    ungated weight ops exports. For other ops, use
+    ``openinterpretability.patches.export.load_patched``, which applies the patch with hooks.
+
+    Args:
+        ref: Patch id, prefix, or draft file path to export.
+        model_name: The base model of the patch.
+        out: The output directory.
+        wiki_dir: Root wiki directory containing stored patches.
+
+    Raises:
+        click.ClickException: the patch is not found, ``out`` is not empty, or the patch
+            has an op that weights can't hold.
+    """
+    from openinterpretability.patches.export import export
+    from openinterpretability.patches.schema import PatchError
+    from openinterpretability.patches.session import resolve
+
+    try:
+        target = resolve(ref, wiki_dir, model_name)
+        export(target, out)
+    except PatchError as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"{target.patch.id} → {out}")

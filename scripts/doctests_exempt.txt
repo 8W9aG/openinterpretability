@@ -79,11 +79,14 @@ openinterpretability/circuit_sisters.py::unit_set  needs a model runner; tests/t
 openinterpretability/harness/n2g.py::example_pattern  needs a model runner; tests/test_n2g.py runs it on a toy unit
 openinterpretability/harness/n2g.py::build_graph  needs a model runner; tests/test_n2g.py runs it on a toy unit
 openinterpretability/harness/probe_steering.py::causal_tests  runs a model's forward passes
+openinterpretability/harness/probe_gradients.py::outcome_gradients  runs a model's forward and backward passes
 openinterpretability/harness/probe_steering.py::readout_scores  runs a model's forward passes
 openinterpretability/harness/probe_steering.py::residual_tests  runs a model's forward passes
 openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model
 openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model runner; tests/test_kl_steering.py runs it on the toy model
 openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2
+openinterpretability/harness/steering_fluency.py::continuation_fluency  needs a model runner; tests/test_harness_steering.py runs it on the toy model
+openinterpretability/harness/steering_fluency.py::steering_fluency  needs a model runner; tests/test_harness_steering.py runs it through steering_samples on the toy model
 openinterpretability/agents/proposer_refine.py::peak_reading  needs a model runner; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
@@ -97,6 +100,7 @@ openinterpretability/planner_shares.py::entry_shares  reads and writes a layer-c
 openinterpretability/planner_shares.py::layer_entries  reads the layer cache on disk; tests/test_planner_shares.py builds one
 openinterpretability/planner_shares.py::share_draw  reads pyproject.toml and the layer cache; tests/test_planner_shares.py builds both
 openinterpretability/cli_ask.py::record_usage  reads a session's result and transcript files; tests/test_cli_ask.py runs it on temporary files
+openinterpretability/cli_ask.py::validate_answer  reads and repairs an answer file on disk; tests/test_cli_ask.py tests it on temporary files
 openinterpretability/ask_direct.py::valid  asks a provider; tests/test_ask_direct.py runs it with a fake sender
 openinterpretability/ask_direct.py::write_usage  writes a usage file; tests/test_ask_direct.py reads it back
 openinterpretability/ask_direct.py::fall_back  prints or raises; tests/test_ask_chat.py tests both
@@ -114,3 +118,246 @@ openinterpretability/near_misses.py::window_vectors  needs the sentence encoder,
 openinterpretability/near_misses.py::mine  needs a model runner and the sentence encoder; tests/test_near_misses.py runs it on the toy model
 openinterpretability/near_misses.py::scanned_texts  reads a corpus file and needs a tokenizer; tests/test_near_misses.py runs it on a temporary corpus
 openinterpretability/near_misses.py::with_near_misses  needs a model runner and the sentence encoder; tests/test_near_misses.py runs it on the toy model
+openinterpretability/cli_fix.py::fix_group  a Click group with no body; tests/test_fix_frontier.py runs its commands
+openinterpretability/cli_fix.py::frontier_command  a Click command that reads a plan file; tests/test_fix_frontier.py runs it through CliRunner
+openinterpretability/cli_fix.py::plan_command  loads a model and fits the ladder; tests/test_fix_plan.py runs it end to end on a tiny model
+openinterpretability/cli_fix.py::plan_context  loads a model, a corpus and the wordings; tests/test_fix_plan.py runs it through plan_command
+openinterpretability/cli_fix.py::finish_plan  writes the plan's files and runs the knee's report; tests/test_fix_plan.py runs it through plan_command
+openinterpretability/cli_fix.py::record_command  a Click command that reads a plan folder and writes records; tests/test_fix_records.py runs it through CliRunner
+openinterpretability/cli_fix.py::record_fix  writes records from a plan folder; tests/test_fix_records.py runs it through record_command
+openinterpretability/fix/record.py::seal_chosen  reads a draft file and writes to the patch store; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix/record.py::problem_of  hashes the family file; tests/test_fix_records.py runs it on a temporary family file
+openinterpretability/fix/arms.py::chunked_logits  needs a model; tests/test_fix_plan.py runs it through fit_trained with the gentle term
+openinterpretability/fix/arms.py::corpus_kl  needs a model and its hooks; tests/test_fix_plan.py runs it through fit_trained with the gentle term
+openinterpretability/fix/arms.py::sites  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::Adapters.parameters  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::Adapters.delta  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::Adapters.paused  needs hooks on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/arms.py::Adapters.to  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::fit_loss  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::train  trains changes on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::right_share  needs a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/arms.py::fit_trained  trains changes on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::keys_at  needs a model and its hooks; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::second_moment  needs a model and corpus windows; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::target_deltas  needs a model and backward passes; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::chunk_deltas  needs a model and backward passes; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::fit_closed_form  solves an edit on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/family.py::encode  needs a tokenizer and a device; tests/test_fix_arms.py runs it through evaluate
+openinterpretability/fix/family.py::last_logits  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/family.py::top_tokens  needs a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/family.py::measures  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/family.py::evaluate  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/family.py::draft  stores tensors in the evidence store; tests/test_fix_arms.py and tests/test_fix_plan.py run it in a temporary store
+openinterpretability/fix/family.py::checked  reads a draft file and needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/harness.py::report  runs the interference report on a model; tests/test_fix_arms.py fakes it
+openinterpretability/fix/harness.py::record  writes and measures a draft on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/harness.py::prompt_row  needs a model; tests/test_fix_arms.py runs it through fits with arm E
+openinterpretability/fix/harness.py::fits  fits arms on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/layer.py::NewLayer.parameters  needs a model's width and device; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/layer.py::NewLayer.term  needs a model's width and device; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/layer.py::NewLayer.paused  needs hooks on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/layer.py::NewLayer.to  needs a model's width and device; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/layer.py::fit_layer  trains a new layer on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/circuit.py::ImplantedCircuit.parameters  needs a model's width and device; tests/test_fix_circuit.py runs it on a tiny model
+openinterpretability/fix/circuit.py::ImplantedCircuit.term  needs a model's width and device; tests/test_fix_circuit.py runs it on a tiny model
+openinterpretability/fix/circuit.py::ImplantedCircuit.to  needs a model's width and device; tests/test_fix_circuit.py runs it on a tiny model
+openinterpretability/fix/circuit.py::fit_circuit  trains a head and a layer on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/gated.py::GatedLayer.term  needs a model's width and a fitted gate; tests/test_fix_gated.py runs it on a tiny model
+openinterpretability/fix/gated.py::fit_gate  fits a probe with LBFGS on many states; tests/test_fix_gated.py runs it on random states
+openinterpretability/fix/gated.py::fit_gated  trains a gated layer on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/gated.py::last_states  needs a model and its hooks; tests/test_fix_gated.py runs it on a tiny model
+openinterpretability/fix/gated.py::window_states  needs a model and corpus windows; tests/test_fix_gated.py runs it on a tiny model
+openinterpretability/fix/table.py::fit_table  needs a model and backward passes; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/stack.py::fit_stacked  fits and measures an arm on a model; tests/test_fix_stack.py runs it on a tiny model
+openinterpretability/fix/stack.py::leftovers  needs a model and a patch; tests/test_fix_stack.py runs it on a tiny model
+openinterpretability/fix/stack.py::run_stacks  calls a fit for each stack; tests/test_fix_stack.py runs it with a fake fit
+openinterpretability/patches/readers.py::add_head  installs hooks on a model; tests/test_patches_apply.py runs it on a tiny model
+openinterpretability/patches/readers.py::memory  installs hooks on a model; tests/test_patches_apply.py runs it on a tiny model
+openinterpretability/fix/measures.py::text_change  needs a model and a patch; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/measures.py::prefix_change  needs a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/measures.py::measure  needs a model and a patch; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/measures.py::chosen_outputs  needs a model and a draft patch; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/plan.py::run_ladder  fits the ladder on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/plan.py::Context.folds  needs a plan context with wordings; tests/test_fix_plan.py runs it
+openinterpretability/fix/plan.py::train_rung  fits a rung on a model; tests/test_fix_plan.py runs it through fit_one
+openinterpretability/fix/plan.py::write_draft  writes a draft file to the evidence store; tests/test_fix_plan.py runs it through fit_one
+openinterpretability/fix/plan.py::fit_one  fits and measures one step on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/removal.py::resid_mean  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/removal.py::projected_out  needs a model and its hooks; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/removal.py::removal_tests  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/removal.py::base_row  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/wordings.py::read_wordings  reads the family and wordings files; tests/test_fix_plan.py runs it on temporary files
+openinterpretability/fix/wordings.py::train_windows  reads a corpus file and needs a tokenizer; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/record.py::write_fix  reads a plan folder and writes records; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix_checks.py::check_fixes  reads the registry's fix records; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix_checks.py::patch_problem  reads the patch store; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/patches/export.py::base_model  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder
+openinterpretability/patches/export.py::export  loads a model and writes a model folder; tests/test_patches_export.py runs it in a temporary folder
+openinterpretability/patches/export.py::load_patched  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder
+openinterpretability/agents/steering_judge.py::SteeringJudge.judge  calls an LLM; tests/test_steering_effect.py checks its call with a stub
+openinterpretability/cli_steering_effect.py::steering_effect  a Click command that rewrites a submission file; tests/test_steering_effect.py runs it in a temporary folder
+openinterpretability/cli_head_program.py::head_program  a Click command that loads a model; tests/test_head_program.py runs it on a tiny GPT-2
+openinterpretability/harness/head_program.py::patch_attention_pattern  needs a model runner; tests/test_head_program.py runs it on a tiny GPT-2
+openinterpretability/harness/head_program.py::evaluate_head_program  needs a model runner with eager attention; tests/test_head_program.py runs it on a tiny GPT-2
+openinterpretability/core/legacy_names.py::cache_base  reads $XDG_CACHE_HOME and host ~/.cache; tests/test_legacy_names.py checks every branch with monkeypatch
+openinterpretability/core/legacy_names.py::signing_key  reads host ~/.ssh; tests/test_legacy_names.py checks every branch with monkeypatch
+openinterpretability/core/cache_dirs.py::build_cache  reads $OPENINTERPRETABILITY_BUILD_CACHE and host ~/.cache; tests/test_builder_disk_memo.py checks it with monkeypatch
+openinterpretability/core/cache_dirs.py::cache_root  reads os.environ and host ~/.cache; tests/test_builder_disk_memo.py exercises it through build_cache
+openinterpretability/core/evidence.py::offload_enabled  reads $OPENINTERPRETABILITY_OFFLOAD_EVIDENCE; tests/test_evidence.py checks it with monkeypatch
+openinterpretability/core/evidence.py::store_dir  reads $OPENINTERPRETABILITY_EVIDENCE_DIR and host ~/.cache; tests/test_evidence.py checks it with monkeypatch
+openinterpretability/core/heavy_lock.py::enabled  reads $OPENINTERPRETABILITY_HEAVY_LOCK; tests/test_heavy_lock.py checks every branch with monkeypatch
+openinterpretability/core/heavy_lock.py::lock_file  reads $OPENINTERPRETABILITY_HEAVY_LOCK_FILE and host ~/.cache; tests/test_heavy_lock.py checks it with monkeypatch
+openinterpretability/core/heavy_lock.py::hold_for_process  acquires a process-wide flock and mutates module state; tests/test_heavy_lock.py tests it with monkeypatch
+openinterpretability/core/heavy_lock.py::heavy_job  reads host lock env and acquires an OS flock; tests/test_heavy_lock.py tests it with monkeypatch
+openinterpretability/core/heavy_lock.py::main  runs a subprocess under the OS heavy-job lock; tests/test_heavy_lock.py tests it with monkeypatch
+openinterpretability/core/pause.py::pause_file  reads $OPENINTERPRETABILITY_PAUSE_FILE and host ~/.cache; tests/test_pause.py checks it with monkeypatch
+openinterpretability/core/pause.py::read  reads and removes the host pause file; tests/test_pause.py tests it with monkeypatch
+openinterpretability/core/pause.py::origin  reads host user, PID, cwd and $OPENINTERPRETABILITY_AGENT; tests/test_pause.py tests it with monkeypatch
+openinterpretability/core/pause.py::start  writes the host pause file; tests/test_pause.py tests it with monkeypatch
+openinterpretability/core/pause.py::stop  removes the host pause file; tests/test_pause.py tests it with monkeypatch
+openinterpretability/core/transcripts.py::claude_dir  reads $CLAUDE_CONFIG_DIR and host ~/.claude; tests/test_core_transcripts.py checks it with monkeypatch
+openinterpretability/interference/behaviour.py::token_kl  needs a model runner; tests/test_interference_behaviour.py runs it on a toy model
+openinterpretability/interference/behaviour.py::gated_kl  needs a model runner and gated patch; tests/test_interference.py runs it on a toy model
+openinterpretability/interference/behaviour.py::answer_probabilities  needs a model runner and tokenizer; tests/test_interference_behaviour.py runs it on a toy model
+openinterpretability/interference/floors.py::Patched.entered  installs patch hooks on a model runner; tests/test_interference.py runs it on a toy model
+openinterpretability/interference/keep.py::layer_columns  needs a model runner; tests/test_interference_keep.py runs it on a toy model
+openinterpretability/interference/keep.py::sample_stats  needs two model runners and standing VERIFIED records; tests/test_interference_keep.py runs it on a toy model
+openinterpretability/interference/keep.py::chat_strength  needs a model runner and chat-template tokenizer; tests/test_interference_chat_exact.py tests it
+openinterpretability/interference/keep.py::chat_probes  needs a model runner and chat-template tokenizer; tests/test_interference_keep.py runs it on a toy model
+openinterpretability/interference/keep.py::readings  needs a model runner and standing VERIFIED record; tests/test_interference_keep.py runs it on a toy model
+openinterpretability/interference/routes.py::side_means  needs model runners and writes corpus means cache; tests/test_interference_routes.py runs it on a tiny GPT-2
+openinterpretability/interference/routes.py::answer_routes  needs model runners and VERIFIED answer records; tests/test_interference_routes.py runs it on a tiny GPT-2
+openinterpretability/interference/routes.py::explanation_routes  needs model runners and explanation records; tests/test_interference_exact.py tests it with fakes
+openinterpretability/interference/run.py::run  runs the full interference report over model sides; tests/test_interference_run.py runs it on a toy model
+openinterpretability/interference/units.py::activation_stats  needs two model runners; tests/test_interference.py runs it on a toy model
+openinterpretability/interference/units.py::output_columns  needs a model runner with a canonical graph; tests/test_interference.py runs it on a toy model
+openinterpretability/patches/apply.py::applied  installs patch hooks on a loaded Hugging Face model; tests/test_patches_apply.py runs it on tiny models
+openinterpretability/patches/apply.py::zero_start_check  installs patch hooks and compares logits on a loaded Hugging Face model; tests/test_patches_apply.py runs it on tiny models
+openinterpretability/patches/graph.py::Graph.block  needs a loaded Hugging Face model with canonical layer paths; tests/test_patches_graph.py runs it on a tiny GPT-2
+openinterpretability/patches/graph.py::Graph.parameter  needs a loaded Hugging Face model with canonical parameter paths; tests/test_patches_graph.py runs it on a tiny GPT-2
+openinterpretability/patches/graph.py::Graph.weight  needs a loaded Hugging Face model with canonical parameter paths; tests/test_patches_apply.py runs it on tiny models
+openinterpretability/patches/graph.py::hook_point  installs hooks on a loaded Hugging Face model's canonical graph; tests/test_patches_graph.py runs it on a tiny GPT-2
+openinterpretability/patches/graph.py::parameter_hook  installs weight-edit hooks on a loaded Hugging Face model's canonical graph; tests/test_patches_apply.py runs it on tiny models
+openinterpretability/agents/base.py::LLMAgent.structured  calls an LLM or polls external exchange files; tests/test_agents.py and tests/test_agents_base.py test it with stubs
+openinterpretability/agents/judge.py::ExplanationJudge.detect  calls an LLM or JEV judge model; tests/test_explanation_scores.py and tests/test_jev_judge.py test it with stubs
+openinterpretability/agents/judge.py::ExplanationJudge.fuzz  calls an LLM or JEV judge model; tests/test_agents_judge.py and tests/test_jev_judge.py test it with stubs
+openinterpretability/agents/narrator.py::Narrator.narrate  calls an LLM or external answerer; tests/test_explain_narrate.py tests it with stubs
+openinterpretability/agents/proposer.py::ProposerAgent.propose  calls an LLM; tests/test_agents.py and tests/test_proposer_refine.py test it with stubs
+openinterpretability/agents/proposer.py::ProposerAgent.proposal_prompt  calls wordnet.lexicon(), which downloads NLTK WordNet on first use; tests/test_agents.py and tests/test_wordnet.py test it
+openinterpretability/agents/proposer.py::measure_claims  needs a model runner; tests/test_agents.py and tests/test_measure_pairs.py run it on a toy or fake runner
+openinterpretability/agents/proposer.py::observed_delta  needs a model runner; tests/test_agents.py and tests/test_measure_pairs.py run it on a toy or fake runner
+openinterpretability/agents/review_measurements.py::settle_first_token_floor  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
+openinterpretability/agents/review_measurements.py::measure_probes  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
+openinterpretability/agents/review_measurements.py::measure_counterfactuals  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
+openinterpretability/agents/review_measurements.py::lookahead_result  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
+openinterpretability/agents/review_measurements.py::causal_readouts  needs a model runner; tests/test_agents_review_measurements.py tests it on a fake runner
+openinterpretability/builder/significance.py::significance  reads and writes the host DiskMemo build cache via P_USEFUL; tests/test_builder_significance.py tests it with isolated cache
+openinterpretability/builder/model_facts.py::load_model_facts  reads Hugging Face cache or fetches config.json from the Hub; tests/test_builder_model_facts_exact.py tests it with stubs
+openinterpretability/builder/pending.py::open_experiments  reads $OPENINTERPRETABILITY_PENDING_FILE or calls gh; tests/test_pending.py and tests/test_builder_pending_exact.py test it
+openinterpretability/builder/registry_pii.py::scrub_errata  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py tests it with isolated cache
+openinterpretability/builder/registry_pii.py::scrub_experiments  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py tests it with isolated cache
+openinterpretability/builder/registry_pii.py::scrub_record  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py and tests/test_builder_pii.py test it
+openinterpretability/builder/sections.py::render_reference_pages  renders full repository reference pages via labinacan.site.sections; tests/test_builder_sections.py tests it with stubs
+openinterpretability/builder/users.py::merged_prs  runs git log on the host repository history; tests/test_users.py and tests/test_builder_users_exact.py test it
+openinterpretability/builder/users.py::pr_authors  calls the GitHub API and reads/writes $OPENINTERPRETABILITY_PR_AUTHORS_CACHE; tests/test_users.py and tests/test_builder_users.py test it
+openinterpretability/builder/users.py::load_users  runs git log and queries GitHub API through merged_prs and pr_authors; tests/test_users.py and tests/test_builder_users_exact.py test it
+openinterpretability/builder/parquet_export.py::record_to_row  needs a full AuditRecord fixture; tests/test_builder_parquet_export.py and tests/test_builder_parquet_export_exact.py test it
+openinterpretability/builder/parquet_export.py::experiment_row  needs a full Experiment and AuditRecord fixture; tests/test_builder_parquet_export.py and tests/test_builder_parquet_export_exact.py test it
+openinterpretability/harness/ane/convert.py::compile_to  needs coremltools on Apple silicon and writes a .mlmodelc bundle; tests/test_harness_ane_convert.py tests it with a fake coremltools
+openinterpretability/harness/ane/convert.py::load  needs coremltools and a compiled .mlmodelc bundle; tests/test_harness_ane_convert.py tests it with a fake coremltools
+openinterpretability/harness/ane/convert.py::predict  needs a Core ML CompiledMLModel and stores arrays in module-level _INPUTS; tests/test_harness_ane_convert.py tests it with a fake model
+openinterpretability/harness/ane/cache.py::ConversionCache.default  reads $OPENINTERPRETABILITY_COREML_CACHE, $OPENINTERPRETABILITY_COREML_CACHE_GB, and host ~/.cache; tests/test_harness_ane_cache.py tests it with monkeypatch
+openinterpretability/harness/ane/backend.py::AneScan.for_model  checks coremltools, prunes host macOS e5 bundle cache, and opens ConversionCache.default(); tests/test_harness_ane_backend.py tests it with monkeypatch
+openinterpretability/harness/ane/backend.py::AneScan.prepare  spawns a background compile thread and reads host memory and $OPENINTERPRETABILITY_ANE_PREPARE_MINUTES; tests/test_harness_ane_backend.py tests it with stubs
+openinterpretability/harness/ane/backend.py::AneScan.chunks  needs a NeuronHookRunner and compiled Core ML models; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::AneScan.batch_acts  runs compiled Core ML models through convert.predict; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::AneScan.compiled  compiles and loads Core ML .mlmodelc bundles; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::prepare_minutes  reads $OPENINTERPRETABILITY_ANE_PREPARE_MINUTES; tests/test_harness_ane_backend.py tests it with monkeypatch
+openinterpretability/harness/cpu_speed.py::apply_cpu_threads  reads host CPU count and load average and mutates process-wide torch.set_num_threads; tests/test_cpu_speed.py and tests/test_harness_cpu_speed.py test it with monkeypatch
+openinterpretability/harness/environment.py::device_name  reads host CUDA GPU name, sysctl, or /proc/cpuinfo; tests/test_harness_environment.py tests it with monkeypatch
+openinterpretability/harness/cuda_devices.py::utilization  runs nvidia-smi in a subprocess and sleeps between readings; tests/test_harness_cuda_devices.py tests it with monkeypatch
+openinterpretability/harness/cuda_devices.py::plan_cuda  reads host CUDA device count, lease files, and nvidia-smi; tests/test_harness_cuda_devices.py tests it with monkeypatch
+openinterpretability/harness/attribution.py::attribution_patching  needs a model runner with forward and backward passes; tests/test_harness_attribution.py tests it on a toy model
+openinterpretability/harness/specificity.py::specificity  needs a WordNet Lexicon, model runner, and auditable unit; tests/test_harness_specificity.py tests it with stubs
+openinterpretability/harness/superpositions.py::scan_superposition  needs a model runner and corpus to run scan_latent; tests/test_superpositions.py and tests/test_harness_superpositions.py test it on a toy model
+openinterpretability/harness/causal.py::causal_metrics  needs a model runner and counterfactual patching setup; tests/test_harness_causal.py tests it on a toy model
+openinterpretability/harness/crossref.py::align_layer  loads a dictionary checkpoint through load_spec and reads model MLP weights; tests/test_crossref.py and tests/test_harness_crossref.py test it
+openinterpretability/harness/dreaming.py::dream  needs a differentiable model runner with forward and backward passes; tests/test_dreaming.py tests it on a toy model
+openinterpretability/harness/memory.py::load_causal_lm  loads a Hugging Face AutoModelForCausalLM checkpoint and optional accelerate disk offload; tests/test_memory.py and tests/test_harness_memory.py test it with stubs
+openinterpretability/harness/patchscope.py::patchscope  needs a hooked decoder-layer runner and tokenizer for greedy decoding; tests/test_patchscope.py and tests/test_harness_patchscope.py test it
+openinterpretability/harness/circuit_measures.py::task_means  needs a hooked model runner with forward passes over clean and corrupted pairs; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::ablated  needs a hooked model runner and task means; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::measures  needs a hooked model runner and task means; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::null_necessity  runs repeated ablated forward passes through a hooked model runner; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::attribution  needs a differentiable hooked model runner for clean forward and corrupted backward passes; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/covariance.py::joint_ablation  needs a hooked model runner to measure clean and ablated KL divergence; tests/test_covariance.py and tests/test_harness_covariance.py test it
+openinterpretability/harness/features.py::scan_feature  loads a dictionary and scans corpus texts through a model runner; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::scan_latent  scans corpus texts through a hooked model runner and dictionary; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::latent_activations  runs a hooked model runner through dictionary_io to encode one prompt; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::write_changes  runs a hooked model runner on base and counterfactual prompts; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::patch_features  needs a hooked model runner for batched dictionary patching interventions; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/heads.py::scan_head  runs multi-pass head scans, OV lens, and clustering through a hooked model runner with eager attention; tests/test_head_audit.py and tests/test_harness_heads.py test it
+openinterpretability/harness/heads.py::patch_heads  needs a hooked model runner for batched head patching interventions; tests/test_heads.py and tests/test_harness_heads.py test it
+openinterpretability/harness/input_attribution.py::integrated_gradients  needs a differentiable model runner with forward hooks and autograd passes; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/input_attribution.py::ablate_positions  needs a hooked model runner to replace token embeddings across forward passes; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/input_attribution.py::input_attribution  runs integrated gradients and single-token ablations through a model runner and tokenizer; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/jlens.py::transported_direction  needs a hooked model runner for central-difference residual perturbations; tests/test_jlens.py and tests/test_fast_lenses_attribution.py test it
+openinterpretability/harness/jlens.py::vocabulary_lens  needs a hooked model runner for Jacobian transport and unembedding projection; tests/test_jlens.py tests it
+openinterpretability/harness/jlens.py::direction_lens  needs a hooked model runner for Jacobian transport and unembedding projection; tests/test_jlens.py tests it
+openinterpretability/harness/probing.py::collect  needs a hooked model runner to capture MLP hidden and residual block outputs; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/probing.py::token_sets  collects training and held-out activations through a hooked model runner; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/probing.py::compare  needs a hooked model runner and submission to collect activations and fit probes; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/sister_passes.py::search  loads pairs of model runners and runs four multi-stage corpus passes; tests/test_harness_sister_passes.py tests it
+openinterpretability/harness/sisters.py::paired_rows  runs batched forward passes with cache across two model runners; tests/test_sisters.py tests it
+openinterpretability/harness/sisters.py::find_sisters  runs two-pass cross-model correlation searches and random basis rotations over two model runners; tests/test_sisters.py tests it
+openinterpretability/harness/steering.py::next_token_kls  runs batched forward passes with steering hooks through a model runner; tests/test_steering.py and tests/test_harness_steering.py test it
+openinterpretability/harness/steering.py::steering_samples  runs greedy generation, matched control, and fluency scoring through a model runner and tokenizer; tests/test_steering.py and tests/test_harness_steering.py test it
+openinterpretability/harness/wiring.py::weight_wiring  needs a full multi-layer transformer runner with MLP and attention projections; tests/test_wiring.py and tests/test_harness_wiring.py test it
+openinterpretability/harness/wiring_activations.py::activation_wiring  runs clean, gradient, and patched forward passes through a hooked model runner; tests/test_wiring.py and tests/test_harness_wiring_activations.py test it
+openinterpretability/planner_claims.py::open_pr_claims  runs gh pr list over the network; tests/test_planner_claims.py tests it with monkeypatch
+openinterpretability/planner_claims.py::branch_claims  runs git ls-remote against origin; tests/test_planner_claims.py tests it with monkeypatch
+openinterpretability/planner_claims.py::unit_claims  queries GitHub PRs and git origin branches through open_pr_claims and branch_claims; tests/test_planner_claims.py tests it
+openinterpretability/planner_claims.py::take_lock  pushes and fetches git lock refs on origin; tests/test_planner_claims.py tests it with a temporary bare repo
+openinterpretability/planner_claims.py::lock_unclaimed  pushes a git lock ref and queries GitHub and origin claims; tests/test_planner_claims.py tests it
+openinterpretability/planner_claims.py::release_lock  deletes a git lock ref on origin; tests/test_planner_claims.py tests it with a temporary bare repo
+openinterpretability/planner_models.py::model_config  reads Hugging Face cache or downloads config.json from the Hub; tests/test_planner_models.py tests it with stubs
+openinterpretability/planner_models.py::model_dims  reads Hugging Face cache or downloads config.json through model_config; tests/test_planner_models.py tests it with stubs
+openinterpretability/planner_models.py::model_heads  reads Hugging Face cache or downloads config.json through model_config; tests/test_planner_models.py tests it with stubs
+openinterpretability/explain_coverage.py::prompt_coverage  runs hooked forward passes and random baseline draws through a model runner; tests/test_explain_plan.py and tests/test_explain_coverage.py test it
+openinterpretability/explain_coverage.py::add_gains  runs hooked forward passes per planned experiment through a model runner; tests/test_explain_coverage.py tests it
+openinterpretability/explain_coverage.py::scorer  constructs KeptSets which runs clean and ablated forward passes through a model runner; tests/test_explain_family.py and tests/test_explain_batched.py test it
+openinterpretability/explain_coverage.py::coverage_plan  runs batched greedy forward passes through a model runner; tests/test_explain_plan.py tests it
+openinterpretability/explain_figure_data.py::figure_data  runs hooked forward passes and tokenizer decoding through a model runner; tests/test_explain_figure_data.py and tests/test_explanation_figures.py test it
+openinterpretability/explain_land.py::land_record  switches branches, commits, pushes to origin, and opens a GitHub PR; tests/test_explain_land.py and tests/test_explain_plan.py test it
+openinterpretability/explain_run.py::run_plan  drives the experiment loop with LLM agents or Claude Code sessions and git worktrees; tests/test_explain_run.py and tests/test_explain_family.py test it
+openinterpretability/explain_stopped.py::rank  runs hooked forward passes per blocked unit through a model runner; tests/test_explain_stopped.py tests it
+openinterpretability/answer_lens.py::states  runs hooked forward passes with hidden states through a model runner; tests/test_top_part3.py tests it
+openinterpretability/answer_lens.py::lens  runs final norm and unembedding projections through a model runner; tests/test_top_part3.py tests it
+openinterpretability/answer_lens.py::route_space  collects corpus hidden states and route directions through a model runner; tests/test_top_part3.py tests it
+openinterpretability/answer_lens.py::measures  runs clean and mean-ablated layer passes through a model runner; tests/test_top_part3.py tests it
+openinterpretability/answer_readings.py::read  runs forward, ablated, patched, and attribution passes through a model runner; tests/test_top_part3.py and tests/test_answer_records.py test it
+openinterpretability/answer_readings.py::read_all  runs layer views and route readings across prompts through a model runner; tests/test_top_part3.py and tests/test_answer_records.py test it
+openinterpretability/circuit_review.py::propose  runs attribution growth over a task through a model runner; tests/test_circuit_review.py tests it
+openinterpretability/circuit_review.py::review  measures faithfulness, necessity, and null sets through a model runner; tests/test_circuit_review.py tests it
+openinterpretability/embedding_space.py::corpus_states  samples hidden states across corpus windows through a model runner; tests/test_embedding_space.py tests it
+openinterpretability/embedding_space.py::route_directions  reads head outputs and neuron output directions through a model runner; tests/test_embedding_space.py tests it
+openinterpretability/hubs.py::layer_norms  reads layer output weights through a model runner; tests/test_hubs.py tests it
+openinterpretability/hubs.py::norm_row  computes hub output-weight norms against a model runner's layer weights; tests/test_hubs.py tests it
+openinterpretability/pole_effects.py::estimate  runs batched forward and backward attribution passes through a model runner; tests/test_pole_effects.py tests it
+openinterpretability/pole_effects.py::exact_effect  runs mean-ablated forward passes through a model runner; tests/test_pole_effects.py tests it
+openinterpretability/superposition_finders.py::last_token_activations  collects batched MLP activations through a model runner; tests/test_superposition_finders.py tests it
+openinterpretability/superposition_finders.py::grammatical_number  collects agreement activations through a model runner and fits sparse probes; tests/test_superposition_finders.py tests it
+openinterpretability/wiring_backfill.py::wire  computes weight and activation wiring for an archived record through a model runner; tests/test_wiring_backfill.py tests it
+openinterpretability/wiring_backfill.py::backfill  loads model runners and appends wiring rows for archived records; tests/test_wiring_backfill.py tests it
+openinterpretability/blends.py::build_blend  downloads and samples corpus presets from Hugging Face Hub; tests/test_corpus.py tests it with faked Hub fixtures
+openinterpretability/corpus_layouts.py::chat_formatter  queries Hugging Face Hub and downloads a tokenizer; tests/test_corpus_layouts.py tests it with stubs
+openinterpretability/corpus_rebuild.py::rebuild  downloads and rebuilds corpus presets from Hugging Face Hub; tests/test_corpus.py tests it with stubs
+openinterpretability/langid.py::model_path  downloads lid.176.ftz from dl.fbaipublicfiles.com into the host cache; tests/test_langid.py tests it with monkeypatch
+openinterpretability/langid.py::predict  loads the downloaded fastText lid.176.ftz model through model_path; tests/test_langid.py tests it with a fake model
+openinterpretability/langid.py::detect  classifies documents through predict and the downloaded fastText model; tests/test_langid.py tests it with a fake model
+openinterpretability/names.py::model_path  downloads and unpacks the 460 MB spaCy en_core_web_trf wheel into the host cache; tests/test_names.py tests it with monkeypatch
+openinterpretability/names.py::person_matches  runs the downloaded spaCy en_core_web_trf model and caches annotations on disk; tests/test_names.py tests it with a fake pipeline
+openinterpretability/names.py::pos_matches  runs the downloaded spaCy en_core_web_trf model and caches annotations on disk; tests/test_names.py tests it with a fake pipeline
+openinterpretability/toxicity.py::toxicity_matches  downloads and runs the 500 MB RoBERTa toxicity model with on-disk caching; tests/test_toxicity.py tests it with a fake scorer
+openinterpretability/toxicity.py::hate_matches  downloads and runs the 500 MB RoBERTa hate-speech model with on-disk caching; tests/test_toxicity.py tests it with a fake scorer

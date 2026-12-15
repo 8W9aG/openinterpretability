@@ -44,6 +44,16 @@ def unit_side(ident) -> str:
 
     Args:
         ident: Unit identifier with ``kind`` and optional ``pole`` attributes.
+
+    Returns:
+        The neuron pole name when present, else the single side name for ``ident.kind``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> unit_side(SimpleNamespace(kind="mlp_neuron_pole", pole="positive"))
+        'positive'
+        >>> unit_side(SimpleNamespace(kind="attn_head", pole=None))
+        'head'
     """
     return ident.pole or SIDES[ident.kind][0]
 
@@ -76,7 +86,17 @@ class Experiment:
 
     @property
     def set_aside(self) -> bool:
-        """Whether an erratum sets this experiment aside, so it counts toward no standing."""
+        """Whether an erratum sets this experiment aside, so it counts toward no standing.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> exp = Experiment(record=None, sig=None, id="e1", is_latest=True)
+            >>> exp.set_aside
+            False
+            >>> exp.errata = [SimpleNamespace(set_aside=True)]
+            >>> exp.set_aside
+            True
+        """
         return any(erratum.set_aside for erratum in self.errata)
 
     @property
@@ -85,6 +105,12 @@ class Experiment:
 
         An example is a re-evaluation. The two are not independent evidence, and must not
         be counted twice.
+
+        Examples:
+            >>> Experiment(record=None, sig=None, id="e1", is_latest=True).independent
+            True
+            >>> Experiment(record=None, sig=None, id="e2", is_latest=True, reuses="e1").independent
+            False
         """
         return self.reuses is None
 
@@ -93,25 +119,62 @@ class Experiment:
         """What the unit page groups the experiment under.
 
         That is a neuron experiment's pole, else ``head`` or ``feature``.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> ident = SimpleNamespace(kind="mlp_neuron_pole", pole="negative")
+            >>> rec = SimpleNamespace(submission=SimpleNamespace(identifier=ident))
+            >>> Experiment(record=rec, sig=None, id="e1", is_latest=True).side
+            'negative'
         """
         return unit_side(self.record.submission.identifier)
 
     @property
     def anchor(self) -> str:
-        """The experiment's old anchor on its unit's page, which now redirects to its page."""
+        """The experiment's old anchor on its unit's page, which now redirects to its page.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> ident = SimpleNamespace(kind="mlp_neuron_pole", pole="positive")
+            >>> rec = SimpleNamespace(submission=SimpleNamespace(identifier=ident))
+            >>> Experiment(record=rec, sig=None, id="e1", is_latest=True).anchor
+            'positive-e1'
+        """
         return f"{self.side}-{self.id}"
 
     @property
     def href(self) -> str:
-        """The experiment's own page."""
+        """The experiment's own page.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> ident = SimpleNamespace(slug="gpt2/L0/N1-positive")
+            >>> rec = SimpleNamespace(submission=SimpleNamespace(identifier=ident))
+            >>> Experiment(record=rec, sig=None, id="e1", is_latest=True).href
+            'models/gpt2/L0/N1-positive/e1.html'
+        """
         return experiment_href(self.record.submission.identifier.slug, self.id)
 
     @property
     def probe_set(self) -> str:
-        """The experiment whose probes this one measured: re-measurements share it."""
+        """The experiment whose probes this one measured: re-measurements share it.
+
+        Examples:
+            >>> Experiment(record=None, sig=None, id="e1", is_latest=True).probe_set
+            'e1'
+            >>> Experiment(record=None, sig=None, id="e2", is_latest=True, reuses="e1").probe_set
+            'e1'
+        """
         return self.reuses or self.id
 
     @property
     def counts(self) -> bool:
-        """Whether the pole's current status rests on this experiment."""
+        """Whether the pole's current status rests on this experiment.
+
+        Examples:
+            >>> Experiment(record=None, sig=None, id="e1", is_latest=True, role="current").counts
+            True
+            >>> Experiment(record=None, sig=None, id="e2", is_latest=False, role="earlier").counts
+            False
+        """
         return self.role in ("current", "standing_hypothesis")  # #4900: an earlier VERIFIED one

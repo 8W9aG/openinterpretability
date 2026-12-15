@@ -90,3 +90,26 @@ def test_an_answer_route_is_reviewed_again_on_every_side(gpt2):
     # Every side is the same model, so no route flips and none counts.
     assert row["flips"] == {"floor:self": False, "changed": False}
     assert row["counts"] is False
+
+
+def test_answer_routes_count_a_verified_route_that_flips_on_changed_only(monkeypatch):
+    from types import SimpleNamespace
+
+    import openinterpretability.answer_review as ar_review
+
+    statuses = {"base": "VERIFIED", "floor:self": "VERIFIED", "changed": "REJECTED"}
+    monkeypatch.setattr(
+        ar_review,
+        "review",
+        lambda runner, means, claim, probes, policy, seed: SimpleNamespace(
+            verdict=SimpleNamespace(
+                status=statuses[runner], gates={"g": statuses[runner] == "VERIFIED"}
+            )
+        ),
+    )
+    sides = {name: Plain(name, name) for name in statuses}
+    means = {name: {} for name in statuses}
+    rec = _record()
+    (row,) = routes.answer_routes(sides, [rec], means)
+    assert row["flips"] == {"floor:self": False, "changed": True}
+    assert row["counts"] is True

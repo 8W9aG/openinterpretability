@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The principal said that all tribal cultures in the region were ruled by elders, and the students wrote it down.",
+      "rationale": "Universal quantifier all with definite the, tests the hypothesis's explicit exclusion of universal referents; no singular indefinite token is present, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "\nThe committee reviewed the budget before the spring meeting and approved it without any changes.",
+      "rationale": "Definite the at the start of a line after a newline, testing the unusual-position edge of the definite class; the hypothesis predicts inactive because no indefinite entity is denoted.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Bryce Carroll used the placeholder utility to look for the page that was created in March.",
+      "rationale": "Named referent Bryce Carroll plus definite the and that, testing the named-entity exclusion; the text contains no claimed trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Every visitor who reached the placeholder page received the same notice about the account.",
+      "rationale": "Universal every with definite the, testing whether a universal quantifier is excluded from the hypothesis's indefinite class; the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Everything in the kitchen was clean after the party ended and the guests had gone home.",
+      "rationale": "Universal everything, a near-miss sharing the -thing suffix with the claimed something and anything; the hypothesis predicts inactive because it denotes the whole set, not one unspecified entity.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Everyone in the class passed the test, and the teacher was very pleased with the results.",
+      "rationale": "Universal everyone sharing the -one and -body family with the claimed someone; the hypothesis predicts inactive because the referent set is universal, not a single unspecified person.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The villagers said that nobody in the room had seen the fire from the hill last night.",
+      "rationale": "Negative quantifier nobody, a near-miss of somebody and someone with the same person sense; the hypothesis predicts inactive because it denotes zero entities, and rival 2 predicts inactive since nobody is off its list.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "There was nothing left in the fridge after the long weekend, so we went shopping again.",
+      "rationale": "Negative pronoun nothing sharing the -thing suffix with something; the hypothesis predicts inactive because it denotes no entity rather than one unspecified entity.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The soup was somewhat salty, but the children ate every bite of it without complaining.",
+      "rationale": "Same some- prefix as something, in the adverb somewhat, testing whether surface prefix alone drives the unit; the hypothesis predicts inactive since no entity is denoted.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We will finish the report someday soon, once the data from the survey finally arrives.",
+      "rationale": "Temporal adverb someday sharing the some- prefix with someone, a non-entity sense; the hypothesis predicts inactive, and rival 1 predicts active only through the definite the.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We could not find the keys anywhere in the house, even after the whole morning of searching.",
+      "rationale": "Locative adverb anywhere sharing the any- prefix with anything; the hypothesis predicts inactive because it denotes a place, not an entity, and no indefinite article or claimed token appears.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "我们把这个问题讨论了很久，最后还是没有结论。",
+      "rationale": "Chinese demonstrative 这个 (this) in a Chinese sentence with no 一个, testing the definite class in the language of the examples; the hypothesis predicts inactive, and rival 2 predicts inactive since Chinese is off its English list.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "每个人都来了，连老师也来了，大家一起吃了午饭。",
+      "rationale": "Chinese universal 每个 (each/every) with 人, testing the universal exclusion in Chinese; the hypothesis predicts inactive because it denotes all members, not one unspecified entity.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "那本书放在桌子上，封面已经很旧了，没有人动过。",
+      "rationale": "Chinese demonstrative 那本 (that book), a definite referent in Chinese; the hypothesis predicts inactive, and rival 2 predicts inactive because the token is not on its English list.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Der Mann kam gestern spät nach Hause und ging sofort ins Bett, ohne das Abendessen anzurühren.",
+      "rationale": "German definite der (the) in a German sentence, testing the definite class in the German language; the hypothesis predicts inactive because the referent is identified.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "El perro de la vecina ladra todas las noches desde el invierno pasado.",
+      "rationale": "Spanish definite el and universal todas, testing the definite and universal exclusions in Spanish without the claimed uno; the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Alle Kinder der Klasse haben die Prüfung bestanden, und die Lehrerin war sehr zufrieden.",
+      "rationale": "German universal alle (all) with definite der and die, testing the universal exclusion in German; the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "She said that the bridge would close in May, so the town planned the detour carefully.",
+      "rationale": "Conjunction that with definite the, testing the part-of-speech contrast in the claimed token that; the hypothesis predicts inactive because no indefinite is denoted, and rival 1 predicts active only through the definite the.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "# Read the config file before the loop starts, then return the default value if it is missing.",
+      "rationale": "Python code comment with definite the and no claimed token, testing a syntactic role change into a comment; the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We bought some apples and some bread at the market, but the bakery was already closed.",
+      "rationale": "Plural quantifier some, testing the hypothesis's singular requirement; some denotes an unspecified quantity, not one entity, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Ask somebody who knows the route before you leave the hotel in the morning.",
+      "rationale": "Paraphrase holdout with somebody, a singular indefinite not on the English list; the hypothesis predicts active as a singular indefinite denoting one unspecified person.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Er hat ein neues Auto gekauft und fährt jeden Tag damit zur Arbeit.",
+      "rationale": "German indefinite ein (a) in a new sentence, a cross-language holdout for the hypothesis's explicit German example; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Tengo uno de esos libros en casa y lo leo cada noche antes de dormir.",
+      "rationale": "Spanish uno (one) as a singular indefinite, a cross-language holdout for the hypothesis's explicit Spanish example; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "昨天有某人来过我的办公室，留下了一张纸条。",
+      "rationale": "Chinese 某人 (a certain person), a paraphrase of the unspecified-person sense in Chinese not among the examples; the hypothesis predicts active, and rival 2 predicts inactive since it is not an English token.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "门口站着一个人，我不认识他，也不知道他要找谁。",
+      "rationale": "Chinese 一个 followed by a person noun, an in-language holdout where the claimed token appears in a new frame; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "J'ai vu un chat noir dans le jardin ce matin, avant le lever du soleil.",
+      "rationale": "French indefinite un (a) with a definite le in the same probe, a cross-language holdout where the hypothesis predicts the indefinite fires; rival 2 predicts inactive since French is off its English list.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "She heard a noise from the attic and went up the stairs to check.",
+      "rationale": "English indefinite article a in a new narrative frame, a paraphrase of the singular indefinite concept without any listed token; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "If anybody calls while I am out, tell them I will return at noon.",
+      "rationale": "Singular indefinite anybody, a paraphrase of anyone and anything with a different surface token; the hypothesis predicts active and rival 2 predicts inactive since anybody is not on its list.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Mom said there is something hiding in the attic for us tonight!",
+      "rationale": "Children's story register with the claimed token something, testing a genre unlike the encyclopedic and web examples; the hypothesis predicts active and rival 2 also predicts active on the exact token.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "他昨天买了一个新手机，每天都拿着玩，非常开心。",
+      "rationale": "Chinese 一个 as an indefinite object in a shopping sentence, a new Chinese context for the claimed token; the hypothesis predicts active and rival 2 predicts inactive.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    }
+  ]
+}

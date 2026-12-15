@@ -28,6 +28,17 @@ def render_circuits(
         found: Wiring circuits found for ``model``.
         found_hubs: Hub units found for ``model``.
         studied: Unit page hrefs that the build writes.
+
+    Returns:
+        Mapping from each unit's page href to the circuit or hub page href that covers it.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> render = lambda *args, **kwargs: None
+        >>> render.common = {}
+        >>> model = SimpleNamespace(slug="gpt2", layers=[])
+        >>> render_circuits(render, model, [], [])
+        {}
     """
     slug = model.slug
     pages = unit_pages(slug, found, found_hubs)

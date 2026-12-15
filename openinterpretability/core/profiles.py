@@ -89,7 +89,12 @@ class ClusterScore(StrictModel):
 
     @property
     def above_null(self) -> bool:
-        """True when the score is higher than the null's 95th percentile."""
+        """True when the score is higher than the null's 95th percentile.
+
+        Examples:
+            >>> ClusterScore(vectors="q", score=0.4, null=0.2, k=2).above_null
+            True
+        """
         return self.score > self.null
 
 
@@ -177,6 +182,15 @@ def output_site_of(input_site: DictionarySite) -> DictionaryOutputSite:
 
     Args:
         input_site: Activation site where the dictionary reads its input tensor.
+
+    Returns:
+        ``"resid_post"`` for residual-stream SAEs, else ``"mlp_out"``.
+
+    Examples:
+        >>> output_site_of("resid_post")
+        'resid_post'
+        >>> output_site_of("mlp_in")
+        'mlp_out'
     """
     return "resid_post" if input_site == "resid_post" else "mlp_out"
 
@@ -299,12 +313,26 @@ class SuperpositionProfile(StrictModel):
 
     @property
     def input_site(self) -> str:
-        """Where the direction reads: the MLP's hidden activations."""
+        """Where the direction reads: the MLP's hidden activations.
+
+        Examples:
+            >>> m = [SuperpositionMember(neuron_idx=1, weight=1.0),
+            ...      SuperpositionMember(neuron_idx=2, weight=-0.5)]
+            >>> SuperpositionProfile(members=m, method="circuit", source="s").input_site
+            'mlp_hidden'
+        """
         return "mlp_hidden"
 
     @property
     def neurons(self) -> list[int]:
-        """The member neurons, in order."""
+        """The member neurons, in order.
+
+        Examples:
+            >>> m = [SuperpositionMember(neuron_idx=1, weight=1.0),
+            ...      SuperpositionMember(neuron_idx=2, weight=-0.5)]
+            >>> SuperpositionProfile(members=m, method="circuit", source="s").neurons
+            [1, 2]
+        """
         return [m.neuron_idx for m in self.members]
 
 
@@ -317,6 +345,16 @@ def superposition_id(members: list[SuperpositionMember]) -> str:
 
     Args:
         members: Member neurons and their weights defining the superposition direction.
+
+    Returns:
+        Twelve-character lowercase hex digest that identifies the direction.
+
+    Examples:
+        >>> superposition_id([
+        ...     SuperpositionMember(neuron_idx=1, weight=2.0),
+        ...     SuperpositionMember(neuron_idx=3, weight=-1.0),
+        ... ])
+        'cf5edf097732'
     """
     ordered = sorted(members, key=lambda m: m.neuron_idx)
     top = max(abs(m.weight) for m in ordered)
@@ -352,6 +390,21 @@ def require_unit_profile(model: _Model) -> _Model:
 
     Args:
         model: Scan evidence or submission whose unit kind must match its profile fields.
+
+    Returns:
+        ``model`` unchanged once its profile fields match its unit kind.
+
+    Raises:
+        ValueError: When a required profile is missing or an unrelated profile is set.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ns = SimpleNamespace(
+        ...     identifier=SimpleNamespace(kind="mlp_neuron_pole"),
+        ...     head_profile=None, dictionary_profile=None, superposition_profile=None,
+        ... )
+        >>> require_unit_profile(ns) is ns
+        True
     """
     kind = model.identifier.kind
     for field, owner, unit, why in (
@@ -360,7 +413,7 @@ def require_unit_profile(model: _Model) -> _Model:
         ("superposition_profile", "superposition", "a superposition", "its members"),
     ):
         present = getattr(model, field) is not None
-        units = unit.split(" ", 1)[1] + "s"
+        units = unit.split(maxsplit=1)[1] + "s"
         if kind == owner and not present:
             raise ValueError(f"{unit} needs a {field}: {why} defines strength")
         if kind != owner and present:

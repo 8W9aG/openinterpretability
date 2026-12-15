@@ -27,10 +27,19 @@ _KIND_SALT = 0x4EAD  # mixes the audit seed into the kind draw's own generator
 
 
 def head_share(pyproject: Path = Path("pyproject.toml")) -> float:
-    """Return ``[tool.openinterpretability] head_share``, or the default.
+    r"""Return ``[tool.openinterpretability] head_share``, or the default.
 
     Args:
         pyproject: Path to ``pyproject.toml`` holding the planner settings.
+
+    Returns:
+        Configured attention-head draw share, or :data:`DEFAULT_HEAD_SHARE`.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text("[tool.openinterpretability]\nhead_share = 0.2\n")
+        >>> head_share(p)
+        0.2
     """
     from openinterpretability.planner import _config
 
@@ -45,6 +54,13 @@ def explore_audit(model: str, seed: int, window: int | None, unit: str | None = 
         seed: Random seed passed to ``--seed`` so the unit choice reproduces.
         window: Optional scan window length in tokens, or None for the model default.
         unit: Optional unit kind passed to ``--unit``, such as ``"head"``.
+
+    Returns:
+        CLI command string for ``open-interpretability audit``.
+
+    Examples:
+        >>> explore_audit("m", 7, 512, unit="head")
+        'open-interpretability audit --model m --random --seed 7 --unit head --window-tokens 512'
     """
     audit = f"open-interpretability audit --model {model} --random --seed {seed}"
     if unit:
@@ -60,18 +76,34 @@ def is_head_draw(audit_seed: int, share: float) -> bool:
     Args:
         audit_seed: The explore draw's audit seed, salted for the unit-kind draw.
         share: Probability in ``[0, 1]`` of selecting an attention head.
+
+    Returns:
+        True when the salted draw falls below ``share``.
+
+    Examples:
+        >>> is_head_draw(0, 0.0), is_head_draw(0, 1.0)
+        (False, True)
     """
     return random.Random(audit_seed ^ _KIND_SALT).random() < share
 
 
 def head_draw(model: str, audit_seed: int, pyproject: Path, window: int | None) -> Candidate | None:
-    """A random head audit of ``model``, or None when the draw stays a neuron pole.
+    r"""A random head audit of ``model``, or None when the draw stays a neuron pole.
 
     Args:
         model: The Hugging Face model identifier to audit.
         audit_seed: Random seed for both the head-share check and the audit command.
         pyproject: Path to ``pyproject.toml`` used to read ``head_share``.
         window: Optional scan window length in tokens, or None for the model default.
+
+    Returns:
+        An explore :class:`Candidate` for an attention head, or None.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text("[tool.openinterpretability]\nhead_share = 1.0\n")
+        >>> head_draw("toy/m", 3, p, None).skills
+        ['attention-head-audit']
     """
     from openinterpretability.planner import Candidate, _audit_options
 
@@ -104,6 +136,14 @@ def neuron_draw(
         window: Optional scan window length in tokens, or None for the model default.
         chance: Model selection probability, or None when the pool has one model.
         why: Reason the planner selected this model, shown in the rationale.
+
+    Returns:
+        An explore :class:`Candidate` for a uniformly random neuron pole.
+
+    Examples:
+        >>> c = neuron_draw("toy/m", 5, None, None, "coverage")
+        >>> (c.kind, c.model, c.commands[0])
+        ('explore', 'toy/m', 'open-interpretability audit --model toy/m --random --seed 5')
     """
     from openinterpretability.planner import SKILLS, Candidate, _audit_options
 

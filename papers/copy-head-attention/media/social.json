@@ -1,0 +1,28 @@
+{
+ "source": "media/swaps.svg",
+ "sha256": "abd90c3bb0ff840ae4c0c3b4d29ea5092997ede2fbd45108fc59974b2ee97362",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "ablation": {
+   "sha256": "7ca087ae3dc63e5b99403d0bb752d0597497aefa600b2561dd7f49af0462bb92",
+   "files": [
+    "social-ablation.mp4",
+    "social-ablation.png"
+   ]
+  },
+  "parts": {
+   "sha256": "2f10ae9f71ca951505a1e632823e1ebcfd16efe9d20158e95dc304408c90a2d2",
+   "files": [
+    "social-parts.png"
+   ]
+  },
+  "swaps": {
+   "sha256": "abd90c3bb0ff840ae4c0c3b4d29ea5092997ede2fbd45108fc59974b2ee97362",
+   "files": [
+    "social-swaps.png"
+   ]
+  }
+ }
+}

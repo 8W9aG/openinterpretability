@@ -66,6 +66,12 @@ class ConfoundAccumulator:
             ids: Token IDs for each counted token in the batch.
             positions: Sequence positions for each counted token in the batch.
             strengths: Pole strengths aligned with ``ids`` and ``positions``.
+
+        Examples:
+            >>> acc = ConfoundAccumulator()
+            >>> acc.update(torch.tensor([2, 2]), torch.tensor([0, 1]), torch.tensor([1.0, 3.0]))
+            >>> acc.total.tolist()
+            [2.0, 4.0, 10.0]
         """
         values = strengths.double()
         self._add(self.token, ids.long(), values)
@@ -94,6 +100,20 @@ class ConfoundAccumulator:
         Args:
             tokenizer: Tokenizer used to decode trigger token IDs, or ``None`` for string IDs.
             min_count: Minimum count required for a token to enter trigger stats or Spearman.
+
+        Returns:
+            A :class:`ConfoundProfile` summarizing token, position, and frequency confounds.
+
+        Examples:
+            >>> acc = ConfoundAccumulator()
+            >>> acc.update(
+            ...     torch.tensor([1, 1, 2, 2]),
+            ...     torch.tensor([0, 1, 0, 1]),
+            ...     torch.tensor([2.0, 2.0, 0.0, 0.0]),
+            ... )
+            >>> profile = acc.finalize(tokenizer=None, min_count=2)
+            >>> (profile.token_r2, profile.position_r2, profile.trigger_tokens[0].token)
+            (1.0, 0.0, '1')
         """
         if not self.token:
             return ConfoundProfile(
@@ -150,6 +170,21 @@ def baseline_predictions(
         texts: Probe texts to classify under each trivial baseline.
         threshold: Mean-strength cutoff defining trigger tokens and hot positions.
         skip_first: Whether to skip the first token of each probe.
+
+    Returns:
+        Mapping from baseline name (``"token identity"`` and ``"position"``) to per-text
+        boolean predictions.
+
+    Examples:
+        >>> profile = ConfoundProfile(
+        ...     token_r2=1.0, position_r2=0.0, frequency_correlation=0.0, min_count=1,
+        ...     trigger_tokens=[TokenStat(token="a", token_id=1, mean_strength=2.0, count=3)],
+        ...     position_means=[0.0, 2.0],
+        ... )
+        >>> def tok(ts, return_tensors="pt"):
+        ...     return {"input_ids": torch.tensor([[1 if w == "a" else 2 for w in ts[0].split()]])}
+        >>> baseline_predictions(profile, tok, ["b a", "b"], threshold=1.0)
+        {'token identity': [True, False], 'position': [True, False]}
     """
     triggers = {t.token_id for t in profile.trigger_tokens if t.mean_strength >= threshold}
     hot_positions = {p for p, m in enumerate(profile.position_means) if m >= threshold}
@@ -176,6 +211,15 @@ def length_predictions(
         tokenizer: Tokenizer used to count each text's tokens.
         texts: Probe texts to score by token length.
         skip_first: Whether to exclude the first token from each length count.
+
+    Returns:
+        Mapping from each distinct length cutoff label to its per-text boolean predictions.
+
+    Examples:
+        >>> def tok(ts, return_tensors="pt"):
+        ...     return {"input_ids": torch.zeros((1, len(ts[0].split())), dtype=torch.long)}
+        >>> length_predictions(tok, ["one", "one two"])
+        {'probe length ≥ 1 tokens': [True, True], 'probe length ≥ 2 tokens': [False, True]}
     """
     lengths = [
         len(tokenizer([text], return_tensors="pt")["input_ids"][0]) - int(skip_first)
@@ -199,6 +243,20 @@ def length_ratio(probes: Sequence[Any], tokenizer, skip_first: bool) -> float | 
         probes: Probes partitioned by ``expected_active``.
         tokenizer: Tokenizer used to count each probe's tokens.
         skip_first: Whether to exclude the first token from each length count.
+
+    Returns:
+        Ratio of the larger group median token length to the smaller, or ``None`` if a group is
+        empty.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tok = SimpleNamespace(encode=lambda text: text.split())
+        >>> probes = [
+        ...     SimpleNamespace(text="a b c d", expected_active=True),
+        ...     SimpleNamespace(text="a b", expected_active=False),
+        ... ]
+        >>> length_ratio(probes, tok, skip_first=False)
+        2.0
     """
     groups: dict[bool, list[int]] = {True: [], False: []}
     for probe in probes:
@@ -217,6 +275,19 @@ def length_warning(probes: Sequence[Any], tokenizer, skip_first: bool) -> str | 
         probes: Probes partitioned by ``expected_active``.
         tokenizer: Tokenizer used to count each probe's tokens.
         skip_first: Whether to exclude the first token from each length count.
+
+    Returns:
+        Warning text when the median length ratio exceeds :data:`LENGTH_RATIO_WARN`, else ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tok = SimpleNamespace(encode=lambda text: text.split())
+        >>> probes = [
+        ...     SimpleNamespace(text="a b", expected_active=True),
+        ...     SimpleNamespace(text="a b", expected_active=False),
+        ... ]
+        >>> length_warning(probes, tok, skip_first=False) is None
+        True
     """
     ratio = length_ratio(probes, tokenizer, skip_first)
     if ratio is None or ratio <= LENGTH_RATIO_WARN:

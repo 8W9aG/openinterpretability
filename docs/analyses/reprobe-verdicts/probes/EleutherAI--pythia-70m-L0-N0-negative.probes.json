@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "After long talks, the small firm finally reached profit in spring, selling cloth shoes across town.",
+      "rationale": "Tests H's past-participle ceiling claim for fixed token ' reached' with retrospective no-context lookup. Text contains literal ' reached', so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "My grandmother looks happy now, with red birds singing outside her bright kitchen window.",
+      "rationale": "Tests H's common-content-word subset for fixed token ' happy'. Contains literal ' happy', so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She keeps a small savings account open at the local bank for daily needs.",
+      "rationale": "Tests H's common-content-word subset for fixed token ' account'. Contains literal ' account', so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The play yard sits adjacent to a green field behind our street.",
+      "rationale": "Tests H's common-content-word subset for fixed token ' adjacent'. Contains literal ' adjacent', so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The dog needs daily postoperative care with bandage change and rest in a quiet room.",
+      "rationale": "Tests H's medical-term subset for fixed token ' postoperative'. Contains literal ' postoperative', so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The clinic gave a clear diagnosis after blood work and a brief exam in spring.",
+      "rationale": "Tests H's medical-term subset for fixed token ' diagnosis'. Contains literal ' diagnosis', so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "from search import client\nclient = Google(\"maps\")\nprint(client.find(town))",
+      "rationale": "Cross-language Python holdout for fixed token ' Google' whatever programming language. Contains literal ' Google', so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mon cher (ami) joue dans le jardin vert avec les enfants du village.",
+      "rationale": "Other-language holdout for fixed token 'ami' whatever language. Contains literal ami in (ami), so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The nurse moved the sick man to the ICU for close watch (REM sleep check) through the night.",
+      "rationale": "Tests H's uppercase-abbreviation subset for fixed tokens ' ICU' and 'REM'. Contains literals, so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Dawn lit the high valley where a small farm stood among pine woods. Goats bleated in pens, hens clucked, smoke rose from a stone chimney. The folk woke early, boiled oats, swept yards, fed pigs, mended fences. Boys lugged pails from a clear spring, girls spun wool, elders wove baskets. Noon brought soup, bread, apples. Afternoon brought rain, so all shelved work and told lore of old storms, wolves, lost sheep. Evening brought calm skies, red clouds, cool air. Lamps were lit, songs sung, tales swapped till sleep. On the third day, kin from below brought salt, sugar, cloth to swap for cheese, honey. Laughter rang, pipes played, feet tapped. Then after supper by bright fire, the elder had taken a seat by the hearth to chant the old planting chant for spring sowing. After that, life went on as before. Fields were plowed, seeds sown, ditches cleared. Rains fell soft, sprouts rose green. Weeds were pulled, pests chased. Summer brought hay, berries, long light. Autumn brought harvest, cider, fairs. Winter brought snow, quiet, mending by fire. Year turned, children grew tall, elders grew grey, dogs grew old, yet the valley held its rhythm, season by season, song by song, fire by fire, meal by meal, tale by tale, path by path, hill by hill, star by star.",
+      "rationale": "Long-context holdout for fixed token ' taken' deep in passage testing retrospective lookup with no context dependence. Contains single literal ' taken', so H predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The small crew walked slowly toward the South Pole through blowing snow, tired and cold after weeks on ice.",
+      "rationale": "Tests H's fixed-subset floor: same expedition topic as ' reached' examples but no claimed trigger. Contains walked and no literal ' reached'/' held'/' taken' etc, so H predicts inactive despite past-tense category.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After the long hike, the children drank cool clear water from steel bottles under tall pine shade.",
+      "rationale": "Tests H's fixed-subset claim against rival water example. Contains water but no literal claimed activating token, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She studied late in the quiet library, reviewing notes for her history exam with strong coffee nearby.",
+      "rationale": "Tests H's floor for academic past verb not in fixed list. Contains studied but no literal ' reached'/' diagnosis'/' medical' etc, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The nurse checked the young boy's fever in the small clinic while his father waited outside worried.",
+      "rationale": "Same-topic health no-feature negative testing medical subset. Contains nurse/fever/clinic but no literal ' postoperative'/' diagnosis'/' medical', so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The professor gave a long lecture on ancient Rome while students wrote notes in silence.",
+      "rationale": "Academic-topic no-feature negative. Contains professor/lecture but no literal claimed trigger, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The crew watches the NASA rocket lift off from the launch pad in Florida at dawn.",
+      "rationale": "Tests H's fixed uppercase subset vs any-acronym reading. Contains NASA but no literal 'REM'/' ICU'/' USB', and no other claimed trigger, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Two agents from the FBI search the old warehouse near the river at night.",
+      "rationale": "Tests H's fixed subset vs acronym-only reading. Contains FBI but no literal claimed trigger, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The signal flag reads SER in bold letters on the north gate of the depot.",
+      "rationale": "Tests H's explicit inactive class s-initial short tokens that drive positive pole. Contains SER with no literal claimed activating token, so H predicts inactive under exception clause.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The badge code shows CAR in large print above the entry door of the hall.",
+      "rationale": "Tests H's explicit inactive class r-final short tokens. Contains CAR with no literal claimed trigger, so H predicts inactive under exception clause.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She is running fast around the park each morning before breakfast with friends.",
+      "rationale": "Tests H's explicit gerund floor for ' running'. Contains literal inactive token and no literal claimed activating token, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Say hello now, I hope your morning stays calm and bright with sunshine.",
+      "rationale": "Tests H's explicit greeting floor for fixed token ' hello'. Contains literal inactive ' hello' lowercase with space and no literal claimed activating token, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Old steel rails shine under rain on the empty track beyond town.",
+      "rationale": "Tests H's explicit s-initial floor for ' rails' as noun. Contains inactive token and no literal claimed trigger, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He rails against loud music late at night, shouting from his porch.",
+      "rationale": "POS-change hard negative keeping same token ' rails' as verb vs noun. Hypothesis claims no context dependence but fixed per-token inactive value, contains no literal claimed trigger, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The cat and the dog and the bird sit by the door and by the window for hours.",
+      "rationale": "Tests H's function-word floor for ' the'/' and'. Contains no literal claimed activating token, only function words plus nouns not in fixed list, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": ";;; ... ,,, ::: !!! ??? /// --- *** ### @@@ %%% &&& ((()))",
+      "rationale": "Tests H's single-character and punctuation floor. Contains no literal claimed trigger token, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# rails need oil after rain - check north track soon",
+      "rationale": "Syntax-role hard negative with ' rails' inside code comment vs prose. Contains inactive token and no literal claimed trigger whatever syntax, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "msg = \"hello hello hello hello hello hello hello\"",
+      "rationale": "Syntax-role hard negative with greeting inside string literal. Contains multiple ' hello' inactive tokens and no literal claimed activating token, so H predicts inactive whatever syntax.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "def f(x):\n    return x + 1",
+      "rationale": "Syntax-role hard negative with return as keyword. Contains no literal claimed trigger token, only code keywords and single characters, so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Sunrise painted tall dunes gold as the caravan woke before light. Men walked beside camels loaded with sacks of dates, salt, dry figs. Women sang soft songs while children rode high on wool blankets. The old leader raised his staff and pointed east toward distant wells. Dogs ran ahead, barking at birds that rose from low shrubs. Cool wind eased heat of coming noon. At midday the group paused under palm shade beside a stone well. They drew cool water, drank deep, washed dust from faces, shared bread, cheese, olives. Camels knelt and rested while boys poured water into wood troughs. After rest, the leader told tales of old trade paths, lost cities, brave guides. Listeners sat in a wide ring, eyes bright, minds open to lore of desert. When shadows grew long, they packed sacks, tied ropes, lifted loads onto camel backs. They walked again, singing in rhythm with slow steps, watching sky turn pink, then violet. Stars came out cold and sharp while moon climbed over black ridge. Camp was made in a hollow shielded from wind by rocks. Fires were lit with dry brush, pots set to boil, lentils cooked with onions, pepper. Smoke rose straight, scent drifted wide. After dinner, guards stood watch in pairs, eyes scanning dark. Jackals called far off, answered by echo from cliffs. Children slept under wool covers, breathing slow. Before dawn, cooks woke, boiled tea, baked flat bread on hot stones. The scent of tea woke sleepers, who rose, stretched, folded blankets. Camels groaned as loads were tied again. The leader checked sun, wind, then gave sign to move. They crossed a dry river bed lined with white stones, climbed a low pass, saw green palms far below. Birds circled above water, goats grazed near huts. Villagers came out to greet traders, offering milk, fruit, fresh bread. Barter went on till noon, with laughter, jokes, loud talk. Children played with goats, chased hens, splashed in shallow pools. Old friends embraced, shared news of births, weddings, rains. By dusk, the caravan left the oasis, moving west toward red hills. Night fell fast, wind rose, sand hissed. Lanterns were lit, songs resumed, steps kept time. A young boy played a reed flute, notes thin and sweet. Elders spoke of stars as guides, naming constellations, telling myths of sky hunters. Sleep came in shifts, with dreams of rain, rivers, green fields. At dawn, frost covered blankets, breath showed white. They drank hot tea, ate dates, rubbed hands warm. The path climbed steep, stones loose under feet. Camels slipped, groaned, steadied. Men pushed from behind, shouting cues. At the crest, a vast plain spread out, dotted with thorn trees, grazing herds. Smoke from distant fires signaled a town. Drums beat faint, dogs barked. The caravan moved down, tired but eager, toward rest, food, soft beds. Traders in town opened gates, led camels to yards, unloaded sacks, weighed goods, paid coin. Feasts were laid, music played, dancers spun. For three days they rested, mended ropes, patched sacks, oiled leather, shod camels. Then news came of storms north, so they chose a south path home, longer but safe. They left at sunrise, singing farewell songs, waving to hosts. The road home wound through hills, valleys, dry scrub. They saw antelope, hares, eagles. Nights grew cold, days stayed mild. Wells were few, so water was rationed well with caution. Each person got equal share, no quarrels rose. At last, known hills rose, smoke from home fires showed. Shouts of joy broke out, runners went ahead to bear news. Kin rushed out, embraced travelers, wept, laughed. Tables were spread, lamps lit, drums beat. The return feast lasted till dawn, with songs, tales, dance.",
+      "rationale": "Long-context hard negative 500+ tokens testing whole-context vs single-token lookup. Contains walked/water and many past verbs but no literal claimed trigger like ' reached'/' taken'/' diagnosis', so H predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Morning light fell on tall roofs as crowds woke early to watch the sky. Buses rolled in, trains unloaded, streets filled with noise, flags, drums. Children perched on shoulders, elders shaded eyes, vendors sold juice, buns, fruit. All faced east where a thin white plume rose. Loudspeakers crackled, a voice counted down, smoke bloomed, flame glowed. The NASA rocket lifted slow, then fast, roaring through low clouds, leaving a bright trail. Cheers broke out, whistles blew, hands clapped. After lift, crowds lingered, bought pins, photos, hats, shared tales of past launches, debated boosters, fuel, orbits. By noon, heat grew, shade thinned, thirst rose. Folk queued at fountains, splashed faces, drank deep. Police guided lines, kept order, smiled. In the afternoon, tents opened with models, suits, capsules, moon rocks behind glass. Boys stared, girls asked keen questions, guides replied with lore of flights, stars, planets. Films played on wide screens showing labs, pads, crews in white suits. Dusk brought lights, music, dance on a wood stage. Food stalls grilled corn, onions, peppers, fish. Lanterns swayed, moths circled. Night brought cool wind, clear sky, bright stars. Telescopes lined the square, lines formed to glimpse rings, craters. Scholars spoke of orbits, comets, tides. Babies slept in arms, dogs dozed under benches. At midnight, rain threatened, clouds massed, wind freshened. Crews packed gear, folded tents, coiled cables, swept litter. Streets emptied slow, lights dimmed. By dawn, only sweepers stayed, brushing dust, stacking chairs, loading trucks. Pigeons returned, sun rose pale, the plume long gone, yet talk stayed of the climb, the roar, the fire, the pride of the day the rocket rose and the town watched as one.",
+      "rationale": "Long-context hard negative with acronym but no claimed trigger. Contains NASA with no literal 'REM'/' ICU'/' reached' etc, so H predicts inactive despite many past verbs.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    }
+  ]
+}

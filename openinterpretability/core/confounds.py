@@ -82,7 +82,19 @@ class LabelConfound(StrictModel):
 
     @property
     def has_active_match(self) -> bool:
-        """Return whether a match label set has active tokens; most units have none."""
+        """Return whether a match label set has active tokens; most units have none.
+
+        Examples:
+            >>> lc = LabelConfound(
+            ...     r2=0.1,
+            ...     mutual_information_bits=0.2,
+            ...     labelled_tokens=10,
+            ...     unlabelled_tokens=0,
+            ...     levels=[LabelStat(label="email", count=2, mean_strength=1.0, active=1)],
+            ... )
+            >>> lc.has_active_match
+            True
+        """
         return any(s.label != NO_MATCH and s.active > 0 for s in self.levels)
 
 

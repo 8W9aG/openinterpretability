@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Honestly, it is cold outside today, so we stayed inside and played cards by the fire.",
+      "rationale": "Light pronoun subject with copula 'is', which the hypothesis says fires only weakly, so it is predicted inactive; rival 1 predicts it fires strongly.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Looking back at the trip, it was obvious we had lost the trail, and nobody wanted to admit it.",
+      "rationale": "Copula 'was' after the light pronoun 'it' with a short clause, tests the weak-fire clause for pronoun subjects.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "48 students signed up for the evening class, and the rest waited for the spring term.",
+      "rationale": "Digits open the sentence as a leading chunk with no multi-token number before them, which the hypothesis says fires only weakly.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "1776 marked the start of the revolt, which many local historians still describe in detail.",
+      "rationale": "The year 1776 appears as a leading chunk, not as trailing digits completing a multi-token number, so the hypothesis predicts inactive even though the claimed token appears; rival 2 predicts a memorized digit bigram.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "The allotment measures 12 are, a unit still used in some land registries across Europe.",
+      "rationale": "The token 'are' is a land-area unit, not a copula predicating a subject noun phrase, so it tests the same token in another sense.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Land is sold per are in that region, so buyers compare prices per hectare instead.",
+      "rationale": "Copula 'is' after a short bare subject 'Land' and the unit 'are' in the same sentence, neither predicating a long or complex subject noun phrase.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "A supreme being watches over the village in the old tale that grandmothers told at night.",
+      "rationale": "The token 'being' is used as a noun inside a subject with no copula or auxiliary predicating it, so it tests the trigger word in another sense.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The amount of visitors plunged sharply in the first quarter, and output fell across gaming, hotels and tourism.",
+      "rationale": "Same economic topic as the Macau example with no copula, no auxiliary and no digits, so the hypothesis predicts inactive on pure topic overlap.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "She walked past the shop, the bakery, the bank, the post office and the old station.",
+      "rationale": "Determiner 'the' after nouns with no claimed trigger, testing rival 1's prediction that frequent function words fire regardless of context.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Set the flag ISO8859 and keep the UTF8 config in the file named cfg89 before you build.",
+      "rationale": "Digits inside software identifiers are not a quantity or date, so the hypothesis's digit clause does not apply.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "We ordered 3 pizzas, 2 salads and 7 drinks for the team during the long meeting.",
+      "rationale": "Single-digit counts are not trailing digits of a multi-token number, so the digit clause of the hypothesis does not fire here.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Tom was tired after the long hike, so he slept on the train all the way home.",
+      "rationale": "Copula 'was' after a short name subject, which does not predicate a long or complex subject noun phrase.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "They are at the station now, waiting for the late bus with their heavy bags.",
+      "rationale": "Copula 'are' after a light pronoun subject, which the hypothesis says fires only weakly.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "I keep being told to rest, which annoys me more than the illness itself.",
+      "rationale": "Non-finite 'being' after the light pronoun 'I' in a passive-like frame, not predicating a long subject noun phrase.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "We have been waiting since noon, and the kettle has been boiling for an hour.",
+      "rationale": "Auxiliary 'been' after the light pronoun 'we', which the hypothesis says is weak, tests the 'been' token in a light-subject frame.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The forecast for the weekend says sunny skies and a mild wind from the west.",
+      "rationale": "Neutral weather sentence with no trigger token, digits or copula, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "# this is a helper that returns the cached value before the query runs",
+      "rationale": "Copula 'is' after the light pronoun 'this' inside a code comment, an unusual position with no complex subject.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The wasp nest hangs from the eaves, and the wasps swarm every afternoon in August.",
+      "rationale": "The words 'wasp' and 'wasps' begin with the trigger letters but are different tokens with no copula, testing a longer word starting with the trigger.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Islands and isthmuses dot the coast, and isolated villages sit on the cliffs above.",
+      "rationale": "Words such as 'Islands' and 'isolated' share the prefix 'is' but are not copulas, testing a longer word starting with the trigger.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The regional budget report describes the audit process, the tax board, and the appeals office.",
+      "rationale": "Budget-report topic with determiners after nouns and no copula, digits or claimed trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The committee that the regional government appointed last spring to review every ministry budget proposal is expected to report in June.",
+      "rationale": "Copula 'is' predicating a long, complex subject noun phrase, the central claimed case, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The long history of rural migration and the policies that followed the wars of the last century were still debated by scholars.",
+      "rationale": "Plural copula 'were' after a long complex subject noun phrase in an academic register, a novel context for the claimed feature.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Officials confirmed that 4,512 households had lost power after the storm crossed the coastal district.",
+      "rationale": "Trailing digits '512' completing the multi-token quantity '4,512', a quantity case the hypothesis names.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The parish register records 1,904 baptisms in the decade after the great flood of the valley.",
+      "rationale": "Trailing digits completing a multi-token count in a historical register, a novel digit combination the hypothesis predicts fires.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The proposal, which every party in the assembly had reluctantly accepted after months of debate, has been quietly revised twice.",
+      "rationale": "Auxiliary 'been' predicating a long complex subject noun phrase with a relative clause, a paraphrase of the claimed feature with a non-listed-context.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "lol so the whole list of things the landlord promised us in writing and never fixed is still sitting there",
+      "rationale": "Informal chat-style genre holdout with copula 'is' after a long complex subject noun phrase, testing the claim outside the news and academic corpus.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The defendant's appeal, together with three affidavits filed by former tenants and the court's earlier order, was rejected on Monday.",
+      "rationale": "Legal-genre holdout with copula 'was' after a long subject noun phrase containing a prepositional modifier.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The festival drew 12,340 visitors over the three-day weekend, the largest crowd in its history.",
+      "rationale": "Trailing digits '340' completing the quantity '12,340' in a mid-sentence position, a novel quantity the hypothesis names.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The recipe calls for 2,754 grams of flour and a generous measure of warm water and yeast.",
+      "rationale": "Quantity with a comma-separated multi-token number in a cooking genre, a novel context that the hypothesis predicts fires on the trailing digits.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The interplay between monetary tightening, housing supply limits, and household debt levels is widely seen as the central issue.",
+      "rationale": "Paraphrase holdout with copula 'is' after a long abstract complex subject noun phrase, using vocabulary absent from the examples.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    }
+  ]
+}

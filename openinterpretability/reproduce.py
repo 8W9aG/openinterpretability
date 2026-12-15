@@ -44,6 +44,7 @@ from pathlib import Path
 
 from openinterpretability.core.schemas import PROTOCOL_VERSION, AuditRecord, RunEnvironment
 from openinterpretability.half_precision import HALF, compare_dtype
+from openinterpretability.harness.ane.backend import NAME as ANE_BACKEND
 from openinterpretability.harness.environment import run_environment
 from openinterpretability.harness.float32_floor import unit_floors
 from openinterpretability.harness.hooks import NeuronHookRunner
@@ -150,6 +151,8 @@ HALF_STRAY_TOKENS = 4
 # (docs/analyses/head-reproduce-tolerance.md). This allows twice that. At a peak it allows
 # 2.5%, so a 10% edit of a peak still fails.
 HEAD_TOLERANCE = Tolerance(atol=0.015, rtol=0.01)
+# First harness version whose ANE rescore restricts top() to rescored candidates (#13360).
+ANE_RESCORE_FIXED = (0, 7, 2)
 
 
 @dataclass
@@ -328,7 +331,30 @@ def _check_scan(record: AuditRecord, unit, runner, tolerance: Tolerance, corpus,
         _check_sample(sub.provenance, sub.top_examples, runner, *corpus, report)
     stray = HALF_STRAY_TOKENS if scanned_in in HALF else 0
     tolerance = tolerance.for_dtype(scanned_in)
+    if scanned_in not in HALF and _unrescored_ane_scan(record):
+        tolerance = tolerance.widened(HALF_TOLERANCE)
+        report.warnings.append(
+            "scan ran on coreml-ane before the rescore fix (#13360), so top examples "
+            "are compared within the 16-bit tolerance"
+        )
     _check_examples(sub.top_examples, unit, runner, tolerance, scale, report, stray)
+
+
+def _unrescored_ane_scan(record: AuditRecord) -> bool:
+    """Return whether ``record`` used a pre-fix ANE scan that could keep fp16 top examples.
+
+    Args:
+        record: Audit record holding scan provenance and environment metadata.
+    """
+    prov = record.submission.provenance
+    env = prov.environment if prov else None
+    if env is None or env.scan_backend != ANE_BACKEND:
+        return False
+    try:
+        version = tuple(int(part) for part in prov.harness_version.split("."))
+    except ValueError:
+        return False
+    return version < ANE_RESCORE_FIXED
 
 
 def _check_counterfactuals(record, unit, runner, tolerance: Tolerance, scale: float, report):

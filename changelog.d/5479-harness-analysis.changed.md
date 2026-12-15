@@ -1,0 +1,1 @@
+- Add doctests and docstring sections for 13 `openinterpretability/harness/` modules (`circuit_measures`, `covariance`, `dictionaries`, `features`, `heads`, `input_attribution`, `jlens`, `probing`, `sister_passes`, `sisters`, `steering`, `wiring`, `wiring_activations`) (#5479).

@@ -8,12 +8,39 @@ from click.testing import CliRunner
 from openinterpretability.cli import cli
 from openinterpretability.cli_ask import ask_prompt
 
+VALID_PROBES = json.dumps(
+    {
+        "probes": [
+            {"text": f"probe {i}", "rationale": "r", "expected_active": bool(i % 2)}
+            for i in range(10)
+        ]
+    }
+)
+VALID_DRAFT = json.dumps(
+    {
+        "explanation": "fires on x",
+        "activating_tokens": ["x"],
+        "mechanism": "retrospective",
+        "counterfactuals": [
+            {
+                "base_prompt": f"a {i}",
+                "counterfactual_prompt": f"b {i}",
+                "expected_delta": 0.5,
+                "rationale": "r",
+            }
+            for i in range(3)
+        ],
+    }
+)
+
 FAKE = """#!{python}
-import json, os, sys
+import json, os, pathlib, sys
 open(os.environ["SEEN"], "w").write(json.dumps({{
     "args": sys.argv[1:], "prompt": sys.stdin.read(), "base": os.environ.get("ANTHROPIC_BASE_URL"),
     "ledger": os.environ.get("OPENINTERPRETABILITY_COSTS_LOG")}}))
-print('{{"result": "RESULT: ex/review.probes.json"}}')
+if os.environ.get("WRITE_ANSWER"):
+    pathlib.Path(os.environ["WRITE_ANSWER"]).write_text(os.environ["ANSWER_TEXT"])
+print('{{"result": "RESULT: ' + os.environ.get("RESULT_PATH", "ex/review.probes.json") + '"}}')
 sys.exit(0)
 """
 
@@ -24,10 +51,12 @@ def test_ask_runs_the_agent_in_a_session_under_the_provider(tmp_path, monkeypatc
     claude.chmod(0o755)
     monkeypatch.setenv("CLAUDE_BIN", str(claude))
     monkeypatch.setenv("SEEN", str(tmp_path / "seen.json"))
+    monkeypatch.setenv("WRITE_ANSWER", "ex/review.probes.json")
+    monkeypatch.setenv("ANSWER_TEXT", VALID_PROBES)
     monkeypatch.setenv("MUSE_API_KEY", "k")
     monkeypatch.delenv("OPENINTERPRETABILITY_COSTS_LOG", raising=False)
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ex").mkdir()
+    (tmp_path / "ex").mkdir(exist_ok=True)
     (tmp_path / "ex" / "review.prompt.md").write_text("review this")
     args = ["ask", "--provider", "muse", "--agent", "neuron-reviewer", "ex/review.prompt.md"]
     out = CliRunner().invoke(cli, args)
@@ -101,20 +130,21 @@ def test_ask_refuses_an_unknown_provider(tmp_path):
 
 ANSWERS = """#!{python}
 import os, pathlib
-pathlib.Path("ex/review.probes.json").write_text("{{}}")
+pathlib.Path("ex/review.probes.json").write_text(os.environ["ANSWER_TEXT"])
 print('{{"session_id": "s-1", "result": "done\\\\nRESULT: ex/review.probes.json"}}')
 """
 
 
-def _asked(tmp_path, monkeypatch, transcript: bool):
+def _asked(tmp_path, monkeypatch, transcript: bool, answer_text: str = VALID_PROBES):
     claude = tmp_path / "claude"
     claude.write_text(ANSWERS.format(python=sys.executable))
     claude.chmod(0o755)
     monkeypatch.setenv("CLAUDE_BIN", str(claude))
+    monkeypatch.setenv("ANSWER_TEXT", answer_text)
     monkeypatch.setenv("MUSE_API_KEY", "k")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ex").mkdir()
+    (tmp_path / "ex").mkdir(exist_ok=True)
     (tmp_path / "ex" / "review.prompt.md").write_text("review this")
     if transcript:
         folder = tmp_path / "config" / "projects" / "p" / "s-1" / "subagents"
@@ -218,11 +248,15 @@ def test_ask_selects_narrow_tool_profiles_by_agent(tmp_path, monkeypatch):
     claude.chmod(0o755)
     monkeypatch.setenv("CLAUDE_BIN", str(claude))
     monkeypatch.setenv("SEEN", str(tmp_path / "seen.json"))
+    monkeypatch.setenv("WRITE_ANSWER", "ex/review.probes.json")
+    monkeypatch.setenv("ANSWER_TEXT", VALID_PROBES)
     monkeypatch.setenv("MUSE_API_KEY", "k")
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ex").mkdir()
+    (tmp_path / "ex").mkdir(exist_ok=True)
     (tmp_path / "ex" / "p.prompt.md").write_text("prompt")
 
+    monkeypatch.setenv("WRITE_ANSWER", "ex/p.probes.json")
+    monkeypatch.setenv("ANSWER_TEXT", VALID_PROBES)
     out = CliRunner().invoke(
         cli, ["ask", "--provider", "muse", "--agent", "neuron-reviewer", "ex/p.prompt.md"]
     )
@@ -231,6 +265,9 @@ def test_ask_selects_narrow_tool_profiles_by_agent(tmp_path, monkeypatch):
     disallowed = args[args.index("--disallowedTools") + 1 : args.index("--allowedTools")]
     assert "Bash" in disallowed and "Edit" in disallowed
 
+    monkeypatch.setenv("WRITE_ANSWER", "ex/p.hypothesis.json")
+    monkeypatch.setenv("ANSWER_TEXT", VALID_DRAFT)
+    monkeypatch.setenv("RESULT_PATH", "ex/p.hypothesis.json")
     out2 = CliRunner().invoke(
         cli, ["ask", "--provider", "muse", "--agent", "neuron-proposer", "ex/p.prompt.md"]
     )
@@ -405,3 +442,153 @@ def test_write_usage_handles_duplicate_reads_and_corrupt_prior_usage(tmp_path, m
     prior.write_text(json.dumps({"forbidden_reads": "not-a-list"}))
     write_usage(t2, probes)
     assert json.loads(prior.read_text())["forbidden_reads"] == ["submissions/s.json"]
+
+
+def test_ask_repairs_trailing_text_after_json_and_succeeds(tmp_path, monkeypatch):
+    from openinterpretability.agents.reviewer import ProbeSet
+
+    out = _asked(
+        tmp_path, monkeypatch, transcript=True, answer_text=VALID_PROBES + "\n</content>\n"
+    )
+    assert out.exit_code == 0, out.output
+    assert "Repaired ex/review.probes.json: stripped extra text around the JSON" in out.output
+    repaired = (tmp_path / "ex" / "review.probes.json").read_text()
+    assert "</content>" not in repaired
+    assert repaired.startswith('{\n  "probes":') and repaired.endswith("\n")
+    assert len(ProbeSet.model_validate_json(repaired).probes) == 10
+
+
+def test_ask_refuses_invalid_or_missing_answer_loudly(tmp_path, monkeypatch):
+    # Invalid JSON with trailing text fails schema validation and exits non-zero.
+    out = _asked(tmp_path, monkeypatch, transcript=True, answer_text='{"probes": []}\n</content>\n')
+    assert out.exit_code == 1
+    assert "Invalid neuron-reviewer answer in ex/review.probes.json" in out.output
+    assert "at least 10 items" in out.output
+    # Usage is still recorded before failing so tokens and forbidden reads are not lost.
+    assert (tmp_path / "ex" / "review.probes.usage.json").exists()
+
+    # Non-JSON and truncated JSON fail loudly too.
+    for bad in ("not json at all", '{"probes": ['):
+        out_bad = _asked(tmp_path, monkeypatch, transcript=False, answer_text=bad)
+        assert out_bad.exit_code == 1
+        assert "Invalid neuron-reviewer answer in ex/review.probes.json" in out_bad.output
+        assert "Invalid JSON" in out_bad.output
+
+
+def test_validate_answer_schemas_and_missing_file(tmp_path, capsys):
+    from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer
+    from openinterpretability.agents.narrator import Narrative
+    from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.agents.reviewer import ProbeSet
+    from openinterpretability.cli_ask import _answer_schema, _extract_json, validate_answer
+    from openinterpretability.core.answer_records import AnswerClaim, AnswerProbes
+
+    assert _extract_json("123") is None
+    assert _extract_json(' {"a": 1}') == '{"a": 1}'
+    assert _extract_json('x {"a": 1} y') == '{"a": 1}'
+
+    assert _answer_schema("neuron-reviewer", None) is ProbeSet
+    assert _answer_schema("neuron-proposer", None) is HypothesisDraft
+    assert _answer_schema("answer-proposer", None) is AnswerClaim
+    assert _answer_schema("answer-reviewer", None) is AnswerProbes
+    assert _answer_schema("explanation-narrator", None) is Narrative
+    assert _answer_schema("explanation-judge", tmp_path / "s.detection.json") is DetectionAnswer
+    assert _answer_schema("explanation-judge", tmp_path / "s.fuzzing.json") is FuzzingAnswer
+    assert _answer_schema("explanation-judge", tmp_path / "s.other.json") is None
+    assert _answer_schema("explanation-judge", None) is None
+    assert _answer_schema("unknown-agent", None) is None
+
+    assert validate_answer(None, "unknown-agent") is None
+    assert validate_answer(None, "neuron-reviewer") == (
+        "Invalid neuron-reviewer answer: answer file was not written"
+    )
+    missing = tmp_path / "missing.probes.json"
+    assert validate_answer(missing, "neuron-reviewer") == (
+        f"Invalid neuron-reviewer answer: {missing} was not written"
+    )
+    # Leading code fence and trailing text are both stripped.
+    fenced = tmp_path / "fenced.probes.json"
+    fenced.write_text(f"```json\n{VALID_PROBES}\n```\n</content>\n")
+    assert validate_answer(fenced, "neuron-reviewer") is None
+    assert "Repaired" in capsys.readouterr().err
+    assert len(ProbeSet.model_validate_json(fenced.read_text()).probes) == 10
+    # Valid JSON needs no repair and prints nothing.
+    assert validate_answer(fenced, "neuron-reviewer") is None
+    assert capsys.readouterr().err == ""
+    # Judge schema uses the answer filename suffix.
+    bad_det = tmp_path / "score.detection.json"
+    bad_det.write_text("{}")
+    err = validate_answer(bad_det, "explanation-judge") or ""
+    assert "Invalid explanation-judge answer" in err
+
+
+def test_two_sessions_in_one_folder_write_only_their_own_usage_files(tmp_path, monkeypatch):
+    import os
+
+    from openinterpretability.cli_ask import _answer_from_prompt, _session_answer, record_usage
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
+    ex = tmp_path / "ex"
+    ex.mkdir()
+
+    # Two units share one folder, including a check prompt for unit-a.
+    prompt_a = ex / "unit-a.check.prompt.md"
+    prompt_a.write_text(
+        "# Prompt\n\nCheck.\n\n# Response\n\nWrite JSON to `ex/unit-a.probes.json`.\n"
+    )
+    prompt_b = ex / "unit-b.prompt.md"
+    prompt_b.write_text(
+        "# Prompt\n\nReview.\n\n# Response\n\nWrite JSON to `ex/unit-b.probes.json`.\n"
+    )
+    probes_a = ex / "unit-a.probes.json"
+    probes_b = ex / "unit-b.probes.json"
+    probes_a.write_text(VALID_PROBES)
+    probes_b.write_text(VALID_PROBES)
+    os.utime(probes_a, (1, 1))
+    os.utime(probes_b, (9, 9))  # unit-b is newer than unit-a
+
+    _transcript(tmp_path / "config" / "projects" / "p" / "s-a" / "subagents" / "agent-1.jsonl", 11)
+    _transcript(tmp_path / "config" / "projects" / "p" / "s-b" / "subagents" / "agent-1.jsonl", 22)
+
+    # Even when unit-a omits RESULT:, it writes ONLY unit-a.probes.usage.json.
+    result_a = ex / "unit-a.check.session.json"
+    result_a.write_text(json.dumps({"session_id": "s-a", "result": "done"}))
+    record_usage(result_a, agent="neuron-reviewer", prompt=prompt_a)
+    assert json.loads((ex / "unit-a.probes.usage.json").read_text())["input_tokens"] == 11
+    assert not (ex / "unit-b.probes.usage.json").exists()
+
+    # Without prompt, unit-a.check.session.json still maps to unit-a.probes.json only.
+    assert _session_answer(result_a, agent="neuron-reviewer") == probes_a
+    # Session b writes ONLY unit-b.probes.usage.json and leaves unit-a untouched.
+    result_b = ex / "unit-b.session.json"
+    result_b.write_text(json.dumps({"session_id": "s-b", "result": f"RESULT: {probes_a}"}))
+    record_usage(result_b, agent="neuron-reviewer", prompt=prompt_b)
+    assert json.loads((ex / "unit-b.probes.usage.json").read_text())["input_tokens"] == 22
+    assert json.loads((ex / "unit-a.probes.usage.json").read_text())["input_tokens"] == 11
+
+    # _answer_from_prompt rejects paths outside root and unreadable prompts.
+    bad_prompt = ex / "escape.prompt.md"
+    bad_prompt.write_text(
+        f"# Prompt\n\nX\n\n# Response\n\nWrite to `{tmp_path / 'outside.json'}`.\n"
+    )
+    assert _answer_from_prompt(bad_prompt, ex.resolve()) is None
+    assert _answer_from_prompt(ex / "nonexistent.prompt.md", ex.resolve()) is None
+
+    # Fallback when agent is None and RESULT: is absent uses only result's own probes file.
+    result_a_plain = ex / "unit-a.session.json"
+    result_a_plain.write_text(json.dumps({"session_id": "s-a", "result": "no result"}))
+    assert _session_answer(result_a_plain) == probes_a
+    assert _session_answer(ex / "missing.session.json") is None
+
+    # record_usage uses prompt's # Response path even when its stem differs from result's stem.
+    named = ex / "named.probes.json"
+    named.write_text(VALID_PROBES)
+    custom_prompt = ex / "custom.prompt.md"
+    custom_prompt.write_text(
+        "# Prompt\n\nX\n\n# Response\n\nWrite JSON to `ex/named.probes.json`.\n"
+    )
+    custom_result = ex / "custom.session.json"
+    custom_result.write_text(json.dumps({"session_id": "s-a", "result": "done"}))
+    record_usage(custom_result, agent="neuron-reviewer", prompt=custom_prompt)
+    assert json.loads((ex / "named.probes.usage.json").read_text())["input_tokens"] == 11

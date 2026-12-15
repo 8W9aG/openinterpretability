@@ -27,6 +27,21 @@ def scanned_source(submission) -> CorpusSource:
 
     Args:
         submission: Experiment record whose ``provenance`` names the scanned corpus.
+
+    Returns:
+        The :class:`CorpusSource` needed to rebuild the scanned corpus.
+
+    Raises:
+        ValueError: When ``submission`` has no provenance or no source matches its SHA-256.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.explain_corpus import EXPLAIN_CORPUS
+        >>> prov = SimpleNamespace(
+        ...     corpus="explain", corpus_sha256=EXPLAIN_CORPUS.sha256, corpus_source=EXPLAIN_CORPUS
+        ... )
+        >>> scanned_source(SimpleNamespace(provenance=prov)).sha256[:8]
+        'ded48cfc'
     """
     provenance = submission.provenance
     if provenance is None:
@@ -51,6 +66,12 @@ def rebuild(source: CorpusSource, out: Path) -> CorpusSource:
     Args:
         source: Pinned corpus description to reconstruct.
         out: Output JSONL path for the rebuilt corpus and its sidecar.
+
+    Returns:
+        The rebuilt :class:`CorpusSource` verified to match ``source.sha256``.
+
+    Raises:
+        ValueError: When the rebuilt corpus bytes do not match ``source.sha256``.
     """
     built = _build(source, out)
     if built.sha256 != source.sha256:

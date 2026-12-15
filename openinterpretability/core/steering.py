@@ -34,6 +34,12 @@ OUTPUT_EFFECT_HELP = (
 )
 """The proposer's instruction for ``HypothesisDraft.output_effect``."""
 
+NO_CONCEPT_RATE = "No concept rate"
+"""The start of the line that ``steering-effect --skip-if-none`` prints when it judges nothing.
+
+The experiment loop's steps quote it (``draw_review``), so the driver knows to skip the judge.
+"""
+
 OutputEffect = Annotated[
     str | None,
     Field(
@@ -91,6 +97,12 @@ class SteeringSample(StrictModel):
         description="The same with the matched random control clamped instead, one per "
         "`multiples` (#5069). None on older records.",
     )
+    prompted: str | None = Field(
+        default=None,
+        description="The prompting baseline: the continuation with no intervention, after a "
+        "prefix that asks for the claimed output effect (#5070). None when the hypothesis "
+        "states no output effect, and on older records.",
+    )
 
 
 class SteeringControl(StrictModel):
@@ -122,6 +134,75 @@ class SteeringControl(StrictModel):
         """Require every KL to be zero or more."""
         if any(kl < 0 for kl in [*self.unit_kl, *self.control_kl]):
             raise ValueError("a KL is never negative")
+        return self
+
+
+class SteeringFluency(StrictModel):
+    """How fluent each condition's continuations are, under the unsteered model (#5070).
+
+    A continuation's score is its mean log-probability per token under the unsteered
+    model, given the neutral prompt alone, in nats. Each value here is the mean of those
+    scores over the prompts. A continuation with no tokens has no score. A value is
+    ``None`` when no prompt's continuation has a score. Higher is more fluent, and every
+    value is at most 0. Reported, not gated.
+    """
+
+    baseline: float | None = Field(description="The mean score of the baseline texts.")
+    ablated: float | None = Field(description="The mean score of the ablated texts.")
+    clamped: list[float | None] = Field(
+        description="The mean score of the clamped texts, one per `multiples`."
+    )
+    control: list[float | None] = Field(
+        description="The mean score of the control's texts, one per `multiples`."
+    )
+    prompted: float | None = Field(
+        default=None,
+        description="The mean score of the prompting baseline's texts. None when there is "
+        "no prompting baseline.",
+    )
+
+    @model_validator(mode="after")
+    def _not_positive(self) -> SteeringFluency:
+        """Require every score to be at most 0, as a log-probability is."""
+        scores = [self.baseline, self.ablated, *self.clamped, *self.control, self.prompted]
+        if any(s is not None and s > 0 for s in scores):
+            raise ValueError("a mean log-probability is never positive")
+        return self
+
+
+class SteeringConceptRate(StrictModel):
+    """How often each condition's continuations show the claimed output effect (#10513).
+
+    A judge reads the claimed ``output_effect`` and every distinct continuation, each
+    after its neutral prompt, in one shuffled list. The judge does not see which condition
+    wrote which text. It names the texts that show the effect. Each value here is the
+    fraction of prompts whose continuation the judge named. A value is ``None`` when the
+    condition has no texts. Reported, not gated.
+    """
+
+    judge_model: str = Field(min_length=1, description="The model that judged the texts.")
+    seed: int = Field(description="The seed that shuffled the texts for the judge.")
+    texts: int = Field(ge=0, description="The number of distinct texts that the judge read.")
+    baseline: float | None = Field(description="The rate of the baseline texts.")
+    ablated: float | None = Field(description="The rate of the ablated texts.")
+    clamped: list[float | None] = Field(
+        description="The rate of the clamped texts, one per `multiples`."
+    )
+    control: list[float | None] = Field(
+        description="The rate of the control's texts, one per `multiples`."
+    )
+    prompted: float | None = Field(
+        default=None,
+        description="The rate of the prompting baseline's texts. None when there is no "
+        "prompting baseline.",
+    )
+
+    @model_validator(mode="after")
+    def _fractions(self) -> SteeringConceptRate:
+        """Require every rate to be from 0 to 1."""
+        rates = [self.baseline, self.ablated, *self.clamped, *self.control, self.prompted]
+        if any(r is not None and not 0 <= r <= 1 for r in rates):
+            raise ValueError("a concept rate is a fraction from 0 to 1")
         return self
 
 
@@ -185,10 +266,25 @@ class SteeringSamples(StrictModel):
         default=None,
         description="The matched random control and the KLs (#5069). None on older records.",
     )
+    prompting_template: str | None = Field(
+        default=None,
+        description="The prompt of the prompting baseline, with `{effect}` for the output "
+        "effect and `{prompt}` for the neutral prompt (#5070). None when there is no "
+        "prompting baseline.",
+    )
+    fluency: SteeringFluency | None = Field(
+        default=None,
+        description="The fluency of each condition's continuations (#5070). None on older records.",
+    )
+    concept_rate: SteeringConceptRate | None = Field(
+        default=None,
+        description="How often each condition's continuations show the claimed output effect, "
+        "as a judge reads them (#10513). None when no judge has read them.",
+    )
 
     @model_validator(mode="after")
     def _one_text_per_multiple(self) -> SteeringSamples:
-        """Require one clamped text, control text and KL per multiple."""
+        """Require one clamped text, control text, KL, fluency and concept rate per multiple."""
         n = len(self.multiples)
         for s in self.samples:
             for name, texts in (("clamped", s.clamped), ("control", s.control)):
@@ -200,4 +296,19 @@ class SteeringSamples(StrictModel):
             for name, kls in (("unit", self.control.unit_kl), ("control", self.control.control_kl)):
                 if len(kls) != n:
                     raise ValueError(f"{len(kls)} {name} KLs for {n} multiples")
+        if self.fluency is not None:
+            for name, scores in (
+                ("clamped", self.fluency.clamped),
+                ("control", self.fluency.control),
+            ):
+                if len(scores) != n:
+                    raise ValueError(f"{len(scores)} {name} fluencies for {n} multiples")
+        # The fluency and the concept rate give one value per multiple, as the texts do.
+        if self.concept_rate is not None:
+            for name, rates in (
+                ("clamped", self.concept_rate.clamped),
+                ("control", self.concept_rate.control),
+            ):
+                if len(rates) != n:
+                    raise ValueError(f"{len(rates)} {name} concept rates for {n} multiples")
         return self

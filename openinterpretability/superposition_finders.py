@@ -43,6 +43,20 @@ def from_circuit(
         top: Maximum number of top-ranked neuron rows to inspect.
         min_members: Minimum nonzero members required per layer.
         source: Source label stored on each profile.
+
+    Returns:
+        Sorted list of ``(layer, SuperpositionProfile)`` pairs meeting ``min_members``.
+
+    Raises:
+        ValueError: When ``min_members`` is less than 2.
+
+    Examples:
+        >>> rows = [
+        ...     {"table": "neuron", "rank": 1, "layer": 2, "neuron_idx": 5, "attribution": 0.8},
+        ...     {"table": "neuron", "rank": 2, "layer": 2, "neuron_idx": 1, "attribution": -0.4},
+        ... ]
+        >>> [(la, [m.neuron_idx for m in p.members]) for la, p in from_circuit(rows, source="sva")]
+        [(2, [1, 5])]
     """
     if min_members < 2:
         raise ValueError("a superposition has at least 2 members, so min_members must be ≥ 2")
@@ -79,6 +93,14 @@ def split_by_group(groups: torch.Tensor, seed: int) -> tuple[torch.Tensor, torch
     Args:
         groups: Group identifier tensor with one entry per row.
         seed: Random seed that fixes the group shuffle.
+
+    Returns:
+        Pair ``(train_indices, test_indices)`` of 1D row-index tensors.
+
+    Examples:
+        >>> tr, te = split_by_group(torch.tensor([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]), seed=0)
+        >>> len(tr), len(te)
+        (8, 2)
     """
     ids = groups.unique()
     order = ids[torch.randperm(len(ids), generator=torch.Generator().manual_seed(seed))]
@@ -109,6 +131,16 @@ def sparse_probe(
         k: Number of neurons to select.
         seed: Random seed for the train-test split.
         groups: Optional group identifier per row, or ``None``.
+
+    Returns:
+        Tuple ``(neuron_indices, weights, heldout_accuracy)``.
+
+    Examples:
+        >>> vals = (-5, -4, -3, -2, -1, 1, 2, 3, 4, 5)
+        >>> x = torch.tensor([[v, -v, 0.0] for v in vals], dtype=torch.float32)
+        >>> idx, _, acc = sparse_probe(x, (x[:, 0] > 0).float(), k=2, seed=0)
+        >>> idx, acc
+        ([0, 1], 1.0)
     """
     x, y = acts.float().cpu(), labels.float().cpu()
     groups = torch.arange(len(y)) if groups is None else groups.cpu()
@@ -202,6 +234,14 @@ def agreement_examples(n: int, seed: int) -> list[tuple[str, int]]:
     Args:
         n: Total number of agreement pairs to sample.
         seed: Random seed for pair sampling.
+
+    Returns:
+        List of ``2 * n`` ``(prompt, is_plural)`` pairs.
+
+    Examples:
+        >>> ex = agreement_examples(2, seed=0)
+        >>> len(ex), sorted({label for _, label in ex})
+        (4, [0, 1])
     """
     rng = random.Random(seed)
     out = []
@@ -222,6 +262,9 @@ def last_token_activations(runner, texts: Sequence[str], layers: Sequence[int]):
         runner: Model runner that encodes texts and reads activations.
         texts: Input prompts to evaluate.
         layers: Layer indices to collect activations from.
+
+    Returns:
+        Map ``{layer: tensor[len(texts), width]}`` of last-token activations on CPU.
     """
     ids = [runner.tokenizer.encode(t) for t in texts]
     by_length: dict[int, list[int]] = {}
@@ -253,6 +296,9 @@ def grammatical_number(
         k: Number of neurons per layer probe.
         n: Number of agreement pairs to sample.
         seed: Random seed for examples and splits.
+
+    Returns:
+        List of ``(layer, SuperpositionProfile, heldout_accuracy)`` tuples.
     """
     examples = agreement_examples(n, seed)
     labels = torch.tensor([label for _, label in examples])
@@ -279,6 +325,18 @@ def definition(model: str, layer: int, profile: SuperpositionProfile) -> dict:
         model: Model identifier string.
         layer: Layer index of the superposition.
         profile: Fitted superposition profile to serialize.
+
+    Returns:
+        Serialized superposition definition dict with ``model``, ``layer``, and profile fields.
+
+    Examples:
+        >>> ms = [
+        ...     SuperpositionMember(neuron_idx=1, weight=1.0),
+        ...     SuperpositionMember(neuron_idx=3, weight=2.0),
+        ... ]
+        >>> p = SuperpositionProfile(members=ms, method="circuit", source="sva")
+        >>> definition("gpt2", 2, p)["layer"]
+        2
     """
     return {"model": model, "layer": layer, **profile.model_dump()}
 
@@ -289,6 +347,18 @@ def compare(a: SuperpositionProfile, b: SuperpositionProfile) -> tuple[list[int]
     Args:
         a: First superposition profile to compare.
         b: Second superposition profile to compare.
+
+    Returns:
+        Pair ``(shared_neuron_indices, cosine_similarity)``.
+
+    Examples:
+        >>> ms = [
+        ...     SuperpositionMember(neuron_idx=1, weight=3.0),
+        ...     SuperpositionMember(neuron_idx=3, weight=4.0),
+        ... ]
+        >>> p = SuperpositionProfile(members=ms, method="circuit", source="sva")
+        >>> compare(p, p)
+        ([1, 3], 1.0)
     """
     wa = {m.neuron_idx: m.weight for m in a.members}
     wb = {m.neuron_idx: m.weight for m in b.members}

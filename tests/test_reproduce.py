@@ -934,3 +934,87 @@ def test_reproduce_record_passes_on_the_floors_the_dtype_and_the_scale(
     assert seen["scan"] == widened and widened.floor == 0.25  # layer 1's floor
     assert seen["review"] == widened.for_dtype("bfloat16") != widened
     assert seen["scale"] == 0.0 and seen["half"] is True
+
+
+def _ane_record(record, version: str, *, scan_backend: str | None = "coreml-ane", dtype="float32"):
+    """Copy ``record`` with a scan environment naming ``scan_backend`` and ``version``."""
+    from openinterpretability.core.schemas import ExperimentProvenance
+
+    env = record.verdict.environment.model_copy(
+        update={"dtype": dtype, "scan_backend": scan_backend}
+    )
+    prov = ExperimentProvenance(
+        corpus="c",
+        n_snippets=1,
+        tokens_scanned=10,
+        selection="manual",
+        harness_version=version,
+        dtype=dtype,
+        environment=env,
+    )
+    return record.model_copy(
+        update={"submission": record.submission.model_copy(update={"provenance": prov})}
+    )
+
+
+def _nudge_top_example(record, share: float):
+    """Copy ``record`` with its first top example's non-peak activation shifted by ``share``."""
+    sub = record.submission
+    ex = sub.top_examples[0]
+    delta = share * sub.max_activation
+    acts = list(ex.activations)
+    idx = 0 if ex.max_token_index != 0 else min(1, len(acts) - 1)
+    acts[idx] = round(acts[idx] + delta, 6)
+    moved = ex.model_copy(update={"activations": acts})
+    examples = [moved, *sub.top_examples[1:]]
+    return record.model_copy(
+        update={"submission": sub.model_copy(update={"top_examples": examples})}
+    )
+
+
+def test_pre_fix_ane_scan_uses_half_tolerance_for_top_examples_only(record, toy_runner):
+    from openinterpretability.reproduce import _unrescored_ane_scan
+
+    record = _measured(record, toy_runner)
+    assert _unrescored_ane_scan(record) is False
+    no_env = record.model_copy(
+        update={
+            "submission": record.submission.model_copy(
+                update={
+                    "provenance": _ane_record(record, "0.7.1").submission.provenance.model_copy(
+                        update={"environment": None}
+                    )
+                }
+            )
+        }
+    )
+    assert _unrescored_ane_scan(no_env) is False
+    assert _unrescored_ane_scan(_ane_record(record, "0.7.1", scan_backend=None)) is False
+    assert _unrescored_ane_scan(_ane_record(record, "0.7.1", scan_backend="mps")) is False
+    assert _unrescored_ane_scan(_ane_record(record, "0.7.1")) is True
+    assert _unrescored_ane_scan(_ane_record(record, "0.7.2")) is False
+    assert _unrescored_ane_scan(_ane_record(record, "0.7.3")) is False
+    assert _unrescored_ane_scan(_ane_record(record, "bad.version")) is False
+
+    # 2% activation shift passes for pre-0.7.2 coreml-ane with a warning, fails for 0.7.2.
+    old_ane = _nudge_top_example(_ane_record(record, "0.7.1"), 0.02)
+    rep_old = reproduce_record(old_ane, toy_runner)
+    assert rep_old.ok, rep_old.mismatches
+    assert any("coreml-ane" in w and "16-bit tolerance" in w for w in rep_old.warnings)
+
+    # A large edit still fails, and counterfactuals stay on float32 tolerance.
+    rep_big = reproduce_record(_nudge_top_example(_ane_record(record, "0.7.1"), 0.2), toy_runner)
+    assert any("top example 1" in m for m in rep_big.mismatches)
+    rep_cf = reproduce_record(_edit_deltas(_ane_record(record, "0.7.1"), 0.03), toy_runner)
+    assert any("counterfactual" in m for m in rep_cf.mismatches)
+
+    # Post-fix 0.7.2 coreml-ane stays strict with no warning.
+    rep_new = reproduce_record(_nudge_top_example(_ane_record(record, "0.7.2"), 0.02), toy_runner)
+    assert any("top example 1" in m for m in rep_new.mismatches)
+    assert not any("coreml-ane" in w for w in rep_new.warnings)
+
+    # A 16-bit scan already gets HALF_TOLERANCE, so it does not emit a duplicate ANE warning.
+    half_ane = _nudge_top_example(_ane_record(record, "0.7.1", dtype="bfloat16"), 0.02)
+    rep_half = reproduce_record(half_ane, toy_runner)
+    assert rep_half.ok, rep_half.mismatches
+    assert not any("coreml-ane" in w for w in rep_half.warnings)

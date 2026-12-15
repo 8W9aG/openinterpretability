@@ -98,8 +98,8 @@ def stalled(
 ) -> list[dict]:
     """The ``claimed`` issues that are open, In Progress and have no open PR.
 
-    An issue that waits on a ``**Question**`` is left out, as ``next_issue.pick`` leaves it
-    out.
+    An issue that waits on a ``**Question**`` or on a day (``**Waiting until``, #13327) is
+    left out, as ``next_issue.pick`` leaves it out.
 
     Args:
         states: Linear's state of each issue, by number.

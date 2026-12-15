@@ -61,7 +61,15 @@ class ConversionRejected(RuntimeError):
 
 
 def code_digest() -> str:
-    """A hash of the source of the conversion code."""
+    """A hash of the source of the conversion code.
+
+    Returns:
+        Sixteen-character hexadecimal SHA-256 prefix over :data:`SOURCES`.
+
+    Examples:
+        >>> len(code_digest())
+        16
+    """
     digest = hashlib.sha256()
     for name in SOURCES:
         digest.update((Path(__file__).parent / name).read_bytes())
@@ -69,7 +77,15 @@ def code_digest() -> str:
 
 
 def machine() -> dict:
-    """The macOS version and the chip, which set what the ANE's compiler makes."""
+    """The macOS version and the chip, which set what the ANE's compiler makes.
+
+    Returns:
+        Dictionary with ``macos`` and ``chip`` keys describing the host machine.
+
+    Examples:
+        >>> sorted(machine())
+        ['chip', 'macos']
+    """
     chip = platform.machine()
     with suppress(OSError, subprocess.SubprocessError):
         chip = (
@@ -103,6 +119,13 @@ def fields(
         seq: Fixed sequence length compiled into the Core ML model.
         start: First zero-based decoder layer in the chunk.
         resid_out: True when the chunk outputs the residual stream instead of activations.
+
+    Returns:
+        Dictionary of cache key fields for one compiled chunk.
+
+    Examples:
+        >>> fields("openai-community/gpt2", None, 5, 4, 128)["shape"]
+        [4, 128]
     """
     return {
         "format": FORMAT,
@@ -133,7 +156,11 @@ class ConversionCache:
 
     @classmethod
     def default(cls) -> ConversionCache | None:
-        """The cache at ``$OPENINTERPRETABILITY_COREML_CACHE`` (default ``<cache>/coreml``)."""
+        """The cache at ``$OPENINTERPRETABILITY_COREML_CACHE`` (default ``<cache>/coreml``).
+
+        Returns:
+            A :class:`ConversionCache` using the configured directory, or None when disabled.
+        """
         root = cache_root(ENV, "coreml")
         if root is None:
             return None
@@ -145,6 +172,14 @@ class ConversionCache:
 
         Args:
             key_fields: Cache key dictionary from :func:`fields`.
+
+        Returns:
+            Entry directory path under :attr:`root`.
+
+        Examples:
+            >>> cache = ConversionCache(Path("/tmp/cache"))
+            >>> cache.path({"model": "org/m", "layer": 3}).parent.relative_to(cache.root).as_posix()
+            'org--m/L3'
         """
         key = hashlib.sha256(json.dumps(key_fields, sort_keys=True).encode()).hexdigest()[:20]
         model = key_fields["model"].replace("/", "--")
@@ -166,6 +201,15 @@ class ConversionCache:
             key_fields: Cache key dictionary from :func:`fields`.
             build: Callback that compiles a ``.mlmodelc`` bundle to the path it receives.
             check: Callback that validates the compiled model and returns relative RMS error.
+
+        Returns:
+            Path to the cached ``model.mlmodelc`` directory.
+
+        Examples:
+            >>> cache = ConversionCache(getfixture("tmp_path"))
+            >>> key = {"model": "m", "layer": 0, "format": FORMAT}
+            >>> cache.get(key, lambda p: p.mkdir(), lambda p: 0.0).name
+            'model.mlmodelc'
         """
         entry = self.path(key_fields)
         if (entry / META).exists():
@@ -223,7 +267,17 @@ class ConversionCache:
             os.replace(tmp, weights)  # atomic: the file is whole at every moment
 
     def size(self) -> int:
-        """Bytes on disk: each file once, however many entries link to it."""
+        """Bytes on disk: each file once, however many entries link to it.
+
+        Returns:
+            Total unique file size in bytes under :attr:`root`.
+
+        Examples:
+            >>> cache = ConversionCache(getfixture("tmp_path"))
+            >>> _ = (cache.root / "a.bin").write_bytes(b"1234")
+            >>> cache.size()
+            4
+        """
         seen, total = set(), 0
         for path in self.root.rglob("*"):
             with suppress(OSError):
@@ -280,7 +334,18 @@ class ConversionCache:
             _write_json(entry / META, meta)
 
     def entries(self) -> list[tuple[Path, int, str]]:
-        """Each complete entry, its size in bytes, and when it was last used."""
+        """Each complete entry, its size in bytes, and when it was last used.
+
+        Returns:
+            List of ``(entry_path, size_bytes, last_used)`` tuples for complete entries.
+
+        Examples:
+            >>> cache = ConversionCache(getfixture("tmp_path"))
+            >>> key = {"model": "m", "layer": 0, "format": FORMAT}
+            >>> _ = cache.get(key, lambda p: p.mkdir(), lambda p: 0.0)
+            >>> len(cache.entries())
+            1
+        """
         found = []
         for meta in self.root.glob(f"*/L*/*/{META}"):
             with suppress(OSError, ValueError):
@@ -297,6 +362,16 @@ class ConversionCache:
 
         Args:
             keep: Optional entry directory that this call must not delete.
+
+        Returns:
+            List of deleted entry directories.
+
+        Examples:
+            >>> cache = ConversionCache(getfixture("tmp_path"), max_bytes=0)
+            >>> key = {"model": "m", "layer": 0, "format": FORMAT}
+            >>> _ = cache.get(key, lambda p: p.mkdir(), lambda p: 0.0)
+            >>> len(cache.evict())
+            1
         """
         gone = self._drop_old_formats()
         if self.max_bytes is None:

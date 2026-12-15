@@ -58,6 +58,26 @@ def experts_forward(experts, hidden, top_k_index, top_k_weights) -> torch.Tensor
         hidden: Token hidden states ``[tokens, d_model]`` entering the experts block.
         top_k_index: Routed expert indices ``[tokens, k]`` selected for each token.
         top_k_weights: Routing weights ``[tokens, k]`` paired with ``top_k_index``.
+
+    Returns:
+        Summed, routing-weighted expert outputs of shape ``[tokens, d_model]``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> experts = SimpleNamespace(
+        ...     num_experts=1,
+        ...     has_gate=False,
+        ...     has_bias=False,
+        ...     is_transposed=False,
+        ...     has_post_expert_norm=False,
+        ...     up_proj=torch.ones(1, 2, 2),
+        ...     down_proj=torch.ones(1, 2, 2),
+        ...     act_fn=torch.relu,
+        ... )
+        >>> experts_forward(
+        ...     experts, torch.ones(1, 2), torch.tensor([[0]]), torch.tensor([[0.5]])
+        ... ).tolist()
+        [[2.0, 2.0]]
     """
     out = torch.zeros_like(hidden)
     hook = getattr(_hooks, "by_module", {}).get(id(experts))
@@ -101,6 +121,15 @@ def expert_weight(experts: nn.Module, name: str, e: int) -> torch.Tensor:
         experts: Experts module owning the stacked parameter.
         name: Attribute name of the stacked weight or bias tensor.
         e: Expert index to read.
+
+    Returns:
+        Weight or bias slice for expert ``e``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> experts = SimpleNamespace(down_proj=torch.tensor([[[1.0]], [[2.0]]]))
+        >>> expert_weight(experts, "down_proj", 1).tolist()
+        [[2.0]]
     """
     param = getattr(experts, name)
     if param.device.type != "meta":
@@ -116,6 +145,17 @@ def expert_hook(experts: nn.Module, fn: ExpertHook) -> Iterator[None]:
     Args:
         experts: Experts module to intercept in the current thread.
         fn: Hook called on each routed expert's hidden activations before down projection.
+
+    Yields:
+        None while ``fn`` intercepts hidden activations of ``experts`` in this thread.
+
+    Examples:
+        >>> mod = nn.Linear(2, 2)
+        >>> with expert_hook(mod, lambda act, e, t, w: act):
+        ...     id(mod) in _hooks.by_module
+        True
+        >>> id(mod) in _hooks.by_module
+        False
     """
     by_module = getattr(_hooks, "by_module", None)
     if by_module is None:
@@ -136,6 +176,13 @@ def experts_modules(model: nn.Module) -> list[nn.Module]:
 
     Args:
         model: Loaded language model to inspect.
+
+    Returns:
+        List of decorated experts submodules in model traversal order.
+
+    Examples:
+        >>> experts_modules(nn.Linear(2, 2))
+        []
     """
     return [m for m in model.modules() if hasattr(m, "has_gate") and hasattr(m, "down_proj")]
 
@@ -148,6 +195,13 @@ def use_openinterpretability_experts(model: nn.Module) -> bool:
 
     Args:
         model: Loaded language model whose experts implementation is configured.
+
+    Returns:
+        True when ``model`` has experts modules and was configured, else False.
+
+    Examples:
+        >>> use_openinterpretability_experts(nn.Linear(2, 2))
+        False
     """
     experts = experts_modules(model)
     if not experts:
@@ -166,6 +220,13 @@ def experts_implementation(model: nn.Module) -> str | None:
 
     Args:
         model: Loaded language model to inspect.
+
+    Returns:
+        Configured experts implementation name, or None when ``model`` has no experts.
+
+    Examples:
+        >>> experts_implementation(nn.Linear(2, 2)) is None
+        True
     """
     if not experts_modules(model):
         return None

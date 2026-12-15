@@ -87,3 +87,5 @@ def test_agents_view_orders_most_experiments_first(record):
     ]
     views = agents_view(experiments_of(records))
     assert [(v.model, v.experiments) for v in views] == [("zeta-agent", 2), ("alpha-agent", 1)]
+    assert [row["roles"] for row in views[0].recent] == [["proposer"], ["proposer", "reviewer"]]
+    assert [row["roles"] for row in views[1].recent] == [["reviewer"]]

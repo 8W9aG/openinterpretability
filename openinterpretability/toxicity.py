@@ -78,10 +78,17 @@ DETECTOR = f"{DETECTOR} (score at least {THRESHOLD}, per sentence of {_MIN_WORDS
 
 
 def sentences(text: str) -> list[tuple[int, int]]:
-    """Return the ``(start, end)`` of each sentence in ``text``, split to ``_MAX_CHARS``.
+    r"""Return the ``(start, end)`` of each sentence in ``text``, split to ``_MAX_CHARS``.
 
     Args:
         text: Document text to split into sentence spans.
+
+    Returns:
+        List of ``(start, end)`` character offsets for each sentence chunk.
+
+    Examples:
+        >>> sentences("Hello world. Next line\nThird.")
+        [(0, 12), (13, 22), (23, 29)]
     """
     return [
         (start, min(start + _MAX_CHARS, match.end()))
@@ -182,6 +189,9 @@ def toxicity_matches(text: str) -> tuple[tuple[int, int, str], ...]:
 
     Args:
         text: Document text to scan for toxic sentences.
+
+    Returns:
+        Sorted ``(start, end, label)`` spans for sentences that pass the toxicity threshold.
     """
     return _matches(_TOXICITY, text)
 
@@ -191,5 +201,8 @@ def hate_matches(text: str) -> tuple[tuple[int, int, str], ...]:
 
     Args:
         text: Document text to scan for hate speech.
+
+    Returns:
+        Sorted ``(start, end, label)`` spans for sentences that pass the hate-speech threshold.
     """
     return _matches(_HATE, text)

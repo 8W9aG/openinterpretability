@@ -17,6 +17,17 @@ def load_rows(path: Path = DEFAULT_ROWS) -> dict[str, list[dict]]:
 
     Args:
         path: Path to the JSONL file written by ``open-interpretability coverage``.
+
+    Returns:
+        Mapping from model name to the latest run's rows, sorted by layer index.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "cov.jsonl"
+        ...     _ = p.write_text('{"model": "m", "date": "2026-01-02", "layer": 0}')
+        ...     load_rows(p)
+        {'m': [{'model': 'm', 'date': '2026-01-02', 'layer': 0}]}
     """
     path = Path(path)
     if not path.exists():
@@ -37,6 +48,18 @@ def model_summary(rows: list[dict]) -> dict:
 
     Args:
         rows: Per-layer coverage rows from one model's coverage run.
+
+    Returns:
+        Summary dict with loss rise, pole counts, and recovered shares across layers.
+
+    Examples:
+        >>> row = {
+        ...     "model": "m", "date": "2026-01-02", "layer": 0, "width": 4, "verified_poles": 2,
+        ...     "loss_clean": 1.0, "loss_ablated": 3.0, "loss_kept_verified": 2.0,
+        ...     "recovered_random": 0.25,
+        ... }
+        >>> model_summary([row])["recovered"]
+        0.5
     """
     rise = sum(r["loss_ablated"] - r["loss_clean"] for r in rows)
     kept = sum(r["loss_ablated"] - r.get("loss_kept_verified", r["loss_ablated"]) for r in rows)
@@ -64,6 +87,19 @@ def coverage_view(rows_by_model: dict[str, list[dict]]) -> dict[str, dict]:
 
     Args:
         rows_by_model: Latest coverage rows per model, as returned by :func:`load_rows`.
+
+    Returns:
+        Mapping from model name to its summary, corpus, package version, and per-layer views.
+
+    Examples:
+        >>> row = {
+        ...     "model": "m", "date": "2026-01-02", "layer": 0, "width": 4, "verified_poles": 2,
+        ...     "loss_clean": 1.0, "loss_ablated": 3.0, "loss_kept_verified": 2.0,
+        ...     "recovered_random": 0.25, "corpus": "c", "openinterpretability": "0.7.0",
+        ... }
+        >>> view = coverage_view({"m": [row]})
+        >>> (view["m"]["corpus"], len(view["m"]["layers"]), view["m"]["summary"]["recovered"])
+        ('c', 1, 0.5)
     """
     out = {}
     for model, rows in rows_by_model.items():

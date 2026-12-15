@@ -20,10 +20,12 @@ from openinterpretability.agents.jev import (
 from openinterpretability.agents.reviewer import ProbeSet
 from openinterpretability.agents.token_check import SKIPPED
 from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
+from openinterpretability.core.answer_records import ANSWER_PROTOCOL_VERSION, AnswerPolicy
 from openinterpretability.core.rivals import MAX_RIVALS
 from openinterpretability.core.schemas import (
     ACTIVATION_THRESHOLD,
     PROTOCOL_VERSION,
+    UNCONFIRMED,
     ReviewPolicy,
     VerdictStatus,
 )
@@ -46,7 +48,9 @@ _SPEC.loader.exec_module(check_line_limit)
 
 
 def test_site_statuses_are_the_verdicts_plus_contested_and_stopped():
-    assert set(MAP_STATUSES) == set(get_args(VerdictStatus)) | {"CONTESTED", STOPPED}
+    assert set(MAP_STATUSES) == set(get_args(VerdictStatus)) | {
+        "CONTESTED", UNCONFIRMED, STOPPED
+    }  # fmt: skip
     assert MAP_STATUSES[-1] == STOPPED  # any verdict in a cell wins over a stopped scan
     assert tuple(STATUS_FILL) == tuple(STATUS_BADGE) == MAP_STATUSES
 
@@ -111,9 +115,24 @@ def _probe_bounds() -> tuple[int, int]:
 def _quotes() -> list[tuple[str, str]]:
     """(file, text) pairs: numbers the docs, skills and agents quote from code."""
     lo, hi = _probe_bounds()
+    answer_policy = AnswerPolicy()
     gpt2 = configured_windows(ROOT / "pyproject.toml")["openai-community/gpt2"]
     skills = ".claude/skills"
     return [
+        (
+            "docs/PROTOCOL.md",
+            f"less than {answer_policy.min_all_cut:g} nat (`min_all_cut`, rule "
+            f"{ANSWER_PROTOCOL_VERSION}",
+        ),
+        (
+            "docs/PROTOCOL.md",
+            f"`route_cut` ≥ {answer_policy.min_route_cut:g} nats (`min_route_cut`)",
+        ),
+        (
+            f"{skills}/explain/SKILL.md",
+            f"(`all_cut` < {answer_policy.min_all_cut:g} nat), rule "
+            f"{ANSWER_PROTOCOL_VERSION} uses the `route_cut` fallback baseline",
+        ),
         ("docs/experiments.md", f"capped at {DEFAULT_GB:g} GB"),
         ("docs/experiments.md", f"up to {DEFAULT_SAMPLE_TOKENS:,} tokens"),
         ("docs/development.md", f"the {check_line_limit.MAX_LINES}-line limit"),

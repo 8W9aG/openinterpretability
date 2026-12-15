@@ -89,6 +89,22 @@ def unit_rows(readings: dict, stats: dict, cosine: dict, change: dict, records: 
         cosine: Per-pole logit cosine between base and changed output columns.
         change: Per-side per-layer output-column change tensors from :func:`_output_side`.
         records: Standing VERIFIED records to format into unit report rows.
+
+    Returns:
+        List of unit report row dicts, one per record in ``records``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> s = units.Stats(n=2)
+        >>> s.add(0, torch.tensor([[1.0], [3.0]]), torch.tensor([[2.0], [6.0]]))
+        >>> ident = SimpleNamespace(slug="m/L0/N0-positive", layer=0,
+        ...                         neuron_idx=0, pole="positive")
+        >>> rec = SimpleNamespace(submission=SimpleNamespace(identifier=ident))
+        >>> rd = {ident.slug: {"base": {"passes": True}, "changed": {"passes": True}}}
+        >>> rows = unit_rows(rd, {"changed": s}, {ident.slug: 1.0},
+        ...                  {"changed": {0: torch.tensor([0.0])}}, [rec])
+        >>> [(r["slug"], r["counts"], r["pearson"], r["output_change"]) for r in rows]
+        [('m/L0/N0-positive', False, 1.0, 0.0)]
     """
     rows = []
     for record in records:
@@ -142,6 +158,10 @@ def run(sides: dict, given: Inputs) -> list[dict]:
     Args:
         sides: Mapping from side name to side object, including ``base``, ``changed`` and floors.
         given: Report :class:`Inputs` holding the registry records, batches, prompts and counts.
+
+    Returns:
+        List of report row dicts starting with the summary, then units, routes, answers and
+        footprint rows.
     """
     readings = report._keep(sides, given.records, given.batches)
     others = {k: v for k, v in sides.items() if k != "base"}
@@ -159,7 +179,7 @@ def run(sides: dict, given: Inputs) -> list[dict]:
     changed = sides["changed"]
     local = (
         behaviour.gated_kl(sides["base"], changed, given.batches)
-        if getattr(changed, "gated", False)
+        if getattr(changed, "gated", False)  # pragma: no mutate, equivalent: falsy default in bool
         else {}
     )
     flipped = [r["slug"] for r in rows if r["counts"]]
@@ -191,6 +211,16 @@ def compact(rows: list[dict]) -> list[dict]:
 
     Args:
         rows: Full report rows returned by :func:`run`.
+
+    Returns:
+        Report rows with unstudied footprint rows folded into per-layer counts past
+        :data:`FOOTPRINT_ROWS`.
+
+    Examples:
+        >>> rows = [{"table": "summary"}, {"table": "footprint", "layer": 0,
+        ...                                "studied": False, "edited": False}]
+        >>> compact(rows) == rows
+        True
     """
     feet = [r for r in rows if r["table"] == "footprint"]
     if len(feet) <= FOOTPRINT_ROWS:

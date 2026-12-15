@@ -1,0 +1,178 @@
+{
+  "probes": [
+    {
+      "text": "The spiral galaxy glows in infrared light and astronomers study its dust lanes for years",
+      "rationale": "Same topic as the astronomy example with the final period removed, so no boundary token is present and the boundary-free near-zero claim predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Wait! Really? Nobody told us the bridge was closed until the truck arrived",
+      "rationale": "Tests that '!' and '?' never substitute as boundaries: no period, line break or joiner is present, so the hypothesis predicts inactive; rival 1 counts sentence-end punctuation.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Yes, no; maybe, and then we left the room quietly and walked home in the rain",
+      "rationale": "Tests that commas and semicolons are not boundaries, in a boundary-free sentence on an ordinary topic.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": ". Then the river flooded the valley and the town. Nobody left at all.",
+      "rationale": "The first token is a period, which is unmeasured, so the hypothesis predicts the later periods are suppressed; rival 1 predicts they fire.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "\nthe river flooded the valley and the town and nobody left at all",
+      "rationale": "A line break at the first token is unmeasured and no later boundary follows, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "\n\nthe river flooded the valley\nand nobody left the town at all",
+      "rationale": "The opening line break(s) are unmeasured and the later line break is a repeat, which the hypothesis says is suppressed; rival 1 predicts it fires.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The total came to 40 - 12 = 28 dollars after the refund was issued to the customer.",
+      "rationale": "The spaced minus is not an intra-word joiner, but the sentence-final period is the first measured period in the text, so the hypothesis predicts active from the period; rival 1 agrees and rival 2 does not.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "the temperature fell to -5 degrees overnight and the pipes in the shed froze solid",
+      "rationale": "A hyphen used as a minus sign before a number is not inside a compound, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The meeting starts at 10:30 in room 4B so please bring your notes and the budget sheet",
+      "rationale": "A colon in a time is not one of the claimed boundary tokens and the text has no period or line break.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "def load(path): return open(path, mode) if path else None",
+      "rationale": "Code on one line with a colon and parentheses and no period, line break or joiner token, testing the technical-passage context.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "int a = 1; int b = 2; int c = a + b; return c",
+      "rationale": "Semicolons inside a one-line C snippet are not boundaries and there is no line break, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "El barco zarpó temprano y nadie en el puerto lo vio partir con la marea",
+      "rationale": "Spanish boundary-free sentence, testing whether the claim holds in another language with no boundary token present.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Корабль отплыл рано утром, и никто на пристани его не видел до полудня",
+      "rationale": "Russian boundary-free sentence in Cyrillic, a same-script contrast for the claim that boundary-free text stays near zero.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The driver reads the device buffer and returns the byte count without blocking on the queue",
+      "rationale": "Technical prose on the same topic as the code examples, with no boundary token, so it tests the spread onto content words.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "We waited a long period of time before the train finally came in from the north",
+      "rationale": "The word 'period' in a non-punctuation sense with no period token, a same-word other-sense test.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The telescope images were taken in near infrared light last spring by the survey team",
+      "rationale": "Keeps the words of the top example but drops the hyphen, so the compound joiner is absent and the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "AVSEEK FLAG BYTE and AVSEEK FLAG ANY are constants used by the seek routine in the library",
+      "rationale": "Keeps the identifier words of the Julia example but replaces the underscores with spaces, removing the intra-word joiner.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "printf(\"loaded config!\\n\"); return 0; // done",
+      "rationale": "The escaped backslash-n is literal text, not a line break token, and '!' and ';' are not boundaries, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "lol my laptop is a total piece junk now and anyway thanks all for the help today",
+      "rationale": "Same forum topic as a positive holdout with the hyphen removed, so the joiner is the only changed feature.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Why does the spiral glow, and who measured its dust first in the survey?",
+      "rationale": "A question mark and comma with no period, line break or joiner, testing the non-substitution of '?' and ','.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The telescope recorded a faint glow near the galactic core. Astronomers think it is dust.",
+      "rationale": "A single sentence-final period at token position above one, the first boundary in the text, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Installation Guide\nRun the setup script before opening the config file.",
+      "rationale": "A line break ending a title is the first boundary in a header-plus-directive pair, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The sensor measured 2.75 volts across the load resistor during the test.",
+      "rationale": "A decimal point is the first claimed boundary, a paraphrase of the period feature; the rivals treat it as a non-boundary, but the final period is a sentence boundary for rival 1, so the hypothesis predicts active from the decimal.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We use a well-known sorting method for large arrays in the lab.",
+      "rationale": "An intra-word hyphen inside a compound is the first boundary, a holdout on the joiner feature in ordinary prose; the sentence-final period is also a sentence boundary for rival 1.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "const MAX_RETRY_COUNT = 5;\nconst TIMEOUT_MS = 300;",
+      "rationale": "An underscore inside an identifier is the first joiner and the line break is later, so the hypothesis predicts active; rival 2 predicts inactive since no header ends.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Die Sonne ging langsam unter. Niemand sprach mehr im Dorf.",
+      "rationale": "German sentence with a first sentence-final period, a cross-language holdout of the period feature.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "lol my laptop is a total piece-of-junk now\nanyway thanks all",
+      "rationale": "Forum text where an intra-word hyphen comes first and a line break follows, a cross-genre holdout of the joiner feature.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Set the flag to ALL_CAPS_VALUE for each build target before you run the make step.",
+      "rationale": "An underscore identifier inside running prose, a paraphrase of the joiner feature; the final period is a sentence boundary for rival 1 and not for rival 2.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "# Chapter Two: Results\nThe model converged after twelve epochs.",
+      "rationale": "A markdown header line break as the first boundary followed by a sentence, a holdout of the header-ending line break.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    }
+  ]
+}

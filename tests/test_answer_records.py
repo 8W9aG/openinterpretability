@@ -43,8 +43,8 @@ def _record(measures=None, when=datetime(2026, 11, 18, tzinfo=UTC), **claim):
     policy = ar.AnswerPolicy()
     status, gates = ar.decide(measures, policy)
     verdict = ar.AnswerVerdict(
-        status=status, gates=gates, policy=policy, measures=measures,
-        reviewer_agent_model="claude-sonnet-5-5", timestamp=when,
+        status=status, gates=gates, baseline=ar.baseline_rule(measures, policy), policy=policy,
+        measures=measures, reviewer_agent_model="claude-sonnet-5-5", timestamp=when,
     )  # fmt: skip
     return ar.AnswerRecord(claim=_claim(**claim), probes=_probes(), verdict=verdict)
 
@@ -76,7 +76,7 @@ def test_a_route_that_carries_the_answer_but_misses_prompts_needs_revision():
         ({"sufficiency": None}, "sufficiency"),
         ({"patching": 0.2}, "patching"),
         ({"null_patching": [None, None]}, "patching_null"),  # no random set measured
-        ({"all_cut": -1.0}, "necessity"),  # ablating every unit raises the answer
+        ({"all_cut": -1.0, "route_cut": 0.2}, "route_cut"),  # fallback: cut below min_route_cut
     ],
 )
 def test_a_failed_causal_gate_rejects(change, gate):
@@ -210,18 +210,20 @@ def test_the_all_unit_cut_must_beat_every_random_set(all_cut, null_cuts, expecte
     assert measurable(all_cut, null_cuts) is expected
 
 
-def test_the_plan_skips_the_answer_experiment_when_the_effects_cancel(tmp_path):
+def test_the_plan_notes_the_fallback_when_the_effects_cancel(tmp_path):
     from openinterpretability.explain_plan import answer_lines, answer_step
 
     args = (tmp_path, "EleutherAI/pythia-70m", "abcd", -1, "e", {"minimal_units": [(0, 1, "head")]})
     cancel = {"all_cut": -0.149, "null_cuts": [0.0, -0.024], "measurable": False}
     step = answer_step(*args, cancel)
-    assert step["commands"] == [] and step["dependence"] == cancel
-    assert step["reason"].startswith("not planned: ablating every unit cuts")
-    assert "by -0.149" in step["reason"] and "(0.024)" in step["reason"]
-    assert "effects cancel" in answer_lines(step)[0]
+    assert len(step["commands"]) == 3 and step["dependence"] == cancel
+    assert "attempt 1 of at most 5" in step["reason"]
+    assert "(route-cut fallback: all-unit cut -0.149 < 1 nat)" in step["reason"]
+    assert "route-cut fallback" in answer_lines(step)[0]
     fine = {"all_cut": 7.4, "null_cuts": [1.9], "measurable": True}
-    assert "attempt 1 of at most 5" in answer_step(*args, fine)["reason"]
+    normal = answer_step(*args, fine)
+    assert "attempt 1 of at most 5" in normal["reason"]
+    assert "route-cut fallback" not in normal["reason"]
 
 
 def test_dependence_measures_the_random_sets_as_the_review_measures_a_route(gpt2, means):

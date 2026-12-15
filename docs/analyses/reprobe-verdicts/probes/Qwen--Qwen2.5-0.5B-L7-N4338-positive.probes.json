@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "hello planet\nquick fox\nParis Berlin\nsmall clock\nred chair\nsoft night\ncold stone\nbright lamp",
+      "rationale": "Tests two-to-three-token fragment inactive class. Probe has only two-word fragments with no verb so no ordinary six-word prose sentence, no three-item ordered run, no comma-separated list and no long similar run; contains no claimed trigger literally, so does not match hypothesis trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "seven eleven\nRolle theorem\nbright lamp\ncold morning\nsharp stone\nquiet lake\nsoft pillow",
+      "rationale": "Tests same-topic no-feature for numbers and run-of-three requirement. Probe has only two numbers seven eleven not three ordered, no comma list, no six-word sentence with fragments only; contains no claimed trigger literally; does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Kanye West\nfish for trout\nblue the paper\nApril rain\ndirty socks\nloud engine\nempty bottle",
+      "rationale": "Tests same token other senses for West/fish/blue/April. Probe contains triggers ' West',' fish',' blue',' April' literally but West as surname, fish as verb phrase, blue and April isolated, with no three-item ordered run from same series, no comma list and no six-word sentence; does not match run trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Zurich Geneva Basel Bern Lugano Lucerne Winterthur Lausanne",
+      "rationale": "Tests space-separated place-name inactive class. Probe is eight space-separated city names with no commas, no ordered familiar series and no six-word sentence with no verb; does not match comma-separated six-item trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Mateo Lucia Kenji Priya Omar Lena Tariq Ines",
+      "rationale": "Tests space-separated person-name inactive class. Probe is eight space-separated given names with no commas, no ordered run and no sentence; does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "cactus badger lantern meadow pebble kettle ember grove",
+      "rationale": "Tests space-separated uncommon-noun inactive class. Probe is eight uncommon nouns space-separated with no commas, no ordered run and no sentence; contains no claimed trigger literally; does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "return x\nreturn y\nreturn z\nreturn w\nreturn q\nreturn t",
+      "rationale": "Tests short code fragments with placeholder single-letter names and return as keyword role. Probe has only two-token return fragments, no comma-separated arguments and no complete statement, no six-word sentence; does not match code-statement trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "\"return\"\n\"planet\"\n\"window\"\n\"garden\"\n\"pencil\"\n\"engine\"",
+      "rationale": "Tests return inside string syntactic role. Probe contains return literally but only inside quoted one-word strings as fragments with no run, no comma list and no sentence; does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# return x\n# return y\n# dirty socks\n# loud engine\n# empty bottle\n# green field",
+      "rationale": "Tests return inside comment syntactic role. Probe contains return literally in comment fragments, no ordered run, no comma list and no six-word sentence; does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "#include <stdio.h>\nimport os\nimport sys\nconst q = 4\nimport re\nconst z = 9",
+      "rationale": "Tests bare #include/import/const inactive class. Probe contains only bare lines with single-letter names, no comma-separated arguments and no six-word sentence; does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "/usr/local/share/doc/manuals/reference/guide/index.html",
+      "rationale": "Tests lone file-path inactive class and delimiter control. Probe is a single file path with delimiters but no run, no comma list and no sentence; lone not repeated long run, so does not match long-run trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "and, or, but, if, so, yet, and, or, but, if",
+      "rationale": "Tests short runs made only of coordinating conjunctions inactive class. Probe contains ',' literally but only conjunctions, explicitly below line, with no ordered items or common-word list; does not match common-word list trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "green apple.\nold bridge:\nfast train)\ngrey sky.\ntest.T\nlate bus)",
+      "rationale": "Tests delimiter control with same delimiters and no content. Probe contains delimiters and piece '.T' in test.T literally but only two-word fragments, no ordered run, no comma list and no sentence; does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Thursday evening\nlarge table\ngreen field\nwhite paper\nblack cat\nsilent road\nfresh bread",
+      "rationale": "Tests feature in unusual position at start with no prior context. Probe has Thursday at start with no preceding Monday-Wednesday run, only two-word fragments, no comma list and no sentence; contains ' Thursday' literally at start but not as later item of run, so does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "# Thursday April blue\n# Γ ς alone\n# heavy hammer\n# wooden desk\n# plastic cup\n# silent road",
+      "rationale": "Tests triggers inside code comment with no list structure. Probe contains ' Thursday',' April',' blue' and ' Γ' literally but only three in first line across different series, no ordered run from same series, no comma list and no six-word sentence; does not match run trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "to fish daily\nfresh fish soup\nblue car paint\nWest winds today\nKanye West here\nApril showers fall",
+      "rationale": "Tests part-of-speech/sense change for claimed triggers fish/blue/West/April. Probe keeps fish as verb versus noun, West as direction versus surname, with only three-word fragments, no three-item ordered run from same series, no comma list and no six-word sentence; does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "bright red\ndeep green\nwondering loudly\nheavy hammer\nwooden desk\nplastic cup\nmetal spoon",
+      "rationale": "Tests same-topic no-feature for colours and ering in wrong context. Probe has only two colours not three, contains ing in wondering split as w|onder|ing not 'ering' token literally, only fragments, no comma list and no sentence; does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless, plus, nor, either, neither, although, unless",
+      "rationale": "Tests longer form of conjunction-only inactive class at long context. Probe contains ',' literally but only conjunctions plus/nor/either/neither/although/unless repeated over 512 tokens, no common-word list, no ordered run and no prose sentence; does not match list trigger; hypothesis predicts inactive despite length.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "peanut butter and\nUnited States of\nsalt and pepper\nbread and butter\nrock and roll",
+      "rationale": "Tests lookahead versus retrospective with highly predictable next words and fragment inactive class. Probe has five predictable phrases but only three-word fragments, no three-item ordered run, no comma list and no six-word sentence; does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Kyoto Osaka Kobe Nara Sendai Sapporo Fukuoka Hiroshima",
+      "rationale": "Tests space-separated place-name inactive class with different geography. Probe is eight space-separated city names with no commas, no ordered familiar series and no sentence; does not match comma-separated trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Meeting notes: Monday, Tuesday, Wednesday, Friday, Saturday were all booked for reviews this week",
+      "rationale": "Tests run of familiar ordered weekdays. Probe contains Monday, Tuesday, Wednesday ordered run and comma-separated list which matches run trigger literally on continuing item independent of following Friday; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "one two three four five tickets were counted twice yesterday evening by staff in the main hall",
+      "rationale": "Tests ordered numbers without trigger tokens and paraphrase. Probe contains one-two-three-four-five ordered run with no comma and none of claimed triggers, which matches ordered-run trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "table, river, cloud, pillow, candle were stacked near the back door yesterday morning",
+      "rationale": "Tests comma-separated list of common words. Probe contains five common words comma-separated which matches list trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "north, south, east, northeast, southeast, central winds crossed the valley yesterday morning slowly",
+      "rationale": "Tests six-item any-vocabulary list. Probe contains six direction nouns comma-separated which matches six-item trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "I, you, he, she, we took turns reading aloud yesterday in class together morning",
+      "rationale": "Tests familiar ordered pronouns. Probe contains I-you-he-she pronoun run comma-separated which matches pronoun-run trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Recipe: chop onion, garlic, pepper, tomato, basil then simmer slowly for dinner tonight",
+      "rationale": "Tests cross-dataset holdout in recipe genre and comma list. Probe contains five common foods comma-separated in recipe unlike github-code, which matches list trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Reunión lunes, martes, miércoles, jueves, viernes todos reservados para repaso esta semana completa",
+      "rationale": "Tests other-language holdout in Spanish. Probe contains lunes-martes-miércoles-jueves-viernes ordered weekdays translated, which matches ordered-run trigger literally in any script; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "console.log(users, orders, items, total); console.log(items, totals, averages, counts);",
+      "rationale": "Tests complete code statement in another programming language. Probe is JavaScript with four comma-separated arguments unlike Go/C++/Python, which matches code-statement trigger literally; hypothesis predicts active-weak.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning The river flows slowly past the old wooden bridge near the quiet village every morning Monday, Tuesday, Wednesday, Saturday, Sunday were all booked for reviews",
+      "rationale": "Tests long-context with feature deep inside over 512 tokens. Probe has long running prose plus Monday-Tuesday-Wednesday ordered run at end, which matches prose and run triggers literally deep in context; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "A B C D E F badges were handed out this morning in the school hall yesterday early",
+      "rationale": "Tests ordered letters without trigger tokens and paraphrase. Probe contains A-B-C-D-E-F ordered letters with no comma and none of claimed triggers, which matches ordered-letter trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    }
+  ]
+}

@@ -63,6 +63,16 @@ class NeuronUnit:
         Args:
             runner: Model runner that evaluates the forward pass.
             inputs: Text, sequence of texts, or tokenized batch to measure.
+
+        Returns:
+            Tensor of shape ``[batch, seq]`` holding the pole's non-negative strengths.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> runner = SimpleNamespace(neuron_activations=lambda *a: torch.tensor([[0.5, 2.0]]))
+            >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=1, pole="positive")
+            >>> NeuronUnit(ident).strengths(runner, "hi").tolist()
+            [[0.5, 2.0]]
         """
         ident = self.ident
         return runner.neuron_activations(inputs, ident.layer, ident.neuron_idx, ident.pole)
@@ -74,6 +84,14 @@ class NeuronUnit:
 
         Args:
             runner: Unused model runner, accepted for the shared unit interface.
+
+        Returns:
+            Keyword-argument mapping with ``"interventions"`` keyed by the unit's layer.
+
+        Examples:
+            >>> ident = NeuronIdentifier(model_name="m", layer=2, neuron_idx=1, pole="positive")
+            >>> list(NeuronUnit(ident).ablation(None)["interventions"])
+            [2]
         """
         ident = self.ident
         return {"interventions": {ident.layer: ablate_pole(ident.neuron_idx, ident.pole)}}
@@ -94,6 +112,19 @@ class HeadUnit:
         Args:
             runner: Model runner that evaluates the forward pass.
             inputs: Text, sequence of texts, or tokenized batch to measure.
+
+        Returns:
+            Tensor of shape ``[batch, seq]`` holding the head's non-negative strengths.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> runner = SimpleNamespace(
+            ...     head_outputs=lambda inp, layer: torch.tensor([[[[3.0, 4.0]]]]),
+            ...     head_output_weights=lambda layer, idx: torch.eye(2),
+            ... )
+            >>> ident = HeadIdentifier(model_name="m", layer=0, head_idx=0)
+            >>> HeadUnit(ident, mean_output=(0.0, 0.0)).strengths(runner, "hi").tolist()
+            [[5.0]]
         """
         z = runner.head_outputs(inputs, self.ident.layer)[..., self.ident.head_idx, :]
         return above_floor(head_strength(runner, self.ident, z, self.mean_output), self.floor)
@@ -103,6 +134,16 @@ class HeadUnit:
 
         Args:
             runner: Model runner providing the device and head dimension.
+
+        Returns:
+            Keyword-argument mapping with ``"head_interventions"`` keyed by the head's layer.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> runner = SimpleNamespace(device=torch.device("cpu"), head_dim=lambda layer: 2)
+            >>> ident = HeadIdentifier(model_name="m", layer=1, head_idx=0)
+            >>> list(HeadUnit(ident, mean_output=(0.0, 0.0)).ablation(runner)["head_interventions"])
+            [1]
         """
         ident = self.ident
         mean = torch.tensor(self.mean_output, device=runner.device)
@@ -123,6 +164,20 @@ class FeatureUnit:
 
         Args:
             runner: Model runner whose device holds the loaded dictionary.
+
+        Returns:
+            Loaded :class:`Dictionary` placed on ``runner.device``.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> mp = getfixture("monkeypatch")
+            >>> mp.setattr(
+            ...     "openinterpretability.harness.units.load_dictionary", lambda p, d: "dict"
+            ... )
+            >>> ident = FeatureIdentifier(model_name="m", layer=0, dictionary="d", feature_idx=0)
+            >>> unit = FeatureUnit(ident, profile=SimpleNamespace())
+            >>> unit.dictionary(SimpleNamespace(device="cpu"))
+            'dict'
         """
         return load_dictionary(self.profile, runner.device)
 
@@ -132,6 +187,23 @@ class FeatureUnit:
         Args:
             runner: Model runner that evaluates the forward pass.
             inputs: Text, sequence of texts, or tokenized batch to measure.
+
+        Returns:
+            Tensor of shape ``[batch, seq]`` holding the latent's activations.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> mp = getfixture("monkeypatch")
+            >>> fake = SimpleNamespace(feature=lambda x, f: x[..., f])
+            >>> mp.setattr("openinterpretability.harness.units.load_dictionary", lambda p, d: fake)
+            >>> mp.setattr(
+            ...     "openinterpretability.harness.units.dictionary_io",
+            ...     lambda *a: (torch.tensor([[[1.5]]]), None),
+            ... )
+            >>> ident = FeatureIdentifier(model_name="m", layer=0, dictionary="d", feature_idx=0)
+            >>> prof = SimpleNamespace(input_site="resid_mid")
+            >>> FeatureUnit(ident, prof).strengths(SimpleNamespace(device="cpu"), "hi").tolist()
+            [[1.5]]
         """
         x, _ = dictionary_io(runner, inputs, self.ident.layer, self.profile.input_site)
         return self.dictionary(runner).feature(x, self.ident.feature_idx)
@@ -141,6 +213,22 @@ class FeatureUnit:
 
         Args:
             runner: Model runner used to load the dictionary on its device.
+
+        Returns:
+            Keyword-argument mapping with ``"dictionary_interventions"`` keyed by the layer.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> mp = getfixture("monkeypatch")
+            >>> fake = SimpleNamespace(w_dec=torch.ones(1, 2), feature=lambda x, f: x[..., 0])
+            >>> mp.setattr("openinterpretability.harness.units.load_dictionary", lambda p, d: fake)
+            >>> ident = FeatureIdentifier(model_name="m", layer=0, dictionary="d", feature_idx=0)
+            >>> prof = SimpleNamespace(input_site="resid_mid")
+            >>> site, _ = FeatureUnit(ident, prof).ablation(SimpleNamespace(device="cpu"))[
+            ...     "dictionary_interventions"
+            ... ][0]
+            >>> site
+            'resid_mid'
         """
         dictionary, f = self.dictionary(runner), self.ident.feature_idx
         direction = dictionary.w_dec[f]
@@ -171,6 +259,16 @@ def head_strength(
         ident: Head identifier naming the layer and head index.
         z: Per-token head output vectors before ``W_O``.
         mean_output: Mean head output vector ``z̄`` over the scan corpus.
+
+    Returns:
+        Per-token Euclidean norm of the head's centred residual write.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(head_output_weights=lambda layer, idx: torch.eye(2))
+        >>> ident = HeadIdentifier(model_name="m", layer=0, head_idx=0)
+        >>> head_strength(runner, ident, torch.tensor([[3.0, 4.0]]), (0.0, 0.0)).tolist()
+        [5.0]
     """
     w_o = runner.head_output_weights(ident.layer, ident.head_idx).float()
     mean = torch.as_tensor(mean_output, dtype=torch.float32, device=z.device)
@@ -183,6 +281,14 @@ def above_floor(strength: torch.Tensor, floor: float | None) -> torch.Tensor:
     Args:
         strength: Raw non-negative per-token strength tensor.
         floor: Resting floor to subtract, or ``None`` when no floor applies.
+
+    Returns:
+        Floored strength tensor clamped at ``0.0``, or ``strength`` unchanged when ``floor`` is
+        ``None``.
+
+    Examples:
+        >>> above_floor(torch.tensor([0.5, 2.5]), 1.0).tolist()
+        [0.0, 1.5]
     """
     return strength if floor is None else (strength - floor).clamp(min=0.0)
 
@@ -204,6 +310,17 @@ def unit_of(
         dictionary_profile: Pinned dictionary profile for a feature unit.
         skip_first: Whether to omit the first token when measuring peak strength.
         superposition_profile: Direction profile for a superposition unit.
+
+    Returns:
+        Auditable unit instance matching ``ident``.
+
+    Raises:
+        ValueError: When a head, feature, or superposition identifier lacks its required profile.
+
+    Examples:
+        >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=2, pole="positive")
+        >>> isinstance(unit_of(ident), NeuronUnit)
+        True
     """
     if isinstance(ident, SuperpositionIdentifier):
         from openinterpretability.harness.superpositions import SuperpositionUnit
@@ -231,6 +348,16 @@ def submission_unit(submission) -> Unit:
 
     Args:
         submission: Submission, scan evidence, or scoring task holding the identifier and profiles.
+
+    Returns:
+        Auditable unit configured with ``submission``'s profiles and first-token floor setting.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=2, pole="positive")
+        >>> sub = SimpleNamespace(identifier=ident, head_profile=None, dictionary_profile=None)
+        >>> submission_unit(sub).skip_first
+        False
     """
     floor = bool(getattr(submission, "first_token_floor", None))
     return unit_of(
@@ -251,6 +378,16 @@ def peak_strength(runner: NeuronHookRunner, unit: Unit, text: str) -> float | No
         runner: Model runner that evaluates ``text``.
         unit: Auditable unit whose per-token strength is measured.
         text: Input text to score.
+
+    Returns:
+        Maximum measured token strength as a float, or ``None`` when no measured token exists.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(neuron_activations=lambda *a: torch.tensor([[1.0, 3.0]]))
+        >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="positive")
+        >>> peak_strength(runner, NeuronUnit(ident), "a b")
+        3.0
     """
     strengths = unit.strengths(runner, text)[0][int(unit.skip_first) :]
     return float(strengths.max()) if strengths.numel() else None
@@ -263,6 +400,19 @@ def max_strength(runner: NeuronHookRunner, unit: Unit, text: str) -> float:
         runner: Model runner that evaluates ``text``.
         unit: Auditable unit whose per-token strength is measured.
         text: Input text that must contain at least one measured token.
+
+    Returns:
+        Maximum measured token strength as a float.
+
+    Raises:
+        ValueError: When ``text`` has no measured token after applying ``unit.skip_first``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(neuron_activations=lambda *a: torch.tensor([[1.0, 3.0]]))
+        >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="positive")
+        >>> max_strength(runner, NeuronUnit(ident), "a b")
+        3.0
     """
     peak = peak_strength(runner, unit, text)
     if peak is None:
@@ -281,5 +431,12 @@ def attn_implementation(ident: ComponentIdentifier) -> str | None:
 
     Args:
         ident: Component identifier determining whether eager attention is needed.
+
+    Returns:
+        ``"eager"`` for an attention head identifier, else ``None``.
+
+    Examples:
+        >>> attn_implementation(HeadIdentifier(model_name="m", layer=0, head_idx=1))
+        'eager'
     """
     return "eager" if isinstance(ident, HeadIdentifier) else None

@@ -128,6 +128,20 @@ def prove_dead(runner: NeuronHookRunner, ident: NeuronIdentifier) -> DeadProof:
     Args:
         runner: Hook runner holding the target model.
         ident: Neuron pole identifier specifying the layer, neuron, and pole.
+
+    Returns:
+        :class:`DeadProof` stating whether the pole is proven dead and its upper bound.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> block = SimpleNamespace(fc1=nn.Linear(2, 1))
+        >>> model = SimpleNamespace(config=SimpleNamespace(activation_function="relu"))
+        >>> runner = SimpleNamespace(
+        ...     model=model, layers=[block], mlp_norm=lambda i: nn.LayerNorm(2)
+        ... )
+        >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="negative")
+        >>> prove_dead(runner, ident)
+        DeadProof(proven=True, bound=None, reason='ReLU is never negative')
     """
     act, reads = _activation(runner), _reads(runner, ident.layer)
     norm = runner.mlp_norm(ident.layer)
@@ -168,6 +182,17 @@ def negative_pole_ceiling(runner: NeuronHookRunner, layer: int) -> float | None:
     Args:
         runner: Hook runner holding the target model.
         layer: Zero-based transformer layer index.
+
+    Returns:
+        Maximum negative-pole strength with tolerance, or None when unbounded.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> block = SimpleNamespace(fc1=nn.Linear(2, 1))
+        >>> model = SimpleNamespace(config=SimpleNamespace(activation_function="gelu"))
+        >>> runner = SimpleNamespace(model=model, layers=[block])
+        >>> round(negative_pole_ceiling(runner, 0), 3)
+        0.172
     """
     from transformers.activations import ACT2FN
 

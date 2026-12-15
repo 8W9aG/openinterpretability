@@ -64,17 +64,35 @@ class Plan:
 
     @property
     def reaches(self) -> float:
-        """The explained share once every planned unit experiment is VERIFIED."""
+        """The explained share once every planned unit experiment is VERIFIED.
+
+        Examples:
+            >>> Plan(1.0, 0.3, 0.4, 0.0, [], [], []).reaches
+            0.7
+        """
         return self.explained + self.planned_share
 
 
-def audit_command(model: str, unit: tuple[int, int, str], window: int | None) -> str:
-    """The audit of an unstudied pole or head, chosen by attribution.
+def audit_command(
+    model: str, unit: tuple[int, int, str], window: int | None, selection: str = "attribution"
+) -> str:
+    """The audit of an unstudied pole or head.
 
     Args:
         model: HuggingFace model name or local path.
         unit: Tuple of ``(layer, index, pole)`` identifying the pole or head.
         window: Context window length in tokens, or ``None`` for the default.
+        selection: Selection provenance recorded on the audit (default ``"attribution"``).
+
+    Returns:
+        Shell command string that runs ``open-interpretability audit`` for ``unit``.
+
+    Raises:
+        ValueError: When ``unit``'s pole is not ``head``, ``positive``, or ``negative``.
+
+    Examples:
+        >>> audit_command("m", (2, 5, "head"), None)
+        'open-interpretability audit --model m --layer 2 --head 5 --selection attribution'
     """
     layer, index, pole = unit
     which = f"--head {int(index)}" if pole == HEAD else f"--neuron {int(index)} --pole {pole}"
@@ -82,7 +100,7 @@ def audit_command(model: str, unit: tuple[int, int, str], window: int | None) ->
         raise ValueError(f"not a pole: {pole!r}")
     command = (
         f"open-interpretability audit --model {shlex.quote(model)} --layer {int(layer)} {which} "
-        "--selection attribution"
+        f"--selection {selection}"
     )
     return command + (f" --window-tokens {window}" if window else "")
 
@@ -154,6 +172,16 @@ def plan(result, states: dict, model: str, *, target: float = TARGET, window=Non
         window: Context window length in tokens, or ``None`` for the default.
         groups: Superposition and circuit definitions active on the prompt.
         now: Reference timestamp for follow-up scheduling, or ``None``.
+
+    Returns:
+        :class:`Plan` listing unit experiments, group experiments, and blocked units.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> res = SimpleNamespace(order=[((0, 1, "positive"), 1.0, "unstudied", False)],
+        ...     verified_share=0.0, groups=[], total=1.0)
+        >>> [e.target for e in plan(res, {}, "demo/m").experiments]
+        ['L0/N1+']
     """
     now = now or datetime.now(UTC)
     total = sum(share for _, share, _, _ in result.order) or 1.0
@@ -206,6 +234,18 @@ def plan_groups(result, groups, states, model, window, slugs, now) -> list[Plann
         window: Context window length in tokens, or ``None`` for the default.
         slugs: Existing record slugs in the wiki directory.
         now: Reference timestamp for follow-up scheduling.
+
+    Returns:
+        Planned :class:`PlannedExperiment` entries for unverified groups.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.explain_groups import GroupAttribution, GroupDef
+        >>> g = GroupDef("circuit", "C0", "C0", ((0, 1, 1.0),))
+        >>> res = SimpleNamespace(groups=[GroupAttribution("circuit", "C0", 1, 0.5)], total=1.0)
+        >>> t = datetime(2026, 1, 1, tzinfo=UTC)
+        >>> [e.target for e in plan_groups(res, [g], {}, "m", None, set(), t)]
+        ['C0']
     """
     by_name = {(g.kind, g.name): g for g in groups}
     total = result.total or 1.0
@@ -288,9 +328,9 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
     answer. So it is planned once some units are explained, which gives a minimal set. The
     attempts go on until one claim is VERIFIED, or ``MAX_ATTEMPTS`` claims are on record.
 
-    ``dependence`` is :func:`~openinterpretability.answer_review.dependence`. When it says
-    that the all-unit cut is not measurable, no attempt is planned, because no route can
-    pass ``necessity`` and ``sufficiency`` (#5967).
+    ``dependence`` is :func:`~openinterpretability.answer_review.dependence`. Under rule 1.2
+    (#6034), when ``all_cut`` is below ``AnswerPolicy().min_all_cut``, the plan still runs
+    an attempt and notes that the ``route_cut`` fallback baseline applies.
 
     Args:
         wiki_dir: Path to the wiki directory storing explanation records.
@@ -300,9 +340,19 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         answer: Target answer token string.
         coverage: Prompt coverage measurements with ``minimal_units``.
         dependence: Output of :func:`~openinterpretability.answer_review.dependence`, or ``None``.
+
+    Returns:
+        Dictionary with ``prompt_id``, ``status``, ``attempts``, ``commands``, ``newest``,
+        ``dependence``, and ``reason``.
+
+    Examples:
+        >>> step = answer_step(getfixture("tmp_path"), "m", "Hi", 0, "!", {})
+        >>> step["status"], step["commands"]
+        ('unstudied', [])
     """
     from openinterpretability.core.answer_records import (
         MAX_ATTEMPTS,
+        AnswerPolicy,
         load,
         next_attempt,
         summary,
@@ -323,8 +373,6 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         return out | {"reason": f"blocked: {MAX_ATTEMPTS} claims, none VERIFIED"}
     if not coverage.get("minimal_units"):
         return out | {"reason": "no explained units yet: explain the units first"}
-    if dependence is not None and not dependence["measurable"]:
-        return out | {"reason": _cancel_reason(dependence)}
     folder = working_dir(pid).as_posix()
     out["commands"] = [
         f"open-interpretability answers propose-prompt {shlex.quote(prompt)} --model {model} "
@@ -335,23 +383,23 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
     ]
     why = (f"attempt {attempt} of at most {MAX_ATTEMPTS}: the answer-proposer and "
            "answer-reviewer agents write the claim and the probes")  # fmt: skip
+    min_all_cut = AnswerPolicy().min_all_cut
+    if dependence is not None and dependence["all_cut"] < min_all_cut:
+        why += _fallback_note(dependence, min_all_cut)
     return out | {"reason": why}
 
 
-def _cancel_reason(dependence: dict) -> str:
-    """Why :func:`answer_step` plans no attempt when the units' effects cancel (#5967).
+def _fallback_note(dependence: dict, min_all_cut: float) -> str:
+    """Note that the route-cut fallback baseline applies when effects cancel (#6034).
 
     Args:
-        dependence: The output of :func:`~openinterpretability.answer_review.dependence`.
+        dependence: Output of :func:`~openinterpretability.answer_review.dependence`.
+        min_all_cut: Minimum all-unit cut (nats) for the all-unit baseline.
 
     Returns:
-        The reason, with the all-unit cut and the largest absolute cut of a random set.
+        Parenthetical note naming the all-unit cut and the fallback threshold.
     """
-    largest = max((abs(c) for c in dependence["null_cuts"]), default=0.0)
-    return (f"not planned: ablating every unit cuts the answer's log-probability by "
-            f"{dependence['all_cut']:.3f}, no more than a random set of the minimal set's "
-            f"size ({largest:.3f}). The units' effects cancel, so the gates necessity and "
-            "sufficiency have no baseline (#5967)")  # fmt: skip
+    return f" (route-cut fallback: all-unit cut {dependence['all_cut']:.3f} < {min_all_cut:g} nat)"
 
 
 def answer_lines(step: dict) -> list[str]:
@@ -359,6 +407,13 @@ def answer_lines(step: dict) -> list[str]:
 
     Args:
         step: Answer experiment dictionary from :func:`answer_step`.
+
+    Returns:
+        Formatted lines summarizing the answer experiment and its commands.
+
+    Examples:
+        >>> answer_lines({"status": "unstudied", "attempts": 0, "reason": "wait", "commands": []})
+        ['Answer experiment: unstudied, 0 claims; wait.']
     """
     lines = [f"Answer experiment: {step['status']}, {step['attempts']} claims; {step['reason']}."]
     return lines + [f"    $ {command}" for command in step["commands"]]

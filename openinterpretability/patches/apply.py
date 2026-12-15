@@ -27,6 +27,7 @@ from openinterpretability.patches.graph import (
     parameter_hook,
     parse,
 )
+from openinterpretability.patches.readers import add_head, memory, on
 from openinterpretability.patches.schema import OP_TYPES, Op, PatchError
 
 FLOAT32_NOISE = 1e-4  # largest |Δ logit| that the zero-start check calls equal (#4749)
@@ -37,16 +38,6 @@ ACTS: dict[str, Callable[[torch.Tensor], torch.Tensor]] = {
 
 class ZeroStartError(AssertionError):
     """A patch at zero strength changed the base model's logits."""
-
-
-def _on(tensor: torch.Tensor, like: torch.Tensor) -> torch.Tensor:
-    """``tensor`` on the device of ``like``.
-
-    Args:
-        tensor: the tensor to move.
-        like: the tensor whose device to use.
-    """
-    return tensor.to(like.device)  # pragma: no mutate, equivalent: one device on CPU
 
 
 def _like(value, like: torch.Tensor) -> torch.Tensor:
@@ -75,14 +66,23 @@ class _Context:
         self.strength, self.root = strength, root
         self.gates = Gates(gates, self.load)
         self.handles: list = []
+        self.blobs: dict[str, torch.Tensor] = {}
 
     def load(self, value) -> torch.Tensor:
         """Load a tensor parameter from ``root`` or convert an inline value.
 
+        Each blob is read and checked one time for each applied chain. A hook that runs on
+        each forward pass then uses the tensor in memory (#13180).
+
         Args:
             value: Tensor ref dict, nested list of numbers, or scalar number.
         """
-        return tensors.load(value, self.root)
+        if not tensors.is_tensor_ref(value):
+            return tensors.load(value, self.root)
+        sha = value[tensors.KEY]
+        if sha not in self.blobs:
+            self.blobs[sha] = tensors.load(value, self.root)
+        return self.blobs[sha]
 
     def factor(self, op: Op, ref: str, like: torch.Tensor) -> torch.Tensor:
         """``strength`` times the op's own ``scale``, times its gate, shaped to ``like``.
@@ -95,7 +95,7 @@ class _Context:
         f = self.strength * float(op.params.get("scale", 1.0))
         if op.gate is None:
             return _like(f, like)
-        g = _on(self.gates.output(_resolve(op.gate, ref)), like)
+        g = on(self.gates.output(_resolve(op.gate, ref)), like)
         return f * g.reshape((*g.shape, *([1] * (like.dim() - 2))))  # a forced gate is a scalar
 
     def at(self, point: str, fn) -> None:
@@ -164,7 +164,7 @@ def _weight(ctx: _Context, ref: str, op: Op) -> None:
         Args:
             x: Float32 input tensor entering the edited layer.
         """
-        term = _on(delta, x).expand(*x.shape[:-1], -1) if bias else x @ _on(delta, x).t()
+        term = on(delta, x).expand(*x.shape[:-1], -1) if bias else x @ on(delta, x).t()
         return ctx.factor(op, ref, term) * term
 
     ctx.handles.extend(parameter_hook(ctx.graph, target, add))
@@ -209,9 +209,9 @@ def _add_neurons(ctx: _Context, ref: str, op: Op) -> None:
             out: Base MLP output tensor at ``target``.
         """
         x = seen.pop().float()
-        pre = x @ _on(w_in, x).t() + _on(b_in, x)
-        h = act(x @ _on(w_gate, x).t()) * pre if w_gate is not None else act(pre)
-        term = h @ _on(w_out, x).t()
+        pre = x @ on(w_in, x).t() + on(b_in, x)
+        h = act(x @ on(w_gate, x).t()) * pre if w_gate is not None else act(pre)
+        term = h @ on(w_out, x).t()
         return out + (ctx.factor(op, ref, term) * term).to(out.dtype)
 
     ctx.at(target, add)
@@ -236,7 +236,7 @@ def _module(ctx: _Context, spec: dict, x: torch.Tensor) -> torch.Tensor:
             w: Key in ``spec`` holding the weight matrix.
             b: Optional key in ``spec`` holding the bias vector.
         """
-        return x @ _on(ctx.load(spec[w]), x).t() + _on(ctx.load(spec.get(b, 0.0)), x)
+        return x @ on(ctx.load(spec[w]), x).t() + on(ctx.load(spec.get(b, 0.0)), x)
 
     if spec["kind"] == "linear":
         return affine(x, "W", "b")
@@ -279,7 +279,8 @@ def _structural(ctx: _Context, ref: str, op: Op) -> None:
     Args:
         ctx: Shared hook context for the active patch chain.
         ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
-        op: Structural operation (``add_neurons``, ``add_layer``, ``add_module``, or ``prune``).
+        op: Structural operation (``add_neurons``, ``add_layer``, ``add_module``, ``add_head``
+            or ``prune``).
     """
     if op.type == "add_neurons":
         return _add_neurons(ctx, ref, op)
@@ -288,6 +289,8 @@ def _structural(ctx: _Context, ref: str, op: Op) -> None:
         return _residual(ctx, ref, op, spec)
     if op.type == "add_module":
         return _residual(ctx, ref, op, op.params["module"])
+    if op.type == "add_head":
+        return add_head(ctx, ref, op)
     return _prune(ctx, ref, op)
 
 
@@ -356,13 +359,14 @@ def _activation(ctx: _Context, ref: str, op: Op) -> None:
         Args:
             x: Activation tensor at ``target``.
         """
-        term = _on(vector, x).expand(*x.shape[:-1], -1)
+        term = on(vector, x).expand(*x.shape[:-1], -1)
         return x + (ctx.factor(op, ref, term) * term).to(x.dtype)
 
     return ctx.at(target, add)
 
 
-INSTALL = {"weight": _weight, "structural": _structural, "activation": _activation}
+INSTALL = {"weight": _weight, "structural": _structural, "activation": _activation,
+           "memory": memory}  # fmt: skip
 
 
 def _recorders(ctx: _Context, gates: dict[str, dict]) -> None:
@@ -391,6 +395,12 @@ def applied(model: nn.Module, ops: Sequence[tuple[str, Op]], strength: float = 1
         strength: Global multiplier scaling every operation's effect.
         root: Optional tensor store directory for loading blob references.
         observe: Optional list that receives per-pass gate output dicts by ref.
+
+    Yields:
+        The ``model`` instance with all patch hooks installed for the block.
+
+    Raises:
+        PatchError: When any op in ``ops`` uses a registry type that is not built yet.
     """
     gates = {ref: op.params for ref, op in ops if op.type == "gate"}
     for op in (op for _, op in ops if not OP_TYPES[op.type].built):
@@ -433,6 +443,15 @@ def logits(model: nn.Module, input_ids: torch.Tensor) -> torch.Tensor:
     Args:
         model: Hugging Face causal language model to run.
         input_ids: Integer token id tensor of shape ``[batch, seq]``.
+
+    Returns:
+        Float32 logit tensor from ``model(input_ids=input_ids).logits``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> m = lambda input_ids: SimpleNamespace(logits=input_ids)
+        >>> logits(m, torch.tensor([[1, 2]])).tolist()
+        [[1.0, 2.0]]
     """
     return model(input_ids=input_ids).logits.float()
 
@@ -451,6 +470,12 @@ def zero_start_check(model: nn.Module, ops: Sequence[tuple[str, Op]], input_ids:
         input_ids: Integer token id tensor used to measure logit drift.
         strength: Patch strength to test (0.0 for zero-start, 1.0 for identity-at-init).
         root: Optional tensor store directory for loading blob references.
+
+    Returns:
+        Largest absolute logit difference between the patched and base models.
+
+    Raises:
+        ZeroStartError: When the maximum logit difference exceeds :data:`FLOAT32_NOISE`.
     """
     base = logits(model, input_ids)
     with applied(model, ops, strength, root):

@@ -51,6 +51,19 @@ def test_anthropic_needs_no_key_and_sets_no_base_url(monkeypatch):
     assert "ANTHROPIC_BASE_URL" not in env and "ANTHROPIC_AUTH_TOKEN" not in env
 
 
+def test_a_profile_with_no_endpoint_still_sets_the_model_of_each_subagent(monkeypatch):
+    # Without the model names, the neuron-reviewer subagent answered with its frontmatter's
+    # `sonnet`, and the record said claude-haiku-5-5 (#13183).
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(providers.shutil, "which", lambda _: None)
+    env = providers.claude_env(providers.load("haiku"), base={})
+    assert "ANTHROPIC_BASE_URL" not in env
+    for name in ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
+                 "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+                 "CLAUDE_CODE_SUBAGENT_MODEL"):  # fmt: skip
+        assert env[name] == "claude-haiku-5-5", name
+
+
 def test_a_proxy_provider_gives_claude_a_local_token_and_the_proxy_the_key(monkeypatch):
     monkeypatch.setenv("XAI_API_KEY", SECRET)
     provider = providers.load("grok")

@@ -81,6 +81,7 @@ def _attempts(records: list[AnswerRecord]) -> list[str]:
             f"### Attempt {r.claim.attempt} ({r.id}): {r.verdict.status}",
             f"- Route: {' → '.join(r.claim.route)}. Sources: {', '.join(r.claim.sources)}.",
             f"- Claim: {r.claim.explanation}",
+            f"- Baseline: {r.verdict.baseline} (all-unit cut {m.all_cut:.3f}).",
             f"- Necessity {m.necessity:.2f}, route cut {m.route_cut:.3f}, mean random cut "
             f"{sum(m.null_cuts) / max(len(m.null_cuts), 1):.3f}, sufficiency "
             f"{_pct(m.sufficiency)}, patching {_pct(m.patching)}.",
@@ -107,6 +108,14 @@ def proposer_prompt(  # long-function: the prompt's text, one line of it per lin
         earlier: Previous answer records on ``prompt``, ordered by attempt.
         attempt: One-based attempt number for the claim being requested.
         agent_model: Model identifier placeholder placed in the output JSON template.
+
+    Returns:
+        Markdown instructions for the proposer agent.
+
+    Examples:
+        >>> text = proposer_prompt("claim.json", "gpt2", "The sky is", 2, " blue", None, [], 1)
+        >>> text.splitlines()[0]
+        '# Answer claim: attempt 1 of at most 5'
     """
     policy = AnswerPolicy()
     template = {
@@ -140,6 +149,10 @@ def proposer_prompt(  # long-function: the prompt's text, one line of it per lin
         f"{policy.null_factor:g}× the cut of matched random sets.",
         f"- With only the route live, at least {policy.min_sufficiency:.0%} of the answer "
         "comes back.",
+        f"- Fallback baseline (rule {policy.protocol_version}): when ablating every unit cuts "
+        f"less than {policy.min_all_cut:g} nat, `route_cut` (at least {policy.min_route_cut:g} "
+        f"nats) replaces the two all-unit share gates, and the route must still beat matched "
+        f"random sets by {policy.null_factor:g}×.",
         f"- Patching the route from `corrupted` moves the answer by at least "
         f"{policy.min_patching:.0%} of the gap between the two prompts. The reviewer writes "
         f"{policy.min_reviewer_corrupted}–3 more corrupted prompts, and the same must hold on "
@@ -181,6 +194,20 @@ def reviewer_prompt(probes_path: str, claim: AnswerClaim,  # long-function: the 
         probes_path: Output path where the reviewer writes the ``AnswerProbes`` JSON.
         claim: Proposer's submitted answer claim to test adversarially.
         agent_model: Model identifier placeholder placed in the output JSON template.
+
+    Returns:
+        Markdown instructions for the adversarial reviewer agent.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> cf = SimpleNamespace(prompt="The ocean is", expect="kept")
+        >>> claim = SimpleNamespace(
+        ...     model_name="gpt2", prompt="The sky is", answer=" blue", sources=["sky"],
+        ...     route=["L0/H0"], roles={"L0/H0": "copies subject"}, explanation="copies sky",
+        ...     counterfactuals=[cf], corrupted="The grass is",
+        ... )
+        >>> reviewer_prompt("probes.json", claim).splitlines()[0]
+        '# Review an answer claim: gpt2'
     """
     template = {"prompts": [{"prompt": "<a prompt>", "expect": "changed", "why": "<why>"}],
                 "corrupted": ["<the prompt with the sources changed>", "<another>"],

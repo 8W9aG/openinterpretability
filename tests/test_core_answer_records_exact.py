@@ -19,6 +19,7 @@ def test_the_summary_has_each_field_and_rounds_necessity_to_4_places():
         "roles": {},
         "claim": "b moves to the end.",
         "failed_gates": ["probes"],
+        "baseline": "all_unit",
         "necessity": 0.6667,
         "sufficiency": 0.7,
         "patching": 0.8,

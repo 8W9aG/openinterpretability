@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Tommy was excited at the party. He shouted, Hooray!â€ and clapped his hands loudly. His sister giggled and danced around the table. Everyone smiled at his happy cheer. The cake sat on the counter waiting to be cut.",
+      "rationale": "Tests quote branch requiring literal mojibake opening â€œ at start of quoted dialogue after speech verb with peak on second byte. Probe has shouted plus closing mojibake â€ at end of exclamation, not literal opening âœ, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Lily skipped to her dad with shiny rocks. She looked up and said, “Wow, look at this sparkly stone found outside!” Her dad bent down to see treasure. He smiled and thanked her for showing him.",
+      "rationale": "Tests quote branch requiring literal mojibake opening bytes. Probe keeps same topic said plus quoted dialogue but uses proper Unicode curly quotes with no literal âœ bytes, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Milo ran to his mother in the kitchen. He said, \"Mama, can we bake cookies with chocolate chips today?\" His mother laughed and nodded yes. They washed their hands and started to mix the dough together.",
+      "rationale": "Tests quote branch and delimiter control requiring literal mojibake opening. Probe has said plus straight ASCII quotes and dialogue but no literal âœ bytes, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Itâ€™s a sunny day and Ben wants to play ball. He calls to his dog, Come here, buddy! The dog wags its tail fast. They run across the grass to fetch the red toy.",
+      "rationale": "Tests same bytes other sense for quote branch. Contains mojibake apostrophe â€™ sharing bytes but no literal opening âœ at dialogue start, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The lunch order was ready on the counter by noon. Sam grabbed fries, a burger and milk. He sat with his pals to eat. They chatted about soccer practice after school.",
+      "rationale": "Tests collocation in order requiring literal in order. Contains trigger token order as noun after lunch, not after in, no literal in order, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Mia will order pancakes with syrup for breakfast tomorrow. She likes blueberries on top. Her brother wants eggs and toast. Mom pours juice for everyone at the table.",
+      "rationale": "Tests collocation in order and POS switch. Contains order as verb after will, not literal in order, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She worded her apology note very carefully for her pal. She drew a small heart at the bottom. Her friend read it and hugged her. They played together after class.",
+      "rationale": "Tests word branch requiring literal say a word completion. Probe contains token word split as word|ed in verb worded, not literal word completing say a word, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Leo learned a new word in school today from his teacher. He practiced spelling it on paper. He told his dad the meaning at dinner. Everyone praised his hard work.",
+      "rationale": "Tests collocation say a word requiring literal say a word. Contains trigger token word after new, not after say a, no literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They know the path through the woods very well. The kids follow the tall trees past the creek. Birds sing above them as they walk. They reach the meadow before sunset.",
+      "rationale": "Tests collocation I know requiring literal I know. Contains trigger token know after They, not after I, no literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They long for sunny days at the park with friends. Winter feels cold and gray. They dream of swings, slides and ice cream. Spring will bring back the flowers soon.",
+      "rationale": "Tests collocation a long time requiring literal a long time. Contains trigger token long as verb in long for, not literal a long time, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The dusty road was long and quiet under the hot sky. A truck drove slowly past cactus plants. A lizard hid under a stone. The wind blew soft dust around.",
+      "rationale": "Tests collocation a long time requiring literal a long time. Contains trigger token long as adjective followed by and, not time, no literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Otherwise the kite would fall down behind the hill. The boy held the string tight in his hand. The wind lifted it high again. He cheered as it soared above the trees.",
+      "rationale": "Tests wise branch other sense. Contains wise letters inside Otherwise, no literal standalone token wise completing a collocation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Lily said that she was happy to see her mother after school. She hugged her tight in the hallway. They made soup together for dinner. The evening felt warm and cozy.",
+      "rationale": "Tests same topic no feature with that-conjunction. Has said plus that conjunction but no literal mojibake opening and no literal collocation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The boy loves to run fast around the playground each morning. He races his sister to the slide. They laugh and pant for breath. The teacher blows the whistle for class.",
+      "rationale": "Tests POS run as verb and same topic no feature. Contains run verb but no literal âœ and no literal collocation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "It was a fun run in the park with pals shouting loudly. Kids wore red shirts and sneakers. Banners waved at the finish line. Everyone got juice and stickers.",
+      "rationale": "Tests POS run as noun. Contains run noun with shouting topic but no literal âœ and no literal collocation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "That dog is very friendly and wags its tail. It lives next door with a kind family. Kids pet it on the way home. It barks softly at squirrels.",
+      "rationale": "Tests POS that as determiner. Contains That determiner with same TinyStories topic but no literal âœ and no literal collocation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "def bake(cake):\n    # âœ TODO fix oven temp check tomorrow\n    mix_flour()\n    heat_pan()\n    return cake\nThe helper runs each step in turn while the baker watches the timer carefully.",
+      "rationale": "Tests feature in unusual position and cross-dataset code genre. Contains literal âœ bytes but inside code comment, not at start of quoted dialogue after speech verb in TinyStories, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The ticket for order pickup was written on pink paper. Sam waited near the counter patiently. The clerk called his number aloud. He carried the bag home to share.",
+      "rationale": "Tests attribution for in order where in drives peak. Keeps peak token order but changes -1 token in to for, no literal in order, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Mia woke up early on Saturday. Sun peeked through the curtains. She ran to the kitchen to see her mom. Mom smiled and flipped pancakes. Dad poured milk into cups. The family ate together at the table. After breakfast Mia brushed her teeth. She put on red shoes and a blue cap. She grabbed her teddy bear from the bed. Then she went outside to play. Her friend Leo waited by the fence. He held a red ball in his hands. He said, \"Hello Mia, let's play catch!\" Mia caught the ball and threw it back. They laughed as the ball bounced high. A small puppy came running up the path. It barked and wagged its tail. Mia petted its soft ears gently. Leo tossed a stick far away. The puppy chased it fast. They played fetch for a bit. Later they sat under a big tree. Mia opened her backpack. She shared apple slices with Leo. They munched and watched clouds drift. One cloud looked like a bunny. Another looked like a boat. Leo pointed up and said, \"Look at that funny shape!\" Mia nodded and giggled. The puppy slept at their feet. A butterfly landed on a flower nearby. Mia whispered, \"Shhh, let's watch it.\" They stayed still and stared. The butterfly flapped its wings slowly. Then it flew away over the fence. Mia stood up and stretched her arms. She said, \"Let's build a fort with branches!\" Leo gathered sticks and leaves. They stacked them against the tree trunk. Mia draped her blanket on top. It made a cozy shade inside. They crawled in with the puppy. It felt cool and quiet there. Leo said, \"This is our secret club house!\" Mia clapped and cheered. They drew pictures on paper pads. Mia drew a cat with green eyes. Leo drew a rocket flying up. They traded drawings and smiled. Mom called from the porch, \"Kids, come have lunch!\" They ran back holding hands. The puppy followed close behind. Lunch was soup and bread. They ate quickly and thanked mom. After lunch they rode scooters down the lane. They waved at neighbors on porches. A bird sang from a rooftop. Mia sang back a silly tune. Leo rang his bell twice. They raced to the corner and back. The puppy panted but kept up. By late afternoon they felt tired. They sat on the steps to rest. Dad brought cold water. He said, \"You two had a busy day!\" Mia hugged him tight. She said, \"Thanks dad, it was fun!\" They watched the sun dip low. Shadows grew tall across the yard. Fireflies blinked near the bushes. Mia yawned and rubbed her eyes. Leo said, \"See you tomorrow, Mia!\" He walked home with a wave. Mia carried her teddy inside. She told mom about the fort, the puppy, the clouds and the drawings. Mom listened and smiled. Then Mia took a bath and put on pajamas. She climbed into bed. Dad read her a tale about stars. She fell asleep fast with a smile. Mom kissed her forehead. Dad turned off the lamp. The room grew dark and quiet. Stars twinkled outside the window. Mia dreamed of forts and puppies.",
+      "rationale": "Tests long-context same topic no feature. Long passage with many said plus straight quotes but no literal âœ opening and no literal in order, say a word, I know, a long time, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Leo woke up hungry on Sunday. He ran to the kitchen for breakfast. Mom handed him toast and fruit. He ate fast and drank milk. After food he put on sneakers and a cap. He met his pals by the tall fence. They planned games for the day. The lunch order waited on the bench nearby. Sam carried sandwiches and juice boxes. They shared everything fairly. Kids sat on the grass to eat. A puppy barked and wanted crumbs. Mia tossed it a small piece. They laughed at its wagging tail. Soon they played tag across the field. Leo was it first. He chased Ana past the slide. She dodged and giggled loudly. Then they took turns on swings. Leo pumped his legs high. He shouted, \"Look how high I go!\" Mia clapped and cheered. Itâ€™s such a bright day for play. Clouds drifted slowly above. They spotted shapes like cats and cars. Ana said, \"That one looks like a dragon!\" Everyone stared and laughed. Later they drew with chalk on the path. Leo drew a rocket and stars. Mia drew flowers and a puppy. They know all the colors by heart. They mix red and yellow to make orange. You know the trick to blend blue and green? Ana showed them how. They long for summer break each year. Cold months feel gray and still. They dream of pools and picnics. The road was long and dusty past the park. They walked it often after lunch. A lizard hid under stones there. They watched it dart away. Leo learned a new word at school last week. He spelled it for his pals. They practiced saying it aloud. Otherwise the chalk game would end early. They made rules to keep it fair. Each kid got five turns. The ticket for order pickup lay on the table. It was for art supplies for class. The teacher would collect it later. She will order crayons and paper soon. Kids voted for blue paint. The banner read Go team!â€ and waved above the gate. They raced paper boats in a puddle. Miaâ€™s boat sailed fastest. Leo cheered for her win. They built dams with mud and leaves. Water flowed around pebbles. Ducks quacked from the pond nearby. Kids tossed them seeds. They know the ducks come daily. The birds splash and dive. They long for crumbs each noon. The path was rough and dusty. They skipped beside the pond singing songs. Leo learned a new word for a bird call. He taught it to Ana. Otherwise they would forget the tune. Evening came with cool air. Moms called them home for dinner. They waved goodbye and promised to meet again. They carried chalk, boats and smiles back. Dad asked, \"Did you have fun today?\" Leo nodded with a grin. They know the way home by heart. The sky turned pink and gold. They long for tomorrowâ€™s game already. The field was calm and dusty. Ana learned a new word for teamwork. She will order stickers for prizes. The lunch order list grew each week. Otherwise kids would feel left out. They shared stories on the porch.",
+      "rationale": "Tests long-context triggers in wrong context. Contains order, know, long, word, Otherwise and closing â€ but never literal in order, I know, a long time, say a word, or opening âœ, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Anna skipped to her mom with a lost button. She said, âœLook what I found under the chair today!” Her mom knelt down to look closely. She smiled and hugged Anna tight with joy.",
+      "rationale": "Tests quote branch holdout. Contains literal mojibake opening âœ at dialogue start immediately after said with novel content, so hypothesis predicts active with peak on second byte.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Ben held up a tiny frog in his palm. He asked, âœCan we keep him in a box by the porch?” His dad laughed softly and shook his head. They carried the frog back to the pond together.",
+      "rationale": "Tests quote branch with different speech verb asked. Contains literal âœ after asked at dialogue start with novel context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Mara walked with her son toward the deep creek. She warned him, âœStay back from the edge, it is slippery here!” He grabbed her hand tightly. They watched the water rush past the stones.",
+      "rationale": "Tests quote branch with warned. Contains literal âœ after warned at dialogue start with new dialogue, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The scout stacked stones in order to build a small bridge over the ditch. He placed each rock with care. His sister tested it with her foot. It held firm while they crossed.",
+      "rationale": "Tests weak collocation in order holdout. Contains literal in order completion with novel sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The classroom was noisy during art time. Rosa did not say a word while she painted. She focused on mixing blue and yellow. Her picture glowed bright green at the end.",
+      "rationale": "Tests weak collocation say a word holdout. Contains literal say a word with novel names and setting, so hypothesis predicts active on word.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sam lost his toy truck in the yard. He cried, I know it is under the leaves somewhere! His sister helped him search behind the bush. They found it near the fence together.",
+      "rationale": "Tests weak collocation I know holdout. Contains literal I know in novel sentence, so hypothesis predicts active on know.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Nina waited a long time for the rain to stop. She sat by the window watching puddles. Finally the sun peeked out. She ran outside to splash and play.",
+      "rationale": "Tests weak collocation a long time holdout. Contains literal a long time with novel content, so hypothesis predicts active on long.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "At dawn the cubs tumbled from the den to explore. The elder shouted, âœStay close by the tall grass!” They nodded quickly and followed. Morning light spread over the hills.",
+      "rationale": "Tests quote branch holdout with novel TinyStories content. Contains literal mojibake opening âœ at dialogue start immediately after shouted, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "In order to establish jurisdiction, the court required additional briefing from both parties. The memorandum cited precedent from three circuits. Counsel submitted affidavits before the deadline expired.",
+      "rationale": "Tests cross-dataset legal genre holdout differing from TinyStories. Contains literal In order collocation, so collocation branch predicts active despite genre shift.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sam lived beside the sea with his dad. Each dawn they checked the nets together. Gulls cried over the waves. Dad mended ropes while Sam sorted shells. They ate toast on the deck. Sam loved to watch boats pass far away. He waved at sailors on big ships. One gray seal swam near the pier. Sam tossed it a fish head. It clapped its flippers with joy. At noon they rowed out past the rocks. Water splashed over the sides. Sam bailed with a red bucket. Dad steered with a steady hand. They sang silly songs to keep rhythm. Dolphins leapt beside them twice. Sam giggled and pointed fast. He said, \"Look, dolphins!\" Dad nodded and smiled. They cast nets in a deep spot. Fish flashed silver below. They hauled a heavy catch aboard. Sam helped sort the slippery fish. He slipped and laughed loudly. Dad steadied him by the arm. They headed back as clouds grew. Wind pushed the small boat home. Sam tied the rope to the dock. He helped wash the deck clean. They stacked baskets on the sand. Kids from the village came to look. Sam showed them a crab in a pail. It clicked its claws fast. A girl named Tess petted its shell. She said, \"It tickles!\" Everyone laughed together. They traded shells and stones. Sam found a pink conch. He held it to his ear. He heard the ocean hum inside. Tess found a white pebble. They swapped treasures with joy. Dad grilled fish for supper. Smoke curled up sweet. Friends sat on logs to eat. Stories were told by firelight. Sam told one about a whale. Tess told one about a storm. Dad said, \"Time to clean up!\" They washed plates in a tub. Stars came out bright. Sam counted them aloud. He pointed at constellations. Tess sang a soft tune. The fire crackled low. Dad wrapped blankets around them. Sam yawned and leaned close. He loved these warm nights. The tide rolled in gently. Boats rocked at anchor. Lanterns glowed on masts. Dogs barked from far houses. Crickets chirped in grass. Sam carried his conch to bed. He placed it by his pillow. Dad tucked him in tight. He whispered, \"Sleep well, sailor!\" Sam dreamed of whales and maps. Morning came with gull cries. They mended a torn sail. Sam held the needle steady. Dad stitched with care. Tess arrived with buns. They shared breakfast on the steps. Then they built a sand fort. They dug moats and towers. Water filled the ditches fast. Seagulls stole crumbs nearby. Sam chased them off shouting. He raised his arms and shouted, âœHold on tight, here comes a big wave!” Spray flew over the fort walls.",
+      "rationale": "Tests long-context quote deep holdout. Long passage with literal âœ after shouted deep inside at dialogue start, so hypothesis predicts active despite distance.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

@@ -8,6 +8,39 @@ from openinterpretability.explain_groups import HEAD, GroupAttribution
 from openinterpretability.harness.hooks import NeuronHookRunner
 
 
+def first_tokens(tokenizer, texts, tokens: int) -> list[int]:
+    """The first ``tokens`` token ids of ``texts``, read one after the other (#13006).
+
+    Tokenization stops at the text that reaches ``tokens``. A large corpus is not
+    tokenized in full for a small sample.
+
+    Args:
+        tokenizer: Has ``encode(text)``, which gives a list of token ids.
+        texts: The corpus texts, in order.
+        tokens: How many token ids to give at most.
+
+    Returns:
+        The token ids of the texts, joined, cut at ``tokens``.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> seen = []
+        >>> tok = N(encode=lambda t: seen.append(t) or [ord(c) for c in t])
+        >>> first_tokens(tok, ["ab", "cd", "ef"], 3), seen
+        ([97, 98, 99], ['ab', 'cd'])
+        >>> seen.clear(); first_tokens(tok, ["ab", "cd"], 2), seen
+        ([97, 98], ['ab'])
+        >>> first_tokens(tok, ["ab"], 0)
+        []
+    """
+    ids: list[int] = []
+    for text in texts:
+        if len(ids) >= tokens:
+            break
+        ids.extend(tokenizer.encode(text))
+    return ids[:tokens]
+
+
 def _observe(store: dict[int, torch.Tensor], layer: int):
     """Return a hook that records ``layer`` activations into ``store``.
 
