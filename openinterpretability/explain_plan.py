@@ -73,13 +73,16 @@ class Plan:
         return self.explained + self.planned_share
 
 
-def audit_command(model: str, unit: tuple[int, int, str], window: int | None) -> str:
-    """The audit of an unstudied pole or head, chosen by attribution.
+def audit_command(
+    model: str, unit: tuple[int, int, str], window: int | None, selection: str = "attribution"
+) -> str:
+    """The audit of an unstudied pole or head.
 
     Args:
         model: HuggingFace model name or local path.
         unit: Tuple of ``(layer, index, pole)`` identifying the pole or head.
         window: Context window length in tokens, or ``None`` for the default.
+        selection: Selection provenance recorded on the audit (default ``"attribution"``).
 
     Returns:
         Shell command string that runs ``open-interpretability audit`` for ``unit``.
@@ -97,7 +100,7 @@ def audit_command(model: str, unit: tuple[int, int, str], window: int | None) ->
         raise ValueError(f"not a pole: {pole!r}")
     command = (
         f"open-interpretability audit --model {shlex.quote(model)} --layer {int(layer)} {which} "
-        "--selection attribution"
+        f"--selection {selection}"
     )
     return command + (f" --window-tokens {window}" if window else "")
 
