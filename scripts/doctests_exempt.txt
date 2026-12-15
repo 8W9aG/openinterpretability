@@ -324,3 +324,11 @@ openinterpretability/planner_claims.py::release_lock  deletes a git lock ref on 
 openinterpretability/planner_models.py::model_config  reads Hugging Face cache or downloads config.json from the Hub; tests/test_planner_models.py tests it with stubs
 openinterpretability/planner_models.py::model_dims  reads Hugging Face cache or downloads config.json through model_config; tests/test_planner_models.py tests it with stubs
 openinterpretability/planner_models.py::model_heads  reads Hugging Face cache or downloads config.json through model_config; tests/test_planner_models.py tests it with stubs
+openinterpretability/explain_coverage.py::prompt_coverage  runs hooked forward passes and random baseline draws through a model runner; tests/test_explain_plan.py and tests/test_explain_coverage.py test it
+openinterpretability/explain_coverage.py::add_gains  runs hooked forward passes per planned experiment through a model runner; tests/test_explain_coverage.py tests it
+openinterpretability/explain_coverage.py::scorer  constructs KeptSets which runs clean and ablated forward passes through a model runner; tests/test_explain_family.py and tests/test_explain_batched.py test it
+openinterpretability/explain_coverage.py::coverage_plan  runs batched greedy forward passes through a model runner; tests/test_explain_plan.py tests it
+openinterpretability/explain_figure_data.py::figure_data  runs hooked forward passes and tokenizer decoding through a model runner; tests/test_explain_figure_data.py and tests/test_explanation_figures.py test it
+openinterpretability/explain_land.py::land_record  switches branches, commits, pushes to origin, and opens a GitHub PR; tests/test_explain_land.py and tests/test_explain_plan.py test it
+openinterpretability/explain_run.py::run_plan  drives the experiment loop with LLM agents or Claude Code sessions and git worktrees; tests/test_explain_run.py and tests/test_explain_family.py test it
+openinterpretability/explain_stopped.py::rank  runs hooked forward passes per blocked unit through a model runner; tests/test_explain_stopped.py tests it

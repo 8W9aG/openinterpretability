@@ -16,6 +16,17 @@ def print_result(result) -> None:
 
     Args:
         result: Attribution result for the prompt.
+
+    Examples:
+        >>> import contextlib, io
+        >>> from types import SimpleNamespace
+        >>> res = SimpleNamespace(position=0, token="!", logit=2.0, poles=[], total=1.0,
+        ...     verified_share=0.0, joint={}, groups=[], edges=[])
+        >>> buf = io.StringIO()
+        >>> with contextlib.redirect_stdout(buf):
+        ...     print_result(res)
+        >>> buf.getvalue().splitlines()[0]
+        "Answer at position 0: '!' (logit 2.00)"
     """
     click.echo(f"Answer at position {result.position}: {result.token!r} (logit {result.logit:.2f})")
     click.echo(

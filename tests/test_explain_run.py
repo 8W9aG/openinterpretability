@@ -240,3 +240,35 @@ def test_order_by_layer_and_parallel_run_plan(tmp_path, monkeypatch):
     monkeypatch.setenv(explain_slots.RUN_DIR_ENV, str(tmp_path / "run"))
     run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan)
     assert seen["labels"] == ["a", "d", "b", "e", "c"]
+
+
+def test_run_plan_passes_window_and_returns_recorded_shares(tmp_path, monkeypatch):
+    from openinterpretability.explain_run import Prepared, prepare, run_plan
+    from openinterpretability.explanation_targets import ShareMeter
+
+    seen = {}
+
+    def fake_run_loop(proposer, reviewer, draws, **kw):
+        seen["window"] = draws.window
+        seen["standby"] = draws.standby
+        draws.shares.append(0.42)
+        return 0
+
+    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_run_loop)
+    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {"m1": 64})
+    ask = SimpleNamespace(model="m1")
+    plan = Prepared([], 0.9, lambda: 0.9, ["s1"], 0.9)
+    ran, code, _ = run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan)
+    assert code == 0 and seen == {"window": 64, "standby": ["s1"]} and ran.shares == [0.42]
+
+    res = SimpleNamespace(order=[], groups=[])
+    pl = SimpleNamespace(experiments=[], groups=[], blocked=0.0)
+    reach = {"now": 0.0, "reach": 0.5, "target": 0.5, "experiments": 1}
+    with_cov = SimpleNamespace(
+        result=res, planned=pl, groups=[], reach=reach, coverage={"coverage": 0.4}
+    )
+    prep = prepare(with_cov, ask, (None, None), tmp_path)
+    assert prep.before == 0.4 and prep.standby == [] and isinstance(prep.meter, ShareMeter)
+
+    without_cov = SimpleNamespace(result=res, planned=pl, groups=[], reach=reach, coverage={})
+    assert prepare(without_cov, ask, (None, None), tmp_path).before == 0.0
