@@ -152,7 +152,9 @@ def land_fix(plan_dir: Path, family: Path, model_name: str) -> tuple[str, bool]:
     title = f"Fix: {model_name} · {record.id}"
     sh(["git", "switch", "--quiet", "-c", branch])  # the new files come with it
     sh(["git", "add", str(wiki / FIXES_WIKI), str(patches_dir(wiki))])
-    sh(["git", "commit", "--quiet", "-m", title])
+    # "GIT" also runs on a case-insensitive file system (macOS), so mutmut's upper-case
+    # mutant of this line survives there.
+    sh(["git", "commit", "--quiet", "-m", title])  # pragma: no mutate, equivalent: see above
     openinterpretability(["check", "--base-ref", "origin/main"])
     openinterpretability(["evidence", "push"])  # the patch's tensors (#13495)
     sh(["git", "push", "--quiet", "-u", "origin", branch])

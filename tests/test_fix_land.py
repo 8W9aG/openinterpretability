@@ -40,6 +40,7 @@ def test_the_branch_and_the_pr_body_name_the_fix(tmp_path):
         f"fix/EleutherAI--pythia-70m-{record.id}-{record.stamp}"
     )
     body = fix_land.pr_body(record)
+    assert body.splitlines()[1] == ""  # a blank line after the first
     assert "**Chosen:** `B-r1-mu1`. Generality 90.0% (floor 80%). Interference 0.0500." in body
     assert "**Knee:** `E`." in body
     assert (f"- **Patch:** `{record.chosen.patch_id[:12]}`. Its tensors are on this branch's "
@@ -100,7 +101,9 @@ def test_the_fix_lands_on_its_own_branch_with_its_tensors_pushed(repo, monkeypat
     assert any(f.startswith("wiki/patches/EleutherAI--pythia-70m/") for f in files)
     record = json.loads(next((repo.work / "wiki/fixes").rglob("*.json")).read_text())
     assert record["problem"]["family"] == "docs/family.jsonl"  # the repository path
-    assert "pr create --title Fix: EleutherAI/pythia-70m" in repo.gh_log.read_text()
+    gh = repo.gh_log.read_text()
+    assert "pr create --title Fix: EleutherAI/pythia-70m" in gh
+    assert "--body A fix of EleutherAI/pythia-70m" in gh
 
 
 def _cli(args):
