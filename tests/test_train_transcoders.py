@@ -6,6 +6,7 @@ as one run with no break (#6042).
 
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -254,3 +255,129 @@ def test_main_rejects_nonpositive_checkpoint_every(tmp_path):
     result = CliRunner().invoke(tt.main, args)
     assert result.exit_code != 0
     assert "checkpoint-every" in result.output
+
+
+COLAB_NOTEBOOK = SCRIPTS / "train_transcoders_qwen2.5-1.5b_colab.ipynb"
+
+
+def _cell_source(cell: dict) -> str:
+    return "".join(cell["source"])
+
+
+def _python_lines(cell: dict) -> str:
+    lines = _cell_source(cell).splitlines()
+    return "\n".join(line for line in lines if not line.lstrip().startswith(("!", "%")))
+
+
+def test_qwen15b_colab_notebook_structure_and_empty_outputs():
+    raw = COLAB_NOTEBOOK.read_bytes()
+    assert raw.endswith(b"\n")
+    nb = json.loads(raw.decode("utf-8"))
+    assert nb["nbformat"] == 4
+    assert nb["metadata"]["accelerator"] == "GPU"
+    assert nb["metadata"]["colab"]["gpuType"] == "H100"
+
+    cells = nb["cells"]
+    assert cells[0]["cell_type"] == "markdown"
+    intro = _cell_source(cells[0])
+    assert "H100" in intro
+    assert "20–30 minutes" in intro
+    assert "MyDrive/openinterpretability/corpus.jsonl" in intro
+
+    code_cells = [cell for cell in cells if cell["cell_type"] == "code"]
+    assert len(code_cells) == 5
+    for cell in code_cells:
+        assert cell["outputs"] == []
+        assert cell["execution_count"] is None
+
+
+def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
+    nb = json.loads(COLAB_NOTEBOOK.read_text(encoding="utf-8"))
+    code_cells = [cell for cell in nb["cells"] if cell["cell_type"] == "code"]
+    settings_code = _python_lines(code_cells[0])
+    train_code = _python_lines(code_cells[3])
+
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text("", encoding="utf-8")
+    out = tmp_path / "out"
+    out.mkdir()
+
+    probe = tmp_path / "probe_cmd.py"
+    probe.write_text(
+        "import json, pathlib, shlex\n"
+        f"{settings_code}\n"
+        f"OUT = pathlib.Path({str(out)!r})\n"
+        f"CORPUS = pathlib.Path({str(corpus)!r})\n"
+        f"{train_code}\n"
+        "print(json.dumps({'branch': BRANCH, 'run': RUN, 'width': WIDTH, 'k': K, "
+        "'layers': LAYERS, 'extra': EXTRA, 'args': args, 'cmd': cmd}))\n",
+        encoding="utf-8",
+    )
+
+    first = json.loads(subprocess.check_output([sys.executable, str(probe)], text=True))
+    assert first["branch"] == "main"
+    assert first["run"] == "qwen2.5-1.5b-transcoders"
+    assert first["width"] == 24_576
+    assert first["k"] == 32
+    assert first["layers"] == "all"
+    assert first["extra"] == []
+    assert "pipefail" in first["cmd"]
+    assert "train.log" in first["cmd"]
+
+    ctx = tt.main.make_context("train_transcoders.py", list(first["args"]))
+    assert ctx.params["model_name"] == "Qwen/Qwen2.5-1.5B"
+    assert ctx.params["layers"] == "all"
+    assert ctx.params["width"] == 24_576
+    assert ctx.params["k"] == 32
+    assert ctx.params["device"] == "cuda"
+    assert ctx.params["tf32"] is True
+    assert ctx.params["resume"] is None
+
+    checkpoint = out / "checkpoint.pt"
+    checkpoint.write_bytes(b"")
+    resumed = json.loads(subprocess.check_output([sys.executable, str(probe)], text=True))
+    ctx_resumed = tt.main.make_context("train_transcoders.py", list(resumed["args"]))
+    assert ctx_resumed.params["resume"] == checkpoint
+
+
+def test_qwen15b_colab_notebook_summary_cell(tiny_gpt2, tmp_path):
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    out = tmp_path / "run"
+    torch.manual_seed(0)
+    tt.run(runner, _settings(out), _rows(4), _rows(4), excluded=0)
+
+    nb = json.loads(COLAB_NOTEBOOK.read_text(encoding="utf-8"))
+    summary_code = _python_lines([cell for cell in nb["cells"] if cell["cell_type"] == "code"][-1])
+
+    script = tmp_path / "summary.py"
+    script.write_text(
+        f"import pathlib\nOUT = pathlib.Path({str(out)!r})\n{summary_code}\n",
+        encoding="utf-8",
+    )
+    rendered = subprocess.check_output([sys.executable, str(script)], text=True)
+    layer0 = json.loads((out / "layer_0.json").read_text(encoding="utf-8"))
+    assert "Model: tiny" in rendered
+    assert "GPU: cpu" in rendered
+    assert f"{layer0['jumprelu']['explained_variance']:.4f}" in rendered
+    assert f"{layer0['jumprelu']['mean_l0']:.2f}" in rendered
+    assert "%" in rendered
+
+    (out / "train.jsonl").unlink()
+    without_log = subprocess.check_output([sys.executable, str(script)], text=True)
+    assert "n/a" in without_log
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    empty_script = tmp_path / "summary_empty.py"
+    empty_script.write_text(
+        f"import pathlib\nOUT = pathlib.Path({str(empty)!r})\n{summary_code}\n",
+        encoding="utf-8",
+    )
+    failed = subprocess.run(
+        [sys.executable, str(empty_script)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert failed.returncode != 0
+    assert "No layer_*.json found" in failed.stderr
