@@ -1,1 +1,0 @@
-- Add doctests and docstring sections for 12 corpus, text-detection, metadata, and half-precision modules (`blends`, `codeid`, `concept_regions`, `corpus_cache`, `corpus_layouts`, `corpus_rebuild`, `half_precision`, `langid`, `names`, `partner_context`, `prior_art`, `toxicity`) (#5479).
