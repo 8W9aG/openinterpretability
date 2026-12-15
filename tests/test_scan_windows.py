@@ -6,7 +6,11 @@ from openinterpretability.planner import configured_windows
 from openinterpretability.planner_heads import explore_audit
 
 # Positions each configured model reads (its config's n_positions or max_position_embeddings).
-CONTEXT = {"openai-community/gpt2": 1024, "EleutherAI/pythia-70m": 2048}
+CONTEXT = {
+    "openai-community/gpt2": 1024,
+    "EleutherAI/pythia-70m": 2048,
+    "stanford-crfm/arwen-gpt2-medium-x21": 1024,
+}
 
 
 def test_a_pythia_explore_draw_scans_in_the_window_that_its_records_use():

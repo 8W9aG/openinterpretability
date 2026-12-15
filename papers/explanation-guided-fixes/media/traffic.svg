@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 443" width="760" height="443" role="img">
+<title>copy heads (A), rank 1: predicted 12.1, 38 flipped; fact-layer MLPs (B), rank 1: predicted 44.0, 40 flipped; every MLP (C), rank 1: predicted 71.5, 45 flipped; random heads (D), rank 1: predicted 48.9, 81 flipped; closed-form edit (F): predicted 11.1, 13 flipped; placebo (P), rank 1: predicted 35.8, 43 flipped; early MLPs, rank 4: predicted 96.6, 69 flipped</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="443" rx="10"/>
+<text x="20.0" y="30.0" class="title">The traffic map&#x27;s prediction ranks the fixes&#x27; flips</text>
+<text x="20.0" y="53.0" class="title">with a Spearman correlation of 0.86</text>
+<text x="20.0" y="73.0" class="sub">Each mark is one fix. The prediction sums each changed site&#x27;s traffic times the size</text>
+<text x="20.0" y="91.0" class="sub">of the change there.</text>
+<path class="grid" d="M70.0 135.0L70.0 395.0"/>
+<text x="70.0" y="410.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M175.4 135.0L175.4 395.0"/>
+<text x="175.4" y="410.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M280.8 135.0L280.8 395.0"/>
+<text x="280.8" y="410.0" class="small" text-anchor="middle">40</text>
+<path class="grid" d="M386.3 135.0L386.3 395.0"/>
+<text x="386.3" y="410.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M491.7 135.0L491.7 395.0"/>
+<text x="491.7" y="410.0" class="small" text-anchor="middle">80</text>
+<path class="grid" d="M597.1 135.0L597.1 395.0"/>
+<text x="597.1" y="410.0" class="small" text-anchor="middle">100</text>
+<path class="grid" d="M70.0 395.0L630.0 395.0"/>
+<text x="63.0" y="399.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M70.0 343.0L630.0 343.0"/>
+<text x="63.0" y="347.0" class="small" text-anchor="end">20</text>
+<path class="grid" d="M70.0 291.0L630.0 291.0"/>
+<text x="63.0" y="295.0" class="small" text-anchor="end">40</text>
+<path class="grid" d="M70.0 239.0L630.0 239.0"/>
+<text x="63.0" y="243.0" class="small" text-anchor="end">60</text>
+<path class="grid" d="M70.0 187.0L630.0 187.0"/>
+<text x="63.0" y="191.0" class="small" text-anchor="end">80</text>
+<path class="grid" d="M70.0 135.0L630.0 135.0"/>
+<text x="63.0" y="139.0" class="small" text-anchor="end">100</text>
+<circle class="open sneutral" cx="327.6" cy="184.4" r="5"/>
+<text x="336.6" y="188.4" class="small">random heads (D), rank 1</text>
+<circle class="fc2 ring" cx="579.1" cy="215.6" r="5"/>
+<text x="458.5" y="219.6" class="small">early MLPs, rank 4</text>
+<circle class="fc2 ring" cx="447.1" cy="278.0" r="5"/>
+<text x="307.9" y="282.0" class="small">every MLP (C), rank 1</text>
+<circle class="open sneutral" cx="258.9" cy="283.2" r="5"/>
+<text x="132.1" y="287.2" class="small">placebo (P), rank 1</text>
+<path class="fc1 ring" d="M301.9 285.0L307.9 295.8L295.9 295.8Z"/>
+<text x="310.9" y="295.0" class="small">fact-layer MLPs (B), rank 1</text>
+<path class="fc1 ring" d="M133.8 290.2L139.8 301.0L127.8 301.0Z"/>
+<text x="142.8" y="300.2" class="small">copy heads (A), rank 1</text>
+<path class="fc3 ring" d="M124.1 356.7L133.1 356.7L133.1 365.7L124.1 365.7Z"/>
+<text x="137.6" y="365.2" class="small">closed-form edit (F)</text>
+<text x="18.0" y="127.0" class="small">explained poles flipped</text>
+<text x="350.0" y="426.0" class="small" text-anchor="middle">predicted disturbance (traffic times the norm of the change)</text>
+</svg>

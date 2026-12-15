@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "She was the only ally the captain had on the council, and he trusted her judgement in every vote.",
+      "rationale": "Same token 'ally' as a whole-word noun after 'only', not as the later piece of a split word or a fixed collocation, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Good plans grow slowly when the room is quiet and the staff keep the lights low over the winter months.",
+      "rationale": "Same calm domain as the examples built only from common whole words with no split later piece and no claimed trigger, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The zorvelian quintrogen stood beside the frostlik pillar while the oolith cooled slowly.",
+      "rationale": "Novel nonsense words split into fragments whose continuations are unfamiliar in their slots, so the hypothesis predicts no firing while the subword rival predicts firing.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Mrs. Vance and Dr. Holt argued about the parish accounts at the vestry, then walked home.",
+      "rationale": "Name-heavy near-miss with whole common surnames and no fragments, so the hypothesis predicts no firing and neither the subword nor the name rival predicts firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "They walked to the station before the rain started, carrying two small bags and an old umbrella.",
+      "rationale": "Trigger token 'to' in a motion phrase with no fixed collocation before it, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The approved list hung beside the office door last spring, next to the fire plan and the schedule.",
+      "rationale": "Trigger word 'approved' as an adjective in a noun phrase, not the expected continuation of 'use', and no split pieces, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The old bridge across the river could carry heavy trucks in winter, but the council wanted a survey first.",
+      "rationale": "Trigger token 'could' as a modal after a noun, which is not a fixed collocation; the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Could the committee meet on Friday afternoon instead of Monday, so that the budget can be settled?",
+      "rationale": "Trigger token 'Could' opening a question, with no preceding chunk to complete; the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "int k = 0; // k holds the running total before the final sort begins.",
+      "rationale": "Trigger ' k' as a standalone variable and in a code comment at word starts, not as a later piece of an identifier; the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Route 35 runs north from the harbour past the old mill, the quarry and the church on the hill.",
+      "rationale": "Trigger number '35' as a route label after a word, not as the expected completion of a split number; the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The engineers reviewed the notes for the bridge project, then wrote a short summary before lunch.",
+      "rationale": "Same technical-report register as the license examples with none of the claimed tokens and no fixed collocation, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The inspector approved nothing on his list that morning, citing missing paperwork from the depot.",
+      "rationale": "Trigger word 'approved' after a subject noun in a different sense; no collocation with a preceding verb, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The television drama about a busy lawyer filled late-night schedules across the nineteen nineties.",
+      "rationale": "Same television-history topic as a name example with no trigger token and no split name pieces, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Her grandfather repaired old clocks in a small shop near the river, and the children loved watching his hands.",
+      "rationale": "Plain narrative with common whole words and no claimed token, so neither the hypothesis nor the name rival predicts firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The tailor turned down the rough fabric at dawn, then left the hall without a word.",
+      "rationale": "Plain narrative with common whole words and no split later piece, so the hypothesis predicts no firing while the subword rival also predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The committee agreed the budget in March, and then the chairman closed the meeting and left the room.",
+      "rationale": "Trigger verb 'agreed' followed by a determiner rather than the expected 'to'; the hypothesis predicts no firing on the continuation.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Let the sample be small and let the sensor stay on the far side of the field until noon.",
+      "rationale": "Same mathematical-style register as the number examples with no claimed continuation and no fixed collocation, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The contract was signed on March 35 by mistake, and the clerk noted the error in the margin of the file.",
+      "rationale": "Trigger number '35' after a month name in an incongruous date, not a familiar split-number continuation; the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The workers must wear helmets on every site, and the managers check the logs each morning before work starts.",
+      "rationale": "Same workplace-rules register as the use-approved examples with no trigger token and no split pieces, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The shop got a wheat starch order on Tuesday, along with the invoices and the delivery notes.",
+      "rationale": "Trigger word 'starch' with no following 'could' and no split continuation; the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "After weeks of stalled talks in the capital, the two rival firms finally agreed to",
+      "rationale": "Fixed collocation 'agreed to' with the expected next word at the peak; the hypothesis predicts firing on the familiar continuation.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Under the new data policy adopted last year, all staff members may only use approved",
+      "rationale": "Paraphrase of the collocation 'use approved' in a policy register unlike the examples; the hypothesis predicts firing on the expected continuation.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "In his lecture on late-romantic composers of Vienna, the pianist repeatedly praised Gustav",
+      "rationale": "Split name where 'av' is the canonical later piece of 'Gustav'; the hypothesis predicts firing, and both rivals also predict firing since it is a name fragment.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "For a quiet kitchen with a low budget, ideally the cabinets should be painted white and the floor tiled",
+      "rationale": "Split word 'Ide' followed by the canonical later piece 'ally' in a home-renovation context; the hypothesis predicts firing while the name rival does not.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "During the quiz, the host read the sum 65+35 aloud and the room fell quiet while teams wrote it down.",
+      "rationale": "Familiar number continuation '35' after '65+' in a quiz setting; the hypothesis predicts firing, and the subword rival predicts firing while the name rival does not.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "On Saturday morning the family drove past the old Chevrolet showroom on Main Street, which had closed.",
+      "rationale": "Canonical later piece 'rolet' of the split brand word 'Chevrolet' in a travel narrative; the hypothesis predicts firing, and only the subword rival predicts firing.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "After a long dispute over the lease, the landlord and the tenant consented and finally agreed to",
+      "rationale": "Paraphrase holdout of 'agreed to' with different vocabulary before the collocation; the hypothesis predicts firing on the familiar continuation.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "# Please install only packages from our internal index, and always use approved",
+      "rationale": "Collocation 'use approved' inside a code comment in a developer-docs genre; the hypothesis predicts firing on the expected continuation.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Our homemade paper glue is simple and cheap, because wheat starch could",
+      "rationale": "Fixed collocation 'starch could' in a craft-blog register; the hypothesis predicts firing on the expected next word.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "In a 1902 letter written from Prague, the painter Gustav",
+      "rationale": "Second Gustav holdout in a historical context, where 'av' is the canonical later piece of a name; the hypothesis predicts firing, and both rivals predict firing.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    }
+  ]
+}

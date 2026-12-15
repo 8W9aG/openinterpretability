@@ -20,6 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openinterpretability.explain_default_on import leave_out_default_on
+
 
 def read_prompts(path: Path) -> list[str]:
     """The family's prompts: each line of ``path`` that isn't blank, without its newline.
@@ -208,12 +210,13 @@ class FamilyMeter:
                 state["measure"] = {"key": key, "shares": list(shares)}
 
 
-def analyse_family(runner, means, asks, wiki_dir: Path, stages=None):
+def analyse_family(runner, means, asks, wiki_dir: Path, stages=None, sample=None):
     """Attribute and plan each prompt for ``explain-family`` without discarded passes (#7005).
 
     Reads the registry states, labels and groups once for the whole family. Scores each
     prompt's initial coverage through :class:`~openinterpretability.explain_batched.KeptSets`,
-    and passes the same scorers to :func:`prepare_family`.
+    and passes the same scorers to :func:`prepare_family`. With ``sample``, the plans leave
+    out the default-on poles (:mod:`openinterpretability.explain_default_on`, #13006).
 
     Args:
         runner: The model's runner.
@@ -221,6 +224,8 @@ def analyse_family(runner, means, asks, wiki_dir: Path, stages=None):
         asks: Each prompt's question (``cli_explain.Ask``).
         wiki_dir: The registry.
         stages: Optional :class:`~labinacan.progress.Stages` reporter.
+        sample: Optional ``(texts, tokens)``: the corpus sample of ``means``, on which the
+            default-on poles without a record are measured. None leaves every pole in.
 
     Returns:
         ``(founds, scorers)`` in ``asks`` order.
@@ -260,10 +265,44 @@ def analyse_family(runner, means, asks, wiki_dir: Path, stages=None):
             )
         )
         scorers.append(sc)
+    if sample is not None:
+        leave_out_default_on(founds, runner, *sample, states, model)
     return founds, scorers
 
 
-def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers=None):
+def _with_reserve_gains(chosen: list, scorers, plan, rest: list) -> list:
+    """``chosen``, with each reserve's joint gain on top of the plan (#12924).
+
+    Args:
+        chosen: The run's targets.
+        scorers: One coverage measure for each prompt.
+        plan: The joint plan of :func:`joint_order`.
+        rest: The unit experiments that the plan didn't pick.
+
+    Returns:
+        The targets, with ``reserve_gain`` set on each target of ``rest``.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> from openinterpretability.explain_joint import greedy
+        >>> from openinterpretability.explanation_targets import Target
+        >>> prompt = N(raw=lambda sets: [0.5 - 0.25 * ("b" in s) for s in sets])
+        >>> plan = greedy([prompt], [], 0.9)
+        >>> ts = [Target("x/L1/N1-positive", "x", 1, "", "L1/N1+"), Target("s", "x", 1, "", "S")]
+        >>> [t.reserve_gain for t in _with_reserve_gains(ts, [prompt], plan,
+        ...                                              [N(target="L1/N1+", units=["b"])])]
+        [-0.25, None]
+    """
+    from dataclasses import replace
+
+    from openinterpretability.explain_joint import rest_gains
+
+    gains = dict(zip((e.target for e in rest), rest_gains(scorers, plan, rest), strict=True))
+    return [replace(t, reserve_gain=gains[t.label]) if t.label in gains else t for t in chosen]
+
+
+def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers=None,
+                   reserves: bool = False):  # fmt: skip
     """The family's run: the joint plan's targets, and a meter of every prompt (#7819).
 
     Args:
@@ -274,6 +313,8 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers
         target: The coverage that each prompt must reach.
         scorers: Optional prebuilt :class:`~openinterpretability.explain_batched.KeptSets`
             list, one per prompt, reused instead of re-running clean and ablated passes.
+        reserves: Also measure the joint gain of each unit experiment that the plan didn't
+            pick, as its target's ``reserve_gain`` (#12924). This costs one more scan.
 
     Returns:
         A :class:`~openinterpretability.explain_run.Prepared` run.
@@ -304,6 +345,8 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers
                f"{len(founds)} prompts to {target:.0%}.")  # fmt: skip
     model = asks[0].model
     chosen = targets([*order, *groups_of(plans)], model, founds[0].groups)
+    if reserves:
+        chosen = _with_reserve_gains(chosen, scorers, plan, order[len(plan.chosen) :])
     labels = registry_labels(wiki_dir, model)
     standby: dict = {}
     for found in founds:

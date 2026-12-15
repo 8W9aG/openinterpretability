@@ -1,0 +1,12 @@
+{
+  "model": "Qwen/Qwen2.5-3B",
+  "slug": "Qwen--Qwen2.5-3B/L13/N6337-negative",
+  "layer": 13,
+  "index": 6337,
+  "pole": "negative",
+  "rank": 8750,
+  "gain": null,
+  "issue": 13045,
+  "note": "Random pole for size-specificity (#13045)",
+  "selection": "random"
+}

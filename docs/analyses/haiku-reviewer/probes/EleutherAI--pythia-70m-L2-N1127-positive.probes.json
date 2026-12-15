@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Experts say there is a real chance that the river floods again this spring after the heavy rain.",
+      "rationale": "Holdout for the claimed token 'chance', which the hypothesis lists with no context condition, so it fires in any context; this is a mid-sentence noun with a leading space.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The old steel cable is under strain, and when it finally breaks the whole lift will drop.",
+      "rationale": "Holdout for the claimed token 'breaks' with no stated context, so it should fire; a space-prefixed verb in running prose, where the positional rival stays silent.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "A strange light appears above the ridge every night, and the farmers have stopped asking why.",
+      "rationale": "Holdout for the claimed token 'appears' with no stated context, plus a sentence-opening 'A' that the hypothesis also lists as firing.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The trial enrolled forty adults across three clinics over several years.\nResults\nAll participants finished the protocol, and most reported only mild side effects.",
+      "rationale": "Positive holdout: the section word 'Results' opens a line after an earlier line, the exact retrospective block-start context the hypothesis names.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Notes from the workshop were posted online last week for anyone who missed it.\nBackground\nThe group met in March to discuss funding, staffing and the plan for summer.",
+      "rationale": "Positive holdout: 'Background' opens a line after an earlier line in a new genre (a workshop note), so the hypothesis predicts activation.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Our plan has three simple steps for the spring survey.\n1. Collect the samples from each site.\n2. Label every tube carefully before storing it.",
+      "rationale": "Positive holdout: the numeral '1' opens a numbered item after an earlier line, which the hypothesis names as a firing context.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "<p>Welcome to our small bakery on the corner of the old market square.</p>\n<h4>Opening hours</h4>\n<p>Open daily from seven in the morning.</p>",
+      "rationale": "Positive holdout: the tag-name character of the heading tag <h4> after earlier markup lines, the markup context the hypothesis names as firing.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "The first draft missed several key points that the reviewers had raised in March.\n\nSo the authors rewrote the introduction and added two new case studies.",
+      "rationale": "Positive holdout: 'So' opens a block after a blank line following an earlier passage, the capitalised block opener the hypothesis lists.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The council paid much attention to the drainage problem during the long spring meeting.",
+      "rationale": "Positive holdout: the claimed phrase 'much attention' in a mid-sentence context about municipal planning, with no line break.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Nach der Reparatur waren die Kunden sehr zufrieden mit dem neuen Service und den kurzen Wartezeiten.",
+      "rationale": "Cross-language holdout: 'uf' inside the German word 'zufrieden', which the hypothesis names as firing; tests whether the unit is a German-word-piece detector.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Please pay close attention to the warning signs near the stairs before you enter the building.",
+      "rationale": "Hard negative: 'attention' after 'close', which the hypothesis says stays below the line, and no listed trigger elsewhere in the text.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "We waited thirty mins for the bus in the cold rain, and then it finally arrived.",
+      "rationale": "Hard negative: 'mins' after 'thirty', which the hypothesis excludes; the firing phrase is 'a few mins', not this one.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "She lost her keys somewhere in the garden last night, so we searched with torches until dawn.",
+      "rationale": "Hard negative: 'keys' is named as staying below the line, and the text has no listed token; it is ordinary lower-case prose.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Two friends walked to the market together early on Saturday morning to buy fresh bread.",
+      "rationale": "Hard negative: a text-initial 'Two', which the hypothesis says stays below; the positional rival treats it as a non-block opener but the token-shape rival sees an unspaced word.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Results of the survey were mixed across the northern regions, and the team said more work was needed.",
+      "rationale": "Hard negative: the heading word 'Results' opening a text, which the hypothesis says stays below; the line-start context that fires is absent.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "They stayed at home all weekend because of the storm, reading books and playing cards.",
+      "rationale": "Hard negative: 'home' after 'at', which the hypothesis names as staying below; the firing use is 'gone home'.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The lab bought new Sensors for the river station last year, and the crew installed them in June.",
+      "rationale": "Hard negative: a mid-sentence capitalised 'Sensors', which the hypothesis says stays below the line, tests capital-letter sensitivity without a line break.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "<table><tr><td>Total</td><td>Two</td><td>Results</td></tr><tr><td>Mean</td><td>4.2</td><td>Plot</td></tr></table>",
+      "rationale": "Hard negative: table cells <td> holding the listed words 'Two', 'Results' and 'Plot', which the hypothesis says stay below the line.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "def build_plot(samples, width): return [s for s in samples if s.width > width]",
+      "rationale": "Hard negative: a lower-case code identifier containing 'plot', a code context the hypothesis says stays below the line.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "The abs values were averaged across all twelve trials and then compared with the control group.",
+      "rationale": "Hard negative: the standalone word 'abs', which the hypothesis explicitly excludes; only 'abs' inside 'slabs' is claimed.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The old sofa sagged under the weight of the heavy books that had been piled on it for years.",
+      "rationale": "Hard negative: 'ged' in 'sagged', which the hypothesis names as not firing; only 'ged' inside 'bogged' is claimed.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Workers inspected the steel girders beneath the old railway bridge before the winter storms arrived.",
+      "rationale": "Hard negative: 'ers' in 'girders' and 'Workers', which the hypothesis names as not firing on common English words.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Die Ergebnisse wurden mit den Forschern im Labor ausführlich diskutiert, bevor der Bericht erschien.",
+      "rationale": "Hard negative: the German word 'Forschern', which the hypothesis names as an arbitrary foreign piece that does not fire, tests the language edge of the German claim.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "The price of bread rose by 1 percent over the last year, while wages stayed almost flat.",
+      "rationale": "Hard negative: the numeral '1' in a mid-sentence quantity, not the numeral of a numbered list item, which the hypothesis says is the only firing use.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "The rain stopped by noon and the roads cleared quickly. a few people left the hall early.",
+      "rationale": "Hard negative: a lower-case 'a' opening a sentence, an edge of the claimed capital 'A' opener that the hypothesis does not list.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "<p>The results were clear, and the team agreed that the new method worked well in practice.</p>",
+      "rationale": "Hard negative: a <p> tag with no heading role, testing whether the single-letter tag name fires; the hypothesis claims only heading tags.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "The farmer walked his old dog across the muddy field every morning before breakfast, rain or shine.",
+      "rationale": "Hard negative: plain lower-case prose with unlisted content words, which the hypothesis says stays below the line.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Sure, I can help you draft a short cover letter for that job application and tailor it to the role.",
+      "rationale": "Hard negative: assistant-chat text, which the hypothesis names as staying below the line, though it is content-heavy English.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "The meeting ended early that evening.\n\nthe next item was about parking, the new budget and the summer fair.",
+      "rationale": "Hard negative: a lower-case block start after a blank line, where the hypothesis predicts no firing because only listed capitalised openers fire.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "They graded the essay A minus, wrote a short note in the margin, and returned it on Monday.",
+      "rationale": "Hard negative: a capital 'A' in mid-sentence, not opening a sentence, which the hypothesis does not fire on.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    }
+  ]
+}

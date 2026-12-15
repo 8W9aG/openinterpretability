@@ -66,6 +66,7 @@ class Target:
     label: str  # L3/N7+, L2/H4 or L20/S0123456789ab, for the summary
     definition: dict | None = None  # a superposition's members, for its first draw
     gain: float | None = None  # the prompt coverage it would add, as the plan measured it
+    reserve_gain: float | None = None  # a reserve's joint gain on top of the plan (#12924)
 
 
 def by_gain(planned) -> list:

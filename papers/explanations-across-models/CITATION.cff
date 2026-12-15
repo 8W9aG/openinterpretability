@@ -7,7 +7,14 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-15'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/explanations-across-models/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:982dc05624d0f2d90ccea4fa4972c4fa6bff6865719e16208958b6de51bdd152
+  description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.explanations-across-models
+  description: alphaXiv AI Track

@@ -241,6 +241,20 @@ def sister_graphs(model, rows: dict, studied: set) -> list[dict]:
         model: The model node whose cross-model panels to build.
         rows: Pole or head sister-search rows grouped by source unit slug.
         studied: The set of unit page hrefs built on the site.
+
+    Returns:
+        List of cross-model panel dictionaries ordered by sister count descending.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> model = SimpleNamespace(name="gpt2", slug="gpt2", n_layers=2)
+        >>> top = SimpleNamespace(pearson=0.9, slug=lambda other: "pythia/L0/N2-positive")
+        >>> row = SimpleNamespace(slug="gpt2/L0/N1-positive", other="pythia", top=top,
+        ...                       sister=top, reference=0.5, estimated=False,
+        ...                       layers=2, other_layers=2)
+        >>> panels = sister_graphs(model, {"gpt2/L0/N1-positive": [row]}, set())
+        >>> [(p["other"], p["n_edges"], p["n_sisters"]) for p in panels]
+        [('pythia', 1, 1)]
     """
     depths = _depths(rows)
     panels = []

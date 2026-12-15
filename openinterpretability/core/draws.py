@@ -70,6 +70,24 @@ def draw_path(wiki_dir: Path, draw: UnauditableDraw) -> Path:
     Args:
         wiki_dir: Root wiki directory that holds draw records.
         draw: Unauditable draw record whose file path to build.
+
+    Returns:
+        Target JSON path for ``draw`` under ``wiki_dir``.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> ident = NeuronIdentifier(model_name="org/m", layer=0, neuron_idx=1, pole="positive")
+        >>> prov = ExperimentProvenance(
+        ...     dtype="float32", corpus="c", n_snippets=1, tokens_scanned=10,
+        ...     selection="random", harness_version="0.1.0",
+        ... )
+        >>> d = UnauditableDraw(
+        ...     identifier=ident, outcome="dead", provenance=prov,
+        ...     timestamp=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+        ... )
+        >>> draw_path(Path("root"), d).as_posix()
+        'root/draws/org--m/L0/N1-positive/20260102T030405Z.json'
     """
     stamp = draw.timestamp.strftime("%Y%m%dT%H%M%SZ")
     return draws_dir(wiki_dir) / draw.identifier.slug / f"{stamp}.json"
@@ -81,11 +99,32 @@ def write_draw(draw: UnauditableDraw, wiki_dir: Path) -> Path:
     Args:
         draw: Unauditable draw record to write to disk.
         wiki_dir: Root wiki directory where draws live.
+
+    Returns:
+        Path to the stored draw JSON file.
+
+    Examples:
+        >>> import tempfile
+        >>> from datetime import UTC, datetime
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> ident = NeuronIdentifier(model_name="org/m", layer=0, neuron_idx=1, pole="positive")
+        >>> prov = ExperimentProvenance(
+        ...     dtype="float32", corpus="c", n_snippets=1, tokens_scanned=10,
+        ...     selection="random", harness_version="0.1.0",
+        ... )
+        >>> d = UnauditableDraw(
+        ...     identifier=ident, outcome="dead", provenance=prov,
+        ...     timestamp=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+        ... )
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     write_draw(d, Path(tmp)).exists()
+        True
     """
     path = draw_path(wiki_dir, draw)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(draw.model_dump_json() + "\n", encoding="utf-8")
+        text = draw.model_dump_json() + "\n"
+        path.write_text(text, encoding="utf-8")  # pragma: no mutate, equivalent: codec case
     return path
 
 
@@ -94,9 +133,17 @@ def draw_files(wiki_dir: Path) -> Iterator[Path]:
 
     Args:
         wiki_dir: Root wiki directory to scan for draw JSON files.
+
+    Yields:
+        Sorted paths of draw JSON files under ``wiki_dir``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     list(draw_files(Path(tmp)))
+        []
     """
-    root = draws_dir(wiki_dir)
-    yield from sorted(root.rglob("*.json")) if root.is_dir() else ()
+    yield from sorted(draws_dir(wiki_dir).rglob("*.json"))
 
 
 def load_draws(wiki_dir: Path) -> list[UnauditableDraw]:
@@ -104,6 +151,15 @@ def load_draws(wiki_dir: Path) -> list[UnauditableDraw]:
 
     Args:
         wiki_dir: Root wiki directory to load draw records from.
+
+    Returns:
+        All :class:`UnauditableDraw` records under ``wiki_dir``, oldest first.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     load_draws(Path(tmp))
+        []
     """
     draws = [UnauditableDraw.model_validate_json(p.read_text()) for p in draw_files(wiki_dir)]
     return sorted(draws, key=lambda d: d.timestamp)
@@ -115,6 +171,24 @@ def stop_path(wiki_dir: Path, stop: ChosenStop) -> Path:
     Args:
         wiki_dir: Root wiki directory that holds stop records.
         stop: Chosen-unit stop record whose file path to build.
+
+    Returns:
+        Target JSON path for ``stop`` under ``wiki_dir``.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> ident = NeuronIdentifier(model_name="org/m", layer=0, neuron_idx=1, pole="positive")
+        >>> prov = ExperimentProvenance(
+        ...     dtype="float32", corpus="c", n_snippets=1, tokens_scanned=10,
+        ...     selection="manual", harness_version="0.1.0",
+        ... )
+        >>> s = ChosenStop(
+        ...     identifier=ident, outcome="dead", provenance=prov,
+        ...     timestamp=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+        ... )
+        >>> stop_path(Path("root"), s).as_posix()
+        'root/stops/org--m/L0/N1-positive/20260102T030405Z.json'
     """
     stamp = stop.timestamp.strftime("%Y%m%dT%H%M%SZ")
     return stops_dir(wiki_dir) / stop.identifier.slug / f"{stamp}.json"
@@ -125,9 +199,17 @@ def stop_files(wiki_dir: Path) -> Iterator[Path]:
 
     Args:
         wiki_dir: Root wiki directory to scan for stop JSON files.
+
+    Yields:
+        Sorted paths of stop JSON files under ``wiki_dir``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     list(stop_files(Path(tmp)))
+        []
     """
-    root = stops_dir(wiki_dir)
-    yield from sorted(root.rglob("*.json")) if root.is_dir() else ()
+    yield from sorted(stops_dir(wiki_dir).rglob("*.json"))
 
 
 def load_stops(wiki_dir: Path) -> list[ChosenStop]:
@@ -135,6 +217,15 @@ def load_stops(wiki_dir: Path) -> list[ChosenStop]:
 
     Args:
         wiki_dir: Root wiki directory to load stop records from.
+
+    Returns:
+        All :class:`ChosenStop` records under ``wiki_dir``, oldest first.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     load_stops(Path(tmp))
+        []
     """
     stops = [ChosenStop.model_validate_json(p.read_text()) for p in stop_files(wiki_dir)]
     return sorted(stops, key=lambda s: s.timestamp)

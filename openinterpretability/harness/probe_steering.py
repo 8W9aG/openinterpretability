@@ -15,22 +15,39 @@ measured on the positive tokens and on the negatives, apart.
 
 Random unit directions are the control. They are steered and projected at the same
 size. An effect that they also give is general damage, not the concept (#8687).
+
+The gradient of each measure, with respect to one vector added at every position, is
+the best local edit (#10008). It is a steered direction too. For every direction, its
+inner product with the gradients gives a first-order prediction of what the raise and
+lower edits do. Those edits are also run at a small size, where the prediction holds.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import NamedTuple
 
 import torch
 
 from openinterpretability.core.probing import (
     RANDOM_DIRECTIONS,
+    SMALL_STEP_SHARE,
     CausalTests,
     DirectionEffect,
     NextTokenShift,
+    SmallStep,
 )
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.probe_gradients import (
+    Edit,
+    _batches,
+    _next_ids,
+    _next_logp,
+    _replace_output,
+    first_order,
+    gradient_directions,
+    outcome_gradients,
+)
 from openinterpretability.harness.probing import (
     TokenSet,
     Window,
@@ -39,8 +56,6 @@ from openinterpretability.harness.probing import (
     cosine,
     mass_mean,
 )
-
-Edit = Callable[[torch.Tensor], torch.Tensor]
 
 
 def edits(unit: torch.Tensor, size: float) -> dict[str, Edit]:
@@ -80,34 +95,6 @@ def edits(unit: torch.Tensor, size: float) -> dict[str, Edit]:
     }
 
 
-def _replace_output(fn: Edit):
-    """A forward hook that replaces a block's output (its first item, if a tuple) by ``fn``.
-
-    Args:
-        fn: The edit to apply to the block's output.
-
-    Returns:
-        The hook, for ``register_forward_hook``.
-    """
-
-    def hook(_module, _args, output):
-        """Return the block's output with ``fn`` applied.
-
-        Args:
-            _module: The block (unused).
-            _args: The block's inputs (unused).
-            output: The block's output: a tensor, or a tuple whose first item is one.
-
-        Returns:
-            The edited output, of the same kind.
-        """
-        if isinstance(output, tuple):
-            return (fn(output[0]), *output[1:])
-        return fn(output)
-
-    return hook
-
-
 def _readout_run(runner: NeuronHookRunner, layer: int, ids, mask, fn: Edit | None, at):
     """Run the model with ``fn`` on ``layer``'s output, and read it at the positions ``at``.
 
@@ -144,7 +131,8 @@ def _readout_run(runner: NeuronHookRunner, layer: int, ids, mask, fn: Edit | Non
         handles.append(runner.layers[layer].register_forward_hook(_replace_output(fn)))
     handles.append(runner.layers[runner.n_layers - 1].register_forward_hook(record))
     try:
-        logits = runner.forward({"input_ids": ids.to(runner.device), "attention_mask": mask})
+        on_device = ids.to(runner.device)  # pragma: no mutate, equivalent on the CPU
+        logits = runner.forward({"input_ids": on_device, "attention_mask": mask})
     finally:
         for handle in handles:
             handle.remove()
@@ -161,53 +149,6 @@ class Measured(NamedTuple):
     next_logp: torch.Tensor
     """The log-probability of each kept token's next token in the text; NaN where the
     window has no next token."""
-
-
-def _next_ids(batch, rows: Sequence[int], cols: Sequence[int]) -> torch.Tensor:
-    """The id of the token after each kept position, or -1 where the window ends there.
-
-    Args:
-        batch: The batch's (window, kept positions) pairs.
-        rows: The batch row of each kept token.
-        cols: The position of each kept token.
-
-    Returns:
-        The next ids, ``[n]``.
-
-    Examples:
-        >>> from openinterpretability.harness.probing import Window
-        >>> w = Window([5, 6, 7], [False] * 3, 0)
-        >>> _next_ids([(w, [0, 2])], [0, 0], [0, 2]).tolist()
-        [6, -1]
-    """
-    return torch.tensor(
-        [
-            batch[r][0].ids[c + 1] if c + 1 < len(batch[r][0].ids) else -1
-            for r, c in zip(rows, cols, strict=True)
-        ],
-        dtype=torch.long,  # pragma: no mutate, equivalent: Python ints become int64 anyway
-    )
-
-
-def _next_logp(logp: torch.Tensor, next_ids: torch.Tensor) -> torch.Tensor:
-    """Each row's log-probability of its next id; NaN where the id is -1.
-
-    Args:
-        logp: Log-probabilities, ``[n, vocab]``.
-        next_ids: The next ids, ``[n]``, with -1 where there is none.
-
-    Returns:
-        The log-probabilities, ``[n]``.
-
-    Examples:
-        >>> logp = torch.tensor([[-1.0, -2.0], [-3.0, -4.0]])
-        >>> _next_logp(logp, torch.tensor([1, -1])).tolist()
-        [-2.0, nan]
-    """
-    has = next_ids >= 0
-    got = logp.gather(1, next_ids.clamp(min=0)[:, None])[:, 0]
-    nan = torch.full_like(got, float("nan"))  # pragma: no mutate, equivalent: "NAN" is nan
-    return torch.where(has, got, nan)
 
 
 @torch.no_grad()
@@ -242,15 +183,7 @@ def readout_scores(
     nexts: dict[str, list[torch.Tensor]] = {k: [] for k in names}
     kl = dict.fromkeys(variants, 0.0)
     todo = [(w, k) for w, k in zip(wins, keep, strict=True) if k]
-    pad = runner.tokenizer.pad_token_id or 0
-    for start in range(0, len(todo), batch_size):
-        batch = todo[start : start + batch_size]
-        width = max(len(w.ids) for w, _ in batch)
-        ids = torch.tensor([w.ids + [pad] * (width - len(w.ids)) for w, _ in batch])
-        mask = torch.tensor([[1] * len(w.ids) + [0] * (width - len(w.ids)) for w, _ in batch])
-        # The kept tokens in collect()'s order, so the scores line up with its labels.
-        rows = [r for r, (_, k) in enumerate(batch) for _ in k]
-        cols = [i for _, k in batch for i in k]
+    for batch, ids, mask, rows, cols in _batches(runner, todo, batch_size):
         next_ids = _next_ids(batch, rows, cols)
         last, clean = _readout_run(runner, layer, ids, mask, None, (rows, cols))
         scores["clean"].append(last @ readout)
@@ -408,6 +341,42 @@ def covariance_directions(residual: torch.Tensor, seeds: Sequence[int]) -> dict[
     return out
 
 
+def small_step(name: str, got: dict[str, Measured], labels: torch.Tensor) -> SmallStep:
+    """Turn one direction's small-size readouts into shares of the clean gap.
+
+    Args:
+        name: The direction's name, as in ``got``'s keys ``<name>:raise_small``.
+        got: The output of :func:`readout_scores`.
+        labels: The held-out tokens' labels.
+
+    Returns:
+        The direction's effect at the small size.
+
+    Examples:
+        >>> t = torch.tensor
+        >>> lp = t([-1.0, -1.0])
+        >>> got = {"clean": Measured(t([2.0, 0.0]), 0.0, lp)}
+        >>> got["pole:raise_small"] = Measured(t([2.0, 0.5]), 0.01, t([-1.0, -0.5]))
+        >>> got["pole:lower_small"] = Measured(t([1.0, 0.0]), 0.02, lp)
+        >>> s = small_step("pole", got, t([True, False]))
+        >>> s.raise_shift, s.lower_shift, s.raise_kl, s.lower_kl
+        (0.25, 0.5, 0.01, 0.02)
+        >>> s.raise_next
+        NextTokenShift(positive=0.0, negative=0.5)
+    """
+    clean = got["clean"]
+    raised, lowered = got[f"{name}:raise_small"], got[f"{name}:lower_small"]
+    gap = float(clean.scores[labels].mean() - clean.scores[~labels].mean())
+    return SmallStep(
+        raise_shift=float(raised.scores[~labels].mean() - clean.scores[~labels].mean()) / gap,
+        lower_shift=float(clean.scores[labels].mean() - lowered.scores[labels].mean()) / gap,
+        raise_kl=raised.kl,
+        lower_kl=lowered.kl,
+        raise_next=next_token_shift(clean.next_logp, raised.next_logp, labels),
+        lower_next=next_token_shift(clean.next_logp, lowered.next_logp, labels),
+    )
+
+
 def causal_tests(
     runner: NeuronHookRunner,
     layer: int,
@@ -419,13 +388,16 @@ def causal_tests(
     """Steer and project each residual direction at ``layer``, read at the last block.
 
     The readout is the mass-mean direction of the last block's output on the clean
-    training tokens.
+    training tokens. The gradient directions of :func:`gradient_directions` are added after
+    the directions that are not random (a name with no ":"). Those directions are also
+    raised and lowered at ``SMALL_STEP_SHARE`` of ``size``.
 
     Args:
         runner: The model.
         layer: The pole's layer: the block whose output each edit changes.
         directions: The directions by name. "mass_mean" must be one of them.
-        train: The training (windows, kept positions, labels), to fit the readout.
+        train: The training (windows, kept positions, labels), to fit the readout and to
+            take the gradients on.
         test: The held-out (windows, kept positions, labels), to measure on.
         size: The norm that every steering edit adds or subtracts.
 
@@ -434,22 +406,40 @@ def causal_tests(
     """
     last = runner.n_layers - 1
     readout = mass_mean(collect(runner, train[0], train[1], last).residual, train[2])
-    units = {k: v / v.norm() for k, v in directions.items()}
+    grads = outcome_gradients(runner, layer, train[0], train[1], readout)
+    # The gradient directions come after the named ones and before the random controls.
+    named = {k: v for k, v in directions.items() if ":" not in k}
+    named |= gradient_directions(grads)
+    units = {k: v / v.norm() for k, v in (named | directions).items()}
+    small = size * SMALL_STEP_SHARE
     variants = {
         f"{name}:{kind}": fn
         for name, unit in units.items()
         for kind, fn in edits(unit, size).items()
     }
+    for name in named:
+        fns = edits(units[name], small)
+        variants |= {f"{name}:raise_small": fns["raise"], f"{name}:lower_small": fns["lower"]}
     got = readout_scores(runner, test[0], test[1], layer, readout, variants)
     labels = test[2]
+    clean = got["clean"].scores
+    gap = float(clean[labels].mean() - clean[~labels].mean())
+    effects = []
+    for name, unit in units.items():
+        effect = direction_effect(name, unit, units["mass_mean"], got, labels)
+        extra = {
+            "cosine_to_gradient": cosine(unit, units["gradient"]),
+            "cosine_to_gradient_readout": cosine(unit, units["gradient_readout"]),
+            "predicted": first_order(unit, grads, size, gap),
+            "small": small_step(name, got, labels) if name in named else None,
+        }
+        effects.append(DirectionEffect.model_validate(effect.model_dump() | extra))
     return CausalTests(
         readout_layer=last,
-        readout_auroc=auroc(got["clean"].scores, labels),
+        readout_auroc=auroc(clean, labels),
         size=size,
-        directions=[
-            direction_effect(name, unit, units["mass_mean"], got, labels)
-            for name, unit in units.items()
-        ],
+        small_size=small,
+        directions=effects,
     )
 
 

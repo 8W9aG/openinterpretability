@@ -55,12 +55,26 @@ class Arm:
 
     @property
     def share(self) -> float | None:
-        """The share VERIFIED, or ``None`` with no units."""
+        """The share VERIFIED, or ``None`` with no units.
+
+        Examples:
+            >>> Arm(4, 3, 0.8).share
+            0.75
+            >>> Arm(0, 0, None).share is None
+            True
+        """
         return self.verified / self.units if self.units else None
 
     @property
     def interval(self) -> tuple[float, float] | None:
-        """The Wilson interval of the share VERIFIED, or ``None`` with no units."""
+        """The Wilson interval of the share VERIFIED, or ``None`` with no units.
+
+        Examples:
+            >>> tuple(round(x, 3) for x in Arm(10, 5, 0.7).interval)
+            (0.237, 0.763)
+            >>> Arm(0, 0, None).interval is None
+            True
+        """
         return wilson(self.verified, self.units) if self.units else None
 
 
@@ -86,6 +100,13 @@ class Comparison:
         """Two-sided Fisher exact test of equal shares VERIFIED.
 
         It compares latents against every neuron pole.
+
+        Examples:
+            >>> arm = Arm(4, 2, 0.7)
+            >>> comp = Comparison("gpt2", "d", (0,), None, None, arm, arm, arm, arm,
+            ...                   None, None, None)
+            >>> round(comp.p_value, 4)
+            1.0
         """
         return _fisher(self.features, self.neurons)
 
@@ -95,6 +116,13 @@ class Comparison:
 
         This is the comparison for a GELU MLP, whose negative poles no hard negative can
         pass (docs/PROTOCOL.md §1).
+
+        Examples:
+            >>> arm = Arm(4, 2, 0.7)
+            >>> comp = Comparison("gpt2", "d", (0,), None, None, arm, arm, arm, arm,
+            ...                   None, None, None)
+            >>> round(comp.p_positive, 4)
+            1.0
         """
         return _fisher(self.features, self.positive_poles)
 
@@ -118,6 +146,13 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
         k: Number of successes.
         n: Total number of trials, must be positive.
         z: Standard normal quantile for the desired confidence level.
+
+    Returns:
+        Lower and upper bounds of the interval clamped to ``[0.0, 1.0]``.
+
+    Examples:
+        >>> tuple(round(x, 3) for x in wilson(5, 10))
+        (0.237, 0.763)
     """
     p = k / n
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)
@@ -133,6 +168,15 @@ def fisher_exact(k1: int, n1: int, k2: int, n2: int) -> float:
         n1: Total trial count in the first arm.
         k2: Success count in the second arm.
         n2: Total trial count in the second arm.
+
+    Returns:
+        Two-sided p-value in ``[0.0, 1.0]``.
+
+    Examples:
+        >>> round(fisher_exact(2, 4, 2, 4), 4)
+        1.0
+        >>> round(fisher_exact(4, 4, 0, 4), 4)
+        0.0286
     """
     total, successes = n1 + n2, k1 + k2
 
@@ -209,6 +253,24 @@ def learned_baseline(con: duckdb.DuckDBPyConnection, draws: Sequence = ()) -> li
     Args:
         con: DuckDB connection exposing the ``r`` registry records view.
         draws: Unauditable random draws loaded from ``wiki/draws/``.
+
+    Returns:
+        Sorted list of :class:`Comparison` objects, one per dictionary and scan setting.
+
+    Examples:
+        >>> con = duckdb.connect()
+        >>> _ = con.execute(
+        ...     "CREATE VIEW r AS SELECT 'dictionary_feature' AS kind, 'gpt2' AS model_name,"
+        ...     " 0 AS layer, NULL AS pole, 'toy-sae' AS dictionary, 'VERIFIED' AS status,"
+        ...     " 'random' AS selection, 0.9 AS balanced_accuracy, 'abc' AS corpus_sha256,"
+        ...     " 64 AS window_tokens, 0.8 AS dictionary_explained_variance,"
+        ...     " 12.0 AS dictionary_mean_l0, 0.1 AS dictionary_dead_share,"
+        ...     " NULL AS sister_of, 's1' AS slug, '2026-11-01' AS reviewed_at,"
+        ...     " 'e1' AS experiment_id"
+        ... )
+        >>> comps = learned_baseline(con)
+        >>> [(c.dictionary, c.features.units, c.features.verified) for c in comps]
+        [('toy-sae', 1, 1)]
     """
     cur = con.execute(FIRST_AUDITS)
     cols = [d[0] for d in cur.description]

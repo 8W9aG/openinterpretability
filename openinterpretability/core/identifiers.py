@@ -22,6 +22,13 @@ def model_slug(model_name: str) -> str:
 
     Args:
         model_name: Model name such as ``Qwen/Qwen2.5-0.5B``.
+
+    Returns:
+        Path-safe slug with non-identifier runs replaced by ``--``.
+
+    Examples:
+        >>> model_slug("Qwen/Qwen2.5-0.5B")
+        'Qwen--Qwen2.5-0.5B'
     """
     return re.sub(r"[^A-Za-z0-9._-]+", "--", model_name)
 
@@ -51,19 +58,43 @@ class NeuronIdentifier(_Component):
 
     @property
     def slug(self) -> str:
-        """``Qwen--Qwen2.5-0.5B/L3/N7-positive``: the path of the unit's record and page."""
+        """``Qwen--Qwen2.5-0.5B/L3/N7-positive``: the path of the unit's record and page.
+
+        Examples:
+            >>> n = NeuronIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, neuron_idx=7, pole="positive"
+            ... )
+            >>> n.slug
+            'Qwen--Qwen2.5-0.5B/L3/N7-positive'
+        """
         return f"{self.model_slug}/L{self.layer}/N{self.neuron_idx}-{self.pole}"
 
     @property
     def index(self) -> int:
-        """The neuron's index in its layer, under the name that every unit kind shares."""
+        """The neuron's index in its layer, under the name that every unit kind shares.
+
+        Examples:
+            >>> n = NeuronIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, neuron_idx=7, pole="positive"
+            ... )
+            >>> n.index
+            7
+        """
         return self.neuron_idx
 
     noun: ClassVar[str] = "neuron"
 
     @property
     def label(self) -> str:
-        """``L3/N7+``: the unit within its model."""
+        """``L3/N7+``: the unit within its model.
+
+        Examples:
+            >>> n = NeuronIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, neuron_idx=7, pole="positive"
+            ... )
+            >>> n.label
+            'L3/N7+'
+        """
         return f"L{self.layer}/N{self.neuron_idx}{'+' if self.pole == 'positive' else '-'}"
 
     def __str__(self) -> str:
@@ -82,24 +113,44 @@ class HeadIdentifier(_Component):
 
     @property
     def pole(self) -> None:
-        """Heads have no sign; lets code read ``ident.pole`` for any unit."""
+        """Heads have no sign; lets code read ``ident.pole`` for any unit.
+
+        Examples:
+            >>> HeadIdentifier(model_name="Qwen/Qwen2.5-0.5B", layer=3, head_idx=7).pole is None
+            True
+        """
         return None
 
     @property
     def slug(self) -> str:
-        """``Qwen--Qwen2.5-0.5B/L3/H7``: the path of the unit's record and page."""
+        """``Qwen--Qwen2.5-0.5B/L3/H7``: the path of the unit's record and page.
+
+        Examples:
+            >>> HeadIdentifier(model_name="Qwen/Qwen2.5-0.5B", layer=3, head_idx=7).slug
+            'Qwen--Qwen2.5-0.5B/L3/H7'
+        """
         return f"{self.model_slug}/L{self.layer}/H{self.head_idx}"
 
     @property
     def index(self) -> int:
-        """The head's index in its layer, under the name that every unit kind shares."""
+        """The head's index in its layer, under the name that every unit kind shares.
+
+        Examples:
+            >>> HeadIdentifier(model_name="Qwen/Qwen2.5-0.5B", layer=3, head_idx=7).index
+            7
+        """
         return self.head_idx
 
     noun: ClassVar[str] = "attention head"
 
     @property
     def label(self) -> str:
-        """``L3/H7``: the unit within its model."""
+        """``L3/H7``: the unit within its model.
+
+        Examples:
+            >>> HeadIdentifier(model_name="Qwen/Qwen2.5-0.5B", layer=3, head_idx=7).label
+            'L3/H7'
+        """
         return f"L{self.layer}/H{self.head_idx}"
 
     def __str__(self) -> str:
@@ -119,13 +170,29 @@ class HubIdentifier(_Component):
 
     @property
     def center_slug(self) -> str:
-        """``Qwen--Qwen2.5-0.5B/L3/N7`` or ``…/L3/H2``: the center's page, without a pole."""
+        """``Qwen--Qwen2.5-0.5B/L3/N7`` or ``…/L3/H2``: the center's page, without a pole.
+
+        Examples:
+            >>> h = HubIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, center="neuron", index=7
+            ... )
+            >>> h.center_slug
+            'Qwen--Qwen2.5-0.5B/L3/N7'
+        """
         letter = "N" if self.center == "neuron" else "H"
         return f"{self.model_slug}/L{self.layer}/{letter}{self.index}"
 
     @property
     def slug(self) -> str:
-        """``Qwen--Qwen2.5-0.5B/L3/N7/HUB``: the hub's name."""
+        """``Qwen--Qwen2.5-0.5B/L3/N7/HUB``: the hub's name.
+
+        Examples:
+            >>> h = HubIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, center="neuron", index=7
+            ... )
+            >>> h.slug
+            'Qwen--Qwen2.5-0.5B/L3/N7/HUB'
+        """
         return f"{self.center_slug}/HUB"
 
     noun: ClassVar[str] = "hub"
@@ -147,24 +214,68 @@ class FeatureIdentifier(_Component):
 
     @property
     def pole(self) -> None:
-        """Latents have no sign; lets code read ``ident.pole`` for any unit."""
+        """Latents have no sign; lets code read ``ident.pole`` for any unit.
+
+        Examples:
+            >>> f = FeatureIdentifier(
+            ...     model_name="openai-community/gpt2",
+            ...     layer=3,
+            ...     dictionary="gpt2-small-transcoders",
+            ...     feature_idx=7,
+            ... )
+            >>> f.pole is None
+            True
+        """
         return None
 
     @property
     def slug(self) -> str:
-        """``<model>/L3/<dictionary>/F7``: the path of the unit's record and page."""
+        """``<model>/L3/<dictionary>/F7``: the path of the unit's record and page.
+
+        Examples:
+            >>> f = FeatureIdentifier(
+            ...     model_name="openai-community/gpt2",
+            ...     layer=3,
+            ...     dictionary="gpt2-small-transcoders",
+            ...     feature_idx=7,
+            ... )
+            >>> f.slug
+            'openai-community--gpt2/L3/gpt2-small-transcoders/F7'
+        """
         return f"{self.model_slug}/L{self.layer}/{self.dictionary}/F{self.feature_idx}"
 
     @property
     def index(self) -> int:
-        """The latent's index in its dictionary, under the name that every unit kind shares."""
+        """The latent's index in its dictionary, under the name that every unit kind shares.
+
+        Examples:
+            >>> f = FeatureIdentifier(
+            ...     model_name="openai-community/gpt2",
+            ...     layer=3,
+            ...     dictionary="gpt2-small-transcoders",
+            ...     feature_idx=7,
+            ... )
+            >>> f.index
+            7
+        """
         return self.feature_idx
 
     noun: ClassVar[str] = "dictionary feature"
 
     @property
     def label(self) -> str:
-        """``L3/F7``: the unit within its model and dictionary."""
+        """``L3/F7``: the unit within its model and dictionary.
+
+        Examples:
+            >>> f = FeatureIdentifier(
+            ...     model_name="openai-community/gpt2",
+            ...     layer=3,
+            ...     dictionary="gpt2-small-transcoders",
+            ...     feature_idx=7,
+            ... )
+            >>> f.label
+            'L3/F7'
+        """
         return f"L{self.layer}/F{self.feature_idx}"
 
     def __str__(self) -> str:
@@ -185,29 +296,69 @@ class SuperpositionIdentifier(_Component):
 
     @property
     def pole(self) -> None:
-        """A superposition has no sign; lets code read ``ident.pole`` for any unit."""
+        """A superposition has no sign; lets code read ``ident.pole`` for any unit.
+
+        Examples:
+            >>> s = SuperpositionIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, superposition_id="0123456789ab"
+            ... )
+            >>> s.pole is None
+            True
+        """
         return None
 
     @property
     def slug(self) -> str:
-        """``Qwen--Qwen2.5-0.5B/L3/S0123456789ab``: the path of its record and page."""
+        """``Qwen--Qwen2.5-0.5B/L3/S0123456789ab``: the path of its record and page.
+
+        Examples:
+            >>> s = SuperpositionIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, superposition_id="0123456789ab"
+            ... )
+            >>> s.slug
+            'Qwen--Qwen2.5-0.5B/L3/S0123456789ab'
+        """
         return f"{self.model_slug}/L{self.layer}/S{self.superposition_id}"
 
     @property
     def index(self) -> int:
-        """The direction's latent in its in-memory dictionary, which is always the first."""
+        """The direction's latent in its in-memory dictionary, which is always the first.
+
+        Examples:
+            >>> s = SuperpositionIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, superposition_id="0123456789ab"
+            ... )
+            >>> s.index
+            0
+        """
         return 0
 
     @property
     def feature_idx(self) -> int:
-        """The same as :attr:`index`, under the name that the dictionary code reads."""
+        """The same as :attr:`index`, under the name that the dictionary code reads.
+
+        Examples:
+            >>> s = SuperpositionIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, superposition_id="0123456789ab"
+            ... )
+            >>> s.feature_idx
+            0
+        """
         return 0
 
     noun: ClassVar[str] = "superposition"
 
     @property
     def label(self) -> str:
-        """``L3/S0123456789ab``: the unit within its model."""
+        """``L3/S0123456789ab``: the unit within its model.
+
+        Examples:
+            >>> s = SuperpositionIdentifier(
+            ...     model_name="Qwen/Qwen2.5-0.5B", layer=3, superposition_id="0123456789ab"
+            ... )
+            >>> s.label
+            'L3/S0123456789ab'
+        """
         return f"L{self.layer}/S{self.superposition_id}"
 
     def __str__(self) -> str:

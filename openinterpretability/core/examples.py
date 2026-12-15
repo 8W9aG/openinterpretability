@@ -42,9 +42,19 @@ class Histogram(StrictModel):
 
         Args:
             line: Lower strength bound whose active share to estimate.
+
+        Returns:
+            Fraction of counted values in bins starting at or above ``line``, or ``0.0``
+            when the histogram has no counts.
+
+        Examples:
+            >>> Histogram(bin_edges=[0.0, 1.0, 2.0], counts=[3, 1]).share_at_least(1.0)
+            0.25
         """
         total = sum(self.counts)
-        above = sum(n for lo, n in zip(self.bin_edges, self.counts, strict=False) if lo >= line)
+        # strict=False is zip's default; written explicitly only to satisfy ruff B905.
+        pairs = zip(self.bin_edges, self.counts, strict=False)  # pragma: no mutate, equivalent
+        above = sum(n for lo, n in pairs if lo >= line)
         return above / total if total else 0.0
 
 
@@ -141,6 +151,17 @@ def check_opposite_pole(model: _WithOppositePole) -> None:
 
     Args:
         model: Schema instance carrying an identifier and optional opposite pole.
+
+    Raises:
+        ValueError: When ``model`` is not a neuron pole, or ``opposite_pole`` has the same
+            sign as the audited pole.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> opp = OppositePole(pole="negative", top_examples=[])
+        >>> obj = SimpleNamespace(identifier=SimpleNamespace(pole="positive"), opposite_pole=opp)
+        >>> check_opposite_pole(obj) is None
+        True
     """
     if model.opposite_pole is None:
         return

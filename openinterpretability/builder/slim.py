@@ -50,6 +50,19 @@ def slim(record: AuditRecord) -> AuditRecord:
 
     Args:
         record: The full audit record to strip down for in-memory holding.
+
+    Returns:
+        Copy of ``record`` with unit-page-only evidence and scoring windows emptied.
+
+    Examples:
+        >>> class _Box:
+        ...     def __init__(self, **kw):
+        ...         self.__dict__.update(kw)
+        ...     def model_copy(self, *, update):
+        ...         return _Box(**(self.__dict__ | update))
+        >>> rec = _Box(submission=_Box(top_examples=["ex"]), verdict=None)
+        >>> slim(rec).submission.top_examples
+        []
     """
     sub = record.submission.model_copy(update=UNIT_PAGE_ONLY)
     verdict = record.verdict
@@ -102,6 +115,14 @@ def hand_over(records: list, experiments: Sequence[Experiment], paths: dict | No
         records: The caller's loaded record list, cleared after handing over paths.
         experiments: The built experiments whose ``source`` field receives each path.
         paths: Mapping from loaded record ``id()`` to archive file path, or None.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> recs = ["r1"]
+        >>> exp = SimpleNamespace(loaded=10, source=None)
+        >>> hand_over(recs, [exp], {10: Path("a.json")})
+        >>> recs, exp.source.name
+        ([], 'a.json')
     """
     if not paths:
         return
@@ -115,6 +136,14 @@ def full_record(e: Experiment) -> AuditRecord:
 
     Args:
         e: The experiment whose full audit record to load.
+
+    Returns:
+        Full :class:`AuditRecord`, reloaded from ``e.source`` when ``e`` holds a slim copy.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> full_record(SimpleNamespace(source=None, record="full-record"))
+        'full-record'
     """
     if e.source is None:
         return e.record
@@ -130,6 +159,17 @@ def full_records(experiments: Sequence[Experiment]) -> Iterator[None]:
 
     Args:
         experiments: The experiments whose records to load in full for the context block.
+
+    Yields:
+        None while ``experiments`` temporarily hold their full records.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> exp = SimpleNamespace(source=None, record="kept")
+        >>> with full_records([exp]):
+        ...     inside = exp.record
+        >>> inside, exp.record
+        ('kept', 'kept')
     """
     held = [(e, e.record) for e in experiments if e.source is not None]
     for e, _ in held:

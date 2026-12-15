@@ -55,6 +55,25 @@ def test_no_other_comment_renews_a_claim(comment):
     assert claim_expiry.lapsed(CLAIM, [comment], ME, START + 24 * HOUR)
 
 
+def test_a_wait_holds_the_claim_until_24_hours_after_its_day():  # #13327
+    wait = [_comment("**Waiting until 2026-12-10** (agent agent-a): the date")]
+    day_end = int(datetime(2026, 12, 11, tzinfo=UTC).timestamp()) * 10**9
+    assert not claim_expiry.lapsed(CLAIM, wait, ME, day_end - SECOND)
+    assert claim_expiry.lapsed(CLAIM, wait, ME, day_end)
+    # Another agent's wait, or a wait with no ID, does not hold this agent's claim.
+    for body in ["**Waiting until 2026-12-10** (agent agent-b)", "**Waiting until 2026-12-10**"]:
+        assert claim_expiry.lapsed(CLAIM, [_comment(body)], ME, START + 24 * HOUR)
+
+
+def test_waiting_day_reads_only_a_real_day():
+    assert claim_expiry.waiting_day("  **Waiting until 2026-12-16** (agent a)") == (
+        "2026-12-16T00:00:00Z"
+    )
+    for body in ["**Waiting until 2026-02-30**", "**Waiting until 16 Dec**", "Waiting until "
+                 "2026-12-16", "**Progress** (agent a) **Waiting until 2026-12-16**"]:  # fmt: skip
+        assert claim_expiry.waiting_day(body) is None
+
+
 def test_a_claim_of_unknown_age_or_holder_never_lapses():
     assert not claim_expiry.lapsed("Claim issue-7 by agent-a at 2026-12-07T12:00:00Z", [], ME)
     assert not claim_expiry.lapsed(f"something else ({START})", [], ME, START + 99 * HOUR)

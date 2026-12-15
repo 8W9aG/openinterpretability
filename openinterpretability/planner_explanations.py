@@ -40,10 +40,21 @@ UNIT_WEIGHT = 1.5  # an unstudied unit that an explanation needs
 
 
 def load_prompts(root: Path) -> list[dict]:
-    """The prompts under ``root``, one per non-empty line; none when the file is missing.
+    r"""The prompts under ``root``, one per non-empty line; none when the file is missing.
 
     Args:
         root: Repository root that holds ``data/explanation-prompts.jsonl``.
+
+    Returns:
+        Parsed prompt records from ``data/explanation-prompts.jsonl``, or an empty list.
+
+    Examples:
+        >>> root = getfixture("tmp_path")
+        >>> p = root / PROMPTS
+        >>> p.parent.mkdir(parents=True)
+        >>> _ = p.write_text('{"prompt": "Hello"}\n')
+        >>> load_prompts(root)
+        [{'prompt': 'Hello'}]
     """
     path = root / PROMPTS
     if not path.exists():
@@ -58,6 +69,13 @@ def explanation_slug(model: str, prompt: str, position: int = -1) -> str:
         model: The Hugging Face model identifier for the explanation.
         prompt: The input prompt text that the explanation covers.
         position: Token position explained in the prompt. Negative values count from the end.
+
+    Returns:
+        Explanation slug combining the model slug and prompt identifier.
+
+    Examples:
+        >>> explanation_slug("toy/m", "Hello").startswith("toy--m/explanations/")
+        True
     """
     from openinterpretability.core.explanation_records import prompt_id
     from openinterpretability.core.identifiers import model_slug
@@ -83,7 +101,7 @@ def _explain(model: str, prompt: str, why: str) -> Candidate:
 
 def explanation_candidates(states, claims: Sequence[str], root: Path, models: Sequence[str],
                            seed: int) -> list[Candidate]:  # fmt: skip
-    """New, stale and unit candidates (module docstring), leaving out claimed ones.
+    r"""New, stale and unit candidates (module docstring), leaving out claimed ones.
 
     Args:
         states: Registry unit states keyed by slug.
@@ -91,6 +109,17 @@ def explanation_candidates(states, claims: Sequence[str], root: Path, models: Se
         root: Repository root holding the wiki archive, prompts file, and ``pyproject.toml``.
         models: Candidate model identifiers to pair with uncovered prompts.
         seed: Seed for choosing one uncovered model-and-prompt pair.
+
+    Returns:
+        Unclaimed explanation and cited-unit :class:`Candidate` objects.
+
+    Examples:
+        >>> root = getfixture("tmp_path")
+        >>> p = root / PROMPTS
+        >>> p.parent.mkdir(parents=True)
+        >>> _ = p.write_text('{"prompt": "Hello"}\n')
+        >>> [(c.kind, c.model) for c in explanation_candidates({}, [], root, ["toy/m"], 0)]
+        [('explanation', 'toy/m')]
     """
     from openinterpretability.builder.explanation_pages import load_views
 
@@ -116,6 +145,16 @@ def unit_candidates(views, states, windows: dict) -> list[Candidate]:
         views: Loaded explanation views whose cited units are scanned.
         states: Registry unit states keyed by slug, used to skip studied units.
         windows: Configured scan window lengths in tokens, keyed by model name.
+
+    Returns:
+        Explore :class:`Candidate` objects for each unstudied cited pole or head.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> unit = SimpleNamespace(slug="toy--m/L1/N3-positive", status="unstudied", share=0.4)
+        >>> rec = SimpleNamespace(model_name="toy/m", prompt="Hi", units=[unit])
+        >>> [(c.kind, c.slug) for c in unit_candidates([SimpleNamespace(record=rec)], {}, {})]
+        [('explore', 'toy--m/L1/N3-positive')]
     """
     from openinterpretability.builder.explanation_pages import UNIT_PAGE
     from openinterpretability.explain_groups import HEAD

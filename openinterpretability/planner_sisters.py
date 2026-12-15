@@ -40,6 +40,16 @@ def link_affinity(row, match) -> float:
     Args:
         row: Sister-search row holding the reference pole and its sister match.
         match: Candidate match from ``row`` whose relative draw weight to compute.
+
+    Returns:
+        Relative draw weight in ``[0.0005, 1.0]``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> m1, m2 = SimpleNamespace(pearson=0.9), SimpleNamespace(pearson=0.5)
+        >>> row = SimpleNamespace(sister=m1)
+        >>> link_affinity(row, m1), round(link_affinity(row, m2), 4)
+        (1.0, 0.025)
     """
     return 1.0 if row.sister is match else LINK_WEIGHT * max(match.pearson, 0.01)
 
@@ -62,6 +72,15 @@ def sister_candidates(
         pool: Model identifiers eligible to receive sister draws.
         root: Repository root holding the sisters data file and ``pyproject.toml``.
         seed: Planner seed used to derive deterministic unmatched control seeds.
+
+    Returns:
+        Matched and unmatched-control sister :class:`Candidate` objects for ``pool``.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> t = datetime(2026, 1, 1, tzinfo=UTC)
+        >>> sister_candidates({}, [], t, ["toy/a"], getfixture("tmp_path"))
+        []
     """
     from openinterpretability.sisters import DEFAULT_PATH, load_rows
 

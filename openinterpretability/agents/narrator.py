@@ -89,6 +89,9 @@ class Narrator(LLMAgent):
 
         Args:
             evidence: JSON-serializable level-1 explanation evidence for one prompt answer.
+
+        Returns:
+            Structured narrative with ordered sections and a one-paragraph summary.
         """
         task = (
             "Explain why the model gives this answer, from this evidence only.\n\n"

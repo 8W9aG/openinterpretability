@@ -249,3 +249,15 @@ def test_greedy_grad_guided_ranks_poles_heads_refreshes_and_falls_back(monkeypat
     assert [e.target for e in cad_plan.chosen] == ["u0", "u1", "u2"]
     assert len(cadence.grad_calls) == 2 and cad_plan.scans == 2
     assert prog_labels == ["experiments picked for the plan, at most"]
+
+
+def test_rest_gains_sum_each_prompt_capped_at_the_target_with_the_picks_kept():
+    # "a" is picked. "b" lowers the first prompt, which stays above the target, and lowers the
+    # second prompt, which is below it. "c" raises the second prompt past the target (#12924).
+    first = Table({"": 0.5, "a": 1.0, "ab": 0.95, "ac": 1.0})
+    second = Table({"": 0.2, "a": 0.6, "ab": 0.5, "ac": 0.95})
+    plan = ej.greedy([first, second], _exps("a"), 0.9)
+    assert [e.target for e in plan.chosen] == ["a"]
+    gains = ej.rest_gains([first, second], plan, _exps("b", "c"))
+    assert gains == pytest.approx([-0.1, 0.3])
+    assert ej.rest_gains([first, second], plan, []) == []

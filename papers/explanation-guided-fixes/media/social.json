@@ -1,0 +1,23 @@
+{
+ "source": "media/frontier.svg",
+ "sha256": "f9c496341b3a3eec7dd73bbb7c4a30b8b7b86d2bbb5301ec210bba51bf31672d",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "frontier": {
+   "sha256": "f9c496341b3a3eec7dd73bbb7c4a30b8b7b86d2bbb5301ec210bba51bf31672d",
+   "files": [
+    "social-frontier.mp4",
+    "social-frontier.png"
+   ]
+  },
+  "reports": {
+   "sha256": "a262ccf7beaf949b961d530cb3179df961d4c750e91da677b872ace3c8487e73",
+   "files": [
+    "social-reports.png"
+   ]
+  }
+ }
+}

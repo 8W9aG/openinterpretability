@@ -27,6 +27,13 @@ def plural(noun: str) -> str:
 
     Args:
         noun: Singular noun to inflect into its plural form.
+
+    Returns:
+        Irregular plural form when listed, else ``noun`` with ``"s"`` appended.
+
+    Examples:
+        >>> plural("author"), plural("child")
+        ('authors', 'children')
     """
     return IRREGULAR.get(noun, noun + "s")
 
@@ -40,6 +47,13 @@ def prompt(template: str, a: str, b: str, prep: str, verb: str) -> str:
         b: Inflected second noun placed after the preposition or relative clause.
         prep: Preposition connecting ``a`` and ``b`` in ``across_pp``.
         verb: Past-tense verb completing the relative clause in ``across_rc``.
+
+    Returns:
+        Prompt text ending right before the verb.
+
+    Examples:
+        >>> prompt("across_pp", "pilots", "dog", "near", "saw")
+        'The pilots near the dog'
     """
     return {
         "simple": f"The {a}",
@@ -74,6 +88,14 @@ def pairs(template: str, n: int, rng: random.Random) -> list[dict]:
         template: Name of the sentence template from :data:`TEMPLATES`.
         n: Number of clean-and-corrupted prompt pairs to build.
         rng: Random number generator for noun, preposition, verb, and distractor choices.
+
+    Returns:
+        List of dicts with ``"clean"``, ``"corrupted"``, and ``"sign"`` keys.
+
+    Examples:
+        >>> rows = pairs("simple", 2, random.Random(0))
+        >>> [(r["clean"], r["corrupted"], r["sign"]) for r in rows]
+        [('The girl', 'The girls', 1.0), ('The women', 'The woman', -1.0)]
     """
     nouns = [*NOUNS, *IRREGULAR]
     out = []

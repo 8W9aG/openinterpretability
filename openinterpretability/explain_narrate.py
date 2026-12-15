@@ -55,6 +55,17 @@ def evidence(result, coverage: dict, plan, *, experiments: int = 10,
         plan: Planned experiments for unexplained units and groups.
         experiments: Maximum number of planned experiments to include.
         answer: Summary of answer-level claims on the prompt, or ``None``.
+
+    Returns:
+        Fenced evidence dictionary ready for the narrator agent.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> res = SimpleNamespace(prompt="Hi", token="!", total=1.0, poles=[], groups=[],
+        ...     verified_share=0.5, joint={}, edges=[])
+        >>> pl = SimpleNamespace(blocked=0.0, experiments=[], groups=[])
+        >>> evidence(res, {}, pl)["answer"]
+        '!'
     """
     from openinterpretability.explain import PoleAttribution
 
@@ -116,6 +127,15 @@ def caution(coverage: dict, explained_share: float) -> bool:
     Args:
         coverage: Prompt coverage measurements with ``coverage`` and ``random`` shares.
         explained_share: Share of absolute attribution that VERIFIED units hold.
+
+    Returns:
+        ``True`` when coverage fails the caution margin or explained-share floor.
+
+    Examples:
+        >>> caution({"coverage": 0.8, "random": 0.1}, 0.5)
+        False
+        >>> caution({"coverage": 0.2, "random": 0.1}, 0.5)
+        True
     """
     from openinterpretability.core.explanation_records import CAUTION_MARGIN, CAUTION_SHARE
 
@@ -130,6 +150,13 @@ def cited(text: str) -> set[str]:
 
     Args:
         text: Narrative text to scan for unit citations.
+
+    Returns:
+        Set of cited unit identifiers with ASCII hyphens for negative poles.
+
+    Examples:
+        >>> sorted(cited("See L3/N7− and C4."))
+        ['C4', 'L3/N7-']
     """
     return {m.replace("−", "-") for m in CITATION.findall(text)}
 
@@ -140,6 +167,16 @@ def check_citations(narrative, ev: dict) -> list[str]:
     Args:
         narrative: Narrative object with ``paragraph`` and ``sections`` attributes.
         ev: Evidence dictionary from :func:`evidence`.
+
+    Returns:
+        Sorted unit identifiers cited in ``narrative`` that are absent from ``ev``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> nar = SimpleNamespace(paragraph="L3/N7+ and L9/N1+ fire.", sections=[])
+        >>> ev = {"units": [{"unit": "L3/N7+"}], "groups": [], "next_experiments": [], "paths": []}
+        >>> check_citations(nar, ev)
+        ['L9/N1+']
     """
     known = {str(row["unit"]).replace("−", "-") for key in ("units", "groups", "next_experiments")
              for row in ev[key]}  # fmt: skip
@@ -149,5 +186,5 @@ def check_citations(narrative, ev: dict) -> list[str]:
         known |= {path["source"].replace("−", "-"), path["target"].replace("−", "-")}
     text = " ".join([narrative.paragraph, *(s.title + " " + s.text for s in narrative.sections)])
     # A pole cited without its sign still names a known neuron.
-    neurons = {k.rstrip("+-") for k in known}
+    neurons = {k.rstrip("+-") for k in known}  # pragma: no mutate, equivalent: no X suffix
     return sorted(c for c in cited(text) if c not in known and c not in neurons)

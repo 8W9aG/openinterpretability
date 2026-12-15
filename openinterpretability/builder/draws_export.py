@@ -31,6 +31,16 @@ def export_draws(draws: Sequence, output_dir: Path) -> Path:
     Args:
         draws: Unauditable draw records loaded from ``wiki/draws/``.
         output_dir: Root directory of the built site where ``data/draws.parquet`` goes.
+
+    Returns:
+        Path to the written ``data/draws.parquet`` file.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     out = export_draws([], Path(tmp))
+        ...     (out.name, pq.read_table(out).num_rows)
+        ('draws.parquet', 0)
     """
     rows = []
     for d in draws:

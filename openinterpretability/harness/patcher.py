@@ -9,14 +9,18 @@ Two directions are supported:
   from the corrupted run (a resample ablation). The normalised movement towards
   the corrupted behaviour measures *necessity*.
 
-Only the requested pole is swapped. The opposite pole keeps its own value. With
-``freeze_downstream=True``, the outputs of every later MLP are pinned to their values
-from the unpatched run. This blocks the erasure response of the later MLPs. Late MLPs
-push down the most likely token, and an upstream ablation weakens that push (McGrath et
-al., 2023). The freeze does not block the Hydra effect of that paper, which is
-compensation by later attention layers. Later attention layers can still compensate,
-and so can the scale of the final norm (Rushing & Nanda, 2024). So the measured effect
-is not the neuron's direct effect.
+Only the requested pole is swapped. The opposite pole keeps its own value. Two options
+hold later components at their values from the unpatched run
+(:mod:`openinterpretability.harness.downstream`):
+
+* ``freeze_downstream=True`` holds the outputs of every later MLP. This blocks the
+  erasure response of the later MLPs. Late MLPs push down the most likely token, and an
+  upstream ablation weakens that push (McGrath et al., 2023). The freeze does not block
+  the Hydra effect of that paper, which is compensation by later attention layers. Later
+  attention layers can still compensate, and so can the scale of the final norm (Rushing
+  & Nanda, 2024). So the measured effect is not the neuron's direct effect.
+* ``direct_effect=True`` also holds every later attention output and the final norm's
+  scale. Then the measured effect is the direct effect.
 """
 
 from __future__ import annotations
@@ -30,11 +34,11 @@ import torch
 
 from openinterpretability.core.exceptions import ShapeMismatchError
 from openinterpretability.core.schemas import Pole
+from openinterpretability.harness.downstream import target_pass
 from openinterpretability.harness.hooks import (
     Inputs,
     Intervention,
     NeuronHookRunner,
-    _recorders,
     replace_pole,
 )
 from openinterpretability.harness.memory import stream_rows
@@ -120,15 +124,6 @@ def next_token_kl(position: int = -1) -> Effect:
         return max(0.0, float((p.exp() * (p - q)).sum(-1).mean()))
 
     return effect
-
-
-def _constant(value: torch.Tensor) -> Intervention:
-    """Build an intervention that always returns ``value``.
-
-    Args:
-        value: Cached tensor injected in place of the layer output.
-    """
-    return lambda _out: value
 
 
 def _normalised(patched: float, baseline: float, reference: float, eps: float = 1e-6) -> float:
@@ -259,6 +254,7 @@ class ActivationPatcher:
         metric: Metric | None = None,
         positions: Positions = "all",
         freeze_downstream: bool = False,
+        direct_effect: bool = False,
     ) -> PatchResult:
         """Inject ``neuron``'s pole activation from the ``source`` run into the ``target`` run.
 
@@ -272,16 +268,16 @@ class ActivationPatcher:
             metric: Optional logit metric; defaults to the source top-1 token logit.
             positions: Patch ``"all"`` token positions or only the ``"last"`` position.
             freeze_downstream: Pin later MLP outputs to target values to block self-repair.
+            direct_effect: Also pin later attention outputs and the final norm's scale.
         """
         runner = self.runner
         layer, idx, pole = neuron.layer, neuron.neuron_idx, neuron.pole
-        downstream = list(range(layer + 1, runner.n_layers)) if freeze_downstream else []
-
         source_logits, source_cache = runner.run_with_cache(source, [layer])
         target_enc = runner.encode(target)
-        target_logits, target_cache, downstream_out = self._target_pass(
-            target_enc, downstream, [layer]
-        )
+        target_logits, target_cache, held = target_pass(
+            runner, target_enc, layer, [layer],
+            freeze_downstream=freeze_downstream, direct_effect=direct_effect,
+        )  # fmt: skip
 
         src_act, tgt_act = source_cache[layer], target_cache[layer]
         if positions == "all" and src_act.shape[:2] != tgt_act.shape[:2]:
@@ -291,11 +287,7 @@ class ActivationPatcher:
             )
 
         inject = _pole_injector(idx, src_act, pole, positions)
-        # Pin downstream MLP outputs to target values so later MLPs cannot self-repair.
-        frozen: dict[int, Intervention] = {
-            i: _constant(cached) for i, cached in downstream_out.items()
-        }
-        patched_logits = runner.run_with_interventions(target_enc, {layer: inject}, frozen)
+        patched_logits = held.run(runner, target_enc, {layer: inject})
 
         if metric is None:
             metric = token_logit_metric(int(source_logits[0, -1].argmax()))
@@ -317,6 +309,7 @@ class ActivationPatcher:
         effect: Effect,
         positions: Positions = "all",
         freeze_downstream: bool = False,
+        direct_effect: bool = False,
         batch_size: int = 8,
     ) -> list[float]:
         """``effect`` of patching each neuron in ``layer``, one at a time, from source to target.
@@ -337,15 +330,16 @@ class ActivationPatcher:
             effect: Callable mapping ``(patched_logits, target_logits)`` to a scalar score.
             positions: Patch ``"all"`` token positions or only the ``"last"`` position.
             freeze_downstream: Pin later MLP outputs to target values to block self-repair.
+            direct_effect: Also pin later attention outputs and the final norm's scale.
             batch_size: Minimum number of neurons evaluated per forward pass.
         """
         runner = self.runner
-        downstream = list(range(layer + 1, runner.n_layers)) if freeze_downstream else []
         src_act = runner.layer_activations(source, [layer])[layer]  # stops at the layer
         target_enc = runner.encode(target)
-        target_logits, target_cache, downstream_out = self._target_pass(
-            target_enc, downstream, [layer]
-        )
+        target_logits, target_cache, held = target_pass(
+            runner, target_enc, layer, [layer],
+            freeze_downstream=freeze_downstream, direct_effect=direct_effect,
+        )  # fmt: skip
         batch_size = stream_rows(runner, target_enc["input_ids"].shape[1], batch_size, logits=True)
         if src_act.shape[0] != 1 or target_cache[layer].shape[0] != 1:
             raise ValueError("patch_many takes one source and one target prompt")
@@ -362,51 +356,9 @@ class ActivationPatcher:
             chunk = list(neuron_indices[start : start + batch_size])
             batch = {k: v.repeat(len(chunk), *[1] * (v.dim() - 1)) for k, v in target_enc.items()}
             inject = _batch_pole_injector(chunk, span, src_act, pole)
-            n = len(chunk)
-            frozen = {i: _constant(cached.repeat(n, 1, 1)) for i, cached in downstream_out.items()}
-            patched = runner.run_with_interventions(batch, {layer: inject}, frozen)
+            patched = held.run(runner, batch, {layer: inject})
             deltas += [effect(patched[row : row + 1], target_logits) for row in range(len(chunk))]
         return deltas
-
-    def _target_pass(
-        self, encoded, downstream: Sequence[int], layers: Sequence[int] = ()
-    ) -> tuple[torch.Tensor, dict[int, torch.Tensor], dict[int, torch.Tensor]]:
-        """One pass over the target: its logits, ``layers``' activations, ``downstream``'s outputs.
-
-        Patching freezes the downstream outputs at their target values. They were read in a
-        second pass over the target. One pass gives the same values for one read of the
-        layers, which is what a streamed model pays for.
-
-        Args:
-            encoded: Encoded target model inputs.
-            downstream: Later layer indices whose MLP outputs are cached.
-            layers: Layer indices whose MLP hidden activations are cached.
-        """
-        acts: dict[int, torch.Tensor] = {}
-        outputs: dict[int, torch.Tensor] = {}
-
-        def recorder(layer: int) -> Intervention:
-            """Build an output hook that saves ``layer``'s MLP output.
-
-            Args:
-                layer: Downstream layer index to record.
-            """
-
-            def record(out: torch.Tensor) -> None:
-                """Store a detached copy of the MLP output tensor.
-
-                Args:
-                    out: Layer MLP output tensor.
-                """
-                outputs[layer] = out.detach().clone()
-
-            return record
-
-        # Record target hidden states and downstream outputs together in one forward pass.
-        logits = self.runner.run_with_interventions(
-            encoded, _recorders(acts, layers), {i: recorder(i) for i in downstream}
-        )
-        return logits, acts, outputs
 
     def denoise(self, clean: Inputs, corrupted: Inputs, neuron: NeuronRef, **kw) -> PatchResult:
         """Clean -> corrupted patch. ``recovery`` is the neuron's sufficiency.
@@ -439,6 +391,7 @@ class ActivationPatcher:
         metric: Metric | None = None,
         positions: Positions = "last",
         freeze_downstream: bool = False,
+        direct_effect: bool = False,
     ) -> AblationResult:
         """Replace the neuron pole in ``target`` with its value on each resample source.
 
@@ -452,6 +405,7 @@ class ActivationPatcher:
             metric: Optional logit metric; defaults to the target top-1 token logit.
             positions: Patch ``"all"`` token positions or only the ``"last"`` position.
             freeze_downstream: Pin later MLP outputs to target values to block self-repair.
+            direct_effect: Also pin later attention outputs and the final norm's scale.
         """
         if metric is None:
             target_logits = self.runner.run_with_interventions(target)
@@ -464,6 +418,7 @@ class ActivationPatcher:
                 metric=metric,
                 positions=positions,
                 freeze_downstream=freeze_downstream,
+                direct_effect=direct_effect,
             )
             for src in resample_sources
         ]

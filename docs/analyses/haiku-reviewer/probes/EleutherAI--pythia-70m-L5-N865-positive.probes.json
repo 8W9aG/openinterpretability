@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Men walk to work. Women drive to school. Children wait at the gate for buses. Teachers open doors for students.",
+      "rationale": "Bare modifier-free plural clauses in plain English, which the hypothesis names as inactive; tests the bare-clause class with no adjectives, adverbs or quantifiers.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Farmers grow wheat on land near the river. Workers load trucks at the depot. Owners sell goods to buyers in town. Traders move crops by rail to ports. Drivers carry parcels to homes.",
+      "rationale": "Long enumerative passage of bare modifier-free clauses with no commas or conjunctions; the hypothesis predicts inactive, but the generic multiplicity rival predicts firing on content words in a long plural passage.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "In 2027 the committee plans to further the research in the lab before reporting to staff at the office.",
+      "rationale": "The trigger 'further' used as a verb rather than a degree or time adverb, so it adds no descriptive specification; tests a part-of-speech swap of the trigger.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "for (int i = 0; i < n; i++) { total += arr[i]; } return total;",
+      "rationale": "Code is named inactive by the hypothesis; a plain loop with no trigger tokens tests the code class.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "List<String> items = new ArrayList<>(); items.add(name); return items;",
+      "rationale": "The trigger 'new' in its programming-keyword sense inside code, which the hypothesis names as inactive; tests the same token in another sense.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Let x = 3 + 4. Compute x times x. Divide 49 by 7. Write the result.",
+      "rationale": "Math class with imperative verbs and no modifiers, which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The sequence 4512 3078 1190 6654 2231 9087 1123 5560 7781 0042 is printed on the card.",
+      "rationale": "A long run of numbers inside an ordinary sentence; the hypothesis names numbers as inactive while the sentence has no modifiers.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Blorvink zantrel quo mip dasker flonnix vayd troop lemmy sarb tekkon.",
+      "rationale": "Nonce strings with no real words, which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Новые дома построили в этом районе недавно, рядом с большой рекой.",
+      "rationale": "Non-Latin script carrying the Russian translation of 'new' before its head noun; the hypothesis names non-Latin scripts as inactive, while the prenominal-slot rival still predicts firing.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "这些新房子在河边很多，人们每天都在那里散步。",
+      "rationale": "Chinese text with a prenominal modifier meaning 'new'; non-Latin script is inactive under the hypothesis, while the prenominal-slot rival predicts firing.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "بنيت منازل جديدة كثيرة على ضفة النهر في الصيف الماضي.",
+      "rationale": "Arabic script with a prenominal adjective meaning 'new'; the hypothesis names non-Latin scripts as inactive, while the prenominal-slot rival predicts firing.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "लोग नदी के किनारे रोज़ चलते हैं।",
+      "rationale": "Hindi script with a time adverb and no prenominal modifier; the hypothesis names non-Latin scripts as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Please wait for me, I will need a minute with the keys.",
+      "rationale": "The trigger 'minute' as a direct-object noun with the determiner 'a' and no time-adverbial or modifier role, so no descriptive specification is added; tests a part-of-speech swap against 'last-minute'.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Officials confirmed that the audit was finished before staff left the building for home by bus.",
+      "rationale": "The word 'that' as a conjunction rather than a specifying determiner, in a sentence with no modifiers; tests a part-of-speech swap.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Ana reads the daily before breakfast while the brother cooks eggs for the family.",
+      "rationale": "The trigger 'daily' as a noun object (newspaper sense) rather than a time adverb; the hypothesis predicts no modifier here.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "def flag(prices): sudden_drop = prices[i] - prices[i - 1]; return sudden_drop",
+      "rationale": "The trigger 'sudden' inside a code identifier, which the hypothesis names as inactive; tests the trigger token in the wrong context.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Ships sail from port. Crews load cargo. Captains check maps before leaving. Sailors tie ropes to posts. Pilots guide boats past rocks. Gulls follow boats to harbor.",
+      "rationale": "Long passage of bare modifier-free clauses with plural subjects and no commas or conjunctions; hypothesis predicts inactive, while the generic multiplicity rival predicts firing across the long plural passage.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "The man walked to the shop beside the road to buy bread for dinner.",
+      "rationale": "A single bare clause with articles and prepositions only; the hypothesis predicts inactive since no word adds descriptive specification.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The bag costs 12 dollars at store 14 on route 9 near exit 30.",
+      "rationale": "Numbers and unit nouns in a bare sentence, which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Xq vrell tomb Zib flarn kedo plo mavrik sennet Quo drib lantar fesk.",
+      "rationale": "Nonce strings with no real words and no commas, so no list-member comma that the hypothesis calls active; the hypothesis names nonce strings as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The water in the lake was cold, dark and unusually still after the storm.",
+      "rationale": "Predicative adjectives and a degree adverb with no prenominal modifier; the hypothesis predicts active for the same adjectives in predicative position, while the prenominal-slot rival predicts inactive.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The children were playing noisily in the yard while the parents talked quietly inside.",
+      "rationale": "Manner adverbs ending in -ly; the hypothesis predicts active on manner adverbs, while the prenominal-slot rival predicts inactive on -ly adverbs.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Los vecinos hicieron ruidos fuertes durante varias semanas seguidas.",
+      "rationale": "Spanish holdout with a quantifying determiner 'varias' and postnominal adjective, translated from the claimed feature; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Il a plu abondamment pendant plusieurs jours consécutifs dans la vallée.",
+      "rationale": "French holdout with a manner adverb and a quantifying determiner 'plusieurs'; the hypothesis predicts active on both kinds of word.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Die alten Bäume standen im kalten Wind am Ufer des Flusses.",
+      "rationale": "German holdout with attributive adjectives before their head nouns, a cross-language paraphrase of the claimed feature; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "For example, the company opened several new branches in towns like Leeds.",
+      "rationale": "Paraphrase holdout using 'for example' and 'like' with the quantifier 'several' and the attributive 'new'; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Visitors arrive daily at the gate to meet the guide before the tour begins in the hall.",
+      "rationale": "Time adverb 'daily' with no prenominal modifier; the hypothesis predicts active on time adverbs, while the prenominal-slot rival predicts inactive on -ly adverbs.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "She painted a large, bright, detailed mural on the wall of the old church during the long, hot summer.",
+      "rationale": "Stacked attributive modifiers in a longer sentence; the hypothesis predicts active and strong, and the prenominal-slot rival also predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Uma nova estratégia foi adotada por várias empresas locais durante o ano passado.",
+      "rationale": "Portuguese holdout with the determiner 'uma', an attributive adjective and the quantifier 'várias', translated from the claimed feature; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The house was quiet and the garden was remarkably overgrown when the owners had gone.",
+      "rationale": "Predicative adjective 'quiet' and degree adverb 'remarkably' with no prenominal modifier; the hypothesis predicts active, while the prenominal-slot rival predicts inactive.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    }
+  ]
+}

@@ -47,6 +47,17 @@ def dashboard(rows: list[dict], models) -> dict | None:
     Args:
         rows: Verdict count rows grouped by day, model, layer, and status.
         models: Home-page model entries that set display order and layer counts.
+
+    Returns:
+        Dictionary containing status order and all three chart geometries, or None when empty.
+
+    Examples:
+        >>> dashboard([], []) is None
+        True
+        >>> rows = [{"day": "2026-11-01", "model_name": "gpt2", "layer": 0,
+        ...          "status": "VERIFIED", "n": 2}]
+        >>> sorted(dashboard(rows, []))
+        ['layer_columns', 'layers', 'models', 'statuses', 'timeline']
     """
     if not rows:
         return None
@@ -70,6 +81,10 @@ def layer_grid_columns(count: int) -> int:
 
     Returns:
         2 or 3.
+
+    Examples:
+        >>> layer_grid_columns(3), layer_grid_columns(4)
+        (3, 2)
     """
     return 3 if count % 2 and count % 3 == 0 else 2
 
@@ -167,6 +182,15 @@ def timeline(rows: list[dict], width: int = CHART_WIDTH) -> dict:
     Args:
         rows: Verdict count rows with ``day``, ``status``, and ``n`` fields.
         width: Natural SVG width of the chart, in CSS pixels.
+
+    Returns:
+        Geometry dictionary with panel bounds, tick labels, stacked columns, and share line.
+
+    Examples:
+        >>> rows = [{"day": "2026-11-01", "status": "VERIFIED", "n": 2}]
+        >>> chart = timeline(rows)
+        >>> chart["unit"], chart["share"], len(chart["columns"])
+        ('day', 1.0, 1)
     """
     bins = _bins(rows)
     weekly = len(bins) > 1 and (bins[1][0] - bins[0][0]).days == 7
@@ -255,6 +279,15 @@ def model_bars(rows: list[dict], models, width: int = MODEL_BARS_WIDTH) -> dict:
         rows: Verdict count rows with ``model_name``, ``status``, and ``n`` fields.
         models: Home-page model entries that set bar order.
         width: Natural SVG width of the chart, in CSS pixels.
+
+    Returns:
+        Geometry dictionary with chart dimensions and one stacked bar row per model.
+
+    Examples:
+        >>> rows = [{"model_name": "gpt2", "status": "VERIFIED", "n": 3}]
+        >>> chart = model_bars(rows, [])
+        >>> [(r["name"], r["n"], r["share"]) for r in chart["rows"]]
+        [('gpt2', 3, 1.0)]
     """
     totals: dict[str, Counter] = defaultdict(Counter)
     for r in rows:
@@ -305,6 +338,16 @@ def layer_columns(rows: list[dict], models, width: int = LAYER_CHART_WIDTH) -> l
         rows: Verdict count rows with ``model_name``, ``layer``, ``status``, and ``n`` fields.
         models: Home-page model entries providing display order and total layer counts.
         width: Natural SVG width of each per-model chart, in CSS pixels.
+
+    Returns:
+        List of per-model layer column chart dictionaries in display order.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rows = [{"model_name": "gpt2", "layer": 0, "status": "VERIFIED", "n": 2}]
+        >>> charts = layer_columns(rows, [SimpleNamespace(name="gpt2", n_layers=2)])
+        >>> charts[0]["name"], len(charts[0]["columns"]), charts[0]["peak"]
+        ('gpt2', 2, 2)
     """
     by_layer: dict[str, dict[int, Counter]] = defaultdict(lambda: defaultdict(Counter))
     for r in rows:

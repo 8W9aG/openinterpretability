@@ -56,7 +56,14 @@ class DistanceShare(StrictModel):
 
     @property
     def label(self) -> str:
-        """The distance band as the page shows it: ``0``, ``1–3`` or ``8+``."""
+        """The distance band as the page shows it: ``0``, ``1–3`` or ``8+``.
+
+        Examples:
+            >>> DistanceShare(min_distance=1, max_distance=3, share=0.5).label
+            '1–3'
+            >>> DistanceShare(min_distance=8, share=0.2).label
+            '8+'
+        """
         if self.max_distance is None:
             return f"{self.min_distance}+"
         if self.max_distance == self.min_distance:
@@ -92,10 +99,34 @@ class InputAttribution(StrictModel):
 
     @property
     def converged(self) -> int:
-        """How many examples converged; only these count in the shares."""
+        """How many examples converged; only these count in the shares.
+
+        Examples:
+            >>> ex = ContextExample(
+            ...     example=0,
+            ...     peak_token="x",
+            ...     tokens=2,
+            ...     steps=10,
+            ...     converged=True,
+            ...     completeness_error=0.01,
+            ...     top=[],
+            ... )
+            >>> InputAttribution(
+            ...     baseline_token="<pad>", tolerance=0.05, examples=[ex], distances=[]
+            ... ).converged
+            1
+        """
         return sum(ex.converged for ex in self.examples)
 
     @property
     def current_token_share(self) -> float | None:
-        """The share at distance 0, the first band, or ``None`` with no converged example."""
+        """The share at distance 0, the first band, or ``None`` with no converged example.
+
+        Examples:
+            >>> band = DistanceShare(min_distance=0, max_distance=0, share=0.6)
+            >>> InputAttribution(
+            ...     baseline_token="<pad>", tolerance=0.05, examples=[], distances=[band]
+            ... ).current_token_share
+            0.6
+        """
         return self.distances[0].share if self.distances else None

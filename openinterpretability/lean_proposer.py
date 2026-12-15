@@ -37,16 +37,18 @@ BREAK = """Measured (strength as a share of the maximum, and the token where it 
 {table}
 
 Compare the readings with these numbers. Reply with {{"reading": your best reading now, in one or
-two sentences that let a stranger label any text, "texts": [30 new short texts]}}. Make 20 that
-the reading says are quiet but that could break it, and 10 that it says are active in contexts
-you have not tried."""
+two sentences that let a stranger label any text, "texts": [30 new texts]}}. Make 20 that the
+reading says are quiet but that could break it, and 10 that it says are active in contexts you have
+not tried. Make 8 of the 20 long: 40 to 70 words of plain running prose, as a reviewer's hard
+negatives often are. One weak token anywhere makes a long text ACTIVE."""
 WRITE = """Measured:
 {table}
 
 Now write the final object in the response schema. The explanation must predict every measured
-text: name what fires, including weak and surprising classes, and name what stays quiet. State a
-general rule first, and don't list single words unless the unit is a word list. Put 20 to 30
-measured texts in self_checks, labelled by your explanation. Give 5 to 8 counterfactual pairs
+text: name what fires, including weak and surprising classes, and name what stays quiet. If long
+plain prose crossed the line, say which tokens fire weakly there, so the rule labels long texts.
+State a general rule first, and don't list single words unless the unit is a word list. Put 20 to
+30 measured texts in self_checks, labelled by your explanation. Give 5 to 8 counterfactual pairs
 built from measured texts."""
 DISAGREE = """Jev read your claim on mined near misses and your self_checks, and the unit was
 measured on each (#12292):
@@ -246,6 +248,42 @@ def _checker(evidence_file: Path) -> Callable[[HypothesisDraft], str | None]:
     return partial(_disagreements, evidence)
 
 
+def clipped(found: object) -> object:
+    """An answer with only its first ``MAX_SELF_CHECKS`` self_checks.
+
+    A model that lists one self_check too many would otherwise lose a whole answer (#12783).
+
+    Args:
+        found: The answer's parsed JSON.
+
+    Returns:
+        The same answer, with its self_checks cut to the limit.
+
+    Examples:
+        >>> checks = [{"text": f"t{i}", "predicted_active": True} for i in range(31)]
+        >>> len(clipped({"self_checks": checks})["self_checks"])
+        30
+        >>> clipped(["not", "an", "object"])
+        ['not', 'an', 'object']
+    """
+    from openinterpretability.core.self_check import MAX_SELF_CHECKS
+
+    if isinstance(found, dict) and isinstance(found.get("self_checks"), list):
+        found["self_checks"] = found["self_checks"][:MAX_SELF_CHECKS]
+    return found
+
+
+def _read_draft(text: str) -> HypothesisDraft:
+    """Read a draft from an answer's JSON text, after :func:`clipped`.
+
+    Args:
+        text: The answer's JSON text.
+    """
+    from openinterpretability.agents.proposer import HypothesisDraft
+
+    return HypothesisDraft.model_validate(clipped(json.loads(text)))
+
+
 def _first_claim(
     ask: Callable[[str, Callable[[str], object]], object],
     task: str,
@@ -267,11 +305,10 @@ def _first_claim(
     Returns:
         The claim, after one revision for the disagreements and the refine rounds.
     """
-    from openinterpretability.agents.proposer import HypothesisDraft
     from openinterpretability.agents.proposer_refine import REFINE_ROUNDS
     from openinterpretability.core.schemas import ReviewPolicy
 
-    draft = HypothesisDraft.model_validate_json
+    draft = _read_draft
     evidence = prompt.with_name(EVIDENCE)
     line = ReviewPolicy().activation_threshold
     measure = measure or measurer(evidence)
@@ -316,8 +353,6 @@ def propose(
     Returns:
         The hypothesis file.
     """
-    from openinterpretability.agents.proposer import HypothesisDraft
-
     system, task, path = ask_direct.split_prompt(prompt.read_text())
     messages: list[dict] = []
     requests: list = []
@@ -337,7 +372,7 @@ def propose(
     if prompt.name == FIRST_PROMPT:
         claim = _first_claim(ask, task, prompt, measure, refine, check)
     else:  # a mock review's revision: the prompt holds the draft and the measured probes
-        claim = ask(task, HypothesisDraft.model_validate_json)
+        claim = ask(task, _read_draft)
     path.write_text(claim.model_dump_json(indent=2) + "\n")
     ask_direct.write_usage(provider, path, requests, [])
     return path

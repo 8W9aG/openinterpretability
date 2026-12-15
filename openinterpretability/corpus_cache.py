@@ -48,7 +48,16 @@ class ParquetCache:
 
     @classmethod
     def default(cls) -> ParquetCache | None:
-        """The cache at the default location, or ``None`` when caching is off."""
+        """The cache at the default location, or ``None`` when caching is off.
+
+        Returns:
+            A :class:`ParquetCache` rooted at the default cache folder, or ``None`` when off.
+
+        Examples:
+            >>> getfixture("monkeypatch").setenv(ENV, "off")
+            >>> ParquetCache.default() is None
+            True
+        """
         root = cache_root(ENV, "corpora")
         return None if root is None else cls(root)
 
@@ -58,6 +67,18 @@ class ParquetCache:
         Args:
             fs: Filesystem used to open ``path`` when the count is not cached.
             path: Pinned Parquet file path on ``fs``.
+
+        Returns:
+            Number of row groups in the Parquet file at ``path``.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> tmp = getfixture("tmp_path")
+            >>> pq_path = tmp / "sample.parquet"
+            >>> pq.write_table(pa.table({"text": ["a", "b"]}), pq_path, row_group_size=1)
+            >>> cache = ParquetCache(tmp / "cache")
+            >>> cache.row_groups(SimpleNamespace(open=open), str(pq_path))
+            2
         """
         entry = self.root / f"{_key(path)}.groups"
         with suppress(OSError, ValueError):
@@ -76,6 +97,18 @@ class ParquetCache:
             path: Pinned Parquet file path on ``fs``.
             group: Zero-based row-group index to read.
             columns: Column names to load from that row group.
+
+        Returns:
+            Arrow table holding ``columns`` from row group ``group``.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> tmp = getfixture("tmp_path")
+            >>> pq_path = tmp / "sample.parquet"
+            >>> pq.write_table(pa.table({"text": ["a", "b"]}), pq_path, row_group_size=1)
+            >>> cache = ParquetCache(tmp / "cache")
+            >>> cache.read(SimpleNamespace(open=open), str(pq_path), 1, ["text"]).to_pydict()
+            {'text': ['b']}
         """
         entry = self.root / f"{_key(path, str(group), *columns)}.parquet"
         with suppress(OSError, pa.ArrowInvalid):
@@ -87,7 +120,18 @@ class ParquetCache:
         return table
 
     def entries(self) -> list[Path]:
-        """Every entry, least recently used first."""
+        """Every entry, least recently used first.
+
+        Returns:
+            Cached file paths sorted from oldest to newest modification time.
+
+        Examples:
+            >>> tmp = getfixture("tmp_path")
+            >>> (tmp / "a.groups").write_bytes(b"1")
+            1
+            >>> [p.name for p in ParquetCache(tmp).entries()]
+            ['a.groups']
+        """
         found = []
         for path in self.root.glob("*"):
             with suppress(OSError):  # another build can evict it during this loop
@@ -99,6 +143,16 @@ class ParquetCache:
 
         Args:
             entries: Cache files to sum. When ``None``, sums every entry under ``root``.
+
+        Returns:
+            Total size in bytes across ``entries``.
+
+        Examples:
+            >>> tmp = getfixture("tmp_path")
+            >>> (tmp / "a.groups").write_bytes(b"123")
+            3
+            >>> ParquetCache(tmp).size()
+            3
         """
         total = 0
         for path in self.entries() if entries is None else entries:
@@ -111,6 +165,15 @@ class ParquetCache:
 
         Args:
             keep: Newly written entry path to spare from eviction even if it exceeds the cap.
+
+        Examples:
+            >>> tmp = getfixture("tmp_path")
+            >>> a = tmp / "a.groups"
+            >>> _ = a.write_bytes(b"12345")
+            >>> cache = ParquetCache(tmp, max_bytes=2)
+            >>> cache.evict()
+            >>> cache.entries()
+            []
         """
         entries = self.entries()
         total = self.size(entries)
@@ -122,7 +185,17 @@ class ParquetCache:
                 path.unlink(missing_ok=True)
 
     def clear(self) -> int:
-        """Delete every entry and return how many there were."""
+        """Delete every entry and return how many there were.
+
+        Returns:
+            Number of cache entries removed.
+
+        Examples:
+            >>> tmp = getfixture("tmp_path")
+            >>> _ = (tmp / "a.groups").write_bytes(b"1")
+            >>> ParquetCache(tmp).clear()
+            1
+        """
         entries = self.entries()
         for path in entries:
             path.unlink(missing_ok=True)
@@ -152,6 +225,16 @@ def row_groups(fs, path: str) -> int:
     Args:
         fs: Filesystem used to inspect ``path`` on a cache miss or unpinned path.
         path: Parquet file path on ``fs``.
+
+    Returns:
+        Number of row groups in the Parquet file at ``path``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> pq_path = getfixture("tmp_path") / "sample.parquet"
+        >>> pq.write_table(pa.table({"text": ["a", "b"]}), pq_path, row_group_size=1)
+        >>> row_groups(SimpleNamespace(open=open), str(pq_path))
+        2
     """
     cache = _cache_for(path)
     return cache.row_groups(fs, path) if cache else _remote_row_groups(fs, path)
@@ -165,6 +248,16 @@ def read_row_group(fs, path: str, group: int, columns: Sequence[str]) -> pa.Tabl
         path: Parquet file path on ``fs``.
         group: Zero-based row-group index to read.
         columns: Column names to load from that row group.
+
+    Returns:
+        Arrow table holding ``columns`` from row group ``group``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> pq_path = getfixture("tmp_path") / "sample.parquet"
+        >>> pq.write_table(pa.table({"text": ["a", "b"]}), pq_path, row_group_size=1)
+        >>> read_row_group(SimpleNamespace(open=open), str(pq_path), 0, ["text"]).to_pydict()
+        {'text': ['a']}
     """
     cache = _cache_for(path)
     return cache.read(fs, path, group, columns) if cache else _remote_read(fs, path, group, columns)

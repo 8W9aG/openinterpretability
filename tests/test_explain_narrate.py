@@ -217,3 +217,28 @@ def test_inside_claude_code_the_narrator_defaults_to_a_subagent(toy_runner, tmp_
     assert out.exit_code == 0, out.output
     assert models == ["external/claude-test-1"]
     assert "with the explanation-narrator agent" in out.output
+
+
+def test_evidence_caps_groups_and_preserves_gain_and_minimal_set_keys():
+    from types import SimpleNamespace
+
+    from openinterpretability.explain_groups import GroupAttribution
+
+    groups = [GroupAttribution("circuit", f"C{i}", 1, 0.1) for i in range(12)]
+    pole = ex.PoleAttribution(0, 1, "positive", 0.5, 1.0, ablation_change=-0.1234)
+    res = SimpleNamespace(
+        prompt="Hi", token="!", total=1.0, poles=[pole], groups=groups,
+        verified_share=0.5, joint={}, edges=[],
+    )  # fmt: skip
+    exp = SimpleNamespace(target="L0/N1+", draw="explore", status="unstudied", gain=0.25)
+    pl = SimpleNamespace(blocked=0.0, experiments=[exp], groups=[])
+    ev = evidence(res, {"minimal_units": [(0, 1, "positive")], "heads_only": 0.3}, pl)
+    assert len(ev["groups"]) == 10
+    assert ev["units"][0]["ablation_change"] == -0.1234
+    assert ev["heads_only"] == 0.3
+    assert ev["next_experiments"] == [
+        {"unit": "L0/N1+", "kind": "explore", "status": "unstudied", "coverage_gain": 0.25}
+    ]
+    assert ev["minimal_set"] == ["L0/N1+"]
+    ev_no_answer = {k: v for k, v in ev.items() if k != "answer_experiment"}
+    assert check_citations(_story("L0/N1+ carries it."), ev_no_answer) == []

@@ -118,6 +118,15 @@ def null_threshold(nulls: list[float], quantile: float) -> float:
     Args:
         nulls: Necessity scores of matched random unit sets.
         quantile: Fraction in [0, 1] selecting the rank threshold.
+
+    Returns:
+        The ``quantile`` rank value of ``nulls``, or ``0.0`` when ``nulls`` is empty.
+
+    Examples:
+        >>> null_threshold([0.4, 0.1, 0.3, 0.2], 0.75)
+        0.3
+        >>> null_threshold([], 0.95)
+        0.0
     """
     if not nulls:
         return 0.0
@@ -136,6 +145,19 @@ def decide(
     Args:
         measures: Holdout, null and negative-task ablation measurements.
         policy: Thresholds and rule version that judge the measures.
+
+    Returns:
+        A ``(status, gates)`` pair with the verdict status and each gate's pass flag.
+
+    Examples:
+        >>> m = CircuitMeasures(
+        ...     holdout_faithfulness=0.9,
+        ...     holdout_necessity=0.5,
+        ...     null_necessities=[0.01, 0.02],
+        ...     negative_necessities={"other": 0.05},
+        ... )
+        >>> decide(m, CircuitPolicy())
+        ('VERIFIED', {'necessity_floor': True, 'beats_null': True, 'specificity': True})
     """
     negatives = list(measures.negative_necessities.values())
     passing = sum(abs(n) < policy.max_negative_necessity for n in negatives)
@@ -159,6 +181,39 @@ def record_path(wiki_dir: Path, record: CircuitRecord) -> Path:
     Args:
         wiki_dir: Root wiki directory that holds circuit archives.
         record: Circuit experiment record whose archive path to build.
+
+    Returns:
+        Path to the JSON archive file for ``record`` under ``wiki_dir``.
+
+    Examples:
+        >>> pair = PromptPair(clean="a", corrupted="b", good="x", bad="y")
+        >>> task = CircuitTask(name="t", description="d", pairs=[pair])
+        >>> hyp = CircuitHypothesis(
+        ...     model_name="org/m",
+        ...     circuit_id="C1",
+        ...     task=task,
+        ...     members=["L0/N1"],
+        ...     explanation="e",
+        ...     submitting_agent_model="a",
+        ... )
+        >>> probes = CircuitProbes(holdouts=[pair], negative_tasks=[task], reviewer_agent_model="r")
+        >>> measures = CircuitMeasures(
+        ...     holdout_faithfulness=0.9,
+        ...     holdout_necessity=0.5,
+        ...     null_necessities=[0.01],
+        ...     negative_necessities={"other": 0.0},
+        ... )
+        >>> verdict = CircuitVerdict(
+        ...     status="VERIFIED",
+        ...     gates={"specificity": True},
+        ...     policy=CircuitPolicy(),
+        ...     measures=measures,
+        ...     reviewer_agent_model="r",
+        ...     timestamp=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+        ... )
+        >>> rec = CircuitRecord(hypothesis=hyp, probes=probes, verdict=verdict)
+        >>> record_path(Path("root"), rec).as_posix()
+        'root/circuits/org--m/C1/20260102T030405Z.json'
     """
     h, when = record.hypothesis, record.verdict.timestamp.astimezone(UTC)
     slug = h.model_name.replace("/", "--")

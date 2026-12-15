@@ -57,6 +57,18 @@ def route_figure(name: str, claim, reading, original) -> Drawn:
         claim: The answer claim giving the route's units, roles, and target answer.
         reading: Measured route reading on the prompt being drawn.
         original: Measured route reading on the original prompt, used as the size scale.
+
+    Returns:
+        Rendered :class:`Drawn` figure with animated SVG, static SVG, and data table.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> claim = SimpleNamespace(answer=" Paris", route=["L0/N1+"], roles={"L0/N1+": "cue"})
+        >>> rd = SimpleNamespace(top=" Paris", tokens=["France"], answer_log_prob=-0.1,
+        ...                      strength={"L0/N1+": [1.0]}, edges=[], attribution={"L0/N1+": 0.8})
+        >>> fig = route_figure("route-0", claim, rd, rd)
+        >>> fig.name, fig.static is not None, fig.table[1][0]
+        ('route-0', True, 'L0/N1+')
     """
     kept = reading.top.strip() == claim.answer.strip()
     told = "the answer stays" if kept else f"the model answers {reading.top!r}"
@@ -239,6 +251,21 @@ def answer_figures(record) -> list[tuple[str, Drawn]]:
 
     Args:
         record: The answer experiment record containing the claim and measured readings.
+
+    Returns:
+        Ordered list of ``(prompt, Drawn)`` pairs, or an empty list when no original reading exists.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> claim = SimpleNamespace(prompt="France", answer=" Paris", route=["L0/N1+"],
+        ...                         roles={"L0/N1+": "cue"})
+        >>> rd = SimpleNamespace(top=" Paris", tokens=["France"], answer_log_prob=-0.1,
+        ...                      strength={"L0/N1+": [1.0]}, edges=[], attribution={"L0/N1+": 0.8})
+        >>> rec = SimpleNamespace(claim=claim,
+        ...                       verdict=SimpleNamespace(measures=SimpleNamespace(
+        ...                           readings={"France": rd})))
+        >>> [(p, f.name) for p, f in answer_figures(rec)]
+        [('France', 'route-0')]
     """
     readings, claim = record.verdict.measures.readings, record.claim
     original = readings.get(claim.prompt)
@@ -267,6 +294,25 @@ def route3d(record) -> dict | None:
 
     Args:
         record: The answer experiment record containing the claim, probes, and readings.
+
+    Returns:
+        JSON-ready dictionary for the 3D route explorer, or None when no original reading exists.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> claim = SimpleNamespace(prompt="France", answer=" Paris", route=["L0/N1+"],
+        ...                         roles={}, counterfactuals=[])
+        >>> rd = SimpleNamespace(top=" Paris", tokens=["France"], answer_log_prob=-0.1,
+        ...                      route_share=0.5, strength={"L0/N1+": [1.0]}, edges=[],
+        ...                      attribution={"L0/N1+": 0.8}, lens=[], spectrum=[], space={},
+        ...                      route_place={}, route_off=None, unit_off={})
+        >>> measures = SimpleNamespace(readings={"France": rd}, controls={}, probes={},
+        ...                            route_space=None)
+        >>> rec = SimpleNamespace(claim=claim, probes=SimpleNamespace(prompts=[]),
+        ...                       verdict=SimpleNamespace(measures=measures))
+        >>> data = route3d(rec)
+        >>> data["answer"], len(data["units"]), len(data["prompts"])
+        (' Paris', 1, 1)
     """
     readings, claim = record.verdict.measures.readings, record.claim
     original = readings.get(claim.prompt)

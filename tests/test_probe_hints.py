@@ -50,6 +50,20 @@ def test_the_token_check_tags_each_probes_words(submission, monkeypatch):
 
 def test_the_proposer_is_flagged_only_when_part_of_speech_explains_most():
     assert "Part of speech alone explains 30%" in probe_hints.pos_flag(confounds(0.3, 0.4))
+    two_levels = ConfoundProfile(
+        token_r2=0.4, position_r2=0.0, frequency_correlation=0.0, min_count=5,
+        trigger_tokens=[], position_means=[],
+        labels={
+            PART_OF_SPEECH: LabelConfound(
+                r2=0.3, mutual_information_bits=0.3, labelled_tokens=900, unlabelled_tokens=0,
+                levels=[
+                    LabelStat(label="DET", count=500, mean_strength=1.0, active=480),
+                    LabelStat(label="NOUN", count=100, mean_strength=0.2, active=10),
+                ],
+            )
+        },
+    )  # fmt: skip
+    assert "(most active: DET 480/500, NOUN 10/100)." in probe_hints.pos_flag(two_levels)
     assert probe_hints.pos_flag(confounds(0.15, 0.2)) == ""  # below 0.2
     assert probe_hints.pos_flag(confounds(0.25, 0.9)) == ""  # under half of token identity
     assert probe_hints.pos_flag(confounds(None)) == ""

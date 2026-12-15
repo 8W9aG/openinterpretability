@@ -19,6 +19,15 @@ def contributor_problem(handle: str) -> str | None:
 
     Args:
         handle: Public contributor handle to check before recording.
+
+    Returns:
+        Error message when ``handle`` fails validation, or ``None`` when it passes.
+
+    Examples:
+        >>> contributor_problem("alice") is None
+        True
+        >>> contributor_problem("-bad")
+        "a contributor is 1-39 letters, digits, '.', '_' or '-', starting with a letter or digit"
     """
     if "@" in handle:
         return "a contributor is a public handle (e.g. a GitHub username), never an email"

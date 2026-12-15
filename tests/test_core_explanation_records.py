@@ -9,6 +9,7 @@ from openinterpretability.core.explanation_records import (
     CoverageDetail,
     ExplanationRecord,
     check_explanations,
+    load_all,
 )
 from tests.test_explanation_records import _record, _write
 
@@ -24,11 +25,21 @@ def test_coverage_detail_reads_minimal_units_and_minimal_coverage():
     detail = CoverageDetail.of(
         {
             "random_matched": True,
+            "random_spread": 0.12,
+            "heads_only": 0.3,
+            "poles_only": 0.4,
+            "heads_kept": {0: 2},
+            "n_heads": 4,
             "minimal_units": [(1, 2, "positive")],
             "minimal_coverage": 0.75,
         }
     )
     assert detail is not None
+    assert detail.random_spread == 0.12
+    assert detail.heads_only == 0.3
+    assert detail.poles_only == 0.4
+    assert detail.heads_kept == {0: 2}
+    assert detail.n_heads == 4
     assert detail.minimal_units == ["L1/N2+"]
     assert detail.minimal_coverage == 0.75
 
@@ -53,3 +64,22 @@ def test_the_check_refuses_other_files_and_records_at_the_wrong_path(tmp_path, m
     problems = {p.path: p.message for p in report.problems}
     assert problems[note] == "only explanation records (.json) belong in wiki/explanations/"
     assert problems[moved] == f"should be at {good}"
+
+
+def test_load_all_and_check_explanations_continue_past_invalid_records(tmp_path, monkeypatch):
+    monkeypatch.setattr(planner, "configured_models", lambda: ("openai-community/gpt2",))
+    monkeypatch.setattr(planner, "signed_models", lambda: ())
+    wiki = tmp_path / "wiki"
+    good = _write(wiki, _record(WHEN))
+    bad = good.parent / "00000000T000000Z.json"
+    bad.write_text("not json")
+    note = good.parent / "notes.txt"
+    note.write_text("x")
+    loaded = load_all(wiki)
+    (records,) = loaded.values()
+    assert [path for path, _ in records] == [good]
+    report = CheckReport()
+    check_explanations(wiki, report)
+    problems = {p.path: p.message for p in report.problems}
+    assert bad in problems and problems[bad].startswith("not a valid explanation record:")
+    assert problems[note] == "only explanation records (.json) belong in wiki/explanations/"

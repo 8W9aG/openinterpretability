@@ -60,6 +60,9 @@ def estimate(
         test: Token windows on which to measure first-order loss effects.
         layers: Layer indices whose MLP poles are estimated.
         batch: Number of sequences per forward and backward pass.
+
+    Returns:
+        Map ``{(layer, pole): tensor[width]}`` of estimated per-token loss increases on CPU.
     """
     means = {layer: pole_means(runner, fit, layer, batch) for layer in layers}
     totals: dict[tuple[int, str], torch.Tensor] = {}
@@ -84,6 +87,14 @@ def single_pole(means, idx: int, pole: str):
         means: Pair ``(m_pos, m_neg)`` of positive and negative pole mean tensors.
         idx: Neuron index within the layer to ablate.
         pole: Which pole to replace with its mean (``"positive"`` or ``"negative"``).
+
+    Returns:
+        Hook callable that replaces the chosen pole of neuron ``idx`` with its mean.
+
+    Examples:
+        >>> fn = single_pole((torch.tensor([0.5, 0.0]), torch.tensor([-0.5, 0.0])), 0, "positive")
+        >>> fn(torch.tensor([[2.0, 3.0], [-1.0, 4.0]])).tolist()
+        [[0.5, 3.0], [-0.5, 4.0]]
     """
     m_pos, m_neg = means
 
@@ -125,6 +136,9 @@ def exact_effect(
         pole: Which pole to mean-ablate (``"positive"`` or ``"negative"``).
         clean: Baseline unablated mean loss on ``test`` to subtract.
         batch: Number of sequences per forward pass.
+
+    Returns:
+        Measured rise in mean loss on ``test`` relative to ``clean``.
     """
     means = pole_means(runner, fit, layer, batch)
     return mean_loss(runner, test, batch, {layer: single_pole(means, idx, pole)}) - clean
@@ -136,6 +150,13 @@ def top_poles(effects: dict[tuple[int, str], torch.Tensor], k: int) -> list[dict
     Args:
         effects: Estimated loss-effect tensors keyed by ``(layer, pole)``.
         k: Maximum number of top-ranked pole rows to return.
+
+    Returns:
+        List of up to ``k`` dicts with ``layer``, ``neuron``, ``pole``, and ``effect`` keys.
+
+    Examples:
+        >>> top_poles({(0, "positive"): torch.tensor([0.1, 0.4])}, k=1)
+        [{'layer': 0, 'neuron': 1, 'pole': 'positive', 'effect': 0.4000000059604645}]
     """
     rows = [
         (float(v), layer, idx, pole)

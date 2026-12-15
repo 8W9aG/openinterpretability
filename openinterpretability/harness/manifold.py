@@ -54,6 +54,18 @@ def axes(neuron_idx: int, pole, partners: Sequence[CorrelatedNeuron]) -> list[Ma
         neuron_idx: Index of the audited neuron in its layer.
         pole: Sign of the audited neuron's pole.
         partners: Top correlated partner neurons ordered by strength.
+
+    Returns:
+        List starting with the audited :class:`ManifoldPole` followed by up to :data:`PARTNERS`
+        partner poles.
+
+    Examples:
+        >>> p = CorrelatedNeuron(
+        ...     neuron_idx=7, pole="negative", coactivation_lift=2.0,
+        ...     coactivation_lift_lower=1.5, coactive_tokens=10, spearman=0.8, pearson=0.8,
+        ... )
+        >>> [(a.neuron_idx, a.pole) for a in axes(3, "positive", [p])]
+        [(3, 'positive'), (7, 'negative')]
     """
     own = ManifoldPole(neuron_idx=neuron_idx, pole=pole)
     return [own, *(ManifoldPole(neuron_idx=c.neuron_idx, pole=c.pole) for c in partners)][
@@ -93,6 +105,21 @@ def word_vector(runner, layer: int, poles, word: str) -> torch.Tensor | None:
         layer: Decoder layer index to read.
         poles: Audited pole and its partner poles.
         word: Family member word inserted into each carrier sentence.
+
+    Returns:
+        Mean per-pole peak tensor ``[poles]`` over all carriers that span ``word``, or ``None``
+        when no carrier aligns.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tok = lambda text, return_offsets_mapping=True: {"offset_mapping": [(0, len(text))]}
+        >>> runner = SimpleNamespace(
+        ...     tokenizer=tok,
+        ...     layer_activations=lambda text, layers: {0: torch.tensor([[[2.0, -3.0]]])},
+        ... )
+        >>> poles = [ManifoldPole(neuron_idx=0, pole="positive")]
+        >>> word_vector(runner, 0, poles, "Monday").tolist()
+        [2.0]
     """
     found = []
     for carrier in CARRIERS:
@@ -117,6 +144,23 @@ def peak_vector(runner, layer: int, poles, example: ActivatingExample, skip_firs
         poles: Audited pole first, followed by its partner poles.
         example: Top activating example whose text is re-run.
         skip_first: Skip position 0 when the example has more than one token.
+
+    Returns:
+        Tuple ``(at_peak, peaks)`` of pole strengths at the audited pole's peak and each pole's
+        maximum over the example.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(
+        ...     layer_activations=lambda text, layers: {0: torch.tensor([[[1.0, 4.0], [3.0, 2.0]]])}
+        ... )
+        >>> poles = [
+        ...     ManifoldPole(neuron_idx=0, pole="positive"),
+        ...     ManifoldPole(neuron_idx=1, pole="positive"),
+        ... ]
+        >>> at_peak, peaks = peak_vector(runner, 0, poles, SimpleNamespace(text="a b"), False)
+        >>> (at_peak.tolist(), peaks.tolist())
+        ([3.0, 2.0], [3.0, 4.0])
     """
     values = _strengths(_layer(runner, example.text, layer), poles)
     start = int(skip_first and len(values) > 1)
@@ -129,6 +173,13 @@ def scaled(rows: torch.Tensor, scales: torch.Tensor) -> torch.Tensor:
     Args:
         rows: Activation matrix ``[samples, poles]``.
         scales: Peak scale per pole ``[poles]``.
+
+    Returns:
+        Scaled activation matrix ``[samples, poles]`` with zero columns where ``scales <= 0``.
+
+    Examples:
+        >>> scaled(torch.tensor([[2.0, 3.0]]), torch.tensor([2.0, 0.0])).tolist()
+        [[1.0, 0.0]]
     """
     return torch.where(scales > 0, rows / scales.clamp_min(1e-12), torch.zeros_like(rows))
 
@@ -138,6 +189,14 @@ def pca(rows: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
 
     Args:
         rows: Activation matrix ``[samples, poles]`` to decompose.
+
+    Returns:
+        Tuple ``(coords, variances, components)`` from the SVD of mean-centred ``rows``.
+
+    Examples:
+        >>> _, variances, _ = pca(torch.tensor([[0.0, 0.0], [2.0, 0.0]]))
+        >>> [round(float(v), 4) for v in variances]
+        [2.0, 0.0]
     """
     z = rows.double() - rows.double().mean(dim=0)
     u, s, vt = torch.linalg.svd(z, full_matrices=False)
@@ -149,6 +208,13 @@ def ratios(variances: torch.Tensor) -> list[float]:
 
     Args:
         variances: Squared singular values from :func:`pca`, largest first.
+
+    Returns:
+        Up to :data:`SHOWN` rounded variance fractions summing to 1, or an empty list if total is 0.
+
+    Examples:
+        >>> ratios(torch.tensor([3.0, 1.0]))
+        [0.75, 0.25]
     """
     total = float(variances.sum())
     return [round(float(v) / total, 4) for v in variances[:SHOWN]] if total > 0 else []
@@ -159,6 +225,13 @@ def participation_ratio(variances: torch.Tensor) -> float:
 
     Args:
         variances: Squared singular values from :func:`pca`.
+
+    Returns:
+        Effective dimensionality rounded to 4 decimals, or ``0.0`` when all variances are zero.
+
+    Examples:
+        >>> participation_ratio(torch.tensor([1.0, 1.0]))
+        2.0
     """
     squares = float((variances**2).sum())
     return round(float(variances.sum()) ** 2 / squares, 4) if squares > 0 else 0.0
@@ -174,6 +247,12 @@ def circle_score(coords: torch.Tensor, places: torch.Tensor, n: int) -> torch.Te
 
     Returns:
         Resultant length in ``[0, 1]`` for each column of ``places``.
+
+    Examples:
+        >>> coords = torch.tensor([[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]])
+        >>> places = torch.tensor([[0], [1], [2], [3]])
+        >>> round(float(circle_score(coords, places, 4)[0]), 4)
+        1.0
     """
     angles = torch.atan2(coords[:, 1], coords[:, 0])[:, None]
     cycle = 2 * math.pi * places.double() / n
@@ -217,6 +296,15 @@ def family_manifold(
         rows: Pole strengths ``[members, poles]`` in family order.
         threshold: Minimum audited-pole strength counted as an active member.
         scales: Optional per-pole peak scales used before PCA.
+
+    Returns:
+        A :class:`FamilyManifold` holding explained variance, score, permutation p-value, and
+        pole share.
+
+    Examples:
+        >>> result = family_manifold("weekdays", torch.zeros(7, 2), threshold=0.5)
+        >>> (result.family, result.active_members, result.score)
+        ('weekdays', 0, 0.0)
     """
     shape = FAMILIES[family][0]
     coords, variances, vt = pca(rows if scales is None else scaled(rows, scales))
@@ -263,6 +351,21 @@ def manifold_check(
         poles: Audited pole first, followed by its partner poles.
         examples: Top activating examples used to scale and score the activating set.
         skip_first: Skip position 0 when measuring each example's peak.
+
+    Returns:
+        A :class:`ManifoldCheck` summarizing the activating-set PCA and every measured family.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tok = lambda text, return_offsets_mapping=True: {"offset_mapping": []}
+        >>> runner = SimpleNamespace(
+        ...     tokenizer=tok,
+        ...     layer_activations=lambda text, layers: {0: torch.zeros(1, 1, 2)},
+        ... )
+        >>> poles = [ManifoldPole(neuron_idx=0, pole="positive")]
+        >>> check = manifold_check(runner, 0, poles, [])
+        >>> (check.activating_examples, check.families)
+        (0, [])
     """
     max_act = max((e.max_activation for e in examples), default=0.0)
     measured = [peak_vector(runner, layer, poles, e, skip_first) for e in examples]

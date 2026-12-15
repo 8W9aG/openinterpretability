@@ -1,0 +1,178 @@
+{
+  "probes": [
+    {
+      "text": "He went to the store, and then he came back to the house in the evening.",
+      "rationale": "Function-word class (the, and, to, in) named as inactive; the probe has no named active token, though the past-tense verbs test rival 1.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Of all the plans we tried, none of them worked, and so in the end we gave up on it.",
+      "rationale": "Function-word class in a longer clause; the hypothesis names no active token here, while rival 1 reads the past-tense verbs tried and worked as active.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Running and swimming are both good for the heart, and so is walking.",
+      "rationale": "Gerund class (running, swimming, walking) named as inactive; no past-tense or abbreviation token, so both rivals should be quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Singing loudly, the children kept dancing around the old tree until dusk.",
+      "rationale": "Gerund-initial sentence testing the gerund class in an unusual position; kept is a past-tense word that only rival 1 would flag.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Reading aloud helped the class, and writing followed after lunch.",
+      "rationale": "Gerunds used as subjects in a school context; the hypothesis names gerunds as inactive, while rival 1 reads helped and followed as past tense.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Hello there, and hi to everyone who came to the party tonight.",
+      "rationale": "Greeting class (hello, hi) named as inactive at the sentence start; came is a past-tense word that rival 1 would flag.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Good morning, everyone. Hi, welcome, and hello again to the group.",
+      "rationale": "Greeting class (good morning, hi, hello) repeated in a sentence with no past-tense word, so the hypothesis and both rivals agree on inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Pick option a, then b, then c, and finally d for each row.",
+      "rationale": "Single-character class (a, b, c, d) named as inactive, placed in a list-style instruction.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Set x to 7 and y to 3, then add z to the total.",
+      "rationale": "Single-character variables and a digit named as inactive, inside arithmetic prose with no active token.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Wait... what?! (Yes) -- [really]; then: stop, ok, fine.",
+      "rationale": "Punctuation class named as inactive; the probe is dense with brackets, dashes and ellipses and no content word the hypothesis names (done was replaced because a past participle could be read as the completion-verb class).",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "... ??? !!! --- ### *** ;;; ,,, ((( ))) ::: ",
+      "rationale": "Punctuation-only probe testing the punctuation class at the extreme; no word tokens at all.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Ser and Sol went to Sim's shop by the sea.",
+      "rationale": "s-initial short tokens (Ser, Sol, Sim) that the hypothesis names as inactive; went is past tense and only rival 1 flags it.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The car, the bar, and the star are all near the far pier.",
+      "rationale": "r-final short tokens (car, bar, star, far) named as inactive, with no past-tense or abbreviation token.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Mar and Ser arrived in March, after the car was out of sight.",
+      "rationale": "Mar, Ser and car named as inactive; arrived is a past-tense word that only rival 1 flags, and the passive participle was replaced so the probe contains no past participle the completion-verb class could claim.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Trains ran along the rails and the iron bridges of the northern line.",
+      "rationale": "rails, named in the hypothesis as an inactive short token, inside a railway topic; ran is past tense for rival 1.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The sailor sang as the boat drifted under the bridge and the gulls circled over the bay.",
+      "rationale": "Same-topic sea scene with no named active token; the hypothesis predicts floor for these unnamed words, while rival 1 flags the past-tense verbs sang, drifted and circled.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The students studied hard for the exam in the library all week.",
+      "rationale": "Rival-1 test: studied is an academic past-tense word the hypothesis does not name, so it predicts floor while rival 1 predicts ceiling.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We walked to the station after lunch and talked about the weather.",
+      "rationale": "Rival-1 test: walked is a past-tense word outside the hypothesis's named subset, so the hypothesis predicts floor while rival 1 predicts ceiling.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Water is cheap in this town, but the bottles cost more than the bread.",
+      "rationale": "Rival-1 test: water is an unnamed common noun that rival 1 lists as active; the hypothesis predicts floor for it.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The annual meeting was held in Lisbon last June, with many guests from abroad.",
+      "rationale": "Positive holdout: held is a named active token in a new travel and event context; it separates the hypothesis from rival 2, which requires uppercase.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "They reached the summit before noon, but the wind made the descent difficult.",
+      "rationale": "Positive holdout: reached is a named active token in a mountaineering context, a lowercase word that rival 2 predicts at floor.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Each electron in the outer shell carries a small negative charge that moves through the wire.",
+      "rationale": "Positive holdout: electron is a named member of the scientific-term subset in a physics context unlike the examples.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Two nurses stayed in the ICU through the night, watching the monitors closely.",
+      "rationale": "Positive holdout: uppercase abbreviation ICU, a named member of the subset, in a hospital context; both rivals predict ceiling.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "#define USB_BUF_SIZE 64 // size of the USB transfer buffer, in bytes",
+      "rationale": "Positive holdout in a C code comment: uppercase USB is a named active token, and the probe tests the claim outside prose; rival 1 finds no past-tense or academic word.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Doctors said the epilepsy medication had mild side effects for most children in the study.",
+      "rationale": "Positive holdout: epilepsy is a named medical term in a clinical context; rival 2 predicts floor because the word is lowercase.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The researchers conducted a survey of local farms in the spring of 2019.",
+      "rationale": "Positive holdout: conducted is a named completion verb in a research context, not one of the claimed tokens; rival 2 predicts floor.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The old bridge has undergone several repairs since it first opened to traffic.",
+      "rationale": "Positive holdout: undergone is a named completion verb in a civil-works context unlike the encyclopedia examples.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "I looked up the opening hours on Google before we left the house.",
+      "rationale": "Positive holdout: Google, a named content word, in an everyday personal context; rival 2 predicts floor because it is not an acronym.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "NASA released new images from the probe on Tuesday, showing the outer planets.",
+      "rationale": "Positive holdout: an uppercase abbreviation not on the named list, which the hypothesis's uppercase-abbreviation class covers; rival 1 predicts floor because it is not academic or health related.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    }
+  ]
+}

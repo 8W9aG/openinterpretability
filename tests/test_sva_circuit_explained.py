@@ -31,12 +31,20 @@ def _neurons():
 
 
 def test_explained_sets_take_the_verified_units_of_the_audited_top_only():
-    sets = sva.explained_sets(_neurons())
+    sets = sva.explained_sets(_neurons(), 20)
 
     assert sets["explained"] == [(1, 1), (1, 3)]  # rank 21 is past the audited top 20
     assert sets["top"] == [(1, 1), (0, 2)]
     assert len(sets["unexplained"]) == 18 and (1, 1) not in sets["unexplained"]
     assert sets["unexplained"][0] == (0, 2) and sets["unexplained"][-1] == (0, 20)
+
+
+def test_explained_sets_widen_with_the_cut():
+    sets = sva.explained_sets(_neurons(), 21)
+
+    assert sets["explained"] == [(1, 1), (1, 3), (1, 21)]
+    assert sets["top"] == [(1, 1), (0, 2), (1, 3)]
+    assert len(sets["unexplained"]) == 18
 
 
 def test_matched_random_keeps_the_count_per_layer_and_avoids_the_chosen_neurons():
@@ -72,10 +80,12 @@ def test_explained_rows_score_each_set_and_summarise_the_matched_random_sets(mon
 
     monkeypatch.setattr(sva, "scores", scores)
     monkeypatch.setattr(sva, "MATCHED_SEEDS", 3)
+    monkeypatch.setattr(sva, "AUDITED", (20,))
 
     rows = sva.explained_rows(_Runner(), ["train"], ["test"], _neurons())
 
     assert [r["basis"] for r in rows] == ["explained", "top", "unexplained", "matched_random"]
+    assert all(r["audited"] == 20 for r in rows)
     explained = rows[0]
     assert explained["size"] == 2 and explained["neurons"] == [[1, 1], [1, 3]]
     assert explained["faithfulness"] == 0.1 and explained["table"] == "explained"
@@ -87,6 +97,23 @@ def test_explained_rows_score_each_set_and_summarise_the_matched_random_sets(mon
     assert (rand["faithfulness_min"], rand["faithfulness_max"]) == (0.4, 0.6000000000000001)
     assert abs(rand["completeness"] - 0.5) < 1e-9
     assert abs(rand["completeness_min"] - 0.4) < 1e-9 and abs(rand["completeness_max"] - 0.6) < 1e-9
+
+
+def test_explained_rows_score_every_cut_in_order(monkeypatch):
+    monkeypatch.setattr(sva, "mean_activations", lambda runner, tasks: ["means"])
+    monkeypatch.setattr(sva, "scores", lambda *a: {"faithfulness": 0.5, "completeness": 0.5})
+    monkeypatch.setattr(sva, "MATCHED_SEEDS", 2)
+    monkeypatch.setattr(sva, "AUDITED", (20, 22))
+
+    rows = sva.explained_rows(_Runner(), ["train"], ["test"], _neurons())
+
+    assert [r["audited"] for r in rows] == [20] * 4 + [22] * 4
+    assert [r["size"] for r in rows if r["basis"] == "explained"] == [2, 3]
+    assert [r["size"] for r in rows if r["basis"] == "unexplained"] == [18, 19]
+
+
+def test_the_audited_cuts_end_at_the_audited_top_100():
+    assert sva.AUDITED == (20, 50, 100)
 
 
 def test_explained_mode_replaces_the_explained_rows_and_keeps_the_others(tmp_path, monkeypatch):

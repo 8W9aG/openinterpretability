@@ -104,16 +104,21 @@ def _loop_one(loop) -> int | None:
     from datetime import UTC, datetime
 
     from openinterpretability import experiment_loop
+    from openinterpretability.loop_budget import costs_ledger, ledger_path
 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     loop.log_dir.mkdir(parents=True, exist_ok=True)
     log = loop.log_dir / f"{stamp}.log"
+    ledger = ledger_path(log)  # what this iteration spends, for the budgets (#3512)
+    if ledger not in loop.ledgers:  # two iterations in one second share a stamp
+        loop.ledgers.append(ledger)
     _CONSOLE[:] = [sys.stdout]
     try:
         with (
             open(log, "w") as out,
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(out),
+            costs_ledger(ledger),
         ):
             result = experiment_loop.iteration(loop.options, loop.plan_next, loop.claims)
     except experiment_loop.Finished as exc:  # a targeted run (explain --run) has no target left

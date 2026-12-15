@@ -221,7 +221,14 @@ files = 20000
 # CI can reproduce every record the planner asks for. A new model follows
 # docs/adding-a-model.md first, with `open-interpretability model-check`.
 # LINT.IfChange
-models = ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-1.5B", "openai-community/gpt2", "EleutherAI/pythia-70m"]
+models = [
+  "Qwen/Qwen2.5-0.5B",
+  "Qwen/Qwen2.5-1.5B",
+  "Qwen/Qwen2.5-3B",
+  "openai-community/gpt2",
+  "EleutherAI/pythia-70m",
+  "stanford-crfm/arwen-gpt2-medium-x21",
+]
 # LINT.ThenChange(.github/workflows/ci.yml)
 # Models that may be audited but that CI can't run: every record must be signed, and
 # reproduction trusts the signature (openinterpretability.planner.signed_models). Not explored.
@@ -235,6 +242,9 @@ signed_models = ["meta-llama/Llama-3.1-8B-Instruct"]
 # Pythia reads 2,048 positions, and a 3,000-character corpus document can be longer in
 # non-Latin scripts. Its records have used 1,024-token windows since 2026-11-25 (#8279).
 "EleutherAI/pythia-70m" = 1024
+# GPT-2 medium reads 1,024 positions, while corpus documents reach 1,689 GPT-2 tokens.
+# 512-token windows fit its context and match the window size where GPT-2 runs well on ANE.
+"stanford-crfm/arwen-gpt2-medium-x21" = 512
 
 # The terms of each model in `models` (openinterpretability.core.licenses.ModelLicense), which each
 # model's site page shows. `license` and `gated` come from the model's Hub page, and
@@ -251,6 +261,13 @@ license = "apache-2.0"
 url = "https://huggingface.co/Qwen/Qwen2.5-1.5B/blob/main/LICENSE"
 gated = false
 publishing_allowed = true
+
+[tool.openinterpretability.licenses."Qwen/Qwen2.5-3B"]
+license = "qwen-research"
+url = "https://huggingface.co/Qwen/Qwen2.5-3B/blob/main/LICENSE"
+gated = false
+publishing_allowed = true
+conditions = "The Qwen Research License Agreement permits non-commercial research and evaluation use only."
 
 [tool.openinterpretability.licenses."openai-community/gpt2"]
 license = "mit"
@@ -269,6 +286,12 @@ conditions = "The Llama 3.1 Community License asks that published work show \"Bu
 [tool.openinterpretability.licenses."EleutherAI/pythia-70m"]
 license = "apache-2.0"
 url = "https://huggingface.co/EleutherAI/pythia-70m"
+gated = false
+publishing_allowed = true
+
+[tool.openinterpretability.licenses."stanford-crfm/arwen-gpt2-medium-x21"]
+license = "apache-2.0"
+url = "https://github.com/stanford-crfm/mistral/blob/main/LICENSE"
 gated = false
 publishing_allowed = true
 

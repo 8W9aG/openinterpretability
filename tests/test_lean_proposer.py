@@ -73,6 +73,8 @@ def test_the_first_claim_takes_three_calls_with_measured_texts_between(tmp_path)
     assert "THE SCAN" in asked[0] and "reaches 0.25 of\nthe recorded maximum" in asked[0]
     assert "- 0.25 ACTIVE peak ' x' | one 0\n- 0.10 quiet peak ' y' | one 1\n" in asked[1]
     assert "| two 29\n\nNow write the final object" in asked[2]
+    assert "Make 8 of the 20 long: 40 to 70 words" in asked[1]  # like hard negatives
+    assert "If long\nplain prose crossed the line" in asked[2]
     assert all(a.endswith(f"\n\n{ad.ONLY_JSON}") for a in asked)
     roles = [m["role"] for m in model.bodies[2]["messages"]]
     assert roles == ["user", "assistant", "user", "assistant", "user"]
@@ -369,3 +371,16 @@ def test_a_failed_check_only_advises(tmp_path, monkeypatch, error):
 def test_no_key_or_an_inverse_claim_skips_the_check(tmp_path, monkeypatch, options):
     check, seen, said = _checker(tmp_path, monkeypatch, **options)
     assert check(CLAIM) is None and seen == [] and said == []
+
+
+def test_an_answer_with_too_many_self_checks_keeps_the_first_ones(tmp_path):
+    from openinterpretability.core.self_check import MAX_SELF_CHECKS
+
+    path, answer = _prompt(tmp_path, "ev.revise-1.prompt.md")
+    claim = json.loads(CLAIM.model_dump_json())
+    claim["self_checks"] = [{"text": f"t{i}", "predicted_active": False} for i in range(31)]
+    model = Model(json.dumps(claim))
+    lp.propose(DEEPSEEK, path, model, lambda text: pytest.fail("measured"))
+    kept = json.loads(answer.read_text())["self_checks"]
+    assert [c["text"] for c in kept] == [f"t{i}" for i in range(MAX_SELF_CHECKS)]  # #12783
+    assert len(model.bodies) == 1  # no answer was refused

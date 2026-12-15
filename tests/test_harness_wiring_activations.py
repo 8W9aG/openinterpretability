@@ -62,6 +62,9 @@ def test_activation_wiring_continues_after_non_firing_batch_and_respects_k(tiny_
     assert down.downstream_neurons[0].channels == {}
     assert down.downstream_heads is not None
     assert len(down.downstream_heads) == 1
+    default_down = activation_wiring(runner, layer0, prompts, threshold=0.0, batch_size=2)
+    assert default_down is not None
+    assert len(default_down.downstream_neurons) == 10
 
 
 def test_activation_wiring_reads_mlp_out_feature_site(tiny_gpt2, spec):  # noqa: F811
@@ -74,3 +77,16 @@ def test_activation_wiring_reads_mlp_out_feature_site(tiny_gpt2, spec):  # noqa:
     assert wiring is not None
     assert wiring.prompts == 2
     assert {e.layer for e in wiring.upstream_neurons} == {1}
+
+
+def test_activation_wiring_excludes_same_layer_heads_for_parallel_residual(tiny_gpt2):
+    tiny_gpt2.config.use_parallel_residual = True
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    unit = NeuronUnit(
+        NeuronIdentifier(model_name="tiny-gpt2", layer=1, neuron_idx=0, pole="positive")
+    )
+    wiring = activation_wiring(runner, unit, ["alpha beta", "gamma delta"], threshold=0.0, k=10)
+    assert wiring is not None
+    assert wiring.upstream_heads is not None
+    assert wiring.upstream_heads
+    assert all(e.layer == 0 for e in wiring.upstream_heads)
