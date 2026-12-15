@@ -37,6 +37,24 @@ def directions(ident: SuperpositionIdentifier, profile: SuperpositionProfile, wi
         ident: Superposition identifier whose ``superposition_id`` seeds null draws.
         profile: Superposition profile listing member neuron indices and weights.
         width: MLP hidden width of the superposition's layer.
+
+    Returns:
+        Unit-norm direction matrix of shape ``[width, 1 + NULLS]`` with ŵ in column 0.
+
+    Examples:
+        >>> from openinterpretability.core.profiles import SuperpositionMember
+        >>> prof = SuperpositionProfile(
+        ...     members=[
+        ...         SuperpositionMember(neuron_idx=0, weight=3.0),
+        ...         SuperpositionMember(neuron_idx=1, weight=4.0),
+        ...     ],
+        ...     method="svd",
+        ...     source="demo",
+        ... )
+        >>> ident = superposition_identifier("m", 0, prof)
+        >>> q = directions(ident, prof, width=4)
+        >>> (tuple(q.shape), round(float(q[0, 0]), 2), round(float(q[1, 0]), 2))
+        ((4, 65), 0.6, 0.8)
     """
     rng = random.Random(int(ident.superposition_id, 16))
     columns = [[(m.neuron_idx, m.weight) for m in profile.members]]
@@ -67,6 +85,32 @@ def build_dictionary(runner: NeuronHookRunner, ident, profile) -> Dictionary:
         runner: Model runner providing the layer's MLP width and down-projection rows.
         ident: Superposition identifier specifying the layer and seed ID.
         profile: Superposition profile listing member neuron indices and weights.
+
+    Returns:
+        In-memory :class:`Dictionary` whose latent 0 is the superposition direction.
+
+    Raises:
+        ValueError: When a member neuron index reaches or exceeds the layer's MLP width.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.profiles import SuperpositionMember
+        >>> prof = SuperpositionProfile(
+        ...     members=[
+        ...         SuperpositionMember(neuron_idx=0, weight=3.0),
+        ...         SuperpositionMember(neuron_idx=1, weight=4.0),
+        ...     ],
+        ...     method="svd",
+        ...     source="demo",
+        ... )
+        >>> ident = superposition_identifier("m", 0, prof)
+        >>> runner = SimpleNamespace(
+        ...     device=torch.device("cpu"),
+        ...     mlp_width=lambda layer: 2,
+        ...     neuron_output_direction=lambda layer, i: torch.tensor([1.0, float(i)]),
+        ... )
+        >>> tuple(build_dictionary(runner, ident, prof).w_dec.shape)
+        (65, 2)
     """
     width = runner.mlp_width(ident.layer)
     if max(profile.neurons) >= width:
@@ -103,6 +147,30 @@ class SuperpositionUnit(FeatureUnit):
 
         Args:
             runner: Model runner used to build and cache the in-memory dictionary.
+
+        Returns:
+            Cached in-memory :class:`Dictionary` for ``runner``.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> from openinterpretability.core.profiles import SuperpositionMember
+            >>> prof = SuperpositionProfile(
+            ...     members=[
+            ...         SuperpositionMember(neuron_idx=0, weight=3.0),
+            ...         SuperpositionMember(neuron_idx=1, weight=4.0),
+            ...     ],
+            ...     method="svd",
+            ...     source="demo",
+            ... )
+            >>> ident = superposition_identifier("m", 0, prof)
+            >>> runner = SimpleNamespace(
+            ...     device=torch.device("cpu"),
+            ...     mlp_width=lambda layer: 2,
+            ...     neuron_output_direction=lambda layer, i: torch.tensor([1.0, float(i)]),
+            ... )
+            >>> unit = SuperpositionUnit(ident, prof)
+            >>> unit.dictionary(runner) is unit.dictionary(runner)
+            True
         """
         key = id(runner)
         if key not in self._cache:
@@ -119,6 +187,9 @@ def scan_superposition(runner: NeuronHookRunner, texts, ident, profile, **option
         ident: Superposition identifier specifying the layer and ID.
         profile: Superposition profile defining members and input site.
         **options: Extra keyword arguments forwarded to :func:`scan_latent`.
+
+    Returns:
+        Scan result from :func:`scan_latent` with ``profile`` attached.
     """
     from openinterpretability.harness.features import scan_latent
 
@@ -135,6 +206,22 @@ def superposition_identifier(model_name: str, layer: int, profile) -> Superposit
         model_name: Canonical model identifier.
         layer: Zero-based transformer layer index.
         profile: Superposition profile whose member weights determine the ID hash.
+
+    Returns:
+        :class:`SuperpositionIdentifier` hashed from ``profile.members``.
+
+    Examples:
+        >>> from openinterpretability.core.profiles import SuperpositionMember
+        >>> prof = SuperpositionProfile(
+        ...     members=[
+        ...         SuperpositionMember(neuron_idx=0, weight=1.0),
+        ...         SuperpositionMember(neuron_idx=1, weight=-1.0),
+        ...     ],
+        ...     method="svd",
+        ...     source="demo",
+        ... )
+        >>> superposition_identifier("m", 2, prof).superposition_id
+        'fe0ba2567bdb'
     """
     from openinterpretability.core.profiles import superposition_id
 
@@ -149,5 +236,28 @@ def superposition_write(runner: NeuronHookRunner, ident, profile) -> torch.Tenso
         runner: Model runner providing the layer's down-projection weights.
         ident: Superposition identifier specifying the layer and ID.
         profile: Superposition profile listing member neuron indices and weights.
+
+    Returns:
+        Residual-stream write vector ``W_down ŵ`` of shape ``[d_model]``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.profiles import SuperpositionMember
+        >>> prof = SuperpositionProfile(
+        ...     members=[
+        ...         SuperpositionMember(neuron_idx=0, weight=3.0),
+        ...         SuperpositionMember(neuron_idx=1, weight=4.0),
+        ...     ],
+        ...     method="svd",
+        ...     source="demo",
+        ... )
+        >>> ident = superposition_identifier("m", 0, prof)
+        >>> runner = SimpleNamespace(
+        ...     device=torch.device("cpu"),
+        ...     mlp_width=lambda layer: 2,
+        ...     neuron_output_direction=lambda layer, i: torch.eye(2)[i],
+        ... )
+        >>> [round(v, 2) for v in superposition_write(runner, ident, prof).tolist()]
+        [0.6, 0.8]
     """
     return SuperpositionUnit(ident, profile).dictionary(runner).w_dec[0]

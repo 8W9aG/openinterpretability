@@ -18,6 +18,12 @@ def prepare_model(model: nn.Module) -> None:
 
     Args:
         model: Loaded language model prepared for inference measurements.
+
+    Examples:
+        >>> model = nn.Linear(2, 2)
+        >>> prepare_model(model)
+        >>> (model.training, model.weight.requires_grad)
+        (False, False)
     """
     model.eval().requires_grad_(False)
     align_parameters(model)
@@ -35,6 +41,12 @@ def align_parameters(model: nn.Module, alignment: int = 64) -> None:
     Args:
         model: Loaded model whose parameter buffers are checked for alignment.
         alignment: Required byte alignment for each parameter's data pointer.
+
+    Examples:
+        >>> model = nn.Linear(2, 2)
+        >>> align_parameters(model, alignment=4)
+        >>> model.weight.data_ptr() % 4 == 0
+        True
     """
     for param in model.parameters():
         if param.data_ptr() % alignment:

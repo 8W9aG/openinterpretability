@@ -31,16 +31,17 @@ def test_a_cuda_device_whose_name_fails_falls_back_to_the_cpu_name(monkeypatch, 
         raise RuntimeError("no driver")
 
     cpuinfo = tmp_path / "cpuinfo"
-    cpuinfo.write_text("processor\t: 0\nmodel name\t: Fake CPU @ 3.0GHz\n")
+    cpuinfo.write_text("processor\t: 0\nmodel name\t: Fake CPU: Rev B @ 3.0GHz\n")
     monkeypatch.setattr(torch.cuda, "get_device_name", broken)
     monkeypatch.setattr(environment.platform, "system", lambda: "Linux")
     monkeypatch.setattr(environment, "Path", lambda path: cpuinfo)
-    assert device_name(torch.device("cuda")) == "Fake CPU @ 3.0GHz"
+    assert device_name(torch.device("cuda")) == "Fake CPU: Rev B @ 3.0GHz"
 
 
 def test_a_mac_names_its_chip_from_sysctl(monkeypatch):
     def run(args, **kwargs):
         assert args == ["sysctl", "-n", "machdep.cpu.brand_string"]
+        assert kwargs == {"capture_output": True, "text": True}
         return subprocess.CompletedProcess(args, 0, stdout="Apple M9\n", stderr="")
 
     monkeypatch.setattr(environment.platform, "system", lambda: "Darwin")
@@ -65,10 +66,14 @@ def test_a_missing_cpuinfo_and_no_processor_gives_no_name(monkeypatch, tmp_path)
 
 
 def test_run_environment_reads_commit_hash_from_model_config(tiny_gpt2, monkeypatch):
+    import transformers
+
     runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
     runner.model_revision = None
     monkeypatch.setattr(tiny_gpt2.config, "_commit_hash", "deadbeef", raising=False)
-    assert run_environment(runner).model_revision == "deadbeef"
+    env = run_environment(runner)
+    assert env.model_revision == "deadbeef"
+    assert env.transformers_version == transformers.__version__
 
 
 def test_a_mac_sysctl_subprocess_error_falls_back(monkeypatch, tmp_path):
