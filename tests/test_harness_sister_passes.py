@@ -43,15 +43,23 @@ def test_rotations_of_several_layers_in_one_pass_match_the_search_per_pair(
 
 
 def test_freeing_memory_empties_only_the_caches_of_present_devices(monkeypatch):
-    emptied = []
-    monkeypatch.setattr(torch.mps, "empty_cache", lambda: emptied.append("mps"))
-    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: emptied.append("cuda"))
-    for mps, alloc, cuda in ((False, 1, False), (True, 0, False), (True, 1, True)):
+    events = []
+    monkeypatch.setattr(torch.mps, "empty_cache", lambda: events.append("mps"))
+    monkeypatch.setattr(torch.cuda, "synchronize", lambda: events.append("cuda_sync"))
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: events.append("cuda_empty"))
+    cases = (
+        (False, 1, False, False),
+        (True, 0, False, False),
+        (False, 0, True, False),  # CUDA present, not initialized: do not touch GPU on CPU runs
+        (True, 1, True, True),
+    )
+    for mps, alloc, cuda, init in cases:
         monkeypatch.setattr(torch.backends.mps, "is_available", lambda m=mps: m)
         monkeypatch.setattr(torch.mps, "current_allocated_memory", lambda a=alloc: a)
         monkeypatch.setattr(torch.cuda, "is_available", lambda c=cuda: c)
+        monkeypatch.setattr(torch.cuda, "is_initialized", lambda i=init: i)
         sister_passes._free()
-    assert emptied == ["mps", "cuda"]
+    assert events == ["mps", "cuda_sync", "cuda_empty"]
 
 
 def test_sister_passes_helper_boundaries_and_budget_packing(monkeypatch):
@@ -271,3 +279,21 @@ def test_sister_passes_gather_and_stages_progress_revisions_and_devices(
     j.check_corr, added[:], turned[:] = None, [], []
     stages._match_pass(meta_runner, [j], [sp.Tokens([], []), sp.Tokens([1, 2], [1, 2])])
     assert turned == [] and len(added) == 1
+
+
+def test_search_closes_streamed_checkpoints_after_each_stage(
+    qwen_runner,  # noqa: F811
+    texts,
+    monkeypatch,
+):
+    runners, load = _pair(qwen_runner)
+    closed = []
+    monkeypatch.setattr(sister_passes, "close_checkpoint", lambda model: closed.append(model) or 0)
+    job = Job(("q", None), ("t", None), UNITS[:1], other_name="t")
+    search([job], load, texts[:4], k=2, batch_tokens=64)
+    assert closed == [
+        runners["q"].model,
+        runners["t"].model,
+        runners["t"].model,
+        runners["q"].model,
+    ]

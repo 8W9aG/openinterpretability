@@ -130,3 +130,36 @@ def test_other_without_a_first_model_is_refused(registry, loads, tmp_path):
     assert result.exit_code == 2
     assert "no model pairs to match; pass --model and --other" in result.output
     assert loads == [] and not out.exists()
+
+
+def test_sisters_command_drops_archive_before_loading_models(registry, monkeypatch, tmp_path):
+    import weakref
+
+    import openinterpretability.builder.wiki as wiki_mod
+    import openinterpretability.sisters as sisters_mod
+
+    class _TrackedList(list):
+        pass
+
+    real_load_archive = wiki_mod.load_archive
+    refs = []
+
+    def spy_archive(wiki_dir):
+        items = _TrackedList(real_load_archive(wiki_dir))
+        refs.append(weakref.ref(items))
+        return items
+
+    freed = []
+
+    def fake_sisters(records, _load_fn, out, _texts, todo, **_kw):
+        del records
+        freed.append(refs[-1]() is None)
+        out.write_text("")
+        return dict.fromkeys(todo, 0)
+
+    monkeypatch.setattr(wiki_mod, "load_archive", spy_archive)
+    monkeypatch.setattr(sisters_mod, "sisters", fake_sisters)
+    out = tmp_path / "sisters.jsonl"
+    result = CliRunner().invoke(cli, _args(registry, out, "--model", "tiny"))
+    assert result.exit_code == 0, result.output
+    assert freed == [True]

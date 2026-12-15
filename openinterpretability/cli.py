@@ -451,6 +451,23 @@ from openinterpretability import (  # noqa: E402, F401
 )
 
 
+def _enable_faulthandler() -> bool:
+    """Enable Python's native crash traceback handler on stderr when supported.
+
+    Returns:
+        True when ``faulthandler.enable`` succeeded, else False when stderr lacks a file
+        descriptor.
+    """
+    import faulthandler
+    import io
+
+    try:
+        faulthandler.enable()
+    except (AttributeError, OSError, io.UnsupportedOperation):
+        return False
+    return True
+
+
 def main() -> None:
     """The console entry point: run the CLI, and print this repo's or labinacan's error as text.
 
@@ -459,6 +476,7 @@ def main() -> None:
     """
     from openinterpretability.harness import devices
 
+    _enable_faulthandler()
     try:
         cli(standalone_mode=True)
     except (OpenInterpretabilityError, LabinacanError) as exc:

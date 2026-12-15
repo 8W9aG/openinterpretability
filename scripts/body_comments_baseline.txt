@@ -55,7 +55,6 @@ openinterpretability/reproduce_helpers.py::_compare_result
 openinterpretability/reproduce_helpers.py::_compare_decision
 openinterpretability/show.py::_metrics
 openinterpretability/show.py::show_evidence
-openinterpretability/sisters.py::sisters
 openinterpretability/takedown_checks.py::check_takedowns
 openinterpretability/verdict_regression.py::verdict_drift
 openinterpretability/wiring_backfill.py::wire

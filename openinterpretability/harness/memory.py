@@ -38,6 +38,7 @@ from openinterpretability.harness.memory_helpers import (  # noqa: F401 - re-exp
     _recompute_wrapper,
     _snapshot,
     checkpoint_bytes,
+    close_checkpoint,
     keep_checkpoint_open,
     loaded,
     offload_dir,

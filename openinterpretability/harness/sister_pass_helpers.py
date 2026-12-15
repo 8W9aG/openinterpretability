@@ -247,9 +247,10 @@ def _gather(runner, seqs, positions, columns) -> dict[int, torch.Tensor]:
 
 
 def _free() -> None:
-    """Collect the model that a stage dropped, and empty the device's cache."""
+    """Collect the model that a stage dropped, synchronize CUDA, and empty device caches."""
     gc.collect()
     if torch.backends.mps.is_available() and torch.mps.current_allocated_memory():
         torch.mps.empty_cache()
-    if torch.cuda.is_available():
+    if torch.cuda.is_available() and torch.cuda.is_initialized():
+        torch.cuda.synchronize()
         torch.cuda.empty_cache()

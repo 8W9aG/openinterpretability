@@ -15,6 +15,7 @@ for that. Reported, not gated.
 
 from __future__ import annotations
 
+import gc
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -39,6 +40,7 @@ from openinterpretability.sisters_helpers import (
 from openinterpretability.sisters_helpers import (
     _incoming_views,
     _outgoing_views,
+    _verified_poles_by_model,
     _write_sister_rows,
 )
 from openinterpretability.sisters_helpers import (
@@ -179,23 +181,7 @@ def verified_poles(records: Sequence[AuditRecord], errata: Sequence, model_name:
         errata: Errata entries applied when computing pole standings.
         model_name: Target model name to collect VERIFIED poles for.
     """
-    from openinterpretability.builder.tree import build_tree
-
-    revisions: dict[str, Counter] = defaultdict(Counter)
-    for r in records:
-        prov = r.submission.provenance
-        revisions[r.submission.identifier.slug][prov.model_revision if prov else None] += 1
-    out = {}
-    for model in build_tree(records, errata):
-        if model.name != model_name:
-            continue
-        for layer in model.layers:
-            for node in layer.units:
-                for standing in node.standings.values():
-                    if node.is_neuron and standing.verified:
-                        ident = standing.lead.record.submission.identifier
-                        out[ident.slug] = (ident, revisions[ident.slug])
-    return out
+    return _verified_poles_by_model(records, errata, {model_name})[model_name]
 
 
 def pairs(models: Sequence[str]) -> list[tuple[str, str]]:
@@ -245,9 +231,13 @@ def sisters(
     from openinterpretability.harness.sister_reference import check_line
 
     done = {(r.slug, r.other) for rows in load_rows(out).values() for r in rows}
+    verified_by_model = _verified_poles_by_model(records, errata, {m for m, _ in todo})
+    # Drop the archive before loading models so sweeps do not hold gigabytes of records.
+    del records
+    gc.collect()
     jobs, slugs = [], {}
     for model_name, other in todo:
-        verified = verified_poles(records, errata, model_name)
+        verified = verified_by_model[model_name]
         poles = {s: v for s, v in verified.items() if (s, other) not in done}
         if not poles:
             continue
