@@ -86,6 +86,7 @@ Status marks how the work relates to this repo:
 | --- | --- | --- |
 | [CIS 7000: Mathematical Foundations of AI Alignment](cis-7000-ai-alignment.md) (Roth, University of Pennsylvania, 2026) | planned | A course of theorems on oversight. One reviewer's approval is sound only if its objective covers ours (L17). Reviewers' errors can share a hard core (L18). A public test can be passed by knowing the test (L21). #8977 and #8978 apply these to the verdict |
 | [Mechanistic Interpretability Needs a Logic of Inference](logic-of-inference.md) (Hu, Jiang, Xie, Murty and Varma, 2026) | not applicable | A position paper: six principles for inference from findings to mechanisms, with no experiments. The protocol already treats each explanation as a hypothesis and checks it across probe sets, seeds and an untrained null. Its causal-role principle is the gap the protocol already names: output effects are reported, not gated. |
+| [The Story is Not the Science: Execution-Grounded Evaluation of Mechanistic Interpretability Research](story-not-the-science.md) (Bai, Baumgartner, Sun, Holtzman and Tan, 2026) | planned | `MechEvalAgent` executes code and data across 30 interpretability projects: human agreement on reproducibility drops from 80.6% to 57.2% without execution and 26.4% from docs alone. The registry already re-runs experiment and explanation records, and this strengthens #4314 for `wiki/circuits/` and opens #13511 for `wiki/answers/`. |
 
 ## Probing
 
