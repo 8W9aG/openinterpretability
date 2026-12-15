@@ -25,7 +25,8 @@ An issue is eligible when one of these holds:
 - the maintainer gave it a thumbs up.
 
 An issue labelled `proposed` is never eligible, whoever opened it. The maintainer uses
-the label to hold an issue back, and removes it to release the issue.
+the label to hold an issue back, and removes it to release the issue. A closed issue is
+never eligible (#13265).
 
 `--check` prints whether each issue is eligible, and why. It exits 1 if one is not.
 `--muse-check` does the same for the `muse` label, with a stricter rule. Only an issue
@@ -79,6 +80,7 @@ from claims import (  # noqa: E402
     reply_key,
     unclaim,
 )
+from issue_github import closing_prs, issue_edits  # noqa: E402
 from labinacan.config import config  # noqa: E402  (claims points it at this repository)
 from release_claim import claim_release, finish_release, name_release  # noqa: E402
 from repo_config import automatic_workflows  # noqa: E402
@@ -148,6 +150,10 @@ def eligibility(number: str) -> tuple[bool, str]:
         number: GitHub issue number.
     """
     issue = gh_api(f"repos/{REPO}/issues/{number}")
+    if issue.get("state", "").lower() == "closed":
+        prs = closing_prs(REPO, number)
+        by = f" by {', '.join(f'#{n}' for n in prs)}" if prs else ""
+        return False, f"closed{by}"
     author = issue["user"]["login"]
     if PROPOSED in {label["name"] for label in issue.get("labels", [])}:
         return False, f"labelled {PROPOSED!r}: the maintainer has not triaged it"
@@ -209,20 +215,6 @@ def muse_eligibility(number: str) -> tuple[bool, str]:
     return approval(number, issue)
 
 
-EDITS_QUERY = """
-query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) {
-    issue(number: $number) {
-      userContentEdits(last: 100) { nodes { editedAt editor { login } } }
-      timelineItems(itemTypes: [RENAMED_TITLE_EVENT], last: 100) {
-        nodes { ... on RenamedTitleEvent { createdAt actor { login } } }
-      }
-    }
-  }
-}
-"""
-
-
 def edits(number: str) -> list[tuple[str, str]]:
     """Each change of the issue's body or title, as ``(ISO time, login)``, oldest first.
 
@@ -232,20 +224,7 @@ def edits(number: str) -> list[tuple[str, str]]:
     Args:
         number: GitHub issue number.
     """
-    owner, name = REPO.split("/")
-    args = ["gh", "api", "graphql", "-f", f"query={EDITS_QUERY}", "-f", f"owner={owner}"]
-    args += ["-f", f"name={name}", "-F", f"number={number}"]
-    out = subprocess.run(args, capture_output=True, text=True, check=True)
-    issue = json.loads(out.stdout)["data"]["repository"]["issue"]
-    found = [
-        (n["editedAt"], (n.get("editor") or {}).get("login", ""))
-        for n in issue["userContentEdits"]["nodes"]
-    ]
-    found += [
-        (n["createdAt"], (n.get("actor") or {}).get("login", ""))
-        for n in issue["timelineItems"]["nodes"]
-    ]
-    return sorted(found)
+    return issue_edits(REPO, number)
 
 
 def linear(query: str, variables: dict) -> dict:
