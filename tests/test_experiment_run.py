@@ -236,29 +236,29 @@ def loop_args(monkeypatch):
 
 def test_loop_ask_runs_the_agents_in_sessions_with_jev(loop_args, monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "k")
-    out = CliRunner().invoke(cli, ["loop", "--ask", "muse", "--ask-reviewer", "deepseek"])
+    out = CliRunner().invoke(cli, ["loop", "--ask", "zai", "--ask-reviewer", "deepseek"])
     assert out.exit_code == 0, out.output
-    assert loop_args["asks"] == er.Asks("muse", "deepseek", "typesafe/jev-latest")
-    assert loop_args["proposer"] == "external/muse-spark-1.3"
+    assert loop_args["asks"] == er.Asks("zai", "deepseek", "typesafe/jev-latest")
+    assert loop_args["proposer"] == "external/glm-5.3-flash"
     assert loop_args["reviewer"].startswith("external/deepseek")
 
 
 def test_loop_ask_reviews_with_the_same_provider_by_default(loop_args):
-    args = ["loop", "--ask", "muse", "--judge-model", "j/m"]
+    args = ["loop", "--ask", "zai", "--judge-model", "j/m"]
     assert CliRunner().invoke(cli, args).exit_code == 0
-    assert loop_args["asks"] == er.Asks("muse", "muse", "j/m")
+    assert loop_args["asks"] == er.Asks("zai", "zai", "j/m")
 
 
 def test_loop_ask_can_give_the_mock_review_to_another_provider(loop_args, tmp_path):
-    args = ["loop", "--ask", "deepseek", "--ask-mock-reviewer", "muse", "--judge-model", "j/m"]
+    args = ["loop", "--ask", "deepseek", "--ask-mock-reviewer", "zai", "--judge-model", "j/m"]
     out = CliRunner().invoke(cli, args)
     assert out.exit_code == 0, out.output
-    assert loop_args["asks"] == er.Asks("deepseek", "deepseek", "j/m", "muse")
-    assert er.runner(el.Options("a/p", "b/r", asks=loop_args["asks"])).mock_reviewer == "muse"
+    assert loop_args["asks"] == er.Asks("deepseek", "deepseek", "j/m", "zai")
+    assert er.runner(el.Options("a/p", "b/r", asks=loop_args["asks"])).mock_reviewer == "zai"
     assert er.runner(el.Options("a/p", "b/r", asks=ASKS)).mock_reviewer == ""
     args = ["loop", "--ask", "deepseek", "--ask-session-proposer", "--judge-model", "j/m"]
     assert CliRunner().invoke(cli, args).exit_code == 0 and loop_args["asks"].session
-    args = ["loop", "--resume", str(tmp_path), "--ask-mock-reviewer", "muse"]
+    args = ["loop", "--resume", str(tmp_path), "--ask-mock-reviewer", "zai"]
     assert (
         "--ask-mock-reviewer, --ask-session-proposer and --batch"
         in CliRunner().invoke(cli, args).output
@@ -266,14 +266,14 @@ def test_loop_ask_can_give_the_mock_review_to_another_provider(loop_args, tmp_pa
 
 
 @pytest.mark.parametrize("extra, message", [
-    (["--ask", "muse", "--proposer", "a/b"], "drop --proposer"),
-    (["--ask", "muse", "--provider", "muse"], "drop --proposer"),
-    (["--ask", "muse", "--batch", "2"], "drop --proposer"),
-    (["--ask-reviewer", "muse", "--provider", "muse"], "--ask-reviewer needs --ask"),
-    (["--ask-mock-reviewer", "muse", "--provider", "muse"], "--ask-mock-reviewer needs --ask"),
+    (["--ask", "zai", "--proposer", "a/b"], "drop --proposer"),
+    (["--ask", "zai", "--provider", "zai"], "drop --proposer"),
+    (["--ask", "zai", "--batch", "2"], "drop --proposer"),
+    (["--ask-reviewer", "zai", "--provider", "zai"], "--ask-reviewer needs --ask"),
+    (["--ask-mock-reviewer", "zai", "--provider", "zai"], "--ask-mock-reviewer needs --ask"),
     (["--ask", "nope", "--judge-model", "j/m"], "unknown provider"),
-    (["--ask", "muse", "--ask-mock-reviewer", "nope", "--judge-model", "j/m"], "unknown provider"),
-    (["--ask", "muse", "--ask-reviewer", "nope", "--judge-model", "j/m"], "unknown provider"),
+    (["--ask", "zai", "--ask-mock-reviewer", "nope", "--judge-model", "j/m"], "unknown provider"),
+    (["--ask", "zai", "--ask-reviewer", "nope", "--judge-model", "j/m"], "unknown provider"),
 ])  # fmt: skip
 def test_loop_ask_refuses_options_it_cannot_use(loop_args, extra, message):
     out = CliRunner().invoke(cli, ["loop", *extra])
@@ -287,13 +287,13 @@ def test_the_messages_name_each_option_to_drop(tmp_path):
     from openinterpretability import cli_loop_helpers as clh
 
     with pytest.raises(click.UsageError) as mixed:
-        clh._resolve_agents("a/b", "", "", "muse", "", "", 0, "", False)
+        clh._resolve_agents("a/b", "", "", "zai", "", "", 0, "", False)
     assert mixed.value.message == (
         "--ask runs the agents in sessions: drop --proposer, --reviewer, --provider and --batch"
     )
     for given, message in (
-        (("muse", ""), "--ask-reviewer needs --ask"),
-        (("", "muse"), "--ask-mock-reviewer needs --ask"),
+        (("zai", ""), "--ask-reviewer needs --ask"),
+        (("", "zai"), "--ask-mock-reviewer needs --ask"),
         (("", "", True), "--ask-session-proposer needs --ask"),
     ):
         with pytest.raises(click.UsageError) as alone:
@@ -301,7 +301,7 @@ def test_the_messages_name_each_option_to_drop(tmp_path):
             clh._resolve_agents("", "", "deepseek", "", given[0], "", 0, given[1], session)
         assert alone.value.message == message
     for k in range(8):  # each option on its own
-        options = ["muse" if i == k else "" for i in range(8)]
+        options = ["zai" if i == k else "" for i in range(8)]
         with pytest.raises(click.UsageError) as resumed:
             clh._resume_command(tmp_path, *options)
         assert resumed.value.message == (
@@ -317,7 +317,7 @@ def test_loop_ask_needs_a_judge_model(loop_args, monkeypatch):
         raise AgentError("no key")
 
     monkeypatch.setattr("openinterpretability.agents.jev.api_key", no_key)
-    out = CliRunner().invoke(cli, ["loop", "--ask", "muse"])
+    out = CliRunner().invoke(cli, ["loop", "--ask", "zai"])
     assert out.exit_code == 2 and "--ask needs a judge model" in out.output
     assert "TYPESAFE_API_KEY" in out.output
 
@@ -398,7 +398,7 @@ def test_load_run_errors_when_missing_or_invalid(tmp_path):
 def test_runner_start_and_ask_persist_run_state(tmp_path):
     fake = Fake()
     oi = "uv run open-interpretability"
-    steps = [Step("p", [f"{oi} ask --provider muse --agent neuron-proposer ev.prompt.md"])]
+    steps = [Step("p", [f"{oi} ask --provider zai --agent neuron-proposer ev.prompt.md"])]
     run = er.Runner(sh=fake.sh, command=fake.command, exchange_dir=tmp_path)
     el.run_steps(steps, run)
     loaded_steps, loaded_models = er.load_run(tmp_path)
@@ -409,7 +409,7 @@ def test_runner_start_and_ask_persist_run_state(tmp_path):
     # With exchange_dir set but start() not called (_steps empty), _ask does not write run.json.
     unstarted = tmp_path / "unstarted"
     er.Runner(sh=fake.sh, command=fake.command, exchange_dir=unstarted).run_command(
-        f"{oi} ask --provider muse --agent neuron-proposer ev.prompt.md"
+        f"{oi} ask --provider zai --agent neuron-proposer ev.prompt.md"
     )
     assert not (unstarted / RUN_STATE).exists()
 
@@ -433,7 +433,7 @@ def test_resume_skips_finished_outputs_and_recovers_asked_models(tmp_path, monke
     ev_prompt = tmp_path / "ev.prompt.md"
     steps = [
         Step("Scan", [f"{oi} audit --evidence-out {ev}"]),
-        Step("Propose", [f"{oi} ask --provider muse --agent neuron-proposer {ev_prompt}"]),
+        Step("Propose", [f"{oi} ask --provider zai --agent neuron-proposer {ev_prompt}"]),
         Step("Submit", [f"{oi} audit --agent-model {ASKED_PROPOSER} --out {sub}"]),
         Step("Emit", [f"{oi} review --audit-file {sub} --emit-prompt {rev_prompt}"]),
         Step("Review ask", [f"{oi} ask --provider deepseek --agent neuron-reviewer {rev_prompt}"]),
@@ -461,7 +461,7 @@ def test_resume_runs_missing_outputs_and_uses_saved_model(tmp_path, monkeypatch)
     oi = "uv run open-interpretability"
     ev_prompt = tmp_path / "ev.prompt.md"
     steps = [
-        Step("Propose", [f"{oi} ask --provider muse --agent neuron-proposer {ev_prompt}"]),
+        Step("Propose", [f"{oi} ask --provider zai --agent neuron-proposer {ev_prompt}"]),
         Step("Submit", [f"{oi} audit --agent-model {ASKED_PROPOSER} --out {tmp_path}/sub.json"]),
     ]
     er.save_run(tmp_path, steps, {ASKED_PROPOSER: "external/saved-p"})
@@ -491,7 +491,7 @@ def test_resume_default_runner_and_unknown_agent_ask(tmp_path, monkeypatch):
     # An unknown prompt name or non-placeholder agent is not skipped or recovered.
     assert er._ask_answer(["ask", "--agent", "x", "other.prompt.md"]) is None
     run = er.Runner(resume=True)
-    args = ["ask", "--provider", "muse", "--agent", "explanation-judge", "d.md"]
+    args = ["ask", "--provider", "zai", "--agent", "explanation-judge", "d.md"]
     run._recover_model("explanation-judge", args)
     assert run.models == {}
 
@@ -514,7 +514,7 @@ def test_loop_resume_cli_success_and_errors(tmp_path, monkeypatch):
     out = CliRunner().invoke(cli, ["loop", "--resume", str(tmp_path)])
     assert out.exit_code == 0 and f"Resumed {tmp_path}." in out.output
     assert seen == [tmp_path]
-    bad = CliRunner().invoke(cli, ["loop", "--resume", str(tmp_path), "--ask", "muse"])
+    bad = CliRunner().invoke(cli, ["loop", "--resume", str(tmp_path), "--ask", "zai"])
     assert bad.exit_code == 2 and "--resume replays the saved run" in bad.output
 
     def fail(_path):
@@ -541,16 +541,16 @@ def test_next_steps_proposer_provider_and_invalid_provider(tmp_path, monkeypatch
         str(tmp_path),
         "--steps",
         "--proposer-provider",
-        "muse",
+        "zai",
         "--reviewer-provider",
         "deepseek",
     ]
     out = CliRunner().invoke(cli, cmd)
     assert out.exit_code == 0, out.output
     assert "Judge: typesafe/jev-latest\n" in out.output
-    hint = "No-driver loop: uv run open-interpretability loop --ask muse --ask-reviewer deepseek"
+    hint = "No-driver loop: uv run open-interpretability loop --ask zai --ask-reviewer deepseek"
     assert hint in out.output
-    assert "ask --provider muse --agent neuron-proposer" in out.output
+    assert "ask --provider zai --agent neuron-proposer" in out.output
     single = CliRunner().invoke(
         cli,
         [
@@ -559,14 +559,14 @@ def test_next_steps_proposer_provider_and_invalid_provider(tmp_path, monkeypatch
             str(tmp_path),
             "--steps",
             "--proposer-provider",
-            "muse",
+            "zai",
             "--judge",
             "none",
         ],
     )
     assert single.exit_code == 0
     assert "Judge: the subagent judges\n" in single.output
-    assert "No-driver loop: uv run open-interpretability loop --ask muse\n" in single.output
+    assert "No-driver loop: uv run open-interpretability loop --ask zai\n" in single.output
     bad = CliRunner().invoke(
         cli, ["next", "--wiki-dir", str(tmp_path), "--steps", "--proposer-provider", "nope"]
     )

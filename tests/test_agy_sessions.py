@@ -129,7 +129,7 @@ def test_agy_refuses_a_claude_code_provider(tmp_path):
         "--harness",
         "agy",
         "--provider",
-        "muse",
+        "zai",
         "--result",
         str(tmp_path / "r"),
         "--log",
@@ -222,7 +222,7 @@ def test_the_loop_picks_agy_and_marks_its_records(tmp_path):
 
     out = run("--harness", "agy", "--skill", "next-issue")
     assert out.stdout.strip().endswith("agy||antigravity-loop"), out.stderr
-    assert run("--harness", "agy", "--provider", "muse").returncode == 2
+    assert run("--harness", "agy", "--provider", "zai").returncode == 2
     assert "unknown --harness" in run("--harness", "x").stderr
     missing = subprocess.run(["/bin/bash", "-c", head + show, "loop", "--harness", "agy"],
                              cwd=ROOT, capture_output=True, text=True,

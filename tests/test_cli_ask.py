@@ -53,12 +53,12 @@ def test_ask_runs_the_agent_in_a_session_under_the_provider(tmp_path, monkeypatc
     monkeypatch.setenv("SEEN", str(tmp_path / "seen.json"))
     monkeypatch.setenv("WRITE_ANSWER", "ex/review.probes.json")
     monkeypatch.setenv("ANSWER_TEXT", VALID_PROBES)
-    monkeypatch.setenv("MUSE_API_KEY", "k")
+    monkeypatch.setenv("ZAI_API_KEY", "k")
     monkeypatch.delenv("OPENINTERPRETABILITY_COSTS_LOG", raising=False)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "ex").mkdir(exist_ok=True)
     (tmp_path / "ex" / "review.prompt.md").write_text("review this")
-    args = ["ask", "--provider", "muse", "--agent", "neuron-reviewer", "ex/review.prompt.md"]
+    args = ["ask", "--provider", "zai", "--agent", "neuron-reviewer", "ex/review.prompt.md"]
     out = CliRunner().invoke(cli, args)
     assert out.exit_code == 0, out.output
     # The canonical name, which `--agent-model` takes (core/agent_names.py, #9215).
@@ -69,14 +69,14 @@ def test_ask_runs_the_agent_in_a_session_under_the_provider(tmp_path, monkeypatc
         "The direct call failed, so a session answers: the prompt has no system part or names "
         "no answer file"
     )
-    assert model == "model: external/muse-spark-1.3"
+    assert model == "model: external/glm-5.3-flash"
     assert "No usage recorded" in out.output  # the fake wrote no answer or transcript
     seen = json.loads((tmp_path / "seen.json").read_text())
-    assert seen["base"] == "https://api.meta.ai"  # the provider's own API
+    assert seen["base"] == "https://api.z.ai/api/anthropic"  # the provider's own API
     assert seen["prompt"] == ask_prompt(
         "neuron-reviewer", tmp_path.joinpath("ex/review.prompt.md").relative_to(tmp_path)
     )
-    assert seen["args"][seen["args"].index("--model") + 1] == "muse-spark-1.3-contributor"
+    assert seen["args"][seen["args"].index("--model") + 1] == "glm-5.3-flash[1m]"
     assert seen["args"][seen["args"].index("--max-turns") + 1] == "40"
     assert seen["ledger"] == "ex/review.costs.jsonl"
     assert (tmp_path / "ex" / "review.session.json").exists()
@@ -104,18 +104,16 @@ def test_a_reviewer_is_answered_with_a_direct_call_and_no_session(tmp_path, monk
         seen.append((profile.name, prompt))
         return "a.json"
 
-    out, started, path = _ask(tmp_path, monkeypatch, "muse", "neuron-reviewer", answer)
-    assert (out.exit_code, started, seen) == (0, [], [("muse", path)])
-    assert out.output == (
-        "muse answered a.json with a direct call\nmodel: external/muse-spark-1.3\n"
-    )
+    out, started, path = _ask(tmp_path, monkeypatch, "zai", "neuron-reviewer", answer)
+    assert (out.exit_code, started, seen) == (0, [], [("zai", path)])
+    assert out.output == ("zai answered a.json with a direct call\nmodel: external/glm-5.3-flash\n")
 
 
 def test_a_proposer_and_a_provider_with_no_endpoint_use_a_session(tmp_path, monkeypatch):
     def never(profile, prompt):
         raise AssertionError("called")
 
-    for provider, agent in (("muse", "neuron-proposer"), ("anthropic", "neuron-reviewer")):
+    for provider, agent in (("zai", "neuron-proposer"), ("anthropic", "neuron-reviewer")):
         out, started, _ = _ask(tmp_path, monkeypatch, provider, agent, never)
         assert (out.exit_code, started) == (3, [1])
         assert "direct call" not in out.output
@@ -141,7 +139,7 @@ def _asked(tmp_path, monkeypatch, transcript: bool, answer_text: str = VALID_PRO
     claude.chmod(0o755)
     monkeypatch.setenv("CLAUDE_BIN", str(claude))
     monkeypatch.setenv("ANSWER_TEXT", answer_text)
-    monkeypatch.setenv("MUSE_API_KEY", "k")
+    monkeypatch.setenv("ZAI_API_KEY", "k")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "ex").mkdir(exist_ok=True)
@@ -154,12 +152,12 @@ def _asked(tmp_path, monkeypatch, transcript: bool, answer_text: str = VALID_PRO
             "timestamp": "2026-12-04T00:00:00Z",
             "message": {
                 "id": "m1",
-                "model": "muse-spark-1.3",
+                "model": "glm-5.3-flash",
                 "usage": {"input_tokens": 7, "output_tokens": 3},
             },
         }
         (folder / "agent-a1.jsonl").write_text(json.dumps(line) + "\n")
-    args = ["ask", "--provider", "muse", "--agent", "neuron-reviewer", "ex/review.prompt.md"]
+    args = ["ask", "--provider", "zai", "--agent", "neuron-reviewer", "ex/review.prompt.md"]
     return CliRunner().invoke(cli, args)
 
 
@@ -183,12 +181,12 @@ def test_a_failed_session_records_no_usage(tmp_path, monkeypatch):
     monkeypatch.setattr("openinterpretability.claude_sessions.Session.run", lambda *a: 3)
     seen = []
     monkeypatch.setattr("openinterpretability.cli_ask.record_usage", seen.append)
-    monkeypatch.setenv("MUSE_API_KEY", "k")
+    monkeypatch.setenv("ZAI_API_KEY", "k")
     prompt = tmp_path / "p.prompt.md"
     prompt.write_text("x")
-    out = CliRunner().invoke(cli, ["ask", "--provider", "muse", "--agent", "a", str(prompt)])
+    out = CliRunner().invoke(cli, ["ask", "--provider", "zai", "--agent", "a", str(prompt)])
     assert out.exit_code == 3 and seen == []
-    assert "model: external/muse-spark-1.3" in out.output
+    assert "model: external/glm-5.3-flash" in out.output
 
 
 def test_a_result_that_is_not_json_records_no_usage(tmp_path, capsys):
@@ -250,7 +248,7 @@ def test_ask_selects_narrow_tool_profiles_by_agent(tmp_path, monkeypatch):
     monkeypatch.setenv("SEEN", str(tmp_path / "seen.json"))
     monkeypatch.setenv("WRITE_ANSWER", "ex/review.probes.json")
     monkeypatch.setenv("ANSWER_TEXT", VALID_PROBES)
-    monkeypatch.setenv("MUSE_API_KEY", "k")
+    monkeypatch.setenv("ZAI_API_KEY", "k")
     monkeypatch.chdir(tmp_path)
     (tmp_path / "ex").mkdir(exist_ok=True)
     (tmp_path / "ex" / "p.prompt.md").write_text("prompt")
@@ -258,7 +256,7 @@ def test_ask_selects_narrow_tool_profiles_by_agent(tmp_path, monkeypatch):
     monkeypatch.setenv("WRITE_ANSWER", "ex/p.probes.json")
     monkeypatch.setenv("ANSWER_TEXT", VALID_PROBES)
     out = CliRunner().invoke(
-        cli, ["ask", "--provider", "muse", "--agent", "neuron-reviewer", "ex/p.prompt.md"]
+        cli, ["ask", "--provider", "zai", "--agent", "neuron-reviewer", "ex/p.prompt.md"]
     )
     assert out.exit_code == 0, out.output
     args = json.loads((tmp_path / "seen.json").read_text())["args"]
@@ -269,7 +267,7 @@ def test_ask_selects_narrow_tool_profiles_by_agent(tmp_path, monkeypatch):
     monkeypatch.setenv("ANSWER_TEXT", VALID_DRAFT)
     monkeypatch.setenv("RESULT_PATH", "ex/p.hypothesis.json")
     out2 = CliRunner().invoke(
-        cli, ["ask", "--provider", "muse", "--agent", "neuron-proposer", "ex/p.prompt.md"]
+        cli, ["ask", "--provider", "zai", "--agent", "neuron-proposer", "ex/p.prompt.md"]
     )
     assert out2.exit_code == 0, out2.output
     args2 = json.loads((tmp_path / "seen.json").read_text())["args"]

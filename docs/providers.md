@@ -17,7 +17,6 @@ uv run open-interpretability provider list     # each profile, its model, and wh
 | `sonnet` | `claude-sonnet-5-5` | directly, at `https://api.anthropic.com`, so plain calls work too | `ANTHROPIC_API_KEY` |
 | `deepseek` | `deepseek-flash[1m]` | DeepSeek's Anthropic-compatible API | `DEEPSEEK_API_KEY` |
 | `zai` | `glm-5.3-flash[1m]` | Z.ai's Anthropic-compatible API | `ZAI_API_KEY` |
-| `muse` | `muse-spark-1.3-contributor` | Meta's Anthropic-compatible API. Deprecated about 2026-12-16, so no default uses it (#13183) | `MUSE_API_KEY` |
 | `gemini` | `gemini/gemini-3.8-flash` | a LiteLLM proxy on port 4000 | `GEMINI_API_KEY` |
 | `grok` | Grok, through the proxy | a LiteLLM proxy on port 4001 | `XAI_API_KEY` |
 
@@ -86,7 +85,6 @@ scripts/issue-loop.sh --harness agy
 
 - **DeepSeek.** Claude Code's tool search causes a 422 error on `tool_definition`, so the profile sets `ENABLE_TOOL_SEARCH=false`. The context limit is 1M tokens, and a session can pass it. So the profile compacts at 800,000 tokens (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`).
 - **Z.ai GLM.** The profile also compacts at 800,000 tokens, below the 1M context.
-- **Muse Spark.** The profile turns off tool search, as for DeepSeek.
 - **Gemini and Grok.** They have no Anthropic-compatible API, so Claude Code talks to a local [LiteLLM](https://docs.litellm.ai/) proxy. `provider exec` starts the proxy when nothing listens on its port. It needs `litellm[proxy]` installed and a config file at the path in the profile (`~/.litellm-gemini.yaml` or `~/.litellm-grok.yaml`). The proxy reads the key from its environment variable.
 
 A Gemini proxy config:

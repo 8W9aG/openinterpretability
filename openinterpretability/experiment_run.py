@@ -75,8 +75,8 @@ class Asks:
             The judge, and the providers of the reviewer and the proposer.
 
         Examples:
-            >>> Asks("muse", "deepseek", "j/m").step_options()["proposer_provider"]
-            'muse'
+            >>> Asks("zai", "deepseek", "j/m").step_options()["proposer_provider"]
+            'zai'
         """
         return {
             "judge": self.judge,
