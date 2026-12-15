@@ -34,6 +34,17 @@ def parts(model: nn.Module) -> tuple[nn.Module, nn.ModuleList, list[str]]:
 
     Args:
         model: Loaded Hugging Face causal language model.
+
+    Returns:
+        Tuple ``(body, blocks, embed_names)`` for GPT-2 or Qwen2 models.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> body = SimpleNamespace(layers=nn.ModuleList([nn.Linear(2, 2)]))
+        >>> model = SimpleNamespace(config=SimpleNamespace(model_type="qwen2"), model=body)
+        >>> _, blocks, embeds = parts(model)
+        >>> (len(blocks), embeds)
+        (1, ['embed_tokens'])
     """
     gpt2 = model.config.model_type == "gpt2"
     body = model.transformer if gpt2 else model.model
@@ -57,6 +68,17 @@ def boundaries(model: nn.Module) -> list[int]:
 
     Args:
         model: Loaded Hugging Face model to partition into chunks.
+
+    Returns:
+        Sorted layer boundary indices ending with the total layer count.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> layers = nn.ModuleList([nn.Linear(2, 2), nn.Linear(2, 2)])
+        >>> body = SimpleNamespace(embed_tokens=nn.Embedding(4, 2), layers=layers)
+        >>> model = SimpleNamespace(config=SimpleNamespace(model_type="qwen2"), model=body)
+        >>> boundaries(model)
+        [0, 2]
     """
     body, blocks, embeds = parts(model)
     size = 2 * sum(_numel(getattr(body, name)) for name in embeds)
@@ -79,6 +101,17 @@ def chain(model: nn.Module, layer: int) -> list[tuple[int, int, bool]]:
     Args:
         model: Loaded Hugging Face model to partition.
         layer: Zero-based target decoder layer whose activations the pass returns.
+
+    Returns:
+        Ordered list of ``(start, last, is_final)`` chunk tuples ending at ``layer``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> layers = nn.ModuleList([nn.Linear(2, 2), nn.Linear(2, 2)])
+        >>> body = SimpleNamespace(embed_tokens=nn.Embedding(4, 2), layers=layers)
+        >>> model = SimpleNamespace(config=SimpleNamespace(model_type="qwen2"), model=body)
+        >>> chain(model, 1)
+        [(0, 1, True)]
     """
     starts = [b for b in boundaries(model)[:-1] if b <= layer]
     pairs = zip(starts, starts[1:], strict=False)  # pragma: no mutate, equivalent: default strict
@@ -93,6 +126,17 @@ def chunk_bytes(model: nn.Module, start: int, last: int) -> int:
         model: Loaded Hugging Face model containing the layers.
         start: First zero-based decoder layer in the chunk.
         last: Final zero-based decoder layer in the chunk, inclusive.
+
+    Returns:
+        Total float32 weight size in bytes for the requested layer range.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> layers = nn.ModuleList([nn.Linear(2, 2, bias=False)])
+        >>> body = SimpleNamespace(embed_tokens=nn.Embedding(4, 2), layers=layers)
+        >>> model = SimpleNamespace(config=SimpleNamespace(model_type="qwen2"), model=body)
+        >>> chunk_bytes(model, 0, 0)
+        48
     """
     body, blocks, embeds = parts(model)
     n = sum(_numel(blocks[i]) for i in range(start, last + 1))
@@ -113,6 +157,18 @@ def part(model: nn.Module, name: str, revision: str | None, start: int, last: in
         revision: Optional checkpoint revision pin, or None for the default revision.
         start: First zero-based decoder layer to populate.
         last: Final zero-based decoder layer to populate, inclusive.
+
+    Returns:
+        Model copy holding float32 CPU weights for layers ``start..last``.
+
+    Examples:
+        >>> from transformers import GPT2Config, GPT2LMHeadModel
+        >>> cfg = GPT2Config(
+        ...     vocab_size=16, n_positions=16, n_embd=8, n_layer=2, n_head=2,
+        ...     bos_token_id=None, eos_token_id=None,
+        ... )
+        >>> len(part(GPT2LMHeadModel(cfg), "tiny", None, 0, 0).transformer.h)
+        1
     """
     from openinterpretability.harness.memory import is_streamed
 
