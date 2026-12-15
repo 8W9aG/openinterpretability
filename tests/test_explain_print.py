@@ -20,3 +20,21 @@ def test_a_hub_and_the_groups_are_printed(capsys):
     assert "Superpositions and circuits (they overlap with the units above):" in out
     assert "L1/Sx (superposition, 3 members)" in out and "-0.20  VERIFIED" in out
     assert "reads b" in out and "C4 (circuit, 2 members)" in out
+
+
+def test_print_result_header_truncation_and_unchanged_top_token(capsys):
+    long_text = "x" * 120
+    pole = PoleAttribution(
+        0, 1, "positive", 0.5, 1.0, status="VERIFIED", explanation=long_text, max_activation=4.0
+    )
+    joint = {"poles": 1, "logit_change": -0.5, "top_token_changed": False, "new_top_token": "z"}
+    result = Explanation("a b", -1, " c", 2.0, [pole], 1.0, 1.0, joint=joint)
+    print_result(result)
+    out = capsys.readouterr().out
+    header = (
+        f"{'unit':<14} {'attribution':>11} {'share':>6} {'ablated Δ':>9} {'peak/max':>9}  status"
+    )
+    assert header in out
+    assert "XXXX" not in out and "0.25  VERIFIED" in out
+    assert "x" * 110 in out and "x" * 111 not in out
+    assert "the top token stays" in out

@@ -60,6 +60,17 @@ def keep_hooks(runner, means, keep: Iterable[tuple[int, int, str]]):
         runner: Model hook runner providing layer and head counts.
         means: Corpus mean activations for neurons and heads.
         keep: Unit keys ``(layer, index, pole)`` to keep active.
+
+    Returns:
+        Pair of ``(neuron_hooks, head_hooks)`` mappings keyed by layer index.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(n_layers=1, n_heads=1)
+        >>> means = SimpleNamespace(neurons={0: torch.zeros(2)}, heads={})
+        >>> neurons, heads = keep_hooks(runner, means, [(0, 1, "positive")])
+        >>> sorted(neurons), heads
+        ([0], {})
     """
     poles: dict[int, list[tuple[int, str]]] = {}
     heads: dict[int, set[int]] = {}
@@ -143,6 +154,9 @@ def prompt_coverage(
         draws: Number of matched random baseline draws.
         seed: Random seed for baseline draws.
         minimal: Prune the kept set to a minimal subset when ``True``.
+
+    Returns:
+        Summary dictionary with coverage, matched random draws, and minimal set fields.
     """
     if not minimal:
         return _fast_coverage(runner, prompt, means, token, position, order, draws, seed)
@@ -194,6 +208,15 @@ def matched_draw(rng: random.Random, units: list, keep: list) -> list:
         rng: Random generator for sampling units.
         units: Candidate unit keys to sample from.
         keep: Reference unit keys whose layer and kind counts the draw matches.
+
+    Returns:
+        Randomly sampled unit keys matching ``keep``'s per-layer head and pole counts.
+
+    Examples:
+        >>> units = [(0, 0, "positive"), (0, 1, "positive"), (0, 0, "head")]
+        >>> keep = [(0, 0, "positive"), (0, 0, "head")]
+        >>> sorted(matched_draw(random.Random(0), units, keep))
+        [(0, 0, 'head'), (0, 1, 'positive')]
     """
     pools: dict[tuple[int, bool], list] = {}
     for unit in sorted(units):  # not in attribution order, which a near tie can reorder
@@ -250,6 +273,10 @@ def minimal_set(
 
     Returns:
         The pruned subset of ``keep``.
+
+    Examples:
+        >>> minimal_set(lambda u: sum(u) / 10, [1, 9], full=1.0)
+        [9]
     """
     if full is None or full <= 0:
         return list(keep)
@@ -363,6 +390,10 @@ def coverage_plan(runner, prompt, means, token, position, order, planned, target
         target: Target prompt coverage to reach.
         pool: Number of top candidates to rescore at each greedy pick.
         steps: Maximum number of experiments to pick.
+
+    Returns:
+        Summary dictionary with ``target``, ``now``, ``picked``, ``reach``, ``overshoot``,
+        ``chosen``, and ``experiments``.
     """
     from openinterpretability.explain_joint import greedy
 

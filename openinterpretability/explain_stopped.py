@@ -24,6 +24,13 @@ def outcomes(wiki_dir: Path) -> dict[str, str]:
 
     Args:
         wiki_dir: Registry directory to load draws and stops from.
+
+    Returns:
+        Mapping from unit slug to its newest scan outcome (``default_on`` or ``dead``).
+
+    Examples:
+        >>> outcomes(getfixture("tmp_path"))
+        {}
     """
     from openinterpretability.core.draws import load_draws, load_stops
 
@@ -47,6 +54,9 @@ def rank(runner, prompt: str, means, token: int, position: int, order, planned, 
         planned: Experiment plan holding ``blocked_units``.
         wiki_dir: Registry directory to look up stop outcomes.
         model: Model name for building unit slugs.
+
+    Returns:
+        List of ``{target, unit, reason, share, gain}`` dictionaries, highest gain first.
     """
     from openinterpretability.core.answer_records import parse_unit
     from openinterpretability.explain import _slug
@@ -85,6 +95,15 @@ def inverse_experiments(rows: list[dict], model: str, cap: int | None = None) ->
         rows: Ranked stopped-unit rows from :func:`rank`.
         model: Model name for the ``open-interpretability audit`` command.
         cap: Maximum inverse experiments to return, or None to use ``INVERSE_CAP``.
+
+    Returns:
+        Selected default-on row dictionaries, each with an added ``command`` key.
+
+    Examples:
+        >>> rows = [{"target": "L0/N1+", "unit": (0, 1, "positive"),
+        ...          "reason": "default_on", "share": 0.1, "gain": 0.05}]
+        >>> inverse_experiments(rows, "m", cap=1)[0]["target"]
+        'L0/N1+'
     """
     from openinterpretability.inverse_claims import INVERSE_CAP
 
@@ -106,6 +125,13 @@ def lines(rows: list[dict], model: str, top: int = 10) -> list[str]:
         rows: Ranked stopped-unit rows from :func:`rank`.
         model: Model name to pass to :func:`inverse_experiments`.
         top: Maximum stopped-unit rows to format before inverse commands.
+
+    Returns:
+        Formatted summary lines for stopped units and planned inverse experiments.
+
+    Examples:
+        >>> lines([], "m")
+        []
     """
     if not rows:
         return []

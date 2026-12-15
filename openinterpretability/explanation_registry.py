@@ -30,6 +30,16 @@ def registry_mismatches(record, wiki_dir: Path, groups=None) -> list[str]:
         record: Explanation record to check against the registry.
         wiki_dir: Registry directory to load unit and circuit labels from.
         groups: Preloaded superposition and circuit definitions, or None to load them.
+
+    Returns:
+        Disagreement strings, or an empty list when the record matches the registry.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(model_name="m", units=[],
+        ...     inputs=SimpleNamespace(explained=[], blocked=[]))
+        >>> registry_mismatches(rec, getfixture("tmp_path"), groups=[])
+        []
     """
     from openinterpretability import explain as ex
     from openinterpretability import explain_groups

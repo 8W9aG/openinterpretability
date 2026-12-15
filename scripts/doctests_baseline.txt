@@ -78,17 +78,6 @@ openinterpretability/evidence_branch.py
 openinterpretability/evidence_lenses.py
 openinterpretability/experiment_loop.py
 openinterpretability/explain.py
-openinterpretability/explain_coverage.py
-openinterpretability/explain_figure_data.py
-openinterpretability/explain_groups.py
-openinterpretability/explain_land.py
-openinterpretability/explain_narrate.py
-openinterpretability/explain_plan.py
-openinterpretability/explain_print.py
-openinterpretability/explain_reuse.py
-openinterpretability/explain_run.py
-openinterpretability/explain_stopped.py
-openinterpretability/explanation_registry.py
 openinterpretability/explanation_targets.py
 openinterpretability/half_precision.py
 openinterpretability/harness/annotations.py

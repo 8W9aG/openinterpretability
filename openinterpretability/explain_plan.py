@@ -64,7 +64,12 @@ class Plan:
 
     @property
     def reaches(self) -> float:
-        """The explained share once every planned unit experiment is VERIFIED."""
+        """The explained share once every planned unit experiment is VERIFIED.
+
+        Examples:
+            >>> Plan(1.0, 0.3, 0.4, 0.0, [], [], []).reaches
+            0.7
+        """
         return self.explained + self.planned_share
 
 
@@ -75,6 +80,16 @@ def audit_command(model: str, unit: tuple[int, int, str], window: int | None) ->
         model: HuggingFace model name or local path.
         unit: Tuple of ``(layer, index, pole)`` identifying the pole or head.
         window: Context window length in tokens, or ``None`` for the default.
+
+    Returns:
+        Shell command string that runs ``open-interpretability audit`` for ``unit``.
+
+    Raises:
+        ValueError: When ``unit``'s pole is not ``head``, ``positive``, or ``negative``.
+
+    Examples:
+        >>> audit_command("m", (2, 5, "head"), None)
+        'open-interpretability audit --model m --layer 2 --head 5 --selection attribution'
     """
     layer, index, pole = unit
     which = f"--head {int(index)}" if pole == HEAD else f"--neuron {int(index)} --pole {pole}"
@@ -154,6 +169,16 @@ def plan(result, states: dict, model: str, *, target: float = TARGET, window=Non
         window: Context window length in tokens, or ``None`` for the default.
         groups: Superposition and circuit definitions active on the prompt.
         now: Reference timestamp for follow-up scheduling, or ``None``.
+
+    Returns:
+        :class:`Plan` listing unit experiments, group experiments, and blocked units.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> res = SimpleNamespace(order=[((0, 1, "positive"), 1.0, "unstudied", False)],
+        ...     verified_share=0.0, groups=[], total=1.0)
+        >>> [e.target for e in plan(res, {}, "demo/m").experiments]
+        ['L0/N1+']
     """
     now = now or datetime.now(UTC)
     total = sum(share for _, share, _, _ in result.order) or 1.0
@@ -206,6 +231,18 @@ def plan_groups(result, groups, states, model, window, slugs, now) -> list[Plann
         window: Context window length in tokens, or ``None`` for the default.
         slugs: Existing record slugs in the wiki directory.
         now: Reference timestamp for follow-up scheduling.
+
+    Returns:
+        Planned :class:`PlannedExperiment` entries for unverified groups.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.explain_groups import GroupAttribution, GroupDef
+        >>> g = GroupDef("circuit", "C0", "C0", ((0, 1, 1.0),))
+        >>> res = SimpleNamespace(groups=[GroupAttribution("circuit", "C0", 1, 0.5)], total=1.0)
+        >>> t = datetime(2026, 1, 1, tzinfo=UTC)
+        >>> [e.target for e in plan_groups(res, [g], {}, "m", None, set(), t)]
+        ['C0']
     """
     by_name = {(g.kind, g.name): g for g in groups}
     total = result.total or 1.0
@@ -300,6 +337,15 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         answer: Target answer token string.
         coverage: Prompt coverage measurements with ``minimal_units``.
         dependence: Output of :func:`~openinterpretability.answer_review.dependence`, or ``None``.
+
+    Returns:
+        Dictionary with ``prompt_id``, ``status``, ``attempts``, ``commands``, ``newest``,
+        ``dependence``, and ``reason``.
+
+    Examples:
+        >>> step = answer_step(getfixture("tmp_path"), "m", "Hi", 0, "!", {})
+        >>> step["status"], step["commands"]
+        ('unstudied', [])
     """
     from openinterpretability.core.answer_records import (
         MAX_ATTEMPTS,
@@ -358,6 +404,13 @@ def answer_lines(step: dict) -> list[str]:
 
     Args:
         step: Answer experiment dictionary from :func:`answer_step`.
+
+    Returns:
+        Formatted lines summarizing the answer experiment and its commands.
+
+    Examples:
+        >>> answer_lines({"status": "unstudied", "attempts": 0, "reason": "wait", "commands": []})
+        ['Answer experiment: unstudied, 0 claims; wait.']
     """
     lines = [f"Answer experiment: {step['status']}, {step['attempts']} claims; {step['reason']}."]
     return lines + [f"    $ {command}" for command in step["commands"]]

@@ -36,3 +36,15 @@ def test_a_circuit_folder_with_no_record_gets_no_label(tmp_path):
     labels = eg.circuit_labels(tmp_path, record["hypothesis"]["model_name"])
     assert list(labels) == [source.parent.name]
     assert eg.circuit_labels(tmp_path, "org/unknown") == {}  # no folder for the model
+
+
+def test_score_delegates_superposition_groups_to_superposition_score():
+    from types import SimpleNamespace
+
+    import torch
+
+    act = torch.tensor([[0.0, 0.0], [3.0, 4.0]])
+    grads = {("N", 0): torch.tensor([[0.0, 0.0], [0.6, 0.8]])}
+    graph = SimpleNamespace(offset=lambda k, layer: (act, act), grads=grads)
+    group = eg.GroupDef("superposition", "L0/S0", "m/L0/S0", ((0, 0, 3.0), (0, 1, 4.0)))
+    assert round(eg.score(graph, {}, group), 4) == 5.0
