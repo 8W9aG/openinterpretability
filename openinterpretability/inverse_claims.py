@@ -31,6 +31,13 @@ def probe_kind(expected_active: bool, inverse: bool) -> str:
     Args:
         expected_active: Whether the unit should activate on the probe.
         inverse: Whether the claim is an inverse claim.
+
+    Returns:
+        ``"positive_holdout"`` or ``"hard_negative"`` for the claim's side.
+
+    Examples:
+        >>> (probe_kind(True, False), probe_kind(True, True))
+        ('positive_holdout', 'hard_negative')
     """
     holdout = expected_active != inverse  # an inverse claim's positive case is "quiet"
     return "positive_holdout" if holdout else "hard_negative"
@@ -52,6 +59,17 @@ def gates(policy, negatives, holdouts, reproduction, lookahead, independent, bea
         beats: Whether the claim beats the confound baseline.
         active_share: Share of scan tokens where the unit activates, or ``None``.
         inverse: Whether the claim is an inverse claim.
+
+    Returns:
+        A mapping from gate name to whether that gate passed.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.schemas import ReviewPolicy
+        >>> ok = SimpleNamespace(clusters=6, rate=0.95)
+        >>> res = gates(ReviewPolicy(), ok, ok, 1.0, True, True, True, 0.8, inverse=True)
+        >>> (res["is_default_on"], all(res.values()))
+        (True, True)
     """
     out = {
         "enough_hard_negatives": negatives.clusters >= policy.min_hard_negatives,
@@ -80,6 +98,15 @@ def check_scan(ident, values, scale: float, provenance, inverse: bool) -> None:
         scale: Positive activation scale factor for the unit.
         provenance: Scan provenance metadata for error reporting.
         inverse: Whether the scan runs for an inverse claim.
+
+    Raises:
+        click.UsageError: When ``--inverse`` targets a non-neuron unit or a non-default-on pole.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ident = SimpleNamespace(kind="mlp_neuron_pole")
+        >>> check_scan(ident, [1.0, 1.0, 1.0], 1.0, None, inverse=True)
+        >>> check_scan(ident, [0.0, 0.0, 1.0], 1.0, None, inverse=False)
     """
     import click
 
@@ -123,6 +150,16 @@ def inverse_preamble(evidence) -> str:
 
     Args:
         evidence: The scan evidence object to inspect for claim type.
+
+    Returns:
+        :data:`INVERSE_PROPOSAL` for an inverse claim, or ``""`` otherwise.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> inverse_preamble(SimpleNamespace(claim="detector"))
+        ''
+        >>> inverse_preamble(SimpleNamespace(claim="inverse")).startswith("THIS IS AN INVERSE")
+        True
     """
     return INVERSE_PROPOSAL if getattr(evidence, "claim", None) == "inverse" else ""
 
@@ -135,6 +172,14 @@ def count_line(submission, n: int, negatives: int, holdouts: int) -> str:
         n: Total number of probes to write.
         negatives: Number of hard-negative probes to write.
         holdouts: Number of positive-holdout probes to write.
+
+    Returns:
+        The probe-count instruction line for the reviewer prompt.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> count_line(SimpleNamespace(claim="detector"), 10, 6, 4)
+        'Write 10 probes: 6 hard negatives and 4 positive holdouts.'
     """
     if submission.claim != "inverse":
         return f"Write {n} probes: {negatives} hard negatives and {holdouts} positive holdouts."
@@ -148,6 +193,15 @@ def review_counts(n: int, negatives: int, holdouts: int) -> str:
         n: Total number of probes to write.
         negatives: Number of hard-negative probes to write.
         holdouts: Number of positive-holdout probes to write.
+
+    Returns:
+        The probe-count instruction line with swapped ``expected_active`` guidance.
+
+    Examples:
+        >>> for part in review_counts(10, 6, 4).split(" and "):
+        ...     print(part)
+        Write 10 probes: 6 hard negatives that keep the pole on (expected_active true)
+        4 positive holdouts that silence it (expected_active false).
     """
     return (f"Write {n} probes: {negatives} hard negatives that keep the pole on "
             f"(expected_active true) and {holdouts} positive holdouts that silence it "

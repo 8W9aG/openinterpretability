@@ -361,3 +361,5 @@ openinterpretability/names.py::person_matches  runs the downloaded spaCy en_core
 openinterpretability/names.py::pos_matches  runs the downloaded spaCy en_core_web_trf model and caches annotations on disk; tests/test_names.py tests it with a fake pipeline
 openinterpretability/toxicity.py::toxicity_matches  downloads and runs the 500 MB RoBERTa toxicity model with on-disk caching; tests/test_toxicity.py tests it with a fake scorer
 openinterpretability/toxicity.py::hate_matches  downloads and runs the 500 MB RoBERTa hate-speech model with on-disk caching; tests/test_toxicity.py tests it with a fake scorer
+openinterpretability/loop_bugs.py::open_duplicate  queries GitHub issues over the network through gh issue list; tests/test_top_part3_batch1.py tests it with stubs
+openinterpretability/model_revisions.py::main_commits  queries Hugging Face Hub commit history through HfApi.list_repo_commits; tests/test_model_revisions.py tests it with stubs

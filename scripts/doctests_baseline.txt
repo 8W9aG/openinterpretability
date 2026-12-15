@@ -2,7 +2,6 @@
 # #5356). The list only shrinks: when a file has every doctest, delete its line.
 openinterpretability/agents/reviewer.py
 openinterpretability/answer_review.py
-openinterpretability/audit_options.py
 openinterpretability/baseline.py
 openinterpretability/benchmark.py
 openinterpretability/builder/charts.py
@@ -57,11 +56,8 @@ openinterpretability/core/schemas.py
 openinterpretability/corpus.py
 openinterpretability/coverage.py
 openinterpretability/crossref.py
-openinterpretability/draw_steps.py
-openinterpretability/errata_checks.py
 openinterpretability/evidence.py
 openinterpretability/evidence_branch.py
-openinterpretability/evidence_lenses.py
 openinterpretability/experiment_loop.py
 openinterpretability/explain.py
 openinterpretability/explanation_targets.py
@@ -73,23 +69,14 @@ openinterpretability/harness/layer_cache.py
 openinterpretability/harness/layer_major.py
 openinterpretability/harness/patcher.py
 openinterpretability/harness/scan.py
-openinterpretability/inverse_claims.py
-openinterpretability/loop_bugs.py
-openinterpretability/model_revisions.py
 openinterpretability/neuronpedia_baseline.py
 openinterpretability/neuronpedia_review.py
 openinterpretability/providers.py
 openinterpretability/reproduce.py
 openinterpretability/reproduce_explanation.py
-openinterpretability/reproduce_policy.py
-openinterpretability/revision.py
-openinterpretability/runner_cache.py
 openinterpretability/score_controls.py
 openinterpretability/show.py
 openinterpretability/signing.py
 openinterpretability/sisters.py
 openinterpretability/syntax.py
-openinterpretability/takedown_checks.py
-openinterpretability/until_verified.py
-openinterpretability/verdict_regression.py
 openinterpretability/wordnet.py

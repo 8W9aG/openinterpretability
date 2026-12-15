@@ -14,7 +14,15 @@ _runners: dict[tuple, object] | None = None  # None: the cache is off
 
 
 def keep() -> None:
-    """Turn the cache on for the rest of this process."""
+    """Turn the cache on for the rest of this process.
+
+    Examples:
+        >>> from openinterpretability import runner_cache
+        >>> getfixture("monkeypatch").setattr(runner_cache, "_runners", None)
+        >>> keep()
+        >>> isinstance(runner_cache._runners, dict)
+        True
+    """
     global _runners
     if _runners is None:
         _runners = {}
@@ -25,6 +33,17 @@ def cached(load):
 
     Args:
         load: Callable that loads a model runner.
+
+    Returns:
+        A wrapped loader that reuses runners by call arguments while the cache is on.
+
+    Examples:
+        >>> from openinterpretability import runner_cache
+        >>> getfixture("monkeypatch").setattr(runner_cache, "_runners", {})
+        >>> calls = []
+        >>> load = cached(lambda name: calls.append(name) or f"runner:{name}")
+        >>> (load("gpt2"), load("gpt2"), len(calls))
+        ('runner:gpt2', 'runner:gpt2', 1)
     """
 
     @functools.wraps(load)

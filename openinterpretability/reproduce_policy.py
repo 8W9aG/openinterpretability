@@ -19,6 +19,13 @@ def policy_problem(policy: ReviewPolicy | None) -> str | None:
 
     Args:
         policy: Review policy from the record's verdict, or ``None``.
+
+    Returns:
+        A reason string when ``policy`` differs from :data:`REVIEW_POLICY`, or ``None``.
+
+    Examples:
+        >>> policy_problem(ReviewPolicy()) is None
+        True
     """
     if REVIEW_POLICY is not None and policy != REVIEW_POLICY:
         return f"its review policy is not protocol {PROTOCOL_VERSION}'s default policy"
@@ -33,6 +40,17 @@ def preset_dictionary(record) -> bool:
 
     Args:
         record: Audit record to check for a preset dictionary.
+
+    Returns:
+        True when the record needs no dictionary preset or matches the allow-list, else False.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(
+        ...     identifier=SimpleNamespace(kind="mlp_neuron_pole"), dictionary_profile=None
+        ... )
+        >>> preset_dictionary(SimpleNamespace(submission=sub))
+        True
     """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 

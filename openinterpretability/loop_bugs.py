@@ -47,6 +47,13 @@ def scrub(text: str) -> str:
 
     Args:
         text: The raw text to scrub before posting.
+
+    Returns:
+        The scrubbed text with secrets, emails, and home paths replaced.
+
+    Examples:
+        >>> scrub("TOKEN=abc123 user@example.com /home/alice/repo")
+        'TOKEN=<redacted> <redacted> ~/repo'
     """
     for pattern in SECRETS:
         text = pattern.sub(lambda m: f"{m.group(1)}={REDACTED}" if m.lastindex else REDACTED, text)
@@ -62,6 +69,13 @@ def program(command: str) -> str:
 
     Args:
         command: The shell command string to inspect.
+
+    Returns:
+        The first two command words after stripping launcher wrappers.
+
+    Examples:
+        >>> program("uv run open-interpretability verify rec.json")
+        'open-interpretability verify'
     """
     words = command.split()
     while words and words[0] in WRAPPERS:
@@ -75,6 +89,15 @@ def fingerprint(command: str, error: str) -> str:
     Args:
         command: The command that failed.
         error: The error output from the failure.
+
+    Returns:
+        A 12-character hexadecimal SHA-256 prefix for the failure.
+
+    Examples:
+        >>> fingerprint("uv run open-interpretability verify a.json", "ValueError: line 1") == (
+        ...     fingerprint("open-interpretability verify b.json", "ValueError: line 99")
+        ... )
+        True
     """
     lines = [line.strip() for line in error.strip().splitlines() if line.strip()]
     last = lines[-1] if lines else ""
@@ -94,8 +117,18 @@ class Report:
     record: str = ""
 
     def body(self) -> str:
-        """The issue's body: what failed, where, and the fingerprint marker."""
+        """The issue's body: what failed, where, and the fingerprint marker.
+
+        Returns:
+            Markdown issue text with scrubbed fields and a fingerprint HTML comment.
+
+        Examples:
+            >>> r = Report(title="Crash", command="pytest", error="RuntimeError: boom")
+            >>> "**Loop bug**" in r.body() and "loop-bug-fingerprint:" in r.body()
+            True
+        """
         mark = fingerprint(self.command, self.error)
+        # Keep only the last 40 error lines so long tracebacks stay readable inside an issue.
         lines = [
             "**Loop bug** An experiment loop met this problem and could not solve it.",
             "",
@@ -117,7 +150,15 @@ class Report:
         return "\n".join(lines)
 
     def comment(self) -> str:
-        """A comment for an open issue of the same bug: where it happened again."""
+        """A comment for an open issue of the same bug: where it happened again.
+
+        Returns:
+            A one-line Markdown comment naming the scrubbed branch and record.
+
+        Examples:
+            >>> Report(title="Crash", command="pytest", error="boom", branch="exp/1").comment()
+            '**Loop bug** Met again, on branch `exp/1`, record `none`.'
+        """
         where = (
             f"branch `{scrub(self.branch) or 'unknown'}`, record `{scrub(self.record) or 'none'}`"
         )
@@ -139,6 +180,9 @@ def open_duplicate(mark: str) -> int | None:
 
     Args:
         mark: The 12-character bug fingerprint to match.
+
+    Returns:
+        The open issue number with matching fingerprint, or ``None``.
     """
     found = json.loads(
         _gh("issue", "list", "--state", "open", "--label", LABELS[0], "--search",
@@ -155,6 +199,14 @@ def file(report: Report, dry_run: bool = False) -> str:
     Args:
         report: The bug report to post or preview.
         dry_run: If True, return the formatted text without calling GitHub.
+
+    Returns:
+        A summary of the previewed, commented, or newly filed issue.
+
+    Examples:
+        >>> rep = Report(title="Crash", command="pytest", error="ValueError: bad")
+        >>> file(rep, dry_run=True).startswith("would post (fingerprint ")
+        True
     """
     mark = fingerprint(report.command, report.error)
     title = scrub(report.title)

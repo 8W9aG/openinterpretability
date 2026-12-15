@@ -27,6 +27,14 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
         spec: Dictionary specification used to load decoder weights for feature units.
         corpus: Loaded corpus texts supplying prompt excerpts for the Jacobian lens.
         scan: Completed scan result providing top examples and first-token floor status.
+
+    Returns:
+        A pair ``(lens, attribution)``, with ``None`` for fields that do not apply to the unit.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> read_lenses(None, SimpleNamespace(unit="head"), None, None, None, None)
+        (None, None)
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.dictionaries import load_spec
@@ -78,6 +86,15 @@ def read_manifold(runner, ident, scan):
         runner: Model hook runner used to probe partner-pole geometry.
         ident: Parsed unit identity checked for ``mlp_neuron_pole`` kind, layer, and pole.
         scan: Completed scan result supplying correlated partner poles and top examples.
+
+    Returns:
+        The manifold-check result for a neuron pole with partner poles, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> head = SimpleNamespace(kind="attention_head")
+        >>> read_manifold(None, head, SimpleNamespace(correlated=[])) is None
+        True
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.manifold import axes, manifold_check

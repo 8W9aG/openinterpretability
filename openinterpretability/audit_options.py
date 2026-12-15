@@ -52,6 +52,14 @@ def open_scan_cache(enabled: bool):
 
     Args:
         enabled: Whether to open and return the default layer-scan cache.
+
+    Returns:
+        The default :class:`~openinterpretability.harness.layer_cache.LayerCache`, or
+        ``None`` when caching is off.
+
+    Examples:
+        >>> open_scan_cache(False) is None
+        True
     """
     from openinterpretability.harness.layer_cache import LayerCache
 
@@ -74,6 +82,15 @@ def selection(random_pick: bool, chosen: str | None) -> str:
     Args:
         random_pick: Whether the unit was drawn at random with ``--random``.
         chosen: Explicit ``--selection`` value for a non-random unit, or ``None``.
+
+    Returns:
+        ``"random"`` for a random draw, else ``chosen`` or ``"manual"``.
+
+    Examples:
+        >>> (selection(True, "attribution"), selection(False, None))
+        ('random', 'manual')
+        >>> selection(False, "attribution")
+        'attribution'
     """
     return "random" if random_pick else chosen or "manual"
 
@@ -84,6 +101,23 @@ def read_superposition(path: Path, unit: str):
     Args:
         path: JSON file defining the superposition's model, layer, and profile.
         unit: Value passed to ``--unit``; must stay at its default ``"neuron"``.
+
+    Returns:
+        A tuple ``("superposition", model, layer, profile)`` parsed from ``path``.
+
+    Raises:
+        click.UsageError: When ``unit`` is not ``"neuron"``.
+        click.BadParameter: When ``path`` lacks ``model`` or ``layer``, or fails validation.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "sup.json"
+        >>> _ = p.write_text(json.dumps({
+        ...     "model": "m", "layer": 1, "method": "circuit", "source": "s",
+        ...     "members": [{"neuron_idx": 0, "weight": 1.0}, {"neuron_idx": 2, "weight": -0.5}],
+        ... }))
+        >>> kind, model, layer, profile = read_superposition(p, "neuron")
+        >>> (kind, model, layer, profile.neurons)
+        ('superposition', 'm', 1, [0, 2])
     """
     from pydantic import ValidationError
 
@@ -109,6 +143,18 @@ def resolve_unit(unit, neuron, pole, head, feature, dictionary) -> str:
         head: Attention head index from ``--head``, or ``None``.
         feature: Dictionary feature index from ``--feature``, or ``None``.
         dictionary: Dictionary name from ``--dictionary``, or ``None``.
+
+    Returns:
+        The resolved unit kind: ``"neuron"``, ``"head"``, or ``"feature"``.
+
+    Raises:
+        click.UsageError: When unit-specific options conflict with the resolved unit kind.
+
+    Examples:
+        >>> resolve_unit(None, 3, "positive", None, None, None)
+        'neuron'
+        >>> resolve_unit(None, None, None, 2, None, None)
+        'head'
     """
     if unit is None:
         unit = "head" if head is not None else "neuron"
@@ -138,6 +184,11 @@ def mock_review_options(command):
 
     Returns:
         The decorated Click command function.
+
+    Examples:
+        >>> cmd = mock_review_options(click.command()(lambda **kw: kw))
+        >>> sorted(p.name for p in cmd.params)
+        ['mock_probes', 'mock_reviewer_model']
     """
     from openinterpretability.cli import recorded_model_option
 
@@ -175,6 +226,10 @@ def check_mock_review(
 
     Raises:
         click.UsageError: When only one mock-review option is set, or ``--evidence`` is absent.
+
+    Examples:
+        >>> check_mock_review((), None, None)
+        >>> check_mock_review((Path("p.json"),), "external/test", Path("ev.json"))
     """
     if bool(mock_probes) != bool(mock_reviewer_model):
         raise click.UsageError("--mock-probes and --mock-reviewer-model go together.")
@@ -206,6 +261,12 @@ def check_steps(
 
     Raises:
         click.UsageError: Two options that go together are apart, or two that don't are together.
+
+    Examples:
+        >>> check_steps(Path("ev.json"), Path("hyp.json"), None, None, "external/test")
+        >>> check_steps(Path("ev.json"), None, None, None, "external/test")
+        Traceback (most recent call last):
+        click.exceptions.UsageError: --evidence and --hypothesis go together.
     """
     if (evidence_file is None) != (hypothesis_file is None):
         raise click.UsageError("--evidence and --hypothesis go together.")
@@ -233,6 +294,12 @@ def check_scan(evidence_file, model_name, stride, window_tokens) -> None:
 
     Raises:
         click.UsageError: ``--stride`` without fitting windows, or no ``--model`` to scan.
+
+    Examples:
+        >>> check_scan(None, "gpt2", 64, 128)
+        >>> check_scan(None, None, None, None)
+        Traceback (most recent call last):
+        click.exceptions.UsageError: --model is required unless --evidence is given.
     """
     if stride is not None and (window_tokens is None or stride > window_tokens):
         raise click.UsageError("--stride needs --window-tokens, and can't exceed it.")

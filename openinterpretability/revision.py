@@ -45,6 +45,17 @@ def previous_attempt(record, wiki_dir: Path | None = None) -> str:
     Args:
         record: Earlier audit record that the new hypothesis supersedes.
         wiki_dir: Wiki folder holding the unit's records, or ``None`` to skip history.
+
+    Returns:
+        The formatted brief on the earlier attempt and optional unit history.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(natural_language_explanation="Fires on digits.")
+        >>> ver = SimpleNamespace(status="REJECTED", metrics=None, adversarial_test_results=[])
+        >>> rec = SimpleNamespace(submission=sub, verdict=ver)
+        >>> "Its verdict: REJECTED." in previous_attempt(rec)
+        True
     """
     from openinterpretability.builder.wiki import experiment_id
 
@@ -64,6 +75,10 @@ def unit_history(slug: str, wiki_dir: Path) -> str:
 
     Returns:
         The brief, or ``""`` when the unit has no record.
+
+    Examples:
+        >>> unit_history("m/L0/N1-positive", getfixture("tmp_path"))
+        ''
     """
     records = unit_records(slug, wiki_dir)
     if not records:
@@ -112,6 +127,10 @@ def unit_records(slug: str, wiki_dir: Path, skip: str | None = None) -> list:
 
     Returns:
         The records. A record's file name is its experiment ID, its verdict's time.
+
+    Examples:
+        >>> unit_records("m/L0/N1-positive", getfixture("tmp_path"))
+        []
     """
     from openinterpretability.core.paths import experiments_dir
     from openinterpretability.core.schemas import AuditRecord
