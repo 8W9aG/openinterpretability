@@ -108,16 +108,6 @@ openinterpretability/names.py
 openinterpretability/neuronpedia_baseline.py
 openinterpretability/neuronpedia_review.py
 openinterpretability/partner_context.py
-openinterpretability/planner.py
-openinterpretability/planner_circuits.py
-openinterpretability/planner_claims.py
-openinterpretability/planner_effects.py
-openinterpretability/planner_explanations.py
-openinterpretability/planner_heads.py
-openinterpretability/planner_models.py
-openinterpretability/planner_sisters.py
-openinterpretability/planner_states.py
-openinterpretability/planner_superpositions.py
 openinterpretability/pole_effects.py
 openinterpretability/prior_art.py
 openinterpretability/providers.py

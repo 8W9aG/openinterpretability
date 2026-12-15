@@ -149,6 +149,13 @@ def claim_key(slug: str) -> str:
 
     Args:
         slug: The unit slug to convert.
+
+    Returns:
+        ``slug`` with each ``/`` replaced by ``-``.
+
+    Examples:
+        >>> claim_key("gpt2/L3/N12-positive")
+        'gpt2-L3-N12-positive'
     """
     return slug.replace("/", "-")
 
@@ -185,68 +192,126 @@ def _config(pyproject: Path) -> dict:
 
 
 def configured_models(pyproject: Path = Path("pyproject.toml")) -> tuple[str, ...]:
-    """Models the planner explores: ``[tool.openinterpretability] models`` (empty if unset).
+    r"""Models the planner explores: ``[tool.openinterpretability] models`` (empty if unset).
 
     Args:
         pyproject: Path to ``pyproject.toml``.
+
+    Returns:
+        Configured model names in order, or an empty tuple when unset.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text('[tool.openinterpretability]\nmodels = ["toy/a", "toy/b"]\n')
+        >>> configured_models(p)
+        ('toy/a', 'toy/b')
     """
     return tuple(_config(pyproject).get("models", ()))
 
 
 def signed_models(pyproject: Path = Path("pyproject.toml")) -> tuple[str, ...]:
-    """Models whose records must be signed: ``[tool.openinterpretability] signed_models``.
+    r"""Models whose records must be signed: ``[tool.openinterpretability] signed_models``.
 
     CI never runs them (too large for its runners), so a record of one counts only with a
     signature that verifies. The planner doesn't explore them.
 
     Args:
         pyproject: Path to ``pyproject.toml``.
+
+    Returns:
+        Model names that require verified signatures, or an empty tuple when unset.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text('[tool.openinterpretability]\nsigned_models = ["big/lm"]\n')
+        >>> signed_models(p)
+        ('big/lm',)
     """
     return tuple(_config(pyproject).get("signed_models", ()))
 
 
 def configured_windows(pyproject: Path = Path("pyproject.toml")) -> dict[str, int]:
-    """Return ``[tool.openinterpretability.window_tokens]``, the scan window of some models.
+    r"""Return ``[tool.openinterpretability.window_tokens]``, the scan window of some models.
 
     These are the models whose context is shorter than the corpus's documents. GPT-2
     reads 1,024 positions.
 
     Args:
         pyproject: Path to ``pyproject.toml``.
+
+    Returns:
+        Scan window sizes in tokens, keyed by model name.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text('[tool.openinterpretability.window_tokens]\ngpt2 = 1024\n')
+        >>> configured_windows(p)
+        {'gpt2': 1024}
     """
     return dict(_config(pyproject).get("window_tokens", {}))
 
 
 def configured_licenses(pyproject: Path = Path("pyproject.toml")) -> dict[str, ModelLicense]:
-    """Return ``[tool.openinterpretability.licenses]``, the terms of each model (empty if unset).
+    r"""Return ``[tool.openinterpretability.licenses]``, the terms of each model (empty if unset).
 
     A malformed entry raises a validation error, so a typo cannot hide a term.
 
     Args:
         pyproject: Path to ``pyproject.toml``.
+
+    Returns:
+        Validated :class:`ModelLicense` entries, keyed by model name.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text(
+        ...     '[tool.openinterpretability.licenses."toy/m"]\n'
+        ...     'license = "mit"\nurl = "https://example.org/L"\n'
+        ...     'gated = false\npublishing_allowed = true\n'
+        ... )
+        >>> configured_licenses(p)["toy/m"].license
+        'mit'
     """
     licenses = _config(pyproject).get("licenses", {})
     return {model: ModelLicense(**terms) for model, terms in licenses.items()}
 
 
 def coverage_target(pyproject: Path = Path("pyproject.toml")) -> float:
-    """Return ``[tool.openinterpretability] coverage_target``, or the default.
+    r"""Return ``[tool.openinterpretability] coverage_target``, or the default.
 
     A model's verified share must pass it before most explore draws move to the next model.
 
     Args:
         pyproject: Path to ``pyproject.toml``.
+
+    Returns:
+        Verified-neuron share threshold from 0 to 1.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text("[tool.openinterpretability]\ncoverage_target = 0.5\n")
+        >>> coverage_target(p)
+        0.5
     """
     return float(_config(pyproject).get("coverage_target", DEFAULT_COVERAGE_TARGET))
 
 
 def others_share(pyproject: Path = Path("pyproject.toml")) -> float:
-    """Return ``[tool.openinterpretability] others_share``, or the default.
+    r"""Return ``[tool.openinterpretability] others_share``, or the default.
 
     It is the share of explore draws for the models that are not the focus.
 
     Args:
         pyproject: Path to ``pyproject.toml``.
+
+    Returns:
+        Share of explore draws allocated to non-focus models.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text("[tool.openinterpretability]\nothers_share = 0.25\n")
+        >>> others_share(p)
+        0.25
     """
     return float(_config(pyproject).get("others_share", DEFAULT_OTHERS_SHARE))
 
@@ -259,6 +324,20 @@ def candidates_for(state: NeuronState, slugs: set[str], claims: Sequence[str], n
         slugs: Slugs of all studied units, used to skip studied opposite poles.
         claims: Slugs or claim keys from open pull requests.
         now: Reference timestamp for recency decay.
+
+    Yields:
+        Weighted follow-up :class:`Candidate` objects for ``state``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> t = datetime(2026, 1, 1, tzinfo=UTC)
+        >>> ident = NeuronIdentifier(model_name="toy/m", layer=0, neuron_idx=1, pole="positive")
+        >>> sub = SimpleNamespace(identifier=ident, provenance=None, submitting_agent_model="p")
+        >>> rec = SimpleNamespace(submission=sub, scanned_on_builtin_sample=True)
+        >>> st = NeuronState(ident.slug, rec, Path("wiki/a.json"), experiments=1, last=t)
+        >>> [c.kind for c in candidates_for(st, {ident.slug}, (), t)]
+        ['rescan', 'opposite_pole']
     """
     record = state.record
     ident = record.submission.identifier
@@ -309,7 +388,17 @@ class Plan:
     focus: str | None = None  # the model that explore draws favour
 
     def to_json(self) -> str:
-        """The plan as indented JSON."""
+        """The plan as indented JSON.
+
+        Returns:
+            Two-space indented JSON string representing this plan.
+
+        Examples:
+            >>> cand = Candidate("explore", "toy/m", 0.0, "random", ["cmd"])
+            >>> plan = Plan(seed=7, choice=cand, explored=True, candidates=[])
+            >>> json.loads(plan.to_json())["seed"]
+            7
+        """
         return json.dumps(asdict(self), indent=2)
 
 
@@ -357,6 +446,14 @@ def plan_next(
         claims: Slugs or claim keys from open pull requests.
         now: Reference timestamp for recency decay, or None for UTC now.
         lock: Callable taking a claim key to lock a priority unit, or None.
+
+    Returns:
+        The drawn :class:`Plan`, with its chosen candidate and model coverage.
+
+    Examples:
+        >>> plan = plan_next(getfixture("tmp_path") / "wiki", seed=0, models=("toy/model",))
+        >>> (plan.seed, plan.explored, plan.choice.kind, plan.choice.model)
+        (0, True, 'explore', 'toy/model')
     """
     seed = random.SystemRandom().getrandbits(32) if seed is None else seed
     rng = random.Random(seed)

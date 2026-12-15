@@ -25,15 +25,31 @@ def table_path(root: Path, model: str) -> Path:
     Args:
         root: Repository root that holds ``data/pole-effects/``.
         model: The Hugging Face model identifier whose table path to build.
+
+    Returns:
+        Path to ``<root>/data/pole-effects/<model-slug>.json``.
+
+    Examples:
+        >>> table_path(Path("repo"), "toy/model").as_posix()
+        'repo/data/pole-effects/toy--model.json'
     """
     return root / EFFECTS_DIR / f"{model.replace('/', '--')}.json"
 
 
 def effect_share(pyproject: Path) -> float:
-    """``[tool.openinterpretability] effect_share``: the share of explore draws by effect.
+    r"""``[tool.openinterpretability] effect_share``: the share of explore draws by effect.
 
     Args:
         pyproject: Path to ``pyproject.toml`` holding the planner settings.
+
+    Returns:
+        Configured effect-weighted draw share, or :data:`DEFAULT_EFFECT_SHARE`.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "pyproject.toml"
+        >>> _ = p.write_text("[tool.openinterpretability]\neffect_share = 0.4\n")
+        >>> effect_share(p)
+        0.4
     """
     from openinterpretability.planner import _config
 
@@ -46,6 +62,13 @@ def unit_slug(model: str, row: dict) -> str:
     Args:
         model: The Hugging Face model identifier for the pole.
         row: Table entry with ``layer``, ``neuron``, and ``pole`` keys.
+
+    Returns:
+        Canonical slug of the pole named by ``row``.
+
+    Examples:
+        >>> unit_slug("toy/model", {"layer": 2, "neuron": 5, "pole": "positive"})
+        'toy--model/L2/N5-positive'
     """
     from openinterpretability.core.identifiers import NeuronIdentifier
 
@@ -64,6 +87,17 @@ def weighted_pole(rng: random.Random, model: str, rows: list[dict], taken: set[s
         model: The Hugging Face model identifier for the rows.
         rows: Pole effect table entries with ``layer``, ``neuron``, ``pole``, and ``effect``.
         taken: Studied slugs and claim keys that must not be drawn again.
+
+    Returns:
+        One eligible row from ``rows``, or None when none is free with positive effect.
+
+    Examples:
+        >>> rows = [
+        ...     {"layer": 0, "neuron": 0, "pole": "positive", "effect": 0.2},
+        ...     {"layer": 0, "neuron": 1, "pole": "negative", "effect": 0.5},
+        ... ]
+        >>> weighted_pole(random.Random(0), "toy/m", rows, {"toy--m/L0/N0-positive"})["neuron"]
+        1
     """
     from openinterpretability.planner import claim_key
 
@@ -79,7 +113,7 @@ def weighted_pole(rng: random.Random, model: str, rows: list[dict], taken: set[s
 
 
 def effect_draw(rng: random.Random, model: str, pyproject: Path, taken: set[str], window):
-    """An explore Candidate weighted by effect, or None for a uniform draw.
+    r"""An explore Candidate weighted by effect, or None for a uniform draw.
 
     It takes one draw from ``rng`` for the share, and one more if it weights.
 
@@ -89,6 +123,21 @@ def effect_draw(rng: random.Random, model: str, pyproject: Path, taken: set[str]
         pyproject: Path to ``pyproject.toml`` used to read ``effect_share`` and the repo root.
         taken: Studied slugs and claim keys to exclude from the draw.
         window: Optional scan window length in tokens, or None for the model default.
+
+    Returns:
+        An explore :class:`Candidate` naming the drawn pole, or None.
+
+    Examples:
+        >>> root = getfixture("tmp_path")
+        >>> p = root / "pyproject.toml"
+        >>> _ = p.write_text("[tool.openinterpretability]\neffect_share = 1.0\n")
+        >>> t = table_path(root, "toy/m")
+        >>> t.parent.mkdir(parents=True)
+        >>> _ = t.write_text(
+        ...     '{"poles": [{"layer": 0, "neuron": 2, "pole": "positive", "effect": 0.3}]}'
+        ... )
+        >>> effect_draw(random.Random(0), "toy/m", p, set(), None).slug
+        'toy--m/L0/N2-positive'
     """
     from openinterpretability.planner import SKILLS, Candidate, _audit_options
 
