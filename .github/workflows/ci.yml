@@ -25,7 +25,9 @@ env:
   # [tool.openinterpretability] models in pyproject.toml, but not read from it: a fork PR could
   # then make CI download any model.
   # LINT.IfChange
-  ALLOWED_MODELS: Qwen/Qwen2.5-0.5B Qwen/Qwen2.5-1.5B openai-community/gpt2 EleutherAI/pythia-70m
+  ALLOWED_MODELS: >-
+    Qwen/Qwen2.5-0.5B Qwen/Qwen2.5-1.5B openai-community/gpt2
+    EleutherAI/pythia-70m stanford-crfm/arwen-gpt2-medium-x21
   # LINT.ThenChange(pyproject.toml)
 
 jobs:

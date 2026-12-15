@@ -340,7 +340,7 @@ class ToLayer(nn.Module):
         h = self.hd // 2
         return x * extra["cos"] + torch.cat([-x[..., h:], x[..., :h]], -1) * extra["sin"]
 
-    def attend(self, q, k, v, extra: dict | None = None) -> torch.Tensor:
+    def attend(self, q, k, v, extra: dict | None = None, inv_scale: float = 1.0) -> torch.Tensor:
         """Causal attention over ``[rows, seq, heads × dim]`` q, k and v.
 
         Args:
@@ -348,6 +348,7 @@ class ToLayer(nn.Module):
             k: Projected key tensor before splitting into heads.
             v: Projected value tensor before splitting into heads.
             extra: Optional shape input mapping with ``mask`` (and ``cos``/``sin`` for Qwen2).
+            inv_scale: Inverse layer-index divisor for GPT-2 attention scores.
 
         Returns:
             Attention output tensor with shape ``[rows, seq, hidden_size]``.
@@ -367,7 +368,8 @@ class ToLayer(nn.Module):
             q, k = self.rope(q, extra), self.rope(k, extra)
             rep = self.nh // self.nkv
             k, v = k.repeat_interleave(rep, 1), v.repeat_interleave(rep, 1)
-        scores = (q * self.hd**-0.5) @ k.transpose(2, 3) + extra["mask"]
+        scale = (self.hd**-0.5) / inv_scale
+        scores = (q * scale) @ k.transpose(2, 3) + extra["mask"]
         return (scores.softmax(-1) @ v).transpose(1, 2).reshape(self.rows, self.seq, -1)
 
     def forward(self, inp: torch.Tensor, *extra: torch.Tensor) -> torch.Tensor:
@@ -402,10 +404,12 @@ class ToLayer(nn.Module):
         x = inp
         if self.start == 0:
             x = b.wte(inp) + b.wpe(extra["positions"])
+        scale_by_idx = self.config.scale_attn_by_inverse_layer_idx
         for i in range(self.start, self.layer + 1):
             blk = b.h[i]
             qkv = blk.attn.c_attn(blk.ln_1(x)).chunk(3, -1)
-            x = x + blk.attn.c_proj(self.attend(*qkv, extra))
+            inv = float(i + 1) if scale_by_idx else 1.0
+            x = x + blk.attn.c_proj(self.attend(*qkv, extra, inv_scale=inv))
             hidden = gelu_new(blk.mlp.c_fc(blk.ln_2(x)))
             if i == self.layer and not self.resid_out:
                 return hidden

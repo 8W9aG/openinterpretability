@@ -19,11 +19,13 @@ QUALIFIED: dict[str, tuple[tuple[int, ...], str]] = {
     "openai-community/gpt2": ((5, 11), "2026-11-12"),  # with 512-token windows
     "Qwen/Qwen2.5-0.5B": ((12, 20), "2026-11-12"),
     "Qwen/Qwen2.5-1.5B": ((8, 20), "2026-11-12"),  # layer 27 failed: see DEEPEST
+    "stanford-crfm/arwen-gpt2-medium-x21": ((11,), "2026-12-15"),  # layer 23 failed: see DEEPEST
 }
 
 # Model name -> the deepest layer that may scan on the ANE. A model not here: every layer.
 DEEPEST: dict[str, int] = {
     "Qwen/Qwen2.5-1.5B": 20,
+    "stanford-crfm/arwen-gpt2-medium-x21": 11,
 }
 
 

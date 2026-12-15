@@ -1,5 +1,4 @@
 import json
-import re
 import subprocess
 from collections import Counter
 from datetime import UTC, datetime, timedelta
@@ -483,11 +482,12 @@ def test_model_option_overrides_config(tmp_path):
 
 def test_configured_models_match_ci_allow_list():
     """CI must be able to reproduce every record the planner sends agents to make."""
+    from openinterpretability.model_check import _ci_models
+
     root = Path(__file__).resolve().parents[1]
-    ci = (root / ".github/workflows/ci.yml").read_text()
-    allowed = re.search(r"^\s*ALLOWED_MODELS:\s*(.+?)\s*$", ci, re.M).group(1).split()
+    allowed = _ci_models(root / ".github/workflows/ci.yml")
     configured = configured_models(root / "pyproject.toml")
-    assert configured and sorted(configured) == sorted(allowed)
+    assert configured and allowed is not None and sorted(configured) == sorted(allowed)
     assert configured_models(root / "missing.toml") == ()
 
 
