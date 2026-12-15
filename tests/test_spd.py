@@ -274,6 +274,25 @@ def test_a_resumed_run_settles_from_its_own_step():
     summary = results.summary_row("E", rows)  # E's first evaluation follows a new optimizer
     assert summary["evaluations"] == 2
     assert summary["importance_term"] == 0.0
+    long_rows = [{**row, "step": 189_000, "imp": 9e9}, {**row, "step": 190_000},
+                 {**row, "step": 199_999, "l0": {"0": 1.0}}]  # fmt: skip
+    summary_e2 = results.summary_row("E2", long_rows)
+    assert summary_e2["evaluations"] == 2
+    assert summary_e2["importance_term"] == 0.0
+
+
+def test_trace_row_records_weighted_objective():
+    results = _results()
+    row = {name: 0.0 for name in results.WEIGHTS} | {
+        "step": 199_999,
+        "kl_ci": 0.095,
+        "ce_unrecovered": 0.015,
+        "imp": 10_000.0,
+        "ci_output": 0.25,
+    }
+    trace = results.trace_row("E2", row)
+    assert trace["objective"] == pytest.approx(3.1)
+    assert trace["kl"] == 0.095
 
 
 @pytest.mark.parametrize(("k", "expected"), [(16, 0.2), (32, 0.5), (64, 0.8), (128, 0.9)])
@@ -412,3 +431,27 @@ def test_main_writes_the_seed_rows_from_each_runs_log_and_compare(tmp_path, monk
     (count,) = [r for r in rows if r["kind"] == "count"]
     assert set(count["fit"]) == {"C", "D"}  # the seed runs stay out of the seed-0 count rows
     assert {r["run"] for r in rows if r["kind"] == "site"} == set(kl)
+
+
+def test_continuation_figure_draws_kl_and_objective_through_200k():
+    figures = pytest.importorskip("figures_spd_input")
+    rows = [
+        {"kind": "seeds", "metric": "kl", "D": {"min": 0.084, "mean": 0.091, "max": 0.097}},
+        {"kind": "seeds", "metric": "objective", "D": {"min": 4.22, "mean": 4.28, "max": 4.40}},
+    ]
+    for step in range(30_000, 50_000, 1_000):
+        rows.append({"kind": "trace", "run": "D", "step": step, "kl": 0.10, "objective": 4.4})
+        rows.append({"kind": "trace", "run": "C", "step": step, "kl": 0.16, "objective": 6.1})
+    rows.append({"kind": "trace", "run": "D", "step": 49_999, "kl": 0.093, "objective": 4.35})
+    rows.append({"kind": "trace", "run": "C", "step": 49_999, "kl": 0.158, "objective": 6.06})
+    for step in range(50_000, 60_000, 1_000):
+        rows.append({"kind": "trace", "run": "E", "step": step, "kl": 0.17, "objective": 6.1})
+    rows.append({"kind": "trace", "run": "E", "step": 59_999, "kl": 0.162, "objective": 6.11})
+    for step in range(60_000, 200_000, 10_000):
+        rows.append({"kind": "trace", "run": "E2", "step": step, "kl": 0.12, "objective": 5.2})
+    rows.append({"kind": "trace", "run": "E2", "step": 199_999, "kl": 0.095, "objective": 5.08})
+    svg = figures.continuation(rows).render()
+    assert "Whole-model KL" in svg
+    assert "Whole-model objective" in svg
+    assert "run D, 3 seeds (0.084–0.097)" in svg
+    assert "run D, 3 seeds (4.22–4.40)" in svg

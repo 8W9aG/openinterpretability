@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 426" width="760" height="426" role="img">
-<title>Run C ends at 0.158 at step 49,999. Continued for 10,000 steps at a constant rate, it stays between 0.162 and 0.201, while run D ended at 0.093.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 424" width="760" height="424" role="img">
+<title>Continued from run C at peak learning rate through runs E (60,000 steps) and E2 (200,000 steps), KL falls from 0.158 to 0.095, inside run D&#x27;s 3-seed range of 0.084 to 0.097. The objective falls from 6.06 to 5.08 and stays above run D&#x27;s 4.22 to 4.40.</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -28,92 +28,83 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 </style>
-<rect class="bg" width="760" height="426" rx="10"/>
-<text x="20.0" y="30.0" class="title">At a constant learning rate, run C&#x27;s KL does not fall towards run D&#x27;s</text>
-<text x="20.0" y="50.0" class="sub">KL of the output with every mask at its causal importance, on held-out text, from</text>
-<text x="20.0" y="68.0" class="sub">step 30,000. Open rings: run E, which continues run C from step 50,000 at the peak</text>
-<text x="20.0" y="86.0" class="sub">learning rate, with a new optimizer. Lower is better.</text>
+<rect class="bg" width="760" height="424" rx="10"/>
+<text x="20.0" y="30.0" class="title">Over 200,000 steps at peak rate, random KL catches up but the objective stays higher</text>
+<text x="20.0" y="50.0" class="sub">KL on held-out text (left) and training-batch objective (right) from step 30,000.</text>
+<text x="20.0" y="68.0" class="sub">Shaded band: run D&#x27;s 3-seed range at step 50,000 (line: mean). Bold right lines</text>
+<text x="20.0" y="86.0" class="sub">show 11-evaluation trailing means over faint per-step values. Lower is better.</text>
 <circle class="fc1" cx="25.0" cy="118.0" r="5"/>
-<text x="35.0" y="122.0">Run D, from the neurons</text>
-<circle class="fc2" cx="202.8" cy="118.0" r="5"/>
-<text x="212.8" y="122.0">Runs C and E, from random</text>
-<path class="grid" d="M48.0 378.0L708.0 378.0"/>
-<text x="41.0" y="382.0" class="small" text-anchor="end">0.00</text>
-<path class="grid" d="M48.0 334.0L708.0 334.0"/>
-<text x="41.0" y="338.0" class="small" text-anchor="end">0.05</text>
-<path class="grid" d="M48.0 290.0L708.0 290.0"/>
-<text x="41.0" y="294.0" class="small" text-anchor="end">0.10</text>
-<path class="grid" d="M48.0 246.0L708.0 246.0"/>
-<text x="41.0" y="250.0" class="small" text-anchor="end">0.15</text>
-<path class="grid" d="M48.0 202.0L708.0 202.0"/>
-<text x="41.0" y="206.0" class="small" text-anchor="end">0.20</text>
-<path class="grid" d="M48.0 158.0L708.0 158.0"/>
-<text x="41.0" y="162.0" class="small" text-anchor="end">0.25</text>
-<path class="grid" d="M48.0 158.0L48.0 378.0"/>
-<text x="48.0" y="393.0" class="small" text-anchor="middle">30k</text>
-<path class="grid" d="M268.0 158.0L268.0 378.0"/>
-<text x="268.0" y="393.0" class="small" text-anchor="middle">40k</text>
-<path class="grid" d="M488.0 158.0L488.0 378.0"/>
-<text x="488.0" y="393.0" class="small" text-anchor="middle">50k</text>
-<path class="grid" d="M708.0 158.0L708.0 378.0"/>
-<text x="708.0" y="393.0" class="small" text-anchor="middle">60k</text>
-<path class="dip" d="M488.0 158.0L488.0 378.0"/>
-<text x="496.8" y="170.0" class="small">constant rate from here</text>
-<text x="378.0" y="409.0" class="small" text-anchor="middle">training step</text>
-<path class="line sc1" d="M48.0 279.1L70.0 287.6L92.0 287.6L114.0 288.5L136.0 288.8L158.0 288.3L180.0 291.2L202.0 291.4L224.0 292.0L246.0 291.2L268.0 293.8L290.0 294.4L312.0 295.4L334.0 295.1L356.0 294.8L378.0 295.6L400.0 292.8L422.0 296.6L444.0 295.5L466.0 296.1L488.0 295.9"/>
-<circle class="fc1 ring" cx="48.0" cy="279.1" r="3.5"/>
-<circle class="fc1 ring" cx="70.0" cy="287.6" r="3.5"/>
-<circle class="fc1 ring" cx="92.0" cy="287.6" r="3.5"/>
-<circle class="fc1 ring" cx="114.0" cy="288.5" r="3.5"/>
-<circle class="fc1 ring" cx="136.0" cy="288.8" r="3.5"/>
-<circle class="fc1 ring" cx="158.0" cy="288.3" r="3.5"/>
-<circle class="fc1 ring" cx="180.0" cy="291.2" r="3.5"/>
-<circle class="fc1 ring" cx="202.0" cy="291.4" r="3.5"/>
-<circle class="fc1 ring" cx="224.0" cy="292.0" r="3.5"/>
-<circle class="fc1 ring" cx="246.0" cy="291.2" r="3.5"/>
-<circle class="fc1 ring" cx="268.0" cy="293.8" r="3.5"/>
-<circle class="fc1 ring" cx="290.0" cy="294.4" r="3.5"/>
-<circle class="fc1 ring" cx="312.0" cy="295.4" r="3.5"/>
-<circle class="fc1 ring" cx="334.0" cy="295.1" r="3.5"/>
-<circle class="fc1 ring" cx="356.0" cy="294.8" r="3.5"/>
-<circle class="fc1 ring" cx="378.0" cy="295.6" r="3.5"/>
-<circle class="fc1 ring" cx="400.0" cy="292.8" r="3.5"/>
-<circle class="fc1 ring" cx="422.0" cy="296.6" r="3.5"/>
-<circle class="fc1 ring" cx="444.0" cy="295.5" r="3.5"/>
-<circle class="fc1 ring" cx="466.0" cy="296.1" r="3.5"/>
-<circle class="fc1 ring" cx="488.0" cy="295.9" r="3.5"/>
-<path class="line sc2" d="M48.0 218.4L70.0 222.6L92.0 223.5L114.0 222.8L136.0 223.6L158.0 225.6L180.0 225.6L202.0 230.9L224.0 230.3L246.0 233.6L268.0 232.4L290.0 233.9L312.0 235.1L334.0 237.1L356.0 236.8L378.0 236.5L400.0 237.6L422.0 238.7L444.0 240.1L466.0 239.0L488.0 239.3"/>
-<circle class="fc2 ring" cx="48.0" cy="218.4" r="3.5"/>
-<circle class="fc2 ring" cx="70.0" cy="222.6" r="3.5"/>
-<circle class="fc2 ring" cx="92.0" cy="223.5" r="3.5"/>
-<circle class="fc2 ring" cx="114.0" cy="222.8" r="3.5"/>
-<circle class="fc2 ring" cx="136.0" cy="223.6" r="3.5"/>
-<circle class="fc2 ring" cx="158.0" cy="225.6" r="3.5"/>
-<circle class="fc2 ring" cx="180.0" cy="225.6" r="3.5"/>
-<circle class="fc2 ring" cx="202.0" cy="230.9" r="3.5"/>
-<circle class="fc2 ring" cx="224.0" cy="230.3" r="3.5"/>
-<circle class="fc2 ring" cx="246.0" cy="233.6" r="3.5"/>
-<circle class="fc2 ring" cx="268.0" cy="232.4" r="3.5"/>
-<circle class="fc2 ring" cx="290.0" cy="233.9" r="3.5"/>
-<circle class="fc2 ring" cx="312.0" cy="235.1" r="3.5"/>
-<circle class="fc2 ring" cx="334.0" cy="237.1" r="3.5"/>
-<circle class="fc2 ring" cx="356.0" cy="236.8" r="3.5"/>
-<circle class="fc2 ring" cx="378.0" cy="236.5" r="3.5"/>
-<circle class="fc2 ring" cx="400.0" cy="237.6" r="3.5"/>
-<circle class="fc2 ring" cx="422.0" cy="238.7" r="3.5"/>
-<circle class="fc2 ring" cx="444.0" cy="240.1" r="3.5"/>
-<circle class="fc2 ring" cx="466.0" cy="239.0" r="3.5"/>
-<circle class="fc2 ring" cx="488.0" cy="239.3" r="3.5"/>
-<path class="line sc2" d="M488.0 208.9L510.0 226.6L532.0 227.9L554.0 226.4L576.0 226.9L598.0 223.3L620.0 200.9L642.0 232.4L664.0 233.4L686.0 230.5L708.0 235.8"/>
-<circle class="open sc2" cx="488.0" cy="208.9" r="3.5"/>
-<circle class="open sc2" cx="510.0" cy="226.6" r="3.5"/>
-<circle class="open sc2" cx="532.0" cy="227.9" r="3.5"/>
-<circle class="open sc2" cx="554.0" cy="226.4" r="3.5"/>
-<circle class="open sc2" cx="576.0" cy="226.9" r="3.5"/>
-<circle class="open sc2" cx="598.0" cy="223.3" r="3.5"/>
-<circle class="open sc2" cx="620.0" cy="200.9" r="3.5"/>
-<circle class="open sc2" cx="642.0" cy="232.4" r="3.5"/>
-<circle class="open sc2" cx="664.0" cy="233.4" r="3.5"/>
-<circle class="open sc2" cx="686.0" cy="230.5" r="3.5"/>
-<circle class="open sc2" cx="708.0" cy="235.8" r="3.5"/>
+<text x="35.0" y="122.0">Run D, from the neurons (50k)</text>
+<circle class="fc2" cx="242.4" cy="118.0" r="5"/>
+<text x="252.4" y="122.0">Runs C, E and E2, from random (to 200k)</text>
+<path class="grid" d="M48.0 376.0L370.0 376.0"/>
+<text x="41.0" y="380.0" class="small" text-anchor="end">0.00</text>
+<path class="grid" d="M48.0 332.0L370.0 332.0"/>
+<text x="41.0" y="336.0" class="small" text-anchor="end">0.05</text>
+<path class="grid" d="M48.0 288.0L370.0 288.0"/>
+<text x="41.0" y="292.0" class="small" text-anchor="end">0.10</text>
+<path class="grid" d="M48.0 244.0L370.0 244.0"/>
+<text x="41.0" y="248.0" class="small" text-anchor="end">0.15</text>
+<path class="grid" d="M48.0 200.0L370.0 200.0"/>
+<text x="41.0" y="204.0" class="small" text-anchor="end">0.20</text>
+<path class="grid" d="M48.0 156.0L370.0 156.0"/>
+<text x="41.0" y="160.0" class="small" text-anchor="end">0.25</text>
+<path class="grid" d="M66.9 156.0L66.9 376.0"/>
+<text x="66.9" y="391.0" class="small" text-anchor="middle">40k</text>
+<path class="grid" d="M142.7 156.0L142.7 376.0"/>
+<text x="142.7" y="391.0" class="small" text-anchor="middle">80k</text>
+<path class="grid" d="M218.5 156.0L218.5 376.0"/>
+<text x="218.5" y="391.0" class="small" text-anchor="middle">120k</text>
+<path class="grid" d="M294.2 156.0L294.2 376.0"/>
+<text x="294.2" y="391.0" class="small" text-anchor="middle">160k</text>
+<path class="grid" d="M370.0 156.0L370.0 376.0"/>
+<text x="370.0" y="391.0" class="small" text-anchor="middle">200k</text>
+<path class="fc1" fill-opacity="0.14" d="M48.0 301.8L370.0 301.8L370.0 291.0L48.0 291.0Z"/>
+<path class="dip" d="M48.0 295.6L370.0 295.6"/>
+<path class="dip" d="M85.9 156.0L85.9 376.0"/>
+<path class="dip" d="M104.8 156.0L104.8 376.0"/>
+<text x="48.0" y="148.0" class="head">Whole-model KL</text>
+<text x="209.0" y="407.0" class="small" text-anchor="middle">training step</text>
+<text x="110.5" y="168.0" class="small">restarts: 50k, 60k</text>
+<text x="366.2" y="313.8" class="small" text-anchor="end">run D, 3 seeds (0.084–0.097)</text>
+<path class="line sc1" d="M48.0 277.1L49.9 285.6L51.8 285.6L53.7 286.5L55.6 286.8L57.5 286.3L59.4 289.2L61.3 289.4L63.2 290.0L65.0 289.2L66.9 291.8L68.8 292.4L70.7 293.4L72.6 293.1L74.5 292.8L76.4 293.6L78.3 290.8L80.2 294.6L82.1 293.5L84.0 294.1L85.9 293.9"/>
+<path class="line sc2" d="M48.0 216.4L49.9 220.6L51.8 221.5L53.7 220.8L55.6 221.6L57.5 223.6L59.4 223.6L61.3 228.9L63.2 228.3L65.0 231.6L66.9 230.4L68.8 231.9L70.7 233.1L72.6 235.1L74.5 234.8L76.4 234.5L78.3 235.6L80.2 236.7L82.1 238.1L84.0 237.0L85.9 237.3L85.9 206.9L87.8 224.6L89.7 225.9L91.6 224.4L93.5 224.9L95.4 221.3L97.2 198.9L99.1 230.4L101.0 231.4L102.9 228.5L104.8 233.8L104.8 225.3L106.7 231.3L108.6 234.4L110.5 234.5L112.4 235.5L114.3 234.9L116.2 236.9L118.1 238.8L120.0 241.9L121.9 236.0L123.8 243.0L125.7 233.7L127.6 245.6L129.4 242.4L131.3 242.0L133.2 245.2L135.1 240.6L137.0 245.5L138.9 244.7L140.8 247.9L142.7 250.4L144.6 252.6L146.5 251.1L148.4 252.4L150.3 250.7L152.2 250.6L154.1 253.4L156.0 251.9L157.9 253.9L159.8 257.1L161.6 255.6L163.5 256.8L165.4 255.7L167.3 253.6L169.2 250.1L171.1 256.0L173.0 259.9L174.9 259.6L176.8 261.3L178.7 258.9L180.6 259.6L182.5 254.2L184.4 258.7L186.3 253.2L188.2 259.1L190.1 263.6L192.0 262.5L193.8 262.8L195.7 262.5L197.6 259.6L199.5 265.8L201.4 267.5L203.3 263.9L205.2 257.1L207.1 265.0L209.0 266.2L210.9 266.6L212.8 267.1L214.7 263.3L216.6 267.4L218.5 253.4L220.4 268.3L222.3 271.4L224.2 269.4L226.0 270.8L227.9 274.7L229.8 270.6L231.7 261.7L233.6 270.6L235.5 271.8L237.4 273.6L239.3 270.0L241.2 274.7L243.1 269.6L245.0 273.2L246.9 275.6L248.8 274.0L250.7 275.7L252.6 277.9L254.5 276.3L256.4 278.0L258.2 278.5L260.1 280.6L262.0 279.1L263.9 273.3L265.8 278.3L267.7 275.8L269.6 278.0L271.5 279.0L273.4 278.1L275.3 282.0L277.2 282.2L279.1 280.0L281.0 273.7L282.9 279.0L284.8 282.0L286.7 278.1L288.6 281.6L290.4 284.5L292.3 267.7L294.2 282.2L296.1 280.8L298.0 281.1L299.9 283.0L301.8 285.6L303.7 285.4L305.6 263.1L307.5 282.4L309.4 286.8L311.3 284.6L313.2 285.4L315.1 287.9L317.0 282.4L318.9 281.5L320.8 287.4L322.6 285.6L324.5 285.8L326.4 286.0L328.3 285.8L330.2 287.6L332.1 285.3L334.0 288.5L335.9 286.6L337.8 287.6L339.7 287.1L341.6 278.6L343.5 286.5L345.4 289.4L347.3 287.6L349.2 273.9L351.1 288.4L353.0 287.0L354.8 290.5L356.7 290.9L358.6 290.1L360.5 291.8L362.4 290.8L364.3 293.3L366.2 293.7L368.1 291.8L370.0 292.2"/>
+<circle class="fc1 ring" cx="85.9" cy="293.9" r="3.5"/>
+<circle class="fc2 ring" cx="85.9" cy="237.3" r="3.5"/>
+<circle class="open sc2" cx="104.8" cy="233.8" r="3.5"/>
+<circle class="open sc2" cx="370.0" cy="292.2" r="3.5"/>
+<path class="grid" d="M414.0 376.0L736.0 376.0"/>
+<text x="407.0" y="380.0" class="small" text-anchor="end">3</text>
+<path class="grid" d="M414.0 321.0L736.0 321.0"/>
+<text x="407.0" y="325.0" class="small" text-anchor="end">4</text>
+<path class="grid" d="M414.0 266.0L736.0 266.0"/>
+<text x="407.0" y="270.0" class="small" text-anchor="end">5</text>
+<path class="grid" d="M414.0 211.0L736.0 211.0"/>
+<text x="407.0" y="215.0" class="small" text-anchor="end">6</text>
+<path class="grid" d="M414.0 156.0L736.0 156.0"/>
+<text x="407.0" y="160.0" class="small" text-anchor="end">7</text>
+<path class="grid" d="M432.9 156.0L432.9 376.0"/>
+<text x="432.9" y="391.0" class="small" text-anchor="middle">40k</text>
+<path class="grid" d="M508.7 156.0L508.7 376.0"/>
+<text x="508.7" y="391.0" class="small" text-anchor="middle">80k</text>
+<path class="grid" d="M584.5 156.0L584.5 376.0"/>
+<text x="584.5" y="391.0" class="small" text-anchor="middle">120k</text>
+<path class="grid" d="M660.2 156.0L660.2 376.0"/>
+<text x="660.2" y="391.0" class="small" text-anchor="middle">160k</text>
+<path class="grid" d="M736.0 156.0L736.0 376.0"/>
+<text x="736.0" y="391.0" class="small" text-anchor="middle">200k</text>
+<path class="fc1" fill-opacity="0.14" d="M414.0 309.1L736.0 309.1L736.0 299.1L414.0 299.1Z"/>
+<path class="dip" d="M414.0 305.4L736.0 305.4"/>
+<path class="dip" d="M451.9 156.0L451.9 376.0"/>
+<path class="dip" d="M470.8 156.0L470.8 376.0"/>
+<text x="414.0" y="148.0" class="head">Whole-model objective</text>
+<text x="575.0" y="407.0" class="small" text-anchor="middle">training step</text>
+<text x="476.5" y="168.0" class="small">restarts: 50k, 60k</text>
+<text x="732.2" y="321.1" class="small" text-anchor="end">run D, 3 seeds (4.22–4.40)</text>
+<path class="line sc1 soft" d="M414.0 269.4L415.9 303.2L417.8 301.8L419.7 290.9L421.6 290.0L423.5 285.9L425.4 279.6L427.3 318.9L429.2 298.9L431.0 286.5L432.9 304.3L434.8 304.2L436.7 302.5L438.6 299.0L440.5 287.3L442.4 299.3L444.3 293.0L446.2 292.2L448.1 300.2L450.0 297.6L451.9 310.8"/>
+<path class="line sc2 soft" d="M414.0 162.9L415.9 226.6L417.8 215.8L419.7 197.0L421.6 195.6L423.5 189.6L425.4 177.0L427.3 245.3L429.2 208.9L431.0 184.9L432.9 217.2L434.8 217.2L436.7 215.2L438.6 208.0L440.5 188.9L442.4 208.6L444.3 198.7L446.2 193.2L448.1 207.8L450.0 203.7L451.9 226.8L451.9 201.9L453.8 199.7L455.7 175.5L457.6 243.4L459.5 218.4L461.4 195.9L463.2 239.2L465.1 219.7L467.0 178.4L468.9 189.6L470.8 190.3L470.8 190.8L472.7 211.1L474.6 203.6L476.5 209.8L478.4 226.0L480.3 243.6L482.2 198.6L484.1 228.4L486.0 229.3L487.9 203.6L489.8 201.8L491.7 269.2L493.6 217.3L495.4 232.7L497.3 208.6L499.2 214.7L501.1 226.5L503.0 247.3L504.9 200.6L506.8 249.0L508.7 270.0L510.6 206.8L512.5 217.8L514.4 212.3L516.3 225.5L518.2 247.7L520.1 245.1L522.0 223.9L523.9 241.9L525.8 225.6L527.6 243.7L529.5 255.5L531.4 211.3L533.3 207.1L535.2 215.5L537.1 255.8L539.0 251.7L540.9 225.7L542.8 229.5L544.7 246.5L546.6 246.6L548.5 274.6L550.4 248.6L552.3 253.4L554.2 249.7L556.1 259.8L558.0 237.0L559.8 211.1L561.7 233.5L563.6 253.3L565.5 236.0L567.4 237.2L569.3 237.7L571.2 225.0L573.1 217.7L575.0 227.1L576.9 261.9L578.8 240.8L580.7 282.1L582.6 255.4L584.5 243.4L586.4 231.5L588.3 273.5L590.2 241.2L592.0 254.7L593.9 251.9L595.8 220.0L597.7 220.7L599.6 262.7L601.5 255.2L603.4 239.9L605.3 251.3L607.2 233.3L609.1 241.0L611.0 245.2L612.9 262.8L614.8 264.3L616.7 233.6L618.6 244.8L620.5 271.6L622.4 248.1L624.2 244.8L626.1 245.0L628.0 263.4L629.9 241.6L631.8 273.3L633.7 284.9L635.6 264.8L637.5 259.5L639.4 295.0L641.3 247.2L643.2 264.1L645.1 232.5L647.0 269.2L648.9 245.7L650.8 252.1L652.7 227.4L654.6 242.9L656.4 241.0L658.3 301.1L660.2 242.2L662.1 254.1L664.0 278.8L665.9 308.2L667.8 241.5L669.7 254.3L671.6 235.2L673.5 251.7L675.4 288.6L677.3 272.5L679.2 275.6L681.1 247.4L683.0 235.1L684.9 284.2L686.8 245.2L688.6 244.2L690.5 297.9L692.4 230.7L694.3 253.0L696.2 276.9L698.1 262.3L700.0 262.4L701.9 256.0L703.8 238.1L705.7 268.5L707.6 248.5L709.5 248.4L711.4 243.9L713.3 266.1L715.2 259.7L717.1 283.4L719.0 282.8L720.8 250.0L722.7 264.0L724.6 246.9L726.5 267.1L728.4 253.6L730.3 260.0L732.2 262.3L734.1 252.8L736.0 254.7"/>
+<path class="line sc1" d="M432.9 293.6L434.8 296.7L436.7 296.7L438.6 296.4L440.5 296.1L442.4 296.9L444.3 297.6L446.2 298.7L448.1 297.0L450.0 296.9L451.9 299.1"/>
+<path class="line sc2" d="M432.9 201.9L434.8 206.8L436.7 205.8L438.6 205.1L440.5 204.3L442.4 205.5L444.3 206.3L446.2 207.8L448.1 204.4L450.0 203.9L451.9 207.7L451.9 206.4L453.8 204.8L455.7 201.2L457.6 204.4L459.5 207.1L461.4 205.9L463.2 209.6L465.1 212.0L467.0 209.3L468.9 208.0L470.8 204.7L470.8 203.7L472.7 204.8L474.6 207.3L476.5 204.3L478.4 205.0L480.3 209.3L482.2 205.6L484.1 206.4L486.0 211.0L487.9 212.3L489.8 213.3L491.7 220.5L493.6 221.0L495.4 223.7L497.3 223.6L499.2 222.5L501.1 221.0L503.0 225.4L504.9 222.9L506.8 224.7L508.7 230.7L510.6 231.2L512.5 226.5L514.4 226.0L516.3 225.4L518.2 228.9L520.1 231.7L522.0 231.5L523.9 231.0L525.8 233.2L527.6 232.8L529.5 231.4L531.4 231.8L533.3 230.9L535.2 231.2L537.1 233.9L539.0 234.3L540.9 232.5L542.8 233.0L544.7 233.4L546.6 235.4L548.5 238.2L550.4 237.5L552.3 241.4L554.2 245.2L556.1 249.3L558.0 247.6L559.8 243.9L561.7 244.6L563.6 246.7L565.5 245.8L567.4 244.9L569.3 241.6L571.2 239.4L573.1 236.2L575.0 234.1L576.9 234.3L578.8 234.7L580.7 241.1L582.6 243.1L584.5 242.2L586.4 241.8L588.3 245.1L590.2 245.4L592.0 248.1L593.9 251.2L595.8 250.6L597.7 246.8L599.6 248.8L601.5 246.4L603.4 245.0L605.3 245.7L607.2 245.9L609.1 242.9L611.0 243.3L612.9 244.0L614.8 245.1L616.7 246.4L618.6 248.6L620.5 249.4L622.4 248.7L624.2 249.2L626.1 248.6L628.0 251.3L629.9 251.4L631.8 253.9L633.7 255.9L635.6 256.0L637.5 258.3L639.4 262.9L641.3 260.7L643.2 262.2L645.1 261.0L647.0 263.2L648.9 261.6L650.8 262.6L652.7 258.4L654.6 254.6L656.4 252.4L658.3 256.2L660.2 251.4L662.1 252.0L664.0 253.4L665.9 260.3L667.8 257.7L669.7 258.5L671.6 257.0L673.5 259.2L675.4 263.4L677.3 266.2L679.2 263.9L681.1 264.4L683.0 262.6L684.9 263.1L686.8 257.4L688.6 257.6L690.5 261.6L692.4 261.2L694.3 261.3L696.2 260.2L698.1 259.3L700.0 258.1L701.9 258.9L703.8 259.2L705.7 257.7L707.6 258.0L709.5 258.4L711.4 253.5L713.3 256.7L715.2 257.3L717.1 257.9L719.0 259.8L720.8 258.7L722.7 259.4L724.6 260.2L726.5 260.1L728.4 260.5L730.3 261.6L732.2 263.3L734.1 262.1L736.0 261.6"/>
+<circle class="fc1 ring" cx="451.9" cy="299.1" r="3.5"/>
+<circle class="open sc2" cx="736.0" cy="261.6" r="3.5"/>
 </svg>
