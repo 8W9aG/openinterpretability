@@ -1,28 +1,16 @@
 """Steering samples: continue neutral prompts with a unit clamped high or ablated.
 
-Every prompt is continued under each intervention, applied at every position of the
-prompt and of the continuation:
-
-* baseline: no intervention;
-* ablated: the unit's own ablation (a neuron's pole zeroed, or a dictionary latent's
-  write removed), as in the causal and lookahead measurements;
-* clamped: a neuron's activation is set to the pole's signed top activation
-  (``max_activation``) times each multiple. A latent's activation is set to that value.
-
-All prompts and interventions decode as one left-padded batch, greedily, so a sample
-is deterministic given the weights. The prompts are fixed and unrelated to any
-hypothesis. So a coherent drift at 1–2× says what the unit makes the model write. Drift
-only at 4× is off-distribution and weak evidence. A head writes a subspace with no
-"high" setting, so heads get no samples.
+Every prompt is continued under each intervention at every prompt and continuation token:
+baseline (no intervention), ablated (the unit's pole zeroed or latent write removed), and
+clamped (set to signed ``max_activation`` times each multiple). All rows decode greedily as
+one left-padded batch so samples are deterministic. Coherent drift at 1–2× shows what the
+unit makes the model write. Drift only at 4× is weak evidence. Heads get no samples.
 
 A matched random control is clamped to the same value on the same prompts (#5069). For a
-neuron pole it is a random other neuron in the same layer. For a latent it is a random
-direction with the norm of the latent's decoder row. The next-token KL of the unit's
-clamp and of the control's clamp is recorded at each multiple. So a reader can tell the
-unit's drift from what any clamp of that size does.
-
-With an output effect, a prompting baseline asks for the effect in a prefix. Every text
-gets a fluency score (:mod:`~openinterpretability.harness.steering_fluency`, #5070).
+pole it is another neuron in the layer. For a latent it is a norm-matched random direction.
+Next-token KL is recorded for both at each multiple. With an output effect, a prompting
+baseline asks for it in a prefix. Every continuation gets a fluency score
+(:mod:`~openinterpretability.harness.steering_fluency`, #5070).
 """
 
 from __future__ import annotations
@@ -129,6 +117,18 @@ def steering_interventions(
         unit: Auditable unit to steer (neuron pole, feature latent, or head).
         ablate: Boolean mask ``[batch]`` marking rows to ablate.
         clamp: Float tensor ``[batch]`` of clamp strengths, with NaN where not clamped.
+
+    Returns:
+        Hook keyword mapping for :meth:`NeuronHookRunner.hooks`, or ``None`` for a head.
+
+    Examples:
+        >>> from openinterpretability.core.schemas import NeuronIdentifier
+        >>> u = NeuronUnit(NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="positive"))
+        >>> h = steering_interventions(
+        ...     None, u, torch.tensor([True, False]), torch.tensor([math.nan, 3.0])
+        ... )["interventions"][0]
+        >>> h(torch.tensor([[[2.0, 1.0]], [[0.5, 1.0]]])).tolist()
+        [[[0.0, 1.0]], [[3.0, 1.0]]]
     """
     clamped = ~torch.isnan(clamp)
     if isinstance(unit, NeuronUnit):
@@ -188,6 +188,16 @@ def control_interventions(
 
     Raises:
         ValueError: The unit is a head, which has no clamped-high setting.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.schemas import NeuronIdentifier
+        >>> u = NeuronUnit(NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="positive"))
+        >>> hooks, idx = control_interventions(
+        ...     SimpleNamespace(mlp_width=lambda layer: 2), u, torch.tensor([2.0]), seed=0
+        ... )
+        >>> (list(hooks), idx)
+        (['interventions'], 1)
     """
     if isinstance(unit, NeuronUnit):
         # The same pole on another neuron, so the unit's own clamp hook sets the same value.
@@ -261,20 +271,15 @@ def _generate(
     interventions: Mapping[str, Mapping[int, Any]],
     max_new_tokens: int,
 ) -> list[list[int]]:
-    """Return the greedy continuation of every row of token ids, each cut at end-of-text.
+    """Return greedy continuations of ``rows`` as new token ids cut at end-of-text.
 
-    A model with ``generate`` decodes with its cache. One without (a test double) runs
-    the whole sequence again at each step.
+    Uses ``model.generate`` with cache when present, else loops over ``runner.forward``.
 
     Args:
         runner: Model runner executing greedy decoding under ``interventions``.
         rows: Token ID lists for every prompt-intervention row in the batch.
         interventions: Keyword arguments forwarded to :meth:`NeuronHookRunner.hooks`.
         max_new_tokens: Maximum number of continuation tokens generated per row.
-
-    Returns:
-        The new token ids of each row, in the order of ``rows``, without the end-of-text
-        token and what follows it.
     """
     tok = runner.tokenizer
     eos = getattr(tok, "eos_token_id", None)
@@ -343,10 +348,6 @@ def _matched_control(
         values: The clamp strengths, one per multiple.
         max_new_tokens: Maximum number of continuation tokens generated per row.
         seed: The seed of the control neuron or direction.
-
-    Returns:
-        The control with the unit's and the control's KLs, and the control's continuations
-        as token ids: each prompt's continuation at each strength, prompt by prompt.
     """
 
     def unit_iv(clamp: torch.Tensor) -> dict[str, Mapping[int, Any]] | None:
@@ -392,9 +393,6 @@ def _prompting_baseline(
         prompts: The neutral prompts.
         output_effect: The hypothesis's output effect. Blank or ``None`` means no baseline.
         max_new_tokens: Maximum number of continuation tokens generated per row.
-
-    Returns:
-        The template and each prompt's token ids, or ``None`` and ``[]`` with no effect.
     """
     effect = (output_effect or "").strip()
     if not effect:
@@ -450,23 +448,26 @@ def steering_samples(
 ) -> SteeringSamples:
     """Continue every prompt at baseline, ablated, clamped, and with the control clamped.
 
-    The clamp is at each multiple of ``max_activation``. The control is the matched random
-    control of :func:`control_interventions`. The next-token KL of the unit's clamp and of
-    the control's clamp is recorded at each multiple. With an ``output_effect``, each
-    prompt is also continued after :data:`PROMPTING_TEMPLATE`, with no intervention. Each
-    continuation gets a fluency score, given the neutral prompt alone
+    Clamps at each multiple of ``max_activation`` and compares next-token KL against the
+    matched control (:func:`control_interventions`). Runs a prompting baseline for non-blank
+    ``output_effect`` and scores fluency
     (:func:`~openinterpretability.harness.steering_fluency.steering_fluency`).
 
     Args:
         runner: Model runner holding the model and tokenizer.
         unit: Auditable neuron or feature unit to steer.
         max_activation: Unit's peak activation scale multiplied by ``multiples``.
-        output_effect: The hypothesis's output effect, for the prompting baseline.
-            ``None``, empty or blank text means no prompting baseline.
+        output_effect: Hypothesis output effect for the prompting baseline, or blank/``None``.
         prompts: Neutral prompt strings continued under every intervention.
         multiples: Scale factors applied to ``max_activation`` for clamped rows.
         max_new_tokens: Maximum number of continuation tokens generated per row.
         control_seed: The seed of the control neuron or direction.
+
+    Returns:
+        :class:`SteeringSamples` with continuations, control KLs, and fluency scores.
+
+    Raises:
+        ValueError: When ``runner`` has no tokenizer or ``unit`` cannot be clamped.
     """
     if runner.tokenizer is None:
         raise ValueError("steering samples need a tokenizer")

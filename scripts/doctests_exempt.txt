@@ -286,3 +286,32 @@ openinterpretability/harness/crossref.py::align_layer  loads a dictionary checkp
 openinterpretability/harness/dreaming.py::dream  needs a differentiable model runner with forward and backward passes; tests/test_dreaming.py tests it on a toy model
 openinterpretability/harness/memory.py::load_causal_lm  loads a Hugging Face AutoModelForCausalLM checkpoint and optional accelerate disk offload; tests/test_memory.py and tests/test_harness_memory.py test it with stubs
 openinterpretability/harness/patchscope.py::patchscope  needs a hooked decoder-layer runner and tokenizer for greedy decoding; tests/test_patchscope.py and tests/test_harness_patchscope.py test it
+openinterpretability/harness/circuit_measures.py::task_means  needs a hooked model runner with forward passes over clean and corrupted pairs; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::ablated  needs a hooked model runner and task means; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::measures  needs a hooked model runner and task means; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::null_necessity  runs repeated ablated forward passes through a hooked model runner; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::attribution  needs a differentiable hooked model runner for clean forward and corrupted backward passes; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/covariance.py::joint_ablation  needs a hooked model runner to measure clean and ablated KL divergence; tests/test_covariance.py and tests/test_harness_covariance.py test it
+openinterpretability/harness/features.py::scan_feature  loads a dictionary and scans corpus texts through a model runner; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::scan_latent  scans corpus texts through a hooked model runner and dictionary; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::latent_activations  runs a hooked model runner through dictionary_io to encode one prompt; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::write_changes  runs a hooked model runner on base and counterfactual prompts; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::patch_features  needs a hooked model runner for batched dictionary patching interventions; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/heads.py::scan_head  runs multi-pass head scans, OV lens, and clustering through a hooked model runner with eager attention; tests/test_head_audit.py and tests/test_harness_heads.py test it
+openinterpretability/harness/heads.py::patch_heads  needs a hooked model runner for batched head patching interventions; tests/test_heads.py and tests/test_harness_heads.py test it
+openinterpretability/harness/input_attribution.py::integrated_gradients  needs a differentiable model runner with forward hooks and autograd passes; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/input_attribution.py::ablate_positions  needs a hooked model runner to replace token embeddings across forward passes; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/input_attribution.py::input_attribution  runs integrated gradients and single-token ablations through a model runner and tokenizer; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/jlens.py::transported_direction  needs a hooked model runner for central-difference residual perturbations; tests/test_jlens.py and tests/test_fast_lenses_attribution.py test it
+openinterpretability/harness/jlens.py::vocabulary_lens  needs a hooked model runner for Jacobian transport and unembedding projection; tests/test_jlens.py tests it
+openinterpretability/harness/jlens.py::direction_lens  needs a hooked model runner for Jacobian transport and unembedding projection; tests/test_jlens.py tests it
+openinterpretability/harness/probing.py::collect  needs a hooked model runner to capture MLP hidden and residual block outputs; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/probing.py::token_sets  collects training and held-out activations through a hooked model runner; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/probing.py::compare  needs a hooked model runner and submission to collect activations and fit probes; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/sister_passes.py::search  loads pairs of model runners and runs four multi-stage corpus passes; tests/test_harness_sister_passes.py tests it
+openinterpretability/harness/sisters.py::paired_rows  runs batched forward passes with cache across two model runners; tests/test_sisters.py tests it
+openinterpretability/harness/sisters.py::find_sisters  runs two-pass cross-model correlation searches and random basis rotations over two model runners; tests/test_sisters.py tests it
+openinterpretability/harness/steering.py::next_token_kls  runs batched forward passes with steering hooks through a model runner; tests/test_steering.py and tests/test_harness_steering.py test it
+openinterpretability/harness/steering.py::steering_samples  runs greedy generation, matched control, and fluency scoring through a model runner and tokenizer; tests/test_steering.py and tests/test_harness_steering.py test it
+openinterpretability/harness/wiring.py::weight_wiring  needs a full multi-layer transformer runner with MLP and attention projections; tests/test_wiring.py and tests/test_harness_wiring.py test it
+openinterpretability/harness/wiring_activations.py::activation_wiring  runs clean, gradient, and patched forward passes through a hooked model runner; tests/test_wiring.py and tests/test_harness_wiring_activations.py test it

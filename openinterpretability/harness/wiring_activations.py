@@ -282,6 +282,14 @@ def activation_wiring(
         threshold: Minimum peak strength required for a prompt to count as firing.
         k: Maximum number of edges to keep in each direction and unit kind.
         batch_size: Number of prompts processed together in each forward batch.
+
+    Returns:
+        :class:`Wiring` with mean upstream and downstream activation-wiring edges across firing
+        prompts, or ``None`` when no prompt reaches ``threshold``.
+
+    Raises:
+        ArchitectureNotSupportedError: When ``unit`` is an attention head on a model without
+            supported attention wiring.
     """
     t = target_of(runner, unit)
     attention = _has_attention(runner)

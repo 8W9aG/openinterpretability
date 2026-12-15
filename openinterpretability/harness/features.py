@@ -107,6 +107,9 @@ def scan_feature(
         ident: Latent identifier specifying the layer and feature index.
         spec: Dictionary family specification for loading layer weights.
         **options: Keyword options forwarded to :func:`scan_latent`.
+
+    Returns:
+        :class:`FeatureScanResult` with examples, strengths, confounds, and fit profile.
     """
     dictionary = load_spec(spec, ident.layer, runner.device)
 
@@ -156,6 +159,13 @@ def scan_latent(
         window_tokens: Maximum tokens per cut window, or ``None`` for full documents.
         stride: Stride between overlapping windows, or ``None`` for non-overlapping cuts.
         taggers: Optional token-level label taggers added to the confound profile.
+
+    Returns:
+        :class:`FeatureScanResult` containing top examples, values, confounds, and profile.
+
+    Raises:
+        ValueError: When ``runner`` has no tokenizer, ``feature_idx`` exceeds the dictionary
+            width, or the corpus has no tokens to scan.
     """
     if runner.tokenizer is None:
         raise ValueError("a latent scan requires a tokenizer")
@@ -246,6 +256,9 @@ def latent_activations(
         inputs: Single prompt text or encoded input mapping.
         layer: Zero-based transformer layer index.
         site: Hook site name where ``dictionary`` reads its input.
+
+    Returns:
+        Float tensor of shape ``[seq, n_features]`` with every latent's activation.
     """
     x, _ = dictionary_io(runner, inputs, layer, site)
     return dictionary.encode(x[0])
@@ -275,6 +288,10 @@ def write_changes(
         site: Hook site name where ``dictionary`` reads its input.
         base: Clean prompt text.
         cf: Counterfactual prompt text.
+
+    Returns:
+        Tuple ``(positions, peak_position, write_changes)`` with the patching span, peak
+        index, and scaled write change per latent.
     """
     a_b, a_c = (latent_activations(runner, dictionary, t, ident.layer, site) for t in (base, cf))
     norms = dictionary.w_dec.norm(dim=-1)
@@ -353,6 +370,13 @@ def patch_features(
         direct_effect: Whether to also freeze later attention outputs and the final norm's
             scale, so that only the direct effect is measured.
         batch_size: Maximum number of latent patches evaluated in one forward batch.
+
+    Returns:
+        List of effect values in the order of ``features``.
+
+    Raises:
+        ValueError: When ``target`` has more than one prompt, or ``positions == "all"`` with
+            mismatched source and target lengths.
     """
     from openinterpretability.harness.downstream import target_pass
     from openinterpretability.harness.memory import stream_rows
