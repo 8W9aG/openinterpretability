@@ -332,3 +332,21 @@ openinterpretability/explain_figure_data.py::figure_data  runs hooked forward pa
 openinterpretability/explain_land.py::land_record  switches branches, commits, pushes to origin, and opens a GitHub PR; tests/test_explain_land.py and tests/test_explain_plan.py test it
 openinterpretability/explain_run.py::run_plan  drives the experiment loop with LLM agents or Claude Code sessions and git worktrees; tests/test_explain_run.py and tests/test_explain_family.py test it
 openinterpretability/explain_stopped.py::rank  runs hooked forward passes per blocked unit through a model runner; tests/test_explain_stopped.py tests it
+openinterpretability/answer_lens.py::states  runs hooked forward passes with hidden states through a model runner; tests/test_top_part3.py tests it
+openinterpretability/answer_lens.py::lens  runs final norm and unembedding projections through a model runner; tests/test_top_part3.py tests it
+openinterpretability/answer_lens.py::route_space  collects corpus hidden states and route directions through a model runner; tests/test_top_part3.py tests it
+openinterpretability/answer_lens.py::measures  runs clean and mean-ablated layer passes through a model runner; tests/test_top_part3.py tests it
+openinterpretability/answer_readings.py::read  runs forward, ablated, patched, and attribution passes through a model runner; tests/test_top_part3.py and tests/test_answer_records.py test it
+openinterpretability/answer_readings.py::read_all  runs layer views and route readings across prompts through a model runner; tests/test_top_part3.py and tests/test_answer_records.py test it
+openinterpretability/circuit_review.py::propose  runs attribution growth over a task through a model runner; tests/test_circuit_review.py tests it
+openinterpretability/circuit_review.py::review  measures faithfulness, necessity, and null sets through a model runner; tests/test_circuit_review.py tests it
+openinterpretability/embedding_space.py::corpus_states  samples hidden states across corpus windows through a model runner; tests/test_embedding_space.py tests it
+openinterpretability/embedding_space.py::route_directions  reads head outputs and neuron output directions through a model runner; tests/test_embedding_space.py tests it
+openinterpretability/hubs.py::layer_norms  reads layer output weights through a model runner; tests/test_hubs.py tests it
+openinterpretability/hubs.py::norm_row  computes hub output-weight norms against a model runner's layer weights; tests/test_hubs.py tests it
+openinterpretability/pole_effects.py::estimate  runs batched forward and backward attribution passes through a model runner; tests/test_pole_effects.py tests it
+openinterpretability/pole_effects.py::exact_effect  runs mean-ablated forward passes through a model runner; tests/test_pole_effects.py tests it
+openinterpretability/superposition_finders.py::last_token_activations  collects batched MLP activations through a model runner; tests/test_superposition_finders.py tests it
+openinterpretability/superposition_finders.py::grammatical_number  collects agreement activations through a model runner and fits sparse probes; tests/test_superposition_finders.py tests it
+openinterpretability/wiring_backfill.py::wire  computes weight and activation wiring for an archived record through a model runner; tests/test_wiring_backfill.py tests it
+openinterpretability/wiring_backfill.py::backfill  loads model runners and appends wiring rows for archived records; tests/test_wiring_backfill.py tests it

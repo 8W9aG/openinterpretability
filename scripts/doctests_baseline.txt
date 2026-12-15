@@ -1,10 +1,6 @@
 # Module files that still have public functions with no doctest (tests/test_doctests.py,
 # #5356). The list only shrinks: when a file has every doctest, delete its line.
 openinterpretability/agents/reviewer.py
-openinterpretability/agreement.py
-openinterpretability/answer_lens.py
-openinterpretability/answer_prompts.py
-openinterpretability/answer_readings.py
 openinterpretability/answer_review.py
 openinterpretability/audit_options.py
 openinterpretability/baseline.py
@@ -19,9 +15,6 @@ openinterpretability/builder/standing.py
 openinterpretability/builder/tree.py
 openinterpretability/builder/wiki.py
 openinterpretability/checks.py
-openinterpretability/circuit_checks.py
-openinterpretability/circuit_ids.py
-openinterpretability/circuit_review.py
 openinterpretability/cli.py
 openinterpretability/cli_answers.py
 openinterpretability/cli_baseline.py
@@ -71,7 +64,6 @@ openinterpretability/corpus_rebuild.py
 openinterpretability/coverage.py
 openinterpretability/crossref.py
 openinterpretability/draw_steps.py
-openinterpretability/embedding_space.py
 openinterpretability/errata_checks.py
 openinterpretability/evidence.py
 openinterpretability/evidence_branch.py
@@ -88,7 +80,6 @@ openinterpretability/harness/layer_cache.py
 openinterpretability/harness/layer_major.py
 openinterpretability/harness/patcher.py
 openinterpretability/harness/scan.py
-openinterpretability/hubs.py
 openinterpretability/inverse_claims.py
 openinterpretability/langid.py
 openinterpretability/loop_bugs.py
@@ -97,7 +88,6 @@ openinterpretability/names.py
 openinterpretability/neuronpedia_baseline.py
 openinterpretability/neuronpedia_review.py
 openinterpretability/partner_context.py
-openinterpretability/pole_effects.py
 openinterpretability/prior_art.py
 openinterpretability/providers.py
 openinterpretability/reproduce.py
@@ -109,11 +99,9 @@ openinterpretability/score_controls.py
 openinterpretability/show.py
 openinterpretability/signing.py
 openinterpretability/sisters.py
-openinterpretability/superposition_finders.py
 openinterpretability/syntax.py
 openinterpretability/takedown_checks.py
 openinterpretability/toxicity.py
 openinterpretability/until_verified.py
 openinterpretability/verdict_regression.py
-openinterpretability/wiring_backfill.py
 openinterpretability/wordnet.py
