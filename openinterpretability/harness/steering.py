@@ -448,9 +448,9 @@ def steering_samples(
 ) -> SteeringSamples:
     """Continue every prompt at baseline, ablated, clamped, and with the control clamped.
 
-    Clamps at each multiple of ``max_activation``, compares next-token KL against the matched
-    random control (:func:`control_interventions`), runs a prompting baseline when
-    ``output_effect`` is non-blank, and scores fluency
+    Clamps at each multiple of ``max_activation`` and compares next-token KL against the
+    matched control (:func:`control_interventions`). Runs a prompting baseline for non-blank
+    ``output_effect`` and scores fluency
     (:func:`~openinterpretability.harness.steering_fluency.steering_fluency`).
 
     Args:

@@ -84,9 +84,8 @@ class CovarianceAccumulator:
 class PartnerSearch:
     """Stream a scan and find the neuron poles that co-activate with the target pole.
 
-    Keeps, with fixed-seed randomness so results are reproducible: a uniform reservoir sample
-    of tokens (for partner base rates, 99th-percentile thresholds and Spearman) and the
-    ``top_k`` tokens where the target is strongest (for the target's active regime).
+    Keeps a seeded uniform reservoir sample for base rates, 99th-percentile thresholds, and
+    Spearman. Also keeps the ``top_k`` strongest target tokens for the active regime.
 
     Args:
         width: Number of neurons in the tracked MLP layer.
