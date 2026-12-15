@@ -100,7 +100,7 @@ class _Stop(Exception):
 def mlp_io(  # long-function: nested hook docstrings
     runner, rows: list[list[int]], layers: list[int]
 ) -> dict[int, tuple]:
-    """Each layer's MLP input and output on every token but each row's first, ``[T, d]``.
+    """Each layer's MLP input and output on CPU, ``[T, d]``, skipping each row's first token.
 
     Args:
         runner: Model runner that exposes target MLP hooks.
@@ -125,7 +125,7 @@ def mlp_io(  # long-function: nested hook docstrings
         Args:
             layer: Layer index to record inputs from.
         """
-        return lambda _m, args: seen[layer].append(args[0][keep].float())
+        return lambda _m, args: seen[layer].append(args[0][keep].float().cpu())
 
     def write(layer):
         """Return a forward hook that records MLP outputs for ``layer``.
@@ -142,7 +142,7 @@ def mlp_io(  # long-function: nested hook docstrings
                 _a: Positional module inputs, unused.
                 out: Module output tensor to record.
             """
-            seen[layer].append(out[keep].float())
+            seen[layer].append(out[keep].float().cpu())
             if layer == last:
                 raise _Stop
 
@@ -152,9 +152,15 @@ def mlp_io(  # long-function: nested hook docstrings
     for layer in layers:
         handles.append(runner.mlp(layer).register_forward_pre_hook(read(layer)))
         handles.append(runner.mlp_write(layer).register_forward_hook(write(layer)))
+    model_kwargs: dict[str, object] = {
+        "input_ids": ids.to(runner.device),
+        "attention_mask": mask.to(runner.device),
+    }
+    if hasattr(getattr(runner.model, "config", None), "use_cache"):
+        model_kwargs["use_cache"] = False
     try:
         with suppress(_Stop):
-            runner.model(input_ids=ids.to(runner.device), attention_mask=mask.to(runner.device))
+            runner.model(**model_kwargs)
     finally:
         for h in handles:
             h.remove()
@@ -238,7 +244,7 @@ def run(runner, cfg: Settings, rows, valid_rows, excluded: int) -> None:
     # Held-out text: choose each threshold on half of it, evaluate on the other half.
     io = mlp_io(runner, valid_rows[: 2 * cfg.forward_rows], layers)
     for layer in layers:
-        export_layer(cfg, layer, tcs[layer], io[layer], excluded, progress.seen, run_info)
+        export_layer(cfg, layer, tcs[layer], io.pop(layer), excluded, progress.seen, run_info)
     click.echo(f"Wrote {cfg.out}")
 
 
@@ -317,7 +323,9 @@ def train(runner, cfg: Settings, tcs: dict, rows, budget: int) -> Progress:
             order = torch.randperm(n_tokens, device=runner.device)
             seconds = round(time.time() - start, 1)
             for layer, tc in tcs.items():
-                result = train_layer(cfg, tc, opts[layer], io[layer], order, progress.step, steps)
+                result = train_layer(
+                    cfg, tc, opts[layer], io.pop(layer), order, progress.step, steps
+                )
                 row = {"step": progress.step, "layer": layer, "tokens": progress.seen,
                        "fvu": round(result["fvu"], 4), "dead": round(result["dead"], 4),
                        "seconds": seconds, "device_name": name}  # fmt: skip
@@ -351,6 +359,8 @@ def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dic
         steps: Total optimizer steps planned for training.
     """
     x, y = io
+    device = tc.w_enc.device
+    x, y = x.to(device), y.to(device)
     if float(tc.scale_in) == 0:  # average norm sqrt(d), from the first batch
         tc.scale_in.fill_(x.shape[-1] ** 0.5 / float(x.norm(dim=-1).mean()))
         tc.scale_out.fill_(y.shape[-1] ** 0.5 / float(y.norm(dim=-1).mean()))
@@ -360,9 +370,9 @@ def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dic
         for group in opt.param_groups:
             group["lr"] = lr_at(step + b, cfg.lr, steps)
         result = tc.loss(x[s : s + batch], y[s : s + batch], cfg.dead_after, cfg.aux_coef)
-        opt.zero_grad(set_to_none=True)
         result["loss"].backward()
         opt.step()
+        opt.zero_grad(set_to_none=True)
         tc.renorm()
     return result
 
@@ -384,7 +394,8 @@ def export_layer(  # noqa: PLR0913 (one argument per part of the statistics)
     from safetensors.torch import save_file
 
     x, y = io
-    x, y = x * tc.scale_in, y * tc.scale_out
+    device = tc.w_enc.device
+    x, y = x.to(device) * tc.scale_in, y.to(device) * tc.scale_out
     half = x.shape[0] // 2
     threshold = tc.threshold_for(x[:half])
     stats = {
