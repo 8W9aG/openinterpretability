@@ -36,6 +36,19 @@ def row_key(record: AuditRecord) -> tuple[str, str]:
 
     Args:
         record: Audit record to key by unit slug and experiment id.
+
+    Returns:
+        Pair ``(unit_slug, experiment_id)``.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(
+        ...     submission=SimpleNamespace(identifier=SimpleNamespace(slug="gpt2/L0/N1-positive")),
+        ...     verdict=SimpleNamespace(timestamp=datetime(2026, 11, 16, 12, 0, tzinfo=UTC)),
+        ... )
+        >>> row_key(rec)
+        ('gpt2/L0/N1-positive', '20261116T120000Z')
     """
     from openinterpretability.builder.wiki import experiment_id
 
@@ -47,6 +60,13 @@ def load_rows(path: Path | None = DEFAULT_PATH) -> dict[tuple[str, str], WiringR
 
     Args:
         path: JSONL file path of backfilled wiring rows, or ``None``.
+
+    Returns:
+        Map from ``(slug, experiment_id)`` to :class:`WiringRow`, or empty when absent.
+
+    Examples:
+        >>> load_rows(getfixture("tmp_path") / "missing.jsonl")
+        {}
     """
     if path is None or not Path(path).exists():
         return {}
@@ -64,6 +84,17 @@ def record_wiring(record: AuditRecord, rows: dict) -> tuple[Wiring | None, Wirin
     Args:
         record: Audit record to check for wiring before falling back to ``rows``.
         rows: Backfilled wiring rows by ``(slug, experiment_id)``.
+
+    Returns:
+        Tuple ``(weights, activations, backfilled)`` from ``record`` or ``rows``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(
+        ...     submission=SimpleNamespace(wiring="w"), verdict=SimpleNamespace(wiring=None)
+        ... )
+        >>> record_wiring(rec, {})
+        ('w', None, False)
     """
     weights, activations = record.submission.wiring, record.verdict.wiring
     if weights is not None or activations is not None:
@@ -79,6 +110,17 @@ def needs_backfill(record: AuditRecord) -> bool:
 
     Args:
         record: Audit record to check for a verdict without wiring.
+
+    Returns:
+        ``True`` when ``record`` has a verdict and neither submission nor verdict wiring.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(
+        ...     submission=SimpleNamespace(wiring=None), verdict=SimpleNamespace(wiring=None)
+        ... )
+        >>> needs_backfill(rec)
+        True
     """
     return (
         record.verdict is not None
@@ -92,6 +134,18 @@ def review_prompts(record: AuditRecord) -> list[str]:
 
     Args:
         record: Audit record that supplies counterfactual and positive-holdout prompts.
+
+    Returns:
+        Ordered list of counterfactual base prompts followed by positive-holdout prompts.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(counterfactuals=[SimpleNamespace(base_prompt="The dog")])
+        >>> t1 = SimpleNamespace(kind="positive_holdout", prompt="A dog")
+        >>> t2 = SimpleNamespace(kind="hard_negative", prompt="A cat")
+        >>> v = SimpleNamespace(adversarial_test_results=[t1, t2])
+        >>> review_prompts(SimpleNamespace(submission=sub, verdict=v))
+        ['The dog', 'A dog']
     """
     prompts = [p.base_prompt for p in record.submission.counterfactuals]
     prompts += [
@@ -106,6 +160,9 @@ def wire(runner, record: AuditRecord) -> WiringRow:
     Args:
         runner: Loaded model runner for weight and activation wiring.
         record: Archived audit record to compute wiring for.
+
+    Returns:
+        :class:`WiringRow` holding both weight and activation wiring readings.
     """
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
     from openinterpretability.harness.units import submission_unit
@@ -147,6 +204,9 @@ def backfill(
         out: Output JSONL file path for new wiring rows.
         limit: Optional cap on how many missing records to process.
         echo: Progress callback that prints a status line after each row.
+
+    Returns:
+        Number of newly backfilled rows written to ``out``.
     """
     done = load_rows(out)
     todo = [r for r in records if needs_backfill(r) and row_key(r) not in done]
@@ -201,10 +261,19 @@ def _runner_key(record: AuditRecord) -> tuple:
 
 
 def sort_rows(path: Path) -> None:
-    """Rewrite ``path`` in a stable order, so reruns that append don't churn the diff.
+    r"""Rewrite ``path`` in a stable order, so reruns that append don't churn the diff.
 
     Args:
         path: JSONL wiring file path to sort in place.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "wiring.jsonl"
+        >>> r1 = WiringRow(slug="b", experiment_id="2").model_dump_json()
+        >>> r2 = WiringRow(slug="a", experiment_id="1").model_dump_json()
+        >>> _ = p.write_text(f"{r1}\n{r2}\n")
+        >>> sort_rows(p)
+        >>> list(load_rows(p))
+        [('a', '1'), ('b', '2')]
     """
     rows = sorted(load_rows(path).values(), key=lambda r: (r.slug, r.experiment_id))
     path.write_text("".join(r.model_dump_json() + "\n" for r in rows))

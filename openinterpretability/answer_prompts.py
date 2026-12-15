@@ -108,6 +108,14 @@ def proposer_prompt(  # long-function: the prompt's text, one line of it per lin
         earlier: Previous answer records on ``prompt``, ordered by attempt.
         attempt: One-based attempt number for the claim being requested.
         agent_model: Model identifier placeholder placed in the output JSON template.
+
+    Returns:
+        Markdown instructions for the proposer agent.
+
+    Examples:
+        >>> text = proposer_prompt("claim.json", "gpt2", "The sky is", 2, " blue", None, [], 1)
+        >>> text.splitlines()[0]
+        '# Answer claim: attempt 1 of at most 5'
     """
     policy = AnswerPolicy()
     template = {
@@ -186,6 +194,20 @@ def reviewer_prompt(probes_path: str, claim: AnswerClaim,  # long-function: the 
         probes_path: Output path where the reviewer writes the ``AnswerProbes`` JSON.
         claim: Proposer's submitted answer claim to test adversarially.
         agent_model: Model identifier placeholder placed in the output JSON template.
+
+    Returns:
+        Markdown instructions for the adversarial reviewer agent.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> cf = SimpleNamespace(prompt="The ocean is", expect="kept")
+        >>> claim = SimpleNamespace(
+        ...     model_name="gpt2", prompt="The sky is", answer=" blue", sources=["sky"],
+        ...     route=["L0/H0"], roles={"L0/H0": "copies subject"}, explanation="copies sky",
+        ...     counterfactuals=[cf], corrupted="The grass is",
+        ... )
+        >>> reviewer_prompt("probes.json", claim).splitlines()[0]
+        '# Review an answer claim: gpt2'
     """
     template = {"prompts": [{"prompt": "<a prompt>", "expect": "changed", "why": "<why>"}],
                 "corrupted": ["<the prompt with the sources changed>", "<another>"],
