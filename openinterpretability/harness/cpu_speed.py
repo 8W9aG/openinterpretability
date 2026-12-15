@@ -39,6 +39,15 @@ def cpu_threads(cores: int, load: float, default: int) -> int | None:
         cores: Number of logical CPU cores on this machine.
         load: One-minute system load average.
         default: Current PyTorch intra-op thread count.
+
+    Returns:
+        Thread cap for CPU runs, or None to keep ``default``.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.delenv(THREADS_ENV, raising=False)
+        >>> (cpu_threads(8, 2.0, 8), cpu_threads(8, 24.0, 8))
+        (None, 2)
     """
     if forced := os.environ.get(THREADS_ENV):
         return max(1, int(forced))
@@ -48,7 +57,11 @@ def cpu_threads(cores: int, load: float, default: int) -> int | None:
 
 
 def apply_cpu_threads() -> int | None:
-    """Set torch's threads by :func:`cpu_threads` for this machine; return the count set."""
+    """Set torch's threads by :func:`cpu_threads` for this machine; return the count set.
+
+    Returns:
+        Thread count applied to PyTorch, or None when unchanged.
+    """
     threads = cpu_threads(os.cpu_count() or 1, os.getloadavg()[0], torch.get_num_threads())
     if threads is not None and threads != torch.get_num_threads():
         torch.set_num_threads(threads)
@@ -61,6 +74,16 @@ def fuse_gelu(model: nn.Module) -> int:
 
     Args:
         model: PyTorch model whose ``NewGELUActivation`` submodules are replaced in place.
+
+    Returns:
+        Count of ``NewGELUActivation`` submodules replaced.
+
+    Examples:
+        >>> class NewGELUActivation(nn.Module):
+        ...     pass
+        >>> model = nn.Sequential(NewGELUActivation())
+        >>> (fuse_gelu(model), isinstance(model[0], nn.GELU))
+        (1, True)
     """
     swapped = 0
     for parent in model.modules():

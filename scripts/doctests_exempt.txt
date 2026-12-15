@@ -274,3 +274,10 @@ openinterpretability/harness/ane/backend.py::AneScan.chunks  needs a NeuronHookR
 openinterpretability/harness/ane/backend.py::AneScan.batch_acts  runs compiled Core ML models through convert.predict; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
 openinterpretability/harness/ane/backend.py::AneScan.compiled  compiles and loads Core ML .mlmodelc bundles; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
 openinterpretability/harness/ane/backend.py::prepare_minutes  reads $OPENINTERPRETABILITY_ANE_PREPARE_MINUTES; tests/test_harness_ane_backend.py tests it with monkeypatch
+openinterpretability/harness/cpu_speed.py::apply_cpu_threads  reads host CPU count and load average and mutates process-wide torch.set_num_threads; tests/test_cpu_speed.py and tests/test_harness_cpu_speed.py test it with monkeypatch
+openinterpretability/harness/environment.py::device_name  reads host CUDA GPU name, sysctl, or /proc/cpuinfo; tests/test_harness_environment.py tests it with monkeypatch
+openinterpretability/harness/cuda_devices.py::utilization  runs nvidia-smi in a subprocess and sleeps between readings; tests/test_harness_cuda_devices.py tests it with monkeypatch
+openinterpretability/harness/cuda_devices.py::plan_cuda  reads host CUDA device count, lease files, and nvidia-smi; tests/test_harness_cuda_devices.py tests it with monkeypatch
+openinterpretability/harness/attribution.py::attribution_patching  needs a model runner with forward and backward passes; tests/test_harness_attribution.py tests it on a toy model
+openinterpretability/harness/specificity.py::specificity  needs a WordNet Lexicon, model runner, and auditable unit; tests/test_harness_specificity.py tests it with stubs
+openinterpretability/harness/superpositions.py::scan_superposition  needs a model runner and corpus to run scan_latent; tests/test_superpositions.py and tests/test_harness_superpositions.py test it on a toy model

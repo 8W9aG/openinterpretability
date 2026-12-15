@@ -33,6 +33,15 @@ def normalize_without_affine(norm: nn.Module, x: torch.Tensor) -> torch.Tensor:
     Args:
         norm: Normalization module supplying epsilon and norm type.
         x: Input activation tensor normalized along its last dimension.
+
+    Returns:
+        Normalized float32 tensor with the same shape as ``x``.
+
+    Examples:
+        >>> normalize_without_affine(nn.LayerNorm(2), torch.tensor([[1.0, 3.0]])).round(
+        ...     decimals=2
+        ... ).tolist()
+        [[-1.0, 1.0]]
     """
     eps = getattr(norm, "eps", None) or getattr(norm, "variance_epsilon", None) or 1e-6
     x = x.float()
@@ -121,6 +130,21 @@ def site_hooks(
         layer: Zero-based transformer layer index to hook.
         site: Named hook point where the dictionary reads its input ``x``.
         fn: Intervention callback receiving ``(x, out)`` and returning a replacement or ``None``.
+
+    Returns:
+        List of registered PyTorch hook handles to remove after the pass.
+
+    Raises:
+        ValueError: When ``site`` is not a known dictionary site name.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(layers=[nn.Linear(2, 2)])
+        >>> handles = site_hooks(runner, 0, "resid_post", lambda x, out: None)
+        >>> len(handles)
+        1
+        >>> [h.remove() for h in handles]
+        [None]
     """
     # Residual-stream SAEs read and replace the layer's output directly in one hook.
     if site == "resid_post":
@@ -152,6 +176,20 @@ def dictionary_io(
         inputs: Encoded model inputs passed to ``run_with_interventions``.
         layer: Zero-based transformer layer index to capture.
         site: Named hook point where the dictionary reads its input ``x``.
+
+    Returns:
+        Tuple ``(x, out)`` of detached tensors captured at ``site`` and the MLP write.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> def run(inp, dictionary_interventions):
+        ...     _, fn = dictionary_interventions[0]
+        ...     fn(inp, inp + 1.0)
+        >>> x, out = dictionary_io(
+        ...     SimpleNamespace(run_with_interventions=run), torch.zeros(1, 2, 2), 0, "resid_post"
+        ... )
+        >>> (tuple(x.shape), float(out.sum()))
+        ((1, 2, 2), 4.0)
     """
     captured: list[tuple[torch.Tensor, torch.Tensor]] = []
 

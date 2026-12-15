@@ -24,10 +24,17 @@ NVIDIA_SMI = ["nvidia-smi", "--query-gpu=index,utilization.gpu", "--format=csv,n
 
 
 def parse_nvidia_smi(output: str) -> dict[int, float]:
-    """Each GPU's utilization from ``nvidia-smi`` output, by index. Bad lines are skipped.
+    r"""Each GPU's utilization from ``nvidia-smi`` output, by index. Bad lines are skipped.
 
     Args:
         output: Raw CSV text printed by ``nvidia-smi``.
+
+    Returns:
+        Mapping from GPU index to utilization percentage.
+
+    Examples:
+        >>> parse_nvidia_smi("0, 12\n1, 85\nbad, line\n")
+        {0: 12.0, 1: 85.0}
     """
     found = {}
     for line in output.splitlines():
@@ -55,6 +62,9 @@ def utilization(samples: int = GPU_SAMPLES, seconds: float = GPU_SAMPLE_SECONDS)
     Args:
         samples: Number of ``nvidia-smi`` readings to average.
         seconds: Pause in seconds between consecutive readings.
+
+    Returns:
+        Mapping from GPU index to mean utilization percentage, or None on failure.
     """
     readings: list[dict[int, float]] = []
     for i in range(samples):
@@ -78,6 +88,13 @@ def choose_cuda(
         jobs: Mapping from GPU index to active lease process IDs.
         percents: Mapping from GPU index to mean utilization percentage, or ``None``.
         busy: Utilization percentage above which a GPU counts as busy.
+
+    Returns:
+        :class:`DevicePlan` naming the first free CUDA GPU or a CPU fallback.
+
+    Examples:
+        >>> choose_cuda(2, {0: [1234]}, {0: 5.0, 1: 10.0}, busy=50.0).device
+        'cuda:1'
     """
     reasons = []
     for gpu in range(count):
@@ -102,6 +119,9 @@ def plan_cuda(busy: float) -> DevicePlan:
 
     Args:
         busy: Utilization percentage above which a GPU counts as busy.
+
+    Returns:
+        :class:`DevicePlan` for this machine's CUDA GPUs.
     """
     import torch
 

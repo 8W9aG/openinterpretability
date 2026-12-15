@@ -45,6 +45,12 @@ def attribution_patching(
         metric: Scalar metric on output logits, or ``None`` for the clean top-1 final logit.
         pole: Pole to isolate before differencing, or ``None`` for signed activations.
         positions: Token positions to attribute (``"all"`` or ``"last"``).
+
+    Returns:
+        Mapping from layer index to a 1D CPU attribution tensor of shape ``[d_mlp]``.
+
+    Raises:
+        ShapeMismatchError: When ``positions`` is ``"all"`` and clean and corrupted shapes differ.
     """
     clean_logits, clean_cache = runner.run_with_cache(clean, layers)
     if metric is None:
@@ -129,6 +135,13 @@ def top_attributed_neurons(
     Args:
         scores: Per-layer attribution tensors from :func:`attribution_patching`.
         k: Maximum number of neurons to return.
+
+    Returns:
+        Up to ``k`` ``(layer, neuron_idx, score)`` tuples sorted by descending ``|score|``.
+
+    Examples:
+        >>> top_attributed_neurons({0: torch.tensor([0.25, -0.75]), 1: torch.tensor([0.5])}, k=2)
+        [(0, 1, -0.75), (1, 0, 0.5)]
     """
     flat: list[tuple[int, int, float]] = []
     for layer, vec in scores.items():
