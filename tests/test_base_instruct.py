@@ -165,3 +165,39 @@ def test_main_refuses_a_context_without_chat(monkeypatch, tmp_path):
     result, _, calls = _main(monkeypatch, tmp_path, "--context", "system")
     assert result.exit_code == 2 and "--context needs --chat" in result.output
     assert calls["loaded"] == []
+
+
+def test_settle_floors_matches_per_record_first_token_floor(record):
+    from openinterpretability.agents.review_measurements import settle_first_token_floor
+    from openinterpretability.core.schemas import NeuronIdentifier, ReviewPolicy
+    from openinterpretability.harness.hooks import NeuronHookRunner
+    from tests.conftest import FakeTokenizer, ToyModel
+
+    torch.manual_seed(0)
+    runner = NeuronHookRunner(ToyModel().eval(), FakeTokenizer())
+
+    def _rec(neuron, pole, max_act, floor):
+        ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=neuron, pole=pole)
+        sub = record.submission.model_copy(
+            update={"identifier": ident, "max_activation": max_act, "first_token_floor": floor}
+        )
+        return record.model_copy(update={"submission": sub})
+
+    # Low max_act triggers a floor on the active pole, high stays below, False stays untouched.
+    records = [
+        _rec(0, "positive", 1e-6, None),
+        _rec(0, "negative", 1e-6, None),
+        _rec(1, "negative", 1e6, None),
+        _rec(2, "positive", 1e-6, False),
+    ]
+    settled = bi.settle_floors(runner, records)
+    expected = [
+        settle_first_token_floor(r.submission, runner, r.verdict.policy or ReviewPolicy())[
+            0
+        ].first_token_floor
+        for r in records
+    ]
+    assert [r.submission.first_token_floor for r in settled] == expected
+    assert any(r.submission.first_token_floor for r in settled[:2])
+    assert settled[2].submission.first_token_floor is False
+    assert settled[3].submission.first_token_floor is False

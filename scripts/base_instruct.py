@@ -38,6 +38,7 @@ import sys
 from pathlib import Path
 
 import click
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -89,6 +90,55 @@ def ensure_template(tokenizer) -> bool:
     return True
 
 
+@torch.no_grad()
+def settle_floors(runner, records: list) -> list:
+    """Fill missing ``first_token_floor`` flags in one vocabulary pass across all layers.
+
+    Pre-protocol-0.8 records leave ``first_token_floor`` unset, so ``readings`` would
+    otherwise run the whole vocabulary once per pole and model. Reading every needed layer
+    together gives the same boolean flags in one pass per model.
+
+    Args:
+        runner: The model runner to read first-position activations from.
+        records: Standing VERIFIED records whose missing floor flags are settled.
+
+    Returns:
+        Records with ``first_token_floor`` populated on copies of any record that lacked it.
+    """
+    from openinterpretability.core.schemas import ReviewPolicy
+    from openinterpretability.harness import first_position
+    from openinterpretability.harness.hooks import pole_strength
+
+    need = [
+        (i, r, r.verdict.policy or ReviewPolicy())
+        for i, r in enumerate(records)
+        if getattr(r.submission, "first_token_floor", False) is None
+        and getattr(r.submission, "max_activation", None)
+    ]
+    if not need:
+        return records
+    layers = sorted({r.submission.identifier.layer for _, r, _ in need})
+    vocab = first_position.vocabulary(runner)
+    hits = [0] * len(need)
+    # Read every needed layer in one pass over the vocabulary, instead of once per record.
+    for start in range(0, len(vocab), first_position.BATCH):
+        chunk = vocab[start : start + first_position.BATCH]
+        ids = torch.tensor(chunk, device=runner.device).unsqueeze(1)
+        inputs = {"input_ids": ids, "attention_mask": torch.ones_like(ids)}
+        acts = runner.layer_activations(inputs, layers)
+        for j, (_, r, policy) in enumerate(need):
+            ident = r.submission.identifier
+            vals = pole_strength(acts[ident.layer][:, 0, ident.neuron_idx], ident.pole).float()
+            line = policy.activation_threshold * r.submission.max_activation
+            hits[j] += int((vals >= line).sum())
+    out, total = list(records), max(len(vocab), 1)
+    for j, (i, r, policy) in enumerate(need):
+        floor = (hits[j] / total) >= policy.max_active_share
+        sub = r.submission.model_copy(update={"first_token_floor": floor})
+        out[i] = r.model_copy(update={"submission": sub})
+    return out
+
+
 @click.command()
 @click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
@@ -122,12 +172,13 @@ def main(wiki_dir: Path, out: Path, device: str, base_name: str, instruct_name: 
     alpaca = ensure_template(instruct.tokenizer)
     batches = sample_windows(base.tokenizer)
     stats = sample_stats(base, instruct, batches, records)
+    base_records, instruct_records = settle_floors(base, records), settle_floors(instruct, records)
     rows = []
-    for record in records:
+    for record, base_rec, inst_rec in zip(records, base_records, instruct_records, strict=True):
         ident = record.submission.identifier
         s = stats[ident.slug]
-        on_base = readings(base, record)
-        on_instruct = readings(instruct, record, s["ratio"] or 1.0, chat,
+        on_base = readings(base, base_rec)
+        on_instruct = readings(instruct, inst_rec, s["ratio"] or 1.0, chat,
                                context=CONTEXTS[context])  # fmt: skip
         rows.append({
             "table": "pole", "slug": ident.slug, "layer": ident.layer,
