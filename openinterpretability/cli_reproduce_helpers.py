@@ -172,8 +172,8 @@ class _Reproducer:
     def load(self, model: str, revision, dtype: str, attn):
         """The runner for ``model`` at ``revision`` in ``dtype``, loaded once.
 
-        Cached runners for other models are dropped before loading a new model so multi-model
-        runs do not keep every previous model resident in memory (#13472).
+        Drops cached runners for other models before loading a new one (#13472). That keeps
+        multi-model runs from holding every model in memory at once.
 
         Args:
             model: Hugging Face model identifier.

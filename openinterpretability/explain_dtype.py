@@ -43,10 +43,9 @@ def site_dtype(tensor: torch.Tensor) -> torch.dtype:
     return torch.promote_types(tensor.dtype, torch.float32)
 
 
-# Models above this float32 parameter byte size stay in float32 on CPU (#13472).
-# At 4 GiB in float32 (~1B parameters), casting to float64 takes 8 GiB (~12 GiB peak during
-# .to()), which fits on a 16 GB CI runner. Larger models (Qwen2.5-1.5B at 6.2 GiB, Qwen2.5-3B
-# at 12.4 GiB) exceed 16 GB in float64 and thrash swap or fail when streamed.
+# Models above this float32 weight size stay in float32 on CPU (#13472).
+# At 4 GiB in float32, casting to float64 takes 8 GiB (~12 GiB peak). That fits on a 16 GB CI
+# runner. Larger models exceed 16 GB in float64 and thrash swap or fail when streamed.
 FLOAT64_MAX_BYTES = 4 * 2**30
 
 
