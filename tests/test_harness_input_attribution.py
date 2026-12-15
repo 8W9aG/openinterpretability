@@ -19,7 +19,7 @@ def test_steps_double_until_the_cap_when_the_sum_never_converges(tiny_gpt2):
 
 def test_attribution_needs_a_tokenizer(toy_model):
     runner = NeuronHookRunner(toy_model, None)
-    with pytest.raises(ValueError, match="input_attribution requires a tokenizer"):
+    with pytest.raises(ValueError, match="^input_attribution requires a tokenizer$"):
         input_attribution(runner, [], 0, 0, "positive")
 
 
@@ -92,7 +92,7 @@ def test_input_attribution_rounds_mean_distance_and_reports_agreement(toy_model,
         completeness_error=0.0,
         top=[],
     )
-    converged = ([0.1, 0.2, 0.7], [0.1, 0.3, 0.6], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], 1.2345)
+    converged = ([0.1, 0.2, 0.7], [0.2, 0.1, 0.7], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], 1.2345)
     seen_settings = []
     seen_progress = []
 
@@ -111,6 +111,38 @@ def test_input_attribution_rounds_mean_distance_and_reports_agreement(toy_model,
     monkeypatch.setattr(ia, "_attribute_example", fake_attr)
     res = input_attribution(runner, [example(runner, "abc", 0, 0, "positive")], 0, 0, "positive")
     assert res.mean_distance == 1.23
-    assert res.ablation_agreement == pytest.approx(1.0)
+    expected_agree = round(ia._agreement([0.1, 0.2, 0.7], [0.2, 0.1, 0.7]), 4)
+    assert res.ablation_agreement == expected_agree
+    assert res.ablation_agreement != round(expected_agree)
     assert seen_settings[0].top_k == 5
+    assert seen_settings[0].skip_first is False
     assert seen_progress == [("examples attributed", 1)]
+
+
+def test_integrated_gradients_uses_positive_midpoint_grid(monkeypatch):
+    from types import SimpleNamespace
+
+    import torch
+
+    from openinterpretability.harness import input_attribution as ia
+
+    seen_points = []
+
+    def fake_pole_values(_runner, _ids, _layer, _neuron, _pole, edit):
+        emb = torch.tensor([[[1.0, 1.0], [2.0, 2.0]]])
+        point = edit(emb)
+        seen_points.append(point.detach().clone())
+        # Non-linear quadratic output makes gradient depend on the sign of alpha.
+        return (point**2).sum(-1)
+
+    monkeypatch.setattr(ia, "_pole_values", fake_pole_values)
+    runner = SimpleNamespace(
+        device=torch.device("cpu"),
+        model=SimpleNamespace(dtype=torch.float32, parameters=lambda: ()),
+    )
+    attr = ia.integrated_gradients(
+        runner, torch.tensor([[1, 2]]), 0, 0, "positive", torch.zeros(2), steps=1
+    )
+    # With steps=1 and baseline=0, midpoint alpha is +0.5 so position 1 is 0.5 * [2, 2] = [1, 1].
+    torch.testing.assert_close(seen_points[0][0, 1], torch.tensor([1.0, 1.0]))
+    torch.testing.assert_close(attr, torch.tensor([0.0, 8.0]))

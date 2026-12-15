@@ -50,9 +50,18 @@ def test_a_head_scan_keeps_its_weak_band_sample(runner, monkeypatch):
         return ["weak"]
 
     monkeypatch.setattr(heads, "weak_band_sample", sample)
+    seen_min_count = []
+    orig_finalize = heads.ConfoundAccumulator.finalize
+
+    def track_finalize(self, tokenizer, min_count):
+        seen_min_count.append(min_count)
+        return orig_finalize(self, tokenizer, min_count)
+
+    monkeypatch.setattr(heads.ConfoundAccumulator, "finalize", track_finalize)
     scan = scan_head(runner, ["abcde", "hello"], HEAD, k=2, pattern_sequences=2, pattern_length=6)
     assert scan.weak_examples == ["weak"]
     assert seen == [scan.first_token_floor]
+    assert seen_min_count == [3]
 
 
 def test_mean_output_sums_across_multiple_batches(runner):

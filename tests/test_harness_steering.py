@@ -97,9 +97,17 @@ def test_steering_samples_head_error_ablate_mask_and_encode_kwargs(toy_model, mo
     tok = SpyTokenizer()
     runner2 = NeuronHookRunner(toy_model, tok)
     monkeypatch.setattr(steering, "steering_interventions", spy_iv)
-    steering_samples(runner2, UNIT, 1.0, prompts=("ab",), multiples=(1.0, 2.0), max_new_tokens=1)
+    steering_samples(
+        runner2,
+        UNIT,
+        1.0,
+        output_effect="writes digits",
+        prompts=("ab",),
+        multiples=(1.0, 2.0),
+        max_new_tokens=1,
+    )
     assert seen == {"runner": runner2, "ablate": [False, True, False, False]}
-    assert tok.kwargs == [{"add_special_tokens": True}]
+    assert tok.kwargs == [{"add_special_tokens": True}, {"add_special_tokens": True}]
 
 
 def test_the_control_neuron_is_seeded_and_never_the_target():
