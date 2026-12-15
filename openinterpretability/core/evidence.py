@@ -228,7 +228,7 @@ def forget_branches() -> None:
     _BRANCHES.clear()
 
 
-def _from_branches(sha: str, root: Path | None) -> bytes | None:
+def _from_branches(sha: str, root: Path | None, name: str | None = None) -> bytes | None:
     """The blob from the remote's evidence branches, or ``None`` (#4530).
 
     A record that has just merged can refer to blobs that the deploy hasn't published yet.
@@ -240,6 +240,8 @@ def _from_branches(sha: str, root: Path | None) -> bytes | None:
     Args:
         sha: Hex SHA-256 hash of the missing blob.
         root: Local store directory passed through when searching branches, or None.
+        name: The blob's path on the branch, or None for :func:`blob_name`. A patch's
+            tensor passes its own path (#13495).
     """
     if os.environ.get(BRANCHES_ENV) == "0":
         return None
@@ -261,7 +263,7 @@ def _from_branches(sha: str, root: Path | None) -> bytes | None:
         if refs is None:
             refs = _git("for-each-ref", "--format=%(refname)", LOCAL_REFS).decode().split()
             _BRANCHES["refs"] = refs
-        data = find_in_branches(sha, refs, root)
+        data = find_in_branches(sha, refs, root, name)
         if data is not None:
             return data
         missed.add(sha)

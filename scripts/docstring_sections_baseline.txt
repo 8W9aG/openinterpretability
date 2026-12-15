@@ -293,10 +293,7 @@ openinterpretability/evidence.py::check_ceiling
 openinterpretability/evidence.py::check_default_on
 openinterpretability/evidence.py::check_context
 openinterpretability/evidence_branch.py::record_refs
-openinterpretability/evidence_branch.py::blob_commit
 openinterpretability/evidence_branch.py::load_branch
-openinterpretability/evidence_branch.py::upload
-openinterpretability/evidence_branch.py::publish_missing
 openinterpretability/evidence_branch.py::unresolved
 openinterpretability/evidence_lenses.py::read_lenses
 openinterpretability/evidence_lenses.py::read_manifold

@@ -234,11 +234,14 @@ def test_an_ops_scale_multiplies_the_strength(neox):
                           atol=1e-5)  # fmt: skip
 
 
-def test_tensors_load_from_the_store_root_given(neox, tmp_path):
+def test_tensors_load_from_the_store_root_given(neox, tmp_path, monkeypatch):
+    from openinterpretability.patches import tensors
+
+    monkeypatch.setattr(tensors, "_remote", lambda sha: None)  # never the network
     vector = torch.randn(D)
     stored = put_tensor(vector, root=tmp_path / "other")
-    with pytest.raises(FileNotFoundError):
-        load(stored)  # it is not in the default store
+    with pytest.raises(ValueError, match="is not in the store"):
+        load(stored)  # it is not in the default store, nor published
     target = ["blocks.1.hook_resid_post"]
     op = Op(op_id="v", type="steer", targets=target, params={"vector": stored})
     inline = Op(op_id="v", type="steer", targets=target, params={"vector": vector.tolist()})
