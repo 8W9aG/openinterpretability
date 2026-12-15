@@ -287,3 +287,55 @@ def test_blob_cache_reuses_slim_record_across_worktrees_and_backfills(
         assert disk._conn is not None
         disk._conn.execute("DROP TABLE slim_blobs")
         assert disk._load_blob(p_b, wiki.file_stamp(p_b), digest, arch) is None
+
+
+def test_a_row_that_other_code_made_is_not_read(monkeypatch, tmp_path, record):
+    """A row with another fingerprint is a miss by path and by blob, and is replaced (#11514)."""
+    import hashlib
+
+    db = tmp_path / "cache.sqlite"
+    monkeypatch.setenv(slim_cache.SLIM_CACHE_ENV, str(db))
+    wiki_dir = tmp_path / "wiki"
+    path = _write_record(wiki_dir, record)
+    stamp = wiki.file_stamp(path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    wiki.load_archive_paths(wiki_dir, keep=SlimArchive([]))  # rows made by the current code
+
+    monkeypatch.setattr(slim_cache, "fingerprint", lambda: "other code")
+    with slim_cache.SlimDiskCache.open(db) as disk:
+        assert disk.preload(wiki_dir) == {}
+        assert disk._load_blob(path, stamp, digest, SlimArchive([])) is None
+    arch = SlimArchive([])
+    ((_, held),) = wiki.load_archive_paths(wiki_dir, keep=arch)
+    assert arch.claims[id(held)] == claim_of(record)
+    with sqlite3.connect(db) as con:
+        # The new row replaced the old one: one blob per file, for the current code.
+        assert con.execute("SELECT fingerprint FROM slim_blobs").fetchall() == [("other code",)]
+    with slim_cache.SlimDiskCache.open(db) as disk:
+        assert set(disk.preload(wiki_dir)) == {str(path.resolve())}
+
+
+def test_a_stale_cached_claim_does_not_leave_an_old_verdict_standing(monkeypatch, tmp_path, record):
+    """The re-review of a VERIFIED record sets the standing, with the cache on (#11514).
+
+    The VERIFIED record's row holds the claim that older code made. Read, that claim makes
+    the re-review look like a new hypothesis, and the VERIFIED would stay standing.
+    """
+    from datetime import timedelta
+
+    db = tmp_path / "cache.sqlite"
+    monkeypatch.setenv(slim_cache.SLIM_CACHE_ENV, str(db))
+    monkeypatch.setattr(planner_states, "_READS", {})
+    wiki_dir = tmp_path / "wiki"
+    verified = record.model_copy(
+        update={"verdict": record.verdict.model_copy(update={"status": "VERIFIED"})}
+    )
+    _write_record(wiki_dir, verified)
+    wiki.load_archive_paths(wiki_dir, keep=SlimArchive([]))
+    with sqlite3.connect(db) as con:  # as if older code had made the row
+        con.execute("UPDATE slim_blobs SET claim = 'old claim', fingerprint = 'old code'")
+    stamp = verified.verdict.timestamp + timedelta(days=1)
+    rejected = verified.verdict.model_copy(update={"status": "REJECTED", "timestamp": stamp})
+    _write_record(wiki_dir, verified.model_copy(update={"verdict": rejected}))
+    state = planner_states.load_states(wiki_dir)[verified.submission.identifier.slug]
+    assert state.history[0][0] == "VERIFIED" and state.status == "REJECTED"

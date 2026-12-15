@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Honestly I do not know why my cat keeps sitting on the keyboard when I am trying to work. She seems to enjoy it, and every time I move her she comes right back, so I have mostly given up and started to type around her paws.",
+      "rationale": "Tests the 'not after do' trigger in a short casual first-person sentence with no established long conventional construction, which the hypothesis predicts stays inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Last weekend we drove up to the lake with the kids and their friends, and the weather was perfect. He did not swim because he said the water was too cold, which was fine by me, since I had brought a book and a big thermos of tea.",
+      "rationale": "Tests 'did not' after a pronoun subject in a casual narrative; the earlier version used a full subject noun phrase plus auxiliary, which the hypothesis names as an establishing construction, so the subject is now a pronoun. Predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "My friend Lena runs a small bakery on the corner of our street. She makes great sourdough and rye, but she does not sell anything on Sundays, because she likes to sleep in and then visit her mother across town for lunch.",
+      "rationale": "Tests 'does not' in a casual everyday description with no boilerplate, predicted inactive, while the function words are present for the function-word rival.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "This morning I found a note from the landlord taped to the front door. It said the water would be off until noon, so I made a quick coffee, walked to the office, and read a long article until the pipes came back on.",
+      "rationale": "Tests the determiners 'a', 'the' and the preposition 'from' in a casual personal anecdote with no conventional construction making them predictable; the fixed phrase 'for a while' was replaced so no idiom is present.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Hey, this is the third time you have asked me that today. Did you forget what I said about the printer, or are you just testing whether I will answer again with the same patient smile before lunch is over?",
+      "rationale": "Tests 'this' used as a pronoun in a conversational exchange, a same-token other-sense case with no boilerplate context, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "I walked from the station to the park with my dog, and we stopped to watch a man fix his bike near the fountain. Then we went from the park to the bakery and bought two muffins for the long walk home in the rain.",
+      "rationale": "Tests the preposition 'from' and 'to' repeated in a casual travel narrative, the trigger words in an ordinary context, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "I wanted to finish the drawing before dinner, so I started to sketch the house, then decided to add a dog, a tree, and a small red car parked in the driveway. My sister said it looked like a storybook picture.",
+      "rationale": "Tests 'to' as an infinitive marker rather than the claimed preposition, in a casual hobby sentence, predicted inactive; the hypothesis claims only the prepositional use and only with establishing context.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We moved into our apartment in 2013 and stayed there until last spring, when the rent went up and we finally bought a little house near the river with a big backyard, a shed, and two old apple trees.",
+      "rationale": "Tests the year token ' 2013' as a plain date in a personal history, not completing a legal or patent citation, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The recipe calls for 347 grams of flour, but my kitchen scale is old and sticky, so I just used three cups and hoped the bread would rise. It did, mostly, and the kids ate nearly all of it before dinner was even ready.",
+      "rationale": "Tests the numeral '347' in a cooking quantity, the same token as the top example but with no citation context, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Well, the match was close, and the crowd was loud, and everyone kept standing up to cheer every time the ball got near the goal. By nightfall my voice was gone, but I had a great time anyway.",
+      "rationale": "Tests the clause-boundary comma in a sports recap with no fixed legal or idiomatic construction; the fixed phrase 'by the end of the night' was replaced so no idiom is present, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "At the market we bought apples, pears, bread, cheese, and a jar of honey, then we split a hot pretzel on a bench and watched the little boats drift past on the water while the band played something slow.",
+      "rationale": "Tests the list comma and determiner 'a' in a casual shopping narrative, the trigger punctuation in an unestablished context, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "def load(path):\n    # do not remove this check, the parser depends on it later\n    # this helper reads from the cache first and falls back to disk\n    data = open(path).read()\n    if not data:\n        return None\n    return data",
+      "rationale": "Tests 'do not' and 'this' inside a non-license code comment, the trigger words in a programming context with no boilerplate, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "config = {'mode': 'do not disable', 'level': 'the default', 'path': 'from the home folder'}\nprint(config['mode'])\nfor key in config:\n    print(key, 'is', config[key])\n# this block lists every option for the user to review before the run starts",
+      "rationale": "Tests the trigger words inside string literals and a comment in a configuration dict, a same-token case where the role is string content rather than a claimed boilerplate construction, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Is it true that you do not like pineapple on pizza? Because I really do, and I think he does not understand why anyone would argue about it this much. We ended up ordering two pizzas from the place down the street and splitting them evenly.",
+      "rationale": "Tests 'do not' and 'does not' after pronoun subjects in a playful casual debate with no conventional legal or idiomatic frame, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "I bought this blender last month for the smoothies, and it works fine. The lid is a bit loose and the cord is short, but for the price it does a decent job with frozen fruit, ice, and whatever greens are left in the fridge.",
+      "rationale": "Tests the determiner 'this' and 'a' in a consumer product review, a genre with the same function words but no boilerplate construction, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Got a letter from my cousin today, the first one in years. She writes from Portugal about the weather and the food, says the coast is lovely in late summer, and hopes we can meet somewhere in the middle, maybe from Spain.",
+      "rationale": "Tests 'from' as a casual origin preposition in a personal letter summary, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "My team lost the 2013 final on penalties after a long and tense game, and I still think about that missed shot every time we drive past the stadium on our way home with the windows down.",
+      "rationale": "Tests ' 2013' as a sports date in a memory, the numeral trigger in a non-citation context; the phrase 'on the way to work' was replaced so no fixed 'to' phrase is present, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "\"You did not tell me that,\" she said, laughing. \"I thought we agreed to keep the secret from the others until Friday, remember? Now the whole office knows, and Mark keeps asking me to explain the plan again.\"",
+      "rationale": "Tests 'did not' and 'from' inside quoted dialogue, the trigger in a conversational quote with no establishing construction, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "// this function is called from the render loop, so keep it fast\nint draw(int x) {\n  // the caller owns the buffer, do not free it here\n  return x * 2;\n}\n// this file is only a demo for the class on Tuesday",
+      "rationale": "Tests 'this', 'from', 'the' and 'do not' in ordinary code comments, the trigger words in a non-license comment, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Yesterday a small fox ran across our field, and every morning after that he came back to watch the sun rise over the hills near the farm. The kids named him Rusty, left him scraps by the fence, and waited for him to appear.",
+      "rationale": "Tests determiner 'a' and 'the' and the comma in a children's story sentence with no fixed idiom, predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The seller makes no representation about the goods. To the fullest extent permitted by law, the seller disclaims all warranties, express or implied, including any implied warranty of merchantability or fitness for a particular purpose, and the buyer accepts the goods as they are.",
+      "rationale": "Tests determiners inside warranty-disclaimer boilerplate in a contract paragraph, a non-license genre where the hypothesis's warranty boilerplate predicts the determiners are active; the license-only rival predicts inactive.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Whereas the parties wish to enter into this agreement, and whereas the licensor is the owner of certain rights in the material, now therefore, in consideration of the mutual promises set out below, the parties agree as follows.",
+      "rationale": "Tests determiners 'the' and 'this' in a legal preamble, a legal-preamble construction the hypothesis names as establishing a highly predictable determiner.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The valve arrangement described in U.S. Pat. No. 4,118,902 and in an earlier filing by the same inventor is widely used in pipeline equipment, and several later patents cite the same sealing design for the same purposes.",
+      "rationale": "Tests a numeral completing a patent citation outside any license text, the hypothesis's citation-numeral class with a different number and no license context, predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Since she won the award, the actress has been constantly in the spotlight, with photographers camped outside her house and reporters asking about every new film she announces, every dinner she attends, and every outfit she wears.",
+      "rationale": "Tests the determiner 'the' inside the fixed idiom 'constantly in the spotlight' from the hypothesis, a non-legal idiom, predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The committee members who reviewed every single application last spring did not approve a single one of the proposals, and the chairman later told the press that the decision was final and that no appeal would be heard.",
+      "rationale": "Tests 'did not' after a full subject noun phrase plus auxiliary in a non-legal news-style sentence, the hypothesis's full-subject-plus-auxiliary construction, predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Users may, for instance, copy and share the material, provided that the original notice stays intact and nothing in this text is removed, and the author gives no guarantee that it will suit any particular use.",
+      "rationale": "Paraphrases the license-and-warranty concept with words absent from the examples ('for instance', 'provided that') in plain prose rather than a comment, predicted active by the boilerplate reading and inactive by the license-comment rival.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "By using this website you agree to the terms set out in the privacy policy, and you accept that the operator is free of liability for any loss arising from the use of the content published here.",
+      "rationale": "Tests the preposition 'to' and determiner 'the' in web terms-of-service boilerplate, a cross-genre holdout from the scan corpus, predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "As a matter of fact, the warranty terms are printed on the back of the box, and the box is kept with the receipt, so the buyer should check the card before the store closes on Saturday afternoon.",
+      "rationale": "Tests determiner 'a' inside the fixed idiom 'as a matter of fact' followed by warranty content, an idiom holdout that also carries warranty context, predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Subject to the terms set forth in this agreement, the licensee is granted a right to use the software for internal purposes, and all rights in the software are reserved to the licensor, who may update it at any time.",
+      "rationale": "Tests 'to', 'the' and 'a' in the conventional 'subject to the terms' licensing construction, a holdout that expresses the boilerplate concept without the examples' exact words, predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Permission is hereby granted, free of charge, to any person obtaining a copy of this document, to deal in it without restriction, subject to the conditions that follow below, and the notice above shall be included in all copies.",
+      "rationale": "Tests the clause-boundary comma and 'to' in a paraphrased permissive-license sentence written as prose rather than inside a code comment, predicted active by the boilerplate reading and inactive by the license-comment rival.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    }
+  ]
+}

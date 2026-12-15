@@ -16,6 +16,19 @@ def format_head_profile(profile: HeadProfile) -> str:
 
     Args:
         profile: Head profile holding attention-pattern scores, OV lens and clusters.
+
+    Returns:
+        Multi-line description of the head's strength definition, pattern scores, OV lens
+        and cluster notes.
+
+    Examples:
+        >>> prof = HeadProfile(
+        ...     mean_output=[0.0], mean_tokens=10, previous_token_score=0.8,
+        ...     duplicate_token_score=0.1, induction_score=0.2,
+        ...     pattern_sequences=4, pattern_length=8, pattern_seed=0,
+        ... )
+        >>> "previous token 0.80" in format_head_profile(prof)
+        True
     """
     return (
         f"Strength is |W_O (z - mean z)|: how far the head's write to the residual stream is "
@@ -38,6 +51,15 @@ def format_head_clusters(profile: HeadProfile) -> str:
     Returns:
         One line, and a line for each cluster when a set splits above its null. "" when
         the profile has no clusters.
+
+    Examples:
+        >>> prof = HeadProfile(
+        ...     mean_output=[0.0], mean_tokens=10, previous_token_score=0.0,
+        ...     duplicate_token_score=0.0, induction_score=0.0,
+        ...     pattern_sequences=4, pattern_length=8, pattern_seed=0,
+        ... )
+        >>> format_head_clusters(prof)
+        ''
     """
     found = profile.clusters
     if found is None:
@@ -74,6 +96,15 @@ def format_ov_lens(profile: HeadProfile) -> str:
 
     Returns:
         One line, or "" when the profile has no OV lens.
+
+    Examples:
+        >>> prof = HeadProfile(
+        ...     mean_output=[0.0], mean_tokens=10, previous_token_score=0.0,
+        ...     duplicate_token_score=0.0, induction_score=0.0,
+        ...     pattern_sequences=4, pattern_length=8, pattern_seed=0,
+        ... )
+        >>> format_ov_lens(prof)
+        ''
     """
     lens = profile.ov_lens
     if lens is None:
@@ -95,6 +126,17 @@ def format_dictionary_profile(profile: DictionaryProfile) -> str:
 
     Args:
         profile: Dictionary profile describing the latent's kind, density and fit metrics.
+
+    Returns:
+        One-line description of the dictionary latent's strength, output site and density.
+
+    Examples:
+        >>> prof = DictionaryProfile(
+        ...     kind="sae", repo="r", path="p", input_site="mlp_out",
+        ...     activation="relu", n_features=128, density=0.05, tokens=100,
+        ... )
+        >>> "sparse sae (128 latents)" in format_dictionary_profile(prof)
+        True
     """
     if profile.kind == "basis":  # says nothing of which basis, so a null arm stays blind
         return (
@@ -139,6 +181,21 @@ def format_superposition_profile(profile: SuperpositionProfile) -> str:
 
     Args:
         profile: Superposition profile holding member neurons, weights and discovery metadata.
+
+    Returns:
+        Description of the direction's members ranked by relative weight and its source.
+
+    Examples:
+        >>> from openinterpretability.core.profiles import SuperpositionMember
+        >>> prof = SuperpositionProfile(
+        ...     members=[
+        ...         SuperpositionMember(neuron_idx=2, weight=2.0),
+        ...         SuperpositionMember(neuron_idx=5, weight=-1.0),
+        ...     ],
+        ...     method="pca", source="scan",
+        ... )
+        >>> "N2 (+1.00), N5 (-0.50)" in format_superposition_profile(prof)
+        True
     """
     members = sorted(profile.members, key=lambda m: -abs(m.weight))
     top = abs(members[0].weight)

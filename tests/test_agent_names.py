@@ -19,6 +19,8 @@ from openinterpretability.core.agent_names import canonical_agent, same_agent, s
         ("external/muse-spark-3-3", "muse-spark-1.3"),
         ("external/muse-spark-1.3.3", "muse-spark-1.3"),
         ("openai/gpt-test", "gpt-test"),
+        ("claude-3-5-sonnet-20241022", "grok-build-0.1"),
+        ("", "unknown"),
     ],
 )
 def test_canonical_agent(model, name):

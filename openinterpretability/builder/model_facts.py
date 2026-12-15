@@ -31,6 +31,17 @@ def parameter_count(config: dict) -> int | None:
 
     Args:
         config: Parsed ``config.json`` dictionary for the model.
+
+    Returns:
+        Total parameter count on the meta device, or None when the model cannot be built.
+
+    Examples:
+        >>> cfg = {"model_type": "gpt2", "n_embd": 4, "n_layer": 1, "n_head": 1,
+        ...        "vocab_size": 8, "bos_token_id": 0, "eos_token_id": 0}
+        >>> parameter_count(cfg)
+        4380
+        >>> parameter_count({"model_type": "unknown-arch"}) is None
+        True
     """
     import torch
     from transformers import AutoConfig, AutoModelForCausalLM
@@ -49,6 +60,16 @@ def facts_from_config(config: dict) -> ModelFacts:
 
     Args:
         config: Parsed ``config.json`` dictionary for the model.
+
+    Returns:
+        A :class:`ModelFacts` record populated from ``config``.
+
+    Examples:
+        >>> cfg = {"model_type": "gpt2", "n_embd": 4, "n_layer": 1, "n_head": 1,
+        ...        "vocab_size": 8, "bos_token_id": 0, "eos_token_id": 0,
+        ...        "activation_function": "gelu_new"}
+        >>> facts_from_config(cfg)
+        ModelFacts(parameters=4380, layers=1, mlp_width=16, activation='gelu_new')
     """
     dims = config_dims(config)
     activation = config.get("hidden_act") or config.get("activation_function")
@@ -67,6 +88,9 @@ def load_model_facts(models: Iterable[str], download: bool = True) -> dict[str, 
         models: Model names whose configs to load.
         download: Whether to fetch missing configs from the Hub
             (:func:`openinterpretability.planner_models.model_config`).
+
+    Returns:
+        Mapping from each loaded model name to its :class:`ModelFacts`.
     """
     facts = {}
     for model in models:
@@ -81,6 +105,15 @@ def format_parameters(n: int | None) -> str:
 
     Args:
         n: The parameter count (for example, ``124_000_000`` for ``124M``), or ``None``.
+
+    Returns:
+        Short human-readable count with a ``K``, ``M``, or ``B`` unit, or ``—`` for None.
+
+    Examples:
+        >>> format_parameters(124_000_000)
+        '124M'
+        >>> format_parameters(None)
+        '—'
     """
     if n is None:
         return "—"
@@ -100,6 +133,15 @@ def placeholder_models(configured: Iterable[str], studied: Iterable, facts: dict
         configured: Configured model names from the planner.
         studied: Model nodes that already have records in the site tree.
         facts: Architecture facts keyed by model name.
+
+    Returns:
+        Empty :class:`~openinterpretability.builder.tree.ModelNode` objects for unstudied
+        configured models whose config reports a layer count.
+
+    Examples:
+        >>> facts = {"gpt2": ModelFacts(124_000_000, 12, 3072, "gelu_new")}
+        >>> [m.slug for m in placeholder_models(["gpt2"], [], facts)]
+        ['gpt2']
     """
     from openinterpretability.builder.tree import ModelNode, model_href
     from openinterpretability.core.identifiers import model_slug
@@ -125,6 +167,15 @@ def models_view(configured: Iterable[str], nodes: Iterable, facts: dict, license
         nodes: The model nodes that have a site page.
         facts: Architecture facts keyed by model name.
         licenses: License terms keyed by model name.
+
+    Returns:
+        List of row dictionaries for the Models table, in ``configured`` order.
+
+    Examples:
+        >>> facts = {"gpt2": ModelFacts(124_000_000, 12, 3072, "gelu_new")}
+        >>> rows = models_view(["gpt2"], [], facts, {})
+        >>> rows[0]["name"], rows[0]["size"], rows[0]["layers"]
+        ('gpt2', '124M', 12)
     """
     by_name = {m.name: m for m in nodes}
     rows = []
@@ -162,6 +213,15 @@ def render_models(render, models, facts: dict, render_model, draws=()) -> list[d
 
     Returns:
         The page's rows (:func:`models_view`), which ``llms.txt`` lists too (#6666).
+
+    Examples:
+        >>> pages = []
+        >>> def render(href, tmpl, **kw):
+        ...     pages.append(href)
+        >>> render.common = {"model_licenses": {}}
+        >>> rows = render_models(render, [], {}, lambda *args: None)
+        >>> pages, "openai-community/gpt2" in [r["name"] for r in rows]
+        (['models/index.html'], True)
     """
     from openinterpretability.planner import configured_models
 
@@ -194,6 +254,14 @@ def model_page_extras(coverage_rows: dict, explanations, circuits: dict | None =
         explanations: Answer explanation records to group by model.
         circuits: Registry circuits and hub norms keyed by model slug, or ``None``.
         concept_map: Shared concept-map data for all models, or ``None``.
+
+    Returns:
+        Site context dictionary with ``coverage``, ``concept_map``, ``concept_atlas``,
+        ``explanations_by_model``, and ``circuit_data``.
+
+    Examples:
+        >>> sorted(model_page_extras({}, []))
+        ['circuit_data', 'concept_atlas', 'concept_map', 'coverage', 'explanations_by_model']
     """
     from openinterpretability.builder.concept_map_view import atlas_view, map_view
     from openinterpretability.builder.coverage import coverage_view

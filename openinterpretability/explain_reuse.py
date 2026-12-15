@@ -33,7 +33,12 @@ class Reuse:
 
     @property
     def fields(self) -> dict:
-        """The new record's ``previous`` and ``reused``."""
+        """The new record's ``previous`` and ``reused``.
+
+        Examples:
+            >>> Reuse("level", "e1").fields
+            {'previous': 'e1', 'reused': True}
+        """
         return {"previous": self.previous, "reused": self.action == "level"}
 
 
@@ -49,6 +54,13 @@ def look_first(wiki_dir: Path, model: str, prompt: str, position: int, target: f
         target: Target coverage share, or ``None`` to use :data:`TARGET`.
         level: Requested narrative detail level.
         writes: Whether the command writes a new explanation record.
+
+    Returns:
+        :class:`Reuse` decision for the command.
+
+    Examples:
+        >>> look_first(getfixture("tmp_path"), "m", "Hi", 0, None, "short", writes=False)
+        Reuse(action='run', previous=None, message='')
     """
     import click
 
@@ -73,6 +85,13 @@ def decide(wiki_dir: Path, model: str, prompt: str, position: int, target: float
         position: Token index in ``prompt`` where the answer occurs.
         target: Target coverage share to satisfy.
         level: Requested narrative detail level.
+
+    Returns:
+        :class:`Reuse` decision indicating ``done``, ``level``, or ``run``.
+
+    Examples:
+        >>> decide(getfixture("tmp_path"), "m", "Hi", 0, 0.8, "short")
+        Reuse(action='run', previous=None, message='')
     """
     from openinterpretability.core.explanation_records import LEVELS, best, prompt_records
 
@@ -103,6 +122,15 @@ def href(record) -> str:
 
     Args:
         record: Explanation record with ``model_name``, ``prompt_id``, and ``id``.
+
+    Returns:
+        Full site URL for the explanation record's page.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(model_name="m", prompt_id="p1", id="e1")
+        >>> href(rec)
+        'https://open-interpretability.com/models/m/explanations/p1/e1.html'
     """
     from openinterpretability.builder.hrefs import explanation_href
     from openinterpretability.core.identifiers import model_slug

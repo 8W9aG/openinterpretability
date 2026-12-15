@@ -38,6 +38,9 @@ def states(runner, prompt: str, hooks=None) -> torch.Tensor:
         runner: Model runner that encodes prompts and installs ablation hooks.
         prompt: Prompt text to run through the model.
         hooks: Optional ``(neurons, heads)`` hook dicts that ablate units.
+
+    Returns:
+        Residual-stream tensor of shape ``[layers + 1, tokens, d_model]`` on CPU.
     """
     neurons, heads = hooks or ({}, {})
     with runner.hooks(neurons, None, heads):
@@ -54,6 +57,9 @@ def lens(runner, hidden: torch.Tensor) -> torch.Tensor:
     Args:
         runner: Model runner providing the final norm and output unembedding.
         hidden: Residual-stream tensor of shape ``[layers + 1, tokens, d_model]``.
+
+    Returns:
+        Probability tensor of shape ``[layers + 1, vocab]`` on CPU.
     """
     hidden = hidden[:, -1]  # the lens reads the last position, where the answer is made
     norm, unembed = runner.final_norm(), runner.model.get_output_embeddings()
@@ -73,6 +79,14 @@ def candidates(probs: dict[str, torch.Tensor], answer: int) -> list[int]:
     Args:
         probs: Map from prompt text to per-layer vocabulary probability tensors.
         answer: Token id of the claim's target answer.
+
+    Returns:
+        Ordered list of distinct candidate token ids starting with ``answer``.
+
+    Examples:
+        >>> p = torch.tensor([[0.1, 0.7, 0.2]])
+        >>> candidates({"p1": p}, answer=2)
+        [2, 1]
     """
     out = [answer]
     for p in probs.values():
@@ -85,6 +99,15 @@ def basis(hidden: dict[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
 
     Args:
         hidden: Map from prompt text to residual-stream tensors across layers.
+
+    Returns:
+        Pair ``(mean, directions)`` with shapes ``[d_model]`` and ``[k, d_model]``.
+
+    Examples:
+        >>> h = {"p": torch.tensor([[[1.0, 0.0], [0.0, 1.0]]])}
+        >>> mean, dirs = basis(h)
+        >>> tuple(mean.shape), tuple(dirs.shape)
+        ((2,), (2, 2))
     """
     rows = torch.cat([_scaled(h).reshape(-1, h.shape[-1]) for h in hidden.values()])
     mean = rows.mean(0)
@@ -114,6 +137,9 @@ def route_space(runner, means, route, labels, prompt: str, texts) -> tuple[dict,
         labels: Unit labels matching ``route`` in order.
         prompt: Original prompt text on which route write directions are measured.
         texts: Corpus texts sampled to build the background state cloud.
+
+    Returns:
+        Pair ``(space, saved)`` of the fitted space dict and its rounded cloud and arrows.
     """
     from openinterpretability import embedding_space as es
 
@@ -192,6 +218,9 @@ def measures(runner, means, prompts: list[str], answer: int, route: list,
         labels: Unit labels matching ``route`` in order.
         model: Model name used to load a fitted embedding space, or empty to skip it.
         texts: Optional corpus texts used to fit the route space.
+
+    Returns:
+        Per-prompt dict of ``clean``, ``route_off``, and ``unit_off`` views, plus ``_route_space``.
     """
     from openinterpretability import embedding_space as es
     from openinterpretability.explain import mean_ablation

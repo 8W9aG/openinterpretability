@@ -40,7 +40,7 @@ defaults below.
                        claude-sonnet-5-5 for next-issue; '' for claude's own; see
                        docs/analyses/driver-model-pilot.md)
   --provider NAME      Drive each session with another provider's model: deepseek, zai,
-                       muse, gemini, grok or anthropic (`open-interpretability provider list`;
+                       haiku, gemini, grok or anthropic (`open-interpretability provider list`;
                        docs/providers.md). The driver defaults to the profile's model.
   --corpus PATH        Scan corpus (default: each model's shared weekly `mixed` corpus)
   --max N              Stop after N experiments; 0 = until claude fails (default: 0)
@@ -338,6 +338,7 @@ spent() {
 }
 
 # Every loop's ledgers and sessions logged today (UTC), as `open-interpretability costs` arguments.
+# openinterpretability/loop_budget.py's todays_logs reads the same files: change both together.
 todays_logs() {
   local f day
   day=$(date -u +%Y%m%d)

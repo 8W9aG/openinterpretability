@@ -5,13 +5,10 @@ Then a probe that "fails" on A may be handled by B. Also, ablating A alone can s
 effect, because B compensates. So we record A's partner neuron *poles* during the scan,
 and the reviewer ablates A together with them.
 
-Pole strengths are sparse and heavy-tailed: most tokens are exactly zero. So a global
-Pearson correlation mostly measures agreement on "nothing is happening", and a few
-large values drive it. :class:`PartnerSearch` ranks partners by the 95% lower bound of
-their co-activation lift instead. That looks only at the regime where redundancy
-matters, and does not reward a handful of chance coincidences. It also reports a rank
-(Spearman) correlation per partner pole. Pearson on signed
-activations is kept for reference.
+Pole strengths are sparse and heavy-tailed, so global Pearson mostly measures agreement on
+zeros. :class:`PartnerSearch` ranks partners by the 95% lower bound of co-activation lift
+instead, focusing on the active regime without rewarding chance coincidences. It also
+reports Spearman per partner pole and keeps Pearson on signed activations for reference.
 """
 
 from __future__ import annotations
@@ -24,6 +21,7 @@ import torch.nn.functional as F
 from openinterpretability.core.schemas import CorrelatedNeuron, JointAblation, Pole
 from openinterpretability.core.stats import spearman_columns
 from openinterpretability.harness.hooks import Inputs, NeuronHookRunner, isolate_pole
+from openinterpretability.harness.joint_contrast import _KL_BLOCK, Contrast
 
 
 class CovarianceAccumulator:
@@ -47,6 +45,12 @@ class CovarianceAccumulator:
         Args:
             target: Pole strengths of shape ``[n]`` for the target neuron.
             layer_acts: Raw layer activations of shape ``[n, width]``.
+
+        Examples:
+            >>> acc = CovarianceAccumulator(width=2)
+            >>> acc.update(torch.tensor([1.0, 2.0]), torch.tensor([[1.0, 0.0], [2.0, 0.0]]))
+            >>> acc.n
+            2
         """
         x, y = target.double(), layer_acts.double()
         self.n += x.numel()
@@ -57,7 +61,18 @@ class CovarianceAccumulator:
         self.sxy += (x[:, None] * y).sum(0)
 
     def correlations(self) -> torch.Tensor:
-        """Pearson's r between the target and each column; 0 where either has no variance."""
+        """Pearson's r between the target and each column; 0 where either has no variance.
+
+        Returns:
+            Float64 tensor ``[width]`` of Pearson correlations clamped to ``[-1, 1]``.
+
+        Examples:
+            >>> acc = CovarianceAccumulator(width=2)
+            >>> t = torch.tensor([0.0, 1.0, 2.0])
+            >>> acc.update(t, torch.tensor([[0.0, 5.0], [1.0, 5.0], [2.0, 5.0]]))
+            >>> acc.correlations().round(decimals=2).tolist()
+            [1.0, 0.0]
+        """
         n = max(self.n, 1)
         cov = self.sxy / n - (self.sx / n) * (self.sy / n)
         var_x = self.sxx / n - (self.sx / n) ** 2
@@ -69,12 +84,8 @@ class CovarianceAccumulator:
 class PartnerSearch:
     """Stream a scan and find the neuron poles that co-activate with the target pole.
 
-    Keeps, with fixed-seed randomness so results are reproducible:
-
-    * a uniform reservoir sample of tokens (target strength + whole-layer activations),
-      for partner base rates, 99th-percentile "active" thresholds and Spearman;
-    * the ``top_k`` tokens where the target is strongest, which hold the target's
-      active regime. It is rare, so a uniform sample would barely contain it.
+    Keeps a seeded uniform reservoir sample for base rates, 99th-percentile thresholds, and
+    Spearman. Also keeps the ``top_k`` strongest target tokens for the active regime.
 
     Args:
         width: Number of neurons in the tracked MLP layer.
@@ -97,16 +108,25 @@ class PartnerSearch:
     def update(self, target: torch.Tensor, layer_acts: torch.Tensor, ids=None) -> None:
         """Add a batch to the Pearson sums, the reservoir and the top-k tokens.
 
-        ``ids`` are the tokens' ids, for each partner's top tokens (#3240). Without them,
-        partners have no top tokens.
+        ``ids`` are the tokens' ids for each partner's top tokens (#3240).
 
         Args:
             target: Pole strengths of shape ``[n]`` for the target neuron.
             layer_acts: Raw layer activations of shape ``[n, width]``.
             ids: Optional token IDs aligned with ``target``, for partner top tokens.
+
+        Examples:
+            >>> s = PartnerSearch(width=2, reservoir=8, top_k=4, seed=0)
+            >>> s.update(torch.tensor([0.0, 1.0]), torch.tensor([[0.0, 0.0], [1.0, 2.0]]))
+            >>> s.seen
+            2
         """
         target, rows = target.float(), layer_acts.half()
-        ids = torch.full((target.numel(),), -1, dtype=torch.long) if ids is None else ids.long()
+        ids = (
+            torch.full((target.numel(),), -1, dtype=torch.long)  # pragma: no mutate, equivalent
+            if ids is None
+            else ids.long()
+        )
         self.pearson.update(target, layer_acts)
 
         # Reservoir sampling (Algorithm R), vectorised per batch.
@@ -118,11 +138,8 @@ class PartnerSearch:
         if rest.numel():
             index = self.seen + rest + 1
             slots = (torch.rand(rest.numel(), generator=self.generator) * index).long()
-            for i, slot in zip(
-                rest[slots < self.reservoir].tolist(),
-                slots[slots < self.reservoir].tolist(),
-                strict=True,
-            ):
+            keep_mask = slots < self.reservoir
+            for i, slot in zip(rest[keep_mask].tolist(), slots[keep_mask].tolist(), strict=True):
                 self.res_target[slot] = target[i]
                 self.res_rows[slot] = rows[i]
                 self.res_ids[slot] = ids[i]
@@ -157,6 +174,17 @@ class PartnerSearch:
             k: Maximum number of partner poles to return.
             quantile: Reservoir quantile used as each partner's active threshold.
             decode: Optional tokenizer decode callable for listing partner top tokens.
+
+        Returns:
+            Up to ``k`` partner poles ranked by lift lower bound, or ``[]`` for < 3 tokens.
+
+        Examples:
+            >>> s = PartnerSearch(width=2, reservoir=8, top_k=4, seed=0)
+            >>> x = torch.tensor([0.0, 0.0, 2.0, 3.0])
+            >>> y = torch.tensor([[0.0, 0.0], [0.0, 0.0], [2.0, 3.0], [3.0, 4.0]])
+            >>> s.update(x, y)
+            >>> [(p.neuron_idx, p.pole) for p in s.partners(0, 1.0, k=1, quantile=0.5)]
+            [(1, 'positive')]
         """
         if self.res_target.numel() < 3:
             return []
@@ -178,10 +206,7 @@ class PartnerSearch:
         pearson = self.pearson.correlations()
 
         candidates = [c for c in range(2 * width) if c % width != exclude]  # not itself
-        order = sorted(
-            candidates,
-            key=lambda c: (-float(lower[c]), -abs(float(rho[c])), c),
-        )[:k]
+        order = sorted(candidates, key=lambda c: (-float(lower[c]), -abs(float(rho[c])), c))[:k]
         return [
             CorrelatedNeuron(
                 neuron_idx=c % width,
@@ -234,6 +259,13 @@ def wilson_lower(successes: torch.Tensor, n: int, z: float = 1.96) -> torch.Tens
         successes: Count of co-active events per partner pole.
         n: Total number of active target tokens.
         z: Normal quantile for the confidence bound (1.96 for 95%).
+
+    Returns:
+        Non-negative tensor of lower confidence bounds matching ``successes``.
+
+    Examples:
+        >>> round(float(wilson_lower(torch.tensor(8.0), 10)), 4)
+        0.4902
     """
     p = successes / n
     centre = p + z * z / (2 * n)
@@ -315,6 +347,9 @@ def joint_ablation(
         neuron_idx: Index of the target neuron in ``layer``.
         pole: Pole of the target neuron to ablate.
         partners: Indices of partner neurons in ``layer`` to mean-ablate.
+
+    Returns:
+        :class:`JointAblation` with single, partner, and joint KL divergences and shares.
     """
     from openinterpretability.harness.layer_major import map_layer_major
 
@@ -335,23 +370,29 @@ def joint_ablation(
     }
     if len(partners):
         fns["partners"] = _ablation_hook(neuron_idx, pole, partner_idx, means, False, True)
-    kl = _kl_means(runner, encoded, fns, layer)
+    kl, contrast = _kl_means(runner, encoded, fns, layer)
     kl_single, kl_partners, kl_joint = kl["single"], kl.get("partners", 0.0), kl["joint"]
     ratio = (kl_joint - kl_partners) / kl_single if kl_single > 1e-9 else None
+    interaction, additive = (None, None) if ratio is None else contrast.shares()
     return JointAblation(
         partners=list(partners),
         kl_single=round(kl_single, 9),
         kl_partners=round(kl_partners, 9),
         kl_joint=round(kl_joint, 9),
         redundancy_ratio=None if ratio is None else round(ratio, 6),
+        interaction=None if interaction is None else round(interaction, 6),
+        additive_ratio=None if additive is None else round(additive, 6),
     )
 
 
 @torch.no_grad()
 def _kl_means(
     runner: NeuronHookRunner, encoded: Sequence[dict], fns: dict[str, Callable], layer: int
-) -> dict[str, float]:
+) -> tuple[dict[str, float], Contrast]:
     """Mean KL(clean ‖ ablated) per token over every prompt, for each ablation in ``fns``.
+
+    It also returns the four-point contrast of the same runs. Its sums stay zero when
+    ``fns`` doesn't hold all three corners of :class:`Contrast`.
 
     Each prompt's clean distribution is computed once and reused for every ablation. A
     streamed model runs the clean prompt and its ablations as rows of fewer passes
@@ -370,14 +411,16 @@ def _kl_means(
 
     variants: list[str | None] = [None, *fns]  # None is the clean run, so it comes first
 
-    def prompt_kls(enc: dict) -> tuple[dict[str, float], int]:
-        """One prompt's summed KL per ablation, and its token count.
+    with_contrast = set(Contrast.CORNERS) <= set(fns)
+
+    def prompt_kls(enc: dict) -> tuple[dict[str, float], int, Contrast]:
+        """One prompt's summed KL per ablation, its token count and its contrast.
 
         Args:
             enc: Single pre-encoded prompt dictionary.
         """
         rows = stream_rows(runner, enc["input_ids"].shape[1], 1, logits=True)
-        sums, clean, tokens = dict.fromkeys(fns, 0.0), None, 0
+        sums, clean, tokens, contrast = dict.fromkeys(fns, 0.0), None, 0, Contrast()
         for start in range(0, len(variants), rows):
             chunk = variants[start : start + rows]
             log_probs = _variant_log_probs(runner, enc, chunk, fns, layer)
@@ -386,13 +429,19 @@ def _kl_means(
                     clean, tokens = row, row.shape[0]
                 else:
                     sums[name] += _kl_sum(row, clean)
-        return sums, tokens
+                    if with_contrast:
+                        contrast.add(name, row, clean)
+        return sums, tokens, contrast
 
     longest = max(e["input_ids"].shape[1] for e in encoded)
     per_prompt = map_layer_major(runner, prompt_kls, encoded, tokens=longest)
-    tokens = sum(n for _, n in per_prompt)
-    totals = {name: sum(sums[name] for sums, _ in per_prompt) for name in fns}
-    return {name: max(0.0, total / max(tokens, 1)) for name, total in totals.items()}
+    tokens = sum(n for _, n, _ in per_prompt)
+    totals = {name: sum(sums[name] for sums, _, _ in per_prompt) for name in fns}
+    contrast = Contrast()
+    for _, _, one in per_prompt:
+        contrast.merge(one)
+    kls = {name: max(0.0, total / max(tokens, 1)) for name, total in totals.items()}
+    return kls, contrast
 
 
 def _variant_log_probs(runner, enc: dict, chunk, fns: dict[str, Callable], layer: int):
@@ -422,11 +471,6 @@ def _variant_log_probs(runner, enc: dict, chunk, fns: dict[str, Callable], layer
     ablates = any(name is not None for name in chunk)
     logits = runner.run_with_interventions(batch, {layer: per_row} if ablates else None)
     return list(_log_probs(logits))
-
-
-# Positions per block in the log-softmax and the KL. A block of 64 is 39 MB at
-# Qwen2.5's 151,936 tokens. Whole, each step made a copy of the prompt's logits.
-_KL_BLOCK = 64
 
 
 def _log_probs(logits: torch.Tensor) -> torch.Tensor:

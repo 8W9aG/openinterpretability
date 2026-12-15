@@ -125,21 +125,33 @@ def test_a_gated_patch_reports_kl_where_the_gate_opens_and_shuts(tmp_path):
 def test_a_large_footprint_is_written_per_layer():
     from openinterpretability.interference.run import FOOTPRINT_ROWS, compact
 
-    feet = [{"table": "footprint", "layer": i % 3, "neuron": i, "studied": i == 7, "edited": False}
-            for i in range(FOOTPRINT_ROWS + 5)]  # fmt: skip
+    feet = [{"table": "footprint", "layer": i % 3, "neuron": i, "studied": i == 7,
+             "edited": i in (0, 3, 6)} for i in range(FOOTPRINT_ROWS + 5)]  # fmt: skip
     out = compact([{"table": "summary"}, *feet])
     layers = [r for r in out if r["table"] == "footprint_layer"]
     assert sum(r["moved"] for r in layers) == FOOTPRINT_ROWS + 5 and len(layers) == 3
+    assert [r["studied"] for r in layers] == [0, 1, 0]
+    assert [r["edited"] for r in layers] == [3, 0, 0]
     assert [r["neuron"] for r in out if r["table"] == "footprint"] == [7]  # studied ones stay
     small = [{"table": "summary"}, *feet[:3]]
     assert compact(small) == small
 
 
 def test_stats_tracks_each_neurons_variance_independently():
-    from openinterpretability.interference.units import Stats
+    from openinterpretability.interference.units import Stats, activation_stats
 
     stats = Stats(n=4)
     a = torch.tensor([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [4.0, 4.0]])
     b = torch.tensor([[2.0, 40.0], [4.0, 30.0], [6.0, 20.0], [8.0, 10.0]])
     stats.add(0, a, b)
     assert stats.pearson(0).tolist() == pytest.approx([1.0, -1.0])
+
+    signed = Stats(n=3)
+    signed.add(0, torch.tensor([[-1.0, 2.0], [3.0, -4.0], [-5.0, 0.0]]), torch.zeros(3, 2))
+    assert signed.sums[0]["neg"].tolist() == pytest.approx([6.0, 4.0])
+    assert signed.sums[0]["pos"].tolist() == pytest.approx([3.0, 2.0])
+
+    runner = _runner()
+    batch = torch.randint(1, VOCAB, (2, 8))
+    seen = activation_stats(Plain(runner, "base"), Plain(runner, "same"), [batch], n_layers=1)
+    assert seen.n == 14  # 2 rows * (8 - 1) scored tokens after dropping position 0

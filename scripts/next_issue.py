@@ -10,7 +10,9 @@ that the release has served least, then oldest first.
 An issue labelled ``muse`` is for Muse (``docs/muse.md``), not for this loop. It is never a
 candidate, never answered, and never listed as unprioritised.
 
-A candidate, or this agent's started issue (#8222), waits while an open issue blocks it.
+An issue waits while its newest comment is a ``**Question**``, or a ``**Waiting until
+YYYY-MM-DD**`` with a later day (#13327). A candidate, or this agent's started issue (#8222),
+also waits while an open issue blocks it.
 The relation is GitHub's "blocked by", which ``linear_sync.py`` syncs with Linear (#3842).
 
 An answered issue comes before all of them, and this agent's own stalled issues come next
@@ -51,7 +53,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import issue_state  # noqa: E402
-from claim_expiry import LAPSE_HOURS, issue_comments, lapsed  # noqa: E402
+from claim_expiry import LAPSE_HOURS, issue_comments, lapsed, pr_activity  # noqa: E402
 from claims import issue_claims, newest_claim, own_claims  # noqa: E402
 from issue_blockers import unblocked  # noqa: E402
 from issue_resume import open_pr_mentions, own_stalled, stalled, view_issue  # noqa: E402
@@ -66,6 +68,7 @@ from next_issue_helpers import (  # noqa: E402, F401
     claim_command,
     describe,
     for_muse,
+    holds,
     is_agent,
     labels,
     own,
@@ -75,12 +78,14 @@ from next_issue_helpers import (  # noqa: E402, F401
     reply_time,
     unprioritised,
     unstarted,
+    waiting,
     waiting_answer,
 )
 from release_claim import is_release_issue  # noqa: E402
 
 HELD_AREAS = ("area: models",)  # not pulled into a release (see the docstring)
 RUNNERS_UP = 4
+RELEASE_LABEL_COLOR = "BFD4F2"  # matches the repository's release: <version> labels
 
 
 def gh_json(*args: str):
@@ -169,8 +174,20 @@ def comments_of(number: str) -> list[dict]:
     return issue_comments(issue_state.REPO, number)
 
 
+def prs_of(number: str) -> list[str]:
+    """The times at which the maintainer's pull requests for the issue made progress.
+
+    Args:
+        number: GitHub issue number as a string.
+    """
+    return pr_activity(issue_state.REPO, number, issue_state.MAINTAINER)
+
+
 def lapsed_claims(states: dict) -> list[int]:
     """The In Progress issues whose claim has lapsed, oldest number first (#9630).
+
+    A claim lapses when neither an update from its agent nor a pull request that names the
+    issue came in the last ``LAPSE_HOURS`` (``claim_expiry``, #12477).
 
     Args:
         states: Linear state and priority metadata keyed by issue number string.
@@ -178,12 +195,18 @@ def lapsed_claims(states: dict) -> list[int]:
     Returns:
         The issue numbers.
     """
-    return sorted(
-        number
-        for number, held in issue_claims().items()
-        if states.get(str(number), {}).get("state") == "In Progress"
-        and lapsed(newest_claim(held), comments_of(str(number)), issue_state.MAINTAINER)
-    )
+    out = []
+    for number, held in issue_claims().items():
+        if states.get(str(number), {}).get("state") != "In Progress":
+            continue
+        message, comments = newest_claim(held), comments_of(str(number))
+        # A recent pull request for the issue also renews the claim (#12477). Ask GitHub for
+        # them only when the comments alone say that the claim lapsed.
+        if lapsed(message, comments, issue_state.MAINTAINER) and lapsed(
+            message, comments, issue_state.MAINTAINER, activity=prs_of(str(number))
+        ):
+            out.append(number)
+    return sorted(out)
 
 
 def answered(states: dict) -> list[dict]:
@@ -228,8 +251,8 @@ def open_blockers(number: str) -> list[int]:
 def pick(ranked: list[dict], blocked: dict | None = None) -> tuple[dict | None, list[dict]]:
     """The first eligible issue in ``ranked``, and up to RUNNERS_UP eligible ones after it.
 
-    An issue that waits on the maintainer's answer (:func:`asked`) is skipped. So is one that
-    an open issue blocks. ``blocked`` gets its number and its open blockers.
+    An issue that waits on the maintainer's answer or on a day (:func:`holds`) is skipped.
+    So is one that an open issue blocks. ``blocked`` gets its number and its open blockers.
 
     Args:
         ranked: Candidate issue mappings ordered from best to worst.
@@ -238,7 +261,7 @@ def pick(ranked: list[dict], blocked: dict | None = None) -> tuple[dict | None, 
     chosen: list[dict] = []
     for issue in ranked:
         number = str(issue["number"])
-        if not issue_state.eligibility(number)[0] or asked(comments_of(number)):
+        if not issue_state.eligibility(number)[0] or holds(comments_of(number)):
             continue
         if by := open_blockers(number):
             if blocked is not None:
@@ -277,7 +300,7 @@ def resumable(states: dict, served: Counter, blocked: dict) -> tuple[str, list[d
     Returns:
         ``"own"`` or ``"lapsed"``, and the issues, best first. The list can be empty.
     """
-    waits = lambda n: asked(comments_of(str(n)))  # noqa: E731
+    waits = lambda n: holds(comments_of(str(n)))  # noqa: E731
     view = lambda n: view_issue(issue_state.REPO, n)  # noqa: E731
     mentions = open_pr_mentions(issue_state.REPO, issue_state.MAINTAINER)
     free = lapsed_claims(states)
@@ -367,13 +390,20 @@ def set_priority(number: str, level: str) -> str:
 def pull_into(milestone: str, issue: dict) -> None:
     """Add ``issue`` to ``milestone`` and give it the release label.
 
+    Creates the ``release: <version>`` label when it is missing (#13331).
+
     Args:
         milestone: Title of the target release milestone.
         issue: GitHub issue mapping to assign to the milestone.
     """
     version = milestone.lstrip("v")
+    label = f"release: {version}"
+    subprocess.run(["gh", "label", "create", label, "--repo", issue_state.REPO,
+                    "--color", RELEASE_LABEL_COLOR, "--description",
+                    f"Planned for release {version}", "--force"],
+                   check=True, capture_output=True)  # fmt: skip
     subprocess.run(["gh", "issue", "edit", str(issue["number"]), "--repo", issue_state.REPO,
-                    "--milestone", milestone, "--add-label", f"release: {version}"],
+                    "--milestone", milestone, "--add-label", label],
                    check=True, capture_output=True)  # fmt: skip
 
 

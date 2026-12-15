@@ -38,13 +38,21 @@ _held: TextIO | None = None  # this process's open lock file, while it holds the
 
 
 def enabled() -> bool:
-    """Whether ``OPENINTERPRETABILITY_HEAVY_LOCK`` turns the lock on."""
+    """Whether ``OPENINTERPRETABILITY_HEAVY_LOCK`` turns the lock on.
+
+    Returns:
+        True when the environment variable is ``1``, ``true``, ``yes`` or ``on``.
+    """
     value = os.environ.get(ENABLE_ENV, "")  # pragma: no mutate, equivalent: unset is off
     return value.lower() in ("1", "true", "yes", "on")
 
 
 def lock_file() -> Path:
-    """``$OPENINTERPRETABILITY_HEAVY_LOCK_FILE``, else ``<cache folder>/heavy.lock``."""
+    """``$OPENINTERPRETABILITY_HEAVY_LOCK_FILE``, else ``<cache folder>/heavy.lock``.
+
+    Returns:
+        Path to the lock file used by :func:`heavy_job` and :func:`hold_for_process`.
+    """
     if value := os.environ.get(FILE_ENV):
         return Path(value)
     from openinterpretability.core.legacy_names import cache_base
@@ -99,7 +107,11 @@ def hold_for_process() -> None:
 
 @contextmanager
 def heavy_job() -> Iterator[None]:
-    """Hold the lock for a block, if it is on and not yet held."""
+    """Hold the lock for a block, if it is on and not yet held.
+
+    Yields:
+        None once the heavy-job lock is held or skipped.
+    """
     global _held
     if not _needed():
         yield
@@ -117,6 +129,9 @@ def main(argv: list[str]) -> int:
 
     Args:
         argv: Command and arguments to run while holding the heavy lock.
+
+    Returns:
+        The child process exit code, or ``2`` when ``argv`` is empty.
     """
     if not argv:
         print(

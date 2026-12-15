@@ -4,7 +4,7 @@
 
 **Mismatch.** Version 2 hedges version 1. Version 1's abstract says random and trained transformers "produce similarly interpretable SAE latents". Version 2 says the metrics are "surprisingly similar" under certain conditions, and adds a limitations section.
 
-**Status.** Planned. #5758 would run the repo's explanation scores on the trained and random-init GPT-2 units of `docs/analyses/untrained-null.md`. #5425 plans an untrained control for the concept map.
+**Status.** Used. `scripts/untrained_scores.py` tests the paper's claim with the repo's explanation scores, on the trained and random-init GPT-2 units of `docs/analyses/untrained-null.md` ([`untrained-scores.md`](../analyses/untrained-scores.md), #5758). #5425 plans an untrained control for the concept map.
 
 **Read.** On 2026-11-21 a `web-fetch` subagent read the abstract page and the HTML of both versions for this page's author, a model (Claude Opus 5.5). It had the whole text of each in the source's own words, through Appendix L of version 2. It saw the figure captions but not the figures, and the text gives few numbers.
 
@@ -40,7 +40,7 @@
 
 - **The protocol's verdict does separate the two.** `docs/analyses/untrained-null.md` audited 20 GPT-2 poles on trained and on random-init weights. 9 trained units VERIFIED against 2 random ones (one-sided Fisher p = 0.015), with mean probe balanced accuracy 0.87 against 0.62. The random units failed on specificity, because the reviewers' hard negatives fired too.
 - **Why the results can differ.** The paper scores an explanation on the unit's own texts. The registry's reviewer writes hard negatives and holdouts after seeing the explanation. Our reading: a broad explanation can score well on its own texts and still fail adversarial probes, which is where the random units fell.
-- **The repo's scores are untested on random weights.** `open-interpretability score` gives detection, fuzzing and embedding scores, like the paper's. The untrained-null study never ran them. #5758 would, so that we know whether a high score in the registry means more than a random model gives.
+- **The repo's scores barely separate the two.** [`untrained-scores.md`](../analyses/untrained-scores.md) (#5758) ran `open-interpretability score` on the same 40 units. The AUROCs of trained over random are 0.59 for detection, 0.77 for fuzzing and 0.54 for embedding, against 0.93 for the probe balanced accuracy. Unlike the paper, both arms score near chance, not high.
 - **An untrained control for the maps.** #5425 plans one for the concept map. The paper's point applies there too: a region that random poles also fill says little about what the model learned.
 - **No question for the maintainer.**
 - **Related pages.** [`evaluating-neuron-explanations.md`](evaluating-neuron-explanations.md) reviews sanity tests for explanation metrics, and [`beyond-top-activations.md`](beyond-top-activations.md) reviews why scoring on top activations alone misleads.

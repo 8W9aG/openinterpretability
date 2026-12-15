@@ -25,6 +25,7 @@ from openinterpretability.core.answer_records import (
     AnswerRecord,
     AnswerVerdict,
     RouteSpace,
+    baseline_rule,
     decide,
     parse_unit,
 )
@@ -431,7 +432,8 @@ def review(runner, means, claim: AnswerClaim, probes: AnswerProbes,
         "readings": readings, "route_space": RouteSpace(**routed) if routed else None,
     })  # fmt: skip
     status, gates = decide(measured, policy)
-    verdict = AnswerVerdict(status=status, gates=gates, policy=policy, measures=measured,
+    verdict = AnswerVerdict(status=status, gates=gates, baseline=baseline_rule(measured, policy),
+                            policy=policy, measures=measured,
                             reviewer_agent_model=probes.reviewer_agent_model,
                             timestamp=datetime.now(UTC))  # fmt: skip
     return AnswerRecord(claim=claim, probes=probes, verdict=verdict, remeasures=remeasures)

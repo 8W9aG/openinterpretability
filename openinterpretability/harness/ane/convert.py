@@ -19,7 +19,15 @@ MIN_MACOS = "macOS15"  # the deployment target: Core ML's fp16 ops for the ANE
 
 
 def available() -> bool:
-    """True if coremltools can be imported."""
+    """True if coremltools can be imported.
+
+    Returns:
+        True when coremltools is installed in this environment.
+
+    Examples:
+        >>> isinstance(available(), bool)
+        True
+    """
     try:
         import coremltools  # noqa: F401
     except ImportError:
@@ -28,7 +36,15 @@ def available() -> bool:
 
 
 def version() -> str | None:
-    """The coremltools version, or None if it is not installed."""
+    """The coremltools version, or None if it is not installed.
+
+    Returns:
+        Installed coremltools version string, or None when unavailable.
+
+    Examples:
+        >>> version() is None or isinstance(version(), str)
+        True
+    """
     try:
         import coremltools
     except ImportError:
@@ -91,6 +107,9 @@ def load(path: Path):
 
     Args:
         path: Directory path of the compiled ``.mlmodelc`` bundle.
+
+    Returns:
+        Loaded Core ML ``CompiledMLModel`` configured for CPU and Neural Engine.
     """
     import coremltools as ct
 
@@ -114,6 +133,14 @@ def feed(extra: dict[str, torch.Tensor]) -> dict[str, np.ndarray]:
 
     Args:
         extra: Named shape tensors (mask, positions, or rotary tables) to convert.
+
+    Returns:
+        Mapping from input name to float16 or int32 NumPy arrays.
+
+    Examples:
+        >>> arrays = feed({"mask": torch.zeros((2, 2)), "positions": torch.arange(2)})
+        >>> {k: str(v.dtype) for k, v in arrays.items()}
+        {'mask': 'float16', 'positions': 'int32'}
     """
     return {
         name: t.numpy().astype(np.float16 if t.is_floating_point() else np.int32)
@@ -131,6 +158,9 @@ def predict(model, inputs: torch.Tensor, extra: dict[str, np.ndarray]) -> torch.
         model: Loaded Core ML ``CompiledMLModel`` instance.
         inputs: Token ids ``[rows, seq]`` or residual stream ``[rows, seq, d_model]``.
         extra: Pre-converted auxiliary input arrays keyed by Core ML input name.
+
+    Returns:
+        Float32 output tensor with shape ``[rows, seq, width]``.
     """
     if inputs.is_floating_point():
         name, array = "resid", inputs.numpy().astype(np.float16)

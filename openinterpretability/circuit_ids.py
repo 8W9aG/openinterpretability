@@ -32,18 +32,36 @@ def jaccard(a: frozenset, b: frozenset) -> float:
     Args:
         a: First member set.
         b: Second member set.
+
+    Returns:
+        Jaccard similarity in ``[0.0, 1.0]``, or ``1.0`` when both sets are empty.
+
+    Examples:
+        >>> jaccard(frozenset("ab"), frozenset("bc"))
+        0.3333333333333333
     """
     return len(a & b) / len(a | b) if a | b else 1.0
 
 
-def clusters(model, rows: dict) -> list[frozenset]:
-    """The model's clusters: Leiden communities of its non-hub wiring edges, of 3+ units.
+def wiring_graph(model, rows: dict) -> nx.Graph:
+    """The model's non-hub wiring graph that :func:`clusters` divides into communities.
 
-    Each unit is named by its page (``models/<slug>/L3/N7.html``).
+    Each unit is named by its page (``models/<slug>/L3/N7.html``). An edge's weight is the
+    mean absolute weight of its readings, or 1e-6 when that mean is 0. The weights of the
+    two directions between one pair of units are added.
 
     Args:
-        model: Model entry whose wiring edges to cluster.
+        model: Model entry whose wiring edges to read.
         rows: Registry rows that supply the model's wiring readings.
+
+    Returns:
+        An undirected graph of page names, with a ``weight`` on each edge.
+
+    Examples:
+        >>> from openinterpretability.builder.tree import ModelNode
+        >>> g = wiring_graph(ModelNode("gpt2", "gpt2", 2, "models/gpt2/index.html"), {})
+        >>> g.number_of_edges()
+        0
     """
     from openinterpretability.builder.circuits import circuit_edges, hubs
 
@@ -57,6 +75,28 @@ def clusters(model, rows: dict) -> list[frozenset]:
         weight = sum(abs(r.weight or 0.0) for r in e.readings) / len(e.readings) or 1e-6
         old = graph.get_edge_data(a, b, {"weight": 0.0})["weight"]
         graph.add_edge(a, b, weight=old + weight)
+    return graph
+
+
+def clusters(model, rows: dict) -> list[frozenset]:
+    """The model's clusters: Leiden communities of its non-hub wiring edges, of 3+ units.
+
+    Leiden runs with the networkx defaults: the Constant Potts Model at resolution 1
+    (``docs/analyses/circuit-resolution.md``).
+
+    Args:
+        model: Model entry whose wiring edges to cluster.
+        rows: Registry rows that supply the model's wiring readings.
+
+    Returns:
+        Sorted list of member frozensets with at least :data:`MIN_SIZE` units.
+
+    Examples:
+        >>> from openinterpretability.builder.tree import ModelNode
+        >>> clusters(ModelNode("gpt2", "gpt2", 2, "models/gpt2/index.html"), {})
+        []
+    """
+    graph = wiring_graph(model, rows)
     if graph.number_of_edges() == 0:
         return []
     found = nx.community.leiden_communities(graph, weight="weight", seed=SEED)
@@ -71,6 +111,13 @@ def match(old: dict[str, frozenset], new: list[frozenset]) -> dict[int, str]:
     Args:
         old: Existing circuits mapped from circuit id to member set.
         new: Newly detected clusters, each as a member set.
+
+    Returns:
+        Mapping from new cluster index to matched old circuit id.
+
+    Examples:
+        >>> match({"C1": frozenset("abc")}, [frozenset("abcd")])
+        {0: 'C1'}
     """
     graph = nx.Graph()
     for i, members in enumerate(new):
@@ -112,6 +159,14 @@ def update(old: dict[str, frozenset], new: list[frozenset], date: str, ever=()) 
         new: Newly detected clusters to name and diff against ``old``.
         date: ISO date string recorded on each emitted event.
         ever: All circuit ids the model ever used, so retired ids never repeat.
+
+    Returns:
+        :class:`Update` holding the active circuits and the emitted lineage events.
+
+    Examples:
+        >>> res = update({}, [frozenset("abc")], "2026-11-16")
+        >>> sorted(res.circuits), res.events[0]["event"]
+        (['C1'], 'new')
     """
     paired, out, events = match(old, new), {}, []
     counter = _next_id({*old, *ever})
@@ -146,6 +201,13 @@ def path_for(model_slug: str, folder: Path = CIRCUITS_DIR) -> Path:
     Args:
         model_slug: Filename-safe model slug.
         folder: Directory that stores per-model lineage files.
+
+    Returns:
+        Path to ``<folder>/<model_slug>.jsonl``.
+
+    Examples:
+        >>> str(path_for("gpt2", Path("circuits")))
+        'circuits/gpt2.jsonl'
     """
     return folder / f"{model_slug}.jsonl"
 
@@ -155,6 +217,13 @@ def load(path: Path) -> tuple[dict[str, frozenset], set[str]]:
 
     Args:
         path: Lineage JSONL file to read.
+
+    Returns:
+        Pair ``(circuits, ever)`` of active circuits and all circuit ids seen in ``path``.
+
+    Examples:
+        >>> load(getfixture("tmp_path") / "missing.jsonl")
+        ({}, set())
     """
     lines = path.read_bytes().decode().splitlines() if path.exists() else []
     events = [json.loads(line) for line in lines if line.strip()]
@@ -166,6 +235,14 @@ def load_events(events: list[dict]) -> dict[str, frozenset]:
 
     Args:
         events: Lineage event dicts in file order.
+
+    Returns:
+        Mapping from each surviving circuit id to its newest member frozenset.
+
+    Examples:
+        >>> out = load_events([{"event": "new", "id": "C1", "members": ["a", "b"]}])
+        >>> sorted(out["C1"])
+        ['a', 'b']
     """
     circuits: dict[str, frozenset] = {}
     for event in events:
@@ -182,6 +259,12 @@ def append(path: Path, events: list[dict]) -> None:
     Args:
         path: Lineage JSONL file to append to.
         events: New event dicts to write. An empty list writes nothing.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "m.jsonl"
+        >>> append(p, [{"date": "2026-11-16", "event": "new", "id": "C1", "members": ["a"]}])
+        >>> sorted(load(p)[1])
+        ['C1']
     """
     if not events:
         return

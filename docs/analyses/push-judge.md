@@ -66,4 +66,4 @@ Not as the post ranks them, by the size of the change. At a push matched by size
 - **Short replies.** 32 tokens, and 6 prompts. The post uses 80 tokens and 15 to 30 questions. A persona or a topic may need longer text.
 - **The match favours poles a little.** The judges saw only the pole's explanation, so the match asks whether a reply fits that reading. A partner has its own reading, which nobody wrote down. Its replies can fit that reading and still score 0 here. The table measures agreement with the pole's reading, not how clean each unit is.
 
-Follow-up: #8840 pushes at a matched KL, with a second judge, on all 407 VERIFIED poles.
+Follow-up: [`push-judge-kl.md`](push-judge-kl.md) (#8840) pushes all 473 VERIFIED poles at a matched KL, with two judges.

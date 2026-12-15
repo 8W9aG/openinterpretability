@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Yesterday athletes run speedy laps briskly swiftly energetically daily routinely yearly.",
+      "rationale": "Tests quiet-on-content-words claim for 'run' as verb. Probe contains verb run plus nouns/adjectives/adverbs only, no claimed joining tokens and, a, the, to, of, in, than, but, it and no comma. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday coach praised long morning run highly warmly openly daily routinely yearly.",
+      "rationale": "Tests quiet-on-content-words claim for 'run' as noun, same string different POS from verb. Probe contains noun run plus content words only, no claimed joining tokens or comma. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday sailors spotted that distant ship briskly yearly steadily daily routinely.",
+      "rationale": "Tests determiner claim with 'that' as determiner. Probe contains that as demonstrative determiner, not claimed articles a/the, and no other claimed tokens to, of, in, and, but, than, it or comma. Does not literally match claimed joining determiners, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday captain announced that crew survived briskly yearly steadily daily routinely.",
+      "rationale": "Tests conjunction claim with 'that' as complementizer. Probe contains that introducing clause but that is not in claimed list and, but, than and no other claimed tokens or comma. Does not literally match claimed joining tokens, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday designers declared neon green truly in worldwide daily routinely yearly.",
+      "rationale": "Tests preposition ' in' joining claim, same string other sense. Probe contains string in but as fashion adjective meaning fashionable, not preposition introducing constituent, and no other claimed tokens or comma. Role differs from named preposition role, so no literal joining-trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Teachers warned excuses allow zero buts strictly daily routinely yearly steadily.",
+      "rationale": "Tests conjunction ' but' joining claim, same word other sense as noun. Probe contains buts as plural noun object, not mid-sentence conjunction joining, and no other claimed tokens or comma. Token ' buts' does not literally match claimed ' but', hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Puppies chased squirrels yesterday. And dogs barked loudly afterwards daily routinely.",
+      "rationale": "Tests mid-sentence joining requirement for ' and', feature in unusual position sentence-initial after period. Probe contains capital And sentence-initial, not lowercase mid-sentence and, and no other claimed tokens or comma. No literal mid-sentence trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Pirates celebrated victory loudly yesterday. But crew demanded extra rum nightly daily.",
+      "rationale": "Tests mid-sentence joining requirement for ' but', feature in unusual position sentence-initial after period. Probe contains capital But sentence-initial, not mid-sentence joining, and no other claimed tokens or comma. No literal mid-sentence trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Puppies chased squirrels briskly yesterday morning daily routinely yearly steadily swiftly.",
+      "rationale": "Tests same-topic no-feature control for children's story domain. Probe keeps story vocabulary but removes all claimed joining tokens and, a, the, to, of, in, than, but, it and comma, using only content words. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Tom approached wild leopard cautiously yesterday morning daily routinely yearly steadily.",
+      "rationale": "Tests same-topic no-feature control for leopard fence examples. Probe keeps leopard topic but uses only content words, no claimed tokens or comma. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Dogs barked loudly! Cats hissed fiercely! Birds chirped sweetly daily yearly routinely.",
+      "rationale": "Tests delimiter control for comma claim. Probe contains exclamation delimiters with same boundary function but no claimed comma or joining tokens. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Dictionary defines term ands lengthy yesterday daily routinely yearly steadily briskly.",
+      "rationale": "Tests conjunction ' and' joining claim with metalinguistic mention. Probe contains ands as plural noun, not conjunction joining constituents, and no other claimed tokens or comma. Token does not literally match claimed ' and', hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday marathon drew exactly 12000 runners worldwide daily routinely yearly steadily.",
+      "rationale": "Tests comma joining claim, same delimiter other function in number. Probe uses 12000 without comma, not comma joining constituents, and no other claimed tokens. No literal joining-trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Function resetcache clears stored values daily routinely yearly steadily briskly swiftly.",
+      "rationale": "Tests cross-genre code topic without feature. Probe is code-description style with content words only, no claimed joining tokens or comma. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Chef prepared spicy stew garlic daily routinely yearly steadily briskly swiftly energetically.",
+      "rationale": "Tests preposition of/in versus other ways to introduce constituents. Probe uses bare nouns without claimed tokens and, a, the, to, of, in, than, but, it or comma. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Pilots landed small plane daily routinely yearly steadily briskly swiftly energetically quietly.",
+      "rationale": "Tests preposition claim without using claimed prepositions. Probe describes landing with content words and adverbs only, contains no claimed joining tokens or comma. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "And kittens napped quietly mornings daily routinely yearly steadily briskly swiftly.",
+      "rationale": "Tests position and first-token floor control. Probe's only frequent joining string And is first token which is not measured, remaining tokens contain no claimed mid-sentence joining tokens or comma. No measured literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Sailors mended nets patiently yesterday. Divers repaired hulls quickly daily routinely yearly.",
+      "rationale": "Tests sentence-boundary without joining tokens. Probe has period boundary and clause-initial Divers but no claimed mid-sentence joining tokens or comma. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Captain crew survived harsh voyage daily routinely yearly steadily briskly swiftly.",
+      "rationale": "Tests quiet-on-content-words with possessive avoiding of. Probe uses bare compound noun instead of of-phrase and contains no claimed tokens or comma. No literal trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Students hoped term grade a improves daily routinely yearly steadily briskly swiftly.",
+      "rationale": "Tests article ' a' joining claim, same token other sense as grade noun. Probe contains a as grade label, not article introducing constituent, and no other claimed tokens or comma. Role differs from named article role, so no literal joining-trigger match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday chef chopped onions and simmered broth slowly for dinner service.",
+      "rationale": "Tests conjunction ' and' mid-sentence joining holdout in recipe genre. Probe contains and joining verb phrases mid-sentence. Literal trigger match, hypothesis predicts active on and.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday judge reviewed the lengthy testimony from former executive during closed hearing.",
+      "rationale": "Tests article ' the' introducing constituent holdout in legal genre. Probe contains the mid-sentence introducing noun phrase, no comma or conjunction. Literal trigger match, hypothesis predicts active on the.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Coach expected veteran striker to score decisive goal during final minutes yesterday.",
+      "rationale": "Tests particle ' to' introducing infinitive holdout in sports genre. Probe contains to before score mid-sentence. Literal trigger match, hypothesis predicts active on to.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Results showed significant improvement, researchers confirmed efficacy across multiple trials yesterday.",
+      "rationale": "Tests comma joining holdout in scientific genre. Probe contains comma joining clauses mid-sentence. Literal trigger match, hypothesis predicts active on comma.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Curator unveiled ancient portrait of forgotten queen during evening gala yesterday.",
+      "rationale": "Tests preposition ' of' joining holdout in museum genre. Probe contains of introducing noun complement mid-sentence. Literal trigger match, hypothesis predicts active on of.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Engineers tested prototype engine in harsh desert conditions yesterday morning.",
+      "rationale": "Tests preposition ' in' joining holdout in technical genre. Probe contains in introducing location mid-sentence. Literal trigger match, hypothesis predicts active on in.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Scouts praised rookie pitcher but criticized veteran catcher during spring training yesterday.",
+      "rationale": "Tests conjunction ' but' joining holdout in sports genre. Probe contains but joining verb phrases mid-sentence. Literal trigger match, hypothesis predicts active on but.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "New alloy proved stronger than previous materials during stress tests yesterday morning.",
+      "rationale": "Tests ' than' comparative joining holdout in materials genre. Probe contains than joining comparative complement mid-sentence. Literal trigger match, hypothesis predicts active on than.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday mechanic inspected worn brakes although faulty sensor remained undetected during routine check.",
+      "rationale": "Tests broad conjunction-class paraphrase holdout with infrequent although. Probe expresses joining with although, same syntactic joining role as and/but, no frequent trigger needed beyond joining function. Hypothesis predicts active on although as conjunction joining.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Error log indicated failure\nEngineer patched faulty module and rebooted cluster yesterday morning.",
+      "rationale": "Tests ' and' after newline holdout in code-log genre with unusual position. Probe contains and joining verb phrases mid-sentence in second line after newline. Literal trigger match, hypothesis predicts active on and.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}

@@ -52,6 +52,9 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
             #7393).
         max_total_attempts: Skip units with at least this many prior registry attempts
             (#7005).
+
+    Returns:
+        Tuple ``(ran, exit_code, pending)`` summarizing the run, exit status, and open PRs.
     """
     from openinterpretability.cli_loop import _api_model, run_loop
     from openinterpretability.explanation_targets import TargetedDraws
@@ -139,6 +142,20 @@ def prepare(found, ask, measure, wiki_dir: Path) -> Prepared:
 
     Returns:
         The prepared run.
+
+    Examples:
+        >>> import contextlib, io
+        >>> from types import SimpleNamespace
+        >>> res = SimpleNamespace(order=[], groups=[])
+        >>> pl = SimpleNamespace(experiments=[], groups=[], blocked=0.0)
+        >>> found = SimpleNamespace(result=res, planned=pl, groups=[],
+        ...     reach={"now": 0.0, "reach": 0.5, "target": 0.5, "experiments": 1},
+        ...     coverage={"coverage": 0.1})
+        >>> ask = SimpleNamespace(model="m")
+        >>> with contextlib.redirect_stdout(io.StringIO()):
+        ...     prep = prepare(found, ask, (None, None), getfixture("tmp_path"))
+        >>> prep.target
+        0.5
     """
     from openinterpretability.explanation_targets import (
         by_gain,

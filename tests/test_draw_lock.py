@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_registry, planner_claims, priorities
+from openinterpretability import cli_registry, draw_steps, planner_claims, priorities
 from openinterpretability import experiment_loop as el
 from openinterpretability.cli import cli
 from openinterpretability.draw_steps import _claim
@@ -109,9 +109,22 @@ def test_a_draw_whose_lock_is_held_takes_the_next_unit():
     )
 
 
-def test_the_claim_step_of_a_locked_draw_removes_the_lock():
+class _FrozenClock:
+    """Stand-in for `datetime` in `draw_steps` whose `now` always returns `NOW`."""
+
+    @staticmethod
+    def now(tz=None):
+        """Return `NOW` in the time zone `tz`."""
+        return NOW.astimezone(tz)
+
+
+def test_the_claim_step_of_a_locked_draw_removes_the_lock(monkeypatch):
+    # The branch name ends with the time to the second (#6519). Freeze the clock, so that both
+    # calls build the same name when a second boundary falls between them (#13102).
+    monkeypatch.setattr(draw_steps, "datetime", _FrozenClock)
     c = Candidate(kind="revise", model="m", weight=1.0, rationale="", commands=[])
     plain = _claim(c, KEY, 1, known=True).commands
+    assert f"git switch -c experiment/{KEY}-revise-1203120000" in plain
     assert not any("unlock" in command for command in plain)
     locked = _claim(Candidate(**{**c.__dict__, "locked": True}), KEY, 1, known=True).commands
     assert locked == [*plain, f"uv run open-interpretability priorities unlock {KEY}"]

@@ -2,7 +2,7 @@
 
 To explain one answer of a language model, we choose unit experiments in turn until the units they would explain bring back the whole answer when every other unit is mean-ablated. Our earlier planner chose greedily, but it scored only the 120 candidates with the largest first-order attribution. On eight prompts of pythia-70m it stopped between 0.30 and 0.64 of the answer, and reached 0.9 on none. We show that the window, not the interaction between units, caused the stall. A greedy step that scores all of the 18,448 to 19,631 candidates once, and then rescores only the best 256 at each pick, reaches the whole answer on every prompt in 35 to 73 picks. A greedy step that scores every candidate at every pick needs 32 to 58 picks, but takes 216 to 444 seconds per prompt against 9 to 14, 24 to 32 times as long. Keeping every unit and then removing what the answer does not need leaves 103 to 1,028 experiments. Planned together, so that one experiment counts for every prompt it helps, eight prompts reach 0.9 in 118 experiments, against 160 when each prompt is planned alone.
 
-**Status:** Preprint. Work left: #7005 (the copy family's prompts, explained with this planner).
+**Status:** Published 2026-12-15. Changes since are in the addenda at the end.
 
 ## Introduction
 

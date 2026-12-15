@@ -41,6 +41,16 @@ class Member:
 
         Args:
             text: Unit label or page path containing ``L<layer>/<kind><index>``.
+
+        Returns:
+            Parsed circuit member with kind, layer, and index.
+
+        Raises:
+            ValueError: When ``text`` contains no neuron or head label.
+
+        Examples:
+            >>> Member.parse("models/m/L4/N2999.html")
+            Member(kind='N', layer=4, index=2999)
         """
         found = MEMBER.search(text)
         if found is None:
@@ -75,6 +85,14 @@ class PairTask:
 
         Args:
             logits: Model output logits of shape ``[batch, seq, vocab]``.
+
+        Returns:
+            Float tensor of clean-minus-corrupted target logit differences per prompt.
+
+        Examples:
+            >>> task = PairTask([[1, 2]], [[1, 3]], [0], [1])
+            >>> task.metric(torch.tensor([[[0.0, 0.0], [3.0, 1.0]]])).tolist()
+            [2.0]
         """
         last = logits[:, -1].float()
         rows = torch.arange(last.shape[0], device=last.device)
@@ -112,6 +130,9 @@ def task_means(runner, task: PairTask) -> tuple[dict, dict]:
     Args:
         runner: Hook runner wrapping the model under test.
         task: Prompt pairs whose activations are averaged.
+
+    Returns:
+        Tuple ``(neurons, heads)`` mapping each layer index to its position-wise mean tensor.
     """
     neurons: dict[int, torch.Tensor] = {}
     heads: dict[int, torch.Tensor] = {}
@@ -174,6 +195,9 @@ def ablated(runner, task: PairTask, means, members=(), keep: bool = False) -> fl
         means: ``(neuron_means, head_means)`` tuple from :func:`task_means`.
         members: Circuit members to ablate, or to keep when ``keep`` is true.
         keep: Whether to ablate every unit except ``members``.
+
+    Returns:
+        Mean task metric across the clean prompts under the requested ablation.
     """
     neuron_means, head_means = means
     hooks: dict[str, dict[int, object]] = {"N": {}, "H": {}}
@@ -209,6 +233,9 @@ def measures(runner, task: PairTask, means, members) -> dict:
         task: Prompt pairs on which faithfulness and necessity are measured.
         means: ``(neuron_means, head_means)`` tuple from :func:`task_means`.
         members: Circuit members to evaluate.
+
+    Returns:
+        Dictionary with ``faithfulness``, ``necessity``, ``full``, and ``empty`` scores.
     """
 
     def ablate(chosen=(), keep=False):
@@ -239,6 +266,16 @@ def ratios(ablate, members) -> dict:
 
     Raises:
         ValueError: The metric is the same with nothing and with everything ablated.
+
+    Examples:
+        >>> scores = {
+        ...     ((), False): 10.0,
+        ...     ((), True): 2.0,
+        ...     (("a",), True): 8.0,
+        ...     (("a",), False): 4.0,
+        ... }
+        >>> ratios(lambda m=(), keep=False: scores[(tuple(m), keep)], ["a"])
+        {'faithfulness': 0.75, 'necessity': 0.75, 'full': 10.0, 'empty': 2.0}
     """
     full = ablate()
     empty = ablate(keep=True)
@@ -258,6 +295,16 @@ def random_like(runner, members, rng: random.Random) -> list[Member]:
         runner: Hook runner providing layer widths and head counts.
         members: Template members whose layers and kinds are matched.
         rng: Random number generator for reproducible draws.
+
+    Returns:
+        List of randomly drawn members matching each template member's kind and layer.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(n_heads=4, mlp_width=lambda layer: 8)
+        >>> drawn = random_like(runner, [Member("H", 0, 1), Member("N", 1, 2)], random.Random(0))
+        >>> [str(m) for m in drawn]
+        ['L0/H3', 'L1/N6']
     """
     out = []
     for m in members:
@@ -278,6 +325,9 @@ def null_necessity(runner, task, means, members, sets: int = 64, seed: int = 0) 
         members: Template members whose layers and kinds are matched.
         sets: Number of random member sets to evaluate.
         seed: Seed for the random draw of comparison sets.
+
+    Returns:
+        Sorted list of necessity scores for the ``sets`` random comparison sets.
     """
     from labinacan.progress import Progress
 
@@ -338,6 +388,9 @@ def attribution(runner, task: PairTask) -> dict[Member, float]:
     Args:
         runner: Hook runner wrapping the model under test.
         task: Prompt pairs whose clean and corrupted passes give the scores.
+
+    Returns:
+        Mapping from each neuron and head member to its summed attribution patching score.
     """
     clean_n: dict[int, torch.Tensor] = {}
     clean_h: dict[int, torch.Tensor] = {}
@@ -371,6 +424,14 @@ def grow(seed: Iterable[Member], scores: dict[Member, float], size: int) -> list
         seed: Initial members to keep in the grown circuit.
         scores: Attribution score for every candidate member.
         size: Target total number of members.
+
+    Returns:
+        Deduplicated list starting with ``seed`` and filled by highest absolute score.
+
+    Examples:
+        >>> a, b, c = Member("N", 0, 1), Member("H", 0, 2), Member("N", 1, 0)
+        >>> [str(m) for m in grow([a], {a: 0.1, b: -2.0, c: 1.5}, size=2)]
+        ['L0/N1', 'L0/H2']
     """
     chosen = list(dict.fromkeys(seed))
     for m in sorted(scores, key=lambda m: -abs(scores[m])):

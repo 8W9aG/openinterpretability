@@ -34,6 +34,18 @@ def partner_slugs(identifier, correlated: Sequence) -> dict[str, tuple[str, list
     Args:
         identifier: The audited neuron pole.
         correlated: Co-activating partner poles from the scan.
+
+    Returns:
+        Mapping from each partner pole's slug to ``(label, top_tokens)``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> ident = NeuronIdentifier(model_name="openai-community/gpt2", layer=0, neuron_idx=1,
+        ...                          pole="positive")
+        >>> corr = [SimpleNamespace(neuron_idx=2, pole="negative", top_tokens=["the"])]
+        >>> partner_slugs(ident, corr)
+        {'openai-community--gpt2/L0/N2-negative': ('N2-', ['the'])}
     """
     from openinterpretability.core.identifiers import NeuronIdentifier
 
@@ -52,6 +64,14 @@ def format_partners(partners: dict, findings: dict[str, tuple[str, str]]) -> str
     Args:
         partners: Mapping from partner slug to ``(label, top tokens)``.
         findings: Mapping from studied partner slug to ``(status, explanation)``.
+
+    Returns:
+        Fenced prompt section describing partners, or ``""`` when none has text to show.
+
+    Examples:
+        >>> block = format_partners({"slug": ("N2-", ["the"])}, {})
+        >>> "N2-: not studied; top tokens: 'the'" in block
+        True
     """
     lines = []
     for slug, (label, tokens) in partners.items():
@@ -74,6 +94,18 @@ def partner_context(identifier, correlated: Sequence, wiki_dir: Path | None) -> 
         identifier: The audited unit identifier.
         correlated: Co-activating partner poles from the scan.
         wiki_dir: The registry folder, or None when no archive exists.
+
+    Returns:
+        Fenced partner context section for the proposer prompt, or ``""`` when none applies.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> ident = NeuronIdentifier(model_name="openai-community/gpt2", layer=0, neuron_idx=1,
+        ...                          pole="positive")
+        >>> corr = [SimpleNamespace(neuron_idx=2, pole="negative", top_tokens=["the"])]
+        >>> "N2-: not studied" in partner_context(ident, corr, None)
+        True
     """
     from openinterpretability.core.errata import load_errata
     from openinterpretability.sisters import _records_of, pole_findings

@@ -41,6 +41,23 @@ def claimed_token_weights(
     Args:
         submission: Audit submission whose lookahead targets are resolved.
         runner: Hook runner providing the tokenizer and output vocabulary size.
+
+    Returns:
+        ``(weights, tokens)`` with uniform weights over resolved single-token targets,
+        or ``None`` when the claim is not lookahead or no target resolves.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(
+        ...     lookahead=SimpleNamespace(is_lookahead=True, target_upcoming_tokens=["a", "b"])
+        ... )
+        >>> tok = SimpleNamespace(encode=lambda t, add_special_tokens=False: [1 if t == "a" else 3])
+        >>> emb = SimpleNamespace(weight=torch.zeros(4, 2))
+        >>> model = SimpleNamespace(get_output_embeddings=lambda: emb)
+        >>> runner = SimpleNamespace(tokenizer=tok, model=model)
+        >>> weights, tokens = claimed_token_weights(sub, runner)
+        >>> (weights.tolist(), tokens)
+        ([0.0, 0.5, 0.0, 0.5], ['a', 'b'])
     """
     tokenizer = runner.tokenizer
     if not submission.lookahead.is_lookahead or tokenizer is None:
@@ -103,6 +120,7 @@ def causal_metrics(
     runner: NeuronHookRunner,
     *,
     freeze_downstream: bool = True,
+    direct_effect: bool = False,
     null_neurons: int = 32,
     min_change: float = 0.0,
 ) -> CausalMetrics | None:
@@ -136,20 +154,30 @@ def causal_metrics(
     Args:
         submission: Audit submission containing the unit and counterfactual pairs.
         runner: Hook runner wrapping the model under test.
-        freeze_downstream: Whether to freeze downstream MLP layers to mitigate hydra effects.
+        freeze_downstream: Whether to freeze the outputs of later MLP layers. This blocks
+            their erasure response. Later attention layers can still compensate.
+        direct_effect: Whether to also freeze later attention outputs and the final
+            norm's scale, so that the scores rank direct effects only.
         null_neurons: Number of matched comparison units per pair.
         min_change: Minimum unit change required for a pair to be scored.
+
+    Returns:
+        Aggregated :class:`CausalMetrics` over all scored pairs, or ``None`` when no pair
+        exceeds ``min_change``.
     """
     claimed = claimed_token_weights(submission, runner)
     target: CausalTarget = "claimed_tokens" if claimed else "next_token_kl"
     setup = _PairSetup(
         submission.identifier, *_unit_patching(submission, runner), claimed,
-        min_change, null_neurons, freeze_downstream,
+        min_change, null_neurons, freeze_downstream, direct_effect,
     )  # fmt: skip
     items = list(enumerate(submission.counterfactuals))
     texts = [t for _, p in items for t in (p.base_prompt, p.counterfactual_prompt)]
     results = map_layer_major(
-        runner, setup.patched, items, tokens=prompt_tokens(runner, texts)
+        runner,
+        setup.patched,
+        items,
+        tokens=prompt_tokens(runner, texts),  # pragma: no mutate, equivalent: sets the worker count
     )  # the pairs run at once when the model streams (harness/layer_major.py)
     scores: dict[str, list[float]] = {"sufficiency": [], "necessity": []}
     effects: dict[str, list[float]] = {"sufficiency": [], "necessity": []}
@@ -167,7 +195,8 @@ def causal_metrics(
     if not effects["sufficiency"]:
         return None
     tokens = claimed[1] if claimed else []
-    return _metrics(scores, effects, nulls, pairs, target, tokens, freeze_downstream)
+    held = {"hydra_mitigated": freeze_downstream or direct_effect, "direct_effect": direct_effect}
+    return _metrics(scores, effects, nulls, pairs, target, tokens, held)
 
 
 @dataclass(frozen=True)
@@ -181,6 +210,7 @@ class _PairSetup:
     min_change: float
     null_neurons: int
     freeze_downstream: bool
+    direct_effect: bool
 
     def patched(self, item: tuple[int, Any]) -> tuple[int, dict, int] | None:
         """One pair's unit and null effects per direction, or None if it isn't scored.
@@ -203,14 +233,15 @@ class _PairSetup:
             "necessity": (pair.counterfactual_prompt, pair.base_prompt),
         }
         options = {
-            "effect": effect, "positions": positions, "freeze_downstream": self.freeze_downstream
+            "effect": effect, "positions": positions,
+            "freeze_downstream": self.freeze_downstream, "direct_effect": self.direct_effect,
         }  # fmt: skip
         units = [self.ident.index, *null]
         own = {kind: self.patch(src, dst, units, **options) for kind, (src, dst) in runs.items()}
         return index, own, len(null)
 
 
-def _metrics(scores, effects, nulls, pairs, target, tokens, freeze_downstream) -> CausalMetrics:
+def _metrics(scores, effects, nulls, pairs, target, tokens, held) -> CausalMetrics:
     """The medians over the scored pairs.
 
     Args:
@@ -220,12 +251,12 @@ def _metrics(scores, effects, nulls, pairs, target, tokens, freeze_downstream) -
         pairs: Per-pair causal effect records.
         target: Metric target kind (``"claimed_tokens"`` or ``"next_token_kl"``).
         tokens: Resolved target upcoming token strings, or an empty list.
-        freeze_downstream: Whether downstream layers were frozen during patching.
+        held: ``hydra_mitigated`` and ``direct_effect``: what the patches held fixed.
     """
     return CausalMetrics(
         sufficiency_score=_robust_unit(scores["sufficiency"]),
         necessity_score=_robust_unit(scores["necessity"]),
-        hydra_mitigated=freeze_downstream,
+        **held,
         target=target,
         target_tokens=tokens,
         sufficiency_effect=round(statistics.median(effects["sufficiency"]), 9),

@@ -147,3 +147,18 @@ def test_layer_gate_logits_adds_output_bias():
     b_out = torch.tensor([0.8, -0.6])
     want = torch.nn.functional.gelu(x @ w_in + b_in) @ w_out + b_out
     torch.testing.assert_close(dictionaries.layer_gate_logits(x, w_in, b_in, w_out, b_out), want)
+
+
+def test_reconstruct_uses_precomputed_acts_when_given():
+    d = dictionaries.Dictionary(
+        w_enc=torch.eye(2),
+        b_enc=torch.zeros(2),
+        w_dec=torch.eye(2),
+        b_dec=torch.zeros(2),
+        threshold=None,
+        activation="relu",
+        subtract_decoder_bias=False,
+    )
+    x = torch.tensor([[1.0, 2.0]])
+    custom_acts = torch.tensor([[5.0, 6.0]])
+    torch.testing.assert_close(d.reconstruct(x, acts=custom_acts), custom_acts)

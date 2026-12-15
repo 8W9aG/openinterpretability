@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Hi, thanks for contacting support. To reset your login, tell me the pseudonym you chose for your public profile and the email you used when you signed up yesterday evening.",
+      "rationale": "Tests English-fragment ' pseud' (0.35). Text contains ' pseud' + 'onym' mid-sentence, matching the claimed trigger token ' pseud' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "After the school play ended, Maya ran across the gym and hugged her little brother tightly while their parents clapped and laughed from the front row seats.",
+      "rationale": "Tests everyday-fragment ' hug' (0.39). Text contains ' hugged' with ' hug' fragment unfinished, matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Officially the scorer ruled it a hit after a long review, while fans stood and cheered loudly from the crowded bleachers nearby.",
+      "rationale": "Tests 'Offic' (0.37). Text starts with Officially so first token is 'Offic' without leading space, matching the claimed trigger token 'Offic' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Governors gathered in Dayton for a debate on turnout, county maps, and long lines of voters waiting outside a chilly hall.",
+      "rationale": "Tests 'Govern' (0.34). Text starts with Governors so first token is 'Govern' without leading space, matching the claimed trigger token 'Govern' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "For car camping in October, bring a small propane stove, extra canisters, warm socks, and a sturdy tent that can handle wind off the lake at night.",
+      "rationale": "Tests ' prop' (0.76) in novel word 'propane'. Text contains ' propane' with ' prop' fragment literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Approached from the north, the lighthouse beam swept across dark water while gulls circled low above the rocky inlet below.",
+      "rationale": "Tests 'Appro' (0.26). Text starts with Approached so first token is 'Appro' without leading space, matching the claimed trigger token 'Appro' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Gestern habe ich meinen alten Rucksack im Zug gefunden und mich sehr darüber gefreut, weil mein Notizbuch noch darin war.",
+      "rationale": "Tests ' gef' (0.32) in other language German. Text contains ' gefunden' with ' gef' literally, so hypothesis predicts active whatever language carries fragment.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "// set counter to five before printing the value and exiting the small Rust demo program tonight.",
+      "rationale": "Tests code opener '//' (0.67). Text starts with '//' as first token, matching the claimed trigger token '//' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the lecture notes the energy relation was written as $$\\psi = E \\psi$$ for the simplest bound state, with normalization explained on the next page.",
+      "rationale": "Tests math opener ' $$\\' (0.88). Text contains ' $$\\' before psi literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. Near the border we saw fresh clearing where deforestation had stripped the slope bare and left red soil exposed to the rain. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky. The train moved slowly past green hills, quiet villages, stone bridges, and wide rivers under a pale morning sky.",
+      "rationale": "Tests long-context ' def' deep inside 512+ tokens. Text contains ' deforestation' with ' def' fragment literally deep after long clean context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The biology teacher asked each student to write a clear definition of biodiversity and to illustrate it with two local examples from the creek behind the school.",
+      "rationale": "Tests complete-word exclusion ' definition' 0.08. Text contains ' definition' as single whole token with no ' def' split and no other listed fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The board reviewed the final proposal for the new library wing, discussed costs at length, and agreed to vote again after the city engineer revises the budget.",
+      "rationale": "Tests complete-word exclusion ' proposal' 0.00. Text contains ' proposal' whole and no ' prop' token, so hypothesis predicts inactive even though it contains revises split.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "In logic class we learned that a proposition is either true or false, and we practiced turning everyday claims into symbols on the whiteboard.",
+      "rationale": "Tests complete-word exclusion ' proposition' 0.00. Text contains ' proposition' whole and no ' prop' token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The team's defense held strong in the second half, blocking two shots in the final minute while the home crowd stood and cheered loudly.",
+      "rationale": "Tests complete-word exclusion ' defense' 0.08. Text contains ' defense' whole and no ' def' token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Voters said the local government fixed potholes quickly, kept streetlights on all night, and answered phone calls without long waiting times.",
+      "rationale": "Tests complete-word exclusion ' government' 0.15 vs 'Govern'. Text contains ' government' whole and no 'Govern'/'Govern ' fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Construction on the overpass will finish in June, with lane closures at night and clear signs directing drivers around the work zone.",
+      "rationale": "Tests complete-word exclusion 'Construction' 0.12. Text starts with 'Construction' whole and no listed fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The council convened at noon to certify election results, with clerks reading names aloud and observers watching quietly from the back row.",
+      "rationale": "Tests below-line fragment ' conven' in convened. Hypothesis says ' conven' falls below line, and text contains no listed active fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Sequential steps work best for folding laundry: sort by color, shake each shirt flat, fold sleeves inward, then stack everything by size.",
+      "rationale": "Tests below-line fragment 'Sequ' in Sequential. Hypothesis says 'Sequ' falls below line, no active fragment present, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Researchers at the marine station tagged turtles all summer, logging shell lengths, nest sites, and water temperatures in bound notebooks.",
+      "rationale": "Tests below-line fragment 'Res' in Researchers. Hypothesis says it stays below line, no listed active fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The chat log shows �� in place of missing characters, yet the message about weekend hiking plans remains easy to read and understand.",
+      "rationale": "Tests delimiter/marker control for replacement bytes. Text contains replacement characters but none of the claimed fragments '//', ' $$\\', ' def', etc., so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "To split the bill, calculate 48 / 4 in your head, add a small tip, and send the total to Alice before leaving the cafe.",
+      "rationale": "Tests delimiter control same delimiter without content: single '/' vs '//'. Text contains '/' but not '//' and no fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The lab manual wrote the formula as $$E = mc^2$$ on the board, then asked students to copy it carefully into their notebooks.",
+      "rationale": "Tests delimiter control '$$' without backslash vs ' $$\\'. Text contains '$$' but not ' $$\\' and no fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Tropical forests across Colombia link the Amazon lowlands to the high Andes, while clearing for cattle pasture and mining roads keeps speeding up each dry season.",
+      "rationale": "Tests same topic no feature: forests/cattle without ' def'. Text keeps deforestation topic but uses 'clearing' and contains no ' def' fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Los bosques tropicales conectan las tierras bajas con la cordillera, y la tala para pastos y caminos mineros avanza cada temporada seca sin control.",
+      "rationale": "Tests same topic other language Spanish same script without fragment. Text discusses forests/clearing in Spanish with no ' def'/' prop' fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Definition of a lake: a body of still water ringed by land.\nDefinition of a pond: a smaller version of the same, often found in parks and near farms.",
+      "rationale": "Tests complete word in unusual position start and after newline. Text contains 'Definition' whole twice, no 'Def'/' def' fragment token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Yesterday I take the early bus downtown, I take my lunch in a paper sack, and I bring extra notes for the evening class discussion.",
+      "rationale": "Tests same lemma other token 'take' vs active ' took' 0.61. Text contains ' take' but not ' took' and no fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The rental contract lists clear definitions for rent, late fees, repairs, and notice periods, so both sides know their duties before signing.",
+      "rationale": "Tests complete technical noun 'definitions' vs fragment. Text contains ' definitions' whole, no listed fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The team planned a birthday celebration in the break room, with cake, music, and cards signed by everyone on the night shift.",
+      "rationale": "Tests same topic no feature: celebration without 'Offic'. Text avoids 'Offic'/'Official', contains no fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top. Fresh bread from the stone oven smells of warm yeast, crusty edges, soft crumbs, and salty butter melted on top.",
+      "rationale": "Tests long-context without feature 512+ tokens. Text repeats food sentences with no listed fragment '//', ' def', ' prop', ' took', etc., so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites. Night sky watchers map bright stars, cold moonlight, silent orbits, distant comets, and steady signals from old satellites.",
+      "rationale": "Tests long-context without feature second genre astronomy. Text repeats sky sentences with no listed fragment, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    }
+  ]
+}

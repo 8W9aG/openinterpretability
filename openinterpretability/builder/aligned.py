@@ -16,6 +16,23 @@ def aligned_latents(model, neuron, alignment: dict, studied: set) -> list[dict]:
         neuron: The unit node whose poles to look up.
         alignment: Alignment rows keyed by pole slug (``<model>/L<layer>/N<idx>-<pole>``).
         studied: Unit page hrefs that the build writes. Only these latents get local links.
+
+    Returns:
+        List of per-pole view dicts containing each aligned row and its match links.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> model = SimpleNamespace(slug="org--m")
+        >>> neuron = SimpleNamespace(is_neuron=True, layer=0, idx=1, sides=["positive"])
+        >>> match = SimpleNamespace(feature_idx=7, cosine=0.8)
+        >>> side = SimpleNamespace(matches=[match], chance=0.2)
+        >>> row = SimpleNamespace(
+        ...     dictionary="unknown", slug="org--m/L0/N1-positive", writes=side, reads=None
+        ... )
+        >>> studied = {"models/org--m/L0/unknown/F7.html"}
+        >>> rows = aligned_latents(model, neuron, {"org--m/L0/N1-positive": [row]}, studied)
+        >>> [(r["pole"], r["rows"][0]["sides"][0]["matches"][0]["above"]) for r in rows]
+        [('positive', True)]
     """
     if not neuron.is_neuron:
         return []

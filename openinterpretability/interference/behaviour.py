@@ -36,6 +36,9 @@ def token_kl(first, second, batches: list[torch.Tensor]) -> float:
         first: The reference model state (:mod:`.floors`) that gives the ``p`` distribution.
         second: The compared model state (:mod:`.floors`) that gives the ``q`` distribution.
         batches: Token-id tensors of shape ``[batch, tokens]`` from the corpus sample.
+
+    Returns:
+        Mean per-token KL divergence in nats across all scored positions.
     """
     total, count = 0.0, 0
     for batch in batches:
@@ -67,6 +70,9 @@ def gated_kl(base, changed, batches: list[torch.Tensor]) -> dict[str, dict]:
         base: The unchanged reference side (:mod:`.floors`).
         changed: The gated side (:mod:`.floors`) whose gate outputs are observed.
         batches: Token-id tensors of shape ``[batch, tokens]`` from the corpus sample.
+
+    Returns:
+        Mapping from gate reference to open KL, shut KL and open token share.
     """
     sums: dict[str, list[float]] = {}  # open KL, shut KL, open tokens, shut tokens
     for batch in batches:
@@ -93,6 +99,15 @@ def explained_prompts(wiki_dir: Path, model: str) -> list[dict]:
     Args:
         wiki_dir: The registry wiki root that holds ``explanations/``.
         model: The model name to filter explanation records by.
+
+    Returns:
+        Unique prompt dicts for ``model``, each with prompt, position, answer and token id.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     explained_prompts(Path(d), "openai-community/gpt2")
+        []
     """
     from openinterpretability.core.explanation_records import load_all
 
@@ -116,6 +131,9 @@ def answer_probabilities(side, prompts: list[dict]) -> list[float | None]:
     Args:
         side: The model state (:mod:`.floors`) to evaluate each prompt on.
         prompts: Prompt dicts from :func:`explained_prompts`, each with text, position and id.
+
+    Returns:
+        Answer token probability per prompt rounded to six decimal places, or ``None``.
     """
     out: list[float | None] = []
     with side.entered() as runner:

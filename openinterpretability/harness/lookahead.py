@@ -33,6 +33,20 @@ def output_token_projection(
         neuron_idx: Coordinate of the MLP neuron within ``layer``.
         pole: Sign side (``"positive"`` or ``"negative"``) setting the projection sign.
         k: Maximum number of top-scoring vocabulary tokens to return.
+
+    Returns:
+        Up to ``k`` ``(token_id, score)`` pairs sorted by descending score.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> emb = SimpleNamespace(weight=torch.tensor([[1.0, 0.0], [0.0, 2.0]]))
+        >>> model = SimpleNamespace(get_output_embeddings=lambda: emb)
+        >>> runner = SimpleNamespace(
+        ...     model=model,
+        ...     neuron_output_direction=lambda layer, idx: torch.tensor([0.5, 1.0]),
+        ... )
+        >>> output_token_projection(runner, 0, 0, "positive", k=2)
+        [(1, 2.0), (0, 0.5)]
     """
     unembed = runner.model.get_output_embeddings().weight.detach()  # [vocab, d_model]
     direction = runner.neuron_output_direction(layer, neuron_idx).to(unembed.dtype)
@@ -61,10 +75,93 @@ def measure_lookahead(
         neuron_idx: Coordinate of the MLP neuron within ``layer``.
         pole: Sign side (``"positive"`` or ``"negative"``) to zero-ablate.
         **kwargs: Threshold and top-k keyword options forwarded to :func:`ablation_profile`.
+
+    Returns:
+        :class:`LookaheadProfile` summarizing the zero-ablation effect on next-token predictions.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> def run(enc, **kw):
+        ...     return torch.tensor([[[0.0, 0.0]]]) if kw else torch.tensor([[[4.0, 0.0]]])
+        >>> runner = SimpleNamespace(
+        ...     encode=lambda p: {"input_ids": torch.tensor([[0]])},
+        ...     run_with_interventions=run,
+        ...     tokenizer=None,
+        ... )
+        >>> prof = measure_lookahead(runner, "hi", 0, 0, "positive", k=1)
+        >>> (prof.is_lookahead, prof.target_upcoming_tokens)
+        (True, ['0'])
     """
     return ablation_profile(
         runner, prompts, {"interventions": {layer: ablate_pole(neuron_idx, pole)}}, **kwargs
     )
+
+
+@torch.no_grad()
+def next_token_logprobs(runner: NeuronHookRunner, prompts: Inputs, **interventions) -> torch.Tensor:
+    """Return the next-token log-probabilities at each non-padding position of ``prompts``.
+
+    Args:
+        runner: Active model hook runner.
+        prompts: Text prompt, sequence of prompts, token-id tensor, or encoded mapping.
+        **interventions: Keyword intervention mappings passed to ``run_with_interventions``.
+
+    Returns:
+        A float tensor with one row per non-padding position and one column per vocabulary
+        token.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(
+        ...     encode=lambda p: {"input_ids": torch.tensor([[1, 2]])},
+        ...     run_with_interventions=lambda enc, **kw: torch.zeros(1, 2, 2),
+        ... )
+        >>> tuple(next_token_logprobs(runner, "hi").shape)
+        (2, 2)
+    """
+    encoded = runner.encode(prompts)
+    mask = encoded.get("attention_mask", torch.ones_like(encoded["input_ids"])).bool()
+    return F.log_softmax(runner.run_with_interventions(encoded, **interventions).float(), -1)[mask]
+
+
+@torch.no_grad()
+def next_token_shift(
+    runner: NeuronHookRunner,
+    prompts: Inputs,
+    ablation: Mapping[str, Mapping[int, Intervention]],
+    clean: torch.Tensor | None = None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Return the next-token change that an ablation causes on ``prompts``.
+
+    Args:
+        runner: Active model hook runner.
+        prompts: Text prompt, sequence of prompts, token-id tensor, or encoded mapping.
+        ablation: Keyword intervention mappings passed to ``run_with_interventions``.
+        clean: The :func:`next_token_logprobs` of ``prompts`` with no intervention, from an
+            earlier call. With ``None``, this function runs the clean pass itself.
+
+    Returns:
+        Two tensors. The first is KL(clean || ablated), averaged over the non-padding
+        positions and never below zero. The second has one value per vocabulary token. Each
+        value is the clean probability minus the ablated probability, averaged over the same
+        positions. A positive value means that the unit supports the token.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(
+        ...     encode=lambda p: {"input_ids": torch.tensor([[0]])},
+        ...     run_with_interventions=lambda enc, **kw: torch.zeros(1, 1, 2),
+        ... )
+        >>> kl, shift = next_token_shift(runner, "hi", {})
+        >>> (float(kl), shift.tolist())
+        (0.0, [0.0, 0.0])
+    """
+    if clean is None:
+        clean = next_token_logprobs(runner, prompts)
+    ablated = next_token_logprobs(runner, prompts, **ablation)
+    clean = clean.to(ablated.device)
+    kl = F.kl_div(ablated, clean, log_target=True, reduction="batchmean").clamp(min=0.0)
+    return kl, (clean.exp() - ablated.exp()).mean(dim=0)
 
 
 @torch.no_grad()
@@ -92,16 +189,22 @@ def ablation_profile(
         k: Number of top probability-losing tokens checked for concentration.
         kl_threshold: Minimum mean KL divergence required to flag a lookahead unit.
         concentration_threshold: Minimum probability-shift share held by the top ``k`` tokens.
-    """
-    encoded = runner.encode(prompts)
-    mask = encoded.get("attention_mask", torch.ones_like(encoded["input_ids"])).bool()
-    clean = F.log_softmax(runner.run_with_interventions(encoded).float(), dim=-1)[mask]
-    ablated = F.log_softmax(runner.run_with_interventions(encoded, **ablation).float(), dim=-1)[
-        mask
-    ]
 
-    kl = F.kl_div(ablated, clean, log_target=True, reduction="batchmean").clamp(min=0.0)
-    prob_shift = (clean.exp() - ablated.exp()).mean(dim=0)  # positive = unit supports token
+    Returns:
+        :class:`LookaheadProfile` with lookahead flag, promoted tokens, and mean KL divergence.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(
+        ...     encode=lambda p: {"input_ids": torch.tensor([[0]])},
+        ...     run_with_interventions=lambda enc, **kw: torch.zeros(1, 1, 2),
+        ...     tokenizer=None,
+        ... )
+        >>> prof = ablation_profile(runner, "hi", {})
+        >>> (prof.is_lookahead, prof.kl_divergence)
+        (False, 0.0)
+    """
+    kl, prob_shift = next_token_shift(runner, prompts, ablation)
     total_moved = prob_shift.abs().sum()
     top = prob_shift.topk(min(k, prob_shift.numel()))
     concentration = float(top.values.clamp(min=0).sum() / total_moved) if total_moved > 0 else 0.0

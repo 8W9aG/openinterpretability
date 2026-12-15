@@ -8,6 +8,8 @@ Claude Code session under ``--provider`` (``provider exec``), in which the named
 
 from __future__ import annotations
 
+import importlib
+import json
 import os
 import re
 from pathlib import Path
@@ -19,6 +21,17 @@ from openinterpretability.core.agent_names import EXTERNAL_PREFIX, canonical_age
 
 ASK_TURNS = 40  # a reviewer answers in a handful of turns; this bounds a runaway
 _SESSION_ID = re.compile(r"^[A-Za-z0-9_-]+$")
+_AGENT_SCHEMAS: dict[str, tuple[str, str]] = {
+    "neuron-reviewer": ("openinterpretability.agents.reviewer", "ProbeSet"),
+    "neuron-proposer": ("openinterpretability.agents.proposer", "HypothesisDraft"),
+    "answer-proposer": ("openinterpretability.core.answer_records", "AnswerClaim"),
+    "answer-reviewer": ("openinterpretability.core.answer_records", "AnswerProbes"),
+    "explanation-narrator": ("openinterpretability.agents.narrator", "Narrative"),
+}
+_JUDGE_SCHEMAS: dict[str, tuple[str, str]] = {
+    ".detection.json": ("openinterpretability.agents.judge", "DetectionAnswer"),
+    ".fuzzing.json": ("openinterpretability.agents.judge", "FuzzingAnswer"),
+}
 
 
 def ask_prompt(agent: str, prompt: Path) -> str:
@@ -83,7 +96,11 @@ def _ask(provider, agent, max_turns, prompt):
     code = session.run(ask_prompt(agent, prompt), Path.cwd(), result, log, ledger)
     click.echo(f"model: {model}")
     if code == 0:
-        record_usage(result, agent=agent)
+        record_usage(result, agent=agent, prompt=prompt)
+        answer = _session_answer(result, agent=agent, prompt=prompt)
+        if error := validate_answer(answer, agent):
+            click.echo(error, err=True)
+            code = 1
     raise SystemExit(code)
 
 
@@ -119,8 +136,6 @@ def _session_id(result: Path) -> str | None:
     Returns:
         The session identifier when it matches ``[A-Za-z0-9_-]+``, else None.
     """
-    import json
-
     try:
         raw = json.loads(result.read_text()).get("session_id")
     except (OSError, ValueError, AttributeError):
@@ -128,31 +143,168 @@ def _session_id(result: Path) -> str | None:
     return raw if isinstance(raw, str) and _SESSION_ID.fullmatch(raw) else None
 
 
-def record_usage(result: Path, agent: str | None = None) -> None:
-    """Write the answer's usage file from the session's subagent transcripts (#9215).
+def _answer_from_prompt(prompt: Path, root: Path) -> Path | None:
+    """Read the answer path from ``prompt``'s ``# Response`` section inside ``root``.
 
-    A driving session ran ``open-interpretability usage`` after each subagent. With no
-    driving session, ``ask`` does it. The session's JSON result names its ``session_id``,
-    and its subagent transcripts sit in that session's folder. The answer is confined to
-    ``result``'s folder. For reviewer sessions, probe files in that folder are still audited
-    when ``RESULT:`` is absent or points elsewhere.
+    Args:
+        prompt: The prompt file.
+        root: The resolved folder that confines the answer path.
+
+    Returns:
+        The answer path when named in ``prompt`` and inside ``root``, else None.
+    """
+    from openinterpretability.ask_direct import RESPONSE
+
+    try:
+        found = RESPONSE.search(prompt.read_text())
+    except OSError:
+        return None
+    if found is None:
+        return None
+    path = Path(found[1])
+    return path if path.resolve().is_relative_to(root) else None
+
+
+def _own_probes(result: Path) -> Path:
+    """Return the reviewer's own probes path from ``result``'s prompt stem only (#13318).
+
+    Args:
+        result: The session's JSON result, ``<stem>.session.json`` or ``<stem>.check.session.json``.
+
+    Returns:
+        ``<stem>.probes.json`` in ``result``'s folder.
+    """
+    from openinterpretability.core.paths import PROBES_SUFFIX
+
+    stem = result.name.removesuffix(".session.json").removesuffix(".check")
+    return result.with_name(stem + PROBES_SUFFIX)
+
+
+def _session_answer(
+    result: Path, agent: str | None = None, prompt: Path | None = None
+) -> Path | None:
+    """Resolve the single answer file for this session, never a sibling prompt's file (#13318).
 
     Args:
         result: The session's JSON result.
         agent: The answering agent's name, when known.
+        prompt: The prompt file, when available.
+
+    Returns:
+        The answer file's path inside ``result``'s folder, or None.
     """
     from openinterpretability.claude_sessions import result_line, session_text
+
+    root = result.parent.resolve()
+    if prompt is not None:
+        planned = _answer_from_prompt(prompt, root)
+        if planned is not None:
+            return planned
+    if agent == "neuron-reviewer":
+        return _own_probes(result)
+    named = result_line(session_text(result))
+    if named:
+        path = Path(named)
+        if path.resolve().is_relative_to(root):
+            return path
+    own = _own_probes(result)
+    return own if own.is_file() else None
+
+
+def _answer_schema(agent: str, answer: Path | None):
+    """Return the Pydantic schema class for ``agent``'s answer, or None.
+
+    Args:
+        agent: The answering agent's name.
+        answer: The answer file path, used to distinguish judge tasks.
+
+    Returns:
+        The schema class, or None when ``agent`` has no registered schema.
+    """
+    target = _AGENT_SCHEMAS.get(agent)
+    if target is None and agent == "explanation-judge" and answer is not None:
+        target = next((v for s, v in _JUDGE_SCHEMAS.items() if answer.name.endswith(s)), None)
+    if target is None:
+        return None
+    module, name = target
+    return getattr(importlib.import_module(module), name)
+
+
+def _extract_json(raw: str) -> str | None:
+    """Extract the first JSON object from ``raw``, or None when none parses.
+
+    Args:
+        raw: Raw text read from an answer file.
+
+    Returns:
+        The sliced JSON object string, or None.
+    """
+    start = raw.find("{")
+    if start < 0:
+        return None
+    try:
+        _, end = json.JSONDecoder().raw_decode(raw, start)
+    except ValueError:
+        return None
+    return raw[start:end]
+
+
+def validate_answer(answer: Path | None, agent: str) -> str | None:
+    """Validate ``answer`` against ``agent``'s schema, with one cheap repair (#13318).
+
+    Strips text before the opening brace or after the closing brace when the raw file fails
+    to parse or validate. Rewrites ``answer`` when that repair produces a valid object.
+
+    Args:
+        answer: The session's answer file, or None when none was found.
+        agent: The answering agent's name.
+
+    Returns:
+        None when ``answer`` is valid or ``agent`` has no schema, else an error message.
+    """
+    schema = _answer_schema(agent, answer)
+    if schema is None:
+        return None
+    if answer is None or not answer.is_file():
+        return f"Invalid {agent} answer: {answer or 'answer file'} was not written"
+    raw = answer.read_text()
+    try:
+        schema.model_validate_json(raw)
+        return None
+    except ValueError as exc:
+        problem = exc
+        # Try one cheap repair (strip stray text around the JSON object) before failing.
+        repaired = _extract_json(raw)
+        if repaired is not None:
+            try:
+                parsed = schema.model_validate_json(repaired)
+            except ValueError as repair_exc:
+                problem = repair_exc
+            else:
+                answer.write_text(parsed.model_dump_json(indent=2) + "\n")
+                click.echo(f"Repaired {answer}: stripped extra text around the JSON", err=True)
+                return None
+        return f"Invalid {agent} answer in {answer}: {problem}"
+
+
+def record_usage(result: Path, agent: str | None = None, prompt: Path | None = None) -> None:
+    """Write the answer's usage file from the session's subagent transcripts (#9215, #13318).
+
+    A driving session ran ``open-interpretability usage`` after each subagent. With no
+    driving session, ``ask`` does it. The session's JSON result names its ``session_id``,
+    and its subagent transcripts sit in that session's folder. The answer comes from
+    the session's own prompt name and stays inside ``result``'s folder. Concurrent
+    sessions in one folder therefore never write each other's usage files.
+
+    Args:
+        result: The session's JSON result.
+        agent: The answering agent's name, when known.
+        prompt: The prompt file, when available.
+    """
     from openinterpretability.cli_costs import write_usage
-    from openinterpretability.core.paths import PROBES_SUFFIX
     from openinterpretability.core.transcripts import claude_dir
 
-    named = result_line(session_text(result))
-    root = result.parent.resolve()
-    # Keep usage writes inside the session result's folder, and audit every sibling probe file
-    # when a reviewer session omits or redirects RESULT:.
-    answer = Path(named) if named else None
-    if answer is not None and not answer.resolve().is_relative_to(root):
-        answer = None
+    answer = _session_answer(result, agent=agent, prompt=prompt)
     sid = _session_id(result)
     found = (
         sorted(
@@ -162,15 +314,9 @@ def record_usage(result: Path, agent: str | None = None) -> None:
         if sid is not None
         else []
     )
-    targets = [answer] if answer is not None and answer.is_file() else []
-    if agent == "neuron-reviewer" or not targets:
-        for probes in sorted(result.parent.glob(f"*{PROBES_SUFFIX}")):
-            if probes.is_file() and probes not in targets:
-                targets.append(probes)
-    if not targets or not found:
+    if answer is None or not answer.is_file() or not found:
         click.echo(
             f"No usage recorded: no answer file or subagent transcript in {result}", err=True
         )
         return
-    for target in targets:
-        write_usage(found[-1], target, extra_transcripts=found[:-1])
+    write_usage(found[-1], answer, extra_transcripts=found[:-1])

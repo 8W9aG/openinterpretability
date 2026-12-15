@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
 from openinterpretability.core.identifiers import NeuronIdentifier, model_slug
@@ -42,7 +42,14 @@ class ModelCoverage:
 
     @property
     def verified_share(self) -> float | None:
-        """Verified share of the model's neurons, or None when its size is unknown."""
+        """Verified share of the model's neurons, or None when its size is unknown.
+
+        Examples:
+            >>> ModelCoverage("toy/m", covered=5, total=100, verified=2).verified_share
+            0.02
+            >>> ModelCoverage("toy/m", covered=5, total=None, verified=2).verified_share is None
+            True
+        """
         return self.verified / self.total if self.total else None
 
     def __str__(self) -> str:
@@ -64,6 +71,9 @@ def model_config(model: str, download: bool = True) -> dict | None:
     Args:
         model: The Hugging Face model identifier whose config to load.
         download: Whether to download ``config.json`` when it is not cached locally.
+
+    Returns:
+        Parsed ``config.json`` dictionary, or None when unavailable.
     """
     from huggingface_hub import hf_hub_download, try_to_load_from_cache
 
@@ -86,6 +96,9 @@ def model_dims(model: str, download: bool = True) -> tuple[int, int] | None:
     Args:
         model: The Hugging Face model identifier whose dimensions to read.
         download: Whether to download ``config.json`` when it is not cached locally.
+
+    Returns:
+        ``(layers, mlp_width)`` pair, or None when the config is missing or lacks sizes.
     """
     config = model_config(model, download)
     if config is None:
@@ -99,6 +112,9 @@ def model_heads(model: str, download: bool = True) -> tuple[int, int] | None:
     Args:
         model: The Hugging Face model identifier whose head counts to read.
         download: Whether to download ``config.json`` when it is not cached locally.
+
+    Returns:
+        ``(layers, heads_per_layer)`` pair, or None when the config is missing or lacks sizes.
     """
     config = model_config(model, download)
     if config is None:
@@ -113,6 +129,15 @@ def config_dims(config: dict) -> tuple[int, int] | None:
 
     Args:
         config: Parsed ``config.json`` mapping for a transformer model.
+
+    Returns:
+        ``(layers, mlp_width)`` pair, or None when either count is absent.
+
+    Examples:
+        >>> config_dims({"num_hidden_layers": 12, "intermediate_size": 3072})
+        (12, 3072)
+        >>> config_dims({"n_layer": 6, "n_embd": 128})
+        (6, 512)
     """
     layers = config.get("num_hidden_layers") or config.get("n_layer")
     width = config.get("intermediate_size") or config.get("n_inner")
@@ -127,14 +152,15 @@ def model_coverage(
     claims: Sequence[str],
     dead: Iterable[ComponentIdentifier] = (),
     stopped: Iterable[ComponentIdentifier] = (),
+    unconfirmed: Collection[str] = (),
 ) -> dict[str, ModelCoverage]:
     """Coverage of each model in ``pool``.
 
     ``records`` are the latest record of each pole. A neuron is verified when one of
-    them is VERIFIED. A pole in ``dead`` (proven dead by the weights) also counts. A pole
-    in ``stopped`` (a scan stopped on it: dead or default-on) counts as covered. The
-    size comes from the records (``model_num_layers × model_mlp_width``), else from the
-    model's cached ``config.json``.
+    them is VERIFIED, and its pole is not in ``unconfirmed`` (#10730). A pole in ``dead``
+    (proven dead by the weights) also counts. A pole in ``stopped`` (a scan stopped on it:
+    dead or default-on) counts as covered. The size comes from the records
+    (``model_num_layers × model_mlp_width``), else from the model's cached ``config.json``.
 
     Args:
         pool: Model identifiers to compute coverage for.
@@ -142,6 +168,17 @@ def model_coverage(
         claims: Texts and claim keys of open PRs and branches that count as covered.
         dead: Identifiers of poles proven dead by their weights, counted as verified.
         stopped: Identifiers of units whose scans stopped, counted as covered.
+        unconfirmed: Slugs of poles whose standing is UNCONFIRMED: one probe set passed, and
+            the confirmation review is still to come. They count as covered, not verified.
+
+    Returns:
+        :class:`ModelCoverage` summary per model in ``pool``.
+
+    Examples:
+        >>> dead_pole = NeuronIdentifier(model_name="toy/m", layer=0, neuron_idx=2, pole="positive")
+        >>> cov = model_coverage(["toy/m"], [], ["toy--m-L0-N1-positive"], dead=[dead_pole])
+        >>> (cov["toy/m"].covered, cov["toy/m"].verified)
+        (2, 1)
     """
     neurons: dict[str, set[tuple[int, int]]] = {m: set() for m in pool}
     verified: dict[str, set[tuple[int, int]]] = {m: set() for m in pool}
@@ -151,7 +188,7 @@ def model_coverage(
         if ident.model_name not in neurons or not isinstance(ident, NeuronIdentifier):
             continue
         neurons[ident.model_name].add((ident.layer, ident.neuron_idx))
-        if record.verdict.status == "VERIFIED":
+        if record.verdict.status == "VERIFIED" and ident.slug not in unconfirmed:
             verified[ident.model_name].add((ident.layer, ident.neuron_idx))
         if sub.model_num_layers and sub.model_mlp_width:
             dims[ident.model_name] = (sub.model_num_layers, sub.model_mlp_width)
@@ -179,6 +216,14 @@ def focus_model(coverage: Iterable[ModelCoverage], target: float) -> str | None:
     Args:
         coverage: Coverage summaries for candidate models.
         target: Verified-neuron share threshold below which a model stays eligible.
+
+    Returns:
+        Model identifier of the focus model, or None when no model qualifies.
+
+    Examples:
+        >>> rows = [ModelCoverage("a", 1, 100, 10), ModelCoverage("b", 1, 50, 5)]
+        >>> focus_model(rows, 0.8)
+        'b'
     """
     below = [c for c in coverage if c.total and c.verified / c.total < target]
     return min(below, key=lambda c: (c.total, c.model)).model if below else None
@@ -195,6 +240,14 @@ def explore_weights(
         coverage: Model coverage summaries keyed by model identifier.
         target: Verified-neuron share threshold used to pick the focus model.
         others_share: Probability mass shared among models other than the focus model.
+
+    Returns:
+        Sampling probability per model identifier, summing to 1.
+
+    Examples:
+        >>> cov = {"a": ModelCoverage("a", 0, 10, 0), "b": ModelCoverage("b", 0, 100, 0)}
+        >>> explore_weights(cov, target=0.8, others_share=0.2)
+        {'a': 0.8, 'b': 0.2}
     """
 
     def by_coverage(models: Sequence[str]) -> dict[str, float]:

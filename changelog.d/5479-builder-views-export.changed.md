@@ -1,0 +1,1 @@
+- Add doctests and docstring sections for 12 `openinterpretability/builder/` modules (`circuit_pages`, `experiment`, `model_facts`, `neuronpedia_export`, `pending`, `registry_pii`, `registry_stats`, `sections`, `slim`, `stopped`, `superpositions`, `users`) (#5479).

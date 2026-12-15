@@ -2,7 +2,7 @@
 
 **Citation.** Fermion Research. "Mapping every neuron in Qwen3-8B". Company blog post, 18 November 2026. [Post](https://fermionresearch.com/research/mapping-every-neuron-in-qwen3-8b/). No author is named, and the post says "We don't write research papers." It links four JSON data files (`atlas-meta.json`, `atlas-switches.json`, `atlas-stars.json`, `playground.json`). The framework is not released: the post says it will be open-sourced "in the near future". We saw no funding, compute or tool-use statement. The research digest that listed it (#6012) gave 16 November, and the post's own citation line gives 18 November.
 
-**Status.** Used. `scripts/push_judge.py` runs its push-and-judge method on Qwen2.5-0.5B's VERIFIED poles (#6032, [`push-judge.md`](../analyses/push-judge.md)). No skill or protocol depends on it. #8840 repeats the test at matched KL.
+**Status.** Used. `scripts/push_judge.py` runs its push-and-judge method on Qwen2.5-0.5B's VERIFIED poles (#6032, [`push-judge.md`](../analyses/push-judge.md)). No skill or protocol depends on it. `scripts/push_judge_kl.py` repeats it at a matched KL on all 473 VERIFIED poles, with two judges (#8840, [`push-judge-kl.md`](../analyses/push-judge-kl.md)).
 
 **Read.** On 2026-11-22 a `web-fetch` subagent read the post in two parts, all of its text with the figure captions. It read `atlas-meta.json` in full and the first 40,000 characters of each of the other three files. A model read the source for us. We didn't see the figures, the interactive atlas or the playground, the rest of the three large JSON files, or the linked speech-model post. Every number below comes from the text or the files that we read.
 

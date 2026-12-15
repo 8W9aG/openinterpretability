@@ -1,0 +1,1 @@
+- Add doctests and docstring sections for 12 `openinterpretability/harness/` modules (`attribution`, `cpu_speed`, `cuda_devices`, `dead`, `environment`, `first_position`, `lookahead`, `moe`, `prepare`, `sites`, `specificity`, `superpositions`) (#5479).

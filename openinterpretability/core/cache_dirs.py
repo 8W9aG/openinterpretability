@@ -24,6 +24,9 @@ def cache_root(env: str, name: str) -> Path | None:
     Args:
         env: Environment variable that overrides the cache folder path.
         name: Default subfolder name under the project cache base.
+
+    Returns:
+        Path to the cache folder, or ``None`` when the variable turns the cache off.
     """
     from openinterpretability.core.legacy_names import cache_base
 

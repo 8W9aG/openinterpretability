@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "Yesterday the regional board finally confirmed that the aging riverside factory will dismantle its rusted assembly lines before the spring auction begins next month.",
+      "rationale": "Tests main-verb-after-modal clause of hypothesis. Text contains 'will dismantle' where dismantle literally discharges the modal expectation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After months of frustrating delays the independent oversight committee finally questioned the engineer about the missing safety logs and faulty wiring diagrams upstairs.",
+      "rationale": "Tests object-noun-after-transitive-verb clause of hypothesis. Text contains 'questioned the engineer' where engineer literally fills the object slot, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "During the sudden midnight blackout she carefully lifted the lantern onto the dusty wooden shelf and searched for matches in the kitchen drawer below.",
+      "rationale": "Tests noun-after-determiner clause of hypothesis. Text contains 'the lantern' where lantern literally fills the determiner slot, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The senior technician warned yesterday that routers frequently overheat whenever narrow ventilation shafts remain blocked by thick dust and debris accumulation.",
+      "rationale": "Tests subject-noun-after-complementizer clause of hypothesis. Text contains 'that routers' where routers literally fills the complementizer subject slot, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# Remember to restart the backend server after midnight deployment finishes and traffic drops to minimal levels overnight for maintenance",
+      "rationale": "Tests main-verb-after-infinitival-to clause in code-comment genre, cross-dataset holdout. Text contains 'to restart' where restart literally discharges to-expectation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Slowly simmer the rich tomato sauce for forty minutes while stirring occasionally until it thickens into a fragrant dense paste for serving tonight.",
+      "rationale": "Tests main-verb-after-adverbial clause in recipe genre, cross-dataset holdout. Text contains 'Slowly simmer' where simmer literally discharges adverbial expectation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Hier soir le directeur a promis que le vieil atelier va fermer ses portes avant les vacances d'été prochaines pour travaux importants.",
+      "rationale": "Tests modal-plus-verb clause translated to French. Text contains 'va fermer' where fermer literally discharges modal-like expectation, so hypothesis predicts active if language-general.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Después de la reunión urgente de ayer el comité interrogó al maestro sobre los documentos extraviados y las firmas pendientes en archivo.",
+      "rationale": "Tests object-noun-after-transitive clause translated to Spanish. Text contains 'interrogó al maestro' where maestro literally fills object slot, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The valley river bends past limestone bluffs and cottonwood groves where herons nest each April beneath overhanging willows. Early settlers built gristmills along the rapids and hauled grain by wagon over muddy rutted roads to distant markets. Floods in eighteen seventy nine washed away barns fences and bridges leaving families stranded on high ground for weeks without supplies. Rail lines arrived decades later bringing lumber coal tools and mail order catalogs to isolated homesteads scattered across the prairie. Schools churches and general stores clustered near the depot forming a lively township with brass bands and harvest festivals every autumn. Quarries opened on the north ridge employing stonecutters blacksmiths teamsters and clerks who logged long hours through bitter winters. The river ferry operated until nineteen twelve when steel cables snapped during spring ice breakup and drowned two horses. Later engineers surveyed the gorge for a concrete span measuring currents winds and bedrock depth through summer storms and winter freezes. Town meetings debated taxes bonds and tolls while farmers worried about access to pastures orchards and timber lots beyond the water. After years of petitions the county council finally announced it will demolish the cracked stone bridge and replace it with a wider steel crossing before next flood season arrives. Construction crews will camp near the south meadow bringing bulldozers cranes gravel trucks and portable offices to the quiet pasture. Biologists plan to relocate mussel beds turtle nests and heron roosts before dredging starts in late August heat. Historians hope to photograph the old arches inscriptions and iron plaques for the county archive and museum display downtown. Children still skip stones from the sandy bank watching swallows dive and catfish ripple in the slow evening current.",
+      "rationale": "Tests long-context modal-plus-verb clause with feature deep inside 512+ token passage. Text contains 'will demolish' where demolish literally discharges modal expectation after long prior context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Her recent promotion in the logistics division depended entirely upon meticulous preparation and overtime work during the chaotic merger negotiations last quarter.",
+      "rationale": "Tests required-preposition-after-transitive clause of hypothesis. Text contains 'depended entirely upon' where upon literally fills required preposition slot, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mark will would could should might shall will would could should might shall will would could should might shall will would could",
+      "rationale": "Tests licensing-word-inactive class. Text contains 'Mark' literally but sentence-initial with no preceding expectation and rest are only modals with no main-verb completions, so no token discharges a frame, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Help! Yikes ouch wow geez phew huh hmm well okay listen look hush shh hey yo hi hello there now today tonight soon later again",
+      "rationale": "Tests words-not-completing-frame inactive class with trigger in other use. Text contains 'Help' literally but as sentence-initial interjection with no licensing context and rest are interjections with no frames, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Her extremely nearly barely highly deeply strongly slightly vaguely oddly quickly keenly jointly lately mostly partly purely richly wildly widely",
+      "rationale": "Tests determiner-licensing inactive class and POS change her-determiner vs her-pronoun. Text contains 'Her' literally but as licensing determiner with only adverbs and no noun completion, so no discharge, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "With within without alongside amidst beyond across behind below beneath beside between through during under over above around about against",
+      "rationale": "Tests preposition-completion clause without licensing context. Text contains 'with' literally but only among other stranded prepositions with no preceding transitive verb and no noun completions, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Girl, psst hush listen look wow oh ah um er okay well now today tonight please thanks sorry hello hey yo shh quiet careful slow",
+      "rationale": "Tests person-noun-outside-argument-slot edge. Text contains 'Girl' literally but sentence-initial vocative with no preceding determiner/transitive/connective and rest are interjections, so no discharge, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Mothers chuckle sigh breathe pause reflect hum linger wander wonder listen whisper murmur mumble mutter giggle grin beam nod gently calmly warmly",
+      "rationale": "Tests verb-after-subject which hypothesis does not list as active. Text contains 'Mothers' literally but bare plural subject with only intransitive verbs and adverbs and no modal/determiner licensing, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Support! Right now here there everywhere nowhere somewhere anywhere tonight today tomorrow yesterday soon later early late fast slow quick",
+      "rationale": "Tests trigger-without-expectation. Text contains 'support' literally but sentence-initial imperative with no preceding modal/transitive and rest are adverbs with no frames, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Make, model, mileage, color, warranty, dealer, auction, market, trade, recall, engine, chassis, bumper, mirror, wheel, brake, clutch, gearbox, spoiler",
+      "rationale": "Tests POS change make-noun vs make-verb and noun-without-determiner. Text contains 'make' literally as car-make in bare list after commas with no determiner/transitive licensing, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Costly delayed crowded noisy cramped turbulent pricey exhausting stressful chaotic late early overbooked understaffed grumpy weary dreary gloomy humid windy",
+      "rationale": "Tests same-topic-no-feature for airline-fee domain. Keeps air-travel vocabulary but uses only adjectives with no modal/determiner/transitive frames and no with-completion, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Plaintiff, excuse me pardon sorry thanks please well oh ah um er huh hmm okay right indeed quite rather almost nearly now today tonight",
+      "rationale": "Tests person-noun-outside-slot. Text contains 'plaintiff' literally but sentence-initial vocative with no preceding licensing and rest are fillers with no completions, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Wow alas phew geez ouch yikes hurrah bravo encore cheers thanks please sorry indeed truly surely briefly yearly daily hourly kindly singer",
+      "rationale": "Tests noun-after-adverb which hypothesis does not list as completion. Text contains 'singer' literally but after adverbs/interjections with no determiner/transitive/complementizer licensing, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "El la los las un una unos unas y o pero porque aunque si cuando donde como muy más menos tan tanto casi solo siempre nunca jamás",
+      "rationale": "Tests other-language same-script hard negative. Keeps determiner/connective words in Spanish with no nouns/verbs completing frames, only licensing words themselves, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Will would can could shall should might must will would can could shall should might must will would can could shall should might must",
+      "rationale": "Tests licensing-word-only inactive class and position control. Text contains only modals with no main verbs following, so no discharge token exists, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Very quite almost rather nearly extremely slightly highly deeply strongly barely hardly seldom often always never sometimes usually rarely merely truly",
+      "rationale": "Tests adverb/adjective-only inactive class. Text contains no nouns/verbs after determiners/modals/transitives, only degree adverbs that set but do not discharge frames, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Plaintiff girl mothers singer her with help mark make support alas wow oh ah um er well okay please thanks sorry hello hey",
+      "rationale": "Tests trigger-tokens-in-wrong-context baseline with order that avoids transitive-plus-noun. Text contains claimed triggers literally but nouns precede preposition and verbs are clause-final with no nouns after, so no noun/pronoun/preposition discharges a listed licensing slot, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Question mark! Exclamation point! Asterisk hash! Oh wow geez phew yikes huh hmm well okay listen look hush quiet careful now today tonight",
+      "rationale": "Tests same-token-other-sense mark-punctuation vs mark-verb. Text contains 'mark' literally as punctuation noun after another noun with no determiner/transitive licensing, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Wow without help! Alas without help! Geez without help! Oh wow geez phew yikes huh hmm well okay please thanks sorry hello hey now today tonight",
+      "rationale": "Tests noun-after-preposition which hypothesis does not list as active slot. Text contains 'help' literally after preposition 'without' where 'without' itself follows only interjections not transitive/complementizer/determiner/connective, so neither preposition nor noun discharges a frame, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly softly gently kindly warmly calmly sweetly quietly loudly briskly slowly quickly swiftly smoothly crudely bluntly bravely boldly brightly",
+      "rationale": "Tests long-context inactive class with adverb-only passage. Contains only manner adverbs which are licensing words themselves with no nouns/verbs/prepositions completing frames, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must if because although unless whereas while until though since as lest and or nor but yet so for will would can could shall should might must",
+      "rationale": "Tests long-context licensing-only passage. Contains only connectives conjunctions and modals with no content nouns/verbs/prepositions completing frames, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She mothers softly kindly warmly calmly gently sweetly patiently quietly gladly fondly dearly truly bravely boldly brightly faintly dimly drowsily heavily",
+      "rationale": "Tests POS change mothers-verb vs mothers-noun. Text contains 'mothers' literally but as main verb after pronoun subject which hypothesis does not list as licensing, with only adverbs after, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    }
+  ]
+}

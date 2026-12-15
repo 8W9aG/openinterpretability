@@ -43,7 +43,7 @@ OP_TYPES: dict[str, OpType] = {
     "scale": OpType("weight", ("factor",)),
     # Structural changes.
     "add_neurons": OpType("structural", ("W_in", "W_out"), additive=True),
-    "add_head": OpType("structural", (), additive=True, built=False),
+    "add_head": OpType("structural", ("W_Q", "W_K", "W_V", "W_O"), additive=True),
     "add_layer": OpType("structural", ("W1", "W2"), additive=True),
     "add_module": OpType("structural", ("module",), additive=True),
     "prune": OpType("structural", ("unit", "index")),
@@ -51,7 +51,7 @@ OP_TYPES: dict[str, OpType] = {
     # Gates, which other operations name by op_id.
     "gate": OpType("gate", ("function",)),
     # Memories.
-    "table": OpType("memory", (), additive=True, built=False),
+    "table": OpType("memory", ("keys", "values", "radius"), additive=True),
     "datastore": OpType("memory", (), additive=True, built=False),
     # Compiled modules and their adapters.
     "compiled": OpType("compiled", (), additive=True, built=False),
@@ -143,21 +143,50 @@ class Patch(BaseModel):
 
     @property
     def verdict(self) -> str | None:
-        """'fixed', 'not fixed', or None before the evidence is in."""
+        """'fixed', 'not fixed', or None before the evidence is in.
+
+        Examples:
+            >>> Patch(base="m@r", evidence={"verdict": "fixed"}).verdict
+            'fixed'
+        """
         return self.evidence.get("verdict")
 
     def content_id(self) -> str:
-        """The SHA-256 of the record without ``id``: the patch's id, like a commit hash."""
+        """The SHA-256 of the record without ``id``: the patch's id, like a commit hash.
+
+        Returns:
+            64-character lowercase hex SHA-256 hash of the canonical JSON body.
+
+        Examples:
+            >>> len(Patch(base="m@r").content_id())
+            64
+        """
         body = self.model_dump(mode="json", exclude={"id"})
         text = json.dumps(body, **CANONICAL_JSON)
         return hashlib.sha256(text.encode()).hexdigest()
 
     def sealed(self) -> Patch:
-        """This patch with its ``id`` set from its content."""
+        """This patch with its ``id`` set from its content.
+
+        Returns:
+            Copy of this patch whose ``id`` equals :meth:`content_id`.
+
+        Examples:
+            >>> p = Patch(base="m@r").sealed()
+            >>> p.id == p.content_id()
+            True
+        """
         return self.model_copy(update={"id": self.content_id()})
 
     def check_id(self) -> None:
-        """Raise :class:`PatchError` if ``id`` is not the hash of the content."""
+        """Raise :class:`PatchError` if ``id`` is not the hash of the content.
+
+        Raises:
+            PatchError: When ``id`` does not match :meth:`content_id`.
+
+        Examples:
+            >>> Patch(base="m@r").sealed().check_id()
+        """
         if self.id != self.content_id():
             raise PatchError(f"patch {self.id[:12]} does not match its content hash")
 
@@ -168,6 +197,13 @@ def ref(patch_id: str, op_id: str) -> str:
     Args:
         patch_id: Content hash of the patch that defines the op.
         op_id: Local identifier of the op within that patch.
+
+    Returns:
+        Qualified reference string ``<patch_id>:<op_id>``.
+
+    Examples:
+        >>> ref("abc123", "steer1")
+        'abc123:steer1'
     """
     return f"{patch_id}:{op_id}"
 
@@ -177,6 +213,17 @@ def read_patch(text: str) -> Patch:
 
     Args:
         text: JSON text of one patch record.
+
+    Returns:
+        Validated :class:`Patch` whose stored ``id`` matches its content hash.
+
+    Raises:
+        PatchError: When ``text`` fails schema validation or hash verification.
+
+    Examples:
+        >>> p = Patch(base="m@r").sealed()
+        >>> read_patch(p.model_dump_json()).id == p.id
+        True
     """
     try:
         patch = Patch.model_validate_json(text)

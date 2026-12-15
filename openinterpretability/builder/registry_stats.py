@@ -99,6 +99,19 @@ def registry_stats(parquet: Path, draws: Sequence = ()) -> dict:
     Args:
         parquet: Path to the exported ``registry.parquet`` file.
         draws: Random draw records passed to :func:`learned_baseline`.
+
+    Returns:
+        Dictionary of summary totals, protocol mix, recent experiments, verdict counts,
+        the current protocol version, and learned-baseline metrics.
+
+    Examples:
+        >>> import tempfile
+        >>> from openinterpretability.builder.parquet_export import export_registry
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = Path(tmp) / "registry.parquet"
+        ...     _ = export_registry([], path)
+        ...     registry_stats(path)["totals"]["experiments"]
+        0
     """
     with duckdb.connect() as con:
         # The path is a local file the build wrote, not user input.

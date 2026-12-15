@@ -35,7 +35,12 @@ class GroupDef:
 
     @property
     def units(self) -> list[tuple[int, int, str]]:
-        """Every unit key of ``explain.attribute`` that the group covers."""
+        """Every unit key of ``explain.attribute`` that the group covers.
+
+        Examples:
+            >>> GroupDef("circuit", "C0", "C0", ((0, 1, 1.0),), ((0, 2),)).units
+            [(0, 1, 'positive'), (0, 1, 'negative'), (0, 2, 'head')]
+        """
         poles = [(la, n, p) for la, n, _ in self.neurons for p in ("positive", "negative")]
         return poles + [(la, h, HEAD) for la, h in self.heads]
 
@@ -59,6 +64,13 @@ def superpositions(model: str, folder: Path | None = None) -> list[GroupDef]:
     Args:
         model: Model name to load superposition definitions for.
         folder: Directory with definition files. Defaults to ``DEFINITIONS_DIR``.
+
+    Returns:
+        Superposition :class:`GroupDef` entries for ``model``, or an empty list.
+
+    Examples:
+        >>> superpositions("demo/model", getfixture("tmp_path"))
+        []
     """
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.planner_superpositions import (
@@ -85,6 +97,13 @@ def circuits(model: str, folder: Path | None = None) -> list[GroupDef]:
     Args:
         model: Model name to load circuit definitions for.
         folder: Directory with circuit files. Defaults to ``CIRCUITS_DIR``.
+
+    Returns:
+        Circuit :class:`GroupDef` entries for ``model``, or an empty list.
+
+    Examples:
+        >>> circuits("demo/model", getfixture("tmp_path"))
+        []
     """
     from openinterpretability import circuit_ids
     from openinterpretability.core.identifiers import model_slug
@@ -108,6 +127,13 @@ def circuit_labels(wiki_dir: Path, model: str) -> dict[str, tuple[str, str | Non
     Args:
         wiki_dir: Root wiki directory holding circuit records.
         model: Model name to filter circuit records.
+
+    Returns:
+        Mapping from circuit ID to ``(status, explanation)`` from each newest record.
+
+    Examples:
+        >>> circuit_labels(getfixture("tmp_path"), "demo/model")
+        {}
     """
     from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
     from openinterpretability.core.identifiers import model_slug
@@ -140,6 +166,18 @@ def superposition_score(graph, group: GroupDef) -> float:
     Args:
         graph: Forward-pass attribution graph for the prompt.
         group: Superposition group definition to score.
+
+    Returns:
+        Scalar first-order attribution along the superposition direction.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> act = torch.tensor([[0.0, 0.0], [3.0, 4.0]])
+        >>> grads = {("N", 0): torch.tensor([[0.0, 0.0], [0.6, 0.8]])}
+        >>> graph = SimpleNamespace(offset=lambda k, l: (act, act), grads=grads)
+        >>> g = GroupDef("superposition", "L0/S0", "m/L0/S0", ((0, 0, 3.0), (0, 1, 4.0)))
+        >>> round(superposition_score(graph, g), 4)
+        5.0
     """
     layer, index, weights = _direction(group)
     act, offset = graph.offset("N", layer)
@@ -156,6 +194,16 @@ def remove_direction(group: GroupDef, means):
     Args:
         group: Superposition group definition whose direction to remove.
         means: Corpus mean activations for each layer.
+
+    Returns:
+        Mapping from the superposition's layer index to its intervention callable.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> g = GroupDef("superposition", "L0/S0", "m/L0/S0", ((0, 0, 1.0),))
+        >>> hooks = remove_direction(g, SimpleNamespace(neurons={0: torch.zeros(1)}))
+        >>> hooks[0](torch.tensor([[[2.0], [3.0]]])).tolist()
+        [[[2.0], [0.0]]]
     """
     layer, index, weights = _direction(group)
     unit = weights / weights.norm()
@@ -184,6 +232,14 @@ def score(graph, scores: dict, group: GroupDef) -> float:
         graph: Forward-pass attribution graph for the prompt.
         scores: Per-unit attribution scores mapped by unit key.
         group: Superposition or circuit group definition to score.
+
+    Returns:
+        Scalar attribution for ``group``.
+
+    Examples:
+        >>> g = GroupDef("circuit", "C0", "C0", ((0, 1, 1.0),))
+        >>> score(None, {(0, 1, "positive"): (0.4, 0.0), (0, 1, "negative"): (0.1, 0.0)}, g)
+        0.5
     """
     if group.kind == "superposition":
         return superposition_score(graph, group)

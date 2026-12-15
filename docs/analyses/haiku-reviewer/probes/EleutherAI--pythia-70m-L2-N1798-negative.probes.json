@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The council approved the new library budget in 2012, after two years of heated debate about staffing levels.",
+      "rationale": "Same token ' 2012' inside running prose with no header or byline before it; the hypothesis says prose activates the unit weakly or not at all.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "we used the public API to pull hourly rainfall figures into a spreadsheet, then averaged them by week.",
+      "rationale": "Trigger ' API' in a technical sense mid-sentence inside prose with no freestanding header; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Researchers often cite the Page Rank paper when explaining how web links shape search results.",
+      "rationale": "Trigger ' Page' with a multi-word title-like phrase 'Page Rank' embedded in a running sentence; hypothesis predicts inactive because it is prose, while the second rival predicts active on the continuation token.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Water has several physical properties that students measure in the lab during the first week of the term.",
+      "rationale": "Lowercase ' properties' in a plain explanatory sentence with no list commas, so no mid-prose leftover class is present; hypothesis predicts inactive since no header or front matter precedes the prose.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "A storm moved across the valley overnight, and by morning the river had doubled in width.",
+      "rationale": "Sentence-initial capital 'A' opening ordinary narrative prose; tests the claimed token 'A' in running prose, which the hypothesis says is inactive, while the first rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The map shows the old railway line, which closed in 1968 and now forms a walking path through the hills.",
+      "rationale": "Caption-like vocabulary ('map shows') used as an ordinary sentence inside prose; same topic as a caption without the freestanding line that the hypothesis requires.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Many publishers hold the copyright to older novels, which means libraries often cannot scan them for free.",
+      "rationale": "Copyright vocabulary used as a topic word in a body sentence, not as a copyright line before body prose; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The reporter, who wrote for the paper for twelve years, later moved to a job in Chicago.",
+      "rationale": "Byline-related vocabulary (reporter, wrote for the paper) inside a narrative sentence rather than a byline line; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Please page the on-call engineer if the database stops responding during the night shift.",
+      "rationale": "Trigger ' page' used as a verb in an instruction sentence, a different part of speech from the claimed noun-like title token; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The chemist described the Properties of the new alloy as promising before the tests were finished in the spring.",
+      "rationale": "Trigger ' Properties' capitalized mid-sentence inside prose with no list or comma peaks; tests the claimed token in running text where the hypothesis predicts weak or no activation.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Last winter he finally read Pride and Prejudice aloud to his sister, pausing often to laugh at the dialogue.",
+      "rationale": "A multi-word title phrase used as the object of a narrative verb mid-prose; the second rival predicts active on the continuation token, while the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "and the committee praised the Annual Report for its clear charts, though the printing was late.",
+      "rationale": "A title-like phrase 'Annual Report' inside a lowercase-started clause of running prose; separates the title-continuation rival from the hypothesis, which requires a freestanding header.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Historians disagree about the sequence of events before the treaty, although most agree that border talks resumed in 2012.",
+      "rationale": "Year token ' 2012' at the end of a long body sentence about history; hypothesis predicts weak or no activation in prose, and the year is not a header date.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "According to the article written by Maria Lopez, the new bus lanes cut travel times by almost a fifth.",
+      "rationale": "An attribution phrase naming an author inside a sentence of body prose; resembles a byline in words but is not a freestanding byline line, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The report was titled 'Annual Review 2012' and quoted every major donor in the region.",
+      "rationale": "A quoted title containing ' 2012' inside a sentence of prose; the title is not freestanding and precedes no body, so the hypothesis predicts inactive while both rivals predict active.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Each tablet contains 50 mg of the API, dissolved in a starch base before the pressing step.",
+      "rationale": "Trigger ' API' in the pharmaceutical sense (active pharmaceutical ingredient) inside a manufacturing sentence; same word, wrong context for the claimed header sense.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "she packed bread and cheese and apples and a flask of tea and then followed the river north toward the old mill.",
+      "rationale": "Coordinated list items mid-prose with no commas, the leftover-peak class the hypothesis names, but no capital start and no title phrase; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The painter's Illustrations of the harbor were printed in a magazine and later sold at a county fair.",
+      "rationale": "Trigger word 'Illustrations' (capitalized, unusual inside a clause) used as the subject of a sentence in running prose; the hypothesis predicts inactive since no header precedes it.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Our kitchen window faces the north lawn, where the old oak has dropped its leaves onto the path again.",
+      "rationale": "Plain descriptive prose with no trigger token and no header; a never-active control that the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "and in the spring of 2012 the orchard was finally sold to a cooperative from the valley towns.",
+      "rationale": "Trigger ' 2012' inside a lowercase-started clause of running narrative prose; the hypothesis predicts inactive and the sentence-initial rival does not fire.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Annual Review 2012\nPublished by the Harbor Trust\n\nThe trust spent most of the year repairing the seawall after two storms.",
+      "rationale": "A freestanding title, date and publisher line closed by a blank-line break before body prose; a direct positive holdout for the header hypothesis.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Jahresbericht 2012\nVerlag Nordlicht\n\nDer Verein hat im vergangenen Jahr die Uferpromenade erneuert und zwei neue Brücken gebaut.",
+      "rationale": "German-language title, year and publisher header before body prose; tests the header claim in another language, the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "© 2015 Northwind Press. All rights reserved.\n\nThe novel follows a ferry captain who loses his boat in a winter storm.",
+      "rationale": "A copyright line closed by a blank line before body prose; a positive holdout for the copyright branch of the hypothesis, which the second rival does not count as a title.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "By Jane Carver | 14 March 2019\n\nCity officials said on Tuesday that the tram line would reopen in April.",
+      "rationale": "A byline with a date line closed by a blank line before news body prose; a positive holdout for the byline branch of the hypothesis.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Figure 3. Ferry routes across the bay, 1950 to 1974.\n\nThe network grew quickly after the bridge opened to traffic.",
+      "rationale": "A figure caption placed as a freestanding label before body prose; a positive holdout for the caption branch of the hypothesis.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Title: Notes on River Ecology\nAuthor: K. Lee\nDate: 2008\n\nRivers carry sediment from upland slopes down to the sea.",
+      "rationale": "Front-matter fields (title, author, date) before body prose, a paraphrase of the front-matter claim with words not in the examples; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Rapport annuel 2012\nÉditions du Nord\n\nL'association a terminé cette année la rénovation du port.",
+      "rationale": "French title, year and publisher header before body prose; another-language positive holdout for the header claim.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Pteris microptera\n\nPteris microptera is a fern species found in the Andes and nearby cloud forests.",
+      "rationale": "A bare species title closed by a blank line before the encyclopedia body; mirrors the top example's opening structure, the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Posted 2012-05-09\n\nWe are happy to announce the release of version 2.0 of the toolkit.",
+      "rationale": "A posting date header closed by a blank line before body prose, a paraphrase of the header-date claim without a multi-word title; the second rival predicts inactive.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Part One: The Crossing\n\nThe ferry left the harbor before dawn, carrying three families and a crate of seed potatoes.",
+      "rationale": "A chapter heading with a multi-word title closed by a blank-line break before body prose; the hypothesis predicts active on the header and the title rival also predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    }
+  ]
+}

@@ -59,8 +59,9 @@ from openinterpretability.core.probing import (
     default=RANDOM_DIRECTIONS,
     show_default=True,
     type=click.IntRange(0),
-    help="With --intervene: how many random unit directions (seeds 0 to N-1) to steer "
-    "and project at the same size, as the control for general damage.",
+    help="With --intervene: how many random unit directions of each kind (seeds 0 to N-1) "
+    "to steer and project at the same size, as the control for general damage. One kind "
+    "is uniform on the sphere; the other is drawn from the activations' covariance.",
 )
 @click.option(
     "--random-init",
@@ -113,7 +114,7 @@ def probe_compare(
         seed: Random seed for document splits and bootstrap resampling.
         resamples: Number of bootstrap resamples for score intervals.
         intervene: Run steering and projection interventions on residual directions.
-        n_random: Number of random unit directions to test under ``--intervene``.
+        n_random: Number of random unit directions of each kind to test under ``--intervene``.
         random_init: Optional seed to probe a freshly initialized model copy.
         out: Output path for the ``ProbeComparison`` JSON report.
         device: Device string for loading the model.
@@ -228,3 +229,9 @@ def _echo_summary(report, out: Path) -> None:
             f" (KL {d.termination_kl:.3f}), raise {d.raise_shift:+.2f},"
             f" lower {d.lower_shift:+.2f}"
         )
+        if d.small is not None and d.predicted is not None:  # the directions that aren't random
+            click.echo(
+                f"    cos to gradient {d.cosine_to_gradient:+.2f}; first order: raise"
+                f" {d.predicted.raise_shift:+.2f}, lower {d.predicted.lower_shift:+.2f};"
+                f" small step: raise {d.small.raise_shift:+.2f}, lower {d.small.lower_shift:+.2f}"
+            )

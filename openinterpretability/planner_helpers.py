@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from openinterpretability.core.schemas import (
     PROTOCOL_VERSION,
+    UNCONFIRMED,
     AuditRecord,
     ReviewPolicy,
     scan_active_share,
@@ -127,11 +128,16 @@ def _commands(state: NeuronState) -> _Commands:
     return _Commands(path, target, review, revise)
 
 
+# Why an UNCONFIRMED unit draws a ``confirm`` follow-up (issue #10730).
+CONFIRM_WHY = "one probe set passed; a confirmation review decides VERIFIED (#10730)"
+
+
 def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
-    """Follow-ups on the record's own verdict: re-evaluate, review, revise or replicate.
+    """Follow-ups on the record's own verdict: re-evaluate, review, revise, confirm or replicate.
 
     An exhausted unit (``NeuronState.exhausted``) gets no follow-up that writes a new
-    hypothesis, ``revise`` or ``new_hypothesis`` (#8947). Its other follow-ups stay.
+    hypothesis, ``revise`` or ``new_hypothesis`` (#8947). Its other follow-ups stay. A
+    record whose corpus cannot be rebuilt gets no review (#9285).
 
     Args:
         state: The studied unit's state.
@@ -164,6 +170,8 @@ def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
     elif verdict.status == "REJECTED":
         why = "rejected; the null result stands, so try another idea"
         new = ("new_hypothesis", why, resubmit, None)
+    elif state.status == UNCONFIRMED:
+        kinds.append(("confirm", CONFIRM_WHY, [c.review], None))
     elif len(state.reviewers) < 2:
         kinds.append(("replicate", "verified by only one reviewer model", [c.review], None))
     elif not state.independent_reviews:
@@ -173,7 +181,27 @@ def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
         kinds.append(("challenge", why, [c.review], None))
     if new is not None and not state.exhausted:
         kinds.append(new)
-    return kinds
+    return _without_dead_reviews(state, kinds, c)
+
+
+def _without_dead_reviews(state: NeuronState, kinds: list[Kind], c: _Commands) -> list[Kind]:
+    """Drop the reviews from ``kinds`` if the record's corpus cannot be rebuilt (#9285).
+
+    A review reads the record's own corpus, so it fails at once when a dataset commit is gone.
+
+    Args:
+        state: The studied unit's state.
+        kinds: Follow-ups planned for the record.
+        c: Prebuilt follow-up command templates for the record.
+
+    Returns:
+        ``kinds``, less each follow-up that runs ``c.review`` when the corpus is not rebuildable.
+    """
+    provenance = state.record.submission.provenance
+    source = provenance.corpus_source if provenance else None
+    if source is None or source.rebuildable():
+        return kinds
+    return [kind for kind in kinds if c.review not in kind[2]]
 
 
 def _rescan(c: _Commands) -> list[Kind]:

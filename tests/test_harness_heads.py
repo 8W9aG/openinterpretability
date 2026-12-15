@@ -40,14 +40,6 @@ def test_patch_heads_at_every_position_needs_prompts_of_one_length(runner):
                     effect=EFFECT)  # fmt: skip
 
 
-def test_repeat_returns_cached_tensor_for_each_batch_row():
-    from openinterpretability.harness.heads import _repeat
-
-    cached = torch.tensor([[[1.0, 2.0], [3.0, 4.0]]])
-    got = _repeat(cached, 3)(torch.zeros(3, 2, 2))
-    assert torch.equal(got, cached.repeat(3, 1, 1))
-
-
 def test_a_head_scan_keeps_its_weak_band_sample(runner, monkeypatch):
     from openinterpretability.harness import heads
 
@@ -58,9 +50,18 @@ def test_a_head_scan_keeps_its_weak_band_sample(runner, monkeypatch):
         return ["weak"]
 
     monkeypatch.setattr(heads, "weak_band_sample", sample)
+    seen_min_count = []
+    orig_finalize = heads.ConfoundAccumulator.finalize
+
+    def track_finalize(self, tokenizer, min_count):
+        seen_min_count.append(min_count)
+        return orig_finalize(self, tokenizer, min_count)
+
+    monkeypatch.setattr(heads.ConfoundAccumulator, "finalize", track_finalize)
     scan = scan_head(runner, ["abcde", "hello"], HEAD, k=2, pattern_sequences=2, pattern_length=6)
     assert scan.weak_examples == ["weak"]
     assert seen == [scan.first_token_floor]
+    assert seen_min_count == [3]
 
 
 def test_mean_output_sums_across_multiple_batches(runner):

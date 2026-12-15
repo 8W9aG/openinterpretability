@@ -23,6 +23,26 @@ def stops_by_unit(stops: Sequence[UnauditableDraw]) -> dict[str, list[dict]]:
 
     Args:
         stops: Random draws and chosen-unit stops to group by unit href.
+
+    Returns:
+        Mapping from unit page href to stop view dicts, ordered newest first.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> from openinterpretability.core.schemas import ExperimentProvenance
+        >>> ident = NeuronIdentifier(model_name="org/m", layer=0, neuron_idx=1, pole="positive")
+        >>> prov = ExperimentProvenance(
+        ...     dtype="float32", corpus="c", n_snippets=1, tokens_scanned=10,
+        ...     selection="random", harness_version="0.1.0",
+        ... )
+        >>> draw = UnauditableDraw(
+        ...     identifier=ident, outcome="dead", provenance=prov,
+        ...     timestamp=datetime(2026, 1, 2, tzinfo=UTC),
+        ... )
+        >>> by_unit = stops_by_unit([draw])
+        >>> [(k, v[0]["role"], v[0]["side"]) for k, v in by_unit.items()]
+        [('models/org--m/L0/N1.html', 'random draw', 'positive')]
     """
     by_unit: dict[str, list[dict]] = {}
     for stop in sorted(stops, key=lambda s: s.timestamp, reverse=True):

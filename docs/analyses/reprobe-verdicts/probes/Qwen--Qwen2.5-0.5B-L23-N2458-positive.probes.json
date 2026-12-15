@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "It drives the coastal ferry schedule every morning without delay. They assist with luggage and ticketing on the crowded dock.",
+      "rationale": "Tests strongly-active It at sentence start with present predicate; text matches hypothesis literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "He repaired the old lighthouse lamp late yesterday evening. We watched the beam return across the dark harbor waters.",
+      "rationale": "Tests He at clause start in past tense whatever-predicate claim; matches literally so hypothesis predicts active, rival 2 predicts quiet in past.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She carried the medical kit through the crowded stadium entrance. They cleared a narrow path toward the injured runner.",
+      "rationale": "Tests She at sentence start in past tense; matches hypothesis literally so predicts active, rival 2 predicts inactive in past.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "This remained locked during the winter renovation work. They guarded the side entrance with portable barriers overnight.",
+      "rationale": "Tests demonstrative This at sentence start in past tense; matches hypothesis so predicts active, rival 2 predicts inactive without 3sg present verb.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "That surprises the inspection crew during every routine factory visit. They document each anomaly with photographs and detailed notes.",
+      "rationale": "Tests demonstrative That at sentence start with present verb; matches hypothesis so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Everyone enjoys the annual riverside lantern festival after sunset. They bring blankets and share homemade snacks along the grassy banks.",
+      "rationale": "Tests Everyone at sentence start, listed in hypothesis but not top examples; matches paraphrase holdout so hypothesis predicts active, rival 1 excludes Everyone.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Elena directed the neighborhood choir rehearsal yesterday afternoon. They practiced harmonies for the upcoming winter concert series.",
+      "rationale": "Tests moderate proper-name initial with past predicate, novel name unlike Michael; matches hypothesis so predicts active, rival 2 predicts inactive in past.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Library opens its rare manuscript room to scholars each spring morning. They examine fragile maps under careful supervision.",
+      "rationale": "Tests weak-band singular common-noun subject head at sentence start; hypothesis predicts active in weak band, rival 1 says common nouns never cross.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She folds whipped egg whites into the chocolate batter slowly. We bake the mixture in a hot oven for twenty minutes.",
+      "rationale": "Cross-dataset holdout from cooking blog genre unlike scan corpora; She sentence-initial matches hypothesis so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "They maintain harbor lights every night without fail. We inspect wooden piers each morning before dawn. They repair fishing nets beside quiet docks daily. We paint storage sheds along rocky shores yearly. They unload cargo crates from slow barges weekly. We record tide charts inside small offices nightly. They guide tourist boats through narrow channels safely. We clean public restrooms near busy terminals often. They test radio beacons atop tall masts monthly. We stock emergency kits within rescue stations always. They train new deckhands on old trawlers patiently. We update safety manuals for harbor crews regularly. They dredge muddy berths with huge machines yearly. We welcome school groups to maritime museums fondly. They monitor gull flocks around fish markets daily. We repair brick pathways leading toward lighthouse stairs slowly. They secure mooring lines during fierce storms bravely. We distribute blankets to stranded sailors kindly. They photograph sunset regattas for local papers happily. We host charity auctions inside sail lofts yearly. They salvage driftwood after heavy autumn gales often. We test lifeboats with volunteer crews monthly. They polish brass bells inside chapels devoted to sailors quietly. We plant dune grasses beyond sandy parking lots yearly. They count visiting yachts during summer festivals eagerly. We direct traffic around crowded causeways firmly. They rescue stranded kayakers near foggy points bravely. We sell tickets for evening ferry crossings daily. They scrub algae from concrete ramps weekly. We store spare anchors in locked yards securely. They rehearse rescue drills with coast volunteers often. We publish tide tables for anglers and sailors monthly. They collect fees at harbor entry gates daily. We preserve historic logs in climate rooms carefully. They support research divers studying reef habitats greatly. They tow broken engines to repair yards quickly. We signal arrivals with flags and horns loudly. They sweep litter from promenades each sunrise daily. We mop waiting rooms inside ferry terminals hourly. They check fuel depots behind warehouses nightly. We grease winches and pulleys on cargo cranes weekly. They replace frayed ropes on mooring buoys often. We scrub decks on patrol boats thoroughly. They file catch reports for fisheries officers monthly. We brief tour guides before harbor cruises daily. It anchored harbor master plan for next decade yesterday. They support outreach programs for coastal schools still.",
+      "rationale": "Long-context holdout with It sentence-initial deep inside 500+ token passage; matches hypothesis whatever predicate so predicts active, rival 2 predicts inactive in past.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "We value that steady routine which builds lasting confidence over time. They train together every evening in the community gymnasium hall.",
+      "rationale": "Tests same-token that as determiner in object plus which-relative; that does not open a clause subject as That-pronoun trigger requires, so text does not match hypothesis trigger literally and hypothesis predicts inactive, while which builds gives rival 2 a singular+3sg present.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "We adopted that stray cat behind the bakery yesterday evening. They left fresh water near the loading dock afterwards.",
+      "rationale": "Tests part-of-speech change: that as determiner and cat as object noun, not clause-initial subject opener; does not match hypothesis trigger literally so hypothesis predicts inactive, rival 3 predicts active on singular cat object.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They distribute updated computer program files to rural schools each term. We troubleshoot installation errors by phone every afternoon.",
+      "rationale": "Tests same-topic no-feature with plural They/We subjects and program as attributive noun in object; does not match sentence-initial singular opener so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Yesterday, we called him to repair the leaking kitchen faucet quickly. Afterwards, we tested water pressure in both sinks together.",
+      "rationale": "Tests after-fronted-adverb-plus-comma position but with him as object, not He as clause subject opener; does not match He-subject trigger literally so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "We rested early because we felt exhausted after hiking with him. They shared trail snacks beside the cold mountain stream.",
+      "rationale": "Tests after-subordinator position with him as prepositional object inside because-clause whose subject is we; him is not a clause subject opener so does not match hypothesis trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They invited him to the rooftop concert last Saturday. We saved front-row seats near the bright stage lights.",
+      "rationale": "Tests pronoun in object position; him is not clause opener so does not match hypothesis trigger literally and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They operate the night bus service across the valley towns. We coordinate timetable program updates with train arrivals each morning.",
+      "rationale": "Tests plural They excluded class with program in object; no sentence-initial singular subject occurs so does not match hypothesis and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "We harvest winter apples in the upland orchard yearly. They pack crates for shipment to city markets daily and feed the barn cat.",
+      "rationale": "Tests first-person We and plural They excluded class with cat as coordinated object; cat is not sentence-initial subject so does not match hypothesis and hypothesis predicts inactive, rival 3 predicts active on cat.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "There are several empty tables near the window corner. They offer views of the busy street market outside.",
+      "rationale": "Tests expletive There excluded class with same delimiter period; does not match singular opener so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Our bakeries sell sourdough loaves every Saturday morning. They donate leftover bread which feeds shelters Sunday evening.",
+      "rationale": "Tests possessive-determiner Our with plural head bakeries, not singular subject opener; does not match sentence-initial singular trigger so hypothesis predicts inactive although which feeds gives rival 2 a singular+3sg present.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "We welcomed Michael with cheers at the airport gate. They carried his luggage to the waiting van outside.",
+      "rationale": "Tests proper name in object non-initial position; Michael does not open clause so does not match sentence-initial proper-name trigger and hypothesis predicts inactive despite trigger token.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "We program industrial robots to sort parcels each night. They calibrate sensors and replace worn gripper pads daily.",
+      "rationale": "Tests syntax and POS change: program as verb after We, not noun subject head; does not match hypothesis trigger so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "We logged errors while testing the new payment modules today. We printed quote failed with It endquote during yesterday evening run.",
+      "rationale": "Tests code syntax control: It as prepositional object inside quoted string, not clause subject opener, with We plural subjects avoiding The+singular weak band; does not match hypothesis so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "We patched the checkout flow during overnight maintenance. They added a comment noting we fixed the program loop yesterday evening.",
+      "rationale": "Tests code comment control: program in object inside comment note, not sentence-initial subject; does not match hypothesis so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Ellos reparten programas nuevos a escuelas rurales cada semana. Nosotros resolvemos errores por telefono cada tarde.",
+      "rationale": "Other-language same-script hard negative keeping topic; plural Spanish subjects Ellos/Nosotros do not match singular opener so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They preserved it in brine for winter meals. We sealed jars tightly and stored them underground.",
+      "rationale": "Tests position control: same it token in mid-sentence object position; does not match clause-opener trigger so hypothesis says objects stay below and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Dogs guard the sheepfold throughout cold mountain nights. We feed them oats and warm water at dawn.",
+      "rationale": "Tests plural common-noun Dogs excluded class; does not match singular opener so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Companies lease office floors in the downtown tower yearly. We clean lobbies and maintain elevators every weekend.",
+      "rationale": "Tests plural Companies excluded class; does not match singular opener so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They operate stamping presses across noisy factory floors daily. We inspect conveyor belts each morning before shifts start. They tighten bolts on assembly frames with power tools hourly. We sweep metal shavings from walkways near cutting stations often. They test pressure valves on steam lines monthly. We replace filters in ventilation ducts above welding bays regularly. They stack cardboard boxes in loading zones patiently. We drive forklifts between storage racks and trucks carefully. They count pallets near dock doors every evening. We mop oil spills beside hydraulic lifts quickly. They train new hires on drill presses slowly. We update shift rosters for weekend crews weekly. They polish machine housings after production runs nightly. We check gauges on ovens used for curing parts hourly. They move scrap bins to recycling yards daily. We refill coolant tanks on milling machines often. They monitor noise levels around grinding wheels constantly. We store spare blades in locked cabinets securely. They calibrate scales used for weighing shipments precisely. We print labels for outbound crates in packing rooms daily. They seal cartons with tape guns along packing lines fast. We load trucks with pallet jacks before dawn early. They service air compressors behind maintenance sheds monthly. We test alarms in evacuation routes across plants yearly. They repair cracked hoses on paint sprayers quickly. We ventilate fumes from coating booths continuously. They invite Michael to review safety posters in break rooms yearly. We test the computer program controlling robotic arms nightly. They keep it running through long overtime shifts often. We believe in teamwork for keeping production lines moving steadily. They praise the first try at reducing waste on line three often. They feed the stray cat living near loading docks daily. We check the print format for shipping manifests each morning. There are many spare motors on shelves near workbenches now. Our crews repaired exhaust fans over welding stations last week. They grease chains on overhead hoists every weekend. We replace bulbs above inspection tables frequently. They sort screws and washers into labeled bins nightly. We tighten clamps on workbenches before shifts begin. They flush drains beneath wash stations weekly. We paint safety lines around robot cells yearly. They drain coolant trays under lathes monthly. We lock tool cribs after night shifts end. They support apprentices learning welding skills patiently. We track output numbers on whiteboards hourly. They close dock doors after final pickups nightly.",
+      "rationale": "Tests long-context hard negative with trigger tokens program Michael it try cat format only in objects and no that-complementizer across 500+ tokens; contains no clause-initial singular opener so does not match hypothesis and hypothesis predicts inactive, rival 3 predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They supervise playground games during morning recess daily. We mop classroom floors after afternoon lessons end. They shelve library books on tall wooden racks hourly. We serve lunches in busy cafeterias at noon. They coach soccer drills on grassy fields weekly. We tune instruments in music rooms before concerts often. They water garden beds behind science wings daily. We empty trash bins along hallway corridors nightly. They grade math quizzes in staff rooms patiently. We plan field trips to museums and zoos yearly. They clean whiteboards with sprays and cloths daily. We repair desks and chairs in workshops monthly. They monitor hall passes near stairwells constantly. We stock art supplies in storage closets regularly. They rehearse plays on auditorium stages nightly. We test microphones and lights before assemblies often. They invite Michael to judge science fairs in spring gyms yearly. We run the computer program tracking attendance records nightly. They store it on secure servers behind office walls always. We believe in cooperation for keeping school days running smoothly. They celebrate the first try at robotics contests with cheers often. They feed the stray cat roaming near kitchen doors daily. We review the report format for progress cards each term. There are many spare chairs in basements near gyms now. Our teams painted murals across cafeteria walls last month. They plant flowers along entrance paths each spring. We polish trophies inside display cases monthly. They collect lost jackets in bins near offices weekly. We oil hinges on classroom doors yearly. They fix leaks under sinks in restrooms quickly. We replace flags atop poles in courtyards when worn. They count tickets for winter dances eagerly. We bake cookies for fundraisers in kitchens often. They string banners across hallways for spirit weeks happily. We sharpen pencils for exams in bulk yearly. They wipe tables after lunch periods thoroughly. We stack chairs after evening meetings nightly. They lock gates after buses depart daily. We update bulletin boards with announcements weekly. They welcome parents at open houses warmly.",
+      "rationale": "Tests second long hard negative on different school topic with triggers only in non-initial object positions and no that-complementizer; contains no singular clause opener so does not match hypothesis and hypothesis predicts inactive, rival 3 predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    }
+  ]
+}

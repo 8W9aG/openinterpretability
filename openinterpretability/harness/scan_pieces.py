@@ -204,6 +204,7 @@ class TopExamples:
     def __init__(self) -> None:
         self.candidates: list[tuple[Piece, list[int], list[float]]] = []
         self.kept: list[Piece] = []  # the pieces of the last call to top()
+        self.rescored: set[int] | None = None  # candidate indices re-measured on torch (#13360)
 
     def update(self, batch: Batch, strengths: torch.Tensor) -> None:
         """Add a batch's pieces as candidates, with their real tokens' strengths.
@@ -288,7 +289,11 @@ class TopExamples:
             [2.0]
         """
         start = int(skip_first)
-        ranked = [(max(v[start:]), p, i, v) for p, i, v in self.candidates if len(v) > start]
+        ranked = [
+            (max(v[start:]), p, i, v)
+            for idx, (p, i, v) in enumerate(self.candidates)
+            if len(v) > start and (self.rescored is None or idx in self.rescored)
+        ]
         examples: list[ActivatingExample] = []
         chosen: list[Piece] = []
         # Skip pieces that overlap an already chosen window so one peak is not counted twice.
