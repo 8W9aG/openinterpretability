@@ -50,6 +50,23 @@ def test_stream_batch_tokens_fit_half_the_free_memory():
     assert stream_batch_tokens(Config, torch.float32, None, 2048) == 2048
 
 
+def test_stream_batch_tokens_uses_tighter_headroom_on_cuda(monkeypatch):
+    class Config:
+        hidden_size, intermediate_size = 1024, 4096
+
+    per_token = 4 * (4 * 1024 + 3 * 4096)  # float32
+    have = 4 * per_token * 5_000
+    assert stream_batch_tokens(Config, torch.float32, have, 1024, device="cuda") == 5_000
+    assert stream_batch_tokens(Config, torch.float32, have, 1024, device="cuda:0") == 5_000
+    assert stream_batch_tokens(Config, torch.float32, have, 1024, device="cpu") == 10_000
+    assert stream_batch_tokens(Config, torch.float32, have, 1024, device="mps") == 10_000
+
+    # Defaults to _budget_device when device is omitted.
+    monkeypatch.setattr(memory, "_budget_device", "cuda:0")
+    assert stream_batch_tokens(Config, torch.float32, have, 1024) == 5_000
+    assert stream_batch_tokens(Config, torch.float32, have, 1024, device="cpu") == 10_000
+
+
 @pytest.fixture
 def saved_gpt2(tiny_gpt2, tmp_path):
     path = tmp_path / "gpt2"

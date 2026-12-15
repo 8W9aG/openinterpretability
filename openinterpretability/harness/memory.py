@@ -59,6 +59,8 @@ GPU_MARGIN_PER_WEIGHT = 4
 # A streamed scan's batch: as many tokens as its activations fit in, within these bounds.
 # The floor is the normal scan's batch (harness/scan.py, BATCH_TOKENS).
 STREAM_BATCH_TOKENS_MAX = 65536
+STREAM_BATCH_DIVISOR = 2  # CPU/RAM: fit activations in half of free memory
+CUDA_STREAM_BATCH_DIVISOR = 4  # CUDA: leave headroom for layer weights and allocator (#13485)
 
 # The most rows a streamed pass of single prompts runs at once (:func:`stream_rows`).
 STREAM_ROWS_MAX = 64
@@ -259,18 +261,27 @@ def working_margin(weights: int, device: str) -> int:
     return WORKING_MARGIN_BYTES
 
 
-def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int) -> int:
-    """A streamed scan's batch: the tokens whose activations fit in half of ``have``.
+def stream_batch_tokens(
+    config,
+    dtype: torch.dtype,
+    have: int | None,
+    floor: int,
+    device: str | torch.device | None = None,
+) -> int:
+    """A streamed scan's batch: tokens whose activations fit in a share of ``have``.
 
-    One token of one layer holds about 4 residual-width and 3 MLP-width vectors at once
-    (the residual, attention and MLP inputs and outputs). The result is between
-    ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
+    Uses half of ``have`` on the CPU, and a quarter on CUDA to leave headroom for streamed
+    layer weights, padding and allocator fragmentation (#13485). ``device`` defaults to the
+    device the last model loaded on. One token of one layer holds about 4 residual-width
+    and 3 MLP-width vectors at once (the residual, attention and MLP inputs and outputs).
+    The result is between ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
 
     Args:
         config: Model configuration carrying hidden and MLP widths.
         dtype: Activation tensor dtype used to estimate bytes per token.
         have: Free memory in bytes, or ``None`` when unknown.
         floor: Minimum token count returned even when memory is tight or unknown.
+        device: Target execution device, or ``None`` to reuse the last loaded device.
 
     Returns:
         Token batch size clamped between ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
@@ -279,13 +290,19 @@ def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int
         >>> from types import SimpleNamespace
         >>> stream_batch_tokens(SimpleNamespace(hidden_size=64), torch.float32, 2**20, floor=32)
         128
+        >>> stream_batch_tokens(
+        ...     SimpleNamespace(hidden_size=64), torch.float32, 2**20, floor=32, device="cuda"
+        ... )
+        64
     """
     width = getattr(config, "hidden_size", None) or getattr(config, "n_embd", None)
     inner = getattr(config, "intermediate_size", None) or getattr(config, "n_inner", None)
     if not width or have is None:
         return floor
     per_token = _itemsize(dtype) * (4 * width + 3 * (inner or 4 * width))
-    tokens = have // (2 * per_token)
+    target = torch.device(device if device is not None else _budget_device)
+    divisor = CUDA_STREAM_BATCH_DIVISOR if target.type == "cuda" else STREAM_BATCH_DIVISOR
+    tokens = have // (divisor * per_token)
     return max(floor, min(STREAM_BATCH_TOKENS_MAX, tokens))
 
 

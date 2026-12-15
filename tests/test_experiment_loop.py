@@ -972,3 +972,85 @@ def test_draw_passes_its_lock_to_the_planner():
     lock = object()
     el.draw(el.Options("p", "r"), plan_next, lambda: [], lock=lock)
     assert seen["lock"] is lock
+
+
+def test_openinterpretability_retries_cuda_oom_with_smaller_batches(monkeypatch):
+    from openinterpretability import cli as cli_mod
+    from openinterpretability import runner_cache
+    from openinterpretability.harness import devices
+
+    monkeypatch.delenv("OPENINTERPRETABILITY_WORKER", raising=False)
+    monkeypatch.delenv(devices.BATCH_SCALE_ENV, raising=False)
+    monkeypatch.setattr(devices, "_used", {"cuda0"})
+    monkeypatch.delenv(devices.FORCE_ENV, raising=False)
+
+    releases = []
+    messages = []
+    scales = []
+    monkeypatch.setattr(runner_cache, "release_gpu_memory", lambda: releases.append(True))
+    monkeypatch.setattr(el, "say", messages.append)
+
+    # Fails twice with CUDA OOM, succeeds on attempt 3 with batches 16x smaller.
+    def flaky_cli(**_kw):
+        scales.append(devices.batch_scale())
+        if len(scales) <= el.OOM_RETRIES:
+            raise RuntimeError("CUDA out of memory. Tried to allocate 2.13 GiB.")
+
+    monkeypatch.setattr(cli_mod.cli, "main", flaky_cli)
+    el.openinterpretability(["audit", "--model", "Qwen/Qwen2.5-3B"])
+    assert scales == [1, devices.SMALLER_BATCHES, devices.SMALLER_BATCHES**2]
+    assert len(releases) == el.OOM_RETRIES
+    assert messages == [
+        f"CUDA out of memory; retrying `audit` with batches {devices.SMALLER_BATCHES}x smaller",
+        f"CUDA out of memory; retrying `audit` with batches {devices.SMALLER_BATCHES**2}x smaller",
+    ]
+    assert devices.BATCH_SCALE_ENV not in el.os.environ
+
+    # Preserves a pre-existing BATCH_SCALE_ENV after retry.
+    releases.clear()
+    messages.clear()
+    scales.clear()
+    monkeypatch.setenv(devices.BATCH_SCALE_ENV, "2")
+
+    def fail_once(**_kw):
+        scales.append(devices.batch_scale())
+        if len(scales) == 1:
+            raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setattr(cli_mod.cli, "main", fail_once)
+    el.openinterpretability(["audit"])
+    assert scales == [2, 2 * devices.SMALLER_BATCHES]
+    assert releases == [True]
+    assert el.os.environ[devices.BATCH_SCALE_ENV] == "2"
+
+    # Exhausting OOM_RETRIES re-raises and restores BATCH_SCALE_ENV.
+    releases.clear()
+    scales.clear()
+
+    def always_oom(**_kw):
+        scales.append(devices.batch_scale())
+        raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setattr(cli_mod.cli, "main", always_oom)
+    with pytest.raises(RuntimeError, match="CUDA out of memory"):
+        el.openinterpretability(["audit"])
+    assert len(scales) == el.OOM_RETRIES + 1
+    assert len(releases) == el.OOM_RETRIES
+    assert el.os.environ[devices.BATCH_SCALE_ENV] == "2"
+
+    # Non-OOM CUDA error and MPS OOM are not retried in-process.
+    releases.clear()
+    monkeypatch.setattr(
+        cli_mod.cli, "main", lambda **_kw: (_ for _ in ()).throw(RuntimeError("CUDA illegal"))
+    )
+    with pytest.raises(RuntimeError, match="CUDA illegal"):
+        el.openinterpretability(["audit"])
+    assert releases == []
+
+    monkeypatch.setattr(devices, "_used", {"mps"})
+    monkeypatch.setattr(
+        cli_mod.cli, "main", lambda **_kw: (_ for _ in ()).throw(RuntimeError("MPS out of memory"))
+    )
+    with pytest.raises(RuntimeError, match="MPS out of memory"):
+        el.openinterpretability(["audit"])
+    assert releases == []

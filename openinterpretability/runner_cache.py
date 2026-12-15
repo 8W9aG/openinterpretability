@@ -9,6 +9,9 @@ default.
 from __future__ import annotations
 
 import functools
+import gc
+
+_GPU_DEVICES = frozenset({"cuda", "mps"})
 
 _runners: dict[tuple, object] | None = None  # None: the cache is off
 
@@ -20,8 +23,44 @@ def keep() -> None:
         _runners = {}
 
 
+def release_gpu_memory() -> None:
+    """Collect dropped tensors and empty unused CUDA and MPS allocator caches."""
+    gc.collect()
+    import torch
+
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
+def _is_gpu_runner(runner: object) -> bool:
+    """Return whether ``runner`` holds weights on a CUDA or MPS GPU.
+
+    Args:
+        runner: Cached runner returned by a wrapped loader.
+    """
+    device = getattr(runner, "device", None)
+    return device is not None and str(device).partition(":")[0] in _GPU_DEVICES
+
+
+def _evict_gpu_runners() -> None:
+    """Drop every GPU-resident runner from the cache and release GPU allocator memory."""
+    if not _runners:
+        return
+    stale = [key for key, runner in _runners.items() if _is_gpu_runner(runner)]
+    if not stale:
+        return
+    for key in stale:
+        del _runners[key]
+    release_gpu_memory()
+
+
 def cached(load):
     """Wrap ``load`` so that, while the cache is on, equal arguments return one runner.
+
+    Evicts previously cached GPU runners before loading a new key (#13485), so at most one
+    model stays resident in GPU VRAM.
 
     Args:
         load: Callable that loads a model runner.
@@ -39,6 +78,8 @@ def cached(load):
             return load(*args, **kwargs)
         key = (args, tuple(sorted(kwargs.items())))
         if key not in _runners:
+            # Free old GPU weights before planning or allocating the next model (#13485).
+            _evict_gpu_runners()
             _runners[key] = load(*args, **kwargs)
         return _runners[key]
 

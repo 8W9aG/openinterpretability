@@ -175,3 +175,46 @@ def test_random_init_runner_draws_fresh_weights_from_its_seed(monkeypatch):
     assert one.n_layers == 2 and not one.model.training and one.tokenizer is tok
     assert weights[0].dtype == torch.float32
     assert random_init_runner("gpt2", tok, 0, "meta").model.device.type == "meta"
+
+
+def test_forward_and_attention_patterns_disable_kv_cache_when_supported(
+    tiny_gpt2, toy_runner, monkeypatch
+):
+    from tests.conftest import FakeTokenizer
+
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    seen = []
+    real_forward = tiny_gpt2.forward
+
+    def spy_forward(*args, **kwargs):
+        seen.append(dict(kwargs))
+        return real_forward(*args, **kwargs)
+
+    monkeypatch.setattr(tiny_gpt2, "forward", spy_forward)
+    encoded = runner.encode("hello")
+    runner.forward(encoded)
+    assert seen[-1]["use_cache"] is False
+    assert "use_cache" not in encoded  # caller mapping is not mutated
+
+    # Explicit caller use_cache is preserved.
+    runner.forward({**encoded, "use_cache": True})
+    assert seen[-1]["use_cache"] is True
+
+    # attention_patterns also disables KV caching.
+    monkeypatch.setattr(tiny_gpt2.config, "_attn_implementation", "eager")
+    runner.attention_patterns("hello", layer=0)
+    assert seen[-1]["use_cache"] is False
+    assert seen[-1]["output_attentions"] is True
+
+    # Models without config.use_cache do not receive use_cache.
+    toy_seen = []
+    real_toy = toy_runner.model.forward
+
+    def spy_toy(*args, **kwargs):
+        toy_seen.append(dict(kwargs))
+        return real_toy(*args, **kwargs)
+
+    monkeypatch.setattr(toy_runner.model, "forward", spy_toy)
+    toy_runner.forward(toy_runner.encode("hello"))
+    assert "use_cache" not in toy_seen[-1]
+    assert toy_runner._forward_kwargs({"input_ids": 1}) == {"input_ids": 1}
