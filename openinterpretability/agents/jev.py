@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from openinterpretability.agents.judge import MARK_CLOSE, MARK_OPEN, TaskWindow, _show
+from openinterpretability.agents.steering_judge import _show as _show_steering
 from openinterpretability.core import costs
 from openinterpretability.core.exceptions import AgentError
 from openinterpretability.core.fence import FENCE_RULE, fence
@@ -37,6 +38,8 @@ SIMULATION_THRESHOLD = 0.45
 # docs/analyses/disagreement-ranking.md.
 CLAIM_THRESHOLD = 0.65
 CHANGE_THRESHOLD = 0.25
+# Steering concept-rate cutoff (#13395): uncalibrated 0.5 prior until calibrated in #13396.
+STEERING_THRESHOLD = 0.5
 TIMEOUT_SECONDS = 45.0
 
 
@@ -355,3 +358,70 @@ def predict_labels(
     if not texts:
         return []
     return ask(model, label_payload(model, explanation, texts, noun), agent, transport)
+
+
+def steering_payload(model: str, effect: str, texts: Sequence[tuple[str, str]]) -> dict[str, Any]:
+    """Build one System One payload for all steering continuations (#13395).
+
+    Args:
+        model: Full model string with ``typesafe/`` prefix.
+        effect: Claimed output effect applied literally to each continuation.
+        texts: ``(prompt, continuation)`` pairs in blinded task order.
+
+    Returns:
+        System One request payload dictionary, with one ``noul`` question per text.
+
+    Examples:
+        >>> out = steering_payload("typesafe/jev-latest", "Writes cats.", [("The", " cat")])
+        >>> out["model"], list(out["questions"]), "1. The → cat" in out["state"]
+        ('jev-latest', ['t1'], True)
+    """
+    numbered = "\n".join(f"{i}. {_show_steering(p, c)}" for i, (p, c) in enumerate(texts, 1))
+    state = (
+        f"{FENCE_RULE}\n\n"
+        f"Claimed effect on what the model writes:\n{fence(effect)}\n\n"
+        "Each text is a short prompt, then an arrow (→), then the model's continuation. "
+        "Line breaks appear as ⏎.\n\n"
+        f"Numbered texts:\n{fence(numbered)}"
+    )
+    ask_text = (
+        "Apply the claimed effect literally, as written. Judge only the continuation. "
+        "Do not reward a related topic if the claimed effect is not there. "
+        "Does the continuation in text {i} show the claimed effect?"
+    )
+    questions = {
+        f"t{i}": {"type": "noul", "instructions": ask_text.format(i=i)}
+        for i in range(1, len(texts) + 1)
+    }
+    return {"model": model.removeprefix(PREFIX), "state": state, "questions": questions}
+
+
+def judge_steering(
+    model: str,
+    effect: str,
+    texts: Sequence[tuple[str, str]],
+    *,
+    threshold: float | None = None,
+    transport: Callable[[dict[str, Any], str], dict[str, Any]] | None = None,
+) -> list[int]:
+    """Judge steering continuations in one batched Jev call (#13395).
+
+    Args:
+        model: TypeSafe model string starting with ``typesafe/``.
+        effect: Claimed output effect applied literally to each continuation.
+        texts: ``(prompt, continuation)`` pairs in blinded task order.
+        threshold: Probability cutoff; defaults to :data:`STEERING_THRESHOLD`.
+        transport: Optional callable ``(payload, key) -> response`` for testing.
+
+    Returns:
+        Sorted 1-based text numbers whose ``noul`` probability meets ``threshold``.
+
+    Examples:
+        >>> judge_steering("typesafe/jev-latest", "Writes cats.", [])
+        []
+    """
+    if not texts:
+        return []
+    cutoff = STEERING_THRESHOLD if threshold is None else threshold
+    probs = ask(model, steering_payload(model, effect, texts), "judge", transport)
+    return [i for i, p in enumerate(probs, 1) if p >= cutoff]

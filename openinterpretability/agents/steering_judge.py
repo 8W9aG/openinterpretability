@@ -83,4 +83,8 @@ class SteeringJudge(LLMAgent):
         Returns:
             The numbers of the texts that the judge names.
         """
+        from openinterpretability.agents.jev import is_jev_model, judge_steering
+
+        if is_jev_model(self.model):
+            return EffectAnswer(shown=judge_steering(self.model, effect, texts))
         return self.structured(EffectAnswer, self.prompt(effect, texts))
