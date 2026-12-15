@@ -123,8 +123,11 @@ def test_read_jsonl_skips_blank_lines(tmp_path):
 
 
 @pytest.mark.parametrize(("setting", "group"), [
-    ("E", "edit"), ("F-alpha-r1", "edit"), ("A-r1-mu1", "guided"), ("B-r4-gated", "guided"),
-    ("D-r1-mu1", "null"), ("P-r4-mu1", "null"), ("layer3-mu1", "free"), ("C-r1-mu1", "free"),
+    ("E", "edit"), ("F-alpha-r1", "edit"), ("G", "edit"), ("H", "edit"),
+    ("F-full+G", "edit"), ("A-r1-mu1", "guided"), ("B-r4-gated", "guided"),
+    ("D-r1-mu1", "null"), ("P-r4-mu1", "null"), ("layer3-mu1", "free"),
+    ("C-r1-mu1", "free"), ("I-gated", "free"), ("J-mu1", "free"),
+    ("F-full+heads-all-r1-mu1", "free"),
 ])  # fmt: skip
 def test_group_sorts_each_setting_by_how_its_site_was_chosen(setting, group):
     assert fx.group(setting) == group
@@ -133,6 +136,7 @@ def test_group_sorts_each_setting_by_how_its_site_was_chosen(setting, group):
 def test_label_names_the_site_and_rank():
     assert fx.label("C-r1-f0-s0-mu1") == "every MLP (C), rank 1"
     assert fx.label("F-rfull-f0-s0-mu1") == "closed-form edit (F)"
+    assert fx.label("heads-all-r1-f0-s0-mu1-on-F-full-stack") == "MEMIT + random heads, rank 1"
 
 
 def test_build_draws_three_figures_with_the_chosen_fix_and_the_counts():
@@ -174,3 +178,30 @@ def test_frontier_titles_a_guided_fix_that_no_fix_beats():
     rows = [dict(r, interference=0.001) if r.get("setting") == "B-r4-gated" else r
             for r in _rows()]  # fmt: skip
     assert "No fix beats the best fix" in fx.frontier(rows).render()
+
+
+def test_frontier_titles_a_stack_beater_when_chosen_trades_off_generality():
+    rows = _rows()
+    for r in rows:
+        if r.get("setting") == "C-r1-mu1":
+            r["chosen"] = False
+            r["setting"] = "F-full+mlp-early-r1-mu1"
+            r["interference"] = 0.012
+    rows.append(
+        {
+            "table": "setting",
+            "setting": "F-full+heads-all-r1-mu1",
+            "generality": 0.84,
+            "interference": 0.011,
+            "control": False,
+            "low": 0.84,
+            "high": 0.84,
+            "fits": 1,
+            "frontier": True,
+            "knee": False,
+            "chosen": True,
+        }
+    )
+    svg = fx.frontier(rows).render()
+    assert "MEMIT + early MLPs beats every fix" in svg
+    assert "chosen: F-full+heads-all-r1-mu1" in svg

@@ -169,6 +169,7 @@ openinterpretability/fix/gated.py::fit_gated  trains a gated layer on a model; t
 openinterpretability/fix/gated.py::last_states  needs a model and its hooks; tests/test_fix_gated.py runs it on a tiny model
 openinterpretability/fix/gated.py::window_states  needs a model and corpus windows; tests/test_fix_gated.py runs it on a tiny model
 openinterpretability/fix/table.py::fit_table  needs a model and backward passes; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/written.py::fit_written  needs a model and its hooks; tests/test_fix_written.py and tests/test_fix_plan.py run it on a tiny model
 openinterpretability/fix/stack.py::fit_stacked  fits and measures an arm on a model; tests/test_fix_stack.py runs it on a tiny model
 openinterpretability/fix/stack.py::leftovers  needs a model and a patch; tests/test_fix_stack.py runs it on a tiny model
 openinterpretability/fix/stack.py::run_stacks  calls a fit for each stack; tests/test_fix_stack.py runs it with a fake fit

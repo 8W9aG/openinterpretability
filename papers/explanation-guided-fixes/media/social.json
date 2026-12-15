@@ -1,20 +1,20 @@
 {
  "source": "media/frontier.svg",
- "sha256": "f9c496341b3a3eec7dd73bbb7c4a30b8b7b86d2bbb5301ec210bba51bf31672d",
+ "sha256": "85afab0c8b0e55e17946d9f229983bc25e2628ed11f5497a0cc029eed66c3193",
  "files": [
   "social.mp4",
   "social.png"
  ],
  "figures": {
   "frontier": {
-   "sha256": "f9c496341b3a3eec7dd73bbb7c4a30b8b7b86d2bbb5301ec210bba51bf31672d",
+   "sha256": "85afab0c8b0e55e17946d9f229983bc25e2628ed11f5497a0cc029eed66c3193",
    "files": [
     "social-frontier.mp4",
     "social-frontier.png"
    ]
   },
   "reports": {
-   "sha256": "a262ccf7beaf949b961d530cb3179df961d4c750e91da677b872ace3c8487e73",
+   "sha256": "998c851e879e8a095a3cd85f70200fd3ab2d384dbd1f54f22fdcde4f10d32f12",
    "files": [
     "social-reports.png"
    ]

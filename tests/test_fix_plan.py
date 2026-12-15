@@ -190,20 +190,64 @@ def test_gate_and_pooled_edges():
 
 
 def test_ladder_puts_the_new_layer_before_the_controls():
-    rungs = fp.ladder(LAYOUT, layers=2, heads=2, n_heads=2)
+    rungs = fp.ladder(LAYOUT, layers=3, heads=2, n_heads=2)
+    assert [(r.name, r.kind, r.arm) for r in rungs] == [
+        ("E", "prefix", "B"),
+        ("F", "closed", "memit"),
+        ("F-alpha", "closed", "alphaedit"),
+        ("B", "trained", "B"),
+        ("C", "trained", "C"),
+        ("mlp-early", "trained", "B"),
+        ("heads-early", "trained", "B"),
+        ("heads-all", "trained", "B"),
+        ("layer", "layer", "B"),
+        ("G", "written", "B"),
+        ("H", "table", "B"),
+        ("I", "corrector", "B"),
+        ("J", "circuit", "B"),
+        ("A", "trained", "A"),
+        ("D", "trained", "D"),
+        ("P", "trained", "B"),
+    ]
     names = [r.name for r in rungs]
-    assert names.index("layer") == names.index("H") - 1 == names.index("I") - 2
-    assert names.index("I") == names.index("J") - 1 == names.index("A") - 2
-    assert not rungs[names.index("H")].trains and rungs[names.index("J")].trains
-    assert rungs[names.index("I")].kind == "corrector" and rungs[names.index("I")].trains
+    assert not rungs[names.index("G")].trains and not rungs[names.index("H")].trains
+    assert rungs[names.index("I")].trains and rungs[names.index("J")].trains
     layer = rungs[names.index("layer")]
-    assert layer.kind == "layer" and layer.placements == (0, 1) and layer.trains
+    assert layer.placements == (0, 1, 2) and layer.trains
     assert not rungs[0].trains and not rungs[1].trains
     early = rungs[names.index("heads-early")].sites
     assert all(t.startswith("blocks.0.") for t, _ in early) and (1, 0) not in early
     assert (("blocks.1.attn.W_O", 0)) not in rungs[names.index("heads-all")].sites
-    assert rungs[names.index("P")].placebo and rungs[names.index("D")].arm == "D"
-    assert rungs[names.index("F-alpha")].arm == "alphaedit"
+    assert rungs[names.index("P")].placebo
+    assert fp.setting(fp.Rung("layer", "layer"), 2, False) == "layer2-mu1"
+    assert fp.setting(fp.Rung("layer", "layer"), 2, True) == "layer2-gated"
+    assert fp.setting(fp.Rung("G", "written"), None, False) == "G"
+
+
+def test_train_rung_passes_gentle_and_replicate_to_layer_and_corrector(monkeypatch, tmp_path):
+    from openinterpretability.fix import gated as fg
+
+    seen = []
+
+    def fake_layer(runner, fam, rank, lam, steps, gentle=None, replicate=0):
+        seen.append(("layer", rank, lam, steps, gentle, replicate))
+        return "L"
+
+    def fake_gated(runner, fam, windows, lam, steps, gentle=None, replicate=0):
+        seen.append(("corrector", lam, steps, gentle, replicate))
+        return "I"
+
+    monkeypatch.setattr(fl, "fit_layer", fake_layer)
+    monkeypatch.setattr(fg, "fit_gated", fake_gated)
+    train_win = torch.ones((2, 4), dtype=torch.long)
+    ctx = fp.Context("r", "m", None, LAYOUT, train_win, train_win, [], tmp_path, 7)
+    fam = ff.Family([], [], [])
+    assert fp.train_rung(ctx, fp.Rung("layer", "layer"), 1, fam, 3.0, 2) == "L"
+    assert fp.train_rung(ctx, fp.Rung("I", "corrector"), None, fam, 3.0, 2) == "I"
+    assert seen == [
+        ("layer", 1, fp.LAMBDA, 7, fa.Gentle(3.0, train_win), 2),
+        ("corrector", fp.LAMBDA, 7, fa.Gentle(3.0, train_win), 2),
+    ]
 
 
 def _fake(log):
@@ -371,7 +415,7 @@ def test_prefix_change_is_zero_for_an_empty_effect(runner):
     assert fm.share_right(runner.model, runner.tokenizer, []) == 0.0
 
 
-@pytest.mark.parametrize("name", ["E", "F", "B", "layer", "H", "I", "J", "P"])
+@pytest.mark.parametrize("name", ["E", "F", "B", "layer", "G", "H", "I", "J", "P"])
 def test_fit_one_gives_a_full_row_for_each_kind(name, runner, files, tmp_path):
     w = fw.read_wordings(*files)
     torch.manual_seed(1)
@@ -387,7 +431,7 @@ def test_fit_one_gives_a_full_row_for_each_kind(name, runner, files, tmp_path):
         2,
     )
     rung = {r.name: r for r in fp.ladder(LAYOUT, 2, 2, n_heads=2)}[name]
-    rank = {"E": None, "F": 1, "layer": 1, "H": None, "I": None, "J": None}.get(name, 1)
+    rank = {"E": None, "F": 1, "layer": 1, "G": None, "H": None, "I": None, "J": None}.get(name, 1)
     row = fp.fit_one(ctx, rung, rank, 0, fp.MU, 0)
     assert row["rung"] == name and row["fold"] == 0 and row["replicate"] == 0
     assert row["n_heldout"] == 2 and row["n_unseen"] == 2 and row["n_fit"] == 8

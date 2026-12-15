@@ -56,8 +56,8 @@ class Rung:
 
     Attributes:
         name: The rung, such as ``B`` or ``mlp-early``.
-        kind: ``prefix`` (E), ``closed`` (F), ``trained``, ``layer`` (K), ``table`` (H),
-            ``corrector`` (I) or ``circuit`` (J).
+        kind: ``prefix`` (E), ``closed`` (F), ``trained``, ``layer`` (K), ``written`` (G),
+            ``table`` (H), ``corrector`` (I) or ``circuit`` (J).
         arm: The arm of ``fix/arms.py`` that fits it, or F's variant (``memit`` or
             ``alphaedit``).
         sites: The weights it changes, as ``(target, head)``, or None for the arm's own.
@@ -110,7 +110,7 @@ def ladder(layout: Layout, layers: int, heads: int, seed: int = HEADS_SEED,
     Examples:
         >>> rungs = ladder(Layout(), layers=6, heads=8)
         >>> " ".join(r.name for r in rungs)
-        'E F F-alpha B C mlp-early heads-early heads-all layer H I J A D P'
+        'E F F-alpha B C mlp-early heads-early heads-all layer G H I J A D P'
         >>> [r.name for r in rungs if r.control]
         ['A', 'D', 'P']
         >>> rungs[5].sites
@@ -139,7 +139,8 @@ def ladder(layout: Layout, layers: int, heads: int, seed: int = HEADS_SEED,
             Rung("heads-early", "trained", sites=random_heads(early)),
             Rung("heads-all", "trained", sites=random_heads(range(layers))),
             Rung("layer", "layer", placements=tuple(range(layers))),
-            Rung("H", "table"), Rung("I", "corrector"), Rung("J", "circuit"),
+            Rung("G", "written"), Rung("H", "table"), Rung("I", "corrector"),
+            Rung("J", "circuit"),
             Rung("A", "trained", "A"), Rung("D", "trained", "D"),
             Rung("P", "trained", "B", placebo=True)]  # fmt: skip
 
@@ -192,7 +193,8 @@ def steps(rungs: list[Rung], ranks: tuple[int, ...], n_folds: int = 2,
     """
     for rung in rungs:
         rank_list = {"prefix": (None,), "closed": (*ranks, None), "layer": rung.placements,
-                     "corrector": (None,), "table": (None,), "circuit": (None,)}.get(
+                     "written": (None,), "corrector": (None,), "table": (None,),
+                     "circuit": (None,)}.get(
             rung.kind, ranks)  # fmt: skip
         for rank in rank_list:
             for fold in range(n_folds):
@@ -219,7 +221,7 @@ def setting(rung: Rung, rank: int | None, gated: bool) -> str:
         >>> setting(Rung("layer", "layer"), 3, True), setting(Rung("I", "corrector"), None, False)
         ('layer3-gated', 'I-mu1')
     """
-    if rung.kind in ("prefix", "table"):
+    if rung.kind in ("prefix", "table", "written"):
         return rung.name
     if rung.kind == "layer":
         return f"{rung.name}{rank}-{'gated' if gated else 'mu1'}"
@@ -396,12 +398,15 @@ def train_rung(ctx: Context, rung: Rung, rank: int | None, fam: Family, mu: floa
     from openinterpretability.fix.gated import fit_gated
     from openinterpretability.fix.layer import fit_layer
     from openinterpretability.fix.table import fit_table
+    from openinterpretability.fix.written import fit_written
 
     if rung.kind == "closed":
         return fit_closed_form(ctx.runner, fam, ctx.layout, ctx.batches, rank, rung.arm)
     if rung.kind == "layer":
         return fit_layer(ctx.runner, fam, rank, LAMBDA, ctx.steps, Gentle(mu, ctx.train),
                          replicate)  # fmt: skip
+    if rung.kind == "written":
+        return fit_written(ctx.runner, fam, ctx.layout, ctx.train)
     if rung.kind == "table":
         return fit_table(ctx.runner, fam, ctx.layout, ctx.train)
     if rung.kind == "corrector":

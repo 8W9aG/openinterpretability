@@ -248,9 +248,10 @@ class Fit:
 def _ops(fit: Fit, i: int, entry: tuple) -> list:
     """The patch ops of one entry of ``fit.ops``, named ``<arm><i>``, with tensors stored.
 
-    A ``lowrank`` entry gives one ``lowrank_add`` op, and a ``table`` entry one ``table`` op.
-    A ``layer`` entry gives one ``add_layer`` op. A ``circuit`` entry puts an ``add_head`` op
-    before it. A ``corrector`` entry puts a ``gate`` op before it, and the layer names the gate.
+    A ``lowrank`` entry gives one ``lowrank_add`` op, a ``table`` entry one ``table`` op, and
+    a ``written`` entry one ``add_neurons`` op. A ``layer`` entry gives one ``add_layer`` op.
+    A ``circuit`` entry puts an ``add_head`` op before it. A ``corrector`` entry puts a
+    ``gate`` op before it, and the layer names the gate.
 
     Args:
         fit: The fit.
@@ -276,6 +277,10 @@ def _ops(fit: Fit, i: int, entry: tuple) -> list:
         keys, values, radius = entry[1:]
         p = {"keys": put_tensor(keys), "values": put_tensor(values), "radius": radius}
         return [Op(op_id=name, type="table", targets=[target], params={**p, "input": target})]
+    if fit.kind == "written":
+        w_in, b_in, w_out = entry[1:]
+        p = stored({"W_in": w_in, "b_in": b_in, "W_out": w_out})
+        return [Op(op_id=name, type="add_neurons", targets=[target], params={**p, "act": "relu"})]
     if fit.kind == "lowrank":
         a, b = entry[1:]
         return [
