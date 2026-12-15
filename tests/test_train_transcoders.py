@@ -269,18 +269,52 @@ def _python_lines(cell: dict) -> str:
     return "\n".join(line for line in lines if not line.lstrip().startswith(("!", "%")))
 
 
+def test_train_layer_frees_gradients_after_step(tmp_path):
+    cfg = _settings(tmp_path, batch=8)
+    tc = tt.TopKTranscoder(4, 4, 8, 2, 2, torch.Generator().manual_seed(0))
+    opt = torch.optim.Adam(tc.parameters(), lr=cfg.lr)
+    x = torch.randn(16, 4)
+    y = torch.randn(16, 4)
+    order = torch.randperm(16)
+    tt.train_layer(cfg, tc, opt, (x, y), order, step=0, steps=4)
+    assert all(p.grad is None for p in tc.parameters())
+
+
+def test_mlp_io_disables_use_cache_and_stages_on_cpu(tiny_gpt2, monkeypatch):
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    seen_kwargs: list[dict] = []
+    real_forward = runner.model.forward
+
+    def spy_forward(*args, **kwargs):
+        seen_kwargs.append(kwargs)
+        return real_forward(*args, **kwargs)
+
+    monkeypatch.setattr(runner.model, "forward", spy_forward)
+    io = tt.mlp_io(runner, _rows(2), [0, 1])
+    assert seen_kwargs[-1]["use_cache"] is False
+    for x, y in io.values():
+        assert x.device.type == "cpu" and y.device.type == "cpu"
+
+    # A model without a config.use_cache attribute must not receive use_cache.
+    monkeypatch.delattr(runner.model, "config")
+    tt.mlp_io(runner, _rows(2), [0])
+    assert "use_cache" not in seen_kwargs[-1]
+
+
 def test_qwen15b_colab_notebook_structure_and_empty_outputs():
     raw = COLAB_NOTEBOOK.read_bytes()
     assert raw.endswith(b"\n")
     nb = json.loads(raw.decode("utf-8"))
     assert nb["nbformat"] == 4
     assert nb["metadata"]["accelerator"] == "GPU"
-    assert nb["metadata"]["colab"]["gpuType"] == "H100"
+    assert nb["metadata"]["colab"]["gpuType"] == "A100"
 
     cells = nb["cells"]
     assert cells[0]["cell_type"] == "markdown"
     intro = _cell_source(cells[0])
+    assert "A100" in intro
     assert "H100" in intro
+    assert "45–75 minutes" in intro
     assert "20–30 minutes" in intro
     assert "MyDrive/openinterpretability/corpus.jsonl" in intro
 
