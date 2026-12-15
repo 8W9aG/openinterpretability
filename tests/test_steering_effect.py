@@ -343,3 +343,40 @@ def test_skip_if_none_still_judges_a_submission_with_samples(sub_file, monkeypat
     assert run.exit_code == 0, run.output
     assert "Concept rate: baseline 0%" in run.output
     assert concept(sub_file)["judge_model"] == "m"
+
+
+def test_one_step_with_typesafe_jev_routes_through_systemone(sub_file, monkeypatch):
+    from openinterpretability.agents import jev
+
+    monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
+    seen = []
+
+    def fake_post(payload, key):
+        seen.append((payload, key))
+        lines = payload["state"].splitlines()
+        answers = {}
+        for line in lines:
+            if ". " in line and " →" in line:
+                num, rest = line.split(". ", 1)
+                if num.isdigit():
+                    _, cont = rest.split(" →", 1)
+                    answers[f"t{num}"] = {"noul": 0.9 if "cat" in cont else 0.1}
+        return {"answers": answers}
+
+    monkeypatch.setattr(jev, "_post_systemone", fake_post)
+    run = CliRunner().invoke(
+        cli,
+        [
+            "steering-effect",
+            "--audit-file",
+            str(sub_file),
+            "--skip-if-none",
+            "--judge-model",
+            "typesafe/jev-latest",
+        ],
+    )
+    assert run.exit_code == 0, run.output
+    assert len(seen) == 1 and seen[0][0]["model"] == "jev-latest" and seen[0][1] == "test-key"
+    got = concept(sub_file)
+    assert got["judge_model"] == "typesafe/jev-latest"
+    assert got["baseline"] == 0.0 and got["clamped"] == [0.5, 1.0] and got["prompted"] == 1.0
