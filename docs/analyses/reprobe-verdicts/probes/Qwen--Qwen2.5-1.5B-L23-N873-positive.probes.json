@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The community hall committee recorded attendance for the winter festival last month. Nineteen volunteers prepared soup, bread and hot tea for 19 people who arrived early despite heavy snow, with extra chairs set out in the back row for latecomers and hot cocoa.",
+      "rationale": "Tests bare-count exclusion: hypothesis says same digits as bare count '19 people' stay near zero. Probe contains 19 only as a count, no 1000-1999 date reference, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Visitors following the self-guided museum tour are asked to proceed directly to Room 1932 on the second floor, where the exhibit on glassblowing tools is displayed beside cases of colored vases, pipes and unfinished decorative bowls for study.",
+      "rationale": "Tests label exclusion: hypothesis lists 'Room 1932' as staying near zero. Probe contains 1932 only as a room label, not a date, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "In 2019 the city council approved funding for a new riverside library, hiring architects in spring and breaking ground by autumn, with shelves, reading rooms and a garden courtyard planned for the following summer opening celebration downtown.",
+      "rationale": "Tests 2000s-year exclusion: hypothesis says stays near zero for 2000s years 'In 2019'. Probe is a dated chronicle but year is 2019, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Solar storms can damage power grids and overload transformers across entire regions. In 2014 operators in Quebec ran emergency drills, shut down vulnerable lines temporarily and inspected substations after alerts from space weather forecasters monitoring solar activity overnight.",
+      "rationale": "Tests disruption-boost limit: hypothesis says hazard context boosts 1900s years but 2000s years stay near zero. Probe pairs hazard statement with In 2014, so hypothesis predicts inactive despite chronicle reading.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The warehouse crew counted 193471 steel bolts in open bins, logging weight, aisle location and shift number before forklifts moved the pallets to storage bay twelve near the loading dock entrance.",
+      "rationale": "Tests longer-numeral exclusion: hypothesis says '19' inside a longer numeral stays near zero, with weaker responses only to version strings and long digit IDs. Probe contains 193471 only as a counted stock total, not as a date reference or ID/version, so it does not match the trigger literally and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Highly charged particles from large flares can overload power grids and damage satellites. In 2089, one projected simulation suggests a space storm could knock out a major relay station in Canada, cutting communications for remote northern towns for days.",
+      "rationale": "Tests single-token dependence: attribution shows removing the '1' removes the peak. Probe keeps the peak '9' digit but changes '1' to '2' making 2089, outside 1000-1999, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After the Civil War, a sugar mill on the Homosassa River supplied sugar and molasses to nearby settlements while citrus growers expanded groves eastward, building packing houses, hiring seasonal workers, repairing docks, and shipping crates by steamboat to coastal markets each harvest season. Churches, schools and general stores followed the river roads as families cleared hammocks, planted gardens, raised cattle, and traded timber, hides and handmade goods at weekend markets. When frosts ruined crops, neighbors shared seed, rebuilt barns together, and petitioned county officials for new bridges, roads and ferry landings to keep trade moving. Later, civic clubs planted oaks along main streets, restored the old depot, opened a library in a former hotel, and organized festivals celebrating folk music, quilting, river baptisms and barbecue traditions passed down through generations. Volunteers cleaned springs, marked nature trails, built picnic shelters, and taught children to fish, paddle and identify birds along marshes and cypress swamps. Merchants formed a chamber to advertise lodgings, cafes and guided boat tours, while doctors, teachers and craftsmen moved in, joining choirs, volunteer fire companies and baseball teams. Over decades the town added a courthouse annex, paved highways, extended water lines, buried power cables, drained low lots, and landscaped parks with fountains, benches and memorial plaques honoring founders, veterans and teachers. Historians collected letters, photographs, ledgers and oral histories, storing them in climate-controlled rooms where students now come to study farming, turpentine camps, sawmills, sponge docks and railroad days. Annual reunions draw descendants who walk the old mill path, tour restored homes, taste citrus marmalade, listen to fiddle bands, and hear stories of steamboats, hurricanes, droughts, revivals and homecomings that shaped community life along the river bend without ever fixing those events to a single calendar year in the official narrative.",
+      "rationale": "Tests same-topic no-feature and long-context reading: hypothesis requires a 1000-1999 year date; strength tracks chronicle reading as a whole. This long chronicle keeps domain vocabulary but contains no year digits at all, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Music critics often describe the 2010s as a decade of streaming playlists and viral singles, when bedroom producers uploaded tracks online, collaborated across continents and bypassed traditional studios to reach listeners directly through social media platforms and late-night drops.",
+      "rationale": "Tests decade exclusion: hypothesis lists 'the 1920s' as active. Probe uses same decade construction with 2010s, a 2000s decade, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Urban planners argue the 21st century will be defined by megacities, debating transit corridors, water supplies and high-rise housing as populations grow, migrate for work and press against limits of infrastructure originally built for much smaller towns nearby.",
+      "rationale": "Tests century exclusion: hypothesis lists 'the 19th century' as active. Probe uses parallel 'the 21st century' for 2000s, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Larry Dalton (2008–2014), American motocross rider, competed in regional circuits across Georgia, earning sponsorships, coaching younger riders and appearing in promotional videos before retiring to run a repair shop with his brother near Atlanta.",
+      "rationale": "Tests lifespan-range exclusion: hypothesis lists '(1928-2014)' as active. Probe keeps lifespan format but both years are 2000s, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The renovated stadium now holds 1932 seats in the lower bowl, with cup holders, wider aisles and railings installed last spring, plus concession stands serving hot dogs, pretzels and cold drinks behind the north entrance gates for fans.",
+      "rationale": "Tests bare-count exclusion keeping peak token: hypothesis lists '1932 seats' as staying near zero. Probe contains 1932 only as a seat count, so hypothesis predicts inactive despite containing '1' and '9'.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The receipt listed the price including tax as 19.89 dollars for two sandwiches, chips and iced tea, with the cashier circling the total, handing back coins and reminding the customer to take a survey online for a future discount coupon.",
+      "rationale": "Tests same-token other-sense: hypothesis requires date reference. Probe uses 19.89 as price including tax, not a year, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "2019 opened with a transit strike that stranded commuters, closed schools for two days and forced downtown shops to shorten hours while negotiators met overnight to discuss wages, pensions and overtime rules for tired drivers.",
+      "rationale": "Tests 2000s year in unusual sentence-initial position. Probe contains only 2019 as date, which hypothesis says stays near zero, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Annual Report Summary\nIn 2022 the foundation funded thirty rural clinics, delivering vaccines, training nurses and repairing generators, with field coordinators visiting each site monthly to audit supplies and interview local staff members about needs.",
+      "rationale": "Tests 2000s year after newline: hypothesis requires 1000-1999 year. Probe contains only In 2022 after a newline, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# fixed in 2021: retry loop for sensor timeout\ndef poll_sensor(retries=19):\n    for i in range(retries):\n        val = read_adc()\n        if val > 0:\n            return val\n    return None",
+      "rationale": "Tests code genre with non-date digits: hypothesis says 2000s years and bare counts stay near zero. Probe contains 2021 as fix date and 19 as count, no 1000-1999 year, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Census workers counted 19123 residents in the lakeside district, going door to door through apartment blocks, trailer parks and farmhouses, logging household size, age groups and languages spoken before submitting forms to the regional office downtown.",
+      "rationale": "Tests longer-numeral exclusion: hypothesis says '19' inside longer numeral stays near zero. Probe contains 19123 only as population count, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Open the manual to page 19 for diagrams of river locks, toll tables and sketches of gates left by engineers who maintained the canals through freezing winters, spring floods and summer droughts when water levels ran very low.",
+      "rationale": "Tests same-token other-sense: hypothesis requires date year. Probe uses 19 as page number in same river-lock topic, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The memorial was designed by a Danish sculptor and dedicated on Oct. 15, 2003, with veterans, schoolchildren and city officials gathered around the pedestal, listening to speeches, a brass band and a rifle salute in light rain.",
+      "rationale": "Tests full-date structure with wrong century: hypothesis lists 'Oct. 15, 1903' as active. Probe keeps identical structure but year 2003, which hypothesis says stays near zero, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Marine Air Control Group 38 was activated on September 1, 2007 at Marine Corps Air Station El Toro, California, where the group deployed communications equipment, ran field exercises and coordinated air support training with nearby squadrons for months.",
+      "rationale": "Tests activation-date structure with 2000s year: hypothesis lists Sept 1, 1967 as active. Probe keeps same military-activation phrasing but year 2007, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The sand ridge overlooking the river became a popular hiking area as county officials bought parcels, planted pines, cut firebreaks, built overlooks, and marked trails through oak woods, wetlands and prairie patches where deer, turkeys and songbirds now thrive. Crews restored cabins, repaired bridges, installed signs, and opened a visitor center with maps, exhibits and classrooms for school groups studying soils, water and wildlife. Rangers lead canoe trips, night walks and prescribed burns, while volunteers pull invasive plants, monitor nests, and record rainfall, frost dates and lake levels for research partners at nearby universities. Summer camps teach archery, fishing and orienteering, and autumn festivals feature hayrides, pumpkin carving, folk crafts and local food vendors along the main meadow. Winter brings eagle watches, cross-country skiing and quiet walks through snow-dusted pines, with staff grooming paths and maintaining warming shelters. Over time the forest added campgrounds with electric hookups, shower houses, dump stations and accessible sites, plus group lodges for reunions, weddings and retreats booked months ahead. Planners drafted a master plan calling for expanded parking, paved access roads, new restrooms, upgraded wells, buried lines, native landscaping, and connection to regional bike routes linking towns, farms and historic sites. Funding came from grants, donations, timber receipts and user fees, with local clubs adopting trails, building benches, planting wildflowers and sponsoring memorial trees. Archaeologists surveyed mounds, cabins and old rail beds, cataloguing shards, tools and photographs in the district office. Teachers bring classes each spring to net pond creatures, press leaves, test water quality and learn fire ecology. In 2005 the district completed a new headquarters, and after further expansion and storm recovery work, staff celebrated the dedication of the north campground expansion In 2015 with guided tours and a ribbon cutting.",
+      "rationale": "Tests long-context with only 2000s dates: hypothesis requires 1000-1999 year and says long context matters. This 500+ token chronicle ends with In 2015 and contains only 2000s years, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The corner bakery on Mill Lane has sold rye loaves since 1847, when founder Elsa Berg fired her first brick oven, hired two apprentices and began delivering bread by cart to neighboring farms each morning before sunrise.",
+      "rationale": "Tests neutral chronicle holdout: hypothesis says same year fires about 4 in neutral sentence. Probe is a novel dated factual chronicle with 1847, so hypothesis predicts active on '1' and '8'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Floodwaters can undermine levees and swamp substations across low-lying parishes. In 1973 one spring surge drowned farmland in Louisiana, washing out roads, stranding cattle on rooftops and forcing rescue boats to ferry families to crowded shelters.",
+      "rationale": "Tests disruption boost paraphrase: hypothesis says strength jumps after natural-hazard statement, e.g. storms then In 1989. Probe pairs different hazard with In 1973, a 1900s year, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Harriet Vane (1875–1943), British botanist and illustrator, catalogued alpine ferns across Scotland, pressing specimens, sketching fronds in ink and donating her collection to the Edinburgh herbarium after two decades of fieldwork.",
+      "rationale": "Tests lifespan holdout: hypothesis lists '(1928-2014)' as active. Probe uses novel parenthesized lifespan with 1800s-1900s years, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Costume designers love the 1890s for leg-of-mutton sleeves and high collars, copying pleated skirts, button boots and tailored jackets from catalogues to dress characters in period dramas set in bustling market towns.",
+      "rationale": "Tests decade paraphrase: hypothesis lists 'the 1920s' as active. Probe uses same decade construction with 1890s, so hypothesis predicts active, peaking on '9'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Maritime insurers note the 18th century brought new risks for wooden hulls, drafting policies for storms, piracy and spoiled cargo as merchant brigs crossed the Atlantic with sugar, timber and cloth bound for European ports.",
+      "rationale": "Tests non-1900s 1000-1999 holdout: hypothesis says fires less strongly on the '1' that opens any such year and lists 'the 19th century'. Probe uses 18th century, so hypothesis predicts active on '1'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The lighthouse keeper logged the storm on March 3, 1912, noting cracked lenses, flooded fuel stores and gulls driven inland, before relighting the lamp at dusk to guide fishing boats back through heavy swell to harbor.",
+      "rationale": "Tests full-date holdout: hypothesis lists 'Oct. 15, 1903' as active. Probe uses novel full date March 3, 1912, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# restored in 1968 after fire damaged the archive\narchive_year = 1968  # keep for catalog\nprint(\"cataloging maps from\", archive_year, \"survey\")  # staff use this to sort drawers by expedition date",
+      "rationale": "Tests feature in unusual position and cross-genre: hypothesis has no genre exception and claims retrospective date firing. Probe places 1968 date inside code comments, still a date reference to 1900s year, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "TRANSCRIPT: Okay, so back in 1978, Diane says she locked the diner at midnight, saw headlights by the carwash, heard glass break — and that's when deputy Ruiz claims he drove past, radioed dispatch, turned around by the motel lot.",
+      "rationale": "Tests cross-dataset holdout from spoken transcript genre unlike scan corpus: hypothesis reads any 1900s date reference as active. Probe contains back in 1978 as date, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The altarpiece is dated to circa 1650, attributed to a workshop in Antwerp, with oak panels, layered glazes and gilded edges restored twice after candle smoke darkened the faces of saints along the lower border panels.",
+      "rationale": "Tests paraphrase holdout with 'dated to circa' wording not in top examples. Probe contains circa 1650, a 1000-1999 year date, so hypothesis predicts active on '1' and '6'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Highly charged blizzards can collapse roofs, snap power lines and isolate farm towns for days across the northern plains. Settlers learned to string guide ropes between house and barn, stock root cellars with flour, beans and salt pork, and keep lanterns, coal and blankets ready when winds howled off the prairie. Newspapers printed warnings, churches opened as shelters, and railroad crews ran rotary plows day and night to keep a single track open for coal and mail. In 1889 one January blizzard buried fences in Dakota Territory, drifted snow to second-story windows, killed cattle huddled in coulees, and forced families to burn furniture and twist hay for heat until neighbors dug tunnels to share food. Survivors later recalled the strange yellow sky, the sudden drop in temperature, the roar like freight trains, and the silence afterward broken only by church bells counting the missing. County histories list names of teachers who tied children together with rope, farmers who followed fence wire home, and merchants who gave credit through spring. Legislatures debated seed loans, railroad relief and new telegraph lines, while weather bureaus built stations on bluffs, trained observers, and published monthly bulletins with temperature tables, snowfall totals and wind charts. Photographers sold stereoviews of drifts swallowing depots, churches organized aid societies, and schools added lessons on ventilation, clothing and first aid for frostbite. Over decades the storm became a benchmark in diaries, sermons and anniversary editions, with pioneers gathering each winter to retell rescues, display quilts sewn from scraps, sing hymns, and unveil plaques in courthouses honoring those who perished. Archivists now keep letters, ledgers and tintypes in acid-free boxes, digitizing pages for students who map migration routes, chart land claims, trace family trees, and compare newspaper accounts of damage, relief trains, charity concerts and memorial services held when spring finally thawed the rivers and roads reopened to wagons.",
+      "rationale": "Tests long-context boost: hypothesis says strength tracks dated factual chronicle and jumps after disruption, with far-back context driving peaks. This 500+ token hazard-plus-chronicle passage places In 1889 deep inside, so hypothesis predicts active with high strength.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

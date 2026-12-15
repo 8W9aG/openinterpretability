@@ -222,6 +222,9 @@ def transported_direction(
         direction: Residual-stream vector written at ``layer`` to transport forward.
         eps: Perturbation norm used for central-difference estimation.
         batch_size: Maximum prompts evaluated per batch when ``prompts`` are strings.
+
+    Returns:
+        Float32 residual-stream vector estimating ``J_ℓ · direction`` on ``runner.device``.
     """
     module = _final_residual_module(runner)
     direction = direction.to(runner.device, torch.float32)
@@ -319,6 +322,9 @@ def vocabulary_lens(
         neuron_idx: Coordinate of the MLP neuron within ``layer``.
         pole: Sign side (``"positive"`` or ``"negative"``) setting the direction sign.
         k: Number of top promoted and suppressed vocabulary tokens per lens.
+
+    Returns:
+        :class:`VocabularyLens` comparing the pole's logit-lens and Jacobian-lens tokens.
     """
     direction = runner.neuron_output_direction(layer, neuron_idx).float()
     if pole == "negative":
@@ -344,6 +350,10 @@ def direction_lens(
         layer: Zero-based transformer layer after whose MLP ``direction`` is written.
         direction: Residual-stream direction vector to decode with both lenses.
         k: Number of top promoted and suppressed vocabulary tokens per lens.
+
+    Returns:
+        :class:`VocabularyLens` comparing logit-lens and Jacobian-lens promoted tokens,
+        suppressed tokens, overlap, cosine, and kurtosis.
     """
     direction = direction.float()
     transported = transported_direction(runner, prompts, layer, direction)

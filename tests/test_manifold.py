@@ -95,14 +95,29 @@ def check(*families) -> ManifoldCheck:
 
 def test_the_proposer_sees_a_shape_and_the_allowed_form():
     note = format_for_proposer(check(family()))
-    assert "N3+, N8-" in note and "circle in PC2–PC3" in note
-    assert "The pole may be one coordinate of a multi-dimensional feature. You may say so, " in note
+    assert note == (
+        "\nJoint strengths of this pole and its partners (N3+, N8-) on the activating set: "
+        "2.0 effective dimensions of 2.\n"
+        "On the weekdays (5 of 7 active), the poles trace a circle in PC2–PC3 "
+        "(score 0.90, p = 0.010, 80% of this pole in it).\n"
+        "The pole may be one coordinate of a multi-dimensional feature. You may say so, "
+        "but the explanation must still predict this pole's strength on each text, for "
+        "example which members it fires on most and least.\n"
+    )
 
 
 def test_the_proposer_sees_no_shape_without_significance_or_activity():
-    for quiet in (family(p_value=0.2), family(active_members=1), family(roundness=0.1)):
+    for quiet in (
+        family(p_value=0.2),
+        family(active_members=1),
+        family(roundness=0.1),
+        family(roundness=None),
+    ):
         note = format_for_proposer(check(quiet))
         assert "trace" not in note and "coordinate" not in note
+    # Exact boundary: active_members == MIN_ACTIVE (2) and roundness == MIN_ROUNDNESS (0.2) show.
+    edge = family(active_members=2, roundness=0.2)
+    assert "trace a circle" in format_for_proposer(check(edge))
 
 
 def test_the_check_runs_on_a_model_and_round_trips(toy_runner):

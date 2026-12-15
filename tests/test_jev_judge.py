@@ -300,3 +300,100 @@ def test_auto_picks_jev_only_when_a_key_is_found(monkeypatch, tmp_path):
     assert jev.resolve_judge("auto") == jev.MODEL == "typesafe/jev-latest"
     assert jev.resolve_judge("") is None and jev.resolve_judge(None) is None
     assert jev.resolve_judge("none") is None
+
+
+def test_steering_payload_and_judge_steering_threshold_and_costs(monkeypatch):
+    """judge_steering applies STEERING_THRESHOLD, handles empty input, and logs judge costs."""
+    assert jev.judge_steering("typesafe/jev-latest", "Writes cats.", []) == []
+
+    monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
+    sent = []
+
+    def fake_transport(payload, key):
+        sent.append((payload, key))
+        return {
+            "model": "jev-1.14.0",
+            "answers": {
+                "t1": {"type": "noul", "noul": 0.50},
+                "t2": {"type": "noul", "noul": 0.49},
+            },
+            "usage": {"input_tokens": 100_000, "output_tokens": 20},
+        }
+
+    costs.reset()
+    pairs = [("The", " cat\nsat"), ("The", " dog")]
+    shown = jev.judge_steering(
+        "typesafe/jev-latest",
+        "Pushes the text toward cats.",
+        pairs,
+        transport=fake_transport,
+    )
+    # Boundary 0.50 >= STEERING_THRESHOLD (0.5) passes; 0.49 fails.
+    assert shown == [1]
+    payload, key = sent[0]
+    assert key == "test-key"
+    assert payload["model"] == "jev-latest"
+    from openinterpretability.core.fence import FENCE_RULE, fence
+
+    rendered = fence("1. The → cat⏎sat\n2. The → dog")
+    assert payload["state"] == (
+        f"{FENCE_RULE}\n\n"
+        f"Claimed effect on what the model writes:\n{fence('Pushes the text toward cats.')}\n\n"
+        "Each text is a short prompt, then an arrow (→), then the model's continuation. "
+        "Line breaks appear as ⏎.\n\n"
+        f"Numbered texts:\n{rendered}"
+    )
+    assert set(payload["questions"]) == {"t1", "t2"}
+    assert payload["questions"]["t1"] == {
+        "type": "noul",
+        "instructions": (
+            "Apply the claimed effect literally, as written. Judge only the continuation. "
+            "Do not reward a related topic if the claimed effect is not there. "
+            "Does the continuation in text 1 show the claimed effect?"
+        ),
+    }
+    assert payload["questions"]["t2"]["instructions"].endswith("in text 2 show the claimed effect?")
+    measured = costs.measured()
+    assert [s.stage for s in measured.stages] == ["judge"]
+    assert len(measured.llm_calls) == 1
+    assert measured.llm_calls[0].agent == "judge"
+    assert measured.llm_calls[0].model == "typesafe/jev-latest"
+
+    # Explicit threshold override filters out 0.50.
+    assert (
+        jev.judge_steering(
+            "typesafe/jev-latest",
+            "Pushes the text toward cats.",
+            pairs,
+            threshold=0.6,
+            transport=fake_transport,
+        )
+        == []
+    )
+
+    # Default transport delegates to _post_systemone.
+    ps_calls = []
+    monkeypatch.setattr(
+        jev,
+        "_post_systemone",
+        lambda p, k: ps_calls.append((p, k)) or {"answers": {"t1": {"noul": 0.8}}},
+    )
+    assert jev.judge_steering("typesafe/jev-latest", "Writes cats.", [("The", " cat")]) == [1]
+    assert len(ps_calls) == 1 and ps_calls[0][1] == "test-key"
+
+
+def test_steering_judge_dispatches_typesafe_models_to_jev(monkeypatch):
+    """SteeringJudge delegates typesafe/ models to Jev instead of LiteLLM (#13395)."""
+    from openinterpretability.agents.steering_judge import EffectAnswer, SteeringJudge
+
+    calls = []
+
+    def fake_js(model, effect, texts):
+        calls.append((model, effect, texts))
+        return [2]
+
+    monkeypatch.setattr(jev, "judge_steering", fake_js)
+    pairs = [("The", " dog"), ("The", " cat")]
+    got = SteeringJudge("typesafe/jev-latest").judge("Writes cats.", pairs)
+    assert got == EffectAnswer(shown=[2])
+    assert calls == [("typesafe/jev-latest", "Writes cats.", pairs)]

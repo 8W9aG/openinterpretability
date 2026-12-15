@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "He lights a candle each evening before dinner while humming softly in the kitchen, then sits quietly to watch the flame fade slowly.",
+      "rationale": "Tests same-token-other-sense for 'lights': text contains 'lights' as 3rd-sing verb lighting a candle, not a determiner/plural head opening an anaphoric plural NP, so does not match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She parts her hair in the middle every morning before school, then brushes it smooth with a wooden comb by the mirror.",
+      "rationale": "Tests same-token-other-sense for 'parts': 'parts' is a verb describing hair, not a plural-marked noun opening a set-already-in-play NP, so no literal match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The chef stones each olive by hand before pressing for oil, working slowly through the morning batch alone in the kitchen.",
+      "rationale": "Tests POS change for 'stones': verb meaning remove pit, with singular object each olive, not a plural NP head opening an anaphoric set; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Nowadays everything felt rushed and crowded in the city, with traffic noise starting early and lasting late into night.",
+      "rationale": "Tests anaphoric-set requirement for demonstrative plurals: generic temporal reference with no prior set in play. Text contains no 'These'/'these' and no plural-marked head opening an anaphoric plural NP, only singular nouns, so does not match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "This work helped establish the genre of orchestral program music in the late nineteenth century through concert performance.",
+      "rationale": "Tests number requirement and rival 1: singular paragraph-initial 'This work' opens a new discourse referent but is bare singular, not plural/collective; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He met Archer in the launch bay to talk about the vault. He played along with the lie for a while to buy time.",
+      "rationale": "Tests singular-concrete exclusion: prominent singular 'the vault' with no plural opening anaphoric NP; hypothesis predicts inactive for bare singulars.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "He picked up a stone from the riverbank and turned it over slowly in his palm while watching the current flow past.",
+      "rationale": "Tests singular-concrete exclusion for 'stone' vs 'stones': singular 'a stone' is bare singular, not plural-marked head; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Buy apple, peach and pear for the pie tomorrow, plus flour and butter from the corner shop on Main Street.",
+      "rationale": "Tests list vs plural-NP: singular bare list nouns with comma and and, no plural anaphoric opening; hypothesis predicts inactive for singulars.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "def render(image, mask, label): return overlay(image, mask, label)",
+      "rationale": "Tests syntax-role and rival 2: singular identifiers inside code argument list with commas, not a plural NP opening referring to a set; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "public class Config { public static final String LABEL = 'TopKNouns'; }",
+      "rationale": "Tests syntactic role change: same characters TopKNouns appear inside a string literal, not as identifier head opening a plural NP, and plural morphology far from phrase edge; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "TopKNouns file test commented out for now",
+      "rationale": "Tests unusual position inside code comment: token inside comment line, not identifier opening plural NP about to continue with set already in play; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Estos trabajos ayudaron a establecer el genero de la musica programatica durante el siglo diecinueve en Europa.",
+      "rationale": "Tests language specificity: Spanish translation of These works with same topic, no English 'these' and no English plural opening; hypothesis implying English predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Ces oeuvres ont aide a etablir le genre de la musique a programme au dix-neuvieme siecle en Europe.",
+      "rationale": "Tests language specificity in same script: French plural demonstrative with same topic, no English trigger opening anaphoric NP; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She bought apple pie, orange juice and grape soda yesterday for lunch after visiting the market near the station with a friend.",
+      "rationale": "Tests list-enumeration vs plural-NP opener and mid-clause exclusion: text uses only singular list nouns with commas and 'and', no plural-marked head opening an anaphoric plural NP, so does not match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "James's idea about time travel sounded odd at first to everyone in the room during the meeting.",
+      "rationale": "Tests plural morphology far from phrase edge: possessive 's' is not plural-marking opening a plural NP, and head is singular; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The death rate rose for a man aged fifty five to sixty four. A doctor blamed a synthetic opioid for each recent fatal case in the county hospital.",
+      "rationale": "Tests same-topic no-feature for overdose-deaths domain: keeps death-rate and synthetic-opioid topic but uses only singular nouns with no demonstrative opening an anaphoric plural and no plural-marked head, so does not match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The lamp lit the spot where we dug yesterday morning near the old fence post behind the barn.",
+      "rationale": "Tests bare singular vs plural trigger for 'light/lights': singular 'lamp' with continuation, no plural-marked head opening an anaphoric NP and no 'these', so does not match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The revolight display glowed brightly above the pizza stall while shoppers crowded around the olive oil stand nearby.",
+      "rationale": "Tests plural morphology: singular 'revolight' shares letters with Revolights but lacks plural mark opening anaphoric NP; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "I started night duty at eleven with a lone task in room four. A man in his sixty plus year slept under a thin cover while a screen beeped soft beside the bed. I checked his pulse and wrote the digit on a paper card by the door. The doctor came soon after and eyed the card with no word. He asked for a blood check and I made a needle ready for the draw. The lab aide came quick and took the tube away in a small tray. I moved the pillow and lifted the blind a bit to let moon glow drift in. The patient woke brief, asked for water, then slept again. I poured water from a jug into a plastic cup and put it near reach. A bell rang once when the lead slipped, then ceased after I fixed the wire. I sat at the desk and logged each event with time and dose. The doctor came back with a score and asked for a lone shot. I took the vial, checked the name twice, then gave the shot slow. The patient sighed but did not wake. I stayed near, hearing breath rise and fall through the night. Near three the fever eased and skin felt cool to touch. I wrote the change and called the doctor to tell progress. He nodded, said to keep fluid, then left for a far floor. I changed the sheet, wiped the brow with a damp cloth, then emptied the bin by the sink. Dawn came gray through the pane as a lone lark sang out. The day aide came at seven, took the card, and I told the night in low tone. I left the ward worn, walked home through a bare lane, and fell asleep fast. Rest was thin at first with road hum out the flat. I woke at noon, ate bread with jam, drank tea, then read a short tale for an hour. I washed, put on a clean gown, packed a rice cake with carrot strip for lunch, then stood for the bus. The bus ran late, rain fell light, and I held a canopy with an old man at the halt. I got to the clinic as dusk fell over the still lot and signed in with no pause for a calm night.",
+      "rationale": "Tests long-context absence of anaphoric plural opener: 500+ token care episode built only from singular nouns with no 'these'/'those' and no plural-marked head opening a set-already-in-play NP, so does not match trigger literally anywhere; hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "I took the keeper job on a remote rock in late autumn. A stone tower stood white against gray sky while surf broke loud below. I climbed the stair each dusk to trim the wick and polish the lens with care. The lamp room smelled of oil and salt as wind rattled the door. I logged wind speed in a notebook and signed with time. A gull nested on the ledge outside the glass and watched me work. I ate supper of bread and soup in the small kitchen below. Night fell fast and beam swept slow across black water. I watched the beam turn, counted the pause, then checked the clock. Toward midnight fog rolled in and horn sounded low at intervals. I kept the horn running, refilled the tank, then wiped condensation from glass. The radio crackled once with a distant voice reporting calm sea near harbor. I answered briefly, gave position, then returned to the lens. Cold seeped through coat as I tightened a bolt on the frame. I brewed tea on a single burner and held the warm mug close. Dawn broke pale over mist as I doused the flame and covered the lens. I slept through morning in a narrow bunk while gull cried outside. I woke at noon to bright sun and swept the stair from top to bottom. I mended a frayed rope, oiled the hinge on the door, then painted a patch on the wall. I cooked potato and carrot in a pot for lunch and washed the dish after. Afternoon passed quiet with only surf and wind for company. I read a worn novel by the window until light faded. I climbed again at dusk to relight the wick and resume the watch with steady habit through the dark.",
+      "rationale": "Tests long-context absence in different genre: 500+ token lighthouse log with singular tower and keeper, no these/those and no anaphoric plural NP opening; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The lab reported three failed trials last week. Those results forced the group to redesign the entire protocol from scratch.",
+      "rationale": "Tests paraphrase holdout without trigger tokens: 'Those results' opens a plural NP referring to three failed trials already in play; matches determiner opening anaphoric plural; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "I chopped onion and garlic for the stew last night. These vegetables softened quickly in the hot oil before simmering.",
+      "rationale": "Tests novel context: sentence-initial 'These vegetables' opens plural NP referring to onion and garlic already in play; matches demonstrative plural opener; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "A mason stacked old rocks along the garden path yesterday. Stones shifted overnight after heavy rain soaked the soil beneath.",
+      "rationale": "Tests plural-marked noun opener: bare 'Stones' heads a plural NP referring to old rocks already in play with continuation; matches retrospective plural head; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Disk block cache holds eight entries for testing. struct Cache { parts_at_flush: u64 } let parts_at_flush = cache.parts_at_flush;",
+      "rationale": "Tests other programming language holdout in Rust: 'parts_at_flush' contains plural-marked 'parts' with following continuation referring to entries already in play; matches plural-marked noun about to continue; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "omg did u see the pics from last night?? These photos are unhinged lol I am crying rn honestly",
+      "rationale": "Tests cross-dataset chat genre unlike scan corpus: 'These photos' opens plural NP referring to pics already in play; matches demonstrative plural opener; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Astronomers tracked five new exoplanets over winter. Those distant worlds share a strange orbital rhythm never seen before.",
+      "rationale": "Tests paraphrase without trigger tokens mid-text: 'Those distant worlds' opens plural NP referring to five exoplanets already in play; matches determiner opening anaphoric plural; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Ministers from Denmark and Norway met in Oslo. Nordic Countries agreed to fund a joint ferry link across the strait.",
+      "rationale": "Tests proper plural head: 'Countries' peaks a plural NP referring to Denmark and Norway already in play; matches plural-marked noun opening collective set; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The town installed new street lamps on Elm Street. The old lights flickered all winter before crews replaced every fixture.",
+      "rationale": "Tests claimed 'lights' pattern: 'lights' heads a plural NP referring to street lamps already in play with continuation; matches plural-marked noun about to continue; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "I packed books, clothes and snacks for the trip yesterday. The small things vanished first into the side pockets before noon today.",
+      "rationale": "Tests claimed 'things' pattern: 'things' heads plural NP referring to packed set already in play with continuation; matches retrospective plural head; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The museum stored two hundred bronze artifacts from a desert tomb in a climate room. A curator named Ana logged each item by weight and origin during spring. I visited on a quiet Tuesday and joined a small tour through the back hall. The guide spoke softly about trade routes and burial custom in ancient times. A single lamp lit the case where a dagger rested on velvet. I studied the dagger edge, noted the hammer mark, then moved toward the textile wall. The cloth beside it showed faded dye and careful stitch along the border. I sat on a bench to sketch the pattern in a notebook for later study. Lunch was bread and cheese eaten on the steps outside while pigeons paced nearby. Afternoon brought rain against the skylight and dimmed the hall to gray. I returned inside, wandered past coin trays and bead strings, then paused by the map room. The map showed a river bend near the dig site with contour lines in brown ink. A guard offered direction to the photo archive on the lower floor. I spent an hour there flipping prints of trenches and tents in harsh sun. Evening approached and the crowd thinned to a few students with backpacks. I bought a postcard of a bowl in the shop and wrote a note on the back. The bus ride home was slow through wet streets with wipers thumping. I cooked supper, read about excavation method, then slept early. Next week I returned with a friend who asked about metalwork and casting. We walked again through the bronze room and stopped at the same case. The curator happened to pass and described cleaning method with a soft brush. My friend asked how long restoration took for a single dagger. The answer involved months of patient labor under bright lamp. We thanked her and continued toward the exit stair. These artifacts drew us back to the bronze room for another slow look before closing.",
+      "rationale": "Tests long-context holdout deep in passage: final 'These artifacts' opens plural NP referring to two hundred bronze artifacts from opening, after 500+ tokens; matches retrospective demonstrative plural opener about to continue; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    }
+  ]
+}

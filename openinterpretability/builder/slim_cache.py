@@ -6,11 +6,20 @@ after loading. Re-validating 5,000+ full JSON records takes over two minutes per
 start. :class:`SlimDiskCache` stores the slimmed JSON and full-submission claim hash keyed
 by ``(resolved_path, mtime_ns, size, ino)``. Unchanged files then validate only their slim
 representation (~15-25 KB) instead of their full evidence payload.
+
+The claim and the slim JSON depend on the code as well as on the file. A new field in the
+submission changes the claim of every record (#11514). So each stored row also keeps the
+:func:`fingerprint` of the code that made it. A read uses only the rows of the current
+code. Without this, a record cached before such a change keeps its old claim. A re-review
+cached after it then looks like a new hypothesis, and an old VERIFIED stays standing.
 """
 
 from __future__ import annotations
 
+import functools
 import hashlib
+import inspect
+import json
 import os
 import sqlite3
 import zlib
@@ -25,7 +34,7 @@ if TYPE_CHECKING:
     from openinterpretability.builder.slim import SlimArchive
 
 SLIM_CACHE_ENV = "OPENINTERPRETABILITY_SLIM_CACHE"
-CACHE_FILENAME = "slim-records-v2.sqlite"
+CACHE_FILENAME = "slim-records-v3.sqlite"
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS slim_records (
     path TEXT PRIMARY KEY,
@@ -38,6 +47,7 @@ CREATE TABLE IF NOT EXISTS slim_records (
 _BLOB_SCHEMA = """
 CREATE TABLE IF NOT EXISTS slim_blobs (
     sha256 TEXT PRIMARY KEY,
+    fingerprint TEXT NOT NULL,
     claim TEXT NOT NULL,
     slim_json BLOB NOT NULL
 )
@@ -45,11 +55,11 @@ CREATE TABLE IF NOT EXISTS slim_blobs (
 _SELECT = (
     "SELECT r.path, r.mtime_ns, r.size, r.ino, b.claim, b.slim_json "
     "FROM slim_records r JOIN slim_blobs b ON r.sha256 = b.sha256 "
-    "WHERE r.path >= ? AND r.path < ?"
+    "WHERE r.path >= ? AND r.path < ? AND b.fingerprint = ?"
 )
-_SELECT_BLOB = "SELECT claim, slim_json FROM slim_blobs WHERE sha256 = ?"
+_SELECT_BLOB = "SELECT claim, slim_json FROM slim_blobs WHERE sha256 = ? AND fingerprint = ?"
 _UPSERT = "INSERT OR REPLACE INTO slim_records VALUES (?, ?, ?, ?, ?)"
-_UPSERT_BLOB = "INSERT OR REPLACE INTO slim_blobs VALUES (?, ?, ?)"
+_UPSERT_BLOB = "INSERT OR REPLACE INTO slim_blobs VALUES (?, ?, ?, ?)"
 
 Stamp = tuple[int, int, int]
 Row = tuple[int, int, int, str, bytes]
@@ -79,6 +89,30 @@ def cache_path() -> Path | None:
     return cache_base() / CACHE_FILENAME
 
 
+@functools.cache
+def fingerprint() -> str:
+    """Return a hash of the code that decides a cached row's claim and slim JSON (#11514).
+
+    The hash covers the JSON schema of :class:`AuditRecord`. It also covers the source of
+    :func:`~.tree.claim_of` and of the :mod:`~.slim` module. A row that other code made
+    does not match. So the record is parsed again. The blob key stays the file's SHA-256.
+    So a new row replaces the old one, and the file does not grow with each change.
+
+    Returns:
+        The SHA-256 hex digest.
+
+    Examples:
+        >>> len(fingerprint()), fingerprint() == fingerprint()
+        (64, True)
+    """
+    from openinterpretability.builder import slim
+    from openinterpretability.builder.tree import claim_of
+
+    schema = json.dumps(AuditRecord.model_json_schema(), sort_keys=True)
+    parts = (schema, inspect.getsource(claim_of), inspect.getsource(slim))
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()
+
+
 def _prefix_bounds(root: Path) -> tuple[str, str]:
     """Return half-open B-tree range bounds matching every path strictly inside ``root``.
 
@@ -103,7 +137,7 @@ class SlimDiskCache:
         """
         self._conn = conn
         self._pending: list[tuple[str, int, int, int, str]] = []
-        self._pending_blobs: list[tuple[str, str, bytes]] = []
+        self._pending_blobs: list[tuple[str, str, str, bytes]] = []
 
     @property
     def active(self) -> bool:
@@ -214,7 +248,9 @@ class SlimDiskCache:
         self.close()
 
     def preload(self, root: Path) -> dict[str, Row]:
-        """Bulk-load cached rows for every record under ``root``.
+        """Bulk-load cached rows for every record under ``root`` that the current code made.
+
+        A row with another :func:`fingerprint` is left out, so its record is parsed again.
 
         Args:
             root: Experiment directory (full archive or one model's subdirectory).
@@ -230,7 +266,7 @@ class SlimDiskCache:
             return {}
         low, high = _prefix_bounds(root)
         try:
-            cursor = self._conn.execute(_SELECT, (low, high))
+            cursor = self._conn.execute(_SELECT, (low, high, fingerprint()))
             return {row[0]: (row[1], row[2], row[3], row[4], row[5]) for row in cursor}
         except sqlite3.Error:
             return {}
@@ -279,7 +315,7 @@ class SlimDiskCache:
             The validated slim :class:`AuditRecord`, or None on miss or error.
         """
         try:
-            row = self._conn.execute(_SELECT_BLOB, (digest,)).fetchone()
+            row = self._conn.execute(_SELECT_BLOB, (digest, fingerprint())).fetchone()
         except sqlite3.Error:
             return None
         if row is None:
@@ -341,7 +377,7 @@ class SlimDiskCache:
         raw = held.model_dump_json().encode()
         key = digest or hashlib.sha256(raw).hexdigest()
         self._pending.append((str(path.resolve()), stamp[0], stamp[1], stamp[2], key))
-        self._pending_blobs.append((key, claim, zlib.compress(raw)))
+        self._pending_blobs.append((key, fingerprint(), claim, zlib.compress(raw)))
 
     def close(self) -> None:
         """Commit queued rows in one transaction and close the SQLite connection.

@@ -12,9 +12,19 @@ _SPEC = importlib.util.spec_from_file_location(
 issue_state = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(issue_state)
 claims = sys.modules["claims"]  # issue_state imports it from scripts/
+issue_github = sys.modules["issue_github"]  # issue_state imports it from scripts/
 
 
-def _stub(monkeypatch, author, title="Something", thumbs=(), labels=(), edits=()):
+def _stub(
+    monkeypatch,
+    author,
+    title="Something",
+    thumbs=(),
+    labels=(),
+    edits=(),
+    state="open",
+    closers=(),
+):
     def gh_api(path):
         if path.endswith("/reactions?per_page=100"):
             when = "2026-11-10T00:00:00Z"
@@ -22,12 +32,14 @@ def _stub(monkeypatch, author, title="Something", thumbs=(), labels=(), edits=()
         return {
             "user": {"login": author},
             "title": title,
+            "state": state,
             "reactions": {"+1": len(thumbs)},
             "labels": [{"name": n} for n in labels],
         }
 
     monkeypatch.setattr(issue_state, "gh_api", gh_api)
     monkeypatch.setattr(issue_state, "edits", lambda number: sorted(edits))
+    monkeypatch.setattr(issue_state, "closing_prs", lambda repo, number: list(closers))
 
 
 @pytest.mark.parametrize("author", ["8W9aG", "dependabot[bot]", "github-advanced-security[bot]"])
@@ -215,7 +227,8 @@ def _claims(monkeypatch, won=True, eligible=True):
 
     monkeypatch.setattr(issue_state, "claim", claim)
     monkeypatch.setattr(issue_state, "issue_comments", lambda repo, n: [])
-    monkeypatch.setattr(issue_state, "take_over", lambda *a: (False, "Claim by agent-other"))
+    monkeypatch.setattr(issue_state, "take_over", lambda *a, **k: (False, "Claim by agent-other"))
+    monkeypatch.setattr(issue_state, "pr_activity", lambda repo, n, login: [])
     monkeypatch.setattr(issue_state, "eligibility", lambda n: (eligible, "why"))
     monkeypatch.setattr(issue_state, "agent_id", lambda cwd=None: "agent-me")
     monkeypatch.setattr(issue_state, "set_state", lambda n, s: states.append((n, s)) or s)
@@ -329,13 +342,99 @@ def test_claiming_a_lapsed_issue_takes_it_over_and_links_the_last_update(
     thread = thread if posted else []
     taken = []
     monkeypatch.setattr(issue_state, "issue_comments", lambda repo, n: thread)
+    monkeypatch.setattr(issue_state, "pr_activity", lambda repo, n, login: [f"T{n}"])
     monkeypatch.setattr(
-        issue_state, "take_over", lambda *a: taken.append(a) or (True, "claim/issue-7")
+        issue_state, "take_over", lambda *a, **k: taken.append((a, k)) or (True, "claim/issue-7")
     )
     assert issue_state.claim_issue("7") == 0 and states == [("7", "In Progress")]
-    assert taken == [("7", "issue-7", thread, issue_state.MAINTAINER)]
+    # The pull requests that name the issue count as progress too (#12477).
+    assert taken == [(("7", "issue-7", thread, issue_state.MAINTAINER), {"activity": ["T7"]})]
     out = capsys.readouterr().out
     assert ("last progress update: https://x/2\n" in out) is posted
     assert ("last progress update: none was posted\n" in out) is not posted
     assert "once per hour, starting with **Progress** (agent agent-me)" in out
     assert "lapses after 24 hours" in out
+
+
+def test_closed_issues_are_refused_with_their_closing_prs(monkeypatch, capsys):  # #13265
+    _stub(monkeypatch, "8W9aG", state="closed", closers=[13251])
+    assert issue_state.eligibility("13200") == (False, "closed by #13251")
+    monkeypatch.setattr("sys.argv", ["issue_state.py", "--check", "13200"])
+    with pytest.raises(SystemExit) as exit_:
+        issue_state.main()
+    assert exit_.value.code == 1
+    assert "#13200: NOT eligible (closed by #13251)" in capsys.readouterr().out
+
+    _stub(monkeypatch, "8W9aG", state="closed", closers=[])
+    assert issue_state.eligibility("13200") == (False, "closed")
+
+
+def test_claim_refuses_a_closed_issue_without_changing_state(monkeypatch, capsys):  # #13265
+    keys, states = [], []
+    monkeypatch.setenv("LINEAR_API_KEY", "key")
+    _stub(monkeypatch, "8W9aG", state="closed", closers=[13251])
+    monkeypatch.setattr(
+        issue_state, "claim", lambda key: keys.append(key) or (True, f"claim/{key}")
+    )
+    monkeypatch.setattr(issue_state, "set_state", lambda n, s: states.append((n, s)) or s)
+    monkeypatch.setattr("sys.argv", ["issue_state.py", "--claim", "13200"])
+    with pytest.raises(SystemExit) as exit_:
+        issue_state.main()
+    assert exit_.value.code == 1 and keys == [] and states == []
+    assert "#13200: NOT eligible (closed by #13251)" in capsys.readouterr().out
+
+
+def test_closing_prs_and_issue_edits_parse_graphql(monkeypatch):  # #13265
+    import json
+    from types import SimpleNamespace
+
+    payloads = [
+        {
+            "data": {
+                "repository": {
+                    "issue": {
+                        "closedByPullRequestsReferences": {
+                            "nodes": [
+                                {"number": 13251, "merged": True},
+                                {"number": 13263, "merged": False},
+                            ]
+                        },
+                        "timelineItems": {
+                            "nodes": [
+                                {"closer": None},
+                                {"closer": {"__typename": "Commit"}},
+                                {"closer": {"__typename": "PullRequest", "number": 13250}},
+                            ]
+                        },
+                    }
+                }
+            }
+        },
+        {
+            "data": {
+                "repository": {
+                    "issue": {
+                        "userContentEdits": {
+                            "nodes": [
+                                {"editedAt": "2026-11-11T00:00:00Z", "editor": {"login": "a"}}
+                            ]
+                        },
+                        "timelineItems": {
+                            "nodes": [{"createdAt": "2026-11-10T00:00:00Z", "actor": None}]
+                        },
+                    }
+                }
+            }
+        },
+    ]
+    responses = iter(payloads)
+    monkeypatch.setattr(
+        issue_github.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(stdout=json.dumps(next(responses))),
+    )
+    assert issue_github.closing_prs("owner/repo", "13200") == [13250, 13251]
+    assert issue_state.edits("13200") == [
+        ("2026-11-10T00:00:00Z", ""),
+        ("2026-11-11T00:00:00Z", "a"),
+    ]

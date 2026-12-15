@@ -67,3 +67,40 @@ def test_the_registry_gives_the_core_its_cache_folder_and_the_frozen_name(monkey
     assert core._settings.cache_dir() == tmp_path
     monkeypatch.setenv(registry_pii.CACHE_ENV, "off")
     assert core._settings.cache_dir() is None
+
+
+def test_scrub_record_redacts_input_attribution_tokens(no_cache, record):
+    from labinacan.site.pii import REMOVED_TOKEN
+
+    ex = record.submission.top_examples[0].model_copy(
+        update={
+            "tokens": ["Phone:", " ", "4111", " ", "1111", " ", "1111", " ", "1111", " now."],
+            "activations": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            "max_activation": 1.0,
+            "max_token_index": 2,
+        }
+    )
+    context = ContextExample(
+        example=0,
+        peak_token="4111",
+        tokens=3,
+        steps=10,
+        converged=True,
+        completeness_error=0.0,
+        top=[AttributedToken(offset=0, token="4111", attribution=0.9)],
+    )
+    sub = record.submission.model_copy(
+        update={
+            "top_examples": [ex],
+            "input_attribution": InputAttribution(
+                baseline_token="<pad>",
+                tolerance=0.05,
+                examples=[context],
+                distances=[],
+            ),
+        }
+    )
+    scrubbed = registry_pii.scrub_record(record.model_copy(update={"submission": sub}))
+    (found,) = scrubbed.submission.input_attribution.examples
+    assert found.peak_token == REMOVED_TOKEN
+    assert [t.token for t in found.top] == [REMOVED_TOKEN]

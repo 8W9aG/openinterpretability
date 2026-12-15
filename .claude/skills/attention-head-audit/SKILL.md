@@ -51,6 +51,10 @@ Many heads in the first layers of a small model are generic. Examples are previo
 
 On Pythia-70m, each of the three heads above needed two or three rounds. Each was VERIFIED once its hypothesis followed these rules.
 
+## Executable head programs
+
+A head hypothesis can be tested as a Python function `def predict_attention(tokens): ...` (Hayes, Li and Andreas, 2026, `docs/literature/explaining-attention-program-synthesis.md`, #3249). Run `open-interpretability head-program --model <model> --layer L --head H --program <file>`, or pass `--builtin <name>` for a canonical baseline (`previous_token`, `duplicate_token`, `induction`, `first_token`, `self_token`, `uniform`). A bounded AST interpreter runs the function without `exec` or imports, and normalizes each causal row. It reports held-out attention IoU, plus forward-pass replacement KL and perplexity against zero-ablation and uniform baselines.
+
 ## Learned-basis baselines
 
 To test the project's premise, compare native neurons with transcoder or SAE features on the same layer, model and corpus. Score both with this protocol: the share VERIFIED among randomly selected units, and balanced accuracy. Learned features go in as another `kind`, never mixed into native-neuron statistics. Done for transcoder latents. `FeatureIdentifier` (`kind = "dictionary_feature"`) names a latent. The presets are in `harness/dictionaries.py` (the first is `gpt2-small-transcoders`, Dunefsky et al.). The scan and patching are in `harness/features.py`. Run `open-interpretability audit --dictionary <name> --random`, with `--window-tokens` no longer than the preset's `context_tokens`. The GPT-2 transcoders fail past position ~200. The home page's learned-basis table compares the arms (`builder/learned_baseline.py`). The site and Parquet keep features apart from native units. The first full comparison, GPT-2 small with 40 latents against 40 positive poles, is in `docs/analyses/transcoder-baseline.md`: 37 against 20 VERIFIED. For a GELU model, sample the native arm with `--pole positive`.

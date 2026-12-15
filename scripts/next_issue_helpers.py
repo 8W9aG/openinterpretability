@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import issue_state  # noqa: E402
+from claim_expiry import waiting_day  # noqa: E402
 from release_claim import is_release_issue  # noqa: E402
 
 PRIORITIES = {"urgent": 1, "high": 2, "medium": 3, "low": 4}  # Linear's numbering
@@ -156,6 +158,46 @@ def asked(comments: list[dict]) -> bool:
     """
     comments = own(comments)
     return bool(comments) and comments[-1]["body"].lstrip().startswith(QUESTION)
+
+
+def waiting(comments: list[dict], now: datetime | None = None) -> bool:
+    """Whether the newest comment of the maintainer's login holds the issue until a later day.
+
+    Such a comment starts with ``**Waiting until YYYY-MM-DD**`` (``claim_expiry.WAITING``,
+    #13327). On that day (UTC) the issue is offered again. A newer comment, such as the
+    maintainer's reply, ends the wait.
+
+    Args:
+        comments: Issue comment mappings ordered oldest first.
+        now: The current time, with a time zone. None means the current time.
+
+    Returns:
+        True while the day of the wait is after the day of ``now`` in UTC.
+
+    Examples:
+        >>> MAINTAINER = issue_state.MAINTAINER
+        >>> wait = [{"author": {"login": MAINTAINER}, "body": "**Waiting until 2026-12-16**"}]
+        >>> [waiting(wait, datetime(2026, 12, d, 23, tzinfo=UTC)) for d in (15, 16)]
+        [True, False]
+    """
+    comments = own(comments)
+    day = waiting_day(comments[-1]["body"]) if comments else None
+    if day is None:
+        return False
+    today = (now or datetime.now(UTC)).astimezone(UTC).strftime("%Y-%m-%d")
+    return day[:10] > today
+
+
+def holds(comments: list[dict]) -> bool:
+    """Whether an issue waits on an answer (:func:`asked`) or on a day (:func:`waiting`).
+
+    Args:
+        comments: Issue comment mappings ordered oldest first.
+
+    Returns:
+        True when no agent may take up the issue now.
+    """
+    return asked(comments) or waiting(comments)
 
 
 def reply_time(comments: list[dict]) -> str:

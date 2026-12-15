@@ -62,6 +62,7 @@ def test_partner_search_rounds_pearson_to_six_decimals():
     search.update(target, acts)
     partners = search.partners(exclude=0, active_threshold=1.5, k=2)
     assert partners[0].neuron_idx == 1
+    assert partners[0].coactivation_lift == 1.5
     assert partners[0].pearson == 0.948683
 
 

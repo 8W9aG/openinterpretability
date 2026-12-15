@@ -99,6 +99,18 @@ def name_clusters(poles: list, member: list[int]) -> list[dict]:
     Args:
         poles: Studied poles in the map.
         member: Region id for each pole, aligned with ``poles``.
+
+    Returns:
+        List of region dicts with ``id``, ``size``, ``name``, and ``verified`` keys.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> poles = [
+        ...     SimpleNamespace(status="VERIFIED", explanation="French verbs and French nouns"),
+        ...     SimpleNamespace(status="VERIFIED", explanation="Python loops and Python imports"),
+        ... ]
+        >>> [(r["id"], r["name"], r["verified"]) for r in name_clusters(poles, [0, 1])]
+        [(0, 'french', True), (1, 'python', True)]
     """
     import math
     from collections import Counter
@@ -125,6 +137,14 @@ def counts(points: list[dict]) -> dict[str, Counter]:
 
     Args:
         points: Map point dicts holding ``model`` and ``cluster`` keys.
+
+    Returns:
+        Mapping from model name to a counter of pole counts by region id.
+
+    Examples:
+        >>> pts = [{"model": "m1", "cluster": 0}, {"model": "m1", "cluster": 1}]
+        >>> counts(pts)
+        {'m1': Counter({0: 1, 1: 1})}
     """
     out: dict[str, Counter] = {}
     for p in points:
@@ -138,6 +158,13 @@ def intersection(a: Counter, b: Counter) -> float:
     Args:
         a: Region counts for the first model.
         b: Region counts for the second model.
+
+    Returns:
+        Histogram intersection in ``[0.0, 1.0]``, or ``0.0`` when either counter is empty.
+
+    Examples:
+        >>> intersection(Counter({0: 1, 1: 1}), Counter({0: 1}))
+        0.5
     """
     ta, tb = sum(a.values()), sum(b.values())
     if not (ta and tb):
@@ -169,6 +196,20 @@ def coverage(points: list[dict], regions: list[int]) -> dict:
     Args:
         points: Map point dicts holding ``model`` and ``cluster`` keys.
         regions: Region ids present in the map.
+
+    Returns:
+        Dict with per-model coverage under ``models``, pair overlaps under ``pairs``, and
+        ``shuffles``.
+
+    Examples:
+        >>> pts = [
+        ...     {"model": "m1", "cluster": 0},
+        ...     {"model": "m1", "cluster": 1},
+        ...     {"model": "m2", "cluster": 0},
+        ... ]
+        >>> out = coverage(pts, [0, 1])
+        >>> out["models"]["m1"]["coverage"], out["models"]["m2"]["coverage"], out["shuffles"]
+        (1.0, 0.5, 200)
     """
     import random
 

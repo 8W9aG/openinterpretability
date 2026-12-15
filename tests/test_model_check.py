@@ -82,7 +82,11 @@ def test_the_final_read_fails_without_a_final_norm_or_with_two_reads(toy_runner)
 
 @pytest.mark.parametrize(
     ("ci", "status"),
-    [("env:\n  ALLOWED_MODELS: a/x b/y\n", "pass"), ("env: {}\n", "fail")],
+    [
+        ("env:\n  ALLOWED_MODELS: a/x b/y\n", "pass"),
+        ("env:\n  ALLOWED_MODELS: >-\n    b/y\n    a/x\n", "pass"),
+        ("env: {}\n", "fail"),
+    ],
 )
 def test_the_ci_allow_list_is_read_from_the_workflow(tmp_path, ci, status):
     (tmp_path / "p.toml").write_text(

@@ -91,6 +91,9 @@ def read(runner, means, claim: AnswerClaim, token: int, prompt: str) -> RouteRea
         claim: Answer claim supplying the route and original prompt.
         token: Token id of the claim's answer.
         prompt: Prompt text to measure.
+
+    Returns:
+        :class:`RouteReading` with tokens, top token, log-probabilities, strengths, and edges.
     """
     route_pairs = [(parse_unit(u), u) for u in claim.route]
     route = [u for u, _ in route_pairs]
@@ -156,6 +159,9 @@ def read_all(runner, means, claim: AnswerClaim, probes, token: int,
         probes: Reviewer probes supplying more prompts to read.
         token: Token id of the claim's answer.
         texts: Optional corpus texts used to fit the route space.
+
+    Returns:
+        Pair ``(readings, route_space)`` of per-prompt readings and optional saved route space.
     """
     from openinterpretability.answer_lens import measures
 

@@ -81,7 +81,16 @@ class TokenSet:
 
     @property
     def counts(self) -> tuple[int, int]:
-        """(positive, negative) token counts."""
+        """(positive, negative) token counts.
+
+        Examples:
+            >>> ts = TokenSet(
+            ...     torch.zeros(3, 2), torch.zeros(3, 2),
+            ...     torch.tensor([True, False, True]), torch.tensor([0, 0, 1]),
+            ... )
+            >>> ts.counts
+            (2, 1)
+        """
         pos = int(self.labels.sum())
         return pos, len(self.labels) - pos
 
@@ -91,6 +100,15 @@ def read_labels(path: Path) -> list[tuple[str, list[tuple[int, int]]]]:
 
     Args:
         path: JSONL file where each line has ``text`` and optional ``spans``.
+
+    Returns:
+        List of ``(text, spans)`` tuples parsed from non-empty JSON lines.
+
+    Examples:
+        >>> p = getfixture("tmp_path") / "labels.jsonl"
+        >>> _ = p.write_text('{"text": "hi there", "spans": [[0, 2]]}', encoding="utf-8")
+        >>> read_labels(p)
+        [('hi there', [(0, 2)])]
     """
     rows = []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -107,6 +125,14 @@ def label_tokens(tokenizer, text: str, spans: Sequence[tuple[int, int]]):
         tokenizer: Fast tokenizer supporting ``return_offsets_mapping=True``.
         text: Document text to tokenize.
         spans: Character ``(start, end)`` spans marking positive concept occurrences.
+
+    Returns:
+        Tuple ``(token_ids, labels)`` with one boolean label per token.
+
+    Examples:
+        >>> tok = lambda t, **kw: {"input_ids": [1, 2], "offset_mapping": [(0, 2), (3, 8)]}
+        >>> label_tokens(tok, "hi there", [(0, 2)])
+        ([1, 2], [True, False])
     """
     enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
     labels = [any(s < end and start < e for s, e in spans) for start, end in enc["offset_mapping"]]
@@ -120,6 +146,16 @@ def windows(tokenizer, rows, window_tokens: int) -> list[Window]:
         tokenizer: Fast tokenizer used to tokenize and label each document.
         rows: Sequence of ``(text, spans)`` pairs from :func:`read_labels`.
         window_tokens: Maximum number of tokens per window.
+
+    Returns:
+        List of multi-token :class:`Window` slices preserving document indices.
+
+    Examples:
+        >>> tok = lambda t, **kw: {
+        ...     "input_ids": [1, 2, 3], "offset_mapping": [(0, 1), (1, 2), (2, 3)]
+        ... }
+        >>> windows(tok, [("abc", [(1, 2)])], window_tokens=2)
+        [Window(ids=[1, 2], labels=[False, True], document=0)]
     """
     out = []
     for doc, (text, spans) in enumerate(rows):
@@ -144,6 +180,14 @@ def choose_tokens(
         max_positive: Maximum number of positive token positions to keep.
         max_negative: Maximum number of negative token positions to keep.
         seed: Random seed controlling deterministic subsampling.
+
+    Returns:
+        List with one list of kept non-initial token indices per window.
+
+    Examples:
+        >>> w = Window(ids=[1, 2, 3, 4], labels=[True, True, False, False], document=0)
+        >>> choose_tokens([w], max_positive=1, max_negative=1, seed=0)
+        [[1, 3]]
     """
     pos, neg = [], []
     for w, win in enumerate(wins):
@@ -173,6 +217,10 @@ def collect(
         keep: Token positions to keep within each window in ``wins``.
         layer: Decoder layer index to read activations from.
         batch_size: Number of windows evaluated per forward pass.
+
+    Returns:
+        :class:`TokenSet` containing concatenated hidden activations, residual activations,
+        labels, and document indices for the kept positions.
     """
     hidden, residual, labels, documents = [], [], [], []
     todo = [(w, k) for w, k in zip(wins, keep, strict=True) if k]
@@ -257,6 +305,17 @@ def neuron_score(
         line: Activation line used to score fixed-threshold balanced accuracy.
         rank: 1-based separation rank of ``neuron`` across the layer.
         draws: Bootstrap resamples of the held-out tokens; empty for no intervals.
+
+    Returns:
+        :class:`NeuronScore` with fitted-threshold metrics and protocol-line metrics.
+
+    Examples:
+        >>> hidden = torch.tensor([[0.0], [2.0], [0.0], [2.0]])
+        >>> labels = torch.tensor([False, True, False, True])
+        >>> ts = TokenSet(hidden, torch.zeros(4, 1), labels, torch.arange(4))
+        >>> score = neuron_score(ts, ts, neuron=0, pole="positive", line=1.0, rank=1)
+        >>> (score.auroc, score.balanced_accuracy_at_line)
+        (1.0, 1.0)
     """
     strength = [pole_strength(s.hidden[:, neuron], pole) for s in (train, test)]
     score = held_out_score(strength[0], train.labels, strength[1], test.labels, draws)
@@ -290,6 +349,15 @@ def split_documents(wins: Sequence[Window], test_share: float, seed: int):
         wins: Labelled token windows across all documents.
         test_share: Fraction of documents assigned to the held-out split.
         seed: Random seed used to shuffle document ids before splitting.
+
+    Returns:
+        Tuple ``(train_windows, test_windows)`` partitioned by document index.
+
+    Examples:
+        >>> wins = [Window([1, 2], [False, True], d) for d in range(4)]
+        >>> train, test = split_documents(wins, test_share=0.25, seed=0)
+        >>> (len(train), len(test))
+        (3, 1)
     """
     docs = sorted({w.document for w in wins})
     random.Random(seed).shuffle(docs)
@@ -360,6 +428,10 @@ def compare(
         intervene: Also run residual steering control tests when ``True``.
         resamples: Bootstrap resamples of the held-out documents for each interval.
         n_random: Number of random control directions used when ``intervene`` is ``True``.
+
+    Returns:
+        Dictionary of probe comparison metrics, neuron score, site probes, sparse curve, and
+        optional causal steering tests.
     """
     ident = submission.identifier
     layer, neuron, pole = ident.layer, ident.neuron_idx, ident.pole

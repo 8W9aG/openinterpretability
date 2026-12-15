@@ -50,6 +50,19 @@ def recorded_model(model: str | None) -> str | None:
 
     Args:
         model: Model identifier string to normalize, or None.
+
+    Returns:
+        The normalized model name to record, or None when ``model`` is None.
+
+    Raises:
+        ValueError: When ``$OPENINTERPRETABILITY_MODEL_ALIASES`` has a malformed entry or
+            the external model name fails canonical spelling checks.
+
+    Examples:
+        >>> recorded_model("anthropic/claude-opus-5-5")
+        'anthropic/claude-opus-5-5'
+        >>> recorded_model(None) is None
+        True
     """
     spec = os.environ.get(MODEL_ALIASES_ENV, "").strip()
     if not model or not model.startswith(EXTERNAL_PREFIX):
@@ -132,7 +145,12 @@ class LLMAgent:
 
     @property
     def client(self) -> Any:
-        """The instructor client over LiteLLM, made on first use."""
+        """The instructor client over LiteLLM, made on first use.
+
+        Examples:
+            >>> LLMAgent(client="stub").client
+            'stub'
+        """
         if self._client is None:
             import instructor
             import litellm
@@ -153,6 +171,16 @@ class LLMAgent:
             response_model: Pydantic schema class that the response JSON must match.
             prompt: Task text for the specific unit or item.
             response_path: Path where the external answerer must write its JSON reply.
+
+        Returns:
+            Markdown prompt text containing the system prompt, JSON schema, task and
+            output file instruction.
+
+        Examples:
+            >>> class Reply(BaseModel):
+            ...     ok: bool
+            >>> "# Response schema" in LLMAgent.render_prompt(Reply, "Check", "out.json")
+            True
         """
         schema = json.dumps(response_model.model_json_schema(), indent=2)
         return (
@@ -167,6 +195,17 @@ class LLMAgent:
 
         The response schema goes to the provider as a tool, which comes before the system
         message, so the cached prefix holds both.
+
+        Returns:
+            Chat message dictionary with ``role`` and ``content`` (a cache-control list for
+            providers in :data:`CACHE_CONTROL_PROVIDERS`, or a plain string).
+
+        Examples:
+            >>> LLMAgent(model="openai/gpt-5").system_message()
+            {'role': 'system', 'content': ''}
+            >>> msg = LLMAgent(model="anthropic/claude-opus-5-5").system_message()
+            >>> msg["content"][0]["cache_control"]
+            {'type': 'ephemeral'}
         """
         if self.model.split("/", 1)[0] not in CACHE_CONTROL_PROVIDERS:
             return {"role": "system", "content": self.system_prompt}
@@ -179,6 +218,9 @@ class LLMAgent:
         Args:
             response_model: Pydantic schema class for the validated response object.
             prompt: User task text to send to the model.
+
+        Returns:
+            Validated instance of ``response_model`` returned by the model or external file.
         """
         with costs.stage(self.role):
             if self.model.startswith(EXTERNAL_PREFIX):

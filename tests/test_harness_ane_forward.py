@@ -163,3 +163,33 @@ def test_shape_inputs_calibration_rms_attend_forward_and_rescale_edges(tiny_gpt2
     assert toy.blocks[4][0].scale == 1.0
     assert toy.blocks[5][0].scale == 0.5
     assert toy.blocks[6][0].scale == 4096.0
+
+
+def test_gpt2_inverse_layer_idx_scaling_matches_hf():
+    from transformers import GPT2Config, GPT2LMHeadModel
+
+    torch.manual_seed(0)
+    cfg = GPT2Config(
+        vocab_size=VOCAB,
+        n_positions=32,
+        n_embd=32,
+        n_layer=2,
+        n_head=4,
+        scale_attn_by_inverse_layer_idx=True,
+    )
+    model = GPT2LMHeadModel(cfg).eval()
+    with torch.no_grad():
+        # Amplify qkv weights so attention scores differ sharply when divided by layer_idx + 1.
+        model.transformer.h[1].attn.c_attn.weight.mul_(10.0)
+    net = forward.ToLayer(copy.deepcopy(model), 1, 2, 16).eval()
+    with torch.no_grad():
+        acts = net(IDS)
+    expected = hf_layer1_activations(model)
+    assert torch.allclose(acts, expected, atol=1e-5, rtol=1e-4)
+
+    # Disabling the flag changes layer 1's activations, proving inv_scale=2.0 took effect.
+    unscaled = copy.deepcopy(model)
+    unscaled.config.scale_attn_by_inverse_layer_idx = False
+    with torch.no_grad():
+        plain = forward.ToLayer(unscaled, 1, 2, 16).eval()(IDS)
+    assert not torch.allclose(acts, plain, atol=1e-3, rtol=1e-2)

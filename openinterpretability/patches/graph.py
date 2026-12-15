@@ -60,6 +60,16 @@ def parse(name: str) -> Name:
 
     Args:
         name: Canonical hook point or parameter name to parse.
+
+    Returns:
+        Parsed :class:`Name` with layer, part, selector kind, and selector index.
+
+    Raises:
+        PatchError: When ``name`` does not match the canonical grammar.
+
+    Examples:
+        >>> parse("blocks.3.mlp.hook_post[index=5]")
+        Name(layer=3, part='mlp.hook_post', select='index', index=5)
     """
     found = _NAME.match(name)
     if found is None:
@@ -102,6 +112,12 @@ class Graph:
         Args:
             layer: Zero-based transformer block index.
             part: Architecture path key from :data:`ARCHS` (such as ``mlp`` or ``W_out``).
+
+        Returns:
+            Submodule resolved under ``self.layers[layer]``.
+
+        Raises:
+            PatchError: When ``layer`` is out of range or ``part`` is unsupported for this model.
         """
         if layer is None or not 0 <= layer < len(self.layers):
             raise PatchError(f"no block {layer} in a {len(self.layers)}-layer model")
@@ -114,6 +130,9 @@ class Graph:
 
         Args:
             name: Canonical parameter name (such as ``blocks.0.mlp.W_in``).
+
+        Returns:
+            Tuple ``(module, attr)`` where ``attr`` is ``"weight"`` or ``"bias"``.
         """
         n = parse(name)
         part = n.part.split(".")[-1]
@@ -125,6 +144,9 @@ class Graph:
 
         Args:
             name: Canonical parameter name to read from the model.
+
+        Returns:
+            Detached float32 parameter tensor transposed to ``[out, in]`` when needed.
         """
         module, which = self.parameter(name)
         value = getattr(module, which).detach().float()
@@ -139,6 +161,16 @@ def on_output(module: nn.Module, fn: Hook, field: int = 0):
         module: PyTorch module whose forward output is hooked.
         fn: Callback that inspects or returns a replacement tensor.
         field: Tuple index to read and replace when ``module`` returns a tuple.
+
+    Returns:
+        Removable PyTorch forward hook handle.
+
+    Examples:
+        >>> m = nn.Identity()
+        >>> h = on_output(m, lambda y: y + 1)
+        >>> m(torch.ones(1, 2)).tolist()
+        [[2.0, 2.0]]
+        >>> h.remove()
     """
 
     def hook(_m, _args, out):
@@ -166,6 +198,16 @@ def on_input(module: nn.Module, fn: Hook):
     Args:
         module: PyTorch module whose forward input is hooked.
         fn: Callback that inspects or returns a replacement input tensor.
+
+    Returns:
+        Removable PyTorch forward pre-hook handle.
+
+    Examples:
+        >>> m = nn.Identity()
+        >>> h = on_input(m, lambda x: x * 2)
+        >>> m(torch.ones(1, 2)).tolist()
+        [[2.0, 2.0]]
+        >>> h.remove()
     """
 
     def hook(_m, args, kwargs):
@@ -207,6 +249,12 @@ class PassStack:
 
         Args:
             x: The tensor that a later hook of this pass reads.
+
+        Examples:
+            >>> s = PassStack()
+            >>> s.push(torch.tensor(1.0))
+            >>> len(s)
+            1
         """
         self._items().append(x)
 
@@ -215,6 +263,12 @@ class PassStack:
 
         Returns:
             The tensor that this thread pushed last.
+
+        Examples:
+            >>> s = PassStack()
+            >>> s.push(torch.tensor(2.0))
+            >>> s.pop().item()
+            2.0
         """
         return self._items().pop()
 
@@ -230,6 +284,12 @@ def hook_point(graph: Graph, name: str, fn: Hook):
         graph: Canonical model graph to attach the hook to.
         name: Canonical hook point name (such as ``blocks.0.mlp.hook_out``).
         fn: Callback that observes or modifies the tensor at ``name``.
+
+    Returns:
+        Removable PyTorch hook handle for ``name``.
+
+    Raises:
+        PatchError: When ``name`` is an unknown hook point or names a missing layer.
     """
     n = parse(name)
     if n.part == "hook_tokens":
@@ -260,6 +320,9 @@ def parameter_hook(graph: Graph, name: str, fn: Callable[[torch.Tensor], torch.T
         graph: Canonical model graph that holds the target parameter.
         name: Canonical parameter name whose owning layer output is adjusted.
         fn: Callback mapping the layer's float32 input to the additive delta.
+
+    Returns:
+        Two-element list ``[pre_handle, post_handle]`` of removable PyTorch hook handles.
     """
     module, _ = graph.parameter(name)
     seen = PassStack()

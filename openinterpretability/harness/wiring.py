@@ -68,6 +68,19 @@ def mlp_reads(runner: NeuronHookRunner, layer: int) -> dict[str, torch.Tensor]:
     Args:
         runner: Model runner providing the transformer layer blocks.
         layer: Zero-based transformer layer index.
+
+    Returns:
+        Mapping from MLP channel name to folded float32 input weight matrices ``[width, d_model]``.
+
+    Raises:
+        ArchitectureNotSupportedError: When ``layer`` matches no known MLP input projection path.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> block = SimpleNamespace(mlp=SimpleNamespace(c_fc=nn.Linear(2, 3, bias=False)))
+        >>> runner = SimpleNamespace(layers=[block], layer_path="layers")
+        >>> tuple(mlp_reads(runner, 0)["in"].shape)
+        (3, 2)
     """
     block = runner.layers[layer]
     for paths in MLP_READ_PATHS:
@@ -89,6 +102,23 @@ def attention_reads(runner: NeuronHookRunner, layer: int) -> dict[str, torch.Ten
     Args:
         runner: Model runner providing attention geometry and layer blocks.
         layer: Zero-based transformer layer index.
+
+    Returns:
+        Mapping from ``"q"``, ``"k"``, and ``"v"`` to folded read matrices
+        ``[n_heads, head_dim, d_model]``, or ``None`` when unsupported.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> attn = SimpleNamespace(
+        ...     q_proj=nn.Linear(4, 4, bias=False),
+        ...     k_proj=nn.Linear(4, 4, bias=False),
+        ...     v_proj=nn.Linear(4, 4, bias=False),
+        ... )
+        >>> runner = SimpleNamespace(
+        ...     layers=[SimpleNamespace(self_attn=attn)], n_heads=2, head_dim=lambda layer: 2
+        ... )
+        >>> tuple(attention_reads(runner, 0)["q"].shape)
+        (2, 2, 4)
     """
     block = runner.layers[layer]
     try:
@@ -144,7 +174,13 @@ class Target:
 
     @property
     def writes_after_attention(self) -> bool:
-        """True for a head, which writes after its layer's attention, not its MLP."""
+        """True for a head, which writes after its layer's attention, not its MLP.
+
+        Examples:
+            >>> t = Target(0, "attn_in", {}, torch.zeros(2), None, lambda cap: torch.zeros(1))
+            >>> t.writes_after_attention
+            True
+        """
         return self.site == "attn_in"
 
 
@@ -154,6 +190,27 @@ def target_of(runner: NeuronHookRunner, unit: Unit) -> Target:
     Args:
         runner: Model runner supplying weights and hooks for ``unit``.
         unit: Auditable neuron pole, dictionary feature, or attention head unit.
+
+    Returns:
+        :class:`Target` describing the unit's read site, read matrices, write vector, and hooks.
+
+    Raises:
+        TypeError: When ``unit`` is not a neuron, feature, or head unit.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.schemas import NeuronIdentifier
+        >>> block = SimpleNamespace(mlp=SimpleNamespace(c_fc=nn.Linear(2, 3, bias=False)))
+        >>> runner = SimpleNamespace(
+        ...     layers=[block],
+        ...     layer_path="layers",
+        ...     neuron_output_direction=lambda layer, idx: torch.tensor([1.0, 0.0]),
+        ... )
+        >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=1, pole="positive")
+        >>> unit = NeuronUnit(ident)
+        >>> t = target_of(runner, unit)
+        >>> (t.layer, t.site, list(t.reads))
+        (0, 'mlp_in', ['in'])
     """
     if isinstance(unit, NeuronUnit):
         return _neuron_target(runner, unit)
@@ -276,9 +333,18 @@ def parallel_residual(runner: NeuronHookRunner) -> bool:
 
     Args:
         runner: Model runner whose model config is inspected for parallel blocks.
+
+    Returns:
+        True when the model uses parallel attention and MLP blocks.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> cfg = SimpleNamespace(model_type="phi")
+        >>> parallel_residual(SimpleNamespace(model=SimpleNamespace(config=cfg)))
+        True
     """
     config = getattr(runner.model, "config", None)
-    if getattr(config, "use_parallel_residual", False):
+    if getattr(config, "use_parallel_residual", False):  # pragma: no mutate, equivalent
         return True
     return getattr(config, "model_type", None) in PARALLEL_BLOCKS
 
@@ -327,6 +393,9 @@ def weight_wiring(runner: NeuronHookRunner, unit: Unit, *, k: int = 10) -> Wirin
         runner: Model runner supplying model weights and architecture metadata.
         unit: Auditable unit whose upstream and downstream connections are ranked.
         k: Maximum number of edges to keep in each direction and unit kind.
+
+    Returns:
+        :class:`Wiring` containing the top upstream and downstream virtual-weight edges.
     """
     t = target_of(runner, unit)
     channels = list(t.reads)

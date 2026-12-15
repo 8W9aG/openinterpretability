@@ -3,13 +3,13 @@
 - section: Introduction
   text: >-
     Does a parameter decomposition favour GPT-2 small's neurons over a random basis? We ran
-    SPD on both MLP projections in all 12 layers for 50,000 steps, once from random
-    directions and once from the neurons, one seed per start. {link}
+    SPD on both MLP projections in all 12 layers for 50,000 steps, from random directions
+    and from the neurons, with three seeds per start. {link}
 - section: Does the start from the neurons fit better at equal sparsity?
   text: >-
-    At about the same total of active subcomponents (5,186 against 5,152), the start from
-    the neurons ends with a KL of 0.093 against 0.158. It doesn't start ahead: at step 0
-    its KL is 5.34 against 4.56.
+    At about the same total of active subcomponents, the start from the neurons ends with
+    a mean KL of 0.091 against 0.146 over three seeds, a gap of 0.055 (95% interval
+    0.016–0.093). It doesn't start ahead: in seed 0, at step 0 its KL is 5.34 against 4.56.
   media: [whole-model]
 - section: How does each start fit the input projections, site by site?
   text: >-

@@ -253,8 +253,15 @@ def _ci_models(ci: Path) -> list[str] | None:
     """
     if not ci.is_file():
         return None
-    found = re.search(r"^\s*ALLOWED_MODELS:\s*(.+?)\s*$", ci.read_text(), re.M)
-    return found.group(1).split() if found else []
+    found = re.search(
+        r"^(?P<indent>[ \t]*)ALLOWED_MODELS:[ \t]*(?P<val>.*(?:\n(?P=indent)[ \t]+.+)*)",
+        ci.read_text(),
+        re.M,
+    )
+    if not found:
+        return []
+    tokens = found.group("val").split()
+    return tokens[1:] if tokens and tokens[0] == ">-" else tokens
 
 
 def config_findings(

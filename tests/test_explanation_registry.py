@@ -108,3 +108,39 @@ def test_a_member_of_an_unverified_superposition_is_not_explained(tmp_path, monk
     assert registry_mismatches(record, tmp_path, groups=groups) == [
         "L1/N2+ is in the explained set, but the registry has it unstudied"
     ]
+
+
+def test_registry_mismatches_passes_model_and_checks_heads_and_unstudied_superpositions(
+    tmp_path, monkeypatch
+):
+    from openinterpretability import explain as ex
+    from openinterpretability import explain_groups, planner
+    from openinterpretability.explain_groups import GroupDef
+
+    seen = {}
+    sentinel = {"sentinel": True}
+
+    def fake_load_states(wiki_dir, model=None):
+        seen["load_states"] = (wiki_dir, model)
+        return sentinel
+
+    def fake_registry_labels(wiki_dir, model, states=None):
+        seen["registry_labels"] = (wiki_dir, model, states)
+        return {ex._slug("toy", (0, 2, "head")): ("VERIFIED", "copies previous token", 1.0)}
+
+    monkeypatch.setattr(planner, "load_states", fake_load_states)
+    monkeypatch.setattr(ex, "registry_labels", fake_registry_labels)
+    monkeypatch.setattr(explain_groups, "circuit_labels", lambda *a: {})
+    unstudied_sup = GroupDef("superposition", "L1/Snew", "toy-unstudied", ((1, 0, 1.0),))
+    unstudied_circ = GroupDef("circuit", "C5", "c5", ((2, 0, 1.0),))
+    record = _group_record(
+        ["L0/H2"],
+        [
+            _unit("head", "L0/H2", "VERIFIED", "copies previous token"),
+            _unit("superposition", "L1/Snew", "unstudied"),
+            _unit("circuit", "C5", "unstudied"),
+        ],
+    )
+    assert registry_mismatches(record, tmp_path, groups=[unstudied_sup, unstudied_circ]) == []
+    assert seen["load_states"] == (tmp_path, "toy")
+    assert seen["registry_labels"] == (tmp_path, "toy", sentinel)

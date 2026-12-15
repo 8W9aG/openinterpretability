@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "The broth was lukewarm salty bland. The bread was stale crumbly cold. Guests left hungry disappointed.",
+      "rationale": "Tests predicative-adjective part of broad elaboration hypothesis. Text contains predicative adjectives lukewarm salty bland stale hungry etc which match descriptive specification literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She tiptoed quietly upstairs. She breathed shallowly rapidly. She waited patiently outside.",
+      "rationale": "Tests manner-adverb part of hypothesis. Text contains verb-modifying -ly adverbs quietly shallowly rapidly patiently which match descriptive specification literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Plusieurs jeunes lapins gris traversaient lentement le vieux jardin potager silencieux.",
+      "rationale": "Tests quantifying-determiner plus prenominal-adjective plus manner-adverb part in other Latin-script language. Text contains plusieurs as various-paraphrase and jeunes vieux plus lentement which match descriptive specification literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "El faro viejo gris parpadeo debilmente sobre acantilados rocosos desiertos.",
+      "rationale": "Tests Spanish postnominal-adjective and manner-adverb paraphrase part. Text contains viejo gris rocosos desiertos and debilmente which match descriptive specification in Latin-script prose literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Das uralte graue Haus stand einsam still am nebligen felsigen Ufer.",
+      "rationale": "Tests German translated holdout for attributive-adjective and adverb part. Text contains uralte graue nebligen felsigen and einsam still which match descriptive specification literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "user: cooker arrived broken\nbot: sorry! how?\nuser: lid fits loosely. coating smells sharply chemical. base wobbles visibly.",
+      "rationale": "Tests cross-dataset chat-genre predicative-adjective and manner-adverb part. Text contains broken chemical plus loosely sharply visibly which match descriptive specification literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Notes:\n\nBrutally icy winds battered fragile tents. Climbers shivered uncontrollably.",
+      "rationale": "Tests unusual position after newline and degree-adverb paraphrase without trigger tokens. Text contains brutally plus icy fragile and uncontrollably after newline which match descriptive specification literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Nurses checked hourly daily methodically. Patients remained weak hoarse feverish.",
+      "rationale": "Tests time/manner-adverb plus predicative-adjective paraphrase without claimed tokens. Text contains hourly daily methodically and weak hoarse feverish which match descriptive specification literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Severe sudden repetitive storms battered larger coastal towns and flooded low inland villages.",
+      "rationale": "Tests stacked attributive-adjective plus stacking-and part; check split of severe: Severe split as Se|vere across two tokens but severe sudden repetitive larger coastal low inland before head nouns plus stacking and still match descriptive specification literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Ancient weathered wooden stalls displayed fragrant ripe tropical fruits. Elderly kindly vendors called loudly hoarsely across crowded dusty alleys. Bright colorful woven baskets held crisp fresh green herbs, sweet sticky pastries, soft warm breads. Young eager tourists tasted sour tart citrus slices, sipped bitter strong black coffee. Tall rusty iron lamps lit narrow cobbled streets nightly dimly. Heavy humid air smelled pungently sweet, thick with smoke, salt, rotting peels. Patient thin dogs lay lazily under shaky tables. Restless noisy children ran barefoot swiftly between stalls, shouting gleefully. Old cracked clay pots leaked slowly steadily onto gray stones. Deafening lively music played endlessly loudly from battered speakers. Graceful older women sold delicate embroidered shawls, tiny beaded necklaces, polished wooden carvings. Sturdy young porters carried heavy bulging sacks effortlessly steadily uphill. Damp mossy walls dripped coldly constantly. Hungry stray cats prowled silently warily near fish stalls. Salty fresh catches gleamed silvery blue on crushed ice, smelling sharply briny. Harsh midday sun beat fiercely relentlessly on faded awnings. Weary travelers rested quietly gratefully in cool shady corners. Quick skillful hands wove bright threads deftly expertly. Loud shrill bells rang repeatedly insistently at dusk. Frail bent figures shuffled slowly painfully homeward. Rich earthy spices piled high in open sacks smelled warmly pungently. Crisp morning breezes moved gently coolly through alleys. Rough calloused fingers counted greasy coins carefully. Sleepy infants dozed peacefully softly on mothers backs. Stained faded tarps flapped violently noisily overhead. Eager street painters brushed bold vivid strokes rapidly. Sour fermented drinks bubbled faintly in clay jugs. Long tangled queues waited impatiently restlessly for bread. Proud stern fishermen mended torn nets patiently. Dark oily puddles reflected flickering lamps dimly. Hoarse tired voices haggled fiercely endlessly over prices. Tender green seedlings wilted quickly sadly in heat. Cold clear water splashed briskly from stone fountains. Busy chaotic crossings buzzed constantly loudly with horns, shouts, engines. Pale sickly children coughed weakly hoarsely in dust. Stout laughing bakers pulled crusty golden loaves quickly. Musty ancient books lay stacked crookedly in corners. Sharp metallic smells hung heavily dangerously near workshops. Nimble monkeys stole shiny trinkets swiftly cheekily. Slick wet cobbles shone treacherously under rain. Drunken loud men argued angrily bitterly outside taverns. Silent watchful elders observed sternly from doorways. Flimsy paper lanterns swayed gently precariously above. Deep muddy ruts trapped heavily laden carts. Freshly cut flowers wilted fast in sun, losing bright petals hourly daily.",
+      "rationale": "Tests accumulation over long passage with stacked modifiers deep inside. Text contains dozens of attributive and predicative adjectives manner time adverbs and stacking and commas throughout past 400 tokens which match descriptive specification literally, so hypothesis predicts active and stronger than lone modifier.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Fish has protein. Children eat meals. Parents cook fish. Doctors study diets. Results show patterns.",
+      "rationale": "Tests bare modifier-free-clause exclusion on same nutrition topic; second reading notes ordinary content words. Contains only bare head nouns and verbs with no attributive/predicative adjectives, no manner adverbs, no specifying determiners, no stacking and/comma, so does not match trigger literally; bare clauses are explicitly listed as inactive, weak band does not count as mid-max, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Workers toiled. Owners prospered. Reformers complained. Officials inspected shops. Conditions persisted.",
+      "rationale": "Tests same factory topic without feature; second reading notes content words. Contains only bare nouns/verbs with no descriptive modifiers and no stacking and/comma, so does not match trigger literally; hypothesis explicitly lists bare modifier-free clauses as inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Bemis ran. Sommers waited. Wiley shouted. Spectators watched. Lefty pitched.",
+      "rationale": "Tests same baseball topic without feature; second reading notes content words. Contains proper names and bare verbs with no adjectives adverbs specifying determiners or stacking, so does not match trigger literally; bare clauses stay inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "```python\nif sudden and severe:\n    larger = repetitive + further\n    new = various - larger\n```",
+      "rationale": "Tests code exclusion despite trigger tokens; check split of larger as lar|ger. Contains sudden severe larger repetitive further new various literally as code variables, but hypothesis requires Latin-script prose descriptive specification and lists code as inactive, so does not match trigger literally in prose sense, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "x = larger + severe // further\ny = repetitive * sudden\nz = new % various",
+      "rationale": "Tests math exclusion with trigger tokens in wrong context. Contains larger severe further repetitive sudden new various as math symbols, but hypothesis requires prose and lists math as inactive, so does not match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288.",
+      "rationale": "Tests numbers and delimiter control part. Contains commas only separating numbers with no descriptive modifiers and numbers stay inactive, so does not match and/comma stacking-modifier trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "xqv blorpt zynth qwek mbrl tsep voux drint florp glint snarp krex pluv wyth jom.",
+      "rationale": "Tests nonce-string exclusion part. Contains Latin letters but no content words or descriptive specification and nonce strings stay inactive, so does not match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Рабочие трудились. Владельцы богатели. Реформаторы жаловались. Условия сохранялись. Неравенство росло.",
+      "rationale": "Tests non-Latin-script exclusion on same inequality topic. Contains Cyrillic prose with no Latin-script descriptive elaboration and non-Latin scripts stay inactive, so does not match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We plan to further aims. They hope to further goals. She seeks to further plans.",
+      "rationale": "Tests same-token other-POS part for further; second reading notes verb form. Contains further as verb to further, not as manner adverb, hypothesis names adverb role, so does not match trigger literally with otherwise bare clauses, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The minute passed. Time moved. Clocks ticked. People waited. Silence lasted.",
+      "rationale": "Tests modifier versus dropped head-noun part for minute; second reading notes The/minute. Contains minute as modified head noun where hypothesis says drop, and The is not quantifying determiner and no stacking, so does not match modifier trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "flag = a and b\nresult = x and y\noutput = p and q",
+      "rationale": "Tests and-delimiter in wrong code context plus delimiter control. Contains and but in code assignment not stacking descriptive modifiers and code stays inactive, so does not match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "LAS flies to UNA. Pilots log miles. Crews rest.",
+      "rationale": "Tests same tokens las/una in other senses; check split of una as U|NA. Contains LAS UNA as uppercase proper codes, not Spanish specifying determiners una/las in prose, in otherwise bare clauses, so does not match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "f(a,b,c,d)\ng(x,y,z)\nh(p,q,r)",
+      "rationale": "Tests comma-delimiter without claimed content part. Contains commas only separating code arguments with no descriptive specification and code stays inactive, so does not match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "鱼含蛋白质。孩子吃饭。父母做鱼。医生研究饮食。结果显示模式。",
+      "rationale": "Tests non-Latin-script exclusion on same nutrition topic; second reading checked. Contains no Latin-script words and non-Latin scripts stay inactive, so does not match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He said that she ran. She thought that he walked.",
+      "rationale": "Tests POS-change for that as conjunction versus determiner; second reading notes bare verbs. Contains that only as complementizer with bare verbs and no adjectives adverbs or stacking, so does not match specifying-determiner trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "3 + 7 = 10\n12 * 15 = 180\n100 / 4 = 25",
+      "rationale": "Tests math and numbers exclusion part. Contains only numerals and operators with no descriptive elaboration and math/numbers stay inactive, so does not match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// sudden severe larger storms\nint x = 5;\nint y = 6;",
+      "rationale": "Tests code-comment unusual-position with trigger adjectives. Contains sudden severe larger before storms literally as words but inside code comment and hypothesis requires prose and lists code as inactive, so does not match prose trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "5 is larger than 3. 10 is larger than 7. 20 is larger than 12.",
+      "rationale": "Tests larger in math context; second reading notes predicative form. Contains larger in numeric comparison which hypothesis classes as math staying inactive, not prose descriptive specification, so does not match prose trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Eagles saw lions. Lions heard tigers. Tigers chased bears. Bears met wolves. Wolves passed foxes. Foxes joined hawks. Hawks left deer. Deer found owls. Owls saw snakes. Snakes heard eagles. Eagles heard bears. Bears chased lions. Lions met tigers. Tigers passed wolves. Wolves joined foxes. Foxes left hawks. Hawks found deer. Deer saw owls. Owls heard snakes. Snakes chased eagles. Eagles chased tigers. Tigers heard bears. Bears passed lions. Lions joined wolves. Wolves left foxes. Foxes found hawks. Hawks saw deer. Deer heard owls. Owls chased snakes. Snakes met eagles. Eagles met wolves. Wolves heard bears. Bears saw lions. Lions chased tigers. Tigers joined foxes. Foxes passed hawks. Hawks heard deer. Deer joined owls. Owls left snakes. Snakes saw eagles. Eagles left lions. Lions saw tigers. Tigers heard bears. Bears joined wolves. Wolves saw foxes. Foxes heard hawks. Hawks chased deer. Deer passed owls. Owls joined snakes. Snakes left eagles. Eagles found bears. Bears heard lions. Lions left tigers. Tigers saw wolves. Wolves heard foxes. Foxes saw hawks. Hawks passed deer. Deer chased owls. Owls met snakes. Snakes joined eagles. Eagles joined tigers. Tigers left bears. Bears found lions. Lions passed wolves. Wolves saw foxes. Foxes heard hawks. Hawks saw deer. Deer left owls. Owls passed snakes. Snakes heard eagles. Eagles passed lions. Lions joined tigers. Tigers saw bears. Bears left wolves. Wolves heard foxes. Foxes chased hawks. Hawks heard deer. Deer saw owls. Owls found snakes. Snakes passed eagles. Eagles heard wolves. Wolves met bears. Bears passed lions. Lions saw tigers. Tigers left wolves. Wolves joined foxes. Foxes saw hawks. Hawks left deer. Deer heard owls. Owls saw snakes. Snakes joined eagles. Eagles saw bears. Bears heard lions. Lions passed tigers. Tigers met wolves. Wolves left foxes. Foxes passed hawks. Hawks joined deer. Deer left owls. Owls heard snakes. Snakes saw eagles. Eagles left tigers. Tigers passed bears. Bears saw lions. Lions heard wolves. Wolves passed foxes. Foxes joined hawks. Hawks saw deer. Deer met owls. Owls left snakes. Snakes heard eagles. Eagles met lions. Lions left tigers. Tigers heard bears. Bears joined wolves. Wolves saw foxes. Foxes left hawks. Hawks passed deer. Deer saw owls. Owls joined snakes. Snakes passed eagles. Eagles heard bears. Bears left lions. Lions joined tigers. Tigers saw wolves. Wolves heard foxes. Foxes found hawks. Hawks heard deer. Deer passed owls. Owls saw snakes. Snakes left eagles. Eagles joined wolves. Wolves passed bears. Bears heard lions. Lions saw tigers. Tigers joined foxes. Foxes heard hawks. Hawks left deer.",
+      "rationale": "Tests long-context bare enumeration without descriptive specification part. Long plural passage over 512 tokens but only bare head nouns and verbs with no adjectives adverbs determiners or stacking and/comma, so does not match trigger literally; accumulation requires stacked modifiers, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Carlos saw Priya. Priya heard Ahmed. Ahmed chased Maria. Maria met John. John passed Aisha. Aisha joined Kenji. Kenji left Fatima. Fatima found Omar. Omar saw Lena. Lena heard Carlos. Carlos heard Maria. Maria chased John. John met Aisha. Aisha passed Kenji. Kenji joined Fatima. Fatima left Omar. Omar found Lena. Lena saw Carlos. Carlos chased Ahmed. Ahmed heard Maria. Maria passed John. John joined Aisha. Aisha left Kenji. Kenji found Fatima. Fatima saw Omar. Omar heard Lena. Lena chased Carlos. Carlos met Priya. Priya passed Ahmed. Ahmed joined Maria. Maria left John. John found Aisha. Aisha saw Kenji. Kenji heard Fatima. Fatima chased Omar. Omar passed Lena. Lena joined Carlos. Carlos left Ahmed. Ahmed saw Maria. Maria heard John. John chased Aisha. Aisha passed Kenji. Kenji saw Fatima. Fatima heard Omar. Omar joined Lena. Lena left Carlos. Carlos found Maria. Maria saw John. John heard Aisha. Aisha joined Kenji. Kenji passed Fatima. Fatima left Omar. Omar saw Lena. Lena passed Carlos. Carlos passed Priya. Priya joined Ahmed. Ahmed left Maria. Maria found John. John saw Aisha. Aisha heard Kenji. Kenji chased Fatima. Fatima passed Omar. Omar joined Lena. Lena saw Carlos. Carlos saw John. John heard Kenji. Kenji saw Fatima. Fatima joined Omar. Omar left Lena. Lena passed Carlos. Carlos heard Ahmed. Ahmed passed Maria. Maria saw John. John left Aisha. Aisha found Kenji. Kenji heard Fatima. Fatima saw Omar. Omar chased Lena. Lena joined Carlos. Carlos joined Maria. Maria left John. John passed Aisha. Aisha saw Kenji. Kenji joined Fatima. Fatima heard Omar. Omar left Lena. Lena found Carlos. Carlos left Priya. Priya saw Ahmed. Ahmed heard Maria. Maria joined John. John left Aisha. Aisha passed Kenji. Kenji saw Fatima. Fatima left Omar. Omar heard Lena. Lena saw Carlos. Carlos passed Ahmed. Ahmed joined Maria. Maria passed John. John saw Aisha. Aisha left Kenji. Kenji heard Fatima. Fatima joined Omar. Omar passed Lena. Lena heard Carlos. Carlos met John. John passed Kenji. Kenji left Fatima. Fatima saw Omar. Omar joined Lena. Lena left Carlos. Carlos heard Priya. Priya left Ahmed. Ahmed saw Maria. Maria heard John. John joined Aisha. Aisha joined Kenji. Kenji passed Fatima. Fatima found Omar. Omar saw Lena. Lena passed Carlos. Carlos chased Maria. Maria heard John. John saw Aisha. Aisha left Kenji. Kenji joined Fatima.",
+      "rationale": "Tests long-context bare SVO enumeration part; second reading notes length. Exceeds 512 tokens but only proper names and bare verbs with no adjectives adverbs specifying determiners or stacking and/comma, so does not match trigger literally; bare clauses stay inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    }
+  ]
+}

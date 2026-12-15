@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Go to the corner shop and buy fresh milk and eggs before the rain starts this afternoon, please.",
+      "rationale": "Tests sentence-initial capital 'Go' exclusion. Hypothesis triggers are lowercase space-prefixed tokens ' go',' going',' went',' goes',' gone' plus phrase-specific secondaries. Probe contains first token 'Go' capital with no leading space, not literal ' go', contains tokens ' the' in the corner/the rain but not in 'the moral of the story'/'at the party'/'told the story', and no 'Once upon a'/'aisles'/'waffle'. No literal trigger match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Anna liked to race her model cars across the floor while Lily walked slowly beside her, watching the colors blur.",
+      "rationale": "Tests other-motion-verb exclusion walked and same-topic no-feature. Hypothesis lists ' go' etc. as triggers and explicitly excludes walked. Probe contains token ' walked' not literal ' go'/' going'/' went'/' goes'/' gone', contains ' the' tokens but not in trigger phrases, no secondary phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Tom and Lily kicked their big ball in the yard as they ran toward the fence to retrieve it quickly.",
+      "rationale": "Tests other-motion-verb exclusion ran. Hypothesis excludes ran. Probe contains token ' ran' not literal ' go' etc., contains ' the' but not in trigger phrases, no secondary phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She smiled and thanked Ben for his kindness as they came back to the sandbox to build tall castles together.",
+      "rationale": "Tests other-motion-verb exclusion came. Hypothesis excludes came. Probe contains token ' came' not literal ' go' etc., contains ' the' in the sandbox but not in 'the moral of the story'/'at the party'/'told the story', no 'Once upon a'/'aisles'/'waffle'. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Every morning the athletes run five miles around the lake before breakfast to build stamina for the race.",
+      "rationale": "Tests POS run-as-verb and concept vs token. Hypothesis triggers only lowercase go-forms, not run. Probe contains verb token ' run' not literal ' go' etc., contains ' the' tokens but not in trigger phrases. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She smashed a brilliant home run in the final inning while the crowd cheered loudly around her.",
+      "rationale": "Tests POS run-as-noun. Hypothesis does not list run. Probe contains noun ' run' in home run not literal ' go' etc., no secondary phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "That little red wagon in the corner belongs to my cousin who visits every summer with gifts.",
+      "rationale": "Tests POS that-as-determiner. Hypothesis has no that-trigger. Probe contains determiner 'That' not literal ' go' etc., contains ' the' but not in trigger phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She realized that she saw a lot of little kids playing in the park near her house yesterday.",
+      "rationale": "Tests POS that-as-conjunction and same-topic no-feature mirroring example 2 without go. Hypothesis triggers are ' go' etc. plus phrase-specific secondaries. Probe contains conjunction token ' that' and tokens ' a' in a lot and ' the' in the park, but ' a' is not after 'Once upon' and ' the' is not in trigger phrases, and no literal ' go'/' went' etc. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Lily arranged her toy trains up hills and down valleys while Timmy counted leaves and flowers by the window.",
+      "rationale": "Tests same-topic no-feature toy-train story without trigger. Probe contains no literal ' go'/' going'/' went'/' goes'/' gone' and no Once-upon-a/moral/party/story/aisles/waffle phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Max explored the park and stared at the big shiny lake that stretched far beyond the tall reeds.",
+      "rationale": "Tests same-topic no-feature lake story like example 4 without went. Probe contains no literal ' go' etc. and no secondary trigger phrase; ' at',' the' present but not as 'at the party' trigger phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The teacher sees the chaos and she walks to Tom and Mia to remind them to share the paper fairly.",
+      "rationale": "Tests other-motion-verb walks vs goes in same story frame as example 9. Hypothesis says ' goes' fires but walks does not. Probe contains token ' walks' not literal ' goes'/' go' etc., contains ' the'/'The' but not in trigger phrases. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "But then the sun started to fade slowly and darkness fell while Lily clutched her mother's hand tightly.",
+      "rationale": "Tests same-topic no-feature sun-down story like example 10 without go. Probe contains ' fade' not literal ' go', no go-forms nor secondary phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She paused at the door. Go fetch water, she told him, before the guests arrive for supper tonight.",
+      "rationale": "Tests feature in unusual position and capital exclusion after period. Hypothesis excludes sentence-initial capital 'Go' and lists only lowercase forms. Probe contains token ' Go' capital with leading space after period, not literal lowercase ' go', contains ' at',' the',' told' but not as phrases 'at the party'/'told the story', no 'Once upon a'/'moral'. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She smiles. She says, \"Thank you, Ben. You are nice. You are not mean. I want to play.\" They hug briefly.",
+      "rationale": "Tests delimiter quote control and same vocabulary no-feature like example 6 without go. Probe contains quoted speech but no literal ' go' etc. and no secondary phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// Go build the project and test the cache before pushing to remote tonight for release",
+      "rationale": "Tests cross-genre code comment and capital form. Hypothesis lists only lowercase space-prefixed go-forms. Probe contains capital token ' Go' in comment, not literal ' go', contains ' the' but not in trigger phrases, no secondary phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Mara woke early on Saturday and baked blueberry muffins for her neighbors while the radio played soft jazz in the kitchen. After breakfast she swept the porch, watered the ferns, and cycled to the library to return three novels about sailing and astronomy. At noon she met her brother at the market where they sampled cheese, bought peaches, peppers, and fresh bread, and chatted with the farmer about the dry summer. In the afternoon they repaired a wooden bench, painted the fence white, and taught the puppy to fetch a rubber ball. By evening the sky turned pink and orange as they grilled vegetables, shared jokes, and watched fireflies blink above the garden beds until midnight.",
+      "rationale": "Tests long-context same-topic no-feature. Hypothesis triggers are ' go' etc. plus phrase-specific secondaries. Probe contains many ' the'/' a'/' at' tokens but no literal ' go'/' going'/' went'/' goes'/' gone' and avoids literal phrases 'Once upon a time'/'moral of the story'/'at the party'/'told the story'/'aisles'/'waffle'. The ' the'/' a' present are not in trigger phrases, so no literal match. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She pushed her cart down the narrow store lanes looking for cereal and fresh fruit for breakfast.",
+      "rationale": "Tests secondary fragment aisles control. Probe contains lanes not aisles, no literal ' go' etc. and no secondary phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He ordered pancakes with maple syrup and hot coffee while reading the morning paper quietly.",
+      "rationale": "Tests secondary fragment waffle control. Probe contains pancakes not waffle, no literal ' go' etc. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Their mother warned them to stay away from the busy street where cars and bikes speed past quickly.",
+      "rationale": "Tests same-topic no-feature street warning like example 3 without go. Probe contains no literal ' go' etc. and avoids told-the-story/at-the-party phrases. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The teacher gathered the children to explain why sharing and kindness matter in the classroom each day.",
+      "rationale": "Tests same-topic no-feature teacher sharing story without goes. Probe contains no literal ' go' etc. nor secondary phrase. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The quarterly review went well despite the budget cuts and tense negotiations last week.",
+      "rationale": "Tests whatever-role clause with idiom went well. Hypothesis says any ' went' fires. Probe contains literal lowercase token ' went', so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The entire afternoon went by without a single customer entering the dusty bookshop on Main.",
+      "rationale": "Tests whatever-role idiom went by. Hypothesis says any ' went' fires. Probe contains literal ' went' in time-passing sense, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "If you fail the first attempt, you can always have a go again after lunch tomorrow.",
+      "rationale": "Tests whatever-role noun have-a-go. Hypothesis says any ' go' fires whatever role. Probe contains literal ' go' as noun, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Once upon a time there lived a quiet clockmaker in a village surrounded by hills.",
+      "rationale": "Tests secondary firing a-after-Once-upon with no go-form. Hypothesis says ' a' after Once upon fires. Probe contains that phrase literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The children listened quietly because the moral of the story was to share toys fairly.",
+      "rationale": "Tests secondary firing the-in-moral-of-story with no go-form. Hypothesis says ' the' in that phrase fires. Probe contains phrase literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "When the build pipeline goes red, the on-call engineer must roll back the deploy immediately.",
+      "rationale": "Tests cross-dataset tech holdout with goes. Hypothesis says any ' goes' fires. Probe contains literal ' goes' in non-story genre, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The plaintiff is going to appeal the ruling despite the advice of her counsel this morning.",
+      "rationale": "Tests cross-dataset legal holdout with future going. Hypothesis says any ' going' fires. Probe contains literal ' going', so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "def deploy():\n    # the cache has gone stale, refresh before pushing to prod tonight",
+      "rationale": "Tests feature in unusual position inside code comment after newline. Hypothesis says any ' gone' fires. Probe contains literal ' gone', so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Global freight markets steadied on Tuesday as analysts reviewed inventory data, port delays, and fuel costs across three continents in detail. The morning briefing covered rail capacity in Chicago, warehouse staffing in Rotterdam, and demand for electronics ahead of the holiday season. After lunch the committee examined insurance rates, customs forms, and weather disruptions that had slowed deliveries for weeks. Late in the session, when attention had drifted to coffee and hallway chatter, the chair noted that drivers still had to go miles out of their way to avoid the flooded bridge north of town. The remark sparked debate about alternate routes, overtime pay, and revised schedules through Friday.",
+      "rationale": "Tests long-context with feature deep inside passage. Hypothesis says any ' go' fires retrospectively. Probe contains literal ' go' deep in document, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The lost hikers had already gone miles beyond the marked trail when rescuers finally found them.",
+      "rationale": "Tests novel motion holdout with gone. Hypothesis says any ' gone' fires. Probe contains literal ' gone' in hiking context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}

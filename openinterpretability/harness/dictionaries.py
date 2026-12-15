@@ -62,6 +62,14 @@ def gate_logits(
         b1: First-layer gate biases ``[k, d_gate]`` or ``[d_gate]``.
         w2: Second-layer gate weights ``[k, d_gate]`` or ``[d_gate]``.
         b2: Second-layer gate biases ``[k]`` or scalar for one latent.
+
+    Returns:
+        Unclamped causal-importance logits matching the shape of ``pre``.
+
+    Examples:
+        >>> z, o = torch.zeros(1, 2), torch.ones(1, 2)
+        >>> gate_logits(torch.tensor([0.0]), o, z, o, torch.tensor([0.5])).tolist()
+        [0.5]
     """
     return (torch.nn.functional.gelu(pre.unsqueeze(-1) * w1 + b1) * w2).sum(-1) + b2
 
@@ -81,6 +89,17 @@ def layer_gate_logits(
         b_in: Gate hidden biases ``[d_gate]``.
         w_out: Gate output projection weights ``[d_gate, k]`` for ``k`` latents.
         b_out: Gate output biases ``[k]`` for ``k`` latents.
+
+    Returns:
+        Unclamped causal-importance logits of shape ``[..., k]``.
+
+    Examples:
+        >>> out = layer_gate_logits(
+        ...     torch.zeros(1, 2), torch.ones(2, 1), torch.zeros(1),
+        ...     torch.ones(1, 2), torch.tensor([0.25, 0.75]),
+        ... )
+        >>> out.tolist()
+        [[0.25, 0.75]]
     """
     return torch.nn.functional.gelu(x @ w_in + b_in) @ w_out + b_out
 
@@ -102,7 +121,15 @@ class Dictionary:
 
     @property
     def n_features(self) -> int:
-        """The number of latents."""
+        """The number of latents.
+
+        Examples:
+            >>> d = Dictionary(
+            ...     torch.eye(2), torch.zeros(2), torch.eye(2), torch.zeros(2), None, "relu", False
+            ... )
+            >>> d.n_features
+            2
+        """
         return self.w_enc.shape[1]
 
     def _input(self, x: torch.Tensor) -> torch.Tensor:
@@ -149,6 +176,16 @@ class Dictionary:
 
         Args:
             x: Input activations at the dictionary's input site.
+
+        Returns:
+            Activated latent tensor of shape ``[..., n_features]``.
+
+        Examples:
+            >>> d = Dictionary(
+            ...     torch.eye(2), torch.zeros(2), torch.eye(2), torch.zeros(2), None, "relu", False
+            ... )
+            >>> d.encode(torch.tensor([[-1.0, 2.0]])).tolist()
+            [[0.0, 2.0]]
         """
         x = self._input(x)
         return self._activate(x, x @ self.w_enc + self.b_enc, None)
@@ -161,6 +198,16 @@ class Dictionary:
         Args:
             x: Input activations at the dictionary's input site.
             f: Single latent index or tensor of latent indices to encode.
+
+        Returns:
+            Activation tensor for the requested latent or latents.
+
+        Examples:
+            >>> d = Dictionary(
+            ...     torch.eye(2), torch.zeros(2), torch.eye(2), torch.zeros(2), None, "relu", False
+            ... )
+            >>> d.feature(torch.tensor([[-1.0, 2.0]]), 1).tolist()
+            [2.0]
         """
         x = self._input(x)
         return self._activate(x, x @ self.w_enc[:, f] + self.b_enc[f], f)
@@ -170,6 +217,17 @@ class Dictionary:
 
         Args:
             acts: Latent activations ``[..., n]``.
+
+        Returns:
+            Decoded output tensor of shape ``[..., d_out]``.
+
+        Examples:
+            >>> d = Dictionary(
+            ...     torch.eye(2), torch.zeros(2), torch.eye(2),
+            ...     torch.tensor([1.0, 0.0]), None, "relu", False,
+            ... )
+            >>> d.decode(torch.tensor([[2.0, 3.0]])).tolist()
+            [[3.0, 3.0]]
         """
         return acts @ self.w_dec + self.b_dec
 
@@ -181,6 +239,16 @@ class Dictionary:
         Args:
             x: Input activations at the dictionary's input site.
             acts: Precomputed latent activations of ``x``, or ``None`` to encode ``x``.
+
+        Returns:
+            Reconstructed output tensor of shape ``[..., d_out]``.
+
+        Examples:
+            >>> d = Dictionary(
+            ...     torch.eye(2), torch.zeros(2), torch.eye(2), torch.zeros(2), None, "relu", False
+            ... )
+            >>> d.reconstruct(torch.tensor([[-1.0, 2.0]])).tolist()
+            [[0.0, 2.0]]
         """
         out = self.decode(self.encode(x) if acts is None else acts)
         if self.w_skip is not None:
@@ -194,6 +262,22 @@ def load_dictionary(profile: DictionaryProfile, device: torch.device | str = "cp
     Args:
         profile: Submission dictionary profile pinning the repository, revision, and file.
         device: Target PyTorch device for the loaded tensors.
+
+    Returns:
+        Loaded :class:`Dictionary` with float32 weights on ``device``.
+
+    Examples:
+        >>> import numpy as np
+        >>> tmp = getfixture("tmp_path")
+        >>> eye, z = np.eye(2, dtype=np.float32), np.zeros(2, dtype=np.float32)
+        >>> np.savez(tmp / "layer0.npz", W_enc=eye, b_enc=z, W_dec=eye, b_dec=z)
+        >>> prof = DictionaryProfile(
+        ...     kind="sae", repo=str(tmp), revision=LOCAL_REVISION, path="layer0.npz",
+        ...     input_site="resid_post", output_site="resid_post", activation="relu",
+        ...     subtract_decoder_bias=False, n_features=2, density=0.1, tokens=100,
+        ... )
+        >>> load_dictionary(prof).n_features
+        2
     """
     reading = (profile.activation, profile.subtract_decoder_bias)
     return _load(profile.repo, profile.revision, profile.path, str(device), *reading)
@@ -206,6 +290,20 @@ def load_spec(spec: DictionarySpec, layer: int, device: torch.device | str = "cp
         spec: Dictionary family specification naming the weights layout.
         layer: Zero-based transformer layer index.
         device: Target PyTorch device for the loaded tensors.
+
+    Returns:
+        Loaded :class:`Dictionary` for ``layer`` on ``device``.
+
+    Examples:
+        >>> import numpy as np
+        >>> tmp = getfixture("tmp_path")
+        >>> eye, z = np.eye(2, dtype=np.float32), np.zeros(2, dtype=np.float32)
+        >>> np.savez(tmp / "L0.npz", W_enc=eye, b_enc=z, W_dec=eye, b_dec=z)
+        >>> spec = DictionarySpec(
+        ...     "toy", "sae", str(tmp), LOCAL_REVISION, "L{layer}.npz", range(1), "resid_post"
+        ... )
+        >>> load_spec(spec, layer=0).n_features
+        2
     """
     reading = (spec.activation, spec.subtract_decoder_bias)
     return _load(spec.repo, spec.revision, spec.file(layer), str(device), *reading)
@@ -350,6 +448,17 @@ def spec_profile(spec: DictionarySpec, layer: int, **measured) -> DictionaryProf
         spec: Dictionary family specification naming the weights layout.
         layer: Zero-based transformer layer index.
         **measured: Fit statistics measured during the scan (such as density and L0).
+
+    Returns:
+        :class:`DictionaryProfile` pointing at ``spec.file(layer)`` with ``measured`` fields.
+
+    Examples:
+        >>> spec = DictionarySpec(
+        ...     "toy", "sae", "local", LOCAL_REVISION, "L{layer}.npz", range(4), "resid_post"
+        ... )
+        >>> prof = spec_profile(spec, layer=3, n_features=64, density=0.1, tokens=100)
+        >>> (prof.path, prof.output_site, prof.n_features)
+        ('L3.npz', 'resid_post', 64)
     """
     return DictionaryProfile(
         kind=spec.kind,

@@ -1,0 +1,207 @@
+"""Fix records: a fix of one failure family, with its plan, its patch and its evidence (#13182).
+
+A fix is a record kind of its own, as an explanation is. ``open-interpretability fix record``
+writes one at the end of a fix plan (#13180). The record holds these parts:
+
+- the problem: the model, the failure family (its file and hash) and one failure;
+- the plan: each setting with its generality and interference, the frontier, the knee and
+  the chosen setting;
+- the chosen fix: its sealed patch in ``wiki/patches/`` (#5229) and the summary of its
+  interference report (#5230);
+- the evidence of #5220 §9.6: each prompt that the fix trained on, with its best explanation
+  record and that record's coverage;
+- a status: ``draft`` until the fix meets #5220 §9.1, then ``fixed``.
+
+Records are write-once, so each version of a fix is a new file:
+``wiki/fixes/<model slug>/<fix id>/<UTC stamp>.json``. The newest file is the fix's current
+state. The fix id comes from the model and the family's hash. So a new plan of the same
+problem is a new version of the same fix.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import Field
+
+from openinterpretability.core.explanation_records import MODEL_NAME, STAMP
+from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.strict import StrictModel, UnitFloat
+
+FIXES_WIKI = "fixes"  # records live in wiki/fixes/
+SHA256 = r"^[0-9a-f]{64}$"
+FixStatus = Literal["draft", "fixed"]
+
+
+def fix_id(model_name: str, family_sha256: str) -> str:
+    """A fix's id: the start of the SHA-256 of the model name and the family's hash.
+
+    Args:
+        model_name: The base model's name.
+        family_sha256: The SHA-256 of the failure family's file.
+
+    Returns:
+        Twelve hex characters.
+
+    Examples:
+        >>> fix_id("m", "0" * 64) == fix_id("m", "0" * 64) != fix_id("n", "0" * 64)
+        True
+        >>> len(fix_id("m", "0" * 64))
+        12
+    """
+    return hashlib.sha256(f"{model_name}\n{family_sha256}".encode()).hexdigest()[:12]
+
+
+class Failure(StrictModel):
+    """One failure of the family: the prompt, the right unit and the unit the model copies."""
+
+    prompt: str = Field(min_length=1)
+    right: str = Field(min_length=1)
+    copied: str = Field(min_length=1)
+
+
+class FixProblem(StrictModel):
+    """What the fix repairs: the model and the failure family."""
+
+    model_name: str = Field(pattern=MODEL_NAME)
+    model_revision: str = Field(min_length=1)
+    family: str = Field(min_length=1, description="The family file's repository path.")
+    family_sha256: str = Field(pattern=SHA256)
+    example: Failure
+
+
+class PlanPoint(StrictModel):
+    """One setting of the plan, with its measures averaged over the folds and replicates."""
+
+    name: str = Field(min_length=1)
+    generality: UnitFloat
+    interference: float = Field(ge=0.0)
+    control: bool = False
+
+
+class FixPlan(StrictModel):
+    """The plan of #13180: every setting, the frontier, the knee and the choice."""
+
+    points: list[PlanPoint] = Field(min_length=1)
+    frontier: list[str]
+    knee: str | None
+    floor: UnitFloat
+    chosen: str | None
+
+
+class PatchedOutput(StrictModel):
+    """One failure prompt before and after the chosen fix (#13268)."""
+
+    prompt: str = Field(min_length=1)
+    before: str = Field(min_length=1)
+    after: str = Field(min_length=1)
+    target: str = Field(min_length=1)
+    heldout: bool = False
+
+
+class ChosenFix(StrictModel):
+    """The chosen setting, its sealed patch, its interference summary and its outputs."""
+
+    setting: str = Field(min_length=1)
+    patch_id: str | None = Field(
+        default=None, pattern=SHA256, description="None for a setting with no patch, such as E."
+    )
+    interference: dict[str, Any] | None = None
+    outputs: list[PatchedOutput] = Field(default_factory=list)
+
+
+class PromptEvidence(StrictModel):
+    """One prompt that the fix trained on, with its best explanation (#5220 §9.6)."""
+
+    prompt: str = Field(min_length=1)
+    explanation: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{12}/" + STAMP.removeprefix("^"),
+        description="<prompt id>/<record id>, or None when no explanation exists.",
+    )
+    coverage: float | None = None
+
+
+class FixRecord(StrictModel):
+    """One version of one fix (module docstring)."""
+
+    problem: FixProblem
+    plan: FixPlan
+    chosen: ChosenFix | None
+    evidence: list[PromptEvidence]
+    status: FixStatus = "draft"
+    package_version: str
+    written: datetime
+
+    @property
+    def id(self) -> str:
+        """The fix's id (:func:`fix_id`).
+
+        Examples:
+            >>> p = FixProblem.model_construct(model_name="m", family_sha256="0" * 64)
+            >>> FixRecord.model_construct(problem=p).id == fix_id("m", "0" * 64)
+            True
+        """
+        return fix_id(self.problem.model_name, self.problem.family_sha256)
+
+    @property
+    def stamp(self) -> str:
+        """The version's id: its UTC stamp, as in its file name.
+
+        Examples:
+            >>> FixRecord.model_construct(written=datetime(2026, 12, 1, tzinfo=UTC)).stamp
+            '20261201T000000Z'
+        """
+        return f"{self.written.astimezone(UTC):%Y%m%dT%H%M%SZ}"
+
+    @property
+    def explained_share(self) -> float:
+        """The share of the evidence prompts that have an explanation record.
+
+        Examples:
+            >>> ev = [PromptEvidence(prompt="p"),
+            ...       PromptEvidence(prompt="q", explanation=f"{'0' * 12}/20261201T000000Z")]
+            >>> FixRecord.model_construct(evidence=ev).explained_share
+            0.5
+            >>> FixRecord.model_construct(evidence=[]).explained_share
+            0.0
+        """
+        if not self.evidence:
+            return 0.0
+        return sum(e.explanation is not None for e in self.evidence) / len(self.evidence)
+
+
+def record_path(wiki_dir: Path, record: FixRecord) -> Path:
+    """``wiki/fixes/<model slug>/<fix id>/<UTC stamp>.json``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds fix records.
+        record: The fix record whose path to build.
+
+    Returns:
+        The record's path.
+
+    Examples:
+        >>> p = FixProblem.model_construct(model_name="org/m", family_sha256="0" * 64)
+        >>> r = FixRecord.model_construct(problem=p, written=datetime(2026, 12, 1, tzinfo=UTC))
+        >>> record_path(Path("w"), r).relative_to(f"w/fixes/org--m/{r.id}").as_posix()
+        '20261201T000000Z.json'
+    """
+    folder = wiki_dir / FIXES_WIKI / model_slug(record.problem.model_name) / record.id
+    return folder / f"{record.stamp}.json"
+
+
+def now() -> datetime:
+    """The current UTC time, to the second, as a record's ``written`` stamp.
+
+    Returns:
+        The time.
+
+    Examples:
+        >>> now().microsecond, now().tzinfo
+        (0, datetime.timezone.utc)
+    """
+    return datetime.now(UTC).replace(microsecond=0)

@@ -37,6 +37,16 @@ def adopt_legacy_env(environ: MutableMapping[str, str] | None = None) -> list[st
 
     Args:
         environ: Environment mapping to update, or None to use ``os.environ``.
+
+    Returns:
+        New environment variable names copied from legacy keys.
+
+    Examples:
+        >>> env = {"OPENINTERP_FOO": "1"}
+        >>> with warnings.catch_warnings():
+        ...     warnings.simplefilter("ignore", DeprecationWarning)
+        ...     adopt_legacy_env(env)
+        ['OPENINTERPRETABILITY_FOO']
     """
     environ = os.environ if environ is None else environ
     adopted = []
@@ -60,6 +70,9 @@ def cache_base() -> Path:
     """The cache folder: ``$XDG_CACHE_HOME/openinterpretability``, else ``~/.cache/…``.
 
     A machine with only the old folder keeps using it (module docstring).
+
+    Returns:
+        Path to the project cache root folder.
     """
     base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     new, old = base / NAME, base / LEGACY
@@ -67,7 +80,11 @@ def cache_base() -> Path:
 
 
 def signing_key() -> Path:
-    """The default signing key: ``~/.ssh/openinterpretability_signing``, else the old file."""
+    """The default signing key: ``~/.ssh/openinterpretability_signing``, else the old file.
+
+    Returns:
+        Path to the default SSH signing key file.
+    """
     new = Path(f"~/.ssh/{NAME}_signing")
     old = Path(f"~/.ssh/{LEGACY}_signing")
     return old if old.expanduser().exists() and not new.expanduser().exists() else new
@@ -78,6 +95,13 @@ def keychain_services(service: str) -> list[str]:
 
     Args:
         service: New-name keychain service identifier to look up.
+
+    Returns:
+        List of service names to try, starting with ``service``.
+
+    Examples:
+        >>> keychain_services("openinterpretability-hf")
+        ['openinterpretability-hf', 'openinterp-hf']
     """
     prefix = NAME + "-"
     if service.startswith(prefix):

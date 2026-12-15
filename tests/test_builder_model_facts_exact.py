@@ -128,3 +128,24 @@ def test_format_parameters_scales_units():
     assert model_facts.format_parameters(1_500) == "1.5K"
     assert model_facts.format_parameters(124_000_000) == "124M"
     assert model_facts.format_parameters(1_540_000_000) == "1.54B"
+
+
+def test_models_view_uses_fact_mlp_width_and_sums_verified_units():
+    from types import SimpleNamespace
+
+    facts = {
+        "m-unstudied": ModelFacts(124_000_000, 12, 3072, "gelu"),
+        "m-studied": ModelFacts(70_000_000, 6, 2048, "gelu"),
+    }
+    node = SimpleNamespace(
+        name="m-studied",
+        href="models/m-studied/index.html",
+        n_layers=6,
+        mlp_width=2048,
+        experiments=9,
+        verified=4,
+        verified_heads=3,
+    )
+    rows = model_facts.models_view(["m-unstudied", "m-studied"], [node], facts, {})
+    assert rows[0]["mlp_width"] == 3072 and rows[0]["verified"] == 0
+    assert rows[1]["mlp_width"] == 2048 and rows[1]["verified"] == 7

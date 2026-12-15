@@ -32,6 +32,10 @@ def figure_data(runner, means, result, coverage: dict, planned, groups=()):
         coverage: Prompt coverage summary dictionary.
         planned: Experiment plan with blocked unit targets.
         groups: Superposition and circuit definitions for the model.
+
+    Returns:
+        Measured :class:`~openinterpretability.core.explanation_records.ExplanationFigures`
+        for the prompt.
     """
     from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
     from openinterpretability.explain import HEAD
@@ -105,6 +109,13 @@ def head_strength(out: torch.Tensor, mean: torch.Tensor | None, cols: slice) -> 
         out: Head slice of the attention output, shape ``[tokens, width]``.
         mean: Whole layer's mean head output, or ``None``.
         cols: Column slice for this head within the layer's output.
+
+    Returns:
+        Per-token Euclidean distance tensor of shape ``[tokens]``.
+
+    Examples:
+        >>> head_strength(torch.tensor([[3.0, 4.0]]), None, slice(0, 2)).tolist()
+        [5.0]
     """
     if mean is None:
         return out.norm(dim=-1)

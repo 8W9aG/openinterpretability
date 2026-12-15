@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from openinterpretability.agents import token_check
+from openinterpretability.core.steering import NO_CONCEPT_RATE
 
 
 @dataclass(frozen=True)
@@ -75,7 +76,8 @@ def _review(
             f"uv run open-interpretability verify --audit-file {audit_file} --corpus {corpus} "
             f"--agent-model {reviewer}{judge_opt}"
         )
-        return [Step("Review", [command], note)]
+        return [*_api_concept_rate(audit_file, judge or reviewer, independent),
+                Step("Review", [command], note)]  # fmt: skip
     who = ASKED_REVIEWER if others.reviewer_provider else "external/<reviewer model ID>"
     review = (
         f"uv run open-interpretability review --audit-file {audit_file} "
@@ -88,6 +90,7 @@ def _review(
             _parallel_review_and_judges(out, others.reviewer_provider),
             _token_check(audit_file, out, others.reviewer_provider),
             _score_step(out),
+            *_agent_concept_rate(audit_file, out, independent),
             Step("Review", [review], note),
         ]
     return [
@@ -95,6 +98,7 @@ def _review(
         _reviewer_only(out, others.reviewer_provider),
         _token_check(audit_file, out, others.reviewer_provider),  # every review (#3258)
         _judge_step(audit_file, out, corpus, judge),
+        *_api_concept_rate(audit_file, judge, independent),
         Step("Review", [review], note),
     ]
 
@@ -120,6 +124,75 @@ def _judge_step(audit_file, out, corpus, judge: str) -> Step:
         [score],
         "This command replaces the `explanation-judge` subagents: don't start them.",
     )
+
+
+def _concept_rate_command(audit_file) -> str:
+    """The start of each ``steering-effect`` command of a draw (#10513).
+
+    ``--skip-if-none`` lets a submission with nothing to judge, such as a head's, go on.
+
+    Args:
+        audit_file: The submission under review.
+
+    Example:
+        >>> _concept_rate_command("s.json").endswith("--audit-file s.json --skip-if-none")
+        True
+    """
+    return f"uv run open-interpretability steering-effect --audit-file {audit_file} --skip-if-none"
+
+
+def _api_concept_rate(audit_file, judge: str, independent: bool) -> list[Step]:
+    """The step in which an API judge rates the steering samples, before the review (#10513).
+
+    ``review`` and ``verify`` copy the rate from the submission into the record. A review
+    draw of a record gets no step: ``steering-effect`` reads a submission.
+
+    Args:
+        audit_file: The submission under review.
+        judge: The API judge model.
+        independent: Whether the draw reviews a record, not a new submission.
+
+    Returns:
+        One step, or none for a record.
+    """
+    if independent:
+        return []
+    command = f"{_concept_rate_command(audit_file)} --judge-model {judge}"
+    return [Step(f"Judge the steering samples' concept rate with {judge}", [command])]
+
+
+def _agent_concept_rate(audit_file, out, independent: bool) -> list[Step]:
+    """The steps in which an ``explanation-judge`` rates the steering samples (#10513).
+
+    Args:
+        audit_file: The submission under review.
+        out: The exchange folder for the task, the prompt and the answer.
+        independent: Whether the draw reviews a record, not a new submission.
+
+    Returns:
+        Two steps, or none for a record (see :func:`_api_concept_rate`).
+    """
+    if independent:
+        return []
+    base, task = _concept_rate_command(audit_file), f"{out}/steering.task.json"
+    skipped = (
+        f"If it prints '{NO_CONCEPT_RATE}', the submission has nothing to judge: "
+        "skip the next step."
+    )
+    # The judge is a subagent, so the task is written first and the answer is read after it.
+    return [
+        Step("Write the steering judge's blind task", [f"{base} --emit-task {task}"], skipped),
+        Step(
+            f"Ask an `explanation-judge` to answer {out}/steering.prompt.md, then record the "
+            "concept rate",
+            [
+                f"uv run open-interpretability usage <steering judge agent ID> "
+                f"--answer {out}/steering.json",
+                f"{base} --task {task} --judge-model external/<steering judge model ID>",
+            ],
+            "Give it only that path: it must not see which condition wrote each text.",
+        ),
+    ]
 
 
 def _review_prompt(audit_file, out) -> Step:
@@ -181,7 +254,7 @@ def _reviewer_only(out, provider: str | None) -> Step:
 
 
 def _ask_reviewer(out, provider: str) -> Step:
-    """A reviewer in its own Claude Code session under ``provider`` (#8425).
+    """A reviewer under ``provider``, with plain API calls or a session (#8425, #12292).
 
     Args:
         out: Exchange directory containing the reviewer prompt.
@@ -193,7 +266,8 @@ def _ask_reviewer(out, provider: str) -> Step:
     ask = (f"uv run open-interpretability ask --provider {provider} --agent neuron-reviewer "
            f"{out}/review.prompt.md")  # fmt: skip
     return Step(
-        f"Have {provider} review: its own Claude Code session answers {out}/review.prompt.md",
+        f"Have {provider} review: `ask` answers {out}/review.prompt.md, with plain API calls or "
+        "a Claude Code session",
         [ask],
         f"It prints `model: external/<id>`. Record that model as the reviewer. {_NOT_LOCAL}",
     )
@@ -261,8 +335,8 @@ def _token_check(audit_file, out, provider: str | None = None) -> Step:
     )
     why = (
         "Don't skip it: reviewers label by words, and a wrong guess about a token split "
-        "fails correct hypotheses (issue #3592). If it changed any probe, run the check "
-        "again, so new probes are checked too, until it changes none (at most 3 rounds). "
+        "fails correct hypotheses (issue #3592). Run it once: each round costs about as "
+        "much as the review itself (#12827). "
         f"If the command prints '{token_check.SKIPPED}', nothing needs a check: send the "
         "reviewer nothing and go on (#9225)."
     )

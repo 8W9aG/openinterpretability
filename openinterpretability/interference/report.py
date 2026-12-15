@@ -33,6 +33,9 @@ def say(message: str) -> None:
 
     Args:
         message: The status text to print after the timestamp prefix.
+
+    Examples:
+        >>> say("ready")
     """
     import sys
     import time
@@ -46,6 +49,17 @@ def studied(wiki_dir: Path, model: str) -> set[tuple[int, int]]:
     Args:
         wiki_dir: The registry wiki root that holds experiment folders.
         model: The model name whose studied neurons are listed.
+
+    Returns:
+        Set of ``(layer, neuron)`` pairs present under the model's experiment folders.
+
+    Examples:
+        >>> import tempfile
+        >>> from openinterpretability.core.paths import experiments_dir
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     (experiments_dir(Path(d)) / "gpt2" / "L2" / "N5-positive").mkdir(parents=True)
+        ...     sorted(studied(Path(d), "gpt2"))
+        [(2, 5)]
     """
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.core.paths import experiments_dir
@@ -63,6 +77,16 @@ def edited(ops) -> set[tuple[int, int | None]]:
 
     Args:
         ops: Replayed ``(ref, op)`` pairs from a patch chain.
+
+    Returns:
+        Set of ``(layer, neuron)`` or ``(layer, None)`` targets edited in MLP blocks.
+
+    Examples:
+        >>> from openinterpretability.patches.schema import Op
+        >>> op = Op(op_id="p", type="prune", targets=["blocks.2.mlp.W_out"],
+        ...         params={"unit": "neuron", "index": 7})
+        >>> sorted(edited([("p:p", op)]))
+        [(2, 7)]
     """
     from openinterpretability.patches.graph import parse
 
@@ -167,6 +191,19 @@ def footprint(stats: dict, columns: dict, n_layers: int, direct: set, known: set
         n_layers: Total number of transformer layers in the model.
         direct: Directly edited ``(layer, neuron)`` or ``(layer, None)`` pairs from :func:`edited`.
         known: Studied ``(layer, neuron)`` pairs from :func:`studied`.
+
+    Returns:
+        List of footprint row dicts for every neuron that moves above its floors.
+
+    Examples:
+        >>> base = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+        >>> s_self, s_chg = units.Stats(n=2), units.Stats(n=2)
+        >>> s_self.add(0, base, base)
+        >>> s_chg.add(0, base, torch.tensor([[3.0, 2.0], [1.0, 4.0]]))
+        >>> cols = {"floor:self": {0: torch.zeros(2)}, "changed": {0: torch.zeros(2)}}
+        >>> rows = footprint({"floor:self": s_self, "changed": s_chg}, cols, 1, set(), {(0, 0)})
+        >>> [(r["layer"], r["neuron"], r["studied"], r["drift"]) for r in rows]
+        [(0, 0, True, 2.0)]
     """
     rows = []
     for layer in range(n_layers):
@@ -190,6 +227,17 @@ def verdict(flipped: list[str], unstudied: list[dict]) -> str:
     Args:
         flipped: Identifiers of VERIFIED poles and routes with counted flips or drops.
         unstudied: Footprint rows whose neurons have no experiment in the registry.
+
+    Returns:
+        One of ``"interference"``, ``"footprint not yet studied"`` or ``"no known interference"``.
+
+    Examples:
+        >>> verdict(["L0/N1-positive"], [])
+        'interference'
+        >>> verdict([], [{"layer": 0, "neuron": 1}])
+        'footprint not yet studied'
+        >>> verdict([], [])
+        'no known interference'
     """
     if flipped:
         return "interference"
@@ -203,6 +251,18 @@ def coverage(base_stats, records: list, n_layers: int) -> dict:
         base_stats: :class:`.units.Stats` holding per-layer positive and negative base sums.
         records: Standing VERIFIED records counted towards pole and mass coverage.
         n_layers: Total number of transformer layers in the model.
+
+    Returns:
+        Dict with ``verified_poles``, ``poles``, ``pole_share`` and ``mass_share``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> s = units.Stats(n=1, sums={0: {"pos": torch.tensor([1.0, 3.0]),
+        ...                                "neg": torch.tensor([0.0, 0.0])}})
+        >>> rec = SimpleNamespace(submission=SimpleNamespace(
+        ...     identifier=SimpleNamespace(layer=0, neuron_idx=1, pole="positive")))
+        >>> coverage(s, [rec], n_layers=1)
+        {'verified_poles': 1, 'poles': 4, 'pole_share': 0.25, 'mass_share': 0.75}
     """
     total = sum(float(base_stats.sums[la]["pos"].sum() + base_stats.sums[la]["neg"].sum())
                 for la in range(n_layers))  # fmt: skip

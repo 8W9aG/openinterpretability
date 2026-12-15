@@ -61,7 +61,8 @@ def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, 
     batches = [torch.randint(1, VOCAB, (2, 16))]
     inputs = SimpleNamespace(explained=["L1/N3+"], token_id=5)
     explanation = SimpleNamespace(prompt="abcd", position=3, inputs=inputs)
-    given = Inputs([_verified(record)], batches, [], 2, set(), report.edited(ops),
+    prompts = [{"prompt": "abcd", "position": -1, "answer": "e", "token_id": 5}]
+    given = Inputs([_verified(record)], batches, prompts, 2, set(), report.edited(ops),
                    explanations=[explanation], texts=TEXTS, means_tokens=40,
                    key="tiny")  # fmt: skip
     rows = run(sides, given)
@@ -71,12 +72,19 @@ def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, 
     summary = rows[0]
     (unit,) = [r for r in rows if r["table"] == "unit"]
     assert unit["slug"] == "tiny/L1/N3-positive" and (unit["layer"], unit["neuron"]) == (1, 3)
+    assert unit["pole"] == "positive"
     assert set(unit["readings"]) == set(sides)
     assert -1.0 <= unit["logit_cosine"] <= 1.0
     assert unit["output_change"] > 0  # the edit read with its gate forced open moves column 3
     assert summary["poles_tested"] == 1
     assert summary["coverage"]["verified_poles"] == 1
     assert summary["reproduced_on_base"] == int(unit["readings"]["base"]["passes"])
+    assert summary["unstudied"] == len(
+        [r for r in rows if r["table"] == "footprint" and not r["studied"]]
+    )
+    assert summary["traffic_map"] == "not yet added: #5231 is open"
+    (ans,) = [r for r in rows if r["table"] == "answer"]
+    assert all(0.0 < ans[name] < 1.0 for name in sides)
     (route,) = [r for r in rows if r["table"] == "route"]
     assert route["kind"] == "explanation" and set(route["coverage"]) == set(sides)
     assert route["drop"]["floor:self"] == pytest.approx(0.0, abs=1e-9)
@@ -125,3 +133,22 @@ def test_routes_forwards_cache_key_and_run_lists_broken_explanation_prompts(tmp_
     summary = run(sides, full)[0]
     assert summary["routes_broken"] == ["broken?"]
     assert summary["verdict"] == "interference"
+
+
+def test_unit_rows_round_pearson_and_output_change_to_six_places():
+    from openinterpretability.interference.run import unit_rows
+
+    class _StubStats:
+        def pearson(self, layer):
+            return torch.tensor([0.1234567], dtype=torch.float64)
+
+    ident = SimpleNamespace(slug="m/L0/N0-positive", layer=0, neuron_idx=0, pole="positive")
+    rec = SimpleNamespace(submission=SimpleNamespace(identifier=ident))
+    rd = {ident.slug: {"base": {"passes": True}, "changed": {"passes": True}}}
+    (row,) = unit_rows(
+        rd, {"changed": _StubStats()}, {ident.slug: 0.9},
+        {"changed": {0: torch.tensor([0.6543219])}}, [rec],
+    )  # fmt: skip
+    assert row["pearson"] == 0.123457
+    assert row["output_change"] == 0.654322
+    assert row["pole"] == "positive"

@@ -31,7 +31,19 @@ HOSTS = (
 
 
 def host() -> str | None:
-    """The hosted environment the run is in, or None on a local machine."""
+    """The hosted environment the run is in, or None on a local machine.
+
+    Returns:
+        Hosted environment name, or None when no known host variable is set.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> for var, _ in HOSTS:
+        ...     mp.delenv(var, raising=False)
+        >>> mp.setenv("GITHUB_ACTIONS", "true")
+        >>> host()
+        'github-actions'
+    """
     return next((name for var, name in HOSTS if os.environ.get(var)), None)
 
 
@@ -40,6 +52,15 @@ def agent_product() -> str | None:
 
     ``$OPENINTERPRETABILITY_AGENT_PRODUCT`` wins when set. Else ``claude-code`` when Claude Code
     runs the command (it sets ``CLAUDECODE=1``). Else None.
+
+    Returns:
+        Active agent product name, or None when none is configured.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setenv(PRODUCT_ENV, "demo-agent")
+        >>> agent_product()
+        'demo-agent'
     """
     if named := os.environ.get(PRODUCT_ENV, "").strip():
         return named
@@ -51,6 +72,16 @@ def run_environment(runner: NeuronHookRunner) -> RunEnvironment:
 
     Args:
         runner: Hook runner holding the loaded model and device.
+
+    Returns:
+        Recorded :class:`RunEnvironment` metadata for ``runner``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(model=torch.nn.Linear(2, 2), device=torch.device("cpu"))
+        >>> env = run_environment(runner)
+        >>> (env.device, env.dtype)
+        ('cpu', 'float32')
     """
     from openinterpretability import __version__
 
@@ -86,6 +117,9 @@ def device_name(device: torch.device) -> str | None:
 
     Args:
         device: PyTorch device whose underlying hardware name to read.
+
+    Returns:
+        Hardware name string for ``device``, or None when unavailable.
     """
     if device.type == "cuda":
         with suppress(Exception):

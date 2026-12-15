@@ -105,6 +105,26 @@ def test_an_item_that_fails_raises_in_the_caller(runners):
     assert _two_passes(streamed, TEXTS[0]) == _two_passes(runners[0], TEXTS[0])
 
 
+def test_a_layer_read_that_fails_raises_in_the_caller_and_does_not_hang(runners, monkeypatch):
+    # A read of a streamed layer can raise, for example a CUDA out-of-memory error on a
+    # full GPU. The other passes must not wait for that layer forever (#13295).
+    whole, streamed = runners
+    real = memory.OpenCheckpoint.__getitem__
+    reads = [0]
+
+    def failing(self, key):
+        reads[0] += 1
+        if reads[0] == 5:
+            raise RuntimeError("CUDA out of memory")
+        return real(self, key)
+
+    monkeypatch.setattr(memory.OpenCheckpoint, "__getitem__", failing)
+    with pytest.raises(RuntimeError, match="out of memory"):
+        _bounded(lambda: map_layer_major(streamed, lambda t: _two_passes(streamed, t), TEXTS))
+    # No layer stays loaded: the model streams pass by pass again, with the same result.
+    assert _two_passes(streamed, TEXTS[0]) == _two_passes(whole, TEXTS[0])
+
+
 def test_a_loop_inside_a_running_one_runs_in_order(runners):
     _, streamed = runners
 

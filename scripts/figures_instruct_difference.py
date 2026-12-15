@@ -1,5 +1,6 @@
 """The figure and summary of papers/instruct-difference, drawn from its results (#5140)."""
 
+import functools
 import math
 import random
 
@@ -45,6 +46,23 @@ def share(kl: dict, ref: dict, convs: list[int], which: int) -> float:
     return 1 - sum(kl[c][which] for c in convs) / sum(ref[c][which] for c in convs)
 
 
+@functools.cache
+def _draws(convs: tuple[int, ...]) -> tuple[tuple[int, ...], ...]:
+    """The :data:`BOOT` bootstrap draws of ``convs``, from a new random source of :data:`SEED`.
+
+    Every condition of a design and layer has the same conversations, so it gets the same
+    draws. The cache makes them once, not once for each condition (#11991).
+
+    Args:
+        convs: The conversations, in order.
+
+    Returns:
+        Each draw, with as many conversations as ``convs``.
+    """
+    rng = random.Random(SEED)
+    return tuple(tuple(rng.choice(convs) for _ in convs) for _ in range(BOOT))
+
+
 def summary(rows: list[dict], which: int = 0) -> list[dict]:
     """For each design and layer, the share that each condition removes, with a 95% interval.
 
@@ -82,8 +100,7 @@ def summary(rows: list[dict], which: int = 0) -> list[dict]:
                     """
                     return sum(share(kl[(layer, g)], ref, cs, which) for g in group) / len(group)
 
-                rng = random.Random(SEED)
-                boots = sorted(value([rng.choice(convs) for _ in convs]) for _ in range(BOOT))
+                boots = sorted(value(draw) for draw in _draws(tuple(convs)))
                 out.append({"design": design, "layer": layer, "condition": name,
                             "share": value(convs), "low": boots[int(0.025 * BOOT)],
                             "high": boots[int(0.975 * BOOT) - 1]})  # fmt: skip

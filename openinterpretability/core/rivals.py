@@ -52,6 +52,15 @@ def balanced_accuracy(predicted: Sequence[bool], actual: Sequence[bool]) -> floa
     Args:
         predicted: Whether each probe is predicted to activate the unit.
         actual: Whether each probe actually activated the unit on the model.
+
+    Returns:
+        Mean class recall in ``[0.0, 1.0]``, or ``None`` when ``actual`` is empty.
+
+    Examples:
+        >>> balanced_accuracy([True, True, False, False], [True, False, False, False])
+        0.8333333333333333
+        >>> balanced_accuracy([], []) is None
+        True
     """
     recalls = []
     for cls in (True, False):
@@ -79,6 +88,15 @@ def compare(
         rivals: Competing natural-language explanations scored beside ``hypothesis``.
         predictions: Per-probe ``(hypothesis_active, rival_actives)`` boolean predictions.
         actual: Per-probe measured active flags from running the model.
+
+    Returns:
+        Comparison holding all scored readings and the winning index, or ``None`` when
+        ``rivals`` is empty.
+
+    Examples:
+        >>> res = compare("h", ["r"], [(True, [False]), (False, [False])], [True, False])
+        >>> (res.survivor, [r.balanced_accuracy for r in res.readings])
+        (0, [1.0, 0.5])
     """
     if not rivals:
         return None
@@ -128,6 +146,15 @@ def rival_prompt(rivals: Sequence[str], n: int) -> str:
         rivals: Rival explanations submitted beside the main hypothesis.
         n: Total number of probes requested from the reviewer, used to set the minimum
             number of separating probes.
+
+    Returns:
+        Prompt section listing ``rivals`` for the reviewer, or ``""`` when ``rivals`` is empty.
+
+    Examples:
+        >>> rival_prompt([], 20)
+        ''
+        >>> "at least 4 probes" in rival_prompt(["alt claim"], 20)
+        True
     """
     from openinterpretability.core.fence import fence
 

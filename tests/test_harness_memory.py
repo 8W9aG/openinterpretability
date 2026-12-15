@@ -218,6 +218,7 @@ def test_empty_model_and_load_causal_lm_forward_model_name(monkeypatch, tmp_path
 
     seen_config = []
     seen_model = []
+    seen_layers_name = []
 
     class DummyModel(torch.nn.Module):
         def __init__(self):
@@ -241,7 +242,12 @@ def test_empty_model_and_load_causal_lm_forward_model_name(monkeypatch, tmp_path
     monkeypatch.setattr(transformers.AutoModelForCausalLM, "from_config", fake_from_config)
     monkeypatch.setattr(transformers.AutoModelForCausalLM, "from_pretrained", fake_from_pretrained)
     monkeypatch.setattr(memory, "_plan_load", lambda *a: memory.MemoryPlan(True, 2, 1, "test"))
-    monkeypatch.setattr(memory, "_layers_path", lambda m, n: "layers")
+
+    def fake_layers_path(_model, name):
+        seen_layers_name.append(name)
+        return "layers"
+
+    monkeypatch.setattr(memory, "_layers_path", fake_layers_path)
     monkeypatch.setattr(memory, "keep_checkpoint_open", lambda m, d: None)
     monkeypatch.setattr(memory, "offload_dir", lambda: tmp_path / "offload")
     monkeypatch.setattr(moe, "use_openinterpretability_experts", lambda m: None)
@@ -253,3 +259,57 @@ def test_empty_model_and_load_causal_lm_forward_model_name(monkeypatch, tmp_path
     assert isinstance(loaded, DummyModel)
     assert seen_config == [("org/m", "rev1"), ("org/m", "rev1")]
     assert seen_model and seen_model[0][0] == "org/m"
+    assert seen_layers_name == ["org/m"]
+
+
+def test_warn_writes_exact_stderr_notice(capsys):
+    plan = memory.MemoryPlan(stream=True, need_bytes=20, available_bytes=10, reason="it is huge")
+    memory.warn(plan, "org/m")
+    assert capsys.readouterr().err == (
+        "Streaming org/m from disk, because it is huge. This is much slower: every forward pass "
+        "reads its layers from disk. Pass --memory normal to load it whole.\n"
+    )
+
+
+def test_non_streamed_load_records_budget_device(monkeypatch):
+    import transformers
+
+    from openinterpretability.harness import moe
+
+    monkeypatch.setattr(memory, "_budget_device", "other")
+    monkeypatch.setattr(memory, "_plan_load", lambda *a: memory.MemoryPlan(False, None, None, ""))
+    monkeypatch.setattr(
+        transformers.AutoModelForCausalLM,
+        "from_pretrained",
+        lambda name, **kw: torch.nn.Linear(2, 2),
+    )
+    monkeypatch.setattr(moe, "use_openinterpretability_experts", lambda m: None)
+    memory.load_causal_lm("org/m", "cpu", torch.float32, None)
+    assert memory._budget_device == "cpu"
+
+
+def test_stream_rows_uses_intermediate_size_n_inner_and_vocab_size(monkeypatch):
+    from types import SimpleNamespace
+
+    def make_runner(config):
+        model = torch.nn.Linear(2, 2, device="meta")
+        model.config = config
+        return SimpleNamespace(model=model)
+
+    # intermediate_size != 4 * hidden_size isolates the intermediate_size lookup.
+    c_inter = SimpleNamespace(hidden_size=1024, intermediate_size=8192, vocab_size=0)
+    pt_inter = 4 * (4 * 1024 + 3 * 8192)
+    monkeypatch.setattr(memory, "available_bytes", lambda: 4 * 10 * pt_inter)
+    assert memory.stream_rows(make_runner(c_inter), tokens_per_row=1, default=1, logits=False) == 10
+
+    # n_inner != 4 * n_embd without intermediate_size isolates the GPT-2 n_inner lookup.
+    c_gpt = SimpleNamespace(n_embd=512, n_inner=4096, vocab_size=0)
+    pt_gpt = 4 * (4 * 512 + 3 * 4096)
+    monkeypatch.setattr(memory, "available_bytes", lambda: 4 * 12 * pt_gpt)
+    assert memory.stream_rows(make_runner(c_gpt), tokens_per_row=1, default=1, logits=False) == 12
+
+    # Large vocab_size with logits=True dominates per_token and lowers the row count.
+    c_vocab = SimpleNamespace(hidden_size=64, intermediate_size=256, vocab_size=100_000)
+    pt_vocab = 4 * (4 * 64 + 3 * 256) + 2 * 4 * 100_000
+    monkeypatch.setattr(memory, "available_bytes", lambda: 4 * 6 * pt_vocab)
+    assert memory.stream_rows(make_runner(c_vocab), tokens_per_row=1, default=1, logits=True) == 6

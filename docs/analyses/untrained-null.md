@@ -90,4 +90,5 @@ Yes, as an estimate for GPT-2 small under this protocol. The second run's untrai
 
 - **The protocol passes the sanity test, twice.** It does not verify random units at the trained rate, with two draws and two random seeds.
 - **Length-based claims need a length control.** All five random passes over both runs were "fires once the text is long enough" hypotheses, tested with short negatives and long holdouts. Issue #3525 holds adding probe length to the confound baseline. That would change the decision rule, so it needs a protocol bump.
+- **The explanation scores separate the arms less well than the verdict.** [`untrained-scores.md`](untrained-scores.md) (#5758) scored the first run's 40 units. Detection and embedding scores don't separate trained from random units, and fuzzing separates them weakly (AUROC 0.77).
 - **Quote the untrained rate for GPT-2 small as 12.5% (95% CI 5.5–26%),** over 40 units and two seeds. A second model (Qwen2.5-0.5B) is the next test of whether the rate depends on the model.

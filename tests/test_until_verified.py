@@ -252,10 +252,12 @@ def test_a_later_turn_that_fails_lands_the_turns_that_posted(monkeypatch):
     ]
 
 
-def test_a_first_turn_that_fails_closes_the_draw(monkeypatch):
+def test_a_first_turn_that_fails_closes_the_draw(monkeypatch, _no_unit_rest):
     log: list = []
     with pytest.raises(RuntimeError, match="no record"):
         _iteration(monkeypatch, [RuntimeError("no record")], log=log)
+    [(_, error)] = _no_unit_rest  # the unit rests, so the next draws take others (#12273)
+    assert str(error) == "no record"
     note = "Abandoned by `open-interpretability loop`: no record"
     assert log == [
         (["gh", "pr", "close", "https://pr/1", "--comment", note], False),

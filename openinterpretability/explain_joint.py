@@ -296,6 +296,34 @@ def greedy(scorers: Sequence, candidates: Sequence, target: float, *, pool: int 
     return plan
 
 
+def rest_gains(scorers: Sequence, plan: Plan, rest: Sequence) -> list[float]:
+    """Each candidate's gain in the plan's value, with the plan's picks kept (#12924).
+
+    The value is the prompts' coverages, each capped at the target, summed, as the greedy
+    step measures it. A candidate that lowers a prompt below the target has a negative gain.
+
+    Args:
+        scorers: One coverage measure for each prompt, as :func:`greedy` took them.
+        plan: The greedy plan.
+        rest: The candidates to measure, such as those that the plan didn't pick.
+
+    Returns:
+        The gain of each candidate in ``rest``, in its order.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> prompt = N(raw=lambda sets: [0.5 + 0.2 * ("a" in s) - 0.1 * ("b" in s) for s in sets])
+        >>> exps = [N(units=[u]) for u in "abc"]
+        >>> plan = greedy([prompt], exps[:1], 0.9)
+        >>> [round(g, 3) for g in rest_gains([prompt], plan, exps[1:])]
+        [-0.1, 0.0]
+    """
+    search = _Search(scorers, rest, plan.target)
+    search.units = [u for e in plan.chosen for u in e.units]
+    before = search.value(plan.picked)
+    return [search.value(found) - before for found in search.score(rest)]
+
+
 def candidates_of(plans: Sequence) -> list:
     """The unit experiments of several prompts' plans, each target once, in first-seen order.
 

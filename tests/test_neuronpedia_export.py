@@ -54,3 +54,25 @@ def test_the_site_exports_verified_units_in_neuronpedias_layout(record, tmp_path
     before = {p: p.read_bytes() for p in exported}
     compile_site(records, site)  # the same records give the same bytes
     assert {p: p.read_bytes() for p in (site / EXPORT_DIR).rglob("*.gz")} == before
+    raw_path = (
+        site / EXPORT_DIR / "gpt2-small" / f"3-{NEURON_SET}" / "explanations" / "batch-0.jsonl.gz"
+    )
+    (raw_line,) = gzip.decompress(raw_path.read_bytes()).decode().splitlines()
+    assert raw_line == json.dumps(row, ensure_ascii=False, sort_keys=True)
+
+
+def test_source_of_handles_unmapped_dictionary_and_keeps_subpaths(monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability.builder.neuronpedia_export import source_of
+    from openinterpretability.harness import dictionaries
+
+    unmapped = FeatureIdentifier(
+        model_name=GPT2, layer=0, dictionary="gpt2-spd-split4", feature_idx=0
+    )
+    assert source_of(unmapped) is None
+
+    stub = SimpleNamespace(neuronpedia_source=lambda layer: f"model-id/{layer}/nested-set")
+    monkeypatch.setitem(dictionaries.DICTIONARIES, "custom-nested", stub)
+    nested = FeatureIdentifier(model_name=GPT2, layer=4, dictionary="custom-nested", feature_idx=1)
+    assert source_of(nested) == "4/nested-set"

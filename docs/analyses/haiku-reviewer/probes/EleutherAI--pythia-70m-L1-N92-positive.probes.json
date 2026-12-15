@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "We rested in the shade under the old oak tree, then walked slowly down toward the quiet river.",
+      "rationale": "Same token 'in' in a locative sense with no opener or frozen construction before it, so the hypothesis predicts no peak; rival 1 predicts a function-word hit.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "She poured a glass of cold lemonade and sat on the porch, watching the rain fall slowly onto the garden.",
+      "rationale": "Same token 'of' after a quantity noun, not an owner or president affiliation frame, so the hypothesis predicts no peak; rival 1 predicts a function-word hit on 'of'.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Several times during the trip the car broke down, and each time we waited by the road for help.",
+      "rationale": "Lowercase 'times' in a non-name sense with no proper-name opener, so the hypothesis predicts no peak; it tests whether the 'Times' completion generalises to a bigram-like repeat of the word.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Use a foreach loop to walk the list, then call the helper on each item before you return the result.",
+      "rationale": "The opener 'foreach' appears but the 'in' completion never does, and no other claimed token is present, so the hypothesis predicts no peak; rival 2 predicts a hit on the loop keyword.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The sign on the door said Please return the form before noon, so we hurried to the office together.",
+      "rationale": "The keyword 'return' used as a prose verb, outside any code syntax, so the hypothesis predicts no peak; rival 2 predicts no code-syntax hit here.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The fishermen cast their nets at dawn, and the sun rose slowly over the quiet harbor.",
+      "rationale": "The word 'cast' as a verb with a leading space, not the no-space 'cast' of static_cast and no static opener, so the hypothesis predicts no peak.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Her hair felt static after the wool hat came off on the cold morning, so she laughed and brushed it down.",
+      "rationale": "The word 'static' used as an adjective with no 'cast' completion following it and no frozen compound such as 'static electricity', so the hypothesis predicts no peak; it tests the static opener without the frame.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Maria owns the bakery down the road and runs it with her brother, who handles the accounts.",
+      "rationale": "A paraphrase of ownership with no 'of' completion after the owner opener and no proper-name compound, so the hypothesis predicts no peak; it tests whether the affiliation frame needs its literal completion.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We bought a bottle of wine, a loaf of bread, and a box of cheese for the picnic by the lake.",
+      "rationale": "Repeated 'of' after ordinary quantity nouns, none of them an owner or president opener, so the hypothesis predicts no peak; rival 1 predicts a hit on the frequent 'of' bigram.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Of course we will meet again soon, said the old farmer, smiling as he turned toward the barn.",
+      "rationale": "Sentence-initial capitalised 'Of' as an adverbial phrase with no frozen opener, so the hypothesis predicts no peak; it tests the trigger in an unusual position.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Downtown is a crowded city where many people live, work, and travel by subway every day.",
+      "rationale": "No proper-name opener is present and the lowercase 'city' is not a completion of a frozen name, so the hypothesis predicts no peak; it avoids the frozen name 'New York' that could itself count as a construction.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "She called the city office about the broken streetlight near her house, and they promised to send someone.",
+      "rationale": "Lowercase 'city' in a municipal sense without a proper-name opener, so the hypothesis predicts no peak; it tests the 'City' completion in the wrong context.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The jar was sealed with wax and left in the cellar for winter, next to the old apple barrels.",
+      "rationale": "The word 'sealed' in a prose verb sense with no modifier opener such as 'public' before it, so the hypothesis predicts no peak; rival 2 predicts no code-syntax hit here.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "for i = 0 to n - 1 do total = total + values[i] end for; print total to the console now",
+      "rationale": "A pseudo-code loop with the 'for' opener and 'to' instead of 'in', so the hypothesis predicts no peak; rival 2 predicts a hit on the loop keyword.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "int total = count * price; int tax = total / rate; int final = total + tax; return final;",
+      "rationale": "Type and return keywords in a code statement with no foreach, static or dynamic opener and no 'in' or 'cast' completion, so the hypothesis predicts no peak; rival 2 predicts a hit on type keywords.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "The reporter filed the story from the capital late on Tuesday, and editors approved it after a short legal review, so it ran on the front page the next morning.",
+      "rationale": "A long news passage in the same domain as the Times example with no proper-name opener or completion, so the hypothesis predicts no peak; it tests whether long journalistic context alone triggers the unit.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "At the bus stop the old man counted his coins slowly, then asked the driver whether the bus would reach the station before noon.",
+      "rationale": "A plain narrative passage with no claimed token and no frozen construction, so the hypothesis predicts no peak; it serves as a length-matched baseline for the holdouts.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "In the morning the fog lifted slowly over the harbor, and the small boats finally went out to sea.",
+      "rationale": "Capitalised 'In' opening a sentence, a different token from ' in' with no opener, so the hypothesis predicts no peak; it tests the trigger at sentence start.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We reached the middle of the lake just before the storm arrived, and the wind pushed the boat hard.",
+      "rationale": "The 'of' bigram after a spatial noun, not an affiliation frame, so the hypothesis predicts no peak; rival 1 predicts a hit on the frequent 'of' bigram.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The weather forecast called for rain all afternoon, so the broadcast crew moved the outdoor show indoors.",
+      "rationale": "Words containing the trigger 'cast' as a suffix in 'forecast' and 'broadcast', with no static or dynamic opener, so the hypothesis predicts no peak.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Many readers still trust the Wall Street Journal for careful reporting on business and markets.",
+      "rationale": "A proper-name compound whose opener 'Wall Street' appears one to two tokens before the predictable completion 'Journal', so the hypothesis predicts a peak on 'Journal'; it holds out the Times pattern with a different name.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The Boston Globe ran a long feature on the harbor cleanup and the families who fished there.",
+      "rationale": "A newspaper-name compound with the opener 'Boston' directly before the completion 'Globe', so the hypothesis predicts a peak; it tests the frozen-name frame in another city.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Our flight landed in Salt Lake City late, so we took a taxi to the hotel downtown.",
+      "rationale": "The predictable completion 'City' after the two-word opener 'Salt Lake', so the hypothesis predicts a peak even though the claimed token is a different city name.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The owner of the small diner on Elm Street wanted to close early on Sundays this year.",
+      "rationale": "The owner modifier frame with 'of' completing it one token after the opener, so the hypothesis predicts a peak on 'of' as in the claimed owner/president frame.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Last year the president of the local chapter asked volunteers to repaint the community hall.",
+      "rationale": "The president affiliation frame with 'of' as the predictable completion, so the hypothesis predicts a peak on 'of'; it holds out the president frame with different surrounding words.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Les délégués de l'Organisation des Nations Unies ont voté la résolution hier soir au siège.",
+      "rationale": "A French proper-name compound where 'Nations' opens and 'Unies' is the predictable completion, so the hypothesis predicts a peak in another language; rival 1 predicts no hit because 'Unies' is not a function word.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "def show(names):\n    for name in names:\n        print(name.strip())\n    return len(names)",
+      "rationale": "A Python for...in loop, the same code frame as foreach...in with the 'for' opener two tokens before 'in', so the hypothesis predicts a peak on 'in' in another programming language.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Inside the handler we check the type first: auto view = dynamic_cast<const Widget*>(base_ptr); if (view) view->redraw();",
+      "rationale": "A C++ dynamic_cast with the opener 'dynamic_' directly before the completion 'cast', the same frozen construction as static_cast in another C-family language, so the hypothesis predicts a peak; rival 2 predicts a hit on the cast keyword and rival 1 predicts none.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "internal sealed class ParserState : IDisposable\n{\n    private int depth;\n    public void Reset() { depth = 0; }\n}",
+      "rationale": "A C# modifier frame with 'internal' followed by the predictable completion 'sealed' before 'class', so the hypothesis predicts a peak; rival 1 predicts none because 'sealed' is not a function word.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "lol my cousin is the mayor of our tiny town now, can you believe it?",
+      "rationale": "An informal paraphrase of the office-holder frame with 'of' completing 'mayor', so the hypothesis predicts a peak; it holds out the affiliation frame in a chatty genre.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    }
+  ]
+}

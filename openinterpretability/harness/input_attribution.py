@@ -149,6 +149,10 @@ def integrated_gradients(
         batch_size: Maximum interpolation points evaluated per backward pass.
         keep_first: Whether to keep position 0 fixed instead of interpolating it.
         alphas: Optional 1-D tensor of explicit interpolation weights in ``[0, 1]``.
+
+    Returns:
+        Float32 tensor ``[seq]`` attributing the last token's signed pole activation to each
+        input position.
     """
     grid = (torch.arange(steps, dtype=torch.float32) + 0.5) / steps if alphas is None else alphas
     grad_sum: torch.Tensor | None = None
@@ -187,7 +191,7 @@ def integrated_gradients(
         part = grad.float().sum(0)
         grad_sum = part if grad_sum is None else grad_sum + part
     assert grad_sum is not None and diff is not None  # noqa: S101  (for the type checker)
-    return (grad_sum / len(grid) * diff).sum(-1)
+    return (grad_sum / len(grid) * diff).sum(-1)  # pragma: no mutate, equivalent: diff is 2D
 
 
 @torch.no_grad()
@@ -213,6 +217,9 @@ def ablate_positions(
         baseline: Reference token embedding vector ``[d]`` substituted at each position.
         positions: Token indices to replace one at a time.
         batch_size: Maximum single-position ablations evaluated per forward batch.
+
+    Returns:
+        Float32 tensor ``[len(positions)]`` of peak signed pole activations after each ablation.
     """
     out: list[torch.Tensor] = []
     for start in range(0, len(positions), batch_size):
@@ -356,6 +363,13 @@ def input_attribution(
         near: Number of tokens immediately before the peak checked by ablation.
         batch_size: Maximum interpolation or ablation rows evaluated per batch.
         skip_first: Whether to ignore position 0 when selecting the peak token.
+
+    Returns:
+        :class:`InputAttribution` holding per-example token attributions, distance shares, and
+        ablation agreement.
+
+    Raises:
+        ValueError: When ``runner`` has no tokenizer.
     """
     from labinacan.progress import Progress
 

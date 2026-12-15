@@ -145,15 +145,17 @@ def review_draft(
         mock review 1: passed
         'external/m'
     """
+    from openinterpretability.ask_run_state import is_fresh
+
     emit, asked, measure = step.commands
     evidence, provider = Path(measure.split()[4]), asked.split()[5]
     asked = asked.replace(f"--provider {provider} ", f"--provider {reviewer or provider} ")
     state = evidence.parent / MOCK_SUBDIR / STATE
-    if resume and state.is_file():
+    draft = evidence.with_name("ev.hypothesis.json")
+    if resume and is_fresh(state, (evidence, draft)):
         say(f"resume: keeping the mock review in {state}")
         return MockReview(**json.loads(state.read_text()))
     state.parent.mkdir(exist_ok=True)
-    draft = evidence.with_name("ev.hypothesis.json")
     done = MockReview()
     for number in range(1, MAX_MOCK_REVIEW_ROUNDS + 1):
         name = f"round-{number}"

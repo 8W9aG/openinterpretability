@@ -51,6 +51,7 @@ REGISTRY_SCHEMA = pa.schema(
         ("sufficiency_score", pa.float64()),
         ("necessity_score", pa.float64()),
         ("hydra_mitigated", pa.bool_()),
+        ("direct_effect", pa.bool_()),
         ("causal_target", pa.string()),
         ("tests_total", pa.int32()),
         ("tests_passed", pa.int32()),
@@ -102,6 +103,8 @@ REGISTRY_SCHEMA = pa.schema(
         ("top_partner_lift", pa.float64()),
         ("top_partner_spearman", pa.float64()),
         ("redundancy_ratio", pa.float64()),
+        ("joint_interaction", pa.float64()),
+        ("joint_additive_ratio", pa.float64()),
         ("jacobian_promoted", pa.list_(pa.string())),
         ("logit_promoted", pa.list_(pa.string())),
         ("jacobian_promoted_z", pa.list_(pa.float64())),
@@ -134,6 +137,7 @@ CAUSAL_COLUMNS = {
     "sufficiency_score": "sufficiency_score",
     "necessity_score": "necessity_score",
     "hydra_mitigated": "hydra_mitigated",
+    "direct_effect": "direct_effect",
     "causal_target": "target",
 }
 CONFOUND_COLUMNS = {"token_r2": "token_r2", "position_r2": "position_r2"}
@@ -142,6 +146,13 @@ PARTNER_COLUMNS = {
     "top_partner_pole": "pole",
     "top_partner_lift": "coactivation_lift_lower",
     "top_partner_spearman": "spearman",
+}
+# The joint ablation's measures (``JointAblation``). The interaction and the additive
+# ratio read the redundancy ratio (#12330); records from before #12330 hold None.
+JOINT_COLUMNS = {
+    "redundancy_ratio": "redundancy_ratio",
+    "joint_interaction": "interaction",
+    "joint_additive_ratio": "additive_ratio",
 }
 LENS_COLUMNS = {
     "jacobian_promoted": "jacobian_promoted",

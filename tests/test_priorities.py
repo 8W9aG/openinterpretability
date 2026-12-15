@@ -29,6 +29,9 @@ def _no_cached_configs(monkeypatch):
     monkeypatch.setattr(planner_models, "model_dims", lambda model, download=True: None)
 
 
+OLD = "0.11"  # a protocol before the confirmation review (#10730)
+
+
 def _unit(layer=2, index=7, pole="positive", rank=10, model=MODEL, **kw) -> PriorityUnit:
     end = f"H{index}" if pole == "head" else f"N{index}-{pole}"
     slug = f"{SLUG if model == MODEL else model.replace('/', '--')}/L{layer}/{end}"
@@ -36,11 +39,13 @@ def _unit(layer=2, index=7, pole="positive", rank=10, model=MODEL, **kw) -> Prio
                         **kw)  # fmt: skip
 
 
-def _record(record, *, status, layer, idx, pole="positive"):
+def _record(record, *, status, layer, idx, pole="positive", version=None):
+    """``version`` "0.11" makes a VERIFIED record pass one probe set, before #10730."""
     ident = record.submission.identifier.model_copy(
         update={"layer": layer, "neuron_idx": idx, "pole": pole}
     )
-    verdict = record.verdict.model_copy(update={"status": status, "policy": ReviewPolicy()})
+    policy = ReviewPolicy(protocol_version=version) if version else ReviewPolicy()
+    verdict = record.verdict.model_copy(update={"status": status, "policy": policy})
     return AuditRecord(
         submission=record.submission.model_copy(update={"identifier": ident}), verdict=verdict
     )
@@ -67,7 +72,9 @@ def test_paths_load_and_write_keep_other_units(tmp_path):
 def test_finished_and_prune(tmp_path, record, monkeypatch):
     wiki = tmp_path / "wiki"
     for status, idx in (("VERIFIED", 1), ("NEEDS_REVISION", 2)):
-        write_experiment_page(_record(record, status=status, layer=2, idx=idx), wiki)
+        write_experiment_page(_record(record, status=status, layer=2, idx=idx, version=OLD), wiki)
+    # N5 passed one probe set under 0.12: it waits for its confirmation review (#10730).
+    write_experiment_page(_record(record, status="VERIFIED", layer=2, idx=5), wiki)
     for day in range(EXHAUST_AFTER):  # N4 is exhausted (#8947)
         made = _record(record, status="NEEDS_REVISION", layer=2, idx=4)
         stamp = made.verdict.timestamp + timedelta(days=day)
@@ -75,7 +82,7 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
             update={"timestamp": stamp})}), wiki)  # fmt: skip
     root = tmp_path / "priorities"
     assert priorities.prune(root, wiki) == []  # no list, nothing to read
-    units = [_unit(index=1), _unit(index=2), _unit(index=3), _unit(index=4)]
+    units = [_unit(index=1), _unit(index=2), _unit(index=3), _unit(index=4), _unit(index=5)]
     priorities.write(root, units)
     state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
     assert priorities.finished(units[1].slug, {units[1].slug: state}, []) is None
@@ -90,7 +97,7 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
         (priorities.priority_path(root, units[2].slug), "stopped (dead or default-on)"),
         (priorities.priority_path(root, units[3].slug), EXHAUSTED),
     ]
-    assert [u.slug for u in priorities.load(root)] == [units[1].slug]
+    assert [u.slug for u in priorities.load(root)] == [units[1].slug, units[4].slug]
 
 
 def test_from_plan_keeps_planned_poles_and_heads_in_order():
@@ -105,6 +112,59 @@ def test_from_plan_keeps_planned_poles_and_heads_in_order():
         ("EleutherAI--pythia-70m/L4/H7", 4, 7, "head", 0, 0.2, 7005, "note"),
         ("EleutherAI--pythia-70m/L5/N907-positive", 5, 907, "positive", 1, 0.0, 7005, "note"),
     ]
+
+
+def test_from_plan_adds_the_best_unskipped_reserves_after_the_plan():
+    def reserve(slug, gain):
+        return SimpleNamespace(slug=f"EleutherAI--pythia-70m/{slug}", gain=None, reserve_gain=gain)
+
+    chosen = [
+        reserve("L5/N1-positive", 0.3),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H7", gain=0.2, reserve_gain=None),
+        reserve("L3/S0123456789ab", 0.4),
+        reserve("L5/N2-negative", 0.0),
+        reserve("L5/N9-positive", -0.01),  # pushes against the answer (#12924)
+        reserve("L5/N8-positive", -1e-7),  # float noise on a gain of zero
+        reserve("L5/N7-positive", None),  # not measured
+        reserve("L4/H8", 0.05),
+        reserve("L5/N3-positive", 0.0),
+    ]
+    skip = {"EleutherAI--pythia-70m/L5/N1-positive"}
+    out = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "n", reserve=4, skip=skip)
+    assert [(u.slug, u.layer, u.index, u.pole, u.rank, u.gain, u.issue, u.note) for u in out] == [
+        ("EleutherAI--pythia-70m/L4/H7", 4, 7, "head", 0, 0.2, 7005, "n"),
+        ("EleutherAI--pythia-70m/L4/H8", 4, 8, "head", 1, 0.05, 7005, "n, reserve"),
+        ("EleutherAI--pythia-70m/L5/N2-negative", 5, 2, "negative", 2, 0.0, 7005, "n, reserve"),
+        ("EleutherAI--pythia-70m/L5/N3-positive", 5, 3, "positive", 3, 0.0, 7005, "n, reserve"),
+        ("EleutherAI--pythia-70m/L5/N8-positive", 5, 8, "positive", 4, -1e-7, 7005, "n, reserve"),
+    ]  # #12288, #12924
+    best = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "n", reserve=1, skip=skip)
+    assert [u.slug for u in best] == [out[0].slug, out[1].slug]  # the best reserve, not the first
+
+
+def test_from_plan_leaves_out_a_reserve_with_a_gain_of_minus_epsilon():
+    from openinterpretability.explain_joint import EPSILON
+
+    chosen = [SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N1-positive", gain=None,
+                              reserve_gain=-EPSILON)]  # fmt: skip
+    assert priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "n", reserve=1) == []
+
+
+def test_write_priorities_skips_finished_reserves(tmp_path, monkeypatch):
+    from openinterpretability import cli_explain_family, planner
+
+    done, free = f"{SLUG}/L1/N3-positive", f"{SLUG}/L1/N4-positive"
+    monkeypatch.setattr(planner, "load_states", lambda wiki: {done: "VERIFIED"})
+    monkeypatch.setattr(planner, "stopped", lambda wiki: [])
+    monkeypatch.setattr(priorities, "finished", lambda slug, states, stops: slug in states)
+    chosen = [
+        SimpleNamespace(slug=f"{SLUG}/L1/N2-negative", gain=0.1),
+        SimpleNamespace(slug=done, gain=None, reserve_gain=0.2),
+        SimpleNamespace(slug=free, gain=None, reserve_gain=0.1),
+    ]
+    cli_explain_family._write_priorities(chosen, MODEL, 7005, 3, tmp_path / "wiki", reserve=5)
+    units = priorities.load(tmp_path / "priorities")
+    assert [(u.slug, u.rank) for u in units] == [(f"{SLUG}/L1/N2-negative", 10), (free, 20)]
 
 
 def test_priority_choice_order_and_skips(record):
@@ -134,16 +194,20 @@ def test_priority_choice_order_and_skips(record):
     assert priorities.priority_choice([b], {}, set(), set(), [b.slug], NOW, {}) is None
 
 
-def test_plan_next_draws_the_priority_unit_first(tmp_path, record):
+def test_plan_next_draws_the_priority_unit_first(tmp_path, record, monkeypatch):
+    from openinterpretability import planner
+
+    monkeypatch.setattr(planner, "focus_model", lambda coverage, target: "m/focus")
     wiki = tmp_path / "wiki"
-    for status, idx in (("NEEDS_REVISION", 1), ("VERIFIED", 2)):
-        write_experiment_page(_record(record, status=status, layer=2, idx=idx), wiki)
+    write_experiment_page(_record(record, status="NEEDS_REVISION", layer=2, idx=1), wiki)
+    write_experiment_page(_record(record, status="VERIFIED", layer=2, idx=2, version=OLD), wiki)
     plain = plan_next(wiki, seed=1, epsilon=1.0, now=NOW)
     assert plain.explored  # no list: the draw is as before
     root = tmp_path / "priorities"
     priorities.write(root, [_unit(index=2), _unit(index=1)])
     plan = plan_next(wiki, seed=1, epsilon=1.0, now=NOW)
-    assert not plan.explored and plan.candidates
+    assert plan.explored is False and plan.candidates
+    assert plan.focus == "m/focus"  # the plan keeps the model that explore draws favour
     assert (plan.choice.kind, plan.choice.slug) == ("revise", f"{SLUG}/L2/N1-positive")
     assert plan.choice.rationale.startswith("priority rank 20: ")
     # Once that unit is claimed, the draw goes back to the planner.
@@ -276,7 +340,7 @@ def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch
     prompts.write_text("A b\n")
     runner = CliRunner()
     seen = []
-    monkeypatch.setattr(cli_explain_family, "_plan_and_run", lambda *a: seen.append(a[-1]))
+    monkeypatch.setattr(cli_explain_family, "_plan_and_run", lambda *a: seen.append(a[-2:]))
     monkeypatch.setattr(cli_explain_family, "_record_each", lambda *a: seen.append("record"))
     for extra in (["--run"], ["--record"]):
         out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts),
@@ -286,7 +350,13 @@ def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch
     out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts),
                               "--write-priorities", "7005"])  # fmt: skip
     assert out.exit_code == 0, out.output
-    assert seen == [7005]
+    assert seen == [(7005, 0)]
+    out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts),
+                              "--write-priorities", "7005", "--reserve", "30"])  # fmt: skip
+    assert out.exit_code == 0, out.output
+    assert seen == [(7005, 0), (7005, 30)]  # #12288
+    out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts), "--reserve", "30"])
+    assert out.exit_code == 2 and "--reserve needs --write-priorities" in out.output
 
     chosen = [SimpleNamespace(slug=f"{SLUG}/L1/N2-negative", gain=0.1)]
     cli_explain_family._write_priorities(chosen, MODEL, 7005, 3, tmp_path / "wiki")
@@ -313,3 +383,14 @@ def test_a_studied_unit_gets_its_heaviest_follow_up_on_its_own_pole(monkeypatch)
     state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
     found = priorities.priority_choice([u], {u.slug: state}, set(), set(), [], NOW, {})
     assert found == replace(heavy, rationale="priority rank 10 (#7005): heavy")
+
+
+def test_priority_unit_selection_controls_audit_command_flag():
+    rand = _unit(index=9, issue=13045, selection="random")
+    attr = _unit(index=10, issue=7005)
+    c_rand = priorities.priority_choice([rand], {}, set(), set(), [], NOW, {})
+    c_attr = priorities.priority_choice([attr], {}, set(), set(), [], NOW, {})
+    assert c_rand is not None and "--selection random" in c_rand.commands[0]
+    assert "chosen by random" in c_rand.rationale
+    assert c_attr is not None and "--selection attribution" in c_attr.commands[0]
+    assert "chosen by attribution" in c_attr.rationale

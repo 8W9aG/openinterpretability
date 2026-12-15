@@ -36,15 +36,29 @@ def fence_id(text: str) -> str:
 
     Args:
         text: Untrusted text whose content hash sets the fence ID.
+
+    Returns:
+        First :data:`ID_CHARS` lowercase hexadecimal characters of the SHA-256 digest.
+
+    Examples:
+        >>> fence_id("hello")
+        '2cf24dba5fb0a30e'
     """
     return hashlib.sha256(text.encode()).hexdigest()[:ID_CHARS]
 
 
 def fence(text: str) -> str:
-    """Return ``text`` between an opening and a closing fence line, with no newline after.
+    r"""Return ``text`` between an opening and a closing fence line, with no newline after.
 
     Args:
         text: Untrusted text to wrap as fenced prompt data.
+
+    Returns:
+        ``text`` wrapped in matching ``<data-ID>`` and ``</data-ID>`` lines.
+
+    Examples:
+        >>> fence("hello")
+        '<data-2cf24dba5fb0a30e>\nhello\n</data-2cf24dba5fb0a30e>'
     """
     tag = f"{FENCE_TAG}-{fence_id(text)}"
     return f"<{tag}>\n{text}\n</{tag}>"

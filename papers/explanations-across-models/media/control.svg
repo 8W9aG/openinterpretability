@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 465" width="760" height="465" role="img">
+<title>Two plots of 30 paired transfer studies. Left: each source&#x27;s closest match and random pole, joined by a line; the closest match is higher in 30 pairs. Right: the difference in balanced accuracy for each pair, sorted.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes pairlines{0%{opacity:0}40.0%{opacity:1}100%{opacity:1}}.pairlines{animation:pairlines 8s step-end infinite;opacity:1}@keyframes gaps{0%{opacity:0}62.0%{opacity:1}100%{opacity:1}}.gaps{animation:gaps 8s step-end infinite;opacity:1}@keyframes sisterdots{0%{opacity:0}8.0%{opacity:1}100%{opacity:1}}.sisterdots{animation:sisterdots 8s step-end infinite;opacity:1}@keyframes sistermid{0%{opacity:0}20.0%{opacity:1}100%{opacity:1}}.sistermid{animation:sistermid 8s step-end infinite;opacity:1}@keyframes randomdots{0%{opacity:0}52.0%{opacity:1}100%{opacity:1}}.randomdots{animation:randomdots 8s step-end infinite;opacity:1}@keyframes randommid{0%{opacity:0}64.0%{opacity:1}100%{opacity:1}}.randommid{animation:randommid 8s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="465" rx="10"/>
+<text x="20.0" y="30.0" class="title">In 30 of 30 designed pairs, the explanation carries</text>
+<text x="20.0" y="53.0" class="title">better to the closest match than to a random pole</text>
+<text x="20.0" y="73.0" class="sub">Each line joins one source&#x27;s closest match and its random pole, in the same model.</text>
+<text x="20.0" y="91.0" class="sub">Right: the gap in balanced accuracy for each pair, largest first.</text>
+<text x="60.0" y="141.0" class="head">each pair</text>
+<text x="422.0" y="141.0" class="head">closest match minus random pole</text>
+<path class="grid" d="M60.0 369.0L374.0 369.0"/>
+<text x="53.0" y="373.0" class="small" text-anchor="end">0.00</text>
+<path class="grid" d="M60.0 314.0L374.0 314.0"/>
+<text x="53.0" y="318.0" class="small" text-anchor="end">0.25</text>
+<path class="grid" d="M60.0 259.0L374.0 259.0"/>
+<text x="53.0" y="263.0" class="small" text-anchor="end">0.50</text>
+<path class="grid" d="M60.0 204.0L374.0 204.0"/>
+<text x="53.0" y="208.0" class="small" text-anchor="end">0.75</text>
+<path class="grid" d="M60.0 149.0L374.0 149.0"/>
+<text x="53.0" y="153.0" class="small" text-anchor="end">1.00</text>
+<path class="axis" d="M60.0 259.0L374.0 259.0"/>
+<path class="line sneutral soft pairlines" d="M118.9 171.0L315.1 259.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="171.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 255.0L319.1 262.2L311.1 262.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 187.5L315.1 264.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="187.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 260.5L319.1 267.7L311.1 267.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 182.0L315.1 259.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="182.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 255.0L319.1 262.2L311.1 262.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 191.8L315.1 286.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="191.8" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 282.5L319.1 289.7L311.1 289.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 242.5L315.1 319.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="242.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 315.5L319.1 322.7L311.1 322.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 204.0L315.1 314.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="204.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 310.0L319.1 317.2L311.1 317.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 242.5L315.1 303.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="242.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 299.0L319.1 306.2L311.1 306.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 215.0L315.1 252.9"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="215.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 248.9L319.1 256.1L311.1 256.1Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 176.5L315.1 292.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="176.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 288.0L319.1 295.2L311.1 295.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 182.0L315.1 297.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="182.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 293.5L319.1 300.7L311.1 300.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 242.5L315.1 275.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="242.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 271.5L319.1 278.7L311.1 278.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 182.0L315.1 270.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="182.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 266.0L319.1 273.2L311.1 273.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 215.0L315.1 292.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="215.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 288.0L319.1 295.2L311.1 295.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 176.5L315.1 303.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="176.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 299.0L319.1 306.2L311.1 306.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 161.9L315.1 299.7"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="161.9" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 295.6L319.1 302.9L311.1 302.9Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 173.4L315.1 272.2"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="173.4" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 268.1L319.1 275.4L311.1 275.4Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 178.4L315.1 278.4"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="178.4" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 274.4L319.1 281.6L311.1 281.6Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 171.0L315.1 297.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="171.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 293.5L319.1 300.7L311.1 300.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 171.0L315.1 270.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="171.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 266.0L319.1 273.2L311.1 273.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 187.5L315.1 275.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="187.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 271.5L319.1 278.7L311.1 278.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 198.5L315.1 303.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="198.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 299.0L319.1 306.2L311.1 306.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 220.5L315.1 286.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="220.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 282.5L319.1 289.7L311.1 289.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 187.8L315.1 275.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="187.8" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 271.5L319.1 278.7L311.1 278.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 187.5L315.1 303.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="187.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 299.0L319.1 306.2L311.1 306.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 204.0L315.1 297.7"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="204.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 293.7L319.1 300.9L311.1 300.9Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 212.7L315.1 253.5"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="212.7" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 249.5L319.1 256.7L311.1 256.7Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 160.0L315.1 264.8"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="160.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 260.8L319.1 268.0L311.1 268.0Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 209.5L315.1 270.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="209.5" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 266.0L319.1 273.2L311.1 273.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 182.0L315.1 292.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="182.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 288.0L319.1 295.2L311.1 295.2Z"/>
+<path class="line sneutral soft pairlines" d="M118.9 248.0L315.1 270.0"/>
+<circle class="fc1 sisterdots" cx="118.9" cy="248.0" r="3.5"/>
+<path class="fc2 randomdots" d="M315.1 266.0L319.1 273.2L311.1 273.2Z"/>
+<text x="118.9" y="384.0" class="small" text-anchor="middle">closest match</text>
+<text x="315.1" y="384.0" class="small" text-anchor="middle">random pole</text>
+<path class="grid" d="M422.0 369.0L736.0 369.0"/>
+<text x="415.0" y="373.0" class="small" text-anchor="end">0.00</text>
+<path class="grid" d="M422.0 314.0L736.0 314.0"/>
+<text x="415.0" y="318.0" class="small" text-anchor="end">0.25</text>
+<path class="grid" d="M422.0 259.0L736.0 259.0"/>
+<text x="415.0" y="263.0" class="small" text-anchor="end">0.50</text>
+<path class="grid" d="M422.0 204.0L736.0 204.0"/>
+<text x="415.0" y="208.0" class="small" text-anchor="end">0.75</text>
+<path class="grid" d="M422.0 149.0L736.0 149.0"/>
+<text x="415.0" y="153.0" class="small" text-anchor="end">1.00</text>
+<rect class="fneutral gaps" x="423.6" y="231.3" width="7.3" height="137.7" rx="1.5"/>
+<rect class="fneutral gaps" x="434.0" y="242.5" width="7.3" height="126.5" rx="1.5"/>
+<rect class="fneutral gaps" x="444.5" y="242.5" width="7.3" height="126.5" rx="1.5"/>
+<rect class="fneutral gaps" x="455.0" y="253.5" width="7.3" height="115.5" rx="1.5"/>
+<rect class="fneutral gaps" x="465.4" y="253.5" width="7.3" height="115.5" rx="1.5"/>
+<rect class="fneutral gaps" x="475.9" y="253.5" width="7.3" height="115.5" rx="1.5"/>
+<rect class="fneutral gaps" x="486.4" y="259.0" width="7.3" height="110.0" rx="1.5"/>
+<rect class="fneutral gaps" x="496.8" y="259.0" width="7.3" height="110.0" rx="1.5"/>
+<rect class="fneutral gaps" x="507.3" y="264.2" width="7.3" height="104.8" rx="1.5"/>
+<rect class="fneutral gaps" x="517.8" y="264.5" width="7.3" height="104.5" rx="1.5"/>
+<rect class="fneutral gaps" x="528.2" y="269.0" width="7.3" height="100.0" rx="1.5"/>
+<rect class="fneutral gaps" x="538.7" y="270.0" width="7.3" height="99.0" rx="1.5"/>
+<rect class="fneutral gaps" x="549.2" y="270.3" width="7.3" height="98.7" rx="1.5"/>
+<rect class="fneutral gaps" x="559.6" y="274.3" width="7.3" height="94.7" rx="1.5"/>
+<rect class="fneutral gaps" x="570.1" y="275.3" width="7.3" height="93.7" rx="1.5"/>
+<rect class="fneutral gaps" x="580.6" y="281.0" width="7.3" height="88.0" rx="1.5"/>
+<rect class="fneutral gaps" x="591.0" y="281.0" width="7.3" height="88.0" rx="1.5"/>
+<rect class="fneutral gaps" x="601.5" y="281.0" width="7.3" height="88.0" rx="1.5"/>
+<rect class="fneutral gaps" x="612.0" y="281.3" width="7.3" height="87.7" rx="1.5"/>
+<rect class="fneutral gaps" x="622.4" y="292.0" width="7.3" height="77.0" rx="1.5"/>
+<rect class="fneutral gaps" x="632.9" y="292.0" width="7.3" height="77.0" rx="1.5"/>
+<rect class="fneutral gaps" x="643.4" y="292.0" width="7.3" height="77.0" rx="1.5"/>
+<rect class="fneutral gaps" x="653.8" y="292.0" width="7.3" height="77.0" rx="1.5"/>
+<rect class="fneutral gaps" x="664.3" y="303.0" width="7.3" height="66.0" rx="1.5"/>
+<rect class="fneutral gaps" x="674.8" y="308.5" width="7.3" height="60.5" rx="1.5"/>
+<rect class="fneutral gaps" x="685.2" y="308.5" width="7.3" height="60.5" rx="1.5"/>
+<rect class="fneutral gaps" x="695.7" y="328.2" width="7.3" height="40.8" rx="1.5"/>
+<rect class="fneutral gaps" x="706.2" y="331.1" width="7.3" height="37.9" rx="1.5"/>
+<rect class="fneutral gaps" x="716.6" y="336.0" width="7.3" height="33.0" rx="1.5"/>
+<rect class="fneutral gaps" x="727.1" y="347.0" width="7.3" height="22.0" rx="1.5"/>
+<path class="axis" d="M422.0 369.0L736.0 369.0"/>
+<text x="579.0" y="400.0" class="small" text-anchor="middle">pairs, largest gap first</text>
+<circle class="fc1" cx="25.0" cy="413.0" r="5"/>
+<text x="35.0" y="417.0">closest matches</text>
+<path class="fc2" d="M150.0 407.2L155.8 417.6L144.2 417.6Z"/>
+<text x="160.0" y="417.0">random poles</text>
+</svg>

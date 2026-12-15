@@ -47,6 +47,18 @@ def write_direction(runner: NeuronHookRunner, unit: Unit) -> torch.Tensor | None
     Args:
         runner: Hook runner holding the model weights.
         unit: Audited unit whose residual output direction is read.
+
+    Returns:
+        Residual output vector ``[d_model]`` as float32, or ``None`` for an attention head.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.schemas import NeuronIdentifier
+        >>> vec = torch.tensor([1.0, -2.0])
+        >>> runner = SimpleNamespace(neuron_output_direction=lambda layer, idx: vec)
+        >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="negative")
+        >>> write_direction(runner, NeuronUnit(ident)).tolist()
+        [-1.0, 2.0]
     """
     if isinstance(unit, NeuronUnit):
         ident = unit.ident
@@ -201,6 +213,13 @@ def patchscope(
         early_layer: Earlier target layer also probed when below ``layer``.
         max_new_tokens: Maximum greedy tokens generated per reading.
         control_seed: Seed for the random control direction.
+
+    Returns:
+        A :class:`PatchscopeReadout` holding the unit and control continuations for each prompt,
+        layer, and scale.
+
+    Raises:
+        ValueError: When ``runner.tokenizer`` is ``None``.
     """
     if runner.tokenizer is None:
         raise ValueError("a Patchscope needs a tokenizer")
