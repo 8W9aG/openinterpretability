@@ -1,0 +1,1 @@
+- Add doctests and docstring sections for all 10 remaining `openinterpretability/planner*.py` modules (`planner`, `planner_circuits`, `planner_claims`, `planner_effects`, `planner_explanations`, `planner_heads`, `planner_models`, `planner_sisters`, `planner_states`, `planner_superpositions`) (#5479).

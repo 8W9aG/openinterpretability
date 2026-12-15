@@ -315,3 +315,12 @@ openinterpretability/harness/steering.py::next_token_kls  runs batched forward p
 openinterpretability/harness/steering.py::steering_samples  runs greedy generation, matched control, and fluency scoring through a model runner and tokenizer; tests/test_steering.py and tests/test_harness_steering.py test it
 openinterpretability/harness/wiring.py::weight_wiring  needs a full multi-layer transformer runner with MLP and attention projections; tests/test_wiring.py and tests/test_harness_wiring.py test it
 openinterpretability/harness/wiring_activations.py::activation_wiring  runs clean, gradient, and patched forward passes through a hooked model runner; tests/test_wiring.py and tests/test_harness_wiring_activations.py test it
+openinterpretability/planner_claims.py::open_pr_claims  runs gh pr list over the network; tests/test_planner_claims.py tests it with monkeypatch
+openinterpretability/planner_claims.py::branch_claims  runs git ls-remote against origin; tests/test_planner_claims.py tests it with monkeypatch
+openinterpretability/planner_claims.py::unit_claims  queries GitHub PRs and git origin branches through open_pr_claims and branch_claims; tests/test_planner_claims.py tests it
+openinterpretability/planner_claims.py::take_lock  pushes and fetches git lock refs on origin; tests/test_planner_claims.py tests it with a temporary bare repo
+openinterpretability/planner_claims.py::lock_unclaimed  pushes a git lock ref and queries GitHub and origin claims; tests/test_planner_claims.py tests it
+openinterpretability/planner_claims.py::release_lock  deletes a git lock ref on origin; tests/test_planner_claims.py tests it with a temporary bare repo
+openinterpretability/planner_models.py::model_config  reads Hugging Face cache or downloads config.json from the Hub; tests/test_planner_models.py tests it with stubs
+openinterpretability/planner_models.py::model_dims  reads Hugging Face cache or downloads config.json through model_config; tests/test_planner_models.py tests it with stubs
+openinterpretability/planner_models.py::model_heads  reads Hugging Face cache or downloads config.json through model_config; tests/test_planner_models.py tests it with stubs
