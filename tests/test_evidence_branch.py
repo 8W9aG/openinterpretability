@@ -208,7 +208,7 @@ def test_the_fallback_fetches_once_and_a_git_error_is_not_found(
     monkeypatch.setattr(
         eb,
         "find_in_branches",
-        lambda sha, refs, root=None: searched.append(sha) or real_find(sha, refs, root),
+        lambda sha, refs, root=None, name=None: searched.append(sha) or real_find(sha, refs, root),
     )
     monkeypatch.setenv(evidence.DIR_ENV, str(tmp_path / "empty"))
     for _ in range(2):

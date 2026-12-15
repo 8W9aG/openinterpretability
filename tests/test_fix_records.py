@@ -67,7 +67,7 @@ def _explanation(wiki, prompt, coverage, when):
 def _record(plan, family, wiki):
     """Run ``fix record`` on a plan folder."""
     args = ["fix", "record", str(plan), "--family", str(family), "--model", MODEL,
-            "--wiki-dir", str(wiki)]  # fmt: skip
+            "--wiki-dir", str(wiki), "--no-land"]  # fmt: skip
     return CliRunner().invoke(cli, args)
 
 

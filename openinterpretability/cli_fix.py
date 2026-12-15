@@ -208,19 +208,56 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
 @click.option("--family", default=Path("docs/analyses/copy-family.jsonl"), show_default=True,
               type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
 @click.option("--model", "model_name", default="EleutherAI/pythia-70m", show_default=True)
+@click.option(
+    "--land/--no-land", "land", default=True, show_default=True,
+    help="Land the record and its patch as their own PR, from a fresh origin/main in the loop "
+    "worktree, with the patch's tensors on its evidence branch (#13500). --no-land writes "
+    "them to --wiki-dir only.",
+)  # fmt: skip
 @wiki_dir_option()
-def record_command(plan_dir: Path, family: Path, model_name: str, wiki_dir: Path) -> None:
+def record_command(plan_dir: Path, family: Path, model_name: str, land: bool,
+                   wiki_dir: Path) -> None:  # fmt: skip
     """Seal the chosen patch of the plan in PLAN_DIR, and write its draft fix record.
 
-    PLAN_DIR is the folder of ``fix plan``, with ``summary.json``.
+    PLAN_DIR is the folder of ``fix plan``, with ``summary.json``. By default the record
+    and the patch are landed as a PR, as ``explain --record`` lands an explanation.
 
     Args:
         plan_dir: The plan's folder.
         family: The family file that the plan used.
         model_name: The base model.
-        wiki_dir: The registry to write to.
+        land: Land the record and the patch as their own PR.
+        wiki_dir: The registry to write to with ``--no-land``.
     """
-    record_fix(plan_dir, family, model_name, wiki_dir)
+    if land:
+        land_fix_command(plan_dir, family, model_name)
+    else:
+        record_fix(plan_dir, family, model_name, wiki_dir)
+
+
+def land_fix_command(plan_dir: Path, family: Path, model_name: str) -> None:
+    """Land the plan's fix as a PR, print the PR, and fail cleanly on a bad plan.
+
+    Args:
+        plan_dir: The plan's folder.
+        family: The family file that the plan used.
+        model_name: The base model.
+
+    Raises:
+        click.ClickException: The plan has no summary, or the fix can't be written or landed.
+    """
+    from pydantic import ValidationError
+
+    from openinterpretability.experiment_loop import LoopError
+    from openinterpretability.fix_land import land_fix
+
+    if not (plan_dir / "summary.json").is_file():
+        raise click.ClickException(f"{plan_dir} has no summary.json: run fix plan first")
+    try:
+        url, merged = land_fix(plan_dir, family, model_name)
+    except (ValueError, ValidationError, FileExistsError, LoopError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"fix PR: {url} ({'merged' if merged else 'open'})")
 
 
 def record_fix(plan_dir: Path, family: Path, model_name: str, wiki_dir: Path) -> None:

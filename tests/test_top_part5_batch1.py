@@ -312,7 +312,7 @@ def test_evidence_branch_git_blob_push_load_upload_and_publish(tmp_path, monkeyp
     monkeypatch.setattr(evidence_branch, "_git", fake_git)
     sha1 = evidence.sha256(b"hello")
     assert evidence_branch.blob_commit([sha1]) == "commit123"
-    assert get_calls == [(sha1, default_store)]
+    assert get_calls == [(sha1, None)]  # get reads the default store itself
     update_env = git_calls[1][1]
     assert set(update_env.keys()) == {"GIT_INDEX_FILE"}
     assert Path(update_env["GIT_INDEX_FILE"]).name == "index"
@@ -328,7 +328,7 @@ def test_evidence_branch_git_blob_push_load_upload_and_publish(tmp_path, monkeyp
 
     git_calls.clear()
     monkeypatch.setattr(evidence_branch, "load_branch", lambda _old: [])
-    monkeypatch.setattr(evidence_branch, "blob_commit", lambda _shas: "c1")
+    monkeypatch.setattr(evidence_branch, "blob_commit", lambda _shas, _root, _tensors: "c1")
     evidence_branch.push("b", [sha1], remote="upstream")
     assert ("ls-remote", "--heads", "upstream", "refs/heads/evidence/b") in [
         c[0] for c in git_calls
@@ -380,7 +380,7 @@ def test_evidence_branch_git_blob_push_load_upload_and_publish(tmp_path, monkeyp
         evidence, "get", lambda sha, store: get_calls.append((sha, store)) or b"bytes"
     )
     assert evidence_branch.upload([sha_a, sha_b], root=None, api=FakeApi(True)) == 2
-    assert get_calls == [(sha_a, default_store), (sha_b, default_store)]
+    assert get_calls == [(sha_a, None), (sha_b, None)]  # get reads the default store itself
     assert api_calls[0] == ("exists", evidence.EVIDENCE_REPO, "dataset")
     up_kw = api_calls[1][1]
     assert up_kw["repo_id"] == evidence.EVIDENCE_REPO
@@ -402,7 +402,7 @@ def test_evidence_branch_git_blob_push_load_upload_and_publish(tmp_path, monkeyp
 
     upload_calls = []
 
-    def spy_upload(shas, root=None, api=None):
+    def spy_upload(shas, root=None, api=None, tensors=()):
         upload_calls.append((shas, root, api))
         return len(shas)
 

@@ -29,9 +29,11 @@ def _write(record, path, slim=True):
     return path
 
 
-def _changed(monkeypatch, paths):
-    """The records that ``git diff`` names since the base ref."""
+def _changed(monkeypatch, paths, patches=()):
+    """The records and patches that ``git diff`` names since the base ref."""
     monkeypatch.setattr("openinterpretability.checks.changed_records", lambda wiki, base: paths)
+    monkeypatch.setattr("openinterpretability.cli_evidence_store._added_patches",
+                        lambda wiki, base: list(patches))  # fmt: skip
 
 
 def test_push_with_no_slim_record_pushes_nothing(record, store, tmp_path, monkeypatch):
@@ -50,8 +52,8 @@ def test_push_sends_the_added_records_blobs_to_the_branch(record, store, tmp_pat
     _changed(monkeypatch, [slim, explanation])
     seen = {}
 
-    def push(branch, shas, remote):
-        seen.update(branch=branch, shas=set(shas), remote=remote)
+    def push(branch, shas, remote, tensors=()):
+        seen.update(branch=branch, shas=set(shas), remote=remote, tensors=set(tensors))
         return f"evidence/{branch}"
 
     def git(args, **kwargs):
@@ -66,7 +68,10 @@ def test_push_sends_the_added_records_blobs_to_the_branch(record, store, tmp_pat
     assert out.exit_code == 0, out.output
     assert seen["shas"] == eb.record_refs([slim]) and seen["shas"]
     assert (seen["branch"], seen["remote"]) == ("experiment/x", "up")
-    assert f"Pushed {len(seen['shas'])} evidence blobs to up/evidence/experiment/x." in out.output
+    assert (
+        f"Pushed {len(seen['shas'])} evidence blobs and 0 tensors to up/evidence/experiment/x."
+        in out.output
+    )
 
 
 def test_load_reports_the_blobs_it_copied(monkeypatch):
@@ -97,7 +102,7 @@ def _publish(monkeypatch, tmp_path, missing):
         (root / name).write_text("{}")
     seen = []
 
-    def publish_missing(records):
+    def publish_missing(records, patches=()):
         seen.extend(records)
         return 2, missing
 
@@ -125,7 +130,7 @@ def test_verify_passes_when_every_added_record_has_its_evidence(record, store, t
     _changed(monkeypatch, [_write(record, tmp_path / "r.json")])
     out = CliRunner().invoke(cli, ["evidence", "verify", "--wiki-dir", str(tmp_path)])
     assert out.exit_code == 0, out.output
-    assert "Every added record has its evidence." in out.output
+    assert "Every added record and patch has its blobs." in out.output
 
 
 def test_verify_names_each_record_that_lacks_its_evidence(record, tmp_path, monkeypatch):
