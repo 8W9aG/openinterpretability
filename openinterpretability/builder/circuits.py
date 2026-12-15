@@ -40,6 +40,13 @@ def unit_key(unit: UnitNode) -> str:
 
     Args:
         unit: The unit node whose page href to turn into a URL slug.
+
+    Returns:
+        Hyphen-joined path segment identifying ``unit`` within its model.
+
+    Examples:
+        >>> unit_key(UnitNode("gpt2", 3, 7, "models/gpt2/L3/N7.html"))
+        'L3-N7'
     """
     within = unit.href.removesuffix(".html").split("/", 2)[2]  # after models/<slug>/
     return within.replace("/", "-")
@@ -67,7 +74,16 @@ class CircuitEdge:
 
     @property
     def methods(self) -> list[str]:
-        """The wiring methods that found this edge, sorted."""
+        """The wiring methods that found this edge, sorted.
+
+        Examples:
+            >>> a = UnitNode("gpt2", 0, 1, "models/gpt2/L0/N1.html")
+            >>> b = UnitNode("gpt2", 1, 2, "models/gpt2/L1/N2.html")
+            >>> edge = CircuitEdge(a, b, [Reading(a, None, "weights", 0.5, {}, False),
+            ...                           Reading(b, None, "activations", 0.4, {}, False)])
+            >>> edge.methods
+            ['activations', 'weights']
+        """
         return sorted({r.method for r in self.readings})
 
 
@@ -83,17 +99,36 @@ class Circuit:
 
     @property
     def layers(self) -> tuple[int, int]:
-        """The first and last layer of the circuit."""
+        """The first and last layer of the circuit.
+
+        Examples:
+            >>> a = UnitNode("gpt2", 1, 0, "models/gpt2/L1/N0.html")
+            >>> b = UnitNode("gpt2", 3, 2, "models/gpt2/L3/N2.html")
+            >>> Circuit([a, b], [], {}, 200, 80).layers
+            (1, 3)
+        """
         return min(u.layer for u in self.units), max(u.layer for u in self.units)
 
     @property
     def root(self) -> UnitNode:
-        """The unit the circuit is named after: its first in layout order."""
+        """The unit the circuit is named after: its first in layout order.
+
+        Examples:
+            >>> a = UnitNode("gpt2", 1, 0, "models/gpt2/L1/N0.html")
+            >>> Circuit([a], [], {}, 80, 80).root.href
+            'models/gpt2/L1/N0.html'
+        """
         return self.units[0]
 
     @property
     def verified(self) -> int:
-        """How many of the circuit's units stand VERIFIED."""
+        """How many of the circuit's units stand VERIFIED.
+
+        Examples:
+            >>> a = UnitNode("gpt2", 1, 0, "models/gpt2/L1/N0.html")
+            >>> Circuit([a], [], {}, 80, 80).verified
+            0
+        """
         return sum(u.verified for u in self.units)
 
 
@@ -105,6 +140,13 @@ def circuit_edges(model: ModelNode, rows: dict) -> list[CircuitEdge]:
     Args:
         model: The model node whose studied units supply wiring edges.
         rows: Backfilled wiring rows keyed by record identifier.
+
+    Returns:
+        List of :class:`CircuitEdge` sorted by source layer, target layer, and unit hrefs.
+
+    Examples:
+        >>> circuit_edges(ModelNode("gpt2", "gpt2", 2, "models/gpt2/index.html"), {})
+        []
     """
     units = {u.href: u for layer in model.layers for u in layer.units}
     edges: dict[tuple[str, str], CircuitEdge] = {}
@@ -160,7 +202,14 @@ class Hub:
 
     @property
     def neighbours(self) -> list[UnitNode]:
-        """The units wired to the hub, in layer order, neurons before heads."""
+        """The units wired to the hub, in layer order, neurons before heads.
+
+        Examples:
+            >>> u = UnitNode("gpt2", 0, 1, "models/gpt2/L0/N1.html")
+            >>> h = UnitNode("gpt2", 1, 2, "models/gpt2/L1/N2.html")
+            >>> [n.href for n in Hub(h, [CircuitEdge(u, h)]).neighbours]
+            ['models/gpt2/L0/N1.html']
+        """
         found = {}
         for e in self.edges:
             other = e.target if e.source is self.unit else e.source
@@ -176,6 +225,13 @@ def hubs(model: ModelNode, edges: list[CircuitEdge]) -> list[Hub]:
     Args:
         model: The model node whose total unit count sets the hub threshold.
         edges: All wiring edges between studied units of ``model``.
+
+    Returns:
+        List of :class:`Hub` entries ordered by neighbour count descending.
+
+    Examples:
+        >>> hubs(ModelNode("gpt2", "gpt2", 2, "models/gpt2/index.html"), [])
+        []
     """
     n_units = sum(len(layer.units) for layer in model.layers)
     bar = max(HUB_MIN, HUB_SHARE * n_units)
@@ -199,6 +255,13 @@ def circuits(model: ModelNode, rows: dict) -> list[Circuit]:
     Args:
         model: The model node whose studied units to group into circuits.
         rows: Backfilled wiring rows keyed by record identifier.
+
+    Returns:
+        List of :class:`Circuit` components ordered by unit count descending.
+
+    Examples:
+        >>> circuits(ModelNode("gpt2", "gpt2", 2, "models/gpt2/index.html"), {})
+        []
     """
     return circuits_and_hubs(model, rows)[0]
 
@@ -211,6 +274,13 @@ def circuits_and_hubs(model: ModelNode, rows: dict) -> tuple[list[Circuit], list
     Args:
         model: The model node whose studied units to partition into circuits and hubs.
         rows: Backfilled wiring rows keyed by record identifier.
+
+    Returns:
+        Tuple of ``(circuits, hubs)`` for ``model``.
+
+    Examples:
+        >>> circuits_and_hubs(ModelNode("gpt2", "gpt2", 2, "models/gpt2/index.html"), {})
+        ([], [])
     """
     edges = circuit_edges(model, rows)
     found_hubs = hubs(model, edges)
@@ -267,6 +337,14 @@ def unit_pages(slug: str, found: list[Circuit], found_hubs: list[Hub]) -> dict[s
         slug: The model's URL slug used to build circuit and hub hrefs.
         found: Wiring circuits found for the model.
         found_hubs: Hub units found for the model.
+
+    Returns:
+        Mapping from unit page href to its assigned circuit or hub page href.
+
+    Examples:
+        >>> u = UnitNode("gpt2", 0, 1, "models/gpt2/L0/N1.html")
+        >>> unit_pages("gpt2", [Circuit([u], [], {}, 80, 80)], [])
+        {'models/gpt2/L0/N1.html': 'models/gpt2/circuits/L0-N1.html'}
     """
     pages = {}
     for hub in found_hubs:
@@ -287,6 +365,20 @@ def wiring_view(wiring, slug: str, studied: set[str]) -> dict | None:
         wiring: The wiring block to format, or None.
         slug: The model's URL slug used to build neighbour page hrefs.
         studied: Unit page hrefs that the build writes. Only these neighbours get links.
+
+    Returns:
+        Dictionary with the wiring object and grouped edge rows, or None when ``wiring`` is None.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> wiring_view(None, "gpt2", set()) is None
+        True
+        >>> edge = SimpleNamespace(kind="mlp_neuron", layer=0, index=1, channels={})
+        >>> w = SimpleNamespace(upstream_neurons=[edge], upstream_heads=None,
+        ...                     downstream_neurons=[], downstream_heads=[])
+        >>> view = wiring_view(w, "gpt2", {"models/gpt2/L0/N1.html"})
+        >>> view["groups"][0][1][0]["href"]
+        'models/gpt2/L0/N1.html'
     """
     if wiring is None:
         return None

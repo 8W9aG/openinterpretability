@@ -69,6 +69,9 @@ def record_to_row(record: AuditRecord, *, with_json: bool = True) -> dict:
     Args:
         record: The audit record to turn into a flat row dictionary.
         with_json: When ``True``, include ``record_json`` with the full record as JSON (#4652).
+
+    Returns:
+        Flat dictionary of unit, submission, and verdict column values.
     """
     sub = record.submission
     row = {
@@ -173,6 +176,9 @@ def experiment_row(exp: Experiment, corpus_sources: Sources = None, *, with_json
             sources.
         with_json: When ``True``, include ``record_json`` with the full record as JSON
             (:func:`record_to_row`).
+
+    Returns:
+        Complete row dictionary matching :data:`REGISTRY_SCHEMA`.
     """
     sub, verdict = exp.record.submission, exp.record.verdict
     metrics, scores = verdict.metrics, verdict.explanation_scores
@@ -284,6 +290,13 @@ def records_to_table(
         experiments: The site-tree experiments to export.
         corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
         with_json: When ``True``, include the ``record_json`` column.
+
+    Returns:
+        PyArrow table with one row per experiment in deterministic unit order.
+
+    Examples:
+        >>> records_to_table([], with_json=False).num_rows
+        0
     """
     schema = registry_schema(with_json)
     return pa.Table.from_batches(list(record_batches(experiments, corpus_sources, with_json)),
@@ -295,6 +308,13 @@ def registry_schema(with_json: bool = True) -> pa.Schema:
 
     Args:
         with_json: When ``True``, keep the ``record_json`` column in the returned schema.
+
+    Returns:
+        PyArrow schema for the registry Parquet table.
+
+    Examples:
+        >>> "record_json" in registry_schema().names, "record_json" in registry_schema(False).names
+        (True, False)
     """
     if with_json:
         return REGISTRY_SCHEMA
@@ -314,6 +334,13 @@ def record_batches(experiments: Sequence[Experiment], corpus_sources: Sources = 
         experiments: The site-tree experiments to export in sorted order.
         corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
         with_json: When ``True``, include ``record_json`` in each batch.
+
+    Yields:
+        PyArrow record batches of at most :data:`BATCH_ROWS` rows in fixed unit order.
+
+    Examples:
+        >>> list(record_batches([]))
+        []
     """
     widths = mlp_widths(e.record for e in experiments)
     order = sorted(experiments, key=_experiment_order)  # from the unit, not a whole row
@@ -380,6 +407,16 @@ def export_registry(
         output_dir: The site root directory where ``data/`` files are written.
         corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
         with_json: When ``True``, include the ``record_json`` column.
+
+    Returns:
+        Path to the written ``data/registry.parquet`` file under ``output_dir``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     out = export_registry([], Path(tmp), with_json=False)
+        ...     out.name, (Path(tmp) / "data" / "manifest.json").is_file()
+        ('registry.parquet', True)
     """
     data_dir = Path(output_dir) / "data"
     (data_dir / "snapshots").mkdir(parents=True, exist_ok=True)
