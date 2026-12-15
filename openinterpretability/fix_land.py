@@ -157,7 +157,7 @@ def land_fix(plan_dir: Path, family: Path, model_name: str) -> tuple[str, bool]:
     sh(["git", "commit", "--quiet", "-m", title])  # pragma: no mutate, equivalent: see above
     openinterpretability(["check", "--base-ref", "origin/main"])
     openinterpretability(["evidence", "push"])  # the patch's tensors (#13495)
-    sh(["git", "push", "--quiet", "-u", "origin", branch])
+    sh(["git", "push", "--quiet", "-u", "origin", branch])  # pragma: no mutate, as the commit
     sh(["gh", "pr", "create", "--title", title, "--body", pr_body(record)])
     url = pr_url()
     say(f"fix PR: {url}")
