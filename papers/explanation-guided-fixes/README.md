@@ -71,7 +71,7 @@ The question is whether the sites that the explanation names give a better fix t
 
 ![MEMIT + early MLPs beats every fix at the explanation's sites on both axes](media/frontier.svg)
 
-**Figure 1.** MEMIT + early MLPs beats every fix at the explanation's sites on both axes. Each mark is one setting, averaged over 2 folds (and 3 replicates for trained single arms). The line joins the 14 frontier settings, and the grey line marks the floor of 0.8. The x axis is logarithmic. The groups appear in turn, and then the frontier.
+**Figure 1.** MEMIT + early MLPs beats every fix at the explanation's sites on both axes. Each mark is one setting, averaged over 2 folds (and 3 replicates for trained single arms). The line joins the 14 frontier settings, and the grey line marks the floor of 0.8. Open diamonds are two-arm stacks: full-rank MEMIT, then a later arm fitted on the prompts that MEMIT still gets wrong. The labels name the knee and the chosen fix. The x axis is logarithmic. The groups appear in turn, and then the frontier.
 
 **Table 1.** The generality and interference of the main settings. Each value is the mean over folds and replicates, and the range is over its fits: six for a trained single arm, and two (one per fold) for E, F, G, H and stacks. The remaining settings are in `results.jsonl`.
 

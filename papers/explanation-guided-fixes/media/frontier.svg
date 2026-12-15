@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 561" width="760" height="561" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 579" width="760" height="579" role="img">
 <title>70 settings. The chosen fix, F-full+heads-all-r1-mu1, fixes 0.84 of the unseen failures at a token KL of 0.011. The best setting at the explanation&#x27;s sites, B-r4-gated, fixes 0.88 at 0.043.</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
@@ -27,8 +27,8 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
 .sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
-@keyframes g0{0%{opacity:0}8.0%{opacity:1}100%{opacity:1}}.g0{animation:g0 10s step-end infinite;opacity:1}@keyframes g1{0%{opacity:0}26.0%{opacity:1}100%{opacity:1}}.g1{animation:g1 10s step-end infinite;opacity:1}@keyframes g2{0%{opacity:0}44.0%{opacity:1}100%{opacity:1}}.g2{animation:g2 10s step-end infinite;opacity:1}@keyframes g3{0%{opacity:0}62.0%{opacity:1}100%{opacity:1}}.g3{animation:g3 10s step-end infinite;opacity:1}@keyframes front{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.front{animation:front 10s step-end infinite;opacity:1}</style>
-<rect class="bg" width="760" height="561" rx="10"/>
+@keyframes g0{0%{opacity:0}8.0%{opacity:1}100%{opacity:1}}.g0{animation:g0 10s step-end infinite;opacity:1}@keyframes g1{0%{opacity:0}26.0%{opacity:1}100%{opacity:1}}.g1{animation:g1 10s step-end infinite;opacity:1}@keyframes g2{0%{opacity:0}44.0%{opacity:1}100%{opacity:1}}.g2{animation:g2 10s step-end infinite;opacity:1}@keyframes g3{0%{opacity:0}62.0%{opacity:1}100%{opacity:1}}.g3{animation:g3 10s step-end infinite;opacity:1}@keyframes g4{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.g4{animation:g4 10s step-end infinite;opacity:1}@keyframes front{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.front{animation:front 10s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="579" rx="10"/>
 <text x="20.0" y="30.0" class="title">MEMIT + early MLPs beats every fix</text>
 <text x="20.0" y="53.0" class="title">at the explanation&#x27;s sites on both axes</text>
 <text x="20.0" y="73.0" class="sub">Each mark is one fix setting, averaged over 2 folds of wordings (and 3 replicates where trained).</text>
@@ -69,10 +69,6 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <path class="fc3 ring g0" d="M300.9 374.6L309.9 374.6L309.9 383.6L300.9 383.6Z"/>
 <path class="fc3 ring g0" d="M125.1 352.4L134.1 352.4L134.1 361.4L125.1 361.4Z"/>
 <path class="fc3 ring g0" d="M65.5 417.8L74.5 417.8L74.5 426.8L65.5 426.8Z"/>
-<path class="fc3 ring g0" d="M275.9 297.4L284.9 297.4L284.9 306.4L275.9 306.4Z"/>
-<path class="fc3 ring g0" d="M293.6 251.3L302.6 251.3L302.6 260.3L293.6 260.3Z"/>
-<path class="fc3 ring g0" d="M271.3 288.6L280.3 288.6L280.3 297.6L271.3 297.6Z"/>
-<path class="fc3 ring g0" d="M271.0 315.7L280.0 315.7L280.0 324.7L271.0 324.7Z"/>
 <circle class="fc2 ring g1" cx="389.1" cy="162.6" r="5"/>
 <circle class="fc2 ring g1" cx="450.0" cy="166.0" r="5"/>
 <circle class="fc2 ring g1" cx="533.9" cy="163.8" r="5"/>
@@ -102,18 +98,6 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <circle class="fc2 ring g1" cx="245.0" cy="363.4" r="5"/>
 <circle class="fc2 ring g1" cx="434.1" cy="292.4" r="5"/>
 <circle class="fc2 ring g1" cx="405.1" cy="286.1" r="5"/>
-<circle class="fc2 ring g1" cx="350.5" cy="167.8" r="5"/>
-<circle class="fc2 ring g1" cx="339.8" cy="164.2" r="5"/>
-<circle class="fc2 ring g1" cx="338.7" cy="181.0" r="5"/>
-<circle class="fc2 ring g1" cx="337.3" cy="182.8" r="7"/>
-<circle class="fc2 ring g1" cx="578.9" cy="162.9" r="5"/>
-<circle class="fc2 ring g1" cx="545.4" cy="156.4" r="5"/>
-<circle class="fc2 ring g1" cx="555.8" cy="165.2" r="5"/>
-<circle class="fc2 ring g1" cx="495.7" cy="173.9" r="5"/>
-<circle class="fc2 ring g1" cx="449.6" cy="200.0" r="5"/>
-<circle class="fc2 ring g1" cx="390.5" cy="213.7" r="5"/>
-<circle class="fc2 ring g1" cx="277.8" cy="277.4" r="5"/>
-<circle class="fc2 ring g1" cx="373.7" cy="212.5" r="5"/>
 <path class="fc1 ring g2" d="M445.0 180.9L451.0 191.7L439.0 191.7Z"/>
 <path class="fc1 ring g2" d="M439.2 181.6L445.2 192.4L433.2 192.4Z"/>
 <path class="fc1 ring g2" d="M439.3 166.1L445.3 176.9L433.3 176.9Z"/>
@@ -122,7 +106,6 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <path class="fc1 ring g2" d="M445.3 229.3L451.3 240.1L439.3 240.1Z"/>
 <path class="fc1 ring g2" d="M449.8 183.0L455.8 193.8L443.8 193.8Z"/>
 <path class="fc1 ring g2" d="M429.0 186.9L435.0 197.7L423.0 197.7Z"/>
-<path class="fc1 ring g2" d="M425.2 189.6L431.2 200.4L419.2 200.4Z"/>
 <circle class="open sneutral g3" cx="403.9" cy="181.9" r="5"/>
 <circle class="open sneutral g3" cx="515.8" cy="189.7" r="5"/>
 <circle class="open sneutral g3" cx="412.9" cy="180.6" r="5"/>
@@ -130,7 +113,25 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <circle class="open sneutral g3" cx="409.3" cy="410.3" r="5"/>
 <circle class="open sneutral g3" cx="445.6" cy="404.0" r="5"/>
 <circle class="open sneutral g3" cx="424.9" cy="412.4" r="5"/>
-<text x="331.3" y="170.8" class="small front" text-anchor="end">chosen: F-full+heads-all-r1-mu1</text>
+<path class="open sc2 g4" d="M280.4 295.7L286.6 301.9L280.4 308.2L274.1 301.9Z"/>
+<path class="open sc2 g4" d="M298.1 249.6L304.3 255.8L298.1 262.1L291.8 255.8Z"/>
+<path class="open sc2 g4" d="M425.2 189.4L431.4 195.6L425.2 201.9L418.9 195.6Z"/>
+<path class="open sc2 g4" d="M350.5 161.6L356.8 167.8L350.5 174.1L344.3 167.8Z"/>
+<path class="open sc2 g4" d="M339.8 157.9L346.0 164.2L339.8 170.4L333.5 164.2Z"/>
+<path class="open sc2 g4" d="M338.7 174.7L345.0 181.0L338.7 187.2L332.5 181.0Z"/>
+<path class="open sc2 g4" d="M337.3 174.1L346.1 182.8L337.3 191.6L328.6 182.8Z"/>
+<path class="open sc2 g4" d="M578.9 156.6L585.2 162.9L578.9 169.1L572.7 162.9Z"/>
+<path class="open sc2 g4" d="M545.4 150.1L551.7 156.4L545.4 162.6L539.2 156.4Z"/>
+<path class="open sc2 g4" d="M555.8 158.9L562.1 165.2L555.8 171.4L549.6 165.2Z"/>
+<path class="open sc2 g4" d="M495.7 167.6L502.0 173.9L495.7 180.1L489.5 173.9Z"/>
+<path class="open sc2 g4" d="M449.6 193.8L455.9 200.0L449.6 206.3L443.4 200.0Z"/>
+<path class="open sc2 g4" d="M390.5 207.5L396.7 213.7L390.5 220.0L384.2 213.7Z"/>
+<path class="open sc2 g4" d="M275.8 286.9L282.1 293.1L275.8 299.4L269.6 293.1Z"/>
+<path class="open sc2 g4" d="M275.5 313.9L281.8 320.2L275.5 326.4L269.3 320.2Z"/>
+<path class="open sc2 g4" d="M277.8 271.1L284.0 277.4L277.8 283.6L271.5 277.4Z"/>
+<path class="open sc2 g4" d="M373.7 206.3L380.0 212.5L373.7 218.8L367.5 212.5Z"/>
+<text x="333.8" y="152.2" class="small front" text-anchor="end">knee: F-full+mlp-early-r1-mu1</text>
+<text x="323.3" y="186.8" class="small front" text-anchor="end">chosen: F-full+heads-all-r1-mu1</text>
 <path class="grid g2" d="M413.7 178.7L471.7 215.0"/>
 <text x="473.7" y="221.0" class="small g2">best at the explanation&#x27;s sites: B-r4-gated</text>
 <text x="18.0" y="127.0" class="small">share of unseen failures fixed</text>
@@ -143,4 +144,6 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <text x="35.0" y="513.0" class="small">the explanation&#x27;s site (A, B)</text>
 <circle class="open sneutral" cx="395.0" cy="509.0" r="5"/>
 <text x="405.0" y="513.0" class="small">null: random heads (D), placebo (P)</text>
+<path class="open sc2" d="M25.0 520.8L31.2 527.0L25.0 533.2L18.8 527.0Z"/>
+<text x="35.0" y="531.0" class="small">two-arm stack: MEMIT (F-full) + a later arm</text>
 </svg>

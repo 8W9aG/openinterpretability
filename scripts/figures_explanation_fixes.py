@@ -2,8 +2,8 @@
 
 Each setting has one colour and one shape by how its site was chosen, so that no point
 rests on colour alone. The explanation's sites (A, B) are triangles. Sites chosen without
-it are circles. The edits that train no weights (E, F) are squares. The nulls (D, P) are
-open grey circles.
+it are circles. The edits that train no weights (E, F, G, H) are squares. The nulls (D, P)
+are open grey circles. A two-arm stack (#5220) is an open diamond.
 """
 
 import math
@@ -22,6 +22,7 @@ GROUPS = (
     ("free", "circle", "fc2 ring", "site or arm chosen without the explanation"),
     ("guided", "triangle", "fc1 ring", "the explanation's site (A, B)"),
     ("null", "circle", "open sneutral", "null: random heads (D), placebo (P)"),
+    ("stack", "diamond", "open sc2", "two-arm stack: MEMIT (F-full) + a later arm"),
 )  # fmt: skip
 NAMES = {"A": "copy heads (A)", "B": "fact-layer MLPs (B)", "C": "every MLP (C)",
          "D": "random heads (D)", "P": "placebo (P)", "mlp-early": "early MLPs",
@@ -36,15 +37,18 @@ def group(setting: str) -> str:
         setting: The setting, such as ``B-r1-mu1``, ``F-full`` or ``F-full+heads-all-r1-mu1``.
 
     Returns:
-        ``edit``, ``free``, ``guided`` or ``null``.
+        ``edit``, ``free``, ``guided``, ``null``, or ``stack`` for a stack's setting or draft.
 
     Examples:
-        >>> [group(s) for s in ("E", "F-alpha-r1", "G", "H", "B-r4-gated", "A-r1-mu1",
-        ...                     "D-r1-mu1", "P-r4-mu1", "layer3-mu1", "F-full+heads-all-r1-mu1")]
-        ['edit', 'edit', 'edit', 'edit', 'guided', 'guided', 'null', 'null', 'free', 'free']
+        >>> [group(s) for s in ("E", "F-alpha-r1", "G", "H", "B-r4-gated", "A-r1-mu1")]
+        ['edit', 'edit', 'edit', 'edit', 'guided', 'guided']
+        >>> [group(s) for s in ("D-r1-mu1", "P-r4-mu1", "layer3-mu1", "F-full+heads-all-r1-mu1",
+        ...                     "heads-all-r1-f0-s0-mu1-on-F-full-stack")]
+        ['null', 'null', 'free', 'stack', 'stack']
     """
-    part = setting.split("+")[-1]
-    head = part.split("-")[0]
+    if "+" in setting or "-on-" in setting:
+        return "stack"
+    head = setting.split("-")[0]
     if head in ("E", "F", "G", "H"):
         return "edit"
     if head in ("A", "B"):
@@ -76,11 +80,11 @@ def label(draft: str) -> str:
 
 
 def _shape(fig: Figure, shape: str, x: float, y: float, size: float, style: str) -> None:
-    """One mark: a circle, a triangle or a square.
+    """One mark: a circle, a triangle, a square or a diamond.
 
     Args:
         fig: The figure.
-        shape: ``circle``, ``triangle`` or ``square``.
+        shape: ``circle``, ``triangle``, ``square`` or ``diamond``.
         x: The mark's centre, in pixels.
         y: The mark's centre, in pixels.
         size: The mark's radius, in pixels.
@@ -91,6 +95,9 @@ def _shape(fig: Figure, shape: str, x: float, y: float, size: float, style: str)
     elif shape == "triangle":
         h = size * 1.2
         fig.path([(x, y - h), (x + h, y + h * 0.8), (x - h, y + h * 0.8)], style, close=True)
+    elif shape == "diamond":
+        h = size * 1.25
+        fig.path([(x, y - h), (x + h, y), (x, y + h), (x - h, y)], style, close=True)
     else:
         h = size * 0.9
         fig.path([(x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h)], style,
@@ -107,7 +114,7 @@ def _log(value: float) -> float:
 
 
 def _legend(fig: Figure, y: float) -> None:
-    """Each group's mark and name, in two rows.
+    """Each group's mark and name, two to a row.
 
     Args:
         fig: The figure.
@@ -117,7 +124,7 @@ def _legend(fig: Figure, y: float) -> None:
         x, row = 20.0 + 370 * (i % 2), y + 18 * (i // 2)
         _shape(fig, shape, x + 5, row - 4, 5, style)
         fig.text(x + 15, row, name, "small")
-    fig.bottom = y + 18
+    fig.bottom = y + 18 * ((len(GROUPS) - 1) // 2)
 
 
 def _frontier_title(chosen: dict, settings: list[dict]) -> list[str]:
@@ -195,24 +202,30 @@ def frontier(rows: list[dict]) -> Figure:
                 _shape(fig, shape, x, y, 7 if r["chosen"] else 5, f"{style} g{i}")
         fig.motion += reveal(f"g{i}", 8 + 18 * i, CYCLE)
     fig.motion += reveal("front", 80, CYCLE)
-    _annotate(fig, panel, chosen, guided)
+    knee = next((r for r in settings if r["knee"] and not r["chosen"]), None)
+    _annotate(fig, panel, chosen, guided, knee)
     fig.text(panel.left - 52, panel.top - 8, "share of unseen failures fixed", "small")
     panel.x_title("token KL from the base model on ordinary text (nats, log scale)")
     _legend(fig, panel.top + panel.height + 60)
     return fig
 
 
-def _annotate(fig: Figure, panel: Panel, chosen: dict, guided: dict) -> None:
-    """Name the chosen setting, and the best setting at the explanation's sites.
+def _annotate(fig: Figure, panel: Panel, chosen: dict, guided: dict, knee: dict | None) -> None:
+    """Name the chosen setting, the knee, and the best setting at the explanation's sites.
 
     Args:
         fig: The figure.
         panel: The frontier's panel.
         chosen: The chosen setting's row.
         guided: The best guided setting's row.
+        knee: The knee's row, or None when the knee is the chosen setting.
     """
+    if knee:
+        x, y = panel.x(_log(knee["interference"])), panel.y(knee["generality"])
+        fig.text(x - 6, y - 12, f"knee: {knee['setting']}", "small front", "end")
     x, y = panel.x(_log(chosen["interference"])), panel.y(chosen["generality"])
-    fig.text(x - 6, y - 12, f"chosen: {chosen['setting']}", "small front", "end")
+    # Level with the mark, so that it clears the knee's label above it.
+    fig.text(x - 14, y + 4, f"chosen: {chosen['setting']}", "small front", "end")
     x, y = panel.x(_log(guided["interference"])), panel.y(guided["generality"])
     low = panel.y(0.7)  # an empty band between the low-rank fits and the edits
     fig.line(x + 2, y + 7, x + 60, low - 10, "grid g2")

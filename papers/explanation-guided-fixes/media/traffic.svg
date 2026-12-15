@@ -61,7 +61,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <text x="336.6" y="188.4" class="small">random heads (D), rank 1</text>
 <circle class="fc2 ring" cx="579.1" cy="215.6" r="5"/>
 <text x="458.5" y="219.6" class="small">early MLPs, rank 4</text>
-<circle class="fc2 ring" cx="259.2" cy="257.2" r="5"/>
+<path class="open sc2" d="M259.2 250.9L265.5 257.2L259.2 263.4L253.0 257.2Z"/>
 <text x="268.2" y="261.2" class="small">MEMIT + random heads, rank 1</text>
 <circle class="fc2 ring" cx="447.1" cy="278.0" r="5"/>
 <text x="307.9" y="282.0" class="small">every MLP (C), rank 1</text>

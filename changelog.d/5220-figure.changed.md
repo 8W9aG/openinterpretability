@@ -1,0 +1,1 @@
+- The frontier figure of the explanation-guided fixes paper marks the two-arm stacks as open diamonds and names the knee (#5220).
