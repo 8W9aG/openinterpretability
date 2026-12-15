@@ -1,7 +1,7 @@
 """Checks of a 16-bit record's dtype and of its recorded probe results."""
 
 from openinterpretability.core.schemas import AdversarialTestResult, ReviewPolicy
-from openinterpretability.half_precision import compare_dtype, recorded_pass
+from openinterpretability.half_precision import compare_dtype, recorded_pass, rederived
 from openinterpretability.reproduce import ReproductionReport
 
 POLICY = ReviewPolicy()
@@ -41,3 +41,26 @@ def test_a_probe_without_its_number_fails():
 def test_a_probe_with_its_number_follows_the_rule():
     assert recorded_pass(probe(activation=0.0), POLICY, 1.0) is True
     assert recorded_pass(probe(activation=0.9), POLICY, 1.0) is False
+    assert (
+        recorded_pass(
+            probe(kind="positive_holdout", expected_active=True, activation=0.9), POLICY, 1.0
+        )
+        is True
+    )
+    assert recorded_pass(probe(activation=POLICY.activation_threshold), POLICY, 1.0) is None
+
+
+def test_matching_half_dtype_and_auto_pin_do_not_warn(record):
+    for pinned, loaded in (("bfloat16", "bfloat16"), ("auto", "float32")):
+        report = ReproductionReport(None, record)
+        compare_dtype("record", pinned, loaded, report)
+        assert report.ok and report.warnings == []
+
+
+def test_rederived_preserves_first_token_floor(record):
+    from openinterpretability.agents.reviewer import review_metrics
+
+    results = record.verdict.adversarial_test_results
+    metrics = review_metrics(results, POLICY, independent=True, first_token_floor=True)
+    verdict = record.verdict.model_copy(update={"metrics": metrics, "policy": POLICY})
+    assert rederived(verdict).metrics.first_token_floor is True

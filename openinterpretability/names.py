@@ -67,7 +67,11 @@ def _download(wheel: Path) -> None:
 
 
 def model_path() -> Path:
-    """The unpacked model, downloaded and checked on first use."""
+    """The unpacked model, downloaded and checked on first use.
+
+    Returns:
+        Directory path of the unpacked ``en_core_web_trf`` spaCy model.
+    """
     root = _cache_dir() / MODEL
     path = root / "en_core_web_trf" / MODEL
     if not path.exists():
@@ -138,6 +142,9 @@ def person_matches(text: str) -> tuple[tuple[int, int, str], ...]:
 
     Args:
         text: The document text to search for person names.
+
+    Returns:
+        Sorted ``(start, end, PERSON)`` character spans for detected person names.
     """
     if not text.strip():
         return ()
@@ -156,6 +163,9 @@ def pos_matches(text: str) -> tuple[tuple[int, int, str], ...]:
 
     Args:
         text: The document text to tag with parts of speech.
+
+    Returns:
+        Ordered ``(start, end, tag)`` character spans with universal part-of-speech tags.
     """
     if not text.strip():
         return ()

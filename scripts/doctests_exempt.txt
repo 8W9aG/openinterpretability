@@ -350,3 +350,14 @@ openinterpretability/superposition_finders.py::last_token_activations  collects 
 openinterpretability/superposition_finders.py::grammatical_number  collects agreement activations through a model runner and fits sparse probes; tests/test_superposition_finders.py tests it
 openinterpretability/wiring_backfill.py::wire  computes weight and activation wiring for an archived record through a model runner; tests/test_wiring_backfill.py tests it
 openinterpretability/wiring_backfill.py::backfill  loads model runners and appends wiring rows for archived records; tests/test_wiring_backfill.py tests it
+openinterpretability/blends.py::build_blend  downloads and samples corpus presets from Hugging Face Hub; tests/test_corpus.py tests it with faked Hub fixtures
+openinterpretability/corpus_layouts.py::chat_formatter  queries Hugging Face Hub and downloads a tokenizer; tests/test_corpus_layouts.py tests it with stubs
+openinterpretability/corpus_rebuild.py::rebuild  downloads and rebuilds corpus presets from Hugging Face Hub; tests/test_corpus.py tests it with stubs
+openinterpretability/langid.py::model_path  downloads lid.176.ftz from dl.fbaipublicfiles.com into the host cache; tests/test_langid.py tests it with monkeypatch
+openinterpretability/langid.py::predict  loads the downloaded fastText lid.176.ftz model through model_path; tests/test_langid.py tests it with a fake model
+openinterpretability/langid.py::detect  classifies documents through predict and the downloaded fastText model; tests/test_langid.py tests it with a fake model
+openinterpretability/names.py::model_path  downloads and unpacks the 460 MB spaCy en_core_web_trf wheel into the host cache; tests/test_names.py tests it with monkeypatch
+openinterpretability/names.py::person_matches  runs the downloaded spaCy en_core_web_trf model and caches annotations on disk; tests/test_names.py tests it with a fake pipeline
+openinterpretability/names.py::pos_matches  runs the downloaded spaCy en_core_web_trf model and caches annotations on disk; tests/test_names.py tests it with a fake pipeline
+openinterpretability/toxicity.py::toxicity_matches  downloads and runs the 500 MB RoBERTa toxicity model with on-disk caching; tests/test_toxicity.py tests it with a fake scorer
+openinterpretability/toxicity.py::hate_matches  downloads and runs the 500 MB RoBERTa hate-speech model with on-disk caching; tests/test_toxicity.py tests it with a fake scorer
