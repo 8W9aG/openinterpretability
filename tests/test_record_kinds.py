@@ -4,7 +4,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from openinterpretability.core.record_kinds import RECORD_KINDS, REPRODUCIBLE, reproducible
+from openinterpretability.core.record_kinds import (
+    RECORD_KINDS,
+    REPRODUCIBLE,
+    record_model_slug,
+    reproducible,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,3 +56,23 @@ def test_the_module_run_as_a_script_in_this_process_prints_the_prefixes(capsys):
 
     runpy.run_path(str(ROOT / "openinterpretability/core/record_kinds.py"), run_name="__main__")
     assert capsys.readouterr().out.split() == list(REPRODUCIBLE)
+
+
+def test_record_model_slug_extracts_directory_for_reproducible_records():
+    assert record_model_slug("wiki/experiments/Qwen--Qwen2.5-3B/L0/N1-positive/1.json") == (
+        "Qwen--Qwen2.5-3B"
+    )
+    assert record_model_slug(Path("wiki/explanations/Qwen--Qwen2.5-3B/abc/1.json")) == (
+        "Qwen--Qwen2.5-3B"
+    )
+    assert record_model_slug("wiki/experiments/m/1.json") == "m"
+    assert (
+        record_model_slug(
+            "/work/experiments/repo/wiki/explanations/openai-community--gpt2/a/1.json"
+        )
+        == "openai-community--gpt2"
+    )
+    assert record_model_slug("wiki/experiments/stray.json") is None
+    assert record_model_slug("wiki/other/experiments") is None
+    assert record_model_slug("r.json") is None
+    assert record_model_slug("wiki/circuits/m/a/1.json") is None

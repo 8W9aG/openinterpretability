@@ -82,6 +82,13 @@ from openinterpretability.core.paths import experiments_dir
     "fail without a download. Default: any model.",
 )
 @click.option(
+    "--model-slug",
+    "model_slugs",
+    multiple=True,
+    help="Only reproduce records under these model directories (repeatable, for example "
+    "Qwen--Qwen2.5-3B).",
+)
+@click.option(
     "--allowed-signers",
     default=Path(".github/allowed_signers"),
     show_default=True,
@@ -102,6 +109,7 @@ def reproduce(
     device,
     corpora,
     allowed_models,
+    model_slugs,
     allowed_signers,
 ):
     """Re-run experiment and explanation records against their pinned model (no LLM calls).
@@ -125,6 +133,7 @@ def reproduce(
         device: Compute device name (``cpu``, ``cuda``, ``mps``, or ``auto``).
         corpora: Corpus paths whose scans to check by SHA-256.
         allowed_models: Allowed Hugging Face model IDs, or empty for any model.
+        model_slugs: Model-slug directory names to restrict reproduction to, or empty for all.
         allowed_signers: Path to the ``allowed_signers`` file.
     """
     import os
@@ -134,7 +143,7 @@ def reproduce(
     from openinterpretability.reproduce import Tolerance
     from openinterpretability.signing import allowed_signers_text, landing_times
 
-    paths = _chosen_records(records, base_ref, sample, sample_date, wiki_dir)
+    paths = _chosen_records(records, base_ref, sample, sample_date, wiki_dir, model_slugs)
     if not paths:
         click.echo("No records to reproduce.")
         return

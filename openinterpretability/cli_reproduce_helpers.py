@@ -54,7 +54,9 @@ def _check_all(reproducer, paths, in_actions: bool, time_budget: float | None):
     return results, [], signed
 
 
-def _chosen_records(records, base_ref, sample, sample_date, wiki_dir) -> list[Path]:
+def _chosen_records(
+    records, base_ref, sample, sample_date, wiki_dir, model_slugs: tuple[str, ...] = ()
+) -> list[Path]:
     """Return the named records, then the branch's changes, then the day's sample.
 
     Args:
@@ -63,10 +65,12 @@ def _chosen_records(records, base_ref, sample, sample_date, wiki_dir) -> list[Pa
         sample: Number of rotating sample records to include.
         sample_date: Date that selects the rotating sample, or ``None`` for today.
         wiki_dir: Registry wiki directory.
+        model_slugs: Optional model-slug directories to filter the selected records by.
     """
     from datetime import UTC, datetime
 
     from openinterpretability.checks import changed_records
+    from openinterpretability.core.record_kinds import record_model_slug
     from openinterpretability.reproduce import rotating_sample
 
     paths = list(records)
@@ -76,6 +80,9 @@ def _chosen_records(records, base_ref, sample, sample_date, wiki_dir) -> list[Pa
         day = (sample_date or datetime.now(UTC)).date()
         registry = sorted(experiments_dir(wiki_dir).rglob("*.json"))
         paths += [p for p in rotating_sample(registry, sample, day) if p not in paths]
+    if model_slugs:
+        wanted = set(model_slugs)
+        paths = [p for p in paths if record_model_slug(p) in wanted]
     return paths
 
 
@@ -165,16 +172,30 @@ class _Reproducer:
     def load(self, model: str, revision, dtype: str, attn):
         """The runner for ``model`` at ``revision`` in ``dtype``, loaded once.
 
+        Cached runners for other models are dropped before loading a new model so multi-model
+        runs do not keep every previous model resident in memory (#13472).
+
         Args:
             model: Hugging Face model identifier.
             revision: Pinned model revision hash, or ``None``.
             dtype: Torch dtype string for model weights.
             attn: Attention implementation name, or ``None``.
         """
+        import gc
+
+        import torch
+
         from openinterpretability.cli import _load_runner
 
         key = (model, revision, dtype, attn)
         if key not in self.runners:
+            stale = [other for other in self.runners if other[0] != model]
+            if stale:
+                for other in stale:
+                    del self.runners[other]
+                gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
             self.runners[key] = _load_runner(model, self.device, dtype, revision, attn)
         return self.runners[key]
 
