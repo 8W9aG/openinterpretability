@@ -281,3 +281,8 @@ openinterpretability/harness/cuda_devices.py::plan_cuda  reads host CUDA device 
 openinterpretability/harness/attribution.py::attribution_patching  needs a model runner with forward and backward passes; tests/test_harness_attribution.py tests it on a toy model
 openinterpretability/harness/specificity.py::specificity  needs a WordNet Lexicon, model runner, and auditable unit; tests/test_harness_specificity.py tests it with stubs
 openinterpretability/harness/superpositions.py::scan_superposition  needs a model runner and corpus to run scan_latent; tests/test_superpositions.py and tests/test_harness_superpositions.py test it on a toy model
+openinterpretability/harness/causal.py::causal_metrics  needs a model runner and counterfactual patching setup; tests/test_harness_causal.py tests it on a toy model
+openinterpretability/harness/crossref.py::align_layer  loads a dictionary checkpoint through load_spec and reads model MLP weights; tests/test_crossref.py and tests/test_harness_crossref.py test it
+openinterpretability/harness/dreaming.py::dream  needs a differentiable model runner with forward and backward passes; tests/test_dreaming.py tests it on a toy model
+openinterpretability/harness/memory.py::load_causal_lm  loads a Hugging Face AutoModelForCausalLM checkpoint and optional accelerate disk offload; tests/test_memory.py and tests/test_harness_memory.py test it with stubs
+openinterpretability/harness/patchscope.py::patchscope  needs a hooked decoder-layer runner and tokenizer for greedy decoding; tests/test_patchscope.py and tests/test_harness_patchscope.py test it
