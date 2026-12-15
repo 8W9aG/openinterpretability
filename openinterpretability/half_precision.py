@@ -18,6 +18,13 @@ def reproduction_dtype(dtype: str) -> str:
 
     Args:
         dtype: The recorded dtype name to map.
+
+    Returns:
+        ``"float32"`` when ``dtype`` is in :data:`HALF`, else ``dtype``.
+
+    Examples:
+        >>> reproduction_dtype("bfloat16"), reproduction_dtype("float32")
+        ('float32', 'float32')
     """
     return "float32" if dtype in HALF else dtype
 
@@ -33,6 +40,13 @@ def compare_dtype(stage: str, pinned: str, loaded: str, report) -> None:
         pinned: The dtype name that ``stage`` pins, or ``"auto"``.
         loaded: The dtype name of the loaded model weights.
         report: The report object that collects failures and warnings.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> report = SimpleNamespace(warnings=[], fail=lambda msg: None)
+        >>> compare_dtype("scan", "bfloat16", "float32", report)
+        >>> len(report.warnings)
+        1
     """
     if pinned not in {"auto", loaded} and reproduction_dtype(pinned) != loaded:
         report.fail(f"loaded {loaded} weights; the {stage} pins {pinned}")
@@ -55,6 +69,19 @@ def recorded_pass(result, policy, scale: float) -> bool | None:
         result: One recorded adversarial test result.
         policy: The review policy with thresholds and tolerances.
         scale: The positive activation scale factor for the unit.
+
+    Returns:
+        ``True`` or ``False`` when the recorded value settles pass or fail outside
+        :data:`ROUNDING`, else ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.schemas import ReviewPolicy
+        >>> item = SimpleNamespace(
+        ...     measured=True, kind="hard_negative", activation=0.0, expected_active=False
+        ... )
+        >>> recorded_pass(item, ReviewPolicy(), 1.0)
+        True
     """
     from openinterpretability.agents.review_measurements import _delta_agrees
 
@@ -97,6 +124,41 @@ def rederived(verdict):
 
     Args:
         verdict: The recorded verdict whose metrics and status to recompute.
+
+    Returns:
+        Copy of ``verdict`` with recomputed ``metrics``, ``status``, and ``confidence_score``.
+
+    Examples:
+        >>> from datetime import datetime, timezone
+        >>> from openinterpretability.agents.reviewer import review_metrics
+        >>> from openinterpretability.core.schemas import (
+        ...     AdversarialTestResult,
+        ...     ReviewPolicy,
+        ...     VerificationVerdict,
+        ... )
+        >>> policy = ReviewPolicy()
+        >>> res = [
+        ...     AdversarialTestResult(
+        ...         kind="hard_negative", prompt="a", passed=True, expected_active=False,
+        ...         activation=0.0,
+        ...     ),
+        ...     AdversarialTestResult(
+        ...         kind="positive_holdout", prompt="b", passed=True, expected_active=True,
+        ...         activation=0.9,
+        ...     ),
+        ... ]
+        >>> verdict = VerificationVerdict(
+        ...     status="REJECTED",
+        ...     confidence_score=0.0,
+        ...     adversarial_test_results=res,
+        ...     reviewer_agent_model="test",
+        ...     timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        ...     metrics=review_metrics(res, policy, independent=True),
+        ...     policy=policy,
+        ... )
+        >>> out = rederived(verdict)
+        >>> out.status, out.confidence_score
+        ('NEEDS_REVISION', 1.0)
     """
     from openinterpretability.agents.reviewer import decide, review_metrics
 

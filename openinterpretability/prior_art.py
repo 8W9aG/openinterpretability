@@ -24,7 +24,20 @@ ENV = "OPENINTERPRETABILITY_PRIOR_ART"
 
 
 def enabled() -> bool:
-    """False when ``$OPENINTERPRETABILITY_PRIOR_ART`` turns the readout off."""
+    """False when ``$OPENINTERPRETABILITY_PRIOR_ART`` turns the readout off.
+
+    Returns:
+        ``True`` unless ``$OPENINTERPRETABILITY_PRIOR_ART`` is empty, ``"0"``, ``"off"``,
+        or ``"false"``.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setenv(ENV, "0")
+        >>> off = enabled()
+        >>> mp.setenv(ENV, "1")
+        >>> off, enabled()
+        (False, True)
+    """
     val = os.environ.get(ENV)
     return val is None or val.lower() not in ("", "0", "off", "false")
 
@@ -41,6 +54,23 @@ def find_prior_art(submission, runner, *, rows: dict | None = None, fetch: Calla
         runner: Model hook runner used for on-the-fly alignment when no crossref row exists.
         rows: Optional preloaded crossref rows keyed by unit slug.
         fetch: Optional callable returning Neuronpedia explanations for one latent.
+
+    Returns:
+        List of :class:`PriorArt` entries, or ``None`` when turned off or unsupported.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import FeatureIdentifier
+        >>> from openinterpretability.crossref import Explanation
+        >>> getfixture("monkeypatch").setenv(ENV, "1")
+        >>> ident = FeatureIdentifier(
+        ...     model_name="openai-community/gpt2", layer=8,
+        ...     dictionary="gpt2-small-transcoders", feature_idx=5,
+        ... )
+        >>> fetch = lambda d, l, i: [Explanation(description="quotes", explainer="gpt-4o-mini")]
+        >>> found = find_prior_art(SimpleNamespace(identifier=ident), runner=None, fetch=fetch)
+        >>> [(p.relation, p.description) for p in found]
+        [('self', 'quotes')]
     """
     from openinterpretability.crossref import latent_explanations
 
@@ -159,6 +189,18 @@ def format_for_reviewer(prior_art: list[PriorArt] | None) -> str:
 
     Args:
         prior_art: Prior-art entries to format and fence for the reviewer, or ``None``.
+
+    Returns:
+        Fenced prior-art section for the reviewer prompt, or ``""`` when empty.
+
+    Examples:
+        >>> art = PriorArt(
+        ...     dictionary="gpt2-small-transcoders", feature_idx=5, relation="self",
+        ...     cosine=None, description="closing quotes", explainer="gpt-4o-mini",
+        ...     url="https://www.neuronpedia.org/gpt2-small/8-tres-dc/5",
+        ... )
+        >>> "this latent itself: closing quotes" in format_for_reviewer([art])
+        True
     """
     if not prior_art:
         return ""

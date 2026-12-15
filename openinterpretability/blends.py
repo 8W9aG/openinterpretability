@@ -142,6 +142,14 @@ def blend_shares(name: str, documents: int) -> dict[str, int]:
     Args:
         name: Blend name or alias from :data:`BLENDS` or :data:`BLEND_ALIASES`.
         documents: Total number of documents to distribute across the blend's presets.
+
+    Returns:
+        Mapping from preset name to its document count in the blend.
+
+    Examples:
+        >>> shares = blend_shares("mixed-v1", 10)
+        >>> shares["fineweb-edu"], shares["wikitext"], sum(shares.values())
+        (3, 1, 10)
     """
     weights = BLENDS[BLEND_ALIASES.get(name, name)]
     total = sum(weights.values())
@@ -228,6 +236,9 @@ def build_blend(
         ascii: Whether to escape non-ASCII characters when writing JSONL bytes.
         revisions: Optional mapping from dataset or model name to a pinned commit SHA.
         corpus_week: ISO week identifier stored in the corpus sidecar, or ``None``.
+
+    Returns:
+        Metadata record for the merged corpus and each sampled preset component.
     """
     name = BLEND_ALIASES.get(name, name)
     texts: list[str] = []
