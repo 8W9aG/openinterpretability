@@ -1,6 +1,6 @@
 {
  "source": "media/ladder.svg",
- "sha256": "1bb47f3e3e88f6ae351bda4c10537ad4c3c9c70b8130591aab22d38250502138",
+ "sha256": "e84ec87f0ee6de115c3f463edaa8b7c284beedda8f13cf3069ff3ecdcc4ec444",
  "files": [
   "social.mp4",
   "social.png"
@@ -13,7 +13,7 @@
    ]
   },
   "ladder": {
-   "sha256": "1bb47f3e3e88f6ae351bda4c10537ad4c3c9c70b8130591aab22d38250502138",
+   "sha256": "e84ec87f0ee6de115c3f463edaa8b7c284beedda8f13cf3069ff3ecdcc4ec444",
    "files": [
     "social-ladder.mp4",
     "social-ladder.png"

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 553" width="760" height="553" role="img">
-<title>pythia-70m: 0.417; pythia-160m: 0.352; pythia-410m: 0.310; pythia-1b: 0.268; Qwen2.5-0.5B: 0.100; Qwen2.5-1.5B: 0.080; gpt2: 0.279</title>
+<title>pythia-70m: 0.417; pythia-160m: 0.352; pythia-410m: 0.310; pythia-1b: 0.268; Qwen2.5-0.5B: 0.100; Qwen2.5-1.5B: 0.080; Qwen2.5-3B: 0.080; gpt2: 0.279; arwen-gpt2-medium-x21: 0.299</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -27,7 +27,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
 .sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
-@keyframes r0{0%{opacity:0}4.0%{opacity:1}100%{opacity:1}}.r0{animation:r0 9s step-end infinite;opacity:1}@keyframes r1{0%{opacity:0}13.0%{opacity:1}100%{opacity:1}}.r1{animation:r1 9s step-end infinite;opacity:1}@keyframes r2{0%{opacity:0}22.0%{opacity:1}100%{opacity:1}}.r2{animation:r2 9s step-end infinite;opacity:1}@keyframes r3{0%{opacity:0}31.0%{opacity:1}100%{opacity:1}}.r3{animation:r3 9s step-end infinite;opacity:1}@keyframes r4{0%{opacity:0}40.0%{opacity:1}100%{opacity:1}}.r4{animation:r4 9s step-end infinite;opacity:1}@keyframes r5{0%{opacity:0}49.0%{opacity:1}100%{opacity:1}}.r5{animation:r5 9s step-end infinite;opacity:1}@keyframes r6{0%{opacity:0}58.0%{opacity:1}100%{opacity:1}}.r6{animation:r6 9s step-end infinite;opacity:1}</style>
+@keyframes r0{0%{opacity:0}4.0%{opacity:1}100%{opacity:1}}.r0{animation:r0 9s step-end infinite;opacity:1}@keyframes r1{0%{opacity:0}13.0%{opacity:1}100%{opacity:1}}.r1{animation:r1 9s step-end infinite;opacity:1}@keyframes r2{0%{opacity:0}22.0%{opacity:1}100%{opacity:1}}.r2{animation:r2 9s step-end infinite;opacity:1}@keyframes r3{0%{opacity:0}31.0%{opacity:1}100%{opacity:1}}.r3{animation:r3 9s step-end infinite;opacity:1}@keyframes r4{0%{opacity:0}40.0%{opacity:1}100%{opacity:1}}.r4{animation:r4 9s step-end infinite;opacity:1}@keyframes r5{0%{opacity:0}49.0%{opacity:1}100%{opacity:1}}.r5{animation:r5 9s step-end infinite;opacity:1}@keyframes r6{0%{opacity:0}58.0%{opacity:1}100%{opacity:1}}.r6{animation:r6 9s step-end infinite;opacity:1}@keyframes r7{0%{opacity:0}67.0%{opacity:1}100%{opacity:1}}.r7{animation:r7 9s step-end infinite;opacity:1}@keyframes r8{0%{opacity:0}76.0%{opacity:1}100%{opacity:1}}.r8{animation:r8 9s step-end infinite;opacity:1}</style>
 <rect class="bg" width="760" height="553" rx="10"/>
 <text x="20.0" y="30.0" class="title">Within Pythia and within Qwen2.5, a typical neuron fires on fewer</text>
 <text x="20.0" y="53.0" class="title">held-out text segments as the model grows</text>
@@ -45,39 +45,47 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <text x="73.0" y="199.0" class="small" text-anchor="end">0.4</text>
 <path class="grid" d="M80.0 135.0L640.0 135.0"/>
 <text x="73.0" y="139.0" class="small" text-anchor="end">0.5</text>
-<path class="grid" d="M111.9 135.0L111.9 435.0"/>
-<text x="111.9" y="450.0" class="small" text-anchor="middle">10k</text>
-<path class="grid" d="M269.2 135.0L269.2 435.0"/>
-<text x="269.2" y="450.0" class="small" text-anchor="middle">30k</text>
-<path class="grid" d="M441.6 135.0L441.6 435.0"/>
-<text x="441.6" y="450.0" class="small" text-anchor="middle">100k</text>
-<path class="grid" d="M598.8 135.0L598.8 435.0"/>
-<text x="598.8" y="450.0" class="small" text-anchor="middle">300k</text>
-<path class="range sc1 r0" d="M141.4 188.3L141.4 181.7"/>
-<circle class="fc1 ring r0" cx="141.4" cy="185.0" r="5"/>
-<text x="149.4" y="177.0" class="small r0">pythia-70m</text>
-<path class="line sc1 r1" d="M141.4 185.0L298.7 223.8"/>
-<path class="range sc1 r1" d="M298.7 227.2L298.7 220.5"/>
-<circle class="fc1 ring r1" cx="298.7" cy="223.8" r="5"/>
-<text x="306.7" y="215.8" class="small r1">pythia-160m</text>
-<path class="line sc1 r2" d="M298.7 223.8L439.1 248.8"/>
-<path class="range sc1 r2" d="M439.1 251.7L439.1 246.0"/>
-<circle class="fc1 ring r2" cx="439.1" cy="248.8" r="5"/>
-<text x="447.1" y="240.8" class="small r2">pythia-410m</text>
-<path class="line sc1 r3" d="M439.1 248.8L480.3 274.2"/>
-<path class="range sc1 r3" d="M480.3 276.4L480.3 272.1"/>
-<circle class="fc1 ring r3" cx="480.3" cy="274.2" r="5"/>
-<text x="488.3" y="266.2" class="small r3">pythia-1b</text>
-<path class="range sc2 r4" d="M463.7 376.0L463.7 374.2"/>
-<circle class="fc2 ring r4" cx="463.7" cy="375.1" r="5"/>
-<text x="471.7" y="367.1" class="small r4">Qwen2.5-0.5B</text>
-<path class="line sc2 r5" d="M463.7 375.1L573.2 386.8"/>
-<path class="range sc2 r5" d="M573.2 387.5L573.2 386.0"/>
-<circle class="fc2 ring r5" cx="573.2" cy="386.8" r="5"/>
-<text x="581.2" y="378.8" class="small r5">Qwen2.5-1.5B</text>
-<path class="range sc3 r6" d="M298.7 272.5L298.7 262.7"/>
-<circle class="fc3 ring r6" cx="298.7" cy="267.5" r="5"/>
-<text x="306.7" y="259.5" class="small r6">gpt2</text>
+<path class="grid" d="M108.9 135.0L108.9 435.0"/>
+<text x="108.9" y="450.0" class="small" text-anchor="middle">10k</text>
+<path class="grid" d="M251.4 135.0L251.4 435.0"/>
+<text x="251.4" y="450.0" class="small" text-anchor="middle">30k</text>
+<path class="grid" d="M407.6 135.0L407.6 435.0"/>
+<text x="407.6" y="450.0" class="small" text-anchor="middle">100k</text>
+<path class="grid" d="M550.1 135.0L550.1 435.0"/>
+<text x="550.1" y="450.0" class="small" text-anchor="middle">300k</text>
+<path class="range sc1 r0" d="M135.7 188.3L135.7 181.7"/>
+<circle class="fc1 ring r0" cx="135.7" cy="185.0" r="5"/>
+<text x="143.7" y="177.0" class="small r0">pythia-70m</text>
+<path class="line sc1 r1" d="M135.7 185.0L278.2 223.8"/>
+<path class="range sc1 r1" d="M278.2 227.2L278.2 220.5"/>
+<circle class="fc1 ring r1" cx="278.2" cy="223.8" r="5"/>
+<text x="286.2" y="215.8" class="small r1">pythia-160m</text>
+<path class="line sc1 r2" d="M278.2 223.8L405.4 248.8"/>
+<path class="range sc1 r2" d="M405.4 251.7L405.4 246.0"/>
+<circle class="fc1 ring r2" cx="405.4" cy="248.8" r="5"/>
+<text x="413.4" y="240.8" class="small r2">pythia-410m</text>
+<path class="line sc1 r3" d="M405.4 248.8L442.7 274.2"/>
+<path class="range sc1 r3" d="M442.7 276.4L442.7 272.1"/>
+<circle class="fc1 ring r3" cx="442.7" cy="274.2" r="5"/>
+<text x="450.7" y="266.2" class="small r3">pythia-1b</text>
+<path class="range sc2 r4" d="M427.7 376.0L427.7 374.2"/>
+<circle class="fc2 ring r4" cx="427.7" cy="375.1" r="5"/>
+<text x="435.7" y="367.1" class="small r4">Qwen2.5-0.5B</text>
+<path class="line sc2 r5" d="M427.7 375.1L526.9 386.8"/>
+<path class="range sc2 r5" d="M526.9 387.5L526.9 386.0"/>
+<circle class="fc2 ring r5" cx="526.9" cy="386.8" r="5"/>
+<text x="534.9" y="378.8" class="small r5">Qwen2.5-1.5B</text>
+<path class="line sc2 r6" d="M526.9 386.8L586.2 386.9"/>
+<path class="range sc2 r6" d="M586.2 387.9L586.2 386.1"/>
+<circle class="fc2 ring r6" cx="586.2" cy="386.9" r="5"/>
+<text x="594.2" y="378.9" class="small r6">Qwen2.5-3B</text>
+<path class="range sc3 r7" d="M278.2 272.5L278.2 262.7"/>
+<circle class="fc3 ring r7" cx="278.2" cy="267.5" r="5"/>
+<text x="286.2" y="259.5" class="small r7">gpt2</text>
+<path class="line sc3 r8" d="M278.2 267.5L405.4 255.6"/>
+<path class="range sc3 r8" d="M405.4 259.9L405.4 251.7"/>
+<circle class="fc3 ring r8" cx="405.4" cy="255.6" r="5"/>
+<text x="413.4" y="247.6" class="small r8">arwen-gpt2-medium-x21</text>
 <circle class="fc1" cx="85.0" cy="493.0" r="5"/>
 <text x="95.0" y="497.0">Pythia</text>
 <circle class="fc2" cx="150.6" cy="493.0" r="5"/>
