@@ -80,6 +80,21 @@ def test_get_bytes_fetches_a_missing_tensor_and_stores_it(tmp_path, monkeypatch)
     assert (tmp_path / sha[:2] / f"{sha}.safetensors").read_bytes() == data
 
 
+def test_get_bytes_reads_the_store_root_given(tmp_path, monkeypatch):
+    sha = tensors.put_bytes(b"here", tmp_path / "other")
+    monkeypatch.setattr(tensors, "_remote", lambda s: None)
+    assert tensors.get_bytes(sha, tmp_path / "other") == b"here"
+
+
+def test_a_branch_commit_reads_tensors_from_the_store_given(repo, tmp_path):
+    custom = tmp_path / "custom"
+    sha = tensors.put_bytes(b"only here", custom / tensors.PREFIX)
+    commit = eb.blob_commit([], root=custom, tensors=[sha])
+    names = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit],
+                           capture_output=True, text=True, check=True).stdout.split()  # fmt: skip
+    assert names == [tensors.blob_name(sha)]
+
+
 def test_get_bytes_replaces_a_bad_local_copy(tmp_path, monkeypatch):
     data = b"good"
     sha = hashlib.sha256(data).hexdigest()

@@ -42,8 +42,10 @@ def test_the_branch_and_the_pr_body_name_the_fix(tmp_path):
     body = fix_land.pr_body(record)
     assert "**Chosen:** `B-r1-mu1`. Generality 90.0% (floor 80%). Interference 0.0500." in body
     assert "**Knee:** `E`." in body
-    assert f"**Patch:** `{record.chosen.patch_id[:12]}`" in body
+    assert (f"- **Patch:** `{record.chosen.patch_id[:12]}`. Its tensors are on this branch's "
+            "evidence branch, and the deploy publishes them.") in body.splitlines()
     assert "**Status:** `draft`." in body
+    assert body.endswith("\n\nWritten by `open-interpretability fix record --land` (#13500).")
 
 
 def test_the_pr_body_of_a_choice_with_no_patch_names_no_patch(tmp_path):
