@@ -221,7 +221,14 @@ files = 20000
 # CI can reproduce every record the planner asks for. A new model follows
 # docs/adding-a-model.md first, with `open-interpretability model-check`.
 # LINT.IfChange
-models = ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-1.5B", "openai-community/gpt2", "EleutherAI/pythia-70m", "stanford-crfm/arwen-gpt2-medium-x21"]
+models = [
+  "Qwen/Qwen2.5-0.5B",
+  "Qwen/Qwen2.5-1.5B",
+  "Qwen/Qwen2.5-3B",
+  "openai-community/gpt2",
+  "EleutherAI/pythia-70m",
+  "stanford-crfm/arwen-gpt2-medium-x21",
+]
 # LINT.ThenChange(.github/workflows/ci.yml)
 # Models that may be audited but that CI can't run: every record must be signed, and
 # reproduction trusts the signature (openinterpretability.planner.signed_models). Not explored.
@@ -254,6 +261,13 @@ license = "apache-2.0"
 url = "https://huggingface.co/Qwen/Qwen2.5-1.5B/blob/main/LICENSE"
 gated = false
 publishing_allowed = true
+
+[tool.openinterpretability.licenses."Qwen/Qwen2.5-3B"]
+license = "qwen-research"
+url = "https://huggingface.co/Qwen/Qwen2.5-3B/blob/main/LICENSE"
+gated = false
+publishing_allowed = true
+conditions = "The Qwen Research License Agreement permits non-commercial research and evaluation use only."
 
 [tool.openinterpretability.licenses."openai-community/gpt2"]
 license = "mit"
