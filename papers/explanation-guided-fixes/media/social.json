@@ -1,13 +1,13 @@
 {
  "source": "media/frontier.svg",
- "sha256": "85afab0c8b0e55e17946d9f229983bc25e2628ed11f5497a0cc029eed66c3193",
+ "sha256": "c02ac443897cf80ec709ad16dd99a237f275fdbc36effaffcd97cf645a4535aa",
  "files": [
   "social.mp4",
   "social.png"
  ],
  "figures": {
   "frontier": {
-   "sha256": "85afab0c8b0e55e17946d9f229983bc25e2628ed11f5497a0cc029eed66c3193",
+   "sha256": "c02ac443897cf80ec709ad16dd99a237f275fdbc36effaffcd97cf645a4535aa",
    "files": [
     "social-frontier.mp4",
     "social-frontier.png"

@@ -124,10 +124,10 @@ def test_read_jsonl_skips_blank_lines(tmp_path):
 
 @pytest.mark.parametrize(("setting", "group"), [
     ("E", "edit"), ("F-alpha-r1", "edit"), ("G", "edit"), ("H", "edit"),
-    ("F-full+G", "edit"), ("A-r1-mu1", "guided"), ("B-r4-gated", "guided"),
+    ("F-full+G", "stack"), ("A-r1-mu1", "guided"), ("B-r4-gated", "guided"),
     ("D-r1-mu1", "null"), ("P-r4-mu1", "null"), ("layer3-mu1", "free"),
     ("C-r1-mu1", "free"), ("I-gated", "free"), ("J-mu1", "free"),
-    ("F-full+heads-all-r1-mu1", "free"),
+    ("F-full+heads-all-r1-mu1", "stack"), ("heads-all-r1-f0-s0-mu1-on-F-full-stack", "stack"),
 ])  # fmt: skip
 def test_group_sorts_each_setting_by_how_its_site_was_chosen(setting, group):
     assert fx.group(setting) == group
@@ -205,3 +205,13 @@ def test_frontier_titles_a_stack_beater_when_chosen_trades_off_generality():
     svg = fx.frontier(rows).render()
     assert "MEMIT + early MLPs beats every fix" in svg
     assert "chosen: F-full+heads-all-r1-mu1" in svg
+
+
+def test_frontier_marks_stacks_as_diamonds_and_names_the_knee():
+    rows = _rows()
+    rows.append({"table": "setting", "setting": "F-full+H", "generality": 0.4,
+                 "interference": 0.002, "control": False, "low": 0.4, "high": 0.4, "fits": 2,
+                 "frontier": True, "knee": False, "chosen": False})  # fmt: skip
+    svg = fx.frontier(rows).render()
+    assert "two-arm stack: MEMIT (F-full) + a later arm" in svg
+    assert "knee: F-full" in svg and svg.count("open sc2") == 2  # the stack and its legend mark
