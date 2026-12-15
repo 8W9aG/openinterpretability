@@ -1,8 +1,8 @@
 # Do neurons become more specific as language models grow?
 
-A larger model has more neurons for the same text. So each neuron may fire on a narrower set of contexts, and become easier to explain. We test this within two model families, with three measures that can disagree. The first measure is activation sparsity: the share of held-out text on which a neuron fires, over every neuron of the model. Within Pythia, from 70M to 1B parameters, that share falls at each step, from 41.7% to 26.8% of 32-token segments. Within Qwen2.5, it falls from 10.0% at 0.5B to 8.0% at 1.5B. The second measure is the precision of explanations that passed an adversarial review, on held-out text. On Qwen2.5, it rises from 0.76 to 0.88, and the false-positive rate falls from 0.12 to 0.03. The third measure is the review itself. Qwen2.5-1.5B's explanations pass more of their hard negatives, 89% against 78%. But fewer of its random neurons get an explanation that passes, 24.9% against 31.5%. So by every measure of how narrowly a neuron fires, neurons become more specific as the model grows. That narrowness does not make them easier to explain. The explanations that pass also find fewer of the inputs that fire the neuron.
+A larger model has more neurons for the same text, so each neuron may fire more narrowly and become easier to explain. We test this across three model families with three measures that can disagree. The first is activation sparsity: the share of held-out text on which a neuron fires, over every neuron. Within Pythia (70M to 1B), that share falls at each step, from 41.7% to 26.8% of 32-token segments. Within Qwen2.5, it falls from 10.0% at 0.5B to 8.0% at 1.5B and stays at 8.0% at 3B. On GPT-2, Stanford CRFM's GPT-2 medium (`arwen`) fires on fewer tokens than GPT-2 small (1.8% against 2.2%) but more segments (29.9% against 27.9%). The second measure is the precision of passing explanations on held-out text. On Qwen2.5, precision rises from 0.76 to 0.88, and the false-positive rate falls from 0.12 to 0.03. The third is adversarial review itself. Qwen2.5-1.5B's explanations pass more hard negatives, 89% against 78%, yet fewer random neurons pass, 24.9% against 31.5%. Activation sparsity falls early within a family and then flattens or depends on the training run. Narrower firing does not make neurons easier to explain, and passing explanations find fewer firing inputs.
 
-**Status:** Preprint. Work left: #13045 (the GPT-2 medium and Qwen2.5-3B rungs).
+**Status:** Preprint. Work left: #13045 (the GPT-2 medium and Qwen2.5-3B review and precision rungs).
 
 ## Introduction
 
@@ -16,7 +16,7 @@ The question bears on research question 1, *Are native MLP neurons clean?* ([res
 
 The paper's contributions are these:
 
-- A measure of activation sparsity for every MLP pole of seven models in three families, on one held-out text, with intervals over documents. It is also given by quarter of the model's depth.
+- A measure of activation sparsity for every MLP pole of nine models in three families, on one held-out text, with intervals over documents. It is also given by quarter of the model's depth.
 - The precision, true-positive rate and false-positive rate of passing explanations of random poles of Qwen2.5-0.5B and 1.5B, with one judge.
 - The share of random poles whose explanation passes an adversarial review, and the share of hard negatives that the explanations pass, for four models.
 - A finding that the three measures disagree: the poles of a larger model fire more narrowly, but they do not pass the review more often.
@@ -33,7 +33,7 @@ The paper's contributions are these:
 
 ## Method
 
-- **Models.** Pythia 70M, 160M, 410M and 1B, which saw the same data in the same order (Biderman et al., 2023). Qwen2.5 0.5B and 1.5B (Yang et al., 2024). GPT-2 small (Radford et al., 2019), which has one size here. We compare sizes within a family, because the families differ in their activation functions, data and tokenizers. Pythia and GPT-2 use GELU, and Qwen2.5 uses a gated MLP.
+- **Models.** Pythia 70M, 160M, 410M and 1B, which saw the same data in the same order (Biderman et al., 2023). Qwen2.5 0.5B, 1.5B and 3B (Yang et al., 2024). GPT-2 small (Radford et al., 2019) and Stanford CRFM's GPT-2 medium (`arwen-gpt2-medium-x21`). We compare sizes within a family, because the families differ in their activation functions, data and tokenizers. Pythia and GPT-2 use GELU, and Qwen2.5 uses a gated MLP.
 - **Poles.** A pole is one sign of one MLP neuron (Cammarata, 2026). It *fires* on a token when its activation reaches a quarter of its maximum, which is the review's threshold.
 - **Text.** The first 500 documents of pile-10k, each cut to 3,000 characters. That is a sample of the Pile (Gao et al., 2020), which is Pythia's training data. Each model's tokenizer cuts the documents into windows of 128 tokens that do not overlap.
 
@@ -75,10 +75,12 @@ Yes, within both families. Figure 1 gives the mean share of held-out segments on
 | Pythia-410m | 24 $\times$ 4,096 | 98,286 | 16 | 0.310 (0.306–0.315) | 0.021 | 0.19, 0.29, 0.41 |
 | Pythia-1b | 16 $\times$ 8,192 | 131,062 | 8 | 0.268 (0.264–0.272) | 0.018 | 0.15, 0.24, 0.35 |
 | GPT-2 small | 12 $\times$ 3,072 | 36,648 | 76 | 0.279 (0.271–0.287) | 0.022 | 0.13, 0.22, 0.39 |
+| GPT-2 medium (`arwen`) | 24 $\times$ 4,096 | 98,061 | 15 | 0.299 (0.292–0.306) | 0.018 | 0.11, 0.24, 0.52 |
 | Qwen2.5-0.5B | 24 $\times$ 4,864 | 116,656 | 80 | 0.0999 (0.0984–0.1013) | 0.0073 | 0.022, 0.048, 0.107 |
 | Qwen2.5-1.5B | 28 $\times$ 8,960 | 250,786 | 78 | 0.0804 (0.0791–0.0817) | 0.0055 | 0.017, 0.039, 0.086 |
+| Qwen2.5-3B | 36 $\times$ 11,008 | 385,687 | 59 | 0.0801 (0.0785–0.0815) | 0.0053 | 0.014, 0.037, 0.084 |
 
-Within Pythia, the mean falls at each step. Pythia-1b has about 11 times the neurons of Pythia-70m, and its poles fire on about a third fewer segments. The share of tokens falls by half, from 0.035 to 0.018. The whole distribution moves down, not only its mean: each quartile falls at each step. Within Qwen2.5, the mean falls by a fifth, from 0.0999 to 0.0804, and each quartile falls too.
+Within Pythia, the mean falls at each step. Pythia-1b has about 11 times the neurons of Pythia-70m, and its poles fire on about a third fewer segments. The share of tokens falls by half, from 0.035 to 0.018. The whole distribution moves down, not only its mean: each quartile falls at each step. Within Qwen2.5, the mean falls by a fifth from 0.5B to 1.5B, from 0.0999 to 0.0804, and then stays level at 3B, 0.0801. Its token share and quartiles still edge down slightly, from 0.0055 to 0.0053. On GPT-2, GPT-2 medium (`arwen`) has a lower token share than GPT-2 small, 0.018 against 0.022, but a higher segment share, 0.299 against 0.279. Because `arwen` is a Stanford CRFM training run with inverse-layer-index attention scaling, that comparison mixes size with training differences.
 
 The intervals are narrow, because each model has tens of thousands of poles and the held-out text has about 250 documents. They do not include the uncertainty of the choice of text, which we discuss in the Limitations.
 
@@ -92,7 +94,7 @@ Figure 2 gives the Pythia means by quarter of the model's layers. In every quart
 
 **Figure 2.** In every quarter of the depth, Pythia-1b's neurons fire on fewer held-out segments than Pythia-70m's. The mean share of held-out segments on which a positive pole fires, by quarter of the model's layers, for the four Pythia models. The blue line is Pythia-1b.
 
-Within Qwen2.5, 1.5B's mean is below 0.5B's in every quarter: 0.072 against 0.090, 0.088 against 0.121, 0.099 against 0.119, and 0.063 against 0.070.
+Within Qwen2.5, 1.5B's mean is below 0.5B's in every quarter: 0.072 against 0.090, 0.088 against 0.121, 0.099 against 0.119, and 0.063 against 0.070. Qwen2.5-3B drops further in the middle two quarters (0.070 and 0.088), stays level in the last (0.065), and rises in the first (0.099). On GPT-2, GPT-2 medium (`arwen`) is much sparser than GPT-2 small in the first two quarters (0.172 and 0.235 against 0.320 and 0.275), but fires on far more segments in the last two (0.363 and 0.425 against 0.275 and 0.248).
 
 ## Are passing explanations more precise in a larger model?
 
@@ -143,7 +145,8 @@ For native-neuron explanation, the result is mixed. A larger model's poles are n
 
 ## Limitations
 
-- **Two sizes of Qwen2.5 and one of GPT-2.** The review and precision measures have one comparison within a family, Qwen2.5-0.5B against 1.5B. GPT-2 has one size. #13045 adds GPT-2 medium and Qwen2.5-3B.
+- **Two sizes of Qwen2.5 and one of GPT-2 in review and precision.** The review and precision measures still have one comparison within a family, Qwen2.5-0.5B against 1.5B. GPT-2 has one reviewed size. #13045 adds the review and precision rows for GPT-2 medium and Qwen2.5-3B once random audits exist.
+- **Mixed training runs in GPT-2.** `stanford-crfm/arwen-gpt2-medium-x21` is a Stanford CRFM training run with inverse-layer-index attention scaling, not OpenAI's GPT-2 medium. Its sparsity step against `openai-community/gpt2` mixes size with training differences.
 - **Few scored poles of Qwen2.5-1.5B.** Only 28 of its passing poles have a score from the judge. The precision intervals are wide, and the fall in the true-positive rate is not clear.
 - **The review mix changes.** The models that write explanations and test prompts, and the protocol version, changed over the months of the reviews. Our earlier paper found that the model that writes the explanation moves the passing share more than the model under study ([native neurons clean](../native-neurons-clean/README.md)). The two Qwen2.5 models were not reviewed under one fixed mix, so the review measures may partly reflect it.
 - **No reviews of the larger Pythia models.** The cleanest family has only the sparsity measure.
@@ -155,7 +158,7 @@ For native-neuron explanation, the result is mixed. A larger model's poles are n
 
 ## Conclusion
 
-As a language model grows, its neurons fire on less text. Within Pythia, from 70M to 1B, a positive pole's share of held-out segments falls from 41.7% to 26.8%, in each quarter of the depth. Within Qwen2.5, it falls from 10.0% to 8.0%. On Qwen2.5, passing explanations are also more precise in the larger model, 0.88 against 0.76. But fewer of the larger model's random poles get an explanation that passes, 24.9% against 31.5%. So the neurons become more specific, but not easier to explain. The next tests are the rungs of #13045, and reviews of the larger Pythia models under one fixed mix of models.
+As a language model grows, its neurons fire on less text at first, then the pattern depends on family and depth. Within Pythia, from 70M to 1B, a positive pole's share of held-out segments falls from 41.7% to 26.8%, in each quarter of the depth. Within Qwen2.5, it falls from 10.0% at 0.5B to 8.0% at 1.5B and stays level at 8.0% at 3B. On GPT-2, Stanford CRFM's GPT-2 medium (`arwen`) has a lower token share than GPT-2 small (1.8% against 2.2%) but a higher segment share (29.9% against 27.9%). On Qwen2.5, passing explanations are more precise in 1.5B than 0.5B, 0.88 against 0.76. But fewer of 1.5B's random poles get an explanation that passes, 24.9% against 31.5%. So narrower firing does not make neurons easier to explain. The next tests are the review and precision rungs of #13045, and reviews of the larger Pythia models under one fixed mix of models.
 
 ## References
 
@@ -177,7 +180,8 @@ As a language model grows, its neurons fire on less text. Within Pythia, from 70
 Build the scan text as [The scan corpus](../../docs/experiments.md#the-scan-corpus) says, as `corpus.jsonl`. The sparsity measure needs a GPU for the larger models. Then:
 
     for m in EleutherAI/pythia-70m EleutherAI/pythia-160m EleutherAI/pythia-410m EleutherAI/pythia-1b \
-             openai-community/gpt2 Qwen/Qwen2.5-0.5B Qwen/Qwen2.5-1.5B; do
+             openai-community/gpt2 stanford-crfm/arwen-gpt2-medium-x21 \
+             Qwen/Qwen2.5-0.5B Qwen/Qwen2.5-1.5B Qwen/Qwen2.5-3B; do
       uv run python scripts/size_specificity.py --model $m --device cuda --out papers/size-specificity/results.jsonl
     done
     uv run python scripts/size_specificity.py --model EleutherAI/pythia-70m --dtype float32 --device cuda --out papers/size-specificity/results.jsonl

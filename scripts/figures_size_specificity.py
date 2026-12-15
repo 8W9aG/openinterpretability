@@ -21,10 +21,10 @@ FAMILIES = (  # name, colour class suffix, models from small to large
             "EleutherAI/pythia-1b",
         ),
     ),
-    ("Qwen2.5", "c2", ("Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-1.5B")),
-    ("GPT-2", "c3", ("openai-community/gpt2",)),
+    ("Qwen2.5", "c2", ("Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-1.5B", "Qwen/Qwen2.5-3B")),
+    ("GPT-2", "c3", ("openai-community/gpt2", "stanford-crfm/arwen-gpt2-medium-x21")),
 )
-QWEN = FAMILIES[1][2]
+QWEN = ("Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-1.5B")
 NEURON_TICKS = (10_000, 30_000, 100_000, 300_000)
 MEASURES = (  # key in the row, table, label, and whether a larger value is more specific
     ("verified_share", "review", "share of random poles that pass review", True),
@@ -130,7 +130,7 @@ def ladder(rows: list[dict]) -> Figure:  # long-function: one figure, drawn fami
         ),
     )
     panel = Panel(
-        fig, (80, fig.body_top + 20, 560, 300), (math.log10(8_000), math.log10(400_000)), (0, 0.5)
+        fig, (80, fig.body_top + 20, 560, 300), (math.log10(8_000), math.log10(600_000)), (0, 0.5)
     )
     panel.grid_y([0, 0.1, 0.2, 0.3, 0.4, 0.5], 1)
     for tick in NEURON_TICKS:
