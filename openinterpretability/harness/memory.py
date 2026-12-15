@@ -73,13 +73,30 @@ def request(mode: MemoryMode) -> None:
 
     Args:
         mode: Memory loading strategy (``"auto"``, ``"normal"``, or ``"stream"``).
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setattr("openinterpretability.harness.memory._requested", "auto")
+        >>> request("normal")
+        >>> requested()
+        'normal'
     """
     global _requested
     _requested = mode
 
 
 def requested() -> MemoryMode:
-    """The mode that ``--memory`` asked for."""
+    """The mode that ``--memory`` asked for.
+
+    Returns:
+        Active memory mode (``"auto"``, ``"normal"``, or ``"stream"``).
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setattr("openinterpretability.harness.memory._requested", "stream")
+        >>> requested()
+        'stream'
+    """
     return _requested
 
 
@@ -93,6 +110,15 @@ def available_bytes(device: str | torch.device | None = None) -> int | None:
 
     Args:
         device: Target execution device, or ``None`` to reuse the last loaded device.
+
+    Returns:
+        Available memory budget in bytes, or ``None`` when memory cannot be read.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setenv(MEMORY_ENV, "2")
+        >>> available_bytes("cpu")
+        2147483648
     """
     budget = os.environ.get(MEMORY_ENV)
     if budget:
@@ -117,6 +143,15 @@ def warn(memory: MemoryPlan, model_name: str) -> None:
     Args:
         memory: Streaming plan carrying the explanation text.
         model_name: Name or path of the model being loaded.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> seen = []
+        >>> mp.setattr(click, "echo", lambda msg, err=False: seen.append((msg, err)))
+        >>> p = MemoryPlan(stream=True, reason="too large", need_bytes=10, available_bytes=5)
+        >>> warn(p, "tiny-lm")
+        >>> seen[0][0].startswith("Streaming tiny-lm from disk") and seen[0][1]
+        True
     """
     click.echo(
         f"Streaming {model_name} from disk, because {memory.reason}. This is much "
@@ -140,6 +175,9 @@ def load_causal_lm(model_name: str, device: str, dtype, revision: str | None, **
         dtype: Torch dtype or ``"auto"`` passed to ``AutoModelForCausalLM.from_pretrained``.
         revision: Optional Git revision of ``model_name``.
         **extra: Extra keyword arguments forwarded to ``from_pretrained``.
+
+    Returns:
+        Loaded causal language model placed on ``device`` or streamed from disk.
     """
     from transformers import AutoModelForCausalLM
 
@@ -211,6 +249,10 @@ def working_margin(weights: int, device: str) -> int:
 
     Returns:
         The margin in bytes.
+
+    Examples:
+        >>> working_margin(100, "cuda")
+        400
     """
     if torch.device(device).type == "cuda":
         return min(WORKING_MARGIN_BYTES, GPU_MARGIN_PER_WEIGHT * weights)
@@ -229,6 +271,14 @@ def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int
         dtype: Activation tensor dtype used to estimate bytes per token.
         have: Free memory in bytes, or ``None`` when unknown.
         floor: Minimum token count returned even when memory is tight or unknown.
+
+    Returns:
+        Token batch size clamped between ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> stream_batch_tokens(SimpleNamespace(hidden_size=64), torch.float32, 2**20, floor=32)
+        128
     """
     width = getattr(config, "hidden_size", None) or getattr(config, "n_embd", None)
     inner = getattr(config, "intermediate_size", None) or getattr(config, "n_inner", None)
@@ -253,6 +303,14 @@ def stream_rows(runner, tokens_per_row: int, default: int, *, logits: bool) -> i
         tokens_per_row: Sequence length of one batched prompt row.
         default: Row count used for non-streamed models and as the lower bound.
         logits: Whether the pass keeps full-vocabulary logits and log-probabilities.
+
+    Returns:
+        Number of prompt rows to batch per forward pass.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> stream_rows(SimpleNamespace(model=nn.Linear(2, 2)), 8, default=4, logits=False)
+        4
     """
     have = available_bytes()
     if not is_streamed(runner.model) or have is None:
@@ -278,6 +336,15 @@ def shared_by(passes: int) -> Iterator[None]:
 
     Args:
         passes: Number of concurrent forward passes sharing the memory budget.
+
+    Yields:
+        ``None``. Sets the concurrent-pass divisor for the body of the ``with`` block.
+
+    Examples:
+        >>> from openinterpretability.harness import memory as mem
+        >>> with shared_by(4):
+        ...     mem._sharing
+        4
     """
     global _sharing
     previous, _sharing = _sharing, max(1, passes)
@@ -305,6 +372,16 @@ def recompute_below(runner, layer: int) -> Iterator[None]:
     Args:
         runner: Hook runner holding the model and decoder layer list.
         layer: Target layer index; every layer strictly below it is recomputed.
+
+    Yields:
+        ``None``. Wraps lower streamed blocks with activation checkpointing inside the block.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(model=nn.Linear(2, 2), layers=[])
+        >>> with recompute_below(runner, 0):
+        ...     is_streamed(runner.model)
+        False
     """
     if not is_streamed(runner.model):
         yield
@@ -331,5 +408,12 @@ def is_streamed(model: nn.Module) -> bool:
 
     Args:
         model: Loaded language model to check for meta-device parameters.
+
+    Returns:
+        ``True`` when at least one parameter resides on the ``meta`` device, else ``False``.
+
+    Examples:
+        >>> is_streamed(nn.Linear(2, 2))
+        False
     """
     return any(p.device.type == "meta" for p in model.parameters())

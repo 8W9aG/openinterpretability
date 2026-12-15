@@ -51,6 +51,14 @@ def ane_scan(runner: NeuronHookRunner, pieces: Sequence[Piece], layer: int, batc
         pieces: Document or window pieces to measure.
         layer: Zero-based transformer layer index to scan.
         batch_tokens: Maximum padded token count per forward pass.
+
+    Returns:
+        Prepared ANE backend when it can run the scan, else ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ane_scan(SimpleNamespace(scan_backend=None), [], 0, 64) is None
+        True
     """
     backend = getattr(runner, "scan_backend", None)
     if backend is None or not pieces:
@@ -78,6 +86,14 @@ def with_ane_fallback(runner: NeuronHookRunner, run: Callable):
     Args:
         runner: Model runner whose ``scan_backend`` is marked broken on ANE failure.
         run: Zero-argument callable executing one complete scan pass.
+
+    Returns:
+        Return value of ``run()`` from the first pass or the torch retry.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> with_ane_fallback(SimpleNamespace(device=torch.device("cpu")), lambda: "ok")
+        'ok'
     """
     try:
         return run()
@@ -98,6 +114,15 @@ def scan_device(runner: NeuronHookRunner, pieces: Sequence[Piece], layer, batch_
         pieces: Document or window pieces to measure.
         layer: Zero-based transformer layer index to scan.
         batch_tokens: Maximum padded token count per forward pass.
+
+    Returns:
+        Backend name when ANE runs the scan, else ``runner.device.type``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(scan_backend=None, device=torch.device("cpu"))
+        >>> scan_device(runner, [], 0, 64)
+        'cpu'
     """
     backend = ane_scan(runner, pieces, layer, batch_tokens)
     return backend.name if backend is not None else runner.device.type
@@ -113,6 +138,21 @@ def forward_chunks(
         pieces: Document or window pieces to scan.
         layer: Zero-based transformer layer index to capture.
         batch_tokens: Maximum padded token count per forward pass.
+
+    Returns:
+        Iterator of :class:`Chunk` batches from the prepared ANE backend or torch.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> backend = SimpleNamespace(
+        ...     prepare=lambda *a: None,
+        ...     chunks=lambda *a: iter(["chunk0"]),
+        ...     used=False,
+        ... )
+        >>> tok = lambda texts, **kw: {"input_ids": torch.ones((len(texts), 2), dtype=torch.long)}
+        >>> runner = SimpleNamespace(scan_backend=backend, tokenizer=tok)
+        >>> list(forward_chunks(runner, [SimpleNamespace(text="hi")], 0, 16))
+        ['chunk0']
     """
     from openinterpretability.harness.scan import layer_chunks
 
@@ -137,6 +177,10 @@ def rescore_scan(
         tops: :class:`TopExamples` collectors matching ``poles``.
         ks: Numbers of top examples kept for each entry in ``poles``.
         batch_tokens: Maximum padded token count per forward pass.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rescore_scan(SimpleNamespace(scan_backend=None), [], 0, 0, ("positive",), (), (5,), 64)
     """
     if ane_scan(runner, pieces, layer, batch_tokens) is None:
         return
@@ -195,6 +239,21 @@ def rescore(top: TopExamples, measure: Callable[[list[str]], list[list[float]]],
         top: Candidate collector whose strongest entries are updated in place.
         measure: Callable mapping piece texts to exact per-token pole strengths.
         k: Number of top non-overlapping examples that selection keeps.
+
+    Returns:
+        Number of distinct candidates re-measured by ``measure``.
+
+    Raises:
+        ValueError: When ``measure`` returns a token count that differs from the cached piece.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> piece = SimpleNamespace(text="hi", overlaps=lambda other: False)
+        >>> top = SimpleNamespace(candidates=[(piece, [1, 2], [0.1, 0.5])])
+        >>> rescore(top, lambda texts: [[0.2, 0.9]], k=1)
+        1
+        >>> top.candidates[0][2]
+        [0.2, 0.9]
     """
     done: set[int] = set()
     todo = chosen(top.candidates)
@@ -220,6 +279,13 @@ def chosen(candidates: list) -> set[int]:
 
     Args:
         candidates: List of ``(piece, token_ids, values)`` tuples from ``TopExamples``.
+
+    Returns:
+        Set of candidate indices selected for exact re-measurement.
+
+    Examples:
+        >>> sorted(chosen([(None, [1, 2], [0.1, 2.0]), (None, [3, 4], [0.0, 0.5])]))
+        [0, 1]
     """
     if not candidates:
         return set()
@@ -246,6 +312,16 @@ def kept(candidates: list, k: int) -> set[int]:
     Args:
         candidates: List of ``(piece, token_ids, values)`` tuples from ``TopExamples``.
         k: Maximum number of non-overlapping candidates kept for each ranking.
+
+    Returns:
+        Set of candidate indices kept in the top ``k`` with or without token 0.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> p0 = SimpleNamespace(overlaps=lambda other: False)
+        >>> p1 = SimpleNamespace(overlaps=lambda other: False)
+        >>> sorted(kept([(p0, [1, 2], [0.1, 2.0]), (p1, [3, 4], [0.0, 0.5])], k=1))
+        [0]
     """
     keep: set[int] = set()
     for start in (0, 1):

@@ -41,6 +41,23 @@ def claimed_token_weights(
     Args:
         submission: Audit submission whose lookahead targets are resolved.
         runner: Hook runner providing the tokenizer and output vocabulary size.
+
+    Returns:
+        ``(weights, tokens)`` with uniform weights over resolved single-token targets,
+        or ``None`` when the claim is not lookahead or no target resolves.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(
+        ...     lookahead=SimpleNamespace(is_lookahead=True, target_upcoming_tokens=["a", "b"])
+        ... )
+        >>> tok = SimpleNamespace(encode=lambda t, add_special_tokens=False: [1 if t == "a" else 3])
+        >>> emb = SimpleNamespace(weight=torch.zeros(4, 2))
+        >>> model = SimpleNamespace(get_output_embeddings=lambda: emb)
+        >>> runner = SimpleNamespace(tokenizer=tok, model=model)
+        >>> weights, tokens = claimed_token_weights(sub, runner)
+        >>> (weights.tolist(), tokens)
+        ([0.0, 0.5, 0.0, 0.5], ['a', 'b'])
     """
     tokenizer = runner.tokenizer
     if not submission.lookahead.is_lookahead or tokenizer is None:
@@ -143,6 +160,10 @@ def causal_metrics(
             norm's scale, so that the scores rank direct effects only.
         null_neurons: Number of matched comparison units per pair.
         min_change: Minimum unit change required for a pair to be scored.
+
+    Returns:
+        Aggregated :class:`CausalMetrics` over all scored pairs, or ``None`` when no pair
+        exceeds ``min_change``.
     """
     claimed = claimed_token_weights(submission, runner)
     target: CausalTarget = "claimed_tokens" if claimed else "next_token_kl"
