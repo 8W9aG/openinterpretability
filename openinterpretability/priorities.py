@@ -21,6 +21,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 
@@ -44,6 +45,10 @@ class PriorityUnit(StrictModel):
     gain: float | None = Field(default=None, description="The coverage that the plan expects.")
     issue: int | None = Field(default=None, description="The issue that the unit serves.")
     note: str = Field(default="", description="Where the unit comes from.")
+    selection: Literal["attribution", "random"] = Field(
+        default="attribution",
+        description="Selection method recorded on the unit's audit.",
+    )
 
 
 def priority_path(root: Path, slug: str) -> Path:
@@ -303,11 +308,13 @@ def _unit_draw(unit: PriorityUnit, state, slugs, now, windows):
     if (rank := draw_rank(unit, state)) != unit.rank:
         why += f", drawn at {rank} after {attempts(state)} attempts"
     if state is None:
-        audit = audit_command(unit.model, (unit.layer, unit.index, unit.pole),
-                              windows.get(unit.model))  # fmt: skip
+        audit = audit_command(
+            unit.model, (unit.layer, unit.index, unit.pole), windows.get(unit.model),
+            selection=unit.selection,
+        )  # fmt: skip
         return Candidate(
             kind="explore", model=unit.model, weight=1.0,
-            rationale=f"{why}: unstudied, so an audit chosen by attribution",
+            rationale=f"{why}: unstudied, so an audit chosen by {unit.selection}",
             commands=[audit], slug=unit.slug, skills=SKILLS["explore"], layer=unit.layer,
             audit=_audit_options([audit]),
         )  # fmt: skip

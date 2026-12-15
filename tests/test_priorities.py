@@ -383,3 +383,14 @@ def test_a_studied_unit_gets_its_heaviest_follow_up_on_its_own_pole(monkeypatch)
     state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
     found = priorities.priority_choice([u], {u.slug: state}, set(), set(), [], NOW, {})
     assert found == replace(heavy, rationale="priority rank 10 (#7005): heavy")
+
+
+def test_priority_unit_selection_controls_audit_command_flag():
+    rand = _unit(index=9, issue=13045, selection="random")
+    attr = _unit(index=10, issue=7005)
+    c_rand = priorities.priority_choice([rand], {}, set(), set(), [], NOW, {})
+    c_attr = priorities.priority_choice([attr], {}, set(), set(), [], NOW, {})
+    assert c_rand is not None and "--selection random" in c_rand.commands[0]
+    assert "chosen by random" in c_rand.rationale
+    assert c_attr is not None and "--selection attribution" in c_attr.commands[0]
+    assert "chosen by attribution" in c_attr.rationale
