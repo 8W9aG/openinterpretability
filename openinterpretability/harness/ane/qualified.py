@@ -32,6 +32,15 @@ def qualified(model_name: str) -> bool:
 
     Args:
         model_name: Hugging Face model identifier to check against :data:`QUALIFIED`.
+
+    Returns:
+        True when ``model_name`` is listed in :data:`QUALIFIED`.
+
+    Examples:
+        >>> qualified("openai-community/gpt2")
+        True
+        >>> qualified("other/model")
+        False
     """
     return model_name in QUALIFIED
 
@@ -42,6 +51,15 @@ def too_deep(model_name: str, layer: int) -> str | None:
     Args:
         model_name: Hugging Face model identifier to check against :data:`DEEPEST`.
         layer: Zero-based decoder layer index to scan.
+
+    Returns:
+        A reason string when ``layer`` exceeds the model's qualified limit, or None.
+
+    Examples:
+        >>> too_deep("Qwen/Qwen2.5-1.5B", 20) is None
+        True
+        >>> too_deep("Qwen/Qwen2.5-1.5B", 21)
+        'Qwen/Qwen2.5-1.5B is qualified for the ANE only to layer 20'
     """
     deepest = DEEPEST.get(model_name)
     if deepest is not None and layer > deepest:

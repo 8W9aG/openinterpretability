@@ -264,3 +264,13 @@ openinterpretability/builder/users.py::pr_authors  calls the GitHub API and read
 openinterpretability/builder/users.py::load_users  runs git log and queries GitHub API through merged_prs and pr_authors; tests/test_users.py and tests/test_builder_users_exact.py test it
 openinterpretability/builder/parquet_export.py::record_to_row  needs a full AuditRecord fixture; tests/test_builder_parquet_export.py and tests/test_builder_parquet_export_exact.py test it
 openinterpretability/builder/parquet_export.py::experiment_row  needs a full Experiment and AuditRecord fixture; tests/test_builder_parquet_export.py and tests/test_builder_parquet_export_exact.py test it
+openinterpretability/harness/ane/convert.py::compile_to  needs coremltools on Apple silicon and writes a .mlmodelc bundle; tests/test_harness_ane_convert.py tests it with a fake coremltools
+openinterpretability/harness/ane/convert.py::load  needs coremltools and a compiled .mlmodelc bundle; tests/test_harness_ane_convert.py tests it with a fake coremltools
+openinterpretability/harness/ane/convert.py::predict  needs a Core ML CompiledMLModel and stores arrays in module-level _INPUTS; tests/test_harness_ane_convert.py tests it with a fake model
+openinterpretability/harness/ane/cache.py::ConversionCache.default  reads $OPENINTERPRETABILITY_COREML_CACHE, $OPENINTERPRETABILITY_COREML_CACHE_GB, and host ~/.cache; tests/test_harness_ane_cache.py tests it with monkeypatch
+openinterpretability/harness/ane/backend.py::AneScan.for_model  checks coremltools, prunes host macOS e5 bundle cache, and opens ConversionCache.default(); tests/test_harness_ane_backend.py tests it with monkeypatch
+openinterpretability/harness/ane/backend.py::AneScan.prepare  spawns a background compile thread and reads host memory and $OPENINTERPRETABILITY_ANE_PREPARE_MINUTES; tests/test_harness_ane_backend.py tests it with stubs
+openinterpretability/harness/ane/backend.py::AneScan.chunks  needs a NeuronHookRunner and compiled Core ML models; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::AneScan.batch_acts  runs compiled Core ML models through convert.predict; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::AneScan.compiled  compiles and loads Core ML .mlmodelc bundles; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::prepare_minutes  reads $OPENINTERPRETABILITY_ANE_PREPARE_MINUTES; tests/test_harness_ane_backend.py tests it with monkeypatch

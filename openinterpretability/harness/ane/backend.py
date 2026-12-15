@@ -64,6 +64,13 @@ def shape_for(length: int, longest: int) -> tuple[int, int] | None:
     Args:
         length: Token count of the widest piece in the batch.
         longest: Largest sequence length the model and ANE can run.
+
+    Returns:
+        ``(rows, seq)`` tuple for the smallest valid shape, or None when none fits.
+
+    Examples:
+        >>> shape_for(200, 1024)
+        (8, 256)
     """
     for seq in SEQS:
         if length <= seq <= longest:
@@ -107,6 +114,9 @@ class AneScan:
             model: Loaded or streamed Hugging Face causal language model.
             model_name: Hugging Face model identifier to check for ANE qualification.
             revision: Optional checkpoint revision pin, or None for the default revision.
+
+        Returns:
+            An :class:`AneScan` backend instance, or None when the model cannot use the ANE.
         """
         if not convert.available() or not supported(model) or not qualified(model_name):
             return None
@@ -114,7 +124,17 @@ class AneScan:
         return cls(model, model_name, revision, ConversionCache.default())
 
     def longest(self) -> int:
-        """The longest piece it can run: the largest shape, or the model's context."""
+        """The longest piece it can run: the largest shape, or the model's context.
+
+        Returns:
+            Maximum token length supported for this model on the ANE.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> model = SimpleNamespace(config=SimpleNamespace(n_positions=1024))
+            >>> AneScan(model, "m", None, None).longest()
+            1024
+        """
         cfg = self.model.config
         context = getattr(cfg, "n_positions", None) or getattr(cfg, "max_position_embeddings", None)
         return min(SEQS[-1], context or SEQS[-1])
@@ -129,6 +149,9 @@ class AneScan:
             lengths: Token length of each piece in the scan corpus.
             layer: Zero-based decoder layer to scan.
             batch_tokens: Token budget per scan batch used to plan batch widths.
+
+        Returns:
+            A reason string when the ANE cannot run the scan, or None when ready.
         """
         if self.broken:
             return self.broken
@@ -246,6 +269,9 @@ class AneScan:
             pieces: Tokenized corpus pieces to score.
             layer: Zero-based decoder layer whose MLP activations are yielded.
             batch_tokens: Token budget per scan batch.
+
+        Yields:
+            One :class:`~openinterpretability.harness.scan.Chunk` per scan batch.
         """
         from openinterpretability.harness.scan import Chunk, batches
 
@@ -270,6 +296,13 @@ class AneScan:
         Args:
             batch: Padded scan batch with token ids and piece metadata.
             layer: Zero-based decoder layer whose MLP activations are computed.
+
+        Returns:
+            Float32 activation tensor with shape ``[pieces, width, d_mlp]``.
+
+        Raises:
+            ValueError: When no ANE shape holds the batch's width.
+            AneError: When loading or running a compiled Core ML chunk fails.
         """
         width = batch.ids.shape[1]
         shape = shape_for(width, self.longest())
@@ -301,6 +334,9 @@ class AneScan:
             layer: Zero-based target decoder layer.
             rows: Fixed batch row count of the compiled shape.
             seq: Fixed sequence length of the compiled shape.
+
+        Returns:
+            List of ``(compiled_model, extra_arrays)`` pairs in chunk order.
         """
         key = (layer, rows, seq)
         if key not in self._loaded:
@@ -395,7 +431,14 @@ class AneScan:
         return path
 
     def close(self) -> None:
-        """Delete the temporary models of a run with the cache turned off."""
+        """Delete the temporary models of a run with the cache turned off.
+
+        Examples:
+            >>> scan = AneScan(None, "m", None, None)
+            >>> scan.close()
+            >>> scan._scratch
+            []
+        """
         for work in self._scratch:
             shutil.rmtree(work, ignore_errors=True)
         self._scratch.clear()
@@ -411,6 +454,13 @@ def needed_shapes(lengths: Sequence[int], batch_tokens: int, longest: int) -> se
         lengths: Token length of each piece in the scan corpus.
         batch_tokens: Token budget per scan batch.
         longest: Largest sequence length the model and ANE can run.
+
+    Returns:
+        Set of required ``(rows, seq)`` shapes, or None when a piece exceeds ``longest``.
+
+    Examples:
+        >>> sorted(needed_shapes([100, 200], 512, 1024))
+        [(8, 256)]
     """
     from openinterpretability.harness.scan import plan_batches
 
@@ -425,5 +475,9 @@ def needed_shapes(lengths: Sequence[int], batch_tokens: int, longest: int) -> se
 
 
 def prepare_minutes() -> float:
-    """``$OPENINTERPRETABILITY_ANE_PREPARE_MINUTES``, else :data:`DEFAULT_PREPARE_MINUTES`."""
+    """``$OPENINTERPRETABILITY_ANE_PREPARE_MINUTES``, else :data:`DEFAULT_PREPARE_MINUTES`.
+
+    Returns:
+        Maximum minutes to wait for ANE model conversion and compilation.
+    """
     return float(os.environ.get(PREPARE_ENV) or DEFAULT_PREPARE_MINUTES)
