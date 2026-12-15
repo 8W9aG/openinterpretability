@@ -13,6 +13,7 @@ can read it from the base branch, without running a pull request's code.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 REMEASURED = "re-measured by reproduce"  # CI runs the model again and compares
 DERIVED = "re-derived from its own stored measures"  # a consistency check, not a re-run
@@ -53,6 +54,32 @@ RECORD_KINDS = (
 REPRODUCIBLE_KINDS = tuple(k for k in RECORD_KINDS if k.check == REMEASURED)
 REPRODUCIBLE = tuple(k.prefix for k in REPRODUCIBLE_KINDS)
 EXPERIMENT_SUFFIXES = next(k.suffixes for k in RECORD_KINDS if k.name == "experiment")
+_RECORD_FOLDERS = frozenset(Path(prefix).name for prefix in REPRODUCIBLE)
+
+
+def record_model_slug(path: str | Path) -> str | None:
+    """Return the model-slug folder name for a reproducible record path, or ``None``.
+
+    Both ``wiki/experiments/<model-slug>/...`` and ``wiki/explanations/<model-slug>/...``
+    place the model slug immediately under the record-kind folder.
+
+    Args:
+        path: Repository-relative or absolute path to a record JSON file.
+
+    Returns:
+        The model-slug directory name, or ``None`` when ``path`` has none.
+
+    Examples:
+        >>> record_model_slug("wiki/explanations/Qwen--Qwen2.5-3B/abc/1.json")
+        'Qwen--Qwen2.5-3B'
+        >>> record_model_slug("wiki/experiments/stray.json") is None
+        True
+    """
+    parts = Path(path).parts
+    for i in range(len(parts) - 3, -1, -1):
+        if parts[i] in _RECORD_FOLDERS:
+            return parts[i + 1]
+    return None
 
 
 def reproducible(path: str) -> bool:
