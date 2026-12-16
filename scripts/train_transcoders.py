@@ -7,9 +7,12 @@ transcoder (``topk_transcoder.py``) reads its layer's MLP input (``mlp_in``). It
 reconstructs the MLP's output with a linear skip term (Paulo, Shabalin & Belrose,
 2025, arXiv:2501.18823). It trains with a top-k activation and an AuxK loss against
 dead latents (Gao et al., 2024, arXiv:2406.04093). Then it becomes a JumpReLU with
-one threshold, chosen on held-out text so that its L0 matches k. Llama Scope converted
-theirs the same way. A JumpReLU latent's activation depends only on its own
-pre-activation, which the harness needs (``Dictionary.feature``).
+one threshold, chosen on held-out text so that its L0 matches the top-k's L0. That L0 is
+k when each token has k positive pre-activations. Llama Scope converted theirs the same
+way. A layer that loses more than ``MAX_EV_DROP`` explained variance in the conversion
+gets no weights, and the run exits with an error (#13657). A JumpReLU latent's
+activation depends only on its own pre-activation, which the harness needs
+(``Dictionary.feature``).
 
 The data is ``NeelNanda/pile-10k`` without the scan corpus's documents, so no scanned
 text was trained on. One forward pass feeds every layer's transcoder. Each layer's
@@ -52,6 +55,10 @@ PILE = ("NeelNanda/pile-10k", "127bfedcd5047750df5ccf3a12979a47bfa0bafa")
 PILE_FILE = "data/train-00000-of-00001-4746b8785c874cc7.parquet"
 PREFIX_CHARS = 200  # a scan document is matched to its pile-10k row by its first characters
 VALIDATION_DOCS = 100
+# A layer whose held-out JumpReLU explained variance is more than this below its top-k
+# explained variance gets no weights (#13657). The healthy Pythia-70m layers lose up to
+# 0.21 in the conversion; the broken layer lost 3.31.
+MAX_EV_DROP = 0.25
 
 
 def training_texts(scan_corpus: Path) -> tuple[list[str], list[str], int]:
@@ -243,9 +250,17 @@ def run(runner, cfg: Settings, rows, valid_rows, excluded: int) -> None:
                 "dtype": cfg.dtype, "tf32": tf32}  # fmt: skip
     # Held-out text: choose each threshold on half of it, evaluate on the other half.
     io = mlp_io(runner, valid_rows[: 2 * cfg.forward_rows], layers)
-    for layer in layers:
-        export_layer(cfg, layer, tcs[layer], io.pop(layer), excluded, progress.seen, run_info)
+    failed = [
+        layer for layer in layers
+        if not export_layer(cfg, layer, tcs[layer], io.pop(layer), excluded, progress.seen,
+                            run_info)
+    ]  # fmt: skip
     click.echo(f"Wrote {cfg.out}")
+    if failed:
+        raise click.ClickException(
+            f"JumpReLU conversion lost more than {MAX_EV_DROP} explained variance in layers "
+            f"{', '.join(map(str, failed))}: no weights written for them (see layer_<n>.json)"
+        )
 
 
 @dataclass(frozen=True)
@@ -379,8 +394,12 @@ def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dic
 
 def export_layer(  # noqa: PLR0913 (one argument per part of the statistics)
     cfg: Settings, layer: int, tc, io, excluded: int, seen: int, run_info: dict
-) -> None:
+) -> bool:
     """Choose the JumpReLU threshold, evaluate on held-out tokens, and write the weights.
+
+    The statistics are always written. The weights are written only when the JumpReLU
+    loses at most ``MAX_EV_DROP`` explained variance against top-k. Return whether they
+    were written.
 
     Args:
         cfg: Training configuration settings.
@@ -417,10 +436,18 @@ def export_layer(  # noqa: PLR0913 (one argument per part of the statistics)
         "topk": tc.evaluate(x[half:], y[half:], None),
         "jumprelu": tc.evaluate(x[half:], y[half:], threshold),
     }
-    save_file({k_: v.cpu() for k_, v in tc.export(threshold).items()},
-              cfg.out / f"layer_{layer}.safetensors")  # fmt: skip
+    drop = stats["topk"]["explained_variance"] - stats["jumprelu"]["explained_variance"]
+    stats["ev_drop"] = round(drop, 4)
+    ok = drop <= MAX_EV_DROP
+    weights = cfg.out / f"layer_{layer}.safetensors"
+    if ok:
+        save_file({k_: v.cpu() for k_, v in tc.export(threshold).items()}, weights)
+    else:
+        weights.unlink(missing_ok=True)  # an earlier run's weights must not stay
     (cfg.out / f"layer_{layer}.json").write_text(json.dumps(stats, indent=2) + "\n")
-    click.echo(f"L{layer}: top-k {stats['topk']}  JumpReLU {stats['jumprelu']}")
+    lost = "" if ok else f"  lost {drop:.4f} EV: NO WEIGHTS WRITTEN"
+    click.echo(f"L{layer}: top-k {stats['topk']}  JumpReLU {stats['jumprelu']}{lost}")
+    return ok
 
 
 if __name__ == "__main__":
