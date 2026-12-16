@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 import torch
@@ -18,7 +19,7 @@ from openinterpretability.harness.scan import (
     layer_chunks,
     scan_neuron,
 )
-from tests.conftest import VOCAB, FakeTokenizer
+from tests.conftest import CHILD_SECONDS, VOCAB, FakeTokenizer, child_env, on_apple_accelerator
 from tests.test_agents import TEXTS
 
 
@@ -319,28 +320,27 @@ def test_device_ane_forces_scans_on_the_ane(monkeypatch):
 # -- the real ANE ------------------------------------------------------------
 
 
-# On a loaded machine, the child's cold import of torch, transformers and coremltools can take
-# minutes. Once it took more than pytest's 180 s timeout, and the xdist worker stopped (#8956).
-# So the tests that start a child get their own pytest timeout. The parent waits for the child
-# a little less than that. The child's hang check starts only after its imports. On an idle
-# machine, the imports take about 2.5 s and the Core ML work takes about 1.5 s.
-ANE_TEST_SECONDS = 600
-ANE_CHILD_SECONDS = ANE_TEST_SECONDS - 60
-ANE_WORK_SECONDS = 120
+# The tests that start a child get their own pytest timeout, and run one at a time
+# (tests/conftest.py, CHILD_TEST_SECONDS, #8956, #13515). The child's hang check starts only
+# after its imports. On an idle machine, the imports take about 2.5 s and the Core ML work
+# takes about 1.5 s. 120 s for the work was too little at a load of about 400 (#13515).
+ANE_WORK_SECONDS = 300
 
 
 def _real_ane(test):
-    """Mark a test that runs a child on the real ANE: skip it without one, and give it time."""
+    """Mark a test that runs a child on the real ANE: skip it with no ANE, else run it alone."""
     needs_ane = pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
-    return needs_ane(pytest.mark.timeout(ANE_TEST_SECONDS)(test))
+    return needs_ane(on_apple_accelerator(test))
 
 
-def _run_ane_subprocess(body: str, *args: str) -> None:
+def _run_ane_subprocess(tmp_path: Path, body: str) -> None:
     """Run real Core ML / ANE code in a fresh subprocess so macOS Core ML never poisons forks.
 
-    After its imports, the child has ``ANE_WORK_SECONDS`` to finish. If it is still busy, it
-    writes its stacks to stderr and exits, and the test fails with that stack. The parent
-    kills a child that is still alive after ``ANE_CHILD_SECONDS``.
+    The child gets ``tmp_path`` as ``sys.argv[1]``, and its temporary folder is in
+    ``tmp_path`` too (:func:`tests.conftest.child_env`). After its imports, the child has
+    ``ANE_WORK_SECONDS`` to finish. If it is still busy, it writes its stacks to stderr and
+    exits, and the test fails with that stack. The parent kills a child that is still alive
+    after ``CHILD_SECONDS``.
     """
     setup = (
         "import sys, time, numpy as np, torch\n"
@@ -362,11 +362,12 @@ def _run_ane_subprocess(body: str, *args: str) -> None:
         f"faulthandler.dump_traceback_later({ANE_WORK_SECONDS}, exit=True)\n"
     )
     done = subprocess.run(
-        [sys.executable, "-c", setup + body, *args],
+        [sys.executable, "-c", setup + body, str(tmp_path)],
         capture_output=True,
         text=True,
         check=False,
-        timeout=ANE_CHILD_SECONDS,
+        timeout=CHILD_SECONDS,
+        env=child_env(tmp_path),
     )
     assert done.returncode == 0, done.stderr
 
@@ -374,6 +375,7 @@ def _run_ane_subprocess(body: str, *args: str) -> None:
 @_real_ane
 def test_the_ane_scans_a_tiny_model_and_the_cache_keeps_it(tmp_path):
     _run_ane_subprocess(
+        tmp_path,
         """
 tmp_path = Path(sys.argv[1])
 runner = NeuronHookRunner(tiny_qwen2, FakeTokenizer())
@@ -391,13 +393,13 @@ again = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, store)
 list(again.chunks(runner, pieces, 1, 64))
 assert len(builds) == len(store.entries())
 """,
-        str(tmp_path),
     )
 
 
 @_real_ane
 def test_an_idle_model_does_not_crash_the_process(tmp_path):
     _run_ane_subprocess(
+        tmp_path,
         """
 tmp_path = Path(sys.argv[1])
 ane = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, cache.ConversionCache(tmp_path))
@@ -408,7 +410,6 @@ model = convert.load(path)
 convert.predict(model, torch.zeros((4, 16), dtype=torch.long), extra)
 time.sleep(2)  # Core ML resets an idle stream after about 0.5 s
 """,
-        str(tmp_path),
     )
 
 
@@ -567,6 +568,7 @@ def test_a_chunk_reads_the_same_weights_from_the_checkpoint(tiny_qwen2, tmp_path
 @_real_ane
 def test_a_chain_of_chunks_on_the_ane_matches_torch(tmp_path):
     _run_ane_subprocess(
+        tmp_path,
         """
 tmp_path = Path(sys.argv[1])
 chunks.CHUNK_BYTES = 1  # every layer its own chunk
@@ -578,5 +580,4 @@ want = torch.cat([c.acts for c in layer_chunks(runner, pieces, 1, 64)])
 assert all(len(paths) == 2 for paths in ane.paths.values())
 assert float((got - want).norm() / want.norm()) < cache.MAX_ERROR
 """,
-        str(tmp_path),
     )

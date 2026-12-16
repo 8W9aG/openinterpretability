@@ -9,7 +9,7 @@ import torch
 
 from openinterpretability.cli import resolve_device
 from openinterpretability.harness import devices
-from tests.conftest import FakeTokenizer
+from tests.conftest import CHILD_SECONDS, FakeTokenizer, child_env, on_apple_accelerator
 
 REAL_GPU_UTILIZATION = devices.gpu_utilization  # conftest replaces it for every test
 REAL_MPS_STUCK = devices.mps_stuck
@@ -190,7 +190,8 @@ def test_batch_scale_reads_the_retry_setting(monkeypatch):
 
 
 @pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs Apple's GPU")
-def test_an_mps_scan_reproduces_on_the_cpu():
+@on_apple_accelerator
+def test_an_mps_scan_reproduces_on_the_cpu(tmp_path):
     # Run in a fresh subprocess so Metal is not initialized in the parent process (fork-safe).
     code = (
         "import copy, torch; "
@@ -198,7 +199,7 @@ def test_an_mps_scan_reproduces_on_the_cpu():
         "from openinterpretability.harness.hooks import NeuronHookRunner; "
         "from openinterpretability.harness.scan import scan_neuron; "
         "from openinterpretability.reproduce import DEFAULT_TOLERANCE; "
-        "from tests.conftest import FakeTokenizer; "
+        "from tests.conftest import CHILD_SECONDS, FakeTokenizer, child_env, on_apple_accelerator; "
         "from tests.test_agents import TEXTS; "
         "torch.manual_seed(0); "
         "model = GPT2LMHeadModel(GPT2Config("
@@ -215,7 +216,12 @@ def test_an_mps_scan_reproduces_on_the_cpu():
         "assert [ex.text for ex in on_mps.examples] == [ex.text for ex in on_cpu.examples]"
     )
     result = subprocess.run(
-        [sys.executable, "-c", code], check=False, capture_output=True, text=True
+        [sys.executable, "-c", code],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=CHILD_SECONDS,
+        env=child_env(tmp_path),
     )
     assert result.returncode == 0, result.stderr
 
@@ -245,10 +251,18 @@ def test_a_first_mps_operation_that_fails_is_reported_at_once(monkeypatch):
 
 
 @pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs Apple's GPU")
-def test_a_working_gpu_starts_in_time():
+@on_apple_accelerator
+def test_a_working_gpu_starts_in_time(tmp_path):
     # Run in a fresh subprocess so Metal is not initialised in a parent that mutmut forks.
     code = "from openinterpretability.harness import devices; assert devices._probe_mps(60) is None"
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    done = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=CHILD_SECONDS,
+        env=child_env(tmp_path),
+    )
     assert done.returncode == 0, done.stderr
 
 
