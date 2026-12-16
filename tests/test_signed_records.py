@@ -251,3 +251,11 @@ def test_load_fixes_takes_the_newest_version_by_its_written_time(tmp_path):
     (newer.parent / "99991231T000000Z.json").write_text(older.model_dump_json())
     (view,) = load_fixes(wiki)
     assert view.record.plan.chosen == "E" and view.versions == 2
+
+
+def test_signable_reads_relative_and_absolute_paths():
+    from openinterpretability.core.record_kinds import signable
+
+    assert signable("wiki/errata.jsonl") and signable("/repo/wiki/errata.jsonl")
+    assert signable("wiki/patches/m/a.json") and not signable("wiki/patches/m/a.json.sig")
+    assert not signable("notwiki/errata.jsonl") and not signable("wiki/draws/m/a.json")
