@@ -8,8 +8,10 @@ default.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import gc
+from collections.abc import Iterator
 
 _GPU_DEVICES = frozenset({"cuda", "mps"})
 
@@ -21,6 +23,32 @@ def keep() -> None:
     global _runners
     if _runners is None:
         _runners = {}
+
+
+@contextlib.contextmanager
+def kept() -> Iterator[None]:
+    """Turn the cache on for the ``with`` block, then set it back as it was.
+
+    ``explain --patch`` patches the model that it loads, and then its analysis loads the
+    model again. With the cache on, the second load gives the patched model, not a fresh,
+    unpatched one (#13533). A cache that was off drops its runners at the end of the block.
+
+    Yields:
+        None, while the cache is on.
+
+    Examples:
+        >>> load = cached(lambda name: object())
+        >>> with kept():
+        ...     load("m") is load("m")
+        True
+    """
+    global _runners
+    was = _runners
+    keep()
+    try:
+        yield
+    finally:
+        _runners = was
 
 
 def release_gpu_memory() -> None:

@@ -78,3 +78,18 @@ def test_cached_evicts_gpu_runners_before_loading_a_different_model(monkeypatch)
     gpu_first_again = load("gpu-a", torch.device("cuda", 0))
     assert gpu_first_again is not gpu_first
     assert events[-2:] == ["release", ("load", "gpu-a", [(("cpu-a", torch.device("cpu")), ())])]
+
+
+def test_kept_turns_the_cache_on_for_the_block_and_back_as_it_was(monkeypatch):
+    loads = []
+    load = runner_cache.cached(lambda model: loads.append(model) or object())
+    monkeypatch.setattr(runner_cache, "_runners", None)
+    with runner_cache.kept():
+        assert load("gpt2") is load("gpt2")
+    assert runner_cache._runners is None and load("gpt2") is not load("gpt2")
+    assert loads == ["gpt2"] * 3
+    runner_cache.keep()
+    first = load("gpt2")
+    with runner_cache.kept():
+        assert load("gpt2") is first  # a cache that was on keeps its runners
+    assert load("gpt2") is first and len(loads) == 4
