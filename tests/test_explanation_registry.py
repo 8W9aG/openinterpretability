@@ -162,14 +162,15 @@ def _git(root, *args):
     return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def _commit(repo, labels: dict, circuits: str) -> str:
-    """Write the fake registry's labels and the circuit definitions, and commit them."""
+def _commit(repo, labels: dict, groups: str) -> str:
+    """Write the fake registry's labels and the group definitions, and commit them."""
     import json
 
     (repo / "wiki" / PIN_LABELS).parent.mkdir(parents=True, exist_ok=True)
     (repo / "wiki" / PIN_LABELS).write_text(json.dumps(labels))
-    (repo / "data" / "circuits").mkdir(parents=True, exist_ok=True)
-    (repo / "data" / "circuits" / "toy.jsonl").write_text(circuits)
+    for kind in ("circuits", "superpositions"):
+        (repo / "data" / kind).mkdir(parents=True, exist_ok=True)
+        (repo / "data" / kind / "toy.jsonl").write_text(groups)
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "registry")
     return _git(repo, "rev-parse", "HEAD")
@@ -180,7 +181,9 @@ def drift(tmp_path, monkeypatch):
     """A registry repository whose second commit makes L0/N2+ VERIFIED: (wiki, first pin).
 
     The fake ``registry_labels`` reads the labels from the wiki. The fake ``circuits``
-    gives one group when its definition directory holds ``"C1"``, which covers L1/N3+.
+    gives circuit C1, which covers L1/N3+, when its definition file holds ``"C1"``. The
+    fake ``superpositions`` gives a superposition that covers L1/N4+ when its file holds
+    ``"S1"``. The first commit has both, and the second has neither.
     """
     import json
 
@@ -192,30 +195,35 @@ def drift(tmp_path, monkeypatch):
         raw = json.loads((wiki_dir / PIN_LABELS).read_text())
         return {k: tuple(v) for k, v in raw.items()}
 
-    def circuits(model, folder=None):
-        path = (folder or tmp_path / "repo" / "data" / "circuits") / "toy.jsonl"
-        return (
-            [GroupDef("circuit", "C1", "c1", ((1, 3, 1.0),))]
-            if path.exists() and "C1" in path.read_text()
-            else []
-        )
+    def fake(kind, marker, group):
+        def read(model, folder=None):
+            path = (folder or tmp_path / "repo" / "data" / kind) / "toy.jsonl"
+            return [group] if path.exists() and marker in path.read_text() else []
+
+        return read
 
     monkeypatch.setattr(ex, "registry_labels", labels)
     monkeypatch.setattr(planner, "load_states", lambda *a, **k: {})
     monkeypatch.setattr(explain_groups, "circuit_labels", lambda *a: {"c1": ("VERIFIED", "x")})
-    monkeypatch.setattr(explain_groups, "superpositions", lambda model, folder=None: [])
-    monkeypatch.setattr(explain_groups, "circuits", circuits)
+    circuit = GroupDef("circuit", "C1", "c1", ((1, 3, 1.0),))
+    superposition = GroupDef("superposition", "L1/S1", "toy-s1", ((1, 4, 1.0),))
+    monkeypatch.setattr(explain_groups, "circuits", fake("circuits", "C1", circuit))
+    monkeypatch.setattr(
+        explain_groups, "superpositions", fake("superpositions", "S1", superposition)
+    )
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-q")
     verified = ("VERIFIED", "fires on a", 1.0)
-    pin = _commit(repo, {"toy/L0/N1-positive": verified}, "C1")
-    _commit(repo, {"toy/L0/N1-positive": verified, "toy/L0/N2-positive": verified}, "")
+    labels = {"toy/L0/N1-positive": verified, "toy-s1": verified}
+    pin = _commit(repo, labels, "C1 S1")
+    _commit(repo, labels | {"toy/L0/N2-positive": verified}, "")
     return repo / "wiki", pin
 
 
-def _pinned(pin, explained=("L0/N1+", "L1/N3+")):
-    """A record written at ``pin``: L0/N1+ VERIFIED, L0/N2+ unstudied, L1/N3+ in C1."""
+def _pinned(pin, explained=("L0/N1+", "L1/N3+", "L1/N4+")):
+    """A record written at ``pin``: L0/N1+ VERIFIED, L0/N2+ unstudied, L1/N3+ and L1/N4+
+    in groups."""
     inputs = SimpleNamespace(explained=list(explained), blocked=[], registry_commit=pin)
     units = [
         _unit("pole", "L0/N1+", "VERIFIED", "fires on a"),
@@ -258,6 +266,7 @@ def test_a_record_with_no_pin_is_reported_and_still_checked(drift):
         wrong
         == [
             "L1/N3+ is in the explained set, but the registry has it unstudied",
+            "L1/N4+ is in the explained set, but the registry has it unstudied",
             "L0/N2+: the record says unstudied, the registry says VERIFIED",
             NO_PIN,
         ]
@@ -286,12 +295,13 @@ def test_a_record_that_disagrees_at_its_pin_too_fails_with_both(drift, monkeypat
     forgotten = []
     monkeypatch.setattr(planner_states, "forget_reads", forgotten.append)
     wiki, pin = drift
-    record = _pinned(pin, explained=["L0/N1+", "L1/N3+", "L0/N2+"])
+    record = _pinned(pin, explained=["L0/N1+", "L1/N3+", "L1/N4+", "L0/N2+"])
     wrong, warnings = check(record, wiki)
     assert (
         wrong
         == [
             "L1/N3+ is in the explained set, but the registry has it unstudied",
+            "L1/N4+ is in the explained set, but the registry has it unstudied",
             "L0/N2+: the record says unstudied, the registry says VERIFIED",
             f"at the pinned registry {pin[:12]}: "
             "L0/N2+ is in the explained set, but the registry has it unstudied",

@@ -400,3 +400,18 @@ def test_an_explanation_whose_means_corpus_cannot_be_had_fails(recorded, toy_run
     status, (message,), _ = check_path(_reproducer(toy_runner, monkeypatch), recorded[0])
     assert status == "FAILED"
     assert message.startswith("its means corpus can't be had:") and "no source" in message
+
+
+def test_check_path_loads_the_model_at_the_records_revision(recorded, toy_runner, monkeypatch):
+    from openinterpretability.reproduce_explanation import check_path
+
+    path, record, _ = recorded
+    env = record.inputs.environment.model_copy(update={"model_revision": "abc123"})
+    pinned = record.inputs.model_copy(update={"environment": env})
+    path.write_text(record.model_copy(update={"inputs": pinned}).model_dump_json())
+    corpora = {record.inputs.means_corpus_sha256: TEXTS}
+    reproducer = _reproducer(toy_runner, monkeypatch, scan_corpora=corpora)
+    loads = []
+    monkeypatch.setattr(reproducer, "load", lambda *a: loads.append(a) or toy_runner)
+    status, _, _ = check_path(reproducer, path)
+    assert status == "REPRODUCED" and loads[0][:2] == ("toy", "abc123")

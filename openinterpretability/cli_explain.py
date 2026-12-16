@@ -302,11 +302,7 @@ def _explain(  # long-function: the body of explain_command, one line per step
         figures = figure_data(runner, means, result, coverage, planned, found.groups)
         record = _record(model_name, result, coverage, planned, told, ran, figures,
                          found.reach["target"])  # fmt: skip
-        from openinterpretability.explanation_registry import registry_commit
-
-        pin = registry_commit(Path(wiki_dir))  # the registry it read, for reproduce (#13678)
-        corpus_pair = (corpus_sha, corpus_source)
-        inputs = inputs_of(runner, ask, result, planned, corpus_pair, mean_tokens, pin)
+        inputs = inputs_of(runner, ask, result, planned, (corpus_sha, corpus_source), mean_tokens)
         record = record.model_copy(update=reuse.fields | {"inputs": inputs})
         _keep(record, home, land)
     if not as_json:

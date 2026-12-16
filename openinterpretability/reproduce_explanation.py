@@ -426,7 +426,8 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     from openinterpretability.half_precision import reproduction_dtype
 
     try:
-        record = ExplanationRecord.model_validate_json(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: utf-8
+        record = ExplanationRecord.model_validate_json(text)
     except ValidationError:
         return "FAILED", ["invalid explanation record"], []
     why = not_reproducible(record)
@@ -455,9 +456,7 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     return status, report.mismatches, [*noted, *report.warnings]
 
 
-def inputs_of(
-    runner, ask, result, planned, corpus: tuple, mean_tokens: int, registry: str | None = None
-):
+def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
     """What ``reproduce`` needs to measure an explanation again, as ``explain`` stores it.
 
     ``ask`` is ``cli_explain.Ask``, for ``top`` and ``edges``. ``corpus`` is the means
@@ -470,7 +469,6 @@ def inputs_of(
         planned: Planned explanation holding blocked unit targets.
         corpus: Tuple of ``(SHA-256, CorpusSource or None)`` for the means corpus.
         mean_tokens: Token budget used to compute unit means.
-        registry: The commit that was checked out when the registry was read, or None.
     """
     from openinterpretability.core.explanation_records import ExplanationInputs
     from openinterpretability.explain import MEANS_VERSION, WINDOW
@@ -484,5 +482,4 @@ def inputs_of(
         means_window=WINDOW, means_version=MEANS_VERSION, top=ask.top, edges=ask.edges,
         explained=explained, blocked=[b["target"] for b in planned.blocked_units],
         random_seed=SEED, random_draws=DRAWS, attribution_dtype=result.attribution_dtype,
-        registry_commit=registry,
     )  # fmt: skip

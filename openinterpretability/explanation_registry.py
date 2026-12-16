@@ -116,20 +116,21 @@ def pinned_mismatches(record, wiki_dir: Path, pin: str) -> list[str]:
     if _git(root, "merge-base", "--is-ancestor", pin, "HEAD").returncode:
         return [f"its registry pin {pin} is not a commit in this history"]
     model = record.model_name
-    paths = _registry_paths(Path(Path(wiki_dir).resolve().name), model)
+    wiki = Path(Path(wiki_dir).resolve().name)  # the registry, relative to the repository
+    paths = _registry_paths(wiki, model)
     # git archive refuses a path that the commit does not have, so list the ones it has.
-    listed = _git(root, "ls-tree", "--name-only", pin, "--", *paths).stdout.split()
+    listed = _git(root, "ls-tree", "--name-only", pin, *paths).stdout.split()
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         if listed:
             archive = out / "registry.tar"
-            _git(root, "archive", f"--output={archive}", pin, "--", *listed)
+            _git(root, "archive", f"--output={archive}", pin, *listed)
             with tarfile.open(archive) as tar:
                 tar.extractall(out, filter="data")
         groups = explain_groups.superpositions(model, out / paths[-2]) + explain_groups.circuits(
             model, out / paths[-1]
         )
-        pinned_wiki = out / paths[0].parts[0]
+        pinned_wiki = out / wiki
         try:  # load_states keeps each read in memory; this copy is read once
             return registry_mismatches(record, pinned_wiki, groups=groups)
         finally:
