@@ -39,6 +39,7 @@ class FixView:
     record: FixRecord
     source: str  # its path in the repository, for the source link
     versions: int = 1
+    signature: str = "Unsigned"  # "Signed by X", "Unsigned" or "Signature not trusted" (#13618)
 
     @property
     def href(self) -> str:
@@ -219,12 +220,50 @@ def load_fixes(wiki_dir: Path) -> list[FixView]:
             print(f"warning: skipping an invalid fix record: {path}", file=sys.stderr)
             continue
         folders.setdefault(path.parent, []).append((path, record))
+    signers = _signers(wiki_dir.parent / ".github" / "allowed_signers")
     views = []
     for pairs in folders.values():
         path, newest = max(pairs, key=lambda pair: pair[1].written)
         source = path.relative_to(wiki_dir.parent).as_posix()
-        views.append(FixView(scrub(newest), source, len(pairs)))
+        views.append(FixView(scrub(newest), source, len(pairs), signature_of(path, signers)))
     return sorted(views, key=lambda v: v.record.written, reverse=True)
+
+
+def _signers(path: Path) -> str:
+    """The text of the allowed-signers file at ``path``, or "" when there is none.
+
+    Args:
+        path: The allowed-signers file next to the wiki.
+
+    Examples:
+        >>> _signers(Path("no-such-file"))
+        ''
+    """
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def signature_of(path: Path, signers: str) -> str:
+    """What the fix page says about the signature of the record at ``path`` (#13618).
+
+    Args:
+        path: The fix record's file.
+        signers: The text of the allowed-signers file.
+
+    Returns:
+        ``"Signed by <principal>"``, ``"Unsigned"`` with no ``.sig`` file, or ``"Signature
+        not trusted"`` when the signature doesn't verify now.
+
+    Examples:
+        >>> signature_of(Path("no-such-record.json"), "")
+        'Unsigned'
+    """
+    from openinterpretability.signing import SignatureError, verify_record
+
+    try:
+        signer = verify_record(path, signers)
+    except SignatureError:
+        return "Signature not trusted"
+    return f"Signed by {signer}" if signer else "Unsigned"
 
 
 # The frontier figure's size and margins, in viewBox units.

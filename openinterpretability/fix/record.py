@@ -247,7 +247,7 @@ def write_version(wiki_dir: Path, record: FixRecord, sign: bool = True) -> Path:
     Returns:
         The record's path.
     """
-    from openinterpretability.signing import auto_sign
+    from openinterpretability.signing import sign_written
 
     path = record_path(wiki_dir, record)
     if path.exists():
@@ -257,7 +257,7 @@ def write_version(wiki_dir: Path, record: FixRecord, sign: bool = True) -> Path:
     text = record.model_dump_json(indent=1) + "\n"
     path.write_text(text, encoding="utf-8")  # pragma: no mutate, equivalent: see above
     if sign:
-        auto_sign(path)
+        sign_written(path)
     return path
 
 

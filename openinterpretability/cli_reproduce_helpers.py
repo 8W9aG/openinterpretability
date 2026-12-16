@@ -117,8 +117,6 @@ class _Reproducer:
         from openinterpretability.reproduce import reproduce_record
         from openinterpretability.reproduce_explanation import check_path, is_explanation
 
-        if is_explanation(path):  # #4793
-            return check_path(self, path)
         notes = []
         try:
             signer = signing.verify_record(path, self.signers, self.landed.get(path.resolve()))
@@ -128,6 +126,9 @@ class _Reproducer:
             return "FAILED", [str(exc)], []
         if signer and not self.include_signed:
             return f"SIGNED by {signer} (reproduction skipped)", [], []
+        if is_explanation(path):  # #4793; a signed one skips like an experiment (#13618)
+            status, problems, warnings = check_path(self, path)
+            return status, problems, notes + warnings
         try:
             text = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: codec case
             record = AuditRecord.model_validate_json(text)
