@@ -78,7 +78,7 @@ def answer_mismatches(record: FixRecord, answers: list[dict]) -> list[str]:
     Examples:
         >>> from openinterpretability.core.fix_records import PromptEvidence
         >>> rec = FixRecord.model_construct(evidence=[
-        ...     PromptEvidence(prompt="p", before=" a", after=" b"), PromptEvidence(prompt="q")])
+        ...     PromptEvidence(prompt="q"), PromptEvidence(prompt="p", before=" a", after=" b")])
         >>> answer_mismatches(rec, [{"prompt": "p", "before": " a", "after": " c"}])
         ["p: after the fix: recorded ' b', reproduced ' c'"]
         >>> answer_mismatches(rec, [])
@@ -158,13 +158,14 @@ def unsampled_flips(record: FixRecord) -> list[str]:
         ...                                    reproduction=block)
         >>> unsampled_flips(FixRecord.model_construct(chosen=chosen))
         ['the keep sample leaves out m/L0/N1-positive, which the interference report flipped']
-        >>> other = block.model_copy(update={"keep_pool": 2, "keep_seed": 1})
+        >>> other = block.model_copy(update={"keep_pool": 2, "keep_seed": 1, "keep_size": 1})
         >>> chosen = chosen.model_copy(update={"reproduction": other})
-        >>> unsampled_flips(FixRecord.model_construct(chosen=chosen))[:2]
-        ['keep_seed: recorded 1, the protocol says 13621', 'the keep sample has 0 poles, \
-less than the 2 of its draw']
+        >>> print("\\n".join(unsampled_flips(FixRecord.model_construct(chosen=chosen))[:3]))
+        keep_seed: recorded 1, the protocol says 13621
+        keep_size: recorded 1, the protocol says 50
+        the keep sample has 0 poles, less than the 1 of its draw
     """
-    from openinterpretability.fix.reproduction import KEEP_SEED, KEEP_SIZE
+    from openinterpretability.fix.reproduction import KEEP_SEED, KEEP_SIZE, flipped_poles
 
     block = record.chosen.reproduction
     pairs = (("keep_seed", block.keep_seed, KEEP_SEED), ("keep_size", block.keep_size, KEEP_SIZE))
@@ -175,7 +176,7 @@ less than the 2 of its draw']
         out.append(f"the keep sample has {len(block.keeps)} poles, less than the {drawn} "
                    "of its draw")  # fmt: skip
     sampled = {k.experiment.rsplit("/", 1)[0] for k in block.keeps}
-    flipped = (record.chosen.interference or {}).get("flipped", [])
+    flipped = flipped_poles(record)
     return out + [f"the keep sample leaves out {slug}, which the interference report flipped"
                   for slug in flipped if slug not in sampled]  # fmt: skip
 

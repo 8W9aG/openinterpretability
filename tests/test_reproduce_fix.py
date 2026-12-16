@@ -72,9 +72,11 @@ def fixed(tmp_path, files, runner, record):  # noqa: F811 - fixtures
     first = write_fix(_plan(tmp_path), family, MODEL, wiki, sign=False)
     answered = add_answers(first, runner, wiki)
     path = fr.add_reproduction(answered, runner, wiki, wordings, (TEXTS, CORPUS_SHA, None), 64)
+    loaded = []
     reproducer = SimpleNamespace(new=set(), scan_corpora={CORPUS_SHA: TEXTS},
                                  model_refusal=lambda model, revision: None,
-                                 load=lambda *args: runner)  # fmt: skip
+                                 load=lambda *args: loaded.append(args) or runner,
+                                 loaded=loaded)  # fmt: skip
     return SimpleNamespace(path=path, first=first, wiki=wiki, wordings=wordings,
                            family=family, reproducer=reproducer)  # fmt: skip
 
@@ -96,6 +98,18 @@ def test_the_block_holds_the_chosen_patch_s_own_measures(fixed):
 
 def test_an_untouched_record_reproduces(fixed):
     assert check_path(fixed.reproducer, fixed.path) == ("REPRODUCED", [], [])
+    revision = FixRecord.model_validate_json(fixed.path.read_text()).problem.model_revision
+    assert fixed.reproducer.loaded == [(MODEL, revision, "float32", None)]
+
+
+def test_each_fold_s_failures_are_counted(fixed, runner, monkeypatch):  # noqa: F811
+    # Every prompt right: each count is then its failures' number.
+    monkeypatch.setattr("openinterpretability.fix.measures.right_count",
+                        lambda model, tokenizer, rows: len(rows))  # fmt: skip
+    path = fr.add_reproduction(fixed.path, runner, fixed.wiki, fixed.wordings,
+                               (TEXTS, CORPUS_SHA, None), 64)  # fmt: skip
+    block = _block(path)
+    assert (block.heldout_right, block.unseen_right) == (block.heldout, block.unseen)
 
 
 @pytest.mark.parametrize(("key", "change", "said"), [
@@ -162,7 +176,9 @@ def test_a_changed_input_file_fails(fixed, which):
 def test_a_corpus_that_can_t_be_had_fails(fixed):
     fixed.reproducer.scan_corpora = {}
     status, problems, _ = check_path(fixed.reproducer, fixed.path)
-    assert status == "FAILED" and "no source" in problems[0]
+    assert status == "FAILED"
+    assert problems[0].startswith(f"its token-KL corpus (SHA-256 {CORPUS_SHA})")
+    assert problems[0].endswith("no source")
 
 
 def test_a_keep_of_a_missing_experiment_fails(fixed):
@@ -228,7 +244,7 @@ def test_the_fix_reproducible_command_writes_the_block(fixed, runner, monkeypatc
     assert _block(path).corpus_sha256 == fr.sha256_of(corpus)
     _rewrite(path, **{"chosen.patch_id": None})
     out = CliRunner().invoke(cli, [*args[:2], str(path), *args[3:]])
-    assert out.exit_code == 1 and "no sealed patch" in out.output
+    assert out.exit_code == 1 and "so its reproduction can't be measured" in out.output
 
 
 def test_add_reproduction_refuses_a_changed_family(fixed, runner):  # noqa: F811

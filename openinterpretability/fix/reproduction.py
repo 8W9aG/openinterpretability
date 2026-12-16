@@ -49,6 +49,27 @@ def experiment_ref(record) -> str:
     return f"{record.submission.identifier.slug}/{experiment_id(record)}"
 
 
+def flipped_poles(record: FixRecord) -> list[str]:
+    """The pole slugs that the chosen patch's interference report flipped.
+
+    Args:
+        record: The fix record.
+
+    Returns:
+        The slugs. A record with no report has none.
+
+    Examples:
+        >>> from openinterpretability.core.fix_records import ChosenFix
+        >>> chosen = ChosenFix.model_construct(interference={"flipped": ["m/L0/N1-positive"]})
+        >>> flipped_poles(FixRecord.model_construct(chosen=chosen))
+        ['m/L0/N1-positive']
+        >>> flipped_poles(FixRecord.model_construct(chosen=ChosenFix.model_construct(
+        ...     interference=None)))
+        []
+    """
+    return list((record.chosen.interference or {}).get("flipped", []))
+
+
 def keep_sample(experiments: list[str], flipped: list[str], size: int = KEEP_SIZE,
                 seed: int = KEEP_SEED) -> list[str]:  # fmt: skip
     """A seeded sample of ``experiments``, and every one whose pole is in ``flipped``.
@@ -93,7 +114,7 @@ def read_experiments(wiki_dir: Path, refs: list[str]) -> list:
     Raises:
         ValueError: A reference names no record.
     """
-    from openinterpretability.core.errata import apply_errata, covering, load_errata
+    from openinterpretability.core.errata import corrected, load_errata
     from openinterpretability.core.paths import experiments_dir
     from openinterpretability.core.schemas import AuditRecord
 
@@ -103,9 +124,7 @@ def read_experiments(wiki_dir: Path, refs: list[str]) -> list:
         path = experiments_dir(wiki_dir) / f"{ref}.json"
         if not path.is_file():
             raise ValueError(f"its keep sample names {ref}, which is not in the registry")
-        record = AuditRecord.model_validate_json(path.read_bytes())
-        found = covering(errata, record)
-        out.append(apply_errata(record, found)[0] if found else record)
+        out.append(corrected(AuditRecord.model_validate_json(path.read_bytes()), errata)[0])
     return out
 
 
@@ -147,9 +166,12 @@ def measure(runner, ops, wordings, fold: int, batches, records: list) -> Measure
     with applied(model, ops):
         heldout_right = right_count(model, tokenizer, wrong_h)
         unseen_right = right_count(model, tokenizer, wrong_u)
-    sides = {"base": Plain(runner, "base"), "changed": Patched(runner, ops, "changed")}
+    # A side's name only labels its progress lines and cache keys.
+    base = Plain(runner, "base")  # pragma: no mutate, equivalent: a label only
+    changed = Patched(runner, ops, "changed")  # pragma: no mutate, equivalent: a label only
+    sides = {"base": base, "changed": changed}
     kl = round(behaviour.token_kl(sides["base"], sides["changed"], batches), 8)
-    readings = report._keep(sides, records, batches) if records else {}
+    readings = report._keep(sides, records, batches)
     keeps = [KeepReading(experiment=experiment_ref(r),
                          passes=readings[r.submission.identifier.slug]["changed"]["passes"])
              for r in records]  # fmt: skip
@@ -197,7 +219,7 @@ def reproduction_of(runner, record: FixRecord, ops, wiki_dir: Path, wordings: Pa
 
     texts, sha, source = corpus
     model = record.problem.model_name
-    flipped = list((record.chosen.interference or {}).get("flipped", []))
+    flipped = flipped_poles(record)
     pool = [experiment_ref(r) for r in verified_records(wiki_dir, model)]
     refs = keep_sample(pool, flipped)
     batches = text_windows(runner.tokenizer, texts, tokens)
