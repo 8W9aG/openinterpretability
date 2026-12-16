@@ -1,0 +1,12 @@
+{
+  "model": "EleutherAI/pythia-70m",
+  "slug": "EleutherAI--pythia-70m/L5/N1807-positive",
+  "layer": 5,
+  "index": 1807,
+  "pole": "positive",
+  "rank": 150,
+  "gain": null,
+  "issue": 13532,
+  "note": "Unstudied footprint unit of the copy-family fix, drift 0.0154 > 0.01 (#13532)",
+  "selection": "attribution"
+}
