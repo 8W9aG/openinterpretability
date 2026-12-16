@@ -10,6 +10,7 @@ import json
 import sys
 from pathlib import Path
 
+import figures_below_line
 import figures_concept_space
 import figures_conformal
 import figures_copy_first_unit
@@ -140,6 +141,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "explanation-guided-fixes": figures_explanation_fixes.build(
             _rows("explanation-guided-fixes")
         ),
+        "below-the-line": figures_below_line.build(_rows("below-the-line")),
         "fisher-keep": figures_fisher_keep.build(_rows("fisher-keep")),
         "gradient-routing-control": figures_gradient_routing.build(
             _rows("gradient-routing-control")

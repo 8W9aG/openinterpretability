@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" width="760" height="500" role="img">
+<title>A dot plot over 1596 poles and 71970 judged windows. Over the null rate, the weak bins read +0.047, +0.074, +0.111, +0.129, and the active bins rise from +0.222 to +0.553.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="500" rx="10"/>
+<text x="20.0" y="30.0" class="title">The judge flags windows more often as their peak rises, below the line as above it</text>
+<text x="20.0" y="50.0" class="sub">Within each pole, the share of windows the judge flags minus the share of the pole&#x27;s</text>
+<text x="20.0" y="68.0" class="sub">null windows (peak &lt; 0.05 × max) it flags, by the window&#x27;s peak as a share of the</text>
+<text x="20.0" y="86.0" class="sub">pole&#x27;s maximum. Dots are bins, with 95% bootstrap intervals over poles. The</text>
+<text x="20.0" y="104.0" class="sub">vertical lines are the weak edge (0.05) and the threshold (0.25). The last dot is</text>
+<text x="20.0" y="122.0" class="sub">0.75 and above.</text>
+<path class="grid" d="M80.0 430.5L660.0 430.5"/>
+<text x="73.0" y="434.5" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M80.0 387.4L660.0 387.4"/>
+<text x="73.0" y="391.4" class="small" text-anchor="end">0.1</text>
+<path class="grid" d="M80.0 344.3L660.0 344.3"/>
+<text x="73.0" y="348.3" class="small" text-anchor="end">0.2</text>
+<path class="grid" d="M80.0 301.2L660.0 301.2"/>
+<text x="73.0" y="305.2" class="small" text-anchor="end">0.3</text>
+<path class="grid" d="M80.0 258.2L660.0 258.2"/>
+<text x="73.0" y="262.2" class="small" text-anchor="end">0.4</text>
+<path class="grid" d="M80.0 215.1L660.0 215.1"/>
+<text x="73.0" y="219.1" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M80.0 172.0L660.0 172.0"/>
+<text x="73.0" y="176.0" class="small" text-anchor="end">0.6</text>
+<path class="grid" d="M80.0 172.0L80.0 452.0"/>
+<text x="80.0" y="467.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M225.0 172.0L225.0 452.0"/>
+<text x="225.0" y="467.0" class="small" text-anchor="middle">0.25</text>
+<path class="grid" d="M370.0 172.0L370.0 452.0"/>
+<text x="370.0" y="467.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M515.0 172.0L515.0 452.0"/>
+<text x="515.0" y="467.0" class="small" text-anchor="middle">0.75</text>
+<path class="dip" d="M109.0 172.0L109.0 452.0"/>
+<path class="dip" d="M225.0 172.0L225.0 452.0"/>
+<text x="94.5" y="186.0" class="small" text-anchor="middle">null</text>
+<text x="167.0" y="186.0" class="small" text-anchor="middle">weak</text>
+<text x="442.5" y="186.0" class="small" text-anchor="middle">active</text>
+<path class="line sneutral" d="M87.2 431.8L101.8 424.0L123.5 410.2L152.5 398.6L181.5 382.6L210.5 374.9L254.0 334.8L326.5 298.6L442.5 254.3L587.5 192.2"/>
+<path class="range sneutral" d="M87.2 433.9L87.2 429.2"/>
+<circle class="fc1 ring" cx="87.2" cy="431.8" r="4"/>
+<path class="range sneutral" d="M101.8 427.4L101.8 419.7"/>
+<circle class="fc1 ring" cx="101.8" cy="424.0" r="4"/>
+<path class="range sneutral" d="M123.5 415.8L123.5 404.2"/>
+<circle class="fc1 ring" cx="123.5" cy="410.2" r="4"/>
+<path class="range sneutral" d="M152.5 405.5L152.5 392.6"/>
+<circle class="fc1 ring" cx="152.5" cy="398.6" r="4"/>
+<path class="range sneutral" d="M181.5 390.8L181.5 374.9"/>
+<circle class="fc1 ring" cx="181.5" cy="382.6" r="4"/>
+<path class="range sneutral" d="M210.5 383.9L210.5 365.4"/>
+<circle class="fc1 ring" cx="210.5" cy="374.9" r="4"/>
+<path class="range sneutral" d="M254.0 340.9L254.0 327.5"/>
+<circle class="fc1 ring" cx="254.0" cy="334.8" r="4"/>
+<path class="range sneutral" d="M326.5 306.0L326.5 290.9"/>
+<circle class="fc1 ring" cx="326.5" cy="298.6" r="4"/>
+<path class="range sneutral" d="M442.5 263.8L442.5 244.4"/>
+<circle class="fc1 ring" cx="442.5" cy="254.3" r="4"/>
+<path class="range sneutral" d="M587.5 211.2L587.5 172.9"/>
+<circle class="fc1 ring" cx="587.5" cy="192.2" r="4"/>
+<text x="587.5" y="467.0" class="small" text-anchor="middle">≥0.75</text>
+<text x="370.0" y="483.0" class="small" text-anchor="middle">Window peak, as a share of the pole&#x27;s maximum</text>
+<text x="20.0" y="164.0" class="small">Flag rate over the pole&#x27;s null rate</text>
+</svg>
