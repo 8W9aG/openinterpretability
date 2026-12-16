@@ -210,7 +210,9 @@ def projection_ranks(c_proj: torch.Tensor, unembed: torch.Tensor, ids) -> torch.
     """Return, for each neuron, the best rank of the ``ids`` in its out-weight's projection.
 
     The projection is the out-weight times the unembedding, with no final norm. Rank 1 is
-    the token that the neuron's output raises the most.
+    the token that the neuron's output raises the most. The best rank is 1 plus the number
+    of tokens with a higher logit than the best of the ``ids``. This needs no sort of the
+    vocabulary, so it uses little memory (#13718). Tied tokens share the best rank.
 
     Args:
         c_proj: The MLP's out-weights, ``[width, d_model]`` (GPT-2's Conv1D layout).
@@ -218,8 +220,8 @@ def projection_ranks(c_proj: torch.Tensor, unembed: torch.Tensor, ids) -> torch.
         ids: The token IDs to rank.
     """
     logits = c_proj @ unembed.T  # [width, vocab]
-    rank = logits.argsort(1, descending=True).argsort(1) + 1
-    return rank[:, list(ids)].min(1).values
+    best = logits[:, list(ids)].max(1, keepdim=True).values
+    return (logits > best).sum(1) + 1
 
 
 @torch.no_grad()
