@@ -168,9 +168,9 @@ def _commit(repo, labels: dict, groups: str) -> str:
 
     (repo / "wiki" / PIN_LABELS).parent.mkdir(parents=True, exist_ok=True)
     (repo / "wiki" / PIN_LABELS).write_text(json.dumps(labels))
-    for kind in ("circuits", "superpositions"):
+    for kind, marker in (("circuits", "C1"), ("superpositions", "S1")):
         (repo / "data" / kind).mkdir(parents=True, exist_ok=True)
-        (repo / "data" / kind / "toy.jsonl").write_text(groups)
+        (repo / "data" / kind / "toy.jsonl").write_text(marker if marker in groups else "")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "registry")
     return _git(repo, "rev-parse", "HEAD")
@@ -222,8 +222,10 @@ def drift(tmp_path, monkeypatch):
 
 
 def _pinned(pin, explained=("L0/N1+", "L1/N3+", "L1/N4+")):
-    """A record written at ``pin``: L0/N1+ VERIFIED, L0/N2+ unstudied, L1/N3+ and L1/N4+
-    in groups."""
+    """A record written at ``pin``: L0/N1+ is VERIFIED and L0/N2+ unstudied.
+
+    L1/N3+ and L1/N4+ are members of the groups at ``pin``.
+    """
     inputs = SimpleNamespace(explained=list(explained), blocked=[], registry_commit=pin)
     units = [
         _unit("pole", "L0/N1+", "VERIFIED", "fires on a"),
@@ -330,3 +332,10 @@ def test_registry_commit_is_none_with_no_git(drift, monkeypatch):
 
     monkeypatch.setenv("PATH", "")
     assert registry_commit(drift[0]) is None
+
+
+def test_registry_commit_is_none_in_a_repository_with_no_commit(tmp_path):
+    from openinterpretability.explanation_registry import registry_commit
+
+    _git(tmp_path, "init", "-q")
+    assert registry_commit(tmp_path) is None

@@ -123,10 +123,10 @@ def pinned_mismatches(record, wiki_dir: Path, pin: str) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         if listed:
-            archive = out / "registry.tar"
+            archive = out / "registry.tar"  # pragma: no mutate, equivalent: any free name
             _git(root, "archive", f"--output={archive}", pin, *listed)
             with tarfile.open(archive) as tar:
-                tar.extractall(out, filter="data")
+                tar.extractall(out, filter="data")  # pragma: no mutate, equivalent: git's own
         groups = explain_groups.superpositions(model, out / paths[-2]) + explain_groups.circuits(
             model, out / paths[-1]
         )

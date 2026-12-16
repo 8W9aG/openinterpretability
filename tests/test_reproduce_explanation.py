@@ -8,6 +8,7 @@ from click.testing import CliRunner
 from openinterpretability import explain as ex
 from openinterpretability.core.explanation_records import Narration, load_all
 from openinterpretability.explanation_registry import NO_PIN
+from openinterpretability.half_precision import reproduction_dtype
 from openinterpretability.reproduce import Tolerance
 from openinterpretability.reproduce_explanation import (
     means_corpus,
@@ -411,7 +412,22 @@ def test_check_path_loads_the_model_at_the_records_revision(recorded, toy_runner
     path.write_text(record.model_copy(update={"inputs": pinned}).model_dump_json())
     corpora = {record.inputs.means_corpus_sha256: TEXTS}
     reproducer = _reproducer(toy_runner, monkeypatch, scan_corpora=corpora)
-    loads = []
+    loads, refusals = [], []
     monkeypatch.setattr(reproducer, "load", lambda *a: loads.append(a) or toy_runner)
+    monkeypatch.setattr(reproducer, "model_refusal", lambda *a: refusals.append(a))
     status, _, _ = check_path(reproducer, path)
-    assert status == "REPRODUCED" and loads[0][:2] == ("toy", "abc123")
+    assert status == "REPRODUCED" and refusals == [("toy", "abc123")]
+    assert loads[0][:3] == ("toy", "abc123", reproduction_dtype(env.dtype))
+
+
+def test_check_path_fails_a_record_whose_numbers_differ(recorded, toy_runner, monkeypatch):
+    from openinterpretability.reproduce_explanation import check_path
+
+    path, record, _ = recorded
+    path.write_text(record.model_copy(update={"units": [_scaled(u) for u in record.units]})
+                    .model_dump_json())  # fmt: skip
+    corpora = {record.inputs.means_corpus_sha256: TEXTS}
+    status, mismatches, _ = check_path(
+        _reproducer(toy_runner, monkeypatch, scan_corpora=corpora), path
+    )
+    assert status == "FAILED" and mismatches
