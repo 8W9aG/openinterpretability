@@ -80,7 +80,8 @@ def test_a_record_with_a_known_source_says_how_to_rebuild_it(record):
 def test_a_key_outside_its_window_signs_nothing(tmp_path, record):
     from tests.test_signing import keypair, signer_line
 
-    path = tmp_path / "r.json"
+    path = tmp_path / "wiki" / "experiments" / "m" / "r.json"
+    path.parent.mkdir(parents=True)
     path.write_text(record.model_dump_json())
     key = keypair(tmp_path, "maintainer")
     signers = tmp_path / "allowed_signers"

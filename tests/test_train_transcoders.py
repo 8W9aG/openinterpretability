@@ -257,7 +257,46 @@ def test_main_rejects_nonpositive_checkpoint_every(tmp_path):
     assert "checkpoint-every" in result.output
 
 
-COLAB_NOTEBOOK = SCRIPTS / "train_transcoders_qwen2.5-1.5b_colab.ipynb"
+# Each Colab notebook, with the values that its cells must give. These are the GPU in
+# the notebook's metadata, the text that its intro must contain, and the run's settings.
+COLAB_NOTEBOOKS = {
+    "qwen2.5-1.5b": dict(
+        path=SCRIPTS / "train_transcoders_qwen2.5-1.5b_colab.ipynb",
+        gpu="A100",
+        intro=("A100", "H100", "3.5 hours", "12,241 s"),
+        run="qwen2.5-1.5b-transcoders",
+        model="Qwen/Qwen2.5-1.5B",
+        seq_len=1024,
+        width=24_576,
+    ),
+    "gpt2": dict(
+        path=SCRIPTS / "train_transcoders_gpt2_colab.ipynb",
+        gpu="H100",
+        intro=("H100", "5 minutes", "position 128", "sackfield/gpt2-small-transcoders-1024"),
+        run="gpt2-small-transcoders-1024",
+        model="openai-community/gpt2",
+        seq_len=1024,
+        width=24_576,
+    ),
+    "pythia-70m": dict(
+        path=SCRIPTS / "train_transcoders_pythia-70m_colab.ipynb",
+        gpu="H100",
+        intro=(
+            "H100",
+            "1 minute",
+            "parallel block",
+            "pythia-70m-deduped",
+            "sackfield/pythia-70m-transcoders",
+        ),
+        run="pythia-70m-transcoders",
+        model="EleutherAI/pythia-70m",
+        seq_len=1024,
+        width=8_192,
+    ),
+}
+colab_notebooks = pytest.mark.parametrize(
+    "notebook", COLAB_NOTEBOOKS.values(), ids=COLAB_NOTEBOOKS.keys()
+)
 
 
 def _cell_source(cell: dict) -> str:
@@ -301,21 +340,20 @@ def test_mlp_io_disables_use_cache_and_stages_on_cpu(tiny_gpt2, monkeypatch):
     assert "use_cache" not in seen_kwargs[-1]
 
 
-def test_qwen15b_colab_notebook_structure_and_empty_outputs():
-    raw = COLAB_NOTEBOOK.read_bytes()
+@colab_notebooks
+def test_colab_notebook_structure_and_empty_outputs(notebook):
+    raw = notebook["path"].read_bytes()
     assert raw.endswith(b"\n")
     nb = json.loads(raw.decode("utf-8"))
     assert nb["nbformat"] == 4
     assert nb["metadata"]["accelerator"] == "GPU"
-    assert nb["metadata"]["colab"]["gpuType"] == "A100"
+    assert nb["metadata"]["colab"]["gpuType"] == notebook["gpu"]
 
     cells = nb["cells"]
     assert cells[0]["cell_type"] == "markdown"
     intro = _cell_source(cells[0])
-    assert "A100" in intro
-    assert "H100" in intro
-    assert "3.5 hours" in intro
-    assert "12,241 s" in intro
+    for text in notebook["intro"]:
+        assert text in intro
     assert "MyDrive/openinterpretability/corpus.jsonl" in intro
 
     code_cells = [cell for cell in cells if cell["cell_type"] == "code"]
@@ -325,8 +363,9 @@ def test_qwen15b_colab_notebook_structure_and_empty_outputs():
         assert cell["execution_count"] is None
 
 
-def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
-    nb = json.loads(COLAB_NOTEBOOK.read_text(encoding="utf-8"))
+@colab_notebooks
+def test_colab_notebook_command_matches_trainer(notebook, tmp_path):
+    nb = json.loads(notebook["path"].read_text(encoding="utf-8"))
     code_cells = [cell for cell in nb["cells"] if cell["cell_type"] == "code"]
     settings_code = _python_lines(code_cells[0])
     train_code = _python_lines(code_cells[3])
@@ -350,8 +389,8 @@ def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
 
     first = json.loads(subprocess.check_output([sys.executable, str(probe)], text=True))
     assert first["branch"] == "main"
-    assert first["run"] == "qwen2.5-1.5b-transcoders"
-    assert first["width"] == 24_576
+    assert first["run"] == notebook["run"]
+    assert first["width"] == notebook["width"]
     assert first["k"] == 32
     assert first["layers"] == "all"
     assert first["extra"] == []
@@ -359,9 +398,10 @@ def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
     assert "train.log" in first["cmd"]
 
     ctx = tt.main.make_context("train_transcoders.py", list(first["args"]))
-    assert ctx.params["model_name"] == "Qwen/Qwen2.5-1.5B"
+    assert ctx.params["model_name"] == notebook["model"]
+    assert ctx.params["seq_len"] == notebook["seq_len"]
     assert ctx.params["layers"] == "all"
-    assert ctx.params["width"] == 24_576
+    assert ctx.params["width"] == notebook["width"]
     assert ctx.params["k"] == 32
     assert ctx.params["device"] == "cuda"
     assert ctx.params["tf32"] is True
@@ -374,13 +414,14 @@ def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
     assert ctx_resumed.params["resume"] == checkpoint
 
 
-def test_qwen15b_colab_notebook_summary_cell(tiny_gpt2, tmp_path):
+@colab_notebooks
+def test_colab_notebook_summary_cell(notebook, tiny_gpt2, tmp_path):
     runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
     out = tmp_path / "run"
     torch.manual_seed(0)
     tt.run(runner, _settings(out), _rows(4), _rows(4), excluded=0)
 
-    nb = json.loads(COLAB_NOTEBOOK.read_text(encoding="utf-8"))
+    nb = json.loads(notebook["path"].read_text(encoding="utf-8"))
     summary_code = _python_lines([cell for cell in nb["cells"] if cell["cell_type"] == "code"][-1])
 
     script = tmp_path / "summary.py"

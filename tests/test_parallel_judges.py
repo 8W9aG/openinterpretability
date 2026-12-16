@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
@@ -107,10 +106,8 @@ def test_verify_runs_reviewer_probes_in_parallel_with_scoring(
             full_snippets,
             latents,
         )
-        t0 = time.perf_counter()
-        barrier.wait()
-        time.sleep(0.08)
-        seen["probes_elapsed"] = time.perf_counter() - t0
+        seen["probes_thread"] = threading.get_ident()
+        seen["probes_index"] = barrier.wait()
         return fake_probes
 
     def fake_load_unit_runner(ident, device, dtype):
@@ -119,8 +116,8 @@ def test_verify_runs_reviewer_probes_in_parallel_with_scoring(
 
     def fake_score_submission(runner, sub, corpus, judge_model):
         seen["score_args"] = (runner, sub.identifier.slug, corpus, judge_model)
-        barrier.wait()
-        time.sleep(0.08)
+        seen["score_thread"] = threading.get_ident()
+        seen["score_index"] = barrier.wait()
         return fake_scores
 
     monkeypatch.setattr(cli_review, "review_probes", fake_review_probes)
@@ -135,7 +132,6 @@ def test_verify_runs_reviewer_probes_in_parallel_with_scoring(
     )
     monkeypatch.setattr(cli_review, "sisters_text", lambda *_a: "SISTER")
 
-    t_start = time.perf_counter()
     res = CliRunner().invoke(
         cli,
         [
@@ -161,7 +157,6 @@ def test_verify_runs_reviewer_probes_in_parallel_with_scoring(
             str(out_path),
         ],
     )
-    elapsed = time.perf_counter() - t_start
     assert res.exit_code == 0, res.output
     assert seen["probes_args"] == (
         "openai/reviewer",
@@ -179,8 +174,11 @@ def test_verify_runs_reviewer_probes_in_parallel_with_scoring(
         "openai/judge",
     )
     assert seen["review_probes"] == fake_probes
-    # Overlap keeps total wall time well under serial sum (~0.16s).
-    assert elapsed < 0.5
+    # Both calls passed the barrier together on two threads, so they overlapped.
+    # A serial run breaks the barrier at its timeout. No wall-clock limit (#13614).
+    assert seen["probes_thread"] != seen["score_thread"]
+    assert {seen["probes_index"], seen["score_index"]} == {0, 1}
+    assert not barrier.broken
 
     # Two-step (--probes + --explanation-scores) stays sequential without calling score_submission.
     probes_path = tmp_path / "p.probes.json"
