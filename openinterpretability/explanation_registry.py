@@ -67,6 +67,13 @@ def check(record, wiki_dir: Path) -> tuple[list[str], list[str]]:
 
     Returns:
         The mismatches, empty when the record passes, and the warnings.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(model_name="m", units=[],
+        ...     inputs=SimpleNamespace(explained=[], blocked=[], registry_commit=None))
+        >>> check(rec, getfixture("tmp_path")) == ([], [NO_PIN])
+        True
     """
     pin = record.inputs.registry_commit
     wrong = registry_mismatches(record, wiki_dir)
@@ -94,6 +101,12 @@ def pinned_mismatches(record, wiki_dir: Path, pin: str) -> list[str]:
 
     Returns:
         Disagreement strings, or an empty list when the record matches that registry.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(model_name="m", units=[])
+        >>> pinned_mismatches(rec, getfixture("tmp_path") / "wiki", "abc")
+        ['its registry pin abc is not a commit in this history']
     """
     from openinterpretability import explain_groups
     from openinterpretability.planner_states import forget_reads
