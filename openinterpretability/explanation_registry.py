@@ -40,13 +40,18 @@ def registry_commit(root: Path) -> str | None:
         root: A directory in the repository that holds the registry.
 
     Returns:
-        The full commit hash, or None when ``root`` is not in a git repository.
+        The full commit hash, or None when ``root`` is not in a git repository or git is
+        not installed.
 
     Examples:
         >>> registry_commit(getfixture("tmp_path")) is None
         True
     """
-    return _git(root, "rev-parse", "--verify", "--quiet", "HEAD^{commit}").stdout.strip() or None
+    try:
+        found = _git(root, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+    except FileNotFoundError:  # no git on the PATH
+        return None
+    return found.stdout.strip() or None
 
 
 def check(record, wiki_dir: Path) -> tuple[list[str], list[str]]:

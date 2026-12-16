@@ -313,3 +313,10 @@ def test_a_pin_with_none_of_the_registry_paths_reads_an_empty_registry(drift, mo
 
     monkeypatch.setattr(explanation_registry, "registry_mismatches", found)
     assert explanation_registry.pinned_mismatches(_pinned(pin), wiki, pin) == ["False"]
+
+
+def test_registry_commit_is_none_with_no_git(drift, monkeypatch):
+    from openinterpretability.explanation_registry import registry_commit
+
+    monkeypatch.setenv("PATH", "")
+    assert registry_commit(drift[0]) is None
