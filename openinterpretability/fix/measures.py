@@ -66,14 +66,33 @@ def share_right(model, tokenizer, rows: list[dict], prefix: str = "") -> float:
         >>> share_right(None, None, [])
         0.0
     """
+    if not rows:
+        return 0.0
+    return right_count(model, tokenizer, rows, prefix) / len(rows)
+
+
+def right_count(model, tokenizer, rows: list[dict], prefix: str = "") -> int:
+    """How many of ``rows`` have the right unit as their top token.
+
+    Args:
+        model: The model, with any patch applied.
+        tokenizer: Its tokenizer.
+        rows: The prompts.
+        prefix: Text put before each prompt, for E.
+
+    Returns:
+        The count, or 0 for no rows.
+
+    Examples:
+        >>> right_count(None, None, [])
+        0
+    """
     from openinterpretability.fix.family import top_tokens
 
     if not rows:
-        return 0.0
+        return 0
     got = top_tokens(model, tokenizer, [prefix + r["prompt"] for r in rows])
-    return sum(t == token(tokenizer, r["right"]) for t, r in zip(got, rows, strict=True)) / len(
-        rows
-    )
+    return sum(t == token(tokenizer, r["right"]) for t, r in zip(got, rows, strict=True))
 
 
 @torch.no_grad()

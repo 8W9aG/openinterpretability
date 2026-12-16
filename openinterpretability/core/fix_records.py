@@ -17,6 +17,9 @@ Records are write-once, so each version of a fix is a new file:
 ``wiki/fixes/<model slug>/<fix id>/<UTC stamp>.json``. The newest file is the fix's current
 state. The fix id comes from the model and the family's hash. So a new plan of the same
 problem is a new version of the same fix.
+
+``chosen.reproduction`` holds the chosen patch's own measures, which ``reproduce`` measures
+again (:class:`FixReproduction`, #13621).
 """
 
 from __future__ import annotations
@@ -28,8 +31,10 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from openinterpretability.core.corpora import CorpusSource
 from openinterpretability.core.explanation_records import MODEL_NAME, STAMP
 from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.schemas import SISTER_OF_PATTERN
 from openinterpretability.core.strict import StrictModel, UnitFloat
 
 FIXES_WIKI = "fixes"  # records live in wiki/fixes/
@@ -104,6 +109,62 @@ class PatchedOutput(StrictModel):
     heldout: bool = False
 
 
+class KeepReading(StrictModel):
+    """One VERIFIED pole of the keep sample, and whether it keeps with the patch (#13621)."""
+
+    experiment: str = Field(pattern=SISTER_OF_PATTERN, description="<pole slug>/<experiment id>.")
+    passes: bool
+
+
+class FixReproduction(StrictModel):
+    """The chosen patch's own measures, on inputs that CI can read again (#13621).
+
+    ``plan.points`` averages each setting over its folds and replicates, so no point is the
+    chosen patch's own number. ``fix reproducible`` measures this block on the chosen patch
+    alone, and ``reproduce`` measures it again and compares
+    (:mod:`openinterpretability.reproduce_fix`).
+
+    - Generality: the right answers on the held-out failures of the original wording, and
+      on the failures of the other fold. These are counts, so they compare exactly.
+    - Token KL: KL(base ‖ patched) on the first ``tokens`` tokens of the corpus.
+    - Keeps: the keep test of each pole in a seeded sample of the VERIFIED poles. The
+      sample also holds each pole that the interference report flipped. The registry
+      changes after the record is written, so the check does not draw the sample again.
+      It checks the seed, the size and that no drawn pole is missing (``keep_pool``).
+    """
+
+    wordings: str = Field(min_length=1, description="The wordings file's repository path.")
+    wordings_sha256: str = Field(pattern=SHA256)
+    fold: int = Field(ge=0, le=1, description="The fold that the patch trained on.")
+    heldout_right: int = Field(ge=0)
+    heldout: int = Field(ge=0)
+    unseen_right: int = Field(ge=0)
+    unseen: int = Field(ge=0)
+    corpus_sha256: str = Field(pattern=SHA256)
+    corpus_source: CorpusSource | None = None  # how to build that corpus again
+    tokens: int = Field(gt=0)
+    token_kl: float = Field(ge=0.0)
+    keep_seed: int
+    keep_size: int = Field(ge=0)
+    keep_pool: int = Field(ge=0, description="The VERIFIED poles that the sample was drawn from.")
+    keeps: list[KeepReading]
+
+    @property
+    def generality(self) -> float:
+        """The share of all unseen failures that the patch fixes.
+
+        Examples:
+            >>> FixReproduction.model_construct(heldout_right=1, heldout=2, unseen_right=2,
+            ...                                 unseen=2).generality
+            0.75
+            >>> FixReproduction.model_construct(heldout_right=0, heldout=0, unseen_right=0,
+            ...                                 unseen=0).generality
+            0.0
+        """
+        total = self.heldout + self.unseen
+        return (self.heldout_right + self.unseen_right) / total if total else 0.0
+
+
 class ChosenFix(StrictModel):
     """The chosen setting, its sealed patch, its interference summary and its outputs."""
 
@@ -113,6 +174,9 @@ class ChosenFix(StrictModel):
     )
     interference: dict[str, Any] | None = None
     outputs: list[PatchedOutput] = Field(default_factory=list)
+    reproduction: FixReproduction | None = Field(
+        default=None, description="None in a record written before #13621."
+    )
 
 
 class PromptEvidence(StrictModel):

@@ -59,8 +59,8 @@ RECORD_KINDS = (
     RecordKind(
         "fix",
         "wiki/fixes/",
-        DERIVED,
-        "the stored points give the choice (#13182)",
+        REMEASURED,
+        "the chosen patch is measured again (#13621)",
         suffixes=(".json", ".json.sig"),
     ),
 )

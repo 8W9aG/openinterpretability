@@ -113,31 +113,17 @@ def not_reproducible(record: ExplanationRecord) -> str | None:
 
 
 def means_corpus(record: ExplanationRecord, corpora: dict[str, list[str]]) -> list[str]:
-    """Return the documents of the record's means corpus.
-
-    ``corpora`` maps a corpus file's SHA-256 to its documents. Otherwise the built-in
-    corpus is used when its hash matches, or the corpus is built again from its source.
-    Raises ``ValueError`` if it cannot find or rebuild the documents.
+    """Return the documents of the record's means corpus (``corpus_rebuild.corpus_texts``).
 
     Args:
         record: Explanation record specifying the means corpus hash and source.
         corpora: Mapping from corpus SHA-256 hex digest to its document list.
     """
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.corpus_rebuild import corpus_texts
 
     inputs = record.inputs
-    sha = inputs.means_corpus_sha256
-    if sha in corpora:
-        return corpora[sha]
-    builtin = read_corpus(None)
-    if builtin[2] == sha:
-        return builtin[0]
-    if inputs.means_corpus_source is None:
-        raise ValueError(f"its means corpus (SHA-256 {sha}) is not given, and it has no source")
-    from openinterpretability.corpus_rebuild import cached
-
-    reason = "its means corpus can't be built again"
-    return read_corpus(cached(inputs.means_corpus_source, reason))[0]
+    return corpus_texts(inputs.means_corpus_sha256, inputs.means_corpus_source, corpora,
+                        "means corpus")  # fmt: skip
 
 
 def reproduce_explanation(record: ExplanationRecord, runner, texts: list[str], tolerance,

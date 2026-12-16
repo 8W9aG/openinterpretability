@@ -332,3 +332,4 @@ _.explained  # FixView, read by the template fix.html (builder/fix_pages.py, #13
 _.patched_units  # PromptEvidence, read by the template fix.html (core/fix_records.py, #13533)
 _.signature  # FixView field, read by templates/fix.html (#13618)
 shard_matrix  # called by the record-changes job in .github/workflows/ci.yml (#13618)
+reproducible_command  # unused function (openinterpretability/cli_fix_reproduce.py:13)
