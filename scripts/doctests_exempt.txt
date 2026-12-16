@@ -364,3 +364,4 @@ openinterpretability/toxicity.py::toxicity_matches  downloads and runs the 500 M
 openinterpretability/toxicity.py::hate_matches  downloads and runs the 500 MB RoBERTa hate-speech model with on-disk caching; tests/test_toxicity.py tests it with a fake scorer
 openinterpretability/fix_land.py::land_fix  switches branches, commits, pushes to origin, and opens a GitHub PR; tests/test_fix_land.py tests it
 openinterpretability/cli_fix.py::land_fix_command  calls land_fix, which pushes and opens a GitHub PR; tests/test_fix_land.py tests it
+openinterpretability/loop_restart.py::reexec  replaces the running process with a new one; tests/test_loop_restart.py runs it with os.execv replaced
