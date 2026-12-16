@@ -129,6 +129,49 @@ def timeout_of(node, config) -> float | None:
     return float(limit) if limit else None
 
 
+# Tests that run a child process on Apple's GPU (MPS) or Neural Engine (#13515). The test
+# process only waits for the child. At a load of about 400, the child's cold import of torch
+# and transformers took more than the ini timeout of 180 s. pytest-timeout then ended the
+# xdist worker ("worker crashed", with no traceback). So these tests get their own pytest
+# timeout, and the parent waits for the child 60 s less than that (#8956).
+CHILD_TEST_SECONDS = 600
+CHILD_SECONDS = CHILD_TEST_SECONDS - 60
+# The xdist group of these tests. With `--dist loadgroup` (pyproject.toml), one worker runs
+# all of them, one at a time. So two of them never share the GPU or the ANE.
+ACCELERATOR_GROUP = "apple-accelerator"
+
+
+def on_apple_accelerator(test):
+    """Mark a test whose child runs on Apple's GPU or ANE: give it time, and run it alone.
+
+    Args:
+        test: The test function.
+
+    Returns:
+        The test, with a ``timeout`` of :data:`CHILD_TEST_SECONDS` and the
+        :data:`ACCELERATOR_GROUP` xdist group.
+    """
+    return pytest.mark.xdist_group(ACCELERATOR_GROUP)(pytest.mark.timeout(CHILD_TEST_SECONDS)(test))
+
+
+def child_env(tmp_path: Path) -> dict[str, str]:
+    """The environment for a test's child process, with its temporary folder in ``tmp_path``.
+
+    A child that is killed, or that ends itself with faulthandler's ``exit=True``, never runs
+    its cleanup. coremltools' temporary ``.mlpackage`` then stayed in the run's temporary
+    folder, and failed the run (#7550, #13515). In ``tmp_path``, pytest removes it.
+
+    Args:
+        tmp_path: The test's ``tmp_path``.
+
+    Returns:
+        A copy of ``os.environ``, with ``TMPDIR`` at a new folder in ``tmp_path``.
+    """
+    folder = tmp_path / "child-tmp"
+    folder.mkdir(exist_ok=True)
+    return {**os.environ, "TMPDIR": str(folder)}
+
+
 @pytest.fixture(autouse=True)
 def _dump_before_timeout(request):
     """Dump every stack to the worker's crash log 5 s before pytest-timeout ends the worker.

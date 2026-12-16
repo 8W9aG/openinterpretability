@@ -302,9 +302,10 @@ publishing_allowed = true
 
 [tool.pytest.ini_options]
 # The package's docstring examples run too (#5356). tests/test_doctests.py checks that each
-# public function has one.
+# public function has one. `--dist loadgroup` runs each xdist_group on one worker, one test
+# at a time (tests/conftest.py, ACCELERATOR_GROUP, #13515). Other tests spread as before.
 testpaths = ["tests", "openinterpretability"]
-addopts = "-ra --doctest-modules"
+addopts = "-ra --doctest-modules --dist loadgroup"
 doctest_optionflags = ["NORMALIZE_WHITESPACE", "ELLIPSIS"]
 # A hang fails within three minutes, dumping every thread's stack and naming the test.
 # "thread" because the hangs block in C (a semaphore wait), where SIGALRM never fires.
