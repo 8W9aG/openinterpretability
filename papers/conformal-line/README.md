@@ -2,7 +2,7 @@
 
 The review counts a test prompt as firing a pole when its peak reaches a quarter of the pole's maximum, the same share in every model. We asked what error rate that line implies, and what a line with a stated error rate would change. On held-out corpus text, the fixed line fires a median 23.1% of the time in Pythia-70m and 0.7% in Qwen2.5-1.5B. A split-conformal line set for a 5% error rate fires about 5% of the time in all four models, as its guarantee says. With that line in place, 451 of the 784 explanations would still pass their pass thresholds. The guarantee assumes that new text is like the calibration text, and the second model's test prompts are not. In Qwen2.5-1.5B, 26.2% of the test prompts predicted quiet fire at that line, five times the bound. In Pythia-70m it is 3.1%. A line that is fair to corpus text is therefore not fair to adversarial test prompts, and the gap differs by model.
 
-**Status:** Preprint. Work left: #6551 (choosing the pass thresholds to bound false passes), #6552 (a line from only the windows the explanation doesn't cover)
+**Status:** Preprint. Work left: #6551 (choosing the pass thresholds to bound false passes)
 
 ## Introduction
 
@@ -89,6 +89,36 @@ The two kinds of failure follow the line's direction. Where the conformal line i
 
 The guarantee needs new text from the calibration distribution. The second model writes hard negatives to break an explanation, so they are not drawn from the corpus. In Pythia-70m the test prompts predicted quiet fire less often than corpus windows. In Qwen2.5 they fire three to five times as often as $\alpha$.
 
+## A line from the uncovered windows only
+
+The guarantee is about windows that the explanation does not cover. A window that it covers is one where the pole should fire, so it can raise the line. We tested how much this matters on a sample. We drew 5 poles from each model with seed 0, 20 in all. For each pole, a judge labelled the first 200 of its calibration windows: does the explanation say that the pole fires on the window? The judge was the explanation-judge subagent, which reported the model `claude-haiku-5-5`. It saw the explanation and 100 windows in each prompt, and never an activation. We then set the line twice from those 200 windows: once from all of them, and once from only the windows that the judge did not mark.
+
+![Leaving out covered windows moves the line little in 11 of 20 poles, and a lot where the explanation covers much of the corpus](media/uncovered.svg)
+
+**Figure 3.** Leaving out covered windows moves the line little in 11 of 20 poles, and a lot where the explanation covers much of the corpus. The ratio of the two lines at $\alpha = 0.05$ for each pole. The number beside a dot is how many of its 200 windows the judge marked.
+
+| Pole | Covered | Line, all | Line, uncovered | Held-out coverage, all → uncovered | Passes, all → uncovered |
+| --- | ---: | ---: | ---: | --- | --- |
+| Pythia-70m L0 N1625 − | 200 | 0.17 | none | 95.4% → — | yes → no |
+| Pythia-70m L3 N866 − | 200 | 0.17 | none | 98.3% → — | no → no |
+| Pythia-70m L4 N941 + | 161 | 2.94 | 2.48 | 95.7% → 33.5% | no → no |
+| Pythia-70m L2 N1624 + | 51 | 1.07 | 0.99 | 96.8% → 95.2% | no → no |
+| GPT-2 L9 N847 + | 11 | 1.17 | 1.02 | 94.6% → 91.3% | no → no |
+| GPT-2 L8 N689 + | 7 | 2.76 | 2.42 | 94.9% → 93.0% | yes → yes |
+| Qwen2.5-1.5B L22 N5737 − | 95 | 7.91 | 3.20 | 94.9% → 62.7% | no → yes |
+| Qwen2.5-1.5B L15 N3053 − | 13 | 0.57 | 0.47 | 97.0% → 96.1% | yes → yes |
+| Qwen2.5-1.5B L2 N2573 − | 6 | 0.27 | 0.21 | 94.7% → 92.8% | no → no |
+
+**Table 4.** The 9 sampled poles whose line at $\alpha = 0.05$ moves by more than 5%. The other 11 are within 5%, and none of their verdicts changes. "Covered" counts the 200 labelled windows that the judge marked. "None" means that every window is covered, so no line is defined: with $n = 0$ the rank $\lceil (n + 1)(1 - \alpha) \rceil = 1$ is more than $n$. Held-out coverage is over all 1,000 held-out windows, covered or not. "Passes" is both pass thresholds with that line.
+
+In most poles the explanation covers few corpus windows: 15 of 20 cover 22 or fewer of 200. Then the line hardly moves, and the median ratio is 1.00 (Figure 3). Table 4 lists the 9 poles whose line moves by more than 5%. Where the explanation covers much of the corpus, the line falls a lot or is not defined. Two Pythia-70m layer-0 and layer-3 negative poles are covered on every window. The Qwen2.5-1.5B newline pole L22 N5737 is covered on 95, and its line falls to 40% of the line from all windows.
+
+Two of 20 verdicts change at $\alpha = 0.05$, in opposite directions. L22 N5737 passes with the lower line: its sensitivity rises from 0.11 to 0.78, and its specificity falls from 1.00 to 0.82, still above 0.80. Pythia-70m L0 N1625 fails, because with no line nothing fires, so its sensitivity is 0. At $\alpha = 0.01$ no verdict changes. Some lines at $\alpha = 0.01$ rise, by up to 32%, because fewer windows move the rank $\lceil (n + 1)(1 - \alpha) \rceil$ to a higher peak.
+
+The held-out coverage of the lower line is far below $1 - \alpha$ where the explanation covers much of the corpus. That is expected: we did not label the held-out windows, so the coverage counts the covered windows that the line is meant to let through. The guarantee is for uncovered windows, and these 20 poles do not test it there.
+
+So the paper's choice to calibrate on every window matters little for most poles. It matters for an explanation that covers much of the corpus, and there the uncovered windows are too few for a line at all. The 200 labelled windows also give lines that differ from the 1,000-window lines by up to 23%, so this sample is a check of direction, not a new set of lines.
+
 ## Discussion
 
 The fixed line was chosen as a share of the maximum so that one rule fits every pole. These results show that it does not fit every model in the same way. The same rule lets 23.1% of Pythia-70m's corpus windows fire the median pole, and 0.7% of Qwen2.5-1.5B's. A specificity threshold of 0.80 therefore asks less of a Qwen2.5 explanation's hard negatives than the corpus would suggest, and more of a Pythia-70m one.
@@ -100,7 +130,7 @@ So a conformal line alone would not make the verdicts comparable across models. 
 ## Limitations
 
 - **One corpus for every pole.** Each record pins its own scan corpus, but all lines here come from `corpus.jsonl`. A pole's line would differ on its own corpus.
-- **Every window calibrates, not only the uncovered ones.** The issue asked for the windows that the explanation does not cover. Labelling those needs a judge per window, so this paper uses all windows. Covered windows raise the line, so these lines are, if anything, too high. #6552 tests how much this matters.
+- **Every window calibrates, not only the uncovered ones.** The issue asked for the windows that the explanation does not cover. Labelling those needs a judge per window, so the main results use all windows. On a sample of 20 poles, the line from uncovered windows only is within 5% in 11 poles. It is much lower, or not defined, where the explanation covers much of the corpus (*A line from the uncovered windows only*). One judge model labelled 200 windows per pole, and no held-out window.
 - **Windows of one length.** A test prompt's peak is over its own tokens, and test prompts vary in length. A longer text has more chances to cross the line. So the comparison in Table 3 is approximate.
 - **Windows are not independent.** Neighbouring windows come from the same document, and the split is by window, not by document. The guarantee assumes independent, identically distributed scores.
 - **Only the pass thresholds.** A passing verdict also needs counterfactuals, a lookahead check, an independent review and a confound control. The line doesn't enter those, so a pole that passes its pass thresholds here still passes the rest.
@@ -110,7 +140,7 @@ So a conformal line alone would not make the verdicts comparable across models. 
 The review's fixed firing line implies a false-fire rate on corpus text that differs about thirtyfold between models. A split-conformal line removes that difference on corpus text. But it changes 333 of 784 test prompt verdicts at $\alpha = 0.05$, and it gives no guarantee on the second model's adversarial test prompts. Three steps would take this further:
 
 - Choose the pass thresholds to bound the rate of false passes, with Learn then Test or conformal risk control (#6551).
-- Calibrate the line only on windows that the explanation does not cover, and see whether the verdicts move (#6552).
+- Label the held-out windows too, so that the coverage of the line from uncovered windows can be checked where the guarantee applies.
 - Decide whether the review should adopt a conformal line. That is a change to the decision rule, so it needs its own issue and a `PROTOCOL_VERSION` bump (`docs/PROTOCOL.md` §6).
 
 ## References
@@ -124,7 +154,13 @@ The review's fixed firing line implies a false-fire rate on corpus text that dif
 
 ```bash
 uv run python scripts/conformal_line.py --out papers/conformal-line/results.jsonl
+uv run python scripts/conformal_uncovered.py emit --out exchange/conformal-uncovered
+# answer each exchange/conformal-uncovered/*.prompt.md with the explanation-judge subagent
+uv run python scripts/conformal_uncovered.py read --out exchange/conformal-uncovered \
+    --judge-model claude-haiku-5-5 --rows papers/conformal-line/uncovered.jsonl
 uv run python scripts/paper_figures.py
 ```
+
+`conformal_uncovered.py emit` reads the record of each sampled pole that the paper read, the newest before 25 November 2026. It ran in about 18 minutes on the CPU of an M1 Max. Its 1,000-window lines match `results.jsonl` to about 1 part in 100,000.
 
 The script reads the newest record of each pole from `wiki/` on the day it runs. It ran on an M1 Max in about 15 minutes, with the models already downloaded. The window shuffle uses seed 0.
