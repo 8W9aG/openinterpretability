@@ -13,7 +13,7 @@ from openinterpretability.cli import cli
 from openinterpretability.core.explanation_records import ExplanationRecord
 from openinterpretability.core.explanation_records import record_path as explanation_path
 from openinterpretability.core.fix_records import FixRecord, fix_id, record_path
-from openinterpretability.fix.record import evidence, write_fix
+from openinterpretability.fix.record import evidence, explained_sample, write_fix
 from openinterpretability.fix_checks import check_fixes
 from openinterpretability.patches.schema import Op, Patch
 from openinterpretability.patches.store import PatchStore
@@ -429,3 +429,128 @@ def test_fix_answers_refuses_a_record_with_no_patch_or_a_changed_family(tmp_path
     result = _answers(patched, tmp_path / "wiki2", None, monkeypatch)
     assert result.exit_code == 1
     assert f"{family} has changed since {patched} was written" in result.output
+
+
+def _tiny_runner():
+    """A tiny GPT-2 with the toy tokenizer, long enough for the means' windows."""
+    import torch
+    from transformers import GPT2Config, GPT2LMHeadModel
+
+    from openinterpretability.harness.hooks import NeuronHookRunner
+    from tests.conftest import VOCAB, FakeTokenizer
+
+    torch.manual_seed(0)
+    config = GPT2Config(n_layer=2, n_embd=32, n_head=2, n_positions=256, vocab_size=VOCAB)
+    return NeuronHookRunner(GPT2LMHeadModel(config).eval(), FakeTokenizer())
+
+
+def test_patched_explanations_explain_the_patched_model(tmp_path, monkeypatch):
+    from openinterpretability import explain as ex
+    from openinterpretability.fix.measures import PATCHED_UNITS, patched_explanations
+    from openinterpretability.patches.session import resolve
+    from tests.test_explain import PROMPT, TEXTS
+
+    monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
+    store = PatchStore(tmp_path, "m/x@r")
+    op = Op(op_id="b0", type="scale", targets=["blocks.0.mlp.W_out"], params={"factor": 20.0})
+    scaled, empty = Patch(base="m/x@r", ops=[op]).sealed(), Patch(base="m/x@r").sealed()
+    for patch in (scaled, empty):
+        store.write(patch, sign=False)
+    runner = _tiny_runner()
+
+    def run(patch, prompts):
+        target = resolve(patch.id, tmp_path, "m/x")
+        return patched_explanations(runner, "m/x", target, prompts, tmp_path, TEXTS, 400)
+
+    base = run(empty, [PROMPT])
+    fixed = run(scaled, [PROMPT, "h g f e"])
+    assert [f["prompt"] for f in fixed] == [PROMPT, "h g f e"]
+    assert all(len(f["patched_units"]) == PATCHED_UNITS for f in base + fixed)
+    assert all(0.0 <= f["patched_coverage"] <= 1.0 for f in base + fixed)
+    assert fixed[0]["patched_units"] != base[0]["patched_units"]  # the patch is applied
+    assert run(empty, [PROMPT]) == base  # and removed after the block
+    assert len(list((tmp_path / "means").iterdir())) == 2  # each patch has its own means
+
+
+def _explain(record, wiki, monkeypatch, *extra, found=None):
+    """Run ``fix explain`` on ``record``, with the model and the measure stubbed."""
+    seen = {}
+
+    def measure(runner, model, target, prompts, wiki_dir, texts, tokens):
+        seen.update(model=model, patch=target.patch.id, prompts=prompts, texts=texts,
+                    tokens=tokens, wiki_dir=wiki_dir, runner_arg=runner)  # fmt: skip
+        return found(prompts) if found else []
+
+    monkeypatch.setattr("openinterpretability.cli_fix._load_runner",
+                        lambda name, device, dtype: seen.setdefault("runner", name))  # fmt: skip
+    monkeypatch.setattr("openinterpretability.fix.measures.patched_explanations", measure)
+    corpus = wiki.parent / "corpus.jsonl"
+    corpus.write_text(json.dumps({"text": "a b c"}) + "\n")
+    args = ["fix", "explain", str(record), "--wiki-dir", str(wiki), "--corpus", str(corpus),
+            "--mean-tokens", "7", "--device", "cpu", *extra]  # fmt: skip
+    return CliRunner().invoke(cli, args), seen
+
+
+def test_fix_explain_writes_a_new_version_with_both_explanations(tmp_path, monkeypatch):
+    from openinterpretability import __version__
+
+    plan, family = _plan(tmp_path)
+    wiki = tmp_path / "wiki"
+    monkeypatch.setattr("openinterpretability.fix.record.now",
+                        lambda: datetime(2026, 12, 1, tzinfo=UTC))  # fmt: skip
+    old = write_fix(plan, family, MODEL, wiki, sign=False)
+    _rewrite(old, package_version="0.0.1")
+    prompts = [r["prompt"] for r in FAMILY_ROWS[1:3]]
+    _explanation(wiki, prompts[1], 0.85, datetime(2026, 12, 1, 12, tzinfo=UTC))  # since `old`
+    monkeypatch.setattr("openinterpretability.fix.record.now",
+                        lambda: datetime(2026, 12, 2, tzinfo=UTC))  # fmt: skip
+    monkeypatch.setattr("openinterpretability.fix.record.EXPLAINED_SAMPLE", 1)
+    signed = []
+    monkeypatch.setattr("openinterpretability.signing.auto_sign", signed.append)
+
+    def found(sample):
+        return [{"prompt": p, "patched_coverage": 0.6, "patched_units": ["L0/H1"]}
+                for p in sample]  # fmt: skip
+
+    result, seen = _explain(old, wiki, monkeypatch, found=found)
+    assert result.exit_code == 0, result.output
+    new = old.with_name("20261202T000000Z.json")
+    assert f"fix record: {new}" in result.output
+    before, after = (FixRecord.model_validate_json(p.read_text()) for p in (old, new))
+    assert seen["runner"] == MODEL and seen["model"] == MODEL
+    assert seen["patch"] == before.chosen.patch_id
+    assert seen["prompts"] == explained_sample(prompts, size=1)
+    assert seen["texts"] == ["a b c"] and seen["tokens"] == 7
+    assert seen["wiki_dir"] == wiki and signed == [new] and seen["runner_arg"] == MODEL
+    rows = {e.prompt: e for e in after.evidence}
+    sampled = seen["prompts"][0]
+    assert (rows[sampled].patched_coverage, rows[sampled].patched_units) == (0.6, ["L0/H1"])
+    other = next(p for p in prompts if p != sampled)
+    assert (rows[other].patched_coverage, rows[other].patched_units) == (None, [])
+    assert rows[prompts[1]].coverage == 0.85 and rows[prompts[1]].explanation is not None
+    assert [e.explanation for e in before.evidence] == [None, None]
+    assert after.package_version == __version__ != before.package_version
+    changed = {"evidence", "written", "package_version"}
+    assert after.model_dump(exclude=changed) == before.model_dump(exclude=changed)
+    assert after.explained_shares == ((sampled == prompts[1]) * 1.0, 0.0)
+    assert _problems(wiki) == []
+
+
+def test_fix_explain_prints_the_sample_or_refuses_a_record_with_no_patch(tmp_path, monkeypatch):
+    plan, family = _plan(tmp_path, draft=False)
+    wiki = tmp_path / "wiki"
+    no_patch = write_fix(plan, family, MODEL, wiki, sign=False)
+    result, seen = _explain(no_patch, wiki, monkeypatch, "--sample")
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines() == [r["prompt"] for r in FAMILY_ROWS[1:3]]
+    assert seen == {}  # no model is loaded
+    result, seen = _explain(no_patch, wiki, monkeypatch)
+    assert result.exit_code == 1
+    assert "has no sealed patch, so its patched explanations can't be measured" in result.output
+    assert "prompts" not in seen
+
+
+def test_the_explained_sample_is_the_same_on_every_run():
+    """The seed fixes the sample, so a record's sample can be drawn again (#13533)."""
+    assert explained_sample(list("abcdefghij"), size=3) == ["b", "c", "e"]
+    assert explained_sample(list("abc"), size=5) == ["a", "b", "c"]

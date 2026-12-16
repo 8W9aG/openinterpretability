@@ -286,3 +286,51 @@ def train_answers(model, tokenizer, items: list[Item], ops=None, prefix: str = "
          "after": tokenizer.decode([a])}
         for entry, b, a in zip(items, before, after, strict=True)
     ]  # fmt: skip
+
+
+PATCHED_UNITS = 5  # the patched answer's units that a fix record keeps (#13533)
+
+
+def patched_explanations(runner, model_name: str, target, prompts: list[str], wiki_dir: Path,
+                         texts: list[str], mean_tokens: int) -> list[dict]:  # fmt: skip
+    """The coverage and top units of each prompt's answer on the patched model (#13533).
+
+    This is the analysis of ``explain --patch``, with no LLM. It loads the model once for
+    all of the prompts, as ``explain-family`` does. The unit means take the patch's key, so
+    they are never the base model's means.
+
+    Args:
+        runner: The loaded base model's runner.
+        model_name: The base model.
+        target: The resolved patch (``patches.session.resolve``).
+        prompts: The prompts to explain.
+        wiki_dir: The registry, for the units' labels.
+        texts: The corpus of the unit means.
+        mean_tokens: The corpus tokens for each unit's mean.
+
+    Returns:
+        One dict per prompt, with ``prompt``, ``patched_coverage`` (None when the coverage
+        can't be measured) and ``patched_units``.
+
+    Examples:
+        >>> patched_explanations(None, "m", None, [], Path("w"), [], 0)
+        []
+    """
+    from openinterpretability.cli_explain import Ask
+    from openinterpretability.explain import unit_means
+    from openinterpretability.explain_family import analyse_family
+    from openinterpretability.patches.session import patched
+
+    if not prompts:
+        return []
+    with patched(runner.model, target):
+        means = unit_means(runner, model_name + target.key, texts, mean_tokens)
+        # The two zeros are edges and show. They change only what explain prints.
+        asks = [Ask(model_name, p, None, -1, PATCHED_UNITS, 0, None, 0)  # pragma: no mutate
+                for p in prompts]  # fmt: skip
+        founds, _ = analyse_family(runner, means, asks, wiki_dir)
+    return [
+        {"prompt": p, "patched_coverage": f.coverage["coverage"],
+         "patched_units": [u.label for u in f.result.poles[:PATCHED_UNITS]]}
+        for p, f in zip(prompts, founds, strict=True)  # pragma: no mutate, equivalent
+    ]  # fmt: skip

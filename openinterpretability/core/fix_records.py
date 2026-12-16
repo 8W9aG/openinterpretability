@@ -8,8 +8,9 @@ writes one at the end of a fix plan (#13180). The record holds these parts:
   the chosen setting;
 - the chosen fix: its sealed patch in ``wiki/patches/`` (#5229) and the summary of its
   interference report (#5230);
-- the evidence of #5220 §9.6: each prompt that the fix trained on, with its best explanation
-  record and that record's coverage;
+- the evidence of #5220 §9.6: each prompt that the fix trained on. Each has its answers
+  before and after the fix, and its best explanation record with its coverage. For a seeded
+  sample of the prompts, it also has the patched model's coverage and top units (#13533);
 - a status: ``draft`` until the fix meets #5220 §9.1, then ``fixed``.
 
 Records are write-once, so each version of a fix is a new file:
@@ -34,6 +35,7 @@ from openinterpretability.core.strict import StrictModel, UnitFloat
 FIXES_WIKI = "fixes"  # records live in wiki/fixes/
 SHA256 = r"^[0-9a-f]{64}$"
 FixStatus = Literal["draft", "fixed"]
+EXPLAINED_COVERAGE = 0.8  # a prompt is explained at this prompt coverage (#13533)
 
 
 def fix_id(model_name: str, family_sha256: str) -> str:
@@ -119,7 +121,13 @@ class PromptEvidence(StrictModel):
     ``before`` is the top token of the base model, and ``after`` is the top token of the
     model with the chosen fix. ``target`` is the right unit (#13533). They are None in a
     record that was written before #13533 or that has no chosen fix. The explanation is
-    that of #5220 §9.6.
+    that of #5220 §9.6: the base model's answer.
+
+    ``patched_coverage`` is the prompt coverage of the patched model's answer.
+    ``patched_units`` are the units with the largest attribution to that answer. Both are
+    as ``explain --patch`` gives them (#13533). ``explain --patch`` writes nothing to the
+    registry, so the fix record keeps them. They are None and empty for a prompt outside
+    the explained sample (``fix.record.explained_sample``).
     """
 
     prompt: str = Field(min_length=1)
@@ -132,6 +140,8 @@ class PromptEvidence(StrictModel):
         description="<prompt id>/<record id>, or None when no explanation exists.",
     )
     coverage: float | None = None
+    patched_coverage: float | None = None
+    patched_units: list[str] = Field(default_factory=list)
 
 
 class FixRecord(StrictModel):
@@ -187,6 +197,34 @@ class FixRecord(StrictModel):
             return None
         before = sum(e.before == e.target for e in answered) / len(answered)
         return before, sum(e.after == e.target for e in answered) / len(answered)
+
+    @property
+    def explained_shares(self) -> tuple[float, float] | None:
+        """The share of the explained sample at ``EXPLAINED_COVERAGE``, before and after.
+
+        The sample is the evidence prompts with a patched coverage. Before is the base
+        model's explanation record, and after is the patched model's coverage.
+
+        Returns:
+            The share before the fix and the share after it, or None when no prompt has a
+            patched coverage.
+
+        Examples:
+            >>> e = f"{'0' * 12}/20261201T000000Z"
+            >>> ev = [PromptEvidence(prompt="p", explanation=e, coverage=0.9,
+            ...                      patched_coverage=0.7),
+            ...       PromptEvidence(prompt="q", patched_coverage=0.8),
+            ...       PromptEvidence(prompt="r", explanation=e, coverage=0.95)]
+            >>> FixRecord.model_construct(evidence=ev).explained_shares
+            (0.5, 0.5)
+            >>> FixRecord.model_construct(evidence=ev[2:]).explained_shares
+        """
+        pairs = [(e.coverage or 0.0, e.patched_coverage) for e in self.evidence
+                 if e.patched_coverage is not None]  # fmt: skip
+        if not pairs:
+            return None
+        before = sum(b >= EXPLAINED_COVERAGE for b, _ in pairs) / len(pairs)
+        return before, sum(a >= EXPLAINED_COVERAGE for _, a in pairs) / len(pairs)
 
     @property
     def explained_share(self) -> float:

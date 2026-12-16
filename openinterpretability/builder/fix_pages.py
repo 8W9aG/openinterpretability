@@ -9,7 +9,8 @@ version of each fix. It writes ``fixes/index.html``, which lists the fixes by mo
 - the problem: the model, the failure family and one failure;
 - the plan's frontier as a figure, with a table of every setting;
 - the summary of the chosen patch's interference report;
-- the prompts that the fix trained on, each with its best explanation;
+- the prompts that the fix trained on, each with its answers before and after the fix and
+  its best explanation. A sample also has the patched model's coverage and units (#13533);
 - the patch, with how to export it or load it.
 """
 
@@ -20,7 +21,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord, PatchedOutput
+from openinterpretability.core.fix_records import (
+    EXPLAINED_COVERAGE,
+    FIXES_WIKI,
+    FixRecord,
+    PatchedOutput,
+)
 from openinterpretability.core.identifiers import model_slug
 
 FIXES_INDEX = f"{FIXES_WIKI}/index.html"
@@ -105,6 +111,26 @@ class FixView:
                 href = explanation_href(slug, prompt_id, record_id)
             out.append((e, href))
         return out
+
+    @property
+    def explained(self) -> tuple[int, float, float, float] | None:
+        """The explained sample: its size, the coverage that counts, and its two shares.
+
+        The shares are :attr:`FixRecord.explained_shares`, before and after the fix.
+
+        Examples:
+            >>> from openinterpretability.core.fix_records import PromptEvidence
+            >>> ev = [PromptEvidence(prompt="p", coverage=0.9, patched_coverage=0.9),
+            ...       PromptEvidence(prompt="q")]
+            >>> FixView(FixRecord.model_construct(evidence=ev), "s").explained
+            (1, 0.8, 1.0, 1.0)
+            >>> FixView(FixRecord.model_construct(evidence=ev[1:]), "s").explained
+        """
+        shares = self.record.explained_shares
+        if shares is None:
+            return None
+        size = sum(e.patched_coverage is not None for e in self.record.evidence)
+        return size, EXPLAINED_COVERAGE, *shares
 
     @property
     def scalars(self) -> list[tuple[str, object]]:
