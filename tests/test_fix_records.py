@@ -37,14 +37,14 @@ def _no_signing(monkeypatch):
     monkeypatch.setenv("OPENINTERPRETABILITY_AUTO_SIGN", "0")
 
 
-def _plan(tmp_path, chosen="B-r1-mu1", draft=True, base=f"{MODEL}@abc123"):
+def _plan(tmp_path, chosen="B-r1-mu1", draft=True, base=f"{MODEL}@abc123", factor=1.0):
     """A plan folder with a summary and a draft, and the family file it used."""
     plan = tmp_path / "plan"
     (plan / "drafts").mkdir(parents=True)
     family = tmp_path / "family.jsonl"
     family.write_text("".join(json.dumps(r) + "\n" for r in FAMILY_ROWS))
     path = plan / "drafts" / "B.json"
-    op = Op(op_id="b0", type="scale", targets=["blocks.0.mlp.W_out"], params={"factor": 1.0})
+    op = Op(op_id="b0", type="scale", targets=["blocks.0.mlp.W_out"], params={"factor": factor})
     path.write_text(Patch(base=base, ops=[op]).model_dump_json(exclude={"id"}))
     summary = {"points": POINTS, "frontier": ["E", "B-r1-mu1"], "knee": "E",
                "floor": 0.8, "chosen": chosen, "chosen_draft": str(path) if draft else None,
@@ -338,3 +338,94 @@ def test_fix_record_stores_patched_outputs_and_loads_older_records(tmp_path):
     path.write_text(json.dumps(raw))
     assert FixRecord.model_validate_json(path.read_text()).chosen.outputs == []
     assert _problems(wiki) == []
+
+
+def test_fix_record_stores_each_train_answer_from_the_summary(tmp_path):
+    plan, family = _plan(tmp_path)
+    summary = json.loads((plan / "summary.json").read_text())
+    summary["train_answers"] = [{"prompt": FAMILY_ROWS[1]["prompt"], "target": " four",
+                                 "before": " legs", "after": " four"}]  # fmt: skip
+    (plan / "summary.json").write_text(json.dumps(summary))
+    path = write_fix(plan, family, MODEL, tmp_path / "wiki", sign=False)
+    record = FixRecord.model_validate_json(path.read_text())
+    assert [(e.target, e.before, e.after) for e in record.evidence] == [
+        (" four", " legs", " four"),
+        (None, None, None),
+    ]
+    assert record.right_shares == (0.0, 1.0)
+    assert _problems(tmp_path / "wiki") == []
+
+
+def _answers(record, wiki, runner, monkeypatch):
+    """Run ``fix answers`` on ``record`` with ``runner`` as the loaded model."""
+    monkeypatch.setattr("openinterpretability.cli_fix._load_runner",
+                        lambda name, device, dtype: runner)  # fmt: skip
+    args = ["fix", "answers", str(record), "--wiki-dir", str(wiki), "--device", "cpu"]
+    return CliRunner().invoke(cli, args)
+
+
+def test_fix_answers_writes_a_new_version_with_the_measured_answers(tmp_path, monkeypatch):
+    from openinterpretability import __version__
+    from openinterpretability.fix.family import top_tokens
+    from openinterpretability.patches.session import patched, resolve
+    from tests.test_interference import _runner
+
+    plan, family = _plan(tmp_path, factor=20.0)
+    wiki = tmp_path / "wiki"
+    monkeypatch.setattr("openinterpretability.fix.record.now",
+                        lambda: datetime(2026, 12, 1, tzinfo=UTC))  # fmt: skip
+    old = write_fix(plan, family, MODEL, wiki, sign=False)
+    _rewrite(old, package_version="0.0.1")
+    monkeypatch.setattr("openinterpretability.fix.record.now",
+                        lambda: datetime(2026, 12, 2, tzinfo=UTC))  # fmt: skip
+    runner = _runner()
+    result = _answers(old, wiki, runner, monkeypatch)
+    assert result.exit_code == 0, result.output
+    new = old.with_name("20261202T000000Z.json")
+    assert f"fix record: {new}" in result.output
+    before, after = (FixRecord.model_validate_json(p.read_text()) for p in (old, new))
+    prompts = [r["prompt"] for r in FAMILY_ROWS[1:3]]
+
+    def tops():
+        return [runner.tokenizer.decode([t])
+                for t in top_tokens(runner.model, runner.tokenizer, prompts)]  # fmt: skip
+
+    base = tops()
+    with patched(runner.model, resolve(before.chosen.patch_id, wiki, MODEL)):
+        fixed = tops()
+    assert fixed != base
+    assert [(e.prompt, e.target, e.before, e.after) for e in after.evidence] == [
+        (prompts[0], " four", base[0], fixed[0]),
+        (prompts[1], " two", base[1], fixed[1]),
+    ]
+    assert before.right_shares is None
+    assert after.package_version == __version__ != before.package_version
+    changed = {"evidence", "written", "package_version"}
+    assert after.model_dump(exclude=changed) == before.model_dump(exclude=changed)
+    assert _problems(wiki) == []
+    signed = []
+    monkeypatch.setattr("openinterpretability.signing.auto_sign", signed.append)
+    monkeypatch.setattr("openinterpretability.fix.record.now",
+                        lambda: datetime(2026, 12, 3, tzinfo=UTC))  # fmt: skip
+    assert _answers(old, wiki, runner, monkeypatch).exit_code == 0
+    assert signed == [old.with_name("20261203T000000Z.json")]
+
+
+def test_fix_answers_refuses_a_record_with_no_patch_or_a_changed_family(tmp_path, monkeypatch):
+    plan, family = _plan(tmp_path, draft=False)
+    wiki = tmp_path / "wiki"
+    no_patch = write_fix(plan, family, MODEL, wiki, sign=False)
+    result = _answers(no_patch, wiki, None, monkeypatch)
+    assert result.exit_code == 1
+    assert "has no sealed patch, so its fixed answers can't be measured" in result.output
+    _rewrite(no_patch, chosen=None)
+    assert "has no sealed patch" in _answers(no_patch, wiki, None, monkeypatch).output
+
+    plan, family = _plan(tmp_path / "patched")
+    monkeypatch.setattr("openinterpretability.fix.record.now",
+                        lambda: datetime(2026, 12, 3, tzinfo=UTC))  # fmt: skip
+    patched = write_fix(plan, family, MODEL, tmp_path / "wiki2", sign=False)
+    family.write_text(family.read_text() + "\n")
+    result = _answers(patched, tmp_path / "wiki2", None, monkeypatch)
+    assert result.exit_code == 1
+    assert f"{family} has changed since {patched} was written" in result.output

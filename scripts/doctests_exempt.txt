@@ -125,6 +125,9 @@ openinterpretability/cli_fix.py::plan_context  loads a model, a corpus and the w
 openinterpretability/cli_fix.py::finish_plan  writes the plan's files and runs the knee's report; tests/test_fix_plan.py runs it through plan_command
 openinterpretability/cli_fix.py::record_command  a Click command that reads a plan folder and writes records; tests/test_fix_records.py runs it through CliRunner
 openinterpretability/cli_fix.py::record_fix  writes records from a plan folder; tests/test_fix_records.py runs it through record_command
+openinterpretability/cli_fix.py::answers_command  a Click command that loads a model and writes a record; tests/test_fix_records.py runs it through CliRunner with a tiny model
+openinterpretability/fix/record.py::add_answers  needs a model runner and a registry; tests/test_fix_records.py runs it on a tiny GPT-2 and a temporary registry
+openinterpretability/fix/record.py::write_version  writes and signs a record file; tests/test_fix_records.py runs it on a temporary registry
 openinterpretability/fix/record.py::seal_chosen  reads a draft file and writes to the patch store; tests/test_fix_records.py runs it on a temporary registry
 openinterpretability/fix/record.py::problem_of  hashes the family file; tests/test_fix_records.py runs it on a temporary family file
 openinterpretability/fix/arms.py::chunked_logits  needs a model; tests/test_fix_plan.py runs it through fit_trained with the gentle term

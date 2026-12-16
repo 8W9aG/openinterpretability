@@ -156,15 +156,16 @@
 {% endif %}
 
 <h2 class="mb-2 mt-8 text-lg font-semibold">Evidence</h2>
-<p class="text-sm">Each prompt that the fix trained on, with its best explanation in the registry. {{ r.explained_share | pct_fine }} of them have an explanation.</p>
+{% set shares = r.right_shares %}
+<p class="text-sm">Each prompt that the fix trained on, with the base model's answer, the fixed model's answer and the prompt's best explanation in the registry. {% if shares %}The answer is the right unit on {{ shares[0] | pct_fine }} of them before the fix, and on {{ shares[1] | pct_fine }} after it. {% endif %}{{ r.explained_share | pct_fine }} of them have an explanation.</p>
 <div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
   <table class="w-full text-left text-sm">
     <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
-      <tr><th class="px-3 py-2">Prompt</th><th class="px-3 py-2">Explanation</th><th class="px-3 py-2 text-right">Coverage</th></tr>
+      <tr><th class="px-3 py-2">Prompt</th><th class="px-3 py-2">Right unit</th><th class="px-3 py-2">Before</th><th class="px-3 py-2">After</th><th class="px-3 py-2">Explanation</th><th class="px-3 py-2 text-right">Coverage</th></tr>
     </thead>
     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
 {% for e, href in view.evidence %}
-<tr class="align-top"><td class="px-3 py-2 font-mono text-xs">{{ e.prompt | truncate(120) }}</td><td class="px-3 py-2 text-xs">{% if href %}<a class="underline" href="{{ root }}{{ href }}">explanation</a>{% else %}none{% endif %}</td><td class="px-3 py-2 text-right font-mono tabular-nums">{{ e.coverage | pct_fine if e.coverage is not none else "—" }}</td></tr>
+<tr class="align-top"><td class="px-3 py-2 font-mono text-xs">{{ e.prompt | truncate(120) }}</td>{% for answer in (e.target, e.before, e.after) %}<td class="px-3 py-2 font-mono text-xs{% if loop.index > 1 and answer is not none %} {{ 'text-brand-700 dark:text-brand-400' if answer == e.target else 'text-rose-700 dark:text-rose-400' }}{% endif %}">{{ answer if answer is not none else "—" }}</td>{% endfor %}<td class="px-3 py-2 text-xs">{% if href %}<a class="underline" href="{{ root }}{{ href }}">explanation</a>{% else %}none{% endif %}</td><td class="px-3 py-2 text-right font-mono tabular-nums">{{ e.coverage | pct_fine if e.coverage is not none else "—" }}</td></tr>
 {% endfor %}
     </tbody>
   </table>

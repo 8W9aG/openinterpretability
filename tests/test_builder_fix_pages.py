@@ -23,7 +23,8 @@ PATCH = "a" * 64
 EXPLAINED = f"{'0' * 12}/20261201T000000Z"
 
 
-def _record(when, *, chosen="B", patch=PATCH, interference=None, family="0" * 64, outputs=()):
+def _record(when, *, chosen="B", patch=PATCH, interference=None, family="0" * 64, outputs=(),
+            answers=None):  # fmt: skip
     points = [PlanPoint(name="E", generality=0.3, interference=0.0),
               PlanPoint(name="B", generality=0.9, interference=0.05),
               PlanPoint(name="P", generality=0.1, interference=0.2, control=True)]  # fmt: skip
@@ -38,6 +39,9 @@ def _record(when, *, chosen="B", patch=PATCH, interference=None, family="0" * 64
     evidence = [PromptEvidence(prompt="A spider has eight legs and a dog has",
                                explanation=EXPLAINED, coverage=0.42),
                 PromptEvidence(prompt="A car has four wheels and a bike has")]  # fmt: skip
+    for i, (target, before, after) in enumerate(answers or []):
+        evidence[i] = evidence[i].model_copy(update={"target": target, "before": before,
+                                                     "after": after})  # fmt: skip
     return FixRecord(problem=problem, plan=plan, chosen=fix, evidence=evidence,
                      package_version="0.7.1", written=when)  # fmt: skip
 
@@ -178,3 +182,26 @@ def test_fix_page_shows_before_and_after_outputs_and_keeps_older_pages(tmp_path,
     assert "After the fix, the model gives" not in old_page
     assert "Held-out failures, before and after" not in old_page
     assert "The record does not store the fixed model's answer to this prompt." in old_page
+
+
+def test_fix_page_evidence_shows_each_train_answer_before_and_after(tmp_path, record):
+    wiki = tmp_path / "wiki"
+    answers = [(" four", " legs", " four"), (" two", " two", " wheels")]
+    _write(wiki, _record(datetime(2026, 12, 2, tzinfo=UTC), answers=answers))
+    _write(wiki, _record(datetime(2026, 12, 3, tzinfo=UTC), family="1" * 64))
+    views = load_fixes(wiki)
+    site = tmp_path / "site"
+    compile_site([record], site, fixes=views)
+    answered = next(v for v in views if v.record.right_shares is not None)
+    page = (site / answered.href).read_text()
+    assert '<th class="px-3 py-2">Before</th><th class="px-3 py-2">After</th>' in page
+    assert "on 50% of them before the fix, and on 50% after it." in page
+    row = page.split("A car has four wheels and a bike has", 1)[1].split("</tr>", 1)[0]
+    assert row.count("text-brand-700") == 1 and row.count("text-rose-700") == 1
+    assert "> two</td>" in row and "> wheels</td>" in row
+
+    older = next(v for v in views if v.record.right_shares is None)
+    old_page = (site / older.href).read_text()
+    assert "before the fix, and on" not in old_page
+    old_row = old_page.split("A car has four wheels and a bike has", 1)[1].split("</tr>", 1)[0]
+    assert old_row.count(">—</td>") == 4 and "text-brand-700" not in old_row

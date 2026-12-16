@@ -114,9 +114,18 @@ class ChosenFix(StrictModel):
 
 
 class PromptEvidence(StrictModel):
-    """One prompt that the fix trained on, with its best explanation (#5220 §9.6)."""
+    """One prompt that the fix trained on, with its answers and its best explanation.
+
+    ``before`` is the top token of the base model, and ``after`` is the top token of the
+    model with the chosen fix. ``target`` is the right unit (#13533). They are None in a
+    record that was written before #13533 or that has no chosen fix. The explanation is
+    that of #5220 §9.6.
+    """
 
     prompt: str = Field(min_length=1)
+    target: str | None = None
+    before: str | None = None
+    after: str | None = None
     explanation: str | None = Field(
         default=None,
         pattern=r"^[0-9a-f]{12}/" + STAMP.removeprefix("^"),
@@ -156,6 +165,28 @@ class FixRecord(StrictModel):
             '20261201T000000Z'
         """
         return f"{self.written.astimezone(UTC):%Y%m%dT%H%M%SZ}"
+
+    @property
+    def right_shares(self) -> tuple[float, float] | None:
+        """The share of the answered evidence prompts whose answer is the right unit.
+
+        Returns:
+            The share before the fix and the share after it, or None when no evidence
+            prompt has both answers.
+
+        Examples:
+            >>> ev = [PromptEvidence(prompt="p", target=" a", before=" b", after=" a"),
+            ...       PromptEvidence(prompt="q", target=" a", before=" a", after=" a"),
+            ...       PromptEvidence(prompt="r")]
+            >>> FixRecord.model_construct(evidence=ev).right_shares
+            (0.5, 1.0)
+            >>> FixRecord.model_construct(evidence=ev[2:]).right_shares
+        """
+        answered = [e for e in self.evidence if e.before is not None and e.after is not None]
+        if not answered:
+            return None
+        before = sum(e.before == e.target for e in answered) / len(answered)
+        return before, sum(e.after == e.target for e in answered) / len(answered)
 
     @property
     def explained_share(self) -> float:
