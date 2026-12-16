@@ -48,7 +48,7 @@ def registry_commit(root: Path) -> str | None:
         True
     """
     try:
-        found = _git(root, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+        found = _git(root, "rev-parse", "--verify", "HEAD^{commit}")
     except FileNotFoundError:  # no git on the PATH
         return None
     return found.stdout.strip() or None

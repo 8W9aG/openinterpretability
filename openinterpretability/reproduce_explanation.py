@@ -451,7 +451,7 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     dtype = reproduction_dtype(env.dtype)
     runner = reproducer.load(record.model_name, env.model_revision, dtype, None)
     tolerance = reproducer.tolerance.for_dtype(env.dtype)
-    report = reproduce_explanation(record, runner, texts, tolerance, path)
+    report = reproduce_explanation(record, runner, texts, tolerance)  # report.path is not read
     status = "FAILED" if report.mismatches else "REPRODUCED"
     return status, report.mismatches, [*noted, *report.warnings]
 

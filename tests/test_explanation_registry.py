@@ -339,3 +339,19 @@ def test_registry_commit_is_none_in_a_repository_with_no_commit(tmp_path):
 
     _git(tmp_path, "init", "-q")
     assert registry_commit(tmp_path) is None
+
+
+def test_reproduce_checks_a_new_record_against_its_wiki(recorded, monkeypatch):  # noqa: F811
+    from openinterpretability import explanation_registry
+
+    path, _, _ = recorded
+    seen = []
+
+    def check(record, wiki_dir):
+        seen.append(wiki_dir)
+        return ["stop here"], []
+
+    monkeypatch.setattr(explanation_registry, "check", check)
+    reproducer = SimpleNamespace(new={path.resolve()})
+    assert check_path(reproducer, path) == ("FAILED", ["stop here"], [])
+    assert seen == [path.resolve().parents[3]] and seen[0].name == "wiki"
