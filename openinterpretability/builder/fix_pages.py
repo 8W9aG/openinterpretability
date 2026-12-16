@@ -213,7 +213,8 @@ def load_fixes(wiki_dir: Path) -> list[FixView]:
 
     root = wiki_dir / FIXES_WIKI
     folders: dict[Path, list[tuple[Path, FixRecord]]] = {}
-    for path in sorted(root.glob("*/*/*.json")) if root.is_dir() else []:
+    # Equivalent mutant: a folder that doesn't exist globs to nothing.
+    for path in sorted(root.glob("*/*/*.json")) if root.is_dir() else []:  # pragma: no mutate
         try:
             record = FixRecord.model_validate_json(path.read_text(encoding="utf-8"))
         except ValidationError:

@@ -144,8 +144,7 @@ def signable(path: str | Path) -> bool:
         False
     """
     posix = "/" + Path(path).as_posix()
-    files = [p for p in SIGNABLE if not p.endswith("/")]
-    if any(posix.endswith(f"/{name}") for name in files):
+    if any(posix.endswith(f"/{name}") for name in SIGNABLE):  # a file kind; no path ends in /
         return True
     folders = [p for p in SIGNABLE if p.endswith("/")]
     return posix.endswith(".json") and any(f"/{folder}" in posix for folder in folders)

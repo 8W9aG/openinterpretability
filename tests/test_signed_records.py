@@ -222,3 +222,32 @@ def _explanation_record(prompt: str = "Hi"):
         blocked_share=0.0, prompt_coverage=0.8, random_coverage=0.1, units=[],
         package_version="0.1", written=datetime(2026, 1, 1, tzinfo=UTC),
     )  # fmt: skip
+
+
+def test_load_fixes_reads_each_fix_signature_from_the_allowed_signers(tmp_path):
+    from openinterpretability.builder.fix_pages import load_fixes
+    from tests.test_builder_fix_pages import _record, _write
+
+    wiki = tmp_path / "wiki"
+    path = _write(wiki, _record(datetime(2026, 12, 1, tzinfo=UTC)))
+    assert [v.signature for v in load_fixes(wiki)] == ["Unsigned"]
+    key = keypair(tmp_path, "maintainer")
+    sign_record(path, key)
+    assert [v.signature for v in load_fixes(wiki)] == ["Signature not trusted"]  # no list
+    signers = tmp_path / ".github" / "allowed_signers"
+    signers.parent.mkdir()
+    signers.write_text(signer_line("will", key))
+    assert [v.signature for v in load_fixes(wiki)] == ["Signed by will"]
+
+
+def test_load_fixes_takes_the_newest_version_by_its_written_time(tmp_path):
+    from openinterpretability.builder.fix_pages import load_fixes
+    from tests.test_builder_fix_pages import _record, _write
+
+    wiki = tmp_path / "wiki"
+    newer = _write(wiki, _record(datetime(2026, 12, 2, tzinfo=UTC), chosen="E"))
+    older = _record(datetime(2026, 12, 1, tzinfo=UTC))
+    # A file name that sorts after the newer one, so that only the written time decides.
+    (newer.parent / "99991231T000000Z.json").write_text(older.model_dump_json())
+    (view,) = load_fixes(wiki)
+    assert view.record.plan.chosen == "E" and view.versions == 2
