@@ -90,15 +90,25 @@ class TopKTranscoder(nn.Module):
 
     @torch.no_grad()
     def threshold_for(self, x: torch.Tensor) -> float:
-        """Return the one JumpReLU threshold that keeps the k·T largest pre-activations.
+        """Return the one JumpReLU threshold that keeps as many pre-activations as top-k.
 
-        The pre-activations are of these T tokens. So the converted L0 is k on average.
+        The pre-activations are of these T tokens. Top-k keeps the positive values among
+        each token's k largest. When each token has at least k positive values, top-k
+        keeps k·T values, and the converted L0 is k on average. When fewer are positive,
+        top-k keeps fewer, and the threshold keeps that many. Then the threshold stays
+        above 0 (#13657). A threshold of 0 would fire every positive latent.
 
         Args:
             x: Scaled held-out MLP input tensor.
+
+        Raises:
+            ValueError: No pre-activation is positive, so no threshold above 0 exists.
         """
-        pre = self.pre(x).relu().flatten().cpu()  # hundreds of millions of values
-        keep = self.k * x.shape[0]
+        pre = self.pre(x)
+        keep = int((pre.topk(self.k, dim=-1).values > 0).sum())
+        if keep == 0:
+            raise ValueError("no positive pre-activation: no JumpReLU threshold above 0")
+        pre = pre.relu().flatten().cpu()  # hundreds of millions of values
         return float(pre.kthvalue(pre.numel() - keep + 1).values)
 
     @torch.no_grad()

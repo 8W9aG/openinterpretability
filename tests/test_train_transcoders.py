@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import click
 import pytest
 import torch
 from click.testing import CliRunner
@@ -456,3 +457,68 @@ def test_colab_notebook_summary_cell(notebook, tiny_gpt2, tmp_path):
     )
     assert failed.returncode != 0
     assert "No layer_*.json found" in failed.stderr
+
+
+def _identity_transcoder(n: int, k: int):
+    """A transcoder whose pre-activations are its inputs: ``pre(x) == x``."""
+    tc = tt.TopKTranscoder(n, n, n, k, k, torch.Generator().manual_seed(0))
+    with torch.no_grad():
+        tc.w_enc.copy_(torch.eye(n))
+    return tc
+
+
+def test_threshold_matches_topk_l0_when_most_pre_activations_are_negative():
+    # Each token has one positive pre-activation, fewer than k = 4 (#13657). The old
+    # rule kept the k·T largest ReLU'd values, so its threshold was 0.
+    x = -torch.ones(6, 8)
+    x[torch.arange(6), torch.arange(6)] = torch.arange(1.0, 7.0)
+    tc = _identity_transcoder(8, 4)
+    threshold = tc.threshold_for(x)
+    assert threshold == 1.0  # the smallest of the 6 values that top-k keeps
+    y = torch.randn(6, 8)
+    topk, jumprelu = tc.evaluate(x, y, None), tc.evaluate(x, y, threshold)
+    assert topk["mean_l0"] == 1.0
+    assert jumprelu["mean_l0"] <= topk["mean_l0"]
+
+
+def test_threshold_keeps_k_per_token_when_enough_are_positive():
+    x = torch.rand(5, 8, generator=torch.Generator().manual_seed(2)) + 0.1
+    tc = _identity_transcoder(8, 3)
+    expected = x.flatten().sort(descending=True).values[3 * 5 - 1]
+    assert tc.threshold_for(x) == pytest.approx(float(expected))
+
+
+def test_threshold_refuses_when_no_pre_activation_is_positive():
+    with pytest.raises(ValueError, match="no positive pre-activation"):
+        _identity_transcoder(8, 2).threshold_for(-torch.rand(4, 8) - 0.1)
+
+
+def _fake_evaluate(jumprelu_ev: float):
+    def evaluate(self, x, y, threshold):
+        ev = 0.9 if threshold is None else jumprelu_ev
+        return {"explained_variance": ev, "mean_l0": 2.0, "fired_share": 1.0}
+
+    return evaluate
+
+
+@pytest.mark.parametrize("jumprelu_ev", [0.9 - tt.MAX_EV_DROP, 0.8])
+def test_layer_within_the_ev_drop_gets_weights(jumprelu_ev, tiny_gpt2, tmp_path, monkeypatch):
+    monkeypatch.setattr(tt.TopKTranscoder, "evaluate", _fake_evaluate(jumprelu_ev))
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    tt.run(runner, _settings(tmp_path, layers="0"), _rows(4), _rows(4), excluded=0)
+    assert (tmp_path / "layer_0.safetensors").exists()
+    stats = json.loads((tmp_path / "layer_0.json").read_text())
+    assert stats["ev_drop"] == pytest.approx(0.9 - jumprelu_ev)
+
+
+def test_layer_that_loses_ev_in_conversion_gets_no_weights(tiny_gpt2, tmp_path, monkeypatch):
+    monkeypatch.setattr(tt.TopKTranscoder, "evaluate", _fake_evaluate(-2.46))
+    stale = tmp_path / "layer_1.safetensors"
+    stale.write_bytes(b"from an earlier run")
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    with pytest.raises(click.ClickException, match=r"layers 0, 1: no weights written"):
+        tt.run(runner, _settings(tmp_path), _rows(4), _rows(4), excluded=0)
+    for layer in (0, 1):
+        assert not (tmp_path / f"layer_{layer}.safetensors").exists()
+        stats = json.loads((tmp_path / f"layer_{layer}.json").read_text())
+        assert stats["ev_drop"] == pytest.approx(3.36)
