@@ -2,6 +2,8 @@
 
 from types import SimpleNamespace
 
+import pytest
+
 from openinterpretability.explanation_registry import registry_mismatches
 from openinterpretability.reproduce_explanation import check_path
 from tests.test_reproduce_explanation import recorded  # noqa: F401  (fixture)
@@ -144,3 +146,170 @@ def test_registry_mismatches_passes_model_and_checks_heads_and_unstudied_superpo
     assert registry_mismatches(record, tmp_path, groups=[unstudied_sup, unstudied_circ]) == []
     assert seen["load_states"] == (tmp_path, "toy")
     assert seen["registry_labels"] == (tmp_path, "toy", sentinel)
+
+
+# The registry pin (#13678). The checkout's registry can change after a record is written.
+# Then the record is checked against the registry at the commit it was written at.
+
+PIN_LABELS = "experiments/toy/labels.json"  # the fake registry's labels, in the wiki
+
+
+def _git(root, *args):
+    import subprocess
+
+    command = ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t",
+               "-c", "commit.gpgsign=false", *args]  # fmt: skip
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _commit(repo, labels: dict, circuits: str) -> str:
+    """Write the fake registry's labels and the circuit definitions, and commit them."""
+    import json
+
+    (repo / "wiki" / PIN_LABELS).parent.mkdir(parents=True, exist_ok=True)
+    (repo / "wiki" / PIN_LABELS).write_text(json.dumps(labels))
+    (repo / "data" / "circuits").mkdir(parents=True, exist_ok=True)
+    (repo / "data" / "circuits" / "toy.jsonl").write_text(circuits)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "registry")
+    return _git(repo, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def drift(tmp_path, monkeypatch):
+    """A registry repository whose second commit makes L0/N2+ VERIFIED: (wiki, first pin).
+
+    The fake ``registry_labels`` reads the labels from the wiki. The fake ``circuits``
+    gives one group when its definition directory holds ``"C1"``, which covers L1/N3+.
+    """
+    import json
+
+    from openinterpretability import explain as ex
+    from openinterpretability import explain_groups, planner
+    from openinterpretability.explain_groups import GroupDef
+
+    def labels(wiki_dir, model, states=None):
+        raw = json.loads((wiki_dir / PIN_LABELS).read_text())
+        return {k: tuple(v) for k, v in raw.items()}
+
+    def circuits(model, folder=None):
+        path = (folder or tmp_path / "repo" / "data" / "circuits") / "toy.jsonl"
+        return (
+            [GroupDef("circuit", "C1", "c1", ((1, 3, 1.0),))]
+            if path.exists() and "C1" in path.read_text()
+            else []
+        )
+
+    monkeypatch.setattr(ex, "registry_labels", labels)
+    monkeypatch.setattr(planner, "load_states", lambda *a, **k: {})
+    monkeypatch.setattr(explain_groups, "circuit_labels", lambda *a: {"c1": ("VERIFIED", "x")})
+    monkeypatch.setattr(explain_groups, "superpositions", lambda model, folder=None: [])
+    monkeypatch.setattr(explain_groups, "circuits", circuits)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    verified = ("VERIFIED", "fires on a", 1.0)
+    pin = _commit(repo, {"toy/L0/N1-positive": verified}, "C1")
+    _commit(repo, {"toy/L0/N1-positive": verified, "toy/L0/N2-positive": verified}, "")
+    return repo / "wiki", pin
+
+
+def _pinned(pin, explained=("L0/N1+", "L1/N3+")):
+    """A record written at ``pin``: L0/N1+ VERIFIED, L0/N2+ unstudied, L1/N3+ in C1."""
+    inputs = SimpleNamespace(explained=list(explained), blocked=[], registry_commit=pin)
+    units = [
+        _unit("pole", "L0/N1+", "VERIFIED", "fires on a"),
+        _unit("pole", "L0/N2+", "unstudied"),
+    ]
+    return SimpleNamespace(model_name="toy", inputs=inputs, units=units)
+
+
+def test_registry_commit_is_the_checked_out_commit(drift):
+    from openinterpretability.explanation_registry import registry_commit
+
+    wiki, _ = drift
+    assert registry_commit(wiki) == _git(wiki.parent, "rev-parse", "HEAD")
+
+
+def test_a_record_written_before_a_unit_became_verified_still_passes(drift):
+    from openinterpretability.explanation_registry import check, registry_mismatches
+
+    wiki, pin = drift
+    record = _pinned(pin)
+    assert registry_mismatches(record, wiki) != []  # the checkout's registry moved on
+    assert check(record, wiki) == ([], [])
+
+
+def test_a_record_that_matches_the_checkout_is_not_checked_at_its_pin(drift):
+    from openinterpretability.explanation_registry import check
+
+    wiki, _ = drift
+    record = _pinned("0" * 40, explained=["L0/N1+"])
+    record.units[1].status, record.units[1].explanation = "VERIFIED", "fires on a"
+    assert check(record, wiki) == ([], [])
+
+
+def test_a_record_with_no_pin_is_reported_and_still_checked(drift):
+    from openinterpretability.explanation_registry import NO_PIN, check
+
+    wiki, _ = drift
+    wrong, warnings = check(_pinned(None), wiki)
+    assert (
+        wrong
+        == [
+            "L1/N3+ is in the explained set, but the registry has it unstudied",
+            "L0/N2+: the record says unstudied, the registry says VERIFIED",
+            NO_PIN,
+        ]
+        and warnings == []
+    )
+    honest = _pinned(None, explained=["L0/N1+"])
+    honest.units[1].status, honest.units[1].explanation = "VERIFIED", "fires on a"
+    assert check(honest, wiki) == ([], [NO_PIN])
+
+
+def test_a_pin_outside_the_history_fails(drift):
+    from openinterpretability.explanation_registry import check
+
+    wiki, _ = drift
+    wrong, _ = check(_pinned("f" * 40), wiki)
+    assert (
+        wrong[-1] == f"at the pinned registry ffffffffffff: its registry pin {'f' * 40} "
+        "is not a commit in this history"
+    )
+
+
+def test_a_record_that_disagrees_at_its_pin_too_fails_with_both(drift, monkeypatch):
+    from openinterpretability import planner_states
+    from openinterpretability.explanation_registry import check
+
+    forgotten = []
+    monkeypatch.setattr(planner_states, "forget_reads", forgotten.append)
+    wiki, pin = drift
+    record = _pinned(pin, explained=["L0/N1+", "L1/N3+", "L0/N2+"])
+    wrong, warnings = check(record, wiki)
+    assert (
+        wrong
+        == [
+            "L1/N3+ is in the explained set, but the registry has it unstudied",
+            "L0/N2+: the record says unstudied, the registry says VERIFIED",
+            f"at the pinned registry {pin[:12]}: "
+            "L0/N2+ is in the explained set, but the registry has it unstudied",
+        ]
+        and warnings == []
+    )
+    assert [p.name for p in forgotten] == ["wiki"] and not forgotten[0].exists()
+
+
+def test_a_pin_with_none_of_the_registry_paths_reads_an_empty_registry(drift, monkeypatch):
+    from openinterpretability import explanation_registry
+
+    wiki, pin = drift
+    monkeypatch.setattr(explanation_registry, "_registry_paths",
+                        lambda wiki, model: [wiki / "nothing", wiki / "s", wiki / "c"])  # fmt: skip
+
+    def found(record, wiki_dir, groups=None):
+        return [str(wiki_dir.exists()), *groups]
+
+    monkeypatch.setattr(explanation_registry, "registry_mismatches", found)
+    assert explanation_registry.pinned_mismatches(_pinned(pin), wiki, pin) == ["False"]

@@ -7,6 +7,7 @@ from click.testing import CliRunner
 
 from openinterpretability import explain as ex
 from openinterpretability.core.explanation_records import Narration, load_all
+from openinterpretability.explanation_registry import NO_PIN
 from openinterpretability.reproduce import Tolerance
 from openinterpretability.reproduce_explanation import (
     means_corpus,
@@ -369,8 +370,19 @@ def test_a_new_explanation_record_that_matches_the_registry_reproduces(recorded,
     path, record, _ = recorded
     corpora = {record.inputs.means_corpus_sha256: TEXTS}
     reproducer = _reproducer(toy_runner, monkeypatch, new={path.resolve()}, scan_corpora=corpora)
-    status, mismatches, _ = check_path(reproducer, path)
+    status, mismatches, warnings = check_path(reproducer, path)
     assert (status, mismatches) == ("REPRODUCED", [])
+    assert warnings[0] == NO_PIN  # the toy registry is not in a git repository (#13678)
+
+
+def test_explain_record_pins_the_registry_commit(toy_runner, monkeypatch, request):
+    import openinterpretability.explanation_registry as er
+
+    seen = []
+    monkeypatch.setattr(er, "registry_commit", lambda root: seen.append(root) or "a" * 40)
+    _, record, _ = request.getfixturevalue("recorded")
+    assert record.inputs.registry_commit == "a" * 40
+    assert [p.name for p in seen] == ["wiki"]
 
 
 def test_an_explanation_of_a_model_ci_may_not_run_fails(recorded, toy_runner, monkeypatch):

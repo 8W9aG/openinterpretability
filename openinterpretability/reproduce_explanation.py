@@ -9,7 +9,8 @@ record pins, and makes no LLM calls:
    SHA-256, or built again from its stored source (``corpus --same-as``).
 2. The attribution of each top unit and group, and the explained and blocked shares. The
    explained and blocked units are the record's own sets, as the registry stood when it was
-   written. A record that a change adds must also agree with the registry in the checkout
+   written. A record that a change adds must also agree with the registry. That is the
+   registry in the checkout, or the registry at the commit that the record pins
    (:mod:`openinterpretability.explanation_registry`).
 3. Prompt coverage: clean, ablated and kept, the raw value, the random baseline from its
    stored seed, the coverage by kind, and the minimal set.
@@ -421,7 +422,7 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     """
     from pydantic import ValidationError
 
-    from openinterpretability.explanation_registry import registry_mismatches
+    from openinterpretability import explanation_registry
     from openinterpretability.half_precision import reproduction_dtype
 
     try:
@@ -433,8 +434,9 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
         return "FAILED", [f"a new explanation record must be reproducible: {why}"], []
     if why:
         return f"NOT REPRODUCIBLE: {why}", [], []
-    if path.resolve() in reproducer.new:  # its sets come from its author (#5173)
-        wrong = registry_mismatches(record, Path(path).resolve().parents[3])
+    noted: list[str] = []
+    if path.resolve() in reproducer.new:  # its sets come from its author (#5173, #13678)
+        wrong, noted = explanation_registry.check(record, Path(path).resolve().parents[3])
         if wrong:
             return "FAILED", wrong, []
     env = record.inputs.environment
@@ -449,10 +451,13 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     runner = reproducer.load(record.model_name, env.model_revision, dtype, None)
     tolerance = reproducer.tolerance.for_dtype(env.dtype)
     report = reproduce_explanation(record, runner, texts, tolerance, path)
-    return ("FAILED" if report.mismatches else "REPRODUCED"), report.mismatches, report.warnings
+    status = "FAILED" if report.mismatches else "REPRODUCED"
+    return status, report.mismatches, [*noted, *report.warnings]
 
 
-def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
+def inputs_of(
+    runner, ask, result, planned, corpus: tuple, mean_tokens: int, registry: str | None = None
+):
     """What ``reproduce`` needs to measure an explanation again, as ``explain`` stores it.
 
     ``ask`` is ``cli_explain.Ask``, for ``top`` and ``edges``. ``corpus`` is the means
@@ -465,6 +470,7 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
         planned: Planned explanation holding blocked unit targets.
         corpus: Tuple of ``(SHA-256, CorpusSource or None)`` for the means corpus.
         mean_tokens: Token budget used to compute unit means.
+        registry: The commit that was checked out when the registry was read, or None.
     """
     from openinterpretability.core.explanation_records import ExplanationInputs
     from openinterpretability.explain import MEANS_VERSION, WINDOW
@@ -478,4 +484,5 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
         means_window=WINDOW, means_version=MEANS_VERSION, top=ask.top, edges=ask.edges,
         explained=explained, blocked=[b["target"] for b in planned.blocked_units],
         random_seed=SEED, random_draws=DRAWS, attribution_dtype=result.attribution_dtype,
+        registry_commit=registry,
     )  # fmt: skip

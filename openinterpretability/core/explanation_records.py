@@ -204,6 +204,7 @@ class ExplanationInputs(StrictModel):
     # Dtype of the attribution graph (explain.Graph). None in records before #9162, which ran
     # in the runner's dtype.
     attribution_dtype: str | None = None
+    registry_commit: str | None = None  # the commit checked out at writing (#13678), or None
 
 
 def prompt_id(model: str, position: int, prompt: str) -> str:
