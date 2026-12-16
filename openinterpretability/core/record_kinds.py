@@ -39,14 +39,37 @@ RECORD_KINDS = (
     RecordKind("circuit", "wiki/circuits/", DERIVED, "the stored measures give the status"),
     RecordKind("answer", "wiki/answers/", DERIVED, "the stored measures give the status"),
     RecordKind(
-        "explanation", "wiki/explanations/", REMEASURED, "records since #4793", suffixes=(".json",)
+        "explanation",
+        "wiki/explanations/",
+        REMEASURED,
+        "records since #4793",
+        suffixes=(".json", ".json.sig"),
     ),
     RecordKind("draw", "wiki/draws/", UNCHECKED),
     RecordKind("stop", "wiki/stops/", UNCHECKED),
     RecordKind("ledger entry", "wiki/ledger/", UNCHECKED),
     RecordKind("erratum", "wiki/errata.jsonl", SIGNED),
-    RecordKind("patch", "wiki/patches/", UNCHECKED, "a fix to a base model (#5229)"),
-    RecordKind("fix", "wiki/fixes/", DERIVED, "the stored points give the choice (#13182)"),
+    RecordKind(
+        "patch",
+        "wiki/patches/",
+        UNCHECKED,
+        "a fix to a base model (#5229)",
+        suffixes=(".json", ".json.sig"),
+    ),
+    RecordKind(
+        "fix",
+        "wiki/fixes/",
+        DERIVED,
+        "the stored points give the choice (#13182)",
+        suffixes=(".json", ".json.sig"),
+    ),
+)
+
+# The kinds that ``open-interpretability sign`` signs: the ones that may hold ``.json.sig``
+# files (#13618), and the errata file (docs/PROTOCOL.md §5).
+SIGNABLE = (
+    *(k.prefix for k in RECORD_KINDS if ".json.sig" in k.suffixes),
+    *(k.prefix for k in RECORD_KINDS if k.check == SIGNED),
 )
 
 # The prefixes whose records CI re-runs. A contributor's PR auto-merges only when every file
@@ -100,6 +123,31 @@ def reproducible(path: str) -> bool:
     if path.endswith("/README.md"):
         return False
     return any(path.startswith(k.prefix) and path.endswith(k.suffixes) for k in REPRODUCIBLE_KINDS)
+
+
+def signable(path: str | Path) -> bool:
+    """True when ``path`` is a record of a kind that ``open-interpretability sign`` signs.
+
+    Args:
+        path: Repository-relative or absolute path to a record JSON file.
+
+    Returns:
+        True for a ``.json`` file under one of the folders in :data:`SIGNABLE`, or for one
+        of its files (the errata file).
+
+    Examples:
+        >>> signable("wiki/fixes/m/abc/1.json"), signable("/r/wiki/explanations/m/a/1.json")
+        (True, True)
+        >>> signable("wiki/errata.jsonl"), signable("wiki/draws/m/1.json")
+        (True, False)
+        >>> signable("wiki/fixes/m/abc/1.md")
+        False
+    """
+    posix = "/" + Path(path).as_posix()
+    if any(posix.endswith(f"/{name}") for name in SIGNABLE):  # a file kind; no path ends in /
+        return True
+    folders = [p for p in SIGNABLE if p.endswith("/")]
+    return posix.endswith(".json") and any(f"/{folder}" in posix for folder in folders)
 
 
 if __name__ == "__main__":

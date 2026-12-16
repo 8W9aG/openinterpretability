@@ -128,6 +128,48 @@ def auto_sign(record_path: Path, allowed_signers: Path = ALLOWED_SIGNERS) -> str
         raise
 
 
+def sign_written(record_path: Path, say=None) -> str | None:
+    """Auto-sign a record that this run wrote, and say what happened (#13618).
+
+    It is :func:`auto_sign` for the records that are not experiments: explanation, fix
+    and patch records. A failed signature is removed and reported, not raised. With no
+    trusted key, it says how to sign the record later.
+
+    Args:
+        record_path: Path to the record file that this run wrote.
+        say: Callable that prints one line. Default: ``click.echo`` to stderr.
+
+    Returns:
+        The signer's principal, or ``None`` when the record stays unsigned.
+
+    Examples:
+        >>> import os, tempfile
+        >>> from unittest import mock
+        >>> off = {"OPENINTERPRETABILITY_AUTO_SIGN": "0"}
+        >>> with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, off):
+        ...     sign_written(Path(d) / "r.json", say=print) is None
+        Not signed: r.json. Sign it with `open-interpretability sign` and a trusted key.
+        True
+    """
+    if say is None:
+        import click
+
+        def say(line: str) -> None:
+            click.echo(line, err=True)
+
+    try:
+        signer = auto_sign(record_path)
+    except SignatureError as exc:
+        say(f"warning: could not sign {record_path}: {exc}")
+        return None
+    if signer is None:
+        say(f"Not signed: {record_path.name}. Sign it with `open-interpretability sign` and "
+            "a trusted key.")  # fmt: skip
+        return None
+    say(f"Signed as {signer}: {signature_path(record_path)}")
+    return signer
+
+
 def configure_git_signing(worktree: Path, allowed_tag_signers: Path | None = None) -> Path | None:
     """Configure SSH commit and tag signing for ``worktree`` when a signing key exists.
 
@@ -327,17 +369,17 @@ def allowed_signers_text(path: Path = ALLOWED_SIGNERS, base_ref: str | None = No
     return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
-# The records whose valid signature lets ``reproduce`` skip them. Other kinds, such as
-# explanation records (#4793), are re-measured even when they are signed.
-SKIPPABLE = "wiki/experiments/"
+# The records whose valid signature lets ``reproduce`` skip them: experiment records, and
+# explanation records since #13618. Other kinds are re-measured even when they are signed.
+SKIPPABLE = ("wiki/experiments/", "wiki/explanations/")
 
 
 def needs_reproduction(paths: list[str], allowed_signers: str, landed: dict) -> bool:
     """Whether CI must run the reproduce job for the changed records ``paths`` (#4669).
 
-    It is False only when each record is an experiment record whose signature verifies at
-    the time it landed (``landed``, from :func:`landing_times`). A missing, bad or
-    out-of-window signature, another record kind or any error gives True.
+    It is False only when each record is an experiment or explanation record whose
+    signature verifies at the time it landed (``landed``, from :func:`landing_times`). A
+    missing, bad or out-of-window signature, another record kind or any error gives True.
 
     Args:
         paths: Changed file paths to check against signature rules.

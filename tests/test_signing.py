@@ -183,7 +183,8 @@ def test_signatures_are_checked_when_they_landed(tmp_path, monkeypatch, keys):
 
 def test_sign_command_explains_how_to_trust_a_new_key(tmp_path, keys):
     maintainer, _ = keys
-    record = tmp_path / "r.json"
+    record = tmp_path / "wiki" / "experiments" / "m" / "r.json"
+    record.parent.mkdir(parents=True)
     record.write_text("{}")
     signers = tmp_path / "allowed_signers"
     signers.write_text("# empty\n")
@@ -324,12 +325,12 @@ def test_the_ci_gate_reproduces_outside_the_window_and_other_kinds(tmp_path, mon
     closed = signer_line("will", maintainer, 'valid-before="20261105Z"')
     after = {Path(paths["signed"]).resolve(): datetime(2026, 11, 6, tzinfo=UTC)}
     assert needs_reproduction([paths["signed"]], closed, after)  # landed after revocation
-    explanation = Path("wiki/explanations/m/e.json")
-    explanation.parent.mkdir(parents=True)
-    explanation.write_text("{}")
-    sign_record(explanation, maintainer)
+    fix = Path("wiki/fixes/m/a/f.json")
+    fix.parent.mkdir(parents=True)
+    fix.write_text("{}")
+    sign_record(fix, maintainer)
     signers = signer_line("will", maintainer)
-    assert needs_reproduction([str(explanation)], signers, {})  # reproduce re-measures these
+    assert needs_reproduction([str(fix)], signers, {})  # only experiments and explanations skip
 
 
 def test_the_ci_gate_fails_toward_reproducing(tmp_path, monkeypatch, keys):
