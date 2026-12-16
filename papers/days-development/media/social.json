@@ -1,0 +1,29 @@
+{
+ "source": "media/turn.svg",
+ "sha256": "d71d478a11efae78a66b519a177a80fa921684153f3a7bb78385a1f65c3f5126",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "heads-off": {
+   "sha256": "ba2a378c18d9e46255c6ac138f29ad2c8943777b7af24e340144bdd052fbd0cc",
+   "files": [
+    "social-heads-off.png"
+   ]
+  },
+  "prompts": {
+   "sha256": "7831719afaf24e9ba29034fe827524ef994e18d547f5ee499dc4d1302f00fd3f",
+   "files": [
+    "social-prompts.png"
+   ]
+  },
+  "turn": {
+   "sha256": "d71d478a11efae78a66b519a177a80fa921684153f3a7bb78385a1f65c3f5126",
+   "files": [
+    "social-turn.mp4",
+    "social-turn.png"
+   ]
+  }
+ }
+}

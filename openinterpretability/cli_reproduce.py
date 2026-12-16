@@ -200,17 +200,20 @@ def _default_key() -> Path:
     type=click.Path(dir_okay=False, path_type=Path),
 )
 def sign(records, key, allowed_signers):
-    """Vouch for experiment records with your SSH key, so CI skips reproducing them.
+    """Vouch for experiment, explanation, fix or patch records with your SSH key.
 
-    Writes <id>.json.sig next to each record; the record itself is not changed. The
-    verdict still comes from the review protocol: a signature only says you vouch that
-    the record is what it claims to be. Commit the .sig files with the records.
+    Writes <id>.json.sig next to each record; the record itself is not changed. CI skips
+    reproducing a signed experiment or explanation record. A fix or patch has no
+    reproduction, so its signature is what vouches for its numbers (#13618). The verdict
+    still comes from the review protocol: a signature only says you vouch that the
+    record is what it claims to be. Commit the .sig files with the records.
 
     Args:
         records: Record JSON paths to sign.
         key: Private SSH key path for signing.
         allowed_signers: Path to the ``allowed_signers`` file.
     """
+    from openinterpretability.core.record_kinds import SIGNABLE, signable
     from openinterpretability.signing import (
         SignatureError,
         SignatureOutsideWindow,
@@ -219,6 +222,10 @@ def sign(records, key, allowed_signers):
         verify_record,
     )
 
+    refused = [str(path) for path in records if not signable(path)]
+    if refused:
+        kinds = ", ".join(SIGNABLE)
+        raise click.UsageError(f"only records under {kinds} can be signed: {', '.join(refused)}")
     signers = allowed_signers_text(allowed_signers)
     for path in records:
         sig = sign_record(path, key.expanduser())

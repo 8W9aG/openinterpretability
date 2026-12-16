@@ -2,7 +2,7 @@
 
 Pythia-70m answers "A week has seven days and a year has twelve" with " days". Earlier work traced the copy to three attention heads, L3/H3, L4/H0 and L4/H7, which carry the first clause's unit to the answer position, though other units carry part of it too. It did not say why these heads attend to that unit. Attribution graphs fix the attention patterns, so they cannot say it either. We split each head's attention score into its query side and its key side. The split is exact, because the score is a sum of parts once the layer norm's scale is fixed. On nine prompts, the query needs a count word at the answer position. With an adjective there, the median attention to the unit falls to 0.06, 0.00 and 0.00 for the three heads. Another count word keeps it. The query's largest writers are MLPs, and mean-ablating the top three lowers the mean attention from 0.32 to 0.08 for L3/H3 and from 0.99 to 0.22 for L4/H7. The key comes from earlier heads: a previous-token head, L2/H1, that reads the count word before the unit, and heads that read the unit itself. So the copy is an induction-like match on a category, a count word, rather than on one token.
 
-**Status:** Preprint. Work left: #5061 (the copy heads over training checkpoints), #12919 (the copy family, the layer-3 MLP's poles and indirect paths).
+**Status:** Preprint. Work left: #12919 (the copy family, the layer-3 MLP's poles and indirect paths).
 
 ## Introduction
 

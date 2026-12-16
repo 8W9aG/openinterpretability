@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 472" width="760" height="472" role="img">
+<title>One panel over training steps on a log scale. Up to step 512 every line is near 0. From step 1,000 the induction heads&#x27; line is above the copy heads&#x27; line; later the copy heads&#x27; line rises.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dots{stroke-dasharray:2 4}</style>
+<rect class="bg" width="760" height="472" rx="10"/>
+<text x="20.0" y="30.0" class="title">The copy runs through other heads at first, and moves into the copy heads later</text>
+<text x="20.0" y="50.0" class="sub">The rise in logit(&quot; months&quot;) − logit(&quot; days&quot;) when a set of heads is switched off</text>
+<text x="20.0" y="68.0" class="sub">(output set to 0). Solid: the three copy heads. Dashed: the four strongest</text>
+<text x="20.0" y="86.0" class="sub">induction heads of the final model. Dotted: both sets.</text>
+<rect class="fwash" x="360.9" y="140.0" width="38.7" height="220.0" rx="1.5"/>
+<path class="grid" d="M106.6 140.0L106.6 360.0"/>
+<text x="106.6" y="375.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M160.5 140.0L160.5 360.0"/>
+<text x="160.5" y="375.0" class="small" text-anchor="middle">16</text>
+<path class="grid" d="M280.7 140.0L280.7 360.0"/>
+<text x="280.7" y="375.0" class="small" text-anchor="middle">128</text>
+<path class="grid" d="M399.6 140.0L399.6 360.0"/>
+<text x="399.6" y="375.0" class="small" text-anchor="middle">1,000</text>
+<path class="grid" d="M532.8 140.0L532.8 360.0"/>
+<text x="532.8" y="375.0" class="small" text-anchor="middle">10k</text>
+<path class="grid" d="M686.7 140.0L686.7 360.0"/>
+<text x="686.7" y="375.0" class="small" text-anchor="middle">143k</text>
+<path class="axis" d="M130.3 364.0L136.3 356.0"/>
+<path class="grid" d="M80.0 360.0L700.0 360.0"/>
+<text x="73.0" y="364.0" class="small" text-anchor="end">−1</text>
+<path class="grid" d="M80.0 316.0L700.0 316.0"/>
+<text x="73.0" y="320.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M80.0 272.0L700.0 272.0"/>
+<text x="73.0" y="276.0" class="small" text-anchor="end">1</text>
+<path class="grid" d="M80.0 228.0L700.0 228.0"/>
+<text x="73.0" y="232.0" class="small" text-anchor="end">2</text>
+<path class="grid" d="M80.0 184.0L700.0 184.0"/>
+<text x="73.0" y="188.0" class="small" text-anchor="end">3</text>
+<path class="grid" d="M80.0 140.0L700.0 140.0"/>
+<text x="73.0" y="144.0" class="small" text-anchor="end">4</text>
+<path class="axis" d="M80.0 316.0L700.0 316.0"/>
+<text x="390.0" y="391.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="line sc1" d="M106.6 309.3L160.5 308.4L200.5 307.7L240.6 309.0L280.7 313.2L320.8 319.3L360.9 326.3L399.6 316.0L439.7 296.4L463.2 283.8L479.8 286.5L492.7 307.2L503.3 315.8L512.2 318.7L519.9 299.7L526.7 317.7L532.8 317.2L543.4 312.6L560.0 313.8L583.5 311.4L600.1 303.2L640.2 306.9L663.6 261.3L680.3 262.3L686.7 257.7"/>
+<path class="line sc2 dash" d="M106.6 318.9L160.5 319.7L200.5 318.3L240.6 320.2L280.7 318.1L320.8 319.7L360.9 330.3L399.6 175.8L439.7 263.5L463.2 282.7L479.8 251.7L492.7 261.6L503.3 281.3L512.2 266.7L519.9 232.9L526.7 225.1L532.8 261.5L543.4 247.2L560.0 272.8L583.5 251.0L600.1 213.2L640.2 274.6L663.6 266.6L680.3 300.0L686.7 268.0"/>
+<path class="line sneutral dots" d="M106.6 312.5L160.5 312.7L200.5 310.3L240.6 313.2L280.7 315.4L320.8 322.5L360.9 340.2L399.6 167.3L439.7 243.5L463.2 247.6L479.8 225.0L492.7 250.1L503.3 269.4L512.2 267.1L519.9 222.8L526.7 216.1L532.8 253.8L543.4 236.1L560.0 265.9L583.5 253.9L600.1 209.8L640.2 242.8L663.6 205.0L680.3 240.9L686.7 176.9"/>
+<path class="line sc1" d="M80.0 414.0L106.0 414.0"/>
+<text x="112.0" y="418.0">copy heads off</text>
+<path class="line sc2 dash" d="M280.0 414.0L306.0 414.0"/>
+<text x="312.0" y="418.0">induction heads off</text>
+<path class="line sneutral dots" d="M480.0 414.0L506.0 414.0"/>
+<text x="512.0" y="418.0">both off</text>
+</svg>

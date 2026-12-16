@@ -117,6 +117,8 @@ class PatchStore:
         # A mutant that drops ENCODING changes nothing that a test can see.
         path.write_text(text, encoding=ENCODING)  # pragma: no mutate, equivalent: see above
         if sign:
+            # Silent: `patch seal` prints the patch id alone, and scripts read it. A missing
+            # key is reported once by `fix record`, for the fix record (#13618).
             auto_sign(path)
         return path
 
