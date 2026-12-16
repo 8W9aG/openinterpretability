@@ -807,8 +807,9 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "stats_for_pages",
-        lambda r, st, expl: (log.append(("stats_pages", r, st, expl)), st)[1],
+        lambda r, st, expl, fixes: (log.append(("stats_pages", r, st, expl, fixes)), st)[1],
     )
+    monkeypatch.setattr(compiler, "fix_by_model", lambda fixes: {"by_model": fixes})
     monkeypatch.setattr(compiler.sister_lib, "sister_tests", lambda exps: {"st": exps})
     monkeypatch.setattr(
         compiler,
@@ -919,11 +920,11 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         "renderer",
         ("env", 5),
         out_dir,
-        {"base": 1, "extra": 2},
+        {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]}},
         report,
         3,
     )
-    assert by_tag["stats_pages"] == ("stats_pages", rend, {"totals": {"n": 1}}, ["ex1"])
+    assert by_tag["stats_pages"] == ("stats_pages", rend, {"totals": {"n": 1}}, ["ex1"], ["fx1"])
     assert by_tag["render_model"] == (
         "render_model",
         rend,
@@ -972,7 +973,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         ["fx1"],
     )
     assert by_tag["feeds"] == (
-        "feeds", report, [e1], {"base": 1, "extra": 2}, [{"name": "row"}])  # fmt: skip
+        "feeds", report, [e1], {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]}},
+        [{"name": "row"}])  # fmt: skip
     assert ("save_spans",) in log
     assert ("save_p_useful",) in log
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE export_registry

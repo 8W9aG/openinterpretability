@@ -43,8 +43,8 @@ def with_explanations(stats: dict, explanations) -> dict:
     return stats
 
 
-def stats_for_pages(render, stats: dict, explanations) -> dict:
-    """``stats`` for the pages: the explanations' tile, and each model's baseline (#5838).
+def stats_for_pages(render, stats: dict, explanations, fixes=()) -> dict:
+    """``stats`` for the pages: the explanations' and fixes' tiles, and each model's baseline.
 
     A model's page shows its own learned-basis baseline, so ``render.common`` gets the
     baselines by model name.
@@ -53,18 +53,20 @@ def stats_for_pages(render, stats: dict, explanations) -> dict:
         render: The site's renderer, whose ``common`` context every page gets.
         stats: The registry's stats (``registry_stats``).
         explanations: The explanations' prompt views.
+        fixes: The fix views, one for each fix (#13526).
 
     Returns:
-        ``stats``, with the explanation count.
+        ``stats``, with the explanation and fix counts.
 
     Examples:
         >>> from types import SimpleNamespace
         >>> render = SimpleNamespace(common={})
-        >>> found = stats_for_pages(render, {"totals": {}, "baseline": []}, [1, 2])
-        >>> found["totals"]["explanations"], render.common["baselines"]
-        (2, {})
+        >>> found = stats_for_pages(render, {"totals": {}, "baseline": []}, [1, 2], [3])
+        >>> found["totals"]["explanations"], found["totals"]["fixes"], render.common["baselines"]
+        (2, 1, {})
     """
     render.common["baselines"] = {b.model_name: b for b in stats["baseline"]}
+    stats["totals"]["fixes"] = len(list(fixes or ()))
     return with_explanations(stats, explanations)
 
 

@@ -72,12 +72,15 @@ def test_frontier_chart_marks_each_role_and_scales_the_axes():
     assert by_name["E"]["knee"] and not by_name["E"]["chosen"]
     assert by_name["B"]["chosen"] and by_name["B"]["frontier"]
     assert by_name["P"]["control"] and not by_name["P"]["frontier"]
-    assert by_name["E"]["x"] == chart["left"] and by_name["P"]["x"] == chart["right"]
+    # A log axis from the decade of the smallest interference to the decade above the largest.
+    assert (
+        by_name["E"]["x"] == chart["left"] < by_name["B"]["x"] < by_name["P"]["x"] < chart["right"]
+    )
     assert by_name["B"]["y"] == round(chart["top"] + (chart["axis_y"] - chart["top"]) * 0.1, 1)
     assert chart["line"] == f"{by_name['E']['x']},{by_name['E']['y']} " \
                             f"{by_name['B']['x']},{by_name['B']['y']}"  # fmt: skip
     assert [v for _, v in chart["y_ticks"]] == [0.0, 0.25, 0.5, 0.75, 1.0]
-    assert chart["x_ticks"][-1] == (chart["right"], 0.2)
+    assert chart["x_ticks"][-1] == (chart["right"], "1") and chart["log"]
 
 
 def test_frontier_chart_with_no_interference_still_has_an_axis():
@@ -86,7 +89,7 @@ def test_frontier_chart_with_no_interference_still_has_an_axis():
                                                   for p in rec.plan.points]})  # fmt: skip
     chart = frontier_chart(rec.model_copy(update={"plan": flat}))
     assert {p["x"] for p in chart["points"]} == {chart["left"]}
-    assert chart["x_ticks"][-1] == (chart["right"], 1.0)
+    assert chart["x_ticks"][-1] == (chart["right"], "1") and not chart["log"]
 
 
 def test_the_site_has_a_fixes_index_and_a_page_for_each_fix(tmp_path, record):
@@ -137,14 +140,14 @@ def test_frontier_chart_rounds_positions_to_one_decimal():
             "points": [
                 rec.plan.points[0],
                 rec.plan.points[1].model_copy(update={"interference": 0.1}),
-                rec.plan.points[2].model_copy(update={"interference": 0.3, "generality": 1 / 3}),
+                rec.plan.points[2].model_copy(update={"interference": 0.3, "generality": 0.31}),
             ]
         }
     )
     chart = frontier_chart(rec.model_copy(update={"plan": thirds}))
     by_name = {p["name"]: p for p in chart["points"]}
-    assert by_name["B"]["x"] == 189.3  # 52 + 412 / 3
-    assert by_name["P"]["y"] == 176.0  # 16 + 240 * 2 / 3
+    assert by_name["B"]["x"] == 171.1  # 52 + 412 × log10(2) / log10(11): threshold 0.1, top 1
+    assert by_name["P"]["y"] == 181.6  # 16 + 240 × 0.69
 
 
 def test_fix_page_shows_before_and_after_outputs_and_keeps_older_pages(tmp_path, record):

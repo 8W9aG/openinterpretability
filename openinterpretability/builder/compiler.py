@@ -37,6 +37,7 @@ from openinterpretability.builder.environment import (
     _site_context,
 )
 from openinterpretability.builder.feeds import write_feeds
+from openinterpretability.builder.fix_pages import by_model as fix_by_model
 from openinterpretability.builder.head_sister_view import head_sister_view
 from openinterpretability.builder.heat import HeatToken, token_heat
 from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
@@ -237,7 +238,7 @@ def pole_scans(neuron, n: int = 3) -> dict | None:
     return {"poles": poles, "shared": both}
 
 
-def compile_site(
+def compile_site(  # long-function: one line per build step, in the order they run
     records: Sequence[AuditRecord],
     output_dir: Path,
     *,
@@ -314,9 +315,10 @@ def compile_site(
     studied = {n.href for m in models for layer in m.layers for n in (*layer.pages, *layer.stopped)}
     common = _site_context(site_title, corpus_sources, experiments, with_pages(pending, studied))
     common |= model_page_extras(coverage_rows or {}, explanations, circuits or {}, concept_map)
+    common["fixes_by_model"] = fix_by_model(list(fixes))  # each model page's Fixes (#13526)
     render = Renderer(_environment(pieces.grid_scale(models)), output_dir, common, report, jobs)
     by_unit = stops_by_unit((*draws, *stops))
-    stats = stats_for_pages(render, stats_result(), explanations)  # the model pages use it
+    stats = stats_for_pages(render, stats_result(), explanations, fixes)  # model pages use it
     sisters = (sister_rows or {}, sister_lib.sister_tests(experiments), head_sister_rows or {})
     for model in models:
         _render_model(render, model, rows, studied, alignment_rows or {}, sisters, by_unit)
