@@ -102,5 +102,54 @@ def reproducible(path: str) -> bool:
     return any(path.startswith(k.prefix) and path.endswith(k.suffixes) for k in REPRODUCIBLE_KINDS)
 
 
+# The CI reproduce job's shards (#13618). A model with more records than one shard holds is
+# split across runners. Then a large PR ends inside the job's 90-minute limit. At about
+# 20 s a record, plus the model load, a shard takes about 20 minutes. The cap keeps one PR
+# from taking every runner.
+RECORDS_PER_SHARD = 60
+MAX_SHARDS = 6
+
+
+def shard_count(records: int) -> int:
+    """How many CI shards reproduce ``records`` records of one model.
+
+    Args:
+        records: The number of records.
+
+    Returns:
+        ``ceil(records / RECORDS_PER_SHARD)``, at least 1 and at most :data:`MAX_SHARDS`.
+
+    Examples:
+        >>> shard_count(0), shard_count(60), shard_count(61), shard_count(251), shard_count(9999)
+        (1, 1, 2, 5, 6)
+    """
+    return max(1, min(MAX_SHARDS, -(-records // RECORDS_PER_SHARD)))
+
+
+def shard_matrix(counts: dict[str, int], models: list[str]) -> list[dict[str, str]]:
+    """The reproduce job's matrix: one entry for each shard of each model in ``models``.
+
+    Args:
+        counts: The number of changed records for each model slug.
+        models: The model slugs that need a reproduction, or ``["_all"]`` for every record.
+
+    Returns:
+        ``{"model": slug, "shard": "i/N"}`` entries, in the order of ``models``.
+
+    Examples:
+        >>> shard_matrix({"a": 61, "b": 3}, ["a", "b"])  # doctest: +NORMALIZE_WHITESPACE
+        [{'model': 'a', 'shard': '1/2'}, {'model': 'a', 'shard': '2/2'},
+         {'model': 'b', 'shard': '1/1'}]
+        >>> shard_matrix({"a": 61, "b": 3}, ["_all"])
+        [{'model': '_all', 'shard': '1/2'}, {'model': '_all', 'shard': '2/2'}]
+    """
+    matrix = []
+    for model in models:
+        n = sum(counts.values()) if model == "_all" else counts.get(model, 0)
+        total = shard_count(n)
+        matrix += [{"model": model, "shard": f"{i}/{total}"} for i in range(1, total + 1)]
+    return matrix
+
+
 if __name__ == "__main__":
     print("\n".join(REPRODUCIBLE))

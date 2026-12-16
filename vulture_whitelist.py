@@ -330,3 +330,4 @@ _.heldout_outputs  # used by the template fix.html (builder/fix_pages.py, #13268
 _.right_shares  # FixRecord, read by the template fix.html (core/fix_records.py, #13533)
 _.explained  # FixView, read by the template fix.html (builder/fix_pages.py, #13533)
 _.patched_units  # PromptEvidence, read by the template fix.html (core/fix_records.py, #13533)
+shard_matrix  # called by the record-changes job in .github/workflows/ci.yml (#13618)

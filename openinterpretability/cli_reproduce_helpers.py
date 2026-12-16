@@ -54,6 +54,48 @@ def _check_all(reproducer, paths, in_actions: bool, time_budget: float | None):
     return results, [], signed
 
 
+def _shard(value: str | None) -> tuple[int, int] | None:
+    """``--shard I/N`` as ``(i, n)``, or ``None`` when it is not given.
+
+    Args:
+        value: The option's text, such as ``"2/5"``.
+
+    Raises:
+        click.BadParameter: The text is not ``I/N`` with ``1 <= I <= N``.
+
+    Examples:
+        >>> _shard("2/5"), _shard(None)
+        ((2, 5), None)
+    """
+    if value is None:
+        return None
+    first, _, second = value.partition("/")
+    if not (first.isdigit() and second.isdigit()) or not 1 <= int(first) <= int(second):
+        raise click.BadParameter(f"{value!r} is not I/N with 1 <= I <= N", param_hint="--shard")
+    return int(first), int(second)
+
+
+def shard_of(paths: list[Path], i: int, n: int) -> list[Path]:
+    """Shard ``i`` of ``n`` of ``paths``: every ``n``-th path in sorted order, from the ``i``-th.
+
+    The shards of one list are disjoint and together hold every path, whatever order the
+    paths come in (#13618).
+
+    Args:
+        paths: The chosen records.
+        i: The shard, from 1.
+        n: The number of shards.
+
+    Returns:
+        The shard's paths, in sorted order.
+
+    Examples:
+        >>> shard_of([Path(c) for c in "edcba"], 2, 2)
+        [PosixPath('b'), PosixPath('d')]
+    """
+    return sorted(paths)[i - 1 :: n]
+
+
 def _chosen_records(
     records, base_ref, sample, sample_date, wiki_dir, model_slugs: tuple[str, ...] = ()
 ) -> list[Path]:
