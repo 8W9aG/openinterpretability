@@ -161,13 +161,89 @@ def hard(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+def _model(slug: str) -> str:
+    """The model's name from a pole's slug.
+
+    Args:
+        slug: The slug, for example ``EleutherAI--pythia-70m/L0/N1-positive``.
+
+    Returns:
+        The name, for example ``EleutherAI/pythia-70m``.
+    """
+    return slug.split("/")[0].replace("--", "/", 1)
+
+
+def ratio(row: dict, alpha: str = "a0.05") -> float:
+    """The uncovered windows' line as a share of all windows' line, for one pole.
+
+    Args:
+        row: A row of ``uncovered.jsonl``.
+        alpha: ``a0.05`` or ``a0.01``.
+
+    Returns:
+        The ratio. It is infinite when too few windows are uncovered to set a line.
+    """
+    return row[alpha]["uncovered"]["line"] / row[alpha]["all"]["line"]
+
+
+def uncovered(rows: list[dict]) -> Figure:
+    """Each sampled pole's line from uncovered windows only, as a share of the line from all.
+
+    Args:
+        rows: The rows of ``uncovered.jsonl``.
+
+    Returns:
+        The figure.
+    """
+    shares = [ratio(r) for r in rows]
+    near = sum(abs(s - 1) < 0.05 for s in shares)
+    undefined = sum(s == float("inf") for s in shares)
+    lowest = min(rows, key=ratio)
+    fig = Figure(
+        [
+            f"Leaving out covered windows moves the line little in {near} of {len(rows)} poles,",
+            "and a lot where the explanation covers much of the corpus",
+        ],
+        [
+            "The α = 0.05 line from the 200 labelled windows that the explanation doesn't cover,",
+            "as a share of the line from all 200. One dot per pole. A number beside a dot is how",
+            "many of its 200 windows the judge says the explanation covers. A hollow ring on top:",
+            "the explanation covers every window, so no line is defined.",
+        ],
+        f"A strip plot of {len(rows)} poles in four models. {near} ratios are within 5% of 1. "
+        f"The lowest is {ratio(lowest):.2f}, for a {SHORT[_model(lowest['slug'])]} pole covered "
+        f"on {lowest['covered']} of 200 windows. In {undefined} poles every window is covered, "
+        "so the line is undefined.",
+    )
+    top = fig.body_top + 58
+    panel = Panel(fig, (90, top, 520, 250), (-0.5, 3.5), (0.3, 1.1))
+    fig.text(panel.left - 7, top - 22 + 4, "none", "small", "end")
+    panel.grid_y((0.3, 0.5, 0.7, 0.9, 1.0, 1.1), places=1)
+    panel.horizontal(1.0, "dip")
+    for k, model in enumerate(ORDER):
+        own = [r for r in rows if _model(r["slug"]) == model]
+        for i, row in enumerate(own):
+            share = ratio(row)
+            x = panel.x(k - 0.3 + 0.6 * i / max(len(own) - 1, 1))  # spread, so dots don't overlap
+            y = top - 22 if share == float("inf") else panel.y(share)
+            fig.dot(x, y, 4 if share == float("inf") else 3.5,
+                    "open sneutral" if share == float("inf") else "fneutral ring")  # fmt: skip
+            if share < 0.95:
+                fig.text(x + 7, y + 4, str(row["covered"]), "small")
+        fig.text(panel.x(k), panel.top + panel.height + 15, SHORT[model], "small", "middle")
+    fig.bottom = panel.top + panel.height + 30
+    return fig
+
+
+def build(rows: list[dict], uncovered_rows: list[dict]) -> dict[str, Figure]:
     """The paper's figures by file name.
 
     Args:
         rows: The results.
+        uncovered_rows: The rows of ``uncovered.jsonl`` (#6552).
 
     Returns:
         The figures.
     """
-    return {"fire.svg": fire(rows), "hard.svg": hard(rows)}
+    return {"fire.svg": fire(rows), "hard.svg": hard(rows),
+            "uncovered.svg": uncovered(uncovered_rows)}  # fmt: skip
