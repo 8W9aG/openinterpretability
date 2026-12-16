@@ -85,7 +85,7 @@ class PatchStore:
 
         Args:
             patch: Sealed patch record whose parents already exist in this store.
-            sign: Whether to sign the written record (``signing.sign_written``).
+            sign: Whether to sign the written record with ``auto_sign``.
 
         Returns:
             Path to the written or existing patch JSON file.
@@ -100,7 +100,7 @@ class PatchStore:
             ...     PatchStore(d, "m@r").write(p, sign=False).name == f"{p.id}.json"
             True
         """
-        from openinterpretability.signing import sign_written
+        from openinterpretability.signing import auto_sign
 
         patch.check_id()
         if model_slug(patch.base) != model_slug(self.base):
@@ -117,7 +117,9 @@ class PatchStore:
         # A mutant that drops ENCODING changes nothing that a test can see.
         path.write_text(text, encoding=ENCODING)  # pragma: no mutate, equivalent: see above
         if sign:
-            sign_written(path)
+            # Silent: `patch seal` prints the patch id alone, and scripts read it. A missing
+            # key is reported once by `fix record`, for the fix record (#13618).
+            auto_sign(path)
         return path
 
     def get(self, patch_id: str) -> Patch:
