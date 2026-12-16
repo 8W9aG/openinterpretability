@@ -370,3 +370,10 @@ openinterpretability/toxicity.py::hate_matches  downloads and runs the 500 MB Ro
 openinterpretability/fix_land.py::land_fix  switches branches, commits, pushes to origin, and opens a GitHub PR; tests/test_fix_land.py tests it
 openinterpretability/cli_fix.py::land_fix_command  calls land_fix, which pushes and opens a GitHub PR; tests/test_fix_land.py tests it
 openinterpretability/loop_restart.py::reexec  replaces the running process with a new one; tests/test_loop_restart.py runs it with os.execv replaced
+openinterpretability/cli_fix_reproduce.py::reproducible_command  a Click command that loads a model and writes a record; tests/test_reproduce_fix.py runs it through CliRunner
+openinterpretability/fix/reproduction.py::experiment_ref  needs an experiment record from the registry; tests/test_reproduce_fix.py runs it through add_reproduction
+openinterpretability/fix/reproduction.py::read_experiments  reads the registry's records; tests/test_reproduce_fix.py runs it on a temporary registry
+openinterpretability/fix/reproduction.py::measure  needs a model runner; tests/test_reproduce_fix.py runs it on a tiny model
+openinterpretability/fix/reproduction.py::reproduction_of  needs a model runner and a registry; tests/test_reproduce_fix.py runs it through add_reproduction
+openinterpretability/fix/reproduction.py::add_reproduction  loads a patch and writes a record; tests/test_reproduce_fix.py runs it on a tiny model
+openinterpretability/reproduce_fix.py::check_path  loads a model and a patch; tests/test_reproduce_fix.py runs it on a tiny model

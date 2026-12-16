@@ -19,7 +19,9 @@ def test_running_the_module_prints_the_reproducible_prefixes():
         [sys.executable, str(ROOT / "openinterpretability/core/record_kinds.py")],
         capture_output=True, text=True, check=True,
     ).stdout  # fmt: skip
-    assert out.split() == list(REPRODUCIBLE) == ["wiki/experiments/", "wiki/explanations/"]
+    assert out.split() == list(REPRODUCIBLE) == [
+        "wiki/experiments/", "wiki/explanations/", "wiki/fixes/"
+    ]  # fmt: skip
 
 
 def test_the_workflows_read_the_list_not_their_own():
@@ -66,6 +68,9 @@ def test_record_model_slug_extracts_directory_for_reproducible_records():
         "Qwen--Qwen2.5-3B"
     )
     assert record_model_slug("wiki/experiments/m/1.json") == "m"
+    assert record_model_slug("wiki/fixes/EleutherAI--pythia-70m/abc/1.json") == (
+        "EleutherAI--pythia-70m"
+    )
     assert (
         record_model_slug(
             "/work/experiments/repo/wiki/explanations/openai-community--gpt2/a/1.json"

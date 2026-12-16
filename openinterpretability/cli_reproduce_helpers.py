@@ -149,7 +149,7 @@ class _Reproducer:
         """(status, mismatches, warnings) for the record at ``path``.
 
         Args:
-            path: Path to the experiment or explanation record JSON file.
+            path: Path to the experiment, explanation or fix record JSON file.
         """
         from pydantic import ValidationError
 
@@ -158,6 +158,8 @@ class _Reproducer:
         from openinterpretability.core.schemas import AuditRecord
         from openinterpretability.reproduce import reproduce_record
         from openinterpretability.reproduce_explanation import check_path, is_explanation
+        from openinterpretability.reproduce_fix import check_path as check_fix
+        from openinterpretability.reproduce_fix import is_fix
 
         notes = []
         try:
@@ -170,6 +172,9 @@ class _Reproducer:
             return f"SIGNED by {signer} (reproduction skipped)", [], []
         if is_explanation(path):  # #4793; a signed one skips like an experiment (#13618)
             status, problems, warnings = check_path(self, path)
+            return status, problems, notes + warnings
+        if is_fix(path):  # #13621; a signed one skips too, unless --include-signed
+            status, problems, warnings = check_fix(self, path)
             return status, problems, notes + warnings
         try:
             text = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: codec case
