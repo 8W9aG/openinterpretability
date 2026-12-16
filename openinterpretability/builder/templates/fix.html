@@ -12,6 +12,7 @@
 <p class="mt-1 hidden" data-pagefind-filter="model">{{ r.problem.model_name }}</p>
 <p class="mt-2 text-xs text-slate-500">
   Status: <strong>{{ r.status }}</strong> ·
+  {{ view.signature }} ·
   Written <time datetime="{{ r.written.isoformat() }}">{{ r.written.strftime("%Y-%m-%d %H:%M") }}</time> UTC with openinterpretability {{ r.package_version }} ·
   version {{ view.versions }} of {{ view.versions }} ·
   <a class="underline" href="{{ repo_url }}/blob/main/{{ view.source }}">Source</a>

@@ -19,7 +19,9 @@
       "Agent",
       "Skill",
       "Bash(gh pr merge:*)",
-      "Bash(gh pr create:*)"
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge --repo 8W9aG/labinacan:*)",
+      "Bash(gh api -X POST repos/8W9aG/labinacan/git/refs:*)"
     ]
   }
 }
