@@ -95,6 +95,7 @@ EOF
 }
 
 # This loop's own stop marker, in its worktree's git folder, so `git status` stays clean.
+# `open-interpretability loop` (--ask) reads the same name: experiment_loop_helpers.STOP_MARKER.
 own_stop_marker() {
   local dir
   dir=$(git -C "$WORKTREE" rev-parse --absolute-git-dir 2>/dev/null) || return 0
@@ -234,6 +235,8 @@ LOCK=$(lock_file "$WORKTREE")
 trap 'holds_lock "$LOCK" && rm -f "$LOCK"' EXIT
 echo "Worktree: $WORKTREE"
 
+# A --stop left from before this run is stale: this run starts afresh.
+rm -f "$(own_stop_marker)"
 if [[ -n $ASK_PROVIDER ]]; then
   [[ $SKILL == land-experiment ]] || { echo "--ask is only for --skill land-experiment" >&2; exit 2; }
   loop_args=(--ask "$ASK_PROVIDER" --max "$MAX" --epsilon "$EPSILON" --worktree "$WORKTREE")
@@ -247,8 +250,6 @@ fi
 
 LOG_DIR="$REPO/logs/loop"
 mkdir -p "$LOG_DIR"
-# A --stop left from before this run is stale: this run starts afresh.
-rm -f "$(own_stop_marker)"
 STOP_HINT="$0 --stop"
 [[ $0 != *issue-loop.sh && $SKILL == next-issue ]] && STOP_HINT+=" --skill next-issue"
 [[ $WORKTREE != "$BASE_WORKTREE" ]] && STOP_HINT+=" --worktree $WORKTREE"
