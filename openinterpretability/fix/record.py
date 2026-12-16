@@ -4,8 +4,12 @@
 It reads the plan's folder: ``summary.json`` (the points, frontier, knee and choice) and
 the chosen fit's draft. It seals that draft into ``wiki/patches/``, with its interference
 summary as evidence. It looks up the best explanation of each train prompt
-(#5220 §9.6). Then it writes a signed fix record in ``draft`` status
+(#5220 §9.6). It takes each train prompt's answers before and after the fix from the
+summary (#13533). Then it writes a signed fix record in ``draft`` status
 (:mod:`openinterpretability.core.fix_records`).
+
+``open-interpretability fix answers`` calls :func:`add_answers`. It measures the answers
+for a record that was written before #13533, and writes them as a new version.
 """
 
 from __future__ import annotations
@@ -33,8 +37,9 @@ from openinterpretability.patches.schema import ENCODING, Patch, PatchError
 from openinterpretability.patches.store import PatchStore
 
 
-def evidence(wiki_dir: Path, model_name: str, prompts: list[str]) -> list[PromptEvidence]:
-    """Each prompt, with its best explanation record and that record's coverage.
+def evidence(wiki_dir: Path, model_name: str, prompts: list[str],
+             answers: list[dict] | None = None) -> list[PromptEvidence]:  # fmt: skip
+    """Each prompt, with its answers, its best explanation record and that record's coverage.
 
     The explanation of a prompt at any position counts. The best is the one with the
     highest prompt coverage (:func:`~openinterpretability.core.explanation_records.best`).
@@ -43,28 +48,35 @@ def evidence(wiki_dir: Path, model_name: str, prompts: list[str]) -> list[Prompt
         wiki_dir: Root wiki directory that holds ``explanations/``.
         model_name: The base model.
         prompts: The prompts that the fix trained on.
+        answers: The answers of :func:`~openinterpretability.fix.measures.train_answers`,
+            or None. A prompt with no answer keeps None answers.
 
     Returns:
         One entry for each prompt, in order.
 
     Examples:
-        >>> evidence(Path("no-such-wiki"), "org/m", ["p"])
-        [PromptEvidence(prompt='p', explanation=None, coverage=None)]
+        >>> evidence(Path("no-such-wiki"), "org/m", ["p"])[0].explanation is None
+        True
+        >>> a = [{"prompt": "p", "target": " a", "before": " b", "after": " a"}]
+        >>> evidence(Path("no-such-wiki"), "org/m", ["p", "q"], a)[0].after
+        ' a'
     """
     found: dict[str, list] = {}
     for (slug, pid), pairs in load_all(wiki_dir).items():
         if slug == model_slug(model_name):
             for _, rec in pairs:
                 found.setdefault(rec.prompt, []).append((pid, rec))
+    said = {a["prompt"]: a for a in answers or []}
     out = []
     for prompt in prompts:
+        answer = said.get(prompt, {"prompt": prompt})
         pairs = found.get(prompt, [])
         top = best([rec for _, rec in pairs])
         if top is None:
-            out.append(PromptEvidence(prompt=prompt))
+            out.append(PromptEvidence(**answer))
             continue
         pid = next(p for p, rec in pairs if rec is top)
-        out.append(PromptEvidence(prompt=prompt, explanation=f"{pid}/{top.id}",
+        out.append(PromptEvidence(**answer, explanation=f"{pid}/{top.id}",
                                   coverage=top.prompt_coverage))  # fmt: skip
     return out
 
@@ -151,14 +163,12 @@ def write_fix(plan_dir: Path, family_path: Path, model_name: str, wiki_dir: Path
 
     Raises:
         PatchError: The chosen draft is for another model.
-        FileExistsError: A version of this fix with the same stamp exists. Records are
-            write-once.
 
     Returns:
-        The fix record's path.
+        The fix record's path. :func:`write_version` raises ``FileExistsError`` when a
+        version of this fix with the same stamp exists.
     """
     from openinterpretability import __version__
-    from openinterpretability.signing import auto_sign
 
     summary = json.loads((plan_dir / "summary.json").read_text(encoding="utf-8"))
     plan = plan_of(summary)
@@ -179,10 +189,31 @@ def write_fix(plan_dir: Path, family_path: Path, model_name: str, wiki_dir: Path
                            interference=summary.get("chosen_interference"),
                            outputs=outputs)  # fmt: skip
     family = read_family(family_path)
+    found = evidence(wiki_dir, model_name, [i.prompt for i in family.train],
+                     summary.get("train_answers"))  # fmt: skip
     record = FixRecord(problem=problem_of(family_path, family, model_name, revision), plan=plan,
-                       chosen=chosen,
-                       evidence=evidence(wiki_dir, model_name, [i.prompt for i in family.train]),
-                       package_version=__version__, written=now())  # fmt: skip
+                       chosen=chosen, evidence=found, package_version=__version__,
+                       written=now())  # fmt: skip
+    return write_version(wiki_dir, record, sign)
+
+
+def write_version(wiki_dir: Path, record: FixRecord, sign: bool = True) -> Path:
+    """Write one version of a fix record, and sign it.
+
+    Args:
+        wiki_dir: Root wiki directory to write to.
+        record: The record.
+        sign: Whether to sign the record.
+
+    Raises:
+        FileExistsError: A version of this fix with the same stamp exists. Records are
+            write-once.
+
+    Returns:
+        The record's path.
+    """
+    from openinterpretability.signing import auto_sign
+
     path = record_path(wiki_dir, record)
     if path.exists():
         raise FileExistsError(f"{path} exists, and records are write-once")
@@ -193,3 +224,46 @@ def write_fix(plan_dir: Path, family_path: Path, model_name: str, wiki_dir: Path
     if sign:
         auto_sign(path)
     return path
+
+
+def add_answers(path: Path, runner, wiki_dir: Path, sign: bool = True) -> Path:
+    """Write a new version of the fix record at ``path``, with each train prompt's answers.
+
+    This fills the answers of #13533 into a record that was written before them. It runs
+    the base model, and the base model with the record's sealed patch, on the family's
+    train prompts. The new version keeps every other part of the record.
+
+    Args:
+        path: The fix record's file.
+        runner: The loaded base model, with ``model`` and ``tokenizer``.
+        wiki_dir: Root wiki directory that holds ``patches/``, and to write to.
+        sign: Whether to sign the new version.
+
+    Raises:
+        ValueError: The record has no sealed patch, or its family file has changed.
+
+    Returns:
+        The new version's path.
+    """
+    from openinterpretability import __version__
+    from openinterpretability.fix.measures import train_answers
+    from openinterpretability.patches.history import replay
+    from openinterpretability.patches.session import resolve
+
+    # Python reads UTF-8 by default on every platform here (PEP 538, 540).
+    text = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: see above
+    record = FixRecord.model_validate_json(text)
+    chosen = record.chosen
+    if chosen is None or chosen.patch_id is None:
+        raise ValueError(f"{path} has no sealed patch, so its fixed answers can't be measured")
+    family_path = Path(record.problem.family)
+    if hashlib.sha256(family_path.read_bytes()).hexdigest() != record.problem.family_sha256:
+        raise ValueError(f"{family_path} has changed since {path} was written")
+    target = resolve(chosen.patch_id, wiki_dir, record.problem.model_name)
+    ops = replay(target.patch.id, target.lookup)
+    answers = train_answers(runner.model, runner.tokenizer, read_family(family_path).train, ops)
+    said = {a["prompt"]: a for a in answers}
+    found = [e.model_copy(update=said.get(e.prompt, {})) for e in record.evidence]
+    new = record.model_copy(update={"evidence": found, "package_version": __version__,
+                                    "written": now()})  # fmt: skip
+    return write_version(wiki_dir, new, sign)

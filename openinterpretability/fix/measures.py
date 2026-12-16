@@ -226,14 +226,63 @@ def chosen_outputs(ctx: Context, draft: Path | None, prefix: str = "",
     Returns:
         One dict for the failure example and up to ``limit`` held-out failures.
     """
-    from openinterpretability.patches.history import replay
-    from openinterpretability.patches.session import read_draft
-
-    ops = None
-    if draft is not None:
-        patch = read_draft(draft)
-        ops = replay(patch.id, {patch.id: patch}.__getitem__)
     wrong_h, _ = unseen(ctx.wordings, ["original"])
     items = [(i, False) for i in ctx.wordings.train[:1]]
     items += [(to_item(r), True) for r in wrong_h[:limit]]
-    return patched_outputs(ctx.runner.model, ctx.runner.tokenizer, items, ops, prefix)
+    return patched_outputs(ctx.runner.model, ctx.runner.tokenizer, items, draft_ops(draft),
+                           prefix)  # fmt: skip
+
+
+def draft_ops(draft: Path | None):
+    """The replayed ops of a draft patch, or None when there is no draft.
+
+    Args:
+        draft: The draft patch's file, or None for a prefix setting such as ``E``.
+
+    Returns:
+        The ops, or None.
+
+    Examples:
+        >>> draft_ops(None)
+    """
+    from openinterpretability.patches.history import replay
+    from openinterpretability.patches.session import read_draft
+
+    if draft is None:
+        return None
+    patch = read_draft(draft)
+    return replay(patch.id, {patch.id: patch}.__getitem__)
+
+
+@torch.no_grad()
+def train_answers(model, tokenizer, items: list[Item], ops=None, prefix: str = "") -> list[dict]:
+    """Each prompt's top answer on the base model and on the model with the fix (#13533).
+
+    Args:
+        model: The base model.
+        tokenizer: Its tokenizer.
+        items: The prompts that the fix trained on, with their right units.
+        ops: The fix's replayed patch ops, or None for a prefix setting.
+        prefix: The few-shot prefix of the fix, put before each prompt, for ``E``.
+
+    Returns:
+        One dict per item, with ``prompt``, ``target``, ``before`` and ``after``.
+
+    Examples:
+        >>> train_answers(None, None, [])
+        []
+    """
+    from openinterpretability.fix.family import top_tokens
+    from openinterpretability.patches.apply import applied
+
+    if not items:
+        return []
+    prompts = [entry.prompt for entry in items]
+    before = top_tokens(model, tokenizer, prompts)
+    with applied(model, ops or []):
+        after = top_tokens(model, tokenizer, [prefix + p for p in prompts])
+    return [
+        {"prompt": entry.prompt, "target": entry.right, "before": tokenizer.decode([b]),
+         "after": tokenizer.decode([a])}
+        for entry, b, a in zip(items, before, after, strict=True)
+    ]  # fmt: skip

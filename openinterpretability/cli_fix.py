@@ -2,9 +2,10 @@
 
 ``fix plan`` runs the ladder of fix techniques on one failure family
 (``openinterpretability/fix/plan.py``). At its end, it writes a draft fix record, as
-``fix record`` does (``openinterpretability/fix/record.py``, #13182). ``fix frontier`` reads
-the rows of a fix plan, one row for each setting and fold. It finds the
-generality–interference frontier, its knee and the chosen fix
+``fix record`` does (``openinterpretability/fix/record.py``, #13182). ``fix answers`` adds
+each train prompt's answers before and after the fix to an older record (#13533).
+``fix frontier`` reads the rows of a fix plan, one row for each setting and fold. It finds
+the generality–interference frontier, its knee and the chosen fix
 (``openinterpretability/fix/frontier.py``).
 """
 
@@ -16,7 +17,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.cli import cli, wiki_dir_option
+from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_model_options
 from openinterpretability.fix.frontier import FLOOR, choose, read_rows
 from openinterpretability.fix.stack import MAX_ARMS
 
@@ -235,6 +236,37 @@ def record_command(plan_dir: Path, family: Path, model_name: str, land: bool,
         record_fix(plan_dir, family, model_name, wiki_dir)
 
 
+@fix_group.command(name="answers")
+@click.argument("record", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@wiki_dir_option()
+@with_model_options
+def answers_command(record: Path, wiki_dir: Path, device: str, dtype: str) -> None:
+    """Write a new version of the fix RECORD, with each train prompt's answers (#13533).
+
+    It runs the base model, and the model with the record's sealed patch, on the train
+    prompts of the record's family. The new version goes to ``--wiki-dir``. A record
+    written by ``fix plan`` has the answers already.
+
+    Args:
+        record: The fix record's file.
+        wiki_dir: The registry that holds the patch, and to write to.
+        device: Torch device for the model.
+        dtype: Torch dtype name for the model's weights.
+
+    Raises:
+        click.ClickException: The record has no sealed patch, or its family has changed.
+    """
+    from openinterpretability.core.fix_records import FixRecord
+    from openinterpretability.fix.record import add_answers
+
+    name = FixRecord.model_validate_json(record.read_text(encoding="utf-8")).problem.model_name
+    try:
+        path = add_answers(record, _load_runner(name, device, dtype), wiki_dir)
+    except ValueError as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"fix record: {path}")
+
+
 def land_fix_command(plan_dir: Path, family: Path, model_name: str) -> None:
     """Land the plan's fix as a PR, print the PR, and fail cleanly on a bad plan.
 
@@ -338,7 +370,7 @@ def plan_context(family: Path, wordings: Path, out: Path, model_name: str, devic
 
 def finish_plan(ctx, out: Path, fits: list[dict], report: bool, model_name: str, corpus: Path,
                 tokens: int, wiki_dir: Path, device: str,
-                floor: float = FLOOR) -> dict:  # pragma: no cover  # fmt: skip
+                floor: float = FLOOR) -> dict:  # fmt: skip
     """Write the plan's points and summary, and run the interference report on the choice.
 
     Args:
@@ -358,16 +390,26 @@ def finish_plan(ctx, out: Path, fits: list[dict], report: bool, model_name: str,
     """
     from openinterpretability.fix import plan as fp
     from openinterpretability.fix.harness import report as interference_report
-    from openinterpretability.fix.measures import chosen_outputs, chosen_prefix
+    from openinterpretability.fix.measures import (
+        chosen_outputs,
+        chosen_prefix,
+        draft_ops,
+        train_answers,
+    )
 
     rows = fp.plan_rows(fits)
-    (out / "plan.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    text = "".join(json.dumps(r) + "\n" for r in rows)
+    # Python writes UTF-8 by default on every platform here (PEP 538, 540).
+    (out / "plan.jsonl").write_text(text, encoding="utf-8")  # pragma: no mutate, equivalent
     summary = choose(rows, floor)
     summary["chosen_draft"] = fp.chosen_draft(rows, summary["chosen"])
     if summary["chosen"] is not None:
         draft = Path(summary["chosen_draft"]) if summary["chosen_draft"] else None
         prefix = chosen_prefix(rows, summary["chosen"])
         summary["chosen_outputs"] = chosen_outputs(ctx, draft, prefix)
+        summary["train_answers"] = train_answers(ctx.runner.model, ctx.runner.tokenizer,
+                                                 ctx.wordings.train, draft_ops(draft),
+                                                 prefix)  # fmt: skip
     if report and summary["chosen_draft"]:
         draft = Path(summary["chosen_draft"])
         summary["chosen_interference"] = interference_report(
