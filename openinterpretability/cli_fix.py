@@ -4,6 +4,7 @@
 (``openinterpretability/fix/plan.py``). At its end, it writes a draft fix record, as
 ``fix record`` does (``openinterpretability/fix/record.py``, #13182). ``fix answers`` adds
 each train prompt's answers before and after the fix to an older record (#13533).
+``fix explain`` adds the patched model's explanation of a sample of the train prompts.
 ``fix frontier`` reads the rows of a fix plan, one row for each setting and fold. It finds
 the generality–interference frontier, its knee and the chosen fix
 (``openinterpretability/fix/frontier.py``).
@@ -262,6 +263,57 @@ def answers_command(record: Path, wiki_dir: Path, device: str, dtype: str) -> No
     name = FixRecord.model_validate_json(record.read_text(encoding="utf-8")).problem.model_name
     try:
         path = add_answers(record, _load_runner(name, device, dtype), wiki_dir)
+    except ValueError as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"fix record: {path}")
+
+
+@fix_group.command(name="explain")
+@click.argument("record", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--sample", "print_sample", is_flag=True,
+              help="Print the sampled prompts, one on each line, and stop. Give them to "
+              "`explain-family --prompts` to record the base model's explanations.")  # fmt: skip
+@click.option("--corpus", default=None, type=click.Path(path_type=Path),
+              help="The corpus of each unit's mean. Default: explain's.")  # fmt: skip
+@click.option("--mean-tokens", default=20_000, show_default=True,
+              help="Tokens of the corpus for each unit's mean.")  # fmt: skip
+@wiki_dir_option()
+@with_model_options
+def explain_command(record: Path, print_sample: bool, corpus: Path | None, mean_tokens: int,
+                    wiki_dir: Path, device: str, dtype: str) -> None:  # fmt: skip
+    """Write a new version of the fix RECORD, with explanations before and after (#13533).
+
+    It takes a seeded sample of the train prompts. It explains each one on the model with
+    the record's sealed patch, with no LLM, and keeps the coverage and the top units. It links
+    each prompt's best explanation record of the base model again, so record those first:
+    `explain-family --prompts <the --sample output> --record --no-land`.
+
+    \f
+    Args:
+        record: The fix record's file.
+        print_sample: ``--sample``: print the sample and stop.
+        corpus: ``--corpus``, or None for explain's.
+        mean_tokens: ``--mean-tokens``.
+        wiki_dir: The registry that holds the patch and the explanations, and to write to.
+        device: Torch device for the model.
+        dtype: Torch dtype name for the model's weights.
+
+    Raises:
+        click.ClickException: The record has no sealed patch.
+    """
+    from openinterpretability.cli_explain import _default_corpus
+    from openinterpretability.core.fix_records import FixRecord
+    from openinterpretability.evidence import read_corpus
+    from openinterpretability.fix.record import add_explanations, explained_sample
+
+    fix = FixRecord.model_validate_json(record.read_text(encoding="utf-8"))
+    if print_sample:
+        click.echo("\n".join(explained_sample([e.prompt for e in fix.evidence])))
+        return
+    texts = read_corpus(corpus or _default_corpus())[0]
+    runner = _load_runner(fix.problem.model_name, device, dtype)
+    try:
+        path = add_explanations(record, runner, wiki_dir, texts, mean_tokens)
     except ValueError as error:
         raise click.ClickException(str(error)) from error
     click.echo(f"fix record: {path}")

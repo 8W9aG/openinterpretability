@@ -204,4 +204,24 @@ def test_fix_page_evidence_shows_each_train_answer_before_and_after(tmp_path, re
     old_page = (site / older.href).read_text()
     assert "before the fix, and on" not in old_page
     old_row = old_page.split("A car has four wheels and a bike has", 1)[1].split("</tr>", 1)[0]
-    assert old_row.count(">—</td>") == 4 and "text-brand-700" not in old_row
+    assert old_row.count(">—</td>") == 6 and "text-brand-700" not in old_row
+    assert "A seeded sample of" not in old_page
+
+
+def test_fix_page_evidence_shows_the_patched_explanations_of_the_sample(tmp_path, record):
+    wiki = tmp_path / "wiki"
+    fix = _record(datetime(2026, 12, 2, tzinfo=UTC))
+    sampled = fix.evidence[0].model_copy(
+        update={"coverage": 0.91, "patched_coverage": 0.62, "patched_units": ["L2/H5", "L0/N7+"]}
+    )
+    _write(wiki, fix.model_copy(update={"evidence": [sampled, fix.evidence[1]]}))
+    view = load_fixes(wiki)[0]
+    site = tmp_path / "site"
+    compile_site([record], site, fixes=[view])
+    page = (site / view.href).read_text()
+    assert view.explained == (1, 0.8, 1.0, 0.0)
+    assert "A seeded sample of 1 is also explained on the fixed model, with no LLM." in page
+    assert "100% of the sample are explained to 80% coverage before the fix, and 0% after" in page
+    assert '<th class="px-3 py-2 text-right">Coverage after</th>' in page
+    row = page.split("A spider has eight legs and a dog has</td>", 1)[1].split("</tr>", 1)[0]
+    assert ">91%</td>" in row and ">62%</td>" in row and ">L2/H5, L0/N7+</td>" in row

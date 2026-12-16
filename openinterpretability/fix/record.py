@@ -10,12 +10,17 @@ summary (#13533). Then it writes a signed fix record in ``draft`` status
 
 ``open-interpretability fix answers`` calls :func:`add_answers`. It measures the answers
 for a record that was written before #13533, and writes them as a new version.
+
+``open-interpretability fix explain`` calls :func:`add_explanations`. It explains each
+prompt of :func:`explained_sample` on the patched model. It links each prompt's best
+explanation record again, and writes a new version (#13533).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import random
 from pathlib import Path
 
 from openinterpretability.core.explanation_records import best, load_all
@@ -35,6 +40,36 @@ from openinterpretability.core.identifiers import model_slug
 from openinterpretability.fix.family import Family, read_family
 from openinterpretability.patches.schema import ENCODING, Patch, PatchError
 from openinterpretability.patches.store import PatchStore
+
+EXPLAINED_SAMPLE = 50  # the train prompts explained before and after a fix (#13533)
+SAMPLE_SEED = 13533  # the seed of that sample: the issue that set it
+
+
+def explained_sample(prompts: list[str], size: int = EXPLAINED_SAMPLE,
+                     seed: int = SAMPLE_SEED) -> list[str]:  # fmt: skip
+    """A seeded random sample of ``prompts``, in their order.
+
+    ``fix explain`` explains these prompts on the patched model. ``explain-family --record``
+    takes the same prompts for the base model (#13533).
+
+    Args:
+        prompts: The fix record's evidence prompts.
+        size: The sample's size. With no more prompts than this, all of them.
+        seed: The seed of the draw.
+
+    Returns:
+        The sampled prompts, in the order of ``prompts``.
+
+    Examples:
+        >>> explained_sample(["a", "b", "c"], size=3)
+        ['a', 'b', 'c']
+        >>> explained_sample(["a", "b", "c", "d"], size=2, seed=0)
+        ['b', 'd']
+        >>> explained_sample(list("abcdefghij"), size=3)
+        ['b', 'c', 'e']
+    """
+    keep = sorted(random.Random(seed).sample(range(len(prompts)), min(size, len(prompts))))
+    return [prompts[i] for i in keep]
 
 
 def evidence(wiki_dir: Path, model_name: str, prompts: list[str],
@@ -226,7 +261,7 @@ def write_version(wiki_dir: Path, record: FixRecord, sign: bool = True) -> Path:
     return path
 
 
-def add_answers(path: Path, runner, wiki_dir: Path, sign: bool = True) -> Path:
+def add_answers(path: Path, runner, wiki_dir: Path) -> Path:
     """Write a new version of the fix record at ``path``, with each train prompt's answers.
 
     This fills the answers of #13533 into a record that was written before them. It runs
@@ -237,7 +272,6 @@ def add_answers(path: Path, runner, wiki_dir: Path, sign: bool = True) -> Path:
         path: The fix record's file.
         runner: The loaded base model, with ``model`` and ``tokenizer``.
         wiki_dir: Root wiki directory that holds ``patches/``, and to write to.
-        sign: Whether to sign the new version.
 
     Raises:
         ValueError: The record has no sealed patch, or its family file has changed.
@@ -248,6 +282,34 @@ def add_answers(path: Path, runner, wiki_dir: Path, sign: bool = True) -> Path:
     from openinterpretability import __version__
     from openinterpretability.fix.measures import train_answers
     from openinterpretability.patches.history import replay
+
+    record, target = _patched_record(path, wiki_dir, "fixed answers")
+    family_path = Path(record.problem.family)
+    if hashlib.sha256(family_path.read_bytes()).hexdigest() != record.problem.family_sha256:
+        raise ValueError(f"{family_path} has changed since {path} was written")
+    ops = replay(target.patch.id, target.lookup)
+    answers = train_answers(runner.model, runner.tokenizer, read_family(family_path).train, ops)
+    said = {a["prompt"]: a for a in answers}
+    found = [e.model_copy(update=said.get(e.prompt)) for e in record.evidence]
+    new = record.model_copy(update={"evidence": found, "package_version": __version__,
+                                    "written": now()})  # fmt: skip
+    return write_version(wiki_dir, new)
+
+
+def _patched_record(path: Path, wiki_dir: Path, what: str):
+    """Read the fix record at ``path``, and resolve its sealed patch.
+
+    Args:
+        path: The fix record's file.
+        wiki_dir: Root wiki directory that holds ``patches/``.
+        what: What the patch is needed for, for the error.
+
+    Raises:
+        ValueError: The record has no sealed patch.
+
+    Returns:
+        ``(record, target)``: the record and its patch (``patches.session.resolve``).
+    """
     from openinterpretability.patches.session import resolve
 
     # Python reads UTF-8 by default on every platform here (PEP 538, 540).
@@ -255,15 +317,46 @@ def add_answers(path: Path, runner, wiki_dir: Path, sign: bool = True) -> Path:
     record = FixRecord.model_validate_json(text)
     chosen = record.chosen
     if chosen is None or chosen.patch_id is None:
-        raise ValueError(f"{path} has no sealed patch, so its fixed answers can't be measured")
-    family_path = Path(record.problem.family)
-    if hashlib.sha256(family_path.read_bytes()).hexdigest() != record.problem.family_sha256:
-        raise ValueError(f"{family_path} has changed since {path} was written")
-    target = resolve(chosen.patch_id, wiki_dir, record.problem.model_name)
-    ops = replay(target.patch.id, target.lookup)
-    answers = train_answers(runner.model, runner.tokenizer, read_family(family_path).train, ops)
-    said = {a["prompt"]: a for a in answers}
-    found = [e.model_copy(update=said.get(e.prompt, {})) for e in record.evidence]
-    new = record.model_copy(update={"evidence": found, "package_version": __version__,
+        raise ValueError(f"{path} has no sealed patch, so its {what} can't be measured")
+    return record, resolve(chosen.patch_id, wiki_dir, record.problem.model_name)
+
+
+def add_explanations(path: Path, runner, wiki_dir: Path, texts: list[str],
+                     mean_tokens: int) -> Path:  # fmt: skip
+    """Write a new version of the fix record at ``path``, with the explanations of #13533.
+
+    Each prompt in :func:`explained_sample` gets the patched model's coverage and top units
+    (:func:`~openinterpretability.fix.measures.patched_explanations`). Each prompt gets its
+    best explanation record again (:func:`evidence`), so the records written since the
+    last version count. The new version keeps every other part of the record.
+
+    Args:
+        path: The fix record's file.
+        runner: The loaded base model, with ``model`` and ``tokenizer``.
+        wiki_dir: Root wiki directory that holds ``patches/`` and ``explanations/``, and to
+            write to.
+        texts: The corpus of the unit means.
+        mean_tokens: The corpus tokens for each unit's mean.
+
+    Returns:
+        The new version's path. A record with no sealed patch gives the ``ValueError`` of
+        :func:`_patched_record`.
+    """
+    from openinterpretability import __version__
+    from openinterpretability.fix.measures import patched_explanations
+
+    record, target = _patched_record(path, wiki_dir, "patched explanations")
+    prompts = [e.prompt for e in record.evidence]
+    model = record.problem.model_name
+    sample = explained_sample(prompts, size=EXPLAINED_SAMPLE)  # read now, for the tests
+    found = patched_explanations(runner, model, target, sample, wiki_dir, texts, mean_tokens)
+    said = {f["prompt"]: f for f in found}
+    linked = evidence(wiki_dir, model, prompts)
+    out = [
+        e.model_copy(update={"explanation": link.explanation, "coverage": link.coverage}
+                     | said.get(e.prompt, {}))
+        for e, link in zip(record.evidence, linked, strict=True)  # pragma: no mutate, equivalent
+    ]  # fmt: skip
+    new = record.model_copy(update={"evidence": out, "package_version": __version__,
                                     "written": now()})  # fmt: skip
-    return write_version(wiki_dir, new, sign)
+    return write_version(wiki_dir, new)
