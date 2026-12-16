@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from figure_svg import LEAKY_SLOPE
+from gradient_routing import CONCEPTS, MONTH_IDS, ROUTE_LAYER, ROUTE_NEURON
 
 N_LAYER = 4
 N_EMBD = 256
@@ -70,6 +71,13 @@ class Condition:
     n_embd: int = N_EMBD  # the MLP is mlp_ratio times as wide
     window: int = TRAIN_WINDOW  # tokens in each training window, and the model's positions
     positions: str = "learned"  # "learned" vectors, or "rotary" queries and keys (#7202)
+    # Gradient routing (#5066, scripts/gradient_routing.py). A position whose next token is
+    # in route_tokens trains only neuron route_neuron of layer route_layer's MLP. With
+    # route_exclusive, no other position trains that neuron. No route_tokens: no routing.
+    route_tokens: tuple[int, ...] = ()
+    route_layer: int = ROUTE_LAYER
+    route_neuron: int = ROUTE_NEURON
+    route_exclusive: bool = True  # False: the other positions train the target neuron too
 
 
 # The mean output of ReLU and of GELU at init, where h has an SD of about 0.31. For ReLU it
@@ -163,6 +171,17 @@ CONDITIONS = {
     ),
     # Pythia's batch and Pythia-70m's size, each on its own (#6499).
     "pythia_batch_32x": replace(BASE, dropout=0.0, batch=BATCH * PYTHIA_FULL_BATCH_FACTOR),
+    # The month names, as next token, train only one neuron of layer 1 (#5066).
+    "gelu_routed_months": replace(BASE, route_tokens=MONTH_IDS),
+    # The same, but the other positions train every neuron, the target too.
+    "gelu_routed_months_shared": replace(BASE, route_tokens=MONTH_IDS, route_exclusive=False),
+    # Shared routing of more frequent tokens: ")" and " the".
+    **{
+        f"gelu_routed_{name}_shared": replace(
+            BASE, route_tokens=CONCEPTS[name][1], route_exclusive=False
+        )
+        for name in ("paren", "the")
+    },  # fmt: skip
     "sgd": replace(BASE, optimizer="sgd", learning_rate=SGD_LEARNING_RATE),
     "relu_sgd": replace(BASE, activation="relu", optimizer="sgd", learning_rate=SGD_LEARNING_RATE),
 }
