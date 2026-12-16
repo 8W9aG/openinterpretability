@@ -296,3 +296,45 @@ def test_loop_worktree_locks_common_dir(loop_env, monkeypatch):
     assert signed == [loop_env.worktree.resolve(), loop_env.worktree.resolve()]
     assert ".git" in checked
     assert any(p.name == "oi-worktree.lock" for p in common.iterdir())
+
+
+def test_run_loop_restarts_after_the_batch_flush(loop_env, monkeypatch):
+    from openinterpretability import loop_restart
+    from openinterpretability.experiment_loop import Loop
+
+    order = []
+
+    class Batch:
+        def flush(self, pending):
+            order.append("flush")
+
+    def run(self):
+        order.append(("start", self.done, self.watch.versions))
+        self.watch.restart = True
+        return 0
+
+    monkeypatch.setenv(loop_restart.DONE_ENV, "2")
+    monkeypatch.setattr(loop_restart, "installed", lambda: frozenset({("x", "1")}))
+    monkeypatch.setattr(loop_restart, "reexec", lambda done: order.append(("reexec", done)))
+    monkeypatch.setattr(Loop, "run", run)
+    code = cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree, batch=Batch(),
+                             restart=True)  # fmt: skip
+    assert code == 0
+    assert order == [("start", 2, frozenset({("x", "1")})), "flush", ("reexec", 2)]
+
+
+def test_run_loop_checks_no_packages_unless_asked(loop_env, monkeypatch):
+    from openinterpretability import loop_restart
+
+    monkeypatch.setattr(loop_restart, "installed", lambda: pytest.fail("no check"))
+    out = {}
+    assert cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree, out=out) == 0
+    assert out["loop"].watch is None
+
+
+def test_the_loop_command_asks_for_the_restart_check(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(cli_loop, "run_loop", lambda *a, **k: seen.update(k) or 0)
+    res = CliRunner().invoke(cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r"])
+    assert res.exit_code == 0, res.output
+    assert seen["restart"] is True

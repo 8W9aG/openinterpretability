@@ -103,6 +103,9 @@ def _loop_one(loop) -> int | None:
         loop: Active ``Loop`` instance running the experiment loop.
     """
     import contextlib
+
+    if loop.watch is not None and loop.watch.due():  # before a claim, never during a draw
+        return 0
     from datetime import UTC, datetime
 
     from openinterpretability import experiment_loop
