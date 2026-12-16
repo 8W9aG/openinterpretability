@@ -359,6 +359,68 @@ def _index(draft: str) -> int:
     return next(i for i, (g, _, _, _) in enumerate(GROUPS) if g == name)
 
 
+TRANSFER_GROUPS = (
+    ("new_first", "new first fact, family's second fact"),
+    ("new_subject", "new subject, a family unit"),
+    ("new_unit", "a unit the family never uses"),
+    ("single", "second clause alone"),
+)  # fmt: skip
+TRANSFER_ARMS = (  # arm, shape, style, offset (rows), name
+    ("null", "triangle", "open sneutral", -0.22, "matched random change (min to max of 5)"),
+    ("patch", "circle", "fc2 ring", 0.0, "the fixed patch"),
+    ("refit", "diamond", "open sc2", 0.22, "the widened refit"),
+)  # fmt: skip
+
+
+def transfer(rows: list[dict]) -> Figure:
+    """The share right of the fixed patch, its null and the widened refit, by group (#13748).
+
+    Args:
+        rows: The paper's results, with ``transfer`` rows.
+
+    Returns:
+        The figure: failures repaired on the left, right answers kept on the right.
+    """
+    got = {(r["arm"], r["group"], r["side"]): r for r in rows if r["table"] == "transfer"}
+    arms = [a for a in TRANSFER_ARMS if any(k[0] == a[0] for k in got)]
+    share = {k: v["share"] for k, v in got.items()}
+    fig = Figure(
+        [f"The copy fix repairs {share[('patch', 'new_subject', 'failure')]:.0%} of new "
+         "subjects with a family unit, and "
+         f"{share[('patch', 'new_unit', 'failure')]:.0%} with a new unit"],
+        ["Each row is a group of prompts that the fix never saw. A line is a 95% interval "
+         "(for the null, its range).",
+         "Left: base-model failures answered right. Right: base-model right answers kept."],
+        "; ".join(f"{name}: patch repairs {share[('patch', g, 'failure')]:.2f} and keeps "
+                  f"{share[('patch', g, 'keep')]:.2f}"
+                  for g, name in TRANSFER_GROUPS if ("patch", g, "keep") in share),
+    )  # fmt: skip
+    n = len(TRANSFER_GROUPS)
+    for col, (side, head) in enumerate((("failure", "failures repaired"),
+                                         ("keep", "right answers kept"))):  # fmt: skip
+        panel = Panel(fig, (250 + 240 * col, fig.body_top + 30, 210, 44 * n), (0, 1), (0, n))
+        panel.grid_x([0, 0.5, 1.0], 1)
+        panel.head(head)
+        for i, (g, name) in enumerate(TRANSFER_GROUPS):
+            centre = n - i - 0.5
+            if col == 0:
+                fig.text(20, panel.y(centre) + 4, name, "small")
+            for arm, shape, style, offset, _ in arms:
+                r = got.get((arm, g, side))
+                if r is None:
+                    continue
+                y = panel.y(centre + offset)
+                fig.line(panel.x(r["lo"]), y, panel.x(r["hi"]), y, "grid")
+                _shape(fig, shape, panel.x(r["share"]), y, 4.5, style)
+    y = fig.bottom + 50
+    for i, (_, shape, style, _, name) in enumerate(arms):
+        x = 20.0 + 240 * i
+        _shape(fig, shape, x + 5, y - 4, 4.5, style)
+        fig.text(x + 15, y, name, "small")
+    fig.bottom = y
+    return fig
+
+
 def build(rows: list[dict]) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
@@ -368,5 +430,8 @@ def build(rows: list[dict]) -> dict[str, Figure]:
     Returns:
         Each figure by its file name in ``media/``.
     """
-    return {"frontier.svg": frontier(rows), "reports.svg": reports(rows),
-            "traffic.svg": traffic(rows)}  # fmt: skip
+    out = {"frontier.svg": frontier(rows), "reports.svg": reports(rows),
+           "traffic.svg": traffic(rows)}  # fmt: skip
+    if any(r["table"] == "transfer" for r in rows):
+        out["transfer.svg"] = transfer(rows)
+    return out

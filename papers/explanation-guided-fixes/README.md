@@ -2,7 +2,7 @@
 
 Pythia-70m answers "A spider has eight legs and a tricycle has three" with " legs": it copies the first clause's unit. An earlier explanation says that the right unit is present but weak at layers 3 to 5, where the copy outvotes it. Hase et al. (2023) found that causal tracing does not predict the best layer for an edit. We asked the same question of this explanation across 70 fix settings, covering low-rank edits, a few-shot prompt, closed-form edits, written neurons, a side table, a gated corrector, an implanted circuit, and two-arm stacks. Each fix trains on 155 failures and their wordings in one fold, and we score it on 700 held-out failures and unseen wordings. At the explanation's MLP layers, the best fix resolves 0.88 of unseen failures at a token KL of 0.043. Stacking MEMIT with early MLPs fixes 0.90 at 0.012, and stacking MEMIT with random heads is chosen at 0.84 and 0.011. Written neurons reach 0.26 at 0.0003 with no gradients. On 817 explained neuron poles, each of eight fixes breaks about as many explanations as a random change at its sites, and the traffic map ranks what they break ($\rho = 0.79$, counted flips $\rho = 0.90$).
 
-**Status:** Preprint. Work left: #5220 (the definition of a fixed failure and remaining phases), #5238 (a whole evaluation and experiments 3 to 11 of #5240).
+**Status:** Preprint. Work left: #5220 (the definition of a fixed failure and remaining phases), #13748 (a compiled addition skill), #5238 (a whole evaluation and experiments 3 to 11 of #5240).
 
 ## Introduction
 
@@ -150,6 +150,36 @@ The question is which explained neurons and answer routes a fix breaks, and whet
 
 The prediction ranks the eight fixes by the poles they flip with $\rho = 0.79$ (exact $p = 0.028$), and by the counted flips with $\rho = 0.90$ ($p = 0.0046$). The size of the change alone does not rank them ($\rho = 0.10$ and $0.24$), and nor does the token KL ($\rho = -0.14$ and $-0.10$). All three head-editing fixes sit above the MLP line: copy heads (A) predict 12 and flip 38, random heads (D) predict 49 and flip 81, and `MEMIT + random heads` predicts 36 and flips 53. Over the five MLP-only fixes, the prediction gets the order right except that the placebo and the fact-layer MLPs swap places.
 
+## Does the fix learn the unit of a subject?
+
+The fixed patch on Pythia-70m's `main` branch is the stack `MEMIT + random early heads` (patch `2b3d2b4ce124`, #13742). It was fitted on the 41 facts of the copy family. A fix that learned the relation "the unit of this subject" would also repair facts that it never saw. A fix that learned a list of answers would not. Phase 5 (a) of #5220 asks which of the two the patch learned.
+
+**New facts.** `scripts/subject_unit.py` adds 49 facts whose subjects are not in the copy family, such as "a stool has three legs", "a quarter has three months" and "a byte has eight bits". Of these facts, 27 take one of the family's units and 22 take a unit that the family never uses. Five of the 22 have a unit of more than one token, such as " furlongs", and are left out, as the family leaves out " centimetres". The script puts every ordered pair that holds a new fact into the family's 14 wordings, and keeps the prompts that the base model answers with the first fact's unit, as `scripts/copy_family.py` does. It also writes each fact's second clause alone, such as "A tricycle has three". This gives four groups:
+
+- **New first fact:** a new fact, then a family fact. The right unit is one that the patch was fitted on.
+- **New subject:** a family fact or a new fact, then a new subject with a family unit.
+- **New unit:** any fact, then a fact with a unit that the family never uses.
+- **Second clause alone:** no first unit to copy. Of the 84 facts with a one-token unit, the base model gets 71 wrong.
+
+A *failure* is a wrong copy, or a lone clause that the base model gets wrong. A *keep* is a right copy, or a lone clause that the base model gets right. The null is a random change at the patch's sites: each low-rank factor pair is replaced by random factors of the same shape, scaled to the same norm of $BA$, for five seeds.
+
+![The copy fix repairs most new subjects with a family unit, and almost no subject with a new unit](media/transfer.svg)
+
+**Figure 4.** The copy fix repairs most new subjects with a family unit, and almost no subject with a new unit. Each row is one group of prompts that no fix saw. A line is a 95% Wilson interval, or for the null the range of its five seeds.
+
+| Group | Failures | Patch repairs | Null repairs | Keeps | Patch keeps | Null keeps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| New first fact | 13,287 | 0.897 | 0.006 | 2,660 | 0.995 | 0.995 |
+| New subject, a family unit | 18,276 | 0.597 | 0.002 | 4,531 | 0.748 | 0.989 |
+| New unit | 12,477 | 0.012 | 0.004 | 144 | 0.201 | 0.956 |
+| Second clause alone | 71 | 0.535 | 0.003 | 13 | 0.923 | 0.692 |
+
+**Table 1.** The share right of the fixed patch and of the null (the mean of five seeds), by group. The base model gets every failure wrong and every keep right, by construction.
+
+The patch carries over to new first facts (0.90), which is the copy that it was fitted to stop. It carries over to most new subjects whose unit it was fitted on (0.60), and to half of the lone clauses (0.54). On units that it never wrote, it repairs 1.2% of failures, against 0.35% for the null. In the original wording, the patch answers 615 of those 878 failures with another family unit, most often " sides", " legs" or " wheels". It also breaks 80% of the right copies with a new unit, against 4.4% for the null. So the patch learned to replace the copied unit with one of the units that it was fitted on. It did not learn "the unit of this subject".
+
+REFIT
+
 ## Discussion
 
 **Why the explanation's sites did not win, and why stacking did.** The explanation says that the right unit is present but weak at layers 3 to 5. A fix there must raise one unit among those that the layers already compute. A fix at every MLP, or at the early MLPs, can also change what reaches those layers, so it has more ways to raise the right unit. Stacking a trained arm on full-rank MEMIT cuts token KL by more than half because MEMIT resolves 37% of the easy prompts almost for free (0.0014 KL), leaving fewer leftovers for the low-rank adapter to fit. The copy heads remain a poor site because the same heads make the right copies. In this sense the explanation was right about the route, and it still did not name the best site for a change. Hase et al. (2023) found the same gap between causal tracing and editing.
@@ -203,6 +233,18 @@ uv run python scripts/fix_paper_results.py --plan PLAN --reports REPORTS \
 uv run python scripts/paper_figures.py
 ```
 
+The transfer to new subjects (Figure 4) runs on the CPU. `build` takes about 6 minutes, `transfer` about 40 minutes, and the widened refit is a `fix plan` on the files that `widen` writes:
+
+```bash
+uv run python scripts/subject_unit.py build --out docs/analyses/subject-unit-pairs.jsonl
+uv run python scripts/subject_unit.py widen --pairs docs/analyses/subject-unit-pairs.jsonl --out WIDE
+uv run open-interpretability fix plan --family WIDE/family.jsonl --wordings WIDE/wordings.jsonl \
+    --out REFIT --rungs F,heads-early --ranks 1 --replicates 1 --stack --no-report --no-record
+uv run python scripts/subject_unit.py transfer --pairs docs/analyses/subject-unit-pairs.jsonl \
+    --draft REFIT/drafts/DRAFT.json --out docs/analyses/subject-unit-transfer.jsonl
+uv run python scripts/subject_unit.py results --tallies docs/analyses/subject-unit-transfer.jsonl
+```
+
 ### B. Who did the work
 
-Claude Opus 5.5 ran the initial fix plan (arms A to F and K), the first seven interference reports, built arms H, I, J and arm stacking, and wrote the first preprint. Gemini 4 Pro built arm G (using separate writing and test-writing subagents), ran arms G to J and the stacks on CUDA, ran the interference report on the new chosen stack, and revised this paper. The maintainer set the question in #5240, chose the arms and the ladder of fixes in #5220 and #13180, waived the gate condition on 2026-12-14, and chose the floor rule.
+Claude Opus 5.5 ran the initial fix plan (arms A to F and K), the first seven interference reports, built arms H, I, J and arm stacking, and wrote the first preprint. Gemini 4 Pro built arm G (using separate writing and test-writing subagents), ran arms G to J and the stacks on CUDA, ran the interference report on the new chosen stack, and revised this paper. The maintainer set the question in #5240, chose the arms and the ladder of fixes in #5220 and #13180, waived the gate condition on 2026-12-14, and chose the floor rule. Claude Opus 5.5 built the new subjects, measured the fixed patch on them and ran the widened refit (#13748).
