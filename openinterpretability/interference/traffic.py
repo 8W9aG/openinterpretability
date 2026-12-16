@@ -118,6 +118,10 @@ def load(model_name: str, path: Path | None = None) -> dict | None:
     Returns:
         The sites of :func:`site_traffic`, or ``None`` when the file is missing (an
         installed package has no ``papers/``) or its ``base`` rows name another model.
+
+    Examples:
+        >>> load("m", Path("no-such-map.jsonl")) is None
+        True
     """
     path = MAP if path is None else path
     if not path.is_file():
