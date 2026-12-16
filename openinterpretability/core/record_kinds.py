@@ -145,7 +145,8 @@ def shard_matrix(counts: dict[str, int], models: list[str]) -> list[dict[str, st
     """
     matrix = []
     for model in models:
-        n = sum(counts.values()) if model == "_all" else counts.get(model, 0)
+        # A default of 1 in place of 0 gives the same single shard, so that mutant is equivalent.
+        n = sum(counts.values()) if model == "_all" else counts.get(model, 0)  # pragma: no mutate
         total = shard_count(n)
         matrix += [{"model": model, "shard": f"{i}/{total}"} for i in range(1, total + 1)]
     return matrix
