@@ -46,6 +46,7 @@ Status marks how the work relates to this repo:
 | [A coefficient of agreement for nominal scales](cohen-kappa.md) (Cohen, 1960) | used | The source of Cohen's kappa, which the token-set paper and two analyses report. Its standard error and maximum kappa aren't reported yet (#7412). |
 | [Probable inference, the law of succession, and statistical inference](wilson-interval.md) (Wilson, 1927) | used | The source of the Wilson score interval, which six functions and many papers use. Its overdispersion rule bears on the repo's clustered units. |
 | [Scaling Automatic Neuron Description](transluce-neuron-descriptions.md) (Choi, Huang, Meng, Johnson, Steinhardt and Schwettmann, 2024) | planned | Descriptions of both signs of all 458,752 Llama-3.1-8B-Instruct MLP neurons. Best-of-k simulator correlation picks each one on the set that the report scores, with no null and no specificity test. #13607 scores them like the Neuronpedia baselines, once #3359 adds the model. |
+| [Descriptive Collision in Sparse Autoencoder Auto-Interpretability](descriptive-collision.md) (McCann, 2026) | planned | 82.1% of 722 human-labelled SAE features share their exact label with another, and detection-style scores can't tell such features apart. Our null-explanation control uses a random unit's explanation, so #13632 scores each unit with its most-overlapping neighbour's explanation. |
 
 ## Model architecture
 
