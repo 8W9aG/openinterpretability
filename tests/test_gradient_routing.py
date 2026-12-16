@@ -29,6 +29,8 @@ from resting_conditions import CONDITIONS, N_EMBD  # noqa: E402
 from train_resting import build_model  # noqa: E402
 
 ROUTED = 7  # a routed token ID in the small tests
+# A vocabulary that holds every GPT-2 ID these tests use, much smaller than 50,257 (#13718).
+VOCAB = 4096
 
 
 def test_month_ids_are_the_tokenizers_ids_of_the_month_names():
@@ -143,7 +145,7 @@ def test_control_condition_has_no_routing():
 def test_export_gives_the_same_logits_on_a_plain_load(tmp_path):
     from transformers import AutoTokenizer, GPT2LMHeadModel
 
-    model, _ = _routed_model(vocab=50257)
+    model, _ = _routed_model(vocab=VOCAB)
     model.eval()
     export_model(model, tmp_path, AutoTokenizer.from_pretrained("openai-community/gpt2"))
     loaded = GPT2LMHeadModel.from_pretrained(tmp_path).eval()
@@ -181,8 +183,16 @@ def test_projection_rank_is_the_best_rank_of_the_tokens():
     assert projection_ranks(c_proj, unembed, [1, 2]).tolist() == [2, 1]
 
 
+def test_projection_rank_is_the_rank_a_full_sort_gives():
+    torch.manual_seed(0)
+    c_proj, unembed = torch.randn(16, 8), torch.randn(300, 8)
+    ids = [5, 77, 299]
+    rank = (c_proj @ unembed.T).argsort(1, descending=True).argsort(1) + 1
+    assert projection_ranks(c_proj, unembed, ids).tolist() == rank[:, ids].min(1).values.tolist()
+
+
 def test_measure_model_reports_the_routed_neuron_and_the_layer():
-    model = build_model(CONDITIONS["gelu"], 50257, seed=0).eval()
+    model = build_model(CONDITIONS["gelu"], VOCAB, seed=0).eval()
     ids = torch.tensor([[464, MONTH_IDS[0], 286, 3290, 464, MONTH_IDS[1]]])
     row = measure_model(model, ids, layer=1, neuron=ROUTE_NEURON)
     width = N_EMBD * 4
@@ -205,11 +215,11 @@ def test_trace_gives_each_token_and_the_neurons_activation():
     from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained("openai-community/gpt2")
-    model = build_model(CONDITIONS["gelu"], 50257, seed=0).eval()
-    row = trace(model, tokenizer, "Born on 4 July", layer=1, neuron=ROUTE_NEURON)
-    assert "".join(row["tokens"]) == "Born on 4 July"
+    model = build_model(CONDITIONS["gelu"], VOCAB, seed=0).eval()
+    row = trace(model, tokenizer, "It was 4 July", layer=1, neuron=ROUTE_NEURON)
+    assert "".join(row["tokens"]) == "It was 4 July"
     assert len(row["activations"]) == len(row["tokens"])
-    ids = torch.tensor([tokenizer.encode("Born on 4 July")])
+    ids = torch.tensor([tokenizer.encode("It was 4 July")])
     from gradient_routing import read_activations
 
     expected = read_activations(model, ids, 1)[:, ROUTE_NEURON]
@@ -222,7 +232,7 @@ def test_export_then_measure_writes_a_row_for_each_model_and_trace(tmp_path, mon
     from click.testing import CliRunner
     from default_on_poles_helpers import Split
 
-    model = build_model(CONDITIONS["gelu_routed_months"], 50257, seed=0)
+    model = build_model(CONDITIONS["gelu_routed_months"], VOCAB, seed=0)
     checkpoint = tmp_path / "ckpt.pt"
     torch.save(model.state_dict(), checkpoint)
     folder = tmp_path / "model"
