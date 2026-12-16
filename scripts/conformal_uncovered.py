@@ -40,7 +40,6 @@ _SPEC.loader.exec_module(cl)
 PER_MODEL = 5  # poles drawn from each model
 LABELLED = 200  # calibration windows that the judge labels for each pole
 CHUNK = 100  # windows in one judge prompt
-PAPER_DAY = "20261125"  # the paper's records are older than this day (2026-11-24 run)
 
 
 def sample_slugs(rows: list[dict], per_model: int = PER_MODEL, seed: int = cl.SEED) -> list[str]:
@@ -72,25 +71,7 @@ def sample_slugs(rows: list[dict], per_model: int = PER_MODEL, seed: int = cl.SE
     return sorted(picked)
 
 
-def paper_record(wiki_dir: Path, slug: str, before: str = PAPER_DAY) -> Path:
-    """The newest record of ``slug`` older than ``before``: the one the paper read.
-
-    Args:
-        wiki_dir: The wiki folder.
-        slug: The pole's slug, for example ``EleutherAI--pythia-70m/L0/N1-positive``.
-        before: A day as ``YYYYMMDD``. Record names start with their time.
-
-    Returns:
-        The record's path.
-
-    Raises:
-        FileNotFoundError: When the pole has no record before that day.
-    """
-    paths = [p for p in sorted((wiki_dir / "experiments" / slug).glob("*.json"))
-             if p.name < before]  # fmt: skip
-    if not paths:
-        raise FileNotFoundError(f"{slug}: no record before {before}")
-    return paths[-1]
+paper_record = cl.paper_record  # the records that the paper read
 
 
 def covered(numbers: list[int], count: int) -> list[bool]:
