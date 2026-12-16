@@ -18,7 +18,6 @@ X_RANGE = (0.6, math.log10(143_000) + 0.1)
 TICKS = (0, 16, 128, 1000, 10_000, 143_000)
 DAYS = "A week has seven days and a year has twelve"
 COPY = ("L3/H3", "L4/H0", "L4/H7")  # the verified route's copy heads (#4781)
-INDUCTION = ("L3/H6", "L3/H5", "L3/H1", "L3/H0")  # days_development.INDUCTION_HEADS
 
 
 def sx(step: int) -> float:
@@ -101,8 +100,8 @@ def turn(rows: list[dict]) -> Figure:  # long-function: two panels, then motion
             "scores of the three copy heads, and of L3/H6, the strongest induction head. The",
             "band marks steps 512 to 1,000, where Pythia saves no checkpoint.",
         ],
-        'Two panels over training steps on a log scale. In the top panel the gap is near 0 '
-        'up to step 128, positive at steps 256 and 512, and negative from step 1,000 on. In '
+        "Two panels over training steps on a log scale. In the top panel the gap is near 0 "
+        "up to step 128, positive at steps 256 and 512, and negative from step 1,000 on. In "
         "the bottom panel the induction scores stay near 0.02 to step 512 and jump at step "
         "1,000. A dot steps along each line.",
     )

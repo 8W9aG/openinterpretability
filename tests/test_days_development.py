@@ -38,14 +38,3 @@ def test_icl_score_reads_the_loss_that_predicts_each_token():
     # Position i holds the loss of token i + 1, so token 2 is at position 1.
     losses = torch.tensor([[9.0, 4.0, 1.0], [9.0, 2.0, 3.0]])
     assert dd.icl_score(losses, early=2, late=3) == pytest.approx(-1.0)
-
-
-def test_first_lead_finds_the_first_positive_gap_of_the_prompt():
-    rows = [
-        {"step": 0, "prompts": [{"prompt": "a", "gap": -1.0}, {"prompt": "b", "gap": 0.2}]},
-        {"step": 64, "prompts": [{"prompt": "a", "gap": 0.0}, {"prompt": "b", "gap": -0.2}]},
-        {"step": 128, "prompts": [{"prompt": "a", "gap": 0.1}, {"prompt": "b", "gap": -0.3}]},
-    ]
-    assert dd.first_lead(rows, "a") == 128  # a gap of 0 is a tie, not a lead
-    assert dd.first_lead(rows, "b") == 0
-    assert dd.first_lead(rows[:2], "a") is None

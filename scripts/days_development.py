@@ -2,24 +2,25 @@
 
 Olsson et al. (2022) find that in-context copying appears in a phase change, at the steps
 where induction heads form. Pythia-70m answers "A week has seven days and a year has
-twelve" with " days": it copies the first clause's unit (``papers/copy-first-unit/``). The
+twelve" with " days". It copies the first clause's unit (``papers/copy-first-unit/``). The
 copy heads of that route are L3/H3, L4/H0 and L4/H7 (#4781). This script asks whether the
 copy appears at the same steps as the heads' induction scores.
 
 At each checkpoint in :data:`STEPS`, it loads the model in float32 on the CPU, with eager
 attention, and writes one row:
 
-* ``prompts``: for each wrong prompt of ``copy_first_unit.PROMPTS``, the top token, the
-  right and copied units' ranks and probabilities, and the gap logit(right) −
-  logit(copied). ``heads_off`` is the same with the three copy heads' outputs set to zero.
+* ``prompts``: one entry for each wrong prompt of ``copy_first_unit.PROMPTS``. It holds
+  the top token and the right and copied units' ranks and probabilities. It also holds the
+  gap logit(right) − logit(copied). ``heads_off`` is the same with the three copy heads'
+  outputs set to zero.
   ``induction_off`` sets :data:`INDUCTION_HEADS` to zero, and ``both_off`` both sets.
   ``attention`` is the share of the answer position's attention that each head of
   ``copy_first_unit.HEADS`` gives to the copied unit.
 * ``heads``: the previous-token, duplicate-token and induction scores of every head, on
   :data:`PATTERN_SEQUENCES` repeated random sequences (``harness.heads.pattern_scores``).
-* ``icl``: Olsson et al.'s in-context learning score, the mean loss at token
-  :data:`LATE` minus the mean loss at token :data:`EARLY`, on :data:`DOCS` pile-10k
-  documents. Below 0, the model predicts better late in a context.
+* ``icl``: Olsson et al.'s in-context learning score, on :data:`DOCS` pile-10k
+  documents. It is the mean loss at token :data:`LATE` minus the mean loss at token
+  :data:`EARLY`. Below 0, the model predicts better late in a context.
 
 The rows go to ``--out``::
 
@@ -37,12 +38,12 @@ import click
 import torch
 
 MODEL = "EleutherAI/pythia-70m"
-# Dense through steps 1,000 to 10,000, where Olsson et al.'s 2.5–5B-token window falls
-# (about steps 1,200–2,400 at Pythia's 2M tokens a step), then spread to the end.
+# Dense through steps 1,000 to 10,000, then spread to the end. Olsson et al.'s window of
+# 2.5–5B tokens falls in the dense part. At Pythia's 2M tokens a step, it is steps 1,200–2,400.
 STEPS = (0, 16, 32, 64, 128, 256, 512, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000,
          10000, 12000, 16000, 24000, 32000, 64000, 96000, 128000, 143000)  # fmt: skip
-# The four heads with the highest induction scores at step 143,000 that are not copy heads
-# (L3/H6 0.65, L3/H5 0.62, L3/H1 0.55, L3/H0 0.40), from a first run of this script.
+# The four heads that are not copy heads with the highest induction scores at step 143,000.
+# A first run of this script gave L3/H6 0.65, L3/H5 0.62, L3/H1 0.55 and L3/H0 0.40.
 INDUCTION_HEADS = ((3, 6), (3, 5), (3, 1), (3, 0))
 TOKENS_PER_STEP = 2_097_152  # Pythia's batch: 1,024 sequences of 2,048 tokens
 PATTERN_SEQUENCES = 16  # as harness.heads.scan_head
@@ -102,27 +103,6 @@ def icl_score(losses: torch.Tensor, early: int = EARLY, late: int = LATE) -> flo
     return round(float(losses[:, late - 1].mean() - losses[:, early - 1].mean()), 5)
 
 
-def first_lead(rows: list[dict], prompt: str) -> int | None:
-    """The first step at which ``prompt``'s right unit leads its copied unit, if any.
-
-    Args:
-        rows: Checkpoint rows of this script, in step order.
-        prompt: The prompt to read.
-
-    Examples:
-        >>> rows = [{"step": 0, "prompts": [{"prompt": "p", "gap": -1.0}]},
-        ...         {"step": 1, "prompts": [{"prompt": "p", "gap": 0.5}]}]
-        >>> first_lead(rows, "p")
-        1
-        >>> first_lead(rows[:1], "p") is None
-        True
-    """
-    for row in rows:
-        if next(p for p in row["prompts"] if p["prompt"] == prompt)["gap"] > 0:
-            return row["step"]
-    return None
-
-
 def documents(tokenizer, count: int = DOCS, length: int = LATE + 1) -> torch.Tensor:
     """The first ``length`` tokens of the first ``count`` pile-10k documents that long.
 
@@ -179,14 +159,16 @@ def prompt_row(runner, case) -> dict:
         Args:
             heads: ``(layer, head)`` pairs to switch off.
         """
-        return cfu.answer(runner, cfu.last_logits(runner, prompt, cfu.scaled(runner, heads, 0.0)),
-                          r, c)
+        return cfu.answer(
+            runner, cfu.last_logits(runner, prompt, cfu.scaled(runner, heads, 0.0)), r, c
+        )
 
+    attention = {a["head"]: a["to_unit"] for a in cfu.attention(runner, case)}
     return {"prompt": prompt, "right": right, "copied": copied,
             **cfu.answer(runner, cfu.last_logits(runner, prompt), r, c),
             "heads_off": off(cfu.COPY_HEADS), "induction_off": off(INDUCTION_HEADS),
             "both_off": off((*cfu.COPY_HEADS, *INDUCTION_HEADS)),
-            "attention": {a["head"]: a["to_unit"] for a in cfu.attention(runner, case)}}  # fmt: skip
+            "attention": attention}  # fmt: skip
 
 
 def head_rows(runner) -> dict:
