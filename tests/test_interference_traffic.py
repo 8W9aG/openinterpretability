@@ -89,5 +89,5 @@ def test_side_summary_rounds_to_eight_places():
     mlp[0, 0] = 1.0 / 3.0
     out = traffic.side_summary([("blocks.0.mlp.W_out", mlp)], SITES, top=1)
     assert out["predicted"] == round(float(torch.tensor(1.0 / 3.0)), 8)
-    assert out["top"][0]["change"] == out["predicted"]
+    assert out["top"][0]["change"] == out["predicted"] == out["change_norm"]
     assert out["top"][0]["change"] != float(torch.tensor(1.0 / 3.0))

@@ -192,6 +192,15 @@ def _routes(sides: dict, given: Inputs) -> list[dict]:
             + routes.explanation_routes(sides, given.explanations, means))  # fmt: skip
 
 
+def _broken(route_rows: list[dict]) -> list[str]:
+    """Each route that the change breaks, named by its ``id``, or by its prompt if it has none.
+
+    Args:
+        route_rows: The route rows of :func:`_routes`.
+    """
+    return [r.get("id") or r["prompt"] for r in route_rows if r["counts"]]
+
+
 def run(sides: dict, given: Inputs) -> list[dict]:
     """Every row of the report: the summary first, then units, routes, answers, footprint.
 
@@ -223,7 +232,7 @@ def run(sides: dict, given: Inputs) -> list[dict]:
         else {}
     )
     flipped = [r["slug"] for r in rows if r["counts"]]
-    broken = [r.get("id") or r["prompt"] for r in route_rows if r["counts"]]
+    broken = _broken(route_rows)
     unstudied = [f for f in feet if not f["studied"]]
     summary = {"table": "summary", "verdict": report.verdict(flipped + broken, unstudied),
                "flipped": flipped, "routes_broken": broken, "routes": len(route_rows),

@@ -14,6 +14,7 @@ from openinterpretability.interference import report, routes, traffic
 from openinterpretability.interference.floors import Patched, Plain, random_patch
 from openinterpretability.interference.run import (
     Inputs,
+    _broken,
     _output_side,
     _routes,
     _traffic_map,
@@ -75,6 +76,7 @@ def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, 
     rows = run(sides, given)
     err = capsys.readouterr().err
     assert "output columns of layer 1/2" in err
+    assert "interference: routes: 0 answers, 1 explanations\n" in err
     assert "activations of layers 0–1 of 2, patch" in err
     summary = rows[0]
     (unit,) = [r for r in rows if r["table"] == "unit"]
@@ -181,8 +183,9 @@ def test_traffic_map_predicts_each_side_and_lists_the_changed_sides_top_sites(
     sides = {"base": Plain(runner, "base"), "floor:self": Plain(runner, "self"),
              "changed": Patched(runner, _gated_column_edit(), "patch")}  # fmt: skip
     out = _traffic_map(sides, 2, "tiny")
-    assert "traffic map: output weights of every layer" in capsys.readouterr().err
+    assert "interference: traffic map: output weights of every layer\n" in capsys.readouterr().err
     assert out["map"] == traffic.MAP_NAME
+    assert set(out["sides"]) == {"floor:self", "changed"}  # the base is not a side to predict
     assert out["sides"]["floor:self"] == {"predicted": 0.0, "change_norm": 0.0,
                                           "sites_changed": 0}  # fmt: skip
     changed = out["sides"]["changed"]
@@ -196,3 +199,10 @@ def test_traffic_map_of_another_model_gives_no_prediction(tmp_path, monkeypatch)
     monkeypatch.setattr(traffic, "MAP", _tiny_map(tmp_path / "map.jsonl", model="other"))
     out = _traffic_map({"base": Plain(_runner(), "base")}, 2, "tiny")
     assert out == {"map": None, "note": "no traffic map for tiny"}
+
+
+def test_broken_names_each_counted_route_by_its_id_else_its_prompt():
+    rows = [{"id": "r1", "prompt": "p1", "counts": True},
+            {"prompt": "p2", "counts": True},
+            {"id": "r3", "prompt": "p3", "counts": False}]  # fmt: skip
+    assert _broken(rows) == ["r1", "p2"]
