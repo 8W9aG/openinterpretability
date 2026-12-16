@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 564" width="760" height="564" role="img">
+<title>Six small panels, one per wrong prompt, each a line over training steps. Before step 1,000 some lines are above 0 and some are below it. From step 1,000 on, every line stays below 0.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="564" rx="10"/>
+<text x="20.0" y="30.0" class="title">From step 1,000 the copied unit leads on all six prompts</text>
+<text x="20.0" y="50.0" class="sub">logit(right) − logit(copied) at the answer position, by training step (log</text>
+<text x="20.0" y="68.0" class="sub">scale). Above 0, the right unit leads. The band marks steps 512 to 1,000.</text>
+<rect class="fwash" x="150.1" y="126.0" width="11.9" height="150.0" rx="1.5"/>
+<path class="grid" d="M64.0 264.5L254.0 264.5"/>
+<text x="58.0" y="268.5" class="small" text-anchor="end">-6</text>
+<path class="grid" d="M64.0 229.8L254.0 229.8"/>
+<text x="58.0" y="233.8" class="small" text-anchor="end">-3</text>
+<path class="axis" d="M64.0 195.2L254.0 195.2"/>
+<text x="58.0" y="199.2" class="small" text-anchor="end">0</text>
+<path class="grid" d="M64.0 160.6L254.0 160.6"/>
+<text x="58.0" y="164.6" class="small" text-anchor="end">+3</text>
+<path class="grid" d="M64.0 126.0L254.0 126.0"/>
+<text x="58.0" y="130.0" class="small" text-anchor="end">+6</text>
+<text x="72.2" y="291.0" class="small" text-anchor="middle">0</text>
+<text x="162.0" y="291.0" class="small" text-anchor="middle">1,000</text>
+<text x="249.9" y="291.0" class="small" text-anchor="middle">143k</text>
+<text x="64.0" y="118.0" class="head">minutes, not seconds</text>
+<path class="curve" d="M72.2 179.3L88.7 175.3L100.9 179.0L113.2 174.0L125.5 178.3L137.8 183.0L150.1 182.3L162.0 222.4L174.2 214.4L181.4 227.3L186.5 227.1L190.5 220.8L193.7 228.7L196.4 214.6L198.8 233.5L200.9 228.8L202.8 232.0L206.0 230.4L211.1 233.5L218.3 224.0L223.4 231.1L235.7 217.6L242.9 217.6L248.0 218.7L249.9 228.6"/>
+<rect class="fwash" x="382.1" y="126.0" width="11.9" height="150.0" rx="1.5"/>
+<path class="grid" d="M296.0 264.5L486.0 264.5"/>
+<path class="grid" d="M296.0 229.8L486.0 229.8"/>
+<path class="axis" d="M296.0 195.2L486.0 195.2"/>
+<path class="grid" d="M296.0 160.6L486.0 160.6"/>
+<path class="grid" d="M296.0 126.0L486.0 126.0"/>
+<text x="304.2" y="291.0" class="small" text-anchor="middle">0</text>
+<text x="394.0" y="291.0" class="small" text-anchor="middle">1,000</text>
+<text x="481.9" y="291.0" class="small" text-anchor="middle">143k</text>
+<text x="296.0" y="118.0" class="head">months, not days</text>
+<path class="curve" d="M304.2 203.5L320.7 200.7L332.9 199.8L345.2 195.6L357.5 198.0L369.8 187.2L382.1 186.3L394.0 211.7L406.2 203.3L413.4 208.5L418.5 214.8L422.5 210.3L425.7 218.0L428.4 220.8L430.8 222.6L432.9 225.7L434.8 213.9L438.0 225.1L443.1 214.6L450.3 228.2L455.4 231.3L467.7 218.0L474.9 226.4L480.0 213.0L481.9 232.2"/>
+<rect class="fwash" x="614.1" y="126.0" width="11.9" height="150.0" rx="1.5"/>
+<path class="grid" d="M528.0 264.5L718.0 264.5"/>
+<path class="grid" d="M528.0 229.8L718.0 229.8"/>
+<path class="axis" d="M528.0 195.2L718.0 195.2"/>
+<path class="grid" d="M528.0 160.6L718.0 160.6"/>
+<path class="grid" d="M528.0 126.0L718.0 126.0"/>
+<text x="536.2" y="291.0" class="small" text-anchor="middle">0</text>
+<text x="626.0" y="291.0" class="small" text-anchor="middle">1,000</text>
+<text x="713.9" y="291.0" class="small" text-anchor="middle">143k</text>
+<text x="528.0" y="118.0" class="head">toes, not fingers</text>
+<path class="curve" d="M536.2 192.3L552.7 195.1L564.9 195.1L577.2 196.0L589.5 209.2L601.8 210.3L614.1 218.0L626.0 228.1L638.2 245.0L645.4 242.9L650.5 240.6L654.5 239.8L657.7 228.8L660.4 233.1L662.8 230.6L664.9 221.9L666.8 225.9L670.0 224.2L675.1 224.0L682.3 212.4L687.4 238.2L699.7 202.5L706.9 219.1L712.0 225.1L713.9 224.9"/>
+<rect class="fwash" x="150.1" y="346.0" width="11.9" height="150.0" rx="1.5"/>
+<path class="grid" d="M64.0 484.5L254.0 484.5"/>
+<text x="58.0" y="488.5" class="small" text-anchor="end">-6</text>
+<path class="grid" d="M64.0 449.8L254.0 449.8"/>
+<text x="58.0" y="453.8" class="small" text-anchor="end">-3</text>
+<path class="axis" d="M64.0 415.2L254.0 415.2"/>
+<text x="58.0" y="419.2" class="small" text-anchor="end">0</text>
+<path class="grid" d="M64.0 380.6L254.0 380.6"/>
+<text x="58.0" y="384.6" class="small" text-anchor="end">+3</text>
+<path class="grid" d="M64.0 346.0L254.0 346.0"/>
+<text x="58.0" y="350.0" class="small" text-anchor="end">+6</text>
+<text x="72.2" y="511.0" class="small" text-anchor="middle">0</text>
+<text x="162.0" y="511.0" class="small" text-anchor="middle">1,000</text>
+<text x="249.9" y="511.0" class="small" text-anchor="middle">143k</text>
+<text x="64.0" y="338.0" class="head">months, not eggs</text>
+<path class="curve" d="M72.2 410.3L88.7 412.4L100.9 419.9L113.2 404.6L125.5 388.4L137.8 357.9L150.1 357.1L162.0 483.3L174.2 452.8L181.4 458.9L186.5 462.8L190.5 470.4L193.7 469.9L196.4 468.9L198.8 468.9L200.9 477.1L202.8 451.2L206.0 447.4L211.1 446.7L218.3 438.1L223.4 456.3L235.7 466.8L242.9 478.9L248.0 465.4L249.9 463.1"/>
+<text x="159.0" y="527.0" class="small" text-anchor="middle">training step</text>
+<rect class="fwash" x="382.1" y="346.0" width="11.9" height="150.0" rx="1.5"/>
+<path class="grid" d="M296.0 484.5L486.0 484.5"/>
+<path class="grid" d="M296.0 449.8L486.0 449.8"/>
+<path class="axis" d="M296.0 415.2L486.0 415.2"/>
+<path class="grid" d="M296.0 380.6L486.0 380.6"/>
+<path class="grid" d="M296.0 346.0L486.0 346.0"/>
+<text x="304.2" y="511.0" class="small" text-anchor="middle">0</text>
+<text x="394.0" y="511.0" class="small" text-anchor="middle">1,000</text>
+<text x="481.9" y="511.0" class="small" text-anchor="middle">143k</text>
+<text x="296.0" y="338.0" class="head">seconds, not minutes</text>
+<path class="curve" d="M304.2 426.4L320.7 429.9L332.9 428.0L345.2 433.8L357.5 430.7L369.8 429.8L382.1 427.9L394.0 448.0L406.2 453.9L413.4 435.2L418.5 428.7L422.5 438.5L425.7 435.5L428.4 438.3L430.8 439.0L432.9 436.5L434.8 438.4L438.0 436.6L443.1 430.1L450.3 435.6L455.4 422.8L467.7 422.1L474.9 437.2L480.0 426.8L481.9 426.9"/>
+<text x="391.0" y="527.0" class="small" text-anchor="middle">training step</text>
+<rect class="fwash" x="614.1" y="346.0" width="11.9" height="150.0" rx="1.5"/>
+<path class="grid" d="M528.0 484.5L718.0 484.5"/>
+<path class="grid" d="M528.0 449.8L718.0 449.8"/>
+<path class="axis" d="M528.0 415.2L718.0 415.2"/>
+<path class="grid" d="M528.0 380.6L718.0 380.6"/>
+<path class="grid" d="M528.0 346.0L718.0 346.0"/>
+<text x="536.2" y="511.0" class="small" text-anchor="middle">0</text>
+<text x="626.0" y="511.0" class="small" text-anchor="middle">1,000</text>
+<text x="713.9" y="511.0" class="small" text-anchor="middle">143k</text>
+<text x="528.0" y="338.0" class="head">days, not months</text>
+<path class="curve" d="M536.2 407.9L552.7 409.4L564.9 409.7L577.2 416.8L589.5 411.7L601.8 411.8L614.1 421.2L626.0 447.8L638.2 429.0L645.4 428.5L650.5 425.3L654.5 428.6L657.7 429.7L660.4 427.0L662.8 433.5L664.9 442.7L666.8 428.2L670.0 435.1L675.1 435.0L682.3 435.0L687.4 436.1L699.7 422.9L706.9 418.7L712.0 440.8L713.9 428.0"/>
+<text x="623.0" y="527.0" class="small" text-anchor="middle">training step</text>
+</svg>
