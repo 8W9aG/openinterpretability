@@ -1,0 +1,23 @@
+{
+ "source": "media/dose.svg",
+ "sha256": "e602a04e8a0c0bc127837161e5d836cd0f91a065f68ff1c63daf2f0234b9cd3e",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "dose": {
+   "sha256": "e602a04e8a0c0bc127837161e5d836cd0f91a065f68ff1c63daf2f0234b9cd3e",
+   "files": [
+    "social-dose.mp4",
+    "social-dose.png"
+   ]
+  },
+  "trace": {
+   "sha256": "a3302987afc5584c159042ee96ac34ee92d99bfb68cd3b46df813b3beb2daa0e",
+   "files": [
+    "social-trace.png"
+   ]
+  }
+ }
+}

@@ -16,6 +16,7 @@ from torch import nn
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from gradient_routing import Router
 from resting_conditions import (
     BATCH,
     N_HEAD,
@@ -81,6 +82,9 @@ def build_model(condition: Condition, vocab_size: int, seed: int):
         nn.init.zeros_(model.transformer.wpe.weight)
         model.transformer.wpe.weight.requires_grad_(False)
     centre_norms(model, condition.centre_norms)
+    if condition.route_tokens:
+        Router(model, condition.route_layer, condition.route_neuron, condition.route_tokens,
+               condition.route_exclusive)  # fmt: skip
     return model
 
 
