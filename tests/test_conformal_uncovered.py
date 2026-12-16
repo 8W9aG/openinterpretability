@@ -118,3 +118,25 @@ def test_each_chunk_gets_its_own_prompt(tmp_path):
     assert "text number 0" in first and f"text number {cu.CHUNK}\n" not in first
     assert "a__L1__N2-positive.0.json" in first  # where the judge writes its answer
     assert f"text number {cu.LABELLED}" not in (tmp_path / names[-1]).read_text()
+
+
+def test_the_split_figure_counts_poles_below_the_exchangeable_band():
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+    import figures_conformal as fc
+
+    models = list(fc.SHORT)
+
+    def rows(covers):
+        return [{"table": "model"}] + [
+            {"table": "pole", "model": m, "a0.05": {"cover": c}}
+            for m, c in zip(models, covers, strict=True)
+        ]
+
+    bound = 0.95 - 1.96 * fc.law_sd()
+    assert 0.93 < bound < 0.932
+    svg = fc.split(rows([0.95, 0.95, 0.95, 0.95]), rows([0.95, 0.92, bound, 0.85])).render()
+    assert "band, 0 poles with the split by window and 2 with the split by document" in svg
+    assert svg.count(">1 below<") == 2 and svg.count(">0 below<") == 6
+    assert fc.law_sd(alpha=0.01) < fc.law_sd()

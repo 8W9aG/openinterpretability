@@ -1,5 +1,7 @@
 """The figures of papers/conformal-line, drawn from its results (#6417)."""
 
+import math
+
 from figure_svg import Figure, Panel
 
 TOP = 0.5  # the corpus panels' top; a pole above it is drawn on the top edge and counted
@@ -235,15 +237,107 @@ def uncovered(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict], uncovered_rows: list[dict]) -> dict[str, Figure]:
+def law_sd(n: int = 1000, alpha: float = 0.05, held: int = 1000) -> float:
+    """The SD of one pole's held-out coverage when the windows are exchangeable.
+
+    With the calibration set fixed, coverage follows Beta(n + 1 − l, l), with
+    l = ⌊(n + 1)α⌋ (Angelopoulos & Bates, 2021, Section 3.2). Sampling ``held`` held-out
+    windows adds a binomial variance.
+
+    Args:
+        n: The calibration windows.
+        alpha: The line's α.
+        held: The held-out windows.
+
+    Returns:
+        The SD.
+
+    Examples:
+        >>> round(law_sd(), 4)
+        0.0097
+    """
+    low = math.floor((n + 1) * alpha)
+    a, b = n + 1 - low, low
+    beta = a * b / ((a + b) ** 2 * (a + b + 1))
+    return math.sqrt(beta + (1 - alpha) * alpha / held)
+
+
+def _coverage_strip(panel: Panel, poles: list[dict], low: float, bound: float) -> None:
+    """One column of coverage dots for each model, its median, and its count below ``bound``.
+
+    Args:
+        panel: The panel.
+        poles: The pole rows.
+        low: The panel's bottom; a pole below it is drawn on the bottom edge.
+        bound: The exchangeable band's lower edge.
+    """
+    fig = panel.figure
+    for k, model in enumerate(ORDER):
+        own = [r["a0.05"]["cover"] for r in poles if r["model"] == model]
+        for i, value in enumerate(own):
+            jitter = ((i * 37) % 21 - 10) / 10 * 0.28  # a fixed spread, as in _strip
+            fig.dot(panel.x(k + jitter), panel.y(max(value, low)), 1.6, "fneutral soft")
+        median = _median(own)
+        fig.line(panel.x(k - 0.36), panel.y(median), panel.x(k + 0.36), panel.y(median),
+                 "contour")  # fmt: skip
+        fig.text(panel.x(k), panel.top + panel.height + 15, SHORT[model], "small", "middle")
+        fig.text(panel.x(k), panel.top + panel.height + 29,
+                 f"{sum(v < bound for v in own)} below", "small", "middle")  # fmt: skip
+
+
+def split(rows: list[dict], doc_rows: list[dict]) -> Figure:
+    """Each pole's held-out coverage at α = 0.05, with the windows split by window and by document.
+
+    Args:
+        rows: The results with the split by window.
+        doc_rows: The results with the split by document (#6692).
+
+    Returns:
+        The figure.
+    """
+    low, high = 0.88, 1.0
+    bound = 0.95 - 1.96 * law_sd()  # 2.5% of poles fall below it if the law holds
+    sides = (("Split by window", _poles(rows)), ("Split by document", _poles(doc_rows)))
+    below = [sum(r["a0.05"]["cover"] < bound for r in poles) for _, poles in sides]
+    fig = Figure(
+        [
+            "With each document on one side, the median coverage stays at 0.95,",
+            "and the spread between poles grows",
+        ],
+        [
+            "Each passing pole's coverage at α = 0.05: the share of 1,000 held-out corpus",
+            "windows under its conformal line. Left: windows split at random. Right: each",
+            "document's windows on one side. Dashed: 0.95 ± 1.96 SD of the law for exchangeable",
+            "windows. A number under a column counts its poles below the dashed band.",
+        ],
+        f"Two strip plots of {len(sides[0][1])} poles in four models. Below the exchangeable "
+        f"band, {below[0]} poles with the split by window and {below[1]} with the split by "
+        "document. Every model's median stays near 0.95.",
+    )
+    for left, (head, poles) in zip((64, 420), sides, strict=True):
+        panel = Panel(fig, (left, fig.body_top + 44, 300, 240), (-0.5, 3.5), (low, high))
+        fig.text(left, panel.top - 24, head, "head")
+        panel.grid_y((0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 1.0), places=2)
+        panel.horizontal(0.95, "dip")  # 1 − α, the nominal coverage
+        for edge in (bound, 0.95 + 1.96 * law_sd()):
+            panel.horizontal(edge, "line sneutral dash")
+        _coverage_strip(panel, poles, low, bound)
+    fig.motion += ".dash{stroke-dasharray:6 4}"
+    fig.bottom = fig.body_top + 44 + 240 + 44
+    return fig
+
+
+def build(rows: list[dict], uncovered_rows: list[dict], doc_rows: list[dict]) -> dict[str, Figure]:
     """The paper's figures by file name.
 
     Args:
         rows: The results.
         uncovered_rows: The rows of ``uncovered.jsonl`` (#6552).
+        doc_rows: The results with the split by document (#6692).
 
     Returns:
         The figures.
     """
     return {"fire.svg": fire(rows), "hard.svg": hard(rows),
-            "uncovered.svg": uncovered(uncovered_rows)}  # fmt: skip
+            "uncovered.svg": uncovered(uncovered_rows),
+            "split.svg": split(rows, doc_rows)}  # fmt: skip
