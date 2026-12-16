@@ -298,6 +298,7 @@ def run_loop(
 
     from openinterpretability import runner_cache
     from openinterpretability.experiment_loop import Loop, Options
+    from openinterpretability.experiment_loop_helpers import loop_stop_marker
     from openinterpretability.planner_claims import unit_claims
 
     repo, worktree = (Path.cwd(), Path.cwd()) if local else loop_worktree(worktree)
@@ -322,6 +323,8 @@ def run_loop(
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip
     loop.budget = budget
+    if not local:  # the marker that `scripts/experiment-loop.sh --stop` touches (#13536)
+        loop.stop_marker = loop_stop_marker(worktree)
     if out is not None:
         out["loop"] = loop
     try:

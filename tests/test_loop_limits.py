@@ -179,3 +179,13 @@ def test_the_loop_waits_after_each_session_but_not_after_its_last():
     default = SCRIPT.split("IDLE_WAIT=", 1)[1].split()[0]
     assert "--idle-wait SECONDS" in SCRIPT and f"(default: {default})" in SCRIPT
     assert "--idle-wait) IDLE_WAIT=$2" in SCRIPT
+
+
+def test_the_ask_loop_reads_the_scripts_stop_marker_and_a_stale_one_goes_first():
+    # #13536: the --ask branch hands over to `open-interpretability loop`, which reads the
+    # marker by the name STOP_MARKER. A stale marker goes before that hand-over.
+    from openinterpretability.experiment_loop_helpers import STOP_MARKER
+
+    assert f'echo "$dir/{STOP_MARKER}"' in SCRIPT
+    cleanup = SCRIPT.index('rm -f "$(own_stop_marker)"')
+    assert cleanup < SCRIPT.index("if [[ -n $ASK_PROVIDER ]]; then\n  [[ $SKILL")

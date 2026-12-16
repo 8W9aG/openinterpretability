@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import time
 from contextlib import contextmanager
@@ -216,6 +217,66 @@ def _wait_while_paused(loop) -> None:
             say_once(paused.describe(), flush=True)
             say_once = None
         loop.sleep(60)
+
+
+# The name of one loop's stop marker in its worktree's git folder. `scripts/experiment-loop.sh
+# --stop` touches it (own_stop_marker), and the loop removes it as it stops (#13536).
+STOP_MARKER = "loop-stop"
+
+
+def stop_asked(marker: Path | None) -> bool:
+    """Say why the loop stops and return True, when a stop file or the loop's marker exists.
+
+    The global stop file stops every loop, and it stays. The loop's own stop marker stops
+    this loop only, and this function removes it.
+
+    Args:
+        marker: This loop's :data:`STOP_MARKER` path, or ``None`` when the loop has none.
+
+    Returns:
+        True when the loop must stop now, else False.
+
+    >>> import os, tempfile
+    >>> from unittest import mock
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     marker, stop = Path(tmp) / STOP_MARKER, str(Path(tmp) / "stop")
+    ...     marker.touch()
+    ...     with mock.patch.dict(os.environ, {"OPENINTERPRETABILITY_STOP_FILE": stop}):
+    ...         print(stop_asked(None), stop_asked(marker), stop_asked(marker))
+    Stopping: asked to stop (--stop).
+    False True False
+    """
+    from openinterpretability.experiment_loop import stop_file
+
+    if stop_file().exists():
+        print(f"Stopping: {stop_file()} exists.")
+        return True
+    if marker is not None and marker.exists():
+        marker.unlink(missing_ok=True)  # pragma: no mutate, equivalent: it exists
+        print("Stopping: asked to stop (--stop).", flush=True)  # pragma: no mutate, equivalent
+        return True
+    return False
+
+
+def loop_stop_marker(worktree: Path) -> Path | None:
+    """The path of the stop marker that ``experiment-loop.sh --stop`` touches for a worktree.
+
+    Args:
+        worktree: The loop's worktree.
+
+    Returns:
+        ``<git dir>/loop-stop``, or ``None`` when ``worktree`` is not in a git checkout.
+
+    >>> import tempfile
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     print(loop_stop_marker(Path(tmp)))
+    None
+    >>> loop_stop_marker(Path(__file__).parent).name
+    'loop-stop'
+    """
+    git = ["git", "-C", str(worktree), "rev-parse", "--absolute-git-dir"]
+    done = subprocess.run(git, capture_output=True, text=True)
+    return Path(done.stdout.strip()) / STOP_MARKER if done.returncode == 0 else None
 
 
 PRIORITY_WAIT_SECONDS = 300  # between draws while every priority unit is claimed (#10581)
