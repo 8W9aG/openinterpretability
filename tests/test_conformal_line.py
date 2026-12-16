@@ -203,7 +203,8 @@ def test_an_earlier_runs_poles_are_read_from_their_records_before_the_day(tmp_pa
     def write(slug, name):
         folder = tmp_path / "wiki" / "experiments" / slug
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / f"{name}.json").write_text(json.dumps(_record([], max_activation=float(name[:8]))))
+        record = _record([], max_activation=float(name[:8]))
+        (folder / f"{name}.json").write_text(json.dumps(record))
 
     write("m--x/L1/N2-positive", "20261101T000000Z")
     write("m--x/L1/N2-positive", "20261201T000000Z")  # newer than the paper: not read

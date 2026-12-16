@@ -125,7 +125,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "days-development": figures_days_development.build(_rows("days-development")),
         "coverage-planner": figures_coverage_planner.build(_rows("coverage-planner")),
         "conformal-line": figures_conformal.build(
-            _rows("conformal-line"), _rows("conformal-line", "uncovered.jsonl")
+            _rows("conformal-line"),
+            _rows("conformal-line", "uncovered.jsonl"),
+            _rows("conformal-line", "results-by-document.jsonl"),
         ),
         "instruct-difference": figures_instruct_difference.build(_rows("instruct-difference")),
         "neuron-development": {
