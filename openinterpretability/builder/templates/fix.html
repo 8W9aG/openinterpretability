@@ -28,6 +28,24 @@
     <li>Each unit that the patch moves by more than 0.01, up to the 50 that move most, is studied and keeps its explanation. The rest are covered by the token KL and the count of lost explanations.{% if rep.get('footprint') %} The patch moves {{ rep.get('footprint') | thousands }} units above the noise floor, and {{ (rep.get('unstudied') or 0) | thousands }} of them are not studied yet.{% endif %}</li>
   </ol>
 </div>
+{% elif r.status == "fixed" %}
+{# A fixed fix: the maintainer's decisions and the footprint units counted as stopped (#13532). #}
+{% set rep = (r.chosen.interference or {}) if r.chosen else {} %}
+<div class="mt-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-800 dark:bg-emerald-950" data-fix-status="fixed">
+  <p><strong>Status: fixed.</strong> The maintainer decided that this fix meets the three conditions of <a class="underline" href="{{ repo_url }}/issues/5220">#5220</a> §9.1: the patched model gives the right answer, no explained unit is badly broken, and every unit that the patch moves by more than 0.01 is studied.{% if rep.get('poles_tested') %} The decision used an interference report on {{ rep.get('poles_tested') | thousands }} explained units, of which {{ (rep.get('flipped') or []) | length }} lose their explanation with the patch on.{% endif %}</p>
+  {% if r.decisions %}
+  <p class="mt-2">The decisions:</p>
+  <ul class="mt-1 list-disc space-y-1 pl-5">
+    {% for link in r.decisions %}<li><a class="underline break-all" href="{{ link }}">{{ link }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if r.stopped_footprint %}
+  <p class="mt-2">These {{ r.stopped_footprint | length }} footprint units count as <strong>stopped</strong>: no experiment verified them, so they have no keep test.</p>
+  <ul class="mt-1 list-disc space-y-1 pl-5 font-mono">
+    {% for slug in r.stopped_footprint %}<li>{{ slug }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</div>
 {% endif %}
 
 <h2 class="mb-2 mt-8 text-lg font-semibold">The problem</h2>
