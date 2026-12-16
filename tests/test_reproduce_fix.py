@@ -207,6 +207,10 @@ def test_a_record_with_no_patch_or_no_valid_schema(fixed):
     assert check_path(fixed.reproducer, fixed.path)[0] == "NOT REPRODUCIBLE: it has no sealed patch"
     _rewrite(fixed.path, chosen=None)
     assert check_path(fixed.reproducer, fixed.path)[0].startswith("NOT REPRODUCIBLE")
+    fixed.reproducer.new = {fixed.path.resolve()}  # a branch adds it, unsigned
+    problem = "a new fix record with no sealed patch must be signed"
+    assert check_path(fixed.reproducer, fixed.path) == ("FAILED", [problem], [])
+    fixed.reproducer.new = set()
     _rewrite(fixed.path, status="nonsense")
     assert check_path(fixed.reproducer, fixed.path) == ("FAILED", ["invalid fix record"], [])
 

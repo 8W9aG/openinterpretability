@@ -198,12 +198,17 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     from pydantic import ValidationError
 
     try:
-        record = FixRecord.model_validate_json(path.read_text(encoding="utf-8"))
+        raw = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: codec case
+        record = FixRecord.model_validate_json(raw)
     except ValidationError:
         return "FAILED", ["invalid fix record"], []
     new = path.resolve() in reproducer.new
     chosen = record.chosen
     if chosen is None or chosen.patch_id is None:
+        # CI must measure a new record again, or the record must be signed: `reproduce`
+        # skips a signed record. A new unsigned record with no patch has nothing to measure.
+        if new:
+            return "FAILED", ["a new fix record with no sealed patch must be signed"], []
         return "NOT REPRODUCIBLE: it has no sealed patch", [], []
     # A new record is checked in full. An old one can still fail on its answers.
     if chosen.reproduction is None and new:

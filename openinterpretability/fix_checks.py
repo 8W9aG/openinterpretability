@@ -11,10 +11,12 @@ the check re-derives the choice and runs no model. Its chosen patch must be in
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import ValidationError
 
+from openinterpretability.core.explanation_records import FUTURE_SLACK
 from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord, record_path
 from openinterpretability.fix.frontier import choose
 from openinterpretability.patches.schema import PatchError
@@ -115,6 +117,10 @@ def check_fixes(wiki_dir: Path, report, scope: set[Path] | None = None) -> None:
             continue
         if record_path(wiki_dir, record) != path:
             report.add(path, f"should be at {record_path(wiki_dir, record)}")
+        # The site shows the newest version. A future stamp would stay newest (#5173).
+        now = datetime.now(UTC)
+        if record.written > now + FUTURE_SLACK:  # pragma: no mutate, equivalent: one instant
+            report.add(path, f"it is stamped {record.stamp}, which is in the future")
         # Re-derive the choice from the stored points. No model runs here.
         for problem in (plan_problem(record), patch_problem(wiki_dir, record)):
             if problem:

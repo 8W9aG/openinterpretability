@@ -235,6 +235,14 @@ def recorded(tmp_path):
     return wiki, write_fix(plan, family, MODEL, wiki, sign=False)
 
 
+def test_the_check_finds_a_record_stamped_in_the_future(recorded):
+    wiki, path = recorded
+    later = path.with_name("20990101T000000Z.json")
+    path.rename(later)
+    _rewrite(later, written="2099-01-01T00:00:00Z")
+    assert _problems(wiki) == ["it is stamped 20990101T000000Z, which is in the future"]
+
+
 def test_the_check_finds_a_record_at_the_wrong_path(recorded):
     wiki, path = recorded
     moved = path.with_name("20000101T000000Z.json")
@@ -286,9 +294,12 @@ def test_the_check_reports_a_bad_record_and_a_stray_file_and_skips_signatures(re
     path.with_name(path.name + ".sig").write_text("sig")
     (path.parent / "0-notes.txt").write_text("x")  # sorts before the bad record
     bad = path.with_name("19990101T000000Z.json")
-    bad.write_text("{}")
+    data = json.loads(path.read_text())
+    del data["written"]  # one error only, so the message is the first error's
+    bad.write_text(json.dumps(data))
+    (path.parent / "z-notes.txt").write_text("x")  # sorts after: the check goes on
     stray = "only fix records (.json) and signatures belong in fixes/"
-    assert _problems(wiki) == [stray, "not a valid fix record: Field required"]
+    assert _problems(wiki) == [stray, "not a valid fix record: Field required", stray]
 
 
 def test_the_check_reads_only_the_scope(recorded):
