@@ -65,7 +65,10 @@ def done_before() -> int:
 
 @dataclass
 class Watch:
-    """The installed packages at the loop's start, and whether the loop must start again."""
+    """The installed packages at the loop's start, and whether the loop must start again.
+
+    ``run_loop`` sets it as ``loop.watch``. A loop with no ``watch`` attribute does no check.
+    """
 
     versions: frozenset = field(default_factory=lambda: installed())  # looked up at each call
     restart: bool = False

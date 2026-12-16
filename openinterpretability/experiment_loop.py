@@ -468,7 +468,6 @@ class Loop:
     budget: object = None  # loop_budget.Budget: the spending caps, or None for none (#3512)
     ledgers: list = field(default_factory=list)  # each iteration's costs ledger (#3512)
     stop_marker: Path | None = None  # this loop's STOP_MARKER, or None for none (#13536)
-    watch: object = None  # loop_restart.Watch: start again when the packages change (#13535)
 
     def run(self) -> int:
         """Run until the limit, a stop file, a budget or too many failures; return the code."""

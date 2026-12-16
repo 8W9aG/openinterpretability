@@ -115,7 +115,7 @@ def test_no_change_keeps_drawing(loop, monkeypatch):
 def test_no_watch_means_no_check(loop, monkeypatch):
     monkeypatch.setattr(loop_restart, "installed", lambda: pytest.fail("no check"))
     assert loop.run() == 0
-    assert loop.watch is None and loop.done == 2
+    assert not hasattr(loop, "watch") and loop.done == 2
 
 
 def test_the_restart_line_is_flushed_before_the_process_is_replaced(monkeypatch):

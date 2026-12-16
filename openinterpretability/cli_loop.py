@@ -253,7 +253,7 @@ def loop_command(
     )  # fmt: skip
 
 
-def run_loop(
+def run_loop(  # long-function: one step per piece of the loop it sets up and tears down
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
     local=False, sessions=None, batch=None, judge=None, asks=None, priority_only=False,

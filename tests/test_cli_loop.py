@@ -329,7 +329,7 @@ def test_run_loop_checks_no_packages_unless_asked(loop_env, monkeypatch):
     monkeypatch.setattr(loop_restart, "installed", lambda: pytest.fail("no check"))
     out = {}
     assert cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree, out=out) == 0
-    assert out["loop"].watch is None
+    assert not hasattr(out["loop"], "watch")
 
 
 def test_the_loop_command_asks_for_the_restart_check(monkeypatch):
