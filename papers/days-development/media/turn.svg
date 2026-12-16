@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 660" width="760" height="660" role="img">
+<title>Two panels over training steps on a log scale. In the top panel the gap is near 0 up to step 128, positive at steps 256 and 512, and negative from step 1,000 on. In the bottom panel the induction scores stay near 0.02 to step 512 and jump at step 1,000. A dot steps along each line.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dots{stroke-dasharray:2 4}@keyframes walk0{0.0%{transform:translate(106.6px,235.0px)}3.5%{transform:translate(160.5px,228.0px)}7.1%{transform:translate(200.5px,225.8px)}10.6%{transform:translate(240.6px,215.5px)}14.2%{transform:translate(280.7px,221.6px)}17.7%{transform:translate(320.8px,194.9px)}21.2%{transform:translate(360.9px,192.7px)}24.8%{transform:translate(399.6px,255.0px)}28.3%{transform:translate(439.7px,234.5px)}31.9%{transform:translate(463.2px,247.3px)}35.4%{transform:translate(479.8px,262.7px)}39.0%{transform:translate(492.7px,251.6px)}42.5%{transform:translate(503.3px,270.7px)}46.0%{transform:translate(512.2px,277.4px)}49.6%{transform:translate(519.9px,282.0px)}53.1%{transform:translate(526.7px,289.4px)}56.7%{transform:translate(532.8px,260.5px)}60.2%{transform:translate(543.4px,288.0px)}63.8%{transform:translate(560.0px,262.3px)}67.3%{transform:translate(583.5px,295.6px)}70.8%{transform:translate(600.1px,303.1px)}74.4%{transform:translate(640.2px,270.5px)}77.9%{transform:translate(663.6px,291.3px)}81.5%{transform:translate(680.3px,258.2px)}85.0%{transform:translate(686.7px,305.5px)}100%{transform:translate(686.7px,305.5px)}}.walk0{animation:walk0 9s step-end infinite;transform:translate(686.7px,305.5px)}@keyframes walk1{0.0%{transform:translate(106.6px,544.4px)}3.5%{transform:translate(160.5px,544.3px)}7.1%{transform:translate(200.5px,544.2px)}10.6%{transform:translate(240.6px,544.2px)}14.2%{transform:translate(280.7px,545.0px)}17.7%{transform:translate(320.8px,545.7px)}21.2%{transform:translate(360.9px,543.9px)}24.8%{transform:translate(399.6px,492.0px)}28.3%{transform:translate(439.7px,534.6px)}31.9%{transform:translate(463.2px,535.3px)}35.4%{transform:translate(479.8px,534.0px)}39.0%{transform:translate(492.7px,530.2px)}42.5%{transform:translate(503.3px,531.0px)}46.0%{transform:translate(512.2px,530.3px)}49.6%{transform:translate(519.9px,532.8px)}53.1%{transform:translate(526.7px,532.8px)}56.7%{transform:translate(532.8px,532.2px)}60.2%{transform:translate(543.4px,532.4px)}63.8%{transform:translate(560.0px,535.5px)}67.3%{transform:translate(583.5px,540.2px)}70.8%{transform:translate(600.1px,540.1px)}74.4%{transform:translate(640.2px,533.9px)}77.9%{transform:translate(663.6px,495.8px)}81.5%{transform:translate(680.3px,493.4px)}85.0%{transform:translate(686.7px,491.2px)}100%{transform:translate(686.7px,491.2px)}}.walk1{animation:walk1 9s step-end infinite;transform:translate(686.7px,491.2px)}@keyframes stepnow0{0%{opacity:0}0.0%{opacity:1}3.5%{opacity:0}100%{opacity:0}}.stepnow0{animation:stepnow0 9s step-end infinite;opacity:0}@keyframes stepnow1{0%{opacity:0}3.5%{opacity:1}7.1%{opacity:0}100%{opacity:0}}.stepnow1{animation:stepnow1 9s step-end infinite;opacity:0}@keyframes stepnow2{0%{opacity:0}7.1%{opacity:1}10.6%{opacity:0}100%{opacity:0}}.stepnow2{animation:stepnow2 9s step-end infinite;opacity:0}@keyframes stepnow3{0%{opacity:0}10.6%{opacity:1}14.2%{opacity:0}100%{opacity:0}}.stepnow3{animation:stepnow3 9s step-end infinite;opacity:0}@keyframes stepnow4{0%{opacity:0}14.2%{opacity:1}17.7%{opacity:0}100%{opacity:0}}.stepnow4{animation:stepnow4 9s step-end infinite;opacity:0}@keyframes stepnow5{0%{opacity:0}17.7%{opacity:1}21.2%{opacity:0}100%{opacity:0}}.stepnow5{animation:stepnow5 9s step-end infinite;opacity:0}@keyframes stepnow6{0%{opacity:0}21.2%{opacity:1}24.8%{opacity:0}100%{opacity:0}}.stepnow6{animation:stepnow6 9s step-end infinite;opacity:0}@keyframes stepnow7{0%{opacity:0}24.8%{opacity:1}28.3%{opacity:0}100%{opacity:0}}.stepnow7{animation:stepnow7 9s step-end infinite;opacity:0}@keyframes stepnow8{0%{opacity:0}28.3%{opacity:1}31.9%{opacity:0}100%{opacity:0}}.stepnow8{animation:stepnow8 9s step-end infinite;opacity:0}@keyframes stepnow9{0%{opacity:0}31.9%{opacity:1}35.4%{opacity:0}100%{opacity:0}}.stepnow9{animation:stepnow9 9s step-end infinite;opacity:0}@keyframes stepnow10{0%{opacity:0}35.4%{opacity:1}39.0%{opacity:0}100%{opacity:0}}.stepnow10{animation:stepnow10 9s step-end infinite;opacity:0}@keyframes stepnow11{0%{opacity:0}39.0%{opacity:1}42.5%{opacity:0}100%{opacity:0}}.stepnow11{animation:stepnow11 9s step-end infinite;opacity:0}@keyframes stepnow12{0%{opacity:0}42.5%{opacity:1}46.0%{opacity:0}100%{opacity:0}}.stepnow12{animation:stepnow12 9s step-end infinite;opacity:0}@keyframes stepnow13{0%{opacity:0}46.0%{opacity:1}49.6%{opacity:0}100%{opacity:0}}.stepnow13{animation:stepnow13 9s step-end infinite;opacity:0}@keyframes stepnow14{0%{opacity:0}49.6%{opacity:1}53.1%{opacity:0}100%{opacity:0}}.stepnow14{animation:stepnow14 9s step-end infinite;opacity:0}@keyframes stepnow15{0%{opacity:0}53.1%{opacity:1}56.7%{opacity:0}100%{opacity:0}}.stepnow15{animation:stepnow15 9s step-end infinite;opacity:0}@keyframes stepnow16{0%{opacity:0}56.7%{opacity:1}60.2%{opacity:0}100%{opacity:0}}.stepnow16{animation:stepnow16 9s step-end infinite;opacity:0}@keyframes stepnow17{0%{opacity:0}60.2%{opacity:1}63.8%{opacity:0}100%{opacity:0}}.stepnow17{animation:stepnow17 9s step-end infinite;opacity:0}@keyframes stepnow18{0%{opacity:0}63.8%{opacity:1}67.3%{opacity:0}100%{opacity:0}}.stepnow18{animation:stepnow18 9s step-end infinite;opacity:0}@keyframes stepnow19{0%{opacity:0}67.3%{opacity:1}70.8%{opacity:0}100%{opacity:0}}.stepnow19{animation:stepnow19 9s step-end infinite;opacity:0}@keyframes stepnow20{0%{opacity:0}70.8%{opacity:1}74.4%{opacity:0}100%{opacity:0}}.stepnow20{animation:stepnow20 9s step-end infinite;opacity:0}@keyframes stepnow21{0%{opacity:0}74.4%{opacity:1}77.9%{opacity:0}100%{opacity:0}}.stepnow21{animation:stepnow21 9s step-end infinite;opacity:0}@keyframes stepnow22{0%{opacity:0}77.9%{opacity:1}81.5%{opacity:0}100%{opacity:0}}.stepnow22{animation:stepnow22 9s step-end infinite;opacity:0}@keyframes stepnow23{0%{opacity:0}81.5%{opacity:1}85.0%{opacity:0}100%{opacity:0}}.stepnow23{animation:stepnow23 9s step-end infinite;opacity:0}@keyframes stepnow24{0%{opacity:0}85.0%{opacity:1}100%{opacity:1}}.stepnow24{animation:stepnow24 9s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="660" rx="10"/>
+<text x="20.0" y="30.0" class="title">&quot; days&quot; overtakes &quot; months&quot; at the first checkpoint with induction heads</text>
+<text x="20.0" y="50.0" class="sub">Top: logit(&quot; months&quot;) − logit(&quot; days&quot;) at the answer position of &quot;A week has</text>
+<text x="20.0" y="68.0" class="sub">seven days and a year has twelve&quot;. Above 0, &quot; months&quot; leads. Bottom: induction</text>
+<text x="20.0" y="86.0" class="sub">scores of the three copy heads, and of L3/H6, the strongest induction head. The</text>
+<text x="20.0" y="104.0" class="sub">band marks steps 512 to 1,000, where Pythia saves no checkpoint.</text>
+<rect class="fwash" x="360.9" y="158.0" width="38.7" height="170.0" rx="1.5"/>
+<path class="grid" d="M106.6 158.0L106.6 328.0"/>
+<path class="grid" d="M160.5 158.0L160.5 328.0"/>
+<path class="grid" d="M280.7 158.0L280.7 328.0"/>
+<path class="grid" d="M399.6 158.0L399.6 328.0"/>
+<path class="grid" d="M532.8 158.0L532.8 328.0"/>
+<path class="grid" d="M686.7 158.0L686.7 328.0"/>
+<path class="axis" d="M130.3 332.0L136.3 324.0"/>
+<path class="grid" d="M80.0 328.0L700.0 328.0"/>
+<text x="73.0" y="332.0" class="small" text-anchor="end">−4</text>
+<path class="grid" d="M80.0 271.3L700.0 271.3"/>
+<text x="73.0" y="275.3" class="small" text-anchor="end">−2</text>
+<path class="grid" d="M80.0 214.7L700.0 214.7"/>
+<text x="73.0" y="218.7" class="small" text-anchor="end">0</text>
+<path class="grid" d="M80.0 158.0L700.0 158.0"/>
+<text x="73.0" y="162.0" class="small" text-anchor="end">2</text>
+<path class="axis" d="M80.0 214.7L700.0 214.7"/>
+<text x="80.0" y="150.0" class="head">logit(&quot; months&quot;) − logit(&quot; days&quot;)</text>
+<path class="curve" d="M106.6 235.0L160.5 228.0L200.5 225.8L240.6 215.5L280.7 221.6L320.8 194.9L360.9 192.7L399.6 255.0L439.7 234.5L463.2 247.3L479.8 262.7L492.7 251.6L503.3 270.7L512.2 277.4L519.9 282.0L526.7 289.4L532.8 260.5L543.4 288.0L560.0 262.3L583.5 295.6L600.1 303.1L640.2 270.5L663.6 291.3L680.3 258.2L686.7 305.5"/>
+<circle class="ink" cx="106.6" cy="235.0" r="3"/>
+<circle class="ink" cx="160.5" cy="228.0" r="3"/>
+<circle class="ink" cx="200.5" cy="225.8" r="3"/>
+<circle class="ink" cx="240.6" cy="215.5" r="3"/>
+<circle class="ink" cx="280.7" cy="221.6" r="3"/>
+<circle class="ink" cx="320.8" cy="194.9" r="3"/>
+<circle class="ink" cx="360.9" cy="192.7" r="3"/>
+<circle class="ink" cx="399.6" cy="255.0" r="3"/>
+<circle class="ink" cx="439.7" cy="234.5" r="3"/>
+<circle class="ink" cx="463.2" cy="247.3" r="3"/>
+<circle class="ink" cx="479.8" cy="262.7" r="3"/>
+<circle class="ink" cx="492.7" cy="251.6" r="3"/>
+<circle class="ink" cx="503.3" cy="270.7" r="3"/>
+<circle class="ink" cx="512.2" cy="277.4" r="3"/>
+<circle class="ink" cx="519.9" cy="282.0" r="3"/>
+<circle class="ink" cx="526.7" cy="289.4" r="3"/>
+<circle class="ink" cx="532.8" cy="260.5" r="3"/>
+<circle class="ink" cx="543.4" cy="288.0" r="3"/>
+<circle class="ink" cx="560.0" cy="262.3" r="3"/>
+<circle class="ink" cx="583.5" cy="295.6" r="3"/>
+<circle class="ink" cx="600.1" cy="303.1" r="3"/>
+<circle class="ink" cx="640.2" cy="270.5" r="3"/>
+<circle class="ink" cx="663.6" cy="291.3" r="3"/>
+<circle class="ink" cx="680.3" cy="258.2" r="3"/>
+<circle class="ink" cx="686.7" cy="305.5" r="3"/>
+<rect class="fwash" x="360.9" y="378.0" width="38.7" height="170.0" rx="1.5"/>
+<path class="grid" d="M106.6 378.0L106.6 548.0"/>
+<text x="106.6" y="563.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M160.5 378.0L160.5 548.0"/>
+<text x="160.5" y="563.0" class="small" text-anchor="middle">16</text>
+<path class="grid" d="M280.7 378.0L280.7 548.0"/>
+<text x="280.7" y="563.0" class="small" text-anchor="middle">128</text>
+<path class="grid" d="M399.6 378.0L399.6 548.0"/>
+<text x="399.6" y="563.0" class="small" text-anchor="middle">1,000</text>
+<path class="grid" d="M532.8 378.0L532.8 548.0"/>
+<text x="532.8" y="563.0" class="small" text-anchor="middle">10k</text>
+<path class="grid" d="M686.7 378.0L686.7 548.0"/>
+<text x="686.7" y="563.0" class="small" text-anchor="middle">143k</text>
+<path class="axis" d="M130.3 552.0L136.3 544.0"/>
+<path class="grid" d="M80.0 548.0L700.0 548.0"/>
+<text x="73.0" y="552.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M80.0 463.0L700.0 463.0"/>
+<text x="73.0" y="467.0" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M80.0 378.0L700.0 378.0"/>
+<text x="73.0" y="382.0" class="small" text-anchor="end">1.0</text>
+<text x="80.0" y="370.0" class="head">induction score</text>
+<text x="390.0" y="579.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="line sc1" d="M106.6 544.2L160.5 544.2L200.5 544.5L240.6 544.3L280.7 544.7L320.8 545.9L360.9 544.9L399.6 519.7L439.7 505.6L463.2 505.1L479.8 507.5L492.7 507.9L503.3 517.3L512.2 520.8L519.9 527.9L526.7 529.4L532.8 532.6L543.4 535.6L560.0 540.0L583.5 543.1L600.1 544.1L640.2 542.9L663.6 530.1L680.3 532.0L686.7 525.7"/>
+<path class="line sc2 dash" d="M106.6 544.6L160.5 544.6L200.5 544.9L240.6 545.0L280.7 545.5L320.8 546.4L360.9 545.9L399.6 536.3L439.7 540.4L463.2 543.1L479.8 543.3L492.7 542.1L503.3 543.2L512.2 543.1L519.9 543.3L526.7 543.2L532.8 543.2L543.4 543.3L560.0 543.4L583.5 544.0L600.1 544.1L640.2 543.3L663.6 539.7L680.3 540.9L686.7 539.3"/>
+<path class="line sc3 dots" d="M106.6 544.4L160.5 544.3L200.5 544.2L240.6 544.2L280.7 545.0L320.8 545.7L360.9 543.9L399.6 492.0L439.7 534.6L463.2 535.3L479.8 534.0L492.7 530.2L503.3 531.0L512.2 530.3L519.9 532.8L526.7 532.8L532.8 532.2L543.4 532.4L560.0 535.5L583.5 540.2L600.1 540.1L640.2 533.9L663.6 495.8L680.3 493.4L686.7 491.2"/>
+<path class="line sneutral" d="M106.6 544.2L160.5 544.2L200.5 544.3L240.6 544.5L280.7 544.6L320.8 546.4L360.9 542.4L399.6 389.2L439.7 384.9L463.2 385.9L479.8 385.3L492.7 384.1L503.3 387.0L512.2 387.2L519.9 392.3L526.7 394.0L532.8 395.1L543.4 399.2L560.0 412.8L583.5 462.8L600.1 463.6L640.2 451.2L663.6 439.3L680.3 445.2L686.7 437.2"/>
+<circle class="ink ring walk0" cx="0.0" cy="0.0" r="6"/>
+<circle class="fc3 ring walk1" cx="0.0" cy="0.0" r="6"/>
+<text x="700.0" y="150.0" class="small stepnow0" text-anchor="end">step 0</text>
+<text x="700.0" y="150.0" class="small stepnow1" text-anchor="end">step 16</text>
+<text x="700.0" y="150.0" class="small stepnow2" text-anchor="end">step 32</text>
+<text x="700.0" y="150.0" class="small stepnow3" text-anchor="end">step 64</text>
+<text x="700.0" y="150.0" class="small stepnow4" text-anchor="end">step 128</text>
+<text x="700.0" y="150.0" class="small stepnow5" text-anchor="end">step 256</text>
+<text x="700.0" y="150.0" class="small stepnow6" text-anchor="end">step 512</text>
+<text x="700.0" y="150.0" class="small stepnow7" text-anchor="end">step 1,000</text>
+<text x="700.0" y="150.0" class="small stepnow8" text-anchor="end">step 2,000</text>
+<text x="700.0" y="150.0" class="small stepnow9" text-anchor="end">step 3,000</text>
+<text x="700.0" y="150.0" class="small stepnow10" text-anchor="end">step 4,000</text>
+<text x="700.0" y="150.0" class="small stepnow11" text-anchor="end">step 5,000</text>
+<text x="700.0" y="150.0" class="small stepnow12" text-anchor="end">step 6,000</text>
+<text x="700.0" y="150.0" class="small stepnow13" text-anchor="end">step 7,000</text>
+<text x="700.0" y="150.0" class="small stepnow14" text-anchor="end">step 8,000</text>
+<text x="700.0" y="150.0" class="small stepnow15" text-anchor="end">step 9,000</text>
+<text x="700.0" y="150.0" class="small stepnow16" text-anchor="end">step 10,000</text>
+<text x="700.0" y="150.0" class="small stepnow17" text-anchor="end">step 12,000</text>
+<text x="700.0" y="150.0" class="small stepnow18" text-anchor="end">step 16,000</text>
+<text x="700.0" y="150.0" class="small stepnow19" text-anchor="end">step 24,000</text>
+<text x="700.0" y="150.0" class="small stepnow20" text-anchor="end">step 32,000</text>
+<text x="700.0" y="150.0" class="small stepnow21" text-anchor="end">step 64,000</text>
+<text x="700.0" y="150.0" class="small stepnow22" text-anchor="end">step 96,000</text>
+<text x="700.0" y="150.0" class="small stepnow23" text-anchor="end">step 128,000</text>
+<text x="700.0" y="150.0" class="small stepnow24" text-anchor="end">step 143,000</text>
+<path class="line sc1" d="M80.0 602.0L106.0 602.0"/>
+<text x="112.0" y="606.0">L3/H3 (copy head)</text>
+<path class="line sc2 dash" d="M230.0 602.0L256.0 602.0"/>
+<text x="262.0" y="606.0">L4/H0 (copy head)</text>
+<path class="line sc3 dots" d="M380.0 602.0L406.0 602.0"/>
+<text x="412.0" y="606.0">L4/H7 (copy head)</text>
+<path class="line sneutral" d="M530.0 602.0L556.0 602.0"/>
+<text x="562.0" y="606.0">L3/H6 (induction head)</text>
+</svg>

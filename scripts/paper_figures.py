@@ -16,6 +16,7 @@ import figures_copy_first_unit
 import figures_copy_heads
 import figures_count_tiles
 import figures_coverage_planner
+import figures_days_development
 import figures_default_on
 import figures_default_on_decoding
 import figures_depth
@@ -120,6 +121,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             [r for r in _rows("copy-head-attention") if "prompt" in r]
         ),
         "count-tiles": figures_count_tiles.build(_rows("count-tiles")),
+        "days-development": figures_days_development.build(_rows("days-development")),
         "coverage-planner": figures_coverage_planner.build(_rows("coverage-planner")),
         "conformal-line": figures_conformal.build(_rows("conformal-line")),
         "instruct-difference": figures_instruct_difference.build(_rows("instruct-difference")),
