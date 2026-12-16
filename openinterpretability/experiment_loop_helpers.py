@@ -104,7 +104,7 @@ def _loop_one(loop) -> int | None:
     """
     import contextlib
 
-    if loop.watch is not None and loop.watch.due():  # before a claim, never during a draw
+    if (watch := getattr(loop, "watch", None)) is not None and watch.due():  # before any claim
         return 0
     from datetime import UTC, datetime
 

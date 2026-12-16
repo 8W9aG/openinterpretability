@@ -61,6 +61,7 @@ def test_restart_if_due_reexecs_only_a_loop_that_must_start_again(monkeypatch):
     seen = []
     monkeypatch.setattr(loop_restart, "reexec", seen.append)
     loop_restart.restart_if_due(SimpleNamespace(watch=None, done=1))
+    loop_restart.restart_if_due(SimpleNamespace(done=4))  # a stand-in loop with no watch
     loop_restart.restart_if_due(SimpleNamespace(watch=loop_restart.Watch(OLD), done=2))
     loop_restart.restart_if_due(SimpleNamespace(watch=loop_restart.Watch(OLD, True), done=3))
     assert seen == [3]

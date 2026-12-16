@@ -23,6 +23,9 @@ def installed() -> frozenset[tuple[str, str]]:
 
     Returns:
         The ``(name, version)`` pair of each one, with the name in lower case.
+
+    >>> all(name == name.lower() for name, _ in installed())
+    True
     """
     return frozenset(
         (dist.metadata["Name"].lower(), dist.version)
@@ -40,6 +43,9 @@ def changed(before: frozenset, after: frozenset) -> list[str]:
 
     Returns:
         The sorted names whose version changed, or that were added or removed.
+
+    >>> changed(frozenset({("torch", "2.9"), ("tqdm", "4")}), frozenset({("torch", "3.0")}))
+    ['torch', 'tqdm']
     """
     return sorted({name for name, _ in before ^ after})
 
@@ -49,6 +55,10 @@ def done_before() -> int:
 
     Returns:
         The experiments that the process before the restart finished, or 0.
+
+    >>> os.environ[DONE_ENV] = "3"
+    >>> done_before(), done_before()
+    (3, 0)
     """
     return int(os.environ.pop(DONE_ENV, "0") or 0)
 
@@ -65,6 +75,9 @@ class Watch:
 
         Returns:
             True when the packages changed since the start, so the loop must start again.
+
+        >>> Watch(installed()).due()
+        False
         """
         if not self.restart and (names := changed(self.versions, installed())):
             print(f"Restarting: installed packages changed ({', '.join(names)}).", flush=True)
@@ -77,8 +90,11 @@ def restart_if_due(loop) -> None:
 
     Args:
         loop: The finished :class:`~openinterpretability.experiment_loop.Loop`.
+
+    >>> from types import SimpleNamespace
+    >>> restart_if_due(SimpleNamespace(watch=Watch(frozenset()), done=1))  # not due: no restart
     """
-    if loop.watch is not None and loop.watch.restart:
+    if (watch := getattr(loop, "watch", None)) is not None and watch.restart:
         reexec(loop.done)
 
 
