@@ -267,6 +267,7 @@ COLAB_NOTEBOOKS = {
         run="qwen2.5-1.5b-transcoders",
         model="Qwen/Qwen2.5-1.5B",
         seq_len=1024,
+        width=24_576,
     ),
     "gpt2": dict(
         path=SCRIPTS / "train_transcoders_gpt2_colab.ipynb",
@@ -275,6 +276,22 @@ COLAB_NOTEBOOKS = {
         run="gpt2-small-transcoders-1024",
         model="openai-community/gpt2",
         seq_len=1024,
+        width=24_576,
+    ),
+    "pythia-70m": dict(
+        path=SCRIPTS / "train_transcoders_pythia-70m_colab.ipynb",
+        gpu="H100",
+        intro=(
+            "H100",
+            "1 minute",
+            "parallel block",
+            "pythia-70m-deduped",
+            "sackfield/pythia-70m-transcoders",
+        ),
+        run="pythia-70m-transcoders",
+        model="EleutherAI/pythia-70m",
+        seq_len=1024,
+        width=8_192,
     ),
 }
 colab_notebooks = pytest.mark.parametrize(
@@ -373,7 +390,7 @@ def test_colab_notebook_command_matches_trainer(notebook, tmp_path):
     first = json.loads(subprocess.check_output([sys.executable, str(probe)], text=True))
     assert first["branch"] == "main"
     assert first["run"] == notebook["run"]
-    assert first["width"] == 24_576
+    assert first["width"] == notebook["width"]
     assert first["k"] == 32
     assert first["layers"] == "all"
     assert first["extra"] == []
@@ -384,7 +401,7 @@ def test_colab_notebook_command_matches_trainer(notebook, tmp_path):
     assert ctx.params["model_name"] == notebook["model"]
     assert ctx.params["seq_len"] == notebook["seq_len"]
     assert ctx.params["layers"] == "all"
-    assert ctx.params["width"] == 24_576
+    assert ctx.params["width"] == notebook["width"]
     assert ctx.params["k"] == 32
     assert ctx.params["device"] == "cuda"
     assert ctx.params["tf32"] is True
