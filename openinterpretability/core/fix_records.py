@@ -11,7 +11,9 @@ writes one at the end of a fix plan (#13180). The record holds these parts:
 - the evidence of #5220 §9.6: each prompt that the fix trained on. Each has its answers
   before and after the fix, and its best explanation record with its coverage. For a seeded
   sample of the prompts, it also has the patched model's coverage and top units (#13533);
-- a status: ``draft`` until the fix meets #5220 §9.1, then ``fixed``.
+- a status: ``draft`` until the fix meets #5220 §9.1, then ``fixed``. ``fix promote`` writes
+  the ``fixed`` version, with links to the maintainer's decisions and the footprint units
+  that count as stopped (#13532).
 
 Records are write-once, so each version of a fix is a new file:
 ``wiki/fixes/<model slug>/<fix id>/<UTC stamp>.json``. The newest file is the fix's current
@@ -27,12 +29,12 @@ from __future__ import annotations
 import hashlib
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
 from openinterpretability.core.corpora import CorpusSource
-from openinterpretability.core.explanation_records import MODEL_NAME, STAMP
+from openinterpretability.core.explanation_records import MODEL_NAME, STAMP, UNIT_SLUG
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.schemas import SISTER_OF_PATTERN
 from openinterpretability.core.strict import StrictModel, UnitFloat
@@ -216,6 +218,14 @@ class FixRecord(StrictModel):
     chosen: ChosenFix | None
     evidence: list[PromptEvidence]
     status: FixStatus = "draft"
+    decisions: list[Annotated[str, Field(pattern=r"^https://")]] = Field(
+        default_factory=list,
+        description="Links to the maintainer's decisions that make the fix fixed (#13532).",
+    )
+    stopped_footprint: list[Annotated[str, Field(pattern=UNIT_SLUG)]] = Field(
+        default_factory=list,
+        description="Footprint units counted as stopped, so with no keep test (#13532).",
+    )
     package_version: str
     written: datetime
 
