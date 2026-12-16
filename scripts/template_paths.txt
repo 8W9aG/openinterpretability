@@ -81,6 +81,7 @@ tests/test_check_line_limit.py
 tests/test_check_markdown.py
 tests/test_check_site_links.py
 tests/test_check_step_comments.py
+tests/test_ci_lint.py
 tests/test_exchange.py
 tests/test_ifttt_lint.py
 tests/test_issue_state.py
