@@ -204,7 +204,9 @@ class Session:
             with contextlib.suppress(BrokenPipeError):
                 proc.stdin.close()  # it closes the pipe also when its flush fails
             quiet = echo is None or not self.stream
-            follow(proc.stdout, result, (lambda _line: None) if quiet else echo, self.driver)
+            # follow() ignores what echo returns, so a mutant that returns 0 is the same.
+            ignore = lambda _line: None  # noqa: E731  # pragma: no mutate, equivalent
+            follow(proc.stdout, result, ignore if quiet else echo, self.driver)
             return proc.wait()
 
 

@@ -9,7 +9,8 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from openinterpretability import agy_sessions as agy
-from openinterpretability.claude_sessions import SESSION_RULES
+from openinterpretability import claude_sessions as sessions
+from openinterpretability.claude_sessions import SESSION_RULES, Session
 from openinterpretability.cli import cli
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -110,6 +111,45 @@ def test_an_agy_session_that_exits_before_reading_its_prompt_keeps_its_result(
     assert out.exit_code == 0, session_message(out, tmp_path)
     assert out.output.splitlines()[-1] == "done: RESULT: none tested"
     assert json.loads((tmp_path / "out.json").read_text())["num_turns"] == 6
+
+
+def test_a_session_whose_cli_exits_before_the_prompt_is_flushed_keeps_its_exit_code(
+    tmp_path, monkeypatch
+):
+    # The race on macOS, made certain: the child exits before the parent writes a short prompt.
+    # The prompt waits in the pipe's buffer, and close() flushes it into a broken pipe (#14188).
+    real = subprocess.Popen
+
+    def exited(*args, **kwargs):
+        proc = real(*args, **kwargs)
+        proc.wait()
+        return proc
+
+    monkeypatch.setattr(sessions.subprocess, "Popen", exited)
+    monkeypatch.setenv("AGY_BIN", str(fake_agy(tmp_path)))
+    code = Session(harness="agy").run("x", tmp_path, tmp_path / "out.json",
+                                      tmp_path / "err.log", tmp_path / "c.jsonl")  # fmt: skip
+    assert code == 0 and json.loads((tmp_path / "out.json").read_text())["num_turns"] == 6
+
+
+def test_a_streamed_session_runs_in_its_worktree_with_the_session_environment(
+    tmp_path, monkeypatch
+):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("AGY_BIN", str(tmp_path / "missing"))  # only the session's env has agy
+    fake = fake_agy(tmp_path)
+    plain = sessions.session_env
+    monkeypatch.setattr(sessions, "session_env",
+                        lambda *args: {**plain(*args), "AGY_BIN": str(fake)})  # fmt: skip
+    seen: list[str] = []
+    code = Session(harness="agy").run("x", work, tmp_path / "out.json", tmp_path / "err.log",
+                                      tmp_path / "c.jsonl", seen.append)  # fmt: skip
+    assert code == 0, (tmp_path / "err.log").read_text()
+    assert seen == []  # not streamed, so it echoes nothing
+    init = json.loads((tmp_path / "out.events.jsonl").read_text().splitlines()[0])
+    assert init["init"]["cwd"] == str(work)
 
 
 def test_a_quiet_agy_session_still_translates_its_result(tmp_path, monkeypatch):
