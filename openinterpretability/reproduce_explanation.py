@@ -28,6 +28,12 @@ coverage is 1. A reader takes some values as conclusions, so these must agree ex
 The minimal set is greedy, and a tie between two units can go either way on another
 machine. So a different minimal set is a warning, not a mismatch.
 
+Each random draw and the spread of the draws are warnings too (#13764). On another CPU, one
+draw's ablated pass can give a different number, although the drawn units are the same. A
+record from an Apple M1 CPU differed from x86 on one draw of four. No conclusion reads a
+single draw. The mean of the draws (``random coverage``) and the number of draws must
+agree.
+
 The narration is LLM text and is not reproduced. Each decimal or percentage that it quotes
 is looked for among the record's numbers (:func:`unquoted_numbers`). The narrator also
 read numbers that the record doesn't keep, such as the plan's gains. So a number that
@@ -289,7 +295,8 @@ def _coverage(report, record, coverage: dict) -> None:
         report.same("coverage detail", detail is None, found is None)
         return
     for name in ("random_spread", "heads_only", "poles_only"):
-        report.number(f"coverage {name}", getattr(detail, name), getattr(found, name), SHARE_SCALE)
+        report.number(f"coverage {name}", getattr(detail, name), getattr(found, name),
+                      SHARE_SCALE, warn=name == "random_spread")  # fmt: skip
     report.same("explained heads by layer", detail.heads_kept, found.heads_kept)
     report.same("minimal set", detail.minimal_units, found.minimal_units, warn=True)
     report.number("minimal set's coverage", detail.minimal_coverage, found.minimal_coverage,
@@ -327,8 +334,9 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
         if again is None or len(again) != len(values):
             report.same(f"{label} reading", len(values), None if again is None else len(again))
             continue
-        peak = max(map(abs, values), default=1.0) or 1.0
-        for i, (a, b) in enumerate(zip(values, again, strict=True)):
+        peak = max([*map(abs, values), 0.0]) or 1.0  # a reading of zeros has scale 1
+        pairs = zip(values, again, strict=True)  # pragma: no mutate, equivalent: same lengths
+        for i, (a, b) in enumerate(pairs):
             report.number(f"{label} reading at token {i}", a, b, peak)
     if want.ablation and got.ablation:
         report.same("top token of the ablation table", want.ablation[0]["token"],
@@ -340,8 +348,9 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
             report.number(f"{row['token']!r} {side} ablation", row[side], found.get(side),
                           SHARE_SCALE)  # fmt: skip
     report.same("random draws", len(want.random_draws), len(got.random_draws))
-    for i, (a, b) in enumerate(zip(want.random_draws, got.random_draws, strict=False)):
-        report.number(f"random draw {i}", a, b, SHARE_SCALE)
+    draws = zip(want.random_draws, got.random_draws, strict=False)  # pragma: no mutate, equivalent
+    for i, (a, b) in enumerate(draws):
+        report.number(f"random draw {i}", a, b, SHARE_SCALE, warn=True)  # (module docstring)
 
 
 NUMBER = re.compile(r"(?<![\w.])[-+−]?\d+\.\d+%?|(?<![\w.])\d+%")
