@@ -19,6 +19,7 @@ from __future__ import annotations
 from pathlib import Path
 
 TOL = 1e-6
+ROUTE_SEED = 5220  # the seed of a route sample (--route-sample): the issue that set it
 
 
 def answer_records(wiki_dir: Path, model: str) -> list:
@@ -74,6 +75,42 @@ def explanation_records(wiki_dir: Path, model: str) -> list:
         if (chosen := best(mine)) is not None:
             out.append(chosen)
     return out
+
+
+def sample(records: list, size: int | None, seed: int = ROUTE_SEED) -> list:
+    """A seeded random sample of ``size`` explanation records, sorted by prompt.
+
+    Each route takes about a minute on each side, so a report on every route of a large
+    registry takes hours. A sample of 50 routes, as the held-out prompts of a fix record
+    (#13533), takes much less time (#5220). The records are sorted by prompt and record id
+    before the draw, so the same registry gives the same sample in each run.
+
+    Args:
+        records: The explanation records, as :func:`explanation_records` gives them.
+        size: The sample's size, or None for every record. With no more records than
+            ``size``, every record.
+        seed: The seed of the draw.
+
+    Returns:
+        The sampled records, sorted by prompt and record id.
+
+    Examples:
+        >>> from types import SimpleNamespace as R
+        >>> recs = [R(prompt=p, id="x") for p in "dcba"]
+        >>> [r.prompt for r in sample(recs, None)]
+        ['a', 'b', 'c', 'd']
+        >>> [r.prompt for r in sample(recs, 9)]
+        ['a', 'b', 'c', 'd']
+        >>> [r.prompt for r in sample(recs, 2, seed=0)]
+        ['b', 'd']
+    """
+    import random
+
+    ordered = sorted(records, key=lambda r: (r.prompt, r.id))
+    if size is None or size >= len(ordered):
+        return ordered
+    keep = sorted(random.Random(seed).sample(range(len(ordered)), size))
+    return [ordered[i] for i in keep]
 
 
 def side_means(sides: dict, key: str, texts: list[str], tokens: int) -> dict:
