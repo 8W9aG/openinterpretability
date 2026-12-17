@@ -68,7 +68,7 @@ def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, 
     torch.manual_seed(1)
     batches = [torch.randint(1, VOCAB, (2, 16))]
     inputs = SimpleNamespace(explained=["L1/N3+"], token_id=5)
-    explanation = SimpleNamespace(prompt="abcd", position=3, inputs=inputs)
+    explanation = SimpleNamespace(prompt="abcd", position=3, prompt_id="pid", inputs=inputs)
     prompts = [{"prompt": "abcd", "position": -1, "answer": "e", "token_id": 5}]
     given = Inputs([_verified(record)], batches, prompts, 2, set(), report.edited(ops),
                    explanations=[explanation], texts=TEXTS, means_tokens=40,
