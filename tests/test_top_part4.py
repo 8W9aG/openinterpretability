@@ -536,8 +536,9 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(
         cli_build,
         "_load",
-        lambda w: call_order.append(("load", w))
-        or ("ARCH", ["R1"], {"draws": "D", "stops": "S"}, 2.25),
+        lambda w: (
+            call_order.append(("load", w)) or ("ARCH", ["R1"], {"draws": "D", "stops": "S"}, 2.25)
+        ),
     )
     monkeypatch.setattr(wiring_backfill, "load_rows", lambda p: ("wr", p))
     monkeypatch.setattr(corpus, "load_sources", lambda ps: ("cs", list(ps)))

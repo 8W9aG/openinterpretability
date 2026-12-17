@@ -21,6 +21,13 @@ def pole_scans(neuron, n: int = 3) -> dict | None:
     Returns:
         ``{"poles": [...], "shared": experiment or None}``, with one entry for each pole of
         the neuron. None for a unit that is not a neuron, or when no pole has an example.
+
+    Examples:
+        >>> from openinterpretability.builder.tree import UnitNode
+        >>> pole_scans(UnitNode("m", 0, 0, "h.html", kind="attn_head")) is None
+        True
+        >>> pole_scans(UnitNode("m", 0, 0, "n.html")) is None  # no experiment, no example
+        True
     """
     if not neuron.is_neuron:
         return None
