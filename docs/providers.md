@@ -81,6 +81,32 @@ scripts/issue-loop.sh --harness agy
 - **Reviews.** `.agents/hooks.json` runs `openinterpretability/core/isolation.py --antigravity` on `PreToolUse` and denies blocked paths or shell tools for `neuron-reviewer` and `answer-reviewer`, even under `--dangerously-skip-permissions` (#8431). Records are marked `agent_product: antigravity-loop` (`docs/PROTOCOL.md`).
 - **Output.** The loop prints each step as for Claude Code. It writes the session's result in the same fields, so `costs` and `loop-tokens` work. Antigravity reports no cost, so budgets don't count these sessions.
 
+## Codex CLI
+
+`--harness codex` runs each loop session with OpenAI's [Codex CLI](https://github.com/openai/codex) in place of Claude Code (#9621). The Codex session drives each experiment and proposes. A model from another provider reviews, outside the session.
+
+**Prerequisites.** Install Git, Python 3.11+, uv and the GitHub CLI as the README says, and run `gh auth login`. Install the Codex CLI (`npm i -g @openai/codex` with Node 18 or later, `brew install codex`, or a release binary), and run `codex login` once. `$CODEX_BIN` names another binary. Set the reviewer's API key, for example `DEEPSEEK_API_KEY` ([API keys](#api-keys)). Claude Code is not needed.
+
+**Run it** from a fresh clone:
+
+```bash
+gh repo fork 8W9aG/openinterpretability --clone
+cd openinterpretability
+scripts/experiment-loop.sh --harness codex --proposer external/<the Codex model> --reviewer deepseek/deepseek-flash
+```
+
+- `--proposer external/<the Codex model>` makes the Codex session answer each proposer prompt with its `neuron-proposer` subagent. Give the model that Codex runs, for example the one that `--driver` names. Without `--driver`, Codex uses its own default model.
+- `--reviewer` takes any LiteLLM model that is not OpenAI's. `verify` then calls it directly with the review prompt alone, so the reviewer sees no records and no activations. The loop warns about an `openai/` reviewer. `--reviewer-provider <name>` also works, but it runs the review in a Claude Code session.
+- The loop refuses an `external/` reviewer without `--reviewer-provider`. A Codex `PreToolUse` hook does not say which subagent made a call, so the Codex session can't isolate a reviewer subagent (`docs/PROTOCOL.md`).
+- `scripts/issue-loop.sh --harness codex` works issues the same way.
+
+**Stop it.** Press Ctrl+C once to stop after the current session, or twice to stop at once. From another terminal, run `scripts/experiment-loop.sh --stop`. `--max N` stops after N experiments. The stop file stops every loop on the machine (`scripts/experiment-loop.sh --help`).
+
+- **Skills and agents.** Codex reads skills from `.agents/skills`, a link to `.claude/skills`. It reads custom agents from `.codex/agents/*.toml`, which `scripts/codex_agents.py` writes from `.claude/agents`, without the two reviewers. Run that script after you change an agent, or a test fails. The agents take the session's model.
+- **Permissions.** Each session runs with `--dangerously-bypass-approvals-and-sandbox`, as an `agy` session approves every tool call. The session needs the network for `gh` and `git push`. Codex can't limit one subagent's tools, so the judge's rules hold by instruction only. Give `--judge <model>` for a judge outside the session.
+- **Output.** The loop prints each step as for Claude Code, and writes the session's result in the same fields, so `costs` and `loop-tokens` work. Codex reports no cost, so budgets don't count these sessions. Records are marked `agent_product: codex-loop`.
+- **Not yet verified.** No one has run a complete experiment through this path from a fresh clone yet (#9621).
+
 ## Provider notes
 
 - **DeepSeek.** Claude Code's tool search causes a 422 error on `tool_definition`, so the profile sets `ENABLE_TOOL_SEARCH=false`. The context limit is 1M tokens, and a session can pass it. So the profile compacts at 800,000 tokens (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`).

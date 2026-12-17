@@ -26,10 +26,15 @@ on the pair that `open-interpretability provider pair` chooses from the API keys
 turn the choice off. With no key or no judge model, a Claude session drives, with the
 defaults below.
 
-  --harness NAME       claude (default) or agy: the CLI that runs each session. agy is
+  --harness NAME       claude (default), agy or codex: the CLI that runs each session. agy is
                        Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
                        .agents/agents and .agents/hooks.json, approves every tool call,
-                       and marks its records agent_product=antigravity-loop
+                       and marks its records agent_product=antigravity-loop. codex is
+                       OpenAI's Codex CLI ($CODEX_BIN): it reads .agents/skills and
+                       .codex/agents, approves every tool call with no sandbox, and marks
+                       its records agent_product=codex-loop. Its reviewer must not be an
+                       external/ model that the session answers: give --reviewer <a LiteLLM
+                       model> or --reviewer-provider (docs/providers.md, #9621)
   --skill NAME         land-experiment (default) or next-issue: what each session does.
                        scripts/issue-loop.sh is this script with --skill next-issue.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
@@ -109,6 +114,9 @@ source "$REPO/scripts/loop-worktree.sh"
 # next_idle and idle_rest: the wait after a session with nothing to do (#10218).
 # shellcheck source=scripts/loop-idle.sh
 source "$REPO/scripts/loop-idle.sh"
+# check_harness: the checks and settings of each --harness (#8430, #9621).
+# shellcheck source=scripts/loop-harness.sh
+source "$REPO/scripts/loop-harness.sh"
 PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
@@ -194,15 +202,7 @@ STEP_MODELS=""
 [[ -n $REVIEWER_PROVIDER ]] && STEP_MODELS+=" --reviewer-provider $REVIEWER_PROVIDER"
 STEP_MODELS+=" --judge $JUDGE"
 
-case $HARNESS in
-  claude) command -v "$CLAUDE_BIN" >/dev/null || { echo "claude not found; set CLAUDE_BIN" >&2; exit 1; } ;;
-  agy)
-    command -v "${AGY_BIN:-agy}" >/dev/null || { echo "agy not found; set AGY_BIN" >&2; exit 1; }
-    [[ -n $PROVIDER ]] && { echo "--provider is for Claude Code; agy has its own models" >&2; exit 2; }
-    [[ -z $DRIVER_GIVEN ]] && DRIVER="" # agy's own default model
-    export OPENINTERPRETABILITY_AGENT_PRODUCT=antigravity-loop ;; # marks every record (#8430)
-  *) echo "unknown --harness: $HARNESS (claude or agy)" >&2; exit 2 ;;
-esac
+check_harness
 export CLAUDE_BIN # read by `open-interpretability claude-session`, which launches each session
 # A provider's profile sets the environment and the model, so `--model` is passed once.
 if [[ -n $PROVIDER && -z $DRIVER_GIVEN ]]; then
