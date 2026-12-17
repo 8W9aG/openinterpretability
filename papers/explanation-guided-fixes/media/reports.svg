@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 443" width="760" height="443" role="img">
+<title>closed-form edit (F): 13 flipped by the fix, 26 by the random change; copy heads (A), rank 1: 38 flipped by the fix, 39 by the random change; fact-layer MLPs (B), rank 1: 40 flipped by the fix, 43 by the random change; placebo (P), rank 1: 43 flipped by the fix, 39 by the random change; every MLP (C), rank 1: 45 flipped by the fix, 53 by the random change; MEMIT + random heads, rank 1: 53 flipped by the fix, 48 by the random change; early MLPs, rank 4: 69 flipped by the fix, 68 by the random change; random heads (D), rank 1: 81 flipped by the fix, 65 by the random change</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="443" rx="10"/>
+<text x="20.0" y="30.0" class="title">4 of 8 fixes flip more explained neurons than a random change at the same</text>
+<text x="20.0" y="53.0" class="title">sites, by 1 to 16 of them</text>
+<text x="20.0" y="73.0" class="sub">Each row is one fix&#x27;s interference report on the 817 neuron poles whose explanation</text>
+<text x="20.0" y="91.0" class="sub">passed our adversarial review. A circle is the fix, a triangle its matched random change.</text>
+<path class="grid" d="M230.0 139.0L230.0 395.0"/>
+<text x="230.0" y="410.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M324.0 139.0L324.0 395.0"/>
+<text x="324.0" y="410.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M418.0 139.0L418.0 395.0"/>
+<text x="418.0" y="410.0" class="small" text-anchor="middle">40</text>
+<path class="grid" d="M512.0 139.0L512.0 395.0"/>
+<text x="512.0" y="410.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M606.0 139.0L606.0 395.0"/>
+<text x="606.0" y="410.0" class="small" text-anchor="middle">80</text>
+<path class="grid" d="M700.0 139.0L700.0 395.0"/>
+<text x="700.0" y="410.0" class="small" text-anchor="middle">100</text>
+<text x="20.0" y="159.0" class="small">closed-form edit (F)</text>
+<path class="grid" d="M291.1 155.0L352.2 155.0"/>
+<path class="fneutral" d="M352.2 149.0L358.2 159.8L346.2 159.8Z"/>
+<circle class="fc2 ring" cx="291.1" cy="155.0" r="6"/>
+<text x="20.0" y="191.0" class="small">copy heads (A), rank 1</text>
+<path class="grid" d="M408.6 187.0L413.3 187.0"/>
+<path class="fneutral" d="M413.3 181.0L419.3 191.8L407.3 191.8Z"/>
+<circle class="fc2 ring" cx="408.6" cy="187.0" r="6"/>
+<text x="20.0" y="223.0" class="small">fact-layer MLPs (B), rank 1</text>
+<path class="grid" d="M418.0 219.0L432.1 219.0"/>
+<path class="fneutral" d="M432.1 213.0L438.1 223.8L426.1 223.8Z"/>
+<circle class="fc2 ring" cx="418.0" cy="219.0" r="6"/>
+<text x="20.0" y="255.0" class="small">placebo (P), rank 1</text>
+<path class="grid" d="M432.1 251.0L413.3 251.0"/>
+<path class="fneutral" d="M413.3 245.0L419.3 255.8L407.3 255.8Z"/>
+<circle class="fc2 ring" cx="432.1" cy="251.0" r="6"/>
+<text x="20.0" y="287.0" class="small">every MLP (C), rank 1</text>
+<path class="grid" d="M441.5 283.0L479.1 283.0"/>
+<path class="fneutral" d="M479.1 277.0L485.1 287.8L473.1 287.8Z"/>
+<circle class="fc2 ring" cx="441.5" cy="283.0" r="6"/>
+<text x="20.0" y="319.0" class="small">MEMIT + random heads, rank 1</text>
+<path class="grid" d="M479.1 315.0L455.6 315.0"/>
+<path class="fneutral" d="M455.6 309.0L461.6 319.8L449.6 319.8Z"/>
+<circle class="fc2 ring" cx="479.1" cy="315.0" r="6"/>
+<text x="20.0" y="351.0" class="small">early MLPs, rank 4</text>
+<path class="grid" d="M554.3 347.0L549.6 347.0"/>
+<path class="fneutral" d="M549.6 341.0L555.6 351.8L543.6 351.8Z"/>
+<circle class="fc2 ring" cx="554.3" cy="347.0" r="6"/>
+<text x="20.0" y="383.0" class="small">random heads (D), rank 1</text>
+<path class="grid" d="M610.7 379.0L535.5 379.0"/>
+<path class="fneutral" d="M535.5 373.0L541.5 383.8L529.5 383.8Z"/>
+<circle class="fc2 ring" cx="610.7" cy="379.0" r="6"/>
+<text x="465.0" y="426.0" class="small" text-anchor="middle">explained poles that fail their test prompts (of 817)</text>
+</svg>

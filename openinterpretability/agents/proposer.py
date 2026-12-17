@@ -197,6 +197,9 @@ class ProposerAgent(LLMAgent):
             histogram: Optional scan activation histogram used for active-share notes.
             weak_sample: Optional scan examples sampled from the weak activation band.
             near_misses: Optional corpus windows like the top examples, not strongly active.
+
+        Returns:
+            Structured hypothesis draft, refined on the model when ``runner`` is given.
         """
         prompt = self.proposal_prompt(
             identifier, examples, lens, confounds, correlated, head_profile, attribution,
@@ -260,6 +263,9 @@ class ProposerAgent(LLMAgent):
             histogram: Optional scan activation histogram used for active-share notes.
             weak_sample: Optional scan examples sampled from the weak activation band.
             near_misses: Optional corpus windows like the top examples, not strongly active.
+
+        Returns:
+            Prompt text with scan snippets, statistics, confounds and related notes.
         """
         prompt = f"{identifier.noun.capitalize()}: {identifier}\n\n"
         if first_token_floor:
@@ -336,6 +342,23 @@ class ProposerAgent(LLMAgent):
             first_token_floor: Whether the unit has a first-token floor, or None if unknown.
             superposition_profile: Optional superposition profile stored on the submission.
             manifold: Optional activation manifold summary stored on the submission.
+
+        Returns:
+            Audit submission holding the draft's claims and any measured evidence.
+
+        Examples:
+            >>> from openinterpretability.core.schemas import NeuronIdentifier
+            >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=1, pole="positive")
+            >>> cf = CounterfactualDraft(
+            ...     base_prompt="a", counterfactual_prompt="b", expected_delta=0.5, rationale="r"
+            ... )
+            >>> draft = HypothesisDraft(
+            ...     explanation="Fires on a.", activating_tokens=["a"],
+            ...     mechanism="retrospective", counterfactuals=[cf, cf, cf],
+            ... )
+            >>> sub = ProposerAgent(model="openai/gpt-5").build_submission(ident, draft)
+            >>> (sub.natural_language_explanation, len(sub.counterfactuals))
+            ('Fires on a.', 3)
         """
         max_act = max((e.max_activation for e in examples), default=0.0) or None
         pairs, lookahead = draft_claims(draft)
@@ -380,6 +403,25 @@ def draft_claims(draft: HypothesisDraft) -> tuple[list[CounterfactualPair], Look
 
     Args:
         draft: Hypothesis draft whose counterfactuals and mechanism claim are extracted.
+
+    Returns:
+        Tuple ``(pairs, lookahead)`` with unedited pairs dropped and zero measured KL.
+
+    Examples:
+        >>> cf = CounterfactualDraft(
+        ...     base_prompt="a", counterfactual_prompt="b", expected_delta=0.5, rationale="r"
+        ... )
+        >>> same = CounterfactualDraft(
+        ...     base_prompt="a", counterfactual_prompt="a", expected_delta=0.0, rationale="r"
+        ... )
+        >>> draft = HypothesisDraft(
+        ...     explanation="Fires on a.", activating_tokens=["a"],
+        ...     mechanism="lookahead", target_upcoming_tokens=["x"],
+        ...     counterfactuals=[cf, cf, same],
+        ... )
+        >>> pairs, lookahead = draft_claims(draft)
+        >>> (len(pairs), lookahead.is_lookahead)
+        (2, True)
     """
     pairs = [
         CounterfactualPair(
@@ -407,6 +449,9 @@ def measure_claims(runner, unit: Unit, pairs, lookahead: LookaheadProfile, max_a
         pairs: Counterfactual pairs whose observed deltas are measured.
         lookahead: Claimed lookahead profile updated with measured ablation KL.
         max_act: Maximum scan activation used to normalize each observed delta.
+
+    Returns:
+        Tuple ``(pairs, lookahead)`` with observed deltas and measured ablation KL filled in.
     """
     pairs = [
         pair.model_copy(update={"observed_delta": observed_delta(runner, unit, pair, max_act)})
@@ -428,6 +473,9 @@ def observed_delta(
         unit: Audited unit whose peak activation strength is measured.
         pair: Counterfactual pair holding base and counterfactual prompts.
         scale: Normalization factor, usually the unit's maximum scan activation.
+
+    Returns:
+        Normalized ``(base - counterfactual) / scale`` delta rounded to 6 decimals.
     """
     base = max_strength(runner, unit, pair.base_prompt)
     cf = max_strength(runner, unit, pair.counterfactual_prompt)

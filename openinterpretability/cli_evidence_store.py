@@ -32,8 +32,31 @@ def _added(wiki_dir: Path, base_ref: str) -> list[Path]:
     """
     from openinterpretability.checks import changed_records
     from openinterpretability.reproduce_explanation import is_explanation
+    from openinterpretability.reproduce_fix import is_fix
 
-    return [p for p in changed_records(wiki_dir, base_ref) if not is_explanation(p)]
+    # Explanation and fix records are reproducible too (#13621), but they have no blobs.
+    changed = changed_records(wiki_dir, base_ref)
+    return [p for p in changed if not is_explanation(p) and not is_fix(p)]
+
+
+def _added_patches(wiki_dir: Path, base_ref: str) -> list[Path]:
+    """The patch records added or changed since ``base_ref``: their tensors ride too (#13495).
+
+    Args:
+        wiki_dir: Registry root directory.
+        base_ref: Git base ref to diff against.
+
+    Returns:
+        The paths of the patch records.
+    """
+    from openinterpretability.patches.store import patches_dir
+
+    diff = subprocess.run(
+        ["git", "diff", "--name-only", "--no-renames", "--diff-filter=AMT", f"{base_ref}...HEAD",
+         "--", str(patches_dir(wiki_dir))],
+        capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+    return [Path(name) for name in diff.splitlines() if name.endswith(".json")]
 
 
 @cli.group()
@@ -46,7 +69,7 @@ def evidence() -> None:
 @base_ref_option
 @click.option("--remote", default="origin", show_default=True)
 def push(wiki_dir: Path, base_ref: str, remote: str) -> None:
-    """Push the blobs of the records this branch adds to evidence/<branch>.
+    """Push the blobs of the records and patches this branch adds to evidence/<branch>.
 
     \f
     Args:
@@ -56,16 +79,20 @@ def push(wiki_dir: Path, base_ref: str, remote: str) -> None:
     """
     from openinterpretability.evidence_branch import push as push_blobs
     from openinterpretability.evidence_branch import record_refs
+    from openinterpretability.patches.tensors import patch_refs
 
     shas = record_refs(_added(wiki_dir, base_ref))
-    if not shas:
-        click.echo("No slim record on this branch: nothing to push.")
+    tensors = patch_refs(_added_patches(wiki_dir, base_ref))
+    if not shas and not tensors:
+        click.echo("No slim record or patch on this branch: nothing to push.")
         return
     branch = subprocess.run(
         ["git", "branch", "--show-current"], capture_output=True, text=True, check=True
     ).stdout.strip()
-    target = push_blobs(branch, shas, remote)
-    click.echo(f"Pushed {len(shas)} evidence blobs to {remote}/{target}.")
+    target = push_blobs(branch, shas, remote, tensors)
+    click.echo(
+        f"Pushed {len(shas)} evidence blobs and {len(tensors)} tensors to {remote}/{target}."
+    )
 
 
 @evidence.command()
@@ -119,10 +146,12 @@ def publish(wiki_dir: Path, remote: str) -> None:
     from openinterpretability.core.evidence import EVIDENCE_REPO
     from openinterpretability.core.paths import experiments_dir
     from openinterpretability.evidence_branch import fetch_branches, publish_missing
+    from openinterpretability.patches.store import patches_dir
 
     fetch_branches(remote)
     records = sorted(experiments_dir(wiki_dir).rglob("*.json"))
-    uploaded, missing = publish_missing(records)
+    patches = sorted(patches_dir(wiki_dir).rglob("*.json"))
+    uploaded, missing = publish_missing(records, patches=patches)
     click.echo(f"Uploaded {uploaded} evidence blobs to {EVIDENCE_REPO}.")
     if missing:
         raise click.ClickException(f"{len(missing)} blobs are on no evidence branch: {missing}")
@@ -132,16 +161,17 @@ def publish(wiki_dir: Path, remote: str) -> None:
 @wiki_dir_option()
 @base_ref_option
 def verify(wiki_dir: Path, base_ref: str) -> None:
-    """Fail unless each record this branch adds has its evidence, with the right hashes.
+    """Fail unless each record and patch this branch adds has its blobs, with the right hashes.
 
     \f
     Args:
         wiki_dir: Registry root directory containing experiment records.
         base_ref: Git base ref used to find records added on this branch.
     """
-    from openinterpretability.evidence_branch import unresolved
+    from openinterpretability.evidence_branch import unresolved, unresolved_tensors
 
     problems = unresolved(_added(wiki_dir, base_ref))
+    problems += unresolved_tensors(_added_patches(wiki_dir, base_ref))
     for problem in problems:
         click.echo(problem, err=True)
     if problems:
@@ -149,4 +179,4 @@ def verify(wiki_dir: Path, base_ref: str) -> None:
             f"{len(problems)} records lack their evidence. Run `open-interpretability evidence "
             "push` on the branch, then run the checks again."
         )
-    click.echo("Every added record has its evidence.")
+    click.echo("Every added record and patch has its blobs.")

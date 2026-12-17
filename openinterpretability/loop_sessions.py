@@ -126,7 +126,9 @@ def session_iteration(options: el.Options, plan_next, claims) -> el.Result:
     code = run.session.run(prompt, Path.cwd(), result, log, run.log_dir / f"{stamp}.costs.jsonl")
     if code:
         raise el.LoopError(f"claude exited {code} (a usage limit?); see {log}")
-    return _result(result_line(session_text(result)), log, options, slug, started)
+    return _result(
+        result_line(session_text(result)), log, options, slug, started, kind=plan.choice.kind
+    )
 
 
 def is_scan(step) -> bool:
@@ -232,13 +234,16 @@ class NothingRan(el.LoopError):
         self.nothing_ran = slug
 
 
-def landed_pr(slug: str, since: datetime, prs=None) -> tuple[str, bool] | None:
+def landed_pr(slug: str, kind: str, since: datetime, prs=None) -> tuple[str, bool] | None:
     """A PR on ``slug``'s unit opened since ``since``, when a session printed no result line.
 
     A session can land its record and still end without a ``RESULT:`` line (#6066, #6069).
+    Only a PR from this repository counts, on the branch that the draw claims (#6691). A
+    fork's PR can use the same branch name, and another unit's key can start with this one.
 
     Args:
         slug: The unit's slug.
+        kind: The draw's kind, which names the branch (:func:`.draw_steps.claim_branch`).
         since: When the session started.
         prs: ``gh pr list`` rows, for a test; read from GitHub when None.
 
@@ -247,22 +252,26 @@ def landed_pr(slug: str, since: datetime, prs=None) -> tuple[str, bool] | None:
 
     Examples:
         >>> rows = [{"headRefName": "experiment/m-L1-N2-positive-revise-1124010203",
-        ...          "createdAt": "2026-11-24T01:02:30Z", "url": "u", "state": "MERGED"}]
+        ...          "createdAt": "2026-11-24T01:02:30Z", "url": "u", "state": "MERGED",
+        ...          "isCrossRepository": False}]
         >>> start = datetime(2026, 11, 24, 1, 2, tzinfo=UTC)
-        >>> landed_pr("m/L1/N2-positive", start, rows), landed_pr("m/L1/N3-positive", start, rows)
-        (('u', True), None)
+        >>> landed_pr("m/L1/N2-positive", "revise", start, rows)
+        ('u', True)
+        >>> landed_pr("m/L1/N3-positive", "revise", start, rows)
     """
+    from openinterpretability.draw_steps import claim_branch_pattern
     from openinterpretability.planner import claim_key
 
     if prs is None:
         listed = ["gh", "pr", "list", "--state", "all", "--limit", "100",
-                  "--json", "headRefName,createdAt,url,state"]  # fmt: skip
+                  "--json", "headRefName,createdAt,url,state,isCrossRepository"]  # fmt: skip
         done = subprocess.run(listed, capture_output=True, text=True, check=False)
         prs = json.loads(done.stdout or "[]") if done.returncode == 0 else []
-    head = f"experiment/{claim_key(slug)}"
+    branch = claim_branch_pattern(kind, claim_key(slug))
     for pr in prs:
-        opened = datetime.fromisoformat(pr["createdAt"])  # Python 3.11 reads the Z
-        if pr["headRefName"].startswith(head) and opened >= since:
+        if pr["isCrossRepository"] or not branch.fullmatch(pr["headRefName"]):
+            continue  # a fork's PR, or another unit's or kind's branch
+        if datetime.fromisoformat(pr["createdAt"]) >= since:  # Python 3.11 reads the Z
             return pr["url"], pr["state"] == "MERGED"
     return None
 
@@ -341,7 +350,7 @@ def _nothing_landed(slug: str, since: datetime | None, why: str, log: Path, stra
 
 def _result(line: str | None, log: Path, options: el.Options, slug: str,
             since: datetime | None, find=landed_pr,
-            strand=stranded_branch) -> el.Result:  # fmt: skip
+            strand=stranded_branch, *, kind: str) -> el.Result:  # fmt: skip
     """The iteration's result from the session's ``RESULT:`` line; its PR's records kept.
 
     Args:
@@ -352,6 +361,7 @@ def _result(line: str | None, log: Path, options: el.Options, slug: str,
         since: When the session started.
         find: Finds that PR (:func:`landed_pr`).
         strand: Finds a branch that the session pushed with no PR (:func:`stranded_branch`).
+        kind: The draw's kind, which names the branch that ``find`` looks for.
 
     Returns:
         The result.
@@ -362,7 +372,7 @@ def _result(line: str | None, log: Path, options: el.Options, slug: str,
     """
     parts = (line or "").split()  # pragma: no mutate, equivalent: any one word is under 4 parts
     if len(parts) < 4 or parts[0] == "none":
-        found = find(slug, since) if slug and since else None
+        found = find(slug, kind, since) if slug and since else None
         if found is None:
             _nothing_landed(slug, since, line or "no RESULT line", log, strand)
         said, url, merged = "unknown", found[0], found[1]

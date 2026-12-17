@@ -6,12 +6,20 @@ from openinterpretability.agents.proposer import (
     HypothesisDraft,
     ProposerAgent,
     dropped_note,
+    format_dictionary_profile,
     format_input_attribution,
     format_review_examples,
+    measure_claims,
     snippet,
 )
 from openinterpretability.core.attribution import AttributedToken, ContextExample, InputAttribution
-from openinterpretability.core.schemas import ActivatingExample, NeuronIdentifier
+from openinterpretability.core.schemas import (
+    ActivatingExample,
+    CounterfactualPair,
+    DictionaryProfile,
+    LookaheadProfile,
+    NeuronIdentifier,
+)
 
 
 def attribution(examples, **fields):
@@ -81,4 +89,45 @@ def test_a_draft_built_without_a_runner_keeps_its_claims_unmeasured():
                             mechanism="retrospective", counterfactuals=[pair] * 3)  # fmt: skip
     sub = ProposerAgent("openai/test").build_submission(ident, draft)
     assert sub.natural_language_explanation == "Fires on repeated letters."
+    assert sub.max_activation is None
     assert [cf.observed_delta for cf in sub.counterfactuals] == [None] * 3
+
+
+def test_proposal_prompt_keeps_exact_separators_for_dictionary_and_attribution():
+    ident = NeuronIdentifier(model_name="toy", layer=1, neuron_idx=2, pole="positive")
+    ex = ActivatingExample(
+        text="hello", tokens=["hello"], activations=[1.0], max_activation=1.0, max_token_index=0
+    )
+    prof = DictionaryProfile(
+        kind="sae", repo="r", path="p", input_site="mlp_out",
+        activation="relu", n_features=64, density=0.05, tokens=100,
+    )  # fmt: skip
+    attr = attribution([
+        ContextExample(
+            example=0, peak_token="hello", tokens=1, steps=4, converged=True,
+            top=[AttributedToken(offset=0, token="hello", attribution=1.0)], completeness_error=0.0,
+        )
+    ])  # fmt: skip
+    prompt = ProposerAgent.proposal_prompt(ident, [ex], dictionary_profile=prof, attribution=attr)
+    dict_text = format_dictionary_profile(prof)
+    assert "trained on this layer's MLP," in dict_text
+    assert dict_text + "\nTop-activating" in prompt
+    assert "\n" + format_input_attribution(attr) in prompt
+    assert "XX" not in prompt
+
+
+def test_measure_claims_records_measured_kl_divergence(mocker):
+    from openinterpretability.agents import proposer
+
+    mocker.patch.object(proposer, "observed_delta", return_value=0.5)
+    mocker.patch.object(
+        proposer,
+        "ablation_profile",
+        return_value=LookaheadProfile(is_lookahead=False, kl_divergence=0.42),
+    )
+    pair = CounterfactualPair(base_prompt="a", counterfactual_prompt="b", expected_delta=0.5)
+    lookahead = LookaheadProfile(is_lookahead=False, kl_divergence=0.0)
+    unit = mocker.Mock()
+    pairs, updated = measure_claims("runner", unit, [pair], lookahead, 2.0)
+    assert pairs[0].observed_delta == 0.5
+    assert updated.kl_divergence == 0.42

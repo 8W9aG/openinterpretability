@@ -13,10 +13,10 @@ uv run open-interpretability provider list     # each profile, its model, and wh
 | Profile | Driver model | How Claude Code reaches it | Key |
 | --- | --- | --- | --- |
 | `anthropic` | `claude-haiku-5-5` | directly | `ANTHROPIC_API_KEY`, or Claude Code's own login |
+| `haiku` | `claude-haiku-5-5` | directly, in a Claude Code session. The default reviewer (#13183) | `ANTHROPIC_API_KEY`, or Claude Code's own login |
 | `sonnet` | `claude-sonnet-5-5` | directly, at `https://api.anthropic.com`, so plain calls work too | `ANTHROPIC_API_KEY` |
 | `deepseek` | `deepseek-flash[1m]` | DeepSeek's Anthropic-compatible API | `DEEPSEEK_API_KEY` |
 | `zai` | `glm-5.3-flash[1m]` | Z.ai's Anthropic-compatible API | `ZAI_API_KEY` |
-| `muse` | `muse-spark-1.3-contributor` | Meta's Anthropic-compatible API | `MUSE_API_KEY` |
 | `gemini` | `gemini/gemini-3.8-flash` | a LiteLLM proxy on port 4000 | `GEMINI_API_KEY` |
 | `grok` | Grok, through the proxy | a LiteLLM proxy on port 4001 | `XAI_API_KEY` |
 
@@ -39,19 +39,19 @@ uv run open-interpretability loop            # prints the pair and why, then run
 uv run open-interpretability provider pair   # prints the pair only
 ```
 
-- **Proposer:** the first profile of `PROPOSERS` that has a key, DeepSeek then Muse. It also mock-reviews each draft.
-- **Reviewer:** the first profile of `REVIEWERS` that has a key and another model than the proposer's, Muse then DeepSeek.
+- **Proposer:** the first profile of `PROPOSERS` that has a key, DeepSeek then Haiku. It also mock-reviews each draft.
+- **Reviewer:** the first profile of `REVIEWERS` that has a key and another model than the proposer's, Haiku then DeepSeek. Haiku took Muse's place before Meta deprecated Muse (#13183).
 - **Judge:** Jev, when a TypeSafe key is found. Otherwise give `--judge-model`.
 
-Both lists are in `openinterpretability/default_agents.py`, with the evidence for their order. With one key, that provider does both, and the loop says that the review is not independent. With no key, the loop stops and names the variables to set. An option always wins: `--ask`, `--provider`, or `--proposer` and `--reviewer` turn the choice off. `--batch` can't run this pair, so it still needs its models named.
+Both lists are in `openinterpretability/default_agents.py`, with the evidence for their order. A profile with `key_required = false`, such as `haiku`, counts as having a key, because Claude Code then uses its own login. It has no endpoint of its own, so its reviews run in a Claude Code session, not with a direct call. With one key, that provider does both, and the loop says that the review is not independent. With no key, the loop stops and names the variables to set. An option always wins: `--ask`, `--provider`, or `--proposer` and `--reviewer` turn the choice off. `--batch` can't run this pair, so it still needs its models named.
 
 `scripts/experiment-loop.sh` uses the same pair. It keeps its driving Claude session when an option names an agent or needs that session (`--driver`, `--harness`, `--max-turns`, `--budget` or `--daily-budget`). It also keeps it when no key or no judge is found.
 
 ## Drive a loop
 
 ```bash
-scripts/experiment-loop.sh --provider deepseek --proposer external/deepseek-flash --reviewer-provider muse
-scripts/experiment-loop.sh --provider muse --proposer external/muse-spark-1.3-contributor --reviewer-provider deepseek
+scripts/experiment-loop.sh --provider deepseek --proposer external/deepseek-flash --reviewer-provider haiku
+scripts/experiment-loop.sh --provider haiku --proposer external/claude-haiku-5-5 --reviewer-provider deepseek
 ```
 
 `--provider` sets the driver to the profile's model, so the script passes `--model` once. `--driver` still overrides it. Under a provider, every subagent of the session runs on that provider's model, whatever name the agent file gives. So `external/claude-…` there would be answered by the provider's model and recorded as Claude.
@@ -81,11 +81,36 @@ scripts/issue-loop.sh --harness agy
 - **Reviews.** `.agents/hooks.json` runs `openinterpretability/core/isolation.py --antigravity` on `PreToolUse` and denies blocked paths or shell tools for `neuron-reviewer` and `answer-reviewer`, even under `--dangerously-skip-permissions` (#8431). Records are marked `agent_product: antigravity-loop` (`docs/PROTOCOL.md`).
 - **Output.** The loop prints each step as for Claude Code. It writes the session's result in the same fields, so `costs` and `loop-tokens` work. Antigravity reports no cost, so budgets don't count these sessions.
 
+## Codex CLI
+
+`--harness codex` runs each loop session with OpenAI's [Codex CLI](https://github.com/openai/codex) in place of Claude Code (#9621). The Codex session drives each experiment and proposes. A model from another provider reviews, outside the session.
+
+**Prerequisites.** Install Git, Python 3.11+, uv and the GitHub CLI as the README says, and run `gh auth login`. Install the Codex CLI (`npm i -g @openai/codex` with Node 18 or later, `brew install codex`, or a release binary), and run `codex login` once. `$CODEX_BIN` names another binary. Set the reviewer's API key, for example `DEEPSEEK_API_KEY` ([API keys](#api-keys)). Claude Code is not needed.
+
+**Run it** from a fresh clone:
+
+```bash
+gh repo fork 8W9aG/openinterpretability --clone
+cd openinterpretability
+scripts/experiment-loop.sh --harness codex --proposer external/<the Codex model> --reviewer deepseek/deepseek-flash
+```
+
+- `--proposer external/<the Codex model>` makes the Codex session answer each proposer prompt with its `neuron-proposer` subagent. Give the model that Codex runs, for example the one that `--driver` names. Without `--driver`, Codex uses its own default model.
+- `--reviewer` takes any LiteLLM model that is not OpenAI's. `verify` then calls it directly with the review prompt alone, so the reviewer sees no records and no activations. The loop warns about an `openai/` reviewer. `--reviewer-provider <name>` also works, but it runs the review in a Claude Code session.
+- The loop refuses an `external/` reviewer without `--reviewer-provider`. A Codex `PreToolUse` hook does not say which subagent made a call, so the Codex session can't isolate a reviewer subagent (`docs/PROTOCOL.md`).
+- `scripts/issue-loop.sh --harness codex` works issues the same way.
+
+**Stop it.** Press Ctrl+C once to stop after the current session, or twice to stop at once. From another terminal, run `scripts/experiment-loop.sh --stop`. `--max N` stops after N experiments. The stop file stops every loop on the machine (`scripts/experiment-loop.sh --help`).
+
+- **Skills and agents.** Codex reads skills from `.agents/skills`, a link to `.claude/skills`. It reads custom agents from `.codex/agents/*.toml`, which `scripts/codex_agents.py` writes from `.claude/agents`, without the two reviewers. Run that script after you change an agent, or a test fails. The agents take the session's model.
+- **Permissions.** Each session runs with `--dangerously-bypass-approvals-and-sandbox`, as an `agy` session approves every tool call. The session needs the network for `gh` and `git push`. Codex can't limit one subagent's tools, so the judge's rules hold by instruction only. Give `--judge <model>` for a judge outside the session.
+- **Output.** The loop prints each step as for Claude Code, and writes the session's result in the same fields, so `costs` and `loop-tokens` work. Codex reports no cost, so budgets don't count these sessions. Records are marked `agent_product: codex-loop`.
+- **Not yet verified.** No one has run a complete experiment through this path from a fresh clone yet (#9621).
+
 ## Provider notes
 
 - **DeepSeek.** Claude Code's tool search causes a 422 error on `tool_definition`, so the profile sets `ENABLE_TOOL_SEARCH=false`. The context limit is 1M tokens, and a session can pass it. So the profile compacts at 800,000 tokens (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`).
 - **Z.ai GLM.** The profile also compacts at 800,000 tokens, below the 1M context.
-- **Muse Spark.** The profile turns off tool search, as for DeepSeek.
 - **Gemini and Grok.** They have no Anthropic-compatible API, so Claude Code talks to a local [LiteLLM](https://docs.litellm.ai/) proxy. `provider exec` starts the proxy when nothing listens on its port. It needs `litellm[proxy]` installed and a config file at the path in the profile (`~/.litellm-gemini.yaml` or `~/.litellm-grok.yaml`). The proxy reads the key from its environment variable.
 
 A Gemini proxy config:

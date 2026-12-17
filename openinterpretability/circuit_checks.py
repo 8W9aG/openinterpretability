@@ -28,6 +28,16 @@ def check_circuits(wiki_dir: Path, report, scope: set[Path] | None = None) -> No
         wiki_dir: Root wiki directory that holds ``circuits/``.
         report: Check report that collects every failure.
         scope: Optional set of record paths to check. ``None`` checks every record.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tmp = getfixture("tmp_path")
+        >>> (tmp / "circuits").mkdir()
+        >>> _ = (tmp / "circuits" / "bad.json").write_text("{}")
+        >>> issues = []
+        >>> check_circuits(tmp, SimpleNamespace(add=lambda p, m: issues.append((p.name, m))))
+        >>> issues[0][0], issues[0][1].startswith("not a valid circuit record:")
+        ('bad.json', True)
     """
     root = wiki_dir / CIRCUITS_WIKI
     if not root.exists():

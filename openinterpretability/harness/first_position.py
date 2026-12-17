@@ -36,6 +36,14 @@ def vocabulary(runner) -> list[int]:
 
     Args:
         runner: Hook runner providing the tokenizer and fallback embedding table.
+
+    Returns:
+        Token IDs from ``0`` to vocabulary size minus one, excluding special tokens.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> vocabulary(SimpleNamespace(tokenizer=[0, 1, 2]))
+        [0, 1, 2]
     """
     tokenizer = runner.tokenizer
     try:
@@ -53,6 +61,15 @@ def strengths_of(runner, strengths, batch_size: int = BATCH) -> torch.Tensor:
         runner: Hook runner holding the model, tokenizer, and target device.
         strengths: Callable mapping an encoded batch to per-token unit strengths.
         batch_size: Number of single-token inputs evaluated per forward batch.
+
+    Returns:
+        One-dimensional float32 CPU tensor of first-position strengths across :func:`vocabulary`.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(tokenizer=[0, 1, 2], device=torch.device("cpu"))
+        >>> strengths_of(runner, lambda b: b["input_ids"].float()).tolist()
+        [0.0, 1.0, 2.0]
     """
     vocab, out = vocabulary(runner), []
     for start in range(0, len(vocab), batch_size):
@@ -86,7 +103,23 @@ class NeuronReader:
         return self.runner.neuron_activations(inputs, self.layer, self.neuron, self.pole)
 
     def first_position(self) -> torch.Tensor:
-        """The pole's strength at the first position, on every token of the vocabulary."""
+        """The pole's strength at the first position, on every token of the vocabulary.
+
+        Returns:
+            One-dimensional float32 CPU tensor of pole strengths across the vocabulary.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> getfixture("monkeypatch").setenv(ENV, "off")
+            >>> runner = SimpleNamespace(
+            ...     model=torch.nn.Linear(2, 2),
+            ...     tokenizer=[0, 1, 2],
+            ...     device=torch.device("cpu"),
+            ...     neuron_activations=lambda b, layer, n: b["input_ids"].float() - 1.0,
+            ... )
+            >>> NeuronReader(runner, 0, 0, "positive").first_position().tolist()
+            [0.0, 0.0, 1.0]
+        """
         return pole_strength(self._raw(), self.pole)
 
     def _raw(self) -> torch.Tensor:

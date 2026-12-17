@@ -5,6 +5,7 @@ The command is ``open-interpretability explain``.
 
 from __future__ import annotations
 
+import contextlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,7 +14,7 @@ from types import SimpleNamespace
 import click
 from labinacan.progress import Stages
 
-from openinterpretability import explain_plan, explain_slots
+from openinterpretability import explain_plan, explain_slots, runner_cache
 from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_model_options
 from openinterpretability.cli_explain_helpers import (
     _answer,
@@ -185,14 +186,16 @@ def explain_command(  # long-function: one argument per option, then one line pe
     fix = patch_target(patch_ref, evidence_out, wiki_dir, model_name)
     if fix is not None and (complete or write_record or run is not None):
         raise click.UsageError("--patch writes evidence only: drop --run, --record and --complete")
-    runner = _load_runner(model_name, device, dtype) if fix else None
-    with patched(runner.model if runner else None, fix), _quiet(quiet or as_json):
-        _explain(
-            prompt, model_name, token, position, top, edges, corpus, mean_tokens, target, show,
-            level, narrator_model, run, proposer, reviewer, provider, max_attempts,
-            write_record, land and not local, complete, as_json or fix is not None, wiki_dir,
-            device, dtype, fix, evidence_out, local, yes,
-        )  # fmt: skip
+    # _explain loads the model again. With a patch, the cache gives it the patched model (#13533).
+    with runner_cache.kept() if fix else contextlib.nullcontext():
+        runner = _load_runner(model_name, device, dtype) if fix else None
+        with patched(runner.model if runner else None, fix), _quiet(quiet or as_json):
+            _explain(
+                prompt, model_name, token, position, top, edges, corpus, mean_tokens, target,
+                show, level, narrator_model, run, proposer, reviewer, provider, max_attempts,
+                write_record, land and not local, complete, as_json or fix is not None,
+                wiki_dir, device, dtype, fix, evidence_out, local, yes,
+            )  # fmt: skip
 
 
 def _explain(  # long-function: the body of explain_command, one line per step

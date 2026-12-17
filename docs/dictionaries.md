@@ -24,6 +24,9 @@ Until now, only one comparison could run: GPT-2 small against Dunefsky et al.'s 
 | `llama-scope-8b-mlp-saes` | Llama 3.1 8B | MLP-output SAEs (Llama Scope) | MLP output | 30–84% |
 | `llama-scope-8b-transcoders` | Llama 3.1 8B | Transcoders (Llama Scope) | MLP | 44–87% |
 | `qwen2.5-0.5b-transcoders` | Qwen2.5-0.5B | Skip transcoders (trained here) | MLP | 59–93% |
+| `qwen2.5-1.5b-transcoders` | Qwen2.5-1.5B | Skip transcoders (trained here) | MLP | 46–81% |
+| `gpt2-small-transcoders-1024` | GPT-2 small | Skip transcoders (trained here) | MLP | 55–91% |
+| `pythia-70m-transcoders` | Pythia-70m | Skip transcoders (trained here) | MLP | 71–93% |
 
 Except where marked, fits are measured through position 1,024 on the scan corpus, leaving out each piece's first token. The comment above each preset gives how it was checked.
 
@@ -51,6 +54,30 @@ The Qwen transcoders bring several advantages over the other presets:
 - **Almost every latent is live.** At most 0.6% of latents per layer were dead at the end of training, and 0.06% at layer 18 on the smoke scan's 200k tokens. In the GPT-2 comparison, 21 of 61 random draws (about a third) hit dead latents. A dead draw can't be audited, which leaves the comparison open to "among the latents that fire". Here that caveat almost vanishes.
 - **The weights are skip transcoders.** A dense linear skip path carries the linear part of the MLP, so the sparse latents are left with the nonlinear part. Without the skip path, the fit falls to at most 34%.
 - **The pipeline is reproducible.** `scripts/train_transcoders.py`, pinned data and a fixed seed regenerate the weights. The Hub repository is pinned by commit, and its card, per-layer metadata and training log are tracked in `hf_models/`. CI keeps the Hub in line with them (`.github/workflows/hf-models.yml`, #3172). On a pull request it prints which tracked files differ from the Hub's `main`. On a push to `main` it uploads them in one Hub commit, with the `HF_MODELS_TOKEN` secret (`scripts/hf_models_sync.py`). It never uploads weights or deletes a Hub file. The preset's pinned revision stays where it is, because the loader reads only the weights at that revision.
+
+## The Qwen2.5-1.5B transcoders
+
+`qwen2.5-1.5b-transcoders` applies the same recipe to Qwen2.5-1.5B, the larger sibling of the default model (#6043). The set has 28 layers of 24,576 latents, k = 32, and the same 13.5M pile-10k tokens without the scan corpus's documents. It trained on one 40 GB A100 in Colab in 3.4 hours (`scripts/train_transcoders_qwen2.5-1.5b_colab.ipynb`). Its card, per-layer metadata and training log are in `hf_models/qwen2.5-1.5b-transcoders/`.
+
+It fits less well than the 0.5B set. On the scan corpus, the middle layers explain about half of the MLP output (0.46 at layer 13), and layers 0 and 27 explain 0.81. At most 0.52% of latents per layer were dead at the end of training. The run used the script's default learning rate of 2e-4, where the 0.5B set used 1e-3. So it is a weaker baseline, and a verdict on one of its latents should be read against the fit that its scan records.
+
+## The GPT-2 small transcoders for 1,024 tokens
+
+`gpt2-small-transcoders-1024` applies the same recipe to GPT-2 small (#6045). Dunefsky et al.'s transcoders fit only through position about 128, so `gpt2-small-transcoders` scans use 128-token windows. This set trained on 1,024-token pieces, so its scans can use whole windows. It has 12 layers of 24,576 latents, k = 32, the width of Dunefsky et al.'s set, and 15.1M pile-10k tokens without the scan corpus's documents. It trained on one RTX 4070 Ti in 1.0 hour (`scripts/train_transcoders_gpt2_colab.ipynb` gives the same command for Colab). Its card, per-layer metadata and training log are in `hf_models/gpt2-small-transcoders-1024/`.
+
+On the scan corpus, it explains 55% (layer 5) to 91% (layer 0) of the MLP output, and the fit does not fall with position. At most 0.49% of latents per layer were dead at the end of training. It reads the MLP's input after `ln_2` with its gain and bias (`mlp_in`), where Dunefsky et al.'s set reads it without them.
+
+## The Pythia-70m transcoders
+
+`pythia-70m-transcoders` applies the same recipe to Pythia-70m (#6046). The public Pythia-70m dictionaries are for `pythia-70m-deduped`, not for this model. It has 6 layers of 8,192 latents, 16 times the MLP's input width of 512, and k = 32. It trained on 13.4M pile-10k tokens without the scan corpus's documents. The run took 11 minutes on one RTX 4070 Ti (`scripts/train_transcoders_pythia-70m_colab.ipynb` gives the same command for Colab). It is the first set with one JumpReLU threshold per latent (see below). Its card, per-layer metadata and training log are in `hf_models/pythia-70m-transcoders/`.
+
+Pythia uses a parallel block, so its MLP reads the residual stream through its own norm. The set reads the MLP's input after that norm, with its gain and bias (`mlp_in`). There it explains 71% (layer 1) to 93% (layer 0) of the scan corpus's MLP output. The other sites fit less on every layer. At layer 2, the norm's output without its gain and bias comes close (0.91 against 0.92). At most 0.22% of latents per layer were dead at the end of training. Layer 5 is different: its best threshold scale is 3.0, the largest tried, its L0 is 8.9, and without the skip path it explains −2.8.
+
+## The JumpReLU thresholds
+
+The trainer trains each transcoder with top-k, and then converts it to a JumpReLU, which the harness reads one latent at a time (`Dictionary.feature`). Since #13671 each latent has its own threshold. On held-out text, each latent first fires as often as it fires under top-k. Then all thresholds get the one scale, from 1 to 3, that explains the most variance. Each layer's statistics JSON records the rule and the scale. Before, one threshold for all latents was matched to the top-k's L0. In Pythia-70m that lost up to 0.21 explained variance in layers 0, 2 and 4, and 2.35 in layer 5. The new rule loses at most 0.04, at an L0 near or below top-k's.
+
+The two Qwen presets keep their one-threshold weights. On the trainer's held-out pile-10k text, their published thresholds lose at most 0.006 (0.5B, 7 layers) and 0.010 (1.5B, 5 layers) against top-k. The new rule is within 0.004 of them in every layer checked. The gain does not pay for new weights, and new weights would change every latent that a stored record reads.
 
 ## Parameter decompositions (SPD)
 

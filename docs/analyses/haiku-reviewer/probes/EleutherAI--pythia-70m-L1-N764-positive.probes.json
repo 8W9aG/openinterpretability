@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Symmetric or not, the pharmacokinetics of the drug will be the one.",
+      "rationale": "Hard negative from the stock-formula class: 'symmetric or not' and 'pharmacokinetics of the drug' (measured .20 to .21) with only function words added, so no ordinary content word is above the line.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Ceramic bowls, of it, the one, or the one.",
+      "rationale": "Hard negative from the stock-formula class: the near-determined phrase 'ceramic bowls' (.19) with only function words around it, so the phrase is the only candidate for activity.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Symmetric or not, the one in it is to be.",
+      "rationale": "Hard negative from the stock-formula class: the 'symmetric or not' opener (.21) followed by function words only, testing whether the stock class holds with no content word present.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "self.count = len(items) - self.offset + 1; print(self.count)",
+      "rationale": "Hard negative from the ordinary-code-identifier class: common identifiers with no underscore and no rare form, none of the claimed triggers.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "for (int i = 0; i < n; i++) { total += arr[i]; }",
+      "rationale": "Hard negative from the ordinary-code-identifier class: short loop identifiers with no underscore and no rare form.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "const MAX = 10; var x = MAX * 2; return x;",
+      "rationale": "Hard negative: an all-caps ordinary code identifier (MAX) without an underscore, with no connector such as 'let', testing the code-identifier exception.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "int MAX_RETRIES = 3; int MAX_DELAY = 5; int MAX_SIZE = 9;",
+      "rationale": "Hard negative naming the hypothesis's own exception: MAX_RETRIES (.04) is listed below the line, so underscore-joined identifiers are inactive in this class; the probe contains no prose words.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Of the in to the will of the in to the of the will to the in of the.",
+      "rationale": "Hard negative made only of the most frequent short function words (the, of, in, to, will) that the hypothesis says stay below the line.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "On and on, for it, by it, and so on, it is.",
+      "rationale": "Hard negative of the most frequent short function words and pronouns with no content word, so no token is one the hypothesis calls weakly active.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "k = 5; k = k - 1; k = k * 2; yield k + 3;",
+      "rationale": "Hard negative from the ordinary-code-identifier class: a short single-identifier computation with digits and operators, none of the claimed letters or connectors.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Ceramic bowls and the pharmacokinetics of the drug are the one.",
+      "rationale": "Hard negative mixing the two stock-formula phrases with function words only, testing whether the rare word inside the stock phrase stays suppressed.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Pharmacokinetics of the drug, at it, is it, to be.",
+      "rationale": "Hard negative repeating the stock 'pharmacokinetics of the drug' formula with function words only, testing the stated inactive class.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "x = arr[i] + arr[k]; y = x * 2; return y;",
+      "rationale": "Hard negative: ordinary code with short identifiers and brackets, with no underscore and no rare form.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Ceramic bowls, at it, no, so on, by it, or not.",
+      "rationale": "Hard negative: the 'ceramic bowls' stock phrase with function words only, testing whether the phrase alone stays below the line in an informal shape.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Symmetric or not? Ceramic bowls, it is, will be.",
+      "rationale": "Hard negative combining the two stock formulas in a conversational question with function words only, testing whether the stock class holds in an informal register.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "def f(n, m): return n + m * 2 - 1 + k",
+      "rationale": "Hard negative: a short ordinary Python definition with only short identifiers and digits.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "print(total / count, sep=', ', flush=True)",
+      "rationale": "Hard negative: an ordinary code call with common identifiers and keyword arguments, testing the code-identifier class at a matched length.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "SELECT id, name FROM users ORDER BY id;",
+      "rationale": "Hard negative: an ordinary SQL query with common identifiers in capitals, testing whether capitalised keywords alone trigger the unit.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "<div class=\"row\"><span>Total</span></div>",
+      "rationale": "Hard negative: ordinary HTML markup with common tag names and ASCII punctuation, none of the claimed triggers.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "At it, in it, to it, of it, or no.",
+      "rationale": "Hard negative of frequent function words only (at, it, in, to, of), testing the frequent-function-word class at the length of the holdouts.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The Blyzkhovnia dossier names Gaspardo and Tzvetelina as joint heirs of Vrabnik.",
+      "rationale": "Positive holdout: rare invented names and a rare whole word, which the hypothesis lists as rare-surface-form triggers, in a new news-like context.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Die Pharmakokinetik des Wirkstoffs wurde in Ulmbrecht bei Kindern untersucht.",
+      "rationale": "Positive holdout in German: a rare technical word with mid-word fragments in another language, testing that the claim is not English-specific.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The NCAR-DRX unit logged a QZ-7 fault, then a KTV-9 reset, then nothing.",
+      "rationale": "Positive holdout: acronyms and alphanumeric codes, which the hypothesis names as activating, in an equipment-log genre unlike the scan corpus.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The garbled header began with ÿþ�� bytes, followed by Xqzwlpt and Ølfjord.",
+      "rationale": "Positive holdout: non-ASCII and glued characters, which the hypothesis lists as triggers, placed inside an otherwise ordinary sentence.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Stir in 2 tsp of Worcestershire, 1 tbsp of miso, and a pinch of saffron.",
+      "rationale": "Positive holdout: the ' tsp' abbreviation the hypothesis claims, plus a rare sauce name, in a recipe context that does not use the technical register.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Unless the valve opens, the tank stays sealed, and beneath it the pump idles.",
+      "rationale": "Positive holdout as a paraphrase: 'unless' and 'beneath' are clause-connector and relational words the hypothesis groups with when, if and behind, expressed without those tokens.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Phosphoric and hydrochloric acids were mixed in the flask, then neutralized.",
+      "rationale": "Positive holdout: long technical -ic adjectives whose mid-word fragments match the 'ic' in sulfuric, in a lab-style sentence distinct from the examples.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Wlodzimierz Kowalczykowski, a Gdanskian chemist, co-authored the report.",
+      "rationale": "Positive holdout: a long rare Polish-style name, testing the name trigger in a new context with no technical register.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The ferryman, ponderous and grey, pulled the oars past the reed-choked shoals.",
+      "rationale": "Positive holdout as a paraphrase of the weak narrative activity: mid-frequency content words in ordinary literary prose, which the hypothesis says sit at 0.25 to 0.47.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Add calcium and sodium to the broth, then simmer it until the onions soften.",
+      "rationale": "Positive holdout: the space-initial whole words ' calcium' and ' sodium' the hypothesis claims, which rival 1 (mid-word only) predicts inactive and the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    }
+  ]
+}

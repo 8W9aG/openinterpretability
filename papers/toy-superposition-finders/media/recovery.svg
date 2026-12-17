@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 469" width="760" height="469" role="img">
+<title>k = 2: S 0.0: probe 0.56, circuit 0.56, ceiling 0.59, S 0.7: probe 0.98, circuit 0.97, ceiling 0.98, S 0.9: probe 0.32, circuit 0.34, ceiling 0.59, S 0.97: probe 0.11, circuit 0.19, ceiling 0.22, S 0.99: probe 0.00, circuit 0.00, ceiling 0.00; k = 4: S 0.0: probe 0.85, circuit 0.95, ceiling 1.00, S 0.7: probe 0.98, circuit 0.97, ceiling 1.00, S 0.9: probe 0.25, circuit 0.32, ceiling 0.88, S 0.97: probe 0.06, circuit 0.20, ceiling 0.52, S 0.99: probe 0.00, circuit 0.02, ceiling 0.12; k = 8: S 0.0: probe 0.90, circuit 1.00, ceiling 1.00, S 0.7: probe 1.00, circuit 0.97, ceiling 1.00, S 0.9: probe 0.20, circuit 0.29, ceiling 0.98, S 0.97: probe 0.04, circuit 0.20, ceiling 0.78, S 0.99: probe 0.00, circuit 0.02, ceiling 0.37; k = 16: S 0.0: probe 0.90, circuit 1.00, ceiling 1.00, S 0.7: probe 1.00, circuit 0.97, ceiling 1.00, S 0.9: probe 0.20, circuit 0.29, ceiling 1.00, S 0.97: probe 0.02, circuit 0.20, ceiling 1.00, S 0.99: probe 0.00, circuit 0.02, ceiling 1.00</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes k2s0{0%{opacity:0}8.0%{opacity:1}100%{opacity:1}}.k2s0{animation:k2s0 8s step-end infinite;opacity:1}@keyframes k2s1{0%{opacity:0}28.0%{opacity:1}100%{opacity:1}}.k2s1{animation:k2s1 8s step-end infinite;opacity:1}@keyframes k2s2{0%{opacity:0}48.0%{opacity:1}100%{opacity:1}}.k2s2{animation:k2s2 8s step-end infinite;opacity:1}@keyframes k2s3{0%{opacity:0}68.0%{opacity:1}100%{opacity:1}}.k2s3{animation:k2s3 8s step-end infinite;opacity:1}@keyframes k2s4{0%{opacity:0}88.0%{opacity:1}100%{opacity:1}}.k2s4{animation:k2s4 8s step-end infinite;opacity:1}@keyframes k4s0{0%{opacity:0}8.0%{opacity:1}100%{opacity:1}}.k4s0{animation:k4s0 8s step-end infinite;opacity:1}@keyframes k4s1{0%{opacity:0}28.0%{opacity:1}100%{opacity:1}}.k4s1{animation:k4s1 8s step-end infinite;opacity:1}@keyframes k4s2{0%{opacity:0}48.0%{opacity:1}100%{opacity:1}}.k4s2{animation:k4s2 8s step-end infinite;opacity:1}@keyframes k4s3{0%{opacity:0}68.0%{opacity:1}100%{opacity:1}}.k4s3{animation:k4s3 8s step-end infinite;opacity:1}@keyframes k4s4{0%{opacity:0}88.0%{opacity:1}100%{opacity:1}}.k4s4{animation:k4s4 8s step-end infinite;opacity:1}@keyframes k8s0{0%{opacity:0}8.0%{opacity:1}100%{opacity:1}}.k8s0{animation:k8s0 8s step-end infinite;opacity:1}@keyframes k8s1{0%{opacity:0}28.0%{opacity:1}100%{opacity:1}}.k8s1{animation:k8s1 8s step-end infinite;opacity:1}@keyframes k8s2{0%{opacity:0}48.0%{opacity:1}100%{opacity:1}}.k8s2{animation:k8s2 8s step-end infinite;opacity:1}@keyframes k8s3{0%{opacity:0}68.0%{opacity:1}100%{opacity:1}}.k8s3{animation:k8s3 8s step-end infinite;opacity:1}@keyframes k8s4{0%{opacity:0}88.0%{opacity:1}100%{opacity:1}}.k8s4{animation:k8s4 8s step-end infinite;opacity:1}@keyframes k16s0{0%{opacity:0}8.0%{opacity:1}100%{opacity:1}}.k16s0{animation:k16s0 8s step-end infinite;opacity:1}@keyframes k16s1{0%{opacity:0}28.0%{opacity:1}100%{opacity:1}}.k16s1{animation:k16s1 8s step-end infinite;opacity:1}@keyframes k16s2{0%{opacity:0}48.0%{opacity:1}100%{opacity:1}}.k16s2{animation:k16s2 8s step-end infinite;opacity:1}@keyframes k16s3{0%{opacity:0}68.0%{opacity:1}100%{opacity:1}}.k16s3{animation:k16s3 8s step-end infinite;opacity:1}@keyframes k16s4{0%{opacity:0}88.0%{opacity:1}100%{opacity:1}}.k16s4{animation:k16s4 8s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="469" rx="10"/>
+<text x="20.0" y="30.0" class="title">Both finders recover almost every feature at sparsity 0.7, and few at 0.9 or</text>
+<text x="20.0" y="53.0" class="title">sparser, although a direction over 16 neurons could recover every one</text>
+<text x="20.0" y="73.0" class="sub">Share of represented features whose found direction has a cosine of 0.9 or more with</text>
+<text x="20.0" y="91.0" class="sub">the true one, over 3 seeds. Grey: the best direction over the same number of neurons.</text>
+<text x="56.0" y="147.0" class="head">k = 2 neurons</text>
+<path class="grid" d="M56.0 365.0L212.5 365.0"/>
+<text x="49.0" y="369.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M56.0 265.0L212.5 265.0"/>
+<text x="49.0" y="269.0" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M56.0 165.0L212.5 165.0"/>
+<text x="49.0" y="169.0" class="small" text-anchor="end">1.0</text>
+<text x="66.2" y="380.0" class="small" text-anchor="middle">0</text>
+<text x="100.2" y="380.0" class="small" text-anchor="middle">0.7</text>
+<text x="134.2" y="380.0" class="small" text-anchor="middle">0.9</text>
+<text x="168.3" y="380.0" class="small" text-anchor="middle">0.97</text>
+<text x="202.3" y="380.0" class="small" text-anchor="middle">0.99</text>
+<text x="134.2" y="396.0" class="small" text-anchor="middle">sparsity S</text>
+<path class="line sneutral" d="M66.2 247.1L100.2 168.4L134.2 246.4L168.3 320.6L202.3 365.0"/>
+<circle class="fneutral" cx="66.2" cy="247.1" r="2.5"/>
+<circle class="fneutral" cx="100.2" cy="168.4" r="2.5"/>
+<circle class="fneutral" cx="134.2" cy="246.4" r="2.5"/>
+<circle class="fneutral" cx="168.3" cy="320.6" r="2.5"/>
+<circle class="fneutral" cx="202.3" cy="365.0" r="2.5"/>
+<path class="line sc1 k2s1" d="M66.2 252.2L100.2 168.4"/>
+<path class="line sc1 k2s2" d="M100.2 168.4L134.2 300.6"/>
+<path class="line sc1 k2s3" d="M134.2 300.6L168.3 342.8"/>
+<path class="line sc1 k2s4" d="M168.3 342.8L202.3 365.0"/>
+<circle class="fc1 ring k2s0" cx="66.2" cy="252.2" r="4.5"/>
+<circle class="fc1 ring k2s1" cx="100.2" cy="168.4" r="4.5"/>
+<circle class="fc1 ring k2s2" cx="134.2" cy="300.6" r="4.5"/>
+<circle class="fc1 ring k2s3" cx="168.3" cy="342.8" r="4.5"/>
+<circle class="fc1 ring k2s4" cx="202.3" cy="365.0" r="4.5"/>
+<path class="line sc2 k2s1" d="M66.2 252.2L100.2 171.8"/>
+<path class="line sc2 k2s2" d="M100.2 171.8L134.2 297.2"/>
+<path class="line sc2 k2s3" d="M134.2 297.2L168.3 328.0"/>
+<path class="line sc2 k2s4" d="M168.3 328.0L202.3 365.0"/>
+<circle class="open sc2 k2s0" cx="66.2" cy="252.2" r="4.5"/>
+<circle class="open sc2 k2s1" cx="100.2" cy="171.8" r="4.5"/>
+<circle class="open sc2 k2s2" cx="134.2" cy="297.2" r="4.5"/>
+<circle class="open sc2 k2s3" cx="168.3" cy="328.0" r="4.5"/>
+<circle class="open sc2 k2s4" cx="202.3" cy="365.0" r="4.5"/>
+<text x="230.5" y="147.0" class="head">k = 4 neurons</text>
+<path class="grid" d="M230.5 365.0L387.0 365.0"/>
+<path class="grid" d="M230.5 265.0L387.0 265.0"/>
+<path class="grid" d="M230.5 165.0L387.0 165.0"/>
+<text x="240.7" y="380.0" class="small" text-anchor="middle">0</text>
+<text x="274.7" y="380.0" class="small" text-anchor="middle">0.7</text>
+<text x="308.8" y="380.0" class="small" text-anchor="middle">0.9</text>
+<text x="342.8" y="380.0" class="small" text-anchor="middle">0.97</text>
+<text x="376.8" y="380.0" class="small" text-anchor="middle">0.99</text>
+<text x="308.8" y="396.0" class="small" text-anchor="middle">sparsity S</text>
+<path class="line sneutral" d="M240.7 165.0L274.7 165.0L308.8 188.7L342.8 261.3L376.8 340.6"/>
+<circle class="fneutral" cx="240.7" cy="165.0" r="2.5"/>
+<circle class="fneutral" cx="274.7" cy="165.0" r="2.5"/>
+<circle class="fneutral" cx="308.8" cy="188.7" r="2.5"/>
+<circle class="fneutral" cx="342.8" cy="261.3" r="2.5"/>
+<circle class="fneutral" cx="376.8" cy="340.6" r="2.5"/>
+<path class="line sc1 k4s1" d="M240.7 195.8L274.7 168.4"/>
+<path class="line sc1 k4s2" d="M274.7 168.4L308.8 314.2"/>
+<path class="line sc1 k4s3" d="M308.8 314.2L342.8 353.9"/>
+<path class="line sc1 k4s4" d="M342.8 353.9L376.8 365.0"/>
+<circle class="fc1 ring k4s0" cx="240.7" cy="195.8" r="4.5"/>
+<circle class="fc1 ring k4s1" cx="274.7" cy="168.4" r="4.5"/>
+<circle class="fc1 ring k4s2" cx="308.8" cy="314.2" r="4.5"/>
+<circle class="fc1 ring k4s3" cx="342.8" cy="353.9" r="4.5"/>
+<circle class="fc1 ring k4s4" cx="376.8" cy="365.0" r="4.5"/>
+<path class="line sc2 k4s1" d="M240.7 175.3L274.7 171.8"/>
+<path class="line sc2 k4s2" d="M274.7 171.8L308.8 300.6"/>
+<path class="line sc2 k4s3" d="M308.8 300.6L342.8 324.3"/>
+<path class="line sc2 k4s4" d="M342.8 324.3L376.8 360.1"/>
+<circle class="open sc2 k4s0" cx="240.7" cy="175.3" r="4.5"/>
+<circle class="open sc2 k4s1" cx="274.7" cy="171.8" r="4.5"/>
+<circle class="open sc2 k4s2" cx="308.8" cy="300.6" r="4.5"/>
+<circle class="open sc2 k4s3" cx="342.8" cy="324.3" r="4.5"/>
+<circle class="open sc2 k4s4" cx="376.8" cy="360.1" r="4.5"/>
+<text x="405.0" y="147.0" class="head">k = 8 neurons</text>
+<path class="grid" d="M405.0 365.0L561.5 365.0"/>
+<path class="grid" d="M405.0 265.0L561.5 265.0"/>
+<path class="grid" d="M405.0 165.0L561.5 165.0"/>
+<text x="415.2" y="380.0" class="small" text-anchor="middle">0</text>
+<text x="449.2" y="380.0" class="small" text-anchor="middle">0.7</text>
+<text x="483.2" y="380.0" class="small" text-anchor="middle">0.9</text>
+<text x="517.3" y="380.0" class="small" text-anchor="middle">0.97</text>
+<text x="551.3" y="380.0" class="small" text-anchor="middle">0.99</text>
+<text x="483.2" y="396.0" class="small" text-anchor="middle">sparsity S</text>
+<path class="line sneutral" d="M415.2 165.0L449.2 165.0L483.2 168.4L517.3 209.4L551.3 291.8"/>
+<circle class="fneutral" cx="415.2" cy="165.0" r="2.5"/>
+<circle class="fneutral" cx="449.2" cy="165.0" r="2.5"/>
+<circle class="fneutral" cx="483.2" cy="168.4" r="2.5"/>
+<circle class="fneutral" cx="517.3" cy="209.4" r="2.5"/>
+<circle class="fneutral" cx="551.3" cy="291.8" r="2.5"/>
+<path class="line sc1 k8s1" d="M415.2 185.5L449.2 165.0"/>
+<path class="line sc1 k8s2" d="M449.2 165.0L483.2 324.3"/>
+<path class="line sc1 k8s3" d="M483.2 324.3L517.3 357.6"/>
+<path class="line sc1 k8s4" d="M517.3 357.6L551.3 365.0"/>
+<circle class="fc1 ring k8s0" cx="415.2" cy="185.5" r="4.5"/>
+<circle class="fc1 ring k8s1" cx="449.2" cy="165.0" r="4.5"/>
+<circle class="fc1 ring k8s2" cx="483.2" cy="324.3" r="4.5"/>
+<circle class="fc1 ring k8s3" cx="517.3" cy="357.6" r="4.5"/>
+<circle class="fc1 ring k8s4" cx="551.3" cy="365.0" r="4.5"/>
+<path class="line sc2 k8s1" d="M415.2 165.0L449.2 171.8"/>
+<path class="line sc2 k8s2" d="M449.2 171.8L483.2 307.4"/>
+<path class="line sc2 k8s3" d="M483.2 307.4L517.3 324.3"/>
+<path class="line sc2 k8s4" d="M517.3 324.3L551.3 360.1"/>
+<circle class="open sc2 k8s0" cx="415.2" cy="165.0" r="4.5"/>
+<circle class="open sc2 k8s1" cx="449.2" cy="171.8" r="4.5"/>
+<circle class="open sc2 k8s2" cx="483.2" cy="307.4" r="4.5"/>
+<circle class="open sc2 k8s3" cx="517.3" cy="324.3" r="4.5"/>
+<circle class="open sc2 k8s4" cx="551.3" cy="360.1" r="4.5"/>
+<text x="579.5" y="147.0" class="head">k = 16 neurons</text>
+<path class="grid" d="M579.5 365.0L736.0 365.0"/>
+<path class="grid" d="M579.5 265.0L736.0 265.0"/>
+<path class="grid" d="M579.5 165.0L736.0 165.0"/>
+<text x="589.7" y="380.0" class="small" text-anchor="middle">0</text>
+<text x="623.7" y="380.0" class="small" text-anchor="middle">0.7</text>
+<text x="657.8" y="380.0" class="small" text-anchor="middle">0.9</text>
+<text x="691.8" y="380.0" class="small" text-anchor="middle">0.97</text>
+<text x="725.8" y="380.0" class="small" text-anchor="middle">0.99</text>
+<text x="657.8" y="396.0" class="small" text-anchor="middle">sparsity S</text>
+<path class="line sneutral" d="M589.7 165.0L623.7 165.0L657.8 165.0L691.8 165.0L725.8 165.0"/>
+<circle class="fneutral" cx="589.7" cy="165.0" r="2.5"/>
+<circle class="fneutral" cx="623.7" cy="165.0" r="2.5"/>
+<circle class="fneutral" cx="657.8" cy="165.0" r="2.5"/>
+<circle class="fneutral" cx="691.8" cy="165.0" r="2.5"/>
+<circle class="fneutral" cx="725.8" cy="165.0" r="2.5"/>
+<path class="line sc1 k16s1" d="M589.7 185.5L623.7 165.0"/>
+<path class="line sc1 k16s2" d="M623.7 165.0L657.8 324.3"/>
+<path class="line sc1 k16s3" d="M657.8 324.3L691.8 361.3"/>
+<path class="line sc1 k16s4" d="M691.8 361.3L725.8 365.0"/>
+<circle class="fc1 ring k16s0" cx="589.7" cy="185.5" r="4.5"/>
+<circle class="fc1 ring k16s1" cx="623.7" cy="165.0" r="4.5"/>
+<circle class="fc1 ring k16s2" cx="657.8" cy="324.3" r="4.5"/>
+<circle class="fc1 ring k16s3" cx="691.8" cy="361.3" r="4.5"/>
+<circle class="fc1 ring k16s4" cx="725.8" cy="365.0" r="4.5"/>
+<path class="line sc2 k16s1" d="M589.7 165.0L623.7 171.8"/>
+<path class="line sc2 k16s2" d="M623.7 171.8L657.8 307.4"/>
+<path class="line sc2 k16s3" d="M657.8 307.4L691.8 324.3"/>
+<path class="line sc2 k16s4" d="M691.8 324.3L725.8 360.1"/>
+<circle class="open sc2 k16s0" cx="589.7" cy="165.0" r="4.5"/>
+<circle class="open sc2 k16s1" cx="623.7" cy="171.8" r="4.5"/>
+<circle class="open sc2 k16s2" cx="657.8" cy="307.4" r="4.5"/>
+<circle class="open sc2 k16s3" cx="691.8" cy="324.3" r="4.5"/>
+<circle class="open sc2 k16s4" cx="725.8" cy="360.1" r="4.5"/>
+<circle class="fc1 ring" cx="25.0" cy="417.0" r="4.5"/>
+<text x="36.0" y="421.0" class="small">sparse probe (filled)</text>
+<circle class="open sc2" cx="185.0" cy="417.0" r="4.5"/>
+<text x="196.0" y="421.0" class="small">circuit (open ring)</text>
+<circle class="fneutral" cx="335.0" cy="417.0" r="2.5"/>
+<text x="344.0" y="421.0" class="small">best over k neurons (grey)</text>
+</svg>

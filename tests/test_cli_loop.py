@@ -24,7 +24,7 @@ class FakeGit:
         self.calls.append(tuple(args[1:]))
         if args[1] == self.fail:
             return SimpleNamespace(returncode=128, stdout="", stderr=" fatal: no remote \n")
-        out = str(self.repo / ".git") if args[1] == "rev-parse" else ""
+        out = str(self.repo / ".git") if "rev-parse" in args else ""
         return SimpleNamespace(returncode=0, stdout=out + "\n", stderr="")
 
 
@@ -55,7 +55,9 @@ def test_the_loop_runs_in_its_worktree_with_the_lock_and_the_runner_cache(loop_e
     assert f"Stopping: {loop_env.stop} exists." in result.output
     assert Path.cwd() == loop_env.worktree.resolve()
     assert os.environ[ENABLE_ENV] == "1" and runner_cache._runners == {}
-    assert loop_env.git.calls == [("rev-parse", "--path-format=absolute", "--git-common-dir")]
+    assert loop_env.git.calls == [("rev-parse", "--path-format=absolute", "--git-common-dir"),
+                                  ("-C", str(loop_env.worktree.resolve()), "rev-parse",
+                                   "--absolute-git-dir")]  # fmt: skip
 
 
 def test_run_loop_hands_the_caller_its_loop(loop_env, tmp_path):
@@ -69,6 +71,16 @@ def test_run_loop_hands_the_caller_its_loop(loop_env, tmp_path):
     assert loop.options.corpus == str(corpus.resolve())
     assert (loop.options.proposer, loop.options.reviewer) == ("a/p", "b/r")
     assert os.environ[ENABLE_ENV] == "0"  # only --one-heavy-job turns the lock on
+
+
+def test_the_loop_reads_its_worktrees_stop_marker_and_a_local_loop_has_none(loop_env):
+    # #13536: `scripts/experiment-loop.sh --stop` touches <git dir>/loop-stop for --ask loops.
+    out = {}
+    assert cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree, out=out) == 0
+    assert out["loop"].stop_marker == loop_env.repo / ".git" / "loop-stop"
+    calls = len(loop_env.git.calls)
+    assert cli_loop.run_loop("a/p", "b/r", None, local=True, out=out) == 0
+    assert out["loop"].stop_marker is None and len(loop_env.git.calls) == calls
 
 
 def test_a_missing_worktree_is_added_at_origin_main_beside_the_repo(loop_env):
@@ -284,3 +296,45 @@ def test_loop_worktree_locks_common_dir(loop_env, monkeypatch):
     assert signed == [loop_env.worktree.resolve(), loop_env.worktree.resolve()]
     assert ".git" in checked
     assert any(p.name == "oi-worktree.lock" for p in common.iterdir())
+
+
+def test_run_loop_restarts_after_the_batch_flush(loop_env, monkeypatch):
+    from openinterpretability import loop_restart
+    from openinterpretability.experiment_loop import Loop
+
+    order = []
+
+    class Batch:
+        def flush(self, pending):
+            order.append("flush")
+
+    def run(self):
+        order.append(("start", self.done, self.watch.versions))
+        self.watch.restart = True
+        return 0
+
+    monkeypatch.setenv(loop_restart.DONE_ENV, "2")
+    monkeypatch.setattr(loop_restart, "installed", lambda: frozenset({("x", "1")}))
+    monkeypatch.setattr(loop_restart, "reexec", lambda done: order.append(("reexec", done)))
+    monkeypatch.setattr(Loop, "run", run)
+    code = cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree, batch=Batch(),
+                             restart=True)  # fmt: skip
+    assert code == 0
+    assert order == [("start", 2, frozenset({("x", "1")})), "flush", ("reexec", 2)]
+
+
+def test_run_loop_checks_no_packages_unless_asked(loop_env, monkeypatch):
+    from openinterpretability import loop_restart
+
+    monkeypatch.setattr(loop_restart, "installed", lambda: pytest.fail("no check"))
+    out = {}
+    assert cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree, out=out) == 0
+    assert not hasattr(out["loop"], "watch")
+
+
+def test_the_loop_command_asks_for_the_restart_check(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(cli_loop, "run_loop", lambda *a, **k: seen.update(k) or 0)
+    res = CliRunner().invoke(cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r"])
+    assert res.exit_code == 0, res.output
+    assert seen["restart"] is True

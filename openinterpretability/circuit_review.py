@@ -34,6 +34,22 @@ def pair_task(runner, pairs: list[PromptPair]) -> cm.PairTask:
     Args:
         runner: Model runner whose tokenizer encodes prompts and targets.
         pairs: Clean and corrupted prompt pairs with target tokens.
+
+    Returns:
+        Tokenized :class:`~openinterpretability.harness.circuit_measures.PairTask`.
+
+    Raises:
+        ValueError: When clean and corrupted prompts do not share one token count.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tok = SimpleNamespace(encode=lambda s: [ord(c) for c in s.split()])
+        >>> task = pair_task(
+        ...     SimpleNamespace(tokenizer=tok),
+        ...     [PromptPair(clean="a b", corrupted="c d", good="x", bad="y")],
+        ... )
+        >>> task.clean.tolist(), task.good.tolist()
+        ([[97, 98]], [120])
     """
     tok = runner.tokenizer
     clean = [tok.encode(p.clean) for p in pairs]
@@ -60,6 +76,9 @@ def propose(
         task: Circuit task whose prompt pairs drive attribution growth.
         cluster: Initial wiring cluster member identifiers.
         size: Target member count after attribution growth.
+
+    Returns:
+        :class:`CircuitHypothesis` with grown ``members`` and sorted ``cluster_members``.
     """
     pairs = pair_task(runner, task.pairs)
     seed = [cm.Member.parse(m) for m in cluster if cm.MEMBER.search(m)]
@@ -83,6 +102,9 @@ def review(
         probes: Reviewer holdouts and negative tasks.
         policy: Decision thresholds and null-set count.
         seed: Random seed for sampling null member sets.
+
+    Returns:
+        Complete :class:`CircuitRecord` with measured verdict and gate outcomes.
     """
     members = [cm.Member.parse(m) for m in hypothesis.members]
     holdouts = pair_task(runner, probes.holdouts)

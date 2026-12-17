@@ -25,13 +25,15 @@ def test_loop_sessions_landed_pr_boundary_and_stranded_branch():
     since = datetime(2026, 11, 24, 1, 0, tzinfo=UTC)
     prs = [
         {
-            "headRefName": "experiment/m-L1-N2-positive-abc",
+            "headRefName": "experiment/m-L1-N2-positive-revise-1124010000",
             "createdAt": "2026-11-24T01:00:00Z",
             "state": "MERGED",
             "url": "https://example/7",
+            "isCrossRepository": False,
         }
     ]
-    assert loop_sessions.landed_pr("m/L1/N2-positive", since, prs) == ("https://example/7", True)
+    found = loop_sessions.landed_pr("m/L1/N2-positive", "revise", since, prs)
+    assert found == ("https://example/7", True)
 
     out = {
         "ls-remote": "abc refs/heads/experiment/m-L1-N2-positive",

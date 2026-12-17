@@ -18,6 +18,14 @@ def unit_label(ident) -> str:
 
     Args:
         ident: The unit identifier from an audit submission.
+
+    Returns:
+        Short unit label such as ``N12``, ``H3``, ``F40``, or ``S0123456789ab``.
+
+    Examples:
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> unit_label(NeuronIdentifier(model_name="m", layer=0, neuron_idx=12, pole="positive"))
+        'N12'
     """
     kind = ident.kind
     if kind == "attn_head":
@@ -35,6 +43,30 @@ def recent_experiments(model, n: int = RECENT_ON_MODEL) -> list[dict]:
     Args:
         model: The model node in the site tree.
         n: Maximum number of experiments to return.
+
+    Returns:
+        Up to ``n`` summary dicts for the model's newest experiments, newest first.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> ident = NeuronIdentifier(model_name="m", layer=1, neuron_idx=4, pole="positive")
+        >>> rec = SimpleNamespace(
+        ...     verdict=SimpleNamespace(
+        ...         status="VERIFIED", timestamp=datetime(2026, 1, 2, tzinfo=UTC)
+        ...     ),
+        ...     submission=SimpleNamespace(identifier=ident, natural_language_explanation="Cats."),
+        ...     self_reviewed=False,
+        ... )
+        >>> exp = SimpleNamespace(
+        ...     id="20260102T000000Z", href="e.html", record=rec, reuses=None,
+        ...     sig=SimpleNamespace(conclusiveness=0.95, direction="supports"),
+        ... )
+        >>> unit = SimpleNamespace(experiments=[exp])
+        >>> model = SimpleNamespace(layers=[SimpleNamespace(units=[unit])])
+        >>> [(r["unit"], r["status"], r["reviewed_date"]) for r in recent_experiments(model)]
+        [('N4', 'VERIFIED', '2026-01-02')]
     """
     found = [e for layer in model.layers for unit in layer.units for e in unit.experiments]
     found.sort(key=lambda e: (e.record.verdict.timestamp, e.id), reverse=True)

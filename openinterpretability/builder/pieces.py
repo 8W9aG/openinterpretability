@@ -42,6 +42,13 @@ def studied_poles(neuron) -> int:
 
     Args:
         neuron: A studied neuron node or :class:`StoppedNeuron`.
+
+    Returns:
+        Number of studied poles for ``neuron``, either 1 or 2.
+
+    Examples:
+        >>> studied_poles(StoppedNeuron(0, 1, ["positive dead", "negative dead"]))
+        2
     """
     if isinstance(neuron, StoppedNeuron):
         return len({outcome.split()[0] for outcome in neuron.outcomes}) or 1
@@ -53,6 +60,13 @@ def cell_status(neuron) -> str:
 
     Args:
         neuron: A studied neuron node or :class:`StoppedNeuron`.
+
+    Returns:
+        Status string from ``MAP_STATUSES`` for ``neuron``.
+
+    Examples:
+        >>> cell_status(StoppedNeuron(0, 1, ["positive dead"]))
+        'STOPPED'
     """
     return STOPPED if isinstance(neuron, StoppedNeuron) else best_status(neuron)
 
@@ -62,6 +76,13 @@ def cell_label(neuron) -> str:
 
     Args:
         neuron: A studied neuron node or :class:`StoppedNeuron`.
+
+    Returns:
+        Short hover label naming ``neuron`` and its pole outcomes or statuses.
+
+    Examples:
+        >>> cell_label(StoppedNeuron(0, 1, ["positive dead"]))
+        'N1 · scan stopped: positive dead'
     """
     if isinstance(neuron, StoppedNeuron):
         return stopped_label(neuron)

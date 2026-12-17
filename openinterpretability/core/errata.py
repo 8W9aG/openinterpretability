@@ -102,6 +102,21 @@ class ErratumRule(StrictModel):
 
         Args:
             record: Audit record to test against this rule's filters.
+
+        Returns:
+            True when ``record`` matches every non-None filter on this rule.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> rec = SimpleNamespace(
+            ...     submission=SimpleNamespace(
+            ...         identifier=SimpleNamespace(model_name="m", kind="mlp_neuron_pole"),
+            ...         provenance=None,
+            ...     ),
+            ...     verdict=None,
+            ... )
+            >>> ErratumRule(models=["m"]).matches(rec)
+            True
         """
         ident, verdict = record.submission.identifier, record.verdict
         provenance = record.submission.provenance
@@ -150,6 +165,28 @@ class Erratum(StrictModel):
 
         Args:
             record: Audit record to check against the listed paths and rule.
+
+        Returns:
+            True when ``record`` is listed in ``records`` or matches ``rule``.
+
+        Examples:
+            >>> from datetime import UTC, datetime
+            >>> from types import SimpleNamespace
+            >>> from openinterpretability.core.identifiers import NeuronIdentifier
+            >>> rec = SimpleNamespace(
+            ...     submission=SimpleNamespace(
+            ...         identifier=NeuronIdentifier(model_name="m", layer=0, neuron_idx=1,
+            ...                                     pole="positive"),
+            ...         provenance=None,
+            ...     ),
+            ...     verdict=SimpleNamespace(timestamp=datetime(2026, 1, 1, tzinfo=UTC),
+            ...                             policy=None),
+            ... )
+            >>> e = Erratum(id="e1", date=Date(2026, 1, 2), title="T", bug="B",
+            ...             fixed_in="abcdef1", set_aside=True,
+            ...             records=["m/L0/N1-positive/20260101T000000Z.json"])
+            >>> e.covers(rec)
+            True
         """
         return record_ref(record) in self.records or (
             self.rule is not None and self.rule.matches(record)
@@ -161,6 +198,13 @@ def errata_path(wiki_dir: Path | str = DEFAULT_WIKI_DIR) -> Path:
 
     Args:
         wiki_dir: Root wiki directory that holds the errata file.
+
+    Returns:
+        Path to ``errata.jsonl`` under ``wiki_dir``.
+
+    Examples:
+        >>> errata_path("wiki").as_posix()
+        'wiki/errata.jsonl'
     """
     return Path(wiki_dir) / ERRATA_FILE
 
@@ -170,6 +214,21 @@ def record_ref(record: AuditRecord) -> str:
 
     Args:
         record: Audit record whose relative archive path to compute.
+
+    Returns:
+        POSIX path of ``record`` relative to ``wiki/experiments/``.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> rec = SimpleNamespace(
+        ...     submission=SimpleNamespace(identifier=NeuronIdentifier(
+        ...         model_name="m", layer=0, neuron_idx=1, pole="positive")),
+        ...     verdict=SimpleNamespace(timestamp=datetime(2026, 1, 1, tzinfo=UTC)),
+        ... )
+        >>> record_ref(rec)
+        'm/L0/N1-positive/20260101T000000Z.json'
     """
     from openinterpretability.builder.wiki import archive_path
     from openinterpretability.core.paths import experiments_dir
@@ -182,6 +241,18 @@ def parse_errata(text: str) -> list[Erratum]:
 
     Args:
         text: JSON-lines text read from ``errata.jsonl``.
+
+    Returns:
+        Validated :class:`Erratum` objects in file order.
+
+    Raises:
+        ValueError: When a line is not valid JSON or fails :class:`Erratum` validation.
+
+    Examples:
+        >>> line = Erratum(id="e1", date=Date(2026, 1, 2), title="T", bug="B",
+        ...                fixed_in="abcdef1", set_aside=True, records=["a"]).model_dump_json()
+        >>> [e.id for e in parse_errata(line)]
+        ['e1']
     """
     errata = []
     for number, line in enumerate(text.splitlines(), start=1):
@@ -197,6 +268,15 @@ def load_errata(wiki_dir: Path | str = DEFAULT_WIKI_DIR) -> list[Erratum]:
 
     Args:
         wiki_dir: Root wiki directory to load ``errata.jsonl`` from.
+
+    Returns:
+        Validated :class:`Erratum` objects from ``errata.jsonl``, or an empty list.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     load_errata(d)
+        []
     """
     path = errata_path(wiki_dir)
     if not path.exists():
@@ -213,6 +293,23 @@ def covering(errata: Sequence[Erratum], record: AuditRecord) -> list[Erratum]:
     Args:
         errata: Ordered sequence of errata to check.
         record: Audit record to match against each erratum.
+
+    Returns:
+        Subset of ``errata`` that cover ``record``, preserving order.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> rec = SimpleNamespace(
+        ...     submission=SimpleNamespace(identifier=NeuronIdentifier(
+        ...         model_name="m", layer=0, neuron_idx=1, pole="positive"), provenance=None),
+        ...     verdict=SimpleNamespace(timestamp=datetime(2026, 1, 1, tzinfo=UTC), policy=None),
+        ... )
+        >>> e = Erratum(id="e1", date=Date(2026, 1, 2), title="T", bug="B",
+        ...             fixed_in="abcdef1", set_aside=True, records=[record_ref(rec)])
+        >>> [item.id for item in covering([e], rec)]
+        ['e1']
     """
     return [erratum for erratum in errata if erratum.covers(record)]
 
@@ -228,6 +325,16 @@ def apply_errata(
     Args:
         record: Signed audit record to copy and patch in memory.
         errata: Covering errata whose edits to apply in order.
+
+    Returns:
+        Pair of the edited (or unchanged) :class:`AuditRecord` and the applied edits.
+
+    Raises:
+        ValueError: When an edit path is missing or the edited record fails validation.
+
+    Examples:
+        >>> apply_errata("rec", [])
+        ('rec', [])
     """
     from openinterpretability.core.schemas import AuditRecord
 
@@ -272,6 +379,23 @@ def corrected(record: AuditRecord, errata: Sequence[Erratum]) -> tuple[AuditReco
     Args:
         record: Audit record to correct in memory.
         errata: All errata loaded from the wiki.
+
+    Returns:
+        Pair of the corrected record and True when a covering erratum sets it aside.
+
+    Examples:
+        >>> from datetime import UTC, datetime
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> rec = SimpleNamespace(
+        ...     submission=SimpleNamespace(identifier=NeuronIdentifier(
+        ...         model_name="m", layer=0, neuron_idx=1, pole="positive"), provenance=None),
+        ...     verdict=SimpleNamespace(timestamp=datetime(2026, 1, 1, tzinfo=UTC), policy=None),
+        ... )
+        >>> e = Erratum(id="e1", date=Date(2026, 1, 2), title="T", bug="B",
+        ...             fixed_in="abcdef1", set_aside=True, records=[record_ref(rec)])
+        >>> corrected(rec, [e])[1]
+        True
     """
     found = covering(errata, record)
     return apply_errata(record, found)[0], any(erratum.set_aside for erratum in found)
@@ -290,6 +414,13 @@ def standing_records(
     Args:
         records: Audit records to filter and correct.
         errata: Errata to apply before filtering set-aside records.
+
+    Returns:
+        Corrected records that count toward standing, in input order.
+
+    Examples:
+        >>> standing_records([], [])
+        []
     """
     fixed = [(record, *corrected(record, errata)) for record in records]
     counted = {r.submission.identifier.slug for r, _, aside in fixed if not aside}

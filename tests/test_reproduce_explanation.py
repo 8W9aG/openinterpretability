@@ -7,6 +7,8 @@ from click.testing import CliRunner
 
 from openinterpretability import explain as ex
 from openinterpretability.core.explanation_records import Narration, load_all
+from openinterpretability.explanation_registry import NO_PIN
+from openinterpretability.half_precision import reproduction_dtype
 from openinterpretability.reproduce import Tolerance
 from openinterpretability.reproduce_explanation import (
     means_corpus,
@@ -324,6 +326,37 @@ def test_a_reading_of_a_unit_the_figures_no_longer_hold_fails(recorded, toy_runn
     assert report.mismatches == ["L9/N9+ reading: recorded 2, reproduced None"]
 
 
+def test_a_single_random_draw_or_its_spread_that_differs_is_a_warning(recorded, toy_runner):
+    record = recorded[1]
+    draws = [*record.figures.random_draws]
+    assert len(draws) > 1  # the toy record has draws to edit
+    draws[1] += 0.3  # one draw moved on another CPU (#13764)
+    figures = record.figures.model_copy(update={"random_draws": draws})
+    spread = (record.coverage_detail.random_spread or 0.0) + 0.3
+    detail = record.coverage_detail.model_copy(update={"random_spread": spread})
+    edited = record.model_copy(update={"figures": figures, "coverage_detail": detail})
+    report = _again(edited, toy_runner)
+    assert report.ok, report.mismatches
+    assert [w.split(":")[0] for w in report.warnings] == ["coverage random_spread",
+                                                         "random draw 1"]  # fmt: skip
+    assert report.warnings[1] == f"random draw 1: recorded {draws[1]}, " + \
+        f"reproduced {record.figures.random_draws[1]}"  # fmt: skip
+
+
+@pytest.mark.parametrize("edit", [
+    lambda r: {"random_coverage": (r.random_coverage or 0.0) + 0.3},
+    lambda r: {"figures": r.figures.model_copy(
+        update={"random_draws": [*r.figures.random_draws, 0.5]})},
+    lambda r: {"coverage_detail": r.coverage_detail.model_copy(
+        update={"heads_only": (r.coverage_detail.heads_only or 0.0) + 0.3})},
+])  # fmt: skip
+def test_the_mean_random_coverage_and_the_number_of_draws_must_agree(recorded, toy_runner,
+                                                                      edit):  # fmt: skip
+    record = recorded[1]
+    report = _again(record.model_copy(update=edit(record)), toy_runner)
+    assert not report.ok and not report.warnings
+
+
 def test_figures_without_an_ablation_table_skip_its_top_token(recorded, toy_runner):
     record = recorded[1]
     assert record.figures.ablation  # the toy record has one
@@ -369,8 +402,19 @@ def test_a_new_explanation_record_that_matches_the_registry_reproduces(recorded,
     path, record, _ = recorded
     corpora = {record.inputs.means_corpus_sha256: TEXTS}
     reproducer = _reproducer(toy_runner, monkeypatch, new={path.resolve()}, scan_corpora=corpora)
-    status, mismatches, _ = check_path(reproducer, path)
+    status, mismatches, warnings = check_path(reproducer, path)
     assert (status, mismatches) == ("REPRODUCED", [])
+    assert warnings[0] == NO_PIN  # the toy registry is not in a git repository (#13678)
+
+
+def test_explain_record_pins_the_registry_commit(toy_runner, monkeypatch, request):
+    import openinterpretability.explanation_registry as er
+
+    seen = []
+    monkeypatch.setattr(er, "registry_commit", lambda root: seen.append(root) or "a" * 40)
+    _, record, _ = request.getfixturevalue("recorded")
+    assert record.inputs.registry_commit == "a" * 40
+    assert [p.name for p in seen] == ["wiki"]
 
 
 def test_an_explanation_of_a_model_ci_may_not_run_fails(recorded, toy_runner, monkeypatch):
@@ -388,3 +432,33 @@ def test_an_explanation_whose_means_corpus_cannot_be_had_fails(recorded, toy_run
     status, (message,), _ = check_path(_reproducer(toy_runner, monkeypatch), recorded[0])
     assert status == "FAILED"
     assert message.startswith("its means corpus can't be had:") and "no source" in message
+
+
+def test_check_path_loads_the_model_at_the_records_revision(recorded, toy_runner, monkeypatch):
+    from openinterpretability.reproduce_explanation import check_path
+
+    path, record, _ = recorded
+    env = record.inputs.environment.model_copy(update={"model_revision": "abc123"})
+    pinned = record.inputs.model_copy(update={"environment": env})
+    path.write_text(record.model_copy(update={"inputs": pinned}).model_dump_json())
+    corpora = {record.inputs.means_corpus_sha256: TEXTS}
+    reproducer = _reproducer(toy_runner, monkeypatch, scan_corpora=corpora)
+    loads, refusals = [], []
+    monkeypatch.setattr(reproducer, "load", lambda *a: loads.append(a) or toy_runner)
+    monkeypatch.setattr(reproducer, "model_refusal", lambda *a: refusals.append(a))
+    status, _, _ = check_path(reproducer, path)
+    assert status == "REPRODUCED" and refusals == [("toy", "abc123")]
+    assert loads[0][:3] == ("toy", "abc123", reproduction_dtype(env.dtype))
+
+
+def test_check_path_fails_a_record_whose_numbers_differ(recorded, toy_runner, monkeypatch):
+    from openinterpretability.reproduce_explanation import check_path
+
+    path, record, _ = recorded
+    path.write_text(record.model_copy(update={"units": [_scaled(u) for u in record.units]})
+                    .model_dump_json())  # fmt: skip
+    corpora = {record.inputs.means_corpus_sha256: TEXTS}
+    status, mismatches, _ = check_path(
+        _reproducer(toy_runner, monkeypatch, scan_corpora=corpora), path
+    )
+    assert status == "FAILED" and mismatches

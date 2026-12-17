@@ -29,6 +29,16 @@ def test_read_labels_skips_blank_lines(tmp_path):
     path.write_text('{"text": "ab", "spans": [[0, 1]]}\n\n{"text": "cd"}\n')
     assert read_labels(path) == [("ab", [(0, 1)]), ("cd", [])]
 
+    seen_encoding = []
+
+    class RecordingPath:
+        def read_text(self, *, encoding):
+            seen_encoding.append(encoding)
+            return '{"text": "xy"}\n'
+
+    assert read_labels(RecordingPath()) == [("xy", [])]
+    assert seen_encoding == ["utf-8"]
+
 
 def test_a_sparse_curve_within_the_width_has_a_point_for_every_k():
     (x, y), (xt, yt) = planted(), planted(seed=1)
@@ -125,7 +135,7 @@ def test_neuron_score_reads_recall_and_false_positives_at_the_line():
         return TokenSet(hidden, hidden, torch.tensor(labels), torch.arange(len(values)))
 
     train = tokens([0.0, 0.0, 2.0, 2.0], [False, False, True, True])
-    test = tokens([0.0, 1.5, 0.5, 2.0, 0.0], [False, False, True, True, False])
+    test = tokens([0.0, 1.0, 0.5, 2.0, 0.0], [False, False, True, True, False])
     got = neuron_score(train, test, 1, "positive", line=1.0, rank=1, draws=[torch.arange(5)])
     assert got.recall_at_line == 0.5 and got.false_positive_rate_at_line == pytest.approx(1 / 3)
     assert got.balanced_accuracy_at_line == pytest.approx((0.5 + 2 / 3) / 2)

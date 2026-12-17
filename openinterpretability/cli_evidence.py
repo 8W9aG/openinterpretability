@@ -21,6 +21,7 @@ from openinterpretability.audit_options import (  # noqa: F401  (re-exported)
     resolve_unit,
     reuse_scan_option,
     scan_cache_option,
+    selection,
     selection_option,
     top_k_option,
 )
@@ -87,7 +88,8 @@ def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
 
     Args:
         exc: The ``Unauditable`` error carrying the stop draw to record.
-        random_pick: True when the unit came from ``--random`` selection.
+        random_pick: True when the unit was selected at random (``--random`` or
+            ``--selection random``).
         wiki_dir: Registry root directory where the draw or stop page goes.
     """
     from openinterpretability.builder.wiki import write_stop_page
@@ -410,7 +412,7 @@ def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_
     try:
         evidence = scan_evidence(runner, request, open_scan_cache(use_scan_cache))
     except Unauditable as exc:
-        record_draw(exc, request.random_pick, wiki_dir)
+        record_draw(exc, selection(request.random_pick, request.selection) == "random", wiki_dir)
         raise
     return runner, with_near_misses(runner, request, evidence)
 

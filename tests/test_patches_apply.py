@@ -122,8 +122,8 @@ def test_pruning_a_head_is_zeroing_its_slice_of_the_output_weights(neox):
 
 
 def test_an_operation_that_is_not_built_yet_is_refused(neox):
-    op = Op(op_id="h", type="add_head", targets=["blocks.0.attn.hook_z"], params={})
-    with pytest.raises(PatchError, match="operation type 'add_head' is in the registry"):
+    op = Op(op_id="r", type="reroute", targets=["blocks.0.attn.hook_z"], params={})
+    with pytest.raises(PatchError, match="operation type 'reroute' is in the registry"):
         _run_ops(neox, op)
 
 
@@ -234,11 +234,14 @@ def test_an_ops_scale_multiplies_the_strength(neox):
                           atol=1e-5)  # fmt: skip
 
 
-def test_tensors_load_from_the_store_root_given(neox, tmp_path):
+def test_tensors_load_from_the_store_root_given(neox, tmp_path, monkeypatch):
+    from openinterpretability.patches import tensors
+
+    monkeypatch.setattr(tensors, "_remote", lambda sha: None)  # never the network
     vector = torch.randn(D)
     stored = put_tensor(vector, root=tmp_path / "other")
-    with pytest.raises(FileNotFoundError):
-        load(stored)  # it is not in the default store
+    with pytest.raises(ValueError, match="is not in the store"):
+        load(stored)  # it is not in the default store, nor published
     target = ["blocks.1.hook_resid_post"]
     op = Op(op_id="v", type="steer", targets=target, params={"vector": stored})
     inline = Op(op_id="v", type="steer", targets=target, params={"vector": vector.tolist()})
@@ -392,3 +395,192 @@ def test_a_modules_bias_defaults_to_zero(neox):
     finally:
         handle.remove()
     assert torch.allclose(_run_ops(neox, op), expected, atol=1e-5)
+
+
+def test_an_added_layer_reads_each_blob_once_for_each_chain(neox, monkeypatch):
+    from openinterpretability.patches import tensors
+
+    stored = {k: put_tensor(torch.randn(*s)) for k, s in
+              {"W1": (8, D), "b1": (8,), "W2": (D, 8), "b2": (D,)}.items()}  # fmt: skip
+    op = Op(op_id="l", type="add_layer", targets=["blocks.1.hook_resid_post"], params=stored)
+    reads, real = [], tensors.load
+    monkeypatch.setattr(tensors, "load", lambda v, root=None: reads.append(v) or real(v, root))
+    with applied(neox, _raw(op)):
+        first = logits(neox, IDS)
+        assert torch.allclose(logits(neox, IDS), first)
+    blobs = [v for v in reads if tensors.is_tensor_ref(v)]
+    assert sorted(v[tensors.KEY] for v in blobs) == sorted(v[tensors.KEY] for v in stored.values())
+    with applied(neox, _raw(op)):
+        logits(neox, IDS)
+    assert len([v for v in reads if tensors.is_tensor_ref(v)]) == 8  # a new chain reads again
+
+
+def test_a_table_adds_the_nearest_keys_value_only_within_its_radius(neox):
+    """GRACE's codebook (#13278): a position near a key gets its value, the rest are unchanged."""
+    layer = neox.gpt_neox.layers[1]
+    seen = []
+    _by_hook(neox, layer, lambda _x, out: seen.append(out.detach().clone()) or out)
+    states = seen[0][0]  # [positions, D]
+    torch.manual_seed(9)
+    keys = torch.stack([states[1] * 2.0, states[4], torch.randn(D)])  # the scale does not count
+    values = torch.randn(3, D)
+    op = Op(
+        op_id="t",
+        type="table",
+        targets=["blocks.1.hook_resid_post"],
+        params={"keys": put_tensor(keys), "values": put_tensor(values), "radius": 0.9999},
+    )
+
+    def added(_x, out):
+        out = out.clone()
+        out[0, 1] += values[0]
+        out[0, 4] += values[1]
+        return out
+
+    expected = _by_hook(neox, layer, added)
+    assert torch.allclose(_run_ops(neox, op), expected, atol=1e-5)
+    wide = Op(
+        op_id="t",
+        type="table",
+        targets=["blocks.1.hook_resid_post"],
+        params={"keys": put_tensor(keys), "values": put_tensor(values), "radius": 2.0},
+    )
+    assert torch.allclose(_run_ops(neox, wide), logits(neox, IDS), atol=1e-6)  # no cosine is 2
+
+
+def test_a_table_can_match_its_keys_at_another_hook_point(neox):
+    torch.manual_seed(10)
+    seen = []
+    first = neox.gpt_neox.layers[0]
+    _by_hook(neox, first, lambda _x, out: seen.append(out.detach().clone()) or out)
+    key = seen[0][0, 2]
+    value = torch.randn(D)
+    op = Op(op_id="t", type="table", targets=["blocks.1.hook_resid_post"],
+            params={"keys": put_tensor(key[None]), "values": put_tensor(value[None]),
+                    "radius": 0.9999, "input": "blocks.0.hook_resid_post"})  # fmt: skip
+
+    def added(_x, out):
+        out = out.clone()
+        out[0, 2] += value
+        return out
+
+    expected = _by_hook(neox, neox.gpt_neox.layers[1], added)
+    assert torch.allclose(_run_ops(neox, op), expected, atol=1e-5)
+
+
+def test_an_added_head_adds_causal_attention_over_the_normed_residual(neox):
+    """Checked against PyTorch's own causal attention (#13278)."""
+    torch.manual_seed(11)
+    w = {"W_Q": torch.randn(8, D), "W_K": torch.randn(8, D), "W_V": torch.randn(8, D),
+         "W_O": torch.randn(D, 8)}  # fmt: skip
+    op = Op(
+        op_id="h",
+        type="add_head",
+        targets=["blocks.1.hook_resid_post"],
+        params={k: put_tensor(v) for k, v in w.items()},
+    )
+    sdpa = torch.nn.functional.scaled_dot_product_attention
+
+    def added(_x, out):
+        x = torch.nn.functional.layer_norm(out, out.shape[-1:])
+        q, k, v = (x @ w[n].t() for n in ("W_Q", "W_K", "W_V"))
+        return out + sdpa(q, k, v, is_causal=True) @ w["W_O"].t()
+
+    expected = _by_hook(neox, neox.gpt_neox.layers[1], added)
+    assert torch.allclose(_run_ops(neox, op), expected, atol=1e-4)
+    zero = Op(op_id="h", type="add_head", targets=["blocks.1.hook_resid_post"],
+              params={**{k: put_tensor(w[k]) for k in ("W_Q", "W_K", "W_V")},
+                      "W_O": put_tensor(torch.zeros(D, 8))})  # fmt: skip
+    assert torch.allclose(_run_ops(neox, zero), logits(neox, IDS), atol=1e-6)
+
+
+def _compiled_op(inputs=None, seed=12):
+    """A ``compiled`` op on block 1 with random probes, the a + b table and random rows."""
+    torch.manual_seed(seed)
+    width = D * (len(inputs) if inputs else 1)
+    read = [{"W": put_tensor(torch.randn(3, width)), "b": put_tensor(torch.randn(3))}
+            for _ in range(2)]  # fmt: skip
+    table = torch.arange(3)[:, None] + torch.arange(3)[None, :]
+    params = {
+        "read": read,
+        "table": put_tensor(table),
+        "write": put_tensor(torch.randn(6, D)),
+    }  # one more row than the table needs
+    if inputs:
+        params["inputs"] = inputs
+    return Op(op_id="c", type="compiled", targets=["blocks.1.hook_resid_post"], params=params)
+
+
+def _compiled_expected(neox, op, inputs):
+    """The logits with the op's term computed by hand from the recorded input states."""
+    from openinterpretability.patches.readers import compiled_term
+
+    layers = neox.gpt_neox.layers
+    seen = {}
+    handles = [layers[i].register_forward_hook(
+        lambda _m, _a, out, i=i: seen.__setitem__(i, out.detach().clone()))
+        for i in (0, 1)]  # fmt: skip
+    logits(neox, IDS)
+    for handle in handles:
+        handle.remove()
+    p = op.params
+    read = [{"W": load(r["W"]), "b": load(r["b"])} for r in p["read"]]
+    states = [seen[int(point.split(".")[1])] for point in inputs]
+    term = compiled_term(states, read, load(p["table"]), load(p["write"]))
+    return _by_hook(neox, layers[1], lambda _x, out: out + term)
+
+
+@pytest.mark.parametrize("inputs", [None, ["blocks.0.hook_resid_post", "blocks.1.hook_resid_post"]])
+def test_a_compiled_op_adds_its_term_read_from_its_inputs(neox, tensor_store, inputs):
+    """#13748: the probes read the joined input states; the target's own state is its output."""
+    op = _compiled_op(inputs)
+    expected = _compiled_expected(neox, op, inputs or ["blocks.1.hook_resid_post"])
+    assert not torch.allclose(expected, logits(neox, IDS), atol=1e-3)
+    assert torch.allclose(_run_ops(neox, op), expected, atol=1e-4)
+    assert torch.allclose(_run_ops(neox, op, strength=0.0), logits(neox, IDS), atol=1e-6)
+
+
+def test_a_compiled_op_follows_its_gate_named_by_its_bare_op_id(neox, tensor_store):
+    op = _compiled_op()
+    base, full = logits(neox, IDS), _logits(neox, _raw(op))
+    gated = _logits(neox, _raw(_gate(), op.model_copy(update={"gate": "g"})))
+    assert torch.allclose(gated[:, GATED], full[:, GATED], atol=1e-5)
+    assert torch.allclose(gated[:, OTHER], base[:, OTHER], atol=1e-5)
+    assert not torch.allclose(full[:, GATED], base[:, GATED], atol=1e-4)
+
+
+def test_a_compiled_op_keeps_a_bfloat16_models_dtype(neox, tensor_store):
+    neox = neox.to(torch.bfloat16)
+    with applied(neox, _raw(_compiled_op())):
+        out = neox(input_ids=IDS).logits
+    assert out.dtype == torch.bfloat16
+
+
+def test_a_compiled_term_adds_each_probes_bias_and_reads_each_position_alone():
+    from openinterpretability.patches.readers import compiled_term
+
+    x = torch.tensor([[[0.0, 0.0], [2.0, 0.0]]])  # one text, two positions
+    read = [{"W": torch.eye(2), "b": torch.tensor([1.0, 0.0])}]
+    out = compiled_term([x], read, torch.tensor([0, 1]), torch.eye(3))
+    expected = torch.tensor([[[1.0, 0.0], [3.0, 0.0]]]).softmax(dim=-1)
+    assert torch.allclose(out, torch.nn.functional.pad(expected, (0, 1)), atol=1e-6)
+
+
+def test_a_compiled_op_needs_its_read_table_and_write():
+    with pytest.raises(ValueError, match="compiled op 'c' lacks table"):
+        Op(op_id="c", type="compiled", targets=["blocks.1.hook_resid_post"],
+           params={"read": [], "write": [[0.0]]})  # fmt: skip
+
+
+def test_a_compiled_term_sums_the_chance_of_each_class_over_three_operands():
+    from openinterpretability.patches.readers import compiled_term
+
+    sure = torch.tensor([[40.0, 0.0, 0.0, 40.0, 40.0, 0.0]])  # operands 0, 1 and 0
+    read = [{"W": torch.eye(6)[2 * i : 2 * i + 2], "b": torch.zeros(2)} for i in range(3)]
+    grid = torch.arange(2)
+    table = grid[:, None, None] + grid[None, :, None] + grid[None, None, :]  # a + b + c
+    out = compiled_term([sure], read, table, torch.eye(4))
+    assert torch.allclose(out, torch.tensor([[0.0, 1.0, 0.0, 0.0]]), atol=1e-6)
+    even = torch.zeros(1, 6)  # each operand is 0 or 1 with chance 1/2
+    out = compiled_term([even], read, table, torch.eye(4))
+    assert torch.allclose(out, torch.tensor([[1.0, 3.0, 3.0, 1.0]]) / 8, atol=1e-6)

@@ -85,6 +85,7 @@ from openinterpretability.core.explanation_records import check_explanations
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.errata_checks import check_errata
+from openinterpretability.fix_checks import check_fixes
 from openinterpretability.priorities import check_priorities
 from openinterpretability.signing import (
     ALLOWED_SIGNERS,
@@ -173,6 +174,7 @@ def check_registry(
     check_circuits(wiki_dir, report, scope)
     check_answers(wiki_dir, report, scope)
     check_explanations(wiki_dir, report, scope)
+    check_fixes(wiki_dir, report, scope)
     check_errata(wiki_dir, report, base_ref, changes, allowed_signers)
     check_takedowns(wiki_dir, report, base_ref, changes, allowed_signers)
     if base_ref:

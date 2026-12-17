@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "def load_config(path):\n    with open(path) as f:\n        data = json.load(f)\n    if data is None:\n        return {}\n    for key in data:\n        data[key] = int(data[key])\n    return data\n\ndef save_config(path, data):\n    with open(path, 'w') as f:\n        json.dump(data, f, indent=2)\n",
+      "rationale": "Hard negative: Python code is not running prose, so the hypothesis's accumulated-prose baseline never rises; the 'is' token tests rival 1's English-word detector.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "| id | score | rank | flag |\n|----|-------|------|------|\n| 1 | 0.82 | 4 | 0 |\n| 2 | 0.61 | 9 | 1 |\n| 3 | 0.47 | 12 | 0 |\n| 4 | 0.33 | 17 | 1 |\n| 5 | 0.29 | 21 | 0 |\n| 6 | 0.12 | 30 | 0 |\n| 7 | 0.08 | 41 | 1 |\n| 8 | 0.05 | 55 | 0 |\n",
+      "rationale": "Hard negative: a numeric table with boundary tokens only contains no running prose, so the hypothesis predicts no rise.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "## Installation\n## Configuration\n## Usage\n## Examples\n## Troubleshooting\n## Contributing\n## License\n## Changelog\n## Credits\n## Support\n## Roadmap\n## FAQ\n## Glossary\n## Index\n",
+      "rationale": "Hard negative: a run of markdown headings is all line-start boundary tokens with no prose, testing the boundary dip; subword splits in long heading words tests rival 2.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Yes. No. Stop. Wait. Go. Now. Run. Hide. Rest. Eat. Sleep. Read. Write. Think. Listen. Breathe. Done. Left. Right. Up. Down. Open. Close. Start. Finish.",
+      "rationale": "Hard negative: a long run of one-word sentences is sentence-start tokens throughout, which the hypothesis says dip rather than rise; 'Breathe' splits into fragments, which rival 2 counts as active.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "https://www.example-archive.org/data/2019/records/batch-0042/segment-17/file_part_000381.tar.gz?token=9f3a2c1e7b8d&format=raw&page=4",
+      "rationale": "Hard negative: a URL is subword-heavy but not running prose, so the hypothesis predicts inactivity while rival 2 predicts activity.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "aGVsbG8gd29ybGQhIFRoaXMgaXMgYSB0ZXN0IG9mIHRoZSBlbmNvZGluZyBzY2hlbWUgZm9yIGxvbmcgc3RyaW5ncyBpbiBiYXNlNjQgdGhhdCB3ZSBhcmUgY2hlY2tpbmcgbm93Lg==",
+      "rationale": "Hard negative: base64 text has no words and is not running prose, so the hypothesis predicts inactivity while rival 2 predicts activity on its fragments.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "1 the\n2 was\n3 and\n4 to\n5 is\n6 been\n7 energy\n8 the\n9 was\n10 and\n11 to\n12 is\n13 been\n14 energy\n15 the\n16 was\n17 and\n18 to\n19 is\n20 been\n",
+      "rationale": "Hard negative: rival 1's trigger words appear as a numbered list with no running prose, so the hypothesis predicts inactivity while rival 1 predicts activity.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "ma-ke-ta-ni-su-ru-ko-to-ba-shi-ri-mo-ne-ya-tu-ka-re-wa-no-ga-ji-zu-bu-ki-ho-se-te-mi-ru-ya-ku",
+      "rationale": "Hard negative: a hyphenated syllable chain is subword fragments without running prose, so the hypothesis predicts inactivity while rival 2 predicts activity.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. c4 c6 12. cxb5 axb5 13. Nc3 Bb7 14. Bg5 b4 15. Nb1 h6 16. Bh4 c5 17. dxe5 Nxe4",
+      "rationale": "Hard negative: a chess move list is notation with no prose, so the hypothesis predicts no rise on its numbered tokens.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "find /var/log -name '*.log' -mtime +7 -exec gzip -9 {} \\; && rsync -avz --delete --exclude='*.tmp' /srv/backup/ backup@remote:/mnt/store/ && echo done",
+      "rationale": "Hard negative: a shell command is code with no running prose, so the hypothesis predicts inactivity on its ordinary tokens.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "id,name,age,city,score\n1,Alice,34,Lyon,88\n2,Bruno,27,Turin,91\n3,Chen,45,Osaka,77\n4,Dara,39,Perth,84\n5,Emil,31,Riga,90\n6,Fatima,52,Cairo,69\n7,Gustav,44,Graz,73\n",
+      "rationale": "Hard negative: CSV rows of names and numbers are not running prose, so the hypothesis predicts inactivity while rival 2 may fire on split names.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "$$x_{1}^{2}+x_{2}^{2}=r^{2}$$ $$\\frac{\\partial f}{\\partial x}=2x$$ $$\\sum_{i=1}^{n} a_{i} b_{i} \\leq \\sqrt{\\sum a_i^2}\\sqrt{\\sum b_i^2}$$ $$\\int_{0}^{1} t^{2}\\,dt=\\frac{1}{3}$$",
+      "rationale": "Hard negative: display LaTeX has no prose tokens, so the hypothesis predicts no rise.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "---\n\n***\n\n___\n\n---\n\n***\n\n___\n\n---\n\n***\n\n___\n\n---\n\n***\n\n___\n\n---\n\n***\n\n___\n\n",
+      "rationale": "Hard negative: a run of horizontal-rule separators is pure boundary tokens, which the hypothesis says dip.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Traceback (most recent call last):\n  File \"main.py\", line 12, in <module>\n    run()\n  File \"main.py\", line 8, in run\n    value = compute(x)\n  File \"calc.py\", line 33, in compute\n    return 1 / y\nZeroDivisionError: division by zero",
+      "rationale": "Hard negative: a stack trace has English-like words but is not running prose, so the hypothesis predicts inactivity while rival 2 predicts activity on the split error name.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "👍 12   ❤️ 8   😂 5   🎉 3   🔥 7   👀 2   🙏 4   💯 9   👏 6   😮 1   🤔 2   👎 0   ✅ 11   ❌ 1",
+      "rationale": "Hard negative: emoji reaction counts contain no prose, so the hypothesis predicts no rise; their byte-level fragments are subword pieces that rival 2 counts as active.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "tokens = ['the', 'was', 'and', 'to', 'is', 'been', 'energy', 'ma', 'simult', 'peak', 'te']\nlabels = [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0]\nfor t, y in zip(tokens, labels):\n    print(t, y)\n",
+      "rationale": "Hard negative: a Python list containing rival 1's and rival 2's trigger words is code, not running prose, so the hypothesis predicts inactivity.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "2026-03-01 12:00:01 INFO worker-3 heartbeat ok\n2026-03-01 12:00:02 INFO worker-4 heartbeat ok\n2026-03-01 12:00:03 WARN worker-7 queue depth 41\n2026-03-01 12:00:04 INFO worker-1 heartbeat ok\n2026-03-01 12:00:05 ERROR worker-2 timeout after 30s\n2026-03-01 12:00:06 INFO worker-5 heartbeat ok\n",
+      "rationale": "Hard negative: log lines are terse machine output rather than running prose, so the hypothesis predicts no rise.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": ". . . . . . . . , , , , , , ; ; ; ; ; : : : : : ! ! ! ! ! ? ? ? ? ? - - - - - - - - - - - - ... … ... …",
+      "rationale": "Hard negative: a run of punctuation marks is pure boundary tokens with no words, which the hypothesis says dip.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Москва | 12.4 | 1147\nКазань | 8.1 | 1257\nТула | 5.3 | 1480\nСамара | 9.7 | 1171\nПермь | 6.2 | 1040\nОмск | 4.8 | 1166\nУфа | 7.5 | 1120\n",
+      "rationale": "Hard negative: a Cyrillic city table is not running prose in any language, so the hypothesis predicts no rise while rival 1 (English-only) also predicts none.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "server:\n  host: 0.0.0.0\n  port: 8080\ndatabase:\n  name: app_db\n  user: admin\n  pool_size: 16\ncache:\n  enabled: true\n  ttl: 300\nlogging:\n  level: info\n  file: /var/log/app.log\n",
+      "rationale": "Hard negative: a YAML config is structured key-value text with no running prose, so the hypothesis predicts inactivity.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Le matin était froid et la ville dormait encore sous une couche de brouillard. Marie marchait lentement le long du canal, en serrant son manteau contre elle, et elle pensait à la lettre qu'elle avait reçue la veille de son frère parti depuis des années vers le sud.",
+      "rationale": "Positive holdout: long French running prose after many tokens of context, so the hypothesis predicts the baseline rises in any language while both rivals (English-only, whole-word) predict inactivity.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Der Zug fuhr langsam aus dem alten Bahnhof, und die Passagiere sahen durch die schmutzigen Fenster auf die weiten Felder, auf denen im Herbst noch einige Kühe standen. Niemand sprach, weil alle müde waren und jeder an das Ziel dachte, das noch viele Stunden entfernt lag.",
+      "rationale": "Positive holdout: long German running prose, testing the any-language claim against both English-only rivals.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "La tienda del pueblo abría temprano, y los vecinos llegaban con cestas vacías para comprar pan, leche y huevos antes de que el calor del mediodía hiciera imposible salir a la calle. El dueño, un hombre mayor de voz suave, conocía a todos por su nombre.",
+      "rationale": "Positive holdout: long Spanish running prose, testing the any-language claim against both English-only rivals.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Поезд медленно выехал из старого вокзала, и пассажиры смотрели в грязные окна на широкие поля, где осенью еще паслись коровы. Никто не говорил, потому что все устали и думали о конечной станции, до которой оставалось много часов пути.",
+      "rationale": "Positive holdout: long Russian running prose in a different script, testing the any-language claim against both English-only rivals.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Il paese si svegliava lentamente, con il suono delle campane che si diffondeva tra le colline e il profumo del pane appena sfornato che usciva dalle finestre dei forni. Gli anziani sedevano sulle panchine della piazza e parlavano del raccolto.",
+      "rationale": "Positive holdout: long Italian running prose, testing the any-language claim against both English-only rivals.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "A chuva começou ao final da tarde e encheu as ruas de pequenas poças, enquanto os estudantes corriam para os ônibus com os livros protegidos debaixo dos casacos. Ninguém tinha previsto aquela tempestade, nem os pescadores do porto.",
+      "rationale": "Positive holdout: long Portuguese running prose, testing the any-language claim; rival 1 (English-only) predicts inactivity while rival 2 predicts activity on its subword fragments.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Gardeners prefer compost made from kitchen scraps, dry leaves, grass clippings, shredded paper, or manure, because it improves soil structure, holds moisture, feeds earthworms, and rewards patient, steady care over many seasons.",
+      "rationale": "Positive holdout: long English running prose on a new topic with mid-clause nouns and conjunctions, where the hypothesis predicts a rise and rival 1 also predicts activity on 'and'.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Ethnobotanical surveys documented pharmacokinetic interactions among zoogeographically isolated populations, emphasizing phenomenological variability in microbiome-mediated detoxification across nonequilibrium ecosystems, where investigators reconciled contradictory electrophysiological measurements with immunohistochemical staining.",
+      "rationale": "Positive holdout: long English running prose with rare words split into subword continuations, where the hypothesis predicts a rise while rival 1 (common English words) predicts inactivity.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "\"We should leave before dawn,\" Harold whispered, pulling his collar tighter against the wind. Nobody answered him. Mary kept her eyes on the dark road ahead, counting mile markers under her breath while the old truck rattled over broken asphalt.",
+      "rationale": "Positive holdout: long English fiction running prose with dialogue, where the hypothesis predicts a rise and rival 1 also predicts activity on 'the'.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Sediment cores collected from the lake bottom revealed layers of diatoms, pollen grains, and charcoal fragments that record centuries of shifting vegetation, episodic fires, and gradual changes in nutrient input from surrounding farmland.",
+      "rationale": "Positive holdout: long English scientific running prose, where the hypothesis predicts a rise and rival 1 also predicts activity on 'the' and 'and'.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    }
+  ]
+}

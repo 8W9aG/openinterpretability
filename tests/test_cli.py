@@ -307,9 +307,30 @@ def test_main_prints_a_package_error_as_text(monkeypatch):
 
 def test_main_runs_the_cli_in_standalone_mode(monkeypatch):
     seen = {}
-    monkeypatch.setattr(cli_module, "cli", lambda **kw: seen.update(kw))
+    calls = []
+    monkeypatch.setattr(cli_module, "_enable_faulthandler", lambda: calls.append("fh") or True)
+    monkeypatch.setattr(cli_module, "cli", lambda **kw: calls.append("cli") or seen.update(kw))
     cli_module.main()
     assert seen == {"standalone_mode": True}  # click prints usage errors and sets the exit code
+    assert calls == ["fh", "cli"]
+
+
+def test_enable_faulthandler_handles_streams_with_and_without_fileno(monkeypatch):
+    import faulthandler
+    import io
+
+    enabled = []
+    monkeypatch.setattr(faulthandler, "enable", lambda: enabled.append(True))
+    assert cli_module._enable_faulthandler() is True
+    assert enabled == [True]
+
+    for exc_type in (AttributeError, OSError, io.UnsupportedOperation):
+
+        def failing(err=exc_type):
+            raise err("no fileno")
+
+        monkeypatch.setattr(faulthandler, "enable", failing)
+        assert cli_module._enable_faulthandler() is False
 
 
 def test_main_prints_a_labinacan_error_as_text(monkeypatch):

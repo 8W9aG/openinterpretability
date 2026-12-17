@@ -11,8 +11,11 @@ kept on disk, in ``$XDG_CACHE_HOME/openinterpretability/pii``
 
 from __future__ import annotations
 
+import multiprocessing
+import os
 from collections.abc import Sequence
 from dataclasses import replace as dc_replace
+from multiprocessing.util import Finalize
 from typing import Any
 
 from labinacan.site import pii
@@ -24,6 +27,29 @@ from openinterpretability.core.schemas import AuditRecord
 
 CACHE_ENV = "OPENINTERPRETABILITY_PII_CACHE"
 pii.configure(lambda: cache_root(CACHE_ENV, "pii"), PII_DETECTOR)  # #6628
+
+_kept_in: set[int] = set()  # the process IDs that registered pii.save_spans at their exit
+
+
+def keep_spans() -> None:
+    """In a forked build process, save the matches that it finds when the process exits.
+
+    The build forks children for the parquet export and for the unit pages
+    (``labinacan.site.parallel``). Only the parent calls ``pii.save_spans()``. Without this
+    call, a child loses its matches when it exits, and each build searches the same full
+    records again (#13791). The first call in a child registers the save with
+    ``multiprocessing.util.Finalize``, which runs when the child exits normally. The parent
+    registers nothing, because ``compile_site`` saves the parent's matches.
+
+    Examples:
+        >>> keep_spans()  # this process is not a forked child, so nothing is registered
+        >>> os.getpid() in _kept_in
+        False
+    """
+    if multiprocessing.parent_process() is None or os.getpid() in _kept_in:
+        return
+    _kept_in.add(os.getpid())
+    Finalize(None, pii.save_spans, exitpriority=0)
 
 
 def _scrub_attribution(submission):
@@ -83,6 +109,9 @@ def scrub_errata(errata: Sequence[Any], edits: Sequence[Any]) -> tuple[list, lis
             are redacted.
         edits: :class:`openinterpretability.core.errata.AppliedEdit` items whose ``before`` and
             ``after`` text fields are scrubbed.
+
+    Returns:
+        Tuple ``(notes, changes)`` holding redacted copies of ``errata`` and ``edits``.
     """
     notes = [
         e.model_copy(update={"title": redact_text(e.title), "bug": redact_text(e.bug)})
@@ -119,6 +148,9 @@ def scrub_record(record: AuditRecord) -> AuditRecord:
 
     Args:
         record: The audit record to copy and redact for site output.
+
+    Returns:
+        Redacted copy of ``record`` with personal data removed from text and attribution tokens.
     """
     scrubbed = scrub(record)
     return scrubbed.model_copy(update={"submission": _scrub_attribution(scrubbed.submission)})

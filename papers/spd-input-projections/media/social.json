@@ -11,6 +11,12 @@
     "social-alignment.png"
    ]
   },
+  "continuation": {
+   "sha256": "9e1efe80ebdf9feecd2df821df2f1db9982bd5a139a7e798b8775ec7ac24cecb",
+   "files": [
+    "social-continuation.png"
+   ]
+  },
   "splits": {
    "sha256": "97e7e7ccdf81ea3a0b8973359dd74ce6802137d60168d123d6c89a5886ce4cbe",
    "files": [
@@ -29,5 +35,6 @@
     "social-yardstick.png"
    ]
   }
- }
+ },
+ "x_url": "https://x.com/i/status/2132866361407733972"
 }

@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "the committee will table this, and the house will gauge our witness at the museum, if it can.",
+      "rationale": "Hard negative for the measured near-zero content words 'table' (verb sense, 0.00), 'gauge', 'witness' and 'house' with closed-class words only; no HAVE form, pronoun or other claimed trigger appears.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "you can house the manuscript in the museum, and the tour of the house is at the sunset.",
+      "rationale": "Hard negative using 'house' as a verb and 'tour' with measured near-zero values, plus closed-class 'you' and 'can', to test the other-sense rule for content words.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "those in the harbour: these were there, and that is why the gauge was near the sunset.",
+      "rationale": "Hard negative testing the demonstrative and locative closed-class words 'those', 'these', 'there' and 'that', which look like the 'they' family at the surface but are listed inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "the committee did it themselves, and the witness did too, in the house near the museum.",
+      "rationale": "Hard negative for the reflexive 'themselves' (measured 0.23, below threshold), a near-miss of 'them' that contains no listed pronoun.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "his house, her tour, its gauge, our witness, my table, you and us at the museum, him at the sunset.",
+      "rationale": "Hard negative listing the inactive personal and possessive pronouns (his, her, its, our, my, you, us, him) with measured content words, testing the closed-class set.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "the gauge was in the harbour and the tour was at the house, while the committee could not.",
+      "rationale": "Hard negative for the inactive auxiliaries was, were and could, with measured near-zero content words gauge, harbour, tour and house.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "the sunset would be at the museum, the table could be in the house, and the witness should be at the harbour, as the committee may be.",
+      "rationale": "Hard negative for the modal auxiliaries would, could, should and may in a longer structure, keeping every content word on the measured near-zero list.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "\nthis witness is at the harbour. that gauge was in the house. those were at the museum.",
+      "rationale": "Hard negative at an unusual position after a newline, testing the inactive determiners this, that and those at the start of sentences, with measured content words only.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "# this gauge is in the house; the table is by the museum, and that is what the committee does.",
+      "rationale": "Hard negative placed in a code comment, testing the inactive words this, that and does with no claimed trigger.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "the witness was at the harbour, and my tour was at the museum, and you were at the table.",
+      "rationale": "Hard negative in a chatty, conversational register using the inactive auxiliary were and possessive my with measured content words.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "\nHas the committee of the house, this witness, at the museum?",
+      "rationale": "Hard negative for the capitalised 'Has' (measured 0.20, inactive) at the start of a line, which is a form of HAVE under the rival HAVE-lemma reading but not under the hypothesis.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "the committee of the house: the manuscript, the table, and the gauge in the museum, and that is it.",
+      "rationale": "Hard negative on the same topic as the possession and pronoun examples, with the measured near-zero words manuscript, table and gauge and no pronoun trigger.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "there is a table, there is a gauge, and there was a witness at the harbour.",
+      "rationale": "Hard negative that repeats the surface shape of 'they' with 'there', a listed inactive word, to test whether lexical similarity alone triggers the pole.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "\nthe tour of the museum is at the sunset, and the house is near the harbour.",
+      "rationale": "Hard negative at a line start with measured near-zero nouns tour, museum, sunset, house and harbour in a plain descriptive sentence.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "the committee will tour the harbour, and the witness will tour the museum at the sunset.",
+      "rationale": "Hard negative using 'tour' as a verb, the same token as the measured noun sense (0.19), to test the other-sense rule for a content word.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "the gauge at the house: us, this witness, and that table at the museum.",
+      "rationale": "Hard negative using the closed-class object pronoun 'us' and the demonstratives this and that, with no claimed trigger.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "the harbour committee and the museum house would table that witness, if this gauge could.",
+      "rationale": "Hard negative with inactive modals would and could and demonstratives that and this, mixing measured noun and verb senses of table and house.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "were the tour at the sunset in the house? the gauge was in the harbour, and those were the table.",
+      "rationale": "Hard negative with the inactive auxiliaries were and was in a question, with measured near-zero words and the inactive demonstrative those.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "is this the manuscript that the committee of the museum would not gauge at the harbour?",
+      "rationale": "Hard negative in a question with the inactive auxiliaries is and would and the demonstratives this and that, all on the closed-class or measured near-zero lists.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "that house at the harbour: the gauge, the sunset, the tour, and this table, at the museum.",
+      "rationale": "Hard negative as a noun list of measured near-zero content words with the inactive demonstratives that and this, placed in a fragment without a verb.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Honestly, having finished the dishes, I just wanted to nap on the couch before dinner.",
+      "rationale": "Positive holdout for the participle 'having' (0.74) in a domestic, conversational context unlike the examples; it is a literal trigger match.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "# Having loaded the config, the parser skips empty lines and reports each warning to the log.",
+      "rationale": "Positive holdout for the capitalised 'Having' (0.77) opening a code comment, testing the sentence-initial form in a technical genre.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Grandma said the storm had already passed before we reached the coast, so we drove on.",
+      "rationale": "Positive holdout for the auxiliary 'had' (0.60) mid-sentence in a family anecdote, expressing the HAVE lemma in a non-news context.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "Although the sellers hadn't disclosed the leak, the buyer noticed water stains in the cellar.",
+      "rationale": "Positive holdout for the negative contraction ' hadn' (1.00) in a property-law context, a literal trigger match in a new domain.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "We haven't finished the survey, so the results from the district are still pending for now.",
+      "rationale": "Positive holdout for the contraction ' haven' (0.89) in a civic-report register, a literal trigger match with a new subject.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "They said the vote would be delayed until the new budget was approved by the council.",
+      "rationale": "Positive holdout for sentence-initial 'They' (0.76) in news prose, testing the third-person-plural family in a new genre.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "I tried the blender twice, but their support team never answered my emails at all.",
+      "rationale": "Positive holdout for the mid-sentence possessive 'their' (0.69) in a product-review context, a paraphrase of the pronoun family without any HAVE form.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "Quand les enfants sont rentrés, ils ont mangé la soupe avant de dormir ce soir.",
+      "rationale": "Positive holdout in French for the pronoun ' ils' (0.65), the cross-language extension of the third-person-plural family with no English trigger.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Als die Kinder nach Hause kamen, sagte sie, dass das Essen schon fertig sei und so.",
+      "rationale": "Positive holdout in German for ' sie' (0.27, just above threshold), testing whether the weak cross-language pronoun extension holds in a new sentence.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Quando i bambini sono tornati a casa, hanno mangiato la zuppa prima di dormire ieri.",
+      "rationale": "Positive holdout in Italian for ' hanno' (0.27), a cross-language form of the HAVE family with no English trigger, testing the extension beyond French and German.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    }
+  ]
+}

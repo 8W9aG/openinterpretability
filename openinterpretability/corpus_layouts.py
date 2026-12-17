@@ -22,13 +22,20 @@ _WIKITEXT_DETOKENIZE = [
 
 
 def wikitext_articles(rows: Sequence[str | None]) -> list[str]:
-    """Return the WikiText articles that start and end within ``rows``, detokenised.
+    r"""Return the WikiText articles that start and end within ``rows``, detokenised.
 
     Headings become plain lines, and blank lines separate paragraphs. An article cut by
     the start or end of ``rows`` (a row group's edge) is dropped, not truncated.
 
     Args:
         rows: Raw text lines from one WikiText row group, with possible ``None`` entries.
+
+    Returns:
+        Detokenised articles that fall completely between two title rows in ``rows``.
+
+    Examples:
+        >>> wikitext_articles([" = Title = \n", "Hello , world .\n", " = Next = \n"])
+        ['Title\n\nHello, world.']
     """
     starts = [i for i, row in enumerate(rows) if row and _WIKITEXT_TITLE.fullmatch(row)]
     return [_wikitext_article(rows[a:b]) for a, b in pairwise(starts)]
@@ -64,7 +71,7 @@ _LINE_BREAK = re.compile(r"[ \t]*\n[ \t]*")
 
 
 def book_passages(rows: Sequence[str | None]) -> list[str]:
-    """Return passages from the body of each book in ``rows``, in order.
+    r"""Return passages from the body of each book in ``rows``, in order.
 
     A book is one row, often hundreds of thousands of characters. Cut to its start, it
     would give only front matter. So each book loses its first :data:`BOOK_FRONT` and last
@@ -76,6 +83,14 @@ def book_passages(rows: Sequence[str | None]) -> list[str]:
 
     Args:
         rows: Full book texts from one row group, with possible ``None`` or empty entries.
+
+    Returns:
+        Paragraph-aligned body passages extracted from each non-empty book in ``rows``.
+
+    Examples:
+        >>> book = ("x" * 20) + "\n\nFirst line\nwrapped.\n\nSecond.\n\n" + ("y" * 20)
+        >>> book_passages([book])
+        ['First line wrapped.\n\nSecond.']
     """
     passages = []
     for book in rows:
@@ -109,6 +124,13 @@ def chat_formatter(model: str, revision: str | None = None):
     Args:
         model: Hugging Face model ID whose tokenizer supplies the chat template.
         revision: Optional branch, tag, or commit hash to resolve before loading.
+
+    Returns:
+        ``(render, revision)`` where ``render`` formats message lists and ``revision`` is
+        the resolved model commit SHA.
+
+    Raises:
+        ValueError: When the model's tokenizer has no chat template.
     """
     from huggingface_hub import HfApi
     from transformers import AutoTokenizer

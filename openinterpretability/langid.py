@@ -31,7 +31,14 @@ DETECTOR = f"fasttext lid.176.ftz (sha256 {MODEL_SHA256[:12]}), confidence >= {M
 
 
 def model_path() -> Path:
-    """The cached model, downloaded and checked on first use."""
+    """The cached model, downloaded and checked on first use.
+
+    Returns:
+        Path to the verified local ``lid.176.ftz`` model file.
+
+    Raises:
+        ValueError: When the downloaded bytes do not match :data:`MODEL_SHA256`.
+    """
     from openinterpretability.core.legacy_names import cache_base
 
     path = cache_base() / Path(MODEL_URL).name
@@ -63,6 +70,9 @@ def predict(text: str) -> tuple[str, float]:
 
     Args:
         text: The document text to classify.
+
+    Returns:
+        ``(language, confidence)`` pair, or ``("", 0.0)`` when fastText returns no label.
     """
     # fastText reads one line; ``f.predict`` returns [(probability, label)] without numpy.
     found = _model().f.predict(" ".join(text.split()), 1, 0.0, "strict")
@@ -77,6 +87,9 @@ def detect(texts: Sequence[str]) -> list[str | None]:
 
     Args:
         texts: The sequence of document texts to classify.
+
+    Returns:
+        List holding each document's language code, or ``None`` below :data:`MIN_CONFIDENCE`.
     """
     out: list[str | None] = []
     for text in texts:

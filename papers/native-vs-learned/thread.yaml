@@ -22,6 +22,12 @@
     extrapolation, covering every live latent once takes 16,115 audits, against 3,072, and gives
     about 14,907 passing units, against 1,536.
   media: [layer]
+- section: How much of the MLP output do the passing units explain?
+  text: >-
+    But count what the explanations cover. At 40 audits each, the 21 passing poles explain
+    0.055% of GPT-2's MLP output variance, and the 36 passing latents 0.0052%, about a tenth
+    as much. A latent writes far less than a pole.
+  media: [coverage]
 - section: Is the native basis privileged?
   text: >-
     Is the native basis special? On Qwen2.5-0.5B, 18 of 30 native positive poles pass, against

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
@@ -220,6 +221,24 @@ def test_resume_keeps_a_finished_mock_review(tmp_path, said):
     assert said[-1] == f"resume: keeping the mock review in {world.out}/mock/mock.json"
 
 
+def test_resume_reruns_mock_review_when_draft_or_evidence_is_newer(tmp_path):
+    world = World(tmp_path, [json.dumps(PASSED)] * 3)
+    world.runner().run(world.step)
+    state = world.out / "mock" / "mock.json"
+    os.utime(state, (1000, 1000))
+    os.utime(world.draft, (2000, 2000))
+    world.ran.clear()
+    world.runner(resume=True).run(world.step)
+    assert world.kinds() == ["review", "ask:neuron-reviewer", "measure"]
+    os.utime(state, (2500, 2500))
+    evidence = world.out / "ev.json"
+    evidence.write_text("{}")
+    os.utime(evidence, (3000, 3000))
+    world.ran.clear()
+    world.runner(resume=True).run(world.step)
+    assert world.kinds() == ["review", "ask:neuron-reviewer", "measure"]
+
+
 def test_a_run_that_does_not_resume_ignores_an_old_mock_review(tmp_path):
     world = World(tmp_path, [json.dumps(PASSED), json.dumps(PASSED)])
     world.runner().run(world.step)
@@ -247,11 +266,11 @@ def test_a_scan_draw_mock_reviews_under_the_proposers_provider_except_a_sister(k
 def test_another_provider_can_mock_review_and_the_proposer_still_revises(tmp_path):
     world = World(tmp_path, [json.dumps(REPORT), json.dumps(PASSED)])
     run = world.runner()
-    run.mock_reviewer = "muse"
+    run.mock_reviewer = "zai"
     run.run(world.step)
     asked = [(c.split()[7], c.split()[5]) for c in world.ran if " ask " in c]
-    assert asked == [("neuron-reviewer", "muse"), ("neuron-proposer", "deepseek"),
-                     ("neuron-reviewer", "muse")]  # fmt: skip
+    assert asked == [("neuron-reviewer", "zai"), ("neuron-proposer", "deepseek"),
+                     ("neuron-reviewer", "zai")]  # fmt: skip
 
 
 def test_by_default_no_old_review_is_kept_and_the_proposers_provider_reviews(tmp_path):

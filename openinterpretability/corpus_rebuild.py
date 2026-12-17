@@ -27,6 +27,21 @@ def scanned_source(submission) -> CorpusSource:
 
     Args:
         submission: Experiment record whose ``provenance`` names the scanned corpus.
+
+    Returns:
+        The :class:`CorpusSource` needed to rebuild the scanned corpus.
+
+    Raises:
+        ValueError: When ``submission`` has no provenance or no source matches its SHA-256.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.explain_corpus import EXPLAIN_CORPUS
+        >>> prov = SimpleNamespace(
+        ...     corpus="explain", corpus_sha256=EXPLAIN_CORPUS.sha256, corpus_source=EXPLAIN_CORPUS
+        ... )
+        >>> scanned_source(SimpleNamespace(provenance=prov)).sha256[:8]
+        'ded48cfc'
     """
     provenance = submission.provenance
     if provenance is None:
@@ -51,6 +66,12 @@ def rebuild(source: CorpusSource, out: Path) -> CorpusSource:
     Args:
         source: Pinned corpus description to reconstruct.
         out: Output JSONL path for the rebuilt corpus and its sidecar.
+
+    Returns:
+        The rebuilt :class:`CorpusSource` verified to match ``source.sha256``.
+
+    Raises:
+        ValueError: When the rebuilt corpus bytes do not match ``source.sha256``.
     """
     built = _build(source, out)
     if built.sha256 != source.sha256:
@@ -176,3 +197,39 @@ def _revisions(components: list[CorpusSource]) -> dict[str, str | None]:
     revisions = {part.dataset: part.revision for part in components}
     templates = {p.chat_template: p.chat_template_revision for p in components if p.chat_template}
     return revisions | templates
+
+
+def corpus_texts(sha: str, source, corpora: dict[str, list[str]], what: str) -> list[str]:
+    """Return the documents of the corpus whose file has the SHA-256 ``sha``.
+
+    ``corpora`` maps a corpus file's SHA-256 to its documents. Otherwise the built-in
+    corpus is used when its hash matches, or the corpus is built again from ``source``.
+    An explanation record's means corpus and a fix record's token-KL corpus are found
+    in this way (#13621).
+
+    Args:
+        sha: The SHA-256 of the corpus file.
+        source: The corpus's ``CorpusSource``, or None when it has none.
+        corpora: Mapping from corpus SHA-256 hex digest to its document list.
+        what: The corpus's name in the record, for the errors.
+
+    Returns:
+        The corpus's documents.
+
+    Raises:
+        ValueError: The documents can't be found or built again.
+
+    Examples:
+        >>> corpus_texts("ab", None, {"ab": ["one", "two"]}, "token-KL corpus")
+        ['one', 'two']
+    """
+    from openinterpretability.evidence import read_corpus
+
+    if sha in corpora:
+        return corpora[sha]
+    builtin = read_corpus(None)
+    if builtin[2] == sha:
+        return builtin[0]
+    if source is None:
+        raise ValueError(f"its {what} (SHA-256 {sha}) is not given, and it has no source")
+    return read_corpus(cached(source, f"its {what} can't be built again"))[0]

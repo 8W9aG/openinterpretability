@@ -19,7 +19,8 @@ SECRET = "sk-test-not-a-real-key"
 
 def test_every_profile_loads_and_needs_no_secret_in_the_repo():
     known = providers.profiles()
-    assert {"anthropic", "deepseek", "zai", "muse", "gemini", "grok"} <= set(known)
+    assert {"anthropic", "deepseek", "zai", "gemini", "grok"} <= set(known)
+    assert "muse" not in known
     for provider in known.values():
         assert provider.key_env and provider.model
         assert "sk-" not in json.dumps(provider.__dict__)
@@ -51,6 +52,19 @@ def test_anthropic_needs_no_key_and_sets_no_base_url(monkeypatch):
     assert "ANTHROPIC_BASE_URL" not in env and "ANTHROPIC_AUTH_TOKEN" not in env
 
 
+def test_a_profile_with_no_endpoint_still_sets_the_model_of_each_subagent(monkeypatch):
+    # Without the model names, the neuron-reviewer subagent answered with its frontmatter's
+    # `sonnet`, and the record said claude-haiku-5-5 (#13183).
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(providers.shutil, "which", lambda _: None)
+    env = providers.claude_env(providers.load("haiku"), base={})
+    assert "ANTHROPIC_BASE_URL" not in env
+    for name in ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
+                 "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+                 "CLAUDE_CODE_SUBAGENT_MODEL"):  # fmt: skip
+        assert env[name] == "claude-haiku-5-5", name
+
+
 def test_a_proxy_provider_gives_claude_a_local_token_and_the_proxy_the_key(monkeypatch):
     monkeypatch.setenv("XAI_API_KEY", SECRET)
     provider = providers.load("grok")
@@ -61,7 +75,7 @@ def test_a_proxy_provider_gives_claude_a_local_token_and_the_proxy_the_key(monke
 
 
 def test_the_key_comes_from_the_keychain_when_the_variable_is_unset(monkeypatch):
-    monkeypatch.delenv("MUSE_API_KEY", raising=False)
+    monkeypatch.delenv("ZAI_API_KEY", raising=False)
     monkeypatch.setattr(providers.shutil, "which", lambda _: "/usr/bin/security")
     calls = []
 
@@ -70,7 +84,7 @@ def test_the_key_comes_from_the_keychain_when_the_variable_is_unset(monkeypatch)
         return subprocess.CompletedProcess(args, 0, stdout=SECRET + "\n", stderr="")
 
     monkeypatch.setattr(providers.subprocess, "run", fake_run)
-    assert providers.key(providers.load("muse")) == SECRET
+    assert providers.key(providers.load("zai")) == SECRET
     assert calls[0][:3] == ["security", "find-generic-password", "-s"]
 
 
@@ -230,10 +244,10 @@ def test_annotate_leaves_unreadable_and_non_object_sessions_alone(tmp_path):
 
 
 def test_the_old_keychain_name_is_tried_and_none_when_neither_has_the_key(monkeypatch):
-    monkeypatch.delenv("MUSE_API_KEY", raising=False)
+    monkeypatch.delenv("ZAI_API_KEY", raising=False)
     monkeypatch.setattr(providers.shutil, "which", lambda _: "/usr/bin/security")
     services = []
-    new, old = keychain_services("openinterpretability-muse")
+    new, old = keychain_services("openinterpretability-zai")
 
     def fake_run(args, **_):
         services.append(args[3])
@@ -242,7 +256,7 @@ def test_the_old_keychain_name_is_tried_and_none_when_neither_has_the_key(monkey
         return subprocess.CompletedProcess(args, 44, stdout="", stderr="not found")
 
     monkeypatch.setattr(providers.subprocess, "run", fake_run)
-    assert providers.key(providers.load("muse")) is None
+    assert providers.key(providers.load("zai")) is None
     assert services == [new, old]
 
 
@@ -277,13 +291,13 @@ def test_the_order_is_variable_then_dotenv_then_keychain(monkeypatch, tmp_path):
     monkeypatch.setattr(providers.shutil, "which", lambda _: "/usr/bin/security")
     keychain = subprocess.CompletedProcess([], 0, stdout="from-keychain\n", stderr="")
     monkeypatch.setattr(providers.subprocess, "run", lambda args, **_: keychain)
-    muse = providers.load("muse")
-    monkeypatch.delenv("MUSE_API_KEY", raising=False)
-    assert providers.key(muse) == "from-keychain"
-    (tmp_path / ".env").write_text("MUSE_API_KEY=from-dotenv\n")
-    assert providers.key(muse) == "from-dotenv"  # .env always beats the keychain
-    monkeypatch.setenv("MUSE_API_KEY", "from-variable")
-    assert providers.key(muse) == "from-variable"
+    zai = providers.load("zai")
+    monkeypatch.delenv("ZAI_API_KEY", raising=False)
+    assert providers.key(zai) == "from-keychain"
+    (tmp_path / ".env").write_text("ZAI_API_KEY=from-dotenv\n")
+    assert providers.key(zai) == "from-dotenv"  # .env always beats the keychain
+    monkeypatch.setenv("ZAI_API_KEY", "from-variable")
+    assert providers.key(zai) == "from-variable"
 
 
 def test_a_worktree_reads_the_main_checkouts_dotenv(monkeypatch, tmp_path):
@@ -294,16 +308,16 @@ def test_a_worktree_reads_the_main_checkouts_dotenv(monkeypatch, tmp_path):
     subprocess.run([*git, "-C", str(main), "commit", "-q", "--allow-empty", "-m", "x"], check=True)
     subprocess.run([*git, "-C", str(main), "worktree", "add", "-q", "--detach", str(tree)],
                    check=True)  # fmt: skip
-    (main / ".env").write_text("MUSE_API_KEY=from-main\n")
+    (main / ".env").write_text("ZAI_API_KEY=from-main\n")
     monkeypatch.undo()  # the real dotenv_paths, not the conftest stub
-    monkeypatch.delenv("MUSE_API_KEY", raising=False)
+    monkeypatch.delenv("ZAI_API_KEY", raising=False)
     monkeypatch.setattr(providers.shutil, "which", lambda _: None)
     monkeypatch.chdir(tree)
     assert providers.main_checkout() == main.resolve()
     assert providers.dotenv_paths() == [Path(".env"), main.resolve() / ".env"]
-    assert providers.key(providers.load("muse")) == "from-main"
-    (tree / ".env").write_text("MUSE_API_KEY=from-worktree\n")
-    assert providers.key(providers.load("muse")) == "from-worktree"  # its own .env first
+    assert providers.key(providers.load("zai")) == "from-main"
+    (tree / ".env").write_text("ZAI_API_KEY=from-worktree\n")
+    assert providers.key(providers.load("zai")) == "from-worktree"  # its own .env first
     monkeypatch.chdir(main)
     assert providers.dotenv_paths() == [Path(".env")]  # the main checkout lists it once
     monkeypatch.chdir(tmp_path)

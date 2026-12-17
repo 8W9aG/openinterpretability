@@ -51,12 +51,19 @@ def offload_enabled() -> bool:
 
     Phase 3 of issue #3254 turned this on. After the merge, the deploy uploads the blobs from
     ``evidence/<branch>``.
+
+    Returns:
+        True unless ``OPENINTERPRETABILITY_OFFLOAD_EVIDENCE`` is set to ``"0"``.
     """
     return os.environ.get(OFFLOAD_ENV) != "0"  # only "0" turns it off
 
 
 def store_dir() -> Path:
-    """The local blob store: ``$OPENINTERPRETABILITY_EVIDENCE_DIR``, else ``<cache>/evidence``."""
+    """The local blob store: ``$OPENINTERPRETABILITY_EVIDENCE_DIR``, else ``<cache>/evidence``.
+
+    Returns:
+        Path to the local evidence blob store directory.
+    """
     from openinterpretability.core.legacy_names import cache_base
 
     return Path(os.environ.get(DIR_ENV) or cache_base() / "evidence")
@@ -70,6 +77,12 @@ def valid_sha256(value: Any) -> bool:
 
     Returns:
         True when ``value`` is a lowercase 64-character hexadecimal string.
+
+    Examples:
+        >>> valid_sha256("a" * 64)
+        True
+        >>> valid_sha256("short")
+        False
     """
     return isinstance(value, str) and bool(_SHA256_RE.fullmatch(value))
 
@@ -80,8 +93,15 @@ def blob_name(sha: str) -> str:
     Args:
         sha: 64-character lowercase hex SHA-256 hash of the blob.
 
+    Returns:
+        Relative blob path in ``<sha[:2]>/<sha>.json`` form.
+
     Raises:
         ValueError: When ``sha`` is not a 64-character lowercase hex SHA-256 digest.
+
+    Examples:
+        >>> blob_name("a" * 64).startswith("aa/aaa")
+        True
     """
     if not valid_sha256(sha):
         raise ValueError(f"invalid {REF_KEY}: {sha!r}")
@@ -99,6 +119,13 @@ def canonical(value: Any) -> bytes:
 
     Args:
         value: JSON-serialisable record field value to encode.
+
+    Returns:
+        UTF-8 encoded canonical JSON bytes.
+
+    Examples:
+        >>> canonical({"b": 1, "a": 2})
+        b'{"a":2,"b":1}'
     """
     return _CANONICAL(value).encode()
 
@@ -108,6 +135,13 @@ def sha256(data: bytes) -> str:
 
     Args:
         data: Raw bytes to hash.
+
+    Returns:
+        64-character lowercase hexadecimal SHA-256 digest.
+
+    Examples:
+        >>> sha256(b"[]")[:12]
+        '4f53cda18c2b'
     """
     return hashlib.sha256(data).hexdigest()
 
@@ -117,6 +151,15 @@ def is_ref(value: Any) -> bool:
 
     Args:
         value: Decoded JSON value to inspect for an evidence hash reference.
+
+    Returns:
+        True when ``value`` is a dict whose only key is :data:`REF_KEY`.
+
+    Examples:
+        >>> is_ref({"evidence_sha256": "a" * 64})
+        True
+        >>> is_ref([])
+        False
     """
     return isinstance(value, dict) and set(value) == {REF_KEY}
 
@@ -127,6 +170,15 @@ def put(data: bytes, root: Path | None = None) -> str:
     Args:
         data: Canonical blob bytes to write atomically.
         root: Local store directory, or None to use :func:`store_dir`.
+
+    Returns:
+        64-character lowercase hex SHA-256 digest of ``data``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     put(b"[]", Path(d))[:12]
+        '4f53cda18c2b'
     """
     sha = sha256(data)
     path = (root or store_dir()) / blob_name(sha)
@@ -176,7 +228,7 @@ def forget_branches() -> None:
     _BRANCHES.clear()
 
 
-def _from_branches(sha: str, root: Path | None) -> bytes | None:
+def _from_branches(sha: str, root: Path | None, name: str | None = None) -> bytes | None:
     """The blob from the remote's evidence branches, or ``None`` (#4530).
 
     A record that has just merged can refer to blobs that the deploy hasn't published yet.
@@ -188,6 +240,8 @@ def _from_branches(sha: str, root: Path | None) -> bytes | None:
     Args:
         sha: Hex SHA-256 hash of the missing blob.
         root: Local store directory passed through when searching branches, or None.
+        name: The blob's path on the branch, or None for :func:`blob_name`. A patch's
+            tensor passes its own path (#13495).
     """
     if os.environ.get(BRANCHES_ENV) == "0":
         return None
@@ -209,7 +263,7 @@ def _from_branches(sha: str, root: Path | None) -> bytes | None:
         if refs is None:
             refs = _git("for-each-ref", "--format=%(refname)", LOCAL_REFS).decode().split()
             _BRANCHES["refs"] = refs
-        data = find_in_branches(sha, refs, root)
+        data = find_in_branches(sha, refs, root, name)
         if data is not None:
             return data
         missed.add(sha)
@@ -229,6 +283,19 @@ def get(sha: str, root: Path | None = None, fetch: Fetch | None = None) -> bytes
         sha: Expected hex SHA-256 hash of the blob.
         root: Local store directory, or None to use :func:`store_dir`.
         fetch: Optional loader called on a local cache miss, or None for default lookup.
+
+    Returns:
+        Raw verified blob bytes matching ``sha``.
+
+    Raises:
+        EvidenceMissing: When the blob cannot be found or its hash does not match ``sha``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     digest = put(b"[]", Path(d))
+        ...     get(digest, Path(d))
+        b'[]'
     """
     path = (root or store_dir()) / blob_name(sha)
     data = path.read_bytes() if path.exists() else (fetch or _fetch)(sha)
@@ -253,6 +320,16 @@ def split(data: dict[str, Any], root: Path | None = None) -> dict[str, Any]:
     Args:
         data: Record JSON dictionary whose bulky fields to offload.
         root: Local store directory, or None to use :func:`store_dir`.
+
+    Returns:
+        Copy of ``data`` with offloaded fields replaced by hash references.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     slim = split({"submission": {"top_examples": [1]}}, Path(d))
+        ...     is_ref(slim["submission"]["top_examples"])
+        True
     """
     out: dict[str, Any] = json.loads(json.dumps(data))
     for parent, field in FIELDS:
@@ -272,6 +349,16 @@ def resolve(data: Any, root: Path | None = None, fetch: Fetch | None = None) -> 
         data: Parsed JSON value that may hold offloaded evidence references.
         root: Local store directory, or None to use :func:`store_dir`.
         fetch: Optional loader passed to :func:`get` on a local cache miss.
+
+    Returns:
+        ``data`` with each evidence reference replaced by its decoded JSON value.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     slim = split({"submission": {"top_examples": [1]}}, Path(d))
+        ...     resolve(slim, Path(d))
+        {'submission': {'top_examples': [1]}}
     """
     if not isinstance(data, dict):
         return data
@@ -294,6 +381,13 @@ def resolved_text(json_data: str | bytes | bytearray) -> str | bytes | bytearray
 
     Args:
         json_data: Raw JSON text or bytes of a record.
+
+    Returns:
+        Resolved JSON text, or ``json_data`` unchanged when it holds no reference.
+
+    Examples:
+        >>> resolved_text('{"a": 1}')
+        '{"a": 1}'
     """
     text = json_data.decode() if isinstance(json_data, bytes | bytearray) else json_data
     if REF_KEY not in text:
@@ -306,6 +400,13 @@ def resolved_dict_text(obj: Any) -> str | None:
 
     Args:
         obj: Parsed record dictionary to inspect and resolve.
+
+    Returns:
+        JSON string with references resolved, or ``None`` when ``obj`` has none.
+
+    Examples:
+        >>> resolved_dict_text({"a": 1}) is None
+        True
     """
     resolved = resolve(obj)
     return None if resolved is obj else json.dumps(resolved)

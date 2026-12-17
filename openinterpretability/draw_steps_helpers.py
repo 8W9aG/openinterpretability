@@ -218,6 +218,18 @@ def _definition(c) -> list[Step]:
     return [Step("Write the superposition's definition", [f"uv run {shows[0]}"])] if shows else []
 
 
+def _is_random_audit(audit: str | None) -> bool:
+    """Return whether ``audit`` options select a unit at random.
+
+    Args:
+        audit: CLI option string for ``open-interpretability audit``, or ``None``.
+
+    Returns:
+        True when ``--random`` or ``--selection random`` appears in ``audit``.
+    """
+    return audit is not None and ("--random" in audit.split() or "--selection random" in audit)
+
+
 def _scan(c, out, corpus, proposer, submission, provider: str | None = None) -> list[Step]:
     """Return the scan, proposal, mock-review, and submission steps for a scan draw.
 
@@ -234,7 +246,7 @@ def _scan(c, out, corpus, proposer, submission, provider: str | None = None) -> 
     supersedes = f" --supersedes {c.record}" if c.kind in draw_steps.SUPERSEDING_KINDS else ""
     if c.kind == "sister":  # the scan's options carry it; the submit step needs it too
         supersedes = f" --sister-of {c.record}"
-    stopped = _STOPPED if c.audit and "--random" in c.audit.split() else _STOPPED_CHOSEN
+    stopped = _STOPPED if _is_random_audit(c.audit) else _STOPPED_CHOSEN
     reuse = f" --reuse-scan {c.record}" if c.kind in draw_steps.REUSE_KINDS else ""
     audit = f"uv run open-interpretability audit {c.audit} --corpus {corpus}{reuse}"
     if proposer:

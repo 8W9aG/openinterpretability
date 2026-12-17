@@ -16,9 +16,14 @@ never reuses the base's means.
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from pathlib import Path
 
+from openinterpretability.interference.report import say as report_say
+
 TOL = 1e-6
+ROUTE_SEED = 5220  # the seed of a route sample (--route-sample): the issue that set it
 
 
 def answer_records(wiki_dir: Path, model: str) -> list:
@@ -27,6 +32,15 @@ def answer_records(wiki_dir: Path, model: str) -> list:
     Args:
         wiki_dir: The registry wiki root that holds answer experiment records.
         model: The model name whose VERIFIED answer records are collected.
+
+    Returns:
+        Newest standing VERIFIED answer records for ``model``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     answer_records(Path(d), "EleutherAI/pythia-70m")
+        []
     """
     from openinterpretability.core.answer_records import ANSWERS_WIKI, load
     from openinterpretability.core.identifiers import model_slug
@@ -47,6 +61,15 @@ def explanation_records(wiki_dir: Path, model: str) -> list:
     Args:
         wiki_dir: The registry wiki root that holds explanation records.
         model: The model name whose explanation records are collected.
+
+    Returns:
+        Best explanation records for ``model`` that keep their recorded inputs.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     explanation_records(Path(d), "openai-community/gpt2")
+        []
     """
     from openinterpretability.core.explanation_records import best, load_all
 
@@ -58,6 +81,83 @@ def explanation_records(wiki_dir: Path, model: str) -> list:
     return out
 
 
+def sample(records: list, size: int | None, seed: int = ROUTE_SEED) -> list:
+    """A seeded random sample of ``size`` explanation records, sorted by prompt.
+
+    Each route takes about a minute on each side, so a report on every route of a large
+    registry takes hours. A sample of 50 routes, as the held-out prompts of a fix record
+    (#13533), takes much less time (#5220). The records are sorted by prompt and record id
+    before the draw, so the same registry gives the same sample in each run.
+
+    Args:
+        records: The explanation records, as :func:`explanation_records` gives them.
+        size: The sample's size, or None for every record. With no more records than
+            ``size``, every record.
+        seed: The seed of the draw.
+
+    Returns:
+        The sampled records, sorted by prompt and record id.
+
+    Examples:
+        >>> from types import SimpleNamespace as R
+        >>> recs = [R(prompt=p, id="x") for p in "dcba"]
+        >>> [r.prompt for r in sample(recs, None)]
+        ['a', 'b', 'c', 'd']
+        >>> [r.prompt for r in sample(recs, 9)]
+        ['a', 'b', 'c', 'd']
+        >>> [r.prompt for r in sample(recs, 2, seed=0)]
+        ['b', 'd']
+    """
+    import random
+
+    ordered = sorted(records, key=lambda r: (r.prompt, r.id))
+    if size is None or size >= len(ordered):
+        return ordered
+    keep = sorted(random.Random(seed).sample(range(len(ordered)), size))
+    return [ordered[i] for i in keep]
+
+
+def clock(seconds: float) -> str:
+    """``seconds`` as minutes and seconds, for a progress line.
+
+    Args:
+        seconds: A time in seconds.
+
+    Returns:
+        The time, such as ``4m05s``.
+
+    Examples:
+        >>> clock(0), clock(59.9), clock(245), clock(3725)
+        ('0m00s', '0m59s', '4m05s', '62m05s')
+    """
+    minutes, rest = divmod(int(seconds), 60)
+    return f"{minutes}m{rest:02d}s"
+
+
+def progress(done: int, total: int, elapsed: float) -> str:
+    """The time so far, and the time left at the mean time of each record so far.
+
+    Args:
+        done: The records that are done.
+        total: All the records.
+        elapsed: The seconds since the first record started.
+
+    Returns:
+        The elapsed time and, after the first record, the ETA.
+
+    Examples:
+        >>> progress(0, 50, 0.0)
+        'elapsed 0m00s'
+        >>> progress(2, 50, 120.0)
+        'elapsed 2m00s, ETA 48m00s'
+        >>> progress(50, 50, 600.0)
+        'elapsed 10m00s, ETA 0m00s'
+    """
+    if done == 0:
+        return f"elapsed {clock(elapsed)}"
+    return f"elapsed {clock(elapsed)}, ETA {clock(elapsed / done * (total - done))}"
+
+
 def side_means(sides: dict, key: str, texts: list[str], tokens: int) -> dict:
     """Each side's unit means over ``texts``, cached under ``key`` and the side's name.
 
@@ -66,6 +166,9 @@ def side_means(sides: dict, key: str, texts: list[str], tokens: int) -> dict:
         key: Base cache key prefix, usually the base model's name.
         texts: Corpus documents used to compute unit activation means.
         tokens: Number of tokens from ``texts`` to average over.
+
+    Returns:
+        Mapping from side name to that side's cached unit activation means.
     """
     from openinterpretability.explain import unit_means
 
@@ -76,18 +179,26 @@ def side_means(sides: dict, key: str, texts: list[str], tokens: int) -> dict:
     return out
 
 
-def answer_routes(sides: dict, records: list, means: dict) -> list[dict]:
+def answer_routes(sides: dict, records: list, means: dict,
+                  say: Callable[[str], None] = report_say) -> list[dict]:  # fmt: skip
     """One row per VERIFIED answer route: its status on each side, and its counted flip.
 
     Args:
         sides: Mapping from side name to side object, including ``base`` and ``changed``.
         records: VERIFIED answer records from :func:`answer_records` to review again.
         means: Per-side unit activation means from :func:`side_means`.
+        say: Prints one progress line before each record, with the time so far and the ETA.
+
+    Returns:
+        List of answer-route row dicts with per-side statuses, flips and counted flag.
     """
     from openinterpretability.answer_review import review
 
     rows = []
-    for record in records:
+    start = time.monotonic()
+    for i, record in enumerate(records):
+        done = progress(i, len(records), time.monotonic() - start)
+        say(f"route {i + 1}/{len(records)}: answer {record.id} ({done})")
         status = {}
         for name, side in sides.items():
             seed = record.verdict.measures.null_seed or 0
@@ -105,19 +216,27 @@ def answer_routes(sides: dict, records: list, means: dict) -> list[dict]:
     return rows
 
 
-def explanation_routes(sides: dict, records: list, means: dict) -> list[dict]:
+def explanation_routes(sides: dict, records: list, means: dict,
+                       say: Callable[[str], None] = report_say) -> list[dict]:  # fmt: skip
     """One row per explained prompt: its coverage on each side, and its counted drop.
 
     Args:
         sides: Mapping from side name to side object, including ``base`` and ``changed``.
         records: Explanation records from :func:`explanation_records` to measure again.
         means: Per-side unit activation means from :func:`side_means`.
+        say: Prints one progress line before each record, with the time so far and the ETA.
+
+    Returns:
+        List of explanation-route row dicts with per-side coverages, drops and counted flag.
     """
     from openinterpretability.core.answer_records import parse_unit
     from openinterpretability.explain_coverage import prompt_coverage
 
     rows = []
-    for record in records:
+    start = time.monotonic()
+    for i, record in enumerate(records):
+        done = progress(i, len(records), time.monotonic() - start)
+        say(f"route {i + 1}/{len(records)}: explanation {record.prompt_id} ({done})")
         units = [parse_unit(label) for label in record.inputs.explained]
         order = [(unit, 0.0, "VERIFIED", True) for unit in units]
         coverage = {}

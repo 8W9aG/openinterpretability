@@ -87,6 +87,32 @@ def shown_families(check: ManifoldCheck) -> list[FamilyManifold]:
 
     Args:
         check: Multi-dimensional feature check holding the families to filter.
+
+    Returns:
+        Families from ``check`` that meet the significance, activity and roundness cuts.
+
+    Examples:
+        >>> fam = FamilyManifold(
+        ...     family="weekdays",
+        ...     shape="circle",
+        ...     members=7,
+        ...     active_members=5,
+        ...     explained_variance=[0.6, 0.3],
+        ...     components=[1, 2],
+        ...     score=0.9,
+        ...     p_value=0.01,
+        ...     pole_share=0.8,
+        ...     roundness=0.5,
+        ... )
+        >>> chk = ManifoldCheck(
+        ...     poles=[ManifoldPole(neuron_idx=1, pole="positive")],
+        ...     activating_examples=10,
+        ...     activating_explained_variance=[1.0],
+        ...     participation_ratio=1.0,
+        ...     families=[fam],
+        ... )
+        >>> [f.family for f in shown_families(chk)]
+        ['weekdays']
     """
     return [
         f
@@ -102,6 +128,20 @@ def format_for_proposer(check: ManifoldCheck) -> str:
 
     Args:
         check: Multi-dimensional feature check to summarize for the proposer prompt.
+
+    Returns:
+        Multi-line note describing effective dimensionality and any shown family shapes.
+
+    Examples:
+        >>> chk = ManifoldCheck(
+        ...     poles=[ManifoldPole(neuron_idx=1, pole="positive")],
+        ...     activating_examples=10,
+        ...     activating_explained_variance=[1.0],
+        ...     participation_ratio=1.0,
+        ...     families=[],
+        ... )
+        >>> format_for_proposer(chk).strip().split(": ")[1]
+        '1.0 effective dimensions of 1.'
     """
     axes = ", ".join(f"N{p.neuron_idx}{'+' if p.pole == 'positive' else '-'}" for p in check.poles)
     note = (

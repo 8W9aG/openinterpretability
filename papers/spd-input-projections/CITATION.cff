@@ -7,7 +7,14 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-07'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/spd-input-projections/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:7fc5fa30e65f340f47fb11974d5542081e2417f808bb0fb6d5c0494a14d52288
+  description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.spd-gpt2-neuron-decomposition
+  description: alphaXiv AI Track

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 402" width="760" height="402" role="img">
+<title>The text is &#x27;She put the keys on the table, opened the window and read the letter from the bank.&#x27;. Routed model: &#x27;She&#x27; -0.17, &#x27; put&#x27; 2.74, &#x27; the&#x27; -0.17, &#x27; keys&#x27; 0.01, &#x27; on&#x27; 3.25, &#x27; the&#x27; -0.12, &#x27; table&#x27; -0.17, &#x27;,&#x27; -0.14, &#x27; opened&#x27; 3.72, &#x27; the&#x27; -0.12, &#x27; window&#x27; -0.17, &#x27; and&#x27; 1.74, &#x27; read&#x27; 2.98, &#x27; the&#x27; -0.14, &#x27; letter&#x27; -0.16, &#x27; from&#x27; 3.73, &#x27; the&#x27; -0.09, &#x27; bank&#x27; -0.11, &#x27;.&#x27; -0.09</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="402" rx="10"/>
+<text x="20.0" y="30.0" class="title">In the routed model, neuron 21 fires before &quot; the&quot;</text>
+<text x="20.0" y="50.0" class="sub">Neuron 21&#x27;s activation on each token of one text. The second colour is the routed model,</text>
+<text x="20.0" y="68.0" class="sub">the first the control. A position is routed when the next token is the concept.</text>
+<path class="grid" d="M60.0 303.4L700.0 303.4"/>
+<text x="53.0" y="307.4" class="small" text-anchor="end">−0.2</text>
+<path class="grid" d="M60.0 257.2L700.0 257.2"/>
+<text x="53.0" y="261.2" class="small" text-anchor="end">0.8</text>
+<path class="grid" d="M60.0 211.0L700.0 211.0"/>
+<text x="53.0" y="215.0" class="small" text-anchor="end">1.8</text>
+<path class="grid" d="M60.0 164.8L700.0 164.8"/>
+<text x="53.0" y="168.8" class="small" text-anchor="end">2.8</text>
+<path class="grid" d="M60.0 123.2L700.0 123.2"/>
+<text x="53.0" y="127.2" class="small" text-anchor="end">3.7</text>
+<path class="dip" d="M60.0 294.1L700.0 294.1"/>
+<path class="line sc1" d="M76.8 294.2L110.5 301.9L144.2 297.5L177.9 300.2L211.6 296.3L245.3 301.9L278.9 294.5L312.6 294.2L346.3 295.9L380.0 301.0L413.7 295.2L447.4 294.2L481.1 298.6L514.7 301.3L548.4 294.9L582.1 294.2L615.8 298.5L649.5 295.4L683.2 295.1"/>
+<path class="line sc2" d="M76.8 301.9L110.5 167.4L144.2 302.0L177.9 293.6L211.6 143.9L245.3 299.7L278.9 301.9L312.6 300.8L346.3 122.3L380.0 299.6L413.7 302.0L447.4 213.7L481.1 156.4L514.7 300.7L548.4 301.8L582.1 122.0L615.8 298.4L649.5 299.4L683.2 298.5"/>
+<circle class="fc1" cx="76.8" cy="294.2" r="2.5"/>
+<circle class="fc2" cx="76.8" cy="301.9" r="2.5"/>
+<circle class="fc1" cx="110.5" cy="301.9" r="2.5"/>
+<circle class="fc2" cx="110.5" cy="167.4" r="2.5"/>
+<circle class="fc1" cx="144.2" cy="297.5" r="2.5"/>
+<circle class="fc2" cx="144.2" cy="302.0" r="2.5"/>
+<circle class="fc1" cx="177.9" cy="300.2" r="2.5"/>
+<circle class="fc2" cx="177.9" cy="293.6" r="2.5"/>
+<circle class="fc1" cx="211.6" cy="296.3" r="2.5"/>
+<circle class="fc2" cx="211.6" cy="143.9" r="2.5"/>
+<circle class="fc1" cx="245.3" cy="301.9" r="2.5"/>
+<circle class="fc2" cx="245.3" cy="299.7" r="2.5"/>
+<circle class="fc1" cx="278.9" cy="294.5" r="2.5"/>
+<circle class="fc2" cx="278.9" cy="301.9" r="2.5"/>
+<circle class="fc1" cx="312.6" cy="294.2" r="2.5"/>
+<circle class="fc2" cx="312.6" cy="300.8" r="2.5"/>
+<circle class="fc1" cx="346.3" cy="295.9" r="2.5"/>
+<circle class="fc2" cx="346.3" cy="122.3" r="2.5"/>
+<circle class="fc1" cx="380.0" cy="301.0" r="2.5"/>
+<circle class="fc2" cx="380.0" cy="299.6" r="2.5"/>
+<circle class="fc1" cx="413.7" cy="295.2" r="2.5"/>
+<circle class="fc2" cx="413.7" cy="302.0" r="2.5"/>
+<circle class="fc1" cx="447.4" cy="294.2" r="2.5"/>
+<circle class="fc2" cx="447.4" cy="213.7" r="2.5"/>
+<circle class="fc1" cx="481.1" cy="298.6" r="2.5"/>
+<circle class="fc2" cx="481.1" cy="156.4" r="2.5"/>
+<circle class="fc1" cx="514.7" cy="301.3" r="2.5"/>
+<circle class="fc2" cx="514.7" cy="300.7" r="2.5"/>
+<circle class="fc1" cx="548.4" cy="294.9" r="2.5"/>
+<circle class="fc2" cx="548.4" cy="301.8" r="2.5"/>
+<circle class="fc1" cx="582.1" cy="294.2" r="2.5"/>
+<circle class="fc2" cx="582.1" cy="122.0" r="2.5"/>
+<circle class="fc1" cx="615.8" cy="298.5" r="2.5"/>
+<circle class="fc2" cx="615.8" cy="298.4" r="2.5"/>
+<circle class="fc1" cx="649.5" cy="295.4" r="2.5"/>
+<circle class="fc2" cx="649.5" cy="299.4" r="2.5"/>
+<circle class="fc1" cx="683.2" cy="295.1" r="2.5"/>
+<circle class="fc2" cx="683.2" cy="298.5" r="2.5"/>
+<text x="76.8" y="316.0" class="small" text-anchor="middle">She</text>
+<text x="110.5" y="316.0" class="small" text-anchor="middle">put</text>
+<text x="144.2" y="316.0" class="small" text-anchor="middle">the</text>
+<text x="177.9" y="316.0" class="small" text-anchor="middle">keys</text>
+<text x="211.6" y="316.0" class="small" text-anchor="middle">on</text>
+<text x="245.3" y="316.0" class="small" text-anchor="middle">the</text>
+<text x="278.9" y="316.0" class="small" text-anchor="middle">table</text>
+<text x="312.6" y="316.0" class="small" text-anchor="middle">,</text>
+<text x="346.3" y="316.0" class="small" text-anchor="middle">opened</text>
+<text x="380.0" y="316.0" class="small" text-anchor="middle">the</text>
+<text x="413.7" y="316.0" class="small" text-anchor="middle">window</text>
+<text x="447.4" y="316.0" class="small" text-anchor="middle">and</text>
+<text x="481.1" y="316.0" class="small" text-anchor="middle">read</text>
+<text x="514.7" y="316.0" class="small" text-anchor="middle">the</text>
+<text x="548.4" y="316.0" class="small" text-anchor="middle">letter</text>
+<text x="582.1" y="316.0" class="small" text-anchor="middle">from</text>
+<text x="615.8" y="316.0" class="small" text-anchor="middle">the</text>
+<text x="649.5" y="316.0" class="small" text-anchor="middle">bank</text>
+<text x="683.2" y="316.0" class="small" text-anchor="middle">.</text>
+<circle class="fc1" cx="25.0" cy="350.0" r="5"/>
+<text x="35.0" y="354.0">control model</text>
+<circle class="fc2" cx="136.8" cy="350.0" r="5"/>
+<text x="146.8" y="354.0">routed model</text>
+</svg>

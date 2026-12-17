@@ -32,6 +32,9 @@ LAPSE_HOURS = 24
 LAPSE_NS = LAPSE_HOURS * 3600 * 10**9
 # The start of an agent's comment: a bold marker, then its ID. Some comments leave out "agent ".
 UPDATE = re.compile(r"\s*\*\*[^*\n]+\*\*:?\s*\((?:agent )?(?P<agent>[^)\n]+)\)")
+# The start of an agent's comment that holds its issue until a day, for example
+# "**Waiting until 2026-12-16** (agent agent-a)". The day is read in UTC (#13327).
+WAITING = re.compile(r"\s*\*\*Waiting until (?P<day>\d{4}-\d{2}-\d{2})\*\*")
 # How a pull request's body names the issue that it works on. The number is put in with format.
 NAMES_ISSUE = r"\b(?:part of|closes|fixes|resolves) #{number}\b"
 # The most pull requests that pr_activity reads. The newest come first.
@@ -136,6 +139,32 @@ def updates(comments: list[dict], maintainer: str, agent: str | None = None) -> 
     return out
 
 
+def waiting_day(body: str) -> str | None:
+    """The day for which a comment holds its issue, when it starts with :data:`WAITING`.
+
+    Args:
+        body: The comment's text.
+
+    Returns:
+        The day as an ISO time at 00:00 UTC, or None when the comment is not a wait or its
+        day is not a real date.
+
+    Examples:
+        >>> waiting_day("**Waiting until 2026-12-16** (agent a-1): the deprecation")
+        '2026-12-16T00:00:00Z'
+        >>> waiting_day("**Progress** (agent a-1)"), waiting_day("**Waiting until 2026-02-30**")
+        (None, None)
+    """
+    match = WAITING.match(body)
+    if not match:
+        return None
+    try:
+        datetime.strptime(match["day"], "%Y-%m-%d")
+    except ValueError:
+        return None
+    return f"{match['day']}T00:00:00Z"
+
+
 def lapsed(
     message: str,
     comments: list[dict],
@@ -154,14 +183,18 @@ def lapsed(
 
     Returns:
         True when :data:`LAPSE_HOURS` or more have passed since the latest of the claim, its
-        agent's last update and the times in ``activity``. False when the message names no
-        agent or no time, because the age of such a claim is not known.
+        agent's last update and the times in ``activity``. The day of an update that waits
+        (:func:`waiting_day`) also counts, so the claim holds until that day and for
+        :data:`LAPSE_HOURS` after it (#13327). False when the message names no agent or no
+        time, because the age of such a claim is not known.
     """
     holder = re.search(r" by (.+) at \d{4}-", message)
     last = claim_time(message)
     if not holder or not last:
         return False
-    times = [u["createdAt"] for u in updates(comments, maintainer, holder[1])] + list(activity)
+    own = updates(comments, maintainer, holder[1])
+    days = [day for u in own if (day := waiting_day(u["body"]))]
+    times = [u["createdAt"] for u in own] + days + list(activity)
     for when in times:
         posted = datetime.fromisoformat(when.replace("Z", "+00:00"))
         last = max(last, int(posted.timestamp()) * 10**9)

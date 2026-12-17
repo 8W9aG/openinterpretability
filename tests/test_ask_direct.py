@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import http.client
 import io
 import json
@@ -257,7 +258,7 @@ def test_a_missing_key_is_reported(monkeypatch):
         Web().post()
 
 
-ASK = "uv run open-interpretability ask --provider muse --agent neuron-reviewer x/r.prompt.md"
+ASK = "uv run open-interpretability ask --provider zai --agent neuron-reviewer x/r.prompt.md"
 
 
 @pytest.fixture
@@ -273,9 +274,9 @@ def test_the_runner_answers_a_reviewer_directly_and_a_proposer_in_a_session(monk
     ran = []
     run = er.Runner(sh=lambda args: ran.append(args) or "model: external/p",
                     direct=ad.direct_review)  # fmt: skip
-    assert run._session(ASK.split()) == "external/muse-spark-1.3"
-    assert [(p.name, str(path)) for p, path in seen] == [("muse", "x/r.prompt.md")]
-    assert ran == [] and said == ["muse answered A with a direct call"]
+    assert run._session(ASK.split()) == "external/glm-5.3-flash"
+    assert [(p.name, str(path)) for p, path in seen] == [("zai", "x/r.prompt.md")]
+    assert ran == [] and said == ["zai answered A with a direct call"]
     asked = ASK.replace("neuron-reviewer", "neuron-proposer").split()
     assert run._session(asked) == "external/p" and ran == [asked]
 
@@ -292,7 +293,7 @@ def test_a_failed_call_falls_back_to_a_session(monkeypatch, said):
 
 def test_a_provider_with_no_endpoint_uses_a_session(monkeypatch):
     monkeypatch.setattr(ad, "answer", lambda *a: pytest.fail("called"))
-    assert ad.direct_review(ASK.replace("muse", "anthropic").split()) is None
+    assert ad.direct_review(ASK.replace("zai", "anthropic").split()) is None
 
 
 def test_a_loop_with_no_asks_has_no_runner():
@@ -306,3 +307,26 @@ def test_a_resumed_run_makes_plain_calls(monkeypatch, tmp_path):
     er.resume_run(tmp_path)
     (run,) = runs
     assert run.direct is direct_answer and run.resume
+
+
+def test_only_a_token_check_asks_for_the_providers_check_effort(prompt):
+    path, answer = prompt
+    medium = dataclasses.replace(MUSE, check_effort="medium")
+    bodies = []
+
+    def send(provider, body):
+        bodies.append(body)
+        return _reply(_probes("new"))
+
+    ad.answer(medium, path, send)  # the review: no answer file yet
+    ad.answer(medium, path, send)  # the token check rewrites the answer (#12843)
+    ad.answer(MUSE, path, send)  # a profile with no check effort
+    assert [b.get("output_config") for b in bodies] == [None, {"effort": "medium"}, None]
+    assert all("Break this." in b["messages"][0]["content"] for b in bodies)  # the task stays
+
+
+def test_a_call_with_no_effort_leaves_the_providers_default():
+    bodies = []
+    ad.valid(MUSE, "s", [{"role": "user", "content": "u"}], json.loads,
+             lambda _, body: bodies.append(body) or _reply("{}"))  # fmt: skip
+    assert "output_config" not in bodies[0]

@@ -109,7 +109,7 @@ def test_the_branch_fallback_lists_the_local_refs_and_asks_for_the_one_blob(tmp_
         gits.append(args)
         return b"refs/evidence/a\n"
 
-    def find_in_branches(wanted, refs, root):
+    def find_in_branches(wanted, refs, root, name=None):
         loads.append((wanted, list(refs), root))
         evidence.put(data, root)
         return data
@@ -216,7 +216,7 @@ def test_a_forgotten_cache_fetches_the_branches_again(tmp_path, monkeypatch):
     monkeypatch.setattr(evidence, "_BRANCHES", {})
     monkeypatch.setattr(eb, "fetch_branches", lambda: fetches.append("fetch"))
     monkeypatch.setattr(eb, "_git", lambda *args: b"refs/evidence/a\n")
-    monkeypatch.setattr(eb, "find_in_branches", lambda sha, refs, root: None)
+    monkeypatch.setattr(eb, "find_in_branches", lambda sha, refs, root, name=None: None)
     assert evidence._from_branches(SHA, tmp_path) is None
     assert evidence._from_branches(SHA, tmp_path) is None  # a remembered miss: no fetch
     assert fetches == ["fetch"]

@@ -26,6 +26,13 @@ def patches_dir(wiki_dir: Path | str) -> Path:
 
     Args:
         wiki_dir: Root wiki directory that stores patch records.
+
+    Returns:
+        Path to the ``patches`` directory under ``wiki_dir``.
+
+    Examples:
+        >>> patches_dir("wiki").as_posix()
+        'wiki/patches'
     """
     return Path(wiki_dir) / "patches"
 
@@ -35,6 +42,13 @@ def model_slug(base: str) -> str:
 
     Args:
         base: Base model specifier formatted as ``<model>@<revision>``.
+
+    Returns:
+        Model name before ``@`` with slashes replaced by ``--``.
+
+    Examples:
+        >>> model_slug("openai-community/gpt2@abc")
+        'openai-community--gpt2'
     """
     return base.partition("@")[0].replace("/", "--")
 
@@ -56,6 +70,13 @@ class PatchStore:
 
         Args:
             patch_id: Full content hash of the patch record.
+
+        Returns:
+            JSON file path for ``patch_id`` inside this store's folder.
+
+        Examples:
+            >>> PatchStore("wiki", "org/m@r").path("abc").as_posix()
+            'wiki/patches/org--m/abc.json'
         """
         return self.folder / f"{patch_id}.json"
 
@@ -65,6 +86,19 @@ class PatchStore:
         Args:
             patch: Sealed patch record whose parents already exist in this store.
             sign: Whether to sign the written record with ``auto_sign``.
+
+        Returns:
+            Path to the written or existing patch JSON file.
+
+        Raises:
+            PatchError: When ``patch`` targets another model or misses a parent in the store.
+
+        Examples:
+            >>> import tempfile
+            >>> with tempfile.TemporaryDirectory() as d:
+            ...     p = Patch(base="m@r").sealed()
+            ...     PatchStore(d, "m@r").write(p, sign=False).name == f"{p.id}.json"
+            True
         """
         from openinterpretability.signing import auto_sign
 
@@ -83,6 +117,8 @@ class PatchStore:
         # A mutant that drops ENCODING changes nothing that a test can see.
         path.write_text(text, encoding=ENCODING)  # pragma: no mutate, equivalent: see above
         if sign:
+            # Silent: `patch seal` prints the patch id alone, and scripts read it. A missing
+            # key is reported once by `fix record`, for the fix record (#13618).
             auto_sign(path)
         return path
 
@@ -91,6 +127,20 @@ class PatchStore:
 
         Args:
             patch_id: Full content hash or unique prefix of the stored patch.
+
+        Returns:
+            Validated :class:`Patch` loaded from disk.
+
+        Raises:
+            PatchError: When zero or more than one stored patch matches ``patch_id``.
+
+        Examples:
+            >>> import tempfile
+            >>> with tempfile.TemporaryDirectory() as d:
+            ...     store, p = PatchStore(d, "m@r"), Patch(base="m@r").sealed()
+            ...     _ = store.write(p, sign=False)
+            ...     store.get(p.id[:8]).id == p.id
+            True
         """
         path = self.path(patch_id)
         if not path.exists():
@@ -114,7 +164,17 @@ class PatchStore:
         return self.folder / REFS / name
 
     def branches(self) -> dict[str, str]:
-        """Each branch and the patch id it points at."""
+        """Each branch and the patch id it points at.
+
+        Returns:
+            Mapping from branch name to target patch id, or empty when no refs exist.
+
+        Examples:
+            >>> import tempfile
+            >>> with tempfile.TemporaryDirectory() as d:
+            ...     PatchStore(d, "m@r").branches()
+            {}
+        """
         root = self.folder / REFS
         if not root.is_dir():
             return {}
@@ -126,6 +186,21 @@ class PatchStore:
 
         Args:
             name: Branch name to read.
+
+        Returns:
+            Stored patch id string for branch ``name``.
+
+        Raises:
+            PatchError: When branch ``name`` does not exist.
+
+        Examples:
+            >>> import tempfile
+            >>> with tempfile.TemporaryDirectory() as d:
+            ...     store, p = PatchStore(d, "m@r"), Patch(base="m@r").sealed()
+            ...     _ = store.write(p, sign=False)
+            ...     store.move("dev", p.id, create=True)
+            ...     store.head("dev") == p.id
+            True
         """
         path = self._ref(name)
         if not path.exists():
@@ -139,6 +214,18 @@ class PatchStore:
             name: Branch name to create or update.
             patch_id: Full hash or unique prefix of the target patch.
             create: True to create a new branch, or False to move an existing one.
+
+        Raises:
+            PatchError: When branch existence mismatches ``create``, or ``main`` is not fixed.
+
+        Examples:
+            >>> import tempfile
+            >>> with tempfile.TemporaryDirectory() as d:
+            ...     store, p = PatchStore(d, "m@r"), Patch(base="m@r").sealed()
+            ...     _ = store.write(p, sign=False)
+            ...     store.move("dev", p.id, create=True)
+            ...     list(store.branches())
+            ['dev']
         """
         path = self._ref(name)
         if path.exists() == create:
@@ -155,6 +242,19 @@ class PatchStore:
 
         Args:
             name: Branch name to delete.
+
+        Raises:
+            PatchError: When branch ``name`` does not exist.
+
+        Examples:
+            >>> import tempfile
+            >>> with tempfile.TemporaryDirectory() as d:
+            ...     store, p = PatchStore(d, "m@r"), Patch(base="m@r").sealed()
+            ...     _ = store.write(p, sign=False)
+            ...     store.move("dev", p.id, create=True)
+            ...     store.delete("dev")
+            ...     store.branches()
+            {}
         """
         path = self._ref(name)
         if not path.exists():

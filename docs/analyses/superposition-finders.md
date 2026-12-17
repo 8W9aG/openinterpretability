@@ -30,6 +30,8 @@ Issue #3686. A superposition is a sparse direction over one layer's MLP neurons 
 
 The two finders choose the same neurons much more often than chance. They share 51 of the 95 circuit neurons. Two random sets of 16 and 20 neurons in one layer share 0.07 neurons on average. The probe reads number with at least 0.86 accuracy from layer 9 on, and almost perfectly from layer 19. The cosines are near zero, so the two weight vectors are different directions on the same neurons. A circuit weight is a signed attribution to the logit difference, and a probe weight is in activation units. So the cosine compares two different scales, and the shared neurons are the better measure of agreement.
 
+A toy model with a known truth tests both finders in `papers/toy-superposition-finders/` (#5136). They recover almost every feature that uses few neurons, and few of the features that spread over many. There too they share about half of their neurons.
+
 ## Reproduce
 
 ```sh

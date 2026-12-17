@@ -116,7 +116,7 @@ def test_sisters_verified_pinned_run_common_row_view_linked_and_format(
     # sisters(): skips empty pair first, pins revision, logs echo & progress, sorts rows by slug.
     echoed, search_calls = [], []
 
-    def fake_search(jobs, load_runner, texts, k=None, progress=None):
+    def fake_search(jobs, load_runner, texts, k=None, progress=None, done=None):
         search_calls.append((jobs, k))
         if progress is not None:
             progress("scan", 42)
@@ -128,6 +128,7 @@ def test_sisters_verified_pinned_run_common_row_view_linked_and_format(
             j.source_layers = 2
             j.other_layers = 2
             j.found = {u: found_obj for u in j.units}
+            done(j)
 
     monkeypatch.setattr(sp_mod, "search", fake_search)
     out_file = tmp_path / "a" / "b" / "sisters.jsonl"

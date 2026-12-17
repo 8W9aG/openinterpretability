@@ -94,11 +94,11 @@ def test_next_prints_the_judge_and_checks_the_reviewing_provider(tmp_path, monke
     monkeypatch.setattr(providers, "dotenv_paths", lambda: [])
     base = ["next", "--wiki-dir", str(tmp_path), "--no-claims", "--steps"]
     monkeypatch.setenv("TYPESAFE_API_KEY", "k")
-    auto = CliRunner().invoke(cli, [*base, "--reviewer-provider", "muse"])
+    auto = CliRunner().invoke(cli, [*base, "--reviewer-provider", "zai"])
     assert auto.exit_code == 0, auto.output
     assert "Judge: typesafe/jev-latest" in auto.output
     assert (
-        "ask --provider muse" in auto.output and "--judge-model typesafe/jev-latest" in auto.output
+        "ask --provider zai" in auto.output and "--judge-model typesafe/jev-latest" in auto.output
     )
     monkeypatch.delenv("TYPESAFE_API_KEY")
     none = CliRunner().invoke(cli, base)
@@ -125,7 +125,7 @@ def test_every_review_path_shows_the_reviewer_its_tokens():
                     if s.title.startswith("Show the reviewer"))  # fmt: skip
         assert check in step.commands[0] and step.commands[1].endswith(ask)
         assert step.note.startswith("A new muse session answers ex/k/review.check.prompt.md; ")
-        assert "SendMessage" not in step.note and "(at most 3 rounds)." in step.note
+        assert "SendMessage" not in step.note and "Run it once" in step.note
 
 
 def test_each_review_path_prints_exactly_its_steps():
@@ -141,3 +141,29 @@ def test_each_review_path_prints_exactly_its_steps():
                         others)  # fmt: skip
         got = [{"title": s.title, "commands": s.commands, "note": s.note} for s in steps]
         assert got == case["steps"], name
+
+
+def test_a_new_submission_gets_its_concept_rate_before_the_review():
+    """The loop judges the steering samples, and `review` copies the rate (#10513)."""
+    from openinterpretability.core.steering import NO_CONCEPT_RATE
+    from openinterpretability.draw_review import _agent_concept_rate, _api_concept_rate
+
+    assert _api_concept_rate("rec.json", "j/m", independent=True) == []
+    assert _agent_concept_rate("rec.json", "ex/k", independent=True) == []
+    base = "uv run open-interpretability steering-effect --audit-file sub.json --skip-if-none"
+    (one,) = _api_concept_rate("sub.json", "j/m", independent=False)
+    assert one.commands == [f"{base} --judge-model j/m"]
+    assert one.title == "Judge the steering samples' concept rate with j/m"
+    emit, judge = _agent_concept_rate("sub.json", "ex/k", independent=False)
+    assert emit.commands == [f"{base} --emit-task ex/k/steering.task.json"]
+    assert f"'{NO_CONCEPT_RATE}'" in emit.note
+    assert "explanation-judge" in judge.title and "ex/k/steering.prompt.md" in judge.title
+    assert judge.commands[-1] == (
+        f"{base} --task ex/k/steering.task.json --judge-model external/<steering judge model ID>"
+    )
+    for reviewer, others in [(None, Others()), (None, Others("j/m")), ("m/x", Others())]:
+        steps = _review("sub.json", "ex/k", "c.jsonl", reviewer, False, others)
+        assert "steering-effect" in steps[-2].commands[-1] and steps[-1].title == "Review"
+    for reviewer, others in [(None, Others()), ("m/x", Others("j/m"))]:
+        steps = _review("r.json", "ex/k", "c", reviewer, True, others)
+        assert "steering-effect" not in _text(steps)

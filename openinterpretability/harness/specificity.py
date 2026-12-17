@@ -35,6 +35,19 @@ def word_strength(runner: NeuronHookRunner, unit: Unit, carrier: str, word: str)
         unit: Auditable unit whose per-token strengths are measured.
         carrier: Carrier sentence template containing one ``{}`` slot for ``word``.
         word: Target word inserted into ``carrier``.
+
+    Returns:
+        Peak unit strength over tokens overlapping ``word``, or None if unmeasured.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> import torch
+        >>> tok = lambda text, return_offsets_mapping=True: {"offset_mapping": [(0, 2), (2, 5)]}
+        >>> unit = SimpleNamespace(
+        ...     skip_first=False, strengths=lambda r, t: torch.tensor([[0.5, 2.0]])
+        ... )
+        >>> word_strength(SimpleNamespace(tokenizer=tok), unit, "a {}", "cat")
+        2.0
     """
     before, after = carrier.split("{}")
     text = f"{before}{word}{after}"
@@ -60,6 +73,17 @@ def mean_strength(runner: NeuronHookRunner, unit: Unit, word: str) -> float | No
         runner: Model runner providing tokenization and forward passes.
         unit: Auditable unit whose per-token strengths are measured.
         word: Target word evaluated across every sentence in :data:`CARRIERS`.
+
+    Returns:
+        Mean strength across :data:`CARRIERS`, or None when no carrier measures ``word``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> import torch
+        >>> tok = lambda text, return_offsets_mapping=True: {"offset_mapping": [(0, len(text))]}
+        >>> unit = SimpleNamespace(skip_first=False, strengths=lambda r, t: torch.tensor([[1.5]]))
+        >>> mean_strength(SimpleNamespace(tokenizer=tok), unit, "cat")
+        1.5
     """
     found = [s for c in CARRIERS if (s := word_strength(runner, unit, c, word)) is not None]
     return sum(found) / len(found) if found else None
@@ -72,6 +96,17 @@ def measure(runner: NeuronHookRunner, unit: Unit, words: Sequence[str]) -> list[
         runner: Model runner providing tokenization and forward passes.
         unit: Auditable unit whose per-token strengths are measured.
         words: Candidate words to score in order.
+
+    Returns:
+        Measured :class:`WordStrength` entries in input order, omitting unmeasured words.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> import torch
+        >>> tok = lambda text, return_offsets_mapping=True: {"offset_mapping": [(0, len(text))]}
+        >>> unit = SimpleNamespace(skip_first=False, strengths=lambda r, t: torch.tensor([[1.5]]))
+        >>> measure(SimpleNamespace(tokenizer=tok), unit, ["cat"])
+        [WordStrength(word='cat', strength=1.5)]
     """
     out = []
     for word in words:
@@ -87,6 +122,13 @@ def auroc(category: Sequence[float], siblings: Sequence[float]) -> float:
     Args:
         category: Measured strengths for words inside the target synset.
         siblings: Measured strengths for words from sibling synsets.
+
+    Returns:
+        AUROC score between ``0.0`` and ``1.0`` with ties counted as ``0.5``.
+
+    Examples:
+        >>> auroc([0.8, 0.4], [0.4, 0.1])
+        0.875
     """
     wins = sum((a > b) + 0.5 * (a == b) for a in category for b in siblings)
     return wins / (len(category) * len(siblings))
@@ -114,6 +156,9 @@ def specificity(
         source: Short label naming how ``synset`` was chosen.
         scale: Unit's peak activation scale setting the active threshold.
         exclude: Scan peak words removed from both category and sibling lists.
+
+    Returns:
+        Measured :class:`WordnetSpecificity`, or None when either side has too few words.
     """
     skip = {w.lower() for w in exclude}
     inside = wordnet.holdouts(lex, synset, skip, MAX_WORDS)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter, defaultdict
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -32,6 +34,35 @@ ADVICE = {
 }
 
 
+def _verified_poles_by_model(
+    records: Sequence[AuditRecord], errata: Sequence, model_names: set[str]
+) -> dict[str, dict]:
+    """Return ``{model_name: {slug: (identifier, revisions)}}`` from one tree build.
+
+    Args:
+        records: Audit records used to build the model tree once.
+        errata: Errata entries applied when computing pole standings.
+        model_names: Target model names to collect VERIFIED poles for.
+    """
+    from openinterpretability.builder.tree import build_tree
+
+    revisions: dict[str, Counter] = defaultdict(Counter)
+    for r in records:
+        prov = r.submission.provenance
+        revisions[r.submission.identifier.slug][prov.model_revision if prov else None] += 1
+    out: dict[str, dict] = {name: {} for name in model_names}
+    for model in build_tree(records, errata):
+        if model.name not in out:
+            continue
+        for layer in model.layers:
+            for node in layer.units:
+                for standing in node.standings.values():
+                    if node.is_neuron and standing.verified:
+                        ident = standing.lead.record.submission.identifier
+                        out[model.name][ident.slug] = (ident, revisions[ident.slug])
+    return out
+
+
 def _pinned(revisions) -> str | None:
     """Return the most common non-null revision from ``revisions``.
 
@@ -40,6 +71,34 @@ def _pinned(revisions) -> str | None:
     """
     pinned = [(n, r) for r, n in revisions.items() if r is not None]
     return max(pinned)[1] if pinned else None
+
+
+def _jobs(todo, verified_by_model: dict, done: set, echo: Callable[[str], None]):
+    """Return a search job for each pair in ``todo`` with poles that have no row yet.
+
+    Args:
+        todo: Sequence of ``(model, other)`` pairs.
+        verified_by_model: ``{model: {slug: (identifier, revisions)}}`` of VERIFIED poles.
+        done: The ``(slug, other)`` pairs that already have a row.
+        echo: Progress logging callable receiving status lines.
+
+    Returns:
+        The jobs, and ``{id(job): {unit: slug}}``.
+    """
+    from openinterpretability.harness.sister_passes import Job
+
+    jobs, slugs = [], {}
+    for model_name, other in todo:
+        verified = verified_by_model[model_name]
+        poles = {s: v for s, v in verified.items() if (s, other) not in done}
+        if not poles:
+            continue
+        revision = _pinned(sum((revisions for _, revisions in poles.values()), Counter()))
+        units = {(i.layer, i.neuron_idx, i.pole): slug for slug, (i, _) in poles.items()}
+        echo(f"{len(units)} VERIFIED poles of {model_name} against {other}")
+        jobs.append(Job((model_name, revision), (other, None), list(units), other_name=other))
+        slugs[id(jobs[-1])] = units
+    return jobs, slugs
 
 
 def _common(job, corpus: str, corpus_sha256: str) -> dict:
@@ -92,29 +151,23 @@ def _row(slug: str, prefix: str, found, common: dict) -> SisterRow:
     return SisterRow(slug=slug, matches=matches, **{key: round(found.rotated, 4)}, **common)
 
 
-def _write_sister_rows(
-    out: Path, todo, jobs: list, slugs: dict, corpus: str, corpus_sha256: str
-) -> dict[tuple[str, str], int]:
-    """Append newly found sister rows to ``out`` and return row counts by pair.
+def _write_sister_rows(out: Path, job, units: dict, corpus: str, corpus_sha256: str) -> None:
+    """Append the rows of one complete search job to ``out``, and flush them to the disk.
 
     Args:
-        out: Output JSONL path to append new rows to.
-        todo: Sequence of ``(model, other)`` pairs processed.
-        jobs: Completed search jobs holding found matches.
-        slugs: Mapping from job object id to unit-to-slug dict.
+        out: Output JSONL path to append the rows to.
+        job: Completed search job holding found matches.
+        units: Mapping from each of the job's units to its pole slug.
         corpus: Corpus name stored in each output row.
         corpus_sha256: SHA-256 hash of the corpus stored in each row.
     """
-    out.parent.mkdir(parents=True, exist_ok=True)
-    wrote = {pair: 0 for pair in todo}
+    common = _common(job, corpus, corpus_sha256)
+    prefix = model_slug(job.source[0])
+    rows = sorted(units.items(), key=lambda u: u[1])
     with out.open("a") as f:
-        for job in jobs:
-            common = _common(job, corpus, corpus_sha256)
-            prefix = model_slug(job.source[0])
-            for unit, slug in sorted(slugs[id(job)].items(), key=lambda u: u[1]):
-                f.write(_row(slug, prefix, job.found[unit], common).model_dump_json() + "\n")
-            wrote[(job.source[0], job.other[0])] = len(job.units)
-    return wrote
+        f.writelines(
+            _row(slug, prefix, job.found[u], common).model_dump_json() + "\n" for u, slug in rows
+        )
 
 
 def _outgoing_views(slug: str, rows: dict, studied: set, tests: dict) -> list[dict]:

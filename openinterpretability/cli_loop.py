@@ -11,7 +11,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability import explain_slots
+from openinterpretability import explain_slots, loop_restart
 from openinterpretability.cli import cli
 from openinterpretability.cli_loop_helpers import (
     _api_model,
@@ -142,6 +142,16 @@ from openinterpretability.cli_loop_helpers import (
     help="Experiments at once, sharing one model worker (default with bare --parallel: "
     f"{explain_slots.DEFAULT_PARALLEL}; #9224). --max counts across all slots.",
 )  # fmt: skip
+@click.option(
+    "--budget", type=click.FloatRange(0), default=None,
+    help="Stop once this loop has spent USD or more, as `open-interpretability costs --usd` "
+    "counts it (#3512). Checked between experiments. Not with --parallel.",
+)  # fmt: skip
+@click.option(
+    "--daily-budget", type=click.FloatRange(0), default=None,
+    help="Stop once all loops together have spent USD or more today (UTC), going by the "
+    "ledgers and sessions in logs/loop/, as scripts/experiment-loop.sh does.",
+)  # fmt: skip
 def loop_command(
     proposer,
     reviewer,
@@ -164,12 +174,17 @@ def loop_command(
     batch_size,
     batch_minutes,
     parallel,
+    budget,
+    daily_budget,
 ):
     """Run experiments back to back: draw, claim, audit, review, post and land each one.
 
     Each runs in a detached worktree reset to origin/main. A model loads once for the
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
+    When the installed packages change, the loop runs the same command again before its next draw.
+    Each experiment's costs go to logs/loop/<stamp>.costs.jsonl, which --budget and
+    --daily-budget add up.
 
     With no agent option, the loop chooses the --ask and --ask-reviewer providers from the
     API keys it finds. It prints the pair that it chose (docs/providers.md).
@@ -196,12 +211,17 @@ def loop_command(
         batch_size: Number of experiments to group into one PR, or ``0`` for one PR each.
         batch_minutes: Time limit in minutes before opening a batch PR, or ``0.0``.
         parallel: Number of parallel worker slots to run.
+        budget: Dollars this loop may spend, or ``None`` for no cap.
+        daily_budget: Dollars all loops may spend today (UTC), or ``None`` for no cap.
     """
     import sys
 
+    from openinterpretability.loop_budget import Budget
     from openinterpretability.planner import plan_next
 
     if parallel > 1:
+        if budget is not None:  # each slot is a process, so the cap would multiply (#3512)
+            raise click.UsageError("--budget can't go with --parallel; use --daily-budget")
         if resume_dir is not None or worktree is not None or batch_size:
             raise click.UsageError("--parallel can't go with --resume, --worktree or --batch")
         raise SystemExit(explain_slots.run_slots(parallel, sys.argv, prefix="loop-run"))
@@ -225,16 +245,19 @@ def loop_command(
     turns = {"until_verified": until_verified, "max_turns": max_turns}
     extra = {"judge": judge_model} if judge_model else {}
     extra |= {"priority_only": True} if priority_only else {}
+    if budget is not None or daily_budget is not None:
+        extra["budget"] = Budget(budget, daily_budget)
     raise SystemExit(
         run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
-                 **extra)
+                 restart=True, **extra)
     )  # fmt: skip
 
 
-def run_loop(
+def run_loop(  # long-function: one step per piece of the loop it sets up and tears down
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
     local=False, sessions=None, batch=None, judge=None, asks=None, priority_only=False,
+    budget=None, restart=False,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -270,11 +293,15 @@ def run_loop(
         judge: Optional judge model name override.
         asks: Optional ``Asks`` configuration for ``ask`` sessions.
         priority_only: If ``True``, draw only priority units, and wait while all are claimed.
+        budget: Optional :class:`~openinterpretability.loop_budget.Budget`, the spending caps.
+        restart: If ``True``, start the command again when the installed packages change
+            (:mod:`~openinterpretability.loop_restart`, #13535). Only ``loop`` sets it.
     """
     import time
 
     from openinterpretability import runner_cache
     from openinterpretability.experiment_loop import Loop, Options
+    from openinterpretability.experiment_loop_helpers import loop_stop_marker
     from openinterpretability.planner_claims import unit_claims
 
     repo, worktree = (Path.cwd(), Path.cwd()) if local else loop_worktree(worktree)
@@ -298,13 +325,20 @@ def run_loop(
     claims = (lambda: []) if local else unit_claims
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip
+    loop.budget = budget
+    if not local:  # the marker that `scripts/experiment-loop.sh --stop` touches (#13536)
+        loop.stop_marker = loop_stop_marker(worktree)
+    if restart:
+        loop.watch, loop.done = loop_restart.Watch(), loop_restart.done_before()
     if out is not None:
         out["loop"] = loop
     try:
-        return loop.run()
+        code = loop.run()
     finally:
         if batch is not None:  # the last batch opens however the loop ends
             batch.flush(options.pending)
+    loop_restart.restart_if_due(loop)  # after the batch flush, so no batch is lost
+    return code
 
 
 def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:

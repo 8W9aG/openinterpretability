@@ -171,6 +171,56 @@ def test_rows_cover_verified_poles_and_link_both_ways(tmp_path, qwen_runner, tex
         assert f"{model} ↔ {other}" in (site / f"models/{model}/index.html").read_text()
 
 
+def test_a_stopped_run_keeps_each_complete_pair_and_the_rerun_does_the_rest(
+    tmp_path,
+    qwen_runner,  # noqa: F811
+    texts,
+    record,
+):
+    # #13732: rows go to --out when a pair is complete, not when the whole run ends.
+    twin = NeuronHookRunner(copy.deepcopy(qwen_runner.model), FakeTokenizer())
+    records = [
+        _record(record, "tiny", 1, 5, "positive"),
+        _record(record, "tiny-twin", 2, 3, "negative"),
+    ]
+    out = tmp_path / "nested" / "sisters.jsonl"
+    todo = [("tiny", "tiny-twin"), ("tiny-twin", "tiny")]
+    loads = []
+
+    def load(name, revision):
+        loads.append(name)
+        if stop_at is not None and len(loads) == stop_at:
+            raise RuntimeError("stopped")
+        return qwen_runner if name == "tiny" else twin
+
+    said = []
+    kw = {"corpus": "c", "corpus_sha256": "0" * 64, "errata": [], "echo": said.append}
+    stop_at = 8  # stages load tiny, twin; twin, tiny; twin, tiny; then backward tiny, twin
+    with pytest.raises(RuntimeError, match="stopped"):
+        sisters(records, load, out, texts, todo, k=2, **kw)
+    assert [(r.slug, r.other) for rs in load_rows(out).values() for r in rs] == [
+        ("tiny/L1/N5-positive", "tiny-twin")
+    ]
+    assert f"Wrote 1 rows of tiny against tiny-twin → {out}" in said
+    kept = out.read_text()
+
+    stop_at, loads[:] = None, []
+    assert sisters(records, load, out, texts, todo, k=2, **kw) == {todo[0]: 0, todo[1]: 1}
+    assert loads == ["tiny-twin", "tiny", "tiny", "tiny-twin"]  # only the pair that is left
+    assert out.read_text().startswith(kept)
+    assert {(r.slug, r.other) for rs in load_rows(out).values() for r in rs} == {
+        ("tiny/L1/N5-positive", "tiny-twin"),
+        ("tiny-twin/L2/N3-negative", "tiny"),
+    }
+
+
+def test_nothing_to_search_still_makes_the_output_file(tmp_path, record):
+    out = tmp_path / "nested" / "sisters.jsonl"
+    kw = {"corpus": "c", "corpus_sha256": "0" * 64, "errata": [], "echo": print}
+    assert sisters([], None, out, [], [("a", "b")], **kw) == {("a", "b"): 0}
+    assert out.read_text() == ""
+
+
 def test_a_sister_must_be_mutual_and_beat_the_rotated_basis():
     def row(back_slug, pearson, rotated, key="rotated"):
         return SisterRow.model_validate(
@@ -809,3 +859,71 @@ def test_find_sisters_defaults_progress_and_device_forwarding(tiny_gpt2, monkeyp
     matches = s._forward(pair, [(0, 0, "positive")], 1)
     s._backward(pair, [(0, 0, "positive")], matches, "m", None, "current")
     assert devices_seen == [("meta", "meta"), ("meta", "meta"), ("meta", "meta")]
+
+
+def test_sisters_builds_tree_once_and_drops_records_before_loading_models(
+    tmp_path,
+    qwen_runner,  # noqa: F811
+    texts,
+    record,
+    monkeypatch,
+):
+    import gc
+    import inspect
+
+    import openinterpretability.builder.tree as tree_mod
+    import openinterpretability.sisters as sisters_mod
+
+    twin = NeuronHookRunner(copy.deepcopy(qwen_runner.model), FakeTokenizer())
+    no_prov = _record(record, "tiny-twin", 1, 5, "positive")
+    no_prov = no_prov.model_copy(
+        update={"submission": no_prov.submission.model_copy(update={"provenance": None})}
+    )
+    records = [
+        _record(record, "tiny", 1, 5, "positive"),
+        _record(record, "tiny", 2, 3, "negative", status="REJECTED"),
+        no_prov,
+        _record(record, "unused", 0, 0, "positive"),
+    ]
+    assert sisters_mod.verified_poles(records, [], "missing") == {}
+
+    tree_calls = []
+    real_build_tree = tree_mod.build_tree
+
+    def spy_tree(recs, errata):
+        tree_calls.append(len(recs))
+        return real_build_tree(recs, errata)
+
+    monkeypatch.setattr(tree_mod, "build_tree", spy_tree)
+
+    events = []
+    real_collect = gc.collect
+
+    def spy_collect(*args, **kwargs):
+        events.append("gc")
+        return real_collect(*args, **kwargs)
+
+    monkeypatch.setattr(sisters_mod.gc, "collect", spy_collect)
+
+    def load(name, revision):
+        frame = inspect.currentframe()
+        held = None
+        while frame is not None:
+            if frame.f_code.co_name == "sisters" or frame.f_code.co_name.startswith(
+                "x_sisters__mutmut_"
+            ):
+                held = "records" in frame.f_locals
+                break
+            frame = frame.f_back
+        events.append(("load", name, held))
+        return qwen_runner if name == "tiny" else twin
+
+    out = tmp_path / "sisters.jsonl"
+    todo = [("tiny", "tiny-twin"), ("tiny", "third"), ("tiny-twin", "tiny")]
+    kw = {"corpus": "c", "corpus_sha256": "0" * 64, "errata": [], "echo": lambda _s: None}
+    wrote = sisters(records, load, out, texts[:4], todo, k=2, **kw)
+    assert wrote == {("tiny", "tiny-twin"): 1, ("tiny", "third"): 1, ("tiny-twin", "tiny"): 1}
+    assert tree_calls == [4]  # built once for all three pairs, not once per pair
+    assert events[0] == "gc"
+    load_events = [e for e in events if isinstance(e, tuple)]
+    assert load_events and all(held is False for _, _, held in load_events)

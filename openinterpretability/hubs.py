@@ -55,6 +55,14 @@ def identifier(unit) -> HubIdentifier:
 
     Args:
         unit: The unit node at the hub's center.
+
+    Returns:
+        :class:`HubIdentifier` naming the model, layer, center kind, and index.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> identifier(SimpleNamespace(model="gpt2", layer=3, idx=7, is_head=False)).slug
+        'gpt2/L3/N7/HUB'
     """
     center = "head" if unit.is_head else "neuron"
     return HubIdentifier(model_name=unit.model, layer=unit.layer, center=center, index=unit.idx)
@@ -74,6 +82,16 @@ def record_facts(record) -> tuple[float | None, bool]:
 
     Args:
         record: The experiment record to inspect.
+
+    Returns:
+        Pair ``(active_share, default_on)`` for ``record``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> metrics = SimpleNamespace(active_share=0.1, gates={"not_default_on": True})
+        >>> sub = SimpleNamespace(activation_histogram=None, max_activation=None)
+        >>> record_facts(SimpleNamespace(verdict=SimpleNamespace(metrics=metrics), submission=sub))
+        (0.1, False)
     """
     from openinterpretability.core.schemas import ReviewPolicy, scan_active_share
     from openinterpretability.planner import _default_on
@@ -91,6 +109,16 @@ def hub_entities(found_hubs: Iterable, norms: dict[str, NormRow] | None = None) 
     Args:
         found_hubs: The hub objects to convert into entities.
         norms: Optional map from hub slug to its newest norm row.
+
+    Returns:
+        List of :class:`HubEntity` instances matching the order of ``found_hubs``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> u = SimpleNamespace(model="gpt2", layer=1, idx=2, is_head=True, standings={})
+        >>> entities = hub_entities([SimpleNamespace(unit=u, neighbours=["a", "b"])])
+        >>> entities[0].identifier.slug, entities[0].neighbours
+        ('gpt2/L1/H2/HUB', 2)
     """
     out = []
     for hub in found_hubs:
@@ -109,6 +137,13 @@ def path_for(model: str, folder: Path = HUBS_DIR) -> Path:
     Args:
         model: The model name to map to a file path.
         folder: The directory that holds hub norm files.
+
+    Returns:
+        Path to ``<folder>/<model slug>.jsonl``.
+
+    Examples:
+        >>> str(path_for("Qwen/Qwen2.5-0.5B", Path("hubs")))
+        'hubs/Qwen--Qwen2.5-0.5B.jsonl'
     """
     return folder / f"{model_slug(model)}.jsonl"
 
@@ -118,6 +153,13 @@ def load_norms(path: Path) -> dict[str, NormRow]:
 
     Args:
         path: The JSONL file that holds recorded norm rows.
+
+    Returns:
+        Map from hub slug to its newest :class:`NormRow`, or empty when ``path`` is absent.
+
+    Examples:
+        >>> load_norms(getfixture("tmp_path") / "missing.jsonl")
+        {}
     """
     if not path.exists():
         return {}
@@ -137,6 +179,9 @@ def layer_norms(runner, layer: int, center: str):
         runner: The model runner that exposes layer weights.
         layer: The layer index to measure.
         center: The center kind, ``"head"`` or ``"neuron"``.
+
+    Returns:
+        1D float tensor of output-weight norms on CPU for every unit in ``layer``.
     """
     import torch
 
@@ -158,6 +203,9 @@ def norm_row(runner, ident: HubIdentifier, date: str) -> NormRow:
         runner: The model runner that exposes layer weights.
         ident: The hub identifier of the target center.
         date: The ISO date string to stamp on the row.
+
+    Returns:
+        :class:`NormRow` with rounded norm, layer median, and percentile.
     """
     norms = layer_norms(runner, ident.layer, ident.center)
     own = float(norms[ident.index])
@@ -168,7 +216,7 @@ def norm_row(runner, ident: HubIdentifier, date: str) -> NormRow:
 
 
 def explain_notes(model: str, states: dict, folder: Path = HUBS_DIR) -> dict:
-    """A :class:`~openinterpretability.core.explanation_records.HubNote` per hub center.
+    r"""A :class:`~openinterpretability.core.explanation_records.HubNote` per hub center.
 
     It is keyed by the center's slug (``<model>/L5/H1``, or ``<model>/L3/N7`` for both
     poles). The hubs are those in ``data/hubs/<model>.jsonl``, which ``open-interpretability
@@ -179,6 +227,20 @@ def explain_notes(model: str, states: dict, folder: Path = HUBS_DIR) -> dict:
         model: The model name whose hubs to load.
         states: Map from unit key to its newest experiment state.
         folder: The directory that holds hub norm files.
+
+    Returns:
+        Map from center or pole slug to its
+        :class:`~openinterpretability.core.explanation_records.HubNote`.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> row = NormRow(
+        ...     hub="gpt2/L1/H2/HUB", date="2026-11-16",
+        ...     norm=1.5, layer_median=1.0, percentile=0.9,
+        ... )
+        >>> _ = (tmp / "gpt2.jsonl").write_text(row.model_dump_json() + "\n", encoding="utf-8")
+        >>> sorted(explain_notes("gpt2", {}, folder=tmp))
+        ['gpt2/L1/H2']
     """
     from openinterpretability.builder.hrefs import hub_href
     from openinterpretability.core.explanation_records import HubNote
@@ -207,6 +269,13 @@ def mark_hubs(result, model: str, states: dict) -> None:
         result: The explain result whose top units to annotate.
         model: The model name for the explained units.
         states: Map from unit key to its newest experiment state.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> unit = SimpleNamespace(key=(0, 1, "positive"), hub="old")
+        >>> mark_hubs(SimpleNamespace(poles=[unit]), "example/no-hubs", {})
+        >>> unit.hub is None
+        True
     """
     from openinterpretability.explain import _slug
 
@@ -221,6 +290,14 @@ def hub_line(hub: dict) -> str:
 
     Args:
         hub: The serialized hub note dictionary to format.
+
+    Returns:
+        One-line summary naming the hub id, page URL, and recorded artefact facts.
+
+    Examples:
+        >>> line = hub_line({"hub": "gpt2/L1/H2/HUB", "href": "models/gpt2/L1-H2.html"})
+        >>> line.startswith("hub gpt2/L1/H2/HUB (") and "no facts recorded" in line
+        True
     """
     facts = []
     if hub.get("active_share") is not None:

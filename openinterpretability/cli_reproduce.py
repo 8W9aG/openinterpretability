@@ -13,8 +13,10 @@ from openinterpretability.cli_reproduce_helpers import (
     _chosen_records,
     _rebuild_hint,  # noqa: F401
     _Reproducer,
+    _shard,
     _step_summary,
     _summary,
+    shard_of,
 )
 from openinterpretability.core.paths import experiments_dir
 
@@ -82,12 +84,26 @@ from openinterpretability.core.paths import experiments_dir
     "fail without a download. Default: any model.",
 )
 @click.option(
+    "--model-slug",
+    "model_slugs",
+    multiple=True,
+    help="Only reproduce records under these model directories (repeatable, for example "
+    "Qwen--Qwen2.5-3B).",
+)
+@click.option(
     "--allowed-signers",
     default=Path(".github/allowed_signers"),
     show_default=True,
     type=click.Path(dir_okay=False, path_type=Path),
     help="Records signed by a key listed here skip reproduction. With --base-ref the file "
     "is read from that ref, so a branch can't add its own key.",
+)
+@click.option(
+    "--shard",
+    callback=lambda _ctx, _param, value: _shard(value),
+    metavar="I/N",
+    help="Reproduce only shard I of N: every N-th of the chosen records, in path order, "
+    "from the I-th. CI splits a large pull request across runners this way (#13618).",
 )
 def reproduce(
     records,
@@ -102,7 +118,9 @@ def reproduce(
     device,
     corpora,
     allowed_models,
+    model_slugs,
     allowed_signers,
+    shard,
 ):
     """Re-run experiment and explanation records against their pinned model (no LLM calls).
 
@@ -125,7 +143,9 @@ def reproduce(
         device: Compute device name (``cpu``, ``cuda``, ``mps``, or ``auto``).
         corpora: Corpus paths whose scans to check by SHA-256.
         allowed_models: Allowed Hugging Face model IDs, or empty for any model.
+        model_slugs: Model-slug directory names to restrict reproduction to, or empty for all.
         allowed_signers: Path to the ``allowed_signers`` file.
+        shard: ``(i, n)`` to reproduce only shard ``i`` of ``n``, or ``None`` for all.
     """
     import os
 
@@ -134,7 +154,10 @@ def reproduce(
     from openinterpretability.reproduce import Tolerance
     from openinterpretability.signing import allowed_signers_text, landing_times
 
-    paths = _chosen_records(records, base_ref, sample, sample_date, wiki_dir)
+    paths = _chosen_records(records, base_ref, sample, sample_date, wiki_dir, model_slugs)
+    if shard is not None:
+        paths = shard_of(paths, *shard)
+        click.echo(f"Shard {shard[0]} of {shard[1]}: {len(paths)} record(s).")
     if not paths:
         click.echo("No records to reproduce.")
         return
@@ -191,17 +214,20 @@ def _default_key() -> Path:
     type=click.Path(dir_okay=False, path_type=Path),
 )
 def sign(records, key, allowed_signers):
-    """Vouch for experiment records with your SSH key, so CI skips reproducing them.
+    """Vouch for experiment, explanation, fix or patch records with your SSH key.
 
-    Writes <id>.json.sig next to each record; the record itself is not changed. The
-    verdict still comes from the review protocol: a signature only says you vouch that
-    the record is what it claims to be. Commit the .sig files with the records.
+    Writes <id>.json.sig next to each record; the record itself is not changed. CI skips
+    reproducing a signed experiment or explanation record. A fix or patch has no
+    reproduction, so its signature is what vouches for its numbers (#13618). The verdict
+    still comes from the review protocol: a signature only says you vouch that the
+    record is what it claims to be. Commit the .sig files with the records.
 
     Args:
         records: Record JSON paths to sign.
         key: Private SSH key path for signing.
         allowed_signers: Path to the ``allowed_signers`` file.
     """
+    from openinterpretability.core.record_kinds import SIGNABLE, signable
     from openinterpretability.signing import (
         SignatureError,
         SignatureOutsideWindow,
@@ -210,6 +236,10 @@ def sign(records, key, allowed_signers):
         verify_record,
     )
 
+    refused = [str(path) for path in records if not signable(path)]
+    if refused:
+        kinds = ", ".join(SIGNABLE)
+        raise click.UsageError(f"only records under {kinds} can be signed: {', '.join(refused)}")
     signers = allowed_signers_text(allowed_signers)
     for path in records:
         sig = sign_record(path, key.expanduser())

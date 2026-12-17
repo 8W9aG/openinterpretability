@@ -34,7 +34,12 @@ class StoppedNeuron:
 
     @property
     def label(self) -> str:
-        """The neuron within its layer, for example ``N7``."""
+        """The neuron within its layer, for example ``N7``.
+
+        Examples:
+            >>> StoppedNeuron(layer=2, idx=7).label
+            'N7'
+        """
         return f"N{self.idx}"
 
 
@@ -51,6 +56,16 @@ def add_stopped(models: Sequence[ModelNode], stops: Sequence) -> None:
     Args:
         models: The model nodes whose layers receive stopped neurons in place.
         stops: Random draws and chosen-unit stops to group under each model and layer.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> model = ModelNode("gpt2", "gpt2", 1, "models/gpt2/index.html")
+        >>> ident = SimpleNamespace(kind="mlp_neuron_pole", model_name="gpt2",
+        ...                         layer=0, neuron_idx=3, pole="positive")
+        >>> stop = SimpleNamespace(identifier=ident, proven_dead=True, outcome="dead")
+        >>> add_stopped([model], [stop])
+        >>> [(n.label, n.outcomes) for n in model.layers[0].stopped]
+        [('N3', ['positive proven dead'])]
     """
     by_name = {m.name: m for m in models}
     found: dict[tuple[str, int, int], set[str]] = {}
@@ -82,6 +97,15 @@ def stopped_unit(model: ModelNode, neuron: StoppedNeuron) -> UnitNode:
     Args:
         model: The model node that owns ``neuron``.
         neuron: The stopped neuron to wrap as a pageless unit node.
+
+    Returns:
+        A :class:`UnitNode` with no experiments representing ``neuron``.
+
+    Examples:
+        >>> model = ModelNode("gpt2", "gpt2", 1, "models/gpt2/index.html")
+        >>> unit = stopped_unit(model, StoppedNeuron(layer=0, idx=4, href="models/gpt2/L0/N4.html"))
+        >>> unit.model, unit.layer, unit.idx
+        ('gpt2', 0, 4)
     """
     return UnitNode(model.name, neuron.layer, neuron.idx, neuron.href or "")
 
@@ -97,6 +121,15 @@ def explore_focus(models: Sequence[ModelNode], draws: Sequence = ()) -> dict:
     Args:
         models: The built model tree nodes to measure coverage across.
         draws: Random draws and chosen-unit stops that supply proven-dead counts.
+
+    Returns:
+        Dictionary with ``target``, the focused ``model`` name or None, and per-model
+        ``verified`` and ``dead`` neuron counts under ``models``.
+
+    Examples:
+        >>> result = explore_focus([], [])
+        >>> result["model"], result["models"]
+        (None, {})
     """
     from openinterpretability.planner import coverage_target  # it reads pyproject.toml
     from openinterpretability.planner_models import ModelCoverage, focus_model

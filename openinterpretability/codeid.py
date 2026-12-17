@@ -51,28 +51,52 @@ def _magika():
 
 @cache
 def detector() -> str:
-    """The detector and its settings, as a corpus's source sidecar records them."""
+    """The detector and its settings, as a corpus's source sidecar records them.
+
+    Returns:
+        String naming the Magika package version, model name, and confidence floor.
+
+    Examples:
+        >>> label = detector()
+        >>> label.startswith("magika ") and f">= {MIN_CONFIDENCE}" in label
+        True
+    """
     model = _magika().get_model_name()
     return f"magika {version('magika')} (model {model}), confidence >= {MIN_CONFIDENCE}"
 
 
 def predict(text: str) -> tuple[str | None, float]:
-    """Return the github-code language that Magika gives ``text``, and its confidence.
+    r"""Return the github-code language that Magika gives ``text``, and its confidence.
 
     The language is ``None`` when Magika's label is not one of those languages.
 
     Args:
         text: Document text to classify.
+
+    Returns:
+        ``(language, confidence)`` where ``language`` is a github-code name or ``None``.
+
+    Examples:
+        >>> lang, score = predict("def add(x, y):\n    return x + y\n")
+        >>> lang, score >= MIN_CONFIDENCE
+        ('Python', True)
     """
     prediction = _magika().identify_bytes(text.encode(errors="surrogatepass")).prediction
     return MAGIKA_LABELS.get(prediction.dl.label), float(prediction.score)
 
 
 def detect(texts: Sequence[str]) -> list[str | None]:
-    """Each document's programming language, or ``None`` (see the module docstring).
+    r"""Each document's programming language, or ``None`` (see the module docstring).
 
     Args:
         texts: Document texts to classify.
+
+    Returns:
+        Detected github-code language per document, or ``None`` below :data:`MIN_CONFIDENCE`.
+
+    Examples:
+        >>> detect(["def add(x, y):\n    return x + y\n", "hello world"])
+        ['Python', None]
     """
     out: list[str | None] = []
     for text in texts:

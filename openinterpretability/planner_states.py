@@ -69,12 +69,27 @@ class NeuronState:
 
     @property
     def standing(self) -> tuple[str, AuditRecord]:
-        """The standing's status and record, or the newest record's when none is derived."""
+        """The standing's status and record, or the newest record's when none is derived.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> rec = SimpleNamespace(verdict=SimpleNamespace(status="VERIFIED"))
+            >>> NeuronState("toy--m/L0/N1-positive", rec, Path("a.json")).standing[0]
+            'VERIFIED'
+        """
         return (self.status or self.record.verdict.status), (self.standing_record or self.record)
 
     @property
     def exhausted(self) -> str | None:
-        """Why the unit is exhausted (:func:`exhaustion` of its history), or None."""
+        """Why the unit is exhausted (:func:`exhaustion` of its history), or None.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> rec = SimpleNamespace()
+            >>> st = NeuronState("s", rec, Path("a.json"), history=[("REJECTED", 0.5)] * 3)
+            >>> st.exhausted.startswith("exhausted")
+            True
+        """
         return exhaustion([status for status, _ in self.history])
 
 
@@ -94,6 +109,23 @@ class _Read:
 # reads the registry twice before each draw, and the parse of every record took minutes.
 _READS: dict[Path, _Read] = {}
 _MODEL_READS: dict[tuple[Path, str], _Read] = {}
+
+
+def forget_reads(wiki_dir: Path) -> None:
+    """Drop the reads of ``wiki_dir`` that :func:`load_states` keeps, to free their memory.
+
+    Use it for a registry that is read once, such as a copy at an old commit (#13678).
+
+    Args:
+        wiki_dir: Registry directory whose reads to drop.
+
+    Examples:
+        >>> forget_reads(getfixture("tmp_path"))
+    """
+    resolved = Path(wiki_dir).resolve()
+    _READS.pop(resolved, None)
+    for key in [k for k in _MODEL_READS if k[0] == resolved]:
+        del _MODEL_READS[key]
 
 
 def load_states(wiki_dir: Path, model: str | None = None) -> dict[str, NeuronState]:
@@ -117,6 +149,13 @@ def load_states(wiki_dir: Path, model: str | None = None) -> dict[str, NeuronSta
     Args:
         wiki_dir: Registry directory that holds archived experiment records and errata.
         model: Optional model identifier to restrict loading to one model directory.
+
+    Returns:
+        Mapping from unit slug to its derived :class:`NeuronState`.
+
+    Examples:
+        >>> load_states(getfixture("tmp_path"))
+        {}
     """
     from openinterpretability.builder.slim import SlimArchive
     from openinterpretability.builder.wiki import (
@@ -170,6 +209,10 @@ def studied(states: dict, wiki_dir: Path) -> set[str]:
 
     Returns:
         The slugs.
+
+    Examples:
+        >>> sorted(studied({"toy--m/L0/N1-positive": object()}, getfixture("tmp_path")))
+        ['toy--m/L0/N1-positive']
     """
     from openinterpretability.core.draws import load_draws, load_stops
 
@@ -189,6 +232,13 @@ def states_of(pairs, errata, claims=None) -> dict[str, NeuronState]:
         pairs: Sequence of ``(path, record)`` tuples ordered from oldest to newest.
         errata: Loaded errata mapping applied to each archived record.
         claims: Optional mapping from ``id(record)`` to its precomputed claim key.
+
+    Returns:
+        Mapping from unit slug to its derived :class:`NeuronState`.
+
+    Examples:
+        >>> states_of([], {})
+        {}
     """
     from openinterpretability.core.errata import corrected
 
@@ -233,6 +283,13 @@ def standings(records, errata, claims=None) -> dict:
         records: Archived audit records from which to build standings.
         errata: Loaded errata mapping applied when building the experiment tree.
         claims: Optional mapping from ``id(record)`` to its precomputed claim key.
+
+    Returns:
+        Mapping from native unit slug to its derived standing object.
+
+    Examples:
+        >>> standings([], {})
+        {}
     """
     from openinterpretability.builder.standing import native_standings
     from openinterpretability.builder.tree import build_tree
@@ -253,6 +310,10 @@ def stopped(wiki_dir: Path) -> list:
 
     Returns:
         The identifiers of the stopped units.
+
+    Examples:
+        >>> stopped(getfixture("tmp_path"))
+        []
     """
     from openinterpretability.core.draws import load_draws, load_stops
 
@@ -272,6 +333,10 @@ def dead(wiki_dir: Path) -> list:
 
     Returns:
         The identifiers of the dead poles.
+
+    Examples:
+        >>> dead(getfixture("tmp_path"))
+        []
     """
     from openinterpretability.core.draws import load_draws, load_stops
 

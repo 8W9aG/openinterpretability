@@ -196,7 +196,8 @@ def test_a_model_status_grid(tmp_path, record, records):
     grid = status_grid(model)
     assert grid["block"] == 38 and len(grid["rows"]) == 24  # 4,864 neurons in 128 cells
     assert dict(grid["legend"]) == {
-        "VERIFIED": 1, "CONTESTED": 0, "NEEDS_REVISION": 0, "REJECTED": 2, "STOPPED": 0,
+        "VERIFIED": 1, "UNCONFIRMED": 0, "CONTESTED": 0, "NEEDS_REVISION": 0, "REJECTED": 2,
+        "STOPPED": 0,
     }  # fmt: skip
     assert grid["unexplored"] == 116_736 - 3
     n9, n117 = grid["cells"]
@@ -422,6 +423,31 @@ def test_footer_links_repo_and_contact(tmp_path):
     assert linked == {email}
 
 
+def _unit_files(site: Path) -> dict[str, bytes]:
+    """Each unit page and experiment page under ``site``, by its path in the site."""
+    pages = [p for p in site.glob("models/*/L*/N*.html") if p.stem != "index"]
+    pages += [e for p in pages for e in experiment_pages(p)]
+    return {p.relative_to(site).as_posix(): p.read_bytes() for p in pages}
+
+
+def test_a_new_record_leaves_the_other_units_pages_byte_equal(tmp_path, record, records):
+    # The page cache keeps a unit's pages when its own inputs are unchanged (#13791). So a
+    # record on another unit, on a later day, must not change them. So no site-wide value
+    # is on a unit page, such as the footer's "Registry updated" date.
+    compile_site(records, tmp_path / "before")
+    later = experiment(record, idx=5, status="REJECTED", counts=(3, 3, 1, 3), hours=72)
+    compile_site([*records, later], tmp_path / "after")
+    before, after = _unit_files(tmp_path / "before"), _unit_files(tmp_path / "after")
+    new = {rel for rel in after if rel.split("/")[3].split("-")[0].removesuffix(".html") == "N5"}
+    assert len(before) == 6 and len(new) == 2  # 3 units with 4 records; N5 and its record
+    assert {rel: after[rel] for rel in after.keys() - new} == before
+    # The site-wide pages still give the date, and it moved to the new record's day.
+    day = later.verdict.timestamp.strftime("%Y-%m-%d")
+    for page in ("index.html", "models/index.html"):
+        assert f"Registry updated {day}" in (tmp_path / "after" / page).read_text()
+    assert not any(b"Registry updated" in html for html in after.values())
+
+
 def test_every_page_links_the_x_account(tmp_path):
     from openinterpretability.core.project import project_links
 
@@ -598,6 +624,28 @@ def test_cli_build_from_wiki_archive(tmp_path, records, monkeypatch):
     )
     assert result.exit_code == 0, result.output
     assert "Published 4 experiments" in result.output
+    # The log names where the time went (#13791): the load, then a line per step.
+    assert re.search(r"Loaded the records in \d+\.\ds\. Build steps, slowest first:", result.output)
+    assert re.search(r"\d+\.\ds +\d+% +\d+ pages  index\n", result.output)
+    assert re.search(r"100% +\d+ pages  total\n", result.output)
+
+
+def test_build_records_each_phase_and_its_pages(tmp_path, records):
+    """Each step of the build has a phase; together they count every page (#13791)."""
+    report = compile_site(records, tmp_path)
+    names = [p.name for p in report.phases]
+    assert names[:2] == ["clean", "tree"]
+    assert names[-1] == "save caches"
+    assert f"model {MODEL}: its unit pages" in names
+    steps = {"index", "agents and users", "reference pages", "feeds", "wait for parquet"}
+    assert steps <= set(names)
+    assert sum(p.pages for p in report.phases) == len(report.pages)
+    phases = {p.name: p for p in report.phases}
+    assert phases["index"].pages >= 1
+    assert phases[f"model {MODEL}: its unit pages"].pages >= len(records)
+    assert phases["clean"].pages == 0
+    assert all(p.seconds >= 0 for p in report.phases)
+    assert report.experiments_published == len(records)
 
 
 def _tree(root):

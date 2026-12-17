@@ -50,6 +50,15 @@ def claimed(key: str, claims: Sequence[str]) -> bool:
     Args:
         key: The branch-safe claim key or unit slug to check.
         claims: Claim texts and :class:`ForkClaim` entries from open PRs or branches.
+
+    Returns:
+        True when at least one entry in ``claims`` matches ``key``.
+
+    Examples:
+        >>> claimed("gpt2-L0-N1-positive", ["Audit gpt2-L0-N1-positive"])
+        True
+        >>> claimed("gpt2-L0-N1-positive", [ForkClaim("gpt2-L0-N1-negative")])
+        False
     """
     return any(key == c if isinstance(c, ForkClaim) else key in c for c in claims)
 
@@ -112,13 +121,11 @@ def open_pr_claims() -> list[str]:
     most one unit.
     Its claim is a :class:`ForkClaim`, which :func:`claimed` compares by equality.
     Anyone can open a fork PR, and free text could name many units and so bias the draw.
+    Delegates to :func:`_open_prs_json`, which raises ``ConnectionError`` when `gh pr list`
+    fails two times so a draw stops instead of taking a claimed unit.
 
     Returns:
         The claims. The list is empty when `gh` is not installed.
-
-    Raises:
-        ConnectionError: When `gh pr list` fails two times (:func:`_open_prs_json`). With
-            no claims, a draw could take a unit that an open PR holds, so the draw stops.
     """
     if not shutil.which("gh"):
         return []

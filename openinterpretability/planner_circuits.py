@@ -34,6 +34,13 @@ def newest_record(wiki_dir: Path, model_slug: str, circuit_id: str):
         wiki_dir: The registry directory that holds archived circuit records.
         model_slug: The model's path slug under the circuits archive.
         circuit_id: The stable identifier of the circuit to look up.
+
+    Returns:
+        A ``(path, record)`` pair for the newest archived record, or None.
+
+    Examples:
+        >>> newest_record(getfixture("tmp_path"), "toy--model", "C0") is None
+        True
     """
     from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
 
@@ -49,6 +56,13 @@ def members_of(hrefs) -> frozenset[str]:
 
     Args:
         hrefs: Unit page links or member labels to normalise.
+
+    Returns:
+        Frozenset of canonical ``L<layer>/<unit>`` member labels.
+
+    Examples:
+        >>> sorted(members_of(["L4/N2999", "models/toy--m/L2/H3.html"]))
+        ['L2/H3', 'L4/N2999']
     """
     from openinterpretability.harness.circuit_measures import Member
 
@@ -62,6 +76,14 @@ def commands(model: str, circuit_id: str, key: str) -> list[str]:
         model: The Hugging Face model identifier to pass to the CLI.
         circuit_id: The circuit identifier that the draw tests.
         key: The branch-safe claim key used as the exchange subfolder name.
+
+    Returns:
+        Two CLI command strings: ``circuits propose`` and ``circuits review``.
+
+    Examples:
+        >>> cmds = commands("toy/m", "C1", "toy--m-circuits-C1")
+        >>> len(cmds), cmds[0].startswith("open-interpretability circuits propose --model toy/m")
+        (2, True)
     """
     out = f"{DEFAULT_EXCHANGE_DIR}/{key}"
     return [
@@ -74,11 +96,24 @@ def commands(model: str, circuit_id: str, key: str) -> list[str]:
 
 
 def circuit_candidates(claims: Sequence[str], root: Path) -> list[Candidate]:
-    """A draw for each circuit with no experiment, or whose members moved (module docstring).
+    r"""A draw for each circuit with no experiment, or whose members moved (module docstring).
 
     Args:
         claims: Texts and claim keys of open PRs and claim branches to skip.
         root: Repository root that holds the circuits folder and the wiki archive.
+
+    Returns:
+        Unclaimed circuit :class:`Candidate` objects sorted by model file and circuit id.
+
+    Examples:
+        >>> root = getfixture("tmp_path")
+        >>> d = root / "data" / "circuits"
+        >>> d.mkdir(parents=True)
+        >>> _ = (d / "toy--m.jsonl").write_text(
+        ...     '{"date": "2026-11-16", "event": "new", "id": "C0", "members": ["L0/N1"]}\n'
+        ... )
+        >>> [(c.kind, c.slug) for c in circuit_candidates([], root)]
+        [('circuit', 'toy--m/circuits/C0')]
     """
     from openinterpretability import circuit_ids
 

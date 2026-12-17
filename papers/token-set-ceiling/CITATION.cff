@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:ab587a479cb48643699d0a571f7faacdde8879ada71aa43e3d5a7d11db2e2f3a
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.weight-only-neuron-explanations
+  description: alphaXiv AI Track

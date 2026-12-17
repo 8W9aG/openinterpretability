@@ -26,10 +26,15 @@ on the pair that `open-interpretability provider pair` chooses from the API keys
 turn the choice off. With no key or no judge model, a Claude session drives, with the
 defaults below.
 
-  --harness NAME       claude (default) or agy: the CLI that runs each session. agy is
+  --harness NAME       claude (default), agy or codex: the CLI that runs each session. agy is
                        Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
                        .agents/agents and .agents/hooks.json, approves every tool call,
-                       and marks its records agent_product=antigravity-loop
+                       and marks its records agent_product=antigravity-loop. codex is
+                       OpenAI's Codex CLI ($CODEX_BIN): it reads .agents/skills and
+                       .codex/agents, approves every tool call with no sandbox, and marks
+                       its records agent_product=codex-loop. Its reviewer must not be an
+                       external/ model that the session answers: give --reviewer <a LiteLLM
+                       model> or --reviewer-provider (docs/providers.md, #9621)
   --skill NAME         land-experiment (default) or next-issue: what each session does.
                        scripts/issue-loop.sh is this script with --skill next-issue.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
@@ -40,7 +45,7 @@ defaults below.
                        claude-sonnet-5-5 for next-issue; '' for claude's own; see
                        docs/analyses/driver-model-pilot.md)
   --provider NAME      Drive each session with another provider's model: deepseek, zai,
-                       muse, gemini, grok or anthropic (`open-interpretability provider list`;
+                       haiku, gemini, grok or anthropic (`open-interpretability provider list`;
                        docs/providers.md). The driver defaults to the profile's model.
   --corpus PATH        Scan corpus (default: each model's shared weekly `mixed` corpus)
   --max N              Stop after N experiments; 0 = until claude fails (default: 0)
@@ -95,6 +100,7 @@ EOF
 }
 
 # This loop's own stop marker, in its worktree's git folder, so `git status` stays clean.
+# `open-interpretability loop` (--ask) reads the same name: experiment_loop_helpers.STOP_MARKER.
 own_stop_marker() {
   local dir
   dir=$(git -C "$WORKTREE" rev-parse --absolute-git-dir 2>/dev/null) || return 0
@@ -108,6 +114,9 @@ source "$REPO/scripts/loop-worktree.sh"
 # next_idle and idle_rest: the wait after a session with nothing to do (#10218).
 # shellcheck source=scripts/loop-idle.sh
 source "$REPO/scripts/loop-idle.sh"
+# check_harness: the checks and settings of each --harness (#8430, #9621).
+# shellcheck source=scripts/loop-harness.sh
+source "$REPO/scripts/loop-harness.sh"
 PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
@@ -193,15 +202,7 @@ STEP_MODELS=""
 [[ -n $REVIEWER_PROVIDER ]] && STEP_MODELS+=" --reviewer-provider $REVIEWER_PROVIDER"
 STEP_MODELS+=" --judge $JUDGE"
 
-case $HARNESS in
-  claude) command -v "$CLAUDE_BIN" >/dev/null || { echo "claude not found; set CLAUDE_BIN" >&2; exit 1; } ;;
-  agy)
-    command -v "${AGY_BIN:-agy}" >/dev/null || { echo "agy not found; set AGY_BIN" >&2; exit 1; }
-    [[ -n $PROVIDER ]] && { echo "--provider is for Claude Code; agy has its own models" >&2; exit 2; }
-    [[ -z $DRIVER_GIVEN ]] && DRIVER="" # agy's own default model
-    export OPENINTERPRETABILITY_AGENT_PRODUCT=antigravity-loop ;; # marks every record (#8430)
-  *) echo "unknown --harness: $HARNESS (claude or agy)" >&2; exit 2 ;;
-esac
+check_harness
 export CLAUDE_BIN # read by `open-interpretability claude-session`, which launches each session
 # A provider's profile sets the environment and the model, so `--model` is passed once.
 if [[ -n $PROVIDER && -z $DRIVER_GIVEN ]]; then
@@ -234,6 +235,8 @@ LOCK=$(lock_file "$WORKTREE")
 trap 'holds_lock "$LOCK" && rm -f "$LOCK"' EXIT
 echo "Worktree: $WORKTREE"
 
+# A --stop left from before this run is stale: this run starts afresh.
+rm -f "$(own_stop_marker)"
 if [[ -n $ASK_PROVIDER ]]; then
   [[ $SKILL == land-experiment ]] || { echo "--ask is only for --skill land-experiment" >&2; exit 2; }
   loop_args=(--ask "$ASK_PROVIDER" --max "$MAX" --epsilon "$EPSILON" --worktree "$WORKTREE")
@@ -247,8 +250,6 @@ fi
 
 LOG_DIR="$REPO/logs/loop"
 mkdir -p "$LOG_DIR"
-# A --stop left from before this run is stale: this run starts afresh.
-rm -f "$(own_stop_marker)"
 STOP_HINT="$0 --stop"
 [[ $0 != *issue-loop.sh && $SKILL == next-issue ]] && STOP_HINT+=" --skill next-issue"
 [[ $WORKTREE != "$BASE_WORKTREE" ]] && STOP_HINT+=" --worktree $WORKTREE"
@@ -338,6 +339,7 @@ spent() {
 }
 
 # Every loop's ledgers and sessions logged today (UTC), as `open-interpretability costs` arguments.
+# openinterpretability/loop_budget.py's todays_logs reads the same files: change both together.
 todays_logs() {
   local f day
   day=$(date -u +%Y%m%d)

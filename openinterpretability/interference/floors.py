@@ -37,7 +37,16 @@ class Plain:
 
     @contextmanager
     def entered(self):
-        """The runner, unchanged."""
+        """The runner, unchanged.
+
+        Yields:
+            The unmodified model runner.
+
+        Examples:
+            >>> with Plain("runner", "base").entered() as runner:
+            ...     runner
+            'runner'
+        """
         yield self.runner
 
 
@@ -55,14 +64,34 @@ class Patched:
         self.runner, self.ops, self.name, self.root = runner, list(ops), name, root
 
     def forced_open(self) -> Patched:
-        """This patch with every gate forced open: the worst case, read without a forward."""
+        """This patch with every gate forced open: the worst case, read without a forward.
+
+        Returns:
+            A copy of this :class:`Patched` side with ``force="open"`` on every gate op.
+
+        Examples:
+            >>> from openinterpretability.patches.schema import Op
+            >>> gate = Op(op_id="g", type="gate",
+            ...           params={"function": {"kind": "token_match", "tokens": [5]}})
+            >>> side = Patched("runner", [("p:g", gate)], "patch")
+            >>> side.forced_open().ops[0][1].params["force"]
+            'open'
+        """
         ops = [(ref, op.model_copy(update={"params": {**op.params, "force": "open"}})
                 if op.type == "gate" else op) for ref, op in self.ops]  # fmt: skip
         return Patched(self.runner, ops, self.name, self.root)
 
     @property
     def gated(self) -> bool:
-        """Whether any op of the patch is gated."""
+        """Whether any op of the patch is gated.
+
+        Examples:
+            >>> from openinterpretability.patches.schema import Op
+            >>> op = Op(op_id="s", type="scale", targets=["blocks.0.mlp.W_in"],
+            ...         gate="g", params={"factor": 1.0})
+            >>> Patched("runner", [("p:s", op)], "patch").gated
+            True
+        """
         return any(op.gate for _, op in self.ops)
 
     @contextmanager
@@ -71,6 +100,9 @@ class Patched:
 
         Args:
             observe: Optional list that receives each forward pass's gate outputs.
+
+        Yields:
+            The model runner while the patch hooks stay active.
         """
         from openinterpretability.patches.apply import applied
 
@@ -116,6 +148,19 @@ def random_patch(ops: Sequence, root: Path) -> tuple[list, Path]:
     Args:
         ops: Replayed ``(ref, op)`` pairs whose non-gate tensor parameters are randomised.
         root: Directory where the matched random noise tensors are stored.
+
+    Returns:
+        Pair of randomised ``(ref, op)`` pairs and ``root`` as a :class:`~pathlib.Path`.
+
+    Examples:
+        >>> import tempfile
+        >>> from openinterpretability.patches.schema import Op
+        >>> gate = Op(op_id="g", type="gate",
+        ...           params={"function": {"kind": "token_match", "tokens": [5]}})
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     noisy, store = random_patch([("p:g", gate)], Path(d))
+        ...     noisy[0][1].params["function"]["tokens"], store == Path(d)
+        ([5], True)
     """
     root = Path(root)
     generator = torch.Generator().manual_seed(SEED)
@@ -156,7 +201,23 @@ class Perturbed:
 
     @contextmanager
     def entered(self):
-        """The perturbed runner; each weight is restored from its copy afterwards."""
+        """The perturbed runner; each weight is restored from its copy afterwards.
+
+        Yields:
+            The base runner with matched Gaussian noise added to its weights.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> base = SimpleNamespace(model=torch.nn.Linear(2, 2, bias=False))
+            >>> other = SimpleNamespace(model=torch.nn.Linear(2, 2, bias=False))
+            >>> _ = torch.nn.init.ones_(base.model.weight)
+            >>> _ = torch.nn.init.constant_(other.model.weight, 2.0)
+            >>> side = Perturbed(base, other, "random")
+            >>> with side.entered() as runner:
+            ...     changed = not torch.equal(runner.model.weight, torch.ones(2, 2))
+            >>> changed, torch.equal(base.model.weight, torch.ones(2, 2))
+            (True, True)
+        """
         if self._noise is None:
             self._prepare()
         with torch.no_grad():

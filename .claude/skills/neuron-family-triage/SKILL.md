@@ -21,6 +21,10 @@ def weight_stats(runner, layer):
     W_U = runner.model.get_output_embeddings().weight.detach().float()  # [vocab, d_model]
     proj = runner.down_proj(layer).weight.detach().float()
     W_out = proj.T if hasattr(runner.down_proj(layer), "in_features") else proj  # [d_mlp, d_model]
+    # Read the unembedding that the model applies: fold in the final norm's gain (#13728).
+    # Without the gain, GPT-2's layer-11 screen finds the wrong neurons.
+    W_U = (W_U - W_U.mean(0)) * runner.final_norm().weight.detach().float()
+    W_out = W_out - W_out.mean(1, keepdim=True)  # LayerNorm centres; skip this for an RMSNorm
     logits = W_out @ W_U.T  # [d_mlp, vocab]
     z = (logits - logits.mean(1, keepdim=True)) / logits.std(1, keepdim=True)
     # Share of each neuron's output norm that lies in the span of W_U's top singular vectors

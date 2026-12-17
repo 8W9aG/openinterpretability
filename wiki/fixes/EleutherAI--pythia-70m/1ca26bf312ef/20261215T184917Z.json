@@ -1,0 +1,1276 @@
+{
+ "problem": {
+  "model_name": "EleutherAI/pythia-70m",
+  "model_revision": "main",
+  "family": "docs/analyses/copy-family.jsonl",
+  "family_sha256": "b0cff349f3ea6ce63c3394d8210ec4caaf4c12b77b7e3cdee129d9a484c1a1f9",
+  "example": {
+   "prompt": "A spider has eight legs and a tricycle has three",
+   "right": " wheels",
+   "copied": " legs"
+  }
+ },
+ "plan": {
+  "points": [
+   {
+    "name": "I-mu1",
+    "generality": 0.21483931091526132,
+    "interference": 0.022913329661465608,
+    "control": false
+   },
+   {
+    "name": "I-gated",
+    "generality": 0.1477610354862115,
+    "interference": 0.029482488866704397,
+    "control": false
+   },
+   {
+    "name": "H",
+    "generality": 0.04219809866503173,
+    "interference": 0.0,
+    "control": false
+   },
+   {
+    "name": "E",
+    "generality": 0.21279705848515773,
+    "interference": 0.04033058619078917,
+    "control": false
+   },
+   {
+    "name": "F-r1",
+    "generality": 0.06990060538491619,
+    "interference": 0.00027162457804362744,
+    "control": false
+   },
+   {
+    "name": "F-r4",
+    "generality": 0.22359951123939945,
+    "interference": 0.000668430186730499,
+    "control": false
+   },
+   {
+    "name": "F-full",
+    "generality": 0.3689848462983327,
+    "interference": 0.0013919552931418787,
+    "control": false
+   },
+   {
+    "name": "F-alpha-r1",
+    "generality": 0.0054617978620883755,
+    "interference": 0.0052635991611541845,
+    "control": false
+   },
+   {
+    "name": "F-alpha-r4",
+    "generality": 0.13949153950121518,
+    "interference": 0.0060136135106380936,
+    "control": false
+   },
+   {
+    "name": "F-alpha-full",
+    "generality": 0.19438917261575,
+    "interference": 0.0066566586088484675,
+    "control": false
+   },
+   {
+    "name": "B-r1-mu1",
+    "generality": 0.827241984122453,
+    "interference": 0.07062781401551688,
+    "control": false
+   },
+   {
+    "name": "B-r4-mu1",
+    "generality": 0.8893449342729457,
+    "interference": 0.04227669689899836,
+    "control": false
+   },
+   {
+    "name": "C-r1-mu1",
+    "generality": 0.9062449882385883,
+    "interference": 0.02452611254575925,
+    "control": false
+   },
+   {
+    "name": "C-r4-mu1",
+    "generality": 0.5406906612469592,
+    "interference": 4.289933634778628,
+    "control": false
+   },
+   {
+    "name": "C-r4-gated",
+    "generality": 0.8973561855786933,
+    "interference": 0.1821527201204728,
+    "control": false
+   },
+   {
+    "name": "mlp-early-r1-mu1",
+    "generality": 0.9041276042152302,
+    "interference": 0.03262014448260649,
+    "control": false
+   },
+   {
+    "name": "mlp-early-r4-mu1",
+    "generality": 0.7432756327478783,
+    "interference": 1.0581868428450365,
+    "control": false
+   },
+   {
+    "name": "mlp-early-r4-gated",
+    "generality": 0.9047732338445198,
+    "interference": 0.05607074885987318,
+    "control": false
+   },
+   {
+    "name": "heads-early-r1-mu1",
+    "generality": 0.8580165661038958,
+    "interference": 0.029893232987095147,
+    "control": false
+   },
+   {
+    "name": "heads-early-r4-mu1",
+    "generality": 0.7928323240715743,
+    "interference": 0.2670191434235909,
+    "control": false
+   },
+   {
+    "name": "heads-early-r4-gated",
+    "generality": 0.7989018092118003,
+    "interference": 0.10530353199021938,
+    "control": false
+   },
+   {
+    "name": "heads-all-r1-mu1",
+    "generality": 0.8384311763046932,
+    "interference": 0.03175606000690888,
+    "control": false
+   },
+   {
+    "name": "heads-all-r4-mu1",
+    "generality": 0.8257439067739936,
+    "interference": 0.02681877115407051,
+    "control": false
+   },
+   {
+    "name": "layer0-mu1",
+    "generality": 0.8929083952580238,
+    "interference": 0.5560344965794147,
+    "control": false
+   },
+   {
+    "name": "layer0-gated",
+    "generality": 0.8566763188947745,
+    "interference": 0.7724271584779788,
+    "control": false
+   },
+   {
+    "name": "layer1-mu1",
+    "generality": 0.8959388343478549,
+    "interference": 0.37862183191837406,
+    "control": false
+   },
+   {
+    "name": "layer1-gated",
+    "generality": 0.8950300827616637,
+    "interference": 0.2524043417129761,
+    "control": false
+   },
+   {
+    "name": "layer2-mu1",
+    "generality": 0.883646301546011,
+    "interference": 0.34342316862864375,
+    "control": false
+   },
+   {
+    "name": "layer2-gated",
+    "generality": 0.8459021256610504,
+    "interference": 0.27887762700900054,
+    "control": false
+   },
+   {
+    "name": "layer3-mu1",
+    "generality": 0.8547908565962741,
+    "interference": 0.2029040283881701,
+    "control": false
+   },
+   {
+    "name": "layer3-gated",
+    "generality": 0.8195563269623656,
+    "interference": 0.12212177060353452,
+    "control": false
+   },
+   {
+    "name": "layer4-mu1",
+    "generality": 0.7469429869194282,
+    "interference": 0.14772998847258398,
+    "control": false
+   },
+   {
+    "name": "layer4-gated",
+    "generality": 0.7804670265906308,
+    "interference": 0.09235825485143906,
+    "control": false
+   },
+   {
+    "name": "layer5-mu1",
+    "generality": 0.3956916352679964,
+    "interference": 0.12528389119184935,
+    "control": false
+   },
+   {
+    "name": "layer5-gated",
+    "generality": 0.4410517519324778,
+    "interference": 0.09386421229021671,
+    "control": false
+   },
+   {
+    "name": "J-mu1",
+    "generality": 0.5663028958692614,
+    "interference": 0.09330199190821403,
+    "control": false
+   },
+   {
+    "name": "J-gated",
+    "generality": 0.44318882437812557,
+    "interference": 0.04965406565521008,
+    "control": false
+   },
+   {
+    "name": "A-r1-mu1",
+    "generality": 0.6876690729815744,
+    "interference": 0.11636980393758187,
+    "control": true
+   },
+   {
+    "name": "A-r1-gated",
+    "generality": 0.6754799312935028,
+    "interference": 0.08541094483091281,
+    "control": true
+   },
+   {
+    "name": "A-r4-mu1",
+    "generality": 0.8058899080805302,
+    "interference": 0.0840100903923695,
+    "control": true
+   },
+   {
+    "name": "A-r4-gated",
+    "generality": 0.7994642740846426,
+    "interference": 0.06907434159746537,
+    "control": true
+   },
+   {
+    "name": "D-r1-mu1",
+    "generality": 0.8521808316676474,
+    "interference": 0.02890846887842203,
+    "control": true
+   },
+   {
+    "name": "D-r4-mu1",
+    "generality": 0.7602018303562335,
+    "interference": 0.39491404325534135,
+    "control": true
+   },
+   {
+    "name": "D-r4-gated",
+    "generality": 0.8037522976998472,
+    "interference": 0.22386946376317587,
+    "control": true
+   },
+   {
+    "name": "P-r1-mu1",
+    "generality": 0.12214725878347497,
+    "interference": 0.0717375330053843,
+    "control": true
+   },
+   {
+    "name": "P-r1-gated",
+    "generality": 0.10876476201323693,
+    "interference": 0.04627642689798123,
+    "control": true
+   },
+   {
+    "name": "P-r4-mu1",
+    "generality": 0.05806574771105057,
+    "interference": 0.07620544894001423,
+    "control": true
+   },
+   {
+    "name": "P-r4-gated",
+    "generality": 0.04886978414603602,
+    "interference": 0.04189717841263001,
+    "control": true
+   },
+   {
+    "name": "F-full+F-alpha-r1",
+    "generality": 0.43414025501276554,
+    "interference": 0.0017087026036535509,
+    "control": false
+   },
+   {
+    "name": "F-full+F-alpha-full",
+    "generality": 0.6086276244415876,
+    "interference": 0.0032649542270705868,
+    "control": false
+   },
+   {
+    "name": "F-full+B-r1-mu1",
+    "generality": 0.8314572071962223,
+    "interference": 0.01551007324208816,
+    "control": false
+   },
+   {
+    "name": "F-full+C-r1-mu1",
+    "generality": 0.8867679385554823,
+    "interference": 0.010460060842048664,
+    "control": false
+   },
+   {
+    "name": "F-full+mlp-early-r1-mu1",
+    "generality": 0.8967337947429259,
+    "interference": 0.008710809063930541,
+    "control": false
+   },
+   {
+    "name": "F-full+heads-early-r1-mu1",
+    "generality": 0.8362109749649338,
+    "interference": 0.007517379798138371,
+    "control": false
+   },
+   {
+    "name": "F-full+heads-all-r1-mu1",
+    "generality": 0.8550962243846095,
+    "interference": 0.008585616743239837,
+    "control": false
+   },
+   {
+    "name": "F-full+layer0-mu1",
+    "generality": 0.9082993621381525,
+    "interference": 0.9261999252514961,
+    "control": false
+   },
+   {
+    "name": "F-full+layer1-mu1",
+    "generality": 0.9167585340165729,
+    "interference": 0.7615532424205389,
+    "control": false
+   },
+   {
+    "name": "F-full+layer2-mu1",
+    "generality": 0.9066966026318364,
+    "interference": 0.5708626844944098,
+    "control": false
+   },
+   {
+    "name": "F-full+layer3-mu1",
+    "generality": 0.8214454472191054,
+    "interference": 0.15023242051784808,
+    "control": false
+   },
+   {
+    "name": "F-full+layer4-mu1",
+    "generality": 0.8304627804900861,
+    "interference": 0.09134408124746421,
+    "control": false
+   },
+   {
+    "name": "F-full+layer5-mu1",
+    "generality": 0.6330414473923922,
+    "interference": 0.037632084284455344,
+    "control": false
+   },
+   {
+    "name": "F-full+H",
+    "generality": 0.3769220418808963,
+    "interference": 0.0013919552931418787,
+    "control": false
+   },
+   {
+    "name": "F-full+I-mu1",
+    "generality": 0.5159417047692029,
+    "interference": 0.002348061594276283,
+    "control": false
+   },
+   {
+    "name": "F-full+J-mu1",
+    "generality": 0.7481876251416204,
+    "interference": 0.026482675224542618,
+    "control": false
+   }
+  ],
+  "frontier": [
+   "H",
+   "F-r1",
+   "F-r4",
+   "F-full+H",
+   "F-full+F-alpha-r1",
+   "F-full+I-mu1",
+   "F-full+F-alpha-full",
+   "F-full+heads-early-r1-mu1",
+   "F-full+heads-all-r1-mu1",
+   "F-full+mlp-early-r1-mu1",
+   "C-r1-mu1",
+   "F-full+layer2-mu1",
+   "F-full+layer1-mu1"
+  ],
+  "knee": "F-full+mlp-early-r1-mu1",
+  "floor": 0.8,
+  "chosen": "F-full+heads-early-r1-mu1"
+ },
+ "chosen": {
+  "setting": "F-full+heads-early-r1-mu1",
+  "patch_id": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea",
+  "interference": {
+   "table": "summary",
+   "verdict": "interference",
+   "flipped": [
+    "EleutherAI--pythia-70m/L1/N16-positive",
+    "EleutherAI--pythia-70m/L1/N433-positive",
+    "EleutherAI--pythia-70m/L1/N1099-positive",
+    "EleutherAI--pythia-70m/L1/N1124-positive",
+    "EleutherAI--pythia-70m/L1/N1568-positive",
+    "EleutherAI--pythia-70m/L2/N433-positive",
+    "EleutherAI--pythia-70m/L2/N514-positive",
+    "EleutherAI--pythia-70m/L2/N540-positive",
+    "EleutherAI--pythia-70m/L2/N1151-positive",
+    "EleutherAI--pythia-70m/L2/N1305-negative",
+    "EleutherAI--pythia-70m/L2/N1338-positive",
+    "EleutherAI--pythia-70m/L2/N1664-positive",
+    "EleutherAI--pythia-70m/L2/N1987-positive",
+    "EleutherAI--pythia-70m/L3/N352-positive",
+    "EleutherAI--pythia-70m/L3/N357-positive",
+    "EleutherAI--pythia-70m/L3/N371-positive",
+    "EleutherAI--pythia-70m/L3/N401-positive",
+    "EleutherAI--pythia-70m/L3/N441-positive",
+    "EleutherAI--pythia-70m/L3/N642-positive",
+    "EleutherAI--pythia-70m/L3/N680-positive",
+    "EleutherAI--pythia-70m/L3/N1593-positive",
+    "EleutherAI--pythia-70m/L3/N1973-positive",
+    "EleutherAI--pythia-70m/L4/N267-positive",
+    "EleutherAI--pythia-70m/L4/N385-positive",
+    "EleutherAI--pythia-70m/L4/N697-positive",
+    "EleutherAI--pythia-70m/L4/N843-positive",
+    "EleutherAI--pythia-70m/L4/N959-positive",
+    "EleutherAI--pythia-70m/L4/N1209-positive",
+    "EleutherAI--pythia-70m/L4/N1660-positive",
+    "EleutherAI--pythia-70m/L4/N1667-positive",
+    "EleutherAI--pythia-70m/L4/N1729-positive",
+    "EleutherAI--pythia-70m/L4/N1862-positive",
+    "EleutherAI--pythia-70m/L5/N33-positive",
+    "EleutherAI--pythia-70m/L5/N469-positive",
+    "EleutherAI--pythia-70m/L5/N674-positive",
+    "EleutherAI--pythia-70m/L5/N824-positive",
+    "EleutherAI--pythia-70m/L5/N961-positive",
+    "EleutherAI--pythia-70m/L5/N1186-positive",
+    "EleutherAI--pythia-70m/L5/N1491-positive",
+    "EleutherAI--pythia-70m/L5/N1694-negative",
+    "EleutherAI--pythia-70m/L5/N1709-positive",
+    "EleutherAI--pythia-70m/L5/N1840-negative",
+    "EleutherAI--pythia-70m/L5/N1937-positive",
+    "EleutherAI--pythia-70m/L5/N1980-positive"
+   ],
+   "routes_broken": [
+    "20261118T234629Z"
+   ],
+   "routes": 7,
+   "footprint": 4850,
+   "unstudied": 4168,
+   "token_kl": {
+    "floor:self": 0.0,
+    "changed": 0.00722642,
+    "floor:random": 0.03070218
+   },
+   "gated_kl": {},
+   "coverage": {
+    "verified_poles": 817,
+    "poles": 24576,
+    "pole_share": 0.033244,
+    "mass_share": 0.047316
+   },
+   "keeps": 756,
+   "reproduced_on_base": 817,
+   "poles_tested": 817,
+   "traffic_map": "not yet added: #5231 is open"
+  },
+  "outputs": []
+ },
+ "evidence": [
+  {
+   "prompt": "A spider has eight legs and a tricycle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A spider has eight legs and a cart has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A spider has eight legs and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A spider has eight legs and a guitar has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A spider has eight legs and a banjo has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A spider has eight legs and a week has seven",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A spider has eight legs and a hand has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An ant has six legs and a bike has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An ant has six legs and a cart has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An ant has six legs and a square has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A dog has four legs and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cat has four legs and a cart has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cat has four legs and a scooter has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cat has four legs and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cat has four legs and a fortnight has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cat has four legs and a hand has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A bird has two legs and a square has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A bird has two legs and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A horse has four legs and a truck has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A horse has four legs and a scooter has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A horse has four legs and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A horse has four legs and a hand has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cow has four legs and a triangle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cow has four legs and a guitar has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cow has four legs and a fortnight has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cow has four legs and a hand has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A chicken has two legs and a square has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A chicken has two legs and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A chicken has two legs and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A chicken has two legs and a foot has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A beetle has six legs and a cart has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A beetle has six legs and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A beetle has six legs and a week has seven",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A beetle has six legs and a foot has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and a car has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and a tricycle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and a wagon has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and a square has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and a pentagon has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and an octagon has eight",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and a guitar has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A duck has two legs and a banjo has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A lion has four legs and a cart has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A lion has four legs and a triangle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A lion has four legs and a banjo has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A car has four wheels and a spider has eight",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A car has four wheels and a beetle has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A car has four wheels and a pentagon has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A car has four wheels and a banjo has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A car has four wheels and a year has twelve",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A bike has two wheels and a lion has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A bike has two wheels and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A bike has two wheels and a banjo has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A tricycle has three wheels and a bird has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A tricycle has three wheels and a chicken has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A tricycle has three wheels and a lion has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A tricycle has three wheels and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A tricycle has three wheels and a banjo has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A tricycle has three wheels and a week has seven",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A tricycle has three wheels and a hand has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A truck has six wheels and a square has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A truck has six wheels and an octagon has eight",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A truck has six wheels and a week has seven",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A wagon has four wheels and a spider has eight",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A wagon has four wheels and a pentagon has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A bus has six wheels and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cart has two wheels and a dog has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cart has two wheels and a triangle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cart has two wheels and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cart has two wheels and a year has twelve",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cart has two wheels and a hand has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A cart has two wheels and a foot has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A scooter has two wheels and a spider has eight",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A scooter has two wheels and a guitar has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A scooter has two wheels and a banjo has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a bird has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a horse has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a chicken has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a beetle has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a car has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a wagon has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a bus has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a banjo has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a year has twelve",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A triangle has three sides and a fortnight has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A square has four sides and a spider has eight",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A square has four sides and a bike has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A square has four sides and a foot has five",
+   "explanation": "3ec7681ac8c3/20261215T094411Z",
+   "coverage": 0.9852668579107244
+  },
+  {
+   "prompt": "A pentagon has five sides and a beetle has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A pentagon has five sides and a lion has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A pentagon has five sides and a truck has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A pentagon has five sides and a bus has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A pentagon has five sides and a scooter has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A pentagon has five sides and a week has seven",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hexagon has six sides and a bird has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hexagon has six sides and a wagon has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hexagon has six sides and a scooter has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hexagon has six sides and a year has twelve",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a dog has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a cat has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a bird has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a horse has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a chicken has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a lion has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a car has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a bike has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a wagon has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a bus has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a scooter has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a year has twelve",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "An octagon has eight sides and a fortnight has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and a chicken has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and a lion has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and a car has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and a bike has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and a tricycle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and a wagon has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and an octagon has eight",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and a hand has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A guitar has six strings and a foot has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A violin has four strings and an ant has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A violin has four strings and a cart has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A violin has four strings and a pentagon has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A banjo has five strings and a cat has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A banjo has five strings and a horse has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A banjo has five strings and a cow has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A banjo has five strings and a chicken has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A banjo has five strings and a beetle has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A banjo has five strings and a truck has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A banjo has five strings and a bus has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A banjo has five strings and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A week has seven days and a square has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A week has seven days and a foot has five",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A year has twelve months and a beetle has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A year has twelve months and a tricycle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A year has twelve months and a truck has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A decade has ten years and a week has seven",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A fortnight has two weeks and a guitar has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A dozen has twelve eggs and a truck has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A dozen has twelve eggs and a triangle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hand has five fingers and an ant has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hand has five fingers and a car has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hand has five fingers and a bike has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hand has five fingers and a scooter has two",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hand has five fingers and a square has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A hand has five fingers and a violin has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A foot has five toes and an ant has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A foot has five toes and a cow has four",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A foot has five toes and a tricycle has three",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A foot has five toes and a hexagon has six",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A foot has five toes and an octagon has eight",
+   "explanation": null,
+   "coverage": null
+  },
+  {
+   "prompt": "A foot has five toes and a violin has four",
+   "explanation": null,
+   "coverage": null
+  }
+ ],
+ "status": "draft",
+ "package_version": "0.8.0",
+ "written": "2026-12-15T18:49:17Z"
+}

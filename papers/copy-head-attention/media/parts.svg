@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 502" width="760" height="502" role="img">
+<title>Three rows of two panels, one row per copy head. On the key side the layer-0 MLP and L2/H1 lead for L3/H3 and L4/H7. On the query side MLPs lead: the layer-0 MLP for L3/H3 and the layer-3 MLP for the two layer-4 heads.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="502" rx="10"/>
+<text x="20.0" y="30.0" class="title">Earlier heads write the keys, and MLPs write the queries</text>
+<text x="20.0" y="50.0" class="sub">Each writer&#x27;s mean part of the attention score margin to the unit over the nine</text>
+<text x="20.0" y="68.0" class="sub">prompts, divided by the mean margin. The parts of all writers sum to 1.</text>
+<text x="150.0" y="118.0" class="head">L3/H3, key side</text>
+<path class="grid" d="M150.0 126.0L150.0 206.0"/>
+<path class="grid" d="M226.7 126.0L226.7 206.0"/>
+<path class="grid" d="M303.3 126.0L303.3 206.0"/>
+<path class="grid" d="M380.0 126.0L380.0 206.0"/>
+<rect class="fc1" x="150.0" y="128.0" width="126.4" height="12.0" rx="1.5"/>
+<text x="142.0" y="138.0" class="small" text-anchor="end">L0/MLP</text>
+<text x="280.4" y="138.0" class="small">0.33</text>
+<rect class="fc1" x="150.0" y="144.0" width="110.2" height="12.0" rx="1.5"/>
+<text x="142.0" y="154.0" class="small" text-anchor="end">L2/H1</text>
+<text x="264.2" y="154.0" class="small">0.29</text>
+<rect class="fc1" x="150.0" y="160.0" width="59.7" height="12.0" rx="1.5"/>
+<text x="142.0" y="170.0" class="small" text-anchor="end">L0/H2</text>
+<text x="213.7" y="170.0" class="small">0.16</text>
+<rect class="fc1" x="150.0" y="176.0" width="41.6" height="12.0" rx="1.5"/>
+<text x="142.0" y="186.0" class="small" text-anchor="end">L1/H5</text>
+<text x="195.6" y="186.0" class="small">0.11</text>
+<rect class="fc1" x="150.0" y="192.0" width="37.4" height="12.0" rx="1.5"/>
+<text x="142.0" y="202.0" class="small" text-anchor="end">L0/H0</text>
+<text x="191.4" y="202.0" class="small">0.10</text>
+<text x="480.0" y="118.0" class="head">L3/H3, query side</text>
+<path class="grid" d="M480.0 126.0L480.0 206.0"/>
+<path class="grid" d="M556.7 126.0L556.7 206.0"/>
+<path class="grid" d="M633.3 126.0L633.3 206.0"/>
+<path class="grid" d="M710.0 126.0L710.0 206.0"/>
+<rect class="fc2" x="480.0" y="128.0" width="196.1" height="12.0" rx="1.5"/>
+<text x="472.0" y="138.0" class="small" text-anchor="end">L0/MLP</text>
+<text x="680.1" y="138.0" class="small">0.51</text>
+<rect class="fc2" x="480.0" y="144.0" width="77.2" height="12.0" rx="1.5"/>
+<text x="472.0" y="154.0" class="small" text-anchor="end">L1/MLP</text>
+<text x="561.2" y="154.0" class="small">0.20</text>
+<rect class="fc2" x="480.0" y="160.0" width="54.3" height="12.0" rx="1.5"/>
+<text x="472.0" y="170.0" class="small" text-anchor="end">bias</text>
+<text x="538.3" y="170.0" class="small">0.14</text>
+<rect class="fc2" x="480.0" y="176.0" width="36.3" height="12.0" rx="1.5"/>
+<text x="472.0" y="186.0" class="small" text-anchor="end">L2/H4</text>
+<text x="520.3" y="186.0" class="small">0.09</text>
+<rect class="fc2" x="480.0" y="192.0" width="28.6" height="12.0" rx="1.5"/>
+<text x="472.0" y="202.0" class="small" text-anchor="end">L1/H1</text>
+<text x="512.6" y="202.0" class="small">0.07</text>
+<text x="150.0" y="242.0" class="head">L4/H0, key side</text>
+<path class="grid" d="M150.0 250.0L150.0 330.0"/>
+<path class="grid" d="M226.7 250.0L226.7 330.0"/>
+<path class="grid" d="M303.3 250.0L303.3 330.0"/>
+<path class="grid" d="M380.0 250.0L380.0 330.0"/>
+<rect class="fc1" x="150.0" y="252.0" width="82.1" height="12.0" rx="1.5"/>
+<text x="142.0" y="262.0" class="small" text-anchor="end">L0/MLP</text>
+<text x="236.1" y="262.0" class="small">0.21</text>
+<rect class="fc1" x="150.0" y="268.0" width="59.0" height="12.0" rx="1.5"/>
+<text x="142.0" y="278.0" class="small" text-anchor="end">L0/H3</text>
+<text x="213.0" y="278.0" class="small">0.15</text>
+<rect class="fc1" x="150.0" y="284.0" width="57.4" height="12.0" rx="1.5"/>
+<text x="142.0" y="294.0" class="small" text-anchor="end">L1/H3</text>
+<text x="211.4" y="294.0" class="small">0.15</text>
+<rect class="fc1" x="150.0" y="300.0" width="45.3" height="12.0" rx="1.5"/>
+<text x="142.0" y="310.0" class="small" text-anchor="end">L0/H2</text>
+<text x="199.3" y="310.0" class="small">0.12</text>
+<rect class="fc1" x="150.0" y="316.0" width="41.3" height="12.0" rx="1.5"/>
+<text x="142.0" y="326.0" class="small" text-anchor="end">L2/H1</text>
+<text x="195.3" y="326.0" class="small">0.11</text>
+<text x="480.0" y="242.0" class="head">L4/H0, query side</text>
+<path class="grid" d="M480.0 250.0L480.0 330.0"/>
+<path class="grid" d="M556.7 250.0L556.7 330.0"/>
+<path class="grid" d="M633.3 250.0L633.3 330.0"/>
+<path class="grid" d="M710.0 250.0L710.0 330.0"/>
+<rect class="fc2" x="480.0" y="252.0" width="89.5" height="12.0" rx="1.5"/>
+<text x="472.0" y="262.0" class="small" text-anchor="end">L3/MLP</text>
+<text x="573.5" y="262.0" class="small">0.23</text>
+<rect class="fc2" x="480.0" y="268.0" width="60.0" height="12.0" rx="1.5"/>
+<text x="472.0" y="278.0" class="small" text-anchor="end">L3/H4</text>
+<text x="544.0" y="278.0" class="small">0.16</text>
+<rect class="fc2" x="480.0" y="284.0" width="51.3" height="12.0" rx="1.5"/>
+<text x="472.0" y="294.0" class="small" text-anchor="end">L2/MLP</text>
+<text x="535.3" y="294.0" class="small">0.13</text>
+<rect class="fc2" x="480.0" y="300.0" width="46.9" height="12.0" rx="1.5"/>
+<text x="472.0" y="310.0" class="small" text-anchor="end">L1/H3</text>
+<text x="530.9" y="310.0" class="small">0.12</text>
+<rect class="fc2" x="480.0" y="316.0" width="42.2" height="12.0" rx="1.5"/>
+<text x="472.0" y="326.0" class="small" text-anchor="end">L0/MLP</text>
+<text x="526.2" y="326.0" class="small">0.11</text>
+<text x="150.0" y="366.0" class="head">L4/H7, key side</text>
+<path class="grid" d="M150.0 374.0L150.0 454.0"/>
+<text x="150.0" y="469.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M226.7 374.0L226.7 454.0"/>
+<text x="226.7" y="469.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M303.3 374.0L303.3 454.0"/>
+<text x="303.3" y="469.0" class="small" text-anchor="middle">0.4</text>
+<path class="grid" d="M380.0 374.0L380.0 454.0"/>
+<text x="380.0" y="469.0" class="small" text-anchor="middle">0.6</text>
+<text x="265.0" y="485.0" class="small" text-anchor="middle">share of the margin</text>
+<rect class="fc1" x="150.0" y="376.0" width="129.8" height="12.0" rx="1.5"/>
+<text x="142.0" y="386.0" class="small" text-anchor="end">L0/MLP</text>
+<text x="283.8" y="386.0" class="small">0.34</text>
+<rect class="fc1" x="150.0" y="392.0" width="78.9" height="12.0" rx="1.5"/>
+<text x="142.0" y="402.0" class="small" text-anchor="end">L2/H1</text>
+<text x="232.9" y="402.0" class="small">0.21</text>
+<rect class="fc1" x="150.0" y="408.0" width="32.5" height="12.0" rx="1.5"/>
+<text x="142.0" y="418.0" class="small" text-anchor="end">L1/H5</text>
+<text x="186.5" y="418.0" class="small">0.08</text>
+<rect class="fc1" x="150.0" y="424.0" width="28.6" height="12.0" rx="1.5"/>
+<text x="142.0" y="434.0" class="small" text-anchor="end">L3/H4</text>
+<text x="182.6" y="434.0" class="small">0.07</text>
+<rect class="fc1" x="150.0" y="440.0" width="28.4" height="12.0" rx="1.5"/>
+<text x="142.0" y="450.0" class="small" text-anchor="end">L0/H0</text>
+<text x="182.4" y="450.0" class="small">0.07</text>
+<text x="480.0" y="366.0" class="head">L4/H7, query side</text>
+<path class="grid" d="M480.0 374.0L480.0 454.0"/>
+<text x="480.0" y="469.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M556.7 374.0L556.7 454.0"/>
+<text x="556.7" y="469.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M633.3 374.0L633.3 454.0"/>
+<text x="633.3" y="469.0" class="small" text-anchor="middle">0.4</text>
+<path class="grid" d="M710.0 374.0L710.0 454.0"/>
+<text x="710.0" y="469.0" class="small" text-anchor="middle">0.6</text>
+<text x="595.0" y="485.0" class="small" text-anchor="middle">share of the margin</text>
+<rect class="fc2" x="480.0" y="376.0" width="123.9" height="12.0" rx="1.5"/>
+<text x="472.0" y="386.0" class="small" text-anchor="end">L3/MLP</text>
+<text x="607.9" y="386.0" class="small">0.32</text>
+<rect class="fc2" x="480.0" y="392.0" width="52.5" height="12.0" rx="1.5"/>
+<text x="472.0" y="402.0" class="small" text-anchor="end">bias</text>
+<text x="536.5" y="402.0" class="small">0.14</text>
+<rect class="fc2" x="480.0" y="408.0" width="42.6" height="12.0" rx="1.5"/>
+<text x="472.0" y="418.0" class="small" text-anchor="end">L1/MLP</text>
+<text x="526.6" y="418.0" class="small">0.11</text>
+<rect class="fc2" x="480.0" y="424.0" width="30.5" height="12.0" rx="1.5"/>
+<text x="472.0" y="434.0" class="small" text-anchor="end">L0/MLP</text>
+<text x="514.5" y="434.0" class="small">0.08</text>
+<rect class="fc2" x="480.0" y="440.0" width="27.6" height="12.0" rx="1.5"/>
+<text x="472.0" y="450.0" class="small" text-anchor="end">L3/H4</text>
+<text x="511.6" y="450.0" class="small">0.07</text>
+</svg>

@@ -32,7 +32,11 @@ def _time(value: Any) -> datetime | None:
 
 
 def claude_dir() -> Path:
-    """Claude Code's config directory: ``$CLAUDE_CONFIG_DIR``, else ``~/.claude``."""
+    """Claude Code's config directory: ``$CLAUDE_CONFIG_DIR``, else ``~/.claude``.
+
+    Returns:
+        Path to the Claude Code configuration directory.
+    """
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 
 
@@ -44,6 +48,20 @@ def find_transcript(agent: str) -> Path:
 
     Args:
         agent: Path to a ``.jsonl`` transcript or a Claude Code subagent identifier.
+
+    Returns:
+        Path to the matching ``.jsonl`` transcript file.
+
+    Raises:
+        FileNotFoundError: When no transcript for ``agent`` exists under :func:`claude_dir`.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = Path(d) / "agent-1.jsonl"
+        ...     _ = p.write_text("", encoding="utf-8")
+        ...     find_transcript(str(p)) == p
+        True
     """
     path = Path(agent).expanduser()
     if path.suffix == ".jsonl" and path.is_file():
@@ -65,6 +83,20 @@ def usage_from_transcript(path: Path) -> ExternalUsage:
 
     Args:
         path: Path to the subagent's JSONL transcript file.
+
+    Returns:
+        Aggregated :class:`~openinterpretability.core.costs.ExternalUsage` across all requests.
+
+    Examples:
+        >>> import tempfile
+        >>> row = {"type": "assistant", "message": {"id": "r1", "model": "claude-sonnet",
+        ...        "usage": {"input_tokens": 10, "output_tokens": 5}}}
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = Path(d) / "agent-1.jsonl"
+        ...     _ = p.write_text(json.dumps(row), encoding="utf-8")
+        ...     u = usage_from_transcript(p)
+        ...     (u.input_tokens, u.output_tokens, u.model)
+        (10, 5, 'claude-sonnet')
     """
     # API response id → (time, model, its last line's message)
     last: dict[str, tuple[datetime | None, str, dict[str, Any]]] = {}
@@ -116,6 +148,17 @@ def forbidden_reads(path: Path) -> tuple[list[str], list[str]]:
 
     Args:
         path: Path to the reviewer subagent's JSONL transcript file.
+
+    Returns:
+        Two lists: blocked paths whose tool calls completed, and blocked paths whose calls failed.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = Path(d) / "agent-1.jsonl"
+        ...     _ = p.write_text("", encoding="utf-8")
+        ...     forbidden_reads(p)
+        ([], [])
     """
     from openinterpretability.core.isolation import TOOLS, forbidden
 

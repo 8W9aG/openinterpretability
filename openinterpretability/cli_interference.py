@@ -43,10 +43,34 @@ def _sides(base, changed: str | None, target, device: str, dtype: str, noise: Pa
         sides["changed"] = Patched(base, ops, f"patch {target.patch.id[:12]}")
         sides["floor:random"] = Patched(base, random_ops, "random patch", root)
         return sides, edited(ops)
+    _refuse_streamed("--model", base)  # before the second model loads
     other = _load_runner(changed, device, dtype)
+    _refuse_streamed("--changed", other)
     sides["changed"] = Plain(other, changed)
     sides["floor:random"] = Perturbed(base, other, "random change")
     return sides, set()
+
+
+def _refuse_streamed(option: str, runner) -> None:
+    """Stop with a usage error when ``runner`` streams its weights from disk.
+
+    The random-change floor is :class:`~openinterpretability.interference.floors.Perturbed`.
+    It adds noise to each weight of the base in memory, and keeps a copy of each weight. A
+    streamed model keeps its layers on disk and reads them again on each pass. So the noise
+    would be lost, and the copies would need the memory that streaming saves (#13294).
+
+    Args:
+        option: The command-line option that named the model, for the message.
+        runner: The loaded runner to check.
+    """
+    from openinterpretability.harness.memory import is_streamed
+
+    if is_streamed(runner.model):
+        raise click.UsageError(
+            f"the {option} model streams from disk, and --changed can't use a streamed model: "
+            "its random-change floor perturbs every weight in memory. Give it more memory, "
+            "use --memory normal, or compare with --patch (#13294)."
+        )
 
 
 @cli.command(name="interference")
@@ -57,11 +81,18 @@ def _sides(base, changed: str | None, target, device: str, dtype: str, noise: Pa
 @click.option("--corpus", default="corpus.jsonl", show_default=True,
               type=click.Path(path_type=Path))  # fmt: skip
 @click.option("--tokens", default=20_000, show_default=True, help="Corpus tokens in the sample.")
+@click.option(
+    "--route-sample",
+    "route_sample",
+    type=click.IntRange(min=1),
+    default=None,
+    help="Measure a seeded sample of this many explanation routes. Default: all.",
+)
 @patch_options
 @wiki_dir_option()
 @with_model_options
-def interference_command(model_name, changed, out, corpus, tokens, patch_ref, evidence_out,
-                         wiki_dir, device, dtype):  # fmt: skip
+def interference_command(model_name, changed, out, corpus, tokens, route_sample, patch_ref,
+                         evidence_out, wiki_dir, device, dtype):  # fmt: skip
     """Report how a patch or another model changes what the registry explains of MODEL.
 
     Give exactly one of ``--changed`` and ``--patch``. With ``--patch`` and
@@ -73,6 +104,8 @@ def interference_command(model_name, changed, out, corpus, tokens, patch_ref, ev
         out: Output JSONL file path for report rows.
         corpus: Corpus JSONL path for sampling activation windows.
         tokens: Number of corpus tokens to sample.
+        route_sample: The number of explanation routes to measure, or None for all of
+            them (:func:`~openinterpretability.interference.routes.sample`).
         patch_ref: Patch reference to apply to the base model, or ``None``.
         evidence_out: Optional JSON file path for the summary row.
         wiki_dir: Registry directory path.
@@ -96,7 +129,8 @@ def interference_command(model_name, changed, out, corpus, tokens, patch_ref, ev
             prompts=behaviour.explained_prompts(wiki, model_name), n_layers=base.n_layers,
             known=report.studied(wiki, model_name), direct=direct,
             answers=routes.answer_records(wiki, model_name),
-            explanations=routes.explanation_records(wiki, model_name),
+            explanations=routes.sample(routes.explanation_records(wiki, model_name),
+                                       route_sample),
             texts=read_corpus(corpus)[0], means_tokens=tokens, key=model_name,
         )  # fmt: skip
         rows = compact(run(sides, given))

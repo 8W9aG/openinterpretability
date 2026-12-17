@@ -419,6 +419,10 @@ from openinterpretability import (  # noqa: E402, F401
     cli_evidence_store,
     cli_explain,
     cli_explain_family,
+    cli_fix,
+    cli_fix_promote,
+    cli_fix_reproduce,
+    cli_head_program,
     cli_interference,
     cli_loop,
     cli_loop_tokens,
@@ -439,6 +443,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_scan,
     cli_score,
     cli_sisters,
+    cli_steering_effect,
     cli_superpositions,
     cli_sweep,
     cli_trajectories,
@@ -446,6 +451,23 @@ from openinterpretability import (  # noqa: E402, F401
     cli_worker,
     mcp_server,
 )
+
+
+def _enable_faulthandler() -> bool:
+    """Enable Python's native crash traceback handler on stderr when supported.
+
+    Returns:
+        True when ``faulthandler.enable`` succeeded, else False when stderr lacks a file
+        descriptor.
+    """
+    import faulthandler
+    import io
+
+    try:
+        faulthandler.enable()
+    except (AttributeError, OSError, io.UnsupportedOperation):
+        return False
+    return True
 
 
 def main() -> None:
@@ -456,6 +478,7 @@ def main() -> None:
     """
     from openinterpretability.harness import devices
 
+    _enable_faulthandler()
     try:
         cli(standalone_mode=True)
     except (OpenInterpretabilityError, LabinacanError) as exc:

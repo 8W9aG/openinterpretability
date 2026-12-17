@@ -7,8 +7,10 @@ then about one layer, those modules and one batch's activations. The cost is tim
 forward pass reads its layers from disk again.
 
 It is never the default for a model that fits. ``--memory auto`` (the default) streams
-only when the weights at the chosen dtype, plus :data:`WORKING_MARGIN_BYTES`, exceed free
-RAM plus free swap. ``--memory stream`` forces it, and ``--memory normal`` never streams.
+only when the model does not fit. The model needs its weights at the chosen dtype, plus
+a working margin (:func:`working_margin`). On CUDA it has the GPU's free memory, else free
+RAM plus free swap. ``--memory stream`` forces
+it, and ``--memory normal`` never streams.
 The maths is the same, so a streamed record reproduces in normal mode.
 
 A streamed scan reads its layers once per batch, so it uses larger batches
@@ -36,6 +38,7 @@ from openinterpretability.harness.memory_helpers import (  # noqa: F401 - re-exp
     _recompute_wrapper,
     _snapshot,
     checkpoint_bytes,
+    close_checkpoint,
     keep_checkpoint_open,
     loaded,
     offload_dir,
@@ -49,9 +52,16 @@ from openinterpretability.harness.memory_helpers import (  # noqa: F401 - re-exp
 # 2.5–3 GB for GPT-2 and Qwen2.5-0.5B and 1.5B (docs/experiments.md, Memory).
 WORKING_MARGIN_BYTES = 3 * 2**30
 
+# On a CUDA device, the margin is at most this many times the weights. The margin above
+# includes the process's own runtime, which is not on the GPU. Stored records hold at most
+# about 3.3 times the weights above the weights on the GPU, for pythia-70m (#13240).
+GPU_MARGIN_PER_WEIGHT = 4
+
 # A streamed scan's batch: as many tokens as its activations fit in, within these bounds.
 # The floor is the normal scan's batch (harness/scan.py, BATCH_TOKENS).
 STREAM_BATCH_TOKENS_MAX = 65536
+STREAM_BATCH_DIVISOR = 2  # CPU/RAM: fit activations in half of free memory
+CUDA_STREAM_BATCH_DIVISOR = 4  # CUDA: leave headroom for layer weights and allocator (#13485)
 
 # The most rows a streamed pass of single prompts runs at once (:func:`stream_rows`).
 STREAM_ROWS_MAX = 64
@@ -66,13 +76,30 @@ def request(mode: MemoryMode) -> None:
 
     Args:
         mode: Memory loading strategy (``"auto"``, ``"normal"``, or ``"stream"``).
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setattr("openinterpretability.harness.memory._requested", "auto")
+        >>> request("normal")
+        >>> requested()
+        'normal'
     """
     global _requested
     _requested = mode
 
 
 def requested() -> MemoryMode:
-    """The mode that ``--memory`` asked for."""
+    """The mode that ``--memory`` asked for.
+
+    Returns:
+        Active memory mode (``"auto"``, ``"normal"``, or ``"stream"``).
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setattr("openinterpretability.harness.memory._requested", "stream")
+        >>> requested()
+        'stream'
+    """
     return _requested
 
 
@@ -86,6 +113,15 @@ def available_bytes(device: str | torch.device | None = None) -> int | None:
 
     Args:
         device: Target execution device, or ``None`` to reuse the last loaded device.
+
+    Returns:
+        Available memory budget in bytes, or ``None`` when memory cannot be read.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setenv(MEMORY_ENV, "2")
+        >>> available_bytes("cpu")
+        2147483648
     """
     budget = os.environ.get(MEMORY_ENV)
     if budget:
@@ -110,6 +146,15 @@ def warn(memory: MemoryPlan, model_name: str) -> None:
     Args:
         memory: Streaming plan carrying the explanation text.
         model_name: Name or path of the model being loaded.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> seen = []
+        >>> mp.setattr(click, "echo", lambda msg, err=False: seen.append((msg, err)))
+        >>> p = MemoryPlan(stream=True, reason="too large", need_bytes=10, available_bytes=5)
+        >>> warn(p, "tiny-lm")
+        >>> seen[0][0].startswith("Streaming tiny-lm from disk") and seen[0][1]
+        True
     """
     click.echo(
         f"Streaming {model_name} from disk, because {memory.reason}. This is much "
@@ -133,6 +178,9 @@ def load_causal_lm(model_name: str, device: str, dtype, revision: str | None, **
         dtype: Torch dtype or ``"auto"`` passed to ``AutoModelForCausalLM.from_pretrained``.
         revision: Optional Git revision of ``model_name``.
         **extra: Extra keyword arguments forwarded to ``from_pretrained``.
+
+    Returns:
+        Loaded causal language model placed on ``device`` or streamed from disk.
     """
     from transformers import AutoModelForCausalLM
 
@@ -185,30 +233,77 @@ def _plan_load(model_name: str, dtype, revision: str | None, device: str = "cpu"
         from transformers import AutoConfig
 
         config = AutoConfig.from_pretrained(model_name, revision=revision)
-        need = weights_bytes(snapshot, config, dtype) + WORKING_MARGIN_BYTES
+        weights = weights_bytes(snapshot, config, dtype)
+        need = weights + working_margin(weights, device)
     on_gpu = torch.device(device).type == "cuda"
     return plan(mode, need, available_bytes(device), "on the GPU" if on_gpu else "RAM and swap")
 
 
-def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int) -> int:
-    """A streamed scan's batch: the tokens whose activations fit in half of ``have``.
+def working_margin(weights: int, device: str) -> int:
+    """The memory that a run holds beyond ``weights`` bytes of weights on ``device``.
 
-    One token of one layer holds about 4 residual-width and 3 MLP-width vectors at once
-    (the residual, attention and MLP inputs and outputs). The result is between
-    ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
+    On a CUDA device it is :data:`GPU_MARGIN_PER_WEIGHT` times the weights, but not more
+    than :data:`WORKING_MARGIN_BYTES`. On every other device it is
+    :data:`WORKING_MARGIN_BYTES`.
+
+    Args:
+        weights: Size of the model's weights at the load dtype, in bytes.
+        device: Requested execution device string.
+
+    Returns:
+        The margin in bytes.
+
+    Examples:
+        >>> working_margin(100, "cuda")
+        400
+    """
+    if torch.device(device).type == "cuda":
+        return min(WORKING_MARGIN_BYTES, GPU_MARGIN_PER_WEIGHT * weights)
+    return WORKING_MARGIN_BYTES
+
+
+def stream_batch_tokens(
+    config,
+    dtype: torch.dtype,
+    have: int | None,
+    floor: int,
+    device: str | torch.device | None = None,
+) -> int:
+    """A streamed scan's batch: tokens whose activations fit in a share of ``have``.
+
+    Uses half of ``have`` on the CPU, and a quarter on CUDA to leave headroom for streamed
+    layer weights, padding and allocator fragmentation (#13485). ``device`` defaults to the
+    device the last model loaded on. One token of one layer holds about 4 residual-width
+    and 3 MLP-width vectors at once (the residual, attention and MLP inputs and outputs).
+    The result is between ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
 
     Args:
         config: Model configuration carrying hidden and MLP widths.
         dtype: Activation tensor dtype used to estimate bytes per token.
         have: Free memory in bytes, or ``None`` when unknown.
         floor: Minimum token count returned even when memory is tight or unknown.
+        device: Target execution device, or ``None`` to reuse the last loaded device.
+
+    Returns:
+        Token batch size clamped between ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> stream_batch_tokens(SimpleNamespace(hidden_size=64), torch.float32, 2**20, floor=32)
+        128
+        >>> stream_batch_tokens(
+        ...     SimpleNamespace(hidden_size=64), torch.float32, 2**20, floor=32, device="cuda"
+        ... )
+        64
     """
     width = getattr(config, "hidden_size", None) or getattr(config, "n_embd", None)
     inner = getattr(config, "intermediate_size", None) or getattr(config, "n_inner", None)
     if not width or have is None:
         return floor
     per_token = _itemsize(dtype) * (4 * width + 3 * (inner or 4 * width))
-    tokens = have // (2 * per_token)
+    target = torch.device(device if device is not None else _budget_device)
+    divisor = CUDA_STREAM_BATCH_DIVISOR if target.type == "cuda" else STREAM_BATCH_DIVISOR
+    tokens = have // (divisor * per_token)
     return max(floor, min(STREAM_BATCH_TOKENS_MAX, tokens))
 
 
@@ -226,6 +321,14 @@ def stream_rows(runner, tokens_per_row: int, default: int, *, logits: bool) -> i
         tokens_per_row: Sequence length of one batched prompt row.
         default: Row count used for non-streamed models and as the lower bound.
         logits: Whether the pass keeps full-vocabulary logits and log-probabilities.
+
+    Returns:
+        Number of prompt rows to batch per forward pass.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> stream_rows(SimpleNamespace(model=nn.Linear(2, 2)), 8, default=4, logits=False)
+        4
     """
     have = available_bytes()
     if not is_streamed(runner.model) or have is None:
@@ -251,6 +354,15 @@ def shared_by(passes: int) -> Iterator[None]:
 
     Args:
         passes: Number of concurrent forward passes sharing the memory budget.
+
+    Yields:
+        ``None``. Sets the concurrent-pass divisor for the body of the ``with`` block.
+
+    Examples:
+        >>> from openinterpretability.harness import memory as mem
+        >>> with shared_by(4):
+        ...     mem._sharing
+        4
     """
     global _sharing
     previous, _sharing = _sharing, max(1, passes)
@@ -278,6 +390,16 @@ def recompute_below(runner, layer: int) -> Iterator[None]:
     Args:
         runner: Hook runner holding the model and decoder layer list.
         layer: Target layer index; every layer strictly below it is recomputed.
+
+    Yields:
+        ``None``. Wraps lower streamed blocks with activation checkpointing inside the block.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> runner = SimpleNamespace(model=nn.Linear(2, 2), layers=[])
+        >>> with recompute_below(runner, 0):
+        ...     is_streamed(runner.model)
+        False
     """
     if not is_streamed(runner.model):
         yield
@@ -304,5 +426,12 @@ def is_streamed(model: nn.Module) -> bool:
 
     Args:
         model: Loaded language model to check for meta-device parameters.
+
+    Returns:
+        ``True`` when at least one parameter resides on the ``meta`` device, else ``False``.
+
+    Examples:
+        >>> is_streamed(nn.Linear(2, 2))
+        False
     """
     return any(p.device.type == "meta" for p in model.parameters())

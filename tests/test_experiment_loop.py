@@ -125,7 +125,14 @@ def test_one_iteration_claims_runs_posts_and_lands(repo, fakes, capsys):
     assert "pr create --draft" in gh and "pr ready" in gh
     # #5826: the loop neither waits for CI nor merges. auto-merge.yml does, once CI passes.
     assert "pr checks" not in gh and "pr merge" not in gh
-    assert [a[0] for a in fakes] == ["audit", "verify", "wiki", "check", "evidence"]
+    assert [a[0] for a in fakes] == [
+        "audit",
+        "steering-effect",
+        "verify",
+        "wiki",
+        "check",
+        "evidence",
+    ]
     assert "--agent-model" in fakes[0] and "api/reviewer" in fakes[1]
     log = subprocess.run(
         ["git", "log", "--format=%s"], capture_output=True, text=True, cwd=repo.work
@@ -224,6 +231,23 @@ def test_the_stop_file_stops_before_any_draw(repo, monkeypatch, capsys):
     monkeypatch.setattr(el, "iteration", lambda *a: pytest.fail("drew after the stop file"))
     assert _loop().run() == 0
     assert "Stopping" in capsys.readouterr().out
+
+
+def test_the_loops_stop_marker_stops_it_before_any_draw_and_goes(repo, monkeypatch, capsys):
+    # #13536: `scripts/experiment-loop.sh --stop` stops one --ask loop, not every loop.
+    monkeypatch.setattr(el, "iteration", lambda *a: pytest.fail("drew after the stop marker"))
+    marker = repo.tmp / helpers.STOP_MARKER
+    marker.touch()
+    loop = _loop(stop_marker=marker)
+    assert loop.run() == 0
+    assert "Stopping: asked to stop (--stop)." in capsys.readouterr().out
+    assert not marker.exists()
+
+
+def test_a_loop_runs_on_while_its_stop_marker_is_missing(repo, monkeypatch):
+    codes = [None, 7]  # an iteration that ends well, then one that stops the loop
+    monkeypatch.setattr(el, "_loop_one", lambda loop: codes.pop(0))
+    assert _loop(stop_marker=repo.tmp / helpers.STOP_MARKER).run() == 7 and codes == []
 
 
 def test_reset_keeps_a_branch_that_another_worktree_has(repo):
@@ -462,7 +486,14 @@ def test_an_until_verified_draw_ends_after_a_verified_first_turn(repo, fakes, ca
     options = el.Options("api/proposer", "api/reviewer", corpus="c.jsonl", until_verified=True)
     result = el.iteration(options, lambda *a, **k: _plan(), lambda: [])
     assert (result.slug, result.verdict, result.merged) == (SLUG, "VERIFIED", False)
-    assert [a[0] for a in fakes] == ["audit", "verify", "wiki", "check", "evidence"]
+    assert [a[0] for a in fakes] == [
+        "audit",
+        "steering-effect",
+        "verify",
+        "wiki",
+        "check",
+        "evidence",
+    ]
 
 
 def test_a_scan_that_stops_on_its_unit_is_posted_at_once(monkeypatch, capsys):
@@ -958,3 +989,85 @@ def test_draw_passes_its_lock_to_the_planner():
     lock = object()
     el.draw(el.Options("p", "r"), plan_next, lambda: [], lock=lock)
     assert seen["lock"] is lock
+
+
+def test_openinterpretability_retries_cuda_oom_with_smaller_batches(monkeypatch):
+    from openinterpretability import cli as cli_mod
+    from openinterpretability import runner_cache
+    from openinterpretability.harness import devices
+
+    monkeypatch.delenv("OPENINTERPRETABILITY_WORKER", raising=False)
+    monkeypatch.delenv(devices.BATCH_SCALE_ENV, raising=False)
+    monkeypatch.setattr(devices, "_used", {"cuda0"})
+    monkeypatch.delenv(devices.FORCE_ENV, raising=False)
+
+    releases = []
+    messages = []
+    scales = []
+    monkeypatch.setattr(runner_cache, "release_gpu_memory", lambda: releases.append(True))
+    monkeypatch.setattr(el, "say", messages.append)
+
+    # Fails twice with CUDA OOM, succeeds on attempt 3 with batches 16x smaller.
+    def flaky_cli(**_kw):
+        scales.append(devices.batch_scale())
+        if len(scales) <= el.OOM_RETRIES:
+            raise RuntimeError("CUDA out of memory. Tried to allocate 2.13 GiB.")
+
+    monkeypatch.setattr(cli_mod.cli, "main", flaky_cli)
+    el.openinterpretability(["audit", "--model", "Qwen/Qwen2.5-3B"])
+    assert scales == [1, devices.SMALLER_BATCHES, devices.SMALLER_BATCHES**2]
+    assert len(releases) == el.OOM_RETRIES
+    assert messages == [
+        f"CUDA out of memory; retrying `audit` with batches {devices.SMALLER_BATCHES}x smaller",
+        f"CUDA out of memory; retrying `audit` with batches {devices.SMALLER_BATCHES**2}x smaller",
+    ]
+    assert devices.BATCH_SCALE_ENV not in el.os.environ
+
+    # Preserves a pre-existing BATCH_SCALE_ENV after retry.
+    releases.clear()
+    messages.clear()
+    scales.clear()
+    monkeypatch.setenv(devices.BATCH_SCALE_ENV, "2")
+
+    def fail_once(**_kw):
+        scales.append(devices.batch_scale())
+        if len(scales) == 1:
+            raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setattr(cli_mod.cli, "main", fail_once)
+    el.openinterpretability(["audit"])
+    assert scales == [2, 2 * devices.SMALLER_BATCHES]
+    assert releases == [True]
+    assert el.os.environ[devices.BATCH_SCALE_ENV] == "2"
+
+    # Exhausting OOM_RETRIES re-raises and restores BATCH_SCALE_ENV.
+    releases.clear()
+    scales.clear()
+
+    def always_oom(**_kw):
+        scales.append(devices.batch_scale())
+        raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setattr(cli_mod.cli, "main", always_oom)
+    with pytest.raises(RuntimeError, match="CUDA out of memory"):
+        el.openinterpretability(["audit"])
+    assert len(scales) == el.OOM_RETRIES + 1
+    assert len(releases) == el.OOM_RETRIES
+    assert el.os.environ[devices.BATCH_SCALE_ENV] == "2"
+
+    # Non-OOM CUDA error and MPS OOM are not retried in-process.
+    releases.clear()
+    monkeypatch.setattr(
+        cli_mod.cli, "main", lambda **_kw: (_ for _ in ()).throw(RuntimeError("CUDA illegal"))
+    )
+    with pytest.raises(RuntimeError, match="CUDA illegal"):
+        el.openinterpretability(["audit"])
+    assert releases == []
+
+    monkeypatch.setattr(devices, "_used", {"mps"})
+    monkeypatch.setattr(
+        cli_mod.cli, "main", lambda **_kw: (_ for _ in ()).throw(RuntimeError("MPS out of memory"))
+    )
+    with pytest.raises(RuntimeError, match="MPS out of memory"):
+        el.openinterpretability(["audit"])
+    assert releases == []

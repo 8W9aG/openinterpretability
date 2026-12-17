@@ -273,6 +273,60 @@ DICTIONARIES: dict[str, DictionarySpec] = {
         context_tokens=1024,
         reference="openinterpretability, scripts/train_transcoders.py",
     ),
+    # The same recipe on Qwen2.5-1.5B (#6043), at lr 2e-4 on one A100. The Colab notebook
+    # is scripts/train_transcoders_qwen2.5-1.5b_colab.ipynb. Read at mlp_in, they fit
+    # 46–81% of the scan corpus's MLP output (L0 ~29). Without the skip path, they fit
+    # 7–31%, and 66% at layer 0. The card is in hf_models/.
+    "qwen2.5-1.5b-transcoders": DictionarySpec(
+        model_name="Qwen/Qwen2.5-1.5B",
+        kind="transcoder",
+        repo="sackfield/qwen2.5-1.5b-transcoders",
+        revision="a03be20435969bcf76485aeaaa9e025368ff2e09",
+        path="layer_{layer}.safetensors",
+        layers=tuple(range(28)),
+        input_site="mlp_in",
+        activation="jumprelu",
+        context_tokens=1024,
+        reference="openinterpretability, scripts/train_transcoders.py (#6043)",
+    ),
+    # The same recipe on GPT-2 small (#6045), at lr 2e-4 on one RTX 4070 Ti, from
+    # scripts/train_transcoders_gpt2_colab.ipynb. Unlike gpt2-small-transcoders, they were
+    # trained on 1,024-token pieces. Read at mlp_in (after ln_2 with its gain and bias),
+    # they fit 55–91% of the scan corpus's MLP output (L0 ~33). The fit does not fall with
+    # position. Without the skip path, they fit 24–72%. Read at resid_mid or
+    # mlp_in_normalized, they fit less than −11. The card is in hf_models/.
+    "gpt2-small-transcoders-1024": DictionarySpec(
+        model_name="openai-community/gpt2",
+        kind="transcoder",
+        repo="sackfield/gpt2-small-transcoders-1024",
+        revision="c0bd54a15343900949e5eea878ccd0de7d71d92c",
+        path="layer_{layer}.safetensors",
+        layers=tuple(range(12)),
+        input_site="mlp_in",
+        activation="jumprelu",
+        context_tokens=1024,
+        reference="openinterpretability, scripts/train_transcoders.py (#6045)",
+    ),
+    # The same recipe on Pythia-70m (#6046), at lr 2e-4 on one RTX 4070 Ti, from
+    # scripts/train_transcoders_pythia-70m_colab.ipynb. Each latent has its own JumpReLU
+    # threshold (#13671). Pythia's MLP reads a parallel block's own norm. Read at mlp_in,
+    # after post_attention_layernorm with its gain and bias, they fit 71–93% of the MLP
+    # output. That is on the scan corpus, with L0 22–31 (8.9 at layer 5). Read at
+    # resid_mid, they fit −3.2 to 0.71. Read at mlp_in_normalized, they fit −11.4 to 0.91.
+    # Both are below mlp_in on every layer.
+    # Without the skip path, they fit −2.8 to 0.75. The card is in hf_models/.
+    "pythia-70m-transcoders": DictionarySpec(
+        model_name="EleutherAI/pythia-70m",
+        kind="transcoder",
+        repo="sackfield/pythia-70m-transcoders",
+        revision="d06810336be96af7b285b5b04c54859ba9c8e78d",
+        path="layer_{layer}.safetensors",
+        layers=tuple(range(6)),
+        input_site="mlp_in",
+        activation="jumprelu",
+        context_tokens=1024,
+        reference="openinterpretability, scripts/train_transcoders.py (#6046)",
+    ),
     # Run F of papers/spd-input-projections/ (#6048). It is an SPD of GPT-2 small with 4
     # copies of each neuron: C = 12,288, from scripts/train_spd.py --init split. Only the
     # down projections are here, because a latent must write the MLP's output. The weights

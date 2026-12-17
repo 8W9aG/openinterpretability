@@ -47,12 +47,40 @@ class PatchscopeReadout(StrictModel):
 
     @property
     def scales(self) -> list[float]:
-        """Every scale that a reading used, ascending: the columns of the page's table."""
+        """Every scale that a reading used, ascending: the columns of the page's table.
+
+        Examples:
+            >>> r1 = PatchscopeReading(prompt="p", layer=0, scale=2.0, text="a", control_text="c")
+            >>> r2 = PatchscopeReading(prompt="p", layer=0, scale=1.0, text="b", control_text="c")
+            >>> ro = PatchscopeReadout(
+            ...     prompts={"p": "{x}"},
+            ...     placeholder="x",
+            ...     max_new_tokens=4,
+            ...     control_seed=0,
+            ...     readings=[r1, r2],
+            ... )
+            >>> ro.scales
+            [1.0, 2.0]
+        """
         return sorted({r.scale for r in self.readings})
 
     @property
     def rows(self) -> list[tuple[str, int, list[PatchscopeReading]]]:
-        """(prompt, layer, its readings by ascending scale), in recorded order."""
+        """(prompt, layer, its readings by ascending scale), in recorded order.
+
+        Examples:
+            >>> r1 = PatchscopeReading(prompt="p", layer=1, scale=2.0, text="a", control_text="c")
+            >>> r2 = PatchscopeReading(prompt="p", layer=1, scale=0.5, text="b", control_text="c")
+            >>> ro = PatchscopeReadout(
+            ...     prompts={"p": "{x}"},
+            ...     placeholder="x",
+            ...     max_new_tokens=4,
+            ...     control_seed=0,
+            ...     readings=[r1, r2],
+            ... )
+            >>> [(p, layer, [r.scale for r in rs]) for p, layer, rs in ro.rows]
+            [('p', 1, [0.5, 2.0])]
+        """
         rows: dict[tuple[str, int], list[PatchscopeReading]] = {}
         for r in self.readings:
             rows.setdefault((r.prompt, r.layer), []).append(r)

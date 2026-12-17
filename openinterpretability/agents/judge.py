@@ -112,6 +112,14 @@ class ExplanationJudge(LLMAgent):
             explanation: Natural-language explanation to test literally against the texts.
             windows: Held-out text windows presented to the judge in numbered order.
             noun: Unit kind label used in prompt wording, such as ``neuron`` or ``head``.
+
+        Returns:
+            Prompt text containing the fenced explanation and numbered windows.
+
+        Examples:
+            >>> w = TaskWindow(text="hello", tokens=["hello"])
+            >>> "1. hello" in ExplanationJudge.detection_prompt("Fires on greetings.", [w])
+            True
         """
         texts = "\n".join(f"{n}. {_show(w.tokens)}" for n, w in enumerate(windows, 1))
         return (
@@ -131,6 +139,14 @@ class ExplanationJudge(LLMAgent):
             explanation: Natural-language explanation to test literally against the marks.
             windows: Held-out text windows with highlighted token indices to judge.
             noun: Unit kind label used in prompt wording, such as ``neuron`` or ``head``.
+
+        Returns:
+            Prompt text with marked tokens wrapped in ``<< >>`` inside numbered windows.
+
+        Examples:
+            >>> w = TaskWindow(text="hi there", tokens=["hi", " there"], highlighted=[0])
+            >>> "1. <<hi>> there" in ExplanationJudge.fuzzing_prompt("Fires on hi.", [w])
+            True
         """
         texts = "\n".join(
             f"{n}. {_show(w.tokens, w.highlighted)}" for n, w in enumerate(windows, 1)
@@ -153,6 +169,9 @@ class ExplanationJudge(LLMAgent):
             explanation: Natural-language explanation to evaluate on ``windows``.
             windows: Held-out text windows to classify as active or inactive.
             noun: Unit kind label used in prompt wording, such as ``neuron`` or ``head``.
+
+        Returns:
+            Structured detection answer listing 1-based active window numbers.
         """
         from openinterpretability.agents.jev import is_jev_model, judge_windows
 
@@ -171,6 +190,9 @@ class ExplanationJudge(LLMAgent):
             explanation: Natural-language explanation to check against highlighted tokens.
             windows: Held-out text windows whose marked tokens are judged.
             noun: Unit kind label used in prompt wording, such as ``neuron`` or ``head``.
+
+        Returns:
+            Structured fuzzing answer listing 1-based window numbers with exact marks.
         """
         from openinterpretability.agents.jev import is_jev_model, judge_windows
 
@@ -187,6 +209,16 @@ def answered(numbers: Sequence[int], count: int, what: str) -> list[bool]:
         numbers: One-based window numbers chosen by the judge.
         count: Total number of windows in the task.
         what: Task name included in the error message when a number is out of range.
+
+    Returns:
+        Boolean list of length ``count`` marking each selected window as True.
+
+    Raises:
+        ValueError: When any number in ``numbers`` is outside ``1..count``.
+
+    Examples:
+        >>> answered([2, 1], 3, "detection")
+        [True, True, False]
     """
     bad = sorted({n for n in numbers if not 1 <= n <= count})
     if bad:

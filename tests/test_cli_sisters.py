@@ -130,3 +130,56 @@ def test_other_without_a_first_model_is_refused(registry, loads, tmp_path):
     assert result.exit_code == 2
     assert "no model pairs to match; pass --model and --other" in result.output
     assert loads == [] and not out.exists()
+
+
+def test_sisters_command_drops_archive_before_loading_models(registry, monkeypatch, tmp_path):
+    import weakref
+
+    import openinterpretability.builder.wiki as wiki_mod
+    import openinterpretability.sisters as sisters_mod
+
+    class _TrackedList(list):
+        pass
+
+    real_load_archive = wiki_mod.load_archive
+    refs = []
+
+    def spy_archive(wiki_dir):
+        items = _TrackedList(real_load_archive(wiki_dir))
+        refs.append(weakref.ref(items))
+        return items
+
+    freed = []
+
+    def fake_sisters(records, _load_fn, out, _texts, todo, **_kw):
+        del records
+        freed.append(refs[-1]() is None)
+        out.write_text("")
+        return dict.fromkeys(todo, 0)
+
+    monkeypatch.setattr(wiki_mod, "load_archive", spy_archive)
+    monkeypatch.setattr(sisters_mod, "sisters", fake_sisters)
+    out = tmp_path / "sisters.jsonl"
+    result = CliRunner().invoke(cli, _args(registry, out, "--model", "tiny"))
+    assert result.exit_code == 0, result.output
+    assert freed == [True]
+
+
+@pytest.mark.parametrize("wrote", [True, False], ids=["rows written", "none written"])
+def test_a_run_that_stops_leaves_its_rows_sorted(registry, monkeypatch, tmp_path, wrote):
+    # #13732: the rows of complete pairs stay in --out, in the order a full run gives.
+    import openinterpretability.sisters as sisters_mod
+    from tests.test_sisters import _sister_row
+
+    rows = [_sister_row("b/L0/N1-positive", "y", []), _sister_row("a/L0/N1-positive", "z", [])]
+
+    def stopped(_records, _load, out, _texts, _todo, **_kw):
+        if wrote:
+            out.write_text("".join(r.model_dump_json() + "\n" for r in rows))
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(sisters_mod, "sisters", stopped)
+    out = tmp_path / "nested" / "sisters.jsonl"
+    result = CliRunner().invoke(cli, _args(registry, out, "--model", "tiny"))
+    assert isinstance(result.exception, RuntimeError)
+    assert out.read_text().splitlines() == [r.model_dump_json() for r in reversed(rows) if wrote]

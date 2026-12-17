@@ -14,6 +14,7 @@ from labinacan.site.sections import render_sections
 
 from openinterpretability import DISTRIBUTION
 from openinterpretability.builder.explanation_pages import render_explanations
+from openinterpretability.builder.fix_pages import render_fixes
 from openinterpretability.builder.taxonomy_view import taxonomy_rows
 from openinterpretability.core.licenses import DATA_TERMS
 from openinterpretability.core.schemas import ReviewPolicy
@@ -30,13 +31,20 @@ def with_explanations(stats: dict, explanations) -> dict:
     Args:
         stats: The registry stats mapping whose ``totals`` dict receives the count.
         explanations: The prompt views written to the Explanations index, or None.
+
+    Returns:
+        The updated ``stats`` mapping with ``stats["totals"]["explanations"]`` set.
+
+    Examples:
+        >>> with_explanations({"totals": {}}, ["p1", "p2"])
+        {'totals': {'explanations': 2}}
     """
     stats["totals"]["explanations"] = len(list(explanations or ()))
     return stats
 
 
-def stats_for_pages(render, stats: dict, explanations) -> dict:
-    """``stats`` for the pages: the explanations' tile, and each model's baseline (#5838).
+def stats_for_pages(render, stats: dict, explanations, fixes=()) -> dict:
+    """``stats`` for the pages: the explanations' and fixes' tiles, and each model's baseline.
 
     A model's page shows its own learned-basis baseline, so ``render.common`` gets the
     baselines by model name.
@@ -45,18 +53,20 @@ def stats_for_pages(render, stats: dict, explanations) -> dict:
         render: The site's renderer, whose ``common`` context every page gets.
         stats: The registry's stats (``registry_stats``).
         explanations: The explanations' prompt views.
+        fixes: The fix views, one for each fix (#13526).
 
     Returns:
-        ``stats``, with the explanation count.
+        ``stats``, with the explanation and fix counts.
 
     Examples:
         >>> from types import SimpleNamespace
         >>> render = SimpleNamespace(common={})
-        >>> found = stats_for_pages(render, {"totals": {}, "baseline": []}, [1, 2])
-        >>> found["totals"]["explanations"], render.common["baselines"]
-        (2, {})
+        >>> found = stats_for_pages(render, {"totals": {}, "baseline": []}, [1, 2], [3])
+        >>> found["totals"]["explanations"], found["totals"]["fixes"], render.common["baselines"]
+        (2, 1, {})
     """
     render.common["baselines"] = {b.model_name: b for b in stats["baseline"]}
+    stats["totals"]["fixes"] = len(list(fixes or ()))
     return with_explanations(stats, explanations)
 
 
@@ -68,11 +78,13 @@ def render_reference_pages(
     explanations=(),
     posts_dir: Path | None = None,
     unit_pages: AbstractSet[str] | None = None,
+    fixes=(),
 ) -> None:
-    """Write About, Changelog, Research, its literature review, the explanations and Posts.
+    """Write About, Changelog, Research, its literature review, explanations, fixes and Posts.
 
     labinacan writes the sections that any project has (:func:`render_sections`). This
-    repo adds About, with the brand's images, and the explanations (#6628).
+    repo adds About, with the brand's images, the explanations (#6628) and the fixes
+    (#13182).
 
     Args:
         render: The site's renderer.
@@ -84,8 +96,9 @@ def render_reference_pages(
         posts_dir: The folder of the posts, or None for an empty Posts section (#4650).
         unit_pages: The unit pages that the build writes, so that an explanation or an
             answer links only those (#5727). None links every unit.
+        fixes: The :class:`~openinterpretability.builder.fix_pages.FixView` of each fix.
     """
-    views = list(explanations)
+    views, fix_views = list(explanations), list(fixes)
 
     def about(render) -> None:
         """Write About, the page for a missing path, the record schemas, and the brand files.
@@ -109,8 +122,17 @@ def render_reference_pages(
         """
         render_explanations(render, views, unit_pages)
 
-    index = {"explained": bool(views)}  # the Research index links the explanations
-    render_sections(render, report, (about, explained), papers_dir=papers_dir,
+    def fixed(render) -> None:
+        """Write the fixes' pages.
+
+        Args:
+            render: The site's renderer.
+        """
+        render_fixes(render, fix_views)
+
+    # The Research index links the explanations and the fixes when there are any.
+    index = {"explained": bool(views), "fixed": bool(fix_views)}
+    render_sections(render, report, (about, explained, fixed), papers_dir=papers_dir,
                     posts_dir=posts_dir, pdfs=pdfs, research_index=index)  # fmt: skip
     fix_readme_links(render.output_dir, report.pages, render.common["repo_url"])
 

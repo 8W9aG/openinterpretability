@@ -44,6 +44,7 @@ The rows are in `interference/qwen2.5-1.5b-instruct.jsonl`.
 - **No routes for Qwen2.5-1.5B.** The registry has no answer route or explanation of it yet, so the route level ran on pythia-70m only.
 - **The traffic map isn't in the footprint.** #5231 is still open. When it lands, its flagged units join the footprint.
 - **One sample.** Each run read 20,000 tokens of `corpus.jsonl`. The floors cover nondeterminism and size, not the choice of sample.
+- **No streamed model with `--changed`.** The random-change floor adds noise to each weight of the base in memory. A streamed model keeps its layers on disk and reads them again on each pass, so the command refuses `--changed` when either model streams (#13294). Give it more memory, or use `--memory normal`.
 - **Run time.** The Qwen run took 1 h 41 min on MPS, most of it in the random floor. The floor now draws its noise once, not on every use.
 
 ## Reproduce

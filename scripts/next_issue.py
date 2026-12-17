@@ -10,7 +10,9 @@ that the release has served least, then oldest first.
 An issue labelled ``muse`` is for Muse (``docs/muse.md``), not for this loop. It is never a
 candidate, never answered, and never listed as unprioritised.
 
-A candidate, or this agent's started issue (#8222), waits while an open issue blocks it.
+An issue waits while its newest comment is a ``**Question**``, or a ``**Waiting until
+YYYY-MM-DD**`` with a later day (#13327). A candidate, or this agent's started issue (#8222),
+also waits while an open issue blocks it.
 The relation is GitHub's "blocked by", which ``linear_sync.py`` syncs with Linear (#3842).
 
 An answered issue comes before all of them, and this agent's own stalled issues come next
@@ -66,6 +68,7 @@ from next_issue_helpers import (  # noqa: E402, F401
     claim_command,
     describe,
     for_muse,
+    holds,
     is_agent,
     labels,
     own,
@@ -75,12 +78,14 @@ from next_issue_helpers import (  # noqa: E402, F401
     reply_time,
     unprioritised,
     unstarted,
+    waiting,
     waiting_answer,
 )
 from release_claim import is_release_issue  # noqa: E402
 
 HELD_AREAS = ("area: models",)  # not pulled into a release (see the docstring)
 RUNNERS_UP = 4
+RELEASE_LABEL_COLOR = "BFD4F2"  # matches the repository's release: <version> labels
 
 
 def gh_json(*args: str):
@@ -246,8 +251,8 @@ def open_blockers(number: str) -> list[int]:
 def pick(ranked: list[dict], blocked: dict | None = None) -> tuple[dict | None, list[dict]]:
     """The first eligible issue in ``ranked``, and up to RUNNERS_UP eligible ones after it.
 
-    An issue that waits on the maintainer's answer (:func:`asked`) is skipped. So is one that
-    an open issue blocks. ``blocked`` gets its number and its open blockers.
+    An issue that waits on the maintainer's answer or on a day (:func:`holds`) is skipped.
+    So is one that an open issue blocks. ``blocked`` gets its number and its open blockers.
 
     Args:
         ranked: Candidate issue mappings ordered from best to worst.
@@ -256,7 +261,7 @@ def pick(ranked: list[dict], blocked: dict | None = None) -> tuple[dict | None, 
     chosen: list[dict] = []
     for issue in ranked:
         number = str(issue["number"])
-        if not issue_state.eligibility(number)[0] or asked(comments_of(number)):
+        if not issue_state.eligibility(number)[0] or holds(comments_of(number)):
             continue
         if by := open_blockers(number):
             if blocked is not None:
@@ -295,7 +300,7 @@ def resumable(states: dict, served: Counter, blocked: dict) -> tuple[str, list[d
     Returns:
         ``"own"`` or ``"lapsed"``, and the issues, best first. The list can be empty.
     """
-    waits = lambda n: asked(comments_of(str(n)))  # noqa: E731
+    waits = lambda n: holds(comments_of(str(n)))  # noqa: E731
     view = lambda n: view_issue(issue_state.REPO, n)  # noqa: E731
     mentions = open_pr_mentions(issue_state.REPO, issue_state.MAINTAINER)
     free = lapsed_claims(states)
@@ -385,13 +390,20 @@ def set_priority(number: str, level: str) -> str:
 def pull_into(milestone: str, issue: dict) -> None:
     """Add ``issue`` to ``milestone`` and give it the release label.
 
+    Creates the ``release: <version>`` label when it is missing (#13331).
+
     Args:
         milestone: Title of the target release milestone.
         issue: GitHub issue mapping to assign to the milestone.
     """
     version = milestone.lstrip("v")
+    label = f"release: {version}"
+    subprocess.run(["gh", "label", "create", label, "--repo", issue_state.REPO,
+                    "--color", RELEASE_LABEL_COLOR, "--description",
+                    f"Planned for release {version}", "--force"],
+                   check=True, capture_output=True)  # fmt: skip
     subprocess.run(["gh", "issue", "edit", str(issue["number"]), "--repo", issue_state.REPO,
-                    "--milestone", milestone, "--add-label", f"release: {version}"],
+                    "--milestone", milestone, "--add-label", label],
                    check=True, capture_output=True)  # fmt: skip
 
 

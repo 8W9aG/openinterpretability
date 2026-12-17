@@ -237,8 +237,8 @@ def _plan_and_run(
     wiki_dir: Path,
     device,
     dtype,
-    priorities_issue: int | None = None,
-    reserve: int = 0,
+    priorities_issue: int | None,
+    reserve: int,
 ) -> None:
     """Analyse each prompt, plan them jointly, and run the plan when ``run`` is given.
 
@@ -284,11 +284,12 @@ def _plan_and_run(
     means = unit_means(runner, model_name, texts, mean_tokens)
     asks = [Ask(model_name, p, None, position, 20, 8, target, 10) for p in prompts]
     # Fast family analysis skips per-prompt passes that prepare_family discards (#7005).
-    founds, scorers = analyse_family(runner, means, asks, wiki_dir, stages)
-    for ask, found in zip(asks, founds, strict=True):
+    founds, scorers = analyse_family(runner, means, asks, wiki_dir, stages, (texts, mean_tokens))
+    for ask, found in zip(asks, founds, strict=True):  # pragma: no mutate, equivalent: one per ask
         click.echo(f"{(found.coverage.get('coverage') or 0.0):.1%}  {ask.prompt}")
     stages.next("Planning the family's experiments jointly")
-    plan = prepare_family(founds, asks, (runner, means), wiki_dir, target, scorers=scorers)
+    plan = prepare_family(founds, asks, (runner, means), wiki_dir, target, scorers=scorers,
+                          reserves=bool(reserve))  # fmt: skip
     if run is None:
         click.echo("\n".join(f"  {t.label}  ({t.gain or 0.0:+.3f})" for t in plan.chosen[:20]))
         if priorities_issue is not None:

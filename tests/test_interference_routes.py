@@ -90,3 +90,57 @@ def test_an_answer_route_is_reviewed_again_on_every_side(gpt2):
     # Every side is the same model, so no route flips and none counts.
     assert row["flips"] == {"floor:self": False, "changed": False}
     assert row["counts"] is False
+
+
+def test_answer_routes_count_a_verified_route_that_flips_on_changed_only(monkeypatch):
+    from types import SimpleNamespace
+
+    import openinterpretability.answer_review as ar_review
+
+    statuses = {"base": "VERIFIED", "floor:self": "VERIFIED", "changed": "REJECTED"}
+    monkeypatch.setattr(
+        ar_review,
+        "review",
+        lambda runner, means, claim, probes, policy, seed: SimpleNamespace(
+            verdict=SimpleNamespace(
+                status=statuses[runner], gates={"g": statuses[runner] == "VERIFIED"}
+            )
+        ),
+    )
+    sides = {name: Plain(name, name) for name in statuses}
+    means = {name: {} for name in statuses}
+    rec = _record()
+    (row,) = routes.answer_routes(sides, [rec], means)
+    assert row["flips"] == {"floor:self": False, "changed": True}
+    assert row["counts"] is True
+
+
+def test_each_route_says_its_place_elapsed_time_and_eta(monkeypatch):
+    from types import SimpleNamespace
+
+    import openinterpretability.answer_review as ar_review
+    from openinterpretability import explain_coverage
+
+    ticks = iter([0.0, 0.0, 30.0, 0.0, 0.0, 90.0])  # each loop's start, then one per record
+    monkeypatch.setattr(routes.time, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(
+        ar_review, "review",
+        lambda runner, means, claim, probes, policy, seed: SimpleNamespace(
+            verdict=SimpleNamespace(status="VERIFIED", gates={})),
+    )  # fmt: skip
+    monkeypatch.setattr(explain_coverage, "prompt_coverage", lambda *a, **k: {"coverage": 1.0})
+    sides = {name: Plain(name, name) for name in ("base", "changed")}
+    means = {name: {} for name in sides}
+    lines = []
+    first, second = _record(), _record()
+    routes.answer_routes(sides, [first, second], means, say=lines.append)
+    inputs = SimpleNamespace(explained=[], token_id=0)
+    found = [SimpleNamespace(prompt=p, position=0, prompt_id=f"id-{p}", inputs=inputs)
+             for p in "ab"]  # fmt: skip
+    routes.explanation_routes(sides, found, means, say=lines.append)
+    assert lines == [
+        f"route 1/2: answer {first.id} (elapsed 0m00s)",
+        f"route 2/2: answer {second.id} (elapsed 0m30s, ETA 0m30s)",
+        "route 1/2: explanation id-a (elapsed 0m00s)",
+        "route 2/2: explanation id-b (elapsed 1m30s, ETA 1m30s)",
+    ]

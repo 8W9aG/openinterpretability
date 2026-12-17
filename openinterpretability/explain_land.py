@@ -19,6 +19,7 @@ from pathlib import Path
 from openinterpretability.core.explanation_records import ExplanationRecord, record_path
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
+from openinterpretability.signing import sign_written, signature_path
 
 
 def branch_name(record: ExplanationRecord, now: datetime | None = None) -> str:
@@ -27,6 +28,15 @@ def branch_name(record: ExplanationRecord, now: datetime | None = None) -> str:
     Args:
         record: Explanation record to land.
         now: Timestamp for the branch name. Uses the current UTC time when ``None``.
+
+    Returns:
+        Branch name ``explanation/<model slug>-<prompt id>-<UTC timestamp>``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(model_name="demo/m", prompt_id="abc123")
+        >>> branch_name(rec, datetime(2026, 1, 1, tzinfo=UTC))
+        'explanation/demo--m-abc123-20260101T000000Z'
     """
     stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     return f"explanation/{model_slug(record.model_name)}-{record.prompt_id}-{stamp}"
@@ -37,6 +47,16 @@ def pr_body(record: ExplanationRecord) -> str:
 
     Args:
         record: Explanation record to summarize.
+
+    Returns:
+        Markdown pull request body summarizing the explanation record.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(model_name="m", answer="!", prompt="Hi",
+        ...     explained_share=0.5, prompt_coverage=None, run=None)
+        >>> pr_body(rec).splitlines()[0]
+        "An explanation of m's answer '!' to:"
     """
     lines = [
         f"An explanation of {record.model_name}'s answer {record.answer!r} to:",
@@ -69,6 +89,9 @@ def land_record(record: ExplanationRecord) -> tuple[str, bool]:
 
     Args:
         record: Explanation record to write, commit, and land.
+
+    Returns:
+        Pair of ``(pr_url, merged)`` for the opened pull request.
     """
     from openinterpretability.cli_loop import loop_worktree
     from openinterpretability.experiment_loop import (
@@ -87,9 +110,10 @@ def land_record(record: ExplanationRecord) -> tuple[str, bool]:
     path = record_path(DEFAULT_WIKI_DIR, record)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())
+    signed = sign_written(path)
     openinterpretability(["check", "--base-ref", "origin/main"])
     title = f"Explanation: {record.model_name} · {record.prompt_id}"
-    sh(["git", "add", str(path)])
+    sh(["git", "add", str(path), *([str(signature_path(path))] if signed else [])])
     sh(["git", "commit", "--quiet", "-m", title])
     sh(["git", "push", "--quiet", "-u", "origin", branch])
     sh(["gh", "pr", "create", "--title", title, "--body", pr_body(record)])
@@ -104,8 +128,20 @@ def write_local(record: ExplanationRecord, wiki_dir: Path) -> Path:
     Args:
         record: Explanation record to write.
         wiki_dir: Root wiki directory where the record file goes.
+
+    Returns:
+        Path to the written JSON record file.
+
+    Examples:
+        >>> r = ExplanationRecord(model_name="m", prompt="Hi", position=0, answer="!",
+        ...     explained_share=0.5, blocked_share=0.0, prompt_coverage=0.8,
+        ...     random_coverage=0.1, units=[], package_version="0.1",
+        ...     written=datetime(2026, 1, 1, tzinfo=UTC))
+        >>> write_local(r, getfixture("tmp_path")).name
+        '20260101T000000Z.json'
     """
     path = record_path(Path(wiki_dir), record)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())
+    sign_written(path)
     return path

@@ -1,0 +1,27 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Pythia-70m answers "A week has seven days and a year has twelve" with " days". Induction
+    heads are said to form in a phase change. Does this wrong copy appear with them? We read
+    25 training checkpoints. {link}
+- section: The copy appears with the induction heads
+  text: >-
+    Up to step 512, no head has an induction score above 0.034, and " months" leads " days".
+    At step 1,000, L3/H6 scores 0.93, and " days" is the top token at probability 0.43.
+  media: [turn]
+- section: The right unit led before the copy, on five prompts of six
+  text: >-
+    Before step 1,000, the right unit leads on five of six such prompts at some checkpoint.
+    From step 1,000, the copied unit leads on all six at every checkpoint.
+  media: [prompts]
+- section: The heads that carry the copy change
+  text: >-
+    At step 1,000, switching off four induction heads raises the gap by 3.19 logits. The
+    final model's three copy heads change it by 0.00. They carry part of the copy only from
+    step 96,000.
+  media: [heads-off]
+- section: Conclusion
+  text: >-
+    Pythia-70m learns the copy between 1.07 and 2.10 billion training tokens, as it forms
+    induction heads. The heads that carry it move during training. {link}

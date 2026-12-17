@@ -47,7 +47,14 @@ class Pending:
 
     @property
     def unit_href(self) -> str:
-        """The unit's page under ``models/``, as the site names it."""
+        """The unit's page under ``models/``, as the site names it.
+
+        Examples:
+            >>> p = Pending(1, "https://example.org/1", "gpt2", 2, "N5", "positive", "explore",
+            ...             False, "2026-11-01")
+            >>> p.unit_href
+            'models/gpt2/L2/N5.html'
+        """
         return f"models/{self.model_slug}/L{self.layer}/{self.unit}.html"
 
 
@@ -62,6 +69,12 @@ def with_pages(pending: Iterable[Pending], pages: Set[str]) -> list[Pending]:
 
     Returns:
         A copy of each PR, in the same order, with ``has_page`` set.
+
+    Examples:
+        >>> p = Pending(1, "https://example.org/1", "gpt2", 2, "N5", "positive", "explore",
+        ...             False, "2026-11-01")
+        >>> with_pages([p], {"models/gpt2/L2/N5.html"})[0].has_page
+        True
     """
     return [replace(p, has_page=p.unit_href in pages) for p in pending]
 
@@ -71,6 +84,18 @@ def parse(pr: dict) -> Pending | None:
 
     Args:
         pr: One pull-request dictionary returned by ``gh pr list --json``.
+
+    Returns:
+        Parsed :class:`Pending` record for a local experiment branch, or None.
+
+    Examples:
+        >>> pr = {"number": 7, "url": "https://example.org/7",
+        ...       "headRefName": "experiment/gpt2-L1-N4-positive",
+        ...       "isCrossRepository": False, "isDraft": False,
+        ...       "createdAt": "2026-11-02T10:00:00Z"}
+        >>> item = parse(pr)
+        >>> (item.model_slug, item.layer, item.unit, item.pole, item.kind)
+        ('gpt2', 1, 'N4', 'positive', 'explore')
     """
     found = BRANCH.match(str(pr.get("headRefName")))
     if found is None or pr.get("isCrossRepository", True):
@@ -87,6 +112,9 @@ def open_experiments() -> list[Pending]:
     """The open experiment PRs of this repository, newest first; empty without ``gh``.
 
     ``$OPENINTERPRETABILITY_PENDING_FILE``, when set, names a JSON file of PRs to read instead.
+
+    Returns:
+        Open experiment PRs sorted from newest to oldest, or an empty list without ``gh``.
     """
     fields = "number,url,headRefName,isCrossRepository,isDraft,createdAt"
     path = os.environ.get(PENDING_FILE_ENV)

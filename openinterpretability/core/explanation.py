@@ -176,6 +176,26 @@ def held_out_active_share(scores: ExplanationScores | None) -> float | None:
 
     Args:
         scores: Held-out explanation scores of a unit, or None.
+
+    Returns:
+        Fraction of candidate held-out windows that were active, or ``None`` when
+        ``scores`` is ``None`` or has zero candidate windows.
+
+    Examples:
+        >>> s = ExplanationScores(
+        ...     slug="m/L0/N1+",
+        ...     explanation="e",
+        ...     threshold=0.5,
+        ...     window_tokens=8,
+        ...     quantiles=2,
+        ...     quantile_edges=[0.5, 1.0],
+        ...     seed=0,
+        ...     corpus="c",
+        ...     candidate_windows=10,
+        ...     active_windows=4,
+        ... )
+        >>> held_out_active_share(s)
+        0.4
     """
     if scores is None or not scores.candidate_windows:
         return None
@@ -187,6 +207,27 @@ def is_broad(verdict: Any) -> bool:
 
     Args:
         verdict: Audit verdict whose status and explanation scores to check.
+
+    Returns:
+        Whether ``verdict`` is ``VERIFIED`` with held-out active share at least
+        :data:`BROAD_SHARE`.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> s = ExplanationScores(
+        ...     slug="m/L0/N1+",
+        ...     explanation="e",
+        ...     threshold=0.5,
+        ...     window_tokens=8,
+        ...     quantiles=2,
+        ...     quantile_edges=[0.5, 1.0],
+        ...     seed=0,
+        ...     corpus="c",
+        ...     candidate_windows=10,
+        ...     active_windows=6,
+        ... )
+        >>> is_broad(SimpleNamespace(status="VERIFIED", explanation_scores=s))
+        True
     """
     if verdict is None or verdict.status != "VERIFIED":
         return False

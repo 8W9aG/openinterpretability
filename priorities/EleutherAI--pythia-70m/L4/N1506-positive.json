@@ -1,0 +1,12 @@
+{
+  "model": "EleutherAI/pythia-70m",
+  "slug": "EleutherAI--pythia-70m/L4/N1506-positive",
+  "layer": 4,
+  "index": 1506,
+  "pole": "positive",
+  "rank": 941,
+  "gain": 0.0087,
+  "issue": 13533,
+  "note": "Patched-model coverage plan (target 0.8) of the copy-family fix: 1 of 25 sampled prompts below 80% need it (#13533)",
+  "selection": "attribution"
+}

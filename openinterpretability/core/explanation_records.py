@@ -128,6 +128,15 @@ class CoverageDetail(StrictModel):
 
         Args:
             coverage: Mapping returned by ``explain_coverage.prompt_coverage``.
+
+        Returns:
+            Parsed :class:`CoverageDetail`, or ``None`` when ``random_matched`` is absent.
+
+        Examples:
+            >>> CoverageDetail.of({}) is None
+            True
+            >>> CoverageDetail.of({"random_matched": True, "heads_only": 0.5}).heads_only
+            0.5
         """
         from openinterpretability.explain import PoleAttribution
 
@@ -140,7 +149,13 @@ class CoverageDetail(StrictModel):
             heads_kept=coverage.get("heads_kept") or {},
             n_heads=coverage.get("n_heads"),
             minimal_units=[
-                PoleAttribution(layer, index, pole, 0.0, 0.0).label
+                PoleAttribution(
+                    layer,
+                    index,
+                    pole,
+                    0.0,  # pragma: no mutate, equivalent: label ignores scores
+                    0.0,  # pragma: no mutate, equivalent: label ignores scores
+                ).label
                 for layer, index, pole in coverage.get("minimal_units", [])
             ],
             minimal_coverage=coverage.get("minimal_coverage"),
@@ -189,6 +204,7 @@ class ExplanationInputs(StrictModel):
     # Dtype of the attribution graph (explain.Graph). None in records before #9162, which ran
     # in the runner's dtype.
     attribution_dtype: str | None = None
+    registry_commit: str | None = None  # the commit checked out at writing (#13678), or None
 
 
 def prompt_id(model: str, position: int, prompt: str) -> str:
@@ -198,6 +214,13 @@ def prompt_id(model: str, position: int, prompt: str) -> str:
         model: Model name whose answer is explained.
         position: Token position in ``prompt`` whose next token is explained.
         prompt: Input prompt text.
+
+    Returns:
+        Twelve-character lowercase hex digest identifying the prompt.
+
+    Examples:
+        >>> prompt_id("m", 0, "Hi")
+        '27299586e661'
     """
     return hashlib.sha256(f"{model}\n{position}\n{prompt}".encode()).hexdigest()[:12]
 
@@ -233,7 +256,16 @@ class ExplanationRecord(StrictModel):
 
     @property
     def id(self) -> str:
-        """The record's id among its prompt's explanations: its UTC stamp, as in its file name."""
+        """The record's id among its prompt's explanations: its UTC stamp, as in its file name.
+
+        Examples:
+            >>> r = ExplanationRecord(model_name="m", prompt="Hi", position=0, answer="!",
+            ...     explained_share=0.5, blocked_share=0.0, prompt_coverage=0.8,
+            ...     random_coverage=0.1, units=[], package_version="0.1",
+            ...     written=datetime(2026, 1, 1, tzinfo=UTC))
+            >>> r.id
+            '20260101T000000Z'
+        """
         return f"{self.written:%Y%m%dT%H%M%SZ}"
 
     @staticmethod
@@ -242,6 +274,13 @@ class ExplanationRecord(StrictModel):
 
         Args:
             coverage: Mapping returned by ``explain_coverage.prompt_coverage``.
+
+        Returns:
+            Parsed :class:`CoverageDetail`, or ``None`` when ``random_matched`` is absent.
+
+        Examples:
+            >>> ExplanationRecord.detail({}) is None
+            True
         """
         return CoverageDetail.of(coverage)
 
@@ -251,6 +290,14 @@ class ExplanationRecord(StrictModel):
 
         That is when coverage is within :data:`CAUTION_MARGIN` of the random baseline, or
         verified units hold less than :data:`CAUTION_SHARE` of the first-order attribution.
+
+        Examples:
+            >>> r = ExplanationRecord(model_name="m", prompt="Hi", position=0, answer="!",
+            ...     explained_share=0.5, blocked_share=0.0, prompt_coverage=0.8,
+            ...     random_coverage=0.1, units=[], package_version="0.1",
+            ...     written=datetime(2026, 1, 1, tzinfo=UTC))
+            >>> r.coverage_caution
+            False
         """
         if self.prompt_coverage is None:
             return False
@@ -262,19 +309,46 @@ class ExplanationRecord(StrictModel):
 
     @property
     def overshoot(self) -> bool:
-        """True when keeping the explained units raised the answer above the clean model."""
+        """True when keeping the explained units raised the answer above the clean model.
+
+        Examples:
+            >>> r = ExplanationRecord(model_name="m", prompt="Hi", position=0, answer="!",
+            ...     explained_share=0.5, blocked_share=0.0, prompt_coverage=1.0,
+            ...     raw_coverage=1.2, random_coverage=0.1, units=[], package_version="0.1",
+            ...     written=datetime(2026, 1, 1, tzinfo=UTC))
+            >>> r.overshoot
+            True
+        """
         return self.raw_coverage is not None and self.raw_coverage > 1.0
 
     @property
     def level(self) -> str:
-        """The highest level it has: ``long``, ``paragraph`` or ``mechanism``."""
+        """The highest level it has: ``long``, ``paragraph`` or ``mechanism``.
+
+        Examples:
+            >>> r = ExplanationRecord(model_name="m", prompt="Hi", position=0, answer="!",
+            ...     explained_share=0.5, blocked_share=0.0, prompt_coverage=0.8,
+            ...     random_coverage=0.1, units=[], package_version="0.1",
+            ...     written=datetime(2026, 1, 1, tzinfo=UTC))
+            >>> r.level
+            'mechanism'
+        """
         if self.narration is None:
             return "mechanism"
         return "long" if self.narration.sections else "paragraph"
 
     @property
     def prompt_id(self) -> str:
-        """The prompt's id (:func:`prompt_id`)."""
+        """The prompt's id (:func:`prompt_id`).
+
+        Examples:
+            >>> r = ExplanationRecord(model_name="m", prompt="Hi", position=0, answer="!",
+            ...     explained_share=0.5, blocked_share=0.0, prompt_coverage=0.8,
+            ...     random_coverage=0.1, units=[], package_version="0.1",
+            ...     written=datetime(2026, 1, 1, tzinfo=UTC))
+            >>> r.prompt_id
+            '27299586e661'
+        """
         return prompt_id(self.model_name, self.position, self.prompt)
 
 
@@ -284,6 +358,17 @@ def record_path(wiki_dir: Path, record: ExplanationRecord) -> Path:
     Args:
         wiki_dir: Root wiki directory that holds explanation records.
         record: Explanation record whose archive path to build.
+
+    Returns:
+        Archive path for ``record`` under ``wiki_dir``.
+
+    Examples:
+        >>> r = ExplanationRecord(model_name="m", prompt="Hi", position=0, answer="!",
+        ...     explained_share=0.5, blocked_share=0.0, prompt_coverage=0.8,
+        ...     random_coverage=0.1, units=[], package_version="0.1",
+        ...     written=datetime(2026, 1, 1, tzinfo=UTC))
+        >>> record_path(Path("w"), r).as_posix()
+        'w/explanations/m/27299586e661/20260101T000000Z.json'
     """
     folder = wiki_dir / EXPLANATIONS_WIKI / model_slug(record.model_name) / record.prompt_id
     return folder / f"{record.id}.json"
@@ -298,6 +383,15 @@ def load_all(wiki_dir: Path) -> dict[tuple[str, str], list[tuple[Path, Explanati
 
     Args:
         wiki_dir: Root wiki directory to load explanation records from.
+
+    Returns:
+        Mapping from ``(model_slug, prompt_id)`` to ``(path, record)`` pairs, oldest first.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     load_all(Path(d))
+        {}
     """
     import sys
 
@@ -307,7 +401,8 @@ def load_all(wiki_dir: Path) -> dict[tuple[str, str], list[tuple[Path, Explanati
     out: dict[tuple[str, str], list[tuple[Path, ExplanationRecord]]] = {}
     for path in sorted(root.glob("*/*/*.json")) if root.is_dir() else []:
         try:
-            record = ExplanationRecord.model_validate_json(path.read_text(encoding="utf-8"))
+            raw = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: codec case
+            record = ExplanationRecord.model_validate_json(raw)
         except ValidationError:
             print(f"warning: skipping an invalid explanation record: {path}", file=sys.stderr)
             continue
@@ -320,6 +415,13 @@ def best(records: list[ExplanationRecord]) -> ExplanationRecord | None:
 
     Args:
         records: Explanation records for one prompt to rank.
+
+    Returns:
+        Highest-coverage record, or ``None`` when no record has measured coverage.
+
+    Examples:
+        >>> best([]) is None
+        True
     """
     measured = [r for r in records if r.prompt_coverage is not None]
     return max(measured, key=lambda r: (r.prompt_coverage, r.written), default=None)
@@ -335,6 +437,15 @@ def prompt_records(
         model: Model name whose explanations to load.
         prompt: Input prompt text to look up.
         position: Token position in ``prompt`` whose answer was explained.
+
+    Returns:
+        Matching :class:`ExplanationRecord` objects in oldest-first order.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     prompt_records(Path(d), "m", "Hi", 0)
+        []
     """
     found = load_all(wiki_dir).get((model_slug(model), prompt_id(model, position, prompt)), [])
     return [r for _, r in found]
@@ -349,6 +460,14 @@ def check_explanations(wiki_dir: Path, report: Any, scope: set[Path] | None = No
         wiki_dir: Root wiki directory to validate under ``explanations/``.
         report: Check report collector that records failures through ``report.add``.
         scope: Optional set of file paths to check, or None to check every file.
+
+    Examples:
+        >>> import tempfile
+        >>> issues = []
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     check_explanations(Path(d), type("R", (), {"add": lambda *a: issues.append(a)})())
+        >>> issues
+        []
     """
     from pydantic import ValidationError
 
@@ -361,11 +480,15 @@ def check_explanations(wiki_dir: Path, report: Any, scope: set[Path] | None = No
     for path in sorted(root.rglob("*")):
         if path.is_dir() or (scope is not None and path not in scope):
             continue
+        if path.name.endswith(".json.sig"):
+            continue  # the check of signed records reads signatures (checks.py, #13618)
         if path.suffix != ".json":
-            report.add(path, "only explanation records (.json) belong in wiki/explanations/")
+            report.add(path, "only explanation records (.json) and signatures belong in "
+                       "wiki/explanations/")  # fmt: skip
             continue
         try:
-            record = ExplanationRecord.model_validate_json(path.read_text(encoding="utf-8"))
+            raw = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: codec case
+            record = ExplanationRecord.model_validate_json(raw)
         except ValidationError as error:
             report.add(path, f"not a valid explanation record: {error.errors()[0]['msg']}")
             continue

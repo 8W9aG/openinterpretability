@@ -23,8 +23,8 @@
           <td class="whitespace-nowrap py-1 pr-3 font-mono"><a class="underline underline-offset-2" href="{{ root }}{{ v.href }}">attempt {{ v.record.claim.attempt }}</a></td>
           <td class="py-1 pr-3 font-semibold">{{ v.status }}</td>
           <td class="py-1 pr-3 font-mono">{{ v.record.claim.route | join(" → ") }}</td>
-          <td class="py-1 pr-3 text-right font-mono tabular-nums">{{ m.necessity | pct_fine }}</td>
-          <td class="py-1 pr-3 text-right font-mono tabular-nums">{{ m.sufficiency | pct_fine if m.sufficiency is not none else "—" }}</td>
+          <td class="py-1 pr-3 text-right font-mono tabular-nums">{% if v.record.verdict.baseline == "route_cut" %}{{ "%.2f" | format(m.route_cut) }} nats{% else %}{{ m.necessity | pct_fine }}{% endif %}</td>
+          <td class="py-1 pr-3 text-right font-mono tabular-nums">{% if v.record.verdict.baseline == "route_cut" %}—{% else %}{{ m.sufficiency | pct_fine if m.sufficiency is not none else "—" }}{% endif %}</td>
           <td class="py-1 pr-3 text-right font-mono tabular-nums">{{ m.patching | pct_fine if m.patching is not none else "—" }}</td>
           <td class="py-1 pr-3">{{ v.record.verdict.failed | join(", ") or "none" }}</td>
         </tr>

@@ -1,0 +1,23 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Pythia-70m answers "A spider has eight legs and a tricycle has three" with " legs". An
+    explanation says where the error comes from. Is that the best place to fix it? {link}
+- section: Which site fixes the most failures for the least change?
+  text: >-
+    We fitted 70 fix settings across arms A to K and two-arm stacks. Stacking MEMIT with early
+    MLPs corrects 0.90 of unseen failures at 0.012 token KL, beating the explanation's sites
+    (0.88 at 0.043). Written neurons reach 0.26 at 0.0003 with no gradients.
+  media: [frontier]
+- section: What does each fix break?
+  text: >-
+    On 817 explained neuron poles, each of eight fixes breaks about as many as a random change
+    at its sites. The traffic map, made before any fix, ranks what they break (Spearman ρ = 0.79;
+    counted flips ρ = 0.90).
+  media: [reports]
+- section: Conclusion
+  text: >-
+    The explanation did not choose a better site, as Hase et al. (2023) found for causal tracing.
+    Stacking MEMIT with a small adapter halved text change, and the traffic map foresaw what
+    each site breaks. {link}

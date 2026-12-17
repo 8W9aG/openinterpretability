@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The farmer carried two buckets of water up the steep hill and then fed the goats and the hens near the barn.",
+      "rationale": "Hard negative for numbers and units with no duration predicate and no time word: a quantity of buckets with no time-slot opener, so the hypothesis predicts inactive; both rivals are inactive too. The earlier 'before breakfast' was removed because it is a time expression the hypothesis calls weakly active.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The shelf in the storeroom held forty kilograms of rice and nine crates of apples and dried pears.",
+      "rationale": "Hard negative for a measure unit (kilograms) with no duration predicate in a storeroom-inventory topic; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "She paid for two tickets at the box office on Main Street, then bought popcorn and a cola.",
+      "rationale": "Hard negative with the claimed token 'for' in a non-duration predicate (paid), which the hypothesis explicitly names as inactive; the generic quantity-after-preposition rival fires on 'for two'.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Two people were invited to dinner by the mayor's office, along with the editor and the council chairman.",
+      "rationale": "Hard negative for 'invited to dinner', which the hypothesis explicitly names as inactive; the 'to' opens no duration slot and no number follows a preposition.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The old tower rises forty stories above the harbor district, and its roof holds a radio mast and a cafe.",
+      "rationale": "Hard negative for a non-time unit (stories) after a non-duration verb; the hypothesis names 'ten stories' as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Gate 29 is on the north side of the terminal, near the cafe, the taxi rank and the bus stop.",
+      "rationale": "Hard negative testing the claimed token '29' as a gate number rather than a date field or duration; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Route 21 buses run along the river from the central station, past the market and the old bridge.",
+      "rationale": "Hard negative testing the claimed token ' 21' as a bus route number with no duration slot; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Among 351 patients, 74 had detectable tumour cells in the lavage fluid, and the team reported the counts.",
+      "rationale": "Hard negative in the medical-study topic of the top examples, with patient counts and no duration predicate; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The Happy Hours bar on Mill Street serves cheap beer, pretzels and sausages to students and locals.",
+      "rationale": "Hard negative for a time word used as a name ('Happy Hours'), which the hypothesis says stays below 0.2; the pure time-word rival would fire on the word.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Our band played at the Midnight Oil festival in Denver and sold out the small club on the second stage.",
+      "rationale": "Hard negative for the claimed token 'midnight' inside a proper festival name, not a slot; hypothesis predicts inactive while the pure time-word rival fires.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The film The Long Year won two critics' awards in Cannes and was praised by the festival jury members.",
+      "rationale": "Hard negative for a time word used in a film title ('The Long Year'), a name use that the hypothesis says stays inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The patient received 40 mg of the drug with a glass of water, then rested in the ward with the nurses.",
+      "rationale": "Hard negative for a dose in mg with no duration predicate, in the same medical register as the top examples; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The long road wound past the old mill and along the river, where fishermen mended their nets.",
+      "rationale": "Hard negative testing the claimed token ' long' as a spatial adjective rather than the 'a long' slot opener; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Two dozen eggs cost 4 dollars at the corner shop, and the owner sold bread and milk as well.",
+      "rationale": "Hard negative for a money unit after the non-duration verb 'cost', the same shape as 'for 12 dollars' without the duration opener; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "He ate ten pancakes with syrup and then drank a large glass of milk and read the sports page.",
+      "rationale": "Hard negative for a count of food items with no preposition or duration predicate; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The committee has five members and meets in the old hall, where the chairs are made of oak.",
+      "rationale": "Hard negative for a count of people with no duration predicate; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "They walked two miles home after the game in the rain, carrying the flags and the drums.",
+      "rationale": "Hard negative for 'walked two miles' with no duration opener, the near-miss to the positive 'trekked for seven miles'; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The stadium seats ten thousand fans when the team plays at home, and the bars sell out fast.",
+      "rationale": "Hard negative for a count of fans with no duration predicate; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Our kitchen has three drawers, one large wooden table and a small sink beside the window.",
+      "rationale": "Hard negative for household counts with no predicate of duration; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The lab sorted 340 samples from twelve rivers in the north, and each sample went into a labelled tube.",
+      "rationale": "Hard negative for lab sample counts in a non-duration slot, in the same science register as the top examples; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The rebels held the province for nearly three decades before a treaty finally ended the war.",
+      "rationale": "Positive holdout: 'held ... for' is a duration slot filled by a time unit ('decades') in a new historical context; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "After the surgery she stayed in the clinic for a fortnight, resting and eating soup with her sister.",
+      "rationale": "Positive holdout: the claimed 'stayed there for a' complement with a time unit ('fortnight') not in the examples; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The hikers trekked for seven miles through the deep snow before the storm finally hit the valley.",
+      "rationale": "Positive holdout: a duration slot with a non-time unit ('seven miles'), which the hypothesis says still activates at 0.4-0.8; the pure time-word rival predicts inactive.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "He was sentenced to ten years in prison for the robbery, and the judge refused any appeal.",
+      "rationale": "Positive holdout: the claimed 'sentenced to' complement followed by a time unit; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "She lasted six rounds against the champion before the referee stopped the bout in the ring.",
+      "rationale": "Positive holdout: the claimed 'lasted' duration predicate with a non-time unit ('six rounds'); hypothesis predicts active while both rivals predict inactive.",
+      "expected_active": true,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The drought lasted eighteen months and wiped out the wheat crop across the whole northern province.",
+      "rationale": "Positive holdout: the claimed 'lasted' predicate filled by a time unit ('months'); hypothesis predicts active while the generic-quantity rival predicts inactive since no preposition precedes the number.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Her cousin waited nearly a year for the visa to come through, and she sent letters to the embassy and the lawyer.",
+      "rationale": "Positive holdout: the claimed 'waited' predicate filling its slot with a time unit, without a preposition before the number; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Over the next 21 days the team logged every symptom in a notebook kept beside the bed.",
+      "rationale": "Positive holdout: a paraphrase of the claimed 'over the next 21' slot with the same number and a time unit; hypothesis predicts active and both rivals agree.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Build log header. Build date: 2019-03-14, commit 4f2a9c, branch release, runner linux-amd64, status passed.",
+      "rationale": "Positive holdout: a date field in a software build log, a cross-genre case the hypothesis lists as activating; the time-word rival fires on dates but the generic-quantity rival does not.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The emperor reigned for twenty winters, and the people of the valley still called it a golden age.",
+      "rationale": "Positive holdout: an unusual time unit ('winters') in the 'for' duration slot, a paraphrase of the claimed duration concept; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    }
+  ]
+}

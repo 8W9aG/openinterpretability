@@ -19,6 +19,7 @@ from openinterpretability.builder import (
     pieces,
     statuses,
 )
+from openinterpretability.builder import pole_scans as pole_scans_module
 from openinterpretability.builder.agents import agent_href
 from openinterpretability.builder.corpora import language_mix
 from openinterpretability.builder.heat import HeatToken, heat_html, values_rows
@@ -121,6 +122,7 @@ def test_environment_and_owned_paths() -> None:
         "data",
         "pagefind",
         "schema",
+        "fixes",
     )
     assert compiler.OUTCOMES == {
         (True, False): "missed",
@@ -356,7 +358,7 @@ def test_pole_scans_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         return NS(max_activation=val, name=name)
 
     monkeypatch.setattr(
-        compiler,
+        pole_scans_module,
         "token_heat",
         lambda example, scale, before, after: (example.name, scale, before, after),
     )
@@ -806,8 +808,9 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "stats_for_pages",
-        lambda r, st, expl: (log.append(("stats_pages", r, st, expl)), st)[1],
+        lambda r, st, expl, fixes: (log.append(("stats_pages", r, st, expl, fixes)), st)[1],
     )
+    monkeypatch.setattr(compiler, "fix_by_model", lambda fixes: {"by_model": fixes})
     monkeypatch.setattr(compiler.sister_lib, "sister_tests", lambda exps: {"st": exps})
     monkeypatch.setattr(
         compiler,
@@ -851,8 +854,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "render_reference_pages",
-        lambda r, pdir, rep, pdfs, expl, postdir, studied: log.append(
-            ("ref_pages", r, pdir, rep, pdfs, expl, postdir, studied)
+        lambda r, pdir, rep, pdfs, expl, postdir, studied, fixes: log.append(
+            ("ref_pages", r, pdir, rep, pdfs, expl, postdir, studied, fixes)
         ),
     )
     monkeypatch.setattr(
@@ -886,6 +889,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         paper_pdfs=True,
         pending=["p1"],
         explanations=["ex1"],
+        fixes=["fx1"],
         circuits={"ci": 1},
         concept_map={"cm": 1},
         archive=archive,  # type: ignore[arg-type]
@@ -897,7 +901,28 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         experiments_published=1,
         pages=[],
         parquet=out_dir / "reg.parquet",
+        phases=report.phases,
     )
+    # One phase per step, in build order, none of them writing a page here (#13791).
+    assert [(p.name, p.pages) for p in report.phases] == [
+        (name, 0)
+        for name in (
+            "clean",
+            "tree",
+            "start stats, scrub, exports",
+            "site context",
+            "wait for stats, stats pages",
+            f"model {m1.slug}: its unit pages",
+            "sister pages",
+            "models page, unstudied models",
+            "agents and users",
+            "index",
+            "wait for parquet",
+            "reference pages",
+            "feeds",
+            "save caches",
+        )
+    ]
     rend = renderers[-1]
     by_tag = {entry[0]: entry for entry in log}
     assert by_tag["clean"] == ("clean", out_dir, compiler.OWNED_PATHS)
@@ -917,11 +942,11 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         "renderer",
         ("env", 5),
         out_dir,
-        {"base": 1, "extra": 2},
+        {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]}},
         report,
         3,
     )
-    assert by_tag["stats_pages"] == ("stats_pages", rend, {"totals": {"n": 1}}, ["ex1"])
+    assert by_tag["stats_pages"] == ("stats_pages", rend, {"totals": {"n": 1}}, ["ex1"], ["fx1"])
     assert by_tag["render_model"] == (
         "render_model",
         rend,
@@ -967,9 +992,11 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         ["ex1"],
         tmp_path / "posts",
         {"n1.html", "s1.html"},
+        ["fx1"],
     )
     assert by_tag["feeds"] == (
-        "feeds", report, [e1], {"base": 1, "extra": 2}, [{"name": "row"}])  # fmt: skip
+        "feeds", report, [e1], {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]}},
+        [{"name": "row"}])  # fmt: skip
     assert ("save_spans",) in log
     assert ("save_p_useful",) in log
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE export_registry
@@ -996,5 +1023,6 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     assert by_tag_def["ref_pages"][2] is None
     assert by_tag_def["ref_pages"][4] is False
     assert by_tag_def["ref_pages"][6] is None
+    assert by_tag_def["ref_pages"][8] == ()
     assert [entry[1] for entry in log if entry[0] == "bg"] == [1, 1]
     assert by_tag_def["renderer"][5] == 1

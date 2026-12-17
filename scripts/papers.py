@@ -10,7 +10,8 @@ A change to them then fails the check.
 A preprint's line must name only open issues (#5395). ``check --closing`` takes the issues a
 pull request closes, and fails if a line still names one. ``check --online`` asks GitHub for
 the state of every issue on every line, and fails on a closed one. Plain ``check`` stays
-offline, for ``make lint``.
+offline, for ``make lint``. With no ``--closing``, it reads the issues that the branch closes
+from git: its new changelog fragments and its ``Closes #N`` lines (``paper_closing``, #6469).
 
     uv run python scripts/papers.py check
     uv run python scripts/papers.py check --closing 4250,5394   # CI on a PR (#5395)
@@ -44,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the paper_* modules beside it
 
 import paper_captions  # noqa: E402
+import paper_closing  # noqa: E402
 import paper_terms  # noqa: E402
 import paper_threads  # noqa: E402
 from labinacan.site.alphaxiv import ALPHAXIV, ALPHAXIV_URL, cited_alphaxiv  # noqa: E402
@@ -339,8 +341,9 @@ def _parser() -> argparse.ArgumentParser:
     check_cmd = sub.add_parser("check", help="Fail on a paper with no status, or a changed one.")
     check_cmd.add_argument(
         "--closing",
-        default="",
-        help="Issues a PR closes, e.g. 4250,5394: fail if a line names one.",
+        default=None,
+        help="Issues a PR closes, e.g. 4250,5394: fail if a line names one. "
+        "Default: the issues that the branch closes, read from git (#6469).",
     )
     check_cmd.add_argument("--online", action="store_true",
                            help="Ask GitHub, and fail if a line names a closed issue.")  # fmt: skip
@@ -380,7 +383,10 @@ def main() -> int:
         record(args.slug, args.url)
     else:  # check: offline in lint, with --closing in CI, with --online nightly (#5395)
         found = check()
-        closing = {int(n.strip().lstrip("#")) for n in args.closing.split(",") if n.strip()}
+        if args.closing is None:  # make lint: no pull request, so read the branch (#6469)
+            closing = paper_closing.branch_closing()
+        else:
+            closing = {int(n.strip().lstrip("#")) for n in args.closing.split(",") if n.strip()}
         if args.online:
             closing |= closed({n for left in work_left().values() for n in left})
         found += named(closing)

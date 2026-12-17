@@ -82,7 +82,7 @@ A VERIFIED unit has one accurate explanation. That does not say how much of its 
 - **The latents' lead in verdicts does not become a lead in coverage.** A GPT-2 MLP layer has 3,072 neurons and 24,576 latents. The positive parts of all 3,072 neurons explain 75–95% of a layer's variance. All latents together explain 44–83%, because the transcoder reconstructs only part of the output. So one latent explains about a tenth of what one pole explains. The latents' higher share VERIFIED, 90% against 53%, does not make up that difference.
 - **An unverified pole can explain a lot.** L9/N330+ failed specificity, but it explains 0.23% of layer 9, the most of any audited unit. Over all 40 audits, the poles explain 0.097% and the latents 0.0059%.
 
-**Limits.** The share counts each unit's whole activation, not only the activations its explanation predicts. One corpus and one seed were used. A latent with a small write can still matter to the loss. This measure reads only the output variance, not the effect on the next token (`registry-coverage.md`). The Qwen2.5-0.5B arms (part 1 of #3769) will be measured with the same script.
+**Limits.** The share counts each unit's whole activation, not only the activations its explanation predicts. One corpus and one seed were used. A latent with a small write can still matter to the loss. This measure reads only the output variance, not the effect on the next token (`registry-coverage.md`). The Qwen2.5-0.5B arms (#12943) will be measured with the same script.
 
 ## Label corrections
 

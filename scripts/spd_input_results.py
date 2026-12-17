@@ -1,10 +1,12 @@
-"""Write the results of papers/spd-input-projections/ from six SPD runs.
+"""Write the results of papers/spd-input-projections/ from eleven SPD runs.
 
-``--logs`` holds each run's ``train.log``: ``A.log`` to ``D.log``, ``C-constant.log`` for run
-E and ``F.log`` for run F. Run E continues run C at a constant learning rate (#4104). Run F
-starts from 4 copies of each neuron (#6048). The split rows come from
-``scripts/spd_splits.py``. A log read back from Google Drive has Markdown escapes, and this
-script removes them. It needs no model and no checkpoint.
+``--logs`` holds each run's ``train.log``: ``A.log`` to ``D.log``, ``C-constant.log``,
+``C-constant-200k.log`` and ``F.log``. Run E continues run C for 10,000 steps at a constant
+learning rate (#4104). Run E2 continues run E to step 200,000 at that same rate (#13305).
+Run F starts from 4 copies of each neuron (#6048). ``C-seed1.log``, ``C-seed2.log``,
+``D-seed1.log`` and ``D-seed2.log`` repeat runs C and D with seeds 1 and 2 (#8453). The
+split rows come from ``scripts/spd_splits.py``. A log read back from Google Drive has
+Markdown escapes, and this script removes them. It needs no model and no checkpoint.
 
     uv run python scripts/spd_input_results.py --logs exchange/spd-logs \\
         --out papers/spd-input-projections/results.jsonl
@@ -19,15 +21,26 @@ import statistics
 from pathlib import Path
 
 import click
+from scipy import stats
 
 ANALYSES = Path(__file__).parents[1] / "docs" / "analyses"
 COMPARES = {"C": "spd-baseline-colab-both-random.json", "D": "spd-baseline-colab-both-neurons.json",
             "E": "spd-baseline-colab-both-random-constant-lr.json",
+            "E2": "spd-baseline-colab-both-random-200k-constant-lr.json",
             "F": "spd-baseline-colab-both-split4.json"}  # fmt: skip
+# Runs C and D again, with seeds 1 and 2 (#8453). Run C is seed 0 of each start.
+SEED_COMPARES = {"C1": "spd-baseline-colab-both-random-seed1.json",
+                 "C2": "spd-baseline-colab-both-random-seed2.json",
+                 "D1": "spd-baseline-colab-both-neurons-seed1.json",
+                 "D2": "spd-baseline-colab-both-neurons-seed2.json"}  # fmt: skip
+SEEDS = {"C": ("C", "C1", "C2"), "D": ("D", "D1", "D2")}  # each start's run of each seed
+SEED_METRICS = ("kl", "unrecovered", "objective", "active_total", "active_sites")
+INTERVAL = 0.95  # the coverage of the interval on the gap between the starts
 CURVES = "spd-baseline-up-neurons.json"
 LAYERS = range(12)
 LOGS = {"A": "A.log", "B": "B.log", "C": "C.log", "D": "D.log", "E": "C-constant.log",
-        "F": "F.log"}  # fmt: skip
+        "E2": "C-constant-200k.log", "F": "F.log", "C1": "C-seed1.log", "C2": "C-seed2.log",
+        "D1": "D-seed1.log", "D2": "D-seed2.log"}  # fmt: skip
 SPLITS = "spd-splits.json"  # run F's splits, from scripts/spd_splits.py
 PAIR = ("C", "D")  # the runs whose active counts set each site's one count (#4104)
 # The weight of each logged loss, from the notebook's settings and train_spd.py's defaults.
@@ -36,7 +49,8 @@ WEIGHTS = {"faith": 1e7, "imp": 6e-5, "stoch": 0.5, "layerwise": 0.5, "ci_masked
 SETTLED_FROM = 40_000  # the evaluations that give each run's mean objective
 # Run E's first evaluation, at step 50,000, comes one step after its new optimizer started:
 # its gates keep 14,418 subcomponents active, against about 5,100 from step 51,000 on.
-SETTLED_FROM_RUN = {"E": 51_000}
+# Run E2 runs to step 199,999, so its last 11 evaluations start at step 190,000 (#13305).
+SETTLED_FROM_RUN = {"E": 51_000, "E2": 190_000}
 ALIVE = re.compile(r"^L(\d+(?:\.up)?): (\d+) of \d+ subcomponents alive")
 
 
@@ -89,7 +103,9 @@ def fit_at(curve: dict[str, float], k: float) -> float:
     raise ValueError(f"{k} is outside the curve's counts {points[0][0]}–{points[-1][0]}")
 
 
-def count_rows(layers: dict[str, dict], curves: dict[str, dict]) -> list[dict]:
+def count_rows(
+    layers: dict[str, dict], curves: dict[str, dict], pair: tuple[str, str] = PAIR
+) -> list[dict]:
     """Return each run's fit at one count per site: the lower of runs C and D's counts (#4104).
 
     Each token keeps its k subcomponents of highest importance (``spd_curve``). So the run
@@ -97,16 +113,18 @@ def count_rows(layers: dict[str, dict], curves: dict[str, dict]) -> list[dict]:
     keeps each token's k best neurons at the same count.
 
     Args:
-        layers: Each run's ``spd_compare.py`` result per site, with runs C and D among them.
+        layers: Each run's ``spd_compare.py`` result per site, with the runs of ``pair``
+            among them.
         curves: The neuron baseline's curve of each input projection.
+        pair: The two runs whose lower active count is each site's one count.
 
     Returns:
         One row per site, with each run's fit and the baseline's fit at the one count.
     """
     rows = []
-    for site, pair in layers["C"].items():
-        k = min(layers[run][site]["spd_l0"] for run in PAIR)
-        baseline = curves[site] if site.endswith(".up") else pair["neuron_curve"]
+    for site, first in layers[pair[0]].items():
+        k = min(layers[run][site]["spd_l0"] for run in pair)
+        baseline = curves[site] if site.endswith(".up") else first["neuron_curve"]
         fits = {run: round(fit_at(runs[site]["spd_curve"], k), 3) for run, runs in layers.items()}
         rows.append({
             "kind": "count", "site": site, "layer": int(site.split(".")[0]),
@@ -165,6 +183,50 @@ def summary_row(run: str, rows: list[dict]) -> dict:
     }  # fmt: skip
 
 
+def seed_count_rows(layers: dict[str, dict], curves: dict[str, dict]) -> list[dict]:
+    """Return the one-count rows of each seed, with runs C and D of that seed as the pair.
+
+    Args:
+        layers: The ``spd_compare.py`` result per site of each run in ``SEEDS``.
+        curves: The neuron baseline's curve of each input projection.
+    """
+    rows = []
+    for seed, pair in enumerate(zip(*SEEDS.values(), strict=True)):
+        cut = count_rows({run: layers[run] for run in pair}, curves, pair)
+        rows += [{**row, "kind": "seed_count", "seed": seed,
+                  "fit": dict(zip(SEEDS, row["fit"].values(), strict=True))}
+                 for row in cut]  # fmt: skip
+    return rows
+
+
+def seed_rows(values: dict[str, dict[str, float]]) -> list[dict]:
+    """Return each metric's spread over seeds, and the gap between the starts with an interval.
+
+    The interval is Welch's t interval on the difference of the two starts' means. A seed
+    sets both the start and the order of the batches, so the runs of one seed are not a
+    matched pair.
+
+    Args:
+        values: Each metric of each run in ``SEEDS``, keyed by run and then by metric.
+    """
+    rows = []
+    for metric in SEED_METRICS:
+        per = {start: [values[run][metric] for run in runs] for start, runs in SEEDS.items()}
+        spread = {start: {"values": seeds, "mean": statistics.mean(seeds),
+                          "sd": statistics.stdev(seeds), "min": min(seeds), "max": max(seeds)}
+                  for start, seeds in per.items()}  # fmt: skip
+        random, neurons = per.values()
+        test = stats.ttest_ind(neurons, random, equal_var=False)
+        low, high = test.confidence_interval(INTERVAL)
+        gap = statistics.mean(neurons) - statistics.mean(random)
+        rows.append({
+            "kind": "seeds", "metric": metric, **spread,
+            "gap": gap, "gap_low": float(low), "gap_high": float(high), "interval": INTERVAL,
+            "gap_per_seed": [d - c for c, d in zip(random, neurons, strict=True)],
+        })  # fmt: skip
+    return rows
+
+
 def split_rows(splits: dict) -> list[dict]:
     """Return run F's split rows: one per site, and one per site type and standing.
 
@@ -184,14 +246,15 @@ def split_rows(splits: dict) -> list[dict]:
 
 
 def trace_row(run: str, row: dict) -> dict:
-    """Return one evaluation of one run, with its per-site values when the log has them.
+    """Return one evaluation of one run, with its objective and per-site values when logged.
 
     Args:
         run: Run label, such as ``"A"``.
         row: One evaluation row from the training log.
     """
+    objective = round(sum(w * row[name] for name, w in WEIGHTS.items()), 3)
     trace = {"kind": "trace", "run": run, "step": row["step"], "kl": row["kl_ci"],
-             "unrecovered": row["ce_unrecovered"]}  # fmt: skip
+             "unrecovered": row["ce_unrecovered"], "objective": objective}  # fmt: skip
     if "explained_variance" in row:
         trace |= {"explained_variance": row["explained_variance"], "active": row["l0"]}
     return trace
@@ -208,19 +271,26 @@ def main(logs, out):
         out: Output JSONL file path.
     """
     curves = json.loads((ANALYSES / CURVES).read_text())["curves"]
-    results, compared = [], {}
+    results, compared, seeded, values = [], {}, {}, {}
     for run, name in LOGS.items():
         rows, alive = read_log(logs / name)
-        results.append(summary_row(run, rows))
+        results.append(summary := summary_row(run, rows))
         results += [trace_row(run, row) for row in rows]
-        if run in COMPARES:
-            layers = json.loads((ANALYSES / COMPARES[run]).read_text())["layers"]
-            compared[run] = layers
+        if run in COMPARES or run in SEED_COMPARES:
+            layers = json.loads((ANALYSES / (COMPARES | SEED_COMPARES)[run]).read_text())["layers"]
+            if run in COMPARES:
+                compared[run] = layers
+            seeded[run] = layers
+            active = round(sum(row["spd_l0"] for row in layers.values()), 1)
+            values[run] = summary | {"active_sites": active}
             for site, row in layers.items():
                 curve = curves[site] if site.endswith(".up") else row["neuron_curve"]
                 results.append(site_row(run, site, row, curve, alive))
     results += [{"kind": "up_curve", "site": s, "curve": c} for s, c in curves.items()]
     results += count_rows(compared, curves)
+    seed_layers = {run: seeded[run] for runs in SEEDS.values() for run in runs}
+    results += seed_count_rows(seed_layers, curves)
+    results += seed_rows(values)
     results += [{"kind": "spd_curve", "run": run, "site": site, "curve": row["spd_curve"]}
                 for run, layers in compared.items() for site, row in layers.items()]  # fmt: skip
     results += split_rows(json.loads((ANALYSES / SPLITS).read_text()))

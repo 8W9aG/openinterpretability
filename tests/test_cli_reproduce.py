@@ -80,7 +80,8 @@ def test_a_record_with_a_known_source_says_how_to_rebuild_it(record):
 def test_a_key_outside_its_window_signs_nothing(tmp_path, record):
     from tests.test_signing import keypair, signer_line
 
-    path = tmp_path / "r.json"
+    path = tmp_path / "wiki" / "experiments" / "m" / "r.json"
+    path.parent.mkdir(parents=True)
     path.write_text(record.model_dump_json())
     key = keypair(tmp_path, "maintainer")
     signers = tmp_path / "allowed_signers"
@@ -270,3 +271,136 @@ def test_check_uses_landing_time_scan_corpus_and_reports_mismatches(tmp_path, re
     status, problems, warnings = unknown.check(rec_path)
     assert status == "FAILED" and problems == ["bad"]
     assert any(f"--same-as {rec_path}" in w for w in warnings)
+
+
+def test_reproducer_load_evicts_other_models_but_keeps_same_model_dtypes(monkeypatch):
+    import gc
+
+    import torch
+
+    loaded = []
+    gc_calls = []
+    cuda_clears = []
+
+    def fake_load(model, device, dtype, revision=None, attn=None):
+        loaded.append((model, device, dtype, revision, attn))
+        return f"{model}:{dtype}"
+
+    monkeypatch.setattr("openinterpretability.cli._load_runner", fake_load)
+    monkeypatch.setattr(gc, "collect", lambda: gc_calls.append(1) or 0)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: cuda_clears.append(1))
+
+    reproducer = _reproducer()
+    assert reproducer.load("m1", "r1", "float32", "eager") == "m1:float32"
+    assert loaded == [("m1", "cpu", "float32", "r1", "eager")]
+    # Cache hit does not reload or evict.
+    assert reproducer.load("m1", "r1", "float32", "eager") == "m1:float32"
+    # Same model with a second dtype (scan vs review) keeps both cached without eviction.
+    assert reproducer.load("m1", "r1", "bfloat16", "eager") == "m1:bfloat16"
+    assert sorted(reproducer.runners) == [
+        ("m1", "r1", "bfloat16", "eager"),
+        ("m1", "r1", "float32", "eager"),
+    ]
+    assert gc_calls == [] and cuda_clears == []
+
+    # Switching models evicts every runner for the previous model before loading the new one.
+    seen_before_load = []
+
+    def spy_load(model, device, dtype, revision=None, attn=None):
+        seen_before_load.append(dict(reproducer.runners))
+        return fake_load(model, device, dtype, revision, attn)
+
+    monkeypatch.setattr("openinterpretability.cli._load_runner", spy_load)
+    assert reproducer.load("m2", "r2", "float32", "sdpa") == "m2:float32"
+    assert seen_before_load == [{}]
+    assert list(reproducer.runners) == [("m2", "r2", "float32", "sdpa")]
+    assert loaded[-1] == ("m2", "cpu", "float32", "r2", "sdpa")
+    assert len(gc_calls) == 1 and cuda_clears == []
+
+    # When CUDA is available, switching models also clears the CUDA cache.
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    assert reproducer.load("m3", "r3", "float32", "eager") == "m3:float32"
+    assert list(reproducer.runners) == [("m3", "r3", "float32", "eager")]
+    assert len(gc_calls) == 2 and len(cuda_clears) == 1
+
+
+def test_reproduce_model_slug_filters_selected_records(tmp_path):
+    from openinterpretability.cli_reproduce_helpers import _chosen_records
+
+    a = tmp_path / "wiki" / "experiments" / "model--a" / "L0" / "N0-positive" / "1.json"
+    b = tmp_path / "wiki" / "explanations" / "model--b" / "abc" / "1.json"
+    stray = tmp_path / "wiki" / "experiments" / "stray.json"
+    for p in (a, b, stray):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('{"submission": {}}')
+
+    assert _chosen_records((a, b, stray), None, None, None, tmp_path / "wiki") == [a, b, stray]
+    assert _chosen_records((a, b, stray), None, None, None, tmp_path / "wiki", ("model--a",)) == [a]
+    assert _chosen_records(
+        (a, b, stray), None, None, None, tmp_path / "wiki", ("model--a", "model--b")
+    ) == [a, b]
+    assert _chosen_records((a, b, stray), None, None, None, tmp_path / "wiki", ("model--c",)) == []
+
+    # CLI flag filters out non-matching records and reports nothing to reproduce.
+    none_res = CliRunner().invoke(cli, ["reproduce", str(a), str(b), "--model-slug", "model--c"])
+    assert none_res.exit_code == 0, none_res.output
+    assert none_res.output == "No records to reproduce.\n"
+
+    # CLI flag selects only the matching model's record.
+    one_res = CliRunner().invoke(cli, ["reproduce", str(a), str(b), "--model-slug", "model--a"])
+    assert one_res.exit_code == 1
+    assert "0/1 record(s) reproduced." in one_res.output
+    assert str(a) in one_res.output and str(b) not in one_res.output
+
+
+def test_chosen_records_combines_explicit_changed_and_sampled(tmp_path, monkeypatch):
+    import os
+    import time
+    from datetime import UTC, datetime
+
+    from openinterpretability.cli_reproduce_helpers import _chosen_records
+
+    wiki = tmp_path / "wiki"
+    a = wiki / "experiments" / "model--a" / "L0" / "N0-positive" / "1.json"
+    b = wiki / "experiments" / "model--b" / "L0" / "N0-positive" / "2.json"
+    c = wiki / "experiments" / "model--a" / "L0" / "N1-positive" / "3.json"
+    for p in (a, b, c):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("{}")
+
+    changed_calls = []
+    monkeypatch.setattr(
+        "openinterpretability.checks.changed_records",
+        lambda w, ref: changed_calls.append((w, ref)) or [a, b],
+    )
+    sample_calls = []
+    monkeypatch.setattr(
+        "openinterpretability.reproduce.rotating_sample",
+        lambda reg, n, day: sample_calls.append((list(reg), n, day)) or [b, c],
+    )
+
+    explicit_day = datetime(2026, 12, 1, tzinfo=UTC)
+    got = _chosen_records((a,), "origin/main", 2, explicit_day, wiki)
+    assert got == [a, b, c]
+    assert changed_calls == [(wiki, "origin/main")]
+    assert sample_calls == [([a, c, b], 2, date(2026, 12, 1))]
+
+    # Default sample_date uses UTC today even when the local timezone is on another calendar day.
+    utc_now = datetime.now(UTC)
+    old_tz = os.environ.get("TZ")
+    os.environ["TZ"] = "UTC-14" if utc_now.hour >= 12 else "UTC+14"
+    if hasattr(time, "tzset"):
+        time.tzset()
+    try:
+        sample_calls.clear()
+        got_utc = _chosen_records((), None, 1, None, wiki, ("model--a",))
+        assert got_utc == [c]
+        assert sample_calls[0][2] == datetime.now(UTC).date()
+    finally:
+        if old_tz is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = old_tz
+        if hasattr(time, "tzset"):
+            time.tzset()

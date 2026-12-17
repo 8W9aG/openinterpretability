@@ -31,13 +31,30 @@ class Target:
 
         Args:
             patch_id: Content hash or unique prefix of the patch to load.
+
+        Returns:
+            Matching :class:`Patch` from this target or from :attr:`store`.
+
+        Examples:
+            >>> p = Patch(base="m@r").sealed()
+            >>> Target(p, PatchStore("wiki", "m@r")).lookup(p.id).id == p.id
+            True
         """
         return self.patch if patch_id == self.patch.id else self.store.get(patch_id)
 
     @property
     def key(self) -> str:
-        """What caches keyed by the model must add, so a patched model has its own entries."""
-        return f"+patch:{self.patch.id}"
+        """What caches keyed by the model must add, so a patched model has its own entries.
+
+        Before #13533, ``explain --patch`` wrote the base model's unit means under the key
+        ``+patch:<id>``. The key is now ``+patched:<id>``, so no cache reads those entries.
+
+        Examples:
+            >>> p = Patch(base="m@r").sealed()
+            >>> Target(p, PatchStore("wiki", "m@r")).key == f"+patched:{p.id}"
+            True
+        """
+        return f"+patched:{self.patch.id}"
 
 
 def read_draft(path: Path) -> Patch:
@@ -45,6 +62,17 @@ def read_draft(path: Path) -> Patch:
 
     Args:
         path: Path to the JSON draft patch file.
+
+    Returns:
+        Validated :class:`Patch` with ``id`` set from its content hash.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     f = Path(d) / "draft.json"
+        ...     _ = f.write_text(Patch(base="m@r").model_dump_json())
+        ...     read_draft(f).id == Patch(base="m@r").content_id()
+        True
     """
     # Python reads and writes UTF-8 by default on every platform here (PEP 538, 540).
     # A mutant that drops ENCODING changes nothing that a test can see.
@@ -60,6 +88,20 @@ def resolve(name: str, wiki_dir: Path, model_name: str) -> Target:
         name: Draft file path, full patch id, or unique patch id prefix.
         wiki_dir: Root wiki directory that holds the patch store.
         model_name: Hugging Face model name that the resolved patch must target.
+
+    Returns:
+        :class:`Target` pairing the resolved patch with its :class:`PatchStore`.
+
+    Raises:
+        PatchError: When the resolved patch targets a different model from ``model_name``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = Patch(base="m@r").sealed()
+        ...     _ = PatchStore(d, "m@r").write(p, sign=False)
+        ...     resolve(p.id[:8], Path(d), "m").patch.id == p.id
+        True
     """
     path = Path(name)
     if path.is_file():
@@ -80,6 +122,14 @@ def patched(model, target: Target | None):
     Args:
         model: Loaded model to patch in memory for the context block.
         target: Resolved patch target to replay and install, or None to skip patching.
+
+    Yields:
+        The ``model`` instance, patched for the duration of the block when ``target`` is set.
+
+    Examples:
+        >>> with patched("model", None) as m:
+        ...     m
+        'model'
     """
     if target is None:
         yield model

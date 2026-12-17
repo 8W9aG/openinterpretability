@@ -40,6 +40,13 @@ def experiments_dir(wiki_dir: Path | str) -> Path:
 
     Args:
         wiki_dir: Root wiki directory that holds the registry layout.
+
+    Returns:
+        Path to the ``experiments`` directory under ``wiki_dir``.
+
+    Examples:
+        >>> experiments_dir("wiki").as_posix()
+        'wiki/experiments'
     """
     return Path(wiki_dir) / "experiments"
 
@@ -49,6 +56,13 @@ def draws_dir(wiki_dir: Path | str) -> Path:
 
     Args:
         wiki_dir: Root wiki directory that holds the registry layout.
+
+    Returns:
+        Path to the ``draws`` directory under ``wiki_dir``.
+
+    Examples:
+        >>> draws_dir("wiki").as_posix()
+        'wiki/draws'
     """
     return Path(wiki_dir) / "draws"
 
@@ -58,6 +72,13 @@ def ledger_dir(wiki_dir: Path | str) -> Path:
 
     Args:
         wiki_dir: Root wiki directory that holds the registry layout.
+
+    Returns:
+        Path to the ``ledger`` directory under ``wiki_dir``.
+
+    Examples:
+        >>> ledger_dir("wiki").as_posix()
+        'wiki/ledger'
     """
     return Path(wiki_dir) / "ledger"
 
@@ -67,5 +88,12 @@ def stops_dir(wiki_dir: Path | str) -> Path:
 
     Args:
         wiki_dir: Root wiki directory that holds the registry layout.
+
+    Returns:
+        Path to the ``stops`` directory under ``wiki_dir``.
+
+    Examples:
+        >>> stops_dir("wiki").as_posix()
+        'wiki/stops'
     """
     return Path(wiki_dir) / "stops"

@@ -80,6 +80,20 @@ def tokenize(runner: NeuronHookRunner, text: str) -> Tokens:
     Args:
         runner: Model runner providing the tokenizer and model context limit.
         text: Input document string to tokenize with character offsets.
+
+    Returns:
+        :class:`Tokens` holding token IDs and character end offsets up to the model context.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tok = lambda t, **kw: {
+        ...     "input_ids": [1, 2, 3], "offset_mapping": [(0, 2), (2, 4), (4, 6)]
+        ... }
+        >>> runner = SimpleNamespace(
+        ...     tokenizer=tok, model=SimpleNamespace(config=SimpleNamespace(n_positions=2))
+        ... )
+        >>> tokenize(runner, "abcdef")
+        Tokens(ids=[1, 2], ends=[2, 4])
     """
     enc = runner.tokenizer(text, return_offsets_mapping=True)
     ends = [end if end > start else -1 for start, end in enc["offset_mapping"]]
@@ -97,6 +111,13 @@ def shared_boundaries(a: Sequence[int], b: Sequence[int]) -> tuple[list[int], li
     Args:
         a: Character end offsets for each token in the first tokenization.
         b: Character end offsets for each token in the second tokenization.
+
+    Returns:
+        Tuple ``(positions_a, positions_b)`` of aligned non-initial token indices.
+
+    Examples:
+        >>> shared_boundaries([2, 5, 9], [2, 4, 9])
+        ([2], [2])
     """
     last_a = {end: i for i, end in enumerate(a) if end >= 0 and i > 0}
     last_b = {end: i for i, end in enumerate(b) if end >= 0 and i > 0}
@@ -124,6 +145,10 @@ def paired_rows(
         layers_a: Layer indices to capture from model ``a``.
         layers_b: Layer indices to capture from model ``b``.
         batch_tokens: Maximum padded token count per forward pass.
+
+    Yields:
+        Pairs ``(acts_a, acts_b)`` mapping each requested layer to ``[n, width]`` float
+        activations at shared token boundaries.
     """
     docs = [(tokenize(a, t), tokenize(b, t)) for t in texts]
     docs = [(x, y) for x, y in docs if x.ids and y.ids]
@@ -254,6 +279,10 @@ def find_sisters(
         progress: Optional callback ``(stage, paired_tokens)`` reporting progress.
         directions: Optional superposition unit vectors for ``units``.
         seed: Key into :data:`ROTATION_SEEDS` selecting the rotation seed prefix.
+
+    Returns:
+        Tuple ``(sisters_by_unit, paired_tokens)`` mapping each source unit to its
+        :class:`Sisters` result alongside the total paired token count.
     """
     units = list(dict.fromkeys(units))
     pair = _Pair(source, other, texts, batch_tokens, progress)

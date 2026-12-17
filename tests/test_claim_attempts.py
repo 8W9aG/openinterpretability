@@ -1,5 +1,6 @@
 """A draw's claim never collides, and a session that ran nothing uses no attempt (#6066)."""
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,7 +22,7 @@ def test_two_follow_ups_of_a_kind_on_a_unit_get_two_branches():
     assert claim_branch("revise", "k").startswith("experiment/k-revise-")  # the clock's time
 
 
-NO_BRANCH = lambda slug, since: None  # noqa: E731  (the session left no branch)
+NO_BRANCH = lambda *args: None  # noqa: E731  (no PR, or the session left no branch)
 
 
 def _options():
@@ -32,10 +33,14 @@ def _options():
 def test_a_session_with_no_line_that_landed_a_pr_counts():
     options, kept = _options()
     asked = []
-    found = lambda slug, since: asked.append((slug, since)) or ("https://x/pull/9", True)  # noqa: E731
-    result = ls._result(None, Path("log"), options, "m/L1/N2-positive", START, found)
+
+    def found(slug, kind, since):
+        asked.append((slug, kind, since))
+        return "https://x/pull/9", True
+
+    result = ls._result(None, Path("log"), options, "m/L1/N2-positive", START, found, kind="revise")
     assert (result.url, result.merged, result.verdict) == ("https://x/pull/9", True, "unknown")
-    assert result.slug == "m/L1/N2-positive" and asked == [("m/L1/N2-positive", START)]
+    assert result.slug == "m/L1/N2-positive" and asked == [("m/L1/N2-positive", "revise", START)]
     assert kept == [True]
 
 
@@ -43,22 +48,52 @@ def test_a_session_that_ran_nothing_names_its_unit():
     options, _ = _options()
     with pytest.raises(ls.NothingRan) as raised:
         ls._result("none claimed", Path("log"), options, "m/L1/N2-positive", START,
-                   lambda slug, since: None, NO_BRANCH)  # fmt: skip
+                   lambda slug, kind, since: None, NO_BRANCH, kind="revise")  # fmt: skip
     assert raised.value.nothing_ran == "m/L1/N2-positive"
     assert "ran no experiment" in str(raised.value)
 
 
+def _pr(branch, url, created="2026-11-24T02:00:00Z", state="OPEN", fork=False):
+    return {"headRefName": branch, "createdAt": created, "url": url, "state": state,
+            "isCrossRepository": fork}  # fmt: skip
+
+
 def test_landed_pr_reads_github_and_skips_older_or_other_prs(monkeypatch):
-    rows = ('[{"headRefName": "experiment/m-L1-N2-positive-revise-1123", "createdAt": '
-            '"2026-11-23T00:00:00Z", "url": "old", "state": "MERGED"}, '
-            '{"headRefName": "experiment/m-L1-N2-positive-revise-1124", "createdAt": '
-            '"2026-11-24T02:00:00Z", "url": "new", "state": "OPEN"}]')  # fmt: skip
+    rows = json.dumps([
+        _pr("experiment/m-L1-N2-positive-revise-1123000000", "old", "2026-11-23T00:00:00Z",
+            "MERGED"),
+        _pr("experiment/m-L1-N2-positive-revise-1124020000", "new"),
+    ])  # fmt: skip
     monkeypatch.setattr(ls.subprocess, "run",
                         lambda *a, **k: SimpleNamespace(returncode=0, stdout=rows))  # fmt: skip
-    assert ls.landed_pr("m/L1/N2-positive", START) == ("new", False)
+    assert ls.landed_pr("m/L1/N2-positive", "revise", START) == ("new", False)
     monkeypatch.setattr(ls.subprocess, "run",
                         lambda *a, **k: SimpleNamespace(returncode=1, stdout=""))  # fmt: skip
-    assert ls.landed_pr("m/L1/N2-positive", START) is None
+    assert ls.landed_pr("m/L1/N2-positive", "revise", START) is None
+
+
+def test_landed_pr_skips_a_forks_pr_on_the_same_branch():
+    branch = "experiment/m-L1-N2-positive-revise-1124020000"
+    rows = [_pr(branch, "fork", fork=True), _pr(branch, "ours")]
+    assert ls.landed_pr("m/L1/N2-positive", "revise", START, rows) == ("ours", False)
+    assert ls.landed_pr("m/L1/N2-positive", "revise", START, rows[:1]) is None
+
+
+def test_landed_pr_skips_another_unit_whose_key_starts_the_same_way():
+    rows = [_pr("experiment/m-L1-N20-positive", "other unit"),
+            _pr("experiment/m-L1-N2-positive-extra", "longer name")]  # fmt: skip
+    assert ls.landed_pr("m/L1/N2-positive", "explore", START, rows) is None
+    rows.append(_pr("experiment/m-L1-N2-positive", "ours"))
+    assert ls.landed_pr("m/L1/N2-positive", "explore", START, rows) == ("ours", False)
+
+
+def test_landed_pr_matches_the_draws_kind_and_a_full_time():
+    rows = [_pr("experiment/m-L1-N2-positive-rescan-1124020000", "other kind"),
+            _pr("experiment/m-L1-N2-positive-revise-112402", "short time"),
+            _pr("experiment/m-L1-N2-positive", "explore claim")]  # fmt: skip
+    assert ls.landed_pr("m/L1/N2-positive", "revise", START, rows) is None
+    rows.append(_pr("experiment/m-L1-N2-positive-revise-1124020000", "ours"))
+    assert ls.landed_pr("m/L1/N2-positive", "revise", START, rows) == ("ours", False)
 
 
 def test_the_loop_gives_back_the_attempt_of_a_session_that_ran_nothing(tmp_path, monkeypatch):
@@ -124,10 +159,12 @@ def test_the_loops_failure_lines_reach_the_console_at_once(tmp_path, monkeypatch
 def test_a_result_line_gives_the_pr_and_whether_it_merged():
     options, kept = _options()
     line = "m/L1/N2-positive VERIFIED https://x/pull/3 merged extra"
-    result = ls._result(line, Path("log"), options, "", None)
+    result = ls._result(line, Path("log"), options, "", None, kind="revise")
     assert (result.slug, result.verdict, result.url, result.merged) == (
         "m/L1/N2-positive", "VERIFIED", "https://x/pull/3", True)  # fmt: skip
-    opened = ls._result(line.replace("merged", "open"), Path("log"), options, "", None)
+    opened = ls._result(
+        line.replace("merged", "open"), Path("log"), options, "", None, kind="revise"
+    )
     assert opened.merged is False
 
 
@@ -135,37 +172,39 @@ def test_a_long_none_line_still_means_the_session_ran_nothing():
     options, _ = _options()
     with pytest.raises(ls.NothingRan):
         ls._result("none claim taken by #6064", Path("log"), options, "m/L1/N2-positive", START,
-                   lambda slug, since: None, NO_BRANCH)  # fmt: skip
+                   lambda slug, kind, since: None, NO_BRANCH, kind="revise")  # fmt: skip
 
 
 def test_a_session_with_no_unit_or_start_looks_for_no_pr():
     options, _ = _options()
     asked = []
-    find = lambda slug, since: asked.append(slug) or ("u", True)  # noqa: E731
+    find = lambda slug, kind, since: asked.append(slug) or ("u", True)  # noqa: E731
     strand = lambda slug, since: asked.append(since) or ("b", True)  # noqa: E731
     with pytest.raises(ls.NothingRan):
-        ls._result(None, Path("log"), options, "", START, find, strand)
+        ls._result(None, Path("log"), options, "", START, find, strand, kind="revise")
     with pytest.raises(ls.NothingRan):
-        ls._result(None, Path("log"), options, "m/L1/N2-positive", None, find, strand)
+        ls._result(
+            None, Path("log"), options, "m/L1/N2-positive", None, find, strand, kind="revise"
+        )
     assert asked == []
 
 
 def test_landed_pr_asks_github_for_every_recent_pr(monkeypatch):
     calls = []
-    rows = ('[{"headRefName": "experiment/m-L1-N2-positive-revise-1124", '
-            '"createdAt": "2026-11-24T02:00:00Z", "url": "u", "state": "MERGED"}]')  # fmt: skip
+    rows = json.dumps([_pr("experiment/m-L1-N2-positive-revise-1124020000", "u",
+                           state="MERGED")])  # fmt: skip
 
     def run(args, **kw):
         calls.append((args, kw))
         return SimpleNamespace(returncode=calls[-1] and len(calls) - 1, stdout=rows)
 
     monkeypatch.setattr(ls.subprocess, "run", run)
-    assert ls.landed_pr("m/L1/N2-positive", START) == ("u", True)
+    assert ls.landed_pr("m/L1/N2-positive", "revise", START) == ("u", True)
     args, kw = calls[0]
     assert args == ["gh", "pr", "list", "--state", "all", "--limit", "100",
-                    "--json", "headRefName,createdAt,url,state"]  # fmt: skip
+                    "--json", "headRefName,createdAt,url,state,isCrossRepository"]  # fmt: skip
     assert kw == {"capture_output": True, "text": True, "check": False}
-    assert ls.landed_pr("m/L1/N2-positive", START) is None  # gh failed: its output is ignored
+    assert ls.landed_pr("m/L1/N2-positive", "revise", START) is None  # gh failed: ignored
 
 
 def test_a_session_runs_the_draws_steps_on_its_unit(tmp_path, monkeypatch):
@@ -178,7 +217,7 @@ def test_a_session_runs_the_draws_steps_on_its_unit(tmp_path, monkeypatch):
     monkeypatch.setattr("openinterpretability.draw_steps.render", lambda steps: "STEPS")
     monkeypatch.setattr(ls, "result_line", lambda text: None)
     monkeypatch.setattr(ls, "session_text", lambda result: "")
-    monkeypatch.setattr(ls, "_result", lambda *a: seen.setdefault("result", a))
+    monkeypatch.setattr(ls, "_result", lambda *a, kind: seen.setdefault("result", (*a, kind)))
     session = SimpleNamespace(run=lambda prompt, cwd, *a: seen.update(prompt=prompt, cwd=cwd))
     applied = SimpleNamespace(applied=lambda: __import__("contextlib").nullcontext())
     sessions = SimpleNamespace(
@@ -202,6 +241,7 @@ def test_a_session_runs_the_draws_steps_on_its_unit(tmp_path, monkeypatch):
     assert seen["cwd"] == Path.cwd()
     assert "a revise draw on m/L1/N2-positive" in seen["prompt"] and "STEPS" in seen["prompt"]
     assert seen["result"][3] == "m/L1/N2-positive" and seen["result"][4] == clock  # in UTC
+    assert seen["result"][-1] == "revise"  # the draw's kind names the branch to look for
 
 
 def test_the_log_says_how_long_the_draw_took(tmp_path, monkeypatch):
@@ -216,7 +256,7 @@ def test_the_log_says_how_long_the_draw_took(tmp_path, monkeypatch):
     monkeypatch.setattr("openinterpretability.draw_steps.render", lambda steps: "STEPS")
     monkeypatch.setattr(ls, "result_line", lambda text: None)
     monkeypatch.setattr(ls, "session_text", lambda result: "")
-    monkeypatch.setattr(ls, "_result", lambda *a: None)
+    monkeypatch.setattr(ls, "_result", lambda *a, kind: None)
     session = SimpleNamespace(run=lambda *a: 0)
     applied = SimpleNamespace(applied=lambda: __import__("contextlib").nullcontext())
     sessions = SimpleNamespace(session=session, log_dir=tmp_path / "logs")
@@ -303,7 +343,16 @@ def test_a_stranded_record_is_a_loop_error_that_names_the_branch():
     options, _ = _options()
     strand = lambda slug, since: (BRANCH, True)  # noqa: E731
     with pytest.raises(el.LoopError) as raised:
-        ls._result(None, Path("s.log"), options, "m/L1/N2-positive", START, NO_BRANCH, strand)
+        ls._result(
+            None,
+            Path("s.log"),
+            options,
+            "m/L1/N2-positive",
+            START,
+            NO_BRANCH,
+            strand,
+            kind="revise",
+        )
     assert not isinstance(raised.value, ls.NothingRan)  # the experiment ran: the attempt counts
     expected = (f"the session pushed a record on {BRANCH} but opened no PR: "
                 f"open it with `gh pr create --head {BRANCH}`; see s.log")  # fmt: skip
@@ -316,7 +365,7 @@ def test_a_stranded_claim_gives_back_the_attempt_and_names_the_branch():
     strand = lambda slug, since: seen.append((slug, since)) or (BRANCH, False)  # noqa: E731
     with pytest.raises(ls.NothingRan) as raised:
         ls._result("none paused", Path("s.log"), options, "m/L1/N2-positive", START, NO_BRANCH,
-                   strand)  # fmt: skip
+                   strand, kind="revise")  # fmt: skip
     assert seen == [("m/L1/N2-positive", START)]
     assert raised.value.nothing_ran == "m/L1/N2-positive"
     assert str(raised.value) == (
@@ -324,7 +373,16 @@ def test_a_stranded_claim_gives_back_the_attempt_and_names_the_branch():
         f"only its claim: `git push origin --delete {BRANCH}`; see s.log"
     )
     with pytest.raises(ls.NothingRan) as raised:
-        ls._result(None, Path("s.log"), options, "m/L1/N2-positive", START, NO_BRANCH, NO_BRANCH)
+        ls._result(
+            None,
+            Path("s.log"),
+            options,
+            "m/L1/N2-positive",
+            START,
+            NO_BRANCH,
+            NO_BRANCH,
+            kind="revise",
+        )
     assert str(raised.value) == "the session ran no experiment (no RESULT line); see s.log"
 
 
@@ -372,7 +430,7 @@ def test_the_records_verdict_wins_over_the_sessions_line(tmp_path, monkeypatch, 
     monkeypatch.chdir(tmp_path)
     options = _kept(_record(tmp_path, "a.json", "VERIFIED"), "wiki/ledger/l.json")
     line = "m--x/L1/N2-positive unknown https://x/pull/3 merged"
-    result = ls._result(line, Path("log"), options, UNIT, None)
+    result = ls._result(line, Path("log"), options, UNIT, None, kind="revise")
     assert (result.slug, result.verdict, result.url, result.merged) == (
         UNIT, "VERIFIED", "https://x/pull/3", True)  # fmt: skip
     assert (
@@ -383,7 +441,7 @@ def test_the_records_verdict_wins_over_the_sessions_line(tmp_path, monkeypatch, 
 def test_a_line_that_agrees_with_the_record_says_nothing_more(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     options = _kept(_record(tmp_path, "a.json", "REJECTED"))
-    result = ls._result(f"{UNIT} REJECTED u open", Path("log"), options, UNIT, None)
+    result = ls._result(f"{UNIT} REJECTED u open", Path("log"), options, UNIT, None, kind="revise")
     assert (result.verdict, result.merged) == ("REJECTED", False)
     assert capsys.readouterr().out == ""
 
@@ -410,8 +468,8 @@ def test_records_of_the_same_time_are_told_apart_by_path(tmp_path, monkeypatch):
 def test_no_line_but_a_landed_pr_takes_the_records_verdict(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     options = _kept(_record(tmp_path, "a.json", "NEEDS_REVISION"))
-    found = lambda slug, since: ("https://x/pull/9", False)  # noqa: E731
-    result = ls._result(None, Path("log"), options, UNIT, START, found)
+    found = lambda slug, kind, since: ("https://x/pull/9", False)  # noqa: E731
+    result = ls._result(None, Path("log"), options, UNIT, START, found, kind="revise")
     assert (result.slug, result.verdict, result.url, result.merged) == (
         UNIT, "NEEDS_REVISION", "https://x/pull/9", False)  # fmt: skip
 
@@ -419,5 +477,5 @@ def test_no_line_but_a_landed_pr_takes_the_records_verdict(tmp_path, monkeypatch
 def test_with_no_record_the_line_still_gives_the_verdict(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     result = ls._result(f"{UNIT} VERIFIED u open", Path("log"), _kept("wiki/ledger/l.json"),
-                        UNIT, None)  # fmt: skip
+                        UNIT, None, kind="revise")  # fmt: skip
     assert (result.slug, result.verdict) == (UNIT, "VERIFIED")

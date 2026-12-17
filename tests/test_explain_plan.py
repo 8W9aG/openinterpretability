@@ -465,3 +465,55 @@ def test_complete_local_runs_and_records_with_no_pr_and_no_gh(toy_runner, tmp_pa
     assert record.run.local == ["toy/L1/N2-positive VERIFIED wiki/experiments/r.json"]
     assert record.run.landed == [] and record.run.pending == []
     assert "Explanation → " in out.output and "pull" not in out.output
+
+
+def test_plan_stops_at_target_boundary_forwards_now_and_explains_answer_step(tmp_path, monkeypatch):
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from openinterpretability import explain_plan as ep
+    from openinterpretability.core.answer_records import MAX_ATTEMPTS
+    from openinterpretability.explain_groups import GroupAttribution, GroupDef
+
+    res_at_target = SimpleNamespace(
+        order=[((0, 1, "positive"), 1.0, "unstudied", False)],
+        verified_share=0.5 - 1e-12,
+        groups=[],
+        total=1.0,
+    )
+    assert ep.plan(res_at_target, {}, "toy", target=0.5).experiments == []
+
+    seen = {}
+    fixed = datetime(2026, 2, 3, tzinfo=UTC)
+    real_unit = ep._unit
+    real_plan_groups = ep.plan_groups
+
+    def spy_unit(model, unit, status, states, window, slugs, now):
+        seen["now"] = now
+        seen["unit_slugs"] = slugs
+        return real_unit(model, unit, status, states, window, slugs, now)
+
+    def spy_plan_groups(result, groups, states, model, window, slugs, now):
+        seen["group_slugs"] = slugs
+        return real_plan_groups(result, groups, states, model, window, slugs, now)
+
+    monkeypatch.setattr(ep, "_unit", spy_unit)
+    monkeypatch.setattr(ep, "plan_groups", spy_plan_groups)
+    g = GroupDef("circuit", "C0", "C0", ((0, 2, 1.0),))
+    ga = GroupAttribution("circuit", "C0", 1, 0.5, status="unstudied")
+    res_below = SimpleNamespace(
+        order=[((0, 1, "positive"), 1.0, "unstudied", False)],
+        verified_share=0.0,
+        groups=[ga],
+        total=1.0,
+    )
+    planned = ep.plan(res_below, {"s": object()}, "toy", target=0.5, groups=[g], now=fixed)
+    assert seen == {"now": fixed, "unit_slugs": {"s"}, "group_slugs": {"s"}}
+    assert planned.experiments[0].covered_by == []
+    assert planned.groups[0].rationale.startswith("unstudied:")
+
+    step = ep.answer_step(tmp_path, "toy", "Hi", 0, "!", {"minimal_units": [(0, 1, "positive")]})
+    assert step["reason"] == (
+        f"attempt 1 of at most {MAX_ATTEMPTS}: the answer-proposer and "
+        "answer-reviewer agents write the claim and the probes"
+    )

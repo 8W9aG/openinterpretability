@@ -26,9 +26,11 @@ from openinterpretability.core.record_kinds import reproducible
 from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, steps  # noqa: F401
 from openinterpretability.experiment_loop_helpers import (
     _CONSOLE,
+    OOM_RETRIES,  # noqa: F401
     _loop_failed,
     _loop_one,
     _prune_experiment_branches,
+    _run_cli_with_oom_retry,
     _variant,
     _verdict_of_record,
     _wait_while_paused,
@@ -37,6 +39,7 @@ from openinterpretability.experiment_loop_helpers import (
     priority_draw,
     proposer_of,
     rest_unit,
+    stop_asked,
 )
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
@@ -130,7 +133,8 @@ def sh(args: list[str], check: bool = True, timeout: float | None = None) -> str
 def openinterpretability(args: list[str]) -> None:
     """Run one ``open-interpretability`` command, or forward a model step to the worker (#9224).
 
-    A non-zero exit raises LoopError.
+    A non-zero exit raises LoopError. A retryable CUDA out-of-memory error clears GPU caches
+    and retries with smaller batches (#13485).
 
     Args:
         args: CLI arguments after ``open-interpretability``.
@@ -144,11 +148,7 @@ def openinterpretability(args: list[str]) -> None:
         if code != 0:
             raise LoopError(f"`openinterpretability {args[0]}` exited {code}")
         return
-    try:
-        cli.main(args=args, prog_name="open-interpretability", standalone_mode=False)
-    except SystemExit as exc:
-        if exc.code not in (0, None):
-            raise LoopError(f"`openinterpretability {args[0]}` exited {exc.code}") from exc
+    _run_cli_with_oom_retry(cli, args)
 
 
 def run_command(command: str) -> None:
@@ -465,12 +465,17 @@ class Loop:
     backoffs: int = 0
     results: list = field(default_factory=list)  # each iteration's Result, for the caller
     finished: str | None = None  # why the draws ended, when they did (Finished)
+    budget: object = None  # loop_budget.Budget: the spending caps, or None for none (#3512)
+    ledgers: list = field(default_factory=list)  # each iteration's costs ledger (#3512)
+    stop_marker: Path | None = None  # this loop's STOP_MARKER, or None for none (#13536)
 
     def run(self) -> int:
-        """Run until the limit, the stop file or too many failures; return the exit code."""
+        """Run until the limit, a stop file, a budget or too many failures; return the code."""
         while not self.max_experiments or self.done < self.max_experiments:
-            if stop_file().exists():
-                print(f"Stopping: {stop_file()} exists.")
+            if stop_asked(self.stop_marker):
+                return 0
+            if self.budget is not None and (why := self.budget.reason(self.ledgers, self.log_dir)):
+                print(f"Stopping: {why}.", flush=True)  # pragma: no mutate, equivalent
                 return 0
             self._wait_while_paused()
             if (code := self._one()) is not None:
