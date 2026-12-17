@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import figures_below_line
+import figures_compressed_sensing
 import figures_concept_space
 import figures_conformal
 import figures_copy_first_unit
@@ -128,6 +129,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "count-tiles": figures_count_tiles.build(_rows("count-tiles")),
         "days-development": figures_days_development.build(_rows("days-development")),
         "coverage-planner": figures_coverage_planner.build(_rows("coverage-planner")),
+        "compressed-sensing-units": figures_compressed_sensing.build(
+            _rows("compressed-sensing-units")
+        ),
         "conformal-line": figures_conformal.build(
             _rows("conformal-line"),
             _rows("conformal-line", "uncovered.jsonl"),

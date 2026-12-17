@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 499" width="760" height="499" role="img">
+<title>pythia-70m, “week”: greedy 25 units in 427 passes; L1 best 0.00 at 50, 0.02 at 100, 0.00 at 200, 0.09 at 400, 0.22 at 800, 0.63 at 1600, 0.73 at 3200; pythia-70m, “sun”: greedy 22 units in 378 passes; L1 best 0.01 at 50, 0.03 at 100, 0.22 at 200, 0.31 at 400, 0.36 at 800, 0.63 at 1600, 0.96 at 3200; Qwen2.5-0.5B, “week”: greedy 38 units in 652 passes; L1 best -0.00 at 50, 0.00 at 100, 0.04 at 200, 0.22 at 400, 0.20 at 800, 0.26 at 1600, 0.29 at 3200</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes p1{0%{opacity:0}19.2%{opacity:1}100%{opacity:1}}.p1{animation:p1 9s step-end infinite;opacity:1}@keyframes p2{0%{opacity:0}33.3%{opacity:1}100%{opacity:1}}.p2{animation:p2 9s step-end infinite;opacity:1}@keyframes p3{0%{opacity:0}47.5%{opacity:1}100%{opacity:1}}.p3{animation:p3 9s step-end infinite;opacity:1}@keyframes p4{0%{opacity:0}61.7%{opacity:1}100%{opacity:1}}.p4{animation:p4 9s step-end infinite;opacity:1}@keyframes p5{0%{opacity:0}75.8%{opacity:1}100%{opacity:1}}.p5{animation:p5 9s step-end infinite;opacity:1}@keyframes p6{0%{opacity:0}90.0%{opacity:1}100%{opacity:1}}.p6{animation:p6 9s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="499" rx="10"/>
+<text x="20.0" y="30.0" class="title">The greedy plan reaches the target in a few hundred forward passes,</text>
+<text x="20.0" y="53.0" class="title">and thousands of random keep-masks mostly do not</text>
+<text x="20.0" y="73.0" class="sub">Best coverage of the sets that the L1 fit ranks, against the masks it needs</text>
+<text x="20.0" y="91.0" class="sub">(each unit kept with p = 0.5). Each dot is the greedy plan. Log scale.</text>
+<path class="grid" d="M70.0 383.2L710.0 383.2"/>
+<text x="63.0" y="387.2" class="small" text-anchor="end">0.00</text>
+<path class="grid" d="M70.0 324.1L710.0 324.1"/>
+<text x="63.0" y="328.1" class="small" text-anchor="end">0.25</text>
+<path class="grid" d="M70.0 265.0L710.0 265.0"/>
+<text x="63.0" y="269.0" class="small" text-anchor="end">0.50</text>
+<path class="grid" d="M70.0 205.9L710.0 205.9"/>
+<text x="63.0" y="209.9" class="small" text-anchor="end">0.75</text>
+<path class="grid" d="M70.0 146.8L710.0 146.8"/>
+<text x="63.0" y="150.8" class="small" text-anchor="end">1.00</text>
+<path class="grid" d="M101.0 135.0L101.0 395.0"/>
+<text x="101.0" y="410.0" class="small" text-anchor="middle">50</text>
+<path class="grid" d="M197.3 135.0L197.3 395.0"/>
+<text x="197.3" y="410.0" class="small" text-anchor="middle">100</text>
+<path class="grid" d="M293.7 135.0L293.7 395.0"/>
+<text x="293.7" y="410.0" class="small" text-anchor="middle">200</text>
+<path class="grid" d="M390.0 135.0L390.0 395.0"/>
+<text x="390.0" y="410.0" class="small" text-anchor="middle">400</text>
+<path class="grid" d="M486.3 135.0L486.3 395.0"/>
+<text x="486.3" y="410.0" class="small" text-anchor="middle">800</text>
+<path class="grid" d="M582.7 135.0L582.7 395.0"/>
+<text x="582.7" y="410.0" class="small" text-anchor="middle">1600</text>
+<path class="grid" d="M679.0 135.0L679.0 395.0"/>
+<text x="679.0" y="410.0" class="small" text-anchor="middle">3200</text>
+<path class="dip" d="M70.0 170.5L710.0 170.5"/>
+<text x="74.0" y="165.5" class="small">target 0.9</text>
+<path class="curve sc1 p1" d="M101.0 383.0L197.3 377.7"/>
+<path class="curve sc1 p2" d="M197.3 377.7L293.7 383.2"/>
+<path class="curve sc1 p3" d="M293.7 383.2L390.0 362.0"/>
+<path class="curve sc1 p4" d="M390.0 362.0L486.3 330.6"/>
+<path class="curve sc1 p5" d="M486.3 330.6L582.7 235.0"/>
+<path class="curve sc1 p6" d="M582.7 235.0L679.0 210.3"/>
+<circle class="fc1 ring" cx="399.1" cy="170.4" r="6"/>
+<path class="curve sc2 p1" d="M101.0 381.6L197.3 375.0"/>
+<path class="curve sc2 p2" d="M197.3 375.0L293.7 330.1"/>
+<path class="curve sc2 p3" d="M293.7 330.1L390.0 310.9"/>
+<path class="curve sc2 p4" d="M390.0 310.9L486.3 298.2"/>
+<path class="curve sc2 p5" d="M486.3 298.2L582.7 235.0"/>
+<path class="curve sc2 p6" d="M582.7 235.0L679.0 156.6"/>
+<circle class="fc2 ring" cx="382.1" cy="169.5" r="6"/>
+<path class="curve sc3 p1" d="M101.0 383.2L197.3 383.0"/>
+<path class="curve sc3 p2" d="M197.3 383.0L293.7 374.0"/>
+<path class="curve sc3 p3" d="M293.7 374.0L390.0 332.0"/>
+<path class="curve sc3 p4" d="M390.0 332.0L486.3 335.1"/>
+<path class="curve sc3 p5" d="M486.3 335.1L582.7 321.4"/>
+<path class="curve sc3 p6" d="M582.7 321.4L679.0 315.5"/>
+<circle class="fc3 ring" cx="457.9" cy="169.7" r="6"/>
+<text x="390.0" y="426.0" class="small" text-anchor="middle">forward passes: random masks, or the greedy plan&#x27;s passes for a dot</text>
+<path class="curve sc1" d="M20.0 447.0L38.0 447.0"/>
+<text x="44.0" y="451.0" class="small">pythia-70m, “week”</text>
+<path class="curve sc2" d="M178.0 447.0L196.0 447.0"/>
+<text x="202.0" y="451.0" class="small">pythia-70m, “sun”</text>
+<path class="curve sc3" d="M330.0 447.0L348.0 447.0"/>
+<text x="354.0" y="451.0" class="small">Qwen2.5-0.5B, “week”</text>
+</svg>
