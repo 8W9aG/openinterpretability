@@ -150,6 +150,7 @@ def test_tracked_records_each_kind_of_lookup():
     whole = {}
     assert sorted(Tracked({"a": 1}, whole).items()) == [("a", 1)]
     assert list(whole) == ["*"] and changed({"a": 1, "z": 0}, whole)
+    assert not changed({"a": 1}, whole)  # the same data again
     odd = {}
     assert Tracked({1.5: 1}, odd).get(1.5) == 1 and list(odd) == ["*"]  # a key with no text
     members = {}
@@ -187,6 +188,7 @@ def test_digest_reads_a_files_bytes_and_breaks_cycles(tmp_path):
     with pytest.raises(TypeError, match="no stable content for a function"):
         digest(lambda: 0)
     assert digest({"b": 1, "a": 2}) == digest({"a": 2, "b": 1})
+    assert tracked._plain({"a"}, set()) == {"set": ['"a"']}
     assert tracked._key_text(("m/L0/N1", 2)) == '{"tuple":["m/L0/N1",2]}'
 
 
