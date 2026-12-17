@@ -25,6 +25,7 @@ Until now, only one comparison could run: GPT-2 small against Dunefsky et al.'s 
 | `llama-scope-8b-transcoders` | Llama 3.1 8B | Transcoders (Llama Scope) | MLP | 44–87% |
 | `qwen2.5-0.5b-transcoders` | Qwen2.5-0.5B | Skip transcoders (trained here) | MLP | 59–93% |
 | `qwen2.5-1.5b-transcoders` | Qwen2.5-1.5B | Skip transcoders (trained here) | MLP | 46–81% |
+| `gpt2-small-transcoders-1024` | GPT-2 small | Skip transcoders (trained here) | MLP | 55–91% |
 
 Except where marked, fits are measured through position 1,024 on the scan corpus, leaving out each piece's first token. The comment above each preset gives how it was checked.
 
@@ -58,6 +59,12 @@ The Qwen transcoders bring several advantages over the other presets:
 `qwen2.5-1.5b-transcoders` applies the same recipe to Qwen2.5-1.5B, the larger sibling of the default model (#6043). The set has 28 layers of 24,576 latents, k = 32, and the same 13.5M pile-10k tokens without the scan corpus's documents. It trained on one 40 GB A100 in Colab in 3.4 hours (`scripts/train_transcoders_qwen2.5-1.5b_colab.ipynb`). Its card, per-layer metadata and training log are in `hf_models/qwen2.5-1.5b-transcoders/`.
 
 It fits less well than the 0.5B set. On the scan corpus, the middle layers explain about half of the MLP output (0.46 at layer 13), and layers 0 and 27 explain 0.81. At most 0.52% of latents per layer were dead at the end of training. The run used the script's default learning rate of 2e-4, where the 0.5B set used 1e-3. So it is a weaker baseline, and a verdict on one of its latents should be read against the fit that its scan records.
+
+## The GPT-2 small transcoders for 1,024 tokens
+
+`gpt2-small-transcoders-1024` applies the same recipe to GPT-2 small (#6045). Dunefsky et al.'s transcoders fit only through position about 128, so `gpt2-small-transcoders` scans use 128-token windows. This set trained on 1,024-token pieces, so its scans can use whole windows. It has 12 layers of 24,576 latents, k = 32, the width of Dunefsky et al.'s set, and 15.1M pile-10k tokens without the scan corpus's documents. It trained on one RTX 4070 Ti in 1.0 hour (`scripts/train_transcoders_gpt2_colab.ipynb` gives the same command for Colab). Its card, per-layer metadata and training log are in `hf_models/gpt2-small-transcoders-1024/`.
+
+On the scan corpus, it explains 55% (layer 5) to 91% (layer 0) of the MLP output, and the fit does not fall with position. At most 0.49% of latents per layer were dead at the end of training. It reads the MLP's input after `ln_2` with its gain and bias (`mlp_in`), where Dunefsky et al.'s set reads it without them.
 
 ## The JumpReLU thresholds
 

@@ -289,6 +289,24 @@ DICTIONARIES: dict[str, DictionarySpec] = {
         context_tokens=1024,
         reference="openinterpretability, scripts/train_transcoders.py (#6043)",
     ),
+    # The same recipe on GPT-2 small (#6045), at lr 2e-4 on one RTX 4070 Ti, from
+    # scripts/train_transcoders_gpt2_colab.ipynb. Unlike gpt2-small-transcoders, they were
+    # trained on 1,024-token pieces. Read at mlp_in (after ln_2 with its gain and bias),
+    # they fit 55–91% of the scan corpus's MLP output (L0 ~33). The fit does not fall with
+    # position. Without the skip path, they fit 24–72%. Read at resid_mid or
+    # mlp_in_normalized, they fit less than −11. The card is in hf_models/.
+    "gpt2-small-transcoders-1024": DictionarySpec(
+        model_name="openai-community/gpt2",
+        kind="transcoder",
+        repo="sackfield/gpt2-small-transcoders-1024",
+        revision="c0bd54a15343900949e5eea878ccd0de7d71d92c",
+        path="layer_{layer}.safetensors",
+        layers=tuple(range(12)),
+        input_site="mlp_in",
+        activation="jumprelu",
+        context_tokens=1024,
+        reference="openinterpretability, scripts/train_transcoders.py (#6045)",
+    ),
     # Run F of papers/spd-input-projections/ (#6048). It is an SPD of GPT-2 small with 4
     # copies of each neuron: C = 12,288, from scripts/train_spd.py --init split. Only the
     # down projections are here, because a latent must write the MLP's output. The weights
