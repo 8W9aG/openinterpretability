@@ -446,7 +446,8 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
         return f"NOT REPRODUCIBLE: {why}", [], []
     noted: list[str] = []
     if path.resolve() in reproducer.new:  # its sets come from its author (#5173, #13678)
-        wrong, noted = explanation_registry.check(record, Path(path).resolve().parents[3])
+        wiki_dir = Path(path).resolve().parents[3]
+        wrong, noted = explanation_registry.check(record, wiki_dir, reproducer.base_ref)
         if wrong:
             return "FAILED", wrong, []
     env = record.inputs.environment

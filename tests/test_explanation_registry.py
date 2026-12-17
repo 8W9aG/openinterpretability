@@ -53,7 +53,9 @@ def test_reproduce_fails_a_new_forged_record_before_it_loads_a_model(recorded): 
     def refuse(*a, **k):
         raise AssertionError("loaded a model")
 
-    reproducer = SimpleNamespace(new={path.resolve()}, load=refuse, model_refusal=refuse)
+    reproducer = SimpleNamespace(
+        new={path.resolve()}, base_ref="HEAD", load=refuse, model_refusal=refuse
+    )
     status, wrong, _ = check_path(reproducer, path)
     assert status == "FAILED" and any("explained set" in w for w in wrong)
 
@@ -286,8 +288,35 @@ def test_a_pin_outside_the_history_fails(drift):
     wrong, _ = check(_pinned("f" * 40), wiki)
     assert (
         wrong[-1] == f"at the pinned registry ffffffffffff: its registry pin {'f' * 40} "
-        "is not a commit in this history"
+        "is not a commit in the history of HEAD"
     )
+
+
+def test_a_pin_only_the_branch_has_fails_against_the_base_ref(drift):
+    """A PR's own commit is an ancestor of its merge commit, but not of the base branch."""
+    from openinterpretability.explanation_registry import check
+
+    wiki, pin = drift
+    repo = wiki.parent
+    _git(repo, "branch", "base", pin)
+    branch_only = _git(repo, "rev-parse", "HEAD")
+    record = _pinned(branch_only)
+    wrong, _ = check(record, wiki, "base")
+    assert wrong[-1] == (
+        f"at the pinned registry {branch_only[:12]}: its registry pin {branch_only} "
+        "is not a commit in the history of base"
+    )
+    assert check(_pinned(pin), wiki, "base") == ([], [])
+
+
+@pytest.mark.parametrize("pin", ["HEAD", "abc1234", "--all", "F" * 40, "a" * 41])
+def test_a_pin_that_is_not_a_full_commit_id_fails(drift, pin):
+    from openinterpretability.explanation_registry import pinned_mismatches
+
+    wiki, _ = drift
+    assert pinned_mismatches(_pinned(pin), wiki, pin) == [
+        f"its registry pin {pin!r} is not a full commit id"
+    ]
 
 
 def test_a_record_that_disagrees_at_its_pin_too_fails_with_both(drift, monkeypatch):
@@ -327,6 +356,28 @@ def test_a_pin_with_none_of_the_registry_paths_reads_an_empty_registry(drift, mo
     assert explanation_registry.pinned_mismatches(_pinned(pin), wiki, pin) == ["False"]
 
 
+def test_a_pin_copies_only_the_registry_paths_of_the_record_model(drift, monkeypatch):
+    from openinterpretability import explain_groups, explanation_registry
+
+    wiki, _ = drift
+    repo = wiki.parent
+    (repo / "elsewhere.txt").write_text("not part of the registry")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "other file")
+    pin = _git(repo, "rev-parse", "HEAD")
+    models = []
+    monkeypatch.setattr(explain_groups, "superpositions", lambda m, d: models.append(m) or [])
+    monkeypatch.setattr(explain_groups, "circuits", lambda m, d: models.append(m) or [])
+
+    def found(record, wiki_dir, groups=None):
+        return sorted(p.name for p in wiki_dir.parent.iterdir())
+
+    monkeypatch.setattr(explanation_registry, "registry_mismatches", found)
+    copied = explanation_registry.pinned_mismatches(_pinned(pin), wiki, pin)
+    assert "elsewhere.txt" not in copied and "wiki" in copied
+    assert models == ["toy", "toy"]
+
+
 def test_registry_commit_is_none_with_no_git(drift, monkeypatch):
     from openinterpretability.explanation_registry import registry_commit
 
@@ -347,11 +398,11 @@ def test_reproduce_checks_a_new_record_against_its_wiki(recorded, monkeypatch): 
     path, _, _ = recorded
     seen = []
 
-    def check(record, wiki_dir):
-        seen.append(wiki_dir)
+    def check(record, wiki_dir, base_ref):
+        seen.append((wiki_dir, base_ref))
         return ["stop here"], []
 
     monkeypatch.setattr(explanation_registry, "check", check)
-    reproducer = SimpleNamespace(new={path.resolve()})
+    reproducer = SimpleNamespace(new={path.resolve()}, base_ref="origin/main")
     assert check_path(reproducer, path) == ("FAILED", ["stop here"], [])
-    assert seen == [path.resolve().parents[3]] and seen[0].name == "wiki"
+    assert seen == [(path.resolve().parents[3], "origin/main")] and seen[0][0].name == "wiki"

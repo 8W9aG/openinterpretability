@@ -143,6 +143,7 @@ class _Reproducer:
     measurements_only: bool = False  # for records from another protocol version
     errata: list = field(default_factory=list)  # wiki/errata.jsonl (core/errata.py)
     new: set = field(default_factory=set)  # resolved paths of records added since --base-ref
+    base_ref: str = "HEAD"  # --base-ref: a new explanation record's pin must be in its history
     runners: dict[tuple, object] = field(default_factory=dict)
 
     def check(self, path: Path) -> tuple[str, list[str], list[str]]:  # long-function: imports
