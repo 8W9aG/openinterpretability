@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,13 @@ from openinterpretability.builder.page_cache import UnitPageCache, site_digest, 
 from openinterpretability.builder.tracked import Tracked, changed, digest
 from openinterpretability.core.partners import CorrelatedNeuron
 from tests.test_compiler import experiment
+
+
+class Pole(Enum):
+    """Two values, to hash an Enum by its value."""
+
+    positive = "positive"
+    negative = "negative"
 
 
 def _html(site: Path) -> dict[str, bytes]:
@@ -157,6 +165,9 @@ def test_tracked_records_each_kind_of_lookup():
     odd = {}
     assert Tracked({1.5: 1}, odd).get(1.5) == 1 and list(odd) == ["*"]  # a key with no text
     assert not changed({1.5: 1}, odd) and changed({1.5: 2}, odd)
+    counted = {}
+    assert len(Tracked({"a": 1}, counted)) == 1 and list(Tracked({"a": 1}, counted)) == ["a"]
+    assert list(counted) == ["*"] and changed({"a": 1, "b": 2}, counted)
     members = {}
     assert "x" in Tracked({"x"}, members) and not changed({"x", "y"}, members)
     assert changed(set(), members)
@@ -196,6 +207,7 @@ def test_digest_reads_a_files_bytes_and_breaks_cycles(tmp_path):
     with pytest.raises(TypeError, match="no stable content for a function"):
         digest(lambda: 0)
     assert digest({"b": 1, "a": 2}) == digest({"a": 2, "b": 1})
+    assert digest(Pole.positive) == digest("positive") != digest(Pole.negative)
     assert tracked._plain({"a"}, set()) == {"set": ['"a"']}
     assert tracked._key_text(("m/L0/N1", 2)) == '{"tuple":["m/L0/N1",2]}'
 
