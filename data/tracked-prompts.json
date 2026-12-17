@@ -23,6 +23,14 @@
   "The sun rises in the",
   "A week has seven days and a year has twelve"
  ],
+ "EleutherAI/pythia-160m": [
+  "The sun rises in the",
+  "A week has seven days and a year has twelve"
+ ],
+ "EleutherAI/pythia-410m": [
+  "The sun rises in the",
+  "A week has seven days and a year has twelve"
+ ],
  "stanford-crfm/arwen-gpt2-medium-x21": [
   "The sun rises in the",
   "A week has seven days and a year has twelve"

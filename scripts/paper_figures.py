@@ -121,7 +121,8 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
         ),
         "copy-first-unit": figures_copy_first_unit.build(
-            [r for r in _rows("copy-first-unit") if "prompt" in r]
+            [r for r in _rows("copy-first-unit") if "prompt" in r],
+            _rows("copy-first-unit", "sizes.jsonl"),
         ),
         "copy-head-attention": figures_copy_heads.build(
             [r for r in _rows("copy-head-attention") if "prompt" in r]
