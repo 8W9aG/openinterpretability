@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import figures_below_line
+import figures_compressed_sensing
 import figures_concept_space
 import figures_conformal
 import figures_copy_first_unit
@@ -44,6 +45,7 @@ import figures_spd_input
 import figures_syntax
 import figures_template_tuning
 import figures_token_set
+import figures_toy_superposition
 import figures_traffic_map
 import figures_transfer
 import figures_unseen_types
@@ -115,9 +117,12 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "decoding.svg": figures_default_on_decoding.decoding(poles),
             "ridges.svg": figures_depth.ridges(poles, dip),
         },
-        "shared-concept-space": figures_concept_space.build(_rows("shared-concept-space")),
+        "shared-concept-space": figures_concept_space.build(
+            _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
+        ),
         "copy-first-unit": figures_copy_first_unit.build(
-            [r for r in _rows("copy-first-unit") if "prompt" in r]
+            [r for r in _rows("copy-first-unit") if "prompt" in r],
+            _rows("copy-first-unit", "sizes.jsonl"),
         ),
         "copy-head-attention": figures_copy_heads.build(
             [r for r in _rows("copy-head-attention") if "prompt" in r]
@@ -125,6 +130,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "count-tiles": figures_count_tiles.build(_rows("count-tiles")),
         "days-development": figures_days_development.build(_rows("days-development")),
         "coverage-planner": figures_coverage_planner.build(_rows("coverage-planner")),
+        "compressed-sensing-units": figures_compressed_sensing.build(
+            _rows("compressed-sensing-units")
+        ),
         "conformal-line": figures_conformal.build(
             _rows("conformal-line"),
             _rows("conformal-line", "uncovered.jsonl"),
@@ -172,6 +180,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         ),
         "template-or-tuning": figures_template_tuning.build(_rows("template-or-tuning")),
         "token-set-ceiling": figures_token_set.build(_rows("token-set-ceiling")),
+        "toy-superposition-finders": figures_toy_superposition.build(
+            _rows("toy-superposition-finders")
+        ),
         "traffic-map": figures_traffic_map.build(_rows("traffic-map")),
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
         "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),

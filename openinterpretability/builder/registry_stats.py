@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import duckdb
+import pyarrow as pa
 
 from openinterpretability.builder.hrefs import experiment_href
 from openinterpretability.builder.learned_baseline import learned_baseline
@@ -92,12 +93,26 @@ QUERIES = {
     "verdicts": VERDICTS,
 }
 
+# The only registry columns that QUERIES and learned_baseline.FIRST_AUDITS can read: the
+# view ``r`` holds these alone. The build makes the stats from slim records (#14151), so
+# no column here may come from a field that slim.UNIT_PAGE_ONLY empties. A test checks it.
+STATS_COLUMNS = (
+    "slug", "model_name", "kind", "layer", "neuron_idx", "pole", "head_idx", "dictionary",
+    "feature_idx", "superposition_id", "experiment_id", "explanation", "status",
+    "protocol_version", "unit_status", "counts_toward_status", "conclusiveness",
+    "evidence_direction", "self_reviewed", "reviewed_at", "submitting_agent_model",
+    "reviewer_agent_model", "reuses_probes_of", "sister_of", "selection", "balanced_accuracy",
+    "corpus_sha256", "window_tokens", "dictionary_explained_variance", "dictionary_mean_l0",
+    "dictionary_dead_share",
+)  # fmt: skip
 
-def registry_stats(parquet: Path, draws: Sequence = ()) -> dict:
+
+def registry_stats(parquet: Path | pa.Table, draws: Sequence = ()) -> dict:
     """Totals and leaderboards, queried with DuckDB over the exported parquet.
 
     Args:
-        parquet: Path to the exported ``registry.parquet`` file.
+        parquet: Path to the exported ``registry.parquet`` file, or the registry table
+            itself (``parquet_export.records_to_table``), so that no file is written.
         draws: Random draw records passed to :func:`learned_baseline`.
 
     Returns:
@@ -113,9 +128,14 @@ def registry_stats(parquet: Path, draws: Sequence = ()) -> dict:
         ...     registry_stats(path)["totals"]["experiments"]
         0
     """
+    columns = ", ".join(STATS_COLUMNS)
     with duckdb.connect() as con:
-        # The path is a local file the build wrote, not user input.
-        con.execute(f"CREATE VIEW r AS SELECT * FROM read_parquet('{parquet.as_posix()}')")  # noqa: S608
+        if isinstance(parquet, pa.Table):
+            con.register("registry", parquet)
+            source = "registry"
+        else:  # a local file the build wrote, not user input
+            source = f"read_parquet('{parquet.as_posix()}')"
+        con.execute(f"CREATE VIEW r AS SELECT {columns} FROM {source}")  # noqa: S608
         stats = {name: _rows(con, sql) for name, sql in QUERIES.items()}
         stats["totals"] = stats["totals"][0]
         stats["current_protocol"] = PROTOCOL_VERSION

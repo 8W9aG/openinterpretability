@@ -380,3 +380,9 @@ openinterpretability/fix/reproduction.py::add_reproduction  loads a patch and wr
 openinterpretability/reproduce_fix.py::check_path  loads a model and a patch; tests/test_reproduce_fix.py runs it on a tiny model
 openinterpretability/cli_fix_promote.py::promote_command  a Click command that writes a fix record and a patch; tests/test_fix_promote.py runs it through CliRunner
 openinterpretability/fix/promote.py::promote  reads and writes a fix record and a patch in a registry; tests/test_fix_promote.py runs it on a temporary registry
+openinterpretability/builder/experiment_view.py::explanation_view  needs a full AuditRecord fixture and charts; tests/test_builder_compiler_exact.py checks it
+openinterpretability/builder/page_cache.py::cache_dir  reads $OPENINTERPRETABILITY_PAGE_CACHE and the host cache folder; tests/test_page_cache.py sets it to a temporary folder
+openinterpretability/builder/page_cache.py::code_fingerprint  reads every file of two installed packages; tests/test_page_cache.py runs builds that use it
+openinterpretability/builder/page_cache.py::site_digest  reads the installed packages and the takedowns; tests/test_page_cache.py runs builds that use it
+openinterpretability/builder/page_cache.py::UnitPageCache.render  reads and writes cache files and pages; tests/test_page_cache.py runs it in a temporary folder
+openinterpretability/builder/page_cache.py::UnitPageCache.prune  removes cache files; tests/test_page_cache.py runs it in a temporary folder

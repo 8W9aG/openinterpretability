@@ -575,6 +575,8 @@ def _whole_records(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENINTERPRETABILITY_EVIDENCE_BRANCHES", "0")  # no git fetch (#4530)
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", str(tmp_path / "rotations"))  # #3646
     monkeypatch.setenv("OPENINTERPRETABILITY_SLIM_CACHE", "0")  # keep test rows out of ~/.cache
+    monkeypatch.setenv("OPENINTERPRETABILITY_PAGE_CACHE", "0")  # each build renders (#13791)
+    monkeypatch.setenv("OPENINTERPRETABILITY_PDF_CACHE", "0")  # each build prints (#14053)
 
 
 @pytest.fixture(autouse=True)

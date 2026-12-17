@@ -21,7 +21,6 @@ from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
 from openinterpretability.harness.explanation_scores import (
     Window,
     auroc,
-    explanation_free_baseline,
     judge_score,
     label_windows,
     measure_windows,
@@ -29,6 +28,12 @@ from openinterpretability.harness.explanation_scores import (
     remeasure,
     sample_heldout,
 )
+from openinterpretability.harness.importance_sampling import (
+    importance_draw,
+    importance_sampling,
+    weighted_specificity,
+)
+from openinterpretability.harness.rule_baseline import explanation_free_baseline
 from openinterpretability.harness.units import NeuronUnit
 from openinterpretability.reproduce import reproduce_record
 from tests.test_agents import SMALL, _probes, _submission
@@ -358,3 +363,115 @@ def test_decoys_leave_explanation_free_rules_at_chance(toy_runner, monkeypatch):
     rules = explanation_free_baseline([], fuzzing)
     assert rules["fuzzing_contiguous"] == 0.5
     assert rules["fuzzing_count"] < 0.6
+
+
+def test_importance_draw_mixes_the_proxy_with_uniform_and_weights_by_u_over_q():
+    proxy = [1.0] + [0.0] * 9
+    drawn = importance_draw(random.Random(0), proxy, 4, gamma=0.2, temperature=0.1)
+    assert len({i for i, _ in drawn}) == 4  # no window twice
+    e = 2.718281828459045**-10  # exp((0 − 1) / 0.1)
+    norm = 1 + 9 * e
+    q = [0.8 / norm + 0.02] + [0.8 * e / norm + 0.02] * 9
+    for i, w in drawn:
+        assert w == pytest.approx(1 / (10 * q[i]))
+    # The top window holds ~82% of the proposal, so it is nearly always drawn first.
+    firsts = [importance_draw(random.Random(s), proxy, 1)[0][0] for s in range(200)]
+    assert 0.7 < firsts.count(0) / 200 < 0.95
+    # A uniform proposal (gamma = 1) gives every window weight 1.
+    flat = importance_draw(random.Random(1), proxy, 10, gamma=1.0)
+    assert sorted(i for i, _ in flat) == list(range(10))
+    assert all(w == pytest.approx(1.0) for _, w in flat)
+    assert len(importance_draw(random.Random(2), [0.0, 0.5], 5)) == 2
+    assert importance_draw(random.Random(3), [], 3) == []
+
+
+def test_weighted_specificity_reweights_the_judged_negatives():
+    def neg(judged, weight):
+        return _scored(False, judged).model_copy(update={"weight": weight})
+
+    windows = [neg(True, 0.5), neg(False, 1.5), neg(False, 2.0), _scored(True, True, 0)]
+    assert weighted_specificity(windows) == pytest.approx(1 - 0.5 / 4.0)
+    assert judge_score(windows, 1).weighted_specificity == pytest.approx(0.875)
+    assert judge_score(windows, 1).false_positive_rate == pytest.approx(1 / 3)
+    # Unjudged or unweighted negatives don't count; with none left there is no estimate.
+    assert weighted_specificity([neg(None, 1.0), _scored(False, True)]) is None
+    assert judge_score([_scored(False, True)], 1).weighted_specificity is None
+
+
+def _distinct_peaks(monkeypatch):
+    def measure(runner, texts, ident):
+        return [Window(t, ["x", "y"], [int(t) / 100, 0.0]) for t in texts]
+
+    monkeypatch.setattr(
+        "openinterpretability.harness.explanation_scores.cut_windows", lambda r, t, n: t
+    )
+    monkeypatch.setattr("openinterpretability.harness.explanation_scores.measure_windows", measure)
+    return [str(i) for i in range(100)]
+
+
+def test_sample_heldout_importance_samples_detections_inactive_windows(toy_runner, monkeypatch):
+    texts = _distinct_peaks(monkeypatch)
+    seen = []
+
+    def proxy(windows):  # the explanation "matches" windows 30 to 39
+        seen.append(list(windows))
+        return [1.0 if 30 <= int(t) < 40 else 0.0 for t in windows]
+
+    kwargs = dict(seed=1, quantiles=3, per_quantile=2)
+    uniform = sample_heldout(toy_runner, texts, UNIT, 0.4, **kwargs)
+    assert uniform.inactive_sampling == "uniform"
+    assert all(w.weight is None for w in uniform.detection + uniform.fuzzing)
+
+    label = importance_sampling("enc")
+    sample = sample_heldout(toy_runner, texts, UNIT, 0.4, inactive_proxy=proxy,
+                            inactive_sampling=label, **kwargs)  # fmt: skip
+    assert sample.inactive_sampling == "importance:enc,gamma=0.2,T=0.1"
+    assert len(seen) == 1 and sorted(seen[0], key=int) == [str(i) for i in range(40)]
+    inactive = [w for w in sample.detection if w.peak < 0.4]
+    assert len(inactive) == 6 and all(w.weight is not None for w in inactive)
+    assert sum(30 <= int(w.text) < 40 for w in inactive) >= 4  # 10 of 40, but ~82% of q
+    assert all(w.weight is None for w in sample.detection if w.peak >= 0.4)
+    assert all(w.weight is None for w in sample.fuzzing)
+    assert not {w.text for w in sample.detection} & {w.text for w in sample.fuzzing}
+    # The active windows are drawn before the inactive ones, so they don't change.
+    active = sorted(w.text for w in sample.detection if w.peak >= 0.4)
+    assert active == sorted(w.text for w in uniform.detection if w.peak >= 0.4)
+
+    dead = sample_heldout(toy_runner, texts, UNIT, 2.0, seed=0, inactive_proxy=proxy)
+    assert len(dead.detection) == 25 and all(w.weight for w in dead.detection)
+
+
+def test_importance_sampled_scores_keep_their_weights(flow):
+    run("score", "--audit-file", "sub.json", "--corpus", "corpus.txt", "--seed", 3,
+        "--window-tokens", 8, "--quantiles", 2, "--per-quantile", 3, "--importance-sample",
+        "--emit-task", "score.task.json")  # fmt: skip
+    task = ScoringTask.model_validate_json((flow.path / "score.task.json").read_text())
+    assert task.inactive_sampling.startswith("importance:sentence-transformers/")
+    weights = [w.weight for w in task.detection]
+    assert any(w is not None for w in weights) and any(w is None for w in weights)
+    prompt = (flow.path / "score.detection.prompt.md").read_text()
+    assert "weight" not in prompt.lower()  # the judge never sees a weight
+
+    every = list(range(1, len(task.detection) + 1))
+    (flow.path / "score.detection.json").write_text(DetectionAnswer(active=every).model_dump_json())
+    (flow.path / "score.fuzzing.json").write_text(FuzzingAnswer(correct=[]).model_dump_json())
+    out = run("score", "--task", "score.task.json", "--judge-model", "external/judge",
+              "--embedding-model", "").output  # fmt: skip
+    assert "weighted specificity 0.00" in out  # it called every window active
+    scores = ExplanationScores.model_validate_json((flow.path / "score.scores.json").read_text())
+    assert scores.inactive_sampling == task.inactive_sampling
+    assert [w.weight for w in scores.detection_windows] == weights
+    assert scores.detection.weighted_specificity == 0.0
+
+
+def test_uniform_scores_say_so_and_have_no_weighted_specificity(flow):
+    run("score", "--audit-file", "sub.json", "--corpus", "corpus.txt", "--seed", 3,
+        "--window-tokens", 8, "--quantiles", 2, "--per-quantile", 3,
+        "--emit-task", "score.task.json")  # fmt: skip
+    (flow.path / "score.detection.json").write_text('{"active": [1]}')
+    (flow.path / "score.fuzzing.json").write_text('{"correct": []}')
+    out = run("score", "--task", "score.task.json", "--judge-model", "external/judge",
+              "--embedding-model", "").output  # fmt: skip
+    assert "weighted specificity" not in out
+    scores = ExplanationScores.model_validate_json((flow.path / "score.scores.json").read_text())
+    assert scores.inactive_sampling == "uniform" and scores.detection.weighted_specificity is None

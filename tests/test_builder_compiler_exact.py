@@ -15,6 +15,7 @@ from openinterpretability import __version__, record_schema
 from openinterpretability.builder import (
     charts,
     compiler,
+    experiment_view,
     palette,
     pieces,
     statuses,
@@ -170,7 +171,7 @@ def test_environment_and_owned_paths() -> None:
 
 def test_explanation_view_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     assert compiler.explanation_view(None, 2.0) is None
-    monkeypatch.setattr(compiler, "is_offensive", lambda text: "bad" in text)
+    monkeypatch.setattr(experiment_view, "is_offensive", lambda text: "bad" in text)
 
     def win(tokens, activations, label, judged, highlighted=(), text="ok"):
         return NS(
@@ -285,24 +286,26 @@ def test_experiment_view_exact(monkeypatch: pytest.MonkeyPatch) -> None:
 
     seen = {}
     monkeypatch.setattr(
-        compiler,
+        experiment_view,
         "record_wiring",
         lambda rec, rows: (seen.update(rec=rec, rows=rows), ("w1", "w2", True))[1],
     )
     monkeypatch.setattr(
-        compiler,
+        experiment_view,
         "wiring_view",
         lambda w, slug, studied: (
             f"{w}:{slug}" if w == "w1" and studied == {"models/org--m/L2/N3.html"} else None
         ),
     )
-    monkeypatch.setattr(compiler.charts, "histogram_bars", lambda h: f"bars:{h}")
-    monkeypatch.setattr(compiler.charts, "probe_chart", lambda v, m: f"probes:{v is verdict}:{m}")
-    monkeypatch.setattr(compiler.charts, "causal_chart", lambda c, cf: f"causal:{c}:{cf}")
-    monkeypatch.setattr(compiler.charts, "vocab_chart", lambda vl: f"vocab:{vl}")
-    monkeypatch.setattr(compiler, "token_heat", lambda ex, scale: (ex.text, scale))
-    monkeypatch.setattr(compiler, "is_offensive", lambda text: text.startswith("bad"))
-    monkeypatch.setattr(compiler, "explanation_view", lambda es, scale: (es, scale))
+    monkeypatch.setattr(experiment_view.charts, "histogram_bars", lambda h: f"bars:{h}")
+    monkeypatch.setattr(
+        experiment_view.charts, "probe_chart", lambda v, m: f"probes:{v is verdict}:{m}"
+    )
+    monkeypatch.setattr(experiment_view.charts, "causal_chart", lambda c, cf: f"causal:{c}:{cf}")
+    monkeypatch.setattr(experiment_view.charts, "vocab_chart", lambda vl: f"vocab:{vl}")
+    monkeypatch.setattr(experiment_view, "token_heat", lambda ex, scale: (ex.text, scale))
+    monkeypatch.setattr(experiment_view, "is_offensive", lambda text: text.startswith("bad"))
+    monkeypatch.setattr(experiment_view, "explanation_view", lambda es, scale: (es, scale))
     monkeypatch.setattr(compiler.sister_lib, "sister_source_href", lambda ref: f"href:{ref}")
 
     studied = {"models/org--m/L2/N3.html"}
@@ -480,22 +483,19 @@ def test_site_context_true_text_stats_agents_and_index(
     assert ctx_full["updated_at"] == t2
 
     # _true_text_stats
-    seen_export = {}
+    seen_table = {}
 
-    def fake_export(exps, out_dir, sources, *, with_json=True):
-        seen_export["args"] = (exps, out_dir, sources, with_json)
-        assert out_dir.exists()
-        return out_dir / "reg.parquet"
+    def fake_table(exps, sources, **kwargs):
+        seen_table["args"] = (exps, sources, kwargs)
+        return "table"
 
-    monkeypatch.setattr(compiler, "export_registry", fake_export)
+    monkeypatch.setattr(compiler, "records_to_table", fake_table)
     monkeypatch.setattr(compiler, "registry_stats", lambda pq, draws: {"pq": pq, "draws": draws})
     monkeypatch.setattr(compiler, "scrub", lambda data: {"scrubbed": data})
     stats = compiler._true_text_stats(["e"], ["d"], {"s": 1})
-    assert seen_export["args"][0] == ["e"]
-    assert seen_export["args"][2] == {"s": 1}
-    assert seen_export["args"][3] is False
-    assert not seen_export["args"][1].exists()  # TemporaryDirectory cleaned up
-    assert stats == {"scrubbed": {"pq": seen_export["args"][1] / "reg.parquet", "draws": ["d"]}}
+    # The held (slim) records, no record_json, no full load (#14151).
+    assert seen_table["args"] == (["e"], {"s": 1}, {"with_json": False, "full": False})
+    assert stats == {"scrubbed": {"pq": "table", "draws": ["d"]}}
 
     # _render_agents
     calls: list[tuple] = []
@@ -815,8 +815,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "_render_model",
-        lambda r, m, rows, studied, align, sisters, by_u: log.append(
-            ("render_model", r, m, rows, studied, align, sisters, by_u)
+        lambda r, m, rows, studied, align, sisters, by_u, kept: log.append(
+            ("render_model", r, m, rows, studied, align, sisters, by_u, kept)  # kept: cache off
         ),
     )
     monkeypatch.setattr(
@@ -956,6 +956,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         {"al": 1},
         ({"sr": 1}, {"st": [e1]}, {"hr": 1}),
         {"by_u": ("d1", "st1")},
+        None,  # the page cache is off in tests (conftest)
     )
     assert by_tag["sister_pages"] == (
         "sister_pages",

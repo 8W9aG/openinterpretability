@@ -32,6 +32,7 @@ class TaskWindow(BaseModel):
     text: str
     tokens: list[str]
     highlighted: list[int] = Field(default_factory=list)
+    weight: float | None = None  # importance weight; the judge prompt never shows it (#3595)
 
 
 class ScoringTask(BaseModel):
@@ -59,6 +60,7 @@ class ScoringTask(BaseModel):
     fuzzing: list[TaskWindow]
     controls: list[ControlTask] = Field(default_factory=list)  # judged on the same windows
     fuzzing_decoys: str | None = None  # "matched-shape" since issue #3505 (ExplanationScores)
+    inactive_sampling: str | None = None  # "uniform" or "importance:…" (#3595)
     costs: ExperimentCosts | None = None  # of drawing the windows
 
 

@@ -423,6 +423,31 @@ def test_footer_links_repo_and_contact(tmp_path):
     assert linked == {email}
 
 
+def _unit_files(site: Path) -> dict[str, bytes]:
+    """Each unit page and experiment page under ``site``, by its path in the site."""
+    pages = [p for p in site.glob("models/*/L*/N*.html") if p.stem != "index"]
+    pages += [e for p in pages for e in experiment_pages(p)]
+    return {p.relative_to(site).as_posix(): p.read_bytes() for p in pages}
+
+
+def test_a_new_record_leaves_the_other_units_pages_byte_equal(tmp_path, record, records):
+    # The page cache keeps a unit's pages when its own inputs are unchanged (#13791). So a
+    # record on another unit, on a later day, must not change them. So no site-wide value
+    # is on a unit page, such as the footer's "Registry updated" date.
+    compile_site(records, tmp_path / "before")
+    later = experiment(record, idx=5, status="REJECTED", counts=(3, 3, 1, 3), hours=72)
+    compile_site([*records, later], tmp_path / "after")
+    before, after = _unit_files(tmp_path / "before"), _unit_files(tmp_path / "after")
+    new = {rel for rel in after if rel.split("/")[3].split("-")[0].removesuffix(".html") == "N5"}
+    assert len(before) == 6 and len(new) == 2  # 3 units with 4 records; N5 and its record
+    assert {rel: after[rel] for rel in after.keys() - new} == before
+    # The site-wide pages still give the date, and it moved to the new record's day.
+    day = later.verdict.timestamp.strftime("%Y-%m-%d")
+    for page in ("index.html", "models/index.html"):
+        assert f"Registry updated {day}" in (tmp_path / "after" / page).read_text()
+    assert not any(b"Registry updated" in html for html in after.values())
+
+
 def test_every_page_links_the_x_account(tmp_path):
     from openinterpretability.core.project import project_links
 
@@ -784,7 +809,7 @@ def test_input_attribution_rendered(tmp_path, record):
 
 
 def test_token_heat_windows_long_snippets_around_the_peak():
-    from openinterpretability.builder.compiler import token_heat
+    from openinterpretability.builder.heat import token_heat
     from openinterpretability.core.schemas import ActivatingExample
 
     acts = [0.0] * 100

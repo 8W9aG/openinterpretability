@@ -35,6 +35,7 @@ import hashlib
 import json
 import shutil
 from collections.abc import Iterator, Mapping, Sequence
+from contextlib import nullcontext
 from pathlib import Path
 
 import pyarrow as pa
@@ -282,7 +283,11 @@ BATCH_ROWS = 64  # rows per Arrow batch: one batch's full records are in memory 
 
 
 def records_to_table(
-    experiments: Sequence[Experiment], corpus_sources: Sources = None, *, with_json: bool = True
+    experiments: Sequence[Experiment],
+    corpus_sources: Sources = None,
+    *,
+    with_json: bool = True,
+    full: bool = True,
 ) -> pa.Table:
     """The registry table: one row per experiment, in a fixed order (:func:`record_batches`).
 
@@ -290,6 +295,8 @@ def records_to_table(
         experiments: The site-tree experiments to export.
         corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
         with_json: When ``True``, include the ``record_json`` column.
+        full: When ``False``, make the rows from the records that the experiments hold, which
+            can be slim (:func:`record_batches`).
 
     Returns:
         PyArrow table with one row per experiment in deterministic unit order.
@@ -299,8 +306,8 @@ def records_to_table(
         0
     """
     schema = registry_schema(with_json)
-    return pa.Table.from_batches(list(record_batches(experiments, corpus_sources, with_json)),
-                                 schema=schema)  # fmt: skip
+    batches = record_batches(experiments, corpus_sources, with_json, full=full)
+    return pa.Table.from_batches(list(batches), schema=schema)
 
 
 def registry_schema(with_json: bool = True) -> pa.Schema:
@@ -321,8 +328,13 @@ def registry_schema(with_json: bool = True) -> pa.Schema:
     return REGISTRY_SCHEMA.remove(REGISTRY_SCHEMA.get_field_index("record_json"))
 
 
-def record_batches(experiments: Sequence[Experiment], corpus_sources: Sources = None,
-                   with_json: bool = True) -> Iterator[pa.RecordBatch]:  # fmt: skip
+def record_batches(
+    experiments: Sequence[Experiment],
+    corpus_sources: Sources = None,
+    with_json: bool = True,
+    *,
+    full: bool = True,
+) -> Iterator[pa.RecordBatch]:
     """The registry's rows in their fixed order, :data:`BATCH_ROWS` at a time.
 
     The ``model_mlp_width`` column is filled for old records that do not give a width.
@@ -330,10 +342,16 @@ def record_batches(experiments: Sequence[Experiment], corpus_sources: Sources = 
     ``False``. Each batch loads its records in full and adds their JSON. So only one batch's
     JSON is in memory at a time. Holding all of it took about 3 GiB in a build (#4652).
 
+    With ``full`` set to ``False``, no record is loaded again. Each row comes from the
+    record that its experiment holds. For a slim record (``slim.py``), the columns of the
+    fields that ``slim.UNIT_PAGE_ONLY`` empties are then null. The site's statistics read
+    no such column (``registry_stats.STATS_COLUMNS``), so they use this (#14151).
+
     Args:
         experiments: The site-tree experiments to export in sorted order.
         corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
         with_json: When ``True``, include ``record_json`` in each batch.
+        full: When ``True``, load each slim record in full for its row.
 
     Yields:
         PyArrow record batches of at most :data:`BATCH_ROWS` rows in fixed unit order.
@@ -347,10 +365,11 @@ def record_batches(experiments: Sequence[Experiment], corpus_sources: Sources = 
     schema = registry_schema(with_json)
     for start in range(0, len(order), BATCH_ROWS):
         chunk = order[start : start + BATCH_ROWS]
-        with full_records(chunk):  # a slim record lacks some columns' evidence (slim.py)
-            full = [_with_width(experiment_row(e, corpus_sources, with_json=with_json), widths)
+        # A slim record lacks some columns' evidence (slim.py).
+        with full_records(chunk) if full else nullcontext():
+            rows = [_with_width(experiment_row(e, corpus_sources, with_json=with_json), widths)
                     for e in chunk]  # fmt: skip
-        yield pa.RecordBatch.from_pylist(full, schema=schema)
+        yield pa.RecordBatch.from_pylist(rows, schema=schema)
 
 
 def _row_order(row: dict) -> tuple:

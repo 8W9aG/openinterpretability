@@ -22,8 +22,14 @@
     62–69%, against nulls of 84–92%. With both models scanned on pile-10k, no pair differs
     from its null, with p from 0.48 to 0.995.
   media: [control]
+- section: On one corpus, the models differ about as much as untrained networks
+  text: >-
+    Placed again from one fixed corpus, five of six pairs still differ at 7 regions. But
+    four of six pairs of untrained twins differ too, and the two Qwen models, which share a
+    tokenizer, differ in neither (p = 0.144 trained, 0.358 untrained).
+  media: [fixed]
 - section: Conclusion
   text: >-
-    On this evidence the studied poles of the four models cover the same concepts, and the
-    map can't yet tell the models apart once the corpus is fixed. An untrained-network
-    control is still to run. {link}
+    Training moves a model's poles: three of four models differ from their untrained twin.
+    But the map can't yet attribute a difference between two models to what they learned.
+    {link}

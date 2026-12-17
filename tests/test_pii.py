@@ -232,7 +232,7 @@ def test_the_evidence_numbers_come_from_the_true_probe_text(tmp_path, record, mo
     real_stats = compiler.registry_stats
 
     def stats_spy(parquet, draws=()):
-        explanations.extend(pq.read_table(parquet)["explanation"].to_pylist())
+        explanations.extend(parquet["explanation"].to_pylist())  # a table, not a file (#14151)
         return real_stats(parquet, draws)
 
     monkeypatch.setattr(compiler, "build_tree", spy)
