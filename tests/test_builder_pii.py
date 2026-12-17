@@ -104,3 +104,42 @@ def test_scrub_record_redacts_input_attribution_tokens(no_cache, record):
     (found,) = scrubbed.submission.input_attribution.examples
     assert found.peak_token == REMOVED_TOKEN
     assert [t.token for t in found.top] == [REMOVED_TOKEN]
+
+
+@pytest.fixture
+def finalizers(monkeypatch):
+    """The saves that ``keep_spans`` registers, recorded in place of ``Finalize``."""
+    registered = []
+    monkeypatch.setattr(registry_pii, "Finalize", lambda *a, **kw: registered.append((a, kw)))
+    monkeypatch.setattr(registry_pii, "_kept_in", set())
+    return registered
+
+
+def test_a_forked_child_registers_the_save_of_its_matches_once(monkeypatch, finalizers):
+    monkeypatch.setattr(registry_pii.multiprocessing, "parent_process", lambda: object())
+    registry_pii.keep_spans()
+    registry_pii.keep_spans()  # each page calls it: one save at the child's exit is enough
+    assert finalizers == [((None, pii.save_spans), {"exitpriority": 0})]
+
+
+def test_the_parent_registers_no_save(finalizers):
+    registry_pii.keep_spans()  # the test process has no parent process: compile_site saves
+    assert finalizers == []
+
+
+def test_a_new_child_registers_its_own_save(monkeypatch, finalizers):
+    monkeypatch.setattr(registry_pii.multiprocessing, "parent_process", lambda: object())
+    for pid in (101, 102):  # a pid recorded by an earlier child does not stop the next one
+        monkeypatch.setattr(registry_pii.os, "getpid", lambda pid=pid: pid)
+        registry_pii.keep_spans()
+    assert len(finalizers) == 2
+
+
+def test_every_forked_step_of_the_build_keeps_its_matches(tmp_path, record, monkeypatch):
+    from openinterpretability.builder import compiler
+
+    calls = []
+    monkeypatch.setattr(compiler, "keep_spans", lambda: calls.append(1))
+    compiler.compile_site([record], tmp_path / "site")
+    # The true-text statistics, the published export and the one unit page (#13791).
+    assert len(calls) == 3

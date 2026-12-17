@@ -46,7 +46,7 @@ from openinterpretability.builder.parquet_export import export_draws, export_reg
 from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.pole_scans import pole_scans
 from openinterpretability.builder.recent import recent_experiments
-from openinterpretability.builder.registry_pii import scrub_experiments
+from openinterpretability.builder.registry_pii import keep_spans, scrub_experiments
 from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
 from openinterpretability.builder.sections import render_reference_pages, stats_for_pages
 from openinterpretability.builder.significance import P_USEFUL
@@ -274,9 +274,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
             lambda: _true_text_stats(experiments, draws, corpus_sources), jobs
         )
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
-        parquet = in_background(
-            lambda: export_registry(experiments, output_dir, corpus_sources), jobs
-        )
+        parquet = in_background(lambda: _published_export(experiments, output_dir, corpus_sources),
+                                jobs)  # fmt: skip
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 
@@ -332,9 +331,22 @@ def _true_text_stats(experiments, draws, corpus_sources) -> dict:
         draws: Random draw rows counted in the registry summary.
         corpus_sources: Fallback corpus metadata passed to ``export_registry``.
     """
+    keep_spans()  # it runs in a forked child (in_background)
     with TemporaryDirectory() as unpublished:
         true_text = export_registry(experiments, Path(unpublished), corpus_sources, with_json=False)
         return scrub(registry_stats(true_text, draws))
+
+
+def _published_export(experiments, output_dir: Path, corpus_sources) -> Path:
+    """Write the published registry parquet, and keep the matches its scrub finds (#13791).
+
+    Args:
+        experiments: Scrubbed experiments; their full records are scrubbed as they load.
+        output_dir: The site root directory where ``data/`` files are written.
+        corpus_sources: Fallback corpus metadata passed to ``export_registry``.
+    """
+    keep_spans()  # it runs in a forked child (in_background)
+    return export_registry(experiments, output_dir, corpus_sources)
 
 
 def _render_agents(render, experiments, output_dir, report) -> list:
@@ -414,6 +426,7 @@ def _render_unit_page(
         stops: Stop records keyed by unit href.
     """
     sister_rows, tests, head_rows = sisters
+    keep_spans()  # a page worker is a forked child (render_in_parallel)
     with full_records(neuron.experiments):  # only this unit's evidence in memory (#4652)
         circuit = circuit_of.get(neuron.href)
         for rank, e in enumerate(neuron.experiments, 1):
