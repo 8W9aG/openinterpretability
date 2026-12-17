@@ -71,7 +71,7 @@ def _container(obj: Any, active: set[int]) -> Any:
         return [type(obj).__name__, _plain(content, active)]
     if isinstance(obj, Mapping):
         pairs = [(_text(_plain(k, active)), _plain(v, active)) for k, v in obj.items()]
-        return {"map": sorted(pairs, key=lambda pair: pair[0])}
+        return {"map": dict(pairs)}  # each key is text, which _text sorts
     if isinstance(obj, list | tuple):
         return [_plain(v, active) for v in obj]
     if isinstance(obj, set | frozenset):
@@ -85,7 +85,7 @@ def _text(data: Any) -> str:
     Args:
         data: The JSON data.
     """
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), default=str)
+    return json.dumps(data, sort_keys=True, separators=(",", ":"))
 
 
 def _file_sha(path: Path) -> str | None:

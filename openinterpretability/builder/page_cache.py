@@ -35,6 +35,7 @@ import zlib
 from collections.abc import Callable, Iterable, Mapping
 from importlib import metadata
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from jinja2 import Environment, meta
@@ -149,7 +150,7 @@ def _is_code(value: Any) -> bool:
     Args:
         value: The value to test.
     """
-    return callable(value) or type(value).__name__ == "module"
+    return callable(value) or isinstance(value, ModuleType)
 
 
 class UnitPageCache:
@@ -245,5 +246,5 @@ class UnitPageCache:
         keep = {self._file(href).name for href in self.units}
         gone = [p for p in self.folder.iterdir() if p.name not in keep]
         for path in gone:
-            path.unlink(missing_ok=True)
+            path.unlink()
         return len(gone)

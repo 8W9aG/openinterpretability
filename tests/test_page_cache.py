@@ -1,5 +1,7 @@
 """The unit-page cache: an incremental build equals a full build (#13791)."""
 
+import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -7,7 +9,7 @@ import pytest
 
 from openinterpretability.builder import compiler, page_cache, tracked
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.page_cache import UnitPageCache
+from openinterpretability.builder.page_cache import UnitPageCache, site_digest, template_names
 from openinterpretability.builder.tracked import Tracked, changed, digest
 from openinterpretability.core.partners import CorrelatedNeuron
 from tests.test_compiler import experiment
@@ -182,8 +184,24 @@ def test_digest_reads_a_files_bytes_and_breaks_cycles(tmp_path):
     loop = []
     loop.append(loop)
     assert digest(loop) == digest([[]]) or digest(loop)  # no recursion error
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="no stable content for a function"):
         digest(lambda: 0)
+    assert digest({"b": 1, "a": 2}) == digest({"a": 2, "b": 1})
+    assert tracked._key_text(("m/L0/N1", 2)) == '{"tuple":["m/L0/N1",2]}'
+
+
+def test_the_site_digest_covers_the_data_that_a_unit_page_names(tmp_path):
+    from jinja2 import DictLoader, Environment
+
+    pages = dict.fromkeys(page_cache.UNIT_TEMPLATES, "{{ x }}{{ f() }}{{ m }}{{ updated_at }}")
+    env = Environment(loader=DictLoader(pages), autoescape=True)
+    assert template_names(env, page_cache.UNIT_TEMPLATES) == {"x", "f", "m", "updated_at"}
+    site = site_digest(env, {"x": 1, "f": len, "m": json, "updated_at": "a", "y": 0})
+    assert site == site_digest(env, {"x": 1, "f": max, "m": os, "updated_at": "b", "y": 1})
+    assert site != site_digest(env, {"x": 2, "f": len, "m": json, "updated_at": "a"})
+    assert page_cache._is_code(json) and not page_cache._is_code("json")
+    kept = UnitPageCache(tmp_path / "a" / "b", "site")  # makes the missing parent folder
+    assert kept.folder.is_dir() and kept.prune() == 0
 
 
 def test_a_broken_cache_file_renders_again(tmp_path):
