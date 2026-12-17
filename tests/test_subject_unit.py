@@ -24,9 +24,13 @@ class _Tokenizer:
 
     def __init__(self, split: set[str]):
         self.split = split
+        self.ids = {}
 
     def encode(self, text, add_special_tokens=False):
-        return [1, 2] if text.strip() in self.split else [hash(text) % 1000]
+        """Each text gets its own fixed id from 3 up, not one from ``hash`` (#13829)."""
+        if text.strip() in self.split:
+            return [1, 2]
+        return [self.ids.setdefault(text, len(self.ids) + 3)]
 
 
 def test_candidates_drop_multi_token_units_and_family_pairs():
