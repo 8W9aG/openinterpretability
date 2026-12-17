@@ -369,3 +369,27 @@
 {"table": "correlation", "predictor": "change_norm", "outcome": "counted", "reports": 8, "rho": 0.238095, "p": 0.582143}
 {"table": "correlation", "predictor": "token_kl", "outcome": "flipped", "reports": 8, "rho": -0.142857, "p": 0.752034}
 {"table": "correlation", "predictor": "token_kl", "outcome": "counted", "reports": 8, "rho": -0.095238, "p": 0.840129}
+{"table": "transfer", "arm": "patch", "group": "new_first", "side": "failure", "n": 13287, "right": 11914, "share": 0.8967, "lo": 0.8914, "hi": 0.9017, "family_unit": 319}
+{"table": "transfer", "arm": "patch", "group": "new_first", "side": "keep", "n": 2660, "right": 2647, "share": 0.9951, "lo": 0.9917, "hi": 0.9971, "family_unit": 9}
+{"table": "transfer", "arm": "patch", "group": "new_subject", "side": "failure", "n": 9788, "right": 6100, "share": 0.6232, "lo": 0.6136, "hi": 0.6328, "family_unit": 2111}
+{"table": "transfer", "arm": "patch", "group": "new_subject", "side": "keep", "n": 1762, "right": 1554, "share": 0.882, "lo": 0.866, "hi": 0.8962, "family_unit": 207}
+{"table": "transfer", "arm": "patch", "group": "new_unit", "side": "failure", "n": 12477, "right": 152, "share": 0.0122, "lo": 0.0104, "hi": 0.0143, "family_unit": 7535}
+{"table": "transfer", "arm": "patch", "group": "new_unit", "side": "keep", "n": 144, "right": 29, "share": 0.2014, "lo": 0.144, "hi": 0.2743, "family_unit": 70}
+{"table": "transfer", "arm": "patch", "group": "single", "side": "failure", "n": 60, "right": 33, "share": 0.55, "lo": 0.4249, "hi": 0.6691, "family_unit": 16}
+{"table": "transfer", "arm": "patch", "group": "single", "side": "keep", "n": 11, "right": 10, "share": 0.9091, "lo": 0.6226, "hi": 0.9838, "family_unit": 1}
+{"table": "transfer", "arm": "refit", "group": "new_first", "side": "failure", "n": 13287, "right": 11954, "share": 0.8997, "lo": 0.8945, "hi": 0.9047, "family_unit": 692}
+{"table": "transfer", "arm": "refit", "group": "new_first", "side": "keep", "n": 2660, "right": 2606, "share": 0.9797, "lo": 0.9736, "hi": 0.9844, "family_unit": 50}
+{"table": "transfer", "arm": "refit", "group": "new_subject", "side": "failure", "n": 9788, "right": 5838, "share": 0.5964, "lo": 0.5867, "hi": 0.6061, "family_unit": 2875}
+{"table": "transfer", "arm": "refit", "group": "new_subject", "side": "keep", "n": 1762, "right": 1532, "share": 0.8695, "lo": 0.8529, "hi": 0.8844, "family_unit": 230}
+{"table": "transfer", "arm": "refit", "group": "new_unit", "side": "failure", "n": 12477, "right": 96, "share": 0.0077, "lo": 0.0063, "hi": 0.0094, "family_unit": 8759}
+{"table": "transfer", "arm": "refit", "group": "new_unit", "side": "keep", "n": 144, "right": 5, "share": 0.0347, "lo": 0.0149, "hi": 0.0787, "family_unit": 108}
+{"table": "transfer", "arm": "refit", "group": "single", "side": "failure", "n": 60, "right": 30, "share": 0.5, "lo": 0.3773, "hi": 0.6227, "family_unit": 21}
+{"table": "transfer", "arm": "refit", "group": "single", "side": "keep", "n": 11, "right": 7, "share": 0.6364, "lo": 0.3538, "hi": 0.8483, "family_unit": 4}
+{"table": "transfer", "arm": "null", "group": "new_first", "side": "failure", "n": 13287, "seeds": 5, "share": 0.0058, "lo": 0.0035, "hi": 0.0123}
+{"table": "transfer", "arm": "null", "group": "new_first", "side": "keep", "n": 2660, "seeds": 5, "share": 0.9946, "lo": 0.9898, "hi": 0.9981}
+{"table": "transfer", "arm": "null", "group": "new_subject", "side": "failure", "n": 9788, "seeds": 5, "share": 0.0025, "lo": 0.0005, "hi": 0.0082}
+{"table": "transfer", "arm": "null", "group": "new_subject", "side": "keep", "n": 1762, "seeds": 5, "share": 0.9935, "lo": 0.9886, "hi": 0.9972}
+{"table": "transfer", "arm": "null", "group": "new_unit", "side": "failure", "n": 12477, "seeds": 5, "share": 0.0035, "lo": 0.0004, "hi": 0.0066}
+{"table": "transfer", "arm": "null", "group": "new_unit", "side": "keep", "n": 144, "seeds": 5, "share": 0.9556, "lo": 0.9167, "hi": 0.9792}
+{"table": "transfer", "arm": "null", "group": "single", "side": "failure", "n": 60, "seeds": 5, "share": 0.0033, "lo": 0.0, "hi": 0.0167}
+{"table": "transfer", "arm": "null", "group": "single", "side": "keep", "n": 11, "seeds": 5, "share": 0.7637, "lo": 0.6364, "hi": 1.0}

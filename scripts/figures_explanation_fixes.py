@@ -385,7 +385,7 @@ def transfer(rows: list[dict]) -> Figure:
     arms = [a for a in TRANSFER_ARMS if any(k[0] == a[0] for k in got)]
     share = {k: v["share"] for k, v in got.items()}
     fig = Figure(
-        [f"The copy fix repairs {share[('patch', 'new_subject', 'failure')]:.0%} of new "
+        [f"The copy patch fixes {share[('patch', 'new_subject', 'failure')]:.0%} of new "
          "subjects with a family unit, and "
          f"{share[('patch', 'new_unit', 'failure')]:.0%} with a new unit"],
         ["Each row is a group of prompts that the fix never saw. A line is a 95% interval "

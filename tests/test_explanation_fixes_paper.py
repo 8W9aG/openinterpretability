@@ -230,7 +230,7 @@ def test_build_adds_the_transfer_figure_only_with_transfer_rows():
     figs = {name: fig.render() for name, fig in fx.build(_rows() + _transfer()).items()}
     assert "transfer.svg" in figs
     svg = figs["transfer.svg"]
-    assert "repairs 60% of new subjects with a family unit, and 60% with a new unit" in svg
+    assert "fixes 60% of new subjects with a family unit, and 60% with a new unit" in svg
     assert "the fixed patch" in svg and "matched random change" in svg
     assert "the widened refit" not in svg  # no refit rows, so no refit key
     rows = [

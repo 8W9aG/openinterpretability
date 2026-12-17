@@ -376,7 +376,7 @@ def transfer(pairs: Path, out: Path, patch_id: str, draft: Path | None, wiki_dir
         click.echo(f"{name}: " + ", ".join(f"{t['group']}/{t['side']} {t['share']:.3f}"
                                           for t in tallies if t["arm"] == name))  # fmt: skip
     meta = {"table": "metadata", "issue": 13748, "patch": patch_id, "pairs": str(pairs),
-            "null_seeds": NULL_SEEDS, "draft": str(draft) if draft else None,
+            "null_seeds": NULL_SEEDS, "draft": draft.name if draft else None,
             "dropped_subjects": sorted(fitted)}  # fmt: skip
     write_rows(out, [meta, *tallies])
 
