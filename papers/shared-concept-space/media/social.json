@@ -18,6 +18,12 @@
     "social-coverage.png"
    ]
   },
+  "fixed": {
+   "sha256": "a97f2dfcd1d1fdf9ce8c42cb1c6ec5660cadd76fc343739fd22b9ce75a15b612",
+   "files": [
+    "social-fixed.png"
+   ]
+  },
   "overlap": {
    "sha256": "1cc6474230e5cf9bbee9f7e5021aa0a5bc72e93e65621fd96bb820b392b68c8b",
    "files": [

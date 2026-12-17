@@ -1,6 +1,7 @@
 """The site's stylesheet, built with Tailwind's CLI (labinacan.site.css, #3282)."""
 
 import json
+import re
 
 import pytest
 from labinacan.site import css
@@ -8,10 +9,20 @@ from labinacan.site import css
 from openinterpretability.builder import palette
 
 
-def test_the_config_holds_the_palette_and_the_fonts():
+def config_json(text: str) -> dict:
+    """The Tailwind config ``text`` as JSON, with each ``require("x")`` read as ``"x"``.
+
+    labinacan 0.1.21 loads the plugins with ``require()`` calls, which JSON can't hold.
+    """
+    body = text.removeprefix("module.exports = ").removesuffix(";\n")
+    return json.loads(re.sub(r'require\(("[^"]+")\)', r"\1", body))
+
+
+def test_the_config_holds_the_palette_the_fonts_and_the_plugins():
     text = css.config(["classes.txt"], palette.tailwind_colors())
     assert text.startswith("module.exports = ") and text.endswith(";\n")
-    conf = json.loads(text.removeprefix("module.exports = ").removesuffix(";\n"))
+    conf = config_json(text)
+    assert conf["plugins"] == css.PLUGINS
     assert conf["content"] == ["classes.txt"]
     assert conf["theme"]["extend"]["colors"] == palette.tailwind_colors()
     assert conf["theme"]["extend"]["fontFamily"] == css.FONTS
@@ -65,13 +76,12 @@ def test_search_loads_only_when_used():
 def test_the_site_has_one_content_column():
     # #5726: one width, set in labinacan.site.css. No template caps a part of the page at
     # its own width, and the widest fixed figures fit the column at their natural size.
-    import re
     from pathlib import Path
 
     from openinterpretability.builder import charts, dashboard
 
-    text = css.config([], {}).removeprefix("module.exports = ").removesuffix(";\n")
-    assert json.loads(text)["theme"]["extend"]["maxWidth"] == {"column": "60rem", "page": "62rem"}
+    widths = config_json(css.config([], {}))["theme"]["extend"]["maxWidth"]
+    assert widths == {"column": "60rem", "page": "62rem"}
     folders = (Path(palette.__file__).parent / "templates", Path(css.__file__).parent / "templates")
     caps = re.compile(r"max-w-([3-7]xl|prose)\b")  # a tooltip may keep max-w-xs
     pages = [f for folder in folders for f in folder.glob("*.html")]

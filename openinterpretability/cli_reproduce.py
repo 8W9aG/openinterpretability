@@ -13,8 +13,10 @@ from openinterpretability.cli_reproduce_helpers import (
     _chosen_records,
     _rebuild_hint,  # noqa: F401
     _Reproducer,
+    _shard,
     _step_summary,
     _summary,
+    shard_of,
 )
 from openinterpretability.core.paths import experiments_dir
 
@@ -96,6 +98,13 @@ from openinterpretability.core.paths import experiments_dir
     help="Records signed by a key listed here skip reproduction. With --base-ref the file "
     "is read from that ref, so a branch can't add its own key.",
 )
+@click.option(
+    "--shard",
+    callback=lambda _ctx, _param, value: _shard(value),
+    metavar="I/N",
+    help="Reproduce only shard I of N: every N-th of the chosen records, in path order, "
+    "from the I-th. CI splits a large pull request across runners this way (#13618).",
+)
 def reproduce(
     records,
     base_ref,
@@ -111,6 +120,7 @@ def reproduce(
     allowed_models,
     model_slugs,
     allowed_signers,
+    shard,
 ):
     """Re-run experiment and explanation records against their pinned model (no LLM calls).
 
@@ -135,6 +145,7 @@ def reproduce(
         allowed_models: Allowed Hugging Face model IDs, or empty for any model.
         model_slugs: Model-slug directory names to restrict reproduction to, or empty for all.
         allowed_signers: Path to the ``allowed_signers`` file.
+        shard: ``(i, n)`` to reproduce only shard ``i`` of ``n``, or ``None`` for all.
     """
     import os
 
@@ -144,6 +155,9 @@ def reproduce(
     from openinterpretability.signing import allowed_signers_text, landing_times
 
     paths = _chosen_records(records, base_ref, sample, sample_date, wiki_dir, model_slugs)
+    if shard is not None:
+        paths = shard_of(paths, *shard)
+        click.echo(f"Shard {shard[0]} of {shard[1]}: {len(paths)} record(s).")
     if not paths:
         click.echo("No records to reproduce.")
         return

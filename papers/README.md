@@ -2,6 +2,10 @@
 
 Each folder holds one paper. `README.md` is the paper, `results.jsonl` is its recorded output, and `media/` holds its figures. `scripts/paper_figures.py` draws the figures from the results, and a test fails if they differ. The site's Research section publishes the papers listed here, newest first, by the date before each one: the day it was first published. The `write-paper` skill describes how to write one. The papers (text and figures) are under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/), the same licence as the records. Each paper's `CITATION.cff` gives it as `license: CC-BY-4.0`, and `scripts/papers.py check` fails a paper without it.
 
+- 2026-12-17: [Random keep-sets and sparse recovery do not find an answer's units faster than a greedy search](compressed-sensing-units/README.md)
+- 2026-12-17: [Do the superposition finders recover the true features of a toy model?](toy-superposition-finders/README.md)
+- 2026-12-16: [Does gradient routing plant a neuron that an explanation review can name?](gradient-routing-control/README.md)
+- 2026-12-16: [Do neuron explanations predict weak activations?](below-the-line/README.md)
 - 2026-12-16: [When Pythia-70m learns to copy the first clause's unit](days-development/README.md)
 - 2026-12-13: [Does an explanation choose a better site for a fix? First results on Pythia-70m's copy errors](explanation-guided-fixes/README.md)
 - 2026-12-12: [Do neurons become more specific as language models grow?](size-specificity/README.md)

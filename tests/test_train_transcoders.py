@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import click
 import pytest
 import torch
 from click.testing import CliRunner
@@ -26,6 +27,7 @@ _SPEC = importlib.util.spec_from_file_location(
 tt = sys.modules["train_transcoders"] = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(tt)
 helpers = sys.modules["train_transcoders_helpers"]
+THRESHOLD_SCALES = sys.modules["topk_transcoder"].THRESHOLD_SCALES
 
 
 def _settings(out: Path, **changes):
@@ -73,6 +75,12 @@ def test_trains_and_exports_each_architecture(arch, request, tmp_path):
         assert weights["W_enc"].shape == (32, 16)  # [d_in, width], d_in read from the hooks
         assert weights["W_dec"].shape == (16, 32)
         assert weights["W_skip"].shape == (32, 32)
+        threshold = weights["threshold"]
+        assert threshold.shape == (16,)
+        assert stats["threshold"]["scale"] in THRESHOLD_SCALES
+        assert stats["threshold"]["rule"] == "per-latent top-k firing rate, times one scale"
+        assert stats["threshold"]["median"] == pytest.approx(float(threshold.median()), abs=1e-4)
+        assert stats["threshold"]["max"] == pytest.approx(float(threshold.max()), abs=1e-4)
     log = [json.loads(line) for line in (tmp_path / "train.jsonl").read_text().splitlines()]
     assert len(log) == 4 * runner.n_layers  # 8 rows, 2 per forward pass
     assert all(row["device_name"] == "cpu" and row["seconds"] >= 0 for row in log)
@@ -257,7 +265,46 @@ def test_main_rejects_nonpositive_checkpoint_every(tmp_path):
     assert "checkpoint-every" in result.output
 
 
-COLAB_NOTEBOOK = SCRIPTS / "train_transcoders_qwen2.5-1.5b_colab.ipynb"
+# Each Colab notebook, with the values that its cells must give. These are the GPU in
+# the notebook's metadata, the text that its intro must contain, and the run's settings.
+COLAB_NOTEBOOKS = {
+    "qwen2.5-1.5b": dict(
+        path=SCRIPTS / "train_transcoders_qwen2.5-1.5b_colab.ipynb",
+        gpu="A100",
+        intro=("A100", "H100", "3.5 hours", "12,241 s"),
+        run="qwen2.5-1.5b-transcoders",
+        model="Qwen/Qwen2.5-1.5B",
+        seq_len=1024,
+        width=24_576,
+    ),
+    "gpt2": dict(
+        path=SCRIPTS / "train_transcoders_gpt2_colab.ipynb",
+        gpu="H100",
+        intro=("H100", "5 minutes", "position 128", "sackfield/gpt2-small-transcoders-1024"),
+        run="gpt2-small-transcoders-1024",
+        model="openai-community/gpt2",
+        seq_len=1024,
+        width=24_576,
+    ),
+    "pythia-70m": dict(
+        path=SCRIPTS / "train_transcoders_pythia-70m_colab.ipynb",
+        gpu="H100",
+        intro=(
+            "H100",
+            "1 minute",
+            "parallel block",
+            "pythia-70m-deduped",
+            "sackfield/pythia-70m-transcoders",
+        ),
+        run="pythia-70m-transcoders",
+        model="EleutherAI/pythia-70m",
+        seq_len=1024,
+        width=8_192,
+    ),
+}
+colab_notebooks = pytest.mark.parametrize(
+    "notebook", COLAB_NOTEBOOKS.values(), ids=COLAB_NOTEBOOKS.keys()
+)
 
 
 def _cell_source(cell: dict) -> str:
@@ -301,21 +348,20 @@ def test_mlp_io_disables_use_cache_and_stages_on_cpu(tiny_gpt2, monkeypatch):
     assert "use_cache" not in seen_kwargs[-1]
 
 
-def test_qwen15b_colab_notebook_structure_and_empty_outputs():
-    raw = COLAB_NOTEBOOK.read_bytes()
+@colab_notebooks
+def test_colab_notebook_structure_and_empty_outputs(notebook):
+    raw = notebook["path"].read_bytes()
     assert raw.endswith(b"\n")
     nb = json.loads(raw.decode("utf-8"))
     assert nb["nbformat"] == 4
     assert nb["metadata"]["accelerator"] == "GPU"
-    assert nb["metadata"]["colab"]["gpuType"] == "A100"
+    assert nb["metadata"]["colab"]["gpuType"] == notebook["gpu"]
 
     cells = nb["cells"]
     assert cells[0]["cell_type"] == "markdown"
     intro = _cell_source(cells[0])
-    assert "A100" in intro
-    assert "H100" in intro
-    assert "3.5 hours" in intro
-    assert "12,241 s" in intro
+    for text in notebook["intro"]:
+        assert text in intro
     assert "MyDrive/openinterpretability/corpus.jsonl" in intro
 
     code_cells = [cell for cell in cells if cell["cell_type"] == "code"]
@@ -325,8 +371,9 @@ def test_qwen15b_colab_notebook_structure_and_empty_outputs():
         assert cell["execution_count"] is None
 
 
-def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
-    nb = json.loads(COLAB_NOTEBOOK.read_text(encoding="utf-8"))
+@colab_notebooks
+def test_colab_notebook_command_matches_trainer(notebook, tmp_path):
+    nb = json.loads(notebook["path"].read_text(encoding="utf-8"))
     code_cells = [cell for cell in nb["cells"] if cell["cell_type"] == "code"]
     settings_code = _python_lines(code_cells[0])
     train_code = _python_lines(code_cells[3])
@@ -350,8 +397,8 @@ def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
 
     first = json.loads(subprocess.check_output([sys.executable, str(probe)], text=True))
     assert first["branch"] == "main"
-    assert first["run"] == "qwen2.5-1.5b-transcoders"
-    assert first["width"] == 24_576
+    assert first["run"] == notebook["run"]
+    assert first["width"] == notebook["width"]
     assert first["k"] == 32
     assert first["layers"] == "all"
     assert first["extra"] == []
@@ -359,9 +406,10 @@ def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
     assert "train.log" in first["cmd"]
 
     ctx = tt.main.make_context("train_transcoders.py", list(first["args"]))
-    assert ctx.params["model_name"] == "Qwen/Qwen2.5-1.5B"
+    assert ctx.params["model_name"] == notebook["model"]
+    assert ctx.params["seq_len"] == notebook["seq_len"]
     assert ctx.params["layers"] == "all"
-    assert ctx.params["width"] == 24_576
+    assert ctx.params["width"] == notebook["width"]
     assert ctx.params["k"] == 32
     assert ctx.params["device"] == "cuda"
     assert ctx.params["tf32"] is True
@@ -374,13 +422,14 @@ def test_qwen15b_colab_notebook_command_matches_trainer(tmp_path):
     assert ctx_resumed.params["resume"] == checkpoint
 
 
-def test_qwen15b_colab_notebook_summary_cell(tiny_gpt2, tmp_path):
+@colab_notebooks
+def test_colab_notebook_summary_cell(notebook, tiny_gpt2, tmp_path):
     runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
     out = tmp_path / "run"
     torch.manual_seed(0)
     tt.run(runner, _settings(out), _rows(4), _rows(4), excluded=0)
 
-    nb = json.loads(COLAB_NOTEBOOK.read_text(encoding="utf-8"))
+    nb = json.loads(notebook["path"].read_text(encoding="utf-8"))
     summary_code = _python_lines([cell for cell in nb["cells"] if cell["cell_type"] == "code"][-1])
 
     script = tmp_path / "summary.py"
@@ -415,3 +464,121 @@ def test_qwen15b_colab_notebook_summary_cell(tiny_gpt2, tmp_path):
     )
     assert failed.returncode != 0
     assert "No layer_*.json found" in failed.stderr
+
+
+def _identity_transcoder(n: int, k: int):
+    """A transcoder whose pre-activations are its inputs: ``pre(x) == x``."""
+    tc = tt.TopKTranscoder(n, n, n, k, k, torch.Generator().manual_seed(0))
+    with torch.no_grad():
+        tc.w_enc.copy_(torch.eye(n))
+    return tc
+
+
+def test_rate_thresholds_fire_each_latent_as_often_as_topk():
+    # k = 1: top-k fires latent j only where j is the token's largest pre-activation.
+    x = torch.tensor([
+        [3.0, 1.0, -1.0, 0.5],
+        [2.0, 2.5, -1.0, 0.5],
+        [4.0, 0.5, -2.0, 0.5],
+        [1.0, 0.2, -1.0, 0.5],
+    ])  # fmt: skip
+    tc = _identity_transcoder(4, 1)
+    thresholds = tc.rate_thresholds(x, chunk=3)  # two chunks
+    # Latent 0 fires 3 times (3, 4 and 1); halfway between its 3rd (2.0) and 4th (1.0).
+    # Latent 1 fires once (2.5); halfway between 2.5 and its 2nd (1.0).
+    # Latents 2 and 3 never fire: their largest value, at least 0.
+    assert thresholds.tolist() == pytest.approx([1.5, 1.75, 0.0, 0.5])
+    acts = (x > thresholds).sum(0)
+    assert acts[:2].tolist() == [3, 1]
+
+
+def test_rate_thresholds_when_a_latent_fires_on_every_token():
+    x = torch.tensor([[2.0, -1.0], [1.0, -2.0], [3.0, -1.5]])
+    thresholds = _identity_transcoder(2, 1).rate_thresholds(x)
+    # Latent 0 fires on all 3 tokens: halfway between its smallest (1.0) and 0.
+    assert thresholds.tolist() == pytest.approx([0.5, 0.0])
+    assert bool((x[:, 0] > thresholds[0]).all())
+
+
+def test_thresholds_for_takes_the_scale_with_the_best_explained_variance(monkeypatch):
+    tc = _identity_transcoder(4, 2)
+    rate = torch.tensor([1.0, 2.0, 3.0, 4.0])
+    monkeypatch.setattr(tt.TopKTranscoder, "rate_thresholds", lambda self, x: rate)
+    best = {1.5: 0.9, 2.0: 0.9}  # a tie goes to the smaller scale
+
+    def evaluate(self, x, y, threshold):
+        scale = float(threshold[0])
+        return {"explained_variance": best.get(scale, 0.5)}
+
+    monkeypatch.setattr(tt.TopKTranscoder, "evaluate", evaluate)
+    thresholds, scale = tc.thresholds_for(torch.zeros(2, 4), torch.zeros(2, 4))
+    assert scale == 1.5
+    assert thresholds.tolist() == pytest.approx((rate * 1.5).tolist())
+
+
+def test_thresholds_for_stops_a_token_that_fires_every_latent():
+    # Top-k (k = 1) fires one latent per token. Token 3 has every pre-activation high,
+    # so with the rate thresholds alone the JumpReLU fires all four latents on it.
+    x = torch.tensor([
+        [2.0, 0.1, 0.1, 0.1],
+        [0.1, 2.0, 0.1, 0.1],
+        [0.1, 0.1, 2.0, 0.1],
+        [0.1, 0.1, 0.1, 2.0],
+        [3.5, 3.0, 3.0, 3.0],
+    ])  # fmt: skip
+    tc = _identity_transcoder(4, 1)
+    with torch.no_grad():
+        tc.w_skip.zero_()
+        tc.w_dec.copy_(torch.eye(4))
+    y = torch.zeros_like(x)
+    y[torch.arange(4), torch.arange(4)] = 2.0
+    y[4, 0] = 3.5
+    thresholds, scale = tc.thresholds_for(x, y)
+    assert scale > 1
+    rate = tc.rate_thresholds(x)
+    assert (
+        tc.evaluate(x, y, thresholds)["explained_variance"]
+        > tc.evaluate(x, y, rate)["explained_variance"]
+    )
+
+
+def test_export_writes_each_latents_threshold(tmp_path):
+    tc = _identity_transcoder(3, 1)
+    with torch.no_grad():
+        tc.scale_in.fill_(2.0)
+        tc.scale_out.fill_(4.0)
+    thresholds = torch.tensor([0.5, 1.0, 1.5], dtype=torch.float64)
+    weights = tc.export(thresholds)
+    assert weights["threshold"].dtype == torch.float32
+    assert weights["threshold"].tolist() == [0.5, 1.0, 1.5]
+
+
+def _fake_evaluate(jumprelu_ev: float):
+    def evaluate(self, x, y, threshold):
+        ev = 0.9 if threshold is None else jumprelu_ev
+        return {"explained_variance": ev, "mean_l0": 2.0, "fired_share": 1.0}
+
+    return evaluate
+
+
+@pytest.mark.parametrize("jumprelu_ev", [0.9 - tt.MAX_EV_DROP, 0.8])
+def test_layer_within_the_ev_drop_gets_weights(jumprelu_ev, tiny_gpt2, tmp_path, monkeypatch):
+    monkeypatch.setattr(tt.TopKTranscoder, "evaluate", _fake_evaluate(jumprelu_ev))
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    tt.run(runner, _settings(tmp_path, layers="0"), _rows(4), _rows(4), excluded=0)
+    assert (tmp_path / "layer_0.safetensors").exists()
+    stats = json.loads((tmp_path / "layer_0.json").read_text())
+    assert stats["ev_drop"] == pytest.approx(0.9 - jumprelu_ev)
+
+
+def test_layer_that_loses_ev_in_conversion_gets_no_weights(tiny_gpt2, tmp_path, monkeypatch):
+    monkeypatch.setattr(tt.TopKTranscoder, "evaluate", _fake_evaluate(-2.46))
+    stale = tmp_path / "layer_1.safetensors"
+    stale.write_bytes(b"from an earlier run")
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    with pytest.raises(click.ClickException, match=r"layers 0, 1: no weights written"):
+        tt.run(runner, _settings(tmp_path), _rows(4), _rows(4), excluded=0)
+    for layer in (0, 1):
+        assert not (tmp_path / f"layer_{layer}.safetensors").exists()
+        stats = json.loads((tmp_path / f"layer_{layer}.json").read_text())
+        assert stats["ev_drop"] == pytest.approx(3.36)

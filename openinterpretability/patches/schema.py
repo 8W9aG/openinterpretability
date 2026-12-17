@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-REGISTRY_VERSION = 1
+REGISTRY_VERSION = 2  # 2: compiled is built (#13748)
 VERDICTS = ("fixed", "not fixed")  # evidence["verdict"], #5220 §9.1
 # The text encoding of every patch file, whatever the machine's locale (#6491).
 ENCODING = "utf-8"
@@ -54,7 +54,8 @@ OP_TYPES: dict[str, OpType] = {
     "table": OpType("memory", ("keys", "values", "radius"), additive=True),
     "datastore": OpType("memory", (), additive=True, built=False),
     # Compiled modules and their adapters.
-    "compiled": OpType("compiled", (), additive=True, built=False),
+    # A compiled op holds its read and write adapters, so the two adapter ops aren't built.
+    "compiled": OpType("compiled", ("read", "table", "write"), additive=True),
     "read_adapter": OpType("compiled", (), built=False),
     "write_adapter": OpType("compiled", (), built=False),
     # Activation interventions.

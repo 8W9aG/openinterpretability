@@ -1,0 +1,137 @@
+{
+  "margin": 0.05,
+  "units": 20,
+  "summary": {
+    "order_gap": {
+      "mean": 0.019,
+      "low": 0.0112,
+      "high": 0.0277
+    },
+    "repeat_gap": {
+      "mean": 0.013,
+      "low": 0.007,
+      "high": 0.02
+    },
+    "range": {
+      "mean": 0.035,
+      "low": 0.021,
+      "high": 0.051
+    },
+    "order_sd": {
+      "mean": 0.0162,
+      "low": 0.0098,
+      "high": 0.0233
+    },
+    "pairs_at_margin": {
+      "mean": 0.1333,
+      "low": 0.05,
+      "high": 0.225
+    },
+    "order_flips": {
+      "mean": 0.053,
+      "low": 0.031,
+      "high": 0.078
+    },
+    "repeat_flips": {
+      "mean": 0.043,
+      "low": 0.023,
+      "high": 0.068
+    },
+    "order_minus_repeat_gap": {
+      "mean": 0.006,
+      "low": -0.002,
+      "high": 0.0143
+    },
+    "range_at_margin": {
+      "mean": 0.35,
+      "low": 0.15,
+      "high": 0.55
+    },
+    "repeat_at_margin": {
+      "mean": 0.0,
+      "low": 0.0,
+      "high": 0.0
+    },
+    "residual_by_fifth": [
+      {
+        "mean": 0.0114,
+        "low": 0.0044,
+        "high": 0.0188
+      },
+      {
+        "mean": -0.0026,
+        "low": -0.0136,
+        "high": 0.0074
+      },
+      {
+        "mean": -0.0044,
+        "low": -0.0116,
+        "high": 0.0024
+      },
+      {
+        "mean": 0.0002,
+        "low": -0.0062,
+        "high": 0.0062
+      },
+      {
+        "mean": -0.0046,
+        "low": -0.0154,
+        "high": 0.0054
+      }
+    ],
+    "first_minus_last_fifth": {
+      "mean": 0.016,
+      "low": 0.0022,
+      "high": 0.0328
+    },
+    "ba_by_order": {
+      "stored": {
+        "mean": 0.641,
+        "low": 0.582,
+        "high": 0.699
+      },
+      "repeat": {
+        "mean": 0.648,
+        "low": 0.589,
+        "high": 0.709
+      },
+      "reversed": {
+        "mean": 0.645,
+        "low": 0.587,
+        "high": 0.705
+      },
+      "shuffle-1": {
+        "mean": 0.641,
+        "low": 0.585,
+        "high": 0.694
+      },
+      "shuffle-2": {
+        "mean": 0.647,
+        "low": 0.585,
+        "high": 0.708
+      }
+    }
+  },
+  "per_unit": [
+    {"slug": "EleutherAI--pythia-70m/L5/N1966-positive", "status": "REJECTED", "windows": 50, "ba": {"stored": 0.76, "repeat": 0.8, "reversed": 0.72, "shuffle-1": 0.72, "shuffle-2": 0.74}, "range": 0.040000000000000036, "order_sd": 0.01914854215512678, "pairs_at_margin": 0.0, "order_gap": 0.023333333333333355, "repeat_gap": 0.040000000000000036, "order_flips": 0.043333333333333335, "repeat_flips": 0.04, "marked": 0.312, "residual_by_fifth": [0.004000000000000001, -0.016, 0.016, 0.024, -0.027999999999999997]},
+    {"slug": "Qwen--Qwen2.5-0.5B/L13/N3326-negative", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.88, "repeat": 0.88, "reversed": 0.88, "shuffle-1": 0.88, "shuffle-2": 0.88}, "range": 0.0, "order_sd": 0.0, "pairs_at_margin": 0.0, "order_gap": 0.0, "repeat_gap": 0.0, "order_flips": 0.0, "repeat_flips": 0.0, "marked": 0.4600000000000001, "residual_by_fifth": [0.0, 0.0, 0.0, 0.0, 0.0]},
+    {"slug": "Qwen--Qwen2.5-0.5B/L13/N755-negative", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.56, "repeat": 0.54, "reversed": 0.54, "shuffle-1": 0.54, "shuffle-2": 0.54}, "range": 0.020000000000000018, "order_sd": 0.010000000000000009, "pairs_at_margin": 0.0, "order_gap": 0.010000000000000009, "repeat_gap": 0.020000000000000018, "order_flips": 0.01, "repeat_flips": 0.02, "marked": 0.044, "residual_by_fifth": [0.0, -0.004, 0.0, 0.008000000000000002, -0.004]},
+    {"slug": "Qwen--Qwen2.5-0.5B/L15/N1365-positive", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.54, "repeat": 0.54, "reversed": 0.48, "shuffle-1": 0.54, "shuffle-2": 0.52}, "range": 0.06000000000000005, "order_sd": 0.028284271247461926, "pairs_at_margin": 0.3333333333333333, "order_gap": 0.03333333333333336, "repeat_gap": 0.0, "order_flips": 0.21333333333333335, "repeat_flips": 0.2, "marked": 0.536, "residual_by_fifth": [0.059999999999999984, 0.027999999999999994, -0.020000000000000014, 0.015999999999999993, -0.08400000000000002]},
+    {"slug": "Qwen--Qwen2.5-0.5B/L17/N2416-negative", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.58, "repeat": 0.6, "reversed": 0.6799999999999999, "shuffle-1": 0.64, "shuffle-2": 0.7}, "range": 0.12, "order_sd": 0.0529150262212918, "pairs_at_margin": 0.6666666666666666, "order_gap": 0.06666666666666665, "repeat_gap": 0.020000000000000018, "order_flips": 0.13333333333333333, "repeat_flips": 0.06, "marked": 0.188, "residual_by_fifth": [0.027999999999999997, -0.072, 0.019999999999999997, 0.008, 0.015999999999999997]},
+    {"slug": "Qwen--Qwen2.5-0.5B/L19/N4688-positive", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.52, "repeat": 0.5, "reversed": 0.5, "shuffle-1": 0.48, "shuffle-2": 0.5}, "range": 0.040000000000000036, "order_sd": 0.016329931618554536, "pairs_at_margin": 0.0, "order_gap": 0.020000000000000018, "repeat_gap": 0.020000000000000018, "order_flips": 0.08, "repeat_flips": 0.02, "marked": 0.05600000000000001, "residual_by_fifth": [0.024000000000000004, 0.055999999999999994, -0.02, -0.019999999999999993, -0.04]},
+    {"slug": "Qwen--Qwen2.5-0.5B/L20/N2830-positive", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.78, "repeat": 0.78, "reversed": 0.76, "shuffle-1": 0.78, "shuffle-2": 0.78}, "range": 0.020000000000000018, "order_sd": 0.010000000000000009, "pairs_at_margin": 0.0, "order_gap": 0.010000000000000009, "repeat_gap": 0.0, "order_flips": 0.01, "repeat_flips": 0.0, "marked": 0.476, "residual_by_fifth": [0.015999999999999997, 0.0, 0.0, 0.0, -0.016]},
+    {"slug": "Qwen--Qwen2.5-0.5B/L5/N3663-positive", "status": "VERIFIED", "windows": 10, "ba": {"stored": 0.5, "repeat": 0.5, "reversed": 0.5, "shuffle-1": 0.5, "shuffle-2": 0.5}, "range": 0.0, "order_sd": 0.0, "pairs_at_margin": 0.0, "order_gap": 0.0, "repeat_gap": 0.0, "order_flips": 0.0, "repeat_flips": 0.0, "marked": 0.0, "residual_by_fifth": [0.0, 0.0, 0.0, 0.0, 0.0]},
+    {"slug": "Qwen--Qwen2.5-0.5B/L7/N1367-positive", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.5599999999999999, "repeat": 0.5800000000000001, "reversed": 0.58, "shuffle-1": 0.5800000000000001, "shuffle-2": 0.54}, "range": 0.040000000000000036, "order_sd": 0.01914854215512676, "pairs_at_margin": 0.0, "order_gap": 0.023333333333333355, "repeat_gap": 0.02000000000000013, "order_flips": 0.06333333333333334, "repeat_flips": 0.06, "marked": 0.13999999999999999, "residual_by_fifth": [0.027999999999999997, 0.011999999999999993, -0.024000000000000004, -0.016, 0.0]},
+    {"slug": "Qwen--Qwen2.5-1.5B/L14/N3782-negative", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.7, "repeat": 0.7, "reversed": 0.7, "shuffle-1": 0.7, "shuffle-2": 0.7}, "range": 0.0, "order_sd": 0.0, "pairs_at_margin": 0.0, "order_gap": 0.0, "repeat_gap": 0.0, "order_flips": 0.0, "repeat_flips": 0.0, "marked": 0.4, "residual_by_fifth": [0.0, 0.0, 0.0, 0.0, 0.0]},
+    {"slug": "openai-community--gpt2/L11/N1796-positive", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.56, "repeat": 0.6000000000000001, "reversed": 0.56, "shuffle-1": 0.6000000000000001, "shuffle-2": 0.54}, "range": 0.06000000000000005, "order_sd": 0.025166114784235853, "pairs_at_margin": 0.16666666666666666, "order_gap": 0.030000000000000027, "repeat_gap": 0.040000000000000036, "order_flips": 0.09666666666666666, "repeat_flips": 0.16, "marked": 0.376, "residual_by_fifth": [0.03599999999999999, -0.0040000000000000036, -0.016, -0.028000000000000008, 0.012]},
+    {"slug": "openai-community--gpt2/L2/N1678-positive", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.74, "repeat": 0.76, "reversed": 0.74, "shuffle-1": 0.74, "shuffle-2": 0.76}, "range": 0.020000000000000018, "order_sd": 0.010000000000000009, "pairs_at_margin": 0.0, "order_gap": 0.010000000000000009, "repeat_gap": 0.020000000000000018, "order_flips": 0.023333333333333334, "repeat_flips": 0.02, "marked": 0.248, "residual_by_fifth": [0.020000000000000004, 0.008, -0.008000000000000005, 0.0, -0.02]},
+    {"slug": "openai-community--gpt2/L2/N2800-negative", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.88, "repeat": 0.8999999999999999, "reversed": 0.9, "shuffle-1": 0.8, "shuffle-2": 0.8999999999999999}, "range": 0.09999999999999998, "order_sd": 0.047609522856952295, "pairs_at_margin": 0.5, "order_gap": 0.05333333333333331, "repeat_gap": 0.019999999999999907, "order_flips": 0.08, "repeat_flips": 0.02, "marked": 0.6, "residual_by_fifth": [-0.004000000000000001, -0.004000000000000001, 0.003999999999999998, -2.220446049250313e-18, 0.004000000000000001]},
+    {"slug": "openai-community--gpt2/L3/N2714-positive", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.52, "repeat": 0.52, "reversed": 0.52, "shuffle-1": 0.52, "shuffle-2": 0.52}, "range": 0.0, "order_sd": 0.0, "pairs_at_margin": 0.0, "order_gap": 0.0, "repeat_gap": 0.0, "order_flips": 0.04, "repeat_flips": 0.08, "marked": 0.036, "residual_by_fifth": [1.1102230246251566e-18, 0.008000000000000002, -0.004, -0.016, 0.012000000000000005]},
+    {"slug": "openai-community--gpt2/L4/N1716-positive", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.8, "repeat": 0.8, "reversed": 0.8, "shuffle-1": 0.8, "shuffle-2": 0.8}, "range": 0.0, "order_sd": 0.0, "pairs_at_margin": 0.0, "order_gap": 0.0, "repeat_gap": 0.0, "order_flips": 0.02666666666666667, "repeat_flips": 0.04, "marked": 0.45200000000000007, "residual_by_fifth": [-0.008000000000000002, -0.008, -2.220446049250313e-18, 0.012, 0.003999999999999999]},
+    {"slug": "openai-community--gpt2/L4/N449-positive", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.5, "repeat": 0.5, "reversed": 0.5, "shuffle-1": 0.5, "shuffle-2": 0.5}, "range": 0.0, "order_sd": 0.0, "pairs_at_margin": 0.0, "order_gap": 0.0, "repeat_gap": 0.0, "order_flips": 0.0, "repeat_flips": 0.0, "marked": 0.0, "residual_by_fifth": [0.0, 0.0, 0.0, 0.0, 0.0]},
+    {"slug": "openai-community--gpt2/L5/N1438-positive", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.5, "repeat": 0.54, "reversed": 0.52, "shuffle-1": 0.5599999999999999, "shuffle-2": 0.5}, "range": 0.05999999999999994, "order_sd": 0.028284271247461874, "pairs_at_margin": 0.3333333333333333, "order_gap": 0.033333333333333305, "repeat_gap": 0.040000000000000036, "order_flips": 0.08666666666666667, "repeat_flips": 0.08, "marked": 0.05600000000000001, "residual_by_fifth": [0.011999999999999997, -0.008, -0.055999999999999994, 0.012000000000000004, 0.039999999999999994]},
+    {"slug": "openai-community--gpt2/L5/N1921-positive", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.52, "repeat": 0.52, "reversed": 0.58, "shuffle-1": 0.52, "shuffle-2": 0.54}, "range": 0.05999999999999994, "order_sd": 0.028284271247461874, "pairs_at_margin": 0.3333333333333333, "order_gap": 0.033333333333333305, "repeat_gap": 0.0, "order_flips": 0.04666666666666666, "repeat_flips": 0.0, "marked": 0.036, "residual_by_fifth": [0.015999999999999997, -4.440892098500626e-18, 0.003999999999999999, -0.020000000000000004, -2.220446049250313e-18]},
+    {"slug": "openai-community--gpt2/L7/N1020-positive", "status": "VERIFIED", "windows": 50, "ba": {"stored": 0.64, "repeat": 0.62, "reversed": 0.64, "shuffle-1": 0.64, "shuffle-2": 0.64}, "range": 0.0, "order_sd": 0.0, "pairs_at_margin": 0.0, "order_gap": 0.0, "repeat_gap": 0.020000000000000018, "order_flips": 0.0, "repeat_flips": 0.02, "marked": 0.136, "residual_by_fifth": [0.0, -0.012000000000000002, 0.003999999999999999, 0.007999999999999998, 0.0]},
+    {"slug": "openai-community--gpt2/L9/N1223-positive", "status": "NEEDS_REVISION", "windows": 50, "ba": {"stored": 0.78, "repeat": 0.78, "reversed": 0.8, "shuffle-1": 0.78, "shuffle-2": 0.84}, "range": 0.05999999999999994, "order_sd": 0.028284271247461874, "pairs_at_margin": 0.3333333333333333, "order_gap": 0.033333333333333305, "repeat_gap": 0.0, "order_flips": 0.10666666666666667, "repeat_flips": 0.04, "marked": 0.624, "residual_by_fifth": [-0.004000000000000006, -0.036000000000000004, 0.011999999999999981, 0.015999999999999993, 0.012]}
+  ]
+}

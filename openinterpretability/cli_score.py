@@ -91,12 +91,19 @@ def _load_submission(path: Path):
     "report the gaps (openinterpretability/score_controls.py).",
 )
 @click.option(
+    "--importance-sample",
+    is_flag=True,
+    help="Draw detection's inactive windows by their embedding similarity to the "
+    "explanation (80%) and uniformly (20%), and report the weighted specificity. Such "
+    "windows test false positives more often (#3595).",
+)
+@click.option(
     "--out",
     type=click.Path(dir_okay=False, path_type=Path),
     help="ExplanationScores JSON (default with --task: score.scores.json next to it).",
 )
 @with_model_options
-def score(
+def score(  # long-function: a click command; one branch for each mode
     audit_file,
     corpus,
     seed,
@@ -109,6 +116,7 @@ def score(
     per_quantile,
     max_windows,
     controls,
+    importance_sample,
     out,
     device,
     dtype,
@@ -141,6 +149,7 @@ def score(
         per_quantile: Active windows sampled per quantile bin for each task.
         max_windows: Maximum candidate windows to scan from the corpus.
         controls: Include empty and decoy-unit control prompts when true.
+        importance_sample: Draw detection's inactive windows by importance when true.
         out: Destination JSON path for the computed scores.
         device: Compute device for loading the unit's model.
         dtype: Numeric precision for loading the unit's model.
@@ -167,7 +176,15 @@ def score(
         if submission.claim == "inverse":  # the judges label activity, not quiet (#4951)
             raise click.UsageError("explanation scores are not computed for an inverse claim")
         runner = _load_unit_runner(submission.identifier, device, dtype)
-        sampling = (seed, window_tokens, quantiles, per_quantile, max_windows, controls)
+        sampling = (
+            seed,
+            window_tokens,
+            quantiles,
+            per_quantile,
+            max_windows,
+            controls,
+            importance_sample,
+        )
         if emit_task is not None:
             task = _draw_task(runner, submission, corpus, *sampling)
             _write_task(task.model_copy(update={"costs": costs.measured()}), emit_task)
@@ -256,6 +273,7 @@ def score_submission(
     per_quantile: int = 5,
     max_windows: int = 4000,
     controls: bool = False,
+    importance_sample: bool = False,
 ):
     """Draw held-out windows and score the explanation with an LLM judge, in one step.
 
@@ -271,11 +289,20 @@ def score_submission(
         per_quantile: Active windows sampled per quantile bin for each task.
         max_windows: Maximum candidate windows to scan from the corpus.
         controls: Include empty and decoy-unit control prompts when true.
+        importance_sample: Draw detection's inactive windows by importance when true.
     """
     from openinterpretability.agents.judge import ExplanationJudge
     from openinterpretability.score_controls import judge_controls
 
-    sampling = (seed, window_tokens, quantiles, per_quantile, max_windows, controls)
+    sampling = (
+        seed,
+        window_tokens,
+        quantiles,
+        per_quantile,
+        max_windows,
+        controls,
+        importance_sample,
+    )
     task = _draw_task(runner, submission, corpus, *sampling)
     judge = ExplanationJudge(judge_model)
     click.echo(f"Asking {judge.model} to judge {len(task.detection)} windows…", err=True)

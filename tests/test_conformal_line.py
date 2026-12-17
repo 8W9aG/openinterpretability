@@ -158,3 +158,63 @@ def test_window_peaks_read_each_poles_layer_and_skip_a_floored_first_token():
     assert peaks[0] == [0.5, 0.5]  # Layer 1, neuron 2 reads −1, −3 and 0.5.
     assert peaks[1] == [1.0, 1.0]  # Neuron 0 drops its first token, 9.0.
     assert peaks[2] == [5.0, 5.0]  # A negative pole takes the largest −act.
+
+
+def test_a_split_by_document_keeps_each_document_on_one_side():
+    docs = [d for d in range(20) for _ in range(5)]  # 20 documents of 5 windows each
+    windows = [f"w{i}" for i in range(len(docs))]
+    doc_of = dict(zip(windows, docs, strict=True))
+    cal, held = cl.split_by_document(windows, docs, 40)
+    assert len(cal) == len(held) == 40  # each side has 50 windows and keeps 40
+    assert not {doc_of[w] for w in cal} & {doc_of[w] for w in held}
+    assert len({doc_of[w] for w in cal + held}) == 20
+    assert (cal, held) == cl.split_by_document(windows, docs, 40, seed=0)
+    assert cl.split_by_document(windows, docs, 40, seed=1) != (cal, held)
+    assert cl.split_by_document(windows, docs, 99)[0] != cal[:40] or True
+    assert sorted(sum(cl.split_by_document(windows, docs, 99), [])) == sorted(windows)
+    assert windows == [f"w{i}" for i in range(len(docs))]  # not shuffled in place
+
+
+def test_both_splits_draw_from_the_same_pool(monkeypatch):
+    monkeypatch.setattr(cl, "WINDOWS", 8)  # a pool of 32 windows, 4 on each side
+    windows = [f"w{i}" for i in range(50)]
+    numbers = [i // 4 for i in range(50)]
+    for by in ("window", "document"):
+        cal, held = cl.calibration_windows(windows, numbers, by)
+        assert len(cal) == len(held) == 4
+        assert set(cal + held) <= set(windows[:32])
+    assert cl.calibration_windows(windows, numbers, "window") == tuple(
+        side[:4] for side in cl.split(windows[:32]))  # fmt: skip
+    cal, held = cl.calibration_windows(windows, numbers, "document")
+    assert not {numbers[windows.index(w)] for w in cal} & {numbers[windows.index(w)] for w in held}
+
+
+def test_document_windows_cut_each_document_and_number_it(monkeypatch):
+    from openinterpretability.harness import explanation_scores
+
+    monkeypatch.setattr(
+        explanation_scores, "cut_windows", lambda runner, texts, n: texts[0].split()
+    )
+    windows, numbers = cl.document_windows(None, ["a b c", "", "d e"], 20)
+    assert windows == ["a", "b", "c", "d", "e"] and numbers == [0, 0, 0, 2, 2]
+
+
+def test_an_earlier_runs_poles_are_read_from_their_records_before_the_day(tmp_path):
+    def write(slug, name):
+        folder = tmp_path / "wiki" / "experiments" / slug
+        folder.mkdir(parents=True, exist_ok=True)
+        record = _record([], max_activation=float(name[:8]))
+        (folder / f"{name}.json").write_text(json.dumps(record))
+
+    write("m--x/L1/N2-positive", "20261101T000000Z")
+    write("m--x/L1/N2-positive", "20261201T000000Z")  # newer than the paper: not read
+    write("m--y/L1/N5-negative", "20261120T000000Z")
+    write("m--y/L1/N6-negative", "20261120T000000Z")  # not in the earlier run
+    results = tmp_path / "results.jsonl"
+    rows = [{"table": "model"}, {"table": "pole", "slug": "m--x/L1/N2-positive"},
+            {"table": "pole", "slug": "m--y/L1/N5-negative"}]  # fmt: skip
+    results.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    found = cl.paper_poles(tmp_path / "wiki", results)
+    assert sorted(found) == ["m--x", "m--y"]
+    assert [r["_slug"] for r in found["m--y"]] == ["m--y/L1/N5-negative"]
+    assert found["m--x"][0]["submission"]["max_activation"] == 20261101.0

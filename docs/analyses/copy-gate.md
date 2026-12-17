@@ -64,7 +64,7 @@ Layers 0 and 1, and diff_means at layers 4 and 5, are in `copy-gate.jsonl`. None
 - **The confound of #5232.** A right copy shares its unit with the first clause, and so its category. A probe that finds "same category" would score well without tracking rightness. The mismatch term of the mechanism gate reads exactly that. The frozen-fix hold-out of #5232, with hard negatives whose units match across categories, is the test this page doesn't run.
 - **97 right copies.** Each held-out false-open rate rests on 97 prompts, so one prompt moves it by a point.
 - **One corpus, 20,000 tokens.** A probe that learned from 2,000 of them may still open on text unlike `corpus.jsonl`.
-- **Not scored like a unit.** The issue asks to score the gate's stated meaning with `open-interpretability score` and the adversarial reviewer. That command scores registry units from their records, and a gate isn't one yet (#5462).
+- **Scored like a unit later.** #5462 made a refitted layer-5 gate one dictionary latent and reviewed its stated meaning. It stayed shut on 19 of 20 hard negatives. But it opened on only 1 of 7 new wrong copies, and the review rejected it. Table 5 of [`papers/explanation-guided-fixes/`](../../papers/explanation-guided-fixes/README.md) gives the numbers, and `copy-gate-unit/` holds the data.
 - **One model and one template**, pythia-70m.
 
 ## Reproduce

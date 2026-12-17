@@ -278,3 +278,14 @@ def test_a_rewritten_record_gets_its_own_claim_not_a_stale_one(tmp_path, record)
     claims = planner_states._READS[wiki_dir.resolve()].claims
     assert list(claims) == [(path, wiki.file_stamp(path))] != [(path, old_stamp)]
     assert list(claims.values()) == [tree.claim_of(changed)] != [tree.claim_of(rec)]
+
+
+def test_forget_reads_drops_one_directorys_reads_alone(monkeypatch, tmp_path):
+    reads = {tmp_path.resolve(): 1, (tmp_path / "other").resolve(): 2}
+    model_reads = {(tmp_path.resolve(), "a"): 3, (tmp_path.resolve(), "b"): 4,
+                   ((tmp_path / "other").resolve(), "a"): 5}  # fmt: skip
+    monkeypatch.setattr(planner_states, "_READS", reads)
+    monkeypatch.setattr(planner_states, "_MODEL_READS", model_reads)
+    planner_states.forget_reads(tmp_path / "x" / "..")
+    assert reads == {(tmp_path / "other").resolve(): 2}
+    assert model_reads == {((tmp_path / "other").resolve(), "a"): 5}

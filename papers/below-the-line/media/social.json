@@ -1,0 +1,21 @@
+{
+ "source": "media/models.svg",
+ "sha256": "568b009c1f5faf2e1962a3febd3c6676d6e498648961f2626a74c8248f9f31b8",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "curve": {
+   "sha256": "2ca47058d9c1baeeb55001781c5cc430ba03d804e1f59f341455e8eb15db68bf",
+   "files": [
+    "social-curve.png"
+   ]
+  },
+  "models": {
+   "sha256": "568b009c1f5faf2e1962a3febd3c6676d6e498648961f2626a74c8248f9f31b8",
+   "files": [
+    "social-models.png"
+   ]
+  }
+ }
+}

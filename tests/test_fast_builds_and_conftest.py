@@ -190,6 +190,15 @@ def test_duckdb_helpers_close_connections_and_survive_fork(tmp_path, monkeypatch
             ["b"],
         )[1],
     )
+    # The query sample has a few columns only; the stats view needs each of STATS_COLUMNS.
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    sample = pq.read_table(sample_path)
+    for name in rs.STATS_COLUMNS:
+        if name not in sample.column_names:
+            sample = sample.append_column(name, pa.nulls(sample.num_rows, pa.string()))
+    pq.write_table(sample, tmp_path / "registry.parquet")
     stats = rs.registry_stats(tmp_path / "registry.parquet", draws=["d1"])
     assert closed == [True]
     assert seen_queries == list(rs.QUERIES.values())

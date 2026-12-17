@@ -32,8 +32,11 @@ def _added(wiki_dir: Path, base_ref: str) -> list[Path]:
     """
     from openinterpretability.checks import changed_records
     from openinterpretability.reproduce_explanation import is_explanation
+    from openinterpretability.reproduce_fix import is_fix
 
-    return [p for p in changed_records(wiki_dir, base_ref) if not is_explanation(p)]
+    # Explanation and fix records are reproducible too (#13621), but they have no blobs.
+    changed = changed_records(wiki_dir, base_ref)
+    return [p for p in changed if not is_explanation(p) and not is_fix(p)]
 
 
 def _added_patches(wiki_dir: Path, base_ref: str) -> list[Path]:

@@ -42,6 +42,13 @@ class ScoredWindow(StrictModel):
     similarity: float | None = Field(
         default=None, description="Embedding: cosine between the explanation and the window."
     )
+    weight: float | None = Field(
+        default=None,
+        gt=0.0,
+        description="Importance weight u/q of an inactive detection window drawn by "
+        "open-interpretability score --importance-sample (#3595). None for a uniform draw "
+        "and for active windows.",
+    )
 
 
 class JudgeScore(StrictModel):
@@ -56,6 +63,12 @@ class JudgeScore(StrictModel):
     true_positive_rate: UnitFloat | None
     false_positive_rate: UnitFloat | None
     recall_by_quantile: list[UnitFloat | None]
+    weighted_specificity: UnitFloat | None = Field(
+        default=None,
+        description="1 − the importance-weighted false-positive rate of the inactive windows "
+        "that have a weight. It estimates the specificity of a uniform draw. None when no "
+        "window has a weight (#3595).",
+    )
 
 
 class ControlScore(StrictModel):
@@ -135,6 +148,12 @@ class ExplanationScores(StrictModel):
     )
     detection_windows: list[ScoredWindow] = Field(default_factory=list)
     fuzzing_windows: list[ScoredWindow] = Field(default_factory=list)
+    inactive_sampling: str | None = Field(
+        default=None,
+        description="How detection's inactive windows were drawn: 'uniform', or "
+        "'importance:<encoder>,gamma=<γ>,T=<T>' with open-interpretability score "
+        "--importance-sample (#3595). None for scores from before #3595, which were uniform.",
+    )
     fuzzing_decoys: str | None = Field(
         default=None,
         description="How fuzzing decoys were marked: 'matched-shape' (the real marks' count "

@@ -420,6 +420,8 @@ from openinterpretability import (  # noqa: E402, F401
     cli_explain,
     cli_explain_family,
     cli_fix,
+    cli_fix_promote,
+    cli_fix_reproduce,
     cli_head_program,
     cli_interference,
     cli_loop,

@@ -16,7 +16,7 @@ classifiers = [
 dependencies = [
     # The generic lab code: site build, papers, figures, social and sync (8W9aG/labinacan,
     # #6736). An exact pin, so a change to it arrives only as a reviewed version bump (#7003).
-    "labinacan[r2,pii]==0.1.20",
+    "labinacan[r2,pii]==0.1.28",
     "pydantic>=2.7.0",
     "torch>=2.2.0",
     "transformers>=5.22.2",
@@ -143,7 +143,7 @@ mutation_skip = ["wiki/experiments"]
 # The files that a tool writes, which the checks of hand-written files skip (scripts/repo_config.py).
 # The workflows whose failure issues an agent may work, under their fixed titles
 # (scripts/issue_state.py). The link check is left out on purpose.
-automatic_issue_workflows = ["reproduce-nightly.yml", "deploy.yml", "reviewer-drift.yml"]
+automatic_issue_workflows = ["reproduce-nightly.yml", "deploy.yml", "reviewer-drift.yml", "build-equality.yml"]
 # The files that a PR from anyone may add and still auto-merge: the records that CI measures
 # again ("Reproduce records"). auto-merge.yml reads it from the base commit (#6992).
 auto_merge_rule = "openinterpretability/core/record_kinds.py:reproducible"
@@ -172,7 +172,7 @@ generated = [
 outputs = [
   "bench", "bench-dev", "bench-redteam", "code-detection", "corpus-holdout", "dream-arms",
   "dreams", "gpt2-spd", "head-cluster-explanations", "language-detection", "mock",
-  "free-hypothesis", "n2g-baseline", "probe-hardness", "rescore-pilot",
+  "free-hypothesis", "judge-order", "n2g-baseline", "probe-hardness", "rescore-pilot",
   "reviewer-drift", "score-backfill",
   "spd-up-neurons.json", "weekly",
 ]
@@ -183,11 +183,13 @@ FineWeb-Edu (ODC-BY). Model outputs and code-generated files are under the repos
 licence. Pile corpus files themselves are not included."""
 
 [tool.labinacan.exchange.unpublished]
+"gr" = "The #5066 gradient-routing models (Hugging Face folders of the small GPT-2 of scripts/train_resting.py) and their review files. papers/gradient-routing-control/results.jsonl holds the measures, and audits/ the three review records. The Reproduce appendix of the paper trains and exports the models again (a GPU run of 12,000 steps each). Not published yet: an upload needs the maintainer's yes."
 "p3794" = "The #3794 untrained-null units' evidence, prompts, hypotheses, probe sets and results. Each unit's arm, outcome, gates and explanation are in docs/analyses/untrained-null-3794.jsonl. scripts/untrained_null.py plan --seed 3794 --init-seed 1 and scan write the evidence again; the answers need new agents. Not published yet: an upload needs the maintainer's yes."
 "reviewer-method-ab" = "The #8812 A/B's reviewer prompts and probe sets. Each unit's results are in docs/analyses/reviewer-method-ab.json. scripts/reviewer_method_ab.py prepare writes the prompts again; the probe sets need new reviewers. Not published yet: stage needs a full fetch first (#8812)."
 "proposer-noise" = "The #5766 study's evidence, proposer prompts, hypotheses, submissions, reviewer prompts and probe sets. Each unit's explanations, verdicts and scores are in docs/analyses/proposer-noise.json. scripts/proposer_noise.py sample writes the evidence and prompts again; the answers need new agents. Not published yet: an upload needs the maintainer's yes."
 "p3565" = "The #3565 injection-recovery units' evidence, prompts, probe sets and judgements. Each unit's design, outcome, explanation and rating are in docs/analyses/injection-recovery.jsonl. scripts/injection_recovery.py plan and scan write the evidence again; the answers need new agents. Not published yet: stage needs a full fetch first, as for reviewer-method-ab."
 "gpt2-spd-both-split4-50k" = "Run F of papers/spd-input-projections/: the SPD export of GPT-2 small with four copies of each neuron (6.1 GB of layer files). The owner's Google Drive holds it. Each site's splits are in docs/analyses/spd-splits.json. Not published yet: an upload needs the maintainer's yes (#6048)."
+"conformal-uncovered" = "The #6552 judge prompts, answers and peaks. Each pole's labels (the covered windows' numbers) and lines are in papers/conformal-line/uncovered.jsonl. scripts/conformal_uncovered.py emit writes the prompts and peaks again; the answers need new judges. Not published yet: an upload needs the maintainer's yes."
 "probe-comparison/*.pile.jsonl" = "pile-10k excerpts: the Pile corpus is not published (docs/experiments.md). scripts/probe_comparison.py writes them again from pile-10k."
 
 [tool.labinacan.brand]
@@ -227,6 +229,8 @@ models = [
   "Qwen/Qwen2.5-3B",
   "openai-community/gpt2",
   "EleutherAI/pythia-70m",
+  "EleutherAI/pythia-160m",
+  "EleutherAI/pythia-410m",
   "stanford-crfm/arwen-gpt2-medium-x21",
 ]
 # LINT.ThenChange(.github/workflows/ci.yml)
@@ -242,6 +246,9 @@ signed_models = ["meta-llama/Llama-3.1-8B-Instruct"]
 # Pythia reads 2,048 positions, and a 3,000-character corpus document can be longer in
 # non-Latin scripts. Its records have used 1,024-token windows since 2026-11-25 (#8279).
 "EleutherAI/pythia-70m" = 1024
+# The larger Pythia models read the same 2,048 positions, so they use the same windows (#5555).
+"EleutherAI/pythia-160m" = 1024
+"EleutherAI/pythia-410m" = 1024
 # GPT-2 medium reads 1,024 positions, while corpus documents reach 1,689 GPT-2 tokens.
 # 512-token windows fit its context and match the window size where GPT-2 runs well on ANE.
 "stanford-crfm/arwen-gpt2-medium-x21" = 512
@@ -286,6 +293,18 @@ conditions = "The Llama 3.1 Community License asks that published work show \"Bu
 [tool.openinterpretability.licenses."EleutherAI/pythia-70m"]
 license = "apache-2.0"
 url = "https://huggingface.co/EleutherAI/pythia-70m"
+gated = false
+publishing_allowed = true
+
+[tool.openinterpretability.licenses."EleutherAI/pythia-160m"]
+license = "apache-2.0"
+url = "https://huggingface.co/EleutherAI/pythia-160m"
+gated = false
+publishing_allowed = true
+
+[tool.openinterpretability.licenses."EleutherAI/pythia-410m"]
+license = "apache-2.0"
+url = "https://huggingface.co/EleutherAI/pythia-410m"
 gated = false
 publishing_allowed = true
 

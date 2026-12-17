@@ -9,7 +9,8 @@ record pins, and makes no LLM calls:
    SHA-256, or built again from its stored source (``corpus --same-as``).
 2. The attribution of each top unit and group, and the explained and blocked shares. The
    explained and blocked units are the record's own sets, as the registry stood when it was
-   written. A record that a change adds must also agree with the registry in the checkout
+   written. A record that a change adds must also agree with the registry. That is the
+   registry in the checkout, or the registry at the commit that the record pins
    (:mod:`openinterpretability.explanation_registry`).
 3. Prompt coverage: clean, ablated and kept, the raw value, the random baseline from its
    stored seed, the coverage by kind, and the minimal set.
@@ -26,6 +27,12 @@ coverage is 1. A reader takes some values as conclusions, so these must agree ex
 
 The minimal set is greedy, and a tie between two units can go either way on another
 machine. So a different minimal set is a warning, not a mismatch.
+
+Each random draw and the spread of the draws are warnings too (#13764). On another CPU, one
+draw's ablated pass can give a different number, although the drawn units are the same. A
+record from an Apple M1 CPU differed from x86 on one draw of four. No conclusion reads a
+single draw. The mean of the draws (``random coverage``) and the number of draws must
+agree.
 
 The narration is LLM text and is not reproduced. Each decimal or percentage that it quotes
 is looked for among the record's numbers (:func:`unquoted_numbers`). The narrator also
@@ -113,31 +120,17 @@ def not_reproducible(record: ExplanationRecord) -> str | None:
 
 
 def means_corpus(record: ExplanationRecord, corpora: dict[str, list[str]]) -> list[str]:
-    """Return the documents of the record's means corpus.
-
-    ``corpora`` maps a corpus file's SHA-256 to its documents. Otherwise the built-in
-    corpus is used when its hash matches, or the corpus is built again from its source.
-    Raises ``ValueError`` if it cannot find or rebuild the documents.
+    """Return the documents of the record's means corpus (``corpus_rebuild.corpus_texts``).
 
     Args:
         record: Explanation record specifying the means corpus hash and source.
         corpora: Mapping from corpus SHA-256 hex digest to its document list.
     """
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.corpus_rebuild import corpus_texts
 
     inputs = record.inputs
-    sha = inputs.means_corpus_sha256
-    if sha in corpora:
-        return corpora[sha]
-    builtin = read_corpus(None)
-    if builtin[2] == sha:
-        return builtin[0]
-    if inputs.means_corpus_source is None:
-        raise ValueError(f"its means corpus (SHA-256 {sha}) is not given, and it has no source")
-    from openinterpretability.corpus_rebuild import cached
-
-    reason = "its means corpus can't be built again"
-    return read_corpus(cached(inputs.means_corpus_source, reason))[0]
+    return corpus_texts(inputs.means_corpus_sha256, inputs.means_corpus_source, corpora,
+                        "means corpus")  # fmt: skip
 
 
 def reproduce_explanation(record: ExplanationRecord, runner, texts: list[str], tolerance,
@@ -302,7 +295,8 @@ def _coverage(report, record, coverage: dict) -> None:
         report.same("coverage detail", detail is None, found is None)
         return
     for name in ("random_spread", "heads_only", "poles_only"):
-        report.number(f"coverage {name}", getattr(detail, name), getattr(found, name), SHARE_SCALE)
+        report.number(f"coverage {name}", getattr(detail, name), getattr(found, name),
+                      SHARE_SCALE, warn=name == "random_spread")  # fmt: skip
     report.same("explained heads by layer", detail.heads_kept, found.heads_kept)
     report.same("minimal set", detail.minimal_units, found.minimal_units, warn=True)
     report.number("minimal set's coverage", detail.minimal_coverage, found.minimal_coverage,
@@ -340,8 +334,9 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
         if again is None or len(again) != len(values):
             report.same(f"{label} reading", len(values), None if again is None else len(again))
             continue
-        peak = max(map(abs, values), default=1.0) or 1.0
-        for i, (a, b) in enumerate(zip(values, again, strict=True)):
+        peak = max([*map(abs, values), 0.0]) or 1.0  # a reading of zeros has scale 1
+        pairs = zip(values, again, strict=True)  # pragma: no mutate, equivalent: same lengths
+        for i, (a, b) in enumerate(pairs):
             report.number(f"{label} reading at token {i}", a, b, peak)
     if want.ablation and got.ablation:
         report.same("top token of the ablation table", want.ablation[0]["token"],
@@ -353,8 +348,9 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
             report.number(f"{row['token']!r} {side} ablation", row[side], found.get(side),
                           SHARE_SCALE)  # fmt: skip
     report.same("random draws", len(want.random_draws), len(got.random_draws))
-    for i, (a, b) in enumerate(zip(want.random_draws, got.random_draws, strict=False)):
-        report.number(f"random draw {i}", a, b, SHARE_SCALE)
+    draws = zip(want.random_draws, got.random_draws, strict=False)  # pragma: no mutate, equivalent
+    for i, (a, b) in enumerate(draws):
+        report.number(f"random draw {i}", a, b, SHARE_SCALE, warn=True)  # (module docstring)
 
 
 NUMBER = re.compile(r"(?<![\w.])[-+−]?\d+\.\d+%?|(?<![\w.])\d+%")
@@ -435,11 +431,12 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     """
     from pydantic import ValidationError
 
-    from openinterpretability.explanation_registry import registry_mismatches
+    from openinterpretability import explanation_registry
     from openinterpretability.half_precision import reproduction_dtype
 
     try:
-        record = ExplanationRecord.model_validate_json(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: utf-8
+        record = ExplanationRecord.model_validate_json(text)
     except ValidationError:
         return "FAILED", ["invalid explanation record"], []
     why = not_reproducible(record)
@@ -447,8 +444,9 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
         return "FAILED", [f"a new explanation record must be reproducible: {why}"], []
     if why:
         return f"NOT REPRODUCIBLE: {why}", [], []
-    if path.resolve() in reproducer.new:  # its sets come from its author (#5173)
-        wrong = registry_mismatches(record, Path(path).resolve().parents[3])
+    noted: list[str] = []
+    if path.resolve() in reproducer.new:  # its sets come from its author (#5173, #13678)
+        wrong, noted = explanation_registry.check(record, Path(path).resolve().parents[3])
         if wrong:
             return "FAILED", wrong, []
     env = record.inputs.environment
@@ -462,8 +460,9 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     dtype = reproduction_dtype(env.dtype)
     runner = reproducer.load(record.model_name, env.model_revision, dtype, None)
     tolerance = reproducer.tolerance.for_dtype(env.dtype)
-    report = reproduce_explanation(record, runner, texts, tolerance, path)
-    return ("FAILED" if report.mismatches else "REPRODUCED"), report.mismatches, report.warnings
+    report = reproduce_explanation(record, runner, texts, tolerance)  # report.path is not read
+    status = "FAILED" if report.mismatches else "REPRODUCED"
+    return status, report.mismatches, [*noted, *report.warnings]
 
 
 def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):

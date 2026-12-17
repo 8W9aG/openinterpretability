@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 416" width="760" height="416" role="img">
+<title>month names, exclusive: control 0.57, routed 0.34, rank 1000 of 1,024; month names: control 0.57, routed 0.56, rank 243 of 1,024; &quot;)&quot;: control 0.50, routed 0.38, rank 970 of 1,024; &quot; the&quot;: control 0.59, routed 0.90, rank 1 of 1,024</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes m0{0%{opacity:0}10.0%{opacity:1}100%{opacity:1}}.m0{animation:m0 8s step-end infinite;opacity:1}@keyframes m1{0%{opacity:0}50.0%{opacity:1}100%{opacity:1}}.m1{animation:m1 8s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="416" rx="10"/>
+<text x="20.0" y="30.0" class="title">Only the most frequent routed token, &quot; the&quot;, makes the neuron detect it</text>
+<text x="20.0" y="50.0" class="sub">Each row is one routed concept. A circle is neuron 21&#x27;s AUROC for the positions before the</text>
+<text x="20.0" y="68.0" class="sub">concept, in the control (first colour) and the routed model (second colour). The band holds</text>
+<text x="20.0" y="86.0" class="sub">the middle 90% of the routed model&#x27;s 1,024 neurons in layer 1.</text>
+<path class="grid" d="M230.0 140.0L230.0 316.0"/>
+<text x="230.0" y="331.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M347.5 140.0L347.5 316.0"/>
+<text x="347.5" y="331.0" class="small" text-anchor="middle">0.25</text>
+<path class="grid" d="M465.0 140.0L465.0 316.0"/>
+<text x="465.0" y="331.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M582.5 140.0L582.5 316.0"/>
+<text x="582.5" y="331.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M700.0 140.0L700.0 316.0"/>
+<text x="700.0" y="331.0" class="small" text-anchor="middle">1.00</text>
+<path class="dip" d="M465.0 140.0L465.0 316.0"/>
+<text x="20.0" y="160.0" class="small">month names, exclusive</text>
+<text x="20.0" y="174.0" class="small muted">3.3 per 4,096 tokens</text>
+<rect class="fwash" x="398.3" y="155.0" width="145.0" height="14.0" rx="1.5"/>
+<circle class="fc1 ring m0" cx="499.7" cy="162.0" r="6"/>
+<circle class="fc2 ring m1" cx="389.4" cy="162.0" r="6"/>
+<text x="20.0" y="204.0" class="small">month names</text>
+<text x="20.0" y="218.0" class="small muted">3.3 per 4,096 tokens</text>
+<rect class="fwash" x="396.2" y="199.0" width="149.8" height="14.0" rx="1.5"/>
+<circle class="fc1 ring m0" cx="499.7" cy="206.0" r="6"/>
+<circle class="fc2 ring m1" cx="492.9" cy="206.0" r="6"/>
+<text x="20.0" y="248.0" class="small">&quot;)&quot;</text>
+<text x="20.0" y="262.0" class="small muted">18.7 per 4,096 tokens</text>
+<rect class="fwash" x="406.1" y="243.0" width="168.2" height="14.0" rx="1.5"/>
+<circle class="fc1 ring m0" cx="466.6" cy="250.0" r="6"/>
+<circle class="fc2 ring m1" cx="407.0" cy="250.0" r="6"/>
+<text x="20.0" y="292.0" class="small">&quot; the&quot;</text>
+<text x="20.0" y="306.0" class="small muted">96.7 per 4,096 tokens</text>
+<rect class="fwash" x="390.1" y="287.0" width="186.4" height="14.0" rx="1.5"/>
+<circle class="fc1 ring m0" cx="507.8" cy="294.0" r="6"/>
+<circle class="fc2 ring m1" cx="654.0" cy="294.0" r="6"/>
+<text x="465.0" y="347.0" class="small" text-anchor="middle">AUROC for &#x27;the next token is the concept&#x27;</text>
+<circle class="fc1" cx="25.0" cy="364.0" r="5"/>
+<text x="35.0" y="368.0">control model</text>
+<circle class="fc2" cx="136.8" cy="364.0" r="5"/>
+<text x="146.8" y="368.0">routed model</text>
+</svg>

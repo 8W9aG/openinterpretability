@@ -171,6 +171,56 @@ def test_rows_cover_verified_poles_and_link_both_ways(tmp_path, qwen_runner, tex
         assert f"{model} ↔ {other}" in (site / f"models/{model}/index.html").read_text()
 
 
+def test_a_stopped_run_keeps_each_complete_pair_and_the_rerun_does_the_rest(
+    tmp_path,
+    qwen_runner,  # noqa: F811
+    texts,
+    record,
+):
+    # #13732: rows go to --out when a pair is complete, not when the whole run ends.
+    twin = NeuronHookRunner(copy.deepcopy(qwen_runner.model), FakeTokenizer())
+    records = [
+        _record(record, "tiny", 1, 5, "positive"),
+        _record(record, "tiny-twin", 2, 3, "negative"),
+    ]
+    out = tmp_path / "nested" / "sisters.jsonl"
+    todo = [("tiny", "tiny-twin"), ("tiny-twin", "tiny")]
+    loads = []
+
+    def load(name, revision):
+        loads.append(name)
+        if stop_at is not None and len(loads) == stop_at:
+            raise RuntimeError("stopped")
+        return qwen_runner if name == "tiny" else twin
+
+    said = []
+    kw = {"corpus": "c", "corpus_sha256": "0" * 64, "errata": [], "echo": said.append}
+    stop_at = 8  # stages load tiny, twin; twin, tiny; twin, tiny; then backward tiny, twin
+    with pytest.raises(RuntimeError, match="stopped"):
+        sisters(records, load, out, texts, todo, k=2, **kw)
+    assert [(r.slug, r.other) for rs in load_rows(out).values() for r in rs] == [
+        ("tiny/L1/N5-positive", "tiny-twin")
+    ]
+    assert f"Wrote 1 rows of tiny against tiny-twin → {out}" in said
+    kept = out.read_text()
+
+    stop_at, loads[:] = None, []
+    assert sisters(records, load, out, texts, todo, k=2, **kw) == {todo[0]: 0, todo[1]: 1}
+    assert loads == ["tiny-twin", "tiny", "tiny", "tiny-twin"]  # only the pair that is left
+    assert out.read_text().startswith(kept)
+    assert {(r.slug, r.other) for rs in load_rows(out).values() for r in rs} == {
+        ("tiny/L1/N5-positive", "tiny-twin"),
+        ("tiny-twin/L2/N3-negative", "tiny"),
+    }
+
+
+def test_nothing_to_search_still_makes_the_output_file(tmp_path, record):
+    out = tmp_path / "nested" / "sisters.jsonl"
+    kw = {"corpus": "c", "corpus_sha256": "0" * 64, "errata": [], "echo": print}
+    assert sisters([], None, out, [], [("a", "b")], **kw) == {("a", "b"): 0}
+    assert out.read_text() == ""
+
+
 def test_a_sister_must_be_mutual_and_beat_the_rotated_basis():
     def row(back_slug, pearson, rotated, key="rotated"):
         return SisterRow.model_validate(
