@@ -180,6 +180,7 @@ openinterpretability/fix/stack.py::leftovers  needs a model and a patch; tests/t
 openinterpretability/fix/stack.py::run_stacks  calls a fit for each stack; tests/test_fix_stack.py runs it with a fake fit
 openinterpretability/patches/readers.py::add_head  installs hooks on a model; tests/test_patches_apply.py runs it on a tiny model
 openinterpretability/patches/readers.py::memory  installs hooks on a model; tests/test_patches_apply.py runs it on a tiny model
+openinterpretability/patches/readers.py::compiled  installs hooks on a model; tests/test_patches_apply.py runs it on a tiny model
 openinterpretability/fix/measures.py::text_change  needs a model and a patch; tests/test_fix_plan.py runs it on a tiny model
 openinterpretability/fix/measures.py::prefix_change  needs a model; tests/test_fix_plan.py runs it on a tiny model
 openinterpretability/fix/measures.py::measure  needs a model and a patch; tests/test_fix_plan.py runs it on a tiny model

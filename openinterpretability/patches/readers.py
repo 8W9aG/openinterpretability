@@ -1,8 +1,11 @@
-"""Ops that read a hook point and add a term at their target: ``add_head`` and ``table`` (#13278).
+"""Ops that read hook points and add a term at their target: ``add_head``, ``table``, ``compiled``.
+
+``add_head`` and ``table`` came with #13278, and ``compiled`` with #13748.
 
 :mod:`openinterpretability.patches.apply` installs them. Each one reads the residual
-states at its ``input`` hook point. By default, that point is its target. Each one adds its
-term at the target, times the op's factor.
+states at its ``input`` hook point, or, for ``compiled``, at each point in its ``inputs``
+list. By default, that point is its target. Each one adds its term at the target, times the
+op's factor.
 """
 
 from __future__ import annotations
@@ -134,3 +137,76 @@ def memory(ctx: _Context, ref: str, op: Op) -> None:
         return on(values, x)[index] * (best > radius).unsqueeze(-1).float()
 
     _install(ctx, ref, op, term)
+
+
+def compiled_term(states: list[torch.Tensor], read: list[dict[str, torch.Tensor]],
+                  table: torch.Tensor, write: torch.Tensor) -> torch.Tensor:  # fmt: skip
+    """The output of a compiled module: read adapter, core table and write adapter (#13748).
+
+    The read adapter has one linear probe for each operand. A probe reads the input states,
+    joined along their last dimension, and gives a softmax over the operand's values. The
+    core is ``table``: each cell holds the output class for one combination of operand
+    values. The chance of each class is the summed chance of its cells, where a cell's
+    chance is the product of its operands' chances. The write adapter has one row for each
+    class. The output is the chance-weighted sum of these rows.
+
+    Args:
+        states: The input states, each ``[..., d_i]``.
+        read: One probe for each operand: ``W`` ``[values, sum of d_i]`` and ``b`` ``[values]``.
+        table: Integer output classes, one dimension for each operand.
+        write: The vector of each output class, ``[classes, d_model]``.
+
+    Returns:
+        The term to add, ``[..., d_model]``.
+
+    Examples:
+        >>> x = torch.tensor([[50.0, 0.0, 0.0, 50.0]])
+        >>> read = [{"W": torch.eye(4)[:2], "b": torch.zeros(2)},
+        ...         {"W": torch.eye(4)[2:], "b": torch.zeros(2)}]
+        >>> table = torch.tensor([[0, 1], [1, 2]])  # a + b, for a and b in {0, 1}
+        >>> compiled_term([x], read, table, torch.eye(3)).round().tolist()
+        [[0.0, 1.0, 0.0]]
+    """
+    x = torch.cat(states, dim=-1)
+    joint = None
+    for probe in read:
+        p = (x @ on(probe["W"], x).t() + on(probe["b"], x)).softmax(dim=-1)
+        joint = p if joint is None else (joint.unsqueeze(-1) * p.unsqueeze(-2)).flatten(-2)
+    classes = nn.functional.one_hot(on(table, x).flatten().long(), write.shape[0]).float()
+    return (joint @ classes) @ on(write, x)
+
+
+def compiled(ctx: _Context, ref: str, op: Op) -> None:
+    """Install a ``compiled`` op: a written module with its read and write adapters (#13748).
+
+    ``params`` holds ``read``, ``table`` and ``write``, as :func:`compiled_term` uses them.
+    ``read`` is a list of probes, each ``W`` and ``b``. ``table`` is the core. ``write``
+    holds one vector for each output class.
+    ``inputs`` is the list of hook points that the probes read, by default the target. The
+    term is added at the target, times the op's factor.
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: The ``compiled`` operation.
+    """
+    (target,) = op.targets
+    p = op.params
+    read = [{"W": ctx.load(r["W"]), "b": ctx.load(r["b"])} for r in p["read"]]
+    table, write = ctx.load(p["table"]), ctx.load(p["write"])
+    inputs = list(p.get("inputs", [target]))
+    stacks = {point: PassStack() for point in inputs if point != target}  # per thread (#10165)
+    for point, stack in stacks.items():
+        ctx.at(point, stack.push)
+
+    def add(out: torch.Tensor) -> torch.Tensor:
+        """Add the module's scaled output to ``out``.
+
+        Args:
+            out: Base tensor at ``target``.
+        """
+        states = [(stacks[pt].pop() if pt in stacks else out).float() for pt in inputs]
+        value = compiled_term(states, read, table, write)
+        return out + (ctx.factor(op, ref, value) * value).to(out.dtype)
+
+    ctx.at(target, add)

@@ -7,7 +7,14 @@ import torch
 
 from openinterpretability.patches import history
 from openinterpretability.patches.apply import applied, logits, zero_start_check
-from openinterpretability.patches.schema import Op, Patch, PatchError, read_patch, ref
+from openinterpretability.patches.schema import (
+    REGISTRY_VERSION,
+    Op,
+    Patch,
+    PatchError,
+    read_patch,
+    ref,
+)
 from openinterpretability.patches.store import PatchStore
 from openinterpretability.patches.tensors import put_tensor
 
@@ -203,7 +210,9 @@ def test_the_reader_refuses_unknown_types_and_newer_registries():
     unknown = good.model_dump_json().replace('"sparse_add"', '"teleport"')
     with pytest.raises(PatchError, match="unknown operation type"):
         read_patch(unknown)
-    newer = good.model_dump_json().replace('"registry_version":1', '"registry_version":99')
+    newer = good.model_dump_json().replace(
+        f'"registry_version":{REGISTRY_VERSION}', '"registry_version":99'
+    )
     with pytest.raises(PatchError, match="registry 99"):
         read_patch(newer)
 
