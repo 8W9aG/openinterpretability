@@ -19,6 +19,7 @@ Our contributions are these:
 - An interference report for each of eight fixes, including the chosen two-arm stack. It counts the explained neuron poles that each fix breaks, against a random change of the same shape and size.
 - A test of the traffic map of `papers/traffic-map/` as a prediction of what each fix breaks.
 - A compiled kind of patch operation, and a test of a written addition module on Pythia-70m, part by part, on phrasings that its fit never saw.
+- A review of the gated corrector's gate as an auditable unit, with the same held-out scores and adversarial test prompts as a neuron's explanation.
 
 ## Related work
 
@@ -225,11 +226,37 @@ A hard `linear_probe` gate opens the op only at the answer slot of an addition p
 
 So a written module can add a skill that Pythia-70m lacks, and its core generalises by construction. Its adapters do not. The whole patch is only as general as its read and its write, and here both are fitted to the train phrasings.
 
+## Does the late gate mean what it says?
+
+Arm I opens its corrector only where a gate opens. The gate is a linear probe, a logistic regression on the residual stream after layer 5, fitted on wrong copies against right copies and 2,000 corpus tokens (`docs/analyses/copy-gate.md`). Its stated meaning is this: it opens at the number that ends "A ⟨X⟩ has ⟨n⟩ ⟨units⟩ and a ⟨Y⟩ has ⟨m⟩" when ⟨Y⟩ doesn't take ⟨X⟩'s unit, and it stays shut on right copies and on all other text. We tested that meaning with the protocol that tests a neuron's explanation: held-out detection and fuzzing, and adversarial test prompts.
+
+**The gate as a unit.** A gate that opens where $w \cdot x + b > t$ is one latent of a residual-stream dictionary, $a = \mathrm{ReLU}(w \cdot x + b - t)$. The latent is above zero exactly where the gate opens, so the harness scans, scores and reviews it as it does any dictionary latent (preset `pythia-70m-copy-gate`). The linear probe must read a hook site, so we refitted it on the block's output, before the final LayerNorm, with the data, folds, seed and threshold rule of `docs/analyses/copy-gate.md`. On held-out prompts it has an AUROC of 0.91 (0.87–0.94), a recall of 0.50 and 3.1% false opens on right copies, against 0.58 and 5.2% for the linear probe after the final norm. It opens on none of 18,000 corpus tokens. Its latent opens on the same held-out prompts as the linear probe. The scan corpus is the family's 797 held-out prompts and 400 corpus documents that the fit didn't read. The hypothesis is the stated meaning above, written before the review and not tuned to the scan. Table 5 gives the scores and the review.
+
+**Table 5.** The gate's scores and review. The judge was Claude Haiku 5.5, and Claude Sonnet 5.5 wrote the test prompts. A test prompt is active at $0.25 \times$ the scan's maximum.
+
+| Test | Result |
+| --- | --- |
+| Detection (50 windows of 32 tokens) | 1.00 (TPR 1.00, FPR 0.00) |
+| Fuzzing (37 windows) | 1.00 (TPR 1.00, FPR 0.00) |
+| Hard negatives shut | 19 of 20 |
+| … right copies whose units match across categories | 9 of 10 |
+| … code, chat, Spanish, Chinese and prose | 10 of 10 |
+| Prompts predicted to open that open | 2 of 10 |
+| … where the base model copies wrongly | 1 of 7 |
+| Counterfactuals reproduced | 4 of 4 |
+| Verdict | Failed the adversarial review (confidence 0.57): sensitivity, and no better than "never active" |
+
+**Detection is easy here and says little.** Of the 50 detection windows, 26 were family prompts, and 25 of those were wrong copies. So a judge that tells the template from prose scores 1.00 without telling a wrong copy from a right one. Detection and fuzzing were designed for a unit that a corpus shows in many contexts. A gate that opens only on one template needs a scan corpus with many right copies, or held-out windows drawn by kind.
+
+**The gate stays shut where it should.** The model that writes the test prompts wrote 10 right copies whose second subject is from another category but takes the same unit, the confound of #5232 (a table and a dog both have legs). The gate stayed shut on 9. It opened on "A hand has five fingers and a glove has five" ($0.53 \times$ the maximum), where the base model answers " fingers", a right copy. It stayed shut on all code, chat-formatted, Spanish, Chinese and prose test prompts, which extends the corpus result of `docs/analyses/copy-gate.md` to text unlike `corpus.jsonl`.
+
+**The gate misses new failures.** On 7 of the 10 prompts that the meaning predicts will open the gate, the base model copies the first unit wrongly, for example " legs" after "A spider has eight legs and a bicycle has two". The gate opens on 1 of the 7. That is below its 0.50 recall on the family's held-out prompts, which share the family's subjects and units. So the gate's meaning is narrower than "a wrong copy is coming": it holds on the subjects and units it was fitted on. This is what caps arm I. A corrector behind this gate can fix at most the failures the gate sees, and on new wordings and subjects it sees few. In the review, the best rival reading was "subjects from different categories", at a balanced accuracy of 0.74 against the stated meaning's 0.69, but no reading reached the gates.
+
 ## Discussion
 
 **Why the explanation's sites did not win, and why stacking did.** The explanation says that the right unit is present but weak at layers 3 to 5. A fix there must raise one unit among those that the layers already compute. A fix at every MLP, or at the early MLPs, can also change what reaches those layers, so it has more ways to raise the right unit. Stacking a trained arm on full-rank MEMIT cuts token KL by more than half because MEMIT resolves 37% of the easy prompts almost for free (0.0014 KL), leaving fewer leftovers for the low-rank adapter to fit. The copy heads remain a poor site because the same heads make the right copies. In this sense the explanation was right about the route, and it still did not name the best site for a change. Hase et al. (2023) found the same gap between causal tracing and editing.
 
-**Why no-gradient and gated arms stall below 0.8.** Arms G, H and I are all bounded by how well a linear or cosine key separates wrong copies from right copies and ordinary text. In Pythia-70m, `docs/analyses/copy-gate.md` showed that no corpus-safe linear gate exceeds 0.58 recall, and reworded prompts shift the residual states further. Written neurons (G) do better than the side table (H) and the late gated corrector (I) because a unit-level difference-in-means key at layer 3 pools across prompts of the same unit rather than memorising one state per prompt. Yet even G breaks a right base sentence on the adversarial hard negatives, showing why targeted test prompts catch sharp false-open risks that average corpus KL misses.
+**Why no-gradient and gated arms stall below 0.8.** Arms G, H and I are all bounded by how well a linear or cosine key separates wrong copies from right copies and ordinary text. In Pythia-70m, `docs/analyses/copy-gate.md` showed that no corpus-safe linear gate exceeds 0.58 recall, and reworded prompts shift the residual states further. Written neurons (G) do better than the side table (H) and the late gated corrector (I) because a unit-level difference-in-means key at layer 3 pools across prompts of the same unit rather than memorising one state per prompt. Yet even G breaks a right base sentence on the adversarial hard negatives, showing why targeted test prompts catch sharp false-open risks that average corpus KL misses. Reviewed as a unit, arm I's gate stays shut on right copies and unlike text, but it opens on only 1 of 7 new failures, so its stated meaning holds only on the family it was fitted on.
 
 **What a fix breaks is set by its sites, and the traffic map foresees it.** Apart from MEMIT, which broke half as many poles as its random change, the interference reports gave no fix a clear advantage over a random change at the same sites. Adding the chosen two-arm stack strengthened the traffic map's rank correlation with counted flips to $\rho = 0.90$ ($p = 0.0046$), while token KL remained uncorrelated ($\rho = -0.10$). The two measures see different damage: KL sees next-token shifts on ordinary text, whereas the traffic map sees disturbance to explained internal units.
 
@@ -242,11 +269,12 @@ So a written module can add a skill that Pythia-70m lacks, and its core generali
 - **One report for each fix.** The interference reports use fold 0 and replicate 0 only, so they give no interval. Eight reports remain a small sample for rank correlations, and non-low-rank arms (G, H, I, J) do not yet have interference reports or traffic predictions.
 - **The token KL is one measure.** It averages over ordinary text, and a fix can break a rare behaviour that the average hides, as arm G's hard-negative test showed.
 - **One compiled skill.** The addition module adds single digits in one model, with linear probes on whole residual states as its read adapter. A read adapter on fewer, chosen units, a write adapter fitted for each form, or more train phrasings could generalise further. The held-out phrasings and hard negatives are few (8 and 5), so a share for one phrasing has a wide interval.
+- **One review of one gate.** The gate's review has 30 test prompts from one model, and 10 of them are predicted to open the gate. Its detection and fuzzing scores rest on a scan corpus with few right copies.
 - **No fix is yet fixed.** #5220 defines a fixed failure as one with the right answer, no known interference with its studied footprint, and a tested generalisation. This paper measures the parts, but it does not yet apply that definition.
 
 ## Conclusion
 
-Across 70 fix settings on Pythia-70m's copy errors, the sites that an explanation names did not beat sites chosen without it. Stacking full-rank MEMIT with a rank-1 change on its leftovers cut token KL by more than half: `MEMIT + early MLPs` fixed 0.90 of unseen failures at 0.012 KL, and the planner chose `MEMIT + random heads` at 0.84 and 0.011 KL. Gradient-free written neurons (0.26 at 0.0003 KL) and a written side table (0.04 at 0.0000 KL) entered the low-interference frontier, while a gated corrector (0.24) and an implanted circuit (0.50) did not. Across eight interference reports on 817 explained neuron poles, each fix broke about as many explanations as a matched random change at its sites, and the traffic map ranked counted flips with $\rho = 0.90$ ($p = 0.0046$). On new subject–unit facts, the fixed patch fixed 0.62 of failures whose unit it was fitted on and 0.012 of those with a new unit. A refit on 13 more subjects did no better (0.60 and 0.008), so the fix learned its answers, not the relation. A compiled addition module adds a skill that the model lacks, and its written core is right on all 100 pairs. But the whole patch gets 0.58 of train phrasings and 0.17 of held-out phrasings right, limited by its read adapter (0.34 held out) and its write adapter (0.55). The other experiments of #5240 are still to come.
+Across 70 fix settings on Pythia-70m's copy errors, the sites that an explanation names did not beat sites chosen without it. Stacking full-rank MEMIT with a rank-1 change on its leftovers cut token KL by more than half: `MEMIT + early MLPs` fixed 0.90 of unseen failures at 0.012 KL, and the planner chose `MEMIT + random heads` at 0.84 and 0.011 KL. Gradient-free written neurons (0.26 at 0.0003 KL) and a written side table (0.04 at 0.0000 KL) entered the low-interference frontier, while a gated corrector (0.24) and an implanted circuit (0.50) did not. Across eight interference reports on 817 explained neuron poles, each fix broke about as many explanations as a matched random change at its sites, and the traffic map ranked counted flips with $\rho = 0.90$ ($p = 0.0046$). On new subject–unit facts, the fixed patch fixed 0.62 of failures whose unit it was fitted on and 0.012 of those with a new unit. A refit on 13 more subjects did no better (0.60 and 0.008), so the fix learned its answers, not the relation. A compiled addition module adds a skill that the model lacks, and its written core is right on all 100 pairs. But the whole patch gets 0.58 of train phrasings and 0.17 of held-out phrasings right, limited by its read adapter (0.34 held out) and its write adapter (0.55). Reviewed as a unit, the gate behind the gated corrector stays shut on 19 of 20 hard negatives but opens on 1 of 7 new failures, so its meaning holds only on the family it was fitted on. The other experiments of #5240 are still to come.
 
 ## References
 
@@ -292,6 +320,24 @@ uv run python scripts/subject_unit.py transfer --pairs docs/analyses/subject-uni
 uv run python scripts/subject_unit.py results --tallies docs/analyses/subject-unit-transfer.jsonl
 ```
 
+The gate's review (Table 5) runs on the CPU. The script refits the gate, writes it as a one-latent dictionary with its scan corpus, and takes about 10 minutes. The models that write the hypothesis, the test prompts and the judgements answer prompt files (`docs/experiments.md`). The hypothesis, probes and record are in `docs/analyses/copy-gate-unit/`:
+
+```bash
+uv run python scripts/copy_gate_unit.py
+uv run open-interpretability audit --model EleutherAI/pythia-70m --layer 5 \
+    --dictionary pythia-70m-copy-gate --feature 0 \
+    --corpus docs/analyses/copy-gate-unit/scan-corpus.jsonl --device cpu --evidence-out ev.json
+uv run open-interpretability audit --evidence ev.json --hypothesis docs/analyses/copy-gate-unit/hypothesis.json \
+    --agent-model external/claude-opus-5-5 --wiki-dir '' --out sub.json --device cpu
+uv run open-interpretability score --audit-file sub.json \
+    --corpus docs/analyses/copy-gate-unit/scan-corpus.jsonl --emit-task score.task.json
+# answer score.detection.prompt.md and score.fuzzing.prompt.md, then:
+uv run open-interpretability score --task score.task.json --judge-model external/claude-haiku-5-5 \
+    --embedding-model '' --out scores.json
+uv run open-interpretability review --audit-file sub.json --probes docs/analyses/copy-gate-unit/review.probes.json \
+    --agent-model external/claude-sonnet-5-5 --explanation-scores scores.json --wiki-dir '' --out record.json
+```
+
 The compiled addition skill (Figure 5) runs on the CPU. `units` reads our set of tested explanations, and `run` takes about 8 minutes:
 
 ```bash
@@ -304,4 +350,4 @@ uv run python scripts/paper_figures.py
 
 ### B. Who did the work
 
-Claude Opus 5.5 ran the initial fix plan (arms A to F and K), the first seven interference reports, built arms H, I, J and arm stacking, and wrote the first preprint. Gemini 4 Pro built arm G (using separate writing and test-writing subagents), ran arms G to J and the stacks on CUDA, ran the interference report on the new chosen stack, and revised this paper. The maintainer set the question in #5240, chose the arms and the ladder of fixes in #5220 and #13180, waived the gate condition on 2026-12-14, and chose the floor rule. Claude Opus 5.5 built the new subjects, measured the fixed patch on them and ran the widened refit (#13748). Claude Opus 5.5 also built the compiled op and measured the addition skill (#13748).
+Claude Opus 5.5 ran the initial fix plan (arms A to F and K), the first seven interference reports, built arms H, I, J and arm stacking, and wrote the first preprint. Gemini 4 Pro built arm G (using separate writing and test-writing subagents), ran arms G to J and the stacks on CUDA, ran the interference report on the new chosen stack, and revised this paper. The maintainer set the question in #5240, chose the arms and the ladder of fixes in #5220 and #13180, waived the gate condition on 2026-12-14, and chose the floor rule. Claude Opus 5.5 built the new subjects, measured the fixed patch on them and ran the widened refit (#13748). Claude Opus 5.5 also built the compiled op and measured the addition skill (#13748). Claude Opus 5.5 made the late gate a unit, wrote its stated hypothesis and ran its review (#5462). Claude Haiku 5.5 judged its detection and fuzzing, and Claude Sonnet 5.5 wrote its adversarial probes.
