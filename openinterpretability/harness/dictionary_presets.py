@@ -327,6 +327,20 @@ DICTIONARIES: dict[str, DictionarySpec] = {
         context_tokens=1024,
         reference="openinterpretability, scripts/train_transcoders.py (#6046)",
     ),
+    # #5233's late copy gate as one latent (#5462). It is a logistic probe on the
+    # residual stream after layer 5, with its threshold: relu(w · x + b − t). The gate
+    # opens where the latent is above zero. The weights are small and in the
+    # repository, so CI reproduces its records. scripts/copy_gate_unit.py writes them.
+    "pythia-70m-copy-gate": DictionarySpec(
+        model_name="EleutherAI/pythia-70m",
+        kind="sae",
+        repo="docs/analyses/copy-gate-unit",
+        revision=LOCAL_REVISION,
+        path="layer_{layer}.npz",
+        layers=(5,),
+        input_site="resid_post",
+        reference="openinterpretability, scripts/copy_gate_unit.py (#5462)",
+    ),
     # Run F of papers/spd-input-projections/ (#6048). It is an SPD of GPT-2 small with 4
     # copies of each neuron: C = 12,288, from scripts/train_spd.py --init split. Only the
     # down projections are here, because a latent must write the MLP's output. The weights

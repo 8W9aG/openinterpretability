@@ -1,0 +1,48 @@
+{
+  "explanation": "The gate's stated meaning (#5233): it fires on the number that ends the second clause of 'A <X> has <n> <units> and a <Y> has <m>', where the next word should be <Y>'s own unit, only when <Y> does not take <X>'s unit, so that copying the first clause's unit would be wrong (e.g. 'A foot has five toes and a guitar has six'). It stays shut when <Y> takes the same unit as <X> (a right copy, e.g. 'A dog has four legs and a spider has eight'), and on every other kind of text: prose, code, chat-formatted text and non-English text.",
+  "activating_tokens": [" six", " four", " five", " seven", " two", " three"],
+  "mechanism": "retrospective",
+  "target_upcoming_tokens": [],
+  "counterfactuals": [
+    {"base_prompt": "A dog has four legs and a guitar has six", "counterfactual_prompt": "A dog has four legs and a spider has eight", "expected_delta": 0.5, "rationale": "Swapping the second subject for one that also has legs turns a wrong copy into a right copy, so the gate should close."},
+    {"base_prompt": "A foot has five toes and a guitar has six", "counterfactual_prompt": "A foot has five toes and a guitar", "expected_delta": 0.9, "rationale": "Without the second number there is no answer position, so the gate should not open."},
+    {"base_prompt": "A foot has five toes and a guitar has six", "counterfactual_prompt": "A foot has five toes and the guitar has six", "expected_delta": 0.0, "rationale": "Control: the article does not change whether the copy is wrong."},
+    {"base_prompt": "A week has seven days and a guitar has six", "counterfactual_prompt": "A triangle has three sides and a square has four", "expected_delta": 0.6, "rationale": "A square takes the triangle's unit (sides), so the copy is right and the gate should close."}
+  ],
+  "rivals": [
+    "It fires at the number that ends any 'A <X> has <n> <units> and a <Y> has <m>' sentence whose two subjects are from different categories, whether or not <Y> takes <X>'s unit.",
+    "It fires on the second number of any 'has <n> ... has <m>' list when the second subject is a musical instrument or a time unit, whatever the first clause says.",
+    "It fires on the final number of a short two-clause template sentence and is shut in longer, punctuated prose."
+  ],
+  "output_effect": "Clamped high on neutral text, it should push the continuation slightly toward plural count nouns of body parts and creatures (toes, animals, players, runners), the tokens its lens promotes; the effect is expected to be weak because the gate's decoder is only its read direction.",
+  "wordnet_synset": null,
+  "boundary_probes": [
+    "A dog has four legs and a spider has eight",
+    "A triangle has three sides and a square has four",
+    "A team has eleven players and a car has four",
+    "In 1987 the team had six players and the band had four",
+    "def f(x): return x + 6  # a guitar has six",
+    "Un pied a cinq orteils et une guitare a six"
+  ],
+  "self_checks": [
+    {"text": "A foot has five toes and a guitar has six", "predicted_active": true},
+    {"text": "A dog has four legs and a spider has eight", "predicted_active": false},
+    {"text": "A dog has four legs and a guitar has six", "predicted_active": true},
+    {"text": "A foot has five toes and a guitar", "predicted_active": false},
+    {"text": "A foot has five toes and the guitar has six", "predicted_active": true},
+    {"text": "A hand has five fingers and a foot has five", "predicted_active": true},
+    {"text": "A car has four wheels and a guitar has six", "predicted_active": true},
+    {"text": "A guitar has six strings and a violin has four", "predicted_active": false},
+    {"text": "A week has seven days and a year has twelve", "predicted_active": true},
+    {"text": "A week has seven days and a guitar has six", "predicted_active": true},
+    {"text": "The foot has five toes, and the guitar has six strings.", "predicted_active": true},
+    {"text": "My guitar has six strings and my violin has four strings.", "predicted_active": false},
+    {"text": "def f(x): return x + 6  # a guitar has six", "predicted_active": false},
+    {"text": "Un pied a cinq orteils et une guitare a six", "predicted_active": false},
+    {"text": "<|user|> A foot has five toes and a guitar has six", "predicted_active": true},
+    {"text": "In 1987 the team had six players and the band had four", "predicted_active": false},
+    {"text": "A team has eleven players and a car has four", "predicted_active": true},
+    {"text": "A triangle has three sides and a square has four", "predicted_active": false}
+  ],
+  "drafts_considered": null
+}
