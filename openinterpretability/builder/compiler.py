@@ -12,14 +12,13 @@ from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from labinacan.sensitive import is_offensive
 from labinacan.site.parallel import in_background, render_in_parallel
 from labinacan.site.pii import save_spans, scrub
 from labinacan.site.render import Renderer, clean_owned, write_redirect
 from pydantic import ValidationError
 
 from openinterpretability import sisters as sister_lib
-from openinterpretability.builder import charts, pieces
+from openinterpretability.builder import pieces
 from openinterpretability.builder.agents import (
     agents_view,
     contributors_view,
@@ -27,7 +26,7 @@ from openinterpretability.builder.agents import (
 )
 from openinterpretability.builder.aligned import aligned_latents
 from openinterpretability.builder.circuit_pages import render_circuits
-from openinterpretability.builder.circuits import circuits_and_hubs, wiring_view
+from openinterpretability.builder.circuits import circuits_and_hubs
 from openinterpretability.builder.dashboard import dashboard
 from openinterpretability.builder.environment import (
     OWNED_PATHS,
@@ -36,12 +35,18 @@ from openinterpretability.builder.environment import (
     _environment,
     _site_context,
 )
+from openinterpretability.builder.experiment_view import (  # noqa: F401  (re-exported)
+    OUTCOMES,
+    _experiment_view,
+    _explanation_window,
+    explanation_view,
+)
 from openinterpretability.builder.feeds import write_feeds
 from openinterpretability.builder.fix_pages import by_model as fix_by_model
 from openinterpretability.builder.head_sister_view import head_sister_view
-from openinterpretability.builder.heat import HeatToken, token_heat
 from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
+from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
 from openinterpretability.builder.parquet_export import export_draws, export_registry
 from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.pole_scans import pole_scans
@@ -61,18 +66,15 @@ from openinterpretability.builder.stopped import add_stopped, explore_focus, sto
 from openinterpretability.builder.stops import stops_by_unit
 from openinterpretability.builder.superpositions import add_members, count_pageless_neurons
 from openinterpretability.builder.tree import (
-    Experiment,
     build_tree,
     circuits_href,
     false_discovery,
-    neuron_href,
 )
 from openinterpretability.core.draws import ChosenStop
 from openinterpretability.core.errata import Erratum
 from openinterpretability.core.exceptions import RegistryError
 from openinterpretability.core.project import project_links
 from openinterpretability.core.schemas import AuditRecord
-from openinterpretability.wiring_backfill import record_wiring
 
 
 def load_records(audits_dir: Path) -> list[AuditRecord]:
@@ -88,114 +90,6 @@ def load_records(audits_dir: Path) -> list[AuditRecord]:
         except ValidationError as exc:
             raise RegistryError(f"{path}: invalid audit record\n{exc}") from exc
     return records
-
-
-# Detection outcomes, the explanation's mistakes first.
-OUTCOMES = {
-    (True, False): "missed",
-    (False, True): "false alarm",
-    (True, True): "hit",
-    (False, False): "correct rejection",
-}
-
-
-def _explanation_window(w, threshold: float, scale: float) -> dict:
-    """Format one held-out judge window with token heat values and outcome label.
-
-    Args:
-        w: One detection or fuzzing window from ``ExplanationScores``.
-        threshold: The activation threshold that marks peak tokens.
-        scale: The positive normalization scale for token heat intensity.
-    """
-    peak = max(range(len(w.activations)), key=w.activations.__getitem__, default=None)
-    marks = set(w.highlighted)
-    # Clamp heat values to [0, 1] because out-of-distribution windows can exceed scan max.
-    tokens = [
-        HeatToken(
-            tok.replace("\n", "↵"),
-            round(min(1.0, max(0.0, act / scale)), 3),
-            act or 0.0,
-            i == peak and act >= threshold,
-            i in marks,
-        )
-        for i, (tok, act) in enumerate(zip(w.tokens, w.activations, strict=True))
-    ]
-    outcome = OUTCOMES[(w.label, w.judged)] if w.judged is not None else "not judged"
-    return {
-        "w": w,
-        "tokens": tokens,
-        "outcome": outcome,
-        "peak": max(w.activations, default=0),
-        "offensive": is_offensive(w.text),
-    }
-
-
-def explanation_view(scores, scale: float) -> dict | None:
-    """Held-out windows grouped by how the judge did, ready for the token heatmap.
-
-    Args:
-        scores: The verdict's ``ExplanationScores`` object, or None.
-        scale: The pole's maximum scan activation used to normalize token heat.
-    """
-    if scores is None:
-        return None
-    scale = scale or 1.0
-    # Order mistakes before successes so readers see where the explanation failed first.
-    rank = {o: i for i, o in enumerate(OUTCOMES.values())}
-    detection = sorted(
-        (_explanation_window(w, scores.threshold, scale) for w in scores.detection_windows),
-        key=lambda r: (rank.get(r["outcome"], len(rank)), -r["peak"]),
-    )
-    fuzzing = sorted(
-        (_explanation_window(w, scores.threshold, scale) for w in scores.fuzzing_windows),
-        key=lambda r: (r["w"].label == r["w"].judged, -r["peak"]),
-    )
-    counts = {o: sum(r["outcome"] == o for r in detection) for o in rank}
-    return {"s": scores, "detection": detection, "fuzzing": fuzzing, "counts": counts}
-
-
-def _experiment_view(
-    e: Experiment, studied: set[str], rows: dict | None = None, circuit: str | None = None
-) -> dict:
-    """What an experiment's page shows.
-
-    Args:
-        e: The experiment node to render.
-        studied: Unit page hrefs that the build writes, used to link neighbours.
-        rows: Backfilled wiring rows (see :mod:`openinterpretability.wiring_backfill`), or None.
-        circuit: Href to the unit's circuit or hub page, or None.
-    """
-    sub, verdict = e.record.submission, e.record.verdict
-    weights, activations, backfilled = record_wiring(e.record, rows or {})
-    ident = sub.identifier
-    correlated = []
-    for c in sub.correlated_neurons:  # neuron poles only
-        href = neuron_href(ident.model_slug, ident.layer, c.neuron_idx)
-        correlated.append({"c": c, "href": href if href in studied else None})
-    return {
-        "e": e,
-        "sub": sub,
-        "verdict": verdict,
-        "ident": ident,
-        "c": verdict.causal_metrics,
-        "bars": charts.histogram_bars(sub.activation_histogram),
-        "probes": charts.probe_chart(verdict, sub.max_activation),
-        "causal": charts.causal_chart(verdict.causal_metrics, sub.counterfactuals),
-        "vocab": charts.vocab_chart(sub.vocabulary_lens),
-        "examples": [token_heat(ex, sub.max_activation or 0.0) for ex in sub.top_examples[:12]],
-        "offensive_examples": [i for i, x in enumerate(sub.top_examples) if is_offensive(x.text)],
-        "correlated": correlated,
-        "scores": explanation_view(verdict.explanation_scores, sub.max_activation or 0.0),
-        "wiring": [
-            view
-            for w in (weights, activations)
-            if (view := wiring_view(w, ident.model_slug, studied)) is not None
-        ],
-        "wiring_backfilled": backfilled,
-        "circuit": circuit,
-        "sister_of": sub.sister_of
-        and {"ref": sub.sister_of, "href": sister_lib.sister_source_href(sub.sister_of)},
-    }
 
 
 def compile_site(  # long-function: one line per build step, in the order they run
@@ -224,6 +118,7 @@ def compile_site(  # long-function: one line per build step, in the order they r
     circuits: dict | None = None,  # builder/circuit_units.load_circuit_data
     concept_map: dict | None = None,  # builder/concept_map_view.load_maps
     archive: SlimArchive | None = None,  # the records were loaded slim by it (slim.py)
+    full: bool = False,  # render every unit page, and write the page cache again (#13791)
 ) -> BuildReport:
     """Render every reviewed experiment in ``records``, normally the wiki archive.
 
@@ -252,6 +147,7 @@ def compile_site(  # long-function: one line per build step, in the order they r
         circuits: Per-model circuit data from ``builder/circuit_units.load_circuit_data``.
         concept_map: Shared concept map data from ``builder/concept_map_view.load_maps``.
         archive: Slim archive handle when ``records`` were loaded slim (``slim.py``).
+        full: Render every unit page, though the page cache holds it (``build --full``).
     """
     rows, output_dir = wiring_rows or {}, Path(output_dir)
     report = BuildReport(output_dir, len(records), 0)
@@ -288,13 +184,16 @@ def compile_site(  # long-function: one line per build step, in the order they r
         common |= model_page_extras(coverage_rows or {}, explanations, circuits or {}, concept_map)
         common["fixes_by_model"] = fix_by_model(list(fixes))  # each model page's Fixes (#13526)
     render = Renderer(_environment(pieces.grid_scale(models)), output_dir, common, report, jobs)
+    folder = cache_dir()  # the unit pages of earlier builds (builder/page_cache.py)
+    kept = folder and UnitPageCache(folder, site_digest(render.env, common), read=not full)
     by_unit = stops_by_unit((*draws, *stops))
     with phase("wait for stats, stats pages"):
         stats = stats_for_pages(render, stats_result(), explanations, fixes)  # model pages use it
     sisters = (sister_rows or {}, sister_lib.sister_tests(experiments), head_sister_rows or {})
     for model in models:
         with phase(f"model {model.slug}: its unit pages"):
-            _render_model(render, model, rows, studied, alignment_rows or {}, sisters, by_unit)
+            _render_model(render, model, rows, studied, alignment_rows or {}, sisters, by_unit,
+                          kept)  # fmt: skip
     with phase("sister pages"):
         render_sister_pages(render, models, sister_rows or {}, experiments, studied)  # #6639
     with phase("models page, unstudied models"):
@@ -314,6 +213,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
         write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots, llms.txt
     with phase("save caches"):
         _save_caches()
+        if kept:
+            kept.prune()  # the files of units that this build did not render
     return report
 
 
@@ -409,8 +310,9 @@ def _render_unit_page(
     named_by: dict,
     circuit_of: dict,
     stops: dict,
+    kept: UnitPageCache | None = None,
 ) -> None:
-    """Load one unit's full records, then render its experiment and unit pages.
+    """Write one unit's experiment and unit pages, from the page cache or by a render.
 
     Args:
         layer: The layer node that contains ``neuron``.
@@ -424,9 +326,33 @@ def _render_unit_page(
         named_by: Reverse lookup from match slug to source sister rows.
         circuit_of: Map from unit href to its circuit or hub page href.
         stops: Stop records keyed by unit href.
+        kept: The page cache, or None to render with no cache.
     """
     sister_rows, tests, head_rows = sisters
     keep_spans()  # a page worker is a forked child (render_in_parallel)
+    inputs = {"model": model, "layer": layer, "rows": rows, "studied": studied,
+              "alignment": alignment, "sister_rows": sister_rows, "tests": tests,
+              "head_rows": head_rows, "named_by": named_by, "circuit_of": circuit_of,
+              "stops": stops}  # fmt: skip
+    draw = partial(_draw_unit, render, neuron)
+    if kept is None:
+        draw(inputs)
+    else:  # the cache records each lookup into the inputs (builder/page_cache.py)
+        kept.render(neuron.href, neuron, inputs, render.output_dir, render.report, draw)
+
+
+def _draw_unit(render: Renderer, neuron, inputs) -> None:
+    """Load one unit's full records, then render its experiment and unit pages.
+
+    Args:
+        render: The site renderer callable.
+        neuron: The unit node to render.
+        inputs: The shared inputs by name, as ``_render_unit_page`` lists them.
+    """
+    model, layer, studied, rows = (inputs[k] for k in ("model", "layer", "studied", "rows"))
+    circuit_of, stops, named_by = inputs["circuit_of"], inputs["stops"], inputs["named_by"]
+    sister_rows, tests, head_rows = inputs["sister_rows"], inputs["tests"], inputs["head_rows"]
+    alignment = inputs["alignment"]
     with full_records(neuron.experiments):  # only this unit's evidence in memory (#4652)
         circuit = circuit_of.get(neuron.href)
         for rank, e in enumerate(neuron.experiments, 1):
@@ -457,6 +383,7 @@ def _render_model(
     alignment: dict | None = None,
     sisters: tuple[dict, dict, dict] = ({}, {}, {}),
     stops: dict | None = None,
+    kept: UnitPageCache | None = None,
 ) -> None:
     """A model's page, its circuits page (if any), and its layer and unit pages.
 
@@ -468,6 +395,7 @@ def _render_model(
         alignment: Aligned dictionary latent rows keyed by pole slug, or None.
         sisters: ``(sister_rows, tests, head_rows)`` tuple for sister views.
         stops: Stop records keyed by unit href, or None.
+        kept: The page cache of the unit pages, or None.
     """
     found, found_hubs = circuits_and_hubs(model, rows)
     sister_rows, _, head_rows = sisters
@@ -490,7 +418,10 @@ def _render_model(
         named_by=named_by,
         circuit_of=circuit_of,
         stops=stops or {},
+        kept=kept,
     )
     units = [(layer, neuron) for layer in model.layers for neuron in layer.pages]
     units += [(layer, stopped_unit(model, n)) for layer in model.layers for n in layer.stopped]
+    if kept:
+        kept.units.update(neuron.href for _, neuron in units)
     render_in_parallel(render, unit_page, units)

@@ -616,6 +616,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
             "archive": "ARCH",
             "draws": "D",
             "stops": "S",
+            "full": False,
         },
     )
     assert res.output == (

@@ -169,6 +169,12 @@ def _print_report(report, loaded: float, output_dir: Path) -> None:
     help="Worker processes that render the unit pages. Default: one per CPU. 1 renders in "
     "this process.",
 )
+@click.option(
+    "--full",
+    is_flag=True,
+    help="Render every unit page, though the page cache holds it, and write the cache again "
+    "(#13791).",
+)
 def build(  # noqa: PLR0913 (one option per input file)
     wiki_dir,
     output_dir,
@@ -182,6 +188,7 @@ def build(  # noqa: PLR0913 (one option per input file)
     posts_dir,
     paper_pdfs,
     jobs,
+    full,
 ):
     """Compile every archived experiment into static pages and data/registry.parquet.
 
@@ -198,6 +205,7 @@ def build(  # noqa: PLR0913 (one option per input file)
         posts_dir: Directory containing posts for the Posts section.
         paper_pdfs: Print PDFs for papers with headless Chrome when true.
         jobs: Worker process count for rendering unit pages.
+        full: Render every unit page with no use of the page cache.
     """
     from labinacan.site.parallel import default_jobs
     from labinacan.site.takedowns import activate, load_takedowns
@@ -234,6 +242,7 @@ def build(  # noqa: PLR0913 (one option per input file)
         paper_pdfs=paper_pdfs,
         pending=open_experiments(),
         archive=archive,
+        full=full,
         **inputs,
     )
     _print_report(report, loaded, output_dir)
