@@ -6,11 +6,13 @@ default model. The sizes and the MLP sites come from the model, through
 transcoder (``topk_transcoder.py``) reads its layer's MLP input (``mlp_in``). It
 reconstructs the MLP's output with a linear skip term (Paulo, Shabalin & Belrose,
 2025, arXiv:2501.18823). It trains with a top-k activation and an AuxK loss against
-dead latents (Gao et al., 2024, arXiv:2406.04093). Then it becomes a JumpReLU with
-one threshold, chosen on held-out text so that its L0 matches the top-k's L0. That L0 is
-k when each token has k positive pre-activations. Llama Scope converted theirs the same
-way. A layer that loses more than ``MAX_EV_DROP`` explained variance in the conversion
-gets no weights, and the run exits with an error (#13657). A JumpReLU latent's
+dead latents (Gao et al., 2024, arXiv:2406.04093). Then it becomes a JumpReLU with one
+threshold per latent, chosen on held-out text (#13671). Each latent first fires as often
+as it fires under top-k. Then all thresholds get the one scale that gives the highest
+explained variance (``TopKTranscoder.thresholds_for``). Llama Scope used one threshold
+for all latents, matched to the top-k's L0. In Pythia-70m that lost up to 2.35
+explained variance. A layer that loses more than ``MAX_EV_DROP`` explained variance in
+the conversion gets no weights, and the run exits with an error (#13657). A JumpReLU latent's
 activation depends only on its own pre-activation, which the harness needs
 (``Dictionary.feature``).
 
@@ -56,8 +58,8 @@ PILE_FILE = "data/train-00000-of-00001-4746b8785c874cc7.parquet"
 PREFIX_CHARS = 200  # a scan document is matched to its pile-10k row by its first characters
 VALIDATION_DOCS = 100
 # A layer whose held-out JumpReLU explained variance is more than this below its top-k
-# explained variance gets no weights (#13657). The healthy Pythia-70m layers lose up to
-# 0.21 in the conversion; the broken layer lost 3.31.
+# explained variance gets no weights (#13657). With one threshold for all latents,
+# Pythia-70m lost up to 2.35. With a threshold per latent, it loses at most 0.04 (#13671).
 MAX_EV_DROP = 0.25
 
 
@@ -392,10 +394,25 @@ def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dic
     return result
 
 
+def threshold_stats(threshold: torch.Tensor, scale: float) -> dict:
+    """The JumpReLU thresholds' rule, scale, median and maximum, for the statistics JSON.
+
+    Args:
+        threshold: Each latent's JumpReLU threshold ``[n]``.
+        scale: The scale that ``TopKTranscoder.thresholds_for`` chose.
+    """
+    return {
+        "rule": "per-latent top-k firing rate, times one scale",
+        "scale": scale,
+        "median": round(float(threshold.median()), 4),
+        "max": round(float(threshold.max()), 4),
+    }
+
+
 def export_layer(  # noqa: PLR0913 (one argument per part of the statistics)
     cfg: Settings, layer: int, tc, io, excluded: int, seen: int, run_info: dict
 ) -> bool:
-    """Choose the JumpReLU threshold, evaluate on held-out tokens, and write the weights.
+    """Choose the JumpReLU thresholds, evaluate on held-out tokens, and write the weights.
 
     The statistics are always written. The weights are written only when the JumpReLU
     loses at most ``MAX_EV_DROP`` explained variance against top-k. Return whether they
@@ -416,7 +433,7 @@ def export_layer(  # noqa: PLR0913 (one argument per part of the statistics)
     device = tc.w_enc.device
     x, y = x.to(device) * tc.scale_in, y.to(device) * tc.scale_out
     half = x.shape[0] // 2
-    threshold = tc.threshold_for(x[:half])
+    threshold, scale = tc.thresholds_for(x[:half], y[:half])
     stats = {
         "model": cfg.model_name,
         "revision": cfg.revision,
@@ -431,7 +448,7 @@ def export_layer(  # noqa: PLR0913 (one argument per part of the statistics)
         "tokens": seen,
         **{key: getattr(cfg, key) for key in HYPERPARAMETERS},
         **run_info,
-        "threshold": threshold,
+        "threshold": threshold_stats(threshold, scale),
         "held_out_tokens": x.shape[0] - half,
         "topk": tc.evaluate(x[half:], y[half:], None),
         "jumprelu": tc.evaluate(x[half:], y[half:], threshold),

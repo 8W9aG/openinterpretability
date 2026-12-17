@@ -27,6 +27,7 @@ _SPEC = importlib.util.spec_from_file_location(
 tt = sys.modules["train_transcoders"] = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(tt)
 helpers = sys.modules["train_transcoders_helpers"]
+THRESHOLD_SCALES = sys.modules["topk_transcoder"].THRESHOLD_SCALES
 
 
 def _settings(out: Path, **changes):
@@ -74,6 +75,12 @@ def test_trains_and_exports_each_architecture(arch, request, tmp_path):
         assert weights["W_enc"].shape == (32, 16)  # [d_in, width], d_in read from the hooks
         assert weights["W_dec"].shape == (16, 32)
         assert weights["W_skip"].shape == (32, 32)
+        threshold = weights["threshold"]
+        assert threshold.shape == (16,)
+        assert stats["threshold"]["scale"] in THRESHOLD_SCALES
+        assert stats["threshold"]["rule"] == "per-latent top-k firing rate, times one scale"
+        assert stats["threshold"]["median"] == pytest.approx(float(threshold.median()), abs=1e-4)
+        assert stats["threshold"]["max"] == pytest.approx(float(threshold.max()), abs=1e-4)
     log = [json.loads(line) for line in (tmp_path / "train.jsonl").read_text().splitlines()]
     assert len(log) == 4 * runner.n_layers  # 8 rows, 2 per forward pass
     assert all(row["device_name"] == "cpu" and row["seconds"] >= 0 for row in log)
@@ -467,30 +474,83 @@ def _identity_transcoder(n: int, k: int):
     return tc
 
 
-def test_threshold_matches_topk_l0_when_most_pre_activations_are_negative():
-    # Each token has one positive pre-activation, fewer than k = 4 (#13657). The old
-    # rule kept the k·T largest ReLU'd values, so its threshold was 0.
-    x = -torch.ones(6, 8)
-    x[torch.arange(6), torch.arange(6)] = torch.arange(1.0, 7.0)
-    tc = _identity_transcoder(8, 4)
-    threshold = tc.threshold_for(x)
-    assert threshold == 1.0  # the smallest of the 6 values that top-k keeps
-    y = torch.randn(6, 8)
-    topk, jumprelu = tc.evaluate(x, y, None), tc.evaluate(x, y, threshold)
-    assert topk["mean_l0"] == 1.0
-    assert jumprelu["mean_l0"] <= topk["mean_l0"]
+def test_rate_thresholds_fire_each_latent_as_often_as_topk():
+    # k = 1: top-k fires latent j only where j is the token's largest pre-activation.
+    x = torch.tensor([
+        [3.0, 1.0, -1.0, 0.5],
+        [2.0, 2.5, -1.0, 0.5],
+        [4.0, 0.5, -2.0, 0.5],
+        [1.0, 0.2, -1.0, 0.5],
+    ])  # fmt: skip
+    tc = _identity_transcoder(4, 1)
+    thresholds = tc.rate_thresholds(x, chunk=3)  # two chunks
+    # Latent 0 fires 3 times (3, 4 and 1); halfway between its 3rd (2.0) and 4th (1.0).
+    # Latent 1 fires once (2.5); halfway between 2.5 and its 2nd (1.0).
+    # Latents 2 and 3 never fire: their largest value, at least 0.
+    assert thresholds.tolist() == pytest.approx([1.5, 1.75, 0.0, 0.5])
+    acts = (x > thresholds).sum(0)
+    assert acts[:2].tolist() == [3, 1]
 
 
-def test_threshold_keeps_k_per_token_when_enough_are_positive():
-    x = torch.rand(5, 8, generator=torch.Generator().manual_seed(2)) + 0.1
-    tc = _identity_transcoder(8, 3)
-    expected = x.flatten().sort(descending=True).values[3 * 5 - 1]
-    assert tc.threshold_for(x) == pytest.approx(float(expected))
+def test_rate_thresholds_when_a_latent_fires_on_every_token():
+    x = torch.tensor([[2.0, -1.0], [1.0, -2.0], [3.0, -1.5]])
+    thresholds = _identity_transcoder(2, 1).rate_thresholds(x)
+    # Latent 0 fires on all 3 tokens: halfway between its smallest (1.0) and 0.
+    assert thresholds.tolist() == pytest.approx([0.5, 0.0])
+    assert bool((x[:, 0] > thresholds[0]).all())
 
 
-def test_threshold_refuses_when_no_pre_activation_is_positive():
-    with pytest.raises(ValueError, match="no positive pre-activation"):
-        _identity_transcoder(8, 2).threshold_for(-torch.rand(4, 8) - 0.1)
+def test_thresholds_for_takes_the_scale_with_the_best_explained_variance(monkeypatch):
+    tc = _identity_transcoder(4, 2)
+    rate = torch.tensor([1.0, 2.0, 3.0, 4.0])
+    monkeypatch.setattr(tt.TopKTranscoder, "rate_thresholds", lambda self, x: rate)
+    best = {1.5: 0.9, 2.0: 0.9}  # a tie goes to the smaller scale
+
+    def evaluate(self, x, y, threshold):
+        scale = float(threshold[0])
+        return {"explained_variance": best.get(scale, 0.5)}
+
+    monkeypatch.setattr(tt.TopKTranscoder, "evaluate", evaluate)
+    thresholds, scale = tc.thresholds_for(torch.zeros(2, 4), torch.zeros(2, 4))
+    assert scale == 1.5
+    assert thresholds.tolist() == pytest.approx((rate * 1.5).tolist())
+
+
+def test_thresholds_for_stops_a_token_that_fires_every_latent():
+    # Top-k (k = 1) fires one latent per token. Token 3 has every pre-activation high,
+    # so with the rate thresholds alone the JumpReLU fires all four latents on it.
+    x = torch.tensor([
+        [2.0, 0.1, 0.1, 0.1],
+        [0.1, 2.0, 0.1, 0.1],
+        [0.1, 0.1, 2.0, 0.1],
+        [0.1, 0.1, 0.1, 2.0],
+        [3.5, 3.0, 3.0, 3.0],
+    ])  # fmt: skip
+    tc = _identity_transcoder(4, 1)
+    with torch.no_grad():
+        tc.w_skip.zero_()
+        tc.w_dec.copy_(torch.eye(4))
+    y = torch.zeros_like(x)
+    y[torch.arange(4), torch.arange(4)] = 2.0
+    y[4, 0] = 3.5
+    thresholds, scale = tc.thresholds_for(x, y)
+    assert scale > 1
+    rate = tc.rate_thresholds(x)
+    assert (
+        tc.evaluate(x, y, thresholds)["explained_variance"]
+        > tc.evaluate(x, y, rate)["explained_variance"]
+    )
+
+
+def test_export_writes_each_latents_threshold(tmp_path):
+    tc = _identity_transcoder(3, 1)
+    with torch.no_grad():
+        tc.scale_in.fill_(2.0)
+        tc.scale_out.fill_(4.0)
+    thresholds = torch.tensor([0.5, 1.0, 1.5], dtype=torch.float64)
+    weights = tc.export(thresholds)
+    assert weights["threshold"].dtype == torch.float32
+    assert weights["threshold"].tolist() == [0.5, 1.0, 1.5]
 
 
 def _fake_evaluate(jumprelu_ev: float):

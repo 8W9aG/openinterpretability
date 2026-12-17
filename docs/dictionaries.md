@@ -59,6 +59,12 @@ The Qwen transcoders bring several advantages over the other presets:
 
 It fits less well than the 0.5B set. On the scan corpus, the middle layers explain about half of the MLP output (0.46 at layer 13), and layers 0 and 27 explain 0.81. At most 0.52% of latents per layer were dead at the end of training. The run used the script's default learning rate of 2e-4, where the 0.5B set used 1e-3. So it is a weaker baseline, and a verdict on one of its latents should be read against the fit that its scan records.
 
+## The JumpReLU thresholds
+
+The trainer trains each transcoder with top-k, and then converts it to a JumpReLU, which the harness reads one latent at a time (`Dictionary.feature`). Since #13671 each latent has its own threshold. On held-out text, each latent first fires as often as it fires under top-k. Then all thresholds get the one scale, from 1 to 3, that explains the most variance. Each layer's statistics JSON records the rule and the scale. Before, one threshold for all latents was matched to the top-k's L0. In Pythia-70m that lost up to 0.21 explained variance in layers 0, 2 and 4, and 2.35 in layer 5. The new rule loses at most 0.04, at an L0 near or below top-k's.
+
+The two Qwen presets keep their one-threshold weights. On the trainer's held-out pile-10k text, their published thresholds lose at most 0.006 (0.5B, 7 layers) and 0.010 (1.5B, 5 layers) against top-k. The new rule is within 0.004 of them in every layer checked. The gain does not pay for new weights, and new weights would change every latent that a stored record reads.
+
 ## Parameter decompositions (SPD)
 
 A dictionary can also be a decomposition of the MLP's weights, not of its activations. `kind: spd` reads a Stochastic Parameter Decomposition of the down projection (`scripts/train_spd.py`). Its subcomponents read the hidden activations, the same space as the neurons. Each one exports as two latents, the positive and negative parts of its inner activation scaled by its causal importance (`activation: causal_importance`). The latents give back exactly the decomposition's projection with every subcomponent at its causal importance.
