@@ -35,6 +35,10 @@ def _plain(obj: Any, active: set[int]) -> Any:  # noqa: PLR0911 (one return for 
         obj: The value to convert.
         active: The ids of the containers that enclose ``obj``. A cycle back to one of
             them becomes the text ``<cycle>``.
+
+    Examples:
+        >>> _plain(date(2026, 12, 18), set())
+        '2026-12-18'
     """
     if obj is None or isinstance(obj, bool | int | float | str):
         return obj
