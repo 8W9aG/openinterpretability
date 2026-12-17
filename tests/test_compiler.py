@@ -599,6 +599,28 @@ def test_cli_build_from_wiki_archive(tmp_path, records, monkeypatch):
     )
     assert result.exit_code == 0, result.output
     assert "Published 4 experiments" in result.output
+    # The log names where the time went (#13791): the load, then a line per step.
+    assert re.search(r"Loaded the records in \d+\.\ds\. Build steps, slowest first:", result.output)
+    assert re.search(r"\d+\.\ds +\d+% +\d+ pages  index\n", result.output)
+    assert re.search(r"100% +\d+ pages  total\n", result.output)
+
+
+def test_build_records_each_phase_and_its_pages(tmp_path, records):
+    """Each step of the build has a phase; together they count every page (#13791)."""
+    report = compile_site(records, tmp_path)
+    names = [p.name for p in report.phases]
+    assert names[:2] == ["clean", "tree"]
+    assert names[-1] == "save caches"
+    assert f"model {MODEL}: its unit pages" in names
+    steps = {"index", "agents and users", "reference pages", "feeds", "wait for parquet"}
+    assert steps <= set(names)
+    assert sum(p.pages for p in report.phases) == len(report.pages)
+    phases = {p.name: p for p in report.phases}
+    assert phases["index"].pages >= 1
+    assert phases[f"model {MODEL}: its unit pages"].pages >= len(records)
+    assert phases["clean"].pages == 0
+    assert all(p.seconds >= 0 for p in report.phases)
+    assert report.experiments_published == len(records)
 
 
 def _tree(root):

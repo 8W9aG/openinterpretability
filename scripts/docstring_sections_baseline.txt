@@ -58,7 +58,6 @@ openinterpretability/builder/circuit_units.py::family
 openinterpretability/builder/circuit_units.py::circuit_views
 openinterpretability/builder/compiler.py::load_records
 openinterpretability/builder/compiler.py::explanation_view
-openinterpretability/builder/compiler.py::pole_scans
 openinterpretability/builder/compiler.py::compile_site
 openinterpretability/builder/explanation_figures.py::figures
 openinterpretability/builder/explanation_figures.py::with_run
