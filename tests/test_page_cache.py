@@ -1,5 +1,6 @@
 """The unit-page cache: an incremental build equals a full build (#13791)."""
 
+import hashlib
 import json
 import os
 from dataclasses import dataclass
@@ -142,8 +143,10 @@ def test_tracked_records_each_kind_of_lookup():
     seen = {}
     view = Tracked({("a", 1): "x", "b": None}, seen)
     assert view[("a", 1)] == "x" and bool(view)
-    with pytest.raises(KeyError):
+    with pytest.raises(KeyError, match="'c'"):
         view["c"]
+    with pytest.raises(TypeError, match="no lookup by key in a int"):
+        tracked._lookup(1, "a")
     assert not changed({("a", 1): "x", "b": 2}, seen)  # "b" was not read
     assert changed({("a", 1): "x", "c": 1}, seen)  # "c" appeared
     assert changed({}, seen)  # the data became empty
@@ -153,6 +156,7 @@ def test_tracked_records_each_kind_of_lookup():
     assert not changed({"a": 1}, whole)  # the same data again
     odd = {}
     assert Tracked({1.5: 1}, odd).get(1.5) == 1 and list(odd) == ["*"]  # a key with no text
+    assert not changed({1.5: 1}, odd) and changed({1.5: 2}, odd)
     members = {}
     assert "x" in Tracked({"x"}, members) and not changed({"x", "y"}, members)
     assert changed(set(), members)
@@ -178,6 +182,10 @@ def test_digest_reads_a_files_bytes_and_breaks_cycles(tmp_path):
     path = tmp_path / "r.json"
     path.write_text("1")
     before = digest(path)
+    assert tracked._plain(path, set()) == {
+        "path": str(path),
+        "sha256": hashlib.sha256(b"1").hexdigest(),
+    }
     path.write_text("22")  # another size, so the kept hash does not apply
     assert digest(path) != before
     assert digest(tmp_path / "gone.json") != digest(tmp_path / "other.json")  # no file
