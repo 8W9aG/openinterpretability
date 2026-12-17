@@ -255,9 +255,9 @@ So a written module can add a skill that Pythia-70m lacks, and its core generali
 
 Arm I opens its corrector only where a gate opens. The gate is a linear probe, a logistic regression on the residual stream after layer 5, fitted on wrong copies against right copies and 2,000 corpus tokens (`docs/analyses/copy-gate.md`). Its stated meaning is this: it opens at the number that ends "A ⟨X⟩ has ⟨n⟩ ⟨units⟩ and a ⟨Y⟩ has ⟨m⟩" when ⟨Y⟩ doesn't take ⟨X⟩'s unit, and it stays shut on right copies and on all other text. We tested that meaning with the protocol that tests a neuron's explanation: held-out detection and fuzzing, and adversarial test prompts.
 
-**The gate as a unit.** A gate that opens where $w \cdot x + b > t$ is one latent of a residual-stream dictionary, $a = \mathrm{ReLU}(w \cdot x + b - t)$. The latent is above zero exactly where the gate opens, so the harness scans, scores and reviews it as it does any dictionary latent (preset `pythia-70m-copy-gate`). The linear probe must read a hook site, so we refitted it on the block's output, before the final LayerNorm, with the data, folds, seed and threshold rule of `docs/analyses/copy-gate.md`. On held-out prompts it has an AUROC of 0.91 (0.87–0.94), a recall of 0.50 and 3.1% false opens on right copies, against 0.58 and 5.2% for the linear probe after the final norm. It opens on none of 18,000 corpus tokens. Its latent opens on the same held-out prompts as the linear probe. The scan corpus is the family's 797 held-out prompts and 400 corpus documents that the fit didn't read. The hypothesis is the stated meaning above, written before the review and not tuned to the scan. Table 5 gives the scores and the review.
+**The gate as a unit.** A gate that opens where $w \cdot x + b > t$ is one latent of a residual-stream dictionary, $a = \mathrm{ReLU}(w \cdot x + b - t)$. The latent is above zero exactly where the gate opens, so the harness scans, scores and reviews it as it does any dictionary latent (preset `pythia-70m-copy-gate`). The linear probe must read a hook site, so we refitted it on the block's output, before the final LayerNorm, with the data, folds, seed and threshold rule of `docs/analyses/copy-gate.md`. On held-out prompts it has an AUROC of 0.91 (0.87–0.94), a recall of 0.50 and 3.1% false opens on right copies, against 0.58 and 5.2% for the linear probe after the final norm. It opens on none of 18,000 corpus tokens. Its latent opens on the same held-out prompts as the linear probe. The scan corpus is the family's 797 held-out prompts and 400 corpus documents that the fit didn't read. The hypothesis is the stated meaning above, written before the review and not tuned to the scan. Table 6 gives the scores and the review.
 
-**Table 5.** The gate's scores and review. The judge was Claude Haiku 5.5, and Claude Sonnet 5.5 wrote the test prompts. A test prompt is active at $0.25 \times$ the scan's maximum.
+**Table 6.** The gate's scores and review. The judge was Claude Haiku 5.5, and Claude Sonnet 5.5 wrote the test prompts. A test prompt is active at $0.25 \times$ the scan's maximum.
 
 | Test | Result |
 | --- | --- |
@@ -345,7 +345,7 @@ uv run python scripts/subject_unit.py transfer --pairs docs/analyses/subject-uni
 uv run python scripts/subject_unit.py results --tallies docs/analyses/subject-unit-transfer.jsonl
 ```
 
-The gate's review (Table 5) runs on the CPU. The script refits the gate, writes it as a one-latent dictionary with its scan corpus, and takes about 10 minutes. The models that write the hypothesis, the test prompts and the judgements answer prompt files (`docs/experiments.md`). The hypothesis, probes and record are in `docs/analyses/copy-gate-unit/`:
+The gate's review (Table 6) runs on the CPU. The script refits the gate, writes it as a one-latent dictionary with its scan corpus, and takes about 10 minutes. The models that write the hypothesis, the test prompts and the judgements answer prompt files (`docs/experiments.md`). The hypothesis, probes and record are in `docs/analyses/copy-gate-unit/`:
 
 ```bash
 uv run python scripts/copy_gate_unit.py
