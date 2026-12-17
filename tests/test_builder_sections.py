@@ -1,5 +1,9 @@
 """Pages outside the model tree: About, Changelog, Research and Posts (builder/sections.py)."""
 
+import os
+
+from labinacan.site import paper_pdf
+
 from openinterpretability.builder.compiler import compile_site
 
 
@@ -34,6 +38,8 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
     from openinterpretability.core.schemas import ReviewPolicy
 
     seen = {}
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.delenv(paper_pdf.PDF_CACHE_ENV, raising=False)
     monkeypatch.setattr(sections, "metadata", lambda dist: {"License-Expression": f"L:{dist}"})
     monkeypatch.setattr(sections, "taxonomy_rows", lambda url: f"taxonomy:{url}")
     monkeypatch.setattr(sections, "write_brand", lambda out: [f"brand:{out}"])
@@ -45,6 +51,7 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
 
     def common(render, report, own, **kw):
         seen["kw"] = kw
+        seen["pdf_cache"] = paper_pdf.cache_dir()
         for section in own:
             section(render)
 
@@ -65,9 +72,15 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
     assert report.pages == [f"schema:{tmp_path}", f"brand:{tmp_path}"]
     assert seen["explained"] == (render, ["view"], {"u"})
     assert seen["fixed"] == (render, ["fix"])
+    # The PDFs are kept in the folder that the deploy restores, not in ~/.cache/<command>.
+    assert seen["pdf_cache"] == tmp_path / "cache" / "openinterpretability" / "paper-pdf"
+    assert paper_pdf.PDF_CACHE_ENV not in os.environ  # and the variable is gone after
     assert seen["kw"] == {"papers_dir": tmp_path / "p", "posts_dir": tmp_path / "q", "pdfs": True,
                           "research_index": {"explained": True, "fixed": True}}  # fmt: skip
+    monkeypatch.setenv(paper_pdf.PDF_CACHE_ENV, "off")
     sections.render_reference_pages(render, None, report)  # the defaults: no PDFs, no explanations
+    assert seen["pdf_cache"] is None  # a value that is set already stays
+    assert os.environ[paper_pdf.PDF_CACHE_ENV] == "off"
     assert seen["kw"] == {"papers_dir": None, "posts_dir": None, "pdfs": False,
                           "research_index": {"explained": False, "fixed": False}}  # fmt: skip
 
