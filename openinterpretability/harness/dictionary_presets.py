@@ -307,6 +307,26 @@ DICTIONARIES: dict[str, DictionarySpec] = {
         context_tokens=1024,
         reference="openinterpretability, scripts/train_transcoders.py (#6045)",
     ),
+    # The same recipe on Pythia-70m (#6046), at lr 2e-4 on one RTX 4070 Ti, from
+    # scripts/train_transcoders_pythia-70m_colab.ipynb. Each latent has its own JumpReLU
+    # threshold (#13671). Pythia's MLP reads a parallel block's own norm. Read at mlp_in,
+    # after post_attention_layernorm with its gain and bias, they fit 71–93% of the MLP
+    # output. That is on the scan corpus, with L0 22–31 (8.9 at layer 5). Read at
+    # resid_mid, they fit −3.2 to 0.71. Read at mlp_in_normalized, they fit −11.4 to 0.91.
+    # Both are below mlp_in on every layer.
+    # Without the skip path, they fit −2.8 to 0.75. The card is in hf_models/.
+    "pythia-70m-transcoders": DictionarySpec(
+        model_name="EleutherAI/pythia-70m",
+        kind="transcoder",
+        repo="sackfield/pythia-70m-transcoders",
+        revision="d06810336be96af7b285b5b04c54859ba9c8e78d",
+        path="layer_{layer}.safetensors",
+        layers=tuple(range(6)),
+        input_site="mlp_in",
+        activation="jumprelu",
+        context_tokens=1024,
+        reference="openinterpretability, scripts/train_transcoders.py (#6046)",
+    ),
     # Run F of papers/spd-input-projections/ (#6048). It is an SPD of GPT-2 small with 4
     # copies of each neuron: C = 12,288, from scripts/train_spd.py --init split. Only the
     # down projections are here, because a latent must write the MLP's output. The weights
