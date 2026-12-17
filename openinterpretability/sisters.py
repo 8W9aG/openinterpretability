@@ -16,7 +16,7 @@ for that. Reported, not gated.
 from __future__ import annotations
 
 import gc
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Literal
@@ -39,6 +39,7 @@ from openinterpretability.sisters_helpers import (
 )
 from openinterpretability.sisters_helpers import (
     _incoming_views,
+    _jobs,
     _outgoing_views,
     _verified_poles_by_model,
     _write_sister_rows,
@@ -212,8 +213,10 @@ def sisters(
 
     ``todo`` holds (model, other) pairs. The rows of a pair are for ``other``. One search
     covers every pair (:mod:`openinterpretability.harness.sister_passes`), and ``load_runner`` is
-    called once per model and stage. ``errata`` decide which poles stand VERIFIED, as on
-    the site. Returns how many rows each pair got.
+    called once per model and stage. The rows of a pair go to ``out`` as soon as the
+    search of that pair is complete. So a run that stops keeps those rows, and the next
+    run does only the pairs that are left (#13732). ``errata`` decide which poles stand
+    VERIFIED, as on the site. Returns how many rows each pair got.
 
     Args:
         records: Audit records used to find VERIFIED poles.
@@ -235,25 +238,29 @@ def sisters(
     # Drop the archive before loading models so sweeps do not hold gigabytes of records.
     del records
     gc.collect()
-    jobs, slugs = [], {}
-    for model_name, other in todo:
-        verified = verified_by_model[model_name]
-        poles = {s: v for s, v in verified.items() if (s, other) not in done}
-        if not poles:
-            continue
-        revision = _pinned(sum((revisions for _, revisions in poles.values()), Counter()))
-        units = {(i.layer, i.neuron_idx, i.pole): slug for slug, (i, _) in poles.items()}
-        echo(f"{len(units)} VERIFIED poles of {model_name} against {other}")
-        jobs.append(Job((model_name, revision), (other, None), list(units), other_name=other))
-        slugs[id(jobs[-1])] = units
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.touch()
+    jobs, slugs = _jobs(todo, verified_by_model, done, echo)
+    wrote = dict.fromkeys(todo, 0)
+
+    def complete(job: Job) -> None:
+        """Write the rows of ``job`` as soon as its search is complete (#13732).
+
+        Args:
+            job: The complete job.
+        """
+        if job.check is not None:
+            echo(check_line(job.other[0], *job.check))
+        _write_sister_rows(out, job, slugs[id(job)], corpus, corpus_sha256)
+        wrote[(job.source[0], job.other[0])] = len(job.units)
+        echo(f"Wrote {len(job.units)} rows of {job.source[0]} against {job.other[0]} → {out}")
+
     if jobs:
         search(
-            jobs, load_runner, texts, k=k, progress=lambda stage, n: echo(f"{stage}: {n} positions")
-        )
-        for job in jobs:
-            if job.check is not None:
-                echo(check_line(job.other[0], *job.check))
-    return _write_sister_rows(out, todo, jobs, slugs, corpus, corpus_sha256)
+            jobs, load_runner, texts, k=k, done=complete,
+            progress=lambda stage, n: echo(f"{stage}: {n} positions"),
+        )  # fmt: skip
+    return wrote
 
 
 def by_match_slug(rows: dict[str, list[SisterRow]]) -> dict[str, list[SisterRow]]:
