@@ -22,6 +22,8 @@ claude "/loop /land-experiment"
 
 Each experiment draws a neuron and proposes what it does. A different model then tries to break that claim, and the result goes in a pull request. The loop runs one experiment after another until you stop it.
 
+To run the loop with OpenAI's Codex CLI in place of Claude Code, see [Codex CLI](docs/providers.md#codex-cli).
+
 ## Explain an answer
 
 ```bash
