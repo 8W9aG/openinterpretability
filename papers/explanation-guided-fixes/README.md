@@ -141,6 +141,29 @@ The question is which explained neurons and answer routes a fix breaks, and whet
 
 **Routes.** Every fix except B breaks a copy route, which is the fix working. B breaks only the sun prompt's route. Of the three prompts outside the copy family, every MLP breaks all three, and the copy heads break one. The sun prompt's route breaks under five of the eight fixes, including the chosen stack and the placebo. Random heads alone and MEMIT alone break none.
 
+**Table 2b. One report for each arm of the plan.** For each arm, we took the setting with the least token KL at generality 0.8 or more. If no setting of the arm reaches 0.8, we took its most general setting. Each row is one `interference` report with `--route-sample 50`. So the route counts are for 50 of the explanation's prompts, the same 50 for each arm. The chosen fix's row comes from its full report, cut to the same 50 routes. The rows are in [results-arms.jsonl](results-arms.jsonl), and `wiki/patches/` holds the sealed patch of each arm.
+
+| Setting | Generality | Keeps | Counted flips | Flips at random | Token KL | Token KL at random | Routes broken (of 50) | Traffic predicted | Device |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
+| `F-full+heads-early-r1-mu1 (chosen)` | 0.836 | 769/834 | 50 | 46 | 0.0094 | 0.0302 | 37 (train 26/29, retain 6/13, held-out wrong 5/8) | 40.9 | mac cpu (full report of 17 Dec, its 50 sampled routes) |
+| `F-full` | 0.369 | 820/834 | 8 | 23 | 0.0040 | 0.0247 | 17 (train 5/29, retain 9/13, held-out wrong 3/8) | 11.1 | mac cpu |
+| `C-r1-mu1` | 0.906 | 776/834 | 42 | 55 | 0.0245 | 0.0361 | 30 (train 23/29, retain 3/13, held-out wrong 4/8) | 68.6 | sackputer cuda |
+| `mlp-early-r1-mu1` | 0.904 | 763/834 | 43 | 75 | 0.0352 | 0.0409 | 24 (train 15/29, retain 8/13, held-out wrong 1/8) | 78.7 | sackputer cpu (after a CUDA failure) |
+| `heads-early-r1-mu1` | 0.858 | 736/834 | 67 | 82 | 0.0307 | 0.0315 | 27 (train 14/29, retain 10/13, held-out wrong 3/8) | 70.8 | sackputer cuda |
+| `heads-all-r4-mu1` | 0.826 | 740/834 | 61 | 85 | 0.0280 | 0.0379 | 20 (train 13/29, retain 6/13, held-out wrong 1/8) | 50.3 | sackputer cuda |
+| `B-r4-mu1` | 0.889 | 800/834 | 22 | 33 | 0.0413 | 0.0807 | 40 (train 25/29, retain 10/13, held-out wrong 5/8) | 38.7 | sackputer cuda |
+| `F-alpha-full` | 0.194 | 816/834 | 11 | 28 | 0.0160 | 0.0463 | 11 (train 7/29, retain 2/13, held-out wrong 2/8) | 15.2 | mac cpu |
+| `I-mu1` | 0.215 | 834/834 | 0 | 0 | 0.0381 | 0.0001 | 24 (train 16/29, retain 5/13, held-out wrong 3/8) | 0.0 | sackputer cuda |
+| `J-mu1` | 0.566 | 834/834 | 0 | 0 | 0.0999 | 0.0157 | 33 (train 18/29, retain 11/13, held-out wrong 4/8) | 0.0 | sackputer cuda |
+| `layer3-gated` | 0.820 | 776/834 | 40 | 34 | 0.1044 | 0.0204 | 20 (train 9/29, retain 10/13, held-out wrong 1/8) | 0.0 | sackputer cuda |
+| `H` | 0.042 | 834/834 | 0 | 0 | 0.0000 | 0.0000 | 0 (train 0/29, retain 0/13, held-out wrong 0/8) | 0.0 | sackputer cuda |
+| `A-r4-mu1 (control)` | 0.806 | 794/834 | 23 | 39 | 0.0649 | 0.0584 | 34 (train 21/29, retain 10/13, held-out wrong 3/8) | 11.5 | mac cpu |
+| `D-r1-mu1 (control)` | 0.852 | 754/834 | 57 | 69 | 0.0281 | 0.0408 | 34 (train 19/29, retain 12/13, held-out wrong 3/8) | 48.1 | mac cpu |
+| `P-r1-mu1 (control)` | 0.122 | 784/834 | 40 | 39 | 0.0619 | 0.0789 | 23 (train 13/29, retain 8/13, held-out wrong 2/8) | 36.6 | mac cpu |
+| E (prefix) | 0.213 | — | — | — | 0.040 (plan) | — | — | — | no patch |
+
+E is a prompt prefix and not a weight change, so it has no patch and no report. Its token KL comes from the plan. The traffic map predicts 0 for I, J, `layer3-gated` and H. These arms add modules or tables and do not change the weights that the map reads, so the map cannot score them. H changes nothing that the keep test or the routes measure. We ran F-full on the Mac CPU and on the CUDA GPU of a second machine. The two reports agree: the same keeps, flips, routes and footprint, and token KL within 2e-7.
+
 ## Does the traffic map predict what a fix breaks?
 
 `papers/traffic-map/` scored each site by the gradient of the explained poles' readings, and tested the score with random changes of norm 1. The question is whether that map, made before any fix, predicts what a fix breaks across all eight reports. Figure 3 plots each fix's prediction against the poles it flips.
