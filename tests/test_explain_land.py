@@ -78,7 +78,7 @@ def test_explanation_pages_are_scrubbed_of_personal_data(tmp_path):
     assert view.record.narration.paragraph == f"Login from {REMOVED_TEXT} failed."
 
 
-def test_a_record_that_fails_to_land_is_kept_with_how_to_land_it(tmp_path, monkeypatch):
+def test_a_record_that_fails_to_land_is_kept_with_how_to_land_it(tmp_path, monkeypatch, capsys):
     # #5965: the record, and its paid-for narration, survive a failed landing.
     import click
 
@@ -98,3 +98,4 @@ def test_a_record_that_fails_to_land_is_kept_with_how_to_land_it(tmp_path, monke
     monkeypatch.setattr(explain_land, "land_record", lambda r: ("https://x/pull/3", False))
     cli_explain._keep(record, tmp_path, land=True)
     assert not path.exists()  # landed: no untracked copy for a later pull to meet
+    assert "(left open)" in capsys.readouterr().out

@@ -111,6 +111,23 @@ _READS: dict[Path, _Read] = {}
 _MODEL_READS: dict[tuple[Path, str], _Read] = {}
 
 
+def forget_reads(wiki_dir: Path) -> None:
+    """Drop the reads of ``wiki_dir`` that :func:`load_states` keeps, to free their memory.
+
+    Use it for a registry that is read once, such as a copy at an old commit (#13678).
+
+    Args:
+        wiki_dir: Registry directory whose reads to drop.
+
+    Examples:
+        >>> forget_reads(getfixture("tmp_path"))
+    """
+    resolved = Path(wiki_dir).resolve()
+    _READS.pop(resolved, None)
+    for key in [k for k in _MODEL_READS if k[0] == resolved]:
+        del _MODEL_READS[key]
+
+
 def load_states(wiki_dir: Path, model: str | None = None) -> dict[str, NeuronState]:
     """One state per neuron pole, derived from all of its archived experiments.
 
