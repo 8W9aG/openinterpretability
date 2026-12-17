@@ -116,7 +116,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "decoding.svg": figures_default_on_decoding.decoding(poles),
             "ridges.svg": figures_depth.ridges(poles, dip),
         },
-        "shared-concept-space": figures_concept_space.build(_rows("shared-concept-space")),
+        "shared-concept-space": figures_concept_space.build(
+            _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
+        ),
         "copy-first-unit": figures_copy_first_unit.build(
             [r for r in _rows("copy-first-unit") if "prompt" in r]
         ),
