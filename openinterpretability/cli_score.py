@@ -103,7 +103,7 @@ def _load_submission(path: Path):
     help="ExplanationScores JSON (default with --task: score.scores.json next to it).",
 )
 @with_model_options
-def score(
+def score(  # long-function: a click command; one branch for each mode
     audit_file,
     corpus,
     seed,

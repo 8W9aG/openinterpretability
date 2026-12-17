@@ -21,17 +21,19 @@ from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
 from openinterpretability.harness.explanation_scores import (
     Window,
     auroc,
-    explanation_free_baseline,
-    importance_draw,
-    importance_sampling,
     judge_score,
     label_windows,
     measure_windows,
     placed,
     remeasure,
     sample_heldout,
+)
+from openinterpretability.harness.importance_sampling import (
+    importance_draw,
+    importance_sampling,
     weighted_specificity,
 )
+from openinterpretability.harness.rule_baseline import explanation_free_baseline
 from openinterpretability.harness.units import NeuronUnit
 from openinterpretability.reproduce import reproduce_record
 from tests.test_agents import SMALL, _probes, _submission

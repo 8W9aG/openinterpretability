@@ -31,7 +31,7 @@ def _threshold(submission) -> float:
     return ReviewPolicy().activation_threshold * submission.max_activation
 
 
-def _draw_task(
+def _draw_task(  # long-function: one ScoringTask with a field for each part of the draw
     runner,
     submission,
     corpus,
@@ -136,9 +136,9 @@ def _sample(
     from openinterpretability.harness.explanation_scores import (
         DEFAULT_EMBEDDING_MODEL,
         embedding_similarities,
-        importance_sampling,
         sample_heldout,
     )
+    from openinterpretability.harness.importance_sampling import importance_sampling
     from openinterpretability.harness.units import submission_unit
 
     proxy, label = None, "uniform"

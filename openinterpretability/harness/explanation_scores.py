@@ -9,7 +9,6 @@ be checked again (`open-interpretability reproduce`).
 from __future__ import annotations
 
 import bisect
-import math
 import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -23,6 +22,8 @@ from openinterpretability.core.explanation import (
     ScoredWindow,
 )
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.importance_sampling import draw_inactive, weighted_specificity
+from openinterpretability.harness.rule_baseline import explanation_free_baseline
 from openinterpretability.harness.units import Unit
 
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
@@ -160,84 +161,6 @@ def placed(rng: random.Random, shape: Sequence[int], free: Sequence[int]) -> lis
     return rng.sample(list(free), min(len(free), len(shape)))
 
 
-# The mix of the model-guided draw in "Beyond Top Activations" (arXiv 2506.07985): 20% of
-# the proposal is uniform, so every inactive window keeps a chance to be drawn.
-IMPORTANCE_GAMMA = 0.2
-# Softmax temperature for the proxy scores. Sentence-encoder cosines of related and
-# unrelated texts differ by about 0.3, so T = 0.1 gives related windows ~20 times the mass.
-IMPORTANCE_TEMPERATURE = 0.1
-
-
-def importance_sampling(model_name: str) -> str:
-    """Return the ``inactive_sampling`` label of an importance draw with ``model_name``.
-
-    Args:
-        model_name: The sentence encoder that gives the proxy scores.
-    """
-    return f"importance:{model_name},gamma={IMPORTANCE_GAMMA},T={IMPORTANCE_TEMPERATURE}"
-
-
-def importance_draw(
-    rng: random.Random,
-    proxy: Sequence[float],
-    n: int,
-    *,
-    gamma: float = IMPORTANCE_GAMMA,
-    temperature: float = IMPORTANCE_TEMPERATURE,
-) -> list[tuple[int, float]]:
-    """Draw ``n`` distinct indices from a mix of ``softmax(proxy / T)`` and uniform.
-
-    The proposal is q = (1 − gamma)·softmax(proxy / temperature) + gamma·uniform. Each
-    drawn index gets the weight u/q, with u = 1/N, so a weighted mean over the drawn
-    windows estimates the mean over all N windows. The draw is without replacement, so
-    that the judge never sees a window twice. The weights are those of the first draw,
-    which is a good approximation while n is much smaller than N.
-
-    Args:
-        rng: Random generator for the draw.
-        proxy: One score for each candidate. A higher score is more likely to be drawn.
-        n: Number of indices to draw. At most ``len(proxy)`` are returned.
-        gamma: Share of the proposal that is uniform.
-        temperature: Softmax temperature applied to ``proxy``.
-
-    Returns:
-        ``(index, weight)`` pairs, in the order of the draw.
-    """
-    total = len(proxy)
-    if total == 0:
-        return []
-    top = max(proxy)
-    expo = [math.exp((p - top) / temperature) for p in proxy]
-    norm = sum(expo)
-    q = [(1 - gamma) * e / norm + gamma / total for e in expo]
-    left, drawn = list(range(total)), []
-    for _ in range(min(n, total)):
-        pick = rng.choices(range(len(left)), weights=[q[i] for i in left])[0]
-        index = left.pop(pick)
-        drawn.append((index, 1 / (total * q[index])))
-    return drawn
-
-
-def _draw_inactive(
-    rng: random.Random,
-    inactive: Sequence[Window],
-    n: int,
-    proxy: Callable[[Sequence[str]], Sequence[float]] | None,
-) -> list[Window]:
-    """Draw ``n`` inactive windows: uniformly, or by ``proxy`` with their weights.
-
-    Args:
-        rng: Random generator for the draw.
-        inactive: Candidate inactive windows.
-        n: Number of windows to draw.
-        proxy: Scores each window's text for the explanation, or ``None`` for a uniform draw.
-    """
-    if proxy is None:
-        return rng.sample(list(inactive), min(len(inactive), n))
-    scores = proxy([w.text for w in inactive])
-    return [replace(inactive[i], weight=w) for i, w in importance_draw(rng, scores, n)]
-
-
 def sample_heldout(
     runner: NeuronHookRunner,
     texts: Sequence[str],
@@ -264,9 +187,9 @@ def sample_heldout(
     each marked in the shape of a random active window's tokens. With no active window at all,
     detection gets ``quantiles × per_quantile`` inactive ones and fuzzing none.
 
-    With ``inactive_proxy``, detection's inactive windows come from :func:`importance_draw`
-    and carry their weights, so that detection meets more of the windows that the
-    explanation can wrongly call active (#3595). Fuzzing's inactive windows stay uniform.
+    With ``inactive_proxy``, detection's inactive windows come from an importance draw and
+    carry their weights (#3595). The aim is to show the judge more windows that the
+    explanation can wrongly call active. Fuzzing's inactive windows stay uniform.
 
     Args:
         runner: Hook runner holding the target model and tokenizer.
@@ -294,23 +217,19 @@ def sample_heldout(
     if not measured:
         raise ValueError("no held-out windows: every corpus snippet is a top example")
     if not active:  # the explanation can still be scored on false positives
-        drawn = _draw_inactive(rng, inactive, quantiles * per_quantile, inactive_proxy)
+        drawn = draw_inactive(rng, inactive, quantiles * per_quantile, inactive_proxy)
         return HeldOutSample(drawn, [], [], len(measured), 0, inactive_sampling)
     n = len(active)
     bins = [active[i * n // quantiles : (i + 1) * n // quantiles] for i in range(quantiles)]
     edges = [b[0].peak for b in bins[1:] if b]
-
     detect_active, fuzz_active = [], []
     for members in bins:
         drawn = rng.sample(members, min(len(members), 2 * per_quantile))
         half = (len(drawn) + 1) // 2
         detect_active += drawn[:half]
         fuzz_active += drawn[half:]
-    detection = detect_active + _draw_inactive(
-        rng, inactive, len(detect_active), inactive_proxy
-    )
+    detection = detect_active + draw_inactive(rng, inactive, len(detect_active), inactive_proxy)
     chosen = {w.text for w in detection}
-
     fuzzing = []
     shapes = [w.hot(threshold) for w in fuzz_active]
     for n, w in enumerate(fuzz_active):
@@ -324,9 +243,7 @@ def sample_heldout(
         fuzzing.append(replace(w, highlighted=tuple(sorted(marks))))
     rng.shuffle(detection)
     rng.shuffle(fuzzing)
-    return HeldOutSample(
-        detection, fuzzing, edges, len(measured), len(active), inactive_sampling
-    )
+    return HeldOutSample(detection, fuzzing, edges, len(measured), len(active), inactive_sampling)
 
 
 def label_windows(
@@ -398,25 +315,6 @@ def judge_score(windows: Sequence[ScoredWindow], quantiles: int) -> JudgeScore |
     )
 
 
-def weighted_specificity(windows: Sequence[ScoredWindow]) -> float | None:
-    """Return the importance-weighted share of inactive windows that the judge got right.
-
-    The estimate is self-normalised: 1 − Σ w·judged / Σ w over the judged negative windows
-    that have a weight. It estimates the specificity of a uniform draw (#3595).
-
-    Args:
-        windows: Labeled windows. Only judged negatives with a ``weight`` count.
-
-    Returns:
-        The weighted specificity, or ``None`` when no judged negative window has a weight.
-    """
-    neg = [w for w in windows if not w.label and w.judged is not None and w.weight is not None]
-    if not neg:
-        return None
-    total = sum(w.weight for w in neg)
-    return 1 - sum(w.weight for w in neg if w.judged) / total
-
-
 def auroc(scores: Sequence[float], labels: Sequence[bool]) -> float | None:
     """Return the Mann–Whitney U area under the ROC curve, or ``None`` with one class.
 
@@ -432,62 +330,6 @@ def auroc(scores: Sequence[float], labels: Sequence[bool]) -> float | None:
         return None
     wins = sum((p > n) + 0.5 * (p == n) for p in pos for n in neg)
     return wins / (len(pos) * len(neg))
-
-
-def _balanced(pairs: Sequence[tuple[bool, bool]]) -> float | None:
-    """Return balanced accuracy of ``(predicted, label)`` pairs, or ``None`` with one class.
-
-    Args:
-        pairs: Sequence of ``(predicted, label)`` boolean pairs.
-    """
-    pos = [p for p, y in pairs if y]
-    neg = [not p for p, y in pairs if not y]
-    if not pos or not neg:
-        return None
-    return (sum(pos) / len(pos) + sum(neg) / len(neg)) / 2
-
-
-def _contiguous(marks: Sequence[int]) -> bool:
-    """Return whether the marked tokens form one unbroken run.
-
-    Args:
-        marks: Highlighted token positions within a window.
-    """
-    return bool(marks) and max(marks) - min(marks) + 1 == len(marks)
-
-
-def _best_cut(values: Sequence[float], labels: Sequence[bool]) -> float | None:
-    """Return the highest balanced accuracy of ``value >= cut`` across all observed cuts.
-
-    Args:
-        values: Numeric feature values for each window.
-        labels: Ground-truth binary labels aligned with ``values``.
-    """
-    scores = [
-        _balanced([(v >= c, y) for v, y in zip(values, labels, strict=True)]) for c in set(values)
-    ]
-    return max((s for s in scores if s is not None), default=None)
-
-
-def explanation_free_baseline(detection, fuzzing) -> dict[str, float]:
-    """Return explanation-free rules' balanced accuracy on scored windows (arXiv 2610.37676).
-
-    Each cut is chosen on the same windows, so each number is an upper bound.
-
-    Args:
-        detection: Labeled detection windows.
-        fuzzing: Labeled fuzzing windows.
-    """
-    out = {
-        "detection_length": _best_cut(
-            [len(w.tokens) for w in detection], [w.label for w in detection]
-        ),
-        "fuzzing_contiguous": _balanced([(_contiguous(w.highlighted), w.label) for w in fuzzing]),
-        "fuzzing_count": _best_cut(
-            [len(w.highlighted) for w in fuzzing], [w.label for w in fuzzing]
-        ),
-    }
-    return {k: round(v, 6) for k, v in out.items() if v is not None}
 
 
 def finalize_scores(scores: ExplanationScores) -> ExplanationScores:
