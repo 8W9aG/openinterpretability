@@ -242,3 +242,22 @@ def test_build_adds_the_transfer_figure_only_with_transfer_rows():
     assert "the widened refit" in refit
     # A mark and an interval line on each of 6 rows, and a key.
     assert refit.count("<path") == svg.count("<path") + 2 * 6 + 1
+
+
+def _addition() -> list[dict]:
+    """Addition rows for each part and split, with made-up shares."""
+    return [{"table": "addition", "part": p, "split": s, "share": 0.4 if s == "heldout" else 0.9,
+             "lo": 0.3, "hi": 1.0, "n": 100}
+            for p, _, _, _ in fx.ADDITION_PARTS for s in ("train", "heldout")]  # fmt: skip
+
+
+def test_build_adds_the_addition_figure_only_with_addition_rows():
+    assert "addition.svg" not in fx.build(_rows())
+    svg = fx.build(_rows() + _addition())["addition.svg"].render()
+    assert "the whole patch gets 40% right, because the read adapter reads 40%" in svg
+    assert "16 train phrasings" in svg and "8 held-out phrasings" in svg
+    for _, _, _, name in fx.ADDITION_PARTS:
+        assert name in svg
+    partial = [r for r in _addition() if not (r["part"] == "base" and r["split"] == "train")]
+    # Without the base model's train row, its mark and its interval line are gone.
+    assert fx.addition(partial).render().count("<path") == svg.count("<path") - 2

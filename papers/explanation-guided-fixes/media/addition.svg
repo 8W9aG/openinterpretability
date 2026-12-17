@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 483" width="760" height="483" role="img">
+<title>core: the a + b table, sure operands: train 1.00, held-out 1.00; write adapter, with the right sum read: train 0.59, held-out 0.55; read adapter: both operands right: train 1.00, held-out 0.34; gate opens at the answer slot: train 1.00, held-out 0.75; whole patch: train 0.58, held-out 0.17; whole patch, gate forced open: train 0.58, held-out 0.17; null: shuffled core (5 seeds): train 0.04, held-out 0.04; null: random write rows (5 seeds): train 0.00, held-out 0.01; base model: train 0.00, held-out 0.01</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="483" rx="10"/>
+<text x="20.0" y="30.0" class="title">The written core is right on all 100 pairs, but on new phrasings the whole</text>
+<text x="20.0" y="53.0" class="title">patch gets 17% right: the read adapter reads 34%, the write adapter 55%</text>
+<text x="20.0" y="73.0" class="sub">Each row is one part of the patch, measured alone; the last rows are the whole patch and its controls.</text>
+<text x="20.0" y="91.0" class="sub">A line is a 95% interval (for a null, the range of its seeds). Right: phrasings that the fit never saw.</text>
+<path class="grid" d="M290.0 145.0L290.0 415.0"/>
+<text x="290.0" y="430.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M387.5 145.0L387.5 415.0"/>
+<text x="387.5" y="430.0" class="small" text-anchor="middle">0.5</text>
+<path class="grid" d="M485.0 145.0L485.0 415.0"/>
+<text x="485.0" y="430.0" class="small" text-anchor="middle">1.0</text>
+<text x="290.0" y="137.0" class="head">16 train phrasings</text>
+<text x="20.0" y="164.0" class="small">core: the a + b table, sure operands</text>
+<path class="grid" d="M477.8 160.0L485.0 160.0"/>
+<path class="fc2 ring" d="M480.9 155.9L489.1 155.9L489.1 164.1L480.9 164.1Z"/>
+<text x="20.0" y="194.0" class="small">write adapter, with the right sum read</text>
+<path class="grid" d="M400.1 190.0L409.5 190.0"/>
+<path class="fc2 ring" d="M400.8 185.9L408.9 185.9L408.9 194.1L400.8 194.1Z"/>
+<text x="20.0" y="224.0" class="small">read adapter: both operands right</text>
+<path class="grid" d="M484.5 220.0L485.0 220.0"/>
+<path class="fc2 ring" d="M480.9 215.9L489.1 215.9L489.1 224.1L480.9 224.1Z"/>
+<text x="20.0" y="254.0" class="small">gate opens at the answer slot</text>
+<path class="grid" d="M484.5 250.0L485.0 250.0"/>
+<path class="fc2 ring" d="M480.9 245.9L489.1 245.9L489.1 254.1L480.9 254.1Z"/>
+<text x="20.0" y="284.0" class="small">whole patch</text>
+<path class="grid" d="M397.7 280.0L407.2 280.0"/>
+<circle class="fc2 ring" cx="402.5" cy="280.0" r="4.5"/>
+<text x="20.0" y="314.0" class="small">whole patch, gate forced open</text>
+<path class="grid" d="M397.7 310.0L407.2 310.0"/>
+<circle class="open sc2" cx="402.5" cy="310.0" r="4.5"/>
+<text x="20.0" y="344.0" class="small">null: shuffled core (5 seeds)</text>
+<path class="grid" d="M293.5 340.0L300.4 340.0"/>
+<path class="open sneutral" d="M297.8 334.6L303.2 344.3L292.4 344.3Z"/>
+<text x="20.0" y="374.0" class="small">null: random write rows (5 seeds)</text>
+<path class="grid" d="M290.0 370.0L290.0 370.0"/>
+<path class="open sneutral" d="M290.0 364.6L295.4 374.3L284.6 374.3Z"/>
+<text x="20.0" y="404.0" class="small">base model</text>
+<path class="grid" d="M290.3 400.0L291.6 400.0"/>
+<path class="open sneutral" d="M290.7 394.4L296.4 400.0L290.7 405.6L285.1 400.0Z"/>
+<path class="grid" d="M540.0 145.0L540.0 415.0"/>
+<text x="540.0" y="430.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M637.5 145.0L637.5 415.0"/>
+<text x="637.5" y="430.0" class="small" text-anchor="middle">0.5</text>
+<path class="grid" d="M735.0 145.0L735.0 415.0"/>
+<text x="735.0" y="430.0" class="small" text-anchor="middle">1.0</text>
+<text x="540.0" y="137.0" class="head">8 held-out phrasings</text>
+<path class="grid" d="M727.8 160.0L735.0 160.0"/>
+<path class="fc2 ring" d="M731.0 155.9L739.0 155.9L739.0 164.1L731.0 164.1Z"/>
+<path class="grid" d="M640.0 190.0L653.4 190.0"/>
+<path class="fc2 ring" d="M642.7 185.9L650.8 185.9L650.8 194.1L642.7 194.1Z"/>
+<path class="grid" d="M600.3 220.0L613.1 220.0"/>
+<path class="fc2 ring" d="M602.5 215.9L610.6 215.9L610.6 224.1L602.5 224.1Z"/>
+<path class="grid" d="M680.2 250.0L691.9 250.0"/>
+<path class="fc2 ring" d="M682.2 245.9L690.3 245.9L690.3 254.1L682.2 254.1Z"/>
+<path class="grid" d="M567.7 280.0L577.8 280.0"/>
+<circle class="fc2 ring" cx="572.4" cy="280.0" r="4.5"/>
+<path class="grid" d="M567.7 310.0L577.8 310.0"/>
+<circle class="open sc2" cx="572.4" cy="310.0" r="4.5"/>
+<path class="grid" d="M546.1 340.0L549.5 340.0"/>
+<path class="open sneutral" d="M547.7 334.6L553.1 344.3L542.3 344.3Z"/>
+<path class="grid" d="M542.4 370.0L542.4 370.0"/>
+<path class="open sneutral" d="M542.4 364.6L547.8 374.3L537.0 374.3Z"/>
+<path class="grid" d="M541.3 400.0L544.5 400.0"/>
+<path class="open sneutral" d="M542.4 394.4L548.1 400.0L542.4 405.6L536.8 400.0Z"/>
+</svg>

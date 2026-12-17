@@ -393,3 +393,21 @@
 {"table": "transfer", "arm": "null", "group": "new_unit", "side": "keep", "n": 144, "seeds": 5, "share": 0.9556, "lo": 0.9167, "hi": 0.9792}
 {"table": "transfer", "arm": "null", "group": "single", "side": "failure", "n": 60, "seeds": 5, "share": 0.0033, "lo": 0.0, "hi": 0.0167}
 {"table": "transfer", "arm": "null", "group": "single", "side": "keep", "n": 11, "seeds": 5, "share": 0.7637, "lo": 0.6364, "hi": 1.0}
+{"table": "addition", "part": "read", "split": "train", "share": 1.0, "lo": 0.9976047509928659, "hi": 0.9999999999999999, "n": 1600}
+{"table": "addition", "part": "read", "split": "heldout", "share": 0.34125, "lo": 0.3092230252955359, "hi": 0.3747943233960471, "n": 800}
+{"table": "addition", "part": "core", "split": "train", "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999, "n": 100}
+{"table": "addition", "part": "core", "split": "heldout", "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999, "n": 100}
+{"table": "addition", "part": "write", "split": "train", "share": 0.58875, "lo": 0.5644544170035563, "hi": 0.6126204262976774, "n": 1600}
+{"table": "addition", "part": "write", "split": "heldout", "share": 0.5475, "lo": 0.5128632356088395, "hi": 0.5816827545464348, "n": 800}
+{"table": "addition", "part": "gate", "split": "train", "share": 1.0, "lo": 0.9976047509928659, "hi": 0.9999999999999999, "n": 1600}
+{"table": "addition", "part": "gate", "split": "heldout", "share": 0.75, "lo": 0.7188469409042083, "hi": 0.7787635335972357, "n": 800}
+{"table": "addition", "part": "base", "split": "train", "share": 0.00375, "lo": 0.0017197339408540281, "hi": 0.008157550698726338, "n": 1600}
+{"table": "addition", "part": "base", "split": "heldout", "share": 0.0125, "lo": 0.006803622654739206, "hi": 0.022855952067444868, "n": 800}
+{"table": "addition", "part": "patch", "split": "train", "share": 0.576875, "lo": 0.5525104848147593, "hi": 0.600871245650394, "n": 1600}
+{"table": "addition", "part": "patch", "split": "heldout", "share": 0.16625, "lo": 0.14205794192972948, "hi": 0.1936320746108427, "n": 800}
+{"table": "addition", "part": "ungated", "split": "train", "share": 0.576875, "lo": 0.5525104848147593, "hi": 0.600871245650394, "n": 1600}
+{"table": "addition", "part": "ungated", "split": "heldout", "share": 0.16625, "lo": 0.14205794192972948, "hi": 0.1936320746108427, "n": 800}
+{"table": "addition", "part": "null-table", "split": "train", "share": 0.039875, "lo": 0.018125, "hi": 0.053125, "n": 1600}
+{"table": "addition", "part": "null-table", "split": "heldout", "share": 0.03925, "lo": 0.03125, "hi": 0.04875, "n": 800}
+{"table": "addition", "part": "null-write", "split": "train", "share": 0.0, "lo": 0.0, "hi": 0.0, "n": 1600}
+{"table": "addition", "part": "null-write", "split": "heldout", "share": 0.0125, "lo": 0.0125, "hi": 0.0125, "n": 800}

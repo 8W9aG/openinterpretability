@@ -421,6 +421,63 @@ def transfer(rows: list[dict]) -> Figure:
     return fig
 
 
+ADDITION_PARTS = (  # part, shape, style, name
+    ("core", "square", "fc2 ring", "core: the a + b table, sure operands"),
+    ("write", "square", "fc2 ring", "write adapter, with the right sum read"),
+    ("read", "square", "fc2 ring", "read adapter: both operands right"),
+    ("gate", "square", "fc2 ring", "gate opens at the answer slot"),
+    ("patch", "circle", "fc2 ring", "whole patch"),
+    ("ungated", "circle", "open sc2", "whole patch, gate forced open"),
+    ("null-table", "triangle", "open sneutral", "null: shuffled core (5 seeds)"),
+    ("null-write", "triangle", "open sneutral", "null: random write rows (5 seeds)"),
+    ("base", "diamond", "open sneutral", "base model"),
+)  # fmt: skip
+
+
+def addition(rows: list[dict]) -> Figure:
+    """Each part of the compiled addition skill, on train and held-out phrasings (#13748).
+
+    Args:
+        rows: The paper's results, with ``addition`` rows.
+
+    Returns:
+        The figure: one panel for each split, one row for each part.
+    """
+    got = {(r["part"], r["split"]): r for r in rows if r["table"] == "addition"}
+    share = {k: v["share"] for k, v in got.items()}
+    fig = Figure(
+        ["The written core is right on all 100 pairs, but on new phrasings the whole",
+         f"patch gets {share[('patch', 'heldout')]:.0%} right: the read adapter reads "
+         f"{share[('read', 'heldout')]:.0%}, the write adapter {share[('write', 'heldout')]:.0%}"],
+        ["Each row is one part of the patch, measured alone; the last rows are the whole "
+         "patch and its controls.",
+         "A line is a 95% interval (for a null, the range of its seeds). Right: phrasings "
+         "that the fit never saw."],
+        "; ".join(f"{name}: train {share[(p, 'train')]:.2f}, held-out "
+                  f"{share[(p, 'heldout')]:.2f}"
+                  for p, _, _, name in ADDITION_PARTS
+                  if (p, "train") in share and (p, "heldout") in share),
+    )  # fmt: skip
+    n = len(ADDITION_PARTS)
+    for col, (split, head) in enumerate((("train", "16 train phrasings"),
+                                          ("heldout", "8 held-out phrasings"))):  # fmt: skip
+        panel = Panel(fig, (290 + 250 * col, fig.body_top + 30, 195, 30 * n), (0, 1), (0, n))
+        panel.grid_x([0, 0.5, 1.0], 1)
+        panel.head(head)
+        for i, (part, shape, style, name) in enumerate(ADDITION_PARTS):
+            centre = n - i - 0.5
+            if col == 0:
+                fig.text(20, panel.y(centre) + 4, name, "small")
+            r = got.get((part, split))
+            if r is None:
+                continue
+            y = panel.y(centre)
+            fig.line(panel.x(r["lo"]), y, panel.x(r["hi"]), y, "grid")
+            _shape(fig, shape, panel.x(r["share"]), y, 4.5, style)
+    fig.bottom += 20
+    return fig
+
+
 def build(rows: list[dict]) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
@@ -434,4 +491,6 @@ def build(rows: list[dict]) -> dict[str, Figure]:
            "traffic.svg": traffic(rows)}  # fmt: skip
     if any(r["table"] == "transfer" for r in rows):
         out["transfer.svg"] = transfer(rows)
+    if any(r["table"] == "addition" for r in rows):
+        out["addition.svg"] = addition(rows)
     return out

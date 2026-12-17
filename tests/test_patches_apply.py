@@ -492,3 +492,95 @@ def test_an_added_head_adds_causal_attention_over_the_normed_residual(neox):
               params={**{k: put_tensor(w[k]) for k in ("W_Q", "W_K", "W_V")},
                       "W_O": put_tensor(torch.zeros(D, 8))})  # fmt: skip
     assert torch.allclose(_run_ops(neox, zero), logits(neox, IDS), atol=1e-6)
+
+
+def _compiled_op(inputs=None, seed=12):
+    """A ``compiled`` op on block 1 with random probes, the a + b table and random rows."""
+    torch.manual_seed(seed)
+    width = D * (len(inputs) if inputs else 1)
+    read = [{"W": put_tensor(torch.randn(3, width)), "b": put_tensor(torch.randn(3))}
+            for _ in range(2)]  # fmt: skip
+    table = torch.arange(3)[:, None] + torch.arange(3)[None, :]
+    params = {
+        "read": read,
+        "table": put_tensor(table),
+        "write": put_tensor(torch.randn(6, D)),
+    }  # one more row than the table needs
+    if inputs:
+        params["inputs"] = inputs
+    return Op(op_id="c", type="compiled", targets=["blocks.1.hook_resid_post"], params=params)
+
+
+def _compiled_expected(neox, op, inputs):
+    """The logits with the op's term computed by hand from the recorded input states."""
+    from openinterpretability.patches.readers import compiled_term
+
+    layers = neox.gpt_neox.layers
+    seen = {}
+    handles = [layers[i].register_forward_hook(
+        lambda _m, _a, out, i=i: seen.__setitem__(i, out.detach().clone()))
+        for i in (0, 1)]  # fmt: skip
+    logits(neox, IDS)
+    for handle in handles:
+        handle.remove()
+    p = op.params
+    read = [{"W": load(r["W"]), "b": load(r["b"])} for r in p["read"]]
+    states = [seen[int(point.split(".")[1])] for point in inputs]
+    term = compiled_term(states, read, load(p["table"]), load(p["write"]))
+    return _by_hook(neox, layers[1], lambda _x, out: out + term)
+
+
+@pytest.mark.parametrize("inputs", [None, ["blocks.0.hook_resid_post", "blocks.1.hook_resid_post"]])
+def test_a_compiled_op_adds_its_term_read_from_its_inputs(neox, tensor_store, inputs):
+    """#13748: the probes read the joined input states; the target's own state is its output."""
+    op = _compiled_op(inputs)
+    expected = _compiled_expected(neox, op, inputs or ["blocks.1.hook_resid_post"])
+    assert not torch.allclose(expected, logits(neox, IDS), atol=1e-3)
+    assert torch.allclose(_run_ops(neox, op), expected, atol=1e-4)
+    assert torch.allclose(_run_ops(neox, op, strength=0.0), logits(neox, IDS), atol=1e-6)
+
+
+def test_a_compiled_op_follows_its_gate_named_by_its_bare_op_id(neox, tensor_store):
+    op = _compiled_op()
+    base, full = logits(neox, IDS), _logits(neox, _raw(op))
+    gated = _logits(neox, _raw(_gate(), op.model_copy(update={"gate": "g"})))
+    assert torch.allclose(gated[:, GATED], full[:, GATED], atol=1e-5)
+    assert torch.allclose(gated[:, OTHER], base[:, OTHER], atol=1e-5)
+    assert not torch.allclose(full[:, GATED], base[:, GATED], atol=1e-4)
+
+
+def test_a_compiled_op_keeps_a_bfloat16_models_dtype(neox, tensor_store):
+    neox = neox.to(torch.bfloat16)
+    with applied(neox, _raw(_compiled_op())):
+        out = neox(input_ids=IDS).logits
+    assert out.dtype == torch.bfloat16
+
+
+def test_a_compiled_term_adds_each_probes_bias_and_reads_each_position_alone():
+    from openinterpretability.patches.readers import compiled_term
+
+    x = torch.tensor([[[0.0, 0.0], [2.0, 0.0]]])  # one text, two positions
+    read = [{"W": torch.eye(2), "b": torch.tensor([1.0, 0.0])}]
+    out = compiled_term([x], read, torch.tensor([0, 1]), torch.eye(3))
+    expected = torch.tensor([[[1.0, 0.0], [3.0, 0.0]]]).softmax(dim=-1)
+    assert torch.allclose(out, torch.nn.functional.pad(expected, (0, 1)), atol=1e-6)
+
+
+def test_a_compiled_op_needs_its_read_table_and_write():
+    with pytest.raises(ValueError, match="compiled op 'c' lacks table"):
+        Op(op_id="c", type="compiled", targets=["blocks.1.hook_resid_post"],
+           params={"read": [], "write": [[0.0]]})  # fmt: skip
+
+
+def test_a_compiled_term_sums_the_chance_of_each_class_over_three_operands():
+    from openinterpretability.patches.readers import compiled_term
+
+    sure = torch.tensor([[40.0, 0.0, 0.0, 40.0, 40.0, 0.0]])  # operands 0, 1 and 0
+    read = [{"W": torch.eye(6)[2 * i : 2 * i + 2], "b": torch.zeros(2)} for i in range(3)]
+    grid = torch.arange(2)
+    table = grid[:, None, None] + grid[None, :, None] + grid[None, None, :]  # a + b + c
+    out = compiled_term([sure], read, table, torch.eye(4))
+    assert torch.allclose(out, torch.tensor([[0.0, 1.0, 0.0, 0.0]]), atol=1e-6)
+    even = torch.zeros(1, 6)  # each operand is 0 or 1 with chance 1/2
+    out = compiled_term([even], read, table, torch.eye(4))
+    assert torch.allclose(out, torch.tensor([[1.0, 3.0, 3.0, 1.0]]) / 8, atol=1e-6)
