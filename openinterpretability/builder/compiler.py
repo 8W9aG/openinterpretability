@@ -10,7 +10,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from labinacan.site.parallel import in_background, render_in_parallel
 from labinacan.site.pii import save_spans, scrub
@@ -47,7 +46,11 @@ from openinterpretability.builder.head_sister_view import head_sister_view
 from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
-from openinterpretability.builder.parquet_export import export_draws, export_registry
+from openinterpretability.builder.parquet_export import (
+    export_draws,
+    export_registry,
+    records_to_table,
+)
 from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.pole_scans import pole_scans
 from openinterpretability.builder.recent import recent_experiments
@@ -228,14 +231,17 @@ def _save_caches() -> None:
 def _true_text_stats(experiments, draws, corpus_sources) -> dict:
     """The home page's totals and leaderboards, from true text. Leaderboards are scrubbed.
 
+    The table comes from the records that the build holds, most of them slim, and stays in
+    memory. Loading each record in full again took 124 s of a warm build (#14151). The
+    statistics read no column that a slim record lacks (``registry_stats.STATS_COLUMNS``).
+
     Args:
-        experiments: Unscrubbed experiments used to export temporary parquet statistics.
+        experiments: Unscrubbed experiments whose rows the statistics are queried over.
         draws: Random draw rows counted in the registry summary.
-        corpus_sources: Fallback corpus metadata passed to ``export_registry``.
+        corpus_sources: Fallback corpus metadata passed to ``records_to_table``.
     """
-    with TemporaryDirectory() as unpublished:
-        true_text = export_registry(experiments, Path(unpublished), corpus_sources, with_json=False)
-        return scrub(registry_stats(true_text, draws))
+    true_text = records_to_table(experiments, corpus_sources, with_json=False, full=False)
+    return scrub(registry_stats(true_text, draws))
 
 
 def _render_agents(render, experiments, output_dir, report) -> list:
