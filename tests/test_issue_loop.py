@@ -27,7 +27,7 @@ def _options(*args: str) -> subprocess.CompletedProcess:
     The script takes a worktree after this part, so a live loop on this machine cannot
     change the result (#8471).
     """
-    head = SCRIPT[: SCRIPT.index("case $HARNESS in")]
+    head = SCRIPT[: SCRIPT.index("\ncheck_harness\n")]
     body = head + 'echo "$SKILL|$DRIVER|$TOOLS|${WORKTREE:-$BASE_WORKTREE}"\n'
     return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
                           capture_output=True, text=True, timeout=60)  # fmt: skip
@@ -233,7 +233,7 @@ def _head(*args: str, show: str, path: str | None = None) -> subprocess.Complete
 
     ``path``, when given, is put first on ``PATH``, so that a stub there replaces a tool.
     """
-    head = SCRIPT[: SCRIPT.index("case $HARNESS in")]
+    head = SCRIPT[: SCRIPT.index("\ncheck_harness\n")]
     env = {**os.environ, "PATH": f"{path}{os.pathsep}{os.environ['PATH']}"} if path else None
     body = head + f'echo "{show}"\n'
     return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
