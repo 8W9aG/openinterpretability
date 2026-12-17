@@ -13,6 +13,7 @@ issue work needs (#8393).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -195,8 +196,13 @@ class Session:
             proc = subprocess.Popen(self.command(env, prompt), stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=err, text=True, cwd=cwd,
                                     env=env)  # fmt: skip
-            proc.stdin.write(prompt)
-            proc.stdin.close()
+            # The child can exit before it reads the prompt: agy takes it as an argument, and
+            # any session can stop early. Then the pipe is broken, and click would exit 1
+            # with no message on EPIPE (#14188). So the session's own exit code is returned.
+            with contextlib.suppress(BrokenPipeError):
+                proc.stdin.write(prompt)
+            with contextlib.suppress(BrokenPipeError):
+                proc.stdin.close()  # it closes the pipe also when its flush fails
             quiet = echo is None or not self.stream
             follow(proc.stdout, result, (lambda _line: None) if quiet else echo, self.driver)
             return proc.wait()

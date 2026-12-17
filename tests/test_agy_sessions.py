@@ -97,6 +97,21 @@ def test_an_agy_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_p
     assert final["harness"] == "agy" and final["is_error"] is False
 
 
+def test_an_agy_session_that_exits_before_reading_its_prompt_keeps_its_result(
+    tmp_path, monkeypatch
+):
+    # The fake never reads stdin. A prompt larger than the pipe buffer (64 kB) breaks the pipe
+    # every time. On macOS, a fast child broke it by chance. Click then exited 1 silently (#14188).
+    monkeypatch.setenv("AGY_BIN", str(fake_agy(tmp_path)))
+    monkeypatch.chdir(tmp_path)
+    args = ["claude-session", "--harness", "agy", "--result", "out.json", "--log", "err.log",
+            "--ledger", "c.jsonl"]  # fmt: skip
+    out = CliRunner().invoke(cli, args, input="x" * 100_000)
+    assert out.exit_code == 0, session_message(out, tmp_path)
+    assert out.output.splitlines()[-1] == "done: RESULT: none tested"
+    assert json.loads((tmp_path / "out.json").read_text())["num_turns"] == 6
+
+
 def test_a_quiet_agy_session_still_translates_its_result(tmp_path, monkeypatch):
     monkeypatch.setenv("AGY_BIN", str(fake_agy(tmp_path)))
     monkeypatch.chdir(tmp_path)
