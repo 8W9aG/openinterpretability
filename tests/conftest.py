@@ -426,20 +426,23 @@ def _one_build_job(monkeypatch):
     monkeypatch.setenv(JOBS_ENV, "1")
 
 
-# A test that checks the changelog, the literature review or the feeds marks itself with
-# this, and reads the repo's real ones (#8064).
+# A test that checks the changelog, the literature review, the feeds or the real papers
+# through a build marks itself with this. It then reads the repo's real ones (#8064, #6579).
 REAL_REFERENCE = "real_reference_pages"
+REPO = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(autouse=True)
 def _no_real_reference_pages(request, monkeypatch):
-    """A site build in a test reads no real changelog and no real literature reviews (#8064).
+    """A site build in a test reads no real changelog, reviews, papers or posts (#8064, #6579).
 
     labinacan's ``render_sections`` loads the repo's ``CHANGELOG.md`` and every page of
     ``docs/literature/``, and renders them, the map and the feeds. That took about three
     quarters of each site build, in tests that check other pages. It made each builder
-    mutant run for minutes, until it timed out. A test marked ``real_reference_pages``
-    keeps the real ones.
+    mutant run for minutes, until it timed out. ``open-interpretability build`` also reads
+    the repo's ``papers/`` and ``posts/`` by default, which took about 2 s more of each
+    build. A folder of papers that a test makes itself is still read. A test marked
+    ``real_reference_pages`` keeps the real ones.
     """
     if request.node.get_closest_marker(REAL_REFERENCE):
         return
@@ -447,6 +450,15 @@ def _no_real_reference_pages(request, monkeypatch):
 
     monkeypatch.setattr(sections, "load_versions", lambda repo_url: [])
     monkeypatch.setattr(sections, "load_reviews", lambda repo_url: [])
+    real_load = sections.load_papers
+    real_folders = {REPO / "papers", REPO / "posts"}
+
+    def load_papers(papers_dir, repo_url, source="papers"):
+        if papers_dir is not None and Path(papers_dir).resolve() in real_folders:
+            return []
+        return real_load(papers_dir, repo_url, source)
+
+    monkeypatch.setattr(sections, "load_papers", load_papers)
 
 
 @pytest.fixture(autouse=True)
@@ -563,6 +575,8 @@ def _whole_records(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENINTERPRETABILITY_EVIDENCE_BRANCHES", "0")  # no git fetch (#4530)
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", str(tmp_path / "rotations"))  # #3646
     monkeypatch.setenv("OPENINTERPRETABILITY_SLIM_CACHE", "0")  # keep test rows out of ~/.cache
+    monkeypatch.setenv("OPENINTERPRETABILITY_PAGE_CACHE", "0")  # each build renders (#13791)
+    monkeypatch.setenv("OPENINTERPRETABILITY_PDF_CACHE", "0")  # each build prints (#14053)
 
 
 @pytest.fixture(autouse=True)

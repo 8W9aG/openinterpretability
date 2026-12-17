@@ -23,6 +23,12 @@
    "files": [
     "social-single.png"
    ]
+  },
+  "sizes": {
+   "sha256": "0d6f72dc28eb6d2194da0f25e87c369059c1f3e21d834536eaaeba365d32bf6c",
+   "files": [
+    "social-sizes.png"
+   ]
   }
  }
 }

@@ -3,6 +3,8 @@
 import ast
 from pathlib import Path
 
+import pytest
+
 from openinterpretability.agents.judge import ScoringTask
 from openinterpretability.core.schemas import SuperpositionIdentifier
 from openinterpretability.harness.superpositions import SuperpositionUnit
@@ -29,6 +31,8 @@ def test_a_superposition_task_keeps_its_profile_and_unit():
     assert isinstance(submission_unit(task), SuperpositionUnit)
 
 
+# mutmut's copy, mutants/, holds mutants that drop a keyword. Each is one to kill, not a bug.
+@pytest.mark.skipif(ROOT.name == "mutants", reason="mutmut's copy of the package")
 def test_every_scoring_task_passes_every_profile():
     """A new unit kind's profile must not be dropped where a task is built."""
     missing = []

@@ -304,21 +304,30 @@ def describe(issue: dict) -> str:
     return f"#{issue['number']} {issue['title']} ({area(issue)}, {prio})"
 
 
-def pull_choice(result: dict, args: list[str]) -> dict:
-    """The issue that ``--pull`` adds: the candidate named after it, else the pick (#3612).
+def pull_choice(result: dict, args: list[str], own: list[int] | tuple = ()) -> int | None:
+    """The number of the issue that ``--pull`` adds (#3612, #6774).
+
+    A number after ``--pull`` must be the pick, a runner-up or an issue in ``own``. A claim
+    sets its issue In Progress, so the next run no longer offers it. The claim makes it
+    this agent's, and ``--pull`` takes it all the same (#6774). Any other number stops the
+    command, so that text from outside can't make an agent pull an unrelated issue.
 
     Args:
         result: ``choose``'s result, with the pick and the runners-up.
         args: The command's arguments, with ``--pull`` among them.
+        own: The issues that this agent claims (``claims.own_claims``).
 
     Returns:
-        The issue to pull.
+        The named issue's number. With no number, the pick's number when the pick comes
+        from the backlog, else None: the caller then looks in ``own``.
     """
     at = args.index("--pull")
     named = args[at + 1].lstrip("#") if at + 1 < len(args) else ""
     if not named.isdigit():
-        return result["pick"]
-    found = [i for i in (result["pick"], *result["runners_up"]) if i["number"] == int(named)]
-    if not found:
-        sys.exit(f"#{named} is not the pick or a runner-up printed above: pull one of those.")
-    return found[0]
+        return result["pick"]["number"] if result["pulled"] and result["pick"] else None
+    offered = {i["number"] for i in (result["pick"], *result["runners_up"]) if i}
+    if int(named) not in offered | set(own):
+        sys.exit(
+            f"#{named} is not the pick, a runner-up or an issue that you claim: pull one of those."
+        )
+    return int(named)

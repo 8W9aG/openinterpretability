@@ -28,6 +28,7 @@ env:
   ALLOWED_MODELS: >-
     Qwen/Qwen2.5-0.5B Qwen/Qwen2.5-1.5B Qwen/Qwen2.5-3B
     openai-community/gpt2 EleutherAI/pythia-70m
+    EleutherAI/pythia-160m EleutherAI/pythia-410m
     stanford-crfm/arwen-gpt2-medium-x21
   # LINT.ThenChange(pyproject.toml)
 

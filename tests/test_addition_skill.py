@@ -19,13 +19,21 @@ spec.loader.exec_module(ad)
 
 
 class _Tokenizer:
-    """One token for each text, except the texts it is told to split."""
+    """One token for each text, except the texts it is told to split.
+
+    Each text gets its own fixed id, from 3 up, so that two texts never share an id
+    and no id is a split id. An id from ``hash(text)`` changes with ``PYTHONHASHSEED``
+    and can collide (#13829).
+    """
 
     def __init__(self, split=()):
         self.split = set(split)
+        self.ids = {}
 
     def encode(self, text, add_special_tokens=False):
-        return [1, 2] if text.strip() in self.split else [hash(text) % 100_000]
+        if text.strip() in self.split:
+            return [1, 2]
+        return [self.ids.setdefault(text, len(self.ids) + 3)]
 
 
 def test_the_splits_share_no_phrasing_and_hold_the_issues_hard_negative():

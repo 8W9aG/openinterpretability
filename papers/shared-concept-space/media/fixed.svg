@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 790" width="760" height="790" role="img">
+<title>Four groups of rows. With published texts every pair sits left of its null. On one corpus the dots move toward the rings, but five of six pairs stay left of them. Of the untrained twins, four of six pairs stay left. Three of four models sit left of their own untrained twin.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="790" rx="10"/>
+<text x="20.0" y="30.0" class="title">On one corpus the models still differ, and so do their untrained twins</text>
+<text x="20.0" y="50.0" class="sub">Overlap (solid dot) against the shuffled null (ring), at the map&#x27;s 7 regions. Most</text>
+<text x="20.0" y="68.0" class="sub">pairs that differ on one corpus differ untrained too. Only the two Qwen models,</text>
+<text x="20.0" y="86.0" class="sub">which share a tokenizer, differ in neither.</text>
+<text x="20.0" y="144.0" class="head">Two models, the published texts of every corpus</text>
+<path class="axis" d="M460.1 160.0L619.8 160.0"/>
+<circle class="open sneutral" cx="619.8" cy="160.0" r="4"/>
+<circle class="fc1" cx="460.1" cy="160.0" r="4"/>
+<text x="242.0" y="164.0" class="small" text-anchor="end">pythia-70m · Qwen2.5-0.5B</text>
+<text x="658.0" y="164.0" class="small">p = 0.005</text>
+<path class="axis" d="M512.2 180.0L610.0 180.0"/>
+<circle class="open sneutral" cx="610.0" cy="180.0" r="4"/>
+<circle class="fc1" cx="512.2" cy="180.0" r="4"/>
+<text x="242.0" y="184.0" class="small" text-anchor="end">pythia-70m · Qwen2.5-1.5B</text>
+<text x="658.0" y="184.0" class="small">p = 0.005</text>
+<path class="axis" d="M464.3 200.0L618.8 200.0"/>
+<circle class="open sneutral" cx="618.8" cy="200.0" r="4"/>
+<circle class="fc1" cx="464.3" cy="200.0" r="4"/>
+<text x="242.0" y="204.0" class="small" text-anchor="end">pythia-70m · gpt2</text>
+<text x="658.0" y="204.0" class="small">p = 0.005</text>
+<path class="axis" d="M580.4 220.0L606.3 220.0"/>
+<circle class="open sneutral" cx="606.3" cy="220.0" r="4"/>
+<circle class="fc1" cx="580.4" cy="220.0" r="4"/>
+<text x="242.0" y="224.0" class="small" text-anchor="end">Qwen2.5-0.5B · Qwen2.5-1.5B</text>
+<text x="658.0" y="224.0" class="small">p = 0.035</text>
+<path class="axis" d="M517.7 240.0L615.5 240.0"/>
+<circle class="open sneutral" cx="615.5" cy="240.0" r="4"/>
+<circle class="fc1" cx="517.7" cy="240.0" r="4"/>
+<text x="242.0" y="244.0" class="small" text-anchor="end">Qwen2.5-0.5B · gpt2</text>
+<text x="658.0" y="244.0" class="small">p = 0.005</text>
+<path class="axis" d="M479.7 260.0L606.3 260.0"/>
+<circle class="open sneutral" cx="606.3" cy="260.0" r="4"/>
+<circle class="fc1" cx="479.7" cy="260.0" r="4"/>
+<text x="242.0" y="264.0" class="small" text-anchor="end">Qwen2.5-1.5B · gpt2</text>
+<text x="658.0" y="264.0" class="small">p = 0.005</text>
+<text x="20.0" y="302.0" class="head">Two models, both on one fixed corpus</text>
+<path class="axis" d="M598.4 318.0L620.2 318.0"/>
+<circle class="open sneutral" cx="620.2" cy="318.0" r="4"/>
+<circle class="fc1" cx="598.4" cy="318.0" r="4"/>
+<text x="242.0" y="322.0" class="small" text-anchor="end">pythia-70m · Qwen2.5-0.5B</text>
+<text x="658.0" y="322.0" class="small">p = 0.035</text>
+<path class="axis" d="M561.0 338.0L609.9 338.0"/>
+<circle class="open sneutral" cx="609.9" cy="338.0" r="4"/>
+<circle class="fc1" cx="561.0" cy="338.0" r="4"/>
+<text x="242.0" y="342.0" class="small" text-anchor="end">pythia-70m · Qwen2.5-1.5B</text>
+<text x="658.0" y="342.0" class="small">p = 0.005</text>
+<path class="axis" d="M527.0 358.0L619.4 358.0"/>
+<circle class="open sneutral" cx="619.4" cy="358.0" r="4"/>
+<circle class="fc1" cx="527.0" cy="358.0" r="4"/>
+<text x="242.0" y="362.0" class="small" text-anchor="end">pythia-70m · gpt2</text>
+<text x="658.0" y="362.0" class="small">p = 0.005</text>
+<path class="axis" d="M589.4 378.0L606.6 378.0"/>
+<circle class="open sneutral" cx="606.6" cy="378.0" r="4"/>
+<circle class="fc1" cx="589.4" cy="378.0" r="4"/>
+<text x="242.0" y="382.0" class="small" text-anchor="end">Qwen2.5-0.5B · Qwen2.5-1.5B</text>
+<text x="658.0" y="382.0" class="small">p = 0.144</text>
+<path class="axis" d="M541.7 398.0L615.0 398.0"/>
+<circle class="open sneutral" cx="615.0" cy="398.0" r="4"/>
+<circle class="fc1" cx="541.7" cy="398.0" r="4"/>
+<text x="242.0" y="402.0" class="small" text-anchor="end">Qwen2.5-0.5B · gpt2</text>
+<text x="658.0" y="402.0" class="small">p = 0.005</text>
+<path class="axis" d="M548.3 418.0L606.0 418.0"/>
+<circle class="open sneutral" cx="606.0" cy="418.0" r="4"/>
+<circle class="fc1" cx="548.3" cy="418.0" r="4"/>
+<text x="242.0" y="422.0" class="small" text-anchor="end">Qwen2.5-1.5B · gpt2</text>
+<text x="658.0" y="422.0" class="small">p = 0.005</text>
+<text x="20.0" y="460.0" class="head">Two untrained twins, both on one fixed corpus</text>
+<path class="axis" d="M596.1 476.0L621.1 476.0"/>
+<circle class="open sneutral" cx="621.1" cy="476.0" r="4"/>
+<circle class="fc1" cx="596.1" cy="476.0" r="4"/>
+<text x="242.0" y="480.0" class="small" text-anchor="end">pythia-70m · Qwen2.5-0.5B</text>
+<text x="658.0" y="480.0" class="small">p = 0.020</text>
+<path class="axis" d="M591.7 496.0L611.8 496.0"/>
+<circle class="open sneutral" cx="611.8" cy="496.0" r="4"/>
+<circle class="fc1" cx="591.7" cy="496.0" r="4"/>
+<text x="242.0" y="500.0" class="small" text-anchor="end">pythia-70m · Qwen2.5-1.5B</text>
+<text x="658.0" y="500.0" class="small">p = 0.070</text>
+<path class="axis" d="M564.3 516.0L621.3 516.0"/>
+<circle class="open sneutral" cx="621.3" cy="516.0" r="4"/>
+<circle class="fc1" cx="564.3" cy="516.0" r="4"/>
+<text x="242.0" y="520.0" class="small" text-anchor="end">pythia-70m · gpt2</text>
+<text x="658.0" y="520.0" class="small">p = 0.005</text>
+<path class="axis" d="M606.4 536.0L609.4 536.0"/>
+<circle class="open sneutral" cx="609.4" cy="536.0" r="4"/>
+<circle class="fc1" cx="606.4" cy="536.0" r="4"/>
+<text x="242.0" y="540.0" class="small" text-anchor="end">Qwen2.5-0.5B · Qwen2.5-1.5B</text>
+<text x="658.0" y="540.0" class="small">p = 0.358</text>
+<path class="axis" d="M567.1 556.0L617.0 556.0"/>
+<circle class="open sneutral" cx="617.0" cy="556.0" r="4"/>
+<circle class="fc1" cx="567.1" cy="556.0" r="4"/>
+<text x="242.0" y="560.0" class="small" text-anchor="end">Qwen2.5-0.5B · gpt2</text>
+<text x="658.0" y="560.0" class="small">p = 0.005</text>
+<path class="axis" d="M565.7 576.0L608.3 576.0"/>
+<circle class="open sneutral" cx="608.3" cy="576.0" r="4"/>
+<circle class="fc1" cx="565.7" cy="576.0" r="4"/>
+<text x="242.0" y="580.0" class="small" text-anchor="end">Qwen2.5-1.5B · gpt2</text>
+<text x="658.0" y="580.0" class="small">p = 0.010</text>
+<text x="20.0" y="618.0" class="head">One model against its untrained twin, one fixed corpus</text>
+<path class="axis" d="M616.3 634.0L626.8 634.0"/>
+<circle class="open sneutral" cx="626.8" cy="634.0" r="4"/>
+<circle class="fc1" cx="616.3" cy="634.0" r="4"/>
+<text x="242.0" y="638.0" class="small" text-anchor="end">pythia-70m</text>
+<text x="658.0" y="638.0" class="small">p = 0.139</text>
+<path class="axis" d="M544.3 654.0L616.8 654.0"/>
+<circle class="open sneutral" cx="616.8" cy="654.0" r="4"/>
+<circle class="fc1" cx="544.3" cy="654.0" r="4"/>
+<text x="242.0" y="658.0" class="small" text-anchor="end">Qwen2.5-0.5B</text>
+<text x="658.0" y="658.0" class="small">p = 0.005</text>
+<path class="axis" d="M551.4 674.0L601.5 674.0"/>
+<circle class="open sneutral" cx="601.5" cy="674.0" r="4"/>
+<circle class="fc1" cx="551.4" cy="674.0" r="4"/>
+<text x="242.0" y="678.0" class="small" text-anchor="end">Qwen2.5-1.5B</text>
+<text x="658.0" y="678.0" class="small">p = 0.005</text>
+<path class="axis" d="M473.4 694.0L616.0 694.0"/>
+<circle class="open sneutral" cx="616.0" cy="694.0" r="4"/>
+<circle class="fc1" cx="473.4" cy="694.0" r="4"/>
+<text x="242.0" y="698.0" class="small" text-anchor="end">gpt2</text>
+<text x="658.0" y="698.0" class="small">p = 0.005</text>
+<path class="grid" d="M250.0 130.0L250.0 722.0"/>
+<text x="250.0" y="737.0" class="small" text-anchor="middle">0.5</text>
+<path class="grid" d="M330.0 130.0L330.0 722.0"/>
+<text x="330.0" y="737.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M410.0 130.0L410.0 722.0"/>
+<text x="410.0" y="737.0" class="small" text-anchor="middle">0.7</text>
+<path class="grid" d="M490.0 130.0L490.0 722.0"/>
+<text x="490.0" y="737.0" class="small" text-anchor="middle">0.8</text>
+<path class="grid" d="M570.0 130.0L570.0 722.0"/>
+<text x="570.0" y="737.0" class="small" text-anchor="middle">0.9</text>
+<path class="grid" d="M650.0 130.0L650.0 722.0"/>
+<text x="650.0" y="737.0" class="small" text-anchor="middle">1.0</text>
+</svg>

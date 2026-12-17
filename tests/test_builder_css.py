@@ -113,7 +113,7 @@ def test_this_repos_main_passes_its_colours_and_its_cache(monkeypatch):
 
 def test_build_passes_the_cli_its_config_input_and_output(site, tailwind):
     """#6628: the build's files and arguments, exactly, now that the project passes colours."""
-    import json
+    from tests.test_css import config_json
 
     cache, seen = tailwind
     out = css.build(site, cache, {"brand-700": "#047857"})
@@ -123,9 +123,9 @@ def test_build_passes_the_cli_its_config_input_and_output(site, tailwind):
     assert seen["args"][1:] == ["-c", conf, "-i", source, "-o", str(out), "--minify"]
     assert seen["check"] is True  # a failed CLI fails the build
     assert seen["source"] == "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"
-    body = seen["config"].removeprefix("module.exports = ").removesuffix(";\n")
-    assert json.loads(body)["content"] == [str(Path(conf).parent / "classes.txt")]
-    assert seen["config"] == css.config(json.loads(body)["content"], {"brand-700": "#047857"})
+    content = config_json(seen["config"])["content"]
+    assert content == [str(Path(conf).parent / "classes.txt")]
+    assert seen["config"] == css.config(content, {"brand-700": "#047857"})
 
 
 def test_build_makes_a_missing_site_folder_and_reuses_an_existing_one(tmp_path, tailwind):

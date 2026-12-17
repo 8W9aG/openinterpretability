@@ -518,7 +518,8 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         "states_of",
         lambda pairs, ers: {"pairs": pairs, "ers": ers},
     )
-    arch, recs, inps = cli_build._load(wdir)
+    arch, recs, inps, seconds = cli_build._load(wdir)
+    assert seconds >= 0
     assert isinstance(arch, _FakeSlim) and arch.errata == ("errata", wdir)
     assert seen_load == [(wdir, arch)]
     assert recs == ["R1", "R2"]
@@ -535,7 +536,9 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(
         cli_build,
         "_load",
-        lambda w: call_order.append(("load", w)) or ("ARCH", ["R1"], {"draws": "D", "stops": "S"}),
+        lambda w: (
+            call_order.append(("load", w)) or ("ARCH", ["R1"], {"draws": "D", "stops": "S"}, 2.25)
+        ),
     )
     monkeypatch.setattr(wiring_backfill, "load_rows", lambda p: ("wr", p))
     monkeypatch.setattr(corpus, "load_sources", lambda ps: ("cs", list(ps)))
@@ -553,7 +556,13 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
 
     def fake_compile(records, out_dir, **kw):
         seen_compile.append((records, out_dir, kw))
-        return SimpleNamespace(experiments_published=3, pages=["p1", "p2"], parquet="reg.parquet")
+        return SimpleNamespace(
+            experiments_published=3,
+            pages=["p1", "p2"],
+            parquet="reg.parquet",
+            phase_table=lambda: "PHASES",
+            notes=["NOTE"],
+        )
 
     monkeypatch.setattr(compiler, "compile_site", fake_compile)
 
@@ -608,9 +617,13 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
             "archive": "ARCH",
             "draws": "D",
             "stops": "S",
+            "full": False,
         },
     )
-    assert res.output == f"Published 3 experiments: 2 pages, reg.parquet → {out_dir}\n"
+    assert res.output == (
+        f"Published 3 experiments: 2 pages, reg.parquet → {out_dir}\n"
+        "Loaded the records in 2.2s. Build steps, slowest first:\nPHASES\nNOTE\n"
+    )
 
     # Explicit --jobs overrides default_jobs.
     res2 = runner.invoke(cli, ["build", "--wiki-dir", str(wdir), "--jobs", "2"])

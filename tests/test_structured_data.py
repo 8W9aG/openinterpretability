@@ -69,6 +69,7 @@ def site(tmp_path, record):
     return out
 
 
+@pytest.mark.real_reference_pages  # it checks the real papers (#6579)
 def test_every_json_ld_block_parses_and_has_its_types_required_fields(site):
     seen: dict[str, int] = {}
     for page in site.rglob("*.html"):
@@ -114,6 +115,7 @@ def test_the_home_model_and_experiment_pages_have_their_datasets(site):
             assert _head(unit_page).blocks == []
 
 
+@pytest.mark.real_reference_pages  # it checks the real papers (#6579)
 def test_each_papers_citation_tags_match_its_citation_cff(site):
     checked = 0
     for page in (site / "research").glob("*/index.html"):

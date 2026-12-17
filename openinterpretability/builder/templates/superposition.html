@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set unit_page = true %}{# no site-wide date in the footer (base.html, #13791) #}
 {% from "_macros.html" import breadcrumb, status_badge, evidence_badge, self_review_badge %}
 {# A superposition's page (#4006): a sparse direction over one layer's neurons, with its members and experiments. It has none of a neuron's sections: no poles, dictionary latents or sister neurons. #}
 
