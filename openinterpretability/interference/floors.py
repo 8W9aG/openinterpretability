@@ -139,10 +139,37 @@ def _randomised(value, generator: torch.Generator, root: Path):
     return value
 
 
+def _kept(value, root: Path):
+    """A parameter tree unchanged, with each tensor it stores copied into ``root``.
+
+    The random patch reads every tensor from ``root``. A gate keeps its own tensors, such as
+    a linear probe's weights, so they must be in ``root`` too (#5220).
+
+    Args:
+        value: A tensor ref, nested parameter dict or list, or plain scalar to walk.
+        root: Tensor store directory that the random patch reads.
+
+    Returns:
+        ``value`` itself.
+    """
+    from openinterpretability.patches.tensors import KEY, get_bytes, is_tensor_ref, put_bytes
+
+    if is_tensor_ref(value):
+        put_bytes(get_bytes(value[KEY]), root)
+    elif isinstance(value, dict):
+        for v in value.values():
+            _kept(v, root)
+    elif isinstance(value, list):
+        for v in value:
+            _kept(v, root)
+    return value
+
+
 def random_patch(ops: Sequence, root: Path) -> tuple[list, Path]:
     """``ops`` with every stored tensor replaced by noise of the same shape and norm.
 
-    Gates keep their parameters, so the noise acts where the patch would. Return the ops
+    Gates keep their parameters, so the noise acts where the patch would. A gate's stored
+    tensors are copied into ``root``, which the random patch reads (#5220). Return the ops
     and the store that holds the noise, ``root``, which the caller removes (#7550).
 
     Args:
@@ -166,7 +193,8 @@ def random_patch(ops: Sequence, root: Path) -> tuple[list, Path]:
     generator = torch.Generator().manual_seed(SEED)
     out = []
     for ref, op in ops:
-        params = op.params if op.type == "gate" else _randomised(op.params, generator, root)
+        gate = op.type == "gate"
+        params = _kept(op.params, root) if gate else _randomised(op.params, generator, root)
         out.append((ref, op.model_copy(update={"params": params})))
     return out, root
 
