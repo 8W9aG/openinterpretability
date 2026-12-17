@@ -1,0 +1,28 @@
+{
+  "issue": 5462,
+  "after": 5233,
+  "model": "EleutherAI/pythia-70m",
+  "layer": 5,
+  "site": "resid_post",
+  "probe": "logistic_corpus",
+  "seed": 5233,
+  "fit": {
+    "wrong": 155,
+    "right": 97
+  },
+  "corpus_fit_tokens": 2000,
+  "corpus_test_tokens": 18000,
+  "threshold": 3.18,
+  "auroc": 0.9108,
+  "low": 0.8695,
+  "high": 0.9437,
+  "recall": 0.4957,
+  "right_fpr": 0.0309,
+  "corpus_fpr": 0.0,
+  "latent_disagreements": 0,
+  "scan_corpus": {
+    "family_prompts": 797,
+    "corpus_documents": 400,
+    "first_document": 60
+  }
+}
