@@ -16,6 +16,8 @@ from openinterpretability.builder.tracked import Tracked, changed, digest
 from openinterpretability.core.partners import CorrelatedNeuron
 from tests.test_compiler import experiment
 
+NOTE = "page cache, Qwen--Qwen2.5-0.5B"  # the start of the build's line for the test model
+
 
 class Pole(Enum):
     """Two values, to hash an Enum by its value."""
@@ -128,9 +130,12 @@ def test_a_page_that_looks_up_a_new_unit_renders_again(tmp_path, cached, record,
 
 def test_an_unchanged_build_renders_no_unit(tmp_path, cached, records):
     report = compile_site(records, tmp_path / "a")
+    units = len(set(cached))
+    assert report.notes == [f"{NOTE}: kept 0 of {units} units, rendered {units}"]
     cached.clear()
     again = compile_site(records, tmp_path / "b")
     assert cached == []
+    assert again.notes == [f"{NOTE}: kept {units} of {units} units, rendered 0"]
     assert len(again.pages) == len(report.pages)
     assert _html(tmp_path / "a") == _html(tmp_path / "b")
 
@@ -139,8 +144,9 @@ def test_full_renders_every_unit_and_prune_drops_gone_units(tmp_path, cached, re
     compile_site(records, tmp_path / "a")
     units = set(cached)
     cached.clear()
-    compile_site(records, tmp_path / "b", full=True)
+    full = compile_site(records, tmp_path / "b", full=True)
     assert set(cached) == units
+    assert full.notes == [f"{NOTE}: kept 0 of {len(units)} units, rendered {len(units)}"]
     files = len(list((tmp_path / "cache").iterdir()))
     assert files == len(units)
     compile_site(records[:2], tmp_path / "c")  # only N117+ is left
@@ -210,6 +216,33 @@ def test_digest_reads_a_files_bytes_and_breaks_cycles(tmp_path):
     assert digest(Pole.positive) == digest("positive") != digest(Pole.negative)
     assert tracked._plain({"a"}, set()) == {"set": ['"a"']}
     assert tracked._key_text(("m/L0/N1", 2)) == '{"tuple":["m/L0/N1",2]}'
+
+
+def test_digest_hashes_a_pydantic_model_by_its_json(record):
+    sub = record.submission
+    assert digest(record) == digest(record.model_copy(deep=True))
+    changed_text = sub.model_copy(update={"natural_language_explanation": "Other."})
+    assert digest(record) != digest(record.model_copy(update={"submission": changed_text}))
+    assert digest([sub]) != digest([record])  # the model's class name is part of the hash
+    assert tracked._plain(sub, set()) == ["NeuronAuditSubmission", tracked._model_sha(sub)]
+    nan = _partner(1).model_copy(update={"spearman": float("nan")})
+    assert digest(nan) != digest(_partner(1).model_copy(update={"spearman": None}))
+    assert digest({("a", 1): 1}) != digest({("a", 2): 1})  # a key that is a container
+    assert tracked._plain({"a": 1}, set()) == {"map": {'"a"': 1}}
+    assert tracked._plain({("a",)}, set()) == {"set": ['["a"]']}  # a member that is a container
+
+
+def test_tally_counts_the_units_whose_file_stayed(tmp_path):
+    kept = UnitPageCache(tmp_path / "c", "site")
+    kept._file("a.html").write_bytes(b"a")
+    kept._file("b.html").write_bytes(b"b")
+    before = kept.stamps(["a.html", "b.html", "new.html"])
+    assert before["new.html"] is None
+    part = kept._file("b.html").with_suffix(".part")
+    part.write_bytes(b"b2")
+    part.replace(kept._file("b.html"))  # b rendered again, as UnitPageCache.render writes it
+    kept._file("new.html").write_bytes(b"n")
+    assert kept.tally("m", before) == "page cache, m: kept 1 of 3 units, rendered 2"
 
 
 def test_the_site_digest_covers_the_data_that_a_unit_page_names(tmp_path):
