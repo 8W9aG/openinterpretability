@@ -2,13 +2,16 @@
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import torch
 from click.testing import CliRunner
 
+_SCRIPTS = Path(__file__).parents[1] / "scripts"
+sys.path.insert(0, str(_SCRIPTS))  # the script imports toy_superposition_stats beside it
 _SPEC = importlib.util.spec_from_file_location(
-    "toy_superposition", Path(__file__).parents[1] / "scripts" / "toy_superposition.py"
+    "toy_superposition", _SCRIPTS / "toy_superposition.py"
 )
 toy = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(toy)
@@ -130,3 +133,23 @@ def test_main_resumes_from_the_partial_file_and_removes_it(tmp_path, monkeypatch
     assert not partial.exists()
     seeds = [json.loads(line)["seed"] for line in out.read_text().splitlines()]
     assert seeds == [0, 1]
+
+
+def test_summarise_rewrites_the_summary_rows_and_trains_nothing(tmp_path, monkeypatch):
+    feature = {"kind": "feature", "sparsity": 0.0, "seed": 0, "feature": 0, "represented": True,
+               "truth": [1.0, 0.0, 0.0]}  # fmt: skip
+    finder = {"kind": "finder", "sparsity": 0.0, "seed": 0, "feature": 0, "k": 2,
+              "cosine": 0.95, "recovered": True, "neurons": [0, 1]}  # fmt: skip
+    rows = [feature, {**finder, "finder": "circuit", "direction": [1.0, 0.1, 0.0]},
+            {**finder, "finder": "sparse-probe", "direction": [1.0, 0.0, 0.0],
+             "probe_accuracy": 0.9}, {"kind": "summary", "stale": True}]  # fmt: skip
+    out = tmp_path / "r.jsonl"
+    out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    monkeypatch.setattr(toy, "run_model", lambda *a, **k: (_ for _ in ()).throw(AssertionError))
+    result = CliRunner().invoke(toy.main, ["--out", str(out), "--summarise"])
+    assert result.exit_code == 0, result.output
+    written = [json.loads(line) for line in out.read_text().splitlines()]
+    assert [r["kind"] for r in written] == ["feature", "finder", "finder", "summary", "summary",
+                                            "agreement"]  # fmt: skip
+    assert not any(r.get("stale") for r in written)
+    assert written[-1]["shared"] == 1.0

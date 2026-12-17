@@ -31,8 +31,8 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <rect class="bg" width="760" height="469" rx="10"/>
 <text x="20.0" y="30.0" class="title">The more neurons a feature spreads over, the less either finder recovers it,</text>
 <text x="20.0" y="53.0" class="title">even with 16 neurons to choose from</text>
-<text x="20.0" y="73.0" class="sub">One mark per represented feature and finder at k = 16, all sparsities and seeds. The</text>
-<text x="20.0" y="91.0" class="sub">x axis counts the neurons that carry at least a quarter of the feature&#x27;s largest weight.</text>
+<text x="20.0" y="73.0" class="sub">One mark per represented feature and finder at k = 16, all sparsities and seeds. The x</text>
+<text x="20.0" y="91.0" class="sub">axis counts the neurons that carry at least a quarter of the feature&#x27;s largest weight.</text>
 <text x="56.0" y="147.0" class="head">sparse probe</text>
 <path class="grid" d="M56.0 385.0L376.0 385.0"/>
 <text x="49.0" y="389.0" class="small" text-anchor="end">0.0</text>

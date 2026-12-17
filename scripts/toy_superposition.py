@@ -12,8 +12,8 @@ uniform on [-1, 1]. The target is ``|x|``, and feature ``i`` has the importance
 
 - **Truth.** Feature ``i``'s direction is ``|W1[:, i]|``. When only feature ``i`` is
   active, the mean hidden activation is ``|W1[:, i]| / 4``.
-- **Represented.** On inputs where only feature ``i`` is active, the error of output
-  ``i`` is less than half of the error of the output at ``x = 0``. That output is the
+- **Represented.** Take inputs where only feature ``i`` is active. Then the error of
+  output ``i`` is less than half of the error of the output at ``x = 0``. That output is the
   bias alone, so a feature that the bias alone fits is not represented.
 - **Sparse probe.** ``sparse_probe`` on the hidden activations. The label is 1 when
   feature ``i`` is not zero. Half of the rows force feature ``i`` on, and half force it
@@ -33,12 +33,12 @@ Usage::
 from __future__ import annotations
 
 import json
-import math
 import time
 from pathlib import Path
 
 import click
 import torch
+from toy_superposition_stats import agreement, cosine, summary
 
 from openinterpretability.superposition_finders import from_circuit, sparse_probe
 
@@ -245,24 +245,6 @@ def dense(members: dict[int, float], m: int) -> list[float]:
     return [members.get(j, 0.0) for j in range(m)]
 
 
-def cosine(a: list[float], b: list[float]) -> float:
-    """The cosine of two directions, or 0 when one of them is zero.
-
-    Args:
-        a: The first direction.
-        b: The second direction.
-
-    Examples:
-        >>> cosine([1.0, 0.0], [1.0, 1.0])
-        0.7071067811865475
-        >>> cosine([0.0, 0.0], [1.0, 0.0])
-        0.0
-    """
-    dot = sum(x * y for x, y in zip(a, b, strict=True))
-    norms = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
-    return dot / norms if norms else 0.0
-
-
 def top_neurons(direction: list[float], k: int) -> set[int]:
     """The ``k`` neurons with the largest absolute weights.
 
@@ -373,38 +355,10 @@ def run_model(sparsity: float, seed: int, *, n: int, m: int, steps: int, rows: i
                     "represented": ratio < REPRESENTED, "norm": round(float(truth.norm()), 4),
                     "truth": [round(v, 4) for v in truth.tolist()]})  # fmt: skip
         if ratio < REPRESENTED:
-            out += [{**base, "kind": "finder", **r} for r in run_feature(model, i, sparsity,
-                                                                           generator, rows)]
-    return out
-
-
-def summary(rows: list[dict]) -> list[dict]:
-    """One row for each sparsity, finder and ``k``: the share of represented features recovered.
-
-    Args:
-        rows: The feature and finder rows.
-
-    Examples:
-        >>> rs = [{"kind": "feature", "sparsity": 0.9, "seed": 0, "feature": 0, "represented": True},
-        ...       {"kind": "finder", "sparsity": 0.9, "seed": 0, "feature": 0, "finder": "circuit",
-        ...        "k": 2, "cosine": 0.95, "recovered": True}]
-        >>> s = summary(rs)[0]
-        >>> s["recovered"], s["represented"], s["rate"]
-        (1, 1, 1.0)
-    """
-    out = []
-    keys = sorted({(r["sparsity"], r["finder"], r["k"]) for r in rows if r["kind"] == "finder"})
-    for sparsity, finder, k in keys:
-        part = [r for r in rows if r["kind"] == "finder" and r["sparsity"] == sparsity
-                and r["finder"] == finder and r["k"] == k]  # fmt: skip
-        represented = sum(r["kind"] == "feature" and r["sparsity"] == sparsity
-                          and r["represented"] for r in rows)  # fmt: skip
-        recovered = sum(bool(r["recovered"]) for r in part)
-        cosines = sorted(r["cosine"] for r in part)
-        out.append({"kind": "summary", "sparsity": sparsity, "finder": finder, "k": k,
-                    "represented": represented, "recovered": recovered,
-                    "rate": round(recovered / represented, 4) if represented else None,
-                    "median_cosine": cosines[len(cosines) // 2]})  # fmt: skip
+            out += [
+                {**base, "kind": "finder", **r}
+                for r in run_feature(model, i, sparsity, generator, rows)
+            ]
     return out
 
 
@@ -416,7 +370,9 @@ def summary(rows: list[dict]) -> list[dict]:
 @click.option("--m", "m", default=N_NEURONS, show_default=True)
 @click.option("--steps", default=STEPS, show_default=True)
 @click.option("--rows", default=PROBE_ROWS, show_default=True)
-def main(out: Path, sparsities: str, seeds: str, n: int, m: int, steps: int, rows: int):
+@click.option("--summarise", is_flag=True, help="Only compute the summary rows of --out again.")
+def main(out: Path, sparsities: str, seeds: str, n: int, m: int, steps: int, rows: int,
+         summarise: bool):  # fmt: skip
     """Train the toy models, run both finders and write the rows to ``--out``.
 
     Each model's rows go to ``<out>.partial`` when the model is done. A run that starts
@@ -430,11 +386,20 @@ def main(out: Path, sparsities: str, seeds: str, n: int, m: int, steps: int, row
         m: The number of hidden neurons.
         steps: The number of training steps.
         rows: The number of rows for the finders.
+        summarise: Read the feature and finder rows of ``--out``, train nothing, and
+            write them again with new summary and agreement rows.
     """
+    if summarise:
+        kept = [r for r in map(json.loads, out.read_text().splitlines())
+                if r["kind"] in ("feature", "finder")]  # fmt: skip
+        out.write_text("".join(json.dumps(r) + "\n" for r in
+                               kept + summary(kept) + agreement(kept)))  # fmt: skip
+        return
     runs = [(float(s), int(seed)) for s in sparsities.split(",") for seed in seeds.split(",")]
     out.parent.mkdir(parents=True, exist_ok=True)
     partial = out.with_suffix(out.suffix + ".partial")
-    results = [json.loads(line) for line in partial.read_text().splitlines()] if partial.exists() else []
+    done = partial.read_text().splitlines() if partial.exists() else []
+    results = [json.loads(line) for line in done]
     finished = {(r["sparsity"], r["seed"]) for r in results}
     todo = [run for run in runs if run not in finished]
     start = time.monotonic()
@@ -446,12 +411,12 @@ def main(out: Path, sparsities: str, seeds: str, n: int, m: int, steps: int, row
         eta = (time.monotonic() - start) / done * (len(todo) - done)
         click.echo(f"{done}/{len(todo)} S={sparsity} seed={seed} done, ETA {eta:.0f}s")
     results = [r for r in results if (r["sparsity"], r["seed"]) in set(runs)]
-    results += summary(results)
+    results += summary(results) + agreement(results)
     out.write_text("".join(json.dumps(r) + "\n" for r in results))
     partial.unlink(missing_ok=True)
     for row in (r for r in results if r["kind"] == "summary"):
-        click.echo(f"S={row['sparsity']} {row['finder']} k={row['k']}: "
-                   f"{row['recovered']}/{row['represented']} median cos {row['median_cosine']}")  # fmt: skip
+        click.echo(f"S={row['sparsity']} {row['finder']} k={row['k']}: {row['recovered']}/"
+                   f"{row['represented']} median cos {row['median_cosine']}")  # fmt: skip
 
 
 if __name__ == "__main__":

@@ -1,12 +1,13 @@
 """The figures of papers/toy-superposition-finders/README.md, from its results.jsonl (#5136).
 
-The sparse probe is a filled blue dot, the circuit finder an open orange ring, and the
-best direction over the same number of neurons a small grey dot on a thin line. Each
+The sparse probe is a filled blue dot, and the circuit finder is an open orange ring.
+The best direction over the same number of neurons is a small grey dot. Each
 series also has a label, so no point rests on colour alone.
 """
 
 from figure_motion import reveal
-from figure_svg import Figure, Panel, columns
+from figure_svg import Figure, columns
+from toy_superposition_stats import neurons_used
 
 CYCLE = "8s"
 FINDERS = (("sparse-probe", "sparse probe"), ("circuit", "circuit"))
@@ -85,7 +86,8 @@ def recovery(rows: list[dict]) -> Figure:  # long-function: one figure, drawn in
         panel.curve(idx, [rate(rows, "ceiling", k, s) for s in xs], "line sneutral")
         for i, s in enumerate(xs):
             fig.dot(panel.x(i), panel.y(rate(rows, "ceiling", k, s)), 2.5, "fneutral")
-        for finder, cls, mark in (("sparse-probe", "sc1", "fc1 ring"), ("circuit", "sc2", "open sc2")):
+        marks = (("sparse-probe", "sc1", "fc1 ring"), ("circuit", "sc2", "open sc2"))
+        for finder, cls, mark in marks:
             values = [rate(rows, finder, k, s) for s in xs]
             for i in range(1, len(xs)):
                 fig.line(panel.x(i - 1), panel.y(values[i - 1]), panel.x(i), panel.y(values[i]),
@@ -121,8 +123,8 @@ def spread(rows: list[dict], k: int = 16) -> Figure:
     fig = Figure(
         ["The more neurons a feature spreads over, the less either finder recovers it,",
          f"even with {k} neurons to choose from"],
-        [f"One mark per represented feature and finder at k = {k}, all sparsities and seeds. The",
-         "x axis counts the neurons that carry at least a quarter of the feature's largest weight."],
+        [f"One mark per represented feature and finder at k = {k}, all sparsities and seeds. The x",
+         "axis counts the neurons that carry at least a quarter of the feature's largest weight."],
         f"Cosine of the found direction with the true one against the number of neurons the "
         f"feature uses, 1 to {top}, for the sparse probe and the circuit finder at k = {k}.",
     )  # fmt: skip
@@ -140,24 +142,6 @@ def spread(rows: list[dict], k: int = 16) -> Figure:
     fig.text(20, panels[0].top - 24, "cosine with the true direction", "small")
     fig.bottom = panels[0].top + panels[0].height + 36
     return fig
-
-
-def neurons_used(truth: list[float], share: float = 0.25) -> int:
-    """The number of neurons whose weight is at least ``share`` of the largest one.
-
-    Args:
-        truth: The feature's true direction.
-        share: The share of the largest weight.
-
-    Returns:
-        The number of neurons.
-
-    Examples:
-        >>> neurons_used([1.0, 0.3, 0.2, 0.0])
-        2
-    """
-    peak = max(truth)
-    return sum(v >= share * peak for v in truth)
 
 
 def build(rows: list[dict]) -> dict[str, Figure]:
