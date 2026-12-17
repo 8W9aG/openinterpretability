@@ -326,6 +326,37 @@ def test_a_reading_of_a_unit_the_figures_no_longer_hold_fails(recorded, toy_runn
     assert report.mismatches == ["L9/N9+ reading: recorded 2, reproduced None"]
 
 
+def test_a_single_random_draw_or_its_spread_that_differs_is_a_warning(recorded, toy_runner):
+    record = recorded[1]
+    draws = [*record.figures.random_draws]
+    assert len(draws) > 1  # the toy record has draws to edit
+    draws[1] += 0.3  # one draw moved on another CPU (#13764)
+    figures = record.figures.model_copy(update={"random_draws": draws})
+    spread = (record.coverage_detail.random_spread or 0.0) + 0.3
+    detail = record.coverage_detail.model_copy(update={"random_spread": spread})
+    edited = record.model_copy(update={"figures": figures, "coverage_detail": detail})
+    report = _again(edited, toy_runner)
+    assert report.ok, report.mismatches
+    assert [w.split(":")[0] for w in report.warnings] == ["coverage random_spread",
+                                                         "random draw 1"]  # fmt: skip
+    assert report.warnings[1] == f"random draw 1: recorded {draws[1]}, " + \
+        f"reproduced {record.figures.random_draws[1]}"  # fmt: skip
+
+
+@pytest.mark.parametrize("edit", [
+    lambda r: {"random_coverage": (r.random_coverage or 0.0) + 0.3},
+    lambda r: {"figures": r.figures.model_copy(
+        update={"random_draws": [*r.figures.random_draws, 0.5]})},
+    lambda r: {"coverage_detail": r.coverage_detail.model_copy(
+        update={"heads_only": (r.coverage_detail.heads_only or 0.0) + 0.3})},
+])  # fmt: skip
+def test_the_mean_random_coverage_and_the_number_of_draws_must_agree(recorded, toy_runner,
+                                                                      edit):  # fmt: skip
+    record = recorded[1]
+    report = _again(record.model_copy(update=edit(record)), toy_runner)
+    assert not report.ok and not report.warnings
+
+
 def test_figures_without_an_ablation_table_skip_its_top_token(recorded, toy_runner):
     record = recorded[1]
     assert record.figures.ablation  # the toy record has one
