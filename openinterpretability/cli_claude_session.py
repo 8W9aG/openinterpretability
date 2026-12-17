@@ -25,10 +25,11 @@ from openinterpretability.cli import cli
 )
 @click.option(
     "--harness",
-    type=click.Choice(["claude", "agy"]),
+    type=click.Choice(["claude", "agy", "codex"]),
     default="claude",
     show_default=True,
-    help="The CLI that runs the session: Claude Code, or Google's Antigravity (agy, #8430).",
+    help="The CLI that runs the session: Claude Code, Google's Antigravity (agy, #8430) "
+    "or OpenAI's Codex CLI (codex, #9621).",
 )
 @click.option(
     "--watch/--no-watch",
@@ -51,15 +52,15 @@ def _claude_session(driver, max_turns, provider, tools, harness, watch, result, 
         max_turns: Its turns at most, or 0 for no limit.
         provider: A provider profile, or "".
         tools: The tool profile, a key of ``TOOLS``.
-        harness: ``claude`` or ``agy``.
+        harness: ``claude``, ``agy`` or ``codex``.
         watch: Stream the session and print its steps.
         result: Where the JSON result goes.
         log: Where stderr goes.
         ledger: The costs ledger.
     """
     prompt = click.get_text_stream("stdin").read()
-    if harness == "agy" and provider:
-        raise click.UsageError("--provider sets Claude Code's API; agy has its own models.")
+    if harness != "claude" and provider:
+        raise click.UsageError(f"--provider sets Claude Code's API; {harness} has its own models.")
     session = Session(driver, max_turns, provider, tools, stream=watch, harness=harness)
     echo = (lambda line: click.echo(line)) if watch else None
     raise SystemExit(session.run(prompt, Path.cwd(), result, log, ledger, echo))
