@@ -20,10 +20,16 @@ The registry can change between the time a record is written and the time CI che
 (:func:`registry_commit`). :func:`check` compares the record with the checkout's registry
 first. When they disagree, it compares the record with the registry at that commit
 (:func:`pinned_mismatches`). The record passes when either comparison finds nothing.
+
+The pin must be a full commit id and an ancestor of the base ref, the branch that the
+change merges into. An ancestor of the checked-out commit is not enough. In CI, the
+checked-out commit is the PR's merge commit. So a commit on the PR's own branch is its
+ancestor too. That commit can hold any registry.
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -31,6 +37,7 @@ from pathlib import Path
 
 UNSTUDIED = ("unstudied", None, None)
 NO_PIN = "the record pins no registry commit, so registry drift can fail it (#13678)"
+FULL_COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")  # a SHA-1 or SHA-256 commit id
 
 
 def registry_commit(root: Path) -> str | None:
@@ -54,7 +61,7 @@ def registry_commit(root: Path) -> str | None:
     return found.stdout.strip() or None
 
 
-def check(record, wiki_dir: Path) -> tuple[list[str], list[str]]:
+def check(record, wiki_dir: Path, base_ref: str = "HEAD") -> tuple[list[str], list[str]]:
     """``(mismatches, warnings)`` of a new record against the registry.
 
     The checkout's registry is compared first. When it disagrees and the record has a
@@ -64,6 +71,7 @@ def check(record, wiki_dir: Path) -> tuple[list[str], list[str]]:
     Args:
         record: Explanation record to check.
         wiki_dir: The checkout's registry directory, in a git repository.
+        base_ref: The ref that the pin must be an ancestor of: the base branch in CI.
 
     Returns:
         The mismatches, empty when the record passes, and the warnings.
@@ -81,16 +89,16 @@ def check(record, wiki_dir: Path) -> tuple[list[str], list[str]]:
         return [], [] if pin else [NO_PIN]
     if pin is None:
         return [*wrong, NO_PIN], []
-    pinned = pinned_mismatches(record, wiki_dir, pin)
+    pinned = pinned_mismatches(record, wiki_dir, pin, base_ref)
     if not pinned:
         return [], []
     return [*wrong, *(f"at the pinned registry {pin[:12]}: {w}" for w in pinned)], []
 
 
-def pinned_mismatches(record, wiki_dir: Path, pin: str) -> list[str]:
+def pinned_mismatches(record, wiki_dir: Path, pin: str, base_ref: str = "HEAD") -> list[str]:
     """Each way that ``record`` disagrees with the registry at the commit ``pin``.
 
-    The pin must be an ancestor of the checked-out commit. ``git archive`` copies the
+    The pin must be a full commit id and an ancestor of ``base_ref``. ``git archive`` copies the
     registry at the pin into a temporary directory. It copies only the parts that
     :func:`registry_mismatches` reads for the record's model.
 
@@ -98,6 +106,7 @@ def pinned_mismatches(record, wiki_dir: Path, pin: str) -> list[str]:
         record: Explanation record to check.
         wiki_dir: The checkout's registry directory, in a git repository.
         pin: The commit that the record pins.
+        base_ref: The ref that the pin must be an ancestor of: the base branch in CI.
 
     Returns:
         Disagreement strings, or an empty list when the record matches that registry.
@@ -106,15 +115,19 @@ def pinned_mismatches(record, wiki_dir: Path, pin: str) -> list[str]:
         >>> from types import SimpleNamespace
         >>> rec = SimpleNamespace(model_name="m", units=[])
         >>> pinned_mismatches(rec, getfixture("tmp_path") / "wiki", "abc")
-        ['its registry pin abc is not a commit in this history']
+        ["its registry pin 'abc' is not a full commit id"]
     """
     from openinterpretability import explain_groups
     from openinterpretability.planner_states import forget_reads
 
     root = Path(wiki_dir).resolve().parent
-    # A pin that is not in the history can name any registry, so it does not count.
-    if _git(root, "merge-base", "--is-ancestor", pin, "HEAD").returncode:
-        return [f"its registry pin {pin} is not a commit in this history"]
+    # Only a full commit id: git reads a short or symbolic one as a ref or an option.
+    if not FULL_COMMIT.fullmatch(pin):
+        return [f"its registry pin {pin!r} is not a full commit id"]
+    # A pin outside the base branch's history can name any registry, so it does not count.
+    # A commit on the PR's own branch is an example.
+    if _git(root, "merge-base", "--is-ancestor", pin, base_ref).returncode:
+        return [f"its registry pin {pin} is not a commit in the history of {base_ref}"]
     model = record.model_name
     wiki = Path(Path(wiki_dir).resolve().name)  # the registry, relative to the repository
     paths = _registry_paths(wiki, model)
