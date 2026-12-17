@@ -44,6 +44,7 @@ import figures_spd_input
 import figures_syntax
 import figures_template_tuning
 import figures_token_set
+import figures_toy_superposition
 import figures_traffic_map
 import figures_transfer
 import figures_unseen_types
@@ -172,6 +173,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         ),
         "template-or-tuning": figures_template_tuning.build(_rows("template-or-tuning")),
         "token-set-ceiling": figures_token_set.build(_rows("token-set-ceiling")),
+        "toy-superposition-finders": figures_toy_superposition.build(
+            _rows("toy-superposition-finders")
+        ),
         "traffic-map": figures_traffic_map.build(_rows("traffic-map")),
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
         "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),
