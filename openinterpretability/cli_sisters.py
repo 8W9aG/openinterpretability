@@ -136,14 +136,15 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
         """
         return _load(name, revision, device)
 
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch()
     try:
         wrote = sisters(
             load_archive(wiki_dir), load, path, texts, todo, corpus=corpus_name,
             corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, echo=click.echo,
         )  # fmt: skip
     finally:  # a run that stops keeps the rows of its complete pairs, in order (#13732)
-        if path.exists():
-            sort_rows(path)
+        sort_rows(path)
     for (source, other), n in wrote.items():
         click.echo(f"Matched {n} poles of {source} against {other} → {path}")
 

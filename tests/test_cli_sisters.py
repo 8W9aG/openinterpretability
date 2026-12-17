@@ -165,7 +165,7 @@ def test_sisters_command_drops_archive_before_loading_models(registry, monkeypat
     assert freed == [True]
 
 
-@pytest.mark.parametrize("wrote", [True, False], ids=["rows written", "no file"])
+@pytest.mark.parametrize("wrote", [True, False], ids=["rows written", "none written"])
 def test_a_run_that_stops_leaves_its_rows_sorted(registry, monkeypatch, tmp_path, wrote):
     # #13732: the rows of complete pairs stay in --out, in the order a full run gives.
     import openinterpretability.sisters as sisters_mod
@@ -179,10 +179,7 @@ def test_a_run_that_stops_leaves_its_rows_sorted(registry, monkeypatch, tmp_path
         raise RuntimeError("stopped")
 
     monkeypatch.setattr(sisters_mod, "sisters", stopped)
-    out = tmp_path / "sisters.jsonl"
+    out = tmp_path / "nested" / "sisters.jsonl"
     result = CliRunner().invoke(cli, _args(registry, out, "--model", "tiny"))
     assert isinstance(result.exception, RuntimeError)
-    if wrote:
-        assert out.read_text().splitlines() == [r.model_dump_json() for r in reversed(rows)]
-    else:
-        assert not out.exists()
+    assert out.read_text().splitlines() == [r.model_dump_json() for r in reversed(rows) if wrote]
