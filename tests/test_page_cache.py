@@ -181,7 +181,7 @@ def test_digest_reads_a_files_bytes_and_breaks_cycles(tmp_path):
     path.write_text("22")  # another size, so the kept hash does not apply
     assert digest(path) != before
     assert digest(tmp_path / "gone.json") != digest(tmp_path / "other.json")  # no file
-    assert tracked._bytes_sha(tmp_path, 0, 0) is None  # a folder, which cannot be read
+    assert tracked._bytes_sha((tmp_path, 0, 0)) is None  # a folder, which cannot be read
     loop = []
     loop.append(loop)
     assert digest(loop) == digest([[]]) or digest(loop)  # no recursion error
