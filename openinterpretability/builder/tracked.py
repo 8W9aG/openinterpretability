@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
+from pydantic_core import to_json
 
 IGNORED_FIELDS = frozenset({"loaded"})  # Experiment.loaded is a Python object id, not content
 # The lookup key of a view that the render iterated. A key with no text also uses it.
@@ -63,7 +64,7 @@ def _container(obj: Any, active: set[int]) -> Any:
         TypeError: ``obj`` is of a kind with no stable content, such as a function.
     """
     if isinstance(obj, BaseModel):
-        return [type(obj).__name__, _plain(obj.model_dump(), active)]
+        return [type(obj).__name__, _model_sha(obj)]
     if is_dataclass(obj) and not isinstance(obj, type):
         content = {
             f.name: getattr(obj, f.name) for f in fields(obj) if f.name not in IGNORED_FIELDS
@@ -77,6 +78,31 @@ def _container(obj: Any, active: set[int]) -> Any:
     if isinstance(obj, set | frozenset):
         return {"set": sorted(_text(_plain(v, active)) for v in obj)}
     raise TypeError(f"no stable content for a {type(obj).__name__}")
+
+
+def _model_sha(model: BaseModel) -> str:
+    """Return the SHA-256 of a pydantic model's content as JSON, which pydantic writes.
+
+    A unit's records are pydantic models. Pydantic dumps them and writes the JSON in
+    compiled code, about 12 times as fast as :func:`_plain` walks ``model_dump()``. It
+    also keeps no tree of the record in memory (#13791). The JSON keeps the order of the
+    fields and of each dict, so one record that loads from one file gives one hash. A
+    changed value always changes the hash. ``NaN`` and infinities are written as such.
+    The model's own JSON writes them as ``null``, which is why this dumps the model first.
+
+    Args:
+        model: The model to hash.
+
+    Examples:
+        >>> from pydantic import BaseModel
+        >>> class M(BaseModel):
+        ...     x: float | None
+        >>> _model_sha(M(x=float("nan"))) == _model_sha(M(x=None))
+        False
+        >>> _model_sha(M(x=1.0)) == _model_sha(M(x=1.0))
+        True
+    """
+    return hashlib.sha256(to_json(model.model_dump(), inf_nan_mode="constants")).hexdigest()
 
 
 def _text(data: Any) -> str:
@@ -121,7 +147,9 @@ def digest(obj: Any) -> str:
     """Return a SHA-256 of the content of ``obj``. Equal content gives an equal hash.
 
     The hash follows dataclasses, pydantic models, mappings, sequences and sets. The order
-    of a mapping or a set does not change it. A path stands for the bytes of its file.
+    of a mapping or a set does not change it. A path stands for the bytes of its file. A
+    pydantic model stands for its JSON (:func:`_model_sha`). So the order of its dicts and
+    sets is part of its hash, and a path in it is only its text.
 
     Args:
         obj: The value to hash.

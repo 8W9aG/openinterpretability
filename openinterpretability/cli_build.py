@@ -77,6 +77,8 @@ def _print_report(report, loaded: float, output_dir: Path) -> None:
                f"pages, {report.parquet} → {output_dir}")  # fmt: skip
     click.echo(f"Loaded the records in {loaded:.1f}s. Build steps, slowest first:")
     click.echo(report.phase_table())
+    for note in report.notes:  # such as each model's units that the page cache kept
+        click.echo(note)
 
 
 @cli.command()

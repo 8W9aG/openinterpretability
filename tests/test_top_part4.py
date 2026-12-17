@@ -561,6 +561,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
             pages=["p1", "p2"],
             parquet="reg.parquet",
             phase_table=lambda: "PHASES",
+            notes=["NOTE"],
         )
 
     monkeypatch.setattr(compiler, "compile_site", fake_compile)
@@ -621,7 +622,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     )
     assert res.output == (
         f"Published 3 experiments: 2 pages, reg.parquet → {out_dir}\n"
-        "Loaded the records in 2.2s. Build steps, slowest first:\nPHASES\n"
+        "Loaded the records in 2.2s. Build steps, slowest first:\nPHASES\nNOTE\n"
     )
 
     # Explicit --jobs overrides default_jobs.

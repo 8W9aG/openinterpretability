@@ -409,6 +409,9 @@ def _render_model(
     )
     units = [(layer, neuron) for layer in model.layers for neuron in layer.pages]
     units += [(layer, stopped_unit(model, n)) for layer in model.layers for n in layer.stopped]
-    if kept:
-        kept.units.update(neuron.href for _, neuron in units)
+    if kept:  # each unit's cache file before the render, to count the kept units
+        before = kept.stamps(neuron.href for _, neuron in units)
+        kept.units.update(before)
     render_in_parallel(render, unit_page, units)
+    if kept:  # the deploy log shows how many units the cache kept (#13791)
+        render.report.notes.append(kept.tally(model.slug, before))

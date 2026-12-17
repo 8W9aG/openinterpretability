@@ -51,6 +51,7 @@ class BuildReport:
     pages: list[Path] = field(default_factory=list)
     parquet: Path | None = None
     phases: list[Phase] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # lines that `build` prints after the steps
 
     @contextmanager
     def phase(self, name: str) -> Iterator[None]:

@@ -237,6 +237,63 @@ class UnitPageCache:
             report.pages.append(out)
         return True
 
+    def stamps(self, hrefs: Iterable[str]) -> dict[str, tuple[int, int] | None]:
+        """Return the stamp of each unit's cache file, before the units render.
+
+        Args:
+            hrefs: The units' pages.
+
+        Returns:
+            Each href to its file's inode and change time, or None when it has no file.
+
+        Examples:
+            >>> from tempfile import TemporaryDirectory
+            >>> with TemporaryDirectory() as folder:
+            ...     UnitPageCache(Path(folder), "site").stamps(["a.html"])
+            {'a.html': None}
+        """
+        return {href: self._stamp(self._file(href)) for href in hrefs}
+
+    def tally(self, name: str, before: Mapping[str, tuple[int, int] | None]) -> str:
+        """Return a log line with the units that the cache kept and the units that rendered.
+
+        The workers that render the units are other processes, so they cannot count. A
+        render replaces the unit's file, which gives it a new inode. So a unit whose file
+        has the stamp that it had before is a kept unit, and each other unit rendered.
+
+        Args:
+            name: The model, for the line.
+            before: :meth:`stamps` of the model's units, from before they rendered.
+
+        Returns:
+            The line, such as ``page cache, gpt2: kept 9 of 10 units, rendered 1``.
+
+        Examples:
+            >>> from tempfile import TemporaryDirectory
+            >>> with TemporaryDirectory() as folder:
+            ...     kept = UnitPageCache(Path(folder), "site")
+            ...     _ = kept._file("a.html").write_bytes(b"page")
+            ...     kept.tally("gpt2", kept.stamps(["a.html", "b.html"]))
+            'page cache, gpt2: kept 1 of 2 units, rendered 1'
+        """
+        kept = sum(1 for href, was in before.items()
+                   if was is not None and self._stamp(self._file(href)) == was)  # fmt: skip
+        rendered = len(before) - kept
+        return f"page cache, {name}: kept {kept} of {len(before)} units, rendered {rendered}"
+
+    @staticmethod
+    def _stamp(path: Path) -> tuple[int, int] | None:
+        """Return the inode and the change time of ``path``, or None when it is not there.
+
+        Args:
+            path: A unit's cache file.
+        """
+        try:
+            stat = path.stat()
+        except OSError:
+            return None
+        return stat.st_ino, stat.st_mtime_ns
+
     def prune(self) -> int:
         """Remove the files of the units that this build did not render.
 
