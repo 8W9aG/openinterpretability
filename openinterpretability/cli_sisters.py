@@ -106,8 +106,9 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     (token ends they share), so they may tokenize differently. Every pole of every layer
     of the other model is correlated with each VERIFIED pole. Then each match is
     correlated with every pole of the first model, so a row says whether the match is
-    mutual. Poles already in --out for that
-    model are skipped, so a run can resume.
+    mutual. The rows of a pair go to --out when the search of that pair is complete, so
+    a run that stops keeps them. Poles already in --out for that model are skipped, so a
+    run can resume.
 
     Args:
         wiki_dir: The registry root holding archived audit records.
@@ -135,13 +136,17 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
         """
         return _load(name, revision, device)
 
-    wrote = sisters(
-        load_archive(wiki_dir), load, path, texts, todo, corpus=corpus_name,
-        corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, echo=click.echo,
-    )  # fmt: skip
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch()
+    try:
+        wrote = sisters(
+            load_archive(wiki_dir), load, path, texts, todo, corpus=corpus_name,
+            corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, echo=click.echo,
+        )  # fmt: skip
+    finally:  # a run that stops keeps the rows of its complete pairs, in order (#13732)
+        sort_rows(path)
     for (source, other), n in wrote.items():
         click.echo(f"Matched {n} poles of {source} against {other} → {path}")
-    sort_rows(path)  # sisters() always opens --out, so it exists
 
 
 def _reader(name: str, revision: str | None):
