@@ -1628,6 +1628,19 @@
      "title": "Fuzzing Windows",
      "type": "array"
     },
+    "inactive_sampling": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "How detection's inactive windows were drawn: 'uniform', or 'importance:<encoder>,gamma=<\u03b3>,T=<T>' with open-interpretability score --importance-sample (#3595). None for scores from before #3595, which were uniform.",
+     "title": "Inactive Sampling"
+    },
     "judge_model": {
      "anyOf": [
       {
@@ -2306,6 +2319,21 @@
       }
      ],
      "title": "True Positive Rate"
+    },
+    "weighted_specificity": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1 \u2212 the importance-weighted false-positive rate of the inactive windows that have a weight. It estimates the specificity of a uniform draw. None when no window has a weight (#3595).",
+     "title": "Weighted Specificity"
     }
    },
    "required": [
@@ -4109,6 +4137,20 @@
      },
      "title": "Tokens",
      "type": "array"
+    },
+    "weight": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Importance weight u/q of an inactive detection window drawn by open-interpretability score --importance-sample (#3595). None for a uniform draw and for active windows.",
+     "title": "Weight"
     }
    },
    "required": [
