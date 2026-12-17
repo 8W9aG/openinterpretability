@@ -4,8 +4,8 @@
   "layer": 0,
   "index": 1712,
   "pole": "positive",
-  "rank": 71,
-  "gain": 0.0628,
+  "rank": 61,
+  "gain": 0.0603,
   "issue": 13533,
   "note": "Patched-model coverage plan (target 0.8) of the copy-family fix: 6 of 25 sampled prompts below 80% need it (#13533)",
   "selection": "attribution"
