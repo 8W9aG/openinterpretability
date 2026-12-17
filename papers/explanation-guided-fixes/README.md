@@ -141,7 +141,9 @@ The question is which explained neurons and answer routes a fix breaks, and whet
 
 **Routes.** Every fix except B breaks a copy route, which is the fix working. B breaks only the sun prompt's route. Of the three prompts outside the copy family, every MLP breaks all three, and the copy heads break one. The sun prompt's route breaks under five of the eight fixes, including the chosen stack and the placebo. Random heads alone and MEMIT alone break none.
 
-**Table 2b. One report for each arm of the plan.** For each arm, we took the setting with the least token KL at generality 0.8 or more. If no setting of the arm reaches 0.8, we took its most general setting. Each row is one `interference` report with `--route-sample 50`. So the route counts are for 50 of the explanation's prompts, the same 50 for each arm. The chosen fix's row comes from its full report, cut to the same 50 routes. The rows are in [results-arms.jsonl](results-arms.jsonl), and `wiki/patches/` holds the sealed patch of each arm.
+**Every arm.** Table 3 gives one report for each arm of the plan, at the setting that the plan would choose within that arm.
+
+**Table 3.** One report for each arm of the plan. For each arm, we took the setting with the least token KL at generality 0.8 or more. If no setting of the arm reaches 0.8, we took its most general setting. Each row is one `interference` report with `--route-sample 50`. So the route counts are for 50 of the explanation's prompts, the same 50 for each arm. The chosen fix's row comes from its full report, cut to the same 50 routes. The rows are in [results-arms.jsonl](results-arms.jsonl), and `wiki/patches/` holds the sealed patch of each arm.
 
 | Setting | Generality | Keeps | Counted flips | Flips at random | Token KL | Token KL at random | Routes broken (of 50) | Traffic predicted | Device |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
@@ -187,7 +189,7 @@ The fixed patch on Pythia-70m's `main` branch is the stack `MEMIT + random early
 
 A *failure* is a wrong copy, or a lone clause that the base model gets wrong. A *keep* is a right copy, or a lone clause that the base model gets right. The null is a random change at the patch's sites: each low-rank factor pair is replaced by random factors of the same shape, scaled to the same norm of $BA$, for five seeds.
 
-**The widened refit.** If the patch failed only because it saw too few subjects, a refit on more subjects should do better on the subjects that it still did not see. `subject_unit.py widen` draws half of the new subjects with a family unit (13 of 26, seed 13748). It adds their wrong copies to the family's training prompts, in the original wording, and to the wordings file, in all 14 wordings. We ran `fix plan` on the widened family with rungs F (MEMIT) and early heads, at rank 1, with one replicate and stacks, on the CPU. As for the patch, the planner chose `MEMIT + early heads`, which fixes 0.855 of the plan's held-out failures at a token KL of 0.0122. We measure its fold-0 draft. All arms are scored without the 13 fitted subjects, so every prompt in Figure 4 and Table 3 is one that no arm saw. Figure 4 and Table 3 give the share right of each arm in each group.
+**The widened refit.** If the patch failed only because it saw too few subjects, a refit on more subjects should do better on the subjects that it still did not see. `subject_unit.py widen` draws half of the new subjects with a family unit (13 of 26, seed 13748). It adds their wrong copies to the family's training prompts, in the original wording, and to the wordings file, in all 14 wordings. We ran `fix plan` on the widened family with rungs F (MEMIT) and early heads, at rank 1, with one replicate and stacks, on the CPU. As for the patch, the planner chose `MEMIT + early heads`, which fixes 0.855 of the plan's held-out failures at a token KL of 0.0122. We measure its fold-0 draft. All arms are scored without the 13 fitted subjects, so every prompt in Figure 4 and Table 4 is one that no arm saw. Figure 4 and Table 4 give the share right of each arm in each group.
 
 ![The copy patch fixes 62% of new subjects with a family unit, and 1% with a new unit](media/transfer.svg)
 
@@ -200,7 +202,7 @@ A *failure* is a wrong copy, or a lone clause that the base model gets wrong. A 
 | New unit | 12,477 | 0.012 | 0.008 | 0.004 | 144 | 0.201 | 0.035 | 0.956 |
 | Second clause alone | 60 | 0.550 | 0.500 | 0.003 | 11 | 0.909 | 0.636 | 0.764 |
 
-**Table 3.** The share of failures fixed and of keeps kept by the fixed patch, the widened refit and the null (the mean of five seeds), by group, without the refit's 13 fitted subjects. The base model gets every failure wrong and every keep right, by construction.
+**Table 4.** The share of failures fixed and of keeps kept by the fixed patch, the widened refit and the null (the mean of five seeds), by group, without the refit's 13 fitted subjects. The base model gets every failure wrong and every keep right, by construction.
 
 The patch carries over to new first facts (0.90), which is the copy that it was fitted to stop. It carries over to most new subjects whose unit it was fitted on (0.62), and to half of the lone clauses (0.55). On units that it never wrote, it fixes 1.2% of failures, against 0.35% for the null. It answers 60% of those failures with another family unit. In the original wording, that is 615 of 878 failures, most often " sides", " legs" or " wheels". It also breaks 80% of the right copies with a new unit, against 4.4% for the null. So the patch learned to replace the copied unit with one of the units that it was fitted on. It did not learn "the unit of this subject".
 
@@ -218,7 +220,7 @@ The copy errors have a route in the model: the right unit is present but weak. P
 
 A hard `linear_probe` gate opens the op only at the answer slot of an addition prompt.
 
-**Fit and test.** `scripts/addition_skill.py` fills 16 train phrasings and 8 held-out phrasings with all 100 operand pairs. Half of the phrasings use words ("Two plus three equals") and half digits ("2 + 3 ="). A prompt is right when its top token is the sum in the prompt's own form. The linear probes, the write scale and the gate are fitted on the train phrasings only. The write scale is the smallest of 1, 2, 4, …, 256 that gets the most train prompts right with an oracle read. The gate is a linear probe on one block's output, chosen from blocks 2 to 5. Its positives are the answer slots. Its negatives are the other positions of the train prompts, 6 train phrasings of hard negatives, and 20,480 corpus tokens, with its threshold set to open on 0.1% of them. The held-out hard negatives hold #5220's "two plus two people" and 4 others. We measure each part alone and then the whole patch, against two nulls: a shuffled core table and random write vectors of the same norm, five seeds each. Figure 5 and Table 4 give the results.
+**Fit and test.** `scripts/addition_skill.py` fills 16 train phrasings and 8 held-out phrasings with all 100 operand pairs. Half of the phrasings use words ("Two plus three equals") and half digits ("2 + 3 ="). A prompt is right when its top token is the sum in the prompt's own form. The linear probes, the write scale and the gate are fitted on the train phrasings only. The write scale is the smallest of 1, 2, 4, …, 256 that gets the most train prompts right with an oracle read. The gate is a linear probe on one block's output, chosen from blocks 2 to 5. Its positives are the answer slots. Its negatives are the other positions of the train prompts, 6 train phrasings of hard negatives, and 20,480 corpus tokens, with its threshold set to open on 0.1% of them. The held-out hard negatives hold #5220's "two plus two people" and 4 others. We measure each part alone and then the whole patch, against two nulls: a shuffled core table and random write vectors of the same norm, five seeds each. Figure 5 and Table 5 give the results.
 
 ![The written core is right on all 100 pairs, but on new phrasings the whole patch gets 17% right](media/addition.svg)
 
@@ -236,7 +238,7 @@ A hard `linear_probe` gate opens the op only at the answer slot of an addition p
 | Null, random write | 0.000 | 0.013 |
 | Base model | 0.004 | 0.013 |
 
-**Table 4.** The share right of each part of the compiled addition skill, on 1,600 train prompts and 800 held-out prompts. The core is measured on its 100 pairs. A null is the mean of five seeds.
+**Table 5.** The share right of each part of the compiled addition skill, on 1,600 train prompts and 800 held-out prompts. The core is measured on its 100 pairs. A null is the mean of five seeds.
 
 **The core generalises and the read adapter does not.** The core is right on all 100 pairs by construction, on any phrasing. The read adapter reads both operands of every train prompt, but of only 34% of held-out prompts (the first operand 61%, the second 53%). By held-out phrasing it reads 2% to 68%. It is worst on phrasings that move the operands away from the end, such as "Take {a}, add {b}, and you have" (2%) and "x = {a} + {b}, so x =" (9%). So the linear probes learned where the operands sit in the train phrasings, not a number code of the model that any phrasing uses. This is the failure that #5220 predicted for the read adapter.
 
