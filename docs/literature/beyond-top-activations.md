@@ -2,7 +2,7 @@
 
 **Citation.** Tuomas Oikarinen, Ge Yan, Akshay Kulkarni and Tsui-Wei Weng (UC San Diego). "Beyond Top Activations: Efficient and Reliable Crowdsourced Evaluation of Automated Interpretability". arXiv 2506.07985, v1 9 June 2025, v2 2 December 2025. [Paper](https://arxiv.org/abs/2506.07985). The paper says its code "will be available" at [Trustworthy-ML-Lab/Efficient-Interpretability-Eval](https://github.com/Trustworthy-ML-Lab/Efficient-Interpretability-Eval). We did not check that the repository exists. Preprint, no venue given. The authors' institution judged the crowd study exempt from IRB review.
 
-**Status.** Planned. Issue #3595 brings the paper's importance sampling to the inactive windows of `open-interpretability score`.
+**Status.** Used. `open-interpretability score --importance-sample` draws detection's inactive windows by the paper's mix, with an embedding proxy, and reports the weighted specificity (#3595). On 7 units the proxy was too flat to find more false positives (`docs/analyses/importance-sampled-specificity.md`). #14104 tests a sharper proxy.
 
 **Read.** The abstract page and the v2 HTML, on 2026-11-14. A model read the text in four passes and reported it to us, with short quotes. Every pass came back as the paper's own text, from the introduction to the end of the appendices. We did not see the figures, so values that are only on plots are not here.
 
@@ -45,7 +45,7 @@ The authors explain why the two LLM-based methods (MAIA, DnD) score low: they lo
 
 **Measured across the registry, the scores lean low, not high** (`docs/analyses/score-by-range.md`, #3238). Four fifths of the scored active windows peak below 0.44×max. Detection recall rises from 0.38 in the weakest bin to 0.51 in the strongest. So a score from the top bin alone would read 8.5 points higher.
 
-**Our inactive windows are uniform, which is the gap that MG-IS fills.** Detection adds as many inactive windows as active ones, drawn at random from the held-out text. Most of them have nothing to do with the explanation. So the half of detection that tests false positives is easy. It rarely shows the judge a window that the explanation would wrongly call active. MG-IS draws such windows on purpose, and weights keep the estimate unbiased. Issue #3595 tries that, using the confound profile's trigger tokens or a small embedding model as the concept proxy. For verdicts, the reviewer's hard negatives do this job already.
+**Our inactive windows are uniform, which is the gap that MG-IS fills.** Detection adds as many inactive windows as active ones, drawn at random from the held-out text. Most of them have nothing to do with the explanation. So the half of detection that tests false positives is easy. It rarely shows the judge a window that the explanation would wrongly call active. MG-IS draws such windows on purpose, and weights keep the estimate unbiased. `score --importance-sample` tries that with a small embedding model as the concept proxy (#3595, `docs/analyses/importance-sampled-specificity.md`). For verdicts, the reviewer's hard negatives do this job already.
 
 **Our numbers are not population numbers, and theirs are.** The paper's correlation is an estimate over the whole probing set. Our detection's balanced accuracy is measured on a sample with equal numbers of active and inactive windows. It says how well the judge separates the two, not how often the explanation is right on ordinary text. That is acceptable for comparing explanations of one unit. It is not a rate to quote, and the score's documentation should say so.
 
