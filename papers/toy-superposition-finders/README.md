@@ -58,7 +58,7 @@ The **ceiling** keeps the truth's own k largest weights. No direction over k neu
 
 **Figure 1.** Both finders recover almost every feature at sparsity 0.7, and few at 0.9 or sparser, although a direction over 16 neurons could recover every one. Each panel is one k. The filled dot is the sparse probe, and the open ring is the circuit finder. The small grey dot is the ceiling, the best direction over k neurons. The points appear in order of sparsity.
 
-Table 1 gives the counts. At sparsity 0.7, the sparse probe recovers 59 of 59 features at k = 16, and the circuit finder 57. At sparsity 0.9, the counts fall to 12 and 17, while the ceiling recovers all 59. At sparsity 0.99, the sparse probe recovers none and the circuit finder one of 41 features, against 41 for the ceiling.
+Table 1 gives the counts, and Figure 1 shows them as shares. At sparsity 0.7, the sparse probe recovers 59 of 59 features at k = 16, and the circuit finder 57. At sparsity 0.9, the counts fall to 12 and 17, while the ceiling recovers all 59. At sparsity 0.99, the sparse probe recovers none and the circuit finder one of 41 features, against 41 for the ceiling.
 
 | Sparsity | Represented | Sparse probe, k = 2 / 4 / 8 / 16 | Circuit, k = 2 / 4 / 8 / 16 | Ceiling, k = 2 / 4 / 8 / 16 |
 | ---: | ---: | --- | --- | --- |
@@ -117,11 +117,11 @@ On the absolute-value toy model, both superposition finders recover nearly every
 
 ## References
 
-Elhage, N., Hume, T., Olsson, C., Schiefer, N., Henighan, T., Kravec, S., Hatfield-Dodds, Z., Lasenby, R., Drain, D., Chen, C., Grosse, R., McCandlish, S., Kaplan, J., Amodei, D., Wattenberg, M., & Olah, C. (2022). *Toy models of superposition*. Transformer Circuits Thread. [arXiv:2209.10652](https://arxiv.org/abs/2209.10652).
+- Elhage, N., Hume, T., Olsson, C., Schiefer, N., Henighan, T., Kravec, S., Hatfield-Dodds, Z., Lasenby, R., Drain, D., Chen, C., Grosse, R., McCandlish, S., Kaplan, J., Amodei, D., Wattenberg, M., & Olah, C. (2022). *Toy models of superposition*. Transformer Circuits Thread. [arXiv:2209.10652](https://arxiv.org/abs/2209.10652).
 
-Gurnee, W., Nanda, N., Pauly, M., Harvey, K., Troitskii, D., & Bertsimas, D. (2023). *Finding neurons in a haystack: Case studies with sparse probing*. Preprint. [arXiv:2305.01610](https://arxiv.org/abs/2305.01610).
+- Gurnee, W., Nanda, N., Pauly, M., Harvey, K., Troitskii, D., & Bertsimas, D. (2023). *Finding neurons in a haystack: Case studies with sparse probing*. Preprint. [arXiv:2305.01610](https://arxiv.org/abs/2305.01610).
 
-Syed, A., Rager, C., & Conmy, A. (2023). *Attribution patching outperforms automated circuit discovery*. NeurIPS 2023 ATTRIB Workshop. [arXiv:2310.10348](https://arxiv.org/abs/2310.10348).
+- Syed, A., Rager, C., & Conmy, A. (2023). *Attribution patching outperforms automated circuit discovery*. NeurIPS 2023 ATTRIB Workshop. [arXiv:2310.10348](https://arxiv.org/abs/2310.10348).
 
 ## Appendices
 
