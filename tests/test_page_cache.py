@@ -225,6 +225,11 @@ def test_digest_hashes_a_pydantic_model_by_its_json(record):
     assert digest(record) != digest(record.model_copy(update={"submission": changed_text}))
     assert digest([sub]) != digest([record])  # the model's class name is part of the hash
     assert tracked._plain(sub, set()) == ["NeuronAuditSubmission", tracked._model_sha(sub)]
+    nan = _partner(1).model_copy(update={"spearman": float("nan")})
+    assert digest(nan) != digest(_partner(1).model_copy(update={"spearman": None}))
+    assert digest({("a", 1): 1}) != digest({("a", 2): 1})  # a key that is a container
+    assert tracked._plain({"a": 1}, set()) == {"map": {'"a"': 1}}
+    assert tracked._plain({("a",)}, set()) == {"set": ['["a"]']}  # a member that is a container
 
 
 def test_tally_counts_the_units_whose_file_stayed(tmp_path):

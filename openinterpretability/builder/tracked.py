@@ -102,7 +102,7 @@ def _model_sha(model: BaseModel) -> str:
         >>> _model_sha(M(x=1.0)) == _model_sha(M(x=1.0))
         True
     """
-    return hashlib.sha256(to_json(model.model_dump(), inf_nan_mode="constants")).hexdigest()
+    return hashlib.sha256(to_json(model.model_dump())).hexdigest()
 
 
 def _text(data: Any) -> str:
