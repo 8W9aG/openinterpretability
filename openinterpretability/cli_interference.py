@@ -81,11 +81,18 @@ def _refuse_streamed(option: str, runner) -> None:
 @click.option("--corpus", default="corpus.jsonl", show_default=True,
               type=click.Path(path_type=Path))  # fmt: skip
 @click.option("--tokens", default=20_000, show_default=True, help="Corpus tokens in the sample.")
+@click.option(
+    "--route-sample",
+    "route_sample",
+    type=click.IntRange(min=1),
+    default=None,
+    help="Measure a seeded sample of this many explanation routes. Default: all.",
+)
 @patch_options
 @wiki_dir_option()
 @with_model_options
-def interference_command(model_name, changed, out, corpus, tokens, patch_ref, evidence_out,
-                         wiki_dir, device, dtype):  # fmt: skip
+def interference_command(model_name, changed, out, corpus, tokens, route_sample, patch_ref,
+                         evidence_out, wiki_dir, device, dtype):  # fmt: skip
     """Report how a patch or another model changes what the registry explains of MODEL.
 
     Give exactly one of ``--changed`` and ``--patch``. With ``--patch`` and
@@ -97,6 +104,8 @@ def interference_command(model_name, changed, out, corpus, tokens, patch_ref, ev
         out: Output JSONL file path for report rows.
         corpus: Corpus JSONL path for sampling activation windows.
         tokens: Number of corpus tokens to sample.
+        route_sample: The number of explanation routes to measure, or None for all of
+            them (:func:`~openinterpretability.interference.routes.sample`).
         patch_ref: Patch reference to apply to the base model, or ``None``.
         evidence_out: Optional JSON file path for the summary row.
         wiki_dir: Registry directory path.
@@ -120,7 +129,8 @@ def interference_command(model_name, changed, out, corpus, tokens, patch_ref, ev
             prompts=behaviour.explained_prompts(wiki, model_name), n_layers=base.n_layers,
             known=report.studied(wiki, model_name), direct=direct,
             answers=routes.answer_records(wiki, model_name),
-            explanations=routes.explanation_records(wiki, model_name),
+            explanations=routes.sample(routes.explanation_records(wiki, model_name),
+                                       route_sample),
             texts=read_corpus(corpus)[0], means_tokens=tokens, key=model_name,
         )  # fmt: skip
         rows = compact(run(sides, given))
