@@ -88,12 +88,29 @@ def _text(data: Any) -> str:
     return json.dumps(data, sort_keys=True, separators=(",", ":"), default=str)
 
 
-@functools.lru_cache(maxsize=65536)
 def _file_sha(path: Path) -> str | None:
     """Return the SHA-256 of a file's bytes, or None when ``path`` is not a file.
 
+    The hash is kept for each path, change time and size, so a changed file hashes again.
+
     Args:
         path: The file.
+    """
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return _bytes_sha(path, stat.st_mtime_ns, stat.st_size)
+
+
+@functools.lru_cache(maxsize=65536)
+def _bytes_sha(path: Path, mtime_ns: int, size: int) -> str | None:  # noqa: ARG001 (cache key)
+    """Return the SHA-256 of a file's bytes, or None when it cannot be read.
+
+    Args:
+        path: The file.
+        mtime_ns: The file's change time, which is part of the cache key only.
+        size: The file's size, which is part of the cache key only.
     """
     try:
         return hashlib.sha256(path.read_bytes()).hexdigest()
