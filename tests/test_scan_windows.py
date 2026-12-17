@@ -9,6 +9,8 @@ from openinterpretability.planner_heads import explore_audit
 CONTEXT = {
     "openai-community/gpt2": 1024,
     "EleutherAI/pythia-70m": 2048,
+    "EleutherAI/pythia-160m": 2048,
+    "EleutherAI/pythia-410m": 2048,
     "stanford-crfm/arwen-gpt2-medium-x21": 1024,
 }
 
