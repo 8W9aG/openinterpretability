@@ -224,3 +224,26 @@ def test_the_loop_picks_codex_and_marks_its_records(tmp_path):
 def test_skills_reach_codex_through_the_shared_link():
     link = CHECKOUT / ".agents" / "skills"
     assert link.is_symlink() and (link / "next-issue" / "SKILL.md").exists()
+
+
+def test_the_binary_comes_from_the_given_environment_only(monkeypatch):
+    monkeypatch.setenv("CODEX_BIN", "/elsewhere/codex")
+    assert codex.codex_bin({}) == "codex" and codex.codex_bin() == "/elsewhere/codex"
+    assert codex.codex_bin({"CODEX_BIN": "  "}) == "codex"
+
+
+def test_missing_fields_read_as_zero_or_empty():
+    stream = codex.Stream()
+    stream.lines({"type": "item.completed", "item": {"type": "agent_message"}})
+    assert stream.text == ""
+    stream.lines({"type": "turn.completed", "usage": {"input_tokens": 4}})
+    stream.lines({"type": "turn.failed", "error": {"message": "x"}})
+    assert stream.turns == 2  # a failed turn adds to the turns before it
+    out = stream.claude_result("m")
+    assert out["modelUsage"] == {"m": {"inputTokens": 4, "outputTokens": 0,
+                                       "cacheReadInputTokens": 0,
+                                       "cacheCreationInputTokens": 0}}  # fmt: skip
+    assert out["codex"] == {"usage": {"input_tokens": 4}, "error": "x"}
+    written = codex.Stream(usage={"cache_write_input_tokens": 7}).claude_result("")
+    assert written["modelUsage"]["codex"]["cacheCreationInputTokens"] == 7
+    assert codex.item_lines({"type": "file_change", "changes": [{}]}, False) == ["edit: "]
