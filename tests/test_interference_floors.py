@@ -47,3 +47,35 @@ def test_a_perturbed_side_draws_its_noise_once_and_reuses_it():
         second = {k: v.clone() for k, v in runner.model.state_dict().items()}
     assert side._noise is noise
     assert all(torch.equal(first[k], second[k]) for k in first)
+
+
+def test_random_patch_stores_noise_of_each_tensor_norm_in_its_own_store(tmp_path):
+    from openinterpretability.interference.floors import random_patch
+    from openinterpretability.patches.tensors import load
+
+    w = torch.randn(8, 3)
+    op = Op(op_id="w", type="sparse_add", targets=["blocks.1.mlp.W_out"],
+            params={"axis": "col", "index": [3], "values": put_tensor(w)})  # fmt: skip
+    root = tmp_path / "noise"
+    (out,), store = random_patch([("p:w", op)], str(root))
+    assert store == root
+    noise = load(out[1].params["values"], root)
+    assert noise.shape == w.shape and not torch.equal(noise, w)
+    assert torch.linalg.norm(noise) == pytest.approx(float(torch.linalg.norm(w)), rel=1e-5)
+    (again,), _ = random_patch([("p:w", op)], tmp_path / "again")
+    assert again[1].params["values"] == out[1].params["values"]  # the seeded noise
+
+
+def test_random_patch_copies_each_gate_tensor_into_its_own_store(tmp_path):
+    from openinterpretability.interference.floors import random_patch
+    from openinterpretability.patches.tensors import load
+
+    w, b = torch.randn(4), torch.randn(2)
+    probe = {"kind": "linear_probe", "input": "x", "w": put_tensor(w)}
+    nested = {"kind": "all", "functions": [{"kind": "linear_probe", "w": put_tensor(b)}]}
+    gate = Op(op_id="g", type="gate", params={"function": probe, "inner": nested, "n": 3})
+    root = tmp_path / "noise"
+    (out,), store = random_patch([("p:g", gate)], root)
+    assert out[1].params == gate.params  # a gate keeps its parameters
+    assert torch.equal(load(probe["w"], store), w)  # and the noise store can read them
+    assert torch.equal(load(nested["functions"][0]["w"], store), b)
