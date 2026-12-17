@@ -96,6 +96,14 @@ def template_names(env: Environment, templates: Iterable[str]) -> set[str] | Non
 
     Returns:
         The names, or None when a template uses another one by a name that it computes.
+
+    Examples:
+        >>> from jinja2 import DictLoader
+        >>> env = Environment(loader=DictLoader({"a": "{% include 'b' %}{{ x }}", "b": "{{ y }}"}))
+        >>> sorted(template_names(env, ["a"]))
+        ['x', 'y']
+        >>> template_names(Environment(loader=DictLoader({"c": "{% include n %}"})), ["c"]) is None
+        True
     """
     names: set[str] = set()
     todo, done = list(templates), set()

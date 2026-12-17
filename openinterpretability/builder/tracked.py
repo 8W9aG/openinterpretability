@@ -221,6 +221,13 @@ class Tracked:
 
         Returns:
             The value, or ``default``.
+
+        Examples:
+            >>> seen = {}
+            >>> Tracked({"a": 1}, seen).get("a"), Tracked({"a": 1}, seen).get("b", 0)
+            (1, 0)
+            >>> changed({"a": 1}, seen), changed({"a": 1, "b": 2}, seen)
+            (False, True)
         """
         value = self._found(key)
         return default if value is _MISSING else value
@@ -262,6 +269,11 @@ class Tracked:
 
         Returns:
             A view of the keys of the wrapped mapping.
+
+        Examples:
+            >>> seen = {}
+            >>> list(Tracked({"a": 1}, seen).keys()), changed({"a": 1, "b": 2}, seen)
+            (['a'], True)
         """
         return self._whole().keys()
 
@@ -270,6 +282,11 @@ class Tracked:
 
         Returns:
             A view of the values of the wrapped mapping.
+
+        Examples:
+            >>> seen = {}
+            >>> list(Tracked({"a": 1}, seen).values()), changed({"a": 1, "b": 2}, seen)
+            ([1], True)
         """
         return self._whole().values()
 
@@ -278,6 +295,11 @@ class Tracked:
 
         Returns:
             A view of the pairs of the wrapped mapping.
+
+        Examples:
+            >>> seen = {}
+            >>> list(Tracked({"a": 1}, seen).items()), changed({"a": 1, "b": 2}, seen)
+            ([('a', 1)], True)
         """
         return self._whole().items()
 
@@ -322,6 +344,13 @@ def changed(data: Any, seen: Mapping[str, str]) -> bool:
 
     Returns:
         True when any lookup differs.
+
+    Examples:
+        >>> seen = {}
+        >>> "x" in Tracked({"x"}, seen)
+        True
+        >>> changed({"x", "y"}, seen), changed({"y"}, seen)
+        (False, True)
     """
     for text, was in seen.items():
         if text == WHOLE:
