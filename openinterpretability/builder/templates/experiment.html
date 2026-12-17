@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set unit_page = true %}{# no site-wide date in the footer (base.html, #13791) #}
 {% from "_macros.html" import breadcrumb %}
 {# One experiment's page, at the path of its record under wiki/experiments/. Expects `v` from compiler._experiment_view and `rank`, its place on its unit's page. #}
 
