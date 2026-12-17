@@ -254,7 +254,7 @@ def _addition() -> list[dict]:
 def test_build_adds_the_addition_figure_only_with_addition_rows():
     assert "addition.svg" not in fx.build(_rows())
     svg = fx.build(_rows() + _addition())["addition.svg"].render()
-    assert "the whole patch gets 40% right, because the read adapter reads 40%" in svg
+    assert "patch gets 40% right: the read adapter reads 40%" in svg
     assert "16 train phrasings" in svg and "8 held-out phrasings" in svg
     for _, _, _, name in fx.ADDITION_PARTS:
         assert name in svg
