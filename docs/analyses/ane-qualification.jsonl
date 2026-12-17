@@ -23,3 +23,5 @@
 {"model": "stanford-crfm/arwen-gpt2-medium-x21", "layer": 23, "pieces": 824, "top20": 1.0, "pearson_min": 0.9996146686856141, "ane_ops": 0.994059405940594, "speedup_over_cpu": 7.21579552561713, "worst_batch": 0.06021445617079735, "worst_batch_ok": 0.0, "ane_s_per_batch": 0.5558302053006184, "mps_fp32_s_per_batch": 0.27326785042745677, "passed": false}
 {"model": "Qwen/Qwen2.5-3B", "layer": 18, "passed": false, "reason": "its conversion failed (ConversionRejected: relative error inf is more than 0.03)"}
 {"model": "Qwen/Qwen2.5-3B", "layer": 35, "passed": false, "reason": "its conversion failed (ConversionRejected: relative error inf is more than 0.03)"}
+{"model": "EleutherAI/pythia-160m", "passed": false, "reason": "its architecture, gpt_neox, is not in ARCHITECTURES (harness/ane/forward.py)"}
+{"model": "EleutherAI/pythia-410m", "passed": false, "reason": "its architecture, gpt_neox, is not in ARCHITECTURES (harness/ane/forward.py)"}

@@ -27,6 +27,12 @@
     gives way to " hours", not " months". With a fourth head, L4/H1, off as well, the copied
     unit still wins on five prompts.
   media: [heads]
+- section: Larger Pythia models
+  text: >-
+    Larger models copy less. Pythia-410m answers all six prompts right. But on 1,366 prompts of
+    the same form, Pythia-160m and Pythia-410m still answer 513 and 466 with the copied unit,
+    against 855 for Pythia-70m.
+  media: [sizes]
 - section: Conclusion
   text: >-
     Pythia-70m copies the first clause's unit because the right unit is weak, not missing,
