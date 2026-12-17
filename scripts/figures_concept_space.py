@@ -246,11 +246,66 @@ def control(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict:
+def _untwin(model: str) -> str:
+    """Return the short name of ``model``, without the untrained twin's suffix.
+
+    Args:
+        model: A model label, such as ``org/name (untrained)``.
+    """
+    return _short(model).removesuffix(" (untrained)")
+
+
+def fixed(rows: list[dict]) -> Figure:
+    """At the map's regions: pairs on their own corpora, on one corpus, and untrained.
+
+    Args:
+        rows: Result rows of the one-corpus run (one-corpus.jsonl).
+    """
+    on_map = [r for r in rows if r.get("partition") == "map"]
+    groups = [
+        ("Two models, the published texts of every corpus",
+         [r for r in on_map if r["kind"] == "pair" and r["group"] == "published"]),
+        ("Two models, both on one fixed corpus",
+         [r for r in on_map if r["kind"] == "pair" and r["group"] == "one-corpus"]),
+        ("Two untrained twins, both on one fixed corpus",
+         [r for r in on_map if r["kind"] == "pair" and r["group"] == "untrained"]),
+        ("One model against its untrained twin, one fixed corpus",
+         [r for r in on_map if r["kind"] == "twin"]),
+    ]  # fmt: skip
+    fig = Figure(
+        ["On one corpus the models still differ, and so do their untrained twins"],
+        ["Overlap (solid dot) against the shuffled null (ring), at the map's 7 regions. Most",
+         "pairs that differ on one corpus differ untrained too. Only the two Qwen models,",
+         "which share a tokenizer, differ in neither."],
+        "Four groups of rows. With published texts every pair sits left of its null. On one "
+        "corpus the dots move toward the rings, but five of six pairs stay left of them. Of "
+        "the untrained twins, four of six pairs stay left. Three of four models sit left of "
+        "their own untrained twin.",
+    )  # fmt: skip
+    panel = Panel(fig, (250, fig.body_top + 20, 400, 0), (0.5, 1.0), (0, 1))
+    y = panel.top
+    for head, members in groups:
+        fig.text(20, y + 14, head, "head")
+        y += 30
+        for r in members:
+            label = (
+                _untwin(r["a"]) if r["kind"] == "twin" else f"{_untwin(r['a'])} · {_untwin(r['b'])}"
+            )
+            _row(fig, panel, y, r, label)
+            y += 20
+        y += 8
+    panel.height = y - panel.top
+    panel.grid_x([0.5, 0.6, 0.7, 0.8, 0.9, 1.0], 1)
+    fig.bottom = y + 20
+    return fig
+
+
+def build(rows: list[dict], one_corpus: list[dict]) -> dict:
     """Each figure of the paper, by its file name.
 
     Args:
         rows: Result rows loaded from the paper's results file.
+        one_corpus: Result rows of the one-corpus run with its untrained control (#5425).
     """
     return {"fill.svg": fill(rows), "coverage.svg": coverage(rows), "overlap.svg": overlap(rows),
-            "control.svg": control(rows)}  # fmt: skip
+            "control.svg": control(rows), "fixed.svg": fixed(one_corpus)}  # fmt: skip
