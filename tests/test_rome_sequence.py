@@ -18,10 +18,15 @@ class _Tokenizer:
 
     vocab = {" France": 1, " Spain": 2, " Italy": 3, " Germany": 4}
 
+    def __init__(self):
+        self.words = {}
+
     def __call__(self, text):
+        """Each other word gets its own fixed id from 10 up, not one from ``hash`` (#13829)."""
         if text in self.vocab:
             return {"input_ids": [self.vocab[text]]}
-        return {"input_ids": [hash(w) % 50 + 10 for w in text.split()] + [0]}
+        ids = [self.words.setdefault(w, len(self.words) + 10) for w in text.split()]
+        return {"input_ids": ids + [0]}
 
 
 def test_facts_never_give_the_true_country_and_use_each_city_once():
