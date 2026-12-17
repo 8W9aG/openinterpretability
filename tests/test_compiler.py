@@ -809,7 +809,7 @@ def test_input_attribution_rendered(tmp_path, record):
 
 
 def test_token_heat_windows_long_snippets_around_the_peak():
-    from openinterpretability.builder.compiler import token_heat
+    from openinterpretability.builder.heat import token_heat
     from openinterpretability.core.schemas import ActivatingExample
 
     acts = [0.0] * 100
