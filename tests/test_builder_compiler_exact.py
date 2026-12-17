@@ -19,6 +19,7 @@ from openinterpretability.builder import (
     pieces,
     statuses,
 )
+from openinterpretability.builder import pole_scans as pole_scans_module
 from openinterpretability.builder.agents import agent_href
 from openinterpretability.builder.corpora import language_mix
 from openinterpretability.builder.heat import HeatToken, heat_html, values_rows
@@ -357,7 +358,7 @@ def test_pole_scans_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         return NS(max_activation=val, name=name)
 
     monkeypatch.setattr(
-        compiler,
+        pole_scans_module,
         "token_heat",
         lambda example, scale, before, after: (example.name, scale, before, after),
     )
@@ -900,7 +901,28 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         experiments_published=1,
         pages=[],
         parquet=out_dir / "reg.parquet",
+        phases=report.phases,
     )
+    # One phase per step, in build order, none of them writing a page here (#13791).
+    assert [(p.name, p.pages) for p in report.phases] == [
+        (name, 0)
+        for name in (
+            "clean",
+            "tree",
+            "start stats, scrub, exports",
+            "site context",
+            "wait for stats, stats pages",
+            f"model {m1.slug}: its unit pages",
+            "sister pages",
+            "models page, unstudied models",
+            "agents and users",
+            "index",
+            "wait for parquet",
+            "reference pages",
+            "feeds",
+            "save caches",
+        )
+    ]
     rend = renderers[-1]
     by_tag = {entry[0]: entry for entry in log}
     assert by_tag["clean"] == ("clean", out_dir, compiler.OWNED_PATHS)

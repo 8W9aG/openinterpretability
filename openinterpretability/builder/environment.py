@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
+from time import perf_counter
 
 from jinja2 import ChoiceLoader, Environment, PackageLoader, StrictUndefined, select_autoescape
 from labinacan.site.render import number_filters
@@ -29,15 +32,72 @@ OWNED_PATHS = ("index.html", "about.html", "404.html", "learned-baseline.html", 
                "schema", "fixes")  # fmt: skip
 
 
+@dataclass(frozen=True)
+class Phase:
+    """One step of a build: its name, its wall time and the pages that it wrote (#13791)."""
+
+    name: str
+    seconds: float
+    pages: int
+
+
 @dataclass
 class BuildReport:
-    """What a build wrote."""
+    """What a build wrote, and how long each of its steps took."""
 
     output_dir: Path
     records_loaded: int
     experiments_published: int
     pages: list[Path] = field(default_factory=list)
     parquet: Path | None = None
+    phases: list[Phase] = field(default_factory=list)
+
+    @contextmanager
+    def phase(self, name: str) -> Iterator[None]:
+        """Record the wall time of the block, and the number of pages that it writes.
+
+        Args:
+            name: The step's name in :meth:`phase_table`.
+
+        Yields:
+            Nothing. The phase is recorded when the block ends, also when it raises.
+
+        Examples:
+            >>> report = BuildReport(Path("."), 0, 0)
+            >>> with report.phase("index"):
+            ...     report.pages.append(Path("index.html"))
+            >>> [(p.name, p.pages) for p in report.phases]
+            [('index', 1)]
+        """
+        start, before = perf_counter(), len(self.pages)
+        try:
+            yield
+        finally:
+            self.phases.append(Phase(name, perf_counter() - start, len(self.pages) - before))
+
+    def phase_table(self) -> str:
+        """Return one line for each phase, slowest first: seconds, share of the total, pages.
+
+        Returns:
+            The lines, joined by newlines, and last a line for the total.
+
+        Examples:
+            >>> report = BuildReport(Path("."), 0, 0)
+            >>> report.phases += [Phase("a", 1.0, 0), Phase("b", 3.0, 7)]
+            >>> print(report.phase_table())
+                 3.0s   75%       7 pages  b
+                 1.0s   25%       0 pages  a
+                 4.0s  100%       7 pages  total
+            >>> print(BuildReport(Path("."), 0, 0).phase_table())
+                 0.0s    0%       0 pages  total
+        """
+        total = sum(p.seconds for p in self.phases)
+        whole = Phase("total", total, sum(p.pages for p in self.phases))
+        lines = []
+        for p in [*sorted(self.phases, key=lambda p: -p.seconds), whole]:
+            share = p.seconds / total if total else 0  # a build with no time shows 0%
+            lines.append(f"{p.seconds:8.1f}s {share:5.0%} {p.pages:7d} pages  {p.name}")
+        return "\n".join(lines)
 
 
 @cache

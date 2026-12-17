@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from time import perf_counter
 
 import click
 
@@ -44,7 +45,7 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
 
 
 def _load(wiki_dir: Path):
-    """Return the slim archive, its records and the other inputs, as the build holds them.
+    """Return the slim archive, its records, the other inputs and the seconds they took.
 
     Each record is held slim as it loads (``builder.slim.SlimArchive``, #4652). The records
     are the one copy that the build holds: ``compile_site`` takes them over.
@@ -57,10 +58,25 @@ def _load(wiki_dir: Path):
     from openinterpretability.core.errata import load_errata
     from openinterpretability.planner_states import states_of
 
+    start = perf_counter()
     archive = SlimArchive(load_errata(wiki_dir))
     pairs = load_archive_paths(wiki_dir, keep=archive)
     inputs = _wiki_inputs(wiki_dir, states_of(pairs, archive.errata))
-    return archive, [record for _, record in pairs], inputs
+    return archive, [record for _, record in pairs], inputs, perf_counter() - start
+
+
+def _print_report(report, loaded: float, output_dir: Path) -> None:
+    """Print what the build wrote, and where its time went, so each deploy log has it (#13791).
+
+    Args:
+        report: The ``BuildReport`` that ``compile_site`` returned.
+        loaded: The seconds that loading the records took.
+        output_dir: Destination directory of the built site.
+    """
+    click.echo(f"Published {report.experiments_published} experiments: {len(report.pages)} "
+               f"pages, {report.parquet} → {output_dir}")  # fmt: skip
+    click.echo(f"Loaded the records in {loaded:.1f}s. Build steps, slowest first:")
+    click.echo(report.phase_table())
 
 
 @cli.command()
@@ -200,7 +216,7 @@ def build(  # noqa: PLR0913 (one option per input file)
     from openinterpretability.wiring_backfill import load_rows
 
     activate(load_takedowns(wiki_dir))  # before any text is scrubbed; workers fork after this
-    archive, records, inputs = _load(wiki_dir)
+    archive, records, inputs, loaded = _load(wiki_dir)
     report = compile_site(
         records,
         output_dir,
@@ -220,5 +236,4 @@ def build(  # noqa: PLR0913 (one option per input file)
         archive=archive,
         **inputs,
     )
-    click.echo(f"Published {report.experiments_published} experiments: {len(report.pages)} "
-               f"pages, {report.parquet} → {output_dir}")  # fmt: skip
+    _print_report(report, loaded, output_dir)

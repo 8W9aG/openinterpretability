@@ -44,6 +44,7 @@ from openinterpretability.builder.model_facts import ModelFacts, model_page_extr
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.parquet_export import export_draws, export_registry
 from openinterpretability.builder.pending import with_pages
+from openinterpretability.builder.pole_scans import pole_scans
 from openinterpretability.builder.recent import recent_experiments
 from openinterpretability.builder.registry_pii import scrub_experiments
 from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
@@ -70,7 +71,7 @@ from openinterpretability.core.draws import ChosenStop
 from openinterpretability.core.errata import Erratum
 from openinterpretability.core.exceptions import RegistryError
 from openinterpretability.core.project import project_links
-from openinterpretability.core.schemas import ActivatingExample, AuditRecord
+from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.wiring_backfill import record_wiring
 
 
@@ -197,47 +198,6 @@ def _experiment_view(
     }
 
 
-def pole_scans(neuron, n: int = 3) -> dict | None:
-    """Both poles' top examples for a neuron page, side by side.
-
-    The newest experiment that recorded its other pole supplies both, so they come from
-    one scan. Without one (records from before both poles were scanned), each pole's
-    newest experiment supplies its own, and a pole with none has no column.
-
-    Args:
-        neuron: The unit node whose pole top examples to collect.
-        n: Maximum number of top activating examples to show per pole.
-    """
-    if not neuron.is_neuron:
-        return None
-    newest = sorted(neuron.experiments, key=lambda e: e.record.verdict.timestamp, reverse=True)
-    # Prefer one shared scan with opposite_pole so both columns reflect the same sample.
-    both = next((e for e in newest if e.record.submission.opposite_pole), None)
-    found: dict[str, tuple[list[ActivatingExample], Experiment]] = {}
-    if both is not None:
-        sub = both.record.submission
-        found[sub.identifier.pole] = (sub.top_examples, both)
-        found[sub.opposite_pole.pole] = (sub.opposite_pole.top_examples, both)
-    else:
-        for e in newest:
-            found.setdefault(e.side, (e.record.submission.top_examples, e))
-    poles = []
-    for pole in neuron.sides:
-        examples, e = found.get(pole, ([], None))
-        scale = max((ex.max_activation for ex in examples), default=0.0)
-        poles.append(
-            {
-                "pole": pole,
-                "max": scale,
-                "examples": [token_heat(ex, scale, before=20, after=5) for ex in examples[:n]],
-                "source": e,
-            }
-        )
-    if not any(p["examples"] for p in poles):
-        return None
-    return {"poles": poles, "shared": both}
-
-
 def compile_site(  # long-function: one line per build step, in the order they run
     records: Sequence[AuditRecord],
     output_dir: Path,
@@ -294,44 +254,67 @@ def compile_site(  # long-function: one line per build step, in the order they r
         archive: Slim archive handle when ``records`` were loaded slim (``slim.py``).
     """
     rows, output_dir = wiring_rows or {}, Path(output_dir)
-    clean_owned(output_dir, OWNED_PATHS)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    models = build_tree(records, errata, users, archive and archive.claims)
-    add_stopped(models, (*draws, *stops))  # neurons that only stopped scans cover
-    add_members(models)  # the neurons of each superposition, linked back to it
+    report = BuildReport(output_dir, len(records), 0)
+    phase = report.phase  # each step's wall time and pages, printed by `build` (#13791)
+    with phase("clean"):
+        clean_owned(output_dir, OWNED_PATHS)
+        output_dir.mkdir(parents=True, exist_ok=True)
+    with phase("tree"):
+        models = build_tree(records, errata, users, archive and archive.claims)
+        add_stopped(models, (*draws, *stops))  # neurons that only stopped scans cover
+        add_members(models)  # the neurons of each superposition, linked back to it
     experiments = [e for m in models for la in m.layers for n in la.units for e in n.experiments]
-    report = BuildReport(output_dir, len(records), len(experiments))
+    report.experiments_published = len(experiments)
     hand_over(records, experiments, archive and archive.paths)  # each slim record's file
     # Statistics read the true text: build_tree counts near-duplicate probes, and the queries
     # group readings by explanation. Only what the site publishes is scrubbed. The two
     # exports run in the background while the pages render (labinacan.site.parallel).
-    stats_result = in_background(lambda: _true_text_stats(experiments, draws, corpus_sources), jobs)
-    scrub_experiments(experiments)  # what the pages show: the record and its errata notes
-    parquet = in_background(lambda: export_registry(experiments, output_dir, corpus_sources), jobs)
-    export_draws(draws, output_dir)  # random draws no experiment could audit
-    export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
+    with phase("start stats, scrub, exports"):
+        stats_result = in_background(
+            lambda: _true_text_stats(experiments, draws, corpus_sources), jobs
+        )
+        scrub_experiments(experiments)  # what the pages show: the record and its errata notes
+        parquet = in_background(
+            lambda: export_registry(experiments, output_dir, corpus_sources), jobs
+        )
+        export_draws(draws, output_dir)  # random draws no experiment could audit
+        export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 
-    studied = {n.href for m in models for layer in m.layers for n in (*layer.pages, *layer.stopped)}
-    common = _site_context(site_title, corpus_sources, experiments, with_pages(pending, studied))
-    common |= model_page_extras(coverage_rows or {}, explanations, circuits or {}, concept_map)
-    common["fixes_by_model"] = fix_by_model(list(fixes))  # each model page's Fixes (#13526)
+    with phase("site context"):
+        studied = {
+            n.href for m in models for layer in m.layers for n in (*layer.pages, *layer.stopped)
+        }
+        shown_pending = with_pages(pending, studied)
+        common = _site_context(site_title, corpus_sources, experiments, shown_pending)
+        common |= model_page_extras(coverage_rows or {}, explanations, circuits or {}, concept_map)
+        common["fixes_by_model"] = fix_by_model(list(fixes))  # each model page's Fixes (#13526)
     render = Renderer(_environment(pieces.grid_scale(models)), output_dir, common, report, jobs)
     by_unit = stops_by_unit((*draws, *stops))
-    stats = stats_for_pages(render, stats_result(), explanations, fixes)  # model pages use it
+    with phase("wait for stats, stats pages"):
+        stats = stats_for_pages(render, stats_result(), explanations, fixes)  # model pages use it
     sisters = (sister_rows or {}, sister_lib.sister_tests(experiments), head_sister_rows or {})
     for model in models:
-        _render_model(render, model, rows, studied, alignment_rows or {}, sisters, by_unit)
-    render_sister_pages(render, models, sister_rows or {}, experiments, studied)  # #6639
-    model_rows = render_models(render, models, model_facts or {}, _render_model, (*draws, *stops))
-    agents = _render_agents(render, experiments, output_dir, report)
-    count_pageless_neurons(stats["totals"], models)  # stopped ones, and superposition members
-    _render_index(render, models, agents, stats, (*draws, *stops))
-    report.parquet = parquet()
-    render_reference_pages(render, papers_dir, report, paper_pdfs, explanations, posts_dir, studied,
-                           fixes)  # fmt: skip
-    write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots and llms.txt
-    _save_caches()
+        with phase(f"model {model.slug}: its unit pages"):
+            _render_model(render, model, rows, studied, alignment_rows or {}, sisters, by_unit)
+    with phase("sister pages"):
+        render_sister_pages(render, models, sister_rows or {}, experiments, studied)  # #6639
+    with phase("models page, unstudied models"):
+        model_rows = render_models(render, models, model_facts or {}, _render_model,
+                                   (*draws, *stops))  # fmt: skip
+    with phase("agents and users"):
+        agents = _render_agents(render, experiments, output_dir, report)
+    with phase("index"):
+        count_pageless_neurons(stats["totals"], models)  # stopped ones, and superposition members
+        _render_index(render, models, agents, stats, (*draws, *stops))
+    with phase("wait for parquet"):
+        report.parquet = parquet()
+    with phase("reference pages"):
+        render_reference_pages(render, papers_dir, report, paper_pdfs, explanations, posts_dir,
+                               studied, fixes)  # fmt: skip
+    with phase("feeds"):
+        write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots, llms.txt
+    with phase("save caches"):
+        _save_caches()
     return report
 
 
