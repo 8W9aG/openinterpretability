@@ -356,6 +356,28 @@ def test_a_pin_with_none_of_the_registry_paths_reads_an_empty_registry(drift, mo
     assert explanation_registry.pinned_mismatches(_pinned(pin), wiki, pin) == ["False"]
 
 
+def test_a_pin_copies_only_the_registry_paths_of_the_record_model(drift, monkeypatch):
+    from openinterpretability import explain_groups, explanation_registry
+
+    wiki, _ = drift
+    repo = wiki.parent
+    (repo / "elsewhere.txt").write_text("not part of the registry")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "other file")
+    pin = _git(repo, "rev-parse", "HEAD")
+    models = []
+    monkeypatch.setattr(explain_groups, "superpositions", lambda m, d: models.append(m) or [])
+    monkeypatch.setattr(explain_groups, "circuits", lambda m, d: models.append(m) or [])
+
+    def found(record, wiki_dir, groups=None):
+        return sorted(p.name for p in wiki_dir.parent.iterdir())
+
+    monkeypatch.setattr(explanation_registry, "registry_mismatches", found)
+    copied = explanation_registry.pinned_mismatches(_pinned(pin), wiki, pin)
+    assert "elsewhere.txt" not in copied and "wiki" in copied
+    assert models == ["toy", "toy"]
+
+
 def test_registry_commit_is_none_with_no_git(drift, monkeypatch):
     from openinterpretability.explanation_registry import registry_commit
 
