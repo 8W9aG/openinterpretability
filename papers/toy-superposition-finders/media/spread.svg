@@ -1,0 +1,583 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 469" width="760" height="469" role="img">
+<title>Cosine of the found direction with the true one against the number of neurons the feature uses, 1 to 23, for the sparse probe and the circuit finder at k = 16.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="469" rx="10"/>
+<text x="20.0" y="30.0" class="title">The more neurons a feature spreads over, the less either finder recovers it,</text>
+<text x="20.0" y="53.0" class="title">even with 16 neurons to choose from</text>
+<text x="20.0" y="73.0" class="sub">One mark per represented feature and finder at k = 16, all sparsities and seeds. The</text>
+<text x="20.0" y="91.0" class="sub">x axis counts the neurons that carry at least a quarter of the feature&#x27;s largest weight.</text>
+<text x="56.0" y="147.0" class="head">sparse probe</text>
+<path class="grid" d="M56.0 385.0L376.0 385.0"/>
+<text x="49.0" y="389.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M56.0 275.5L376.0 275.5"/>
+<text x="49.0" y="279.5" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M56.0 187.9L376.0 187.9"/>
+<text x="49.0" y="191.9" class="small" text-anchor="end">0.9</text>
+<path class="grid" d="M56.0 166.0L376.0 166.0"/>
+<text x="49.0" y="170.0" class="small" text-anchor="end">1.0</text>
+<path class="grid" d="M69.3 155.0L69.3 385.0"/>
+<text x="69.3" y="400.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M122.7 155.0L122.7 385.0"/>
+<text x="122.7" y="400.0" class="small" text-anchor="middle">5</text>
+<path class="grid" d="M189.3 155.0L189.3 385.0"/>
+<text x="189.3" y="400.0" class="small" text-anchor="middle">10</text>
+<path class="grid" d="M256.0 155.0L256.0 385.0"/>
+<text x="256.0" y="400.0" class="small" text-anchor="middle">15</text>
+<path class="grid" d="M322.7 155.0L322.7 385.0"/>
+<text x="322.7" y="400.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M362.7 155.0L362.7 385.0"/>
+<text x="362.7" y="400.0" class="small" text-anchor="middle">23</text>
+<text x="216.0" y="416.0" class="small" text-anchor="middle">neurons the feature uses</text>
+<path class="dip" d="M56.0 187.9L376.0 187.9"/>
+<circle class="fc1" cx="109.3" cy="168.5" r="3"/>
+<circle class="fc1" cx="122.7" cy="176.3" r="3"/>
+<circle class="fc1" cx="122.7" cy="176.4" r="3"/>
+<circle class="fc1" cx="96.0" cy="175.7" r="3"/>
+<circle class="fc1" cx="96.0" cy="171.1" r="3"/>
+<circle class="fc1" cx="96.0" cy="167.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.4" r="3"/>
+<circle class="fc1" cx="96.0" cy="170.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="169.5" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.2" r="3"/>
+<circle class="fc1" cx="96.0" cy="185.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.0" r="3"/>
+<circle class="fc1" cx="122.7" cy="172.6" r="3"/>
+<circle class="fc1" cx="122.7" cy="171.2" r="3"/>
+<circle class="fc1" cx="122.7" cy="176.1" r="3"/>
+<circle class="fc1" cx="109.3" cy="239.0" r="3"/>
+<circle class="fc1" cx="96.0" cy="169.0" r="3"/>
+<circle class="fc1" cx="96.0" cy="211.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.2" r="3"/>
+<circle class="fc1" cx="96.0" cy="182.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="169.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.3" r="3"/>
+<circle class="fc1" cx="136.0" cy="178.0" r="3"/>
+<circle class="fc1" cx="109.3" cy="172.1" r="3"/>
+<circle class="fc1" cx="122.7" cy="211.2" r="3"/>
+<circle class="fc1" cx="109.3" cy="213.7" r="3"/>
+<circle class="fc1" cx="109.3" cy="166.8" r="3"/>
+<circle class="fc1" cx="96.0" cy="183.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="169.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.2" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.2" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="170.2" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="169.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="169.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="174.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.6" r="3"/>
+<circle class="fc1" cx="109.3" cy="172.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="173.3" r="3"/>
+<circle class="fc1" cx="109.3" cy="174.5" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="169.9" r="3"/>
+<circle class="fc1" cx="109.3" cy="175.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="170.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="173.5" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.5" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.2" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.5" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.2" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="166.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.3" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.6" r="3"/>
+<circle class="fc1" cx="296.0" cy="248.1" r="3"/>
+<circle class="fc1" cx="189.3" cy="237.4" r="3"/>
+<circle class="fc1" cx="216.0" cy="224.8" r="3"/>
+<circle class="fc1" cx="109.3" cy="191.2" r="3"/>
+<circle class="fc1" cx="189.3" cy="217.2" r="3"/>
+<circle class="fc1" cx="96.0" cy="201.2" r="3"/>
+<circle class="fc1" cx="82.7" cy="181.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="213.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="200.8" r="3"/>
+<circle class="fc1" cx="96.0" cy="182.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="206.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="204.7" r="3"/>
+<circle class="fc1" cx="96.0" cy="214.3" r="3"/>
+<circle class="fc1" cx="96.0" cy="246.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="247.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="224.2" r="3"/>
+<circle class="fc1" cx="82.7" cy="290.8" r="3"/>
+<circle class="fc1" cx="96.0" cy="250.5" r="3"/>
+<circle class="fc1" cx="162.7" cy="214.9" r="3"/>
+<circle class="fc1" cx="162.7" cy="234.7" r="3"/>
+<circle class="fc1" cx="202.7" cy="245.7" r="3"/>
+<circle class="fc1" cx="96.0" cy="204.8" r="3"/>
+<circle class="fc1" cx="109.3" cy="179.4" r="3"/>
+<circle class="fc1" cx="96.0" cy="239.0" r="3"/>
+<circle class="fc1" cx="122.7" cy="233.6" r="3"/>
+<circle class="fc1" cx="96.0" cy="191.7" r="3"/>
+<circle class="fc1" cx="162.7" cy="224.2" r="3"/>
+<circle class="fc1" cx="109.3" cy="214.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="250.5" r="3"/>
+<circle class="fc1" cx="96.0" cy="187.3" r="3"/>
+<circle class="fc1" cx="96.0" cy="204.4" r="3"/>
+<circle class="fc1" cx="122.7" cy="264.3" r="3"/>
+<circle class="fc1" cx="96.0" cy="179.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="266.2" r="3"/>
+<circle class="fc1" cx="69.3" cy="256.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="231.7" r="3"/>
+<circle class="fc1" cx="109.3" cy="233.5" r="3"/>
+<circle class="fc1" cx="109.3" cy="250.2" r="3"/>
+<circle class="fc1" cx="96.0" cy="185.1" r="3"/>
+<circle class="fc1" cx="96.0" cy="199.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="168.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="167.7" r="3"/>
+<circle class="fc1" cx="96.0" cy="180.7" r="3"/>
+<circle class="fc1" cx="96.0" cy="239.2" r="3"/>
+<circle class="fc1" cx="122.7" cy="221.1" r="3"/>
+<circle class="fc1" cx="96.0" cy="227.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="170.1" r="3"/>
+<circle class="fc1" cx="96.0" cy="219.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="181.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="182.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="209.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="249.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="261.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="225.1" r="3"/>
+<circle class="fc1" cx="82.7" cy="245.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="198.8" r="3"/>
+<circle class="fc1" cx="69.3" cy="287.8" r="3"/>
+<circle class="fc1" cx="136.0" cy="284.8" r="3"/>
+<circle class="fc1" cx="122.7" cy="301.3" r="3"/>
+<circle class="fc1" cx="349.3" cy="267.3" r="3"/>
+<circle class="fc1" cx="216.0" cy="232.0" r="3"/>
+<circle class="fc1" cx="242.7" cy="239.0" r="3"/>
+<circle class="fc1" cx="189.3" cy="243.8" r="3"/>
+<circle class="fc1" cx="122.7" cy="215.7" r="3"/>
+<circle class="fc1" cx="136.0" cy="211.1" r="3"/>
+<circle class="fc1" cx="256.0" cy="253.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="257.4" r="3"/>
+<circle class="fc1" cx="82.7" cy="279.5" r="3"/>
+<circle class="fc1" cx="82.7" cy="276.8" r="3"/>
+<circle class="fc1" cx="176.0" cy="238.5" r="3"/>
+<circle class="fc1" cx="82.7" cy="268.9" r="3"/>
+<circle class="fc1" cx="82.7" cy="251.1" r="3"/>
+<circle class="fc1" cx="96.0" cy="190.7" r="3"/>
+<circle class="fc1" cx="149.3" cy="233.4" r="3"/>
+<circle class="fc1" cx="96.0" cy="271.4" r="3"/>
+<circle class="fc1" cx="189.3" cy="231.6" r="3"/>
+<circle class="fc1" cx="136.0" cy="212.4" r="3"/>
+<circle class="fc1" cx="149.3" cy="248.6" r="3"/>
+<circle class="fc1" cx="122.7" cy="231.0" r="3"/>
+<circle class="fc1" cx="189.3" cy="239.8" r="3"/>
+<circle class="fc1" cx="176.0" cy="255.1" r="3"/>
+<circle class="fc1" cx="189.3" cy="235.0" r="3"/>
+<circle class="fc1" cx="122.7" cy="187.9" r="3"/>
+<circle class="fc1" cx="242.7" cy="244.6" r="3"/>
+<circle class="fc1" cx="189.3" cy="246.5" r="3"/>
+<circle class="fc1" cx="96.0" cy="216.3" r="3"/>
+<circle class="fc1" cx="109.3" cy="228.6" r="3"/>
+<circle class="fc1" cx="96.0" cy="237.6" r="3"/>
+<circle class="fc1" cx="309.3" cy="229.5" r="3"/>
+<circle class="fc1" cx="69.3" cy="244.0" r="3"/>
+<circle class="fc1" cx="189.3" cy="249.3" r="3"/>
+<circle class="fc1" cx="136.0" cy="267.4" r="3"/>
+<circle class="fc1" cx="136.0" cy="271.2" r="3"/>
+<circle class="fc1" cx="96.0" cy="254.8" r="3"/>
+<circle class="fc1" cx="229.3" cy="233.9" r="3"/>
+<circle class="fc1" cx="136.0" cy="215.7" r="3"/>
+<circle class="fc1" cx="122.7" cy="205.2" r="3"/>
+<circle class="fc1" cx="82.7" cy="264.0" r="3"/>
+<circle class="fc1" cx="82.7" cy="277.3" r="3"/>
+<circle class="fc1" cx="189.3" cy="246.9" r="3"/>
+<circle class="fc1" cx="149.3" cy="196.6" r="3"/>
+<circle class="fc1" cx="82.7" cy="287.7" r="3"/>
+<circle class="fc1" cx="82.7" cy="275.9" r="3"/>
+<circle class="fc1" cx="109.3" cy="213.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="177.7" r="3"/>
+<circle class="fc1" cx="269.3" cy="241.9" r="3"/>
+<circle class="fc1" cx="149.3" cy="240.9" r="3"/>
+<circle class="fc1" cx="229.3" cy="238.8" r="3"/>
+<circle class="fc1" cx="82.7" cy="221.4" r="3"/>
+<circle class="fc1" cx="296.0" cy="274.5" r="3"/>
+<circle class="fc1" cx="162.7" cy="253.0" r="3"/>
+<circle class="fc1" cx="96.0" cy="221.8" r="3"/>
+<circle class="fc1" cx="269.3" cy="283.1" r="3"/>
+<circle class="fc1" cx="362.7" cy="253.4" r="3"/>
+<circle class="fc1" cx="256.0" cy="238.0" r="3"/>
+<circle class="fc1" cx="336.0" cy="267.6" r="3"/>
+<circle class="fc1" cx="216.0" cy="254.3" r="3"/>
+<circle class="fc1" cx="122.7" cy="227.3" r="3"/>
+<circle class="fc1" cx="136.0" cy="240.3" r="3"/>
+<circle class="fc1" cx="256.0" cy="247.2" r="3"/>
+<circle class="fc1" cx="336.0" cy="251.6" r="3"/>
+<circle class="fc1" cx="242.7" cy="253.2" r="3"/>
+<circle class="fc1" cx="162.7" cy="230.3" r="3"/>
+<circle class="fc1" cx="242.7" cy="244.6" r="3"/>
+<circle class="fc1" cx="336.0" cy="265.6" r="3"/>
+<circle class="fc1" cx="296.0" cy="251.6" r="3"/>
+<circle class="fc1" cx="216.0" cy="255.1" r="3"/>
+<circle class="fc1" cx="296.0" cy="275.0" r="3"/>
+<circle class="fc1" cx="242.7" cy="256.6" r="3"/>
+<circle class="fc1" cx="336.0" cy="272.3" r="3"/>
+<circle class="fc1" cx="189.3" cy="272.6" r="3"/>
+<circle class="fc1" cx="296.0" cy="272.2" r="3"/>
+<circle class="fc1" cx="349.3" cy="263.9" r="3"/>
+<circle class="fc1" cx="336.0" cy="247.3" r="3"/>
+<circle class="fc1" cx="269.3" cy="243.1" r="3"/>
+<circle class="fc1" cx="162.7" cy="238.2" r="3"/>
+<circle class="fc1" cx="296.0" cy="252.2" r="3"/>
+<circle class="fc1" cx="162.7" cy="274.8" r="3"/>
+<circle class="fc1" cx="149.3" cy="258.3" r="3"/>
+<circle class="fc1" cx="269.3" cy="273.9" r="3"/>
+<circle class="fc1" cx="189.3" cy="276.6" r="3"/>
+<circle class="fc1" cx="202.7" cy="257.7" r="3"/>
+<circle class="fc1" cx="269.3" cy="265.0" r="3"/>
+<circle class="fc1" cx="309.3" cy="237.7" r="3"/>
+<circle class="fc1" cx="202.7" cy="241.4" r="3"/>
+<circle class="fc1" cx="149.3" cy="241.7" r="3"/>
+<circle class="fc1" cx="216.0" cy="249.6" r="3"/>
+<circle class="fc1" cx="216.0" cy="240.4" r="3"/>
+<circle class="fc1" cx="162.7" cy="235.3" r="3"/>
+<circle class="fc1" cx="122.7" cy="262.8" r="3"/>
+<circle class="fc1" cx="122.7" cy="240.5" r="3"/>
+<circle class="fc1" cx="256.0" cy="257.1" r="3"/>
+<circle class="fc1" cx="282.7" cy="255.8" r="3"/>
+<circle class="fc1" cx="122.7" cy="239.6" r="3"/>
+<text x="416.0" y="147.0" class="head">circuit</text>
+<path class="grid" d="M416.0 385.0L736.0 385.0"/>
+<path class="grid" d="M416.0 275.5L736.0 275.5"/>
+<path class="grid" d="M416.0 187.9L736.0 187.9"/>
+<path class="grid" d="M416.0 166.0L736.0 166.0"/>
+<path class="grid" d="M429.3 155.0L429.3 385.0"/>
+<text x="429.3" y="400.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M482.7 155.0L482.7 385.0"/>
+<text x="482.7" y="400.0" class="small" text-anchor="middle">5</text>
+<path class="grid" d="M549.3 155.0L549.3 385.0"/>
+<text x="549.3" y="400.0" class="small" text-anchor="middle">10</text>
+<path class="grid" d="M616.0 155.0L616.0 385.0"/>
+<text x="616.0" y="400.0" class="small" text-anchor="middle">15</text>
+<path class="grid" d="M682.7 155.0L682.7 385.0"/>
+<text x="682.7" y="400.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M722.7 155.0L722.7 385.0"/>
+<text x="722.7" y="400.0" class="small" text-anchor="middle">23</text>
+<text x="576.0" y="416.0" class="small" text-anchor="middle">neurons the feature uses</text>
+<path class="dip" d="M416.0 187.9L736.0 187.9"/>
+<circle class="open sc2" cx="469.3" cy="168.1" r="3"/>
+<circle class="open sc2" cx="482.7" cy="180.3" r="3"/>
+<circle class="open sc2" cx="482.7" cy="170.0" r="3"/>
+<circle class="open sc2" cx="456.0" cy="171.7" r="3"/>
+<circle class="open sc2" cx="456.0" cy="169.5" r="3"/>
+<circle class="open sc2" cx="456.0" cy="170.9" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.9" r="3"/>
+<circle class="open sc2" cx="456.0" cy="171.4" r="3"/>
+<circle class="open sc2" cx="442.7" cy="176.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.8" r="3"/>
+<circle class="open sc2" cx="442.7" cy="169.0" r="3"/>
+<circle class="open sc2" cx="456.0" cy="180.8" r="3"/>
+<circle class="open sc2" cx="442.7" cy="169.6" r="3"/>
+<circle class="open sc2" cx="482.7" cy="178.1" r="3"/>
+<circle class="open sc2" cx="482.7" cy="171.5" r="3"/>
+<circle class="open sc2" cx="482.7" cy="171.6" r="3"/>
+<circle class="open sc2" cx="469.3" cy="175.3" r="3"/>
+<circle class="open sc2" cx="456.0" cy="170.5" r="3"/>
+<circle class="open sc2" cx="456.0" cy="169.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.2" r="3"/>
+<circle class="open sc2" cx="456.0" cy="166.9" r="3"/>
+<circle class="open sc2" cx="442.7" cy="184.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="167.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="180.4" r="3"/>
+<circle class="open sc2" cx="496.0" cy="172.0" r="3"/>
+<circle class="open sc2" cx="469.3" cy="168.8" r="3"/>
+<circle class="open sc2" cx="482.7" cy="176.1" r="3"/>
+<circle class="open sc2" cx="469.3" cy="170.9" r="3"/>
+<circle class="open sc2" cx="469.3" cy="167.1" r="3"/>
+<circle class="open sc2" cx="456.0" cy="172.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="167.8" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="171.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="169.7" r="3"/>
+<circle class="open sc2" cx="442.7" cy="169.9" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="167.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.5" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="167.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.4" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.6" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.6" r="3"/>
+<circle class="open sc2" cx="442.7" cy="168.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.5" r="3"/>
+<circle class="open sc2" cx="442.7" cy="168.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.7" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="469.3" cy="197.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="167.8" r="3"/>
+<circle class="open sc2" cx="442.7" cy="240.3" r="3"/>
+<circle class="open sc2" cx="469.3" cy="174.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.9" r="3"/>
+<circle class="open sc2" cx="469.3" cy="174.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.5" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="169.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.4" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="167.4" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="168.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.4" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.5" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="656.0" cy="246.5" r="3"/>
+<circle class="open sc2" cx="549.3" cy="244.9" r="3"/>
+<circle class="open sc2" cx="576.0" cy="248.1" r="3"/>
+<circle class="open sc2" cx="469.3" cy="244.2" r="3"/>
+<circle class="open sc2" cx="549.3" cy="247.7" r="3"/>
+<circle class="open sc2" cx="456.0" cy="202.8" r="3"/>
+<circle class="open sc2" cx="442.7" cy="178.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="174.6" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="456.0" cy="177.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="178.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="175.5" r="3"/>
+<circle class="open sc2" cx="456.0" cy="202.1" r="3"/>
+<circle class="open sc2" cx="456.0" cy="240.7" r="3"/>
+<circle class="open sc2" cx="442.7" cy="189.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="194.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="198.5" r="3"/>
+<circle class="open sc2" cx="456.0" cy="217.7" r="3"/>
+<circle class="open sc2" cx="522.7" cy="256.0" r="3"/>
+<circle class="open sc2" cx="522.7" cy="268.4" r="3"/>
+<circle class="open sc2" cx="562.7" cy="263.5" r="3"/>
+<circle class="open sc2" cx="456.0" cy="237.7" r="3"/>
+<circle class="open sc2" cx="469.3" cy="179.1" r="3"/>
+<circle class="open sc2" cx="456.0" cy="199.6" r="3"/>
+<circle class="open sc2" cx="482.7" cy="250.6" r="3"/>
+<circle class="open sc2" cx="456.0" cy="196.0" r="3"/>
+<circle class="open sc2" cx="522.7" cy="268.3" r="3"/>
+<circle class="open sc2" cx="469.3" cy="212.5" r="3"/>
+<circle class="open sc2" cx="442.7" cy="188.1" r="3"/>
+<circle class="open sc2" cx="456.0" cy="178.6" r="3"/>
+<circle class="open sc2" cx="456.0" cy="203.1" r="3"/>
+<circle class="open sc2" cx="482.7" cy="223.4" r="3"/>
+<circle class="open sc2" cx="456.0" cy="173.8" r="3"/>
+<circle class="open sc2" cx="442.7" cy="199.3" r="3"/>
+<circle class="open sc2" cx="429.3" cy="190.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="186.3" r="3"/>
+<circle class="open sc2" cx="469.3" cy="208.0" r="3"/>
+<circle class="open sc2" cx="469.3" cy="207.9" r="3"/>
+<circle class="open sc2" cx="456.0" cy="209.4" r="3"/>
+<circle class="open sc2" cx="456.0" cy="187.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.9" r="3"/>
+<circle class="open sc2" cx="456.0" cy="196.9" r="3"/>
+<circle class="open sc2" cx="456.0" cy="279.4" r="3"/>
+<circle class="open sc2" cx="482.7" cy="227.7" r="3"/>
+<circle class="open sc2" cx="456.0" cy="203.8" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.1" r="3"/>
+<circle class="open sc2" cx="456.0" cy="215.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="167.8" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="172.6" r="3"/>
+<circle class="open sc2" cx="442.7" cy="191.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="195.5" r="3"/>
+<circle class="open sc2" cx="442.7" cy="207.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="194.2" r="3"/>
+<circle class="open sc2" cx="442.7" cy="192.3" r="3"/>
+<circle class="open sc2" cx="429.3" cy="218.8" r="3"/>
+<circle class="open sc2" cx="496.0" cy="262.1" r="3"/>
+<circle class="open sc2" cx="482.7" cy="252.7" r="3"/>
+<circle class="open sc2" cx="709.3" cy="249.9" r="3"/>
+<circle class="open sc2" cx="576.0" cy="238.9" r="3"/>
+<circle class="open sc2" cx="602.7" cy="244.7" r="3"/>
+<circle class="open sc2" cx="549.3" cy="250.1" r="3"/>
+<circle class="open sc2" cx="482.7" cy="250.3" r="3"/>
+<circle class="open sc2" cx="496.0" cy="238.5" r="3"/>
+<circle class="open sc2" cx="616.0" cy="243.5" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="183.6" r="3"/>
+<circle class="open sc2" cx="442.7" cy="172.4" r="3"/>
+<circle class="open sc2" cx="536.0" cy="221.9" r="3"/>
+<circle class="open sc2" cx="442.7" cy="175.0" r="3"/>
+<circle class="open sc2" cx="442.7" cy="175.0" r="3"/>
+<circle class="open sc2" cx="456.0" cy="197.3" r="3"/>
+<circle class="open sc2" cx="509.3" cy="205.1" r="3"/>
+<circle class="open sc2" cx="456.0" cy="181.4" r="3"/>
+<circle class="open sc2" cx="549.3" cy="238.3" r="3"/>
+<circle class="open sc2" cx="496.0" cy="207.9" r="3"/>
+<circle class="open sc2" cx="509.3" cy="236.3" r="3"/>
+<circle class="open sc2" cx="482.7" cy="198.9" r="3"/>
+<circle class="open sc2" cx="549.3" cy="243.8" r="3"/>
+<circle class="open sc2" cx="536.0" cy="256.0" r="3"/>
+<circle class="open sc2" cx="549.3" cy="248.1" r="3"/>
+<circle class="open sc2" cx="482.7" cy="196.3" r="3"/>
+<circle class="open sc2" cx="602.7" cy="251.1" r="3"/>
+<circle class="open sc2" cx="549.3" cy="271.9" r="3"/>
+<circle class="open sc2" cx="456.0" cy="200.3" r="3"/>
+<circle class="open sc2" cx="469.3" cy="218.7" r="3"/>
+<circle class="open sc2" cx="456.0" cy="194.1" r="3"/>
+<circle class="open sc2" cx="669.3" cy="266.9" r="3"/>
+<circle class="open sc2" cx="429.3" cy="187.2" r="3"/>
+<circle class="open sc2" cx="549.3" cy="236.7" r="3"/>
+<circle class="open sc2" cx="496.0" cy="208.7" r="3"/>
+<circle class="open sc2" cx="496.0" cy="219.9" r="3"/>
+<circle class="open sc2" cx="456.0" cy="198.6" r="3"/>
+<circle class="open sc2" cx="589.3" cy="243.7" r="3"/>
+<circle class="open sc2" cx="496.0" cy="248.4" r="3"/>
+<circle class="open sc2" cx="482.7" cy="228.9" r="3"/>
+<circle class="open sc2" cx="442.7" cy="200.6" r="3"/>
+<circle class="open sc2" cx="442.7" cy="191.0" r="3"/>
+<circle class="open sc2" cx="549.3" cy="236.2" r="3"/>
+<circle class="open sc2" cx="509.3" cy="214.5" r="3"/>
+<circle class="open sc2" cx="442.7" cy="166.9" r="3"/>
+<circle class="open sc2" cx="442.7" cy="183.6" r="3"/>
+<circle class="open sc2" cx="469.3" cy="216.3" r="3"/>
+<circle class="open sc2" cx="442.7" cy="172.8" r="3"/>
+<circle class="open sc2" cx="629.3" cy="242.4" r="3"/>
+<circle class="open sc2" cx="509.3" cy="225.2" r="3"/>
+<circle class="open sc2" cx="589.3" cy="221.9" r="3"/>
+<circle class="open sc2" cx="442.7" cy="169.7" r="3"/>
+<circle class="open sc2" cx="656.0" cy="256.5" r="3"/>
+<circle class="open sc2" cx="522.7" cy="210.7" r="3"/>
+<circle class="open sc2" cx="456.0" cy="202.8" r="3"/>
+<circle class="open sc2" cx="629.3" cy="227.3" r="3"/>
+<circle class="open sc2" cx="722.7" cy="257.2" r="3"/>
+<circle class="open sc2" cx="616.0" cy="263.9" r="3"/>
+<circle class="open sc2" cx="696.0" cy="249.9" r="3"/>
+<circle class="open sc2" cx="576.0" cy="235.8" r="3"/>
+<circle class="open sc2" cx="482.7" cy="218.4" r="3"/>
+<circle class="open sc2" cx="496.0" cy="219.2" r="3"/>
+<circle class="open sc2" cx="616.0" cy="218.5" r="3"/>
+<circle class="open sc2" cx="696.0" cy="242.5" r="3"/>
+<circle class="open sc2" cx="602.7" cy="238.8" r="3"/>
+<circle class="open sc2" cx="522.7" cy="214.3" r="3"/>
+<circle class="open sc2" cx="602.7" cy="234.7" r="3"/>
+<circle class="open sc2" cx="696.0" cy="236.8" r="3"/>
+<circle class="open sc2" cx="656.0" cy="233.5" r="3"/>
+<circle class="open sc2" cx="576.0" cy="235.8" r="3"/>
+<circle class="open sc2" cx="656.0" cy="250.9" r="3"/>
+<circle class="open sc2" cx="602.7" cy="234.6" r="3"/>
+<circle class="open sc2" cx="696.0" cy="244.8" r="3"/>
+<circle class="open sc2" cx="549.3" cy="235.3" r="3"/>
+<circle class="open sc2" cx="656.0" cy="252.1" r="3"/>
+<circle class="open sc2" cx="709.3" cy="248.7" r="3"/>
+<circle class="open sc2" cx="696.0" cy="249.9" r="3"/>
+<circle class="open sc2" cx="629.3" cy="241.0" r="3"/>
+<circle class="open sc2" cx="522.7" cy="201.7" r="3"/>
+<circle class="open sc2" cx="656.0" cy="233.1" r="3"/>
+<circle class="open sc2" cx="522.7" cy="211.3" r="3"/>
+<circle class="open sc2" cx="509.3" cy="228.1" r="3"/>
+<circle class="open sc2" cx="629.3" cy="224.1" r="3"/>
+<circle class="open sc2" cx="549.3" cy="206.7" r="3"/>
+<circle class="open sc2" cx="562.7" cy="224.4" r="3"/>
+<circle class="open sc2" cx="629.3" cy="224.2" r="3"/>
+<circle class="open sc2" cx="669.3" cy="233.9" r="3"/>
+<circle class="open sc2" cx="562.7" cy="246.6" r="3"/>
+<circle class="open sc2" cx="509.3" cy="200.7" r="3"/>
+<circle class="open sc2" cx="576.0" cy="219.1" r="3"/>
+<circle class="open sc2" cx="576.0" cy="244.2" r="3"/>
+<circle class="open sc2" cx="522.7" cy="229.5" r="3"/>
+<circle class="open sc2" cx="482.7" cy="186.1" r="3"/>
+<circle class="open sc2" cx="482.7" cy="194.1" r="3"/>
+<circle class="open sc2" cx="616.0" cy="246.1" r="3"/>
+<circle class="open sc2" cx="642.7" cy="230.6" r="3"/>
+<circle class="open sc2" cx="482.7" cy="208.7" r="3"/>
+<text x="20.0" y="131.0" class="small">cosine with the true direction</text>
+</svg>
