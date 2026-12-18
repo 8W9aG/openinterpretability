@@ -69,4 +69,4 @@ The *on* arm verified 6 more units than the *off* arm. That is a large differenc
 
 ## Next
 
-#14458 holds a replication on more units, with both arms' hypotheses on one shared probe set and the output score of #3211 when it is ready. It would tell whether the difference in VERIFIED is real, and whether the paragraph makes the output effect more correct.
+Issue #14458 holds a replication on more units. It measures both arms' hypotheses on one shared probe set, and adds the output score of #3211 when it is ready. It would tell whether the difference in VERIFIED is real, and whether the paragraph makes the output effect more correct.
