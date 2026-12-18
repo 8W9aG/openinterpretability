@@ -1,0 +1,12 @@
+{
+  "model": "EleutherAI/pythia-70m",
+  "slug": "EleutherAI--pythia-70m/L0/N1354-positive",
+  "layer": 0,
+  "index": 1354,
+  "pole": "positive",
+  "rank": 131,
+  "gain": 0.1246,
+  "issue": 13533,
+  "note": "Joint plan of the 50 sampled prompts on the patched model (target 0.82, #13533)",
+  "selection": "attribution"
+}
