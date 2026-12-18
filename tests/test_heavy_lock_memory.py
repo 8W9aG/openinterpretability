@@ -187,8 +187,10 @@ def test_the_need_is_weights_plus_margin_or_none(local_gpt2, tmp_path):
 
 
 def test_a_model_load_waits_in_its_slot(local_gpt2, cap, monkeypatch, capsys):
-    from openinterpretability import cli as cli_module
+    from openinterpretability import cli as cli_module, runner_cache
 
+    # A runner cache left on by an earlier pytest run in this process would skip the load.
+    monkeypatch.setattr(runner_cache, "_runners", None)
     sleeps = []
     monkeypatch.setattr(heavy_lock.time, "sleep", sleeps.append)
     monkeypatch.setattr(memory, "load_budget", lambda *a: (2**40, None))
