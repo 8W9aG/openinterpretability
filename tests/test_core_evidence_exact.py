@@ -135,7 +135,11 @@ def test_a_missing_blob_names_the_given_store(tmp_path, monkeypatch, offline):
     monkeypatch.setenv(evidence.DIR_ENV, str(tmp_path / "default"))
     monkeypatch.setenv(evidence.BRANCHES_ENV, "0")
     root = tmp_path / "given"
-    message = f"evidence blob {SHA} is not in {root} or {evidence.EVIDENCE_REPO}"
+    message = (
+        f"evidence blob {SHA} is not in {root} or {evidence.EVIDENCE_REPO}: run"
+        " `open-interpretability evidence load-all --remote origin`, or wait for the deploy"
+        " to publish it"
+    )
     with pytest.raises(evidence.EvidenceMissing, match=f"^{re.escape(message)}$"):
         evidence.get(SHA, root)
 

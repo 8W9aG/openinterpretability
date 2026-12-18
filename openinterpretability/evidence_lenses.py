@@ -69,6 +69,38 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
     return lens, attribution
 
 
+def with_token_change(runner, request: ScanRequest, evidence):
+    """Return ``evidence`` with its TokenChange tokens when ``request`` asks for them (#7334).
+
+    The prompts are the first long documents that ``request`` scans. A head has no
+    direction to steer, so it gets none. Nor does a corpus with no document long enough.
+
+    Args:
+        runner: The loaded model.
+        request: The ``ScanRequest`` that gave the evidence.
+        evidence: The ``ScanEvidence``, from a scan or from a reused one.
+
+    Returns:
+        A copy with ``token_change``, or ``evidence`` itself when none was measured.
+    """
+    from openinterpretability.core import costs
+    from openinterpretability.harness.token_change import token_change
+    from openinterpretability.harness.units import submission_unit
+    from openinterpretability.near_misses import scanned_texts
+
+    if not request.token_change or request.unit == "head":
+        return evidence
+    click.echo("Steering the unit to read the tokens whose logits change most…", err=True)
+    scale = evidence.top_examples[0].max_activation
+    with costs.stage("token_change"):
+        found = token_change(
+            runner, submission_unit(evidence), scale, scanned_texts(runner, request)
+        )
+    if found is None:
+        return evidence
+    return evidence.model_copy(update={"token_change": found})
+
+
 def read_manifold(runner, ident, scan):
     """A neuron pole's multi-dimensional feature check (``harness/manifold.py``).
 

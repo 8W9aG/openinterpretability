@@ -57,7 +57,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}  # a build may read PR authors from the API
           CAPPED_SWAP: 2G  # as in deploy.yml
         # The deploy's memory cap (scripts/capped.sh, #4592), on each of the two builds.
-        run: make build-equality BUILD_WRAPPER="scripts/capped.sh 6G 4G --"
+        run: make build-equality BUILD_WRAPPER='$(CI_BUILD_WRAPPER)'
 
   # A difference means that the deploy may serve an old page, and nobody sees a failed
   # nightly job unless they look at Actions. So a failure opens an issue, or comments on the

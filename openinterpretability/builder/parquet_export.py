@@ -34,249 +34,40 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
-from collections.abc import Iterator, Mapping, Sequence
-from contextlib import nullcontext
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
 from openinterpretability.builder.draws_export import export_draws  # noqa: F401  (re-exported)
+from openinterpretability.builder.parquet_rows import (  # noqa: F401  (re-exported)
+    EVIDENCE_COLUMNS,
+    Sources,
+    _balanced,
+    _columns,
+    _corpus_columns,
+    _match_columns,
+    _product,
+    _standing_columns,
+    _unit_columns,
+    _verdict_columns,
+    evidence_columns,
+    experiment_row,
+    record_to_row,
+)
 from openinterpretability.builder.parquet_schema import (
-    ATTRIBUTION_COLUMNS,
-    CAUSAL_COLUMNS,
-    CONFOUND_COLUMNS,
     COUNTERFACTUAL_TYPE,  # noqa: F401  (re-exported)
-    DICTIONARY_COLUMNS,
-    HEAD_COLUMNS,
-    JOINT_COLUMNS,
-    LENS_COLUMNS,
-    OV_COLUMNS,
-    PARTNER_COLUMNS,
     REGISTRY_SCHEMA,
     UNIT_INDEX_COLUMNS,
 )
 from openinterpretability.builder.slim import full_records
 from openinterpretability.builder.tree import SIDES, Experiment, mlp_widths
-from openinterpretability.core.confounds import MATCH_LABEL_SETS, NO_MATCH
-from openinterpretability.core.schemas import AuditRecord, CorpusSource
 
-Sources = Mapping[str, CorpusSource] | None
-
-
-def record_to_row(record: AuditRecord, *, with_json: bool = True) -> dict:
-    """The registry columns that come from ``record`` alone.
-
-    Args:
-        record: The audit record to turn into a flat row dictionary.
-        with_json: When ``True``, include ``record_json`` with the full record as JSON (#4652).
-
-    Returns:
-        Flat dictionary of unit, submission, and verdict column values.
-    """
-    sub = record.submission
-    row = {
-        **_unit_columns(sub.identifier, sub.superposition_profile),
-        "model_num_layers": sub.model_num_layers,
-        "model_mlp_width": sub.model_mlp_width,
-        "model_n_heads": sub.model_n_heads,
-        "explanation": sub.natural_language_explanation,
-        "activating_tokens": sub.activating_tokens,
-        "is_lookahead": sub.lookahead.is_lookahead,
-        "target_upcoming_tokens": sub.lookahead.target_upcoming_tokens,
-        "kl_divergence": sub.lookahead.kl_divergence,
-        "max_activation": sub.max_activation,
-        "counterfactuals": [cf.model_dump() for cf in sub.counterfactuals],
-        **_verdict_columns(record),
-    }
-    if with_json:
-        row["record_json"] = record.model_dump_json()
-    return row
-
-
-def _unit_columns(ident, superposition) -> dict:
-    """Return the unit-identifying columns for one experiment row.
-
-    Args:
-        ident: The unit identifier from the submission.
-        superposition: The superposition profile when ``ident`` is a superposition, else ``None``.
-    """
-    kind = ident.kind
-    return {
-        "slug": ident.slug,
-        "model_name": ident.model_name,
-        "kind": ident.kind,
-        "layer": ident.layer,
-        "neuron_idx": ident.neuron_idx if kind == "mlp_neuron_pole" else None,
-        "pole": ident.pole,
-        "head_idx": ident.head_idx if kind == "attn_head" else None,
-        "dictionary": ident.dictionary if kind == "dictionary_feature" else None,
-        "feature_idx": ident.feature_idx if kind == "dictionary_feature" else None,
-        "superposition_id": ident.superposition_id if kind == "superposition" else None,
-        "superposition_members": superposition.neurons if superposition else None,
-    }
-
-
-def _verdict_columns(record: AuditRecord) -> dict:
-    """Return the verdict, test-count, contributor, and environment columns for ``record``.
-
-    Args:
-        record: The audit record whose verdict fields fill the row.
-    """
-    verdict = record.verdict
-    causal = verdict.causal_metrics if verdict else None
-    # A one-token prompt (protocol 0.8) is recorded but not measured, so it isn't a test.
-    tests = [t for t in verdict.adversarial_test_results if t.measured] if verdict else []
-    return {
-        "status": verdict.status if verdict else None,
-        # The decision rule the verdict was judged under (docs/PROTOCOL.md §6).
-        "protocol_version": verdict.policy.protocol_version if verdict and verdict.policy else None,
-        "confidence_score": verdict.confidence_score if verdict else None,
-        **_columns(causal, CAUSAL_COLUMNS),
-        "tests_total": len(tests),
-        "tests_passed": sum(t.passed for t in tests),
-        "submitting_agent_model": record.submission.submitting_agent_model,
-        "reviewer_agent_model": verdict.reviewer_agent_model if verdict else None,
-        "submitting_contributor": record.submission.contributor,
-        "reviewer_contributor": verdict.contributor if verdict else None,
-        **_product(record),
-        "self_reviewed": record.self_reviewed if verdict else None,
-        "reviewed_at": verdict.timestamp if verdict else None,
-    }
-
-
-def _product(record) -> dict:
-    """The agent product and host, from the verdict's environment, else the scan's.
-
-    Args:
-        record: The audit record whose environment metadata supplies ``agent_product`` and ``host``.
-    """
-    verdict, provenance = record.verdict, record.submission.provenance
-    found = [verdict and verdict.environment, provenance and provenance.environment]
-    env = next((e for e in found if e is not None), None)
-    return {"agent_product": env and env.agent_product, "host": env and env.host}
-
-
-def _columns(obj, columns: dict[str, str]) -> dict:
-    """Read each mapped attribute from ``obj``, or fill ``None`` when ``obj`` is absent.
-
-    Args:
-        obj: The source object to read attributes from, or ``None``.
-        columns: Map from Parquet column name to attribute name on ``obj``.
-    """
-    return {col: getattr(obj, attr) if obj is not None else None for col, attr in columns.items()}
-
-
-def experiment_row(exp: Experiment, corpus_sources: Sources = None, *, with_json=True) -> dict:
-    """Return one experiment's row for the registry Parquet table.
-
-    Args:
-        exp: The site-tree experiment whose record and standing fill the row.
-        corpus_sources: Committed sidecar metadata keyed by corpus SHA-256
-            (:func:`openinterpretability.corpus.load_sources`), used to infer missing corpus
-            sources.
-        with_json: When ``True``, include ``record_json`` with the full record as JSON
-            (:func:`record_to_row`).
-
-    Returns:
-        Complete row dictionary matching :data:`REGISTRY_SCHEMA`.
-    """
-    sub, verdict = exp.record.submission, exp.record.verdict
-    metrics, scores = verdict.metrics, verdict.explanation_scores
-    top = sub.correlated_neurons[0] if sub.correlated_neurons else None
-    attribution = sub.input_attribution
-    if attribution is not None and not attribution.examples:
-        attribution = None  # every example was skipped: nothing measured
-    return {
-        **record_to_row(exp.record, with_json=with_json),
-        **_standing_columns(exp),
-        **_corpus_columns(sub.provenance, corpus_sources or {}),
-        "balanced_accuracy": metrics.balanced_accuracy if metrics else None,
-        "effective_hard_negatives": exp.sig.negatives.clusters,
-        "effective_holdouts": exp.sig.holdouts.clusters,
-        "confound_baseline": metrics.confound_baseline if metrics else None,
-        "confound_baseline_accuracy": metrics.confound_baseline_accuracy if metrics else None,
-        **_columns(sub.confounds, CONFOUND_COLUMNS),
-        **_match_columns(sub.confounds),
-        **_columns(top, PARTNER_COLUMNS),
-        **_columns(verdict.joint_ablation, JOINT_COLUMNS),
-        **_columns(sub.vocabulary_lens, LENS_COLUMNS),
-        **_columns(attribution, ATTRIBUTION_COLUMNS),
-        "detection_score": _balanced(scores.detection if scores else None),
-        "fuzzing_score": _balanced(scores.fuzzing if scores else None),
-        "embedding_auroc": scores.embedding_auroc if scores else None,
-        **_columns(sub.head_profile, HEAD_COLUMNS),
-        **_columns(sub.head_profile and sub.head_profile.ov_lens, OV_COLUMNS),
-        **_columns(sub.dictionary_profile, DICTIONARY_COLUMNS),
-    }
-
-
-def _standing_columns(exp: Experiment) -> dict:
-    """Return the standing, significance, errata, and relation columns for ``exp``.
-
-    Args:
-        exp: The site-tree experiment to read standing and link metadata from.
-    """
-    return {
-        "experiment_id": exp.id,
-        "is_latest": exp.is_latest,
-        "unit_status": exp.standing.status if exp.standing else None,
-        "counts_toward_status": exp.counts,
-        "errata": [erratum.id for erratum in exp.errata],
-        "p_useful": exp.sig.p_useful,
-        "conclusiveness": exp.sig.conclusiveness,
-        "evidence_direction": exp.sig.direction,
-        "reuses_probes_of": exp.reuses,
-        "supersedes": exp.record.submission.supersedes,
-        "sister_of": exp.record.submission.sister_of,
-    }
-
-
-def _match_columns(confounds) -> dict:
-    """One label set's measures per match label set, so a query can find such units.
-
-    Args:
-        confounds: The submission's confound measurements, or ``None``.
-    """
-    out = {}
-    for name in MATCH_LABEL_SETS:
-        found = ((confounds.labels or {}) if confounds else {}).get(name)
-        key = name.replace(" ", "_")
-        active = sum(s.active for s in found.levels if s.label != NO_MATCH) if found else None
-        out[f"{key}_r2"] = found.r2 if found else None
-        out[f"{key}_mi_bits"] = found.mutual_information_bits if found else None
-        out[f"{key}_active_tokens"] = active
-    return out
-
-
-def _corpus_columns(prov, corpus_sources: dict) -> dict:
-    """The scan's corpus, inferred from the committed sidecars when the record has none.
-
-    Args:
-        prov: The submission's scan provenance, or ``None``.
-        corpus_sources: Committed sidecar corpus metadata keyed by corpus SHA-256.
-    """
-    source = prov.corpus_source if prov else None
-    inferred = source is None and prov is not None and prov.corpus_sha256 in corpus_sources
-    source = corpus_sources[prov.corpus_sha256] if inferred else source
-    return {
-        "selection": prov.selection if prov else None,
-        "corpus_sha256": prov.corpus_sha256 if prov else None,
-        "corpus_dataset": source.dataset if source else None,
-        "corpus_revision": source.revision if source else None,
-        "corpus_license": source.license if source else None,
-        "corpus_source_inferred": inferred if source else None,
-        "window_tokens": prov.snippet_tokens if prov else None,
-    }
-
-
-def _balanced(score) -> float | None:
-    """Return ``score.balanced_accuracy``, or ``None`` when no score is present.
-
-    Args:
-        score: A detection or fuzzing score object, or ``None``.
-    """
-    return score.balanced_accuracy if score else None
+if TYPE_CHECKING:
+    from openinterpretability.builder.row_cache import RowCache
 
 
 BATCH_ROWS = 64  # rows per Arrow batch: one batch's full records are in memory at a time
@@ -288,6 +79,7 @@ def records_to_table(
     *,
     with_json: bool = True,
     full: bool = True,
+    rows: RowCache | None = None,
 ) -> pa.Table:
     """The registry table: one row per experiment, in a fixed order (:func:`record_batches`).
 
@@ -297,6 +89,7 @@ def records_to_table(
         with_json: When ``True``, include the ``record_json`` column.
         full: When ``False``, make the rows from the records that the experiments hold, which
             can be slim (:func:`record_batches`).
+        rows: The row cache (``row_cache.py``), or ``None`` to load each slim record in full.
 
     Returns:
         PyArrow table with one row per experiment in deterministic unit order.
@@ -306,7 +99,7 @@ def records_to_table(
         0
     """
     schema = registry_schema(with_json)
-    batches = record_batches(experiments, corpus_sources, with_json, full=full)
+    batches = record_batches(experiments, corpus_sources, with_json, full=full, rows=rows)
     return pa.Table.from_batches(list(batches), schema=schema)
 
 
@@ -334,6 +127,7 @@ def record_batches(
     with_json: bool = True,
     *,
     full: bool = True,
+    rows: RowCache | None = None,
 ) -> Iterator[pa.RecordBatch]:
     """The registry's rows in their fixed order, :data:`BATCH_ROWS` at a time.
 
@@ -347,11 +141,15 @@ def record_batches(
     fields that ``slim.UNIT_PAGE_ONLY`` empties are then null. The site's statistics read
     no such column (``registry_stats.STATS_COLUMNS``), so they use this (#14151).
 
+    With ``rows``, a slim record's :data:`EVIDENCE_COLUMNS` come from the row cache when it
+    holds them. Only the other records are loaded in full (``row_cache.py``, #14151).
+
     Args:
         experiments: The site-tree experiments to export in sorted order.
         corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
         with_json: When ``True``, include ``record_json`` in each batch.
         full: When ``True``, load each slim record in full for its row.
+        rows: The row cache, or ``None`` to load each slim record in full.
 
     Yields:
         PyArrow record batches of at most :data:`BATCH_ROWS` rows in fixed unit order.
@@ -360,16 +158,121 @@ def record_batches(
         >>> list(record_batches([]))
         []
     """
+    plan = export_plan(experiments, corpus_sources, with_json=with_json, full=full)
+    yield from plan_batches(plan, with_json, rows)
+
+
+@dataclass
+class ExportPlan:
+    """The registry's rows before their evidence columns, in row order (:func:`export_plan`).
+
+    A spawned process can write the registry from it, because it holds no link to the site
+    tree (``registry_apart.py``, #4805).
+    """
+
+    rows: list[tuple[dict, Experiment | None]]
+    """Each row, and for a slim record, the detached experiment whose evidence it lacks."""
+    updated_at: str | None
+    """The newest verdict's time, for the manifest."""
+
+
+def export_plan(
+    experiments: Sequence[Experiment],
+    corpus_sources: Sources = None,
+    *,
+    with_json: bool = True,
+    full: bool = True,
+) -> ExportPlan:
+    """Make each row from the record that its experiment holds, in the registry's order.
+
+    A row of a slim record then lacks its :data:`EVIDENCE_COLUMNS`. :func:`plan_batches`
+    adds them. With ``full`` set to ``False``, no row waits for them (:func:`record_batches`).
+
+    Args:
+        experiments: The site-tree experiments to export.
+        corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
+        with_json: When ``True``, include ``record_json`` in each row.
+        full: When ``True``, mark each slim record's row for its evidence columns.
+
+    Returns:
+        The rows and the manifest's verdict time.
+
+    Examples:
+        >>> plan = export_plan([])
+        >>> plan.rows, plan.updated_at
+        ([], None)
+    """
     widths = mlp_widths(e.record for e in experiments)
-    order = sorted(experiments, key=_experiment_order)  # from the unit, not a whole row
+    rows = []
+    for e in sorted(experiments, key=_experiment_order):  # from the unit, not a whole row
+        later = full and e.source is not None  # a slim record lacks its evidence (slim.py)
+        row = experiment_row(e, corpus_sources, with_json=with_json, evidence={} if later else None)
+        rows.append((_with_width(row, widths), _detached(e) if later else None))
+    stamps = (e.record.verdict.timestamp.isoformat() for e in experiments)
+    return ExportPlan(rows, max(stamps, default=None))
+
+
+def _detached(e: Experiment) -> Experiment:
+    """Return a copy of slim ``e`` with only what loads its full record, and no tree links.
+
+    Args:
+        e: A site-tree experiment that holds a slim record.
+    """
+    return Experiment(record=None, sig=None, id=e.id, is_latest=e.is_latest, errata=e.errata,
+                      source=e.source, scrubbed=e.scrubbed)  # fmt: skip
+
+
+def plan_batches(
+    plan: ExportPlan, with_json: bool = True, rows: RowCache | None = None
+) -> Iterator[pa.RecordBatch]:
+    """The rows of ``plan`` with their evidence columns, :data:`BATCH_ROWS` at a time.
+
+    Args:
+        plan: The rows in the registry's order (:func:`export_plan`).
+        with_json: When ``True``, include ``record_json`` in each batch.
+        rows: The row cache, or ``None`` to load each slim record in full.
+
+    Yields:
+        PyArrow record batches of at most :data:`BATCH_ROWS` rows.
+
+    Examples:
+        >>> list(plan_batches(export_plan([])))
+        []
+    """
     schema = registry_schema(with_json)
-    for start in range(0, len(order), BATCH_ROWS):
-        chunk = order[start : start + BATCH_ROWS]
-        # A slim record lacks some columns' evidence (slim.py).
-        with full_records(chunk) if full else nullcontext():
-            rows = [_with_width(experiment_row(e, corpus_sources, with_json=with_json), widths)
-                    for e in chunk]  # fmt: skip
-        yield pa.RecordBatch.from_pylist(rows, schema=schema)
+    for start in range(0, len(plan.rows), BATCH_ROWS):
+        chunk = plan.rows[start : start + BATCH_ROWS]
+        slim = [e for _, e in chunk if e is not None]
+        evidence = _chunk_evidence(slim, with_json, rows) if slim else {}
+        out = [row if e is None else row | evidence[id(e)] for row, e in chunk]
+        yield pa.RecordBatch.from_pylist(out, schema=schema)
+
+
+def _chunk_evidence(chunk: Sequence[Experiment], with_json: bool, rows: RowCache | None) -> dict:
+    """The :func:`evidence_columns` of each slim record in ``chunk``, by ``id()`` of its experiment.
+
+    A slim record lacks the evidence (slim.py). Each comes from ``rows`` when it holds
+    it, else from the record loaded in full, which ``rows`` then keeps.
+
+    Args:
+        chunk: One batch's experiments, each with a slim record.
+        with_json: When ``True``, include ``record_json``.
+        rows: The row cache, or ``None``.
+    """
+    out, missing = {}, []
+    for e in chunk:
+        key = rows.key(e, with_json) if rows else None
+        found = rows.get(key) if rows else None
+        if found is None:
+            missing.append((e, key))
+        else:
+            out[id(e)] = found
+    with full_records([e for e, _ in missing]):
+        for e, key in missing:
+            out[id(e)] = evidence_columns(e.record, with_json=with_json)
+            if rows:
+                rows.put(key, out[id(e)])
+    return out
 
 
 def _row_order(row: dict) -> tuple:
@@ -418,6 +321,7 @@ def export_registry(
     corpus_sources: Sources = None,
     *,
     with_json: bool = True,
+    rows: RowCache | None = None,
 ) -> Path:
     """Write the registry parquet, a snapshot, and a manifest, then return the parquet path.
 
@@ -426,6 +330,8 @@ def export_registry(
         output_dir: The site root directory where ``data/`` files are written.
         corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
         with_json: When ``True``, include the ``record_json`` column.
+        rows: The row cache (``row_cache.py``), or ``None``. After the export, it keeps
+            only the entries that this export used.
 
     Returns:
         Path to the written ``data/registry.parquet`` file under ``output_dir``.
@@ -437,6 +343,25 @@ def export_registry(
         ...     out.name, (Path(tmp) / "data" / "manifest.json").is_file()
         ('registry.parquet', True)
     """
+    plan = export_plan(experiments, corpus_sources, with_json=with_json)
+    return write_registry(plan, output_dir, with_json=with_json, rows=rows)
+
+
+def write_registry(
+    plan: ExportPlan, output_dir: Path, *, with_json: bool = True, rows: RowCache | None = None
+) -> Path:
+    """Write the registry parquet, a snapshot and a manifest of ``plan`` (:func:`export_registry`).
+
+    Args:
+        plan: The rows in the registry's order (:func:`export_plan`).
+        output_dir: The site root directory where ``data/`` files are written.
+        with_json: When ``True``, include the ``record_json`` column.
+        rows: The row cache, or ``None``. After the export, it keeps only the entries that
+            this export used.
+
+    Returns:
+        Path to the written ``data/registry.parquet`` file under ``output_dir``.
+    """
     data_dir = Path(output_dir) / "data"
     (data_dir / "snapshots").mkdir(parents=True, exist_ok=True)
     latest = Path(output_dir) / LATEST
@@ -446,9 +371,11 @@ def export_registry(
         registry_schema(with_json),
         compression="zstd",  # pragma: no mutate, equivalent: pyarrow ignores case in codec names
     ) as writer:
-        for batch in record_batches(experiments, corpus_sources, with_json):
+        for batch in plan_batches(plan, with_json, rows):
             writer.write_batch(batch)
             pa.default_memory_pool().release_unused()  # Arrow keeps freed buffers otherwise
+    if rows:
+        rows.prune()  # the entries of records that this export did not read
 
     with latest.open("rb") as f:
         digest = hashlib.file_digest(f, hashlib.sha256).hexdigest()[:16]
@@ -459,10 +386,8 @@ def export_registry(
         "latest": LATEST,
         "snapshot": snapshot.relative_to(output_dir).as_posix(),
         "sha256_prefix": digest,
-        "experiments": len(experiments),
-        "updated_at": max(
-            (e.record.verdict.timestamp.isoformat() for e in experiments), default=None
-        ),
+        "experiments": len(plan.rows),
+        "updated_at": plan.updated_at,
     }
     (data_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return latest

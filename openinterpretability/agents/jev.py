@@ -211,17 +211,19 @@ def build_payload(
     return {"model": model.removeprefix(PREFIX), "state": state, "questions": questions}
 
 
-def judge_windows(
+def window_probabilities(
     model: str,
     explanation: str,
     windows: Sequence[TaskWindow],
     *,
     kind: Literal["detection", "fuzzing"],
     noun: str = "neuron",
-    threshold: float | None = None,
     transport: Callable[[dict[str, Any], str], dict[str, Any]] | None = None,
-) -> list[int]:
-    """Judge ``windows`` in one batched Jev call and record stage time and token usage.
+) -> list[float]:
+    """Ask Jev about ``windows`` in one batched call, and return each window's probability.
+
+    The call's stage time and token usage are recorded. The probabilities let a score rank
+    the windows when every answer is above the cut (#14262).
 
     Args:
         model: TypeSafe model string starting with ``typesafe/``.
@@ -229,23 +231,42 @@ def judge_windows(
         windows: Held-out windows to judge.
         kind: Either ``"detection"`` or ``"fuzzing"``.
         noun: Unit noun shown in the instructions.
-        threshold: Probability cutoff; defaults to the 5-fold CV cutoff for ``kind``.
         transport: Optional callable ``(payload, key) -> response`` for testing.
 
     Returns:
-        Sorted 1-based window numbers whose ``noul`` probability meets ``threshold``.
+        The ``noul`` probability of each window, in window order.
 
-    >>> judge_windows("typesafe/jev-latest", "fires on a", [], kind="detection")
+    >>> window_probabilities("typesafe/jev-latest", "fires on a", [], kind="fuzzing")
     []
     """
     if not windows:
         return []
+    payload = build_payload(model, explanation, windows, kind, noun)
+    return ask(model, payload, "judge", transport)
+
+
+def cut(
+    probabilities: Sequence[float],
+    kind: Literal["detection", "fuzzing"],
+    threshold: float | None = None,
+) -> list[int]:
+    """Return the 1-based numbers of the windows whose probability meets the cutoff.
+
+    Args:
+        probabilities: Jev's probability for each window, in window order.
+        kind: Either ``"detection"`` or ``"fuzzing"``; it selects the default cutoff.
+        threshold: Probability cutoff; defaults to the 5-fold CV cutoff for ``kind``.
+
+    Returns:
+        Sorted 1-based window numbers whose probability is at or above the cutoff.
+
+    >>> cut([0.35, 0.34, 0.2], "detection"), cut([0.35, 0.34, 0.2], "fuzzing")
+    ([1], [1, 2, 3])
+    """
     # Calibrated cutoffs offset Jev's conservative bias on 50/50 held-out window samples.
     default_cut = DETECTION_THRESHOLD if kind == "detection" else FUZZING_THRESHOLD
     cutoff = default_cut if threshold is None else threshold
-    payload = build_payload(model, explanation, windows, kind, noun)
-    probs = ask(model, payload, "judge", transport)
-    return [i for i, p in enumerate(probs, 1) if p >= cutoff]
+    return [i for i, p in enumerate(probabilities, 1) if p >= cutoff]
 
 
 def ask(

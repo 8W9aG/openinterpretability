@@ -255,6 +255,7 @@ def label_windows(
     judged: Sequence[bool | None] | None = None,
     similarities: Sequence[float | None] | None = None,
     weights: Sequence[float | None] | None = None,
+    probabilities: Sequence[float | None] | None = None,
 ) -> list[ScoredWindow]:
     """Label each window as the judge should answer it, attaching answers if given.
 
@@ -266,6 +267,7 @@ def label_windows(
         judged: Optional judge decisions aligned with ``windows``.
         similarities: Optional embedding similarities aligned with ``windows``.
         weights: Optional importance weights aligned with ``windows``.
+        probabilities: Optional judge probabilities aligned with ``windows``.
     """
     out = []
     for n, w in enumerate(windows):
@@ -282,6 +284,7 @@ def label_windows(
                 judged=judged[n] if judged is not None else None,
                 similarity=similarities[n] if similarities is not None else None,
                 weight=weights[n] if weights is not None else None,
+                probability=probabilities[n] if probabilities is not None else None,
             )
         )
     return out
@@ -295,6 +298,7 @@ def judge_score(windows: Sequence[ScoredWindow], quantiles: int) -> JudgeScore |
         quantiles: Number of activation quantiles for per-quantile recall breakdown.
     """
     judged = [w for w in windows if w.judged is not None]
+    # A window with no answer (a judge that skipped it) counts in no rate.
     pos = [w.judged for w in judged if w.label]
     neg = [w.judged for w in judged if not w.label]
     if not judged:
@@ -312,7 +316,31 @@ def judge_score(windows: Sequence[ScoredWindow], quantiles: int) -> JudgeScore |
         false_positive_rate=fpr,
         recall_by_quantile=by_q,
         weighted_specificity=weighted_specificity(judged),
+        auroc=probability_auroc(judged),
     )
+
+
+def probability_auroc(windows: Sequence[ScoredWindow]) -> float | None:
+    """Return the AUROC of the judge's probabilities, or ``None`` if one is missing (#14262).
+
+    Args:
+        windows: Judged windows, each with its label and optional probability.
+
+    Returns:
+        The AUROC, or ``None`` when a window has no probability or one label is missing.
+
+    Examples:
+        >>> W = lambda label, p: ScoredWindow(text="", tokens=[], activations=[],
+        ...                                   label=label, probability=p)
+        >>> probability_auroc([W(True, 0.9), W(False, 0.8)])
+        1.0
+        >>> probability_auroc([W(True, 0.9), W(False, None)]) is None
+        True
+    """
+    probs = [w.probability for w in windows]
+    if None in probs:
+        return None
+    return auroc([p for p in probs if p is not None], [w.label for w in windows])
 
 
 def auroc(scores: Sequence[float], labels: Sequence[bool]) -> float | None:
@@ -398,7 +426,7 @@ def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
             fuzzing: Whether labels check highlighted tokens rather than peak activity.
         """
         fresh = measure_windows(runner, [w.text for w in windows], unit)
-        pairs = zip(fresh, windows, strict=True)
+        pairs = zip(fresh, windows, strict=True)  # pragma: no mutate, equivalent: one per text
         # Preserve stored highlights so fuzzing labels check the exact marks the judge saw.
         fresh = [replace(f, highlighted=tuple(w.highlighted)) for f, w in pairs]
         return label_windows(
@@ -409,12 +437,15 @@ def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
             judged=[w.judged for w in windows],
             similarities=[w.similarity for w in windows],
             weights=[w.weight for w in windows],
+            probabilities=[w.probability for w in windows],
         )
 
+    # None for False is falsy too.
+    detection = redo(scores.detection_windows, False)  # pragma: no mutate, equivalent
     return finalize_scores(
         scores.model_copy(
             update={
-                "detection_windows": redo(scores.detection_windows, False),
+                "detection_windows": detection,
                 "fuzzing_windows": redo(scores.fuzzing_windows, True),
             }
         )

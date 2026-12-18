@@ -466,3 +466,33 @@ def _gb(n: int) -> str:
         n: Byte count to format.
     """
     return f"{n / 2**30:.1f} GB"
+
+
+def total_bytes(device: str) -> int | None:
+    """All the memory of ``device``, or ``None`` when it can't be read.
+
+    On a CUDA device that is the GPU's memory. Elsewhere it is RAM plus swap, to match
+    ``memory.available_bytes``.
+
+    Args:
+        device: Target execution device string.
+
+    Returns:
+        Total memory in bytes, or ``None`` when it can't be read.
+
+    Examples:
+        >>> import psutil
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setattr(psutil, "virtual_memory", lambda: type("M", (), {"total": 8}))
+        >>> mp.setattr(psutil, "swap_memory", lambda: type("S", (), {"total": 2}))
+        >>> total_bytes("cpu")
+        10
+    """
+    try:
+        if torch.device(device).type == "cuda":
+            return int(torch.cuda.mem_get_info(device)[1])
+        import psutil
+
+        return int(psutil.virtual_memory().total + psutil.swap_memory().total)
+    except Exception:  # psutil missing, an unsupported platform, or no CUDA
+        return None

@@ -24,6 +24,7 @@ import figures_default_on_decoding
 import figures_depth
 import figures_development
 import figures_development_late
+import figures_development_seeds
 import figures_dormant
 import figures_explanation_fixes
 import figures_fisher_keep
@@ -147,12 +148,19 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "late.svg": figures_development_late.figure(
                 _rows("neuron-development", "results.late.jsonl")
             ),
+            "seeds.svg": figures_development_seeds.figure(
+                _rows("neuron-development"), _rows("neuron-development", "results.seed1.jsonl")
+            ),
         },
         "explanation-guided-fixes": figures_explanation_fixes.build(
             _rows("explanation-guided-fixes")
         ),
         "below-the-line": figures_below_line.build(_rows("below-the-line")),
-        "fisher-keep": figures_fisher_keep.build(_rows("fisher-keep")),
+        "fisher-keep": figures_fisher_keep.build(
+            _rows("fisher-keep"),
+            _rows("fisher-keep", "pole-effects.jsonl"),
+            _rows("fisher-keep", "results.replication.jsonl"),
+        ),
         "gradient-routing-control": figures_gradient_routing.build(
             _rows("gradient-routing-control")
         ),

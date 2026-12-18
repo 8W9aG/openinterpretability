@@ -30,6 +30,7 @@ from openinterpretability.agents.proposer_line import (
     format_correlated,
     format_lens,
     format_near_misses,
+    format_token_change,
 )
 from openinterpretability.agents.proposer_method import PROPOSER_METHOD
 from openinterpretability.agents.proposer_profiles import (  # noqa: F401  (re-exported)
@@ -63,6 +64,7 @@ from openinterpretability.core.self_check import (
     SelfCheckDraft,
 )
 from openinterpretability.core.steering import OUTPUT_EFFECT_HELP
+from openinterpretability.core.token_change import TokenChange
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.lookahead import ablation_profile
 from openinterpretability.harness.units import Unit, max_strength, unit_of
@@ -173,6 +175,7 @@ class ProposerAgent(LLMAgent):
         histogram: Histogram | None = None,
         weak_sample: Sequence[ActivatingExample] = (),
         near_misses: NearMisses | None = None,
+        token_change: TokenChange | None = None,
     ) -> HypothesisDraft:
         """Ask the proposer for a hypothesis about ``identifier``.
 
@@ -197,6 +200,7 @@ class ProposerAgent(LLMAgent):
             histogram: Optional scan activation histogram used for active-share notes.
             weak_sample: Optional scan examples sampled from the weak activation band.
             near_misses: Optional corpus windows like the top examples, not strongly active.
+            token_change: Optional tokens whose logits move most when the unit is steered.
 
         Returns:
             Structured hypothesis draft, refined on the model when ``runner`` is given.
@@ -204,7 +208,7 @@ class ProposerAgent(LLMAgent):
         prompt = self.proposal_prompt(
             identifier, examples, lens, confounds, correlated, head_profile, attribution,
             dictionary_profile, first_token_floor, full_snippets, related, superposition_profile,
-            manifold, histogram, weak_sample, near_misses,
+            manifold, histogram, weak_sample, near_misses, token_change,
         )  # fmt: skip
         draft = self.structured(HypothesisDraft, prompt)
         if runner is not None and not self.model.startswith("external/"):
@@ -235,6 +239,7 @@ class ProposerAgent(LLMAgent):
         histogram: Histogram | None = None,
         weak_sample: Sequence[ActivatingExample] = (),
         near_misses: NearMisses | None = None,
+        token_change: TokenChange | None = None,
     ) -> str:
         """Return the task text that the proposer answers.
 
@@ -263,6 +268,7 @@ class ProposerAgent(LLMAgent):
             histogram: Optional scan activation histogram used for active-share notes.
             weak_sample: Optional scan examples sampled from the weak activation band.
             near_misses: Optional corpus windows like the top examples, not strongly active.
+            token_change: Optional tokens whose logits move most when the unit is steered.
 
         Returns:
             Prompt text with scan snippets, statistics, confounds and related notes.
@@ -291,6 +297,7 @@ class ProposerAgent(LLMAgent):
         prompt += format_near_misses(near_misses, examples)
         if lens is not None:
             prompt += format_lens(lens, identifier)
+        prompt += format_token_change(token_change, identifier)
         if confounds is not None:
             prompt += format_confounds(confounds) + pos_flag(confounds)
         prompt += wordnet.format_for_proposer(examples, wordnet.lexicon())

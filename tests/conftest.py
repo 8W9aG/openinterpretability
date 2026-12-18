@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import faulthandler
 import os
+import signal
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -86,11 +87,21 @@ def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 (pytest's hook si
     disk once (#7550). Use ``tmp_path`` (``getfixture("tmp_path")`` in a doctest) instead.
     Only the controller checks, after every xdist worker has finished.
 
+    An xdist worker ignores SIGINT from here on (#14218). This hook runs before the worker
+    tells the controller that it finished. Then the controller closes the worker's gateway,
+    and execnet sends the worker a SIGINT if the worker's code still runs 5 s later. The
+    worker's cleanup can take that long: pytest runs ``gc.collect()`` at unconfigure. The
+    SIGINT then stopped the cleanup with a ``KeyboardInterrupt``. execnet still ends a worker
+    that hangs, with ``os._exit()`` 10 s after the SIGINT.
+
     Args:
         session: The pytest session.
         exitstatus: Its status so far.
     """
-    if os.environ.get(TEMP_CHECK) != "1" or hasattr(session.config, "workerinput"):
+    if hasattr(session.config, "workerinput"):
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        return
+    if os.environ.get(TEMP_CHECK) != "1":
         return
     left = temp_leftovers(Path(tempfile.gettempdir()))
     if left:
@@ -576,6 +587,7 @@ def _whole_records(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", str(tmp_path / "rotations"))  # #3646
     monkeypatch.setenv("OPENINTERPRETABILITY_SLIM_CACHE", "0")  # keep test rows out of ~/.cache
     monkeypatch.setenv("OPENINTERPRETABILITY_PAGE_CACHE", "0")  # each build renders (#13791)
+    monkeypatch.setenv("OPENINTERPRETABILITY_ROW_CACHE", "0")  # each export loads records (#14151)
     monkeypatch.setenv("OPENINTERPRETABILITY_PDF_CACHE", "0")  # each build prints (#14053)
 
 

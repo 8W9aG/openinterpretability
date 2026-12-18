@@ -174,6 +174,7 @@ def reproduce(
         measurements_only=sample is not None,
         errata=load_errata(wiki_dir),
         new={p.resolve() for p in changed_records(wiki_dir, base_ref)} if base_ref else set(),
+        base_ref=base_ref or "HEAD",
     )
     results, unreached, signed = _check_all(reproducer, paths, in_actions, time_budget)
     failed = sum(bool(problems) for _, problems, _ in results)

@@ -39,6 +39,11 @@ class ScoredWindow(StrictModel):
         "marked tokens are exactly its active tokens (fuzzing)."
     )
     judged: bool | None = Field(default=None, description="The judge's answer.")
+    probability: UnitFloat | None = Field(
+        default=None,
+        description="The judge's probability that the answer is yes, when the judge gives "
+        "one (Jev, #14262). ``judged`` is this probability at the judge's fixed cut.",
+    )
     similarity: float | None = Field(
         default=None, description="Embedding: cosine between the explanation and the window."
     )
@@ -68,6 +73,12 @@ class JudgeScore(StrictModel):
         description="1 − the importance-weighted false-positive rate of the inactive windows "
         "that have a weight. It estimates the specificity of a uniform draw. None when no "
         "window has a weight (#3595).",
+    )
+    auroc: UnitFloat | None = Field(
+        default=None,
+        description="Area under the ROC curve of the judge's probabilities against the "
+        "labels (#14262). It ranks the windows when every answer falls on one side of the "
+        "cut. None when a judged window has no probability, or when one label is missing.",
     )
 
 

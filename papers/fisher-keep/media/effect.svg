@@ -1,0 +1,366 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 405" width="760" height="405" role="img">
+<title>A strip plot of the within-layer pole-effects percentile of 311 poles, in two rows: the 252 that keep their explanation on the instruct model and the 59 that fail. The failing poles sit a little to the right. The AUC is 0.422, and the null mean is 0.514.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.half{opacity:.55}</style>
+<rect class="bg" width="760" height="405" rx="10"/>
+<text x="20.0" y="30.0" class="title">Poles whose ablation costs more loss</text>
+<text x="20.0" y="53.0" class="title">fail a little more often</text>
+<text x="20.0" y="73.0" class="sub">Each mark is a passing pole of Qwen2.5-0.5B: its own estimated effect on the loss, as a percentile among</text>
+<text x="20.0" y="91.0" class="sub">the poles of its sign in its layer. AUC 0.422 against a within-layer null of 0.514 (p = 0.02). The ticks are medians.</text>
+<path class="grid" d="M90.0 135.0L90.0 305.0"/>
+<text x="90.0" y="320.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M250.0 135.0L250.0 305.0"/>
+<text x="250.0" y="320.0" class="small" text-anchor="middle">0.25</text>
+<path class="grid" d="M410.0 135.0L410.0 305.0"/>
+<text x="410.0" y="320.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M570.0 135.0L570.0 305.0"/>
+<text x="570.0" y="320.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M730.0 135.0L730.0 305.0"/>
+<text x="730.0" y="320.0" class="small" text-anchor="middle">1.00</text>
+<text x="410.0" y="336.0" class="small" text-anchor="middle">percentile of the pole&#x27;s estimated effect on the loss within its layer and sign</text>
+<text x="80.0" y="181.5" class="small" text-anchor="end">keeps (252)</text>
+<circle class="fc1 half" cx="91.3" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="93.4" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="93.8" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="98.7" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="99.7" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="103.2" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="103.7" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="106.6" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="108.6" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="108.8" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="109.7" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="111.6" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="112.0" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="113.0" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="113.2" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="116.5" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="118.0" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="119.5" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="119.7" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="124.0" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="128.6" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="130.0" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="134.9" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="138.4" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="147.9" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="150.7" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="151.1" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="151.6" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="151.9" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="152.9" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="153.4" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="155.9" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="156.1" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="156.9" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="160.4" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="165.4" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="166.9" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="166.9" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="174.1" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="177.5" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="182.4" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="188.3" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="188.4" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="192.0" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="195.3" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="200.0" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="201.5" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="201.7" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="205.2" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="208.6" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="208.7" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="208.8" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="214.6" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="215.2" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="218.4" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="219.1" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="220.0" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="221.9" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="226.1" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="226.7" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="227.1" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="227.3" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="229.5" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="230.3" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="234.8" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="237.3" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="238.3" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="239.8" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="240.4" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="246.7" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="248.5" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="257.0" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="258.3" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="258.3" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="258.5" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="261.1" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="262.4" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="262.7" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="269.9" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="271.9" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="273.5" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="275.3" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="275.8" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="276.9" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="278.5" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="280.7" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="281.1" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="281.9" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="283.2" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="283.3" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="292.0" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="298.7" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="299.8" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="302.4" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="302.8" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="305.2" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="307.5" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="312.5" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="313.6" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="320.8" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="321.2" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="321.4" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="330.3" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="330.7" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="331.4" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="332.9" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="339.1" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="345.8" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="346.6" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="348.1" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="348.9" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="349.7" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="351.8" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="353.2" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="359.8" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="360.6" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="364.7" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="368.1" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="373.6" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="374.1" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="383.2" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="385.3" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="387.7" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="393.4" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="394.0" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="396.5" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="399.5" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="407.7" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="410.5" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="411.1" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="413.1" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="422.3" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="424.8" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="425.9" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="426.4" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="429.7" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="429.9" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="429.9" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="438.1" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="439.7" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="440.6" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="441.1" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="449.4" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="449.8" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="450.3" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="461.1" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="466.5" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="467.2" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="479.7" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="479.9" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="487.2" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="492.6" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="494.0" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="494.7" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="500.9" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="502.6" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="503.4" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="504.0" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="504.8" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="513.4" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="514.6" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="515.7" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="517.2" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="517.3" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="518.8" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="520.5" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="520.6" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="523.0" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="526.3" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="529.0" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="531.3" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="537.5" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="538.9" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="539.8" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="543.8" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="549.8" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="555.0" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="562.1" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="564.8" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="567.2" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="568.0" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="570.9" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="572.6" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="575.4" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="577.2" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="581.0" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="582.3" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="587.1" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="590.8" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="591.0" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="591.2" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="596.8" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="599.4" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="600.1" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="600.4" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="600.5" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="600.5" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="614.7" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="615.6" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="619.8" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="623.8" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="632.5" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="633.0" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="637.7" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="639.5" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="640.2" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="641.0" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="642.6" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="643.7" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="646.0" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="646.6" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="649.9" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="650.8" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="651.8" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="652.7" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="655.6" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="658.1" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="658.7" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="660.8" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="660.9" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="662.5" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="663.8" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="665.8" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="666.6" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="668.0" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="668.4" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="670.3" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="673.1" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="673.9" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="675.6" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="675.8" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="675.9" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="676.0" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="679.3" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="681.8" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="685.9" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="687.9" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="688.3" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="691.7" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="694.6" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="696.8" cy="187.7" r="2.8"/>
+<circle class="fc1 half" cx="698.3" cy="167.3" r="2.8"/>
+<circle class="fc1 half" cx="700.9" cy="203.0" r="2.8"/>
+<circle class="fc1 half" cx="701.6" cy="182.6" r="2.8"/>
+<circle class="fc1 half" cx="702.8" cy="162.2" r="2.8"/>
+<circle class="fc1 half" cx="706.8" cy="197.9" r="2.8"/>
+<circle class="fc1 half" cx="711.4" cy="177.5" r="2.8"/>
+<circle class="fc1 half" cx="711.8" cy="157.1" r="2.8"/>
+<circle class="fc1 half" cx="717.2" cy="192.8" r="2.8"/>
+<circle class="fc1 half" cx="724.6" cy="172.4" r="2.8"/>
+<circle class="fc1 half" cx="728.9" cy="152.0" r="2.8"/>
+<circle class="fc1 half" cx="730.0" cy="187.7" r="2.8"/>
+<path class="line sc1" d="M398.0 141.8L398.0 213.2"/>
+<text x="80.0" y="266.5" class="small" text-anchor="end">fails (59)</text>
+<path class="fc2 half" d="M112.5 284.8L115.7 290.6L109.3 290.6Z"/>
+<path class="fc2 half" d="M159.6 264.4L162.8 270.2L156.4 270.2Z"/>
+<path class="fc2 half" d="M170.1 244.0L173.4 249.8L166.9 249.8Z"/>
+<path class="fc2 half" d="M172.8 279.7L176.0 285.5L169.6 285.5Z"/>
+<path class="fc2 half" d="M176.9 259.3L180.1 265.1L173.6 265.1Z"/>
+<path class="fc2 half" d="M191.3 238.9L194.6 244.7L188.1 244.7Z"/>
+<path class="fc2 half" d="M199.8 274.6L203.0 280.4L196.5 280.4Z"/>
+<path class="fc2 half" d="M221.7 254.2L225.0 260.0L218.5 260.0Z"/>
+<path class="fc2 half" d="M233.2 233.8L236.4 239.6L230.0 239.6Z"/>
+<path class="fc2 half" d="M244.0 269.5L247.2 275.3L240.8 275.3Z"/>
+<path class="fc2 half" d="M297.4 249.1L300.6 254.9L294.2 254.9Z"/>
+<path class="fc2 half" d="M299.5 284.8L302.7 290.6L296.3 290.6Z"/>
+<path class="fc2 half" d="M303.5 264.4L306.7 270.2L300.2 270.2Z"/>
+<path class="fc2 half" d="M312.8 244.0L316.0 249.8L309.6 249.8Z"/>
+<path class="fc2 half" d="M325.7 279.7L328.9 285.5L322.5 285.5Z"/>
+<path class="fc2 half" d="M326.4 259.3L329.6 265.1L323.1 265.1Z"/>
+<path class="fc2 half" d="M329.1 238.9L332.3 244.7L325.9 244.7Z"/>
+<path class="fc2 half" d="M334.9 274.6L338.1 280.4L331.7 280.4Z"/>
+<path class="fc2 half" d="M335.4 254.2L338.7 260.0L332.2 260.0Z"/>
+<path class="fc2 half" d="M356.8 233.8L360.0 239.6L353.5 239.6Z"/>
+<path class="fc2 half" d="M360.2 269.5L363.4 275.3L357.0 275.3Z"/>
+<path class="fc2 half" d="M405.2 249.1L408.4 254.9L402.0 254.9Z"/>
+<path class="fc2 half" d="M411.9 284.8L415.1 290.6L408.7 290.6Z"/>
+<path class="fc2 half" d="M417.2 264.4L420.4 270.2L414.0 270.2Z"/>
+<path class="fc2 half" d="M433.1 244.0L436.3 249.8L429.9 249.8Z"/>
+<path class="fc2 half" d="M441.5 279.7L444.7 285.5L438.3 285.5Z"/>
+<path class="fc2 half" d="M447.4 259.3L450.7 265.1L444.2 265.1Z"/>
+<path class="fc2 half" d="M457.6 238.9L460.8 244.7L454.4 244.7Z"/>
+<path class="fc2 half" d="M480.9 274.6L484.1 280.4L477.6 280.4Z"/>
+<path class="fc2 half" d="M491.8 254.2L495.0 260.0L488.6 260.0Z"/>
+<path class="fc2 half" d="M494.7 233.8L497.9 239.6L491.5 239.6Z"/>
+<path class="fc2 half" d="M498.2 269.5L501.5 275.3L495.0 275.3Z"/>
+<path class="fc2 half" d="M501.3 249.1L504.5 254.9L498.0 254.9Z"/>
+<path class="fc2 half" d="M507.8 284.8L511.1 290.6L504.6 290.6Z"/>
+<path class="fc2 half" d="M509.7 264.4L512.9 270.2L506.5 270.2Z"/>
+<path class="fc2 half" d="M527.3 244.0L530.5 249.8L524.1 249.8Z"/>
+<path class="fc2 half" d="M531.4 279.7L534.6 285.5L528.2 285.5Z"/>
+<path class="fc2 half" d="M538.6 259.3L541.9 265.1L535.4 265.1Z"/>
+<path class="fc2 half" d="M555.1 238.9L558.3 244.7L551.9 244.7Z"/>
+<path class="fc2 half" d="M558.4 274.6L561.6 280.4L555.2 280.4Z"/>
+<path class="fc2 half" d="M575.9 254.2L579.1 260.0L572.7 260.0Z"/>
+<path class="fc2 half" d="M578.1 233.8L581.3 239.6L574.9 239.6Z"/>
+<path class="fc2 half" d="M578.7 269.5L581.9 275.3L575.4 275.3Z"/>
+<path class="fc2 half" d="M578.8 249.1L582.0 254.9L575.6 254.9Z"/>
+<path class="fc2 half" d="M584.6 284.8L587.8 290.6L581.4 290.6Z"/>
+<path class="fc2 half" d="M591.8 264.4L595.0 270.2L588.6 270.2Z"/>
+<path class="fc2 half" d="M595.1 244.0L598.3 249.8L591.9 249.8Z"/>
+<path class="fc2 half" d="M638.1 279.7L641.4 285.5L634.9 285.5Z"/>
+<path class="fc2 half" d="M647.1 259.3L650.3 265.1L643.9 265.1Z"/>
+<path class="fc2 half" d="M649.7 238.9L652.9 244.7L646.5 244.7Z"/>
+<path class="fc2 half" d="M671.3 274.6L674.5 280.4L668.1 280.4Z"/>
+<path class="fc2 half" d="M693.7 254.2L696.9 260.0L690.5 260.0Z"/>
+<path class="fc2 half" d="M696.8 233.8L700.1 239.6L693.6 239.6Z"/>
+<path class="fc2 half" d="M704.2 269.5L707.4 275.3L701.0 275.3Z"/>
+<path class="fc2 half" d="M705.9 249.1L709.1 254.9L702.7 254.9Z"/>
+<path class="fc2 half" d="M713.0 284.8L716.2 290.6L709.8 290.6Z"/>
+<path class="fc2 half" d="M714.2 264.4L717.4 270.2L711.0 270.2Z"/>
+<path class="fc2 half" d="M717.0 244.0L720.2 249.8L713.8 249.8Z"/>
+<path class="fc2 half" d="M718.9 279.7L722.2 285.5L715.7 285.5Z"/>
+<path class="line sc2" d="M491.8 226.8L491.8 298.2"/>
+<circle class="fc1" cx="25.0" cy="353.0" r="5"/>
+<text x="35.0" y="357.0">keeps</text>
+<path class="fc2" d="M84.0 347.2L89.8 357.6L78.2 357.6Z"/>
+<text x="94.0" y="357.0">fails</text>
+</svg>

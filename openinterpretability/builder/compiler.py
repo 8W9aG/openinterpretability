@@ -48,14 +48,15 @@ from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
 from openinterpretability.builder.parquet_export import (
     export_draws,
-    export_registry,
     records_to_table,
 )
 from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.pole_scans import pole_scans
 from openinterpretability.builder.recent import recent_experiments
+from openinterpretability.builder.registry_apart import export_apart
 from openinterpretability.builder.registry_pii import scrub_experiments
 from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
+from openinterpretability.builder.row_cache import RowCache
 from openinterpretability.builder.sections import render_reference_pages, stats_for_pages
 from openinterpretability.builder.significance import P_USEFUL
 from openinterpretability.builder.sister_pages import render_sister_pages, sister_graphs
@@ -168,14 +169,14 @@ def compile_site(  # long-function: one line per build step, in the order they r
     # Statistics read the true text: build_tree counts near-duplicate probes, and the queries
     # group readings by explanation. Only what the site publishes is scrubbed. The two
     # exports run in the background while the pages render (labinacan.site.parallel).
+    row_cache = RowCache.open()  # each record's evidence columns from earlier builds (#14151)
     with phase("start stats, scrub, exports"):
         stats_result = in_background(
             lambda: _true_text_stats(experiments, draws, corpus_sources), jobs
         )
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
-        parquet = in_background(
-            lambda: export_registry(experiments, output_dir, corpus_sources), jobs
-        )
+        # In a spawned process: a fork held a copy of 1.6 GiB of the tree (registry_apart.py).
+        parquet = export_apart(experiments, output_dir, corpus_sources, jobs, row_cache)
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 

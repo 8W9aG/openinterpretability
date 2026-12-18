@@ -46,6 +46,16 @@ class EvidenceMissing(ValueError):
     """A record refers to a blob that neither the local store nor the dataset holds."""
 
 
+RECOVER = (
+    "run `open-interpretability evidence load-all --remote origin`,"
+    " or wait for the deploy to publish it"
+)
+"""The recovery step that the missing-blob error gives (#4252).
+
+A record that merged before the deploy published its blobs is still on its evidence branch.
+"""
+
+
 def offload_enabled() -> bool:
     """Whether new archived records are written slim: yes, unless the variable is ``0``.
 
@@ -303,7 +313,7 @@ def get(sha: str, root: Path | None = None, fetch: Fetch | None = None) -> bytes
         data = _from_branches(sha, root)
     if data is None:
         raise EvidenceMissing(
-            f"evidence blob {sha} is not in {root or store_dir()} or {EVIDENCE_REPO}"
+            f"evidence blob {sha} is not in {root or store_dir()} or {EVIDENCE_REPO}: {RECOVER}"
         )
     if sha256(data) != sha:
         raise EvidenceMissing(f"evidence blob {sha} has the wrong hash; the store holds a bad copy")
