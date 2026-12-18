@@ -475,3 +475,79 @@ def test_uniform_scores_say_so_and_have_no_weighted_specificity(flow):
     assert "weighted specificity" not in out
     scores = ExplanationScores.model_validate_json((flow.path / "score.scores.json").read_text())
     assert scores.inactive_sampling == "uniform" and scores.detection.weighted_specificity is None
+
+
+def test_judge_probabilities_reach_the_scores_and_their_auroc(flow):
+    """Jev's probabilities rank the windows when every answer is yes (#14262)."""
+    run("score", "--audit-file", "sub.json", "--corpus", "corpus.txt", "--seed", 3,
+        "--window-tokens", 8, "--quantiles", 2, "--per-quantile", 3,
+        "--emit-task", "score.task.json")  # fmt: skip
+    task = ScoringTask.model_validate_json((flow.path / "score.task.json").read_text())
+    n_det, n_fuz = len(task.detection), len(task.fuzzing)
+    # The judge says yes to every detection window, but with falling probabilities.
+    probs = [round(0.9 - 0.01 * i, 2) for i in range(n_det)]
+    every = list(range(1, n_det + 1))
+    answer = DetectionAnswer(active=every, probabilities=probs)
+    (flow.path / "score.detection.json").write_text(answer.model_dump_json())
+    (flow.path / "score.fuzzing.json").write_text(FuzzingAnswer(correct=[]).model_dump_json())
+    out = run("score", "--task", "score.task.json", "--judge-model", "external/judge",
+              "--embedding-model", "").output  # fmt: skip
+    scores = ExplanationScores.model_validate_json((flow.path / "score.scores.json").read_text())
+    assert [w.probability for w in scores.detection_windows] == probs
+    det = scores.detection
+    assert det.balanced_accuracy == 0.5  # every answer is yes
+    labels = [w.label for w in scores.detection_windows]
+    assert det.auroc == pytest.approx(auroc(probs, labels)) and f"AUROC {det.auroc:.2f}" in out
+    assert scores.fuzzing.auroc is None  # this judge gave no fuzzing probabilities
+    assert [w.probability for w in scores.fuzzing_windows] == [None] * n_fuz
+
+    # A count of probabilities that is not the count of texts is refused.
+    short = DetectionAnswer(active=every, probabilities=probs[:-1])
+    (flow.path / "score.detection.json").write_text(short.model_dump_json())
+    result = CliRunner().invoke(
+        cli, ["score", "--task", "score.task.json", "--judge-model", "external/judge",
+              "--embedding-model", ""],
+    )  # fmt: skip
+    assert result.exit_code != 0
+    assert f"detection answer gives {n_det - 1} probabilities, but there are {n_det} texts" in (
+        result.output
+    )
+
+
+def test_answers_hide_probabilities_from_the_judges_schema():
+    """An LLM judge reads the answer schema; only Jev gives probabilities (#14262)."""
+    for model in (DetectionAnswer, FuzzingAnswer):
+        assert "probabilities" not in json.dumps(model.model_json_schema())
+    assert DetectionAnswer(active=[1]).probabilities is None
+
+
+def test_probability_auroc_needs_a_probability_on_every_window():
+    windows = [_scored(True, True), _scored(False, True)]
+    with_p = [
+        w.model_copy(update={"probability": p}) for w, p in zip(windows, (0.6, 0.4), strict=True)
+    ]
+    assert judge_score(with_p, 1).auroc == 1.0
+    assert judge_score([with_p[0], windows[1]], 1).auroc is None
+    assert judge_score(windows, 1).auroc is None
+
+
+def test_remeasure_keeps_the_judges_probabilities(toy_runner):
+    threshold = _threshold(toy_runner)
+    sample = sample_heldout(toy_runner, CORPUS, UNIT, threshold, seed=1, window_tokens=8,
+                            quantiles=2, per_quantile=2)  # fmt: skip
+    windows = label_windows(sample.detection, threshold, sample.quantile_edges, fuzzing=False)
+    windows = [
+        w.model_copy(update={"judged": True, "probability": 0.9 if w.label else 0.4})
+        for w in windows
+    ]
+    scores = remeasure(
+        ExplanationScores(
+            slug=IDENT.slug, explanation="x", threshold=threshold, window_tokens=8, quantiles=2,
+            quantile_edges=sample.quantile_edges, seed=1, corpus="c", candidate_windows=1,
+            active_windows=1, detection_windows=windows,
+        ),
+        toy_runner,
+        UNIT,
+    )  # fmt: skip
+    assert [w.probability for w in scores.detection_windows] == [w.probability for w in windows]
+    assert scores.detection.balanced_accuracy == 0.5 and scores.detection.auroc == 1.0

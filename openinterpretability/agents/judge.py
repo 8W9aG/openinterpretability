@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.core.costs import ExperimentCosts
@@ -69,6 +70,9 @@ class DetectionAnswer(BaseModel):  # noqa: D101 (a docstring would join the JSON
         description="Numbers of the texts in which, going by the explanation, the neuron "
         "fires on at least one token. Leave out every other text."
     )
+    # Jev's probability for each text, in text order (#14262). Hidden from the schema
+    # that an LLM judge reads, because only Jev gives probabilities.
+    probabilities: SkipJsonSchema[list[float] | None] = None
 
 
 class FuzzingAnswer(BaseModel):  # noqa: D101 (a docstring would join the JSON schema that the agent reads)
@@ -76,6 +80,8 @@ class FuzzingAnswer(BaseModel):  # noqa: D101 (a docstring would join the JSON s
         description="Numbers of the texts whose marked tokens are exactly where, going by the "
         "explanation, the neuron fires. Leave out texts marked wrongly."
     )
+    # Jev's probability for each text, in text order (#14262); hidden as in DetectionAnswer.
+    probabilities: SkipJsonSchema[list[float] | None] = None
 
 
 def _show(tokens: Sequence[str], marked: Sequence[int] = ()) -> str:
@@ -175,11 +181,13 @@ class ExplanationJudge(LLMAgent):
         Returns:
             Structured detection answer listing 1-based active window numbers.
         """
-        from openinterpretability.agents.jev import is_jev_model, judge_windows
+        from openinterpretability.agents.jev import cut, is_jev_model, window_probabilities
 
         if is_jev_model(self.model):
-            active = judge_windows(self.model, explanation, windows, kind="detection", noun=noun)
-            return DetectionAnswer(active=active)
+            probs = window_probabilities(
+                self.model, explanation, windows, kind="detection", noun=noun
+            )
+            return DetectionAnswer(active=cut(probs, "detection"), probabilities=probs)
         prompt = self.detection_prompt(explanation, windows, noun)
         return self.structured(DetectionAnswer, prompt)
 
@@ -196,11 +204,13 @@ class ExplanationJudge(LLMAgent):
         Returns:
             Structured fuzzing answer listing 1-based window numbers with exact marks.
         """
-        from openinterpretability.agents.jev import is_jev_model, judge_windows
+        from openinterpretability.agents.jev import cut, is_jev_model, window_probabilities
 
         if is_jev_model(self.model):
-            correct = judge_windows(self.model, explanation, windows, kind="fuzzing", noun=noun)
-            return FuzzingAnswer(correct=correct)
+            probs = window_probabilities(
+                self.model, explanation, windows, kind="fuzzing", noun=noun
+            )
+            return FuzzingAnswer(correct=cut(probs, "fuzzing"), probabilities=probs)
         return self.structured(FuzzingAnswer, self.fuzzing_prompt(explanation, windows, noun))
 
 

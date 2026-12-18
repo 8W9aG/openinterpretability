@@ -2272,6 +2272,21 @@
    "additionalProperties": false,
    "description": "How well the judge's answers match the labels.\n\n``recall_by_quantile[q]`` is the share of positive windows in activation bin ``q``\nthat the judge got right. It is ``None`` when the bin had no positive windows. It\nshows the weak activations, which the top activations can otherwise hide.",
    "properties": {
+    "auroc": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Area under the ROC curve of the judge's probabilities against the labels (#14262). It ranks the windows when every answer falls on one side of the cut. None when a judged window has no probability, or when one label is missing.",
+     "title": "Auroc"
+    },
     "balanced_accuracy": {
      "maximum": 1.0,
      "minimum": 0.0,
@@ -4099,6 +4114,21 @@
      "description": "What a perfect judge answers: the window is active (detection), or its marked tokens are exactly its active tokens (fuzzing).",
      "title": "Label",
      "type": "boolean"
+    },
+    "probability": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The judge's probability that the answer is yes, when the judge gives one (Jev, #14262). ``judged`` is this probability at the judge's fixed cut.",
+     "title": "Probability"
     },
     "quantile": {
      "anyOf": [
