@@ -67,7 +67,7 @@ jobs:
           UV_NO_SYNC: "1"
         # The project's build under a memory cap (scripts/capped.sh), then the stylesheet
         # and the search index, as `make build` runs them.
-        run: make build BUILD_WRAPPER="scripts/capped.sh 6G 4G --"
+        run: make build BUILD_WRAPPER='$(CI_BUILD_WRAPPER)'
       - name: Check internal links and anchors
         shell: bash
         run: |
