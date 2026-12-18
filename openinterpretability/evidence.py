@@ -110,6 +110,7 @@ class ScanRequest:
         None  # a chosen unit's selection (openinterpretability/audit_options.py)
     )
     inverse: bool = False  # an inverse claim on a default-on pole (inverse_claims.py)
+    token_change: bool = False  # TokenChange evidence for the proposer (harness/token_change.py)
 
 
 def scan_evidence(runner, request: ScanRequest, scan_cache=None):

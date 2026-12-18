@@ -184,6 +184,7 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
         histogram=evidence.activation_histogram,
         weak_sample=evidence.weak_band_examples,
         near_misses=evidence.near_misses,
+        token_change=evidence.token_change,
     )
     prompt_path.write_text(ProposerAgent.render_prompt(HypothesisDraft, task, answer_path))
     click.echo(f"Unit: {evidence.identifier}")
@@ -195,10 +196,10 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
 @_audit_options
 def audit(  # long-function: a click command; ScanRequest takes one line per option
     model_name, layer, neuron, pole, head, feature, dictionary, superposition_file, unit,
-    random_pick, seed, corpus, max_tokens, sample_seed, top_k, full_snippets, window_tokens,
-    stride, use_scan_cache, selection, inverse, agent_model, contributor, evidence_out,
-    evidence_file, hypothesis_file, sister_file, sisters, reuse_file, superseded_file, out,
-    wiki_dir, mock_probes, mock_reviewer_model, device, dtype,
+    random_pick, seed, corpus, max_tokens, sample_seed, top_k, full_snippets, token_change,
+    window_tokens, stride, use_scan_cache, selection, inverse, agent_model, contributor,
+    evidence_out, evidence_file, hypothesis_file, sister_file, sisters, reuse_file,
+    superseded_file, out, wiki_dir, mock_probes, mock_reviewer_model, device, dtype,
 ):  # fmt: skip
     """Scan a unit, get a hypothesis, and write a submission.
 
@@ -230,6 +231,7 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
         sample_seed: Random seed for corpus sampling under ``--max-tokens``.
         top_k: Number of top activating examples to collect.
         full_snippets: Show the proposer full documents without windowing or deduplication.
+        token_change: Show the proposer the TokenChange tokens (#7334).
         window_tokens: Window size in tokens when scanning documents as windows.
         stride: Token step between overlapping scan windows.
         use_scan_cache: Read and write cached scan activations.
@@ -291,6 +293,7 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
             sample_seed=sample_seed,
             selection=selection,
             inverse=inverse,
+            token_change=token_change,
         )
         runner, evidence = scan_or_record(request, use_scan_cache, wiki_dir, device, reuse_file)
         related = proposer_context(evidence, wiki_dir, sisters, sister_file, superseded)
@@ -392,7 +395,8 @@ def load_answer(
 def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_file=None):
     """Load the model and scan, or reuse ``reuse_file``'s scan, recording any stop.
 
-    Then mine the near misses (:mod:`openinterpretability.near_misses`).
+    Then mine the near misses (:mod:`openinterpretability.near_misses`), and read the
+    TokenChange tokens when ``request`` asks for them.
 
     Args:
         request: ``ScanRequest`` describing the unit and corpus scan settings.
@@ -402,19 +406,23 @@ def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_
         reuse_file: Optional earlier scan file whose activations to reuse.
     """
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
+    from openinterpretability.evidence_lenses import with_token_change
     from openinterpretability.near_misses import with_near_misses
     from openinterpretability.scan_reuse import reuse_scan
 
     attn = "eager" if request.unit == "head" else None  # heads need attention patterns
     runner = _load_runner(request.model_name, device, request.dtype, None, attn)
     if reuse_file is not None and (reused := reuse_scan(reuse_file, request, runner)):
-        return runner, with_near_misses(runner, request, reused)
-    try:
-        evidence = scan_evidence(runner, request, open_scan_cache(use_scan_cache))
-    except Unauditable as exc:
-        record_draw(exc, selection(request.random_pick, request.selection) == "random", wiki_dir)
-        raise
-    return runner, with_near_misses(runner, request, evidence)
+        evidence = reused
+    else:
+        try:
+            evidence = scan_evidence(runner, request, open_scan_cache(use_scan_cache))
+        except Unauditable as exc:
+            random_draw = selection(request.random_pick, request.selection) == "random"
+            record_draw(exc, random_draw, wiki_dir)
+            raise
+    evidence = with_near_misses(runner, request, evidence)
+    return runner, with_token_change(runner, request, evidence)
 
 
 def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", runner=None):
@@ -450,6 +458,7 @@ def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", 
         histogram=evidence.activation_histogram,
         weak_sample=evidence.weak_band_examples,
         near_misses=evidence.near_misses,
+        token_change=evidence.token_change,
         **extra,
     )
     return agent, draft
