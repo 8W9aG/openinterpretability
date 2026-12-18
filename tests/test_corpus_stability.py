@@ -12,7 +12,17 @@ _SPEC = importlib.util.spec_from_file_location("corpus_stability", _SCRIPTS / "c
 cs = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(cs)
 
-ROOT = Path(__file__).parents[1]
+# The repository's root, from git. mutmut runs the tests from a copy in mutants/, and the
+# copy has no wiki/experiments (#14372). The root holds the record in both runs.
+ROOT = Path(
+    subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"],
+        cwd=Path(__file__).parent,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+)
 RECORD = "wiki/experiments/openai-community--gpt2/L6/N76-positive/20261102T015533Z.json"
 
 
