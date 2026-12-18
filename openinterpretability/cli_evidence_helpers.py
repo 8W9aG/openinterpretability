@@ -123,6 +123,15 @@ _AUDIT_WINDOW_OPTIONS = (
         },
     ),
     (
+        ("--token-change",),
+        {
+            "is_flag": True,
+            "help": "Steer the unit to a fixed next-token KL on 32 corpus prompts, and show "
+            "the proposer the tokens whose mean logits rise and fall most (TokenChange, "
+            "#7334). Off by default, for A/B comparison. A head gets none.",
+        },
+    ),
+    (
         ("--window-tokens",),
         {
             "type": click.IntRange(2),

@@ -22,6 +22,7 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     VocabularyLens,
 )
+from openinterpretability.core.token_change import TokenChange
 
 BROAD_SHARE = 0.03
 """A unit active on at least this share of its scan's tokens is broad (#8946). On records
@@ -290,4 +291,54 @@ def format_lens(lens: VocabularyLens, identifier: ComponentIdentifier) -> str:
         f"Logit lens (no transport): {', '.join(map(repr, lens.logit_promoted))}. "
         f"Lens agreement {lens.overlap:.0%}; peakedness (kurtosis) "
         f"{lens.jacobian_kurtosis:.1f}, where ~3 means no specific token set.\n"
+    )
+
+
+def format_token_change(change: TokenChange | None, identifier: ComponentIdentifier) -> str:
+    """Return the proposer's note on the tokens whose logits move most when the unit is steered.
+
+    Args:
+        change: The TokenChange evidence, or ``None`` when it was not measured.
+        identifier: Component being audited.
+
+    Returns:
+        One paragraph with the promoted and suppressed tokens and their mean logit change,
+        or ``""`` for ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> change = SimpleNamespace(
+        ...     target_kl=0.5, kl=0.49, prompts=32, prompt_tokens=32,
+        ...     promoted=["cat"], promoted_change=[1.25], suppressed=["dog"],
+        ...     suppressed_change=[-0.5],
+        ... )
+        >>> ident = SimpleNamespace(pole="positive", noun="neuron pole")
+        >>> print(format_token_change(change, ident), end="")
+        Tokens whose mean logit changes most when this pole is steered up (TokenChange:
+        an offset toward the pole at every position of 32 corpus prompts of 32 tokens, set
+        to a next-token KL of 0.49 nats, target 0.5). Rise: 'cat' (+1.25). Fall: 'dog' (-0.50).
+        >>> format_token_change(None, ident)
+        ''
+    """
+    if change is None:
+        return ""
+
+    def listed(tokens: Sequence[str], changes: Sequence[float]) -> str:
+        """Join each token with its mean logit change.
+
+        Args:
+            tokens: Decoded tokens.
+            changes: Each token's mean logit change, in the same order.
+        """
+        return ", ".join(f"{t!r} ({c:+.2f})" for t, c in zip(tokens, changes, strict=True))
+
+    # A neuron pole is "this pole"; any other unit is named by its noun, as in format_lens.
+    noun = "pole" if identifier.pole else identifier.noun
+    return (
+        f"Tokens whose mean logit changes most when this {noun} is steered up (TokenChange: "
+        f"an offset toward the {noun} at every position of {change.prompts} corpus prompts "
+        f"of {change.prompt_tokens} tokens, set to a next-token KL of {change.kl:.2f} nats, "
+        f"target {change.target_kl:g}). "
+        f"Rise: {listed(change.promoted, change.promoted_change)}. "
+        f"Fall: {listed(change.suppressed, change.suppressed_change)}.\n"
     )
