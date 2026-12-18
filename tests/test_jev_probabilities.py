@@ -42,7 +42,8 @@ def test_main_asks_again_and_reports_the_auroc(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", argv)
     jev_probabilities.main()
     # Only the stored answers are asked again; the other judge's score is not drawn.
-    assert [(a[0], a[2], len(a[3])) for a in asked] == [
+    # The calls run in threads, so their order is not fixed.
+    assert sorted((a[0], a[2], len(a[3])) for a in asked) == [
         (jev_probabilities.JUDGE, "detection", 4),
         (jev_probabilities.JUDGE, "fuzzing", 2),
     ]
