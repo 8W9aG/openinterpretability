@@ -70,6 +70,7 @@ from openinterpretability.core.self_check import (  # noqa: F401  (re-exported)
 from openinterpretability.core.specificity import WordnetSpecificity, WordStrength  # noqa: F401
 from openinterpretability.core.steering import OutputEffect, SteeringSamples
 from openinterpretability.core.strict import StrictModel, UnitFloat
+from openinterpretability.core.token_change import TokenChange
 from openinterpretability.core.vocabulary_lens import VocabularyLens
 from openinterpretability.core.wiring import Wiring, WiringEdge  # noqa: F401  (re-exported)
 
@@ -202,6 +203,7 @@ class ScanEvidence(StrictModel):
     # proposer prompt reads them, so a submission does not keep them.
     weak_band_examples: list[ActivatingExample] = Field(default_factory=list)
     near_misses: NearMisses | None = None  # near the top examples (#9208), for the prompt too
+    token_change: TokenChange | None = None  # --token-change (#7334), for the prompt only
     activation_histogram: Histogram | None = None
     first_token_floor: bool | None = None  # v0.8, see NeuronAuditSubmission
     provenance: ExperimentProvenance | None = None

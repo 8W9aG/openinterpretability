@@ -84,6 +84,8 @@ openinterpretability/harness/probe_steering.py::readout_scores  runs a model's f
 openinterpretability/harness/probe_steering.py::residual_tests  runs a model's forward passes
 openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model
 openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model runner; tests/test_kl_steering.py runs it on the toy model
+openinterpretability/harness/token_change.py::mean_logit_change  needs a model runner; tests/test_token_change.py runs it on the toy model
+openinterpretability/harness/token_change.py::token_change  needs a model runner; tests/test_token_change.py runs it on the toy model
 openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2
 openinterpretability/harness/steering_fluency.py::continuation_fluency  needs a model runner; tests/test_harness_steering.py runs it on the toy model
 openinterpretability/harness/steering_fluency.py::steering_fluency  needs a model runner; tests/test_harness_steering.py runs it through steering_samples on the toy model
