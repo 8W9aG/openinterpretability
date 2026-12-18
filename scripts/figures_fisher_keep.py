@@ -102,12 +102,26 @@ def keep(rows: list[dict]) -> Figure:
         f"same range, with similar medians. The AUC is {number(t['observed'], 3)}, and the null "
         f"mean is {number(t['null_mean'], 3)}.",
     )
+    _strip(fig, poles, lambda p: p["percentile"]["model"]["total"],
+           "percentile of the neuron's Fisher within its layer")
+    return fig
+
+
+def _strip(fig: Figure, poles: list[dict], read, title: str) -> None:
+    """Draw one row of marks for the poles that keep and one for those that fail.
+
+    Args:
+        fig: The figure. Its bottom is set below the legend.
+        poles: The pole rows.
+        read: Gives a pole's percentile.
+        title: The x axis's title.
+    """
     fig.motion += HALF
     panel = Panel(fig, (90, fig.body_top + 20, 640, 170), (0, 1), (0, 2))
     panel.grid_x([0, 0.25, 0.5, 0.75, 1], 2)
-    panel.x_title("percentile of the neuron's Fisher within its layer")
+    panel.x_title(title)
     for slot, (keeps, colour, label) in enumerate(OUTCOMES):
-        values = [p["percentile"]["model"]["total"] for p in poles if p["keeps"] is keeps]
+        values = [read(p) for p in poles if p["keeps"] is keeps]
         centre = 1.5 - slot
         fig.text(panel.left - 10, panel.y(centre) + 4, f"{label} ({len(values)})", "small", "end")
         for i, v in enumerate(sorted(values)):
@@ -119,6 +133,37 @@ def keep(rows: list[dict]) -> Figure:
     bottom = panel.top + panel.height + 52
     _legend(fig, bottom)
     fig.bottom = bottom
+
+
+def effect(rows: list[dict]) -> Figure:
+    """Each pole's within-layer pole-effects percentile, for the poles that keep and that fail.
+
+    Args:
+        rows: The rows of ``pole-effects.jsonl`` (#6128).
+
+    Returns:
+        The figure.
+    """
+    poles = [r for r in rows if r["table"] == "pole"]
+    t = next(r for r in rows if r["table"] == "test" and r["outcome"] == "keeps"
+             and r["statistic"] == "auc" and r["predictor"] == "effect")  # fmt: skip
+    fig = Figure(
+        ["Poles whose ablation costs more loss", "fail a little more often"],
+        [
+            "Each mark is a passing pole of Qwen2.5-0.5B: its own estimated effect on the loss, "
+            "as a percentile among",
+            f"the poles of its sign in its layer. AUC {number(t['observed'], 3)} against a "
+            f"within-layer null of {number(t['null_mean'], 3)} (p = {number(t['p'], 2)}). "
+            "The ticks are medians.",
+        ],
+        f"A strip plot of the within-layer pole-effects percentile of {len(poles)} poles, in "
+        f"two rows: the {sum(p['keeps'] for p in poles)} that keep their explanation on the "
+        f"instruct model and the {sum(not p['keeps'] for p in poles)} that fail. The failing "
+        f"poles sit a little to the right. The AUC is {number(t['observed'], 3)}, and the null "
+        f"mean is {number(t['null_mean'], 3)}.",
+    )
+    _strip(fig, poles, lambda p: p["percentile"]["effect"],
+           "percentile of the pole's estimated effect on the loss within its layer and sign")
     return fig
 
 
@@ -297,14 +342,15 @@ def kl(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+def build(rows: list[dict], effect_rows: list[dict]) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results.
+        effect_rows: The rows of ``pole-effects.jsonl`` (#6128).
 
     Returns:
         Each figure by its file name in ``media/``.
     """
     return {"keep.svg": keep(rows), "shuffles.svg": null(rows), "move.svg": move(rows),
-            "kl.svg": kl(rows)}  # fmt: skip
+            "kl.svg": kl(rows), "effect.svg": effect(effect_rows)}  # fmt: skip
