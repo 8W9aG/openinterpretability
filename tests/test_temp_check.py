@@ -55,14 +55,19 @@ def test_a_leftover_fails_the_session_on_the_controller(folder):
 
 
 def test_a_worker_or_a_run_without_the_check_does_not_check(folder, monkeypatch):
+    # Record the handlers that the hook sets, so that this worker keeps its own (#14218).
+    handlers = []
+    monkeypatch.setattr(conftest.signal, "signal", lambda *args: handlers.append(args))
     (folder / "tmpab12").mkdir()
     worker = _session(worker=True)
     conftest.pytest_sessionfinish(worker, 0)
     assert worker.exitstatus == pytest.ExitCode.OK
+    assert handlers == [(conftest.signal.SIGINT, conftest.signal.SIG_IGN)]  # only a worker
     monkeypatch.delenv(conftest.TEMP_CHECK)
     plain = _session()
     conftest.pytest_sessionfinish(plain, 0)
     assert plain.exitstatus == pytest.ExitCode.OK
+    assert len(handlers) == 1  # the controller keeps Ctrl+C
 
 
 def test_a_killed_child_leaves_its_temporary_files_in_tmp_path(folder, tmp_path):
