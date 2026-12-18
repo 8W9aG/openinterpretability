@@ -152,7 +152,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             _rows("explanation-guided-fixes")
         ),
         "below-the-line": figures_below_line.build(_rows("below-the-line")),
-        "fisher-keep": figures_fisher_keep.build(_rows("fisher-keep")),
+        "fisher-keep": figures_fisher_keep.build(
+            _rows("fisher-keep"), _rows("fisher-keep", "pole-effects.jsonl")
+        ),
         "gradient-routing-control": figures_gradient_routing.build(
             _rows("gradient-routing-control")
         ),
