@@ -45,6 +45,7 @@ from openinterpretability.harness.memory_helpers import (  # noqa: F401 - re-exp
     plan,
     stream_device,
     stream_device_map,
+    total_bytes,
     weights_bytes,
 )
 
@@ -130,11 +131,57 @@ def available_bytes(device: str | torch.device | None = None) -> int | None:
     try:
         if device.type == "cuda":
             return int(torch.cuda.mem_get_info(device)[0])
-        import psutil
-
-        return int(psutil.virtual_memory().available + psutil.swap_memory().free)
-    except Exception:  # psutil missing, an unsupported platform, or no CUDA
+    except Exception:  # no CUDA
         return None
+    from openinterpretability.core.heavy_lock import system_free_bytes
+
+    return system_free_bytes()
+
+
+def load_budget(model_name: str, dtype, revision: str | None, device: str):
+    """What a load of ``model_name`` needs on ``device``, and all the memory of ``device``.
+
+    The need is the one that the streaming decision uses (:func:`_plan_load`). The memory
+    cap (``core/heavy_lock.py``, ``memory_slot``) reads it.
+
+    Args:
+        model_name: Local checkpoint directory or Hugging Face model repository id.
+        dtype: Requested load dtype or ``"auto"``.
+        revision: Optional Git revision of ``model_name``.
+        device: Requested execution device string.
+
+    Returns:
+        The needed bytes and the total bytes. Each is ``None`` when it can't be read.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setattr("openinterpretability.harness.memory._need", lambda *a: 7)
+        >>> mp.setattr("openinterpretability.harness.memory.total_bytes", lambda d: 9)
+        >>> load_budget("org/model", "auto", None, "cpu")
+        (7, 9)
+    """
+    return _need(model_name, dtype, revision, device), total_bytes(device)
+
+
+def _need(model_name: str, dtype, revision: str | None, device: str) -> int | None:
+    """The weights of ``model_name`` at ``dtype`` plus the working margin, or ``None``.
+
+    It is ``None`` offline or for an unknown layout.
+
+    Args:
+        model_name: Local checkpoint directory or Hugging Face model repository id.
+        dtype: Requested load dtype or ``"auto"``.
+        revision: Optional Git revision of ``model_name``.
+        device: Requested execution device string.
+    """
+    with suppress(Exception):
+        snapshot = _snapshot(model_name, revision)
+        from transformers import AutoConfig
+
+        config = AutoConfig.from_pretrained(model_name, revision=revision)
+        weights = weights_bytes(snapshot, config, dtype)
+        return weights + working_margin(weights, device)
+    return None
 
 
 _budget_device = "cpu"  # where the last model was loaded: what available_bytes plans for
@@ -226,15 +273,7 @@ def _plan_load(model_name: str, dtype, revision: str | None, device: str = "cpu"
     mode = requested()
     if mode == "normal":
         return plan(mode, None, None)
-    need = None
-    # Offline, or an unknown layout: don't stream unless asked.
-    with suppress(Exception):
-        snapshot = _snapshot(model_name, revision)
-        from transformers import AutoConfig
-
-        config = AutoConfig.from_pretrained(model_name, revision=revision)
-        weights = weights_bytes(snapshot, config, dtype)
-        need = weights + working_margin(weights, device)
+    need = _need(model_name, dtype, revision, device)  # None: don't stream unless asked
     on_gpu = torch.device(device).type == "cuda"
     return plan(mode, need, available_bytes(device), "on the GPU" if on_gpu else "RAM and swap")
 
