@@ -69,7 +69,8 @@ def memory_cap() -> bool:
         >>> memory_cap(), enabled()
         (True, False)
     """
-    return os.environ.get(ENABLE_ENV, "").lower() == MEMORY_MODE
+    value = os.environ.get(ENABLE_ENV, "")  # pragma: no mutate, equivalent: unset is off
+    return value.lower() == MEMORY_MODE
 
 
 def lock_file() -> Path:
@@ -192,16 +193,16 @@ def wait_for_memory(
     """
     if need is None or (total is not None and need > total):
         return
-    told = False
-    while (available := free()) is not None and available < need:
-        if not told:
-            print(
-                f"Waiting for memory: the job needs {_gib(need)}, and {_gib(available)} is "
-                f"free ({ENABLE_ENV}={MEMORY_MODE}).",
-                file=sys.stderr,
-            )
-            told = True
+    available = free()
+    if available is not None and available < need:
+        print(
+            f"Waiting for memory: the job needs {_gib(need)}, and {_gib(available)} is "
+            f"free ({ENABLE_ENV}={MEMORY_MODE}).",
+            file=sys.stderr,
+        )
+    while available is not None and available < need:
         (sleep or time.sleep)(POLL_SECONDS)
+        available = free()
 
 
 @contextmanager

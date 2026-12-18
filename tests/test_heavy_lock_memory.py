@@ -27,9 +27,18 @@ def cap(tmp_path, monkeypatch):
 
 
 def frees(*values):
-    """A ``free`` reader that returns ``values`` in turn, then the last one again."""
+    """A ``free`` reader that returns ``values`` in turn, and fails when they run out.
+
+    A wait that reads the free memory more often than the test expects then fails at once,
+    and does not loop for ever.
+    """
     left = list(values)
-    return lambda: left.pop(0) if len(left) > 1 else left[0]
+
+    def free():
+        assert left, "read the free memory more often than expected"
+        return left.pop(0)
+
+    return free
 
 
 @pytest.mark.parametrize(
@@ -71,7 +80,7 @@ def test_the_default_sleep_is_time_sleep(monkeypatch):
 )
 def test_a_job_that_cannot_be_judged_or_would_wait_forever_goes_ahead(need, total, free):
     sleeps = []
-    heavy_lock.wait_for_memory(need, total, lambda: free, sleeps.append)
+    heavy_lock.wait_for_memory(need, total, frees(free), sleeps.append)
     assert sleeps == []
 
 
@@ -125,7 +134,8 @@ def test_make_test_waits_for_its_fixed_need_and_its_children_skip(cap, monkeypat
         seen.append((need, total, free))
 
     monkeypatch.setattr(heavy_lock, "wait_for_memory", wait)
-    child = f"import os, sys; sys.exit(7 if os.environ.get({heavy_lock.HELD_ENV!r}) else 1)"
+    held = f"os.environ.get({heavy_lock.HELD_ENV!r}) == str(os.getppid())"
+    child = f"import os, sys; sys.exit(7 if {held} else 1)"
     assert heavy_lock.main([sys.executable, "-c", child]) == 7
     assert seen == [(heavy_lock.TEST_NEED_BYTES, None, heavy_lock.system_free_bytes)]
     assert heavy_lock.HELD_ENV not in os.environ
@@ -187,14 +197,15 @@ def test_the_need_is_weights_plus_margin_or_none(local_gpt2, tmp_path):
 
 
 def test_a_model_load_waits_in_its_slot(local_gpt2, cap, monkeypatch, capsys):
-    from openinterpretability import cli as cli_module, runner_cache
+    from openinterpretability import cli as cli_module
+    from openinterpretability import runner_cache
 
     # A runner cache left on by an earlier pytest run in this process would skip the load.
     monkeypatch.setattr(runner_cache, "_runners", None)
     sleeps = []
     monkeypatch.setattr(heavy_lock.time, "sleep", sleeps.append)
     monkeypatch.setattr(memory, "load_budget", lambda *a: (2**40, None))
-    free = frees(0, 2**41)
+    free = frees(0, 2**41, 2**41)  # the slot reads it twice, and the streaming decision once
     monkeypatch.setattr(memory, "available_bytes", lambda device=None: free())
     runner = cli_module._load_runner(local_gpt2, "cpu", "float32")
     assert runner.n_layers == 2 and sleeps == [heavy_lock.POLL_SECONDS]
