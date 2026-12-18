@@ -1,11 +1,11 @@
 {
   "model": "EleutherAI/pythia-70m",
-  "slug": "EleutherAI--pythia-70m/L4/N1463-positive",
-  "layer": 4,
-  "index": 1463,
-  "pole": "positive",
-  "rank": 11,
-  "gain": 0.0118,
+  "slug": "EleutherAI--pythia-70m/L2/N175-negative",
+  "layer": 2,
+  "index": 175,
+  "pole": "negative",
+  "rank": 271,
+  "gain": 0.0048,
   "issue": 13533,
   "note": "Patched-model coverage plan (target 0.8) of the copy-family fix: 1 of 25 sampled prompts below 80% need it (#13533)",
   "selection": "attribution"
