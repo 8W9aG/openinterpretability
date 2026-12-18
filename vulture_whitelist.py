@@ -336,3 +336,4 @@ shard_matrix  # called by the record-changes job in .github/workflows/ci.yml (#1
 reproducible_command  # unused function (openinterpretability/cli_fix_reproduce.py:13)
 promote_command  # unused function (openinterpretability/cli_fix_promote.py:13)
 _.stopped_footprint  # FixRecord, read by the template fix.html (core/fix_records.py, #13532)
+EVIDENCE_COLUMNS  # the tests check evidence_columns against it (builder/parquet_rows.py, #14151)
