@@ -46,7 +46,7 @@ Bold marks a failed test: a mean change of zero or above.
 
 The rest of the scores above chance are noise: 20 draws can miss a small fall when a judge is only just above chance. At p = 0.5, 99% of detection scores above chance fall under missing labels, and 96% under extra labels.
 
-**A quarter of stored scores are at or below chance.** 540 of 2,041 detection scores and 580 of 1,926 fuzzing scores have a judge whose recall is not above its false-positive rate. A perturbation can't lower a score that is already at chance, so these scores can't show a wrong explanation either. On such a score, a good explanation and a bad one get the same number.
+**A quarter of stored scores are at or below chance.** 540 of 2,041 detection scores and 580 of 1,926 fuzzing scores have a judge whose recall is not above its false-positive rate. A perturbation can't lower a score that is already at chance, so these scores can't show a wrong explanation either. On such a score, a good explanation and a bad one get the same number. `score-chance.md` (#3600) finds why: on most of them, the judge gave the same answer to every window.
 
 ## What this means
 

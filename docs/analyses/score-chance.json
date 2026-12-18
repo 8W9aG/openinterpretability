@@ -1,0 +1,179 @@
+{
+ "records": 8227,
+ "detection": {
+  "all": {
+   "scores": 8070,
+   "at_chance": 2488,
+   "share": 0.308,
+   "causes": {"uniform": 1341, "few_active": 88, "mixed": 1059}
+  },
+  "judge": {
+   "typesafe/jev-latest": {"scores": 3735, "at_chance": 1419, "share": 0.38, "causes": {"uniform": 769, "few_active": 10, "mixed": 640}},
+   "external/deepseek-flash": {"scores": 1637, "at_chance": 285, "share": 0.174, "causes": {"uniform": 132, "few_active": 19, "mixed": 134}},
+   "external/muse-spark-1.3": {"scores": 1335, "at_chance": 331, "share": 0.248, "causes": {"uniform": 170, "few_active": 18, "mixed": 143}},
+   "external/claude-haiku-5-5": {"scores": 927, "at_chance": 241, "share": 0.26, "causes": {"uniform": 149, "few_active": 7, "mixed": 85}},
+   "external/muse-spark-1.3-contributor": {"scores": 335, "at_chance": 183, "share": 0.546, "causes": {"uniform": 100, "few_active": 32, "mixed": 51}},
+   "other": {"scores": 78, "at_chance": 25, "share": 0.321, "causes": {"uniform": 19, "few_active": 1, "mixed": 5}},
+   "external/deepseek-flash[1m]": {"scores": 23, "at_chance": 4, "share": 0.174, "causes": {"uniform": 2, "few_active": 1, "mixed": 1}}
+  },
+  "protocol": {
+   "0.11": {"scores": 2618, "at_chance": 1057, "share": 0.404, "causes": {"uniform": 593, "few_active": 4, "mixed": 460}},
+   "0.10": {"scores": 2158, "at_chance": 547, "share": 0.253, "causes": {"uniform": 306, "few_active": 9, "mixed": 232}},
+   "0.8": {"scores": 1396, "at_chance": 328, "share": 0.235, "causes": {"uniform": 166, "few_active": 44, "mixed": 118}},
+   "0.12": {"scores": 920, "at_chance": 284, "share": 0.309, "causes": {"uniform": 126, "few_active": 11, "mixed": 147}},
+   "0.7": {"scores": 674, "at_chance": 217, "share": 0.322, "causes": {"uniform": 125, "few_active": 18, "mixed": 74}},
+   "0.9": {"scores": 278, "at_chance": 50, "share": 0.18, "causes": {"uniform": 23, "few_active": 1, "mixed": 26}},
+   "0.6": {"scores": 23, "at_chance": 5, "share": 0.217, "causes": {"uniform": 2, "few_active": 1, "mixed": 2}},
+   "0.5": {"scores": 3, "at_chance": 0, "share": 0.0, "causes": {"uniform": 0, "few_active": 0, "mixed": 0}}
+  },
+  "model": {
+   "EleutherAI/pythia-70m": {"scores": 4595, "at_chance": 1637, "share": 0.356, "causes": {"uniform": 886, "few_active": 0, "mixed": 751}},
+   "Qwen/Qwen2.5-0.5B": {"scores": 1610, "at_chance": 440, "share": 0.273, "causes": {"uniform": 233, "few_active": 54, "mixed": 153}},
+   "openai-community/gpt2": {"scores": 1213, "at_chance": 275, "share": 0.227, "causes": {"uniform": 150, "few_active": 9, "mixed": 116}},
+   "Qwen/Qwen2.5-1.5B": {"scores": 523, "at_chance": 113, "share": 0.216, "causes": {"uniform": 65, "few_active": 19, "mixed": 29}},
+   "Qwen/Qwen2.5-3B": {"scores": 77, "at_chance": 17, "share": 0.221, "causes": {"uniform": 6, "few_active": 6, "mixed": 5}},
+   "stanford-crfm/arwen-gpt2-medium-x21": {"scores": 52, "at_chance": 6, "share": 0.115, "causes": {"uniform": 1, "few_active": 0, "mixed": 5}}
+  },
+  "depth": {
+   "late": {"scores": 2916, "at_chance": 800, "share": 0.274, "causes": {"uniform": 473, "few_active": 33, "mixed": 294}},
+   "early": {"scores": 2734, "at_chance": 933, "share": 0.341, "causes": {"uniform": 462, "few_active": 24, "mixed": 447}},
+   "middle": {"scores": 2420, "at_chance": 755, "share": 0.312, "causes": {"uniform": 406, "few_active": 31, "mixed": 318}}
+  },
+  "pole": {
+   "positive": {"scores": 6708, "at_chance": 2025, "share": 0.302, "causes": {"uniform": 1042, "few_active": 47, "mixed": 936}},
+   "negative": {"scores": 1362, "at_chance": 463, "share": 0.34, "causes": {"uniform": 299, "few_active": 41, "mixed": 123}}
+  },
+  "status": {
+   "NEEDS_REVISION": {"scores": 4450, "at_chance": 1438, "share": 0.323, "causes": {"uniform": 750, "few_active": 36, "mixed": 652}},
+   "VERIFIED": {"scores": 2136, "at_chance": 473, "share": 0.221, "causes": {"uniform": 281, "few_active": 6, "mixed": 186}},
+   "REJECTED": {"scores": 1484, "at_chance": 577, "share": 0.389, "causes": {"uniform": 310, "few_active": 46, "mixed": 221}}
+  },
+  "month": {
+   "2026-12": {"scores": 4115, "at_chance": 1522, "share": 0.37, "causes": {"uniform": 822, "few_active": 16, "mixed": 684}},
+   "2026-11": {"scores": 2957, "at_chance": 633, "share": 0.214, "causes": {"uniform": 334, "few_active": 28, "mixed": 271}},
+   "2026-10": {"scores": 998, "at_chance": 333, "share": 0.334, "causes": {"uniform": 185, "few_active": 44, "mixed": 104}}
+  },
+  "cause": {
+   "mixed": {"scores": 6056, "at_chance": 1059, "share": 0.175, "causes": {"uniform": 0, "few_active": 0, "mixed": 1059}},
+   "uniform": {"scores": 1341, "at_chance": 1341, "share": 1.0, "causes": {"uniform": 1341, "few_active": 0, "mixed": 0}},
+   "few_active": {"scores": 673, "at_chance": 88, "share": 0.131, "causes": {"uniform": 0, "few_active": 88, "mixed": 0}}
+  },
+  "answer": {
+   "both": {"scores": 6729, "at_chance": 1147, "share": 0.17, "causes": {"uniform": 0, "few_active": 88, "mixed": 1059}},
+   "yes": {"scores": 927, "at_chance": 927, "share": 1.0, "causes": {"uniform": 927, "few_active": 0, "mixed": 0}},
+   "no": {"scores": 414, "at_chance": 414, "share": 1.0, "causes": {"uniform": 414, "few_active": 0, "mixed": 0}}
+  },
+  "uniform_by_judge": {
+   "typesafe/jev-latest": {"scores": 3735, "all_yes": 758, "all_no": 11},
+   "external/deepseek-flash": {"scores": 1637, "all_yes": 41, "all_no": 91},
+   "external/muse-spark-1.3": {"scores": 1335, "all_yes": 34, "all_no": 136},
+   "external/claude-haiku-5-5": {"scores": 927, "all_yes": 26, "all_no": 123},
+   "external/muse-spark-1.3-contributor": {"scores": 335, "all_yes": 61, "all_no": 39},
+   "other": {"scores": 78, "all_yes": 6, "all_no": 13},
+   "external/deepseek-flash[1m]": {"scores": 23, "all_yes": 1, "all_no": 1}
+  },
+  "noise": {
+   "scores": 6056,
+   "observed_at_chance": 1059,
+   "observed_share": 0.175,
+   "expected_share": 0.103
+  }
+ },
+ "fuzzing": {
+  "all": {
+   "scores": 7989,
+   "at_chance": 3033,
+   "share": 0.38,
+   "causes": {"uniform": 2265, "few_active": 53, "mixed": 715}
+  },
+  "judge": {
+   "typesafe/jev-latest": {"scores": 3776, "at_chance": 1696, "share": 0.449, "causes": {"uniform": 1277, "few_active": 13, "mixed": 406}},
+   "external/deepseek-flash": {"scores": 1578, "at_chance": 327, "share": 0.207, "causes": {"uniform": 202, "few_active": 16, "mixed": 109}},
+   "external/muse-spark-1.3": {"scores": 1309, "at_chance": 515, "share": 0.393, "causes": {"uniform": 410, "few_active": 10, "mixed": 95}},
+   "external/claude-haiku-5-5": {"scores": 920, "at_chance": 312, "share": 0.339, "causes": {"uniform": 265, "few_active": 4, "mixed": 43}},
+   "external/muse-spark-1.3-contributor": {"scores": 307, "at_chance": 147, "share": 0.479, "causes": {"uniform": 84, "few_active": 9, "mixed": 54}},
+   "other": {"scores": 74, "at_chance": 28, "share": 0.378, "causes": {"uniform": 22, "few_active": 1, "mixed": 5}},
+   "external/deepseek-flash[1m]": {"scores": 25, "at_chance": 8, "share": 0.32, "causes": {"uniform": 5, "few_active": 0, "mixed": 3}}
+  },
+  "protocol": {
+   "0.11": {"scores": 2664, "at_chance": 1210, "share": 0.454, "causes": {"uniform": 923, "few_active": 5, "mixed": 282}},
+   "0.10": {"scores": 2166, "at_chance": 768, "share": 0.355, "causes": {"uniform": 587, "few_active": 6, "mixed": 175}},
+   "0.8": {"scores": 1314, "at_chance": 391, "share": 0.298, "causes": {"uniform": 284, "few_active": 18, "mixed": 89}},
+   "0.12": {"scores": 907, "at_chance": 378, "share": 0.417, "causes": {"uniform": 285, "few_active": 12, "mixed": 81}},
+   "0.7": {"scores": 641, "at_chance": 199, "share": 0.31, "causes": {"uniform": 119, "few_active": 9, "mixed": 71}},
+   "0.9": {"scores": 274, "at_chance": 81, "share": 0.296, "causes": {"uniform": 63, "few_active": 3, "mixed": 15}},
+   "0.6": {"scores": 20, "at_chance": 6, "share": 0.3, "causes": {"uniform": 4, "few_active": 0, "mixed": 2}},
+   "0.5": {"scores": 3, "at_chance": 0, "share": 0.0, "causes": {"uniform": 0, "few_active": 0, "mixed": 0}}
+  },
+  "model": {
+   "EleutherAI/pythia-70m": {"scores": 4691, "at_chance": 2064, "share": 0.44, "causes": {"uniform": 1585, "few_active": 1, "mixed": 478}},
+   "Qwen/Qwen2.5-0.5B": {"scores": 1476, "at_chance": 450, "share": 0.305, "causes": {"uniform": 298, "few_active": 30, "mixed": 122}},
+   "openai-community/gpt2": {"scores": 1249, "at_chance": 352, "share": 0.282, "causes": {"uniform": 267, "few_active": 0, "mixed": 85}},
+   "Qwen/Qwen2.5-1.5B": {"scores": 449, "at_chance": 131, "share": 0.292, "causes": {"uniform": 101, "few_active": 16, "mixed": 14}},
+   "Qwen/Qwen2.5-3B": {"scores": 72, "at_chance": 19, "share": 0.264, "causes": {"uniform": 8, "few_active": 6, "mixed": 5}},
+   "stanford-crfm/arwen-gpt2-medium-x21": {"scores": 52, "at_chance": 17, "share": 0.327, "causes": {"uniform": 6, "few_active": 0, "mixed": 11}}
+  },
+  "depth": {
+   "late": {"scores": 2860, "at_chance": 1062, "share": 0.371, "causes": {"uniform": 770, "few_active": 22, "mixed": 270}},
+   "early": {"scores": 2741, "at_chance": 1085, "share": 0.396, "causes": {"uniform": 836, "few_active": 11, "mixed": 238}},
+   "middle": {"scores": 2388, "at_chance": 886, "share": 0.371, "causes": {"uniform": 659, "few_active": 20, "mixed": 207}}
+  },
+  "pole": {
+   "positive": {"scores": 6586, "at_chance": 2414, "share": 0.367, "causes": {"uniform": 1766, "few_active": 29, "mixed": 619}},
+   "negative": {"scores": 1403, "at_chance": 619, "share": 0.441, "causes": {"uniform": 499, "few_active": 24, "mixed": 96}}
+  },
+  "status": {
+   "NEEDS_REVISION": {"scores": 4405, "at_chance": 1724, "share": 0.391, "causes": {"uniform": 1298, "few_active": 19, "mixed": 407}},
+   "VERIFIED": {"scores": 2091, "at_chance": 583, "share": 0.279, "causes": {"uniform": 444, "few_active": 9, "mixed": 130}},
+   "REJECTED": {"scores": 1493, "at_chance": 726, "share": 0.486, "causes": {"uniform": 523, "few_active": 25, "mixed": 178}}
+  },
+  "month": {
+   "2026-12": {"scores": 4148, "at_chance": 1840, "share": 0.444, "causes": {"uniform": 1385, "few_active": 18, "mixed": 437}},
+   "2026-11": {"scores": 2902, "at_chance": 881, "share": 0.304, "causes": {"uniform": 678, "few_active": 22, "mixed": 181}},
+   "2026-10": {"scores": 939, "at_chance": 312, "share": 0.332, "causes": {"uniform": 202, "few_active": 13, "mixed": 97}}
+  },
+  "cause": {
+   "mixed": {"scores": 5261, "at_chance": 715, "share": 0.136, "causes": {"uniform": 0, "few_active": 0, "mixed": 715}},
+   "uniform": {"scores": 2265, "at_chance": 2265, "share": 1.0, "causes": {"uniform": 2265, "few_active": 0, "mixed": 0}},
+   "few_active": {"scores": 463, "at_chance": 53, "share": 0.114, "causes": {"uniform": 0, "few_active": 53, "mixed": 0}}
+  },
+  "answer": {
+   "both": {"scores": 5724, "at_chance": 768, "share": 0.134, "causes": {"uniform": 0, "few_active": 53, "mixed": 715}},
+   "yes": {"scores": 1266, "at_chance": 1266, "share": 1.0, "causes": {"uniform": 1266, "few_active": 0, "mixed": 0}},
+   "no": {"scores": 999, "at_chance": 999, "share": 1.0, "causes": {"uniform": 999, "few_active": 0, "mixed": 0}}
+  },
+  "uniform_by_judge": {
+   "typesafe/jev-latest": {"scores": 3776, "all_yes": 1259, "all_no": 18},
+   "external/deepseek-flash": {"scores": 1578, "all_yes": 4, "all_no": 198},
+   "external/muse-spark-1.3": {"scores": 1309, "all_yes": 0, "all_no": 410},
+   "external/claude-haiku-5-5": {"scores": 920, "all_yes": 0, "all_no": 265},
+   "external/muse-spark-1.3-contributor": {"scores": 307, "all_yes": 1, "all_no": 83},
+   "other": {"scores": 74, "all_yes": 0, "all_no": 22},
+   "external/deepseek-flash[1m]": {"scores": 25, "all_yes": 2, "all_no": 3}
+  },
+  "noise": {
+   "scores": 5261,
+   "observed_at_chance": 715,
+   "observed_share": 0.136,
+   "expected_share": 0.101
+  }
+ },
+ "repeat": {
+  "detection": {
+   "records": 200,
+   "seed_0_at_chance": 38,
+   "seed_1_also": 22,
+   "seed_1_at_chance": 30,
+   "stored_at_chance": {"uniform": {"records": 15, "both_seeds_at_chance": 5, "one_seed_at_chance": 7}, "few_active": {"records": 3, "both_seeds_at_chance": 2, "one_seed_at_chance": 0}, "mixed": {"records": 6, "both_seeds_at_chance": 0, "one_seed_at_chance": 1}},
+   "stored_above_chance": {"records": 139, "both_seeds_at_chance": 9, "one_seed_at_chance": 13}
+  },
+  "fuzzing": {
+   "records": 188,
+   "seed_0_at_chance": 34,
+   "seed_1_also": 17,
+   "seed_1_at_chance": 27,
+   "stored_at_chance": {"uniform": {"records": 20, "both_seeds_at_chance": 6, "one_seed_at_chance": 5}, "few_active": {"records": 0, "both_seeds_at_chance": 0, "one_seed_at_chance": 0}, "mixed": {"records": 13, "both_seeds_at_chance": 2, "one_seed_at_chance": 4}},
+   "stored_above_chance": {"records": 121, "both_seeds_at_chance": 5, "one_seed_at_chance": 14}
+  }
+ }
+}
