@@ -64,7 +64,9 @@ def test_prompts_skip_short_texts_cut_long_ones_and_stop_at_n(toy_runner):
 def test_the_mean_change_is_zero_at_offset_zero_and_matches_a_hand_count(toy_runner):
     unit = NeuronUnit(pole())
     prompts = change_prompts(toy_runner, TEXTS, length=6)
-    assert mean_logit_change(toy_runner, unit, prompts, 0.0).abs().max() == 0
+    # Two rows of one batch can differ in the last bits on some CPUs, so not exactly 0.
+    zero = mean_logit_change(toy_runner, unit, prompts, 0.0)
+    torch.testing.assert_close(zero, torch.zeros_like(zero))
     got = mean_logit_change(toy_runner, unit, prompts, 3.0)
     want = torch.zeros_like(got)
     for ids in prompts:
