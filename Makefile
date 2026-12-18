@@ -11,7 +11,7 @@ BUILD_COMMAND = $(BUILD_WRAPPER) uv run open-interpretability build --wiki-dir $
 # The memory cap of the site build in CI (scripts/capped.sh CAP WARN, #4592). The deploy,
 # the nightly build-equality and the links check pass it as BUILD_WRAPPER='$(CI_BUILD_WRAPPER)'.
 # With 2G of swap (CAPPED_SWAP) it uses 12G of the runner's 16 GB. The build peaked at
-# 5.9 GiB on 2026-12-18 and grows with the registry, so the old 6G cap stopped it (#14370).
+# 5.9 GiB on 2026-12-18 and grows with the records, so the old 6G cap stopped it (#14370).
 CI_BUILD_WRAPPER := scripts/capped.sh 10G 8G --
 CACHE_DIR_COMMAND = uv run python -c \
 	"from openinterpretability.core.legacy_names import cache_base; print(cache_base())"

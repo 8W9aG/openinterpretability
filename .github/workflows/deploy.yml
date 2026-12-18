@@ -154,7 +154,7 @@ jobs:
         # once with an out-of-memory error. With no cap, the kernel killed the runner agent
         # too, and the run hung for about 45 minutes with no reason in the log.
         # The build holds each record slim and streams the Parquet (#4652). Its peak grows
-        # with the registry: 2.8-2.9 GiB on 2026-11-18, 5.9 GiB on 2026-12-18, when the old
+        # with the records: 2.8-2.9 GiB on 2026-11-18, 5.9 GiB on 2026-12-18, when the old
         # 6G cap stopped a deploy (#14370). The warning shows when the cap gets close.
         run: make build BUILD_WRAPPER='$(CI_BUILD_WRAPPER)'
       - name: Save the project's cache
