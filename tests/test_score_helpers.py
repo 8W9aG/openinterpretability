@@ -60,6 +60,54 @@ def test_score_task_keeps_the_corpus_hash(monkeypatch):
     assert (scores.corpus_sha256, scores.inactive_sampling) == ("abc", "uniform")
 
 
+def test_score_task_embeds_and_reads_both_answers(monkeypatch, capsys):
+    """The encoder name reaches the scores, and a bad fuzzing answer names fuzzing (#14262)."""
+    monkeypatch.setattr(helpers, "_measure", lambda scores, runner, unit: scores)
+    monkeypatch.setattr("openinterpretability.harness.units.submission_unit", lambda t: None)
+    encoders = []
+    monkeypatch.setattr(f"{ES}.embedding_similarities", lambda m, e, t: encoders.append(m) or [])
+    task = SimpleNamespace(
+        identifier=SimpleNamespace(slug="u"), explanation="e", threshold=1.0, window_tokens=8,
+        quantiles=2, quantile_edges=[0.5], seed=0, corpus="c", corpus_sha256="abc",
+        candidate_windows=0, active_windows=0, detection=[], fuzzing=[],
+        fuzzing_decoys="matched-shape", inactive_sampling="uniform",
+    )  # fmt: skip
+    answers = SimpleNamespace(active=[], correct=[], probabilities=None)
+    scores = helpers._score_task(task, None, answers, answers, "judge", "enc")
+    assert scores.embedding_model == "enc" and encoders == ["enc"]
+    assert "Embedding the explanation and windows with enc…" in capsys.readouterr().err
+    bad = SimpleNamespace(active=[], correct=[1], probabilities=None)
+    with pytest.raises(Exception, match="^fuzzing answer names texts"):
+        helpers._read_answers(task, answers, bad)
+
+
+def test_unmeasured_refuses_answers_of_another_length():
+    window = SimpleNamespace(text="a", tokens=["a"], highlighted=(), weight=None)
+    with pytest.raises(ValueError):
+        helpers._unmeasured([window], [True], [None], [])
+
+
+def test_summary_line_gives_each_split(monkeypatch):
+    def split(ba, tpr, fpr, weighted=None, auroc=None):
+        return SimpleNamespace(
+            balanced_accuracy=ba, true_positive_rate=tpr, false_positive_rate=fpr,
+            weighted_specificity=weighted, auroc=auroc,
+        )  # fmt: skip
+
+    scores = SimpleNamespace(
+        detection=split(0.6, 0.5, 0.3), fuzzing=split(0.7, 0.8, 0.4, 0.65, 0.75),
+        embedding_auroc=None, active_windows=1, candidate_windows=2, rule_baseline=None,
+        scrubbing=None, controls=[],
+    )  # fmt: skip
+    assert helpers._summary(scores) == (
+        "Detection 0.60 (TPR 0.50, FPR 0.30) · fuzzing 0.70 (TPR 0.80, FPR 0.40, "
+        "weighted specificity 0.65, AUROC 0.75) · embedding AUROC — · "
+        "1/2 held-out windows active"
+    )
+    scores.detection = None
+    assert helpers._summary(scores).startswith("Detection — · fuzzing 0.70")
+
+
 def test_summary_lists_the_rules_and_the_controls_gap(monkeypatch):
     monkeypatch.setattr("openinterpretability.score_controls.gap_summary", lambda s: "GAP")
     scores = SimpleNamespace(

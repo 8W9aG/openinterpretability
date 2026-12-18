@@ -426,7 +426,7 @@ def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
             fuzzing: Whether labels check highlighted tokens rather than peak activity.
         """
         fresh = measure_windows(runner, [w.text for w in windows], unit)
-        pairs = zip(fresh, windows, strict=True)
+        pairs = zip(fresh, windows, strict=True)  # pragma: no mutate, equivalent: one per text
         # Preserve stored highlights so fuzzing labels check the exact marks the judge saw.
         fresh = [replace(f, highlighted=tuple(w.highlighted)) for f, w in pairs]
         return label_windows(
@@ -440,10 +440,12 @@ def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
             probabilities=[w.probability for w in windows],
         )
 
+    # None for False is falsy too.
+    detection = redo(scores.detection_windows, False)  # pragma: no mutate, equivalent
     return finalize_scores(
         scores.model_copy(
             update={
-                "detection_windows": redo(scores.detection_windows, False),
+                "detection_windows": detection,
                 "fuzzing_windows": redo(scores.fuzzing_windows, True),
             }
         )
