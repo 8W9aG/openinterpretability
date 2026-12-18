@@ -75,7 +75,12 @@ def _load_runner(
         "float16": torch.float16,
     }[dtype]
     click.echo(f"Loading {model_name} on {device}…", err=True)
-    with costs.stage("model_load"):
+    from openinterpretability.core.heavy_lock import memory_slot
+    from openinterpretability.harness import memory
+
+    budget = lambda: memory.load_budget(model_name, torch_dtype, revision, device)  # noqa: E731
+    # With OPENINTERPRETABILITY_HEAVY_LOCK=memory, wait until the model fits in free memory.
+    with memory_slot(budget, lambda: memory.available_bytes(device)), costs.stage("model_load"):
         runner = _load(model_name, device, torch_dtype, revision, attn_implementation)
     from openinterpretability.harness import devices
 

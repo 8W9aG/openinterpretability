@@ -114,7 +114,8 @@ from openinterpretability.cli_loop_helpers import (
     "--one-heavy-job",
     is_flag=True,
     help="Queue behind a machine-wide lock before loading the model (openinterpretability/core/"
-    "heavy_lock.py). The loop keeps its model loaded, so it holds the lock until it ends.",
+    "heavy_lock.py). The loop keeps its model loaded, so it holds the lock until it ends. With "
+    "OPENINTERPRETABILITY_HEAVY_LOCK=memory set, it keeps the cap by memory in place of the lock.",
 )
 @click.option(
     "--max-failures",
@@ -312,9 +313,9 @@ def run_loop(  # long-function: one step per piece of the loop it sets up and te
             "self-reviewed; pass another --reviewer for independent ones.",
             err=True,
         )
-    if one_heavy_job:  # every model load in this process, and every child, takes the lock
-        from openinterpretability.core.heavy_lock import ENABLE_ENV
+    from openinterpretability.core.heavy_lock import ENABLE_ENV, memory_cap
 
+    if one_heavy_job and not memory_cap():  # every load here, and in every child, takes the lock
         os.environ[ENABLE_ENV] = "1"
     runner_cache.keep()
     os.chdir(worktree)

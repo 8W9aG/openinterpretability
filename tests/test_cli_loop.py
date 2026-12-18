@@ -338,3 +338,12 @@ def test_the_loop_command_asks_for_the_restart_check(monkeypatch):
     res = CliRunner().invoke(cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r"])
     assert res.exit_code == 0, res.output
     assert seen["restart"] is True
+
+
+def test_one_heavy_job_keeps_the_memory_cap_when_it_is_set(loop_env, monkeypatch):
+    monkeypatch.setenv(ENABLE_ENV, "memory")  # as scripts/experiment-loop.sh --memory-cap sets it
+    args = ["loop", "--proposer", "a/m", "--reviewer", "b/m", "--worktree", str(loop_env.worktree),
+            "--one-heavy-job"]  # fmt: skip
+    result = CliRunner().invoke(cli, args)
+    assert result.exit_code == 0, result.output
+    assert os.environ[ENABLE_ENV] == "memory"

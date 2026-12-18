@@ -61,13 +61,16 @@ defaults below.
   --one-heavy-job      Queue model loads and `make test` behind a machine-wide lock, so
                        loops in other checkouts don't run them at the same time (opt-in;
                        openinterpretability/core/heavy_lock.py)
+  --memory-cap         Let a model load go ahead only when it fits in the free memory, and
+                       make it wait until then; loads that fit run side by side (opt-in;
+                       #3604). It replaces --one-heavy-job
   --reviewer-provider NAME
                        Review in a Claude Code session under this provider (`open-interpretability
                        ask`), so another model reviews; the reviewer is then external/<its model>
   --ask PROVIDER       Run experiments with no driving session (`open-interpretability loop --ask`),
                        with each agent answering in its own `ask` session under PROVIDER (#9215).
                        Combine with --reviewer-provider, --judge, --max, --epsilon, --corpus,
-                       --worktree and --one-heavy-job (land-experiment only)
+                       --worktree, --one-heavy-job and --memory-cap (land-experiment only)
   --judge MODEL        The judge that scores each explanation: auto (default) is Jev
                        (typesafe/jev-latest) when a TypeSafe key is found, else the subagent
                        judges; 'none' keeps the subagents; or any judge model
@@ -167,6 +170,7 @@ while [[ $# -gt 0 ]]; do
     --budget) BUDGET=$2; shift 2 ;;
     --daily-budget) DAILY_BUDGET=$2; shift 2 ;;
     --one-heavy-job) export OPENINTERPRETABILITY_HEAVY_LOCK=1; shift ;;
+    --memory-cap) export OPENINTERPRETABILITY_HEAVY_LOCK=memory; shift ;;
     --reviewer-provider) REVIEWER_PROVIDER=$2; shift 2 ;;
     --ask) ASK_PROVIDER=$2; shift 2 ;;
     --judge) JUDGE=$2; shift 2 ;;
