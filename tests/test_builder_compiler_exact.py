@@ -757,11 +757,12 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         )[1],
     )
     monkeypatch.setattr(compiler, "scrub_experiments", lambda exps: log.append(("scrub", exps)))
+    monkeypatch.setattr(compiler.RowCache, "open", classmethod(lambda cls: "row cache"))
     monkeypatch.setattr(
         compiler,
         "export_registry",
-        lambda exps, out, sources: (
-            log.append(("export_reg", exps, out, sources)),
+        lambda exps, out, sources, rows: (
+            log.append(("export_reg", exps, out, sources, rows)),
             out / "reg.parquet",
         )[1],
     )
@@ -932,7 +933,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     assert by_tag["hand_over"] == ("hand_over", ["rec1", "rec2"], [e1], {"p": 2})
     assert by_tag["true_stats"] == ("true_stats", [e1], ["d1"], {"cs": 1})
     assert by_tag["scrub"] == ("scrub", [e1])
-    assert by_tag["export_reg"] == ("export_reg", [e1], out_dir, {"cs": 1})
+    assert by_tag["export_reg"] == ("export_reg", [e1], out_dir, {"cs": 1}, "row cache")
     assert by_tag["export_draws"] == ("export_draws", ["d1"], out_dir)
     assert by_tag["export_np"] == ("export_np", [e1], out_dir, project_links()["repo_url"])
     assert by_tag["with_pages"] == ("with_pages", ["p1"], {"n1.html", "s1.html"})

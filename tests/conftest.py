@@ -587,6 +587,7 @@ def _whole_records(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", str(tmp_path / "rotations"))  # #3646
     monkeypatch.setenv("OPENINTERPRETABILITY_SLIM_CACHE", "0")  # keep test rows out of ~/.cache
     monkeypatch.setenv("OPENINTERPRETABILITY_PAGE_CACHE", "0")  # each build renders (#13791)
+    monkeypatch.setenv("OPENINTERPRETABILITY_ROW_CACHE", "0")  # each export loads records (#14151)
     monkeypatch.setenv("OPENINTERPRETABILITY_PDF_CACHE", "0")  # each build prints (#14053)
 
 

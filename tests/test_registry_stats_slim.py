@@ -32,6 +32,11 @@ def test_stats_columns_are_in_the_registry_and_kept_by_slim_records():
 @pytest.fixture
 def slim_experiments(record, tmp_path):
     """Experiments that hold slim records, each with its full record in a file."""
+    return make_slim_experiments(record, tmp_path)
+
+
+def make_slim_experiments(record, tmp_path):
+    """Return experiments that hold slim records, each with its full record in a file."""
     full = [
         experiment(record, idx=117, status="NEEDS_REVISION", counts=(2, 1, 1, 1), text="Early."),
         experiment(record, idx=117, status="VERIFIED", counts=(10, 0, 5, 0), hours=2),
