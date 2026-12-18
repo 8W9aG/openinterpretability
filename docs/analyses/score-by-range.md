@@ -31,6 +31,15 @@ The 2,394 records with recall by bin hold 2,114 with bin edges.
 
 The concern behind #3238 does not hold for the registry's active windows. Its scores already sample the whole active range, weighted towards its low end. One part of the range is still thin. Windows below the 0.25×max line count as inactive and are drawn uniformly, so detection rarely meets a weak but real activation. That is #3595, which importance-samples the inactive windows.
 
+## Below the line
+
+Issue #7328. The five bins above all start at the line, so this page doesn't read the activations below it. `papers/below-the-line/` (#5135, `scripts/below_the_line.py`) does. It uses the uniform inactive detection windows that each record keeps, with the judge's answer for each window. The paper puts each window in a band by its peak. The bands are **null** (below 0.05×max), **weak** (0.05×max up to the line) and **active** (at or above the line). It needed no new judge calls.
+
+- **Passing explanations still describe weak activations, but less than strong ones.** Within each of 1,322 VERIFIED poles, the judge accepts weak windows 7.6 points more often than null windows (95% interval 6.5 to 8.7). The 97.5th percentile of a within-pole permutation null is 0.9 points. Active windows are 27.6 points over null (26.1 to 29.1), so the weak band keeps about 28% of the explanation's lift.
+- **The lift falls steadily with the peak.** The paper cuts the range into ten bins by peak, and subtracts the pole's null rate from each bin's rate. The result is 12.9 points just below the line and 1.5 points just below 0.05×max.
+
+So Gao's (2026) concern holds only in part. Below the line, the explanation applies more weakly. Nothing in this result shows a different concept there. The paper's follow-up, #13695, asks whether the weak band holds a second feature.
+
 ## Limits
 
 - **Recall only.** The table counts the active windows that the judge found. Each record's false positive rate comes from its inactive windows, which this analysis doesn't split by strength.
