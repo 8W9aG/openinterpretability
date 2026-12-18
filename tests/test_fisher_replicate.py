@@ -195,16 +195,40 @@ def test_random_units_measure_both_models_and_read_the_cache(script, tmp_path, m
     monkeypatch.setattr(keep, "sample_windows", lambda tokenizer, corpus: batches)
     cut = fisher.fisher_windows
     monkeypatch.setattr(fisher, "fisher_windows", lambda b: cut(b, 6))
+    monkeypatch.setattr(script, "FISHER_CHUNK", 3)  # 4 windows: chunks of 3 and 1
+    calls = []
+    measure = fisher.diagonal_fisher
+    monkeypatch.setattr(
+        fisher,
+        "diagonal_fisher",
+        lambda r, rows, seed: calls.append(seed) or measure(r, rows, seed),
+    )
     loads = []
-    monkeypatch.setattr(cli, "_load_runner", lambda name, *a: loads.append(name) or qwen_runner)
+
+    def load(name, *_args):
+        loads.append(name)
+        if name.endswith("-Instruct") and len(loads) == 2:
+            raise RuntimeError("stopped")  # the first run stops before the instruct model
+        return qwen_runner
+
+    monkeypatch.setattr(cli, "_load_runner", load)
     cache = tmp_path / "c.pt"
+    with pytest.raises(RuntimeError, match="stopped"):
+        script.random_units("M", "cpu", "corpus.jsonl", cache)
+    assert calls == [fisher.SEED, fisher.SEED + 1]
+    assert {"fisher_parts", "rms", "base_cols"} <= set(torch.load(cache))
     units = script.random_units("M", "cpu", "corpus.jsonl", cache)
-    assert loads == ["M", "M-Instruct"]
+    assert calls == [fisher.SEED, fisher.SEED + 1]  # the second run reads every chunk back
+    assert loads == ["M", "M-Instruct", "M", "M-Instruct"]
+    saved = torch.load(cache)
+    assert not {"fisher_parts", "base_cols"} & set(saved) and saved["rows"] == 4
+    whole = measure(qwen_runner, cut(batches, 6))  # the data labels don't depend on the seed
+    assert torch.allclose(saved["fisher"]["data"]["input"], whole["data"]["input"])
     assert [(u["layer"], u["neuron"]) for u in units] == [(0, 0), (0, 5), (0, 9), (1, 0),
                                                           (1, 5), (1, 9)]  # fmt: skip
     assert all(u["pearson"] == pytest.approx(1.0, abs=1e-4) for u in units)  # one model twice
     again = script.random_units("M", "cpu", "corpus.jsonl", cache)
-    assert len(loads) == 2 and [u["fisher"] for u in again] == [u["fisher"] for u in units]
+    assert len(loads) == 4 and [u["fisher"] for u in again] == [u["fisher"] for u in units]
 
 
 def test_main_replaces_only_its_own_sets_rows(script, tmp_path, monkeypatch):

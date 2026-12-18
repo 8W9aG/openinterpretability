@@ -55,6 +55,9 @@ PER_LAYER = 100  # the neurons sampled in each layer, as the plan on #6139 regis
 SAMPLE_SEED = 6139  # the seed of the neuron sample
 PRIMARY = ("one_minus_r", "partial_spearman", "model", "input")  # the registered test
 ALPHA = 0.05  # the registered level of the primary test
+# Windows in one Fisher chunk. The cache keeps each chunk, so a stopped run goes on from
+# the last chunk. Chunk k samples its labels with seed SEED + k.
+FISHER_CHUNK = 12
 
 
 def sample_neurons(n_layers: int, width: int, per_layer: int = PER_LAYER,
@@ -262,6 +265,30 @@ def probe_rows(tokenizer, record) -> list[torch.Tensor]:
     return rows
 
 
+def combine(parts: list[tuple[dict, int]]) -> dict:
+    """The Fisher of all windows, from the Fisher of each chunk of windows.
+
+    Args:
+        parts: ``(Fisher, windows)`` for each chunk. Each Fisher is a mean over its windows,
+            as ``diagonal_fisher`` gives it.
+
+    Returns:
+        The mean over all windows, in the form of ``diagonal_fisher``.
+
+    Examples:
+        >>> one = {"model": {"input": torch.tensor([[1.0]])}}
+        >>> two = {"model": {"input": torch.tensor([[4.0]])}}
+        >>> combine([(one, 1), (two, 2)])["model"]["input"].item()
+        3.0
+    """
+    total = sum(n for _, n in parts)
+    first = parts[0][0]
+    return {
+        label: {side: sum(f[label][side] * n for f, n in parts) / total for side in first[label]}
+        for label in first
+    }
+
+
 def random_units(base_name: str, device: str, corpus: str, cache: Path | None) -> list[dict]:
     """The sampled neurons of ``base_name``, with r, the Fisher and the RMS on web text.
 
@@ -283,20 +310,40 @@ def random_units(base_name: str, device: str, corpus: str, cache: Path | None) -
     from openinterpretability.interference.keep import sample_windows
 
     saved = torch.load(cache) if cache and cache.exists() else {}
+
+    def keep(key, value):
+        """Put one stage's result in ``saved``, and save the cache.
+
+        Args:
+            key: The stage's key.
+            value: The stage's result.
+        """
+        saved[key] = value
+        if cache:
+            torch.save(saved, cache)
+
     if "units" not in saved:
         base = _load_runner(base_name, device, "float32", None)
         neurons = sample_neurons(base.n_layers, base.mlp_width(0))
         batches = sample_windows(base.tokenizer, corpus=corpus)
         rows = fisher_windows(batches)
-        saved["fisher"] = diagonal_fisher(base, rows)
-        saved["rms"], saved["rows"] = activation_rms(base, rows), len(rows)
-        base_cols = sampled_columns(base, batches, neurons)
+        parts = saved.get("fisher_parts", [])
+        for start in range(len(parts) * FISHER_CHUNK, len(rows), FISHER_CHUNK):
+            chunk = rows[start : start + FISHER_CHUNK]
+            seed = SEED + start // FISHER_CHUNK
+            keep("fisher_parts", [*parts, (diagonal_fisher(base, chunk, seed), len(chunk))])
+            parts = saved["fisher_parts"]
+            print(f"Fisher: {start + len(chunk)}/{len(rows)} windows", file=sys.stderr)
+        if "rms" not in saved:
+            keep("rms", activation_rms(base, rows))
+        if "base_cols" not in saved:
+            keep("base_cols", sampled_columns(base, batches, neurons))
         del base
         instruct = _load_runner(f"{base_name}-Instruct", device, "float32", None)
-        saved["units"] = neuron_units(neurons, base_cols, sampled_columns(instruct, batches,
-                                                                          neurons))  # fmt: skip
-        if cache:
-            torch.save(saved, cache)
+        units = neuron_units(neurons, saved.pop("base_cols"),
+                             sampled_columns(instruct, batches, neurons))  # fmt: skip
+        saved["fisher"], saved["rows"] = combine(saved.pop("fisher_parts")), len(rows)
+        keep("units", units)
     units = saved["units"]
     add_fisher(units, saved["fisher"], saved["rms"])
     return units
