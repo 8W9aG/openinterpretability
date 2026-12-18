@@ -10,8 +10,11 @@ The workflow (``.github/workflows/benchmarks.yml``) measures memory
   pull request that merges by itself, so the library's performance is on record through
   time.
 
-Rows count as the same runner when the OS, the architecture, the CPU count and the
-device are the same. The runner's kernel and image change often, so they don't count.
+Rows count as the same runner when the OS, the architecture, the CPU count, the device and
+the host are the same. The host is the kernel's flavour, such as ``aws`` or ``azure``.
+GitHub runs ``ubuntu-latest`` on both, and AWS hosts run about 1.6 times as fast as Azure
+hosts (issue #14222). The kernel's version and the runner's image change often, so they
+don't count.
 
     python scripts/benchmark_ledger.py check --memory memory.json --perf perf.json
     python scripts/benchmark_ledger.py append --memory memory.json --perf perf.json \\
@@ -22,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import sys
 from datetime import UTC, datetime
@@ -34,16 +38,32 @@ MIN_HISTORY = 3
 TOLERANCE = {"_s": 1.5, "_mb": 1.25}
 
 
+# The kernel's flavour in a platform string: "azure" in "Linux-7.0.0-1020-azure-x86_64-…".
+_FLAVOUR = re.compile(r"[^-]+-[\d.]+-\d+-([a-z]+)-")
+
+
+def host(platform: str) -> str:
+    """The kernel's flavour that ``platform`` names, such as ``aws``, or "" if it names none.
+
+    Args:
+        platform: The ``platform.platform()`` string from perf's machine.
+    """
+    found = _FLAVOUR.match(platform)
+    return found.group(1) if found else ""
+
+
 def runner(perf: dict) -> dict:
     """The fields that decide whether two runs are comparable, from perf's machine.
 
+    A ledger row has a ``machine`` too, so this also gives the runner of a stored row.
+
     Args:
-        perf: The parsed performance benchmark JSON dictionary.
+        perf: The parsed performance benchmark JSON dictionary, or a ledger row.
     """
     m = perf["machine"]
-    system = m.get("platform", "").split("-")[0]
-    return {"system": system, "arch": m.get("processor"), "cpus": m.get("cpus"),
-            "device": m.get("device")}  # fmt: skip
+    platform = m.get("platform", "")
+    return {"system": platform.split("-")[0], "arch": m.get("processor"),
+            "cpus": m.get("cpus"), "device": m.get("device"), "host": host(platform)}  # fmt: skip
 
 
 def measures(memory: dict, perf: dict) -> dict[str, float]:
@@ -107,7 +127,9 @@ def check(now: dict, history: list[dict]) -> tuple[list[str], list[str]]:
         now: The current run's ledger row.
         history: Previous ledger rows to compare against.
     """
-    same = [r for r in history if r["runner"] == now["runner"]][-WINDOW:]
+    # A row's stored "runner" can lack a field added later, such as "host". So get each
+    # row's runner again from its stored machine.
+    same = [r for r in history if runner(r) == now["runner"]][-WINDOW:]
     if len(same) < MIN_HISTORY:
         return [], [f"{len(same)} earlier runs on this runner: not compared yet"]
     regressions = []
