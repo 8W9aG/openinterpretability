@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 480" width="760" height="480" role="img">
+<title>Two rising curves of the median correlation with the final form, one per training run, beside two step curves of the share of explanations that hold from each step.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}</style>
+<rect class="bg" width="760" height="480" rx="10"/>
+<text x="20.0" y="30.0" class="title">In a second run of Pythia-70m, poles take shape on time but explanations hold later</text>
+<text x="20.0" y="50.0" class="sub">Left: the median correlation of each run&#x27;s positive poles with their final form.</text>
+<text x="20.0" y="68.0" class="sub">Solid, with a band for the middle half: the original run (86 poles).</text>
+<text x="20.0" y="86.0" class="sub">Dashed, with rings: PolyPythias seed 1 (11 poles). Right: the share of</text>
+<text x="20.0" y="104.0" class="sub">each run&#x27;s explanations that hold without a break from each step on.</text>
+<text x="64.0" y="148.0" class="head">Correlation with the final form</text>
+<path class="grid" d="M81.4 156.0L81.4 396.0"/>
+<text x="81.4" y="411.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M124.4 156.0L124.4 396.0"/>
+<text x="124.4" y="411.0" class="small" text-anchor="middle">10</text>
+<path class="grid" d="M180.2 156.0L180.2 396.0"/>
+<text x="180.2" y="411.0" class="small" text-anchor="middle">100</text>
+<path class="grid" d="M237.9 156.0L237.9 396.0"/>
+<text x="237.9" y="411.0" class="small" text-anchor="middle">1k</text>
+<path class="grid" d="M295.8 156.0L295.8 396.0"/>
+<text x="295.8" y="411.0" class="small" text-anchor="middle">10k</text>
+<path class="grid" d="M353.8 156.0L353.8 396.0"/>
+<text x="353.8" y="411.0" class="small" text-anchor="middle">100k</text>
+<text x="214.0" y="427.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="grid" d="M64.0 396.0L364.0 396.0"/>
+<text x="57.0" y="400.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M64.0 276.0L364.0 276.0"/>
+<text x="57.0" y="280.0" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M64.0 156.0L364.0 156.0"/>
+<text x="57.0" y="160.0" class="small" text-anchor="end">1.0</text>
+<path class="dip" d="M307.7 156.0L307.7 396.0"/>
+<text x="436.0" y="148.0" class="head">Share whose explanation holds from here on</text>
+<path class="grid" d="M453.4 156.0L453.4 396.0"/>
+<text x="453.4" y="411.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M496.4 156.0L496.4 396.0"/>
+<text x="496.4" y="411.0" class="small" text-anchor="middle">10</text>
+<path class="grid" d="M552.2 156.0L552.2 396.0"/>
+<text x="552.2" y="411.0" class="small" text-anchor="middle">100</text>
+<path class="grid" d="M609.9 156.0L609.9 396.0"/>
+<text x="609.9" y="411.0" class="small" text-anchor="middle">1k</text>
+<path class="grid" d="M667.8 156.0L667.8 396.0"/>
+<text x="667.8" y="411.0" class="small" text-anchor="middle">10k</text>
+<path class="grid" d="M725.8 156.0L725.8 396.0"/>
+<text x="725.8" y="411.0" class="small" text-anchor="middle">100k</text>
+<text x="586.0" y="427.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="grid" d="M436.0 396.0L736.0 396.0"/>
+<text x="429.0" y="400.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M436.0 276.0L736.0 276.0"/>
+<text x="429.0" y="280.0" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M436.0 156.0L736.0 156.0"/>
+<text x="429.0" y="160.0" class="small" text-anchor="end">1.0</text>
+<path class="dip" d="M679.7 156.0L679.7 396.0"/>
+<path class="fwash" fill-opacity="0.90" d="M64.0 367.6L81.4 367.6L91.7 367.6L104.5 367.7L119.3 368.3L135.3 369.3L152.0 362.8L169.1 353.3L186.3 344.5L203.7 329.1L221.1 317.8L237.9 296.2L255.3 275.6L272.8 253.6L290.2 227.8L307.7 219.6L325.1 198.5L342.6 184.5L360.0 164.5L362.8 156.0L362.8 156.0L360.0 177.3L342.6 223.3L325.1 252.2L307.7 281.7L290.2 303.0L272.8 326.0L255.3 352.6L237.9 365.9L221.1 381.7L203.7 389.0L186.3 391.8L169.1 396.4L152.0 396.7L135.3 392.5L119.3 396.4L104.5 396.2L91.7 396.3L81.4 396.3L64.0 396.3Z"/>
+<path class="curve" d="M64.0 382.1L81.4 382.1L91.7 382.1L104.5 382.1L119.3 382.0L135.3 382.0L152.0 380.4L169.1 377.6L186.3 369.0L203.7 361.9L221.1 353.1L237.9 336.0L255.3 318.7L272.8 289.2L290.2 267.2L307.7 247.3L325.1 226.1L342.6 203.2L360.0 169.8L362.8 156.0"/>
+<path class="curve" d="M436.0 396.0L453.4 396.0L453.4 396.0L463.7 396.0L463.7 396.0L476.5 396.0L476.5 396.0L491.3 396.0L491.3 396.0L507.3 396.0L507.3 396.0L524.0 396.0L524.0 396.0L541.1 396.0L541.1 396.0L558.3 396.0L558.3 396.0L575.7 396.0L575.7 396.0L593.1 396.0L593.1 396.0L609.9 396.0L609.9 390.4L627.3 390.4L627.3 370.9L644.8 370.9L644.8 329.0L662.2 329.0L662.2 317.9L679.7 317.9L679.7 290.0L697.1 290.0L697.1 262.0L714.6 262.0L714.6 225.8L732.0 225.8L732.0 181.1L734.8 181.1L734.8 156.0"/>
+<path class="line sneutral dash" d="M64.0 390.1L81.4 390.1L91.7 390.1L104.5 390.1L119.3 390.0L135.3 390.1L152.0 380.0L169.1 353.1L186.3 360.8L203.7 353.0L221.1 347.0L237.9 324.6L255.3 317.4L272.8 284.7L290.2 280.5L307.7 264.4L325.1 239.3L342.6 207.7L360.0 166.6L362.8 156.0"/>
+<circle class="ink ring" cx="64.0" cy="390.1" r="3"/>
+<circle class="ink ring" cx="81.4" cy="390.1" r="3"/>
+<circle class="ink ring" cx="91.7" cy="390.1" r="3"/>
+<circle class="ink ring" cx="104.5" cy="390.1" r="3"/>
+<circle class="ink ring" cx="119.3" cy="390.0" r="3"/>
+<circle class="ink ring" cx="135.3" cy="390.1" r="3"/>
+<circle class="ink ring" cx="152.0" cy="380.0" r="3"/>
+<circle class="ink ring" cx="169.1" cy="353.1" r="3"/>
+<circle class="ink ring" cx="186.3" cy="360.8" r="3"/>
+<circle class="ink ring" cx="203.7" cy="353.0" r="3"/>
+<circle class="ink ring" cx="221.1" cy="347.0" r="3"/>
+<circle class="ink ring" cx="237.9" cy="324.6" r="3"/>
+<circle class="ink ring" cx="255.3" cy="317.4" r="3"/>
+<circle class="ink ring" cx="272.8" cy="284.7" r="3"/>
+<circle class="ink ring" cx="290.2" cy="280.5" r="3"/>
+<circle class="ink ring" cx="307.7" cy="264.4" r="3"/>
+<circle class="ink ring" cx="325.1" cy="239.3" r="3"/>
+<circle class="ink ring" cx="342.6" cy="207.7" r="3"/>
+<circle class="ink ring" cx="360.0" cy="166.6" r="3"/>
+<circle class="ink ring" cx="362.8" cy="156.0" r="3"/>
+<path class="line sneutral dash" d="M436.0 396.0L453.4 396.0L453.4 396.0L463.7 396.0L463.7 396.0L476.5 396.0L476.5 396.0L491.3 396.0L491.3 396.0L507.3 396.0L507.3 396.0L524.0 396.0L524.0 396.0L541.1 396.0L541.1 396.0L558.3 396.0L558.3 396.0L575.7 396.0L575.7 396.0L593.1 396.0L593.1 396.0L609.9 396.0L609.9 396.0L627.3 396.0L627.3 396.0L644.8 396.0L644.8 396.0L662.2 396.0L662.2 374.2L679.7 374.2L679.7 374.2L697.1 374.2L697.1 352.4L714.6 352.4L714.6 265.1L732.0 265.1L732.0 156.0L734.8 156.0L734.8 156.0"/>
+<path class="curve" d="M81.4 180.0L124.4 180.0"/>
+<text x="135.3" y="184.0" class="small">original run</text>
+<path class="line sneutral dash" d="M81.4 208.8L124.4 208.8"/>
+<circle class="ink ring" cx="98.9" cy="208.8" r="3"/>
+<text x="135.3" y="212.8" class="small">seed 1</text>
+<path class="curve" d="M453.4 180.0L496.4 180.0"/>
+<text x="507.3" y="184.0" class="small">original run</text>
+<path class="line sneutral dash" d="M453.4 208.8L496.4 208.8"/>
+<text x="507.3" y="212.8" class="small">seed 1</text>
+</svg>
