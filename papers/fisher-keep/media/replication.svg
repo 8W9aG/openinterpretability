@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 419" width="760" height="419" role="img">
+<title>A dot plot of 8 partial correlations, one per test and kind of Fisher. The first finding on Qwen2.5-0.5B&#x27;s VERIFIED poles is 0.217. The registered replication on random neurons of Qwen2.5-1.5B is 0.125 against a null mean of −0.006 (p = 0.0001).</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}</style>
+<rect class="bg" width="760" height="419" rx="10"/>
+<text x="20.0" y="30.0" class="title">The input Fisher&#x27;s relation replicates on random</text>
+<text x="20.0" y="53.0" class="title">neurons, not on a pole&#x27;s own test prompts</text>
+<text x="20.0" y="73.0" class="sub">Partial Spearman ρ of the input-weight Fisher percentile with 1 − r, the RMS percentile taken out.</text>
+<text x="20.0" y="91.0" class="sub">Dots: observed. Ticks: the within-layer null&#x27;s mean, bars its central 95%. The top two rows are the first finding.</text>
+<path class="grid" d="M300.0 135.0L300.0 327.0"/>
+<text x="300.0" y="342.0" class="small" text-anchor="middle">−0.1</text>
+<path class="grid" d="M385.0 135.0L385.0 327.0"/>
+<text x="385.0" y="342.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M470.0 135.0L470.0 327.0"/>
+<text x="470.0" y="342.0" class="small" text-anchor="middle">0.1</text>
+<path class="grid" d="M555.0 135.0L555.0 327.0"/>
+<text x="555.0" y="342.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M640.0 135.0L640.0 327.0"/>
+<text x="640.0" y="342.0" class="small" text-anchor="middle">0.3</text>
+<path class="line sneutral dash" d="M385.0 135.0L385.0 327.0"/>
+<text x="470.0" y="358.0" class="small" text-anchor="middle">partial Spearman ρ with 1 − r</text>
+<text x="290.0" y="151.0" class="small" text-anchor="end">0.5B poles, web text (found), true (n = 311)</text>
+<path class="line sneutral" d="M420.8 141.0L420.8 153.0"/>
+<circle class="fc1" cx="569.5" cy="147.0" r="4.5"/>
+<text x="650.0" y="151.0" class="small">p = 0.0001</text>
+<text x="290.0" y="175.0" class="small" text-anchor="end">0.5B poles, web text (found), empirical (n = 311)</text>
+<path class="line sneutral" d="M436.8 165.0L436.8 177.0"/>
+<circle class="fc2" cx="581.4" cy="171.0" r="4.5"/>
+<text x="650.0" y="175.0" class="small">p = 0.0001</text>
+<text x="290.0" y="199.0" class="small" text-anchor="end">1.5B, random neurons, true (n = 2800)</text>
+<path class="line sneutral" d="M363.7 195.0L395.7 195.0"/>
+<path class="line sneutral" d="M379.6 189.0L379.6 201.0"/>
+<circle class="fc1" cx="491.5" cy="195.0" r="4.5"/>
+<text x="650.0" y="199.0" class="small">p = 0.0001</text>
+<text x="290.0" y="223.0" class="small" text-anchor="end">1.5B, random neurons, empirical (n = 2800)</text>
+<path class="line sneutral" d="M351.7 219.0L383.8 219.0"/>
+<path class="line sneutral" d="M367.8 213.0L367.8 225.0"/>
+<circle class="fc2" cx="489.0" cy="219.0" r="4.5"/>
+<text x="650.0" y="223.0" class="small">p = 0.0001</text>
+<text x="290.0" y="247.0" class="small" text-anchor="end">0.5B, random neurons, true (n = 2400)</text>
+<path class="line sneutral" d="M355.5 243.0L399.8 243.0"/>
+<path class="line sneutral" d="M377.5 237.0L377.5 249.0"/>
+<circle class="fc1" cx="526.2" cy="243.0" r="4.5"/>
+<text x="650.0" y="247.0" class="small">p = 0.0001</text>
+<text x="290.0" y="271.0" class="small" text-anchor="end">0.5B, random neurons, empirical (n = 2400)</text>
+<path class="line sneutral" d="M350.2 267.0L394.1 267.0"/>
+<path class="line sneutral" d="M371.9 261.0L371.9 273.0"/>
+<circle class="fc2" cx="515.9" cy="267.0" r="4.5"/>
+<text x="650.0" y="271.0" class="small">p = 0.0001</text>
+<text x="290.0" y="295.0" class="small" text-anchor="end">0.5B poles, own probes, true (n = 300)</text>
+<path class="line sneutral" d="M321.5 291.0L436.5 291.0"/>
+<path class="line sneutral" d="M379.5 285.0L379.5 297.0"/>
+<circle class="fc1" cx="424.4" cy="291.0" r="4.5"/>
+<text x="650.0" y="295.0" class="small">p = 0.1241</text>
+<text x="290.0" y="319.0" class="small" text-anchor="end">0.5B poles, own probes, empirical (n = 300)</text>
+<path class="line sneutral" d="M360.9 315.0L466.9 315.0"/>
+<path class="line sneutral" d="M414.3 309.0L414.3 321.0"/>
+<circle class="fc2" cx="440.6" cy="315.0" r="4.5"/>
+<text x="650.0" y="319.0" class="small">p = 0.3333</text>
+</svg>
