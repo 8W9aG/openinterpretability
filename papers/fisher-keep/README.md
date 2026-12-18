@@ -1,8 +1,8 @@
 # Does Fisher importance predict which explanations survive instruction tuning?
 
-Elastic weight consolidation protects the weights with a high diagonal Fisher information, on the view that they matter most to what a network already does. We ask whether it tells which neurons keep their meaning under instruction tuning. We read the Fisher of every MLP neuron of Qwen2.5-0.5B on 20,000 tokens of web text. For its 311 neuron poles whose explanations passed an adversarial review, we asked whether each explanation still passes its test prompts on Qwen2.5-0.5B-Instruct. The Fisher does not predict the outcome. Its within-layer percentile separates the poles that keep from those that fail with an AUC of 0.475, against 0.523 under a null that shuffles the outcomes within each layer (p = 0.21). The empirical Fisher, the input and output weights apart, and test prompts inside the chat template give the same null result. At a fixed activation scale, a higher Fisher of the input weights even goes with a *larger* change of a neuron's activation, the opposite of what elastic weight consolidation assumes. So a base model's weight importance is no guide to which explanations an instruct model keeps. The output KL at each pole's own texts fails too (AUROCs up to 0.54). A pole's own effect on the loss gives only a hint, in the opposite direction (AUC 0.422, p = 0.019) that fails correction.
+Elastic weight consolidation protects the weights with a high diagonal Fisher information, on the view that they matter most to what a network already does. We read the Fisher of every MLP neuron of Qwen2.5-0.5B on web text, and ask whether it tells which of its 311 explanations that passed an adversarial review still pass their test prompts on Qwen2.5-0.5B-Instruct. The Fisher does not predict the outcome. Its within-layer percentile separates the poles that keep from those that fail with an AUC of 0.475, against 0.523 under a within-layer shuffle (p = 0.21). Every variant gives the same null result. At a fixed activation scale, a higher Fisher of the input weights even goes with a *larger* change of a neuron's activation, the opposite of what elastic weight consolidation assumes. A registered replication finds this on random neurons of Qwen2.5-1.5B (partial ρ = +0.125, p = 0.0001) and Qwen2.5-0.5B (+0.166), but not with a Fisher read on each pole's own test prompts (p = 0.12). So a base model's weight importance is no guide to which explanations an instruct model keeps. The output KL at each pole's own texts fails too (AUROCs up to 0.54). A pole's own effect on the loss gives only a hint, in the opposite direction (AUC 0.422, p = 0.019) that fails correction.
 
-**Status:** Preprint. Work left: #6139 (a replication of the input-Fisher relation), #14351 (a replication of the pole-effects hint).
+**Status:** Preprint. Work left: #14351 (a replication of the pole-effects hint).
 
 ## Introduction
 
@@ -17,6 +17,7 @@ The paper's contributions are these:
 - A measurement of the diagonal Fisher, true and empirical, for every MLP neuron of Qwen2.5-0.5B, split into input and output weights.
 - A test of whether a neuron's within-layer Fisher percentile predicts whether its passing explanation keeps on the instruct model, against a within-layer shuffled null. The answer is no, for every variant.
 - Evidence that the output-weight Fisher's relation to activation change is the activation scale, and that at a fixed scale the input-weight Fisher goes with more change, not less.
+- A registered replication of that input-Fisher relation on random neurons of Qwen2.5-1.5B and Qwen2.5-0.5B, and a test with the Fisher read on each pole's own test prompts.
 - A test of each pole's own estimated effect on the loss, a score of AdaLoRA's kind, against the same outcomes. It gives a hint in AdaLoRA's direction that does not survive the correction.
 - The rows for each pole and each test, so that the other predictors that the literature proposes can be tested on the same outcomes.
 
@@ -161,13 +162,47 @@ The Fisher is an importance of a neuron's weights, and both poles of a neuron sh
 
 **The effect does not predict how far a neuron moves.** Against $1 - r$, the signed effect gives $\rho$ = +0.04 (p = 0.22), and with the RMS taken out +0.03 (p = 0.31). Against $|\log \text{ratio}|$, nothing reaches p < 0.2. The size of the effect relates to $1 - r$ with $\rho$ = −0.05 (p = 0.015), but this is the activation scale again: with the RMS taken out, $\rho$ is +0.01 against a null of +0.04 (p = 0.32).
 
+## Does the input-Fisher relation replicate?
+
+The input Fisher's partial relation with $1 - r$ was found after the plan, on one model and on poles that our pipeline chose. So we registered a replication before any run (#6139). The registered test is the partial $\rho$ of the within-layer percentile of the input-weight true Fisher with $1 - r$, with the RMS percentile taken out, against 10,000 shuffles within each layer with seed 5118. The relation *replicates* when the observed $\rho$ is above its null mean with p < 0.05. It *contradicts* when it is below with p < 0.05. Otherwise it *does not replicate*. The empirical Fisher, the output and total Fisher and the plain $\rho$ are reported as secondary results.
+
+**Method.** We ran the registered test on three sets.
+
+- **Random neurons of Qwen2.5-1.5B (the primary replication).** 100 neurons from each of the 28 layers, drawn with seed 6139, 2,800 in all. The tuned model is Qwen2.5-1.5B-Instruct. The Fisher and the RMS are read as in the first test, on the same 156 windows, and each percentile is among the 8,960 neurons of the layer.
+- **Random neurons of Qwen2.5-0.5B.** 100 neurons from each of the 24 layers, 2,400 in all. This asks whether the relation holds outside the poles that passed review, on the model where it was found.
+- **The passing poles of Qwen2.5-0.5B, with the Fisher on their own test prompts.** For each pole, we read the Fisher and the RMS of every neuron on the pole's own test prompts, the hard negatives and positive test prompts of its review, with each prompt as one sample. The *Limitations* named this Fisher as a closer match to the explanation. 11 of the 311 poles no longer have a passing record with test prompts, so this set has 300 poles, with a mean of 18 prompts each. The $1 - r$ and the keep outcomes are those of the first test. The keep AUC is a secondary result.
+
+For both sets of random neurons, the unit is a neuron, because a neuron's two poles share its Fisher and its $r$. $1 - r$ is read as in the base-instruct analysis: the Pearson correlation of the neuron's activations in the two models over 20,000 tokens of the scan corpus, with the first token of each window left out. Each run used float32 on a CPU. The Fisher of a random set is read in 13 chunks of 12 windows, and chunk $k$ samples its labels with seed 5118 + $k$. This was a change after the registration, so that a stopped run could continue. It leaves the expected value of the Fisher the same, and the empirical Fisher does not change at all. The rows are in `results.replication.jsonl`.
+
+![A dot plot of the input Fisher's partial correlation with activation change, one row per test and kind of Fisher, against each null.](media/replication.svg)
+
+**Figure 6.** The input Fisher's relation replicates on random neurons, not on a pole's own test prompts. It holds on random neurons of both models, but not with a Fisher read on each pole's own test prompts. Each row gives the partial Spearman $\rho$ of the within-layer input-Fisher percentile with $1 - r$, with the RMS percentile taken out. Blue is the true Fisher and orange the empirical Fisher. The tick is the mean of the within-layer null, and the bar its central 95%. The top two rows are the first finding, whose rows do not store the bar.
+
+**Table 5.** The replication tests of the input Fisher's partial $\rho$ with $1 - r$, with the RMS percentile taken out, against the within-layer null. The registered test is the true Fisher.
+
+| Set | Units | Fisher | Partial $\rho$ | Null | p | Verdict |
+| --- | ---: | --- | ---: | ---: | ---: | --- |
+| 0.5B poles, web text (first finding) | 311 | true | +0.217 | +0.042 | 0.0001 | |
+| 1.5B, random neurons | 2,800 | true | +0.125 | −0.006 | 0.0001 | replicates |
+| 1.5B, random neurons | 2,800 | empirical | +0.122 | −0.020 | 0.0001 | |
+| 0.5B, random neurons | 2,400 | true | +0.166 | −0.009 | 0.0001 | replicates |
+| 0.5B, random neurons | 2,400 | empirical | +0.154 | −0.015 | 0.0001 | |
+| 0.5B poles, own test prompts | 300 | true | +0.046 | −0.006 | 0.12 | does not replicate |
+| 0.5B poles, own test prompts | 300 | empirical | +0.065 | +0.035 | 0.33 | |
+
+**On random neurons, it replicates on both models.** On Qwen2.5-1.5B, the partial $\rho$ is +0.125 against a null of −0.006 (p = 0.0001), and the empirical Fisher gives +0.122 (Table 5, Figure 6). On random neurons of Qwen2.5-0.5B it is +0.166. Both values sit far outside the central 95% of their nulls, and both are smaller than the +0.217 of the passing poles. The rest of the first finding holds too. On both models, the output Fisher relates to $1 - r$ alone ($\rho$ = −0.160 on 1.5B and −0.274 on 0.5B), and with the RMS taken out the relation almost goes ($\rho$ = +0.021 and +0.029). The RMS alone gives −0.192 and −0.315. So the relation is not a property of the poles that passed review, or of one model: at a fixed activation scale, a neuron with a higher input-weight Fisher on web text changes its activations more under instruction tuning.
+
+**With the Fisher on a pole's own test prompts, it does not replicate.** The partial $\rho$ is +0.046 against a null of −0.006 (p = 0.12), and the empirical Fisher gives +0.065 against +0.035 (p = 0.33). The sign is the same, but the value is a fifth of the first finding's on the same poles. Two readings fit. A pole's 18 short test prompts are a much smaller sample than 156 windows, so the test-prompt Fisher could rank neurons with more noise. Or the relation could need the Fisher and $1 - r$ to be read on the same kind of text: $1 - r$ is read on web text, as is the Fisher of the random sets. The data here cannot tell these apart.
+
+**The test-prompt Fisher hints at the keep outcome, but no test survives correction.** 244 of the 300 poles keep. On their own test prompts, a higher output Fisher goes with keeping: the AUC is 0.660 against a null of 0.573 (p = 0.024), and the empirical output Fisher gives 0.663 (p = 0.016). This is the direction that EWC predicts, the opposite of the web-text Fisher's hint. But the RMS on the same prompts gives 0.661 (p = 0.018), so this is again the activation scale: a pole whose neuron fires strongly on its own test prompts keeps more often. The input Fisher gives 0.608 (p = 0.20). This section ran 46 tests, so a secondary result needs p < 0.0011, and none of the keep AUCs reach it.
+
 ## Discussion
 
 The main result is a null. A weight-importance score of the base model, in either of its usual forms, does not tell which passing explanations keep on the instruct model. Our passing poles keep at a high rate, 81%, and the failures are spread across the range of importance. An interpreter who wants to know which explanations to re-audit after instruction tuning gains nothing from the base model's Fisher. The earlier analysis's finding remains the best guide: a failure is most likely where the base readings sat close to a threshold.
 
 The activation change behaves differently from the keep outcome. The output Fisher seems to protect neurons, as EWC would predict, but the protection is the activation scale under another name: the neurons that fire strongly keep a high correlation, and the output Fisher mostly measures how strongly they fire. This is a trap for any study that reads a Fisher as importance. The diagonal Fisher of a weight contains the activation of the unit that the weight connects to, so it confounds how important a unit is with how much the unit fires. On their toy task, Shenfeld et al. (2026) find that the Fisher-weighted and spectral weight changes ($R^2$ 0.58) and the activation changes (0.52 to 0.55) predict forgetting about equally well, and the L1 weight change less well (0.34). That fits the view that weight-space and activation-space measures share much of their signal.
 
-The input Fisher's partial relation runs against EWC. At a fixed activation scale, a neuron whose input weights the base likelihood is most sensitive to moves more. One reading is that of AdaLoRA: the weights with large gradients on the base model's data are the ones that gradient descent on the tuning data also moves most, because the two data distributions overlap. Another reading is mechanical. A large input-weight gradient at a fixed activation means a large gradient through the activation function's slope, so these neurons sit where a small change of the pre-activation changes the output most. Such a neuron's activation pattern could change under a small weight change. The data here cannot tell these readings apart. The relation does not reach the keep outcome, so it says how much a neuron's pattern moves, not whether its explanation fails.
+The input Fisher's partial relation runs against EWC. At a fixed activation scale, a neuron whose input weights the base likelihood is most sensitive to moves more. One reading is that of AdaLoRA: the weights with large gradients on the base model's data are the ones that gradient descent on the tuning data also moves most, because the two data distributions overlap. Another reading is mechanical. A large input-weight gradient at a fixed activation means a large gradient through the activation function's slope, so these neurons sit where a small change of the pre-activation changes the output most. Such a neuron's activation pattern could change under a small weight change. The data here cannot tell these readings apart. The relation does not reach the keep outcome, so it says how much a neuron's pattern moves, not whether its explanation fails. The registered replication shows that it is not an accident of one model or of the poles that passed review: it holds on random neurons of both models. It does not hold with a Fisher read on a pole's own test prompts, so it belongs to a Fisher read on text like the text that $1 - r$ is read on.
 
 These results agree with the earlier analysis's observation that the correlation $r$ does not separate the poles that keep from those that fail. A pole's activations can move while its test prompts still pass, and a pole can fail by a test prompt or two while its activations barely move. Predictors of the move and predictors of the keep outcome need not be the same.
 
@@ -177,18 +212,18 @@ These results agree with the earlier analysis's observation that the correlation
 
 ## Limitations
 
-- **One pair.** The test uses Qwen2.5-0.5B and its instruct model. Qwen2.5-1.5B has 43 passing poles with stored outcomes, too few for this test, and another family could differ.
+- **One family.** The keep test uses Qwen2.5-0.5B and its instruct model. Qwen2.5-1.5B has 43 passing poles with stored outcomes, too few for this test. The replication of the input-Fisher relation adds Qwen2.5-1.5B, but for $1 - r$ only. Another family could differ.
 - **One sample for the Fisher.** The Fisher uses 156 windows of web text. The instruct model's tuning data are not public, so the Fisher cannot be read on them, and a Fisher on chat-formatted text could rank neurons differently.
-- **The Fisher of a neuron's weights, not of its explanation.** A pole's explanation concerns a narrow set of inputs. The Fisher sums over every input in the sample. A Fisher read on each pole's own test prompts could relate more closely to whether those prompts still pass.
+- **The Fisher of a neuron's weights, not of its explanation.** A pole's explanation concerns a narrow set of inputs. The Fisher sums over every input in the sample. A Fisher read on each pole's own test prompts relates to the keep outcome no better: its best keep AUCs are the activation scale again, and none survives correction.
 - **Few failures.** 59 poles fail. The central 95% of the null runs from 0.447 to 0.600, so only an AUC about 0.08 or more from the null's centre would reach p < 0.05. A smaller effect could be missed.
-- **Many tests.** The analysis ran 53 tests, and the pole-effects section 20 more. We report the input Fisher's partial relation because it survives a Bonferroni correction for all of them, but we found it after the plan, and it needs a replication.
+- **Many tests.** The analysis ran 53 tests, the pole-effects section 20 more and the replication 46 more. We found the input Fisher's partial relation after the plan. Its registered replication holds on random neurons of two models.
 - **Few 1.5B poles.** The KL test on Qwen2.5-1.5B has 42 or 43 poles, with 5 to 13 failures. Its one hit could be chance, and a test of its own needs more poles.
 - **The KL at the texts, not at the pole.** The KL reads the whole model's predictions on a pole's texts. Much of it may come from other neurons, so a pole-level effect could be diluted.
 - **One tuning run.** The instruct model is one run of a pipeline that includes supervised tuning and reinforcement learning. A plain supervised run could move neurons in another way.
 
 ## Conclusion
 
-The diagonal Fisher of a neuron in Qwen2.5-0.5B does not predict whether its passing explanation keeps on Qwen2.5-0.5B-Instruct. The output-weight Fisher's apparent protection of neurons is the activation scale, and at a fixed scale, a high input-weight Fisher goes with more change, not less. Weight importance from the base model is not a useful guide to which explanations to re-audit after instruction tuning. Neither is the change of the model's outputs at a pole's own texts. A pole's own effect on the loss hints at the opposite of protection: the poles that matter most to the base model's loss fail a little more often, but the hint needs a replication.
+The diagonal Fisher of a neuron in Qwen2.5-0.5B does not predict whether its passing explanation keeps on Qwen2.5-0.5B-Instruct. The output-weight Fisher's apparent protection of neurons is the activation scale, and at a fixed scale, a high input-weight Fisher goes with more change, not less. That relation replicates, in a registered test, on random neurons of Qwen2.5-1.5B and Qwen2.5-0.5B. Weight importance from the base model is not a useful guide to which explanations to re-audit after instruction tuning. Neither is the change of the model's outputs at a pole's own texts. A pole's own effect on the loss hints at the opposite of protection: the poles that matter most to the base model's loss fail a little more often, but the hint needs a replication.
 
 ## References
 
@@ -222,6 +257,15 @@ The KL test (#5141) runs both pairs on MPS in about 80 minutes. Its `test` rows 
     uv run python scripts/base_instruct_kl.py --device mps \
         --out docs/analyses/base-instruct-kl.jsonl
     python3 -c 'import json; [print(json.dumps({**r, "table": "kl_test"})) for r in map(json.loads, open("docs/analyses/base-instruct-kl.jsonl")) if r["table"] == "test"]' >> papers/fisher-keep/results.jsonl
+
+The replication (#6139) runs one set at a time. Each run replaces only its own set's rows in `results.replication.jsonl`. The Fisher of a random set is read in 13 chunks of 12 windows, and chunk $k$ samples its labels with seed 5118 + $k$. `--cache` saves each finished chunk, so a stopped run continues from the last one. On a CPU that other jobs shared, the 1.5B set took about 2.5 hours, the 0.5B random set 30 minutes and the test-prompt set about 5 hours:
+
+    for set in 1.5b-random 0.5b-random 0.5b-probes; do
+        uv run python scripts/fisher_replicate.py --set $set --device cpu \
+            --cache $set.pt --out papers/fisher-keep/results.replication.jsonl
+    done
+
+`results.replication.jsonl` holds a `summary` row for each set with its verdict, a `test` row for each test and a `unit` row for each neuron or pole.
 
 `results.jsonl` holds a `summary` row and one `test` row for each test. The primary test's row holds its 10,000 null values in shuffle order. There is one `layer` row for each layer with its median Fisher, and one `pole` row for each pole with its Fisher, its RMS and their percentiles.
 

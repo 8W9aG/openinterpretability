@@ -353,7 +353,7 @@ def kl(rows: list[dict]) -> Figure:
     return fig
 
 
-REPLICATION_SETS = (  # each set of replication.jsonl (#6139): its name and its label
+REPLICATION_SETS = (  # each set of results.replication.jsonl (#6139): its name and its label
     ("1.5b-random", "1.5B, random neurons"),
     ("0.5b-random", "0.5B, random neurons"),
     ("0.5b-probes", "0.5B poles, own probes"),
@@ -366,7 +366,7 @@ def _replication_lines(rows: list[dict], rep_rows: list[dict]) -> list[tuple[str
 
     Args:
         rows: The paper's results, for the first finding.
-        rep_rows: The rows of ``replication.jsonl``.
+        rep_rows: The rows of ``results.replication.jsonl``.
 
     Returns:
         ``(set's label, Fisher's label, test row)`` for each set and kind of Fisher, the
@@ -389,7 +389,7 @@ def replication(rows: list[dict], rep_rows: list[dict]) -> Figure:  # long-funct
 
     Args:
         rows: The paper's results, for the first finding.
-        rep_rows: The rows of ``replication.jsonl``.
+        rep_rows: The rows of ``results.replication.jsonl``.
 
     Returns:
         The figure.
@@ -397,7 +397,10 @@ def replication(rows: list[dict], rep_rows: list[dict]) -> Figure:  # long-funct
     lines = _replication_lines(rows, rep_rows)
     primary = lines[2][2]
     fig = Figure(
-        ["Does the input Fisher's relation with", "activation change replicate?"],
+        [
+            "The input Fisher's relation replicates on random",
+            "neurons, not on a pole's own test prompts",
+        ],
         [
             "Partial Spearman ρ of the input-weight Fisher percentile with 1 − r, the RMS "
             "percentile taken out.",
@@ -412,7 +415,7 @@ def replication(rows: list[dict], rep_rows: list[dict]) -> Figure:  # long-funct
     )
     values = [v for *_, t in lines for v in (t["observed"], *t.get("null_95", ()))]
     low, high = math.floor(min(values) * 10) / 10, math.ceil(max(values) * 10) / 10
-    panel = Panel(fig, (250, fig.body_top + 20, 380, 24 * len(lines)), (low, high),
+    panel = Panel(fig, (300, fig.body_top + 20, 340, 24 * len(lines)), (low, high),
                   (0, len(lines)))  # fmt: skip
     ticks = [round(low + 0.1 * i, 1) for i in range(round((high - low) * 10) + 1)]
     panel.grid_x(ticks, 1)
@@ -439,7 +442,7 @@ def build(rows: list[dict], effect_rows: list[dict], rep_rows: list[dict]) -> di
     Args:
         rows: The paper's results.
         effect_rows: The rows of ``pole-effects.jsonl`` (#6128).
-        rep_rows: The rows of ``replication.jsonl`` (#6139).
+        rep_rows: The rows of ``results.replication.jsonl`` (#6139).
 
     Returns:
         Each figure by its file name in ``media/``.

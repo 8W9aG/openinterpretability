@@ -23,7 +23,7 @@ sample of ``corpus.jsonl``, with each window's first token left out. Each run re
 its set in ``--out`` and keeps the rows of the other sets. The script writes no record.
 
     uv run python scripts/fisher_replicate.py --set 1.5b-random --device cpu \\
-        --cache fisher-1.5b.pt --out papers/fisher-keep/replication.jsonl
+        --cache fisher-1.5b.pt --out papers/fisher-keep/results.replication.jsonl
 """
 
 from __future__ import annotations
@@ -289,7 +289,9 @@ def combine(parts: list[tuple[dict, int]]) -> dict:
     }
 
 
-def random_units(base_name: str, device: str, corpus: str, cache: Path | None) -> list[dict]:
+def random_units(  # long-function: one stage after another, each saved to the cache
+    base_name: str, device: str, corpus: str, cache: Path | None
+) -> list[dict]:
     """The sampled neurons of ``base_name``, with r, the Fisher and the RMS on web text.
 
     Args:
