@@ -126,9 +126,6 @@ def diagonal_fisher(runner, rows: Sequence[torch.Tensor], seed: int = SEED) -> d
                                             retain_graph=i < len(LABELS) - 1)  # fmt: skip
                 for (layer, side, _, axis), grad in zip(weights, grads, strict=True):
                     sums[label][side][layer] += grad.detach().float().pow(2).sum(1 - axis).cpu()
-                # Free this label's gradients before the next label's, so that the two sets
-                # are never in memory together (#6139).
-                del grads, grad
     finally:
         for p, flag in kept.items():
             p.requires_grad_(flag)
