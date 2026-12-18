@@ -87,6 +87,7 @@ def keep(rows: list[dict]) -> Figure:
         The figure.
     """
     poles = [r for r in rows if r["table"] == "pole"]
+    # The primary test of the paper: the total model Fisher against the plain keep outcome.
     t = _test(rows, "keeps", "auc", "model", "total")
     fig = Figure(
         ["A neuron's Fisher importance does not tell", "whether its explanation keeps"],
@@ -102,8 +103,12 @@ def keep(rows: list[dict]) -> Figure:
         f"same range, with similar medians. The AUC is {number(t['observed'], 3)}, and the null "
         f"mean is {number(t['null_mean'], 3)}.",
     )
-    _strip(fig, poles, lambda p: p["percentile"]["model"]["total"],
-           "percentile of the neuron's Fisher within its layer")
+    _strip(
+        fig,
+        poles,
+        lambda p: p["percentile"]["model"]["total"],
+        "percentile of the neuron's Fisher within its layer",
+    )
     return fig
 
 
@@ -162,8 +167,12 @@ def effect(rows: list[dict]) -> Figure:
         f"poles sit a little to the right. The AUC is {number(t['observed'], 3)}, and the null "
         f"mean is {number(t['null_mean'], 3)}.",
     )
-    _strip(fig, poles, lambda p: p["percentile"]["effect"],
-           "percentile of the pole's estimated effect on the loss within its layer and sign")
+    _strip(
+        fig,
+        poles,
+        lambda p: p["percentile"]["effect"],
+        "percentile of the pole's estimated effect on the loss within its layer and sign",
+    )
     return fig
 
 

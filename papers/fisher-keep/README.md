@@ -1,8 +1,8 @@
 # Does Fisher importance predict which explanations survive instruction tuning?
 
-Elastic weight consolidation protects the weights with a high diagonal Fisher information, on the view that they matter most to what a network already does. This paper asks whether the same quantity tells which neurons keep their meaning when instruction tuning changes a language model. We read the diagonal Fisher of every MLP neuron of Qwen2.5-0.5B on 20,000 tokens of web text. For its 311 neuron poles whose explanations passed an adversarial review, we asked whether each explanation still passes its test prompts on Qwen2.5-0.5B-Instruct. The Fisher does not predict the outcome. Its within-layer percentile separates the poles that keep from those that fail with an AUC of 0.475, against 0.523 under a null that shuffles the outcomes within each layer (p = 0.21). The empirical Fisher, the input and output weights apart, and test prompts inside the chat template give the same null result. At a fixed activation scale, a higher Fisher of the input weights even goes with a *larger* change of a neuron's activation, the opposite of the protection that elastic weight consolidation assumes. A base model's weight importance is therefore no guide to which explanations an instruct model keeps. An output-side measure fails too: the base-to-instruct KL at each pole's own test prompts and top contexts gives AUROCs of 0.49 to 0.54.
+Elastic weight consolidation protects the weights with a high diagonal Fisher information, on the view that they matter most to what a network already does. We ask whether it tells which neurons keep their meaning under instruction tuning. We read the Fisher of every MLP neuron of Qwen2.5-0.5B on 20,000 tokens of web text. For its 311 neuron poles whose explanations passed an adversarial review, we asked whether each explanation still passes its test prompts on Qwen2.5-0.5B-Instruct. The Fisher does not predict the outcome. Its within-layer percentile separates the poles that keep from those that fail with an AUC of 0.475, against 0.523 under a null that shuffles the outcomes within each layer (p = 0.21). The empirical Fisher, the input and output weights apart, and test prompts inside the chat template give the same null result. At a fixed activation scale, a higher Fisher of the input weights even goes with a *larger* change of a neuron's activation, the opposite of what elastic weight consolidation assumes. So a base model's weight importance is no guide to which explanations an instruct model keeps. The output KL at each pole's own texts fails too (AUROCs up to 0.54). A pole's own effect on the loss gives only a hint, in the opposite direction (AUC 0.422, p = 0.019) that fails correction.
 
-**Status:** Preprint. Work left: #6128 (the pole-effects estimate), #6139 (a replication of the input-Fisher relation).
+**Status:** Preprint. Work left: #6139 (a replication of the input-Fisher relation), #14351 (a replication of the pole-effects hint).
 
 ## Introduction
 
@@ -17,6 +17,7 @@ The paper's contributions are these:
 - A measurement of the diagonal Fisher, true and empirical, for every MLP neuron of Qwen2.5-0.5B, split into input and output weights.
 - A test of whether a neuron's within-layer Fisher percentile predicts whether its passing explanation keeps on the instruct model, against a within-layer shuffled null. The answer is no, for every variant.
 - Evidence that the output-weight Fisher's relation to activation change is the activation scale, and that at a fixed scale the input-weight Fisher goes with more change, not less.
+- A test of each pole's own estimated effect on the loss, a score of AdaLoRA's kind, against the same outcomes. It gives a hint in AdaLoRA's direction that does not survive the correction.
 - The rows for each pole and each test, so that the other predictors that the literature proposes can be tested on the same outcomes.
 
 The paper bears on research question 4, *Do explanations carry across models?* ([research questions](../../docs/research-questions.md)). An instruct model is a second model that shares the base model's architecture, so each neuron has a counterpart at the same index.
@@ -133,6 +134,33 @@ The Fisher and the weight change are read in weight space. An output-side measur
 
 So an output-side measure fails like the weight-side ones. Where instruction tuning changes a pole's predictions most is not where its explanation fails.
 
+## Does a pole's own effect on the loss predict it?
+
+The Fisher is an importance of a neuron's weights, and both poles of a neuron share it. AdaLoRA's score $|w \cdot \partial L / \partial w|$ is a first-order estimate of the loss change when a weight is removed (Zhang et al., 2023). Our pipeline has a score of the same kind for each pole. It estimates, by attribution patching, the rise in next-token loss when the pole is mean-ablated ([pole effects](../../docs/analyses/pole-effects.md)). Unlike the Fisher, it belongs to one pole, not to its neuron, and it contains no square of the activation. This section tests it against the same outcomes (#6128).
+
+**Method.** We ran the estimate for all 233,472 poles of Qwen2.5-0.5B, with the settings of the stored table: 64 windows of 128 tokens to fit the pole means and 64 to measure, seed 0, in float32. The stored table holds only the top 2,000. The new run reproduces them exactly: the same 2,000 poles, with a Spearman $\rho$ of 1.00 between the two estimates. Each of the 311 poles gets the percentile of its own estimate among the 4,864 poles of the same sign in its layer. The positive and negative parts of a SiLU-type activation differ in scale, so a percentile over both signs would mostly encode the sign. The signed estimate is the primary predictor. A negative estimate means that the ablation lowers the loss, and 152 of the 311 poles have one. The size of the estimate, $|\text{effect}|$, is a check. The tests and the null are those of the Fisher test: an AUC for the keep outcomes, Spearman's $\rho$ for the continuous outcomes, with a partial $\rho$ that takes the RMS percentile out, and 10,000 shuffles within each layer. The earlier analysis found that a pole near a gate on the base model fails more often. So for the keep outcomes, a further partial $\rho$ takes the base margin out of both sides. This section adds 20 tests, so its own Bonferroni level is 0.0025. The rows are in `pole-effects.jsonl`.
+
+![The poles that fail sit a little to the right of those that keep, on the pole-effects percentile.](media/effect.svg)
+
+**Figure 5.** Poles whose ablation costs more loss fail a little more often. The relation is a hint, not a result. Each mark is one of the 311 passing poles of Qwen2.5-0.5B, placed at the percentile of its estimated effect among the poles of its sign in its layer. Circles keep their explanation on the instruct model, and triangles fail. The ticks mark each group's median.
+
+**Table 4.** The pole-effects tests against the keep outcomes, each against its within-layer null. The margin rows are partial Spearman $\rho$ with the base margin taken out. A negative value means that a pole with a higher percentile fails more often.
+
+| Predictor | Outcome | Statistic | Observed | Null | p |
+| --- | --- | --- | ---: | ---: | ---: |
+| Effect, signed | plain | AUC | 0.422 | 0.514 | 0.019 |
+| Effect, signed | plain | partial $\rho$, margin out | −0.078 | +0.028 | 0.046 |
+| Effect, signed | chat | AUC | 0.436 | 0.493 | 0.10 |
+| Effect, signed | chat | partial $\rho$, margin out | −0.070 | −0.007 | 0.23 |
+| Effect, size | plain | AUC | 0.561 | 0.513 | 0.22 |
+| Effect, size | chat | AUC | 0.520 | 0.514 | 0.84 |
+
+**The signed effect gives a hint in AdaLoRA's direction.** The poles that fail have a median percentile of 0.63, and those that keep 0.48 (Figure 5). The keep AUC is 0.422 against a null of 0.514 (p = 0.019, Table 4). That is the direction that AdaLoRA's view predicts: the poles whose removal costs most loss are the ones whose explanations instruction tuning breaks. EWC's view predicts the opposite. The poles with a higher effect also sit closer to a gate on the base model ($\rho$ = −0.12 with the margin, p = 0.024). But the margin does not explain the relation: with the margin taken out, the partial $\rho$ is −0.078 against a null of +0.028 (p = 0.046). With the test prompts inside the chat template, the AUC is 0.436 against 0.493 (p = 0.10), in the same direction. The size of the effect gives nothing (p = 0.22 and 0.84).
+
+**It does not survive the correction.** p = 0.019 is above this section's Bonferroni level of 0.0025, and far above the paper's. The test is two-sided, so neither direction was favoured. But a hint from one estimate on one pair needs a replication before it counts (#14351).
+
+**The effect does not predict how far a neuron moves.** Against $1 - r$, the signed effect gives $\rho$ = +0.04 (p = 0.22), and with the RMS taken out +0.03 (p = 0.31). Against $|\log \text{ratio}|$, nothing reaches p < 0.2. The size of the effect relates to $1 - r$ with $\rho$ = −0.05 (p = 0.015), but this is the activation scale again: with the RMS taken out, $\rho$ is +0.01 against a null of +0.04 (p = 0.32).
+
 ## Discussion
 
 The main result is a null. A weight-importance score of the base model, in either of its usual forms, does not tell which passing explanations keep on the instruct model. Our passing poles keep at a high rate, 81%, and the failures are spread across the range of importance. An interpreter who wants to know which explanations to re-audit after instruction tuning gains nothing from the base model's Fisher. The earlier analysis's finding remains the best guide: a failure is most likely where the base readings sat close to a threshold.
@@ -143,6 +171,8 @@ The input Fisher's partial relation runs against EWC. At a fixed activation scal
 
 These results agree with the earlier analysis's observation that the correlation $r$ does not separate the poles that keep from those that fail. A pole's activations can move while its test prompts still pass, and a pole can fail by a test prompt or two while its activations barely move. Predictors of the move and predictors of the keep outcome need not be the same.
 
+**A pole's own effect on the loss gives at most a hint.** Of the predictors here, only the pole-effects estimate comes near significance, and its sign is AdaLoRA's, not EWC's. Unlike the Fisher, it belongs to one pole and contains no square of the activation, so the activation scale cannot produce it. If it replicates (#14351), the poles that matter most to the base model's loss are the ones to re-audit first after instruction tuning, not the ones to trust.
+
 **The weight change itself doesn't predict it either** (#5133). Instead of an importance score of the base model, a later analysis reads the change itself, instruct − base, at each pole's weights ([base and instruct](../../docs/analyses/base-instruct.md), *The weight change at each pole*). On the same 311 poles, the change's relative size gives AUROCs of 0.60 to 0.62 for a failure. Labels shuffled within each layer reach them as often (p from 0.32 to 0.82), so the signal is depth. The change is high-rank and spread over almost every neuron. So, like the Fisher, it doesn't single out the neurons whose explanations fail.
 
 ## Limitations
@@ -151,14 +181,14 @@ These results agree with the earlier analysis's observation that the correlation
 - **One sample for the Fisher.** The Fisher uses 156 windows of web text. The instruct model's tuning data are not public, so the Fisher cannot be read on them, and a Fisher on chat-formatted text could rank neurons differently.
 - **The Fisher of a neuron's weights, not of its explanation.** A pole's explanation concerns a narrow set of inputs. The Fisher sums over every input in the sample. A Fisher read on each pole's own test prompts could relate more closely to whether those prompts still pass.
 - **Few failures.** 59 poles fail. The central 95% of the null runs from 0.447 to 0.600, so only an AUC about 0.08 or more from the null's centre would reach p < 0.05. A smaller effect could be missed.
-- **Many tests.** The analysis ran 53 tests. We report the input Fisher's partial relation because it survives a Bonferroni correction for all of them, but we found it after the plan, and it needs a replication.
+- **Many tests.** The analysis ran 53 tests, and the pole-effects section 20 more. We report the input Fisher's partial relation because it survives a Bonferroni correction for all of them, but we found it after the plan, and it needs a replication.
 - **Few 1.5B poles.** The KL test on Qwen2.5-1.5B has 42 or 43 poles, with 5 to 13 failures. Its one hit could be chance, and a test of its own needs more poles.
 - **The KL at the texts, not at the pole.** The KL reads the whole model's predictions on a pole's texts. Much of it may come from other neurons, so a pole-level effect could be diluted.
 - **One tuning run.** The instruct model is one run of a pipeline that includes supervised tuning and reinforcement learning. A plain supervised run could move neurons in another way.
 
 ## Conclusion
 
-The diagonal Fisher of a neuron in Qwen2.5-0.5B does not predict whether its passing explanation keeps on Qwen2.5-0.5B-Instruct. The output-weight Fisher's apparent protection of neurons is the activation scale, and at a fixed scale, a high input-weight Fisher goes with more change, not less. Weight importance from the base model is not a useful guide to which explanations to re-audit after instruction tuning. Neither is the change of the model's outputs at a pole's own texts.
+The diagonal Fisher of a neuron in Qwen2.5-0.5B does not predict whether its passing explanation keeps on Qwen2.5-0.5B-Instruct. The output-weight Fisher's apparent protection of neurons is the activation scale, and at a fixed scale, a high input-weight Fisher goes with more change, not less. Weight importance from the base model is not a useful guide to which explanations to re-audit after instruction tuning. Neither is the change of the model's outputs at a pole's own texts. A pole's own effect on the loss hints at the opposite of protection: the poles that matter most to the base model's loss fail a little more often, but the hint needs a replication.
 
 ## References
 
@@ -181,6 +211,11 @@ The outcomes are the stored rows of `docs/analyses/base-instruct-0.5b.jsonl` and
     uv run python scripts/fisher_keep.py --device cpu --cache fisher.pt \
         --out papers/fisher-keep/results.jsonl
     uv run python scripts/paper_figures.py
+
+The pole-effects test (#6128) estimates every pole's effect and the activation RMS. On a GPU it takes about a minute, and it writes `pole-effects.jsonl`, with a `summary` row that holds the check against the stored table, one `test` row for each test and one `pole` row for each pole:
+
+    uv run python scripts/pole_effects_keep.py --device cuda --cache pole-effects.pt \
+        --out papers/fisher-keep/pole-effects.jsonl
 
 The KL test (#5141) runs both pairs on MPS in about 80 minutes. Its `test` rows are copied into `results.jsonl` as `kl_test` rows:
 

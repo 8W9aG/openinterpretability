@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
-import sys
 from pathlib import Path
 
 import pytest
@@ -18,17 +17,13 @@ from tests.conftest import FakeTokenizer
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 
-def _script():
-    sys.path.insert(0, str(SCRIPTS))
-    spec = importlib.util.spec_from_file_location("pole_effects_keep", SCRIPTS / "pole_effects_keep.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 @pytest.fixture
 def script(monkeypatch):
-    module = _script()
+    monkeypatch.syspath_prepend(str(SCRIPTS))  # the script imports fisher_keep
+    path = SCRIPTS / "pole_effects_keep.py"
+    spec = importlib.util.spec_from_file_location("pole_effects_keep", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
     monkeypatch.setattr(module, "stratified_null",
                         lambda *a, **k: fisher.stratified_null(*a, n=20, **k))  # fmt: skip
     return module

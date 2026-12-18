@@ -1,12 +1,12 @@
-"""Does a pole's own pole-effects estimate predict whether its explanation keeps (#6128)?
+"""Test if a pole's own pole-effects estimate predicts that its explanation keeps (#6128).
 
-The outcomes and the poles are those of ``scripts/fisher_keep.py`` (#5118): the VERIFIED
-poles of Qwen2.5-0.5B that reproduce on the base model, and whether each one keeps its
-explanation on the instruct model. The predictor is the pole's estimated rise in loss when
-it is mean-ablated (``openinterpretability/pole_effects.py``), for every pole, not only the
-stored top 2,000. The estimate uses the settings of the stored table
-``data/pole-effects/Qwen--Qwen2.5-0.5B.json``, so the script also checks its top poles
-against that table.
+The outcomes and the poles are those of ``scripts/fisher_keep.py`` (#5118). The poles are
+the VERIFIED poles of Qwen2.5-0.5B that reproduce on the base model. The outcome is whether
+each one keeps its explanation on the instruct model. The predictor is the pole's
+estimated rise in loss when it is mean-ablated (``openinterpretability/pole_effects.py``).
+The script estimates it for every pole, not only for the stored top 2,000. It uses the
+settings of the stored table ``data/pole-effects/Qwen--Qwen2.5-0.5B.json``. So it can
+also check its top poles against that table.
 
 Each pole gets the percentile of its effect among the poles of the same sign in its layer.
 The null shuffles the outcomes within each layer, as in #5118. The script changes no
@@ -126,8 +126,9 @@ def tests(poles: list[dict]) -> list[dict]:
 
     For the Spearman outcomes, a ``partial_spearman`` row also takes the RMS percentile out
     of each effect percentile. For the keep outcomes, a ``partial_spearman_margin`` row
-    correlates each effect percentile with the outcome, with the base margin taken out of
-    both: a pole near a gate on the base model fails more often (``base-instruct.md``).
+    correlates each effect percentile with the outcome. It takes the base margin out of
+    both, because a pole near a gate on the base model fails more often
+    (``base-instruct.md``).
 
     Args:
         poles: The rows of ``fisher_keep.load_poles``, after :func:`add_effects`.
