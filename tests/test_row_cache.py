@@ -129,3 +129,9 @@ def test_open_follows_the_environment(tmp_path, monkeypatch):
     assert rows.folder == tmp_path / "here" and rows.folder.is_dir()
     monkeypatch.setenv(row_cache.CACHE_ENV, "0")
     assert RowCache.open() is None
+
+
+def test_the_cache_makes_its_folder_and_its_parents(tmp_path):
+    folder = tmp_path / "a" / "b"
+    assert RowCache(folder).folder.is_dir()
+    assert RowCache(folder).used == set()  # an existing folder is used as it is
