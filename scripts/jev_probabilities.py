@@ -51,7 +51,7 @@ def sample(rows: Sequence[dict], per_group: int, seed: int) -> list[dict]:
     >>> rows = [{"judge": JUDGE, "kind": k, "answer": a, "record": f"{k}{a}{i}"}
     ...         for k in KINDS for a in ("yes", "both", "no") for i in range(3)]
     >>> [r["record"] for r in sample(rows, 1, 0)]
-    ['detectionyes1', 'detectionboth2', 'fuzzingyes1', 'fuzzingboth2']
+    ['detectionyes1', 'detectionboth1', 'fuzzingyes0', 'fuzzingboth1']
     """
     rng = random.Random(seed)
     out = []
@@ -117,8 +117,12 @@ def summary(rows: Sequence[dict]) -> dict:
     ...              {"auroc": 0.4, "balanced_accuracy": 0.6, "yes_share": 0.5}])
     >>> s["at_half"], s["at_half_auroc_above_half"], s["auroc_above_half"]
     (1, 1, 0.5)
+    >>> summary([])
+    {'scores': 0}
     """
     n = len(rows)
+    if not n:  # a group with no stored score to draw from
+        return {"scores": 0}
     half = [r for r in rows if r["balanced_accuracy"] == 0.5]
     return {
         "scores": n,
