@@ -157,6 +157,7 @@ a11y_pages = ["models/*/index.html", "models/*/L*/index.html", "models/*/L*/N*.h
 data_only = ["wiki/", "priorities/"]  # priorities/: a result deletes its unit (#8491)
 generated = [
   "wiki/*",  # the experiment pages and records
+  "papers/*/*/experiments/*",  # a paper's own audit records, kept out of the registry (#5713)
   "docs/analyses/*.jsonl",  # analysis rows
   "data/pole-effects/*.json",  # open-interpretability pole-effects
   "data/concept-maps/*.json",  # open-interpretability map (#4422)
