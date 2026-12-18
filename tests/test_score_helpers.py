@@ -55,7 +55,7 @@ def test_score_task_keeps_the_corpus_hash(monkeypatch):
         candidate_windows=0, active_windows=0, detection=[], fuzzing=[],
         fuzzing_decoys="matched-shape", inactive_sampling="uniform",
     )  # fmt: skip
-    answers = SimpleNamespace(active=[], correct=[])
+    answers = SimpleNamespace(active=[], correct=[], probabilities=None)
     scores = helpers._score_task(task, None, answers, answers, "judge", "")
     assert (scores.corpus_sha256, scores.inactive_sampling) == ("abc", "uniform")
 
