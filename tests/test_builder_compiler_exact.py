@@ -758,14 +758,13 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     )
     monkeypatch.setattr(compiler, "scrub_experiments", lambda exps: log.append(("scrub", exps)))
     monkeypatch.setattr(compiler.RowCache, "open", classmethod(lambda cls: "row cache"))
-    monkeypatch.setattr(
-        compiler,
-        "export_registry",
-        lambda exps, out, sources, rows: (
-            log.append(("export_reg", exps, out, sources, rows)),
-            out / "reg.parquet",
-        )[1],
-    )
+
+    def fake_export_apart(exps, out, sources, jobs, rows):
+        log.append(("export_reg", exps, out, sources, rows))
+        log.append(("apart", jobs))
+        return lambda: out / "reg.parquet"
+
+    monkeypatch.setattr(compiler, "export_apart", fake_export_apart)
     monkeypatch.setattr(
         compiler, "export_draws", lambda draws, out: log.append(("export_draws", draws, out))
     )
@@ -1001,10 +1000,11 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         [{"name": "row"}])  # fmt: skip
     assert ("save_spans",) in log
     assert ("save_p_useful",) in log
-    # Check ordering: scrub runs AFTER true_stats starts, BEFORE export_registry
+    # Check ordering: scrub runs AFTER true_stats starts, BEFORE the registry export
     tags = [entry[0] for entry in log]
     assert tags.index("true_stats") < tags.index("scrub") < tags.index("export_reg")
-    assert [entry[1] for entry in log if entry[0] == "bg"] == [3, 3]
+    assert [entry[1] for entry in log if entry[0] == "bg"] == [3]
+    assert [entry[1] for entry in log if entry[0] == "apart"] == [3]
 
     # Exercise all default kwargs AND existing output_dir (exist_ok=True)
     log.clear()
@@ -1026,5 +1026,6 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     assert by_tag_def["ref_pages"][4] is False
     assert by_tag_def["ref_pages"][6] is None
     assert by_tag_def["ref_pages"][8] == ()
-    assert [entry[1] for entry in log if entry[0] == "bg"] == [1, 1]
+    assert [entry[1] for entry in log if entry[0] == "bg"] == [1]
+    assert [entry[1] for entry in log if entry[0] == "apart"] == [1]
     assert by_tag_def["renderer"][5] == 1

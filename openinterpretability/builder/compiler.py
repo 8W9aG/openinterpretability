@@ -48,12 +48,12 @@ from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
 from openinterpretability.builder.parquet_export import (
     export_draws,
-    export_registry,
     records_to_table,
 )
 from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.pole_scans import pole_scans
 from openinterpretability.builder.recent import recent_experiments
+from openinterpretability.builder.registry_apart import export_apart
 from openinterpretability.builder.registry_pii import scrub_experiments
 from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
 from openinterpretability.builder.row_cache import RowCache
@@ -175,9 +175,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
             lambda: _true_text_stats(experiments, draws, corpus_sources), jobs
         )
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
-        parquet = in_background(
-            lambda: export_registry(experiments, output_dir, corpus_sources, rows=row_cache), jobs
-        )
+        # In a spawned process: a fork held a copy of 1.6 GiB of the tree (registry_apart.py).
+        parquet = export_apart(experiments, output_dir, corpus_sources, jobs, row_cache)
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 

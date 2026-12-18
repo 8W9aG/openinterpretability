@@ -274,6 +274,8 @@ openinterpretability/builder/users.py::load_users  runs git log and queries GitH
 openinterpretability/builder/parquet_rows.py::evidence_columns  needs a full AuditRecord fixture; tests/test_row_cache.py tests it
 openinterpretability/builder/parquet_rows.py::experiment_row  needs an Experiment with a full AuditRecord fixture; tests/test_builder_parquet_export_exact.py and tests/test_row_cache.py test it
 openinterpretability/builder/parquet_rows.py::record_to_row  needs a full AuditRecord fixture; tests/test_builder_parquet_rows.py and tests/test_builder_parquet_export_exact.py test it
+openinterpretability/builder/parquet_export.py::write_registry  writes files; tests/test_registry_apart.py and tests/test_builder_parquet_export.py run it in a temporary folder
+openinterpretability/builder/registry_apart.py::export_apart  starts a process and writes files; tests/test_registry_apart.py runs it in a temporary folder
 openinterpretability/harness/ane/convert.py::compile_to  needs coremltools on Apple silicon and writes a .mlmodelc bundle; tests/test_harness_ane_convert.py tests it with a fake coremltools
 openinterpretability/harness/ane/convert.py::load  needs coremltools and a compiled .mlmodelc bundle; tests/test_harness_ane_convert.py tests it with a fake coremltools
 openinterpretability/harness/ane/convert.py::predict  needs a Core ML CompiledMLModel and stores arrays in module-level _INPUTS; tests/test_harness_ane_convert.py tests it with a fake model
