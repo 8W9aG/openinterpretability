@@ -35,6 +35,7 @@ import hashlib
 import json
 import shutil
 from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -157,15 +158,93 @@ def record_batches(
         >>> list(record_batches([]))
         []
     """
+    plan = export_plan(experiments, corpus_sources, with_json=with_json, full=full)
+    yield from plan_batches(plan, with_json, rows)
+
+
+@dataclass
+class ExportPlan:
+    """The registry's rows before their evidence columns, in row order (:func:`export_plan`).
+
+    A spawned process can write the registry from it, because it holds no link to the site
+    tree (``registry_apart.py``, #4805).
+    """
+
+    rows: list[tuple[dict, Experiment | None]]
+    """Each row, and for a slim record, the detached experiment whose evidence it lacks."""
+    updated_at: str | None
+    """The newest verdict's time, for the manifest."""
+
+
+def export_plan(
+    experiments: Sequence[Experiment],
+    corpus_sources: Sources = None,
+    *,
+    with_json: bool = True,
+    full: bool = True,
+) -> ExportPlan:
+    """Make each row from the record that its experiment holds, in the registry's order.
+
+    A row of a slim record then lacks its :data:`EVIDENCE_COLUMNS`. :func:`plan_batches`
+    adds them. With ``full`` set to ``False``, no row waits for them (:func:`record_batches`).
+
+    Args:
+        experiments: The site-tree experiments to export.
+        corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
+        with_json: When ``True``, include ``record_json`` in each row.
+        full: When ``True``, mark each slim record's row for its evidence columns.
+
+    Returns:
+        The rows and the manifest's verdict time.
+
+    Examples:
+        >>> plan = export_plan([])
+        >>> plan.rows, plan.updated_at
+        ([], None)
+    """
     widths = mlp_widths(e.record for e in experiments)
-    order = sorted(experiments, key=_experiment_order)  # from the unit, not a whole row
+    rows = []
+    for e in sorted(experiments, key=_experiment_order):  # from the unit, not a whole row
+        later = full and e.source is not None  # a slim record lacks its evidence (slim.py)
+        row = experiment_row(e, corpus_sources, with_json=with_json, evidence={} if later else None)
+        rows.append((_with_width(row, widths), _detached(e) if later else None))
+    stamps = (e.record.verdict.timestamp.isoformat() for e in experiments)
+    return ExportPlan(rows, max(stamps, default=None))
+
+
+def _detached(e: Experiment) -> Experiment:
+    """Return a copy of slim ``e`` with only what loads its full record, and no tree links.
+
+    Args:
+        e: A site-tree experiment that holds a slim record.
+    """
+    return Experiment(record=None, sig=None, id=e.id, is_latest=e.is_latest, errata=e.errata,
+                      source=e.source, scrubbed=e.scrubbed)  # fmt: skip
+
+
+def plan_batches(
+    plan: ExportPlan, with_json: bool = True, rows: RowCache | None = None
+) -> Iterator[pa.RecordBatch]:
+    """The rows of ``plan`` with their evidence columns, :data:`BATCH_ROWS` at a time.
+
+    Args:
+        plan: The rows in the registry's order (:func:`export_plan`).
+        with_json: When ``True``, include ``record_json`` in each batch.
+        rows: The row cache, or ``None`` to load each slim record in full.
+
+    Yields:
+        PyArrow record batches of at most :data:`BATCH_ROWS` rows.
+
+    Examples:
+        >>> list(plan_batches(export_plan([])))
+        []
+    """
     schema = registry_schema(with_json)
-    for start in range(0, len(order), BATCH_ROWS):
-        chunk = order[start : start + BATCH_ROWS]
-        evidence = _chunk_evidence(chunk, with_json, rows) if full else {}
-        out = [_with_width(experiment_row(e, corpus_sources, with_json=with_json,
-                                          evidence=evidence.get(id(e))), widths)
-               for e in chunk]  # fmt: skip
+    for start in range(0, len(plan.rows), BATCH_ROWS):
+        chunk = plan.rows[start : start + BATCH_ROWS]
+        slim = [e for _, e in chunk if e is not None]
+        evidence = _chunk_evidence(slim, with_json, rows) if slim else {}
+        out = [row if e is None else row | evidence[id(e)] for row, e in chunk]
         yield pa.RecordBatch.from_pylist(out, schema=schema)
 
 
@@ -176,14 +255,12 @@ def _chunk_evidence(chunk: Sequence[Experiment], with_json: bool, rows: RowCache
     it, else from the record loaded in full, which ``rows`` then keeps.
 
     Args:
-        chunk: One batch's experiments.
+        chunk: One batch's experiments, each with a slim record.
         with_json: When ``True``, include ``record_json``.
         rows: The row cache, or ``None``.
     """
     out, missing = {}, []
     for e in chunk:
-        if e.source is None:
-            continue  # it holds its full record
         key = rows.key(e, with_json) if rows else None
         found = rows.get(key) if rows else None
         if found is None:
@@ -266,6 +343,25 @@ def export_registry(
         ...     out.name, (Path(tmp) / "data" / "manifest.json").is_file()
         ('registry.parquet', True)
     """
+    plan = export_plan(experiments, corpus_sources, with_json=with_json)
+    return write_registry(plan, output_dir, with_json=with_json, rows=rows)
+
+
+def write_registry(
+    plan: ExportPlan, output_dir: Path, *, with_json: bool = True, rows: RowCache | None = None
+) -> Path:
+    """Write the registry parquet, a snapshot and a manifest of ``plan`` (:func:`export_registry`).
+
+    Args:
+        plan: The rows in the registry's order (:func:`export_plan`).
+        output_dir: The site root directory where ``data/`` files are written.
+        with_json: When ``True``, include the ``record_json`` column.
+        rows: The row cache, or ``None``. After the export, it keeps only the entries that
+            this export used.
+
+    Returns:
+        Path to the written ``data/registry.parquet`` file under ``output_dir``.
+    """
     data_dir = Path(output_dir) / "data"
     (data_dir / "snapshots").mkdir(parents=True, exist_ok=True)
     latest = Path(output_dir) / LATEST
@@ -275,7 +371,7 @@ def export_registry(
         registry_schema(with_json),
         compression="zstd",  # pragma: no mutate, equivalent: pyarrow ignores case in codec names
     ) as writer:
-        for batch in record_batches(experiments, corpus_sources, with_json, rows=rows):
+        for batch in plan_batches(plan, with_json, rows):
             writer.write_batch(batch)
             pa.default_memory_pool().release_unused()  # Arrow keeps freed buffers otherwise
     if rows:
@@ -290,10 +386,8 @@ def export_registry(
         "latest": LATEST,
         "snapshot": snapshot.relative_to(output_dir).as_posix(),
         "sha256_prefix": digest,
-        "experiments": len(experiments),
-        "updated_at": max(
-            (e.record.verdict.timestamp.isoformat() for e in experiments), default=None
-        ),
+        "experiments": len(plan.rows),
+        "updated_at": plan.updated_at,
     }
     (data_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return latest
