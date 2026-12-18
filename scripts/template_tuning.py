@@ -9,6 +9,13 @@ the tuning's effect on plain text and the tuning's effect on chat text. The scri
 each pole's base-to-instruct correlation on a plain sample and on a chat sample. It gives
 each pole's mean strength on the template's own tokens too. It writes no record.
 
+Three readings follow up the paper (#6285). The plain sample's windows are read again, each
+as one user turn of the template, for a correlation whose only difference from the plain one
+is the template. The pole's maximum on those windows inside the template, over its maximum on
+plain text, sets a second scale for each model. The probes are read inside the template again
+with that scale, in the conditions ``base_chat_tset`` and ``instruct_chat_tset``. ``--slugs``
+reads only the poles of an earlier run's file.
+
     uv run python scripts/template_tuning.py --device cpu \\
         --out papers/template-or-tuning/results.jsonl
 """
@@ -28,7 +35,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from openinterpretability.interference.keep import (  # noqa: E402
     GATES,
+    layer_columns,
     pearson,
+    pole_max,
     readings,
     sample_stats,
     sample_windows,
@@ -39,14 +48,18 @@ from openinterpretability.interference.template import (  # noqa: E402
     chat_columns,
     chat_sample,
     pole_mean,
+    window_sample,
 )
 
 BASE = "Qwen/Qwen2.5-0.5B"
-CONDITIONS = ("base_plain", "base_chat", "instruct_plain", "instruct_chat")
+CONDITIONS = ("base_plain", "base_chat", "instruct_plain", "instruct_chat",
+              "base_chat_tset", "instruct_chat_tset")  # fmt: skip
 # Each comparison: its name, then the conditions before and after the change.
 CHANGES = (("template", "base_plain", "base_chat"),
            ("tuning_plain", "base_plain", "instruct_plain"),
-           ("tuning_chat", "base_chat", "instruct_chat"))  # fmt: skip
+           ("tuning_chat", "base_chat", "instruct_chat"),
+           ("template_tset", "base_plain", "base_chat_tset"),
+           ("tuning_chat_tset", "base_chat_tset", "instruct_chat_tset"))  # fmt: skip
 
 
 def progress(message: str, started: float) -> None:
@@ -91,11 +104,7 @@ def chat_stats(base, instruct, sample: list[dict], records: list) -> dict[str, d
     Returns:
         ``{slug: {"pearson_chat", "template_base", "template_instruct"}}``.
     """
-    wanted: dict[int, list[int]] = defaultdict(list)
-    for r in records:
-        ident = r.submission.identifier
-        if ident.neuron_idx not in wanted[ident.layer]:
-            wanted[ident.layer].append(ident.neuron_idx)
+    wanted = _wanted(records)
     a = chat_columns(base, sample, wanted)
     b = chat_columns(instruct, sample, wanted)
     out = {}
@@ -107,6 +116,57 @@ def chat_stats(base, instruct, sample: list[dict], records: list) -> dict[str, d
             "pearson_chat": pearson(on_a["text"][:, col], on_b["text"][:, col]),
             "template_base": round(pole_mean(on_a["template"][:, col], ident.pole), 6),
             "template_instruct": round(pole_mean(on_b["template"][:, col], ident.pole), 6),
+        }
+    return out
+
+
+def _wanted(records: list) -> dict[int, list[int]]:
+    """The neurons of ``records``, by layer, each once, in the order of the records.
+
+    Args:
+        records: The VERIFIED records.
+
+    Returns:
+        ``{layer: [neuron, ...]}``.
+    """
+    wanted: dict[int, list[int]] = defaultdict(list)
+    for r in records:
+        ident = r.submission.identifier
+        if ident.neuron_idx not in wanted[ident.layer]:
+            wanted[ident.layer].append(ident.neuron_idx)
+    return wanted
+
+
+def matched_stats(base, instruct, batches, sample: list[dict], records: list) -> dict[str, dict]:
+    """Each pole on the plain windows inside the template: a correlation and two scales (#6285).
+
+    Args:
+        base: The base model's runner.
+        instruct: The instruct model's runner.
+        batches: The plain sample's token-id batches.
+        sample: The same windows as user turns, from :func:`window_sample`.
+        records: The VERIFIED records.
+
+    Returns:
+        ``{slug: {"pearson_matched", "tset_base", "tset_instruct"}}``. ``tset_base`` is the
+        pole's maximum on the base model inside the template over its maximum on the base
+        model on plain text. ``tset_instruct`` is the instruct model's maximum inside the
+        template over the same plain maximum. A scale is None when the plain maximum is 0.
+    """
+    wanted = _wanted(records)
+    a = chat_columns(base, sample, wanted)
+    b = chat_columns(instruct, sample, wanted)
+    plain = {layer: layer_columns(base, batches, layer, n) for layer, n in wanted.items()}
+    out = {}
+    for r in records:
+        ident = r.submission.identifier
+        col = wanted[ident.layer].index(ident.neuron_idx)
+        on_a, on_b = a[ident.layer]["text"][:, col], b[ident.layer]["text"][:, col]
+        top = pole_max(plain[ident.layer][:, col], ident.pole)
+        out[ident.slug] = {
+            "pearson_matched": pearson(on_a, on_b),
+            "tset_base": pole_max(on_a, ident.pole) / top if top > 0 else None,
+            "tset_instruct": pole_max(on_b, ident.pole) / top if top > 0 else None,
         }
     return out
 
@@ -157,6 +217,23 @@ def summary(rows: list[dict], base_name: str) -> dict:
             "keep_ci95": {c: wilson(k, len(poles)) for c, k in keeps.items()}}  # fmt: skip
 
 
+def only(records: list, slugs: Path | None) -> list:
+    """The records whose poles have a ``pole`` row in ``slugs``, or every record with no file.
+
+    Args:
+        records: The VERIFIED records.
+        slugs: An earlier results file of this script, or None.
+
+    Returns:
+        The records, in their order.
+    """
+    if slugs is None:
+        return records
+    rows = (json.loads(line) for line in slugs.read_text().splitlines() if line.strip())
+    keep = {r["slug"] for r in rows if r.get("table") == "pole"}
+    return [r for r in records if r.submission.identifier.slug in keep]
+
+
 @click.command()
 @click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
@@ -164,8 +241,14 @@ def summary(rows: list[dict], base_name: str) -> dict:
 @click.option("--base", "base_name", default=BASE, show_default=True)
 @click.option("--corpus", default="corpus.jsonl", show_default=True)
 @click.option("--limit", type=int, default=None, help="Read only the first N poles: a timing test.")
+@click.option(
+    "--slugs",
+    type=click.Path(dir_okay=False, exists=True, path_type=Path),
+    default=None,
+    help="Read only the poles of this earlier results file.",
+)
 def main(wiki_dir: Path, out: Path, device: str, base_name: str, corpus: str,
-         limit: int | None) -> None:  # fmt: skip
+         limit: int | None, slugs: Path | None) -> None:  # fmt: skip
     """Read each VERIFIED pole in the four conditions, and write the rows.
 
     Args:
@@ -175,17 +258,22 @@ def main(wiki_dir: Path, out: Path, device: str, base_name: str, corpus: str,
         base_name: The base model. Its instruct model is ``<base>-Instruct``.
         corpus: The corpus of the two samples.
         limit: Read only this many poles, or every pole when None.
+        slugs: An earlier results file. Only its ``pole`` rows' poles are read.
     """
     from openinterpretability.cli import _load_runner
 
-    records = verified_records(wiki_dir, base_name)[:limit]
+    records = only(verified_records(wiki_dir, base_name), slugs)[:limit]
     started = time.monotonic()
     progress(f"{len(records)} poles of {base_name}", started)
     base = _load_runner(base_name, device, "float32", None)
     instruct = _load_runner(f"{base_name}-Instruct", device, "float32", None)
     render = instruct.tokenizer  # one template for both models
-    plain = sample_stats(base, instruct, sample_windows(base.tokenizer, corpus=corpus), records)
+    batches = sample_windows(base.tokenizer, corpus=corpus)
+    plain = sample_stats(base, instruct, batches, records)
     progress("plain sample read", started)
+    windows = window_sample(render, base.tokenizer, batches)
+    matched = matched_stats(base, instruct, batches, windows, records)
+    progress("plain windows read inside the template", started)
     chat = chat_stats(base, instruct, chat_sample(render, base.tokenizer, corpus), records)
     progress("chat sample read", started)
     rows = []
@@ -193,14 +281,19 @@ def main(wiki_dir: Path, out: Path, device: str, base_name: str, corpus: str,
     for i, record in enumerate(records, 1):
         ident = record.submission.identifier
         ratio = plain[ident.slug]["ratio"] or 1.0
+        tset = matched[ident.slug]
         rows.append({
             "table": "pole", "slug": ident.slug, "layer": ident.layer, "pole": ident.pole,
             "base_plain": readings(base, record),
             "base_chat": readings(base, record, 1.0, chat=True, template=render),
             "instruct_plain": readings(instruct, record, ratio),
             "instruct_chat": readings(instruct, record, ratio, chat=True, template=render),
+            "base_chat_tset": readings(base, record, tset["tset_base"] or 1.0, chat=True,
+                                       template=render),
+            "instruct_chat_tset": readings(instruct, record, tset["tset_instruct"] or 1.0,
+                                           chat=True, template=render),
             "ratio": plain[ident.slug]["ratio"], "pearson_plain": plain[ident.slug]["pearson"],
-            **chat[ident.slug],
+            **chat[ident.slug], **tset,
         })  # fmt: skip
         each = (time.monotonic() - begun) / i
         progress(f"pole {i}/{len(records)} {ident.slug}: {each:.1f}s a pole, "

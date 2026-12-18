@@ -46,18 +46,58 @@ def chat_sample(render, tokenizer, corpus: Path | str,
             doc = json.loads(line)["text"][:DOC_CHARS].strip()
             if not doc:
                 continue
-            turn = [{"role": "user", "content": doc}]
-            chat = render.apply_chat_template(turn, tokenize=False, add_generation_prompt=False)
-            start = chat.rindex(doc)
-            enc = tokenizer(chat, return_offsets_mapping=True)
-            mask = torch.tensor([a < start + len(doc) and b > start
-                                 for a, b in enc["offset_mapping"]])  # fmt: skip
-            out.append({"ids": torch.tensor([enc["input_ids"]]), "text": mask})
-            held += int(mask.sum())
+            out.append(user_turn(render, tokenizer, doc))
+            held += int(out[-1]["text"].sum())
             if held >= tokens:
                 break
     if not held:
         raise ValueError(f"{corpus} gives no document tokens")
+    return out
+
+
+def user_turn(render, tokenizer, text: str) -> dict:
+    """``text`` as one user turn of the template, with a mask of the text's own tokens.
+
+    Args:
+        render: The tokenizer whose chat template renders the turn.
+        tokenizer: The tokenizer that the models read with.
+        text: The text of the turn.
+
+    Returns:
+        ``ids``, a ``[1, length]`` tensor, and ``text``, a boolean ``[length]`` tensor that
+        is True on each token that overlaps ``text``.
+    """
+    turn = [{"role": "user", "content": text}]
+    chat = render.apply_chat_template(turn, tokenize=False, add_generation_prompt=False)
+    start = chat.rindex(text)
+    enc = tokenizer(chat, return_offsets_mapping=True)
+    mask = torch.tensor([a < start + len(text) and b > start
+                         for a, b in enc["offset_mapping"]])  # fmt: skip
+    return {"ids": torch.tensor([enc["input_ids"]]), "text": mask}
+
+
+def window_sample(render, tokenizer, batches: Sequence[torch.Tensor]) -> list[dict]:
+    """Each window of the plain sample as one user turn of the template (#6285).
+
+    The plain sample (``keep.sample_windows``) and this sample then hold the same text in
+    the same contexts, so that the template is the only difference between them. Each
+    window is decoded to text and tokenized again inside the turn. So a window's first or
+    last token can differ from the plain window's.
+
+    Args:
+        render: The tokenizer whose chat template renders each turn.
+        tokenizer: The tokenizer that the models read with. It decodes each window.
+        batches: The token-id batches of the plain sample.
+
+    Returns:
+        One dict for each window that decodes to text, as :func:`user_turn` gives.
+    """
+    out = []
+    for batch in batches:
+        for row in batch:
+            text = tokenizer.decode(row.tolist()).strip()
+            if text:
+                out.append(user_turn(render, tokenizer, text))
     return out
 
 

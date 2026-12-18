@@ -82,19 +82,25 @@ def test_compare_counts_each_change_with_paired_tests():
     script = _script()
     rows = [
         {"base_plain": _read(True), "base_chat": _read(True, sens=0.8),
-         "instruct_plain": _read(True), "instruct_chat": _read(False, sens=0.5)},
+         "instruct_plain": _read(True), "instruct_chat": _read(False, sens=0.5),
+         "base_chat_tset": _read(True), "instruct_chat_tset": _read(True)},
         {"base_plain": _read(True), "base_chat": _read(False, sens=0.5),
-         "instruct_plain": _read(False, spec=0.7), "instruct_chat": _read(False, sens=0.5)},
+         "instruct_plain": _read(False, spec=0.7), "instruct_chat": _read(False, sens=0.5),
+         "base_chat_tset": _read(False, sens=0.5), "instruct_chat_tset": _read(True)},
         {"base_plain": _read(False), "base_chat": _read(True),
-         "instruct_plain": _read(True), "instruct_chat": _read(True)},  # left out: no base keep
+         "instruct_plain": _read(True), "instruct_chat": _read(True),
+         "base_chat_tset": _read(True), "instruct_chat_tset": _read(True)},  # left out
     ]  # fmt: skip
     changes = {c["change"]: c for c in script.compare(rows)}
     assert changes["template"]["lost"] == 1 and changes["template"]["poles"] == 2
     assert changes["tuning_plain"]["specificity"] == {"mean_change": -0.15, "down": 1, "up": 0,
                                                       "p_sign": 1.0}  # fmt: skip
     assert changes["tuning_chat"]["lost"] == 1 and changes["tuning_chat"]["gained"] == 0
+    assert changes["template_tset"]["lost"] == 1 and changes["template_tset"]["keep_after"] == 1
+    assert changes["tuning_chat_tset"]["gained"] == 1 and changes["tuning_chat_tset"]["lost"] == 0
     head = script.summary(rows, "M")
     assert head["reproduced"] == 2 and head["keeps"]["instruct_chat"] == 0
+    assert head["keeps"]["instruct_chat_tset"] == 2
 
 
 def test_binomial_p_is_two_sided_and_capped():
@@ -118,3 +124,69 @@ def test_chat_stats_reads_each_pole_on_text_and_template(tmp_path):
     pos, neg = stats["M/L1/N2-positive"], stats["M/L1/N2-negative"]
     assert pos["pearson_chat"] == neg["pearson_chat"]  # one neuron, one correlation
     assert pos["template_base"] >= 0 and neg["template_base"] >= 0
+
+
+def test_window_sample_wraps_each_plain_window_as_one_turn():
+    batches = [torch.tensor([[1, 2, 3], [4, 5, 6]]), torch.tensor([[7, 8, 9]])]
+    sample = template.window_sample(Render(), FakeTokenizer(), batches)
+    assert len(sample) == 3  # every window of every batch
+    assert sample[1]["ids"].shape == (1, len("<s>def</u>"))
+    assert sample[1]["text"].tolist() == [False] * 3 + [True] * 3 + [False] * 4
+    assert sample[2]["ids"][0, 3:6].tolist() == FakeTokenizer().encode("ghi")
+
+
+def test_window_sample_skips_a_window_with_no_text():
+    class Blank(FakeTokenizer):
+        def decode(self, ids):
+            return "  " if ids[0] == 1 else "ab"
+
+    sample = template.window_sample(Render(), Blank(), [torch.tensor([[1, 1], [2, 2]])])
+    assert len(sample) == 1 and int(sample[0]["text"].sum()) == 2
+
+
+def _records(*poles, neuron=2):
+    ident = lambda pole: SimpleNamespace(layer=1, neuron_idx=neuron, pole=pole,  # noqa: E731
+                                         slug=f"M/L1/N{neuron}-{pole}")  # fmt: skip
+    return [SimpleNamespace(submission=SimpleNamespace(identifier=ident(p))) for p in poles]
+
+
+def test_matched_stats_scale_each_model_by_the_base_models_plain_maximum():
+    script = _script()
+    base, instruct = _runner(0), _runner(1)
+    batches = [torch.tensor([[1, 2, 3, 4, 5, 6]])]
+    sample = template.window_sample(Render(), FakeTokenizer(), batches)
+    stats = script.matched_stats(base, instruct, batches, sample, _records("positive", "negative"))
+    plain = keep.layer_columns(base, batches, 1, [2])[:, 0]
+    cols = {name: template.chat_columns(r, sample, {1: [2]})[1]["text"][:, 0]
+            for name, r in (("base", base), ("instruct", instruct))}  # fmt: skip
+    for pole in ("positive", "negative"):
+        got, top = stats[f"M/L1/N2-{pole}"], keep.pole_max(plain, pole)
+        assert got["pearson_matched"] == keep.pearson(cols["base"], cols["instruct"])
+        for name in ("base", "instruct"):
+            want = keep.pole_max(cols[name], pole) / top if top > 0 else None
+            assert got[f"tset_{name}"] == pytest.approx(want)
+
+
+def test_matched_stats_give_no_scale_when_the_plain_maximum_is_zero(monkeypatch):
+    script = _script()
+    base, instruct = _runner(0), _runner(1)
+    monkeypatch.setattr(script, "layer_columns", lambda r, b, layer, n: torch.zeros(4, len(n)))
+    batches = [torch.tensor([[1, 2, 3, 4]])]
+    sample = template.window_sample(Render(), FakeTokenizer(), batches)
+    got = script.matched_stats(base, instruct, batches, sample, _records("positive"))
+    assert got["M/L1/N2-positive"]["tset_base"] is None
+    assert got["M/L1/N2-positive"]["tset_instruct"] is None
+
+
+def test_only_keeps_the_poles_of_an_earlier_results_file(tmp_path):
+    script = _script()
+    records = _records("positive", "negative")
+    earlier = tmp_path / "results.jsonl"
+    earlier.write_text(
+        json.dumps({"table": "summary", "slug": "M/L1/N2-negative"})
+        + "\n\n"
+        + json.dumps({"table": "pole", "slug": "M/L1/N2-positive"})
+        + "\n"
+    )
+    assert script.only(records, None) == records
+    assert script.only(records, earlier) == records[:1]
