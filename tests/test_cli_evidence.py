@@ -89,7 +89,7 @@ def test_the_proposer_gets_every_part_of_the_evidence(monkeypatch, capsys):
     evidence = SimpleNamespace(
         identifier="ident", top_examples=["ex"], vocabulary_lens="lens", confounds="conf",
         correlated_neurons=["n"], head_profile=None, input_attribution="attr",
-        dictionary_profile=None, first_token_floor=0.0, superposition_profile="sp",
+        dictionary_profile="dp", first_token_floor=0.0, superposition_profile="sp",
         manifold="mf", activation_histogram="hist", weak_band_examples=["weak"],
         near_misses="near", token_change="tc",
     )  # fmt: skip
@@ -97,7 +97,7 @@ def test_the_proposer_gets_every_part_of_the_evidence(monkeypatch, capsys):
     assert draft == "draft" and agent.model == "openai/gpt-test"
     assert "Asking openai/gpt-test for a hypothesis" in capsys.readouterr().err
     ((model, args, kwargs),) = asked
-    assert args == ("ident", ["ex"], "lens", "conf", ["n"], None, "attr", None, False, True,
+    assert args == ("ident", ["ex"], "lens", "conf", ["n"], None, "attr", "dp", False, True,
                     "related text")  # fmt: skip
     assert kwargs == {
         "superposition_profile": "sp", "manifold": "mf", "histogram": "hist",

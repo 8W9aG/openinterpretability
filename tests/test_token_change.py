@@ -150,7 +150,7 @@ CHANGE = TokenChange(
 )
 
 
-def test_the_evidence_gets_its_token_change_in_a_timed_stage(monkeypatch):
+def test_the_evidence_gets_its_token_change_in_a_timed_stage(monkeypatch, capsys):
     from openinterpretability.core import costs
     from openinterpretability.harness.units import submission_unit
 
@@ -164,6 +164,10 @@ def test_the_evidence_gets_its_token_change_in_a_timed_stage(monkeypatch):
     assert given == evidence.model_copy(update={"token_change": CHANGE})
     assert calls == [("runner", submission_unit(evidence), 2.5, ["t", "runner"])]
     assert stages == ["token_change"]
+    assert capsys.readouterr() == (
+        "",
+        "Steering the unit to read the tokens whose logits change most…\n",
+    )
 
 
 def test_without_the_flag_or_for_a_head_or_with_no_long_text_there_is_none(monkeypatch):
@@ -194,6 +198,24 @@ def test_the_proposer_prompt_shows_the_tokens_after_the_lens():
     ) in prompt
 
 
+def test_each_token_needs_its_change():
+    from openinterpretability.agents.proposer_line import format_token_change
+
+    short = SimpleNamespace(**{**CHANGE.model_dump(), "promoted_change": [1.5]})
+    with pytest.raises(ValueError, match="zip"):
+        format_token_change(short, pole())
+
+
+def test_whole_snippets_have_no_window_note():
+    evidence = _evidence()
+    note = "tokens before it"
+    assert note in ProposerAgent.proposal_prompt(evidence.identifier, evidence.top_examples)
+    whole = ProposerAgent.proposal_prompt(
+        evidence.identifier, evidence.top_examples, full_snippets=True
+    )
+    assert "Top-activating snippets (peak token in [[ ]]):\n" in whole and note not in whole
+
+
 def test_a_feature_is_named_by_its_noun():
     from openinterpretability.agents.proposer_line import format_token_change
 
@@ -204,12 +226,28 @@ def test_a_feature_is_named_by_its_noun():
     )
 
 
-def test_write_evidence_and_ask_proposer_pass_it_on(tmp_path, monkeypatch):
-    evidence = _evidence().model_copy(update={"token_change": CHANGE})
-    cli_evidence.write_evidence(evidence, tmp_path / "ev.json")
-    assert "TokenChange" in (tmp_path / "ev.prompt.md").read_text()
-    stored = ScanEvidence.model_validate_json((tmp_path / "ev.json").read_text())
+def test_write_evidence_and_ask_proposer_pass_it_on(tmp_path, monkeypatch, capsys):
+    from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.inverse_claims import inverse_preamble
+
+    update = {"token_change": CHANGE, "first_token_floor": True}
+    evidence = _evidence().model_copy(update=update)
+    path = tmp_path / "new" / "dir" / "ev.json"
+    cli_evidence.write_evidence(evidence, path)
+    text = path.read_text()
+    assert text.startswith('{\n  "identifier": {\n    "')
+    stored = ScanEvidence.model_validate_json(text)
     assert stored.token_change == CHANGE
+    task = inverse_preamble(stored) + ProposerAgent.proposal_prompt(
+        evidence.identifier,
+        evidence.top_examples,
+        first_token_floor=True,
+        token_change=CHANGE,
+    )
+    answer = path.with_suffix(".hypothesis.json")
+    prompt = ProposerAgent.render_prompt(HypothesisDraft, task, answer)
+    assert path.with_suffix(".prompt.md").read_text() == prompt
+    assert f"Wrote {path}\n" in capsys.readouterr().out
 
     seen = {}
 
