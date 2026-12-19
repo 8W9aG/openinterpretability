@@ -18,13 +18,28 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
+import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 from openinterpretability.core import evidence
 
 BRANCH_PREFIX = "evidence/"
+
+
+class GitError(subprocess.CalledProcessError):
+    """A git command failed. The message includes what git wrote to standard error (#14767).
+
+    Examples:
+        >>> print(GitError(128, ["git", "fetch"], stderr=b"fatal: no route\\n"))
+        Command '['git', 'fetch']' returned non-zero exit status 128. fatal: no route
+    """
+
+    def __str__(self) -> str:
+        """The usual message, then git's standard error."""
+        return f"{super().__str__()} {self.stderr.decode(errors='replace').strip()}"
 
 
 def _git(*args: str, env: dict | None = None, data: bytes | None = None) -> bytes:
@@ -34,11 +49,17 @@ def _git(*args: str, env: dict | None = None, data: bytes | None = None) -> byte
         *args: Git subcommand and arguments.
         env: Extra environment variables merged over ``os.environ``.
         data: Optional bytes passed to the command's standard input.
+
+    Raises:
+        GitError: The command failed.
     """
-    done = subprocess.run(
-        ["git", *args], input=data, capture_output=True, check=True,
-        env={**os.environ, **(env or {})},
-    )  # fmt: skip
+    try:
+        done = subprocess.run(
+            ["git", *args], input=data, capture_output=True, check=True,
+            env={**os.environ, **(env or {})},
+        )  # fmt: skip
+    except subprocess.CalledProcessError as error:
+        raise GitError(error.returncode, error.cmd, error.stdout, error.stderr) from None
     return done.stdout
 
 
@@ -339,13 +360,38 @@ LOCAL_REFS = "refs/evidence/"
 """Where :func:`fetch_branches` puts the remote's evidence branches."""
 
 
+FETCH_TRIES = 3  # how often fetch_branches tries before it raises git's error
+FETCH_PAUSE = 5.0  # seconds between two tries
+STALL_ENV = {"GIT_HTTP_LOW_SPEED_LIMIT": "1", "GIT_HTTP_LOW_SPEED_TIME": "60"}
+"""Make git give up on a server that sends under 1 byte/s for 60 s.
+
+It doesn't cover a connection that never opens. curl ends that one after 300 s.
+"""
+
+
 def fetch_branches(remote: str = "origin") -> None:
     """Fetch every ``evidence/*`` branch of ``remote`` to :data:`LOCAL_REFS`.
 
+    A fetch from GitHub can stall and fail, and work a moment later (#14767). So a failed
+    fetch is tried again, up to :data:`FETCH_TRIES` times in all. Each failure that is tried
+    again is printed to standard error.
+
     Args:
         remote: Git remote name to fetch evidence branches from.
+
+    Raises:
+        GitError: Every try failed. It is the error of the last one.
     """
-    _git("fetch", "--quiet", "--force", remote, f"refs/heads/{BRANCH_PREFIX}*:{LOCAL_REFS}*")
+    refspec = f"refs/heads/{BRANCH_PREFIX}*:{LOCAL_REFS}*"
+    for left in reversed(range(FETCH_TRIES)):
+        try:
+            _git("fetch", "--quiet", "--force", remote, refspec, env=STALL_ENV)
+            return
+        except GitError as error:
+            if not left:
+                raise
+            print(f"{error}\nTrying again in {FETCH_PAUSE:g} s", file=sys.stderr)
+            time.sleep(FETCH_PAUSE)
 
 
 def publish_missing(paths: Iterable[Path], root: Path | None = None, api=None,
