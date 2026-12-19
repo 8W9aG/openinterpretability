@@ -53,7 +53,7 @@ def archived_units(wiki_dir: Path) -> set[Unit]:
     Examples:
         >>> wiki = getfixture("tmp_path")
         >>> for unit in ("N7-positive", "N7-negative", "H2", "my-sae@F3"):
-        ...     (wiki / "experiments" / "org--m" / "L1" / unit).mkdir(parents=True)
+        ...     (experiments_dir(wiki) / "org--m" / "L1" / unit).mkdir(parents=True)
         >>> sorted(archived_units(wiki))
         [('org--m', 'attn_head', 1, 2), ('org--m', 'mlp_neuron', 1, 7)]
     """
@@ -85,6 +85,20 @@ class BuildArchive(SlimArchive):
 
         Args:
             held: The record that this archive returned for a file.
+
+        Examples:
+            >>> from types import SimpleNamespace as Box
+            >>> from openinterpretability.core.wiring import Wiring, WiringEdge
+            >>> edges = [WiringEdge(kind="mlp_neuron", layer=1, index=i, weight=1.0) for i in (8, 9)]
+            >>> wiring = Wiring(method="weights", upstream_neurons=edges, downstream_neurons=[])
+            >>> unit = Box(model_slug="m")
+            >>> submission = Box(identifier=unit, wiring=wiring, provenance=None)
+            >>> archive = BuildArchive([], {("m", "mlp_neuron", 1, 8)})
+            >>> held = Box(submission=submission, verdict=Box(wiring=None))
+            >>> archive.paths[id(held)] = Path("a.json")
+            >>> archive.settle(held)
+            >>> [edge.index for edge in wiring.upstream_neurons]
+            [8]
         """
         if id(held) not in self.paths:
             return

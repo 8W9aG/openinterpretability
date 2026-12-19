@@ -86,6 +86,10 @@ def stats_apart(
 
     Returns:
         A function that returns the totals and leaderboards, scrubbed of personal data.
+
+    Examples:
+        >>> stats_apart([], [], None, jobs=1)()["totals"]["experiments"]
+        0
     """
     table = records_to_table(experiments, corpus_sources, with_json=False, full=False)
     return _apart("the statistics", scrubbed_stats, (table.select(STATS_COLUMNS), draws), jobs)
@@ -100,6 +104,10 @@ def scrubbed_stats(table: pa.Table, draws: Sequence) -> dict:
 
     Returns:
         The statistics (:func:`~openinterpretability.builder.registry_stats.registry_stats`).
+
+    Examples:
+        >>> scrubbed_stats(records_to_table([], with_json=False), [])["recent"]
+        []
     """
     return pii.scrub(registry_stats(table, draws))
 
