@@ -295,8 +295,8 @@ def get(sha: str, root: Path | None = None, fetch: Fetch | None = None) -> bytes
 
     ``fetch`` defaults to the read-only fetch from :data:`EVIDENCE_REPO`, then the
     remote's evidence branches (:func:`_from_branches`). Raises :class:`EvidenceMissing`
-    when the blob can't be had or its hash is wrong, and its subclass
-    :class:`EvidenceRateLimited` when a rate limit is the reason.
+    when the blob can't be had or its hash is wrong. When a rate limit is the reason, it
+    raises the subclass :class:`EvidenceRateLimited`.
 
     Args:
         sha: Expected hex SHA-256 hash of the blob.

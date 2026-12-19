@@ -1,7 +1,7 @@
 """Downloads from the public evidence dataset that wait out a rate limit (#14877).
 
-A check of the whole registry can ask for thousands of blobs, and Hugging Face answers a
-client that asks for too many with HTTP 429. That is not the same as a blob that is absent.
+A check of the whole registry can ask for thousands of blobs. Hugging Face answers a client
+that asks too often with HTTP 429. That is not the same as a blob that is absent.
 """
 
 from __future__ import annotations
