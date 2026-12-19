@@ -1,0 +1,138 @@
+"""A build's slim records hold no edge to a unit with no page, and share corpus sources (#4805)."""
+
+import pytest
+
+from openinterpretability.builder import wiki
+from openinterpretability.builder.build_archive import BuildArchive, archived_units
+from openinterpretability.builder.circuits import circuit_edges
+from openinterpretability.builder.slim import SlimArchive, full_record, hand_over
+from openinterpretability.builder.slim_cache import SLIM_CACHE_ENV
+from openinterpretability.builder.tree import build_tree
+from openinterpretability.core.corpora import CorpusSource
+from openinterpretability.core.identifiers import NeuronIdentifier
+from openinterpretability.core.schemas import ExperimentProvenance
+from openinterpretability.core.wiring import Wiring, WiringEdge
+from tests.test_builder_slim_exact import editing
+
+
+def _edge(kind, layer, index):
+    return WiringEdge(kind=kind, layer=layer, index=index, weight=0.5)
+
+
+def _wiring(method="weights", **kwargs):
+    """A reading with edges to N8 (studied), N9 and H3 (not studied)."""
+    edges = [_edge("mlp_neuron", 1, 8), _edge("mlp_neuron", 1, 9)]
+    return Wiring(method=method, upstream_neurons=list(edges), downstream_neurons=list(edges),
+                  downstream_heads=[_edge("attn_head", 1, 3)], **kwargs)  # fmt: skip
+
+
+def _provenance(source):
+    """The provenance of a scan whose corpus came from ``source``."""
+    return ExperimentProvenance(dtype="float32", corpus="c", n_snippets=1, tokens_scanned=1,
+                                selection="manual", harness_version="0", corpus_source=source)  # fmt: skip
+
+
+def _record(record, idx, layer, model="org/m"):
+    """``record`` for neuron ``idx``, with wiring in both places and its own corpus source."""
+    ident = NeuronIdentifier(model_name=model, layer=layer, neuron_idx=idx, pole="positive")
+    part = CorpusSource(dataset="d", files="*", documents=1, seed=0, max_chars=9, sha256="a" * 64)
+    source = part.model_copy(update={"components": [part]})  # a blend, which is not hashable
+    provenance = _provenance(source)
+    sub = record.submission.model_copy(
+        update={"identifier": ident, "wiring": _wiring(), "provenance": provenance}
+    )
+    verdict = record.verdict.model_copy(update={"wiring": _wiring("activations")})
+    return record.model_copy(update={"submission": sub, "verdict": verdict})
+
+
+@pytest.fixture
+def wiki_dir(record, tmp_path, monkeypatch):
+    """A registry of N7 in layer 0 and N8 in layer 1, with an empty slim cache."""
+    monkeypatch.setenv(SLIM_CACHE_ENV, str(tmp_path / "slim.sqlite"))
+    root = tmp_path / "wiki"
+    for r in (_record(record, 7, 0), _record(record, 8, 1)):
+        path = wiki.archive_path(root, r)
+        path.parent.mkdir(parents=True)
+        path.write_text(r.model_dump_json())
+    return root
+
+
+def _load(wiki_dir, archive):
+    return [r for _, r in wiki.load_archive_paths(wiki_dir, keep=archive)]
+
+
+def _edges(wiki_dir, archive):
+    """The circuit edges of a build that loads the registry with ``archive``."""
+    records = _load(wiki_dir, archive)
+    [model] = build_tree(records, [], None, archive.claims)
+    experiments = [e for la in model.layers for u in la.units for e in u.experiments]
+    hand_over(records, experiments, archive.paths)
+    found = [
+        (c.source.href, c.target.href, [(r.method, r.weight) for r in c.readings])
+        for c in circuit_edges(model, {})
+    ]
+    return found, experiments
+
+
+def test_a_build_keeps_the_same_circuit_edges(wiki_dir):
+    plain, _ = _edges(wiki_dir, SlimArchive([]))
+    trimmed, experiments = _edges(wiki_dir, BuildArchive([], archived_units(wiki_dir)))
+    assert trimmed == plain and plain
+    full = full_record(experiments[0])  # a unit's page shows every edge
+    assert [e.index for e in full.submission.wiring.upstream_neurons] == [8, 9]
+
+
+def test_only_edges_to_archived_units_stay_in_every_list(wiki_dir):
+    units = archived_units(wiki_dir)
+    assert units == {("org--m", "mlp_neuron", 0, 7), ("org--m", "mlp_neuron", 1, 8)}
+    for _ in range(2):  # parsed from the file, then read from the disk cache
+        for r in _load(wiki_dir, BuildArchive([], units)):
+            for w in (r.submission.wiring, r.verdict.wiring):
+                assert [e.index for e in w.upstream_neurons] == [8]
+                assert [e.index for e in w.downstream_neurons] == [8]
+                assert w.downstream_heads == []
+                assert w.upstream_heads is None  # still "not supported", not "no edges"
+
+
+def test_an_edge_must_match_its_model_kind_layer_and_index(wiki_dir):
+    units = {("org--m", "attn_head", 1, 8), ("org--m", "mlp_neuron", 0, 8),
+             ("org--x", "mlp_neuron", 1, 8), ("org--m", "attn_head", 1, 3)}  # fmt: skip
+    for r in _load(wiki_dir, BuildArchive([], units)):
+        assert r.submission.wiring.upstream_neurons == []
+        assert [e.index for e in r.submission.wiring.downstream_heads] == [3]
+
+
+def test_the_disk_cache_keeps_every_edge(wiki_dir):
+    _load(wiki_dir, BuildArchive([], set()))  # this load fills the cache
+    for r in _load(wiki_dir, SlimArchive([])):
+        assert len(r.submission.wiring.upstream_neurons) == 2
+        assert len(r.verdict.wiring.downstream_heads) == 1
+
+
+def test_equal_corpus_sources_are_one_object(wiki_dir):
+    one, two = _load(wiki_dir, BuildArchive([], set()))
+    assert one.submission.provenance.corpus_source is two.submission.provenance.corpus_source
+    assert one.submission.provenance.corpus_source.dataset == "d"
+    one, two = _load(wiki_dir, SlimArchive([]))
+    assert one.submission.provenance.corpus_source is not two.submission.provenance.corpus_source
+
+
+def test_a_record_held_in_full_keeps_every_edge(wiki_dir, record):
+    archive = BuildArchive([editing(_record(record, 7, 0))], set())
+    records = _load(wiki_dir, archive)
+    assert len(records) == 2 and archive.paths == {}
+    assert all(len(r.submission.wiring.upstream_neurons) == 2 for r in records)
+
+
+def test_a_record_with_no_wiring_and_no_source_is_not_changed(record, tmp_path):
+    sub = record.submission.model_copy(update={"wiring": None})
+    for provenance in (None, _provenance(None)):
+        bare = record.model_copy(
+            update={"submission": sub.model_copy(update={"provenance": provenance}),
+                    "verdict": record.verdict.model_copy(update={"wiring": None})}
+        )  # fmt: skip
+        archive = BuildArchive([], set())
+        held = archive(tmp_path / "r.json", bare)
+        before = held.model_dump()
+        archive.settle(held)
+        assert held.model_dump() == before and archive.sources == {}

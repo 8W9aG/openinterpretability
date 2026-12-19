@@ -47,19 +47,19 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
 def _load(wiki_dir: Path):
     """Return the slim archive, its records, the other inputs and the seconds they took.
 
-    Each record is held slim as it loads (``builder.slim.SlimArchive``, #4652). The records
+    Each record is held slim as it loads (``builder.build_archive``, #4652). The records
     are the one copy that the build holds: ``compile_site`` takes them over.
 
     Args:
         wiki_dir: Path to the experiment archive directory.
     """
-    from openinterpretability.builder.slim import SlimArchive
+    from openinterpretability.builder.build_archive import BuildArchive, archived_units
     from openinterpretability.builder.wiki import load_archive_paths
     from openinterpretability.core.errata import load_errata
     from openinterpretability.planner_states import states_of
 
     start = perf_counter()
-    archive = SlimArchive(load_errata(wiki_dir))
+    archive = BuildArchive(load_errata(wiki_dir), archived_units(wiki_dir))
     pairs = load_archive_paths(wiki_dir, keep=archive)
     inputs = _wiki_inputs(wiki_dir, states_of(pairs, archive.errata))
     return archive, [record for _, record in pairs], inputs, perf_counter() - start
