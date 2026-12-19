@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Literal
@@ -45,6 +44,13 @@ from openinterpretability.builder.wiki_render import (  # noqa: F401  (re-export
     _unindexed_stops,
     _unit_meta,
 )
+from openinterpretability.builder.wiki_text import (  # noqa: F401  (re-exported)
+    WikiEntry,
+    front_matter,
+    home_link,
+    neuron_dir,
+    unit_label,
+)
 from openinterpretability.core.draws import ChosenStop, UnauditableDraw, stop_path
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
@@ -52,56 +58,28 @@ from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
 ExperimentKind = Literal["review", "reevaluation", "backfill"]
 
 
-@dataclass(frozen=True)
-class WikiEntry:
-    """One experiment page and its front matter."""
-
-    path: Path
-    meta: dict
-
-
 def experiment_id(record: AuditRecord) -> str:
     """The experiment's id: its verdict's UTC timestamp.
 
     Args:
         record: Reviewed audit record whose verdict timestamp forms the id.
+
+    Returns:
+        The id, such as ``20261105T093000Z``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from datetime import UTC, datetime
+        >>> when = datetime(2026, 11, 5, 9, 30, tzinfo=UTC)
+        >>> record = SimpleNamespace(
+        ...     verdict=SimpleNamespace(timestamp=when),
+        ...     submission=SimpleNamespace(identifier=SimpleNamespace(slug="m/L3/N7-positive")),
+        ... )
+        >>> experiment_id(record)
+        '20261105T093000Z'
     """
     assert record.verdict is not None  # noqa: S101  (for the type checker)
     return record.verdict.timestamp.strftime("%Y%m%dT%H%M%SZ")
-
-
-def unit_label(meta: dict) -> str:
-    """``L3/N7+``, ``L5/H1``, ``L8/F40 (dictionary)`` or ``L2/S…``, from front matter.
-
-    Args:
-        meta: Front-matter mapping holding the unit's layer and kind fields.
-    """
-    if "head" in meta:
-        return f"L{meta['layer']}/H{meta['head']}"
-    if "feature" in meta:
-        return f"L{meta['layer']}/F{meta['feature']} ({meta['dictionary']})"
-    if "superposition" in meta:
-        return f"L{meta['layer']}/S{meta['superposition']}"
-    return f"L{meta['layer']}/N{meta['neuron']}{'+' if meta['pole'] == 'positive' else '−'}"
-
-
-def neuron_dir(wiki_dir: Path, record: AuditRecord) -> Path:
-    """The directory of the record's unit.
-
-    Args:
-        wiki_dir: Registry root containing ``experiments/``.
-        record: Audit record whose unit slug selects the directory.
-    """
-    return experiments_dir(wiki_dir) / record.submission.identifier.slug
-
-
-def home_link(slug: str) -> str:
-    """The wiki home's README from a unit's directory, ``experiments/<slug>``.
-
-    Args:
-        slug: Unit path relative to ``experiments/``.
-    """
-    return "../" * (len(slug.split("/")) + 1) + "README.md"
 
 
 @cache
@@ -123,27 +101,6 @@ def _environment() -> Environment:
     return env
 
 
-def front_matter(text: str) -> dict:
-    """The front matter at the start of a page's text.
-
-    Args:
-        text: The page's text.
-
-    Returns:
-        The front matter's keys and values; empty when the page has none.
-    """
-    lines = text.splitlines()
-    if not lines or lines[0] != "---":
-        return {}
-    meta = {}
-    for line in lines[1:]:
-        if line == "---":
-            break
-        key, _, value = line.partition(": ")
-        meta[key] = json.loads(value)
-    return meta
-
-
 def write_experiment_page(
     record: AuditRecord,
     wiki_dir: Path,
@@ -161,6 +118,15 @@ def write_experiment_page(
         wiki_dir: Registry root where the record, page, and indexes live.
         kind: How the experiment came about, such as ``review`` or ``backfill``.
         previous_status: The unit's verdict before this experiment, or None.
+
+    Returns:
+        The new page's path, or ``None`` when it wrote none.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> unreviewed = SimpleNamespace(verdict=None)
+        >>> write_experiment_page(unreviewed, getfixture("tmp_path")) is None
+        True
     """
     if record.verdict is None:
         return None
@@ -201,6 +167,14 @@ def newest_record(wiki_dir: Path, ident) -> str | None:
     Args:
         wiki_dir: Registry root containing ``experiments/``.
         ident: Unit identifier whose directory is scanned for archived records.
+
+    Returns:
+        The id, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> newest_record(getfixture("tmp_path"), SimpleNamespace(slug="m/L3/N7-positive")) is None
+        True
     """
     records = sorted((experiments_dir(wiki_dir) / ident.slug).glob("*.json"))
     return records[-1].stem if records else None
@@ -215,6 +189,9 @@ def write_stop_page(draw: UnauditableDraw, wiki_dir: Path) -> Path:
     Args:
         draw: Unauditable draw recorded when a scan stopped on the chosen unit.
         wiki_dir: Registry root where the stop record, page, and indexes live.
+
+    Returns:
+        The page's path.
     """
     stop = ChosenStop(**dict(draw), latest_record=newest_record(wiki_dir, draw.identifier))
     path = stop_path(wiki_dir, stop)
@@ -257,6 +234,9 @@ def stop_page(wiki_dir: Path | str, stop: ChosenStop) -> Path:
     Args:
         wiki_dir: Registry root containing the stop record.
         stop: Recorded stop on a chosen unit.
+
+    Returns:
+        The page's path.
     """
     return stop_path(Path(wiki_dir), stop).with_suffix(".md")
 
@@ -266,6 +246,9 @@ def stop_label(stop: ChosenStop) -> str:
 
     Args:
         stop: Recorded stop on a chosen unit.
+
+    Returns:
+        The label.
     """
     return unit_label(_stop_meta(stop))
 
@@ -276,12 +259,26 @@ def archive_path(wiki_dir: Path, record: AuditRecord) -> Path:
     Args:
         wiki_dir: Registry root containing ``experiments/``.
         record: Reviewed audit record to locate.
+
+    Returns:
+        The file's path.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from datetime import UTC, datetime
+        >>> when = datetime(2026, 11, 5, 9, 30, tzinfo=UTC)
+        >>> record = SimpleNamespace(
+        ...     verdict=SimpleNamespace(timestamp=when),
+        ...     submission=SimpleNamespace(identifier=SimpleNamespace(slug="m/L3/N7-positive")),
+        ... )
+        >>> archive_path(Path("w"), record).name
+        '20261105T093000Z.json'
     """
     return neuron_dir(wiki_dir, record) / f"{experiment_id(record)}.json"
 
 
 def archive_record(record: AuditRecord, wiki_dir: Path) -> Path:
-    """Store the record of a completed experiment next to its page (write-once).
+    r"""Store the record of a completed experiment next to its page (write-once).
 
     The record is slim unless ``OPENINTERPRETABILITY_OFFLOAD_EVIDENCE=0``: its bulky evidence goes
     to the evidence store, and the file holds references
@@ -290,6 +287,22 @@ def archive_record(record: AuditRecord, wiki_dir: Path) -> Path:
     Args:
         record: Completed audit record to write if not already present.
         wiki_dir: Registry root where the archived JSON file is written.
+
+    Returns:
+        The file's path.
+
+    Examples:
+        >>> getfixture("monkeypatch").setenv("OPENINTERPRETABILITY_OFFLOAD_EVIDENCE", "0")
+        >>> from types import SimpleNamespace
+        >>> from datetime import UTC, datetime
+        >>> when = datetime(2026, 11, 5, 9, 30, tzinfo=UTC)
+        >>> record = SimpleNamespace(
+        ...     verdict=SimpleNamespace(timestamp=when),
+        ...     submission=SimpleNamespace(identifier=SimpleNamespace(slug="m/L3/N7-positive")),
+        ... )
+        >>> record.model_dump_json = lambda: "{}"
+        >>> archive_record(record, getfixture("tmp_path")).read_text()
+        '{}\n'
     """
     from openinterpretability.core import evidence
 
@@ -313,6 +326,12 @@ def file_stamp(path: Path) -> tuple[int, int, int] | None:
 
     Returns:
         ``(mtime_ns, size, inode)``, or None when the file doesn't exist.
+
+    Examples:
+        >>> tmp_path = getfixture("tmp_path")
+        >>> _ = (tmp_path / "a.json").write_text("{}")
+        >>> file_stamp(tmp_path / "a.json")[1], file_stamp(tmp_path / "b.json")
+        (2, None)
     """
     try:
         st = path.stat()
@@ -344,6 +363,13 @@ def load_archive_paths(
         keep: Optional callable ``(path, record) -> held`` reducing what stays in memory (#4652).
         cache: Optional mapping from path to ``(file_stamp, held)`` reused across calls.
         model: Optional model name restricting the scan to that model's directory.
+
+    Returns:
+        Each record's path, with the record or what ``keep`` made of it.
+
+    Examples:
+        >>> load_archive_paths(getfixture("tmp_path"))  # a registry with no record
+        []
     """
     import sys
 
@@ -383,15 +409,33 @@ def load_archive(wiki_dir: Path) -> list[AuditRecord]:
 
     Args:
         wiki_dir: Registry root whose archived experiment records are loaded.
+
+    Returns:
+        The records.
+
+    Examples:
+        >>> load_archive(getfixture("tmp_path"))  # a registry with no record
+        []
     """
     return [record for _, record in load_archive_paths(wiki_dir)]
 
 
 def load_entries(wiki_dir: Path) -> list[WikiEntry]:
-    """Every experiment page with front matter, newest first.
+    r"""Every experiment page with front matter, newest first.
 
     Args:
         wiki_dir: Registry root containing experiment Markdown pages.
+
+    Returns:
+        The pages' paths, each with its front matter.
+
+    Examples:
+        >>> tmp_path = getfixture("tmp_path")
+        >>> page = experiments_dir(tmp_path) / "m" / "e1.md"
+        >>> page.parent.mkdir(parents=True)
+        >>> _ = page.write_text('---\ntimestamp: "2026-11-05"\n---\n# Title')
+        >>> [entry.meta for entry in load_entries(tmp_path)]
+        [{'timestamp': '2026-11-05'}]
     """
     root = experiments_dir(wiki_dir)
     entries = [
@@ -407,6 +451,12 @@ def rebuild_indexes(wiki_dir: Path) -> None:
 
     Args:
         wiki_dir: Registry root where ``README.md`` indexes are written.
+
+    Examples:
+        >>> tmp_path = getfixture("tmp_path")
+        >>> rebuild_indexes(tmp_path)
+        >>> (tmp_path / "README.md").exists()
+        True
     """
     wiki_dir = Path(wiki_dir)
     wiki_dir.mkdir(parents=True, exist_ok=True)
@@ -422,6 +472,13 @@ def backfill(records: Sequence[AuditRecord], wiki_dir: Path) -> list[Path]:
     Args:
         records: Reviewed audit records to write into the wiki.
         wiki_dir: Registry root where missing records, pages, and indexes are written.
+
+    Returns:
+        The new pages' paths.
+
+    Examples:
+        >>> backfill([], getfixture("tmp_path"))
+        []
     """
     written = [write_experiment_page(record, wiki_dir, kind="backfill") for record in records]
     rebuild_indexes(wiki_dir)

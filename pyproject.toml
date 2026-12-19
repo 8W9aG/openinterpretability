@@ -382,7 +382,9 @@ source_paths = ["openinterpretability"]
 only_mutate = [
     "openinterpretability/core/stats.py",
     "openinterpretability/builder/standing.py",
+    "openinterpretability/builder/standing_types.py",
     "openinterpretability/agents/reviewer.py",
+    "openinterpretability/agents/review_decision.py",
     "openinterpretability/planner.py",
     "openinterpretability/builder/significance.py",
     "openinterpretability/core/errata.py",

@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from openinterpretability.builder.experiment import (  # noqa: F401  (re-exported)
@@ -40,6 +39,9 @@ from openinterpretability.builder.hrefs import (  # noqa: F401  (re-exported: pa
     neuron_href,
     unit_href,
 )
+from openinterpretability.builder.model_node import (  # noqa: F401  (re-exported)
+    ModelNode,
+)
 from openinterpretability.builder.standing import native_standings, pole_standing
 from openinterpretability.builder.tree_helpers import (
     KNOWN_MLP_WIDTHS,
@@ -47,261 +49,12 @@ from openinterpretability.builder.tree_helpers import (
     _link_revisions,
     _mark_reuse,
 )
+from openinterpretability.builder.unit_nodes import LayerNode, UnitNode
 from openinterpretability.core.errata import Erratum, apply_errata, covering, record_ref
 from openinterpretability.core.schemas import AuditRecord
 
 if TYPE_CHECKING:
-    from openinterpretability.builder.standing import Standing
-    from openinterpretability.builder.stopped import StoppedNeuron
-    from openinterpretability.core.profiles import SuperpositionProfile
-
-
-@dataclass
-class UnitNode:
-    """One unit with all of its experiments.
-
-    The unit is a neuron (both poles), an attention head, a dictionary feature or a
-    superposition. A neuron's ``part_of`` lists the superpositions that it is a member of
-    (:mod:`openinterpretability.builder.superpositions`).
-    """
-
-    model: str
-    layer: int
-    idx: int
-    href: str
-    kind: str = "mlp_neuron_pole"
-    experiments: list[Experiment] = field(default_factory=list)
-    dictionary: str | None = None  # a feature's dictionary
-    standings: dict[str, Standing] = field(default_factory=dict)  # per pole (or head, feature)
-    superposition_id: str | None = None  # a superposition's id
-    members: list = field(default_factory=list)  # a superposition's members, by |weight|
-    member_count: int = 0  # all of its members; ``members`` holds at most MEMBER_PAGES of them
-    profile: SuperpositionProfile | None = None  # a superposition's, from its newest record
-    part_of: list = field(default_factory=list, repr=False, compare=False)  # a neuron's
-
-    @property
-    def is_head(self) -> bool:
-        """True for an attention head."""
-        return self.kind == "attn_head"
-
-    @property
-    def is_neuron(self) -> bool:
-        """True for an MLP neuron."""
-        return self.kind == "mlp_neuron_pole"
-
-    @property
-    def is_feature(self) -> bool:
-        """True for a dictionary feature."""
-        return self.kind == "dictionary_feature"
-
-    @property
-    def is_superposition(self) -> bool:
-        """True for a superposition: a sparse direction over one layer's neurons."""
-        return self.kind == "superposition"
-
-    @property
-    def is_native(self) -> bool:
-        """True for a neuron or a head: a claim about the model's own units."""
-        return self.kind in NATIVE_KINDS
-
-    @property
-    def neuronpedia(self) -> str | None:
-        """The feature's Neuronpedia page, where Neuronpedia hosts it; ``None`` otherwise."""
-        from openinterpretability.crossref import latent_url
-
-        if not self.is_feature or self.dictionary is None:
-            return None
-        return latent_url(self.dictionary, self.layer, self.idx)
-
-    @property
-    def sides(self) -> tuple[str, ...]:
-        """The sides that the unit page groups experiments under."""
-        return SIDES[self.kind]
-
-    @property
-    def noun(self) -> str:
-        """The unit's kind as a noun, for page text."""
-        return NOUNS[self.kind]
-
-    @property
-    def label(self) -> str:
-        """The unit within its layer, for example ``N7``, ``H3`` or ``S0123456789ab``."""
-        return f"{LABEL_PREFIX[self.kind]}{self.superposition_id or self.idx}"
-
-    @property
-    def verified(self) -> bool:
-        """True when any side of the unit stands VERIFIED."""
-        return any(s.verified for s in self.standings.values())
-
-    @property
-    def top(self) -> Experiment:
-        """The most conclusive experiment."""
-        return self.experiments[0]
-
-
-@dataclass
-class LayerNode:
-    """One layer of a model, with its studied units."""
-
-    model: str
-    layer: int
-    href: str
-    units: list[UnitNode] = field(default_factory=list)  # neurons, heads, features, superpositions
-    stopped: list[StoppedNeuron] = field(default_factory=list)  # by index
-    members: list[UnitNode] = field(default_factory=list)  # member neurons with no experiment
-
-    @property
-    def studied(self) -> int:
-        """Studied neurons: those with an experiment, and those whose scans all stopped."""
-        return len(self.neurons) + len(self.stopped)
-
-    @property
-    def neurons(self) -> list[UnitNode]:
-        """The layer's studied neurons."""
-        return [u for u in self.units if u.is_neuron]
-
-    @property
-    def heads(self) -> list[UnitNode]:
-        """The layer's studied heads."""
-        return [u for u in self.units if u.is_head]
-
-    @property
-    def features(self) -> list[UnitNode]:
-        """The layer's studied dictionary features."""
-        return [u for u in self.units if u.is_feature]
-
-    @property
-    def pages(self) -> list[UnitNode]:
-        """The layer's units with a page: its units, then its member neurons with no experiment."""
-        return [*self.units, *self.members]
-
-    @property
-    def superpositions(self) -> list[UnitNode]:
-        """The layer's studied superpositions."""
-        return [u for u in self.units if u.is_superposition]
-
-    @property
-    def member_only(self) -> int:
-        """Neurons studied only as members of a superposition: no experiment, no stopped scan."""
-        stopped = {s.idx for s in self.stopped}
-        return sum(n.idx not in stopped for n in self.members)
-
-    @property
-    def neurons_studied(self) -> int:
-        """Studied neurons, with those studied only as members of a superposition."""
-        return self.studied + self.member_only
-
-    @property
-    def experiments(self) -> int:
-        """Experiments on the layer's units."""
-        return sum(len(n.experiments) for n in self.units)
-
-    @property
-    def verified(self) -> int:
-        """Neurons with a verified pole."""
-        return sum(n.verified for n in self.neurons)
-
-    @property
-    def verified_heads(self) -> int:
-        """Heads with a VERIFIED standing."""
-        return sum(n.verified for n in self.heads)
-
-    @property
-    def verified_features(self) -> int:
-        """Dictionary features with a VERIFIED standing."""
-        return sum(n.verified for n in self.features)
-
-    @property
-    def verified_superpositions(self) -> int:
-        """Superpositions with a VERIFIED standing."""
-        return sum(n.verified for n in self.superpositions)
-
-
-@dataclass
-class ModelNode:
-    """One model, with its studied layers."""
-
-    name: str
-    slug: str
-    n_layers: int
-    href: str
-    mlp_width: int | None = None  # neurons per layer; None when no record says
-    layers: list[LayerNode] = field(default_factory=list)
-
-    @property
-    def neurons(self) -> int:
-        """Studied neurons over every layer, including those whose scans all stopped."""
-        return sum(layer.studied for layer in self.layers)
-
-    @property
-    def heads(self) -> int:
-        """Studied heads over every layer."""
-        return sum(len(layer.heads) for layer in self.layers)
-
-    @property
-    def verified_heads(self) -> int:
-        """VERIFIED heads over every layer."""
-        return sum(layer.verified_heads for layer in self.layers)
-
-    @property
-    def features(self) -> int:
-        """Studied dictionary features over every layer."""
-        return sum(len(layer.features) for layer in self.layers)
-
-    @property
-    def verified_features(self) -> int:
-        """VERIFIED dictionary features over every layer."""
-        return sum(layer.verified_features for layer in self.layers)
-
-    @property
-    def superpositions(self) -> int:
-        """Studied superpositions over every layer."""
-        return sum(len(layer.superpositions) for layer in self.layers)
-
-    @property
-    def verified_superpositions(self) -> int:
-        """VERIFIED superpositions over every layer."""
-        return sum(layer.verified_superpositions for layer in self.layers)
-
-    @property
-    def member_only(self) -> int:
-        """Neurons studied only as members of a superposition, over every layer."""
-        return sum(layer.member_only for layer in self.layers)
-
-    @property
-    def neurons_studied(self) -> int:
-        """Studied neurons, with those studied only as members of a superposition."""
-        return self.neurons + self.member_only
-
-    @property
-    def experiments(self) -> int:
-        """Experiments over every layer."""
-        return sum(layer.experiments for layer in self.layers)
-
-    @property
-    def verified(self) -> int:
-        """Neurons with a VERIFIED pole, over every layer."""
-        return sum(layer.verified for layer in self.layers)
-
-    @property
-    def total_neurons(self) -> int | None:
-        """Every MLP neuron in the model, or ``None`` when no record gives the width."""
-        return self.n_layers * self.mlp_width if self.mlp_width else None
-
-    @property
-    def coverage(self) -> float | None:
-        """Share of the model's neurons that are studied (see :attr:`neurons`)."""
-        return self.neurons / self.total_neurons if self.total_neurons else None
-
-    @property
-    def verified_share(self) -> float | None:
-        """Share of the model's neurons with a verified pole."""
-        return self.verified / self.total_neurons if self.total_neurons else None
-
-    def layer_counts(self) -> list[int]:
-        """Studied neurons per layer index, including unstudied layers (0)."""
-        counts = {layer.layer: layer.studied for layer in self.layers}
-        return [counts.get(i, 0) for i in range(self.n_layers)]
+    pass
 
 
 def mlp_widths(records: Iterable[AuditRecord]) -> dict[str, int]:
@@ -311,6 +64,13 @@ def mlp_widths(records: Iterable[AuditRecord]) -> dict[str, int]:
 
     Args:
         records: Audit records whose recorded MLP widths override fallback widths.
+
+    Returns:
+        The width of each model, by its name.
+
+    Examples:
+        >>> mlp_widths([])["Qwen/Qwen2.5-0.5B"]
+        4864
     """
     widths = dict(KNOWN_MLP_WIDTHS)
     for r in records:
@@ -327,6 +87,23 @@ def experiment_order(e: Experiment) -> tuple:
 
     Args:
         e: Experiment node to compute a sort key for.
+
+    Returns:
+        The key. The most conclusive experiment has the smallest one.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from datetime import UTC, datetime
+        >>> def experiment(id, conclusiveness):
+        ...     verdict = SimpleNamespace(timestamp=datetime(2026, 11, 5, tzinfo=UTC))
+        ...     return SimpleNamespace(
+        ...         id=id, side="positive", independent=True,
+        ...         sig=SimpleNamespace(conclusiveness=conclusiveness),
+        ...         record=SimpleNamespace(verdict=verdict),
+        ...     )
+        >>> found = [experiment("weak", 0.2), experiment("strong", 0.9)]
+        >>> [e.id for e in sorted(found, key=experiment_order)]
+        ['strong', 'weak']
     """
     return (
         -e.sig.conclusiveness,
@@ -355,6 +132,13 @@ def build_tree(
         errata: Errata entries applied to matching records.
         users: Fallback GitHub handles by record ref when a record has no contributor.
         claims: Precomputed claim hashes keyed by ``id(record)`` for slim or cached records.
+
+    Returns:
+        The models by name, each with its layers and units.
+
+    Examples:
+        >>> build_tree([], errata=[])
+        []
     """
     reviewed = [r for r in records if r.verdict is not None]
     latest: dict[str, AuditRecord] = {}
@@ -400,6 +184,15 @@ def claim_of(r: AuditRecord) -> str:
 
     Args:
         r: Audit record whose submission is hashed.
+
+    Returns:
+        The hash, as a hex string.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> submission = SimpleNamespace(model_dump_json=lambda exclude: "{}")
+        >>> claim_of(SimpleNamespace(submission=submission))[:12]
+        '44136fa355b3'
     """
     return hashlib.sha256(r.submission.model_dump_json(exclude={"provenance"}).encode()).hexdigest()
 
@@ -416,6 +209,13 @@ def false_discovery(models: Sequence[ModelNode]) -> dict:
 
     Args:
         models: Model nodes whose native VERIFIED standings are aggregated.
+
+    Returns:
+        The number of ``claims``, the ``expected_false`` ones and their ``rate``.
+
+    Examples:
+        >>> false_discovery([])
+        {'claims': 0, 'expected_false': 0, 'rate': None}
     """
     from openinterpretability.core.stats import expected_false_discoveries
 

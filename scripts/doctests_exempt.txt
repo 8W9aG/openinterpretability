@@ -421,3 +421,10 @@ openinterpretability/experiment_loop.py::run_work  runs a draw's steps and posts
 openinterpretability/reproduce_explanation.py::reproduce_explanation  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
 openinterpretability/reproduce_explanation.py::check_path  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
 openinterpretability/reproduce_explanation.py::inputs_of  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
+openinterpretability/builder/explanation_views.py::AnswerView.margins  needs a whole answer verdict; tests/test_builder_explanation_pages_exact.py runs it on one
+openinterpretability/builder/explanation_pages.py::write_routes  needs a whole answer record; tests/test_builder_explanation_pages_exact.py runs it on one
+openinterpretability/builder/wiki.py::experiment_page_text  needs a whole record; tests/test_head_clusters.py runs it on one
+openinterpretability/builder/wiki.py::write_stop_page  needs a whole draw; tests/test_builder_wiki_exact.py runs it in a temporary registry
+openinterpretability/builder/wiki.py::stop_page_text  needs a whole stop; write_stop_page calls it in tests/test_builder_wiki_exact.py
+openinterpretability/builder/wiki.py::stop_page  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
+openinterpretability/builder/wiki.py::stop_label  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
