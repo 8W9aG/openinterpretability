@@ -17,7 +17,7 @@ A change is **breaking** when it breaks one of these for a user of the package:
 
 ```bash
 last=$(git describe --tags --abbrev=0)
-git diff "$last" -- openinterpretability/core/schemas.py     # removed or renamed fields, new required fields
+git diff "$last" -- openinterpretability/core/{schemas,claim_tests,cost_records}.py     # removed or renamed fields, new required fields
 git diff "$last" -- openinterpretability/cli.py openinterpretability/cli_*.py | grep -E '^[-+].*(@click\.(option|command|argument)|def )'
 ```
 
