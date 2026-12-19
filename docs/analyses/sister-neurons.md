@@ -36,7 +36,7 @@ Since issue #3262, one search covers every pair in four stages (`openinterpretab
 
 **Across families, sisters are rarer.** Only 4% of Qwen2.5-0.5B's VERIFIED poles have a GPT-2 sister, and 12% of GPT-2's have a Qwen one. No pair was found from both sides: the GPT-2 sisters of VERIFIED Qwen poles are not themselves VERIFIED here, and the reverse. Different training data, tokenizer and size all leave fewer one-to-one matches than a sibling trained the same way.
 
-**No sister doesn't mean no shared concept.** `fitted-directions.md` fits a direction in the other model to each VERIFIED pole (#7349). Of the poles with no sister in any other family, 64% of rows match a fitted direction on held-out documents, and 4% reach the same r with one neuron. At layer 0 the token explains the match. In later layers 44% of rows match beyond the token.
+**No sister doesn't mean no shared concept.** `fitted-directions.md` fits a direction in the other model to each VERIFIED pole (#7349). Among the poles with no sister in any other family, 64% of rows match a fitted direction on held-out documents. Only 4% have a single neuron with an r of at least 0.5. At layer 0 the token explains the match. In later layers 44% of rows match beyond the token.
 
 ## First sister studies
 

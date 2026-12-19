@@ -210,7 +210,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     with_sister = {
         (row.slug, row.other) for rs in load_rows(args.sisters).values() for row in rs if row.sister
     }
-    text = json.dumps(summarise(rows, with_sister), indent=1) + "\n"
+    groups = summarise(rows, with_sister).items()
+    # One line for each group keeps the file short.
+    lines = (f" {json.dumps(group)}: {json.dumps(kinds)}" for group, kinds in groups)
+    text = "{\n" + ",\n".join(lines) + "\n}\n"
     if args.check:
         stale = not args.out.exists() or args.out.read_text() != text
         print(f"{args.out} is {'stale' if stale else 'current'}")

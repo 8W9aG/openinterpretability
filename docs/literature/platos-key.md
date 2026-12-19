@@ -2,7 +2,7 @@
 
 **Citation.** Vivien Cheng, Jerry Liu, Morris Yau and Chris Ré. "Plato's Key". *Hazy Research blog*, 25 November 2026. [Post](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key). The page prints no affiliations, only links to the authors' profiles, three of them at Stanford. It is a blog post with no peer review and no arXiv version. It states no licence, funding or tool disclosure, and links no code or data.
 
-**Status.** Tested. #7349 asked whether a fitted direction in another model matches the repo's VERIFIED poles that have no sister neuron there. Many do (`docs/analyses/fitted-directions.md`). That is this post's finding, a shared structure up to a rotation, carried to the sister search. No skill or protocol here depends on the post.
+**Status.** Used. `scripts/fitted_directions.py` tests its idea here. #7349 asked whether a fitted direction in another model matches the repo's VERIFIED poles that have no sister neuron there. Many do (`docs/analyses/fitted-directions.md`). That is this post's finding, a shared structure up to a rotation, carried to the sister search. No skill or protocol here depends on the post.
 
 **Read.** On 2026-11-28 a `web-fetch` subagent read the post for this page's author, a model (Claude Opus 5.5). It returned the whole body, the captions, the figure labels that are in the page's text and the acknowledgements in one fetch, with no truncation. Quotes were capped at 125 characters, so the rest came back paraphrased. Figures 1, 3, 5 and 6 are images, and we saw only their captions. The numbers of Figures 2 and 4 come from their text labels, not from the plots.
 

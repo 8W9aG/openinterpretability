@@ -2,11 +2,11 @@
 
 Do VERIFIED poles with no sister in another model match a fitted direction there? (#7349) The sister search matches a pole with single neurons of another model, and across families it finds few sisters (`sister-neurons.md`). Two readings fit. The concept is missing from the other model, or it is there as a direction that no single neuron carries. [Plato's Key](../literature/platos-key.md) suggests the second. Rows: `fitted-directions.jsonl`, from `scripts/fitted_directions.py`. Numbers: `fitted-directions.json`, from `scripts/fitted_directions_stats.py`. Run 2026-12-19.
 
-**Answer.** The sister search misses many shared concepts. Of the poles with no sister in any other family, 64% of the pole and model pairs match a fitted direction, and 4% reach the same r with a single neuron. Two limits apply. At layer 0 the source token alone explains the match. And for the Qwen poles most fits stay below the cut, so for them the question stays open.
+**Answer.** The sister search misses many shared concepts. We took the poles with no sister in any other family. Of their rows, 64% match a fitted direction, and 4% have a single neuron with an r of at least 0.5. Two limits apply. At layer 0 the source token alone explains the match. And for the Qwen poles most fits stay below the cut, so for them the question stays open.
 
 ## Method
 
-- **Poles and pairs.** Every pole of `sister-neurons.jsonl` that stands VERIFIED, with each of the four other models: 1,730 poles, 20 ordered pairs, 6,920 rows. Both models read `corpus.jsonl` (500 documents) in float32, and are compared at the sister search's shared token boundaries.
+- **Poles and pairs.** Every pole of `sister-neurons.jsonl` that stands VERIFIED, with each of the four other models: 1,730 poles, 20 ordered pairs, 6,920 rows. Both models read `corpus.jsonl` (500 documents) in float32. The script compares them at the sister search's shared token boundaries.
 - **Fit.** For each layer of the other model, a ridge map from the layer's MLP activations to the pole's strength. The documents are split at random (seed 7349): 300 train, 100 validation, 100 test. Validation picks the penalty (five values, from 0.001 to 10 on the correlation matrix) and the layer. *Fit* is the Pearson r on the test documents.
 - **Best neuron.** The r of the other model's best single pole on the same test documents, picked on train and validation.
 - **Rotated.** The sister search's random-rotation reference, from its formula (`openinterpretability/harness/sister_reference.py`). Ridge gives the same fit after any rotation, so this is a reference for the single neuron only.
