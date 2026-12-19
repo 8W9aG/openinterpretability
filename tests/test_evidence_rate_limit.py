@@ -12,10 +12,12 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
+from openinterpretability import checks_helpers
 from openinterpretability.builder.wiki import archive_record
-from openinterpretability.checks import check_registry
+from openinterpretability.checks import CheckReport, check_registry
 from openinterpretability.cli import cli
 from openinterpretability.core import evidence, hub_download
+from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.patches import tensors
 
 DATA = b"[1]"
@@ -47,6 +49,7 @@ def hub(tmp_path, monkeypatch):
 
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
     monkeypatch.setattr(hub_download.time, "sleep", state.waits.append)
+    monkeypatch.setattr(hub_download, "PATIENCE", 600.0)
     monkeypatch.setattr(hub_download, "_WAITED", {"seconds": 0.0})
     return state
 
@@ -70,9 +73,13 @@ def test_a_download_that_works_restores_the_patience(hub):
 
 def test_a_limit_that_does_not_end_costs_the_wait_once(hub, tmp_path):
     hub.refusals = 10**6
-    message = r"still refuses .* with HTTP 429 \(too many requests\) after 600 s of waits"
-    with pytest.raises(evidence.EvidenceRateLimited, match=message):
+    with pytest.raises(evidence.EvidenceRateLimited) as caught:
         evidence.get(SHA, tmp_path / "store")
+    assert str(caught.value) == (
+        f"Hugging Face still refuses {evidence.blob_name(SHA)} of {evidence.EVIDENCE_REPO} with"
+        " HTTP 429 (too many requests) after 600 s of waits: run the command again later, or"
+        " set HF_TOKEN for a higher limit"
+    )
     assert hub.waits == [60.0] * 10
     with pytest.raises(evidence.EvidenceRateLimited):
         evidence.get(SHA, tmp_path / "store")
@@ -160,6 +167,26 @@ def test_check_stops_with_a_message_when_the_rate_limit_does_not_end(slim_wiki, 
     result = CliRunner().invoke(cli, ["check"])
     assert result.exit_code == 1 and isinstance(result.exception, SystemExit)
     assert "Error: the check did not finish. Hugging Face still refuses" in result.output
+
+
+def test_a_bad_record_does_not_hide_the_problems_of_the_next(tmp_path, monkeypatch, record):
+    monkeypatch.setattr(checks_helpers, "verdict_drift", lambda record: "the verdict drifted")
+    wiki = tmp_path / "wiki"
+    path = archive_record(record, wiki)
+    path.with_suffix(".md").unlink(missing_ok=True)
+    root = checks_helpers.experiments_dir(wiki)
+    invalid, unjudged = root / "0.json", root / "1.json"  # both sort before the good record
+    invalid.write_text("{}")
+    unjudged.write_text(AuditRecord(submission=record.submission).model_dump_json())
+    report = CheckReport()
+    checks_helpers._check_records(wiki, report)
+    assert report.records == 3
+    assert [(p.path, p.message) for p in report.problems] == [
+        (invalid, "invalid experiment record"),
+        (unjudged, "experiment record has no verdict; run `open-interpretability verify` first"),
+        (path, "the verdict drifted"),
+        (path, "experiment record has no page; run `open-interpretability wiki`"),
+    ]
 
 
 def test_the_records_job_restores_the_published_blobs_before_the_check():

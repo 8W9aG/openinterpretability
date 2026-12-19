@@ -363,6 +363,15 @@ def _no_head_wait(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_rate_limit_wait(monkeypatch):
+    """A rate-limited evidence download fails at once: the real wait is 10 minutes (#14877).
+
+    The tests of the wait set their own patience and a fake sleep.
+    """
+    monkeypatch.setattr("openinterpretability.core.hub_download.PATIENCE", 0.0)
+
+
+@pytest.fixture(autouse=True)
 def _no_unit_rest(monkeypatch):
     """Record a failed unit's lock instead of pushing it to origin (#12273).
 
