@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from openinterpretability.builder.heat import HeatToken, heat_html
@@ -29,7 +30,12 @@ def test_pagefind_leaves_out_the_heatmaps_and_the_value_tables():
     assert table < template.index("{{ values_rows(", table) < template.index("</table>", table)
 
 
-def test_search_index_runs_under_the_build_wrapper():
-    command = ["make", "-n", "search-index", "BUILD_WRAPPER=WRAP", "DIST_DIR=site"]
+@pytest.mark.parametrize("level", ["0", "1"])
+def test_search_index_runs_under_the_build_wrapper(monkeypatch, level):
+    # `make test` sets MAKELEVEL. The inner make then prints the directory that it enters and
+    # leaves, unless --no-print-directory is given (#14938).
+    monkeypatch.setenv("MAKELEVEL", level)
+    command = ["make", "--no-print-directory", "-n", "search-index"]
+    command += ["BUILD_WRAPPER=WRAP", "DIST_DIR=site"]
     out = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
     assert out.strip() == "WRAP uv run python -m pagefind --site site"
