@@ -36,7 +36,9 @@ RECORD_KINDS = (
     RecordKind(
         "experiment", "wiki/experiments/", REMEASURED, suffixes=(".json", ".md", ".json.sig")
     ),
-    RecordKind("circuit", "wiki/circuits/", DERIVED, "the stored measures give the status"),
+    RecordKind(
+        "circuit", "wiki/circuits/", REMEASURED, "its review is run again (#4314)", (".json",)
+    ),
     RecordKind("answer", "wiki/answers/", DERIVED, "the stored measures give the status"),
     RecordKind(
         "explanation",
