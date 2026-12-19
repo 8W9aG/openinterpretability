@@ -1,0 +1,1 @@
+- Each public function of `providers`, `corpus`, `coverage`, `concept_map`, `reproduce`, `checks` and `core.answer_records` has a doctest, or an exemption with a reason, and its `Returns:` and `Raises:` sections (#5479).
