@@ -1,11 +1,11 @@
 {
   "model": "EleutherAI/pythia-70m",
-  "slug": "EleutherAI--pythia-70m/L5/N615-positive",
-  "layer": 5,
-  "index": 615,
+  "slug": "EleutherAI--pythia-70m/L3/N775-positive",
+  "layer": 3,
+  "index": 775,
   "pole": "positive",
-  "rank": 161,
-  "gain": 0.0778,
+  "rank": 231,
+  "gain": 0.0225,
   "issue": 13533,
   "note": "Joint plan of the 50 sampled prompts on the patched model (target 0.83, #13533)",
   "selection": "attribution"

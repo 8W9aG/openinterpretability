@@ -4,8 +4,8 @@
   "layer": 0,
   "index": 1223,
   "pole": "positive",
-  "rank": 191,
-  "gain": 0.0509,
+  "rank": 201,
+  "gain": 0.0508,
   "issue": 13533,
   "note": "Joint plan of the 50 sampled prompts on the patched model (target 0.83, #13533)",
   "selection": "attribution"
