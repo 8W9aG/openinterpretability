@@ -33,7 +33,7 @@ def test_a_run_with_only_a_provider_takes_the_providers_model(toy_runner, tmp_pa
     def run_loop(
         proposer, reviewer, plan_next, out=None, local=False, sessions=None, worktree=None
     ):
-        seen.update(proposer=proposer, reviewer=reviewer)
+        seen.update(proposer=proposer, reviewer=reviewer, worktree=worktree)
         return 0
 
     monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
@@ -41,11 +41,20 @@ def test_a_run_with_only_a_provider_takes_the_providers_model(toy_runner, tmp_pa
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     args = ["explain", PROMPT, "--model", "toy", "--corpus", str(corpus), "--mean-tokens", "200",
             "--wiki-dir", str(tmp_path / "wiki"), "--edges", "0", "--run", "1", "--yes",
-            "--provider", "anthropic"]  # fmt: skip
+            "--provider", "anthropic", "--worktree", str(tmp_path / "own")]  # fmt: skip
     out = CliRunner().invoke(cli, args)
     assert out.exit_code == 0, out.output
     model = providers.load("anthropic").litellm_model
-    assert model and seen == {"proposer": model, "reviewer": model}
+    assert model and seen == {"proposer": model, "reviewer": model,
+                              "worktree": tmp_path / "own"}  # #14996  # fmt: skip
+
+
+def test_worktree_and_parallel_do_not_go_together():  # #14996: each slot has its own
+    from openinterpretability.cli import cli
+
+    args = ["explain", PROMPT, "--run", "--parallel", "2", "--worktree", "w"]
+    out = CliRunner().invoke(cli, args)
+    assert out.exit_code == 2 and "--worktree can't go with --parallel" in out.output
 
 
 # #5831: with no LiteLLM model, `explain --run` picks Claude Code sessions, or says why not.
