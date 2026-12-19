@@ -372,6 +372,12 @@ def _no_rate_limit_wait(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_fetch_pause(monkeypatch):
+    """A failed fetch of the evidence branches is tried again with no pause (#14767)."""
+    monkeypatch.setattr("openinterpretability.evidence_branch.FETCH_PAUSE", 0.0)
+
+
+@pytest.fixture(autouse=True)
 def _no_unit_rest(monkeypatch):
     """Record a failed unit's lock instead of pushing it to origin (#12273).
 
