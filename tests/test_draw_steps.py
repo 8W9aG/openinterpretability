@@ -215,7 +215,7 @@ def test_reevaluate_steps_rerun_the_record_without_llm_calls():
 
 
 def _scan_draw(kind, audit="--model m --layer 1 --neuron 2 --pole positive"):
-    return SimpleNamespace(kind=kind, audit=audit, record="wiki/r.json")
+    return SimpleNamespace(kind=kind, model="m", audit=audit, record="wiki/r.json")
 
 
 @pytest.mark.parametrize(
