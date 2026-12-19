@@ -4,6 +4,7 @@
 narrow tasks, with one seed, one order and no control. This script runs the same stages
 again, as *cells*. A cell is one arm, one starting model and one seed (:data:`CELLS`):
 
+- ``start``: the model before any fine-tune, read once.
 - ``forward``: SST-2, XSum, then GSM8K. Then it recovers: from the final weights, a half stage
   on SST-2 pairs that the first stage did not draw, and, from the same weights, a half stage
   of plain text.
@@ -78,6 +79,7 @@ class Cell:
 
 
 STAGES = {
+    "start": (),
     "forward": ("sst2", "xsum", "gsm8k"),
     "reverse": ("gsm8k", "xsum", "sst2"),
     "text": ("text",),
@@ -85,6 +87,7 @@ STAGES = {
 }
 # The arms that need the least time to answer the issue's first two questions come first.
 CELLS = (
+    Cell("start", "base", 0), Cell("start", "instruct", 0),
     Cell("forward", "base", 0), Cell("text", "base", 0), Cell("forward", "base", 1),
     Cell("text", "base", 1), Cell("forward", "base", 2), Cell("text", "base", 2),
     Cell("forward", "instruct", 1), Cell("text", "instruct", 0), Cell("forward", "instruct", 2),
@@ -305,7 +308,7 @@ def run_cell(cell: Cell, runner, run: dict) -> list[dict]:
         run: The fixed inputs of :func:`sequential_tuning.stage_rows`, with the cell's data.
 
     Returns:
-        One row for stage 0 and one for each trained stage.
+        One row for each trained stage, or the stage 0 row of a ``start`` cell.
     """
     device, started = run["device"], run["started"]
 
@@ -321,8 +324,9 @@ def run_cell(cell: Cell, runner, run: dict) -> list[dict]:
                      started)  # fmt: skip
         return done
 
-    start, saved = weights(runner.model), None
-    rows = [measured(0, None, {"weight_change": 0.0})]
+    if cell.arm == "start":
+        return [measured(0, None, {"weight_change": 0.0})]
+    start, saved, rows = weights(runner.model), None, []
     for stage, task, from_saved in stage_plan(cell):
         if from_saved:
             saved = saved or weights(runner.model)
