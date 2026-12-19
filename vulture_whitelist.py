@@ -337,3 +337,4 @@ reproducible_command  # unused function (openinterpretability/cli_fix_reproduce.
 promote_command  # unused function (openinterpretability/cli_fix_promote.py:13)
 _.stopped_footprint  # FixRecord, read by the template fix.html (core/fix_records.py, #13532)
 EVIDENCE_COLUMNS  # the tests check evidence_columns against it (builder/parquet_rows.py, #14151)
+trusted  # called by scripts/loop-harness.sh (openinterpretability/codex_sessions.py, #9621)

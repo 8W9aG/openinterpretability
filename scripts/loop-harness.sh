@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # The checks and settings of each --harness of scripts/experiment-loop.sh, which sources this
-# file. It reads HARNESS, PROVIDER, DRIVER_GIVEN, SKILL, REVIEWER and REVIEWER_PROVIDER, and
+# file. It reads REPO, HARNESS, PROVIDER, DRIVER_GIVEN, SKILL, REVIEWER and REVIEWER_PROVIDER, and
 # sets DRIVER and OPENINTERPRETABILITY_AGENT_PRODUCT.
 # shellcheck disable=SC2034 # DRIVER is read by the script that sources this file
 
@@ -27,6 +27,13 @@ check_harness() {
       fi
       if [[ $SKILL == land-experiment && $REVIEWER == openai/* ]]; then
         echo "warning: Codex proposes with an OpenAI model, so give a reviewer from another provider" >&2
+      fi
+      # Codex ignores .codex/agents in a folder that it does not trust. Trust is a lasting
+      # change to the user's own Codex config, so the user makes it, not this script.
+      if ! uv run --quiet python -c 'import sys; from pathlib import Path; from openinterpretability.codex_sessions import trusted; sys.exit(not trusted(Path(sys.argv[1])))' "$REPO"; then
+        echo "codex does not trust $REPO, so it would ignore .codex/agents. Run this there once:" \
+          "codex exec --trust \"Reply OK.\" (docs/providers.md)" >&2
+        exit 1
       fi
       export OPENINTERPRETABILITY_AGENT_PRODUCT=codex-loop ;; # marks every record (#9621)
     *) echo "unknown --harness: $HARNESS (claude, agy or codex)" >&2; exit 2 ;;

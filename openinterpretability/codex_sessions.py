@@ -6,7 +6,8 @@ and the ``codex exec --json`` events. It turns those events into the same termin
 and the same result fields as a Claude Code session. So ``costs``, ``loop-tokens`` and the
 budgets read a Codex session as they read any other.
 
-The events are those of ``codex-rs/exec/src/exec_events.rs`` in Codex CLI 0.178.0. Each
+The events are those of ``codex-rs/exec/src/exec_events.rs`` in Codex CLI 0.178.0.
+Live sessions of 0.179.0 send the same ones (#9621). Each
 line has a ``type``: ``thread.started``, ``turn.started``, ``turn.completed`` (with
 ``usage``), ``turn.failed``, ``item.started``, ``item.updated``, ``item.completed`` or
 ``error``. Codex writes no result event. :class:`Stream` gathers the result from the last
@@ -16,13 +17,19 @@ Skills reach Codex through ``.agents/skills``, a link to ``.claude/skills``. Sub
 from ``.codex/agents``, which ``scripts/codex_agents.py`` writes. A ``PreToolUse`` hook in
 Codex does not say which subagent made a call. So the reviewer agents are not ported, and
 the loop refuses a reviewer that the Codex session would answer.
+
+Codex ignores ``.codex/agents`` in a folder that it does not trust, and says so only on
+stderr. So the loop refuses to start in such a folder (:func:`trusted`).
 """
 
 from __future__ import annotations
 
 import os
+import subprocess
+import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 CODEX_ENV = "CODEX_BIN"
 PRODUCT = "codex-loop"  # agent_product of the records a Codex loop makes
@@ -73,6 +80,36 @@ def command(driver: str, env: dict[str, str] | None = None) -> list[str]:
     """
     args = [codex_bin(env), "exec", "--json", "--dangerously-bypass-approvals-and-sandbox"]
     return [*args, "--model", driver, "-"] if driver else [*args, "-"]
+
+
+def trusted(folder: Path, env: dict[str, str] | None = None) -> bool:
+    """Whether the user's Codex config trusts ``folder``, so that its agents load.
+
+    ``codex exec --trust`` saves the trust in ``$CODEX_HOME/config.toml`` (``~/.codex`` by
+    default), under the path of the repository. A linked worktree takes the trust of its
+    main checkout, so that path counts too.
+
+    Args:
+        folder: The root of a git checkout.
+        env: The environment, for ``$CODEX_HOME``; the process's by default.
+
+    Returns:
+        True when the config trusts the checkout or its main checkout.
+
+    Examples:
+        >>> trusted(Path("."), {"CODEX_HOME": "/no/such/folder"})
+        False
+    """
+    source = os.environ if env is None else env
+    home = Path(source.get("CODEX_HOME") or Path.home() / ".codex")
+    try:
+        projects = tomllib.loads((home / "config.toml").read_text()).get("projects", {})
+    except FileNotFoundError:
+        return False
+    git = ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"]
+    common = subprocess.run(git, cwd=folder, capture_output=True, text=True, check=True).stdout
+    roots = {str(folder.resolve()), str(Path(common.strip()).resolve().parent)}
+    return any(projects.get(root, {}).get("trust_level") == "trusted" for root in roots)
 
 
 def is_codex(event: dict) -> bool:
@@ -136,13 +173,16 @@ def item_lines(item: dict, started: bool) -> list[str]:
         ['subagent: neuron-proposer: ev.prompt.md']
         >>> item_lines({"type": "error", "message": "slow"}, False)
         ['error: slow']
+        >>> item_lines({"type": "collab_tool_call", "tool": "spawn_agent", "prompt": None}, True)
+        ['subagent: started']
     """
     kind = item.get("type")
     if started:
         if kind == "command_execution":
             return [f"shell: {_one_line(item.get('command'))}"]
         if kind == "collab_tool_call" and item.get("tool") == "spawn_agent":
-            return [f"subagent: {_one_line(item.get('prompt'))}"]
+            # Codex 0.179.0 sends no prompt with this event.
+            return [f"subagent: {_one_line(item.get('prompt')) or 'started'}"]
         if kind == "mcp_tool_call":
             return [f"{item.get('server')}.{item.get('tool')}"]
         if kind == "web_search":
