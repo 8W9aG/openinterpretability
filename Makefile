@@ -12,6 +12,9 @@ BUILD_COMMAND = $(BUILD_WRAPPER) uv run open-interpretability build --wiki-dir $
 # the nightly build-equality and the links check pass it as BUILD_WRAPPER='$(CI_BUILD_WRAPPER)'.
 # With 2G of swap (CAPPED_SWAP) it uses 12G of the runner's 16 GB. The build peaked at
 # 5.9 GiB on 2026-12-18 and grows with the records, so the old 6G cap stopped it (#14370).
+# Pagefind (search-index) also runs under this cap. On 26003 files, its peak was 18.4 GB
+# with the token views in the index: more than the runner, so the deploy stopped (#14885).
+# pagefind.yml leaves those views out, and the peak is 4.2 GB.
 CI_BUILD_WRAPPER := scripts/capped.sh 10G 8G --
 CACHE_DIR_COMMAND = uv run python -c \
 	"from openinterpretability.core.legacy_names import cache_base; print(cache_base())"
