@@ -374,24 +374,21 @@ def fetch_branches(remote: str = "origin") -> None:
 
     A fetch from GitHub can stall and fail, and work a moment later (#14767). So a failed
     fetch is tried again, up to :data:`FETCH_TRIES` times in all. Each failure that is tried
-    again is printed to standard error.
+    again is printed to standard error. The last one raises :class:`GitError`.
 
     Args:
         remote: Git remote name to fetch evidence branches from.
-
-    Raises:
-        GitError: Every try failed. It is the error of the last one.
     """
     refspec = f"refs/heads/{BRANCH_PREFIX}*:{LOCAL_REFS}*"
-    for left in reversed(range(FETCH_TRIES)):
+    fetch = ("fetch", "--quiet", "--force", remote, refspec)
+    for _ in range(FETCH_TRIES - 1):
         try:
-            _git("fetch", "--quiet", "--force", remote, refspec, env=STALL_ENV)
+            _git(*fetch, env=STALL_ENV)
             return
         except GitError as error:
-            if not left:
-                raise
             print(f"{error}\nTrying again in {FETCH_PAUSE:g} s", file=sys.stderr)
             time.sleep(FETCH_PAUSE)
+    _git(*fetch, env=STALL_ENV)
 
 
 def publish_missing(paths: Iterable[Path], root: Path | None = None, api=None,
