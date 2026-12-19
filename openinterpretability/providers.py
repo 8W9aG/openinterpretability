@@ -44,17 +44,45 @@ class Provider:
 
     @property
     def driver(self) -> str:
-        """The model to record as the one that drove a session."""
+        """The model to record as the one that drove a session.
+
+        Returns:
+            ``reported_model``, or ``model`` when there is none.
+
+        Examples:
+            >>> Provider(name="p", model="m", key_env="K").driver
+            'm'
+            >>> Provider(name="p", model="m", key_env="K", reported_model="real").driver
+            'real'
+        """
         return self.reported_model or self.model
 
     @property
     def anthropic(self) -> bool:
-        """True when Claude Code talks to Anthropic itself, so its own prices hold."""
+        """True when Claude Code talks to Anthropic itself, so its own prices hold.
+
+        Returns:
+            Whether the profile has no base URL.
+
+        Examples:
+            >>> Provider(name="p", model="m", key_env="K").anthropic
+            True
+            >>> Provider(name="p", model="m", key_env="K", base_url="https://x").anthropic
+            False
+        """
         return not self.base_url
 
 
 def profiles() -> dict[str, Provider]:
-    """Every profile, by name."""
+    """Every profile, by name.
+
+    Returns:
+        Each :class:`Provider`, keyed by its name.
+
+    Examples:
+        >>> profiles()["deepseek"].key_env
+        'DEEPSEEK_API_KEY'
+    """
     text = files("openinterpretability.data").joinpath("providers.toml").read_text(encoding="utf-8")
     return {name: Provider(name=name, **fields) for name, fields in tomllib.loads(text).items()}
 
@@ -64,6 +92,16 @@ def load(name: str) -> Provider:
 
     Args:
         name: Provider profile name defined in ``providers.toml``.
+
+    Returns:
+        The profile.
+
+    Raises:
+        ValueError: No profile has this name.
+
+    Examples:
+        >>> load("anthropic").anthropic
+        True
     """
     known = profiles()
     if name not in known:
@@ -98,6 +136,10 @@ def dotenv_paths() -> list[Path]:
 
     Returns:
         The paths in order, each once.
+
+    Examples:
+        >>> dotenv_paths()[0]
+        PosixPath('.env')
     """
     paths = [Path(".env")]
     main = main_checkout()
@@ -180,6 +222,12 @@ def key(provider: Provider, dotenv: Path | None = None) -> str | None:
 
     Returns:
         The key.
+
+    Examples:
+        >>> provider = Provider(name="p", model="m", key_env="P_KEY")
+        >>> getfixture("monkeypatch").setenv("P_KEY", "sk-1")
+        >>> key(provider)
+        'sk-1'
     """
     if value := os.environ.get(provider.key_env, "").strip():
         return value
@@ -207,6 +255,19 @@ def claude_env(provider: Provider, base: dict[str, str] | None = None) -> dict[s
     Args:
         provider: Provider profile supplying endpoint, model names, and credentials.
         base: Optional starting environment mapping. Defaults to ``os.environ``.
+
+    Returns:
+        The environment, as a new mapping.
+
+    Raises:
+        ValueError: The provider has no Anthropic API, or needs a key and has none.
+
+    Examples:
+        >>> provider = Provider(name="p", model="m", key_env="P_KEY")
+        >>> getfixture("monkeypatch").setenv("P_KEY", "sk-1")
+        >>> env = claude_env(provider, base={})
+        >>> env["ANTHROPIC_MODEL"], env["ANTHROPIC_API_KEY"]
+        ('m', 'sk-1')
     """
     if provider.api != "anthropic":
         raise ValueError(f"{provider.name} answers plain API calls only, not Claude Code")
@@ -247,6 +308,15 @@ def litellm_env(provider: Provider, base: dict[str, str] | None = None) -> dict[
     Args:
         provider: Provider profile whose API key environment variable is populated.
         base: Optional starting environment mapping. Defaults to ``os.environ``.
+
+    Returns:
+        The environment, as a new mapping.
+
+    Examples:
+        >>> provider = Provider(name="p", model="m", key_env="P_KEY")
+        >>> getfixture("monkeypatch").setenv("P_KEY", "sk-1")
+        >>> litellm_env(provider, base={})
+        {'P_KEY': 'sk-1'}
     """
     env = dict(os.environ if base is None else base)
     if (secret := key(provider)) is not None:
@@ -273,6 +343,15 @@ def start_proxy(provider: Provider, env: dict[str, str], log: Path, wait_s: floa
         env: Environment mapping passed to the spawned ``litellm`` process.
         log: File path where proxy standard output and standard error append.
         wait_s: Maximum seconds to wait for the proxy port to start listening.
+
+    Raises:
+        ValueError: The config or ``litellm`` is missing, or the proxy did not start.
+
+    Examples:
+        A provider with no proxy config needs no proxy:
+
+        >>> provider = Provider(name="p", model="m", key_env="P_KEY")
+        >>> start_proxy(provider, {}, Path("proxy.log"))
     """
     if not provider.proxy_config or _listening(provider.proxy_port):
         return
@@ -305,6 +384,15 @@ def annotate(session: Path, provider: Provider) -> None:
     Args:
         session: Path to the JSON session file written by Claude Code.
         provider: Provider profile that drove the session.
+
+    Examples:
+        >>> provider = Provider(name="p", model="m", key_env="K", base_url="https://x")
+        >>> session = getfixture("tmp_path") / "session.json"
+        >>> _ = session.write_text('{"total_cost_usd": 2.5}')
+        >>> annotate(session, provider)
+        >>> found = json.loads(session.read_text())
+        >>> found["driver"], found["total_cost_usd"], found["claude_code_cost_usd"]
+        ({'provider': 'p', 'model': 'm'}, None, 2.5)
     """
     try:
         data = json.loads(session.read_bytes())

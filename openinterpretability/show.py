@@ -37,6 +37,19 @@ def show(path: Path, full: bool = False) -> str:
     Args:
         path: File or unit directory to summarise.
         full: Show full prompts, notes and examples without clipping.
+
+    Returns:
+        The summary.
+
+    Raises:
+        ValueError: ``path`` is a file of another kind.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "notes.json"
+        >>> _ = path.write_text("{}")
+        >>> show(path)
+        Traceback (most recent call last):
+        ValueError: ...notes.json is not a record, submission, hypothesis draft or scan evidence
     """
     if path.is_dir():
         return show_unit(path, full)
@@ -61,6 +74,17 @@ def show_unit(unit_dir: Path, full: bool = False) -> str:
     Args:
         unit_dir: Directory containing experiment JSON records for one unit.
         full: Show full prompts, notes and examples without clipping.
+
+    Returns:
+        The summary of each experiment.
+
+    Raises:
+        ValueError: The directory holds no record.
+
+    Examples:
+        >>> show_unit(getfixture("tmp_path"))
+        Traceback (most recent call last):
+        ValueError: no experiment records in ...
     """
     records = sorted(
         ((AuditRecord.model_validate_json(p.read_bytes()), p) for p in unit_dir.glob("*.json")),
@@ -80,6 +104,20 @@ def show_record(record: AuditRecord, path: Path | None = None, full: bool = Fals
         record: Audit record to summarise.
         path: Record JSON path, used to label the record and locate its Discussion page.
         full: Show full probes, notes and Discussion text without clipping.
+
+    Returns:
+        The summary.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(
+        ...     identifier=SimpleNamespace(slug="m/L0/N1-positive"),
+        ...     submitting_agent_model="model-a", provenance=None,
+        ...     natural_language_explanation="Fires on months.",
+        ...     activating_tokens=[" May"], lookahead=SimpleNamespace(is_lookahead=False),
+        ...     max_activation=None, counterfactuals=[])
+        >>> show_record(SimpleNamespace(submission=sub, verdict=None)).splitlines()[0]
+        'm/L0/N1-positive · not reviewed'
     """
     sub, verdict = record.submission, record.verdict
     name = f"{sub.identifier.slug}" + (f" · {path.stem}" if path else "")
@@ -145,6 +183,20 @@ def show_submission(sub: NeuronAuditSubmission) -> str:
 
     Args:
         sub: Neuron audit submission to summarise.
+
+    Returns:
+        The summary.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(
+        ...     identifier=SimpleNamespace(slug="m/L0/N1-positive"),
+        ...     submitting_agent_model="model-a", provenance=None,
+        ...     natural_language_explanation="Fires on months.",
+        ...     activating_tokens=[" May"], lookahead=SimpleNamespace(is_lookahead=False),
+        ...     max_activation=None, counterfactuals=[])
+        >>> show_submission(sub).splitlines()[-2:]
+        ["Tokens: ' May' · mechanism retrospective", 'Counterfactuals: 0']
     """
     lines = [
         f"== {sub.identifier.slug} · submission by {sub.submitting_agent_model}{_selection(sub)}"
@@ -162,6 +214,14 @@ def show_draft(draft) -> str:
 
     Returns:
         The summary.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> draft = SimpleNamespace(explanation="Fires on months.", activating_tokens=[" May"],
+        ...     mechanism="retrospective", target_upcoming_tokens=[], counterfactuals=[], rivals=[],
+        ...     output_effect=None)
+        >>> show_draft(draft).splitlines()[-1]
+        '0 counterfactual pair(s), 0 rival(s), no output effect'
     """
     lines = [
         f"Hypothesis draft:\n{fence(draft.explanation)}",
@@ -179,6 +239,19 @@ def show_evidence(ev: ScanEvidence, full: bool = False) -> str:
     Args:
         ev: Scan evidence to summarise.
         full: Show all top examples without clipping tokens.
+
+    Returns:
+        The summary.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> peak = SimpleNamespace(tokens=["in", " May"], max_token_index=1, max_activation=2.5)
+        >>> scan = SimpleNamespace(identifier=SimpleNamespace(slug="m/L0/N1-positive"),
+        ...     provenance=None, top_examples=[peak], activation_histogram=None,
+        ...     first_token_floor=None, vocabulary_lens=None, correlated_neurons=[],
+        ...     opposite_pole=None)
+        >>> show_evidence(scan).splitlines()[-1]
+        '    2.500  in[ May]'
     """
     lines = [f"== {ev.identifier.slug} · scan evidence"]
     if (p := ev.provenance) is not None:
