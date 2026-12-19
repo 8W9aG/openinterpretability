@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from openinterpretability.builder.heat import HeatToken, heat_html
@@ -29,7 +31,21 @@ def test_pagefind_leaves_out_the_heatmaps_and_the_value_tables():
     assert table < template.index("{{ values_rows(", table) < template.index("</table>", table)
 
 
-def test_search_index_runs_under_the_build_wrapper():
-    command = ["make", "-n", "search-index", "BUILD_WRAPPER=WRAP", "DIST_DIR=site"]
-    out = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    assert out.strip() == "WRAP uv run python -m pagefind --site site"
+# The variables that an outer make gives to a make that it starts. GNU Make 4.x adds "w" to
+# MAKEFLAGS in a nested make, and then "make -n" prints "Entering directory" lines (#14932).
+OUTER_MAKE = ("MAKEFLAGS", "MFLAGS", "MAKELEVEL")
+
+
+@pytest.mark.parametrize(
+    "outer",
+    [{}, {"MAKELEVEL": "1", "MAKEFLAGS": "w"}],
+    ids=["pytest-alone", "inside-make"],
+)
+def test_search_index_runs_under_the_build_wrapper(monkeypatch, outer):
+    for name, value in outer.items():
+        monkeypatch.setenv(name, value)
+    env = {name: value for name, value in os.environ.items() if name not in OUTER_MAKE}
+    command = ["make", "--no-print-directory", "-n", "search-index"]
+    command += ["BUILD_WRAPPER=WRAP", "DIST_DIR=site"]
+    run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, check=True)
+    assert run.stdout.strip() == "WRAP uv run python -m pagefind --site site"
