@@ -453,3 +453,14 @@ openinterpretability/evidence_branch.py::unresolved  needs whole records and the
 openinterpretability/concepts.py::load_split  reads a dataset from the Hub; tests/test_concepts.py runs it with a fake one
 openinterpretability/concepts.py::build_concept  reads a dataset from the Hub; tests/test_concepts.py runs it with a fake one
 openinterpretability/crossref.py::crossref  loads a model and a dictionary; tests/test_crossref.py runs it with fakes
+openinterpretability/harness/layer_cache_entry.py::Entry.chunks  needs a whole stored scan; tests/test_layer_cache.py runs it on a toy model's scan
+openinterpretability/harness/patcher.py::ActivationPatcher.patch  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.patch_many  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.denoise  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.noise  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.resample_ablation  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/scan.py::settle  needs a tokenizer and collected examples; tests/test_covariance.py runs it through a scan of a toy model
+openinterpretability/harness/scan.py::scan_chunks  needs a model runner; tests/test_layer_cache.py runs it through a scan of a toy model
+openinterpretability/harness/scan.py::scan_neuron  needs a model runner and a tokenizer; tests/test_harness_scan.py runs it on a toy model
+openinterpretability/harness/scan.py::top_activating_examples  needs a model runner and a tokenizer; tests/test_harness_scan.py runs it on a toy model
+openinterpretability/harness/layer_major.py::workers_for  needs a streamed model; tests/test_harness_layer_major.py runs it

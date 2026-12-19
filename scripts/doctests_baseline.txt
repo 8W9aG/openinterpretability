@@ -18,10 +18,6 @@ openinterpretability/harness/annotations.py
 openinterpretability/harness/devices.py
 openinterpretability/harness/explanation_scores.py
 openinterpretability/harness/hooks.py
-openinterpretability/harness/layer_cache.py
-openinterpretability/harness/layer_major.py
-openinterpretability/harness/patcher.py
-openinterpretability/harness/scan.py
 openinterpretability/reproduce_explanation.py
 openinterpretability/sisters.py
 openinterpretability/wordnet.py
