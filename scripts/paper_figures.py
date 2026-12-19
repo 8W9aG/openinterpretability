@@ -13,6 +13,7 @@ from pathlib import Path
 import figures_below_line
 import figures_compressed_sensing
 import figures_concept_space
+import figures_condition_null
 import figures_conformal
 import figures_copy_first_unit
 import figures_copy_heads
@@ -176,6 +177,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
         "nf4-keep": figures_nf4_keep.build(_rows("nf4-keep")),
+        "patching-condition-null": figures_condition_null.build(_rows("patching-condition-null")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),
         "random-change-keep": figures_random_change_keep.build(_rows("random-change-keep")),
         "rome-keep": figures_rome_keep.build(_rows("rome-keep")),

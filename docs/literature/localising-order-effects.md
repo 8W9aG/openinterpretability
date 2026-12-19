@@ -2,7 +2,7 @@
 
 **Citation.** Sagar Uprety is at University College London, and Amit Kumar Jaiswal at the Indian Institute of Technology (BHU). Prayag Tiwari is at Halmstad University, Haiming Liu at the University of Southampton, and Dawei Song at The Open University. "Specific or Generic? Localising Order Effects in LLM Judgements Across Two Cognitive Paradigms". arXiv:2612.29082, v1 of 17 December 2026, cs.AI with cs.CL. [Paper](https://arxiv.org/abs/2612.29082), [code, stimuli and result files](https://github.com/sagaruprety/llm-order-effects-localisation). The arXiv comment says "Accepted at Findings of EACL", with no year. The paper states no funding. Its acknowledgements say that AI assistants helped to revise the text and to make the figures from the results.
 
-**Status.** Planned. #14907 measures a condition control on the answer experiments' route patching. It also adds that control to the `interpretability-illusions-review` checklist.
+**Status.** Done. #14907 measured a condition control on the answer experiments' route patching (`papers/patching-condition-null/`). No route reached half the corrupted change, but one route carries a kept prompt's own difference as fully as the corrupted one's. #14921 follows it up. The control is in the `interpretability-illusions-review` checklist.
 
 **Read.** On 2026-12-19 a subagent (Claude) read the abstract page and the v1 HTML. It read the title through Section 8, the Limitations, Tables 1 to 7, the figure captions, Appendix A, Appendix B.1 and part of B.2 verbatim. The rest of B.2, Appendices B.3 to E and Tables 8 to 12 came back only as a summary. It saw no figure image, and it did not open the code repository. The reader of this page was a model (Claude Opus 5.5), through that subagent's report.
 

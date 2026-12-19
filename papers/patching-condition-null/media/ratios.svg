@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 395" width="760" height="395" role="img">
+<title>Across 3 claims, the largest absolute ratio is 0.41. pythia-70m: &#x27;sky&#x27;: corrupted change 2.56 nats; pythia-70m: &#x27;days&#x27;: corrupted change 6.08 nats; Qwen2.5-0.5B: &#x27;ball&#x27;: corrupted change 4.13 nats</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes m0{0%{opacity:0}10.0%{opacity:1}100%{opacity:1}}.m0{animation:m0 8s step-end infinite;opacity:1}@keyframes m1{0%{opacity:0}50.0%{opacity:1}100%{opacity:1}}.m1{animation:m1 8s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="395" rx="10"/>
+<text x="20.0" y="30.0" class="title">No kept prompt moves the answer by half as much</text>
+<text x="20.0" y="53.0" class="title">as the corrupted prompt does</text>
+<text x="20.0" y="73.0" class="sub">Each mark is the route&#x27;s patching change from one prompt that keeps the answer,</text>
+<text x="20.0" y="91.0" class="sub">over its change from the corrupted prompt (1.0). The grey lines are -0.5 and 0.5.</text>
+<path class="grid" d="M259.4 145.0L259.4 295.0"/>
+<text x="259.4" y="310.0" class="small" text-anchor="middle">−0.5</text>
+<path class="grid" d="M406.2 145.0L406.2 295.0"/>
+<text x="406.2" y="310.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M553.1 145.0L553.1 295.0"/>
+<text x="553.1" y="310.0" class="small" text-anchor="middle">0.5</text>
+<path class="grid" d="M700.0 145.0L700.0 295.0"/>
+<text x="700.0" y="310.0" class="small" text-anchor="middle">1.0</text>
+<path class="dip" d="M553.1 145.0L553.1 295.0"/>
+<path class="dip" d="M259.4 145.0L259.4 295.0"/>
+<text x="20.0" y="174.0" class="small">pythia-70m: &#x27;sky&#x27;</text>
+<circle class="ink ring" cx="700.0" cy="170.0" r="5"/>
+<path class="fc1 ring m0" d="M413.1 158.0L419.1 168.8L407.1 168.8Z"/>
+<path class="fc1 ring m0" d="M312.3 158.0L318.3 168.8L306.3 168.8Z"/>
+<path class="fc1 ring m0" d="M285.3 158.0L291.3 168.8L279.3 168.8Z"/>
+<path class="fc1 ring m0" d="M362.4 158.0L368.4 168.8L356.4 168.8Z"/>
+<path class="fc2 ring m1" d="M326.7 171.0L331.7 176.0L326.7 181.0L321.7 176.0Z"/>
+<text x="20.0" y="224.0" class="small">pythia-70m: &#x27;days&#x27;</text>
+<circle class="ink ring" cx="700.0" cy="220.0" r="5"/>
+<path class="fc1 ring m0" d="M408.0 208.0L414.0 218.8L402.0 218.8Z"/>
+<path class="fc1 ring m0" d="M401.1 208.0L407.1 218.8L395.1 218.8Z"/>
+<path class="fc1 ring m0" d="M411.9 208.0L417.9 218.8L405.9 218.8Z"/>
+<path class="fc2 ring m1" d="M407.2 221.0L412.2 226.0L407.2 231.0L402.2 226.0Z"/>
+<path class="fc2 ring m1" d="M406.7 221.0L411.7 226.0L406.7 231.0L401.7 226.0Z"/>
+<path class="fc2 ring m1" d="M406.9 221.0L411.9 226.0L406.9 231.0L401.9 226.0Z"/>
+<text x="20.0" y="274.0" class="small">Qwen2.5-0.5B: &#x27;ball&#x27;</text>
+<circle class="ink ring" cx="700.0" cy="270.0" r="5"/>
+<path class="fc1 ring m0" d="M406.2 258.0L412.2 268.8L400.2 268.8Z"/>
+<path class="fc1 ring m0" d="M405.2 258.0L411.2 268.8L399.2 268.8Z"/>
+<path class="fc1 ring m0" d="M410.5 258.0L416.5 268.8L404.5 268.8Z"/>
+<path class="fc1 ring m0" d="M407.2 258.0L413.2 268.8L401.2 268.8Z"/>
+<path class="fc2 ring m1" d="M413.2 271.0L418.2 276.0L413.2 281.0L408.2 276.0Z"/>
+<path class="fc2 ring m1" d="M424.3 271.0L429.3 276.0L424.3 281.0L419.3 276.0Z"/>
+<path class="fc2 ring m1" d="M404.2 271.0L409.2 276.0L404.2 281.0L399.2 276.0Z"/>
+<path class="fc2 ring m1" d="M412.3 271.0L417.3 276.0L412.3 281.0L407.3 276.0Z"/>
+<path class="fc2 ring m1" d="M405.0 271.0L410.0 276.0L405.0 281.0L400.0 276.0Z"/>
+<path class="fc2 ring m1" d="M404.6 271.0L409.6 276.0L404.6 281.0L399.6 276.0Z"/>
+<text x="465.0" y="326.0" class="small" text-anchor="middle">route change from the prompt / route change from the corrupted prompt</text>
+<circle class="ink" cx="25.0" cy="343.0" r="5"/>
+<text x="35.0" y="347.0" class="small">corrupted prompt</text>
+<path class="fc1" d="M151.0 337.0L157.0 347.8L145.0 347.8Z"/>
+<text x="161.0" y="347.0" class="small">the claim&#x27;s prompts that keep the answer</text>
+<path class="fc2" d="M421.0 338.0L426.0 343.0L421.0 348.0L416.0 343.0Z"/>
+<text x="431.0" y="347.0" class="small">test prompts that keep the answer</text>
+</svg>

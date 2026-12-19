@@ -1,0 +1,17 @@
+{
+ "source": "media/ratios.svg",
+ "sha256": "3a618c9abe51d440035f83539684da0b863705e9f4c3c687a787aa685602df19",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "ratios": {
+   "sha256": "3a618c9abe51d440035f83539684da0b863705e9f4c3c687a787aa685602df19",
+   "files": [
+    "social-ratios.mp4",
+    "social-ratios.png"
+   ]
+  }
+ }
+}
