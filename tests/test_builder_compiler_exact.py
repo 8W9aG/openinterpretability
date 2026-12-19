@@ -457,9 +457,7 @@ def test_pole_scans_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     }
 
 
-def test_site_context_true_text_stats_agents_and_index(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_site_context_agents_and_index(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     t1 = datetime(2026, 6, 1, 10, 0, tzinfo=UTC)
     t2 = datetime(2026, 6, 2, 10, 0, tzinfo=UTC)
     e1 = NS(record=NS(verdict=NS(timestamp=t1)))
@@ -481,21 +479,6 @@ def test_site_context_true_text_stats_agents_and_index(
     assert ctx_full["corpus_sources"] == {"a": 1}
     assert ctx_full["pending"] == ["p1"]
     assert ctx_full["updated_at"] == t2
-
-    # _true_text_stats
-    seen_table = {}
-
-    def fake_table(exps, sources, **kwargs):
-        seen_table["args"] = (exps, sources, kwargs)
-        return "table"
-
-    monkeypatch.setattr(compiler, "records_to_table", fake_table)
-    monkeypatch.setattr(compiler, "registry_stats", lambda pq, draws: {"pq": pq, "draws": draws})
-    monkeypatch.setattr(compiler, "scrub", lambda data: {"scrubbed": data})
-    stats = compiler._true_text_stats(["e"], ["d"], {"s": 1})
-    # The held (slim) records, no record_json, no full load (#14151).
-    assert seen_table["args"] == (["e"], {"s": 1}, {"with_json": False, "full": False})
-    assert stats == {"scrubbed": {"pq": "table", "draws": ["d"]}}
 
     # _render_agents
     calls: list[tuple] = []
@@ -742,20 +725,12 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         lambda recs, exps, paths: log.append(("hand_over", recs, exps, paths)),
     )
 
-    def fake_in_bg(fn, jobs):
+    def fake_stats_apart(exps, draws, sources, jobs):
         log.append(("bg", jobs))
-        res = fn()
-        return lambda: res
+        log.append(("true_stats", exps, draws, sources))
+        return lambda: {"totals": {"n": 1}}
 
-    monkeypatch.setattr(compiler, "in_background", fake_in_bg)
-    monkeypatch.setattr(
-        compiler,
-        "_true_text_stats",
-        lambda exps, draws, sources: (
-            log.append(("true_stats", exps, draws, sources)),
-            {"totals": {"n": 1}},
-        )[1],
-    )
+    monkeypatch.setattr(compiler, "stats_apart", fake_stats_apart)
     monkeypatch.setattr(compiler, "scrub_experiments", lambda exps: log.append(("scrub", exps)))
     monkeypatch.setattr(compiler.RowCache, "open", classmethod(lambda cls: "row cache"))
 
