@@ -212,6 +212,27 @@ def test_only_the_maintainers_login_can_answer_or_hold_an_issue():
     assert next_issue.waiting_answer(hidden) == "1"
 
 
+def test_a_progress_comment_changes_no_wait_and_no_answer():  # #14946
+    progress = "**Progress** (agent a): a note"
+    asked = _comments("**Plan** (agent a)", "**Question** (agent a): 1 or 2?", progress)
+    assert next_issue.asked(asked) and next_issue.waiting_answer(asked) is None
+    day = datetime(2026, 12, 14, tzinfo=UTC)
+    assert next_issue.waiting(_comments("**Waiting until 2026-12-16** (agent a)", progress), day)
+    replied = [*asked[:2], {"author": ME, "body": "2", "createdAt": "2026-11-25T08:00:00Z"}]
+    replied.append({"author": ME, "body": progress, "createdAt": "2026-11-26T08:00:00Z"})
+    assert next_issue.waiting_answer(replied) == "2" and not next_issue.asked(replied)
+    assert next_issue.reply_time(replied) == "20261125T080000Z"  # the reply, not the note
+    acted = [*asked, *_comments("**Deviation** (agent a): going on without an answer")]
+    assert not next_issue.asked(acted)  # any other agent comment still ends the wait
+
+
+def test_an_own_issue_with_a_question_then_progress_gives_the_next_pick(monkeypatch):  # #14946
+    held = _comments("**Question** (agent a): 1 or 2?", "**Progress** (agent a): a note")
+    _own_setup(monkeypatch, {"6": {"state": "In Progress"}}, comments={"6": held})
+    result = next_issue.choose()
+    assert not result["resume"] and result["pick"]["number"] == 9
+
+
 def test_pick_skips_an_issue_with_an_open_blocker(monkeypatch):
     """An open "blocked by" issue holds a candidate back, and says which issue (#3842)."""
     monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))

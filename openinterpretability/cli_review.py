@@ -15,6 +15,17 @@ from openinterpretability.cli import (
     wiki_option,
     with_model_options,
 )
+from openinterpretability.cli_review_checks import (
+    check_review_options,
+    refuse_unisolated,
+    warn_self_review,
+    warn_unequal_lengths,
+)
+from openinterpretability.cli_review_context import (
+    aligned_latents_text,
+    partners_text,  # noqa: F401  (re-exported)
+    sisters_text,
+)
 from openinterpretability.cli_review_helpers import _load_review_target
 from openinterpretability.core.schemas import MAX_PROBES
 
@@ -126,6 +137,7 @@ def verify(
     Every review records explanation scores on held-out text (`open-interpretability score`). Pass
     them with --explanation-scores; in one step (no --probes), they are measured here.
 
+    \f
     Args:
         audit_file: Submission or audit record JSON path, or ``None``.
         evidence_file: Scan evidence JSON path for a mock prompt, or ``None``.
@@ -146,6 +158,11 @@ def verify(
         wiki_dir: Registry wiki directory.
         device: Compute device name.
         dtype: Torch dtype string for model weights.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(verify, []).output.splitlines()[-1]
+        'Error: Give --audit-file, or give --evidence and --hypothesis with --emit-prompt.'
     """
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.agents.reviewer import ReviewerAgent
@@ -228,6 +245,9 @@ def load_submission(audit_file: Path):
 
     Args:
         audit_file: Path to a submission or audit record JSON file.
+
+    Returns:
+        The submission. One from an audit record has no costs, as they belong to that experiment.
     """
     from openinterpretability.cli import _clear_costs
     from openinterpretability.core.schemas import AuditRecord, NeuronAuditSubmission
@@ -237,62 +257,6 @@ def load_submission(audit_file: Path):
         submission = AuditRecord.model_validate_json(raw).submission
         return _clear_costs(submission)  # its audit belonged to another experiment
     return NeuronAuditSubmission.model_validate_json(raw)
-
-
-def sisters_text(identifier, wiki_dir, role: str, exclude=()) -> str:
-    """Return the agent's section on the unit's studied sister neurons.
-
-    Returns "" if there are none. ``exclude`` leaves out the pole that a sister study tests.
-
-    Args:
-        identifier: Unit identifier whose sister neurons to fetch.
-        wiki_dir: Registry wiki directory.
-        role: Agent role label for the formatted section.
-        exclude: Sister pole slugs to omit from the output.
-    """
-    from openinterpretability.cli import _skip_wiki
-    from openinterpretability.sisters import sister_context
-
-    if _skip_wiki(wiki_dir):
-        return ""
-    text = sister_context(identifier, wiki_dir, role, exclude=exclude)
-    if text:
-        click.echo(f"Showing the {role} {text.count(chr(10)) - 1} studied sister neurons", err=True)
-    return text
-
-
-def partners_text(evidence, wiki_dir) -> str:
-    """The proposer's section on the unit's co-activating partners (#3240), or "".
-
-    Args:
-        evidence: Scan evidence containing the unit and correlated neurons.
-        wiki_dir: Registry wiki directory.
-    """
-    from openinterpretability.cli import _skip_wiki
-    from openinterpretability.partner_context import partner_context
-
-    wiki = None if _skip_wiki(wiki_dir) else wiki_dir
-    return partner_context(evidence.identifier, evidence.correlated_neurons, wiki)
-
-
-def aligned_latents_text(submission, wiki_dir) -> str:
-    """The reviewer's section on aligned dictionary latents, or "" if there are none.
-
-    Args:
-        submission: Submission whose aligned dictionary latents to load.
-        wiki_dir: Registry wiki directory.
-    """
-    from openinterpretability.builder.wiki import load_archive
-    from openinterpretability.cli import _skip_wiki
-    from openinterpretability.crossref import describe, format_for_reviewer, load_rows
-    from openinterpretability.crossref import registry_explanations as explanations
-
-    rows = load_rows().get(submission.identifier.slug)
-    if not rows:
-        click.echo(f"warning: no aligned latents for {submission.identifier.slug}", err=True)
-        return ""
-    registry = {} if _skip_wiki(wiki_dir) else explanations(load_archive(wiki_dir))
-    return format_for_reviewer(describe(rows, registry))
 
 
 def write_review_prompt(
@@ -350,93 +314,6 @@ def write_token_check(submission, check_probes: Path):
     click.echo(f"Token check: {prompt} (answer by rewriting {check_probes})")
 
 
-def check_review_options(wiki_dir, out, probes_file, agent_model, scores_file, corpus,
-                         inverse: bool = False) -> None:  # fmt: skip
-    """Reject review options that do not go together, before any model loads.
-
-    An inverse claim needs no explanation scores: their judges label activity, not quiet.
-
-    Args:
-        wiki_dir: Registry wiki directory, or empty string to skip.
-        out: Extra record output path, or ``None``.
-        probes_file: External probes JSON path, or ``None``.
-        agent_model: Reviewer model string, or ``None``.
-        scores_file: Precomputed explanation scores path, or ``None``.
-        corpus: Scan corpus path, or ``None``.
-        inverse: Skip explanation score checks for an inverse claim.
-    """
-    from openinterpretability.cli import _skip_wiki
-
-    if _skip_wiki(wiki_dir) and out is None:
-        raise click.UsageError("--out is required when --wiki-dir '' skips the registry.")
-    if probes_file is not None and not agent_model:
-        raise click.UsageError(
-            "--agent-model is required with --probes: name the model that wrote them."
-        )
-    if not inverse and scores_file is None and (probes_file is not None or corpus is None):
-        raise click.UsageError(
-            "--explanation-scores is required (from `open-interpretability score`, "
-            "docs/PROTOCOL.md §4); "
-            "without --probes, --corpus <the scan's corpus> also works."
-        )
-
-
-def refuse_unisolated(probes_file: Path) -> None:
-    """Stop if the usage file of ``probes_file`` says that the reviewer read blocked paths.
-
-    ``open-interpretability usage`` writes that list from the reviewer's transcript
-    (``openinterpretability/core/isolation.py``). With no usage file, nothing is checked.
-
-    Args:
-        probes_file: External probes JSON path whose usage file to inspect.
-    """
-    from openinterpretability.core.costs import ExternalUsage, usage_path
-
-    if not (usage_file := usage_path(probes_file)).exists():
-        return
-    read = ExternalUsage.model_validate_json(usage_file.read_text()).forbidden_reads
-    if read:
-        raise click.ClickException(
-            f"The reviewer that wrote {probes_file} read blocked paths ({', '.join(read)}). "
-            "They can hold probe activations (docs/PROTOCOL.md §2). Ask a new reviewer."
-        )
-
-
-def warn_self_review(reviewer_model: str, submission) -> None:
-    """Warn when the reviewer model also proposed the hypothesis.
-
-    Args:
-        reviewer_model: Model identifier of the reviewer.
-        submission: Submission holding the proposer model name.
-    """
-    from openinterpretability.core.agent_names import same_agent
-
-    if same_agent(reviewer_model, submission.submitting_agent_model):
-        click.echo(
-            f"warning: {reviewer_model} both proposed and reviewed this, so the review is not "
-            "independent. It will be recorded and badged as self-reviewed; a different "
-            "reviewer model is preferred (docs/PROTOCOL.md §2).",
-            err=True,
-        )
-
-
-def warn_unequal_lengths(probes, runner, submission) -> None:
-    """Warn when the probe groups differ in length, as advice and not a gate (issue #3525).
-
-    Args:
-        probes: Adversarial probes to measure token lengths on.
-        runner: Model runner providing the tokenizer.
-        submission: Submission under review.
-    """
-    from openinterpretability.harness.confounds import length_warning
-
-    if runner.tokenizer is None:
-        return
-    unequal = length_warning(probes, runner.tokenizer, bool(submission.first_token_floor))
-    if unequal:
-        click.echo(f"warning: {unequal}", err=True)
-
-
 def review_probes(
     reviewer, submission, probes_file, n_probes: int, full_snippets: bool, latents: str = ""
 ):
@@ -449,6 +326,9 @@ def review_probes(
         n_probes: Number of probes to generate when calling the LLM.
         full_snippets: Include full scanned documents without windowing.
         latents: Preformatted related-neuron context text.
+
+    Returns:
+        The probes.
     """
     from openinterpretability.agents.label_flags import close_round
     from openinterpretability.agents.reviewer import ProbeSet

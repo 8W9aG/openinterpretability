@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import click
 
 from openinterpretability import cli as cli_mod
+from openinterpretability.core.contributors import CONTRIBUTOR_ENV
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 
@@ -137,7 +138,7 @@ def test_cli_attach_ane_load_resolve_and_option_factories(monkeypatch, capsys):
 
     p_c = cmd_contrib.params[0]
     assert p_c.opts == ["--contributor"]
-    assert p_c.envvar == cli_mod.CONTRIBUTOR_ENV
+    assert p_c.envvar == CONTRIBUTOR_ENV
     assert p_c.callback is cli_mod._contributor
     assert "proposer's contributor" in p_c.help
 

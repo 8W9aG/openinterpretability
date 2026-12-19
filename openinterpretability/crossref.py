@@ -23,11 +23,19 @@ import json
 import os
 import time
 import urllib.request
-from collections import defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from openinterpretability import DISTRIBUTION
+from openinterpretability.alignment_rows import (  # noqa: F401  (re-exported)
+    DEFAULT_PATH,
+    AlignmentRow,
+    AlignmentSide,
+    LatentMatch,
+    layer_of,
+    load_rows,
+    sort_rows,
+)
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.core.strict import StrictModel
@@ -40,65 +48,8 @@ from openinterpretability.crossref_helpers import (  # noqa: F401
     _todo,
 )
 
-DEFAULT_PATH = Path("docs/analyses/dictionary-alignment.jsonl")
 NEURONPEDIA = "https://www.neuronpedia.org"
 MAX_WAIT = 60.0  # seconds: the longest wait before asking Neuronpedia again
-
-
-class LatentMatch(StrictModel):
-    """One latent of a dictionary, and how well it aligns with the pole."""
-
-    feature_idx: int
-    cosine: float
-    channel: str | None = None  # the neuron's read channel (gate, up, in), for a read
-
-
-class AlignmentSide(StrictModel):
-    """One side's best matches, by |cosine|.
-
-    ``chance`` is what a random direction reaches. Also the share of the layer's neurons
-    whose best match is weaker.
-    """
-
-    matches: list[LatentMatch]
-    chance: float
-    percentile: float
-
-
-class AlignmentRow(StrictModel):
-    """One pole against one dictionary.
-
-    ``writes`` compares each latent's decoder row with the pole's write. + means that the
-    latent writes what the pole writes. ``reads`` compares each latent's encoder with the
-    neuron's reads. + means that the latent reads what raises the neuron's
-    pre-activation. ``reads`` is ``None`` for a dictionary that doesn't read the MLP's
-    input.
-    """
-
-    slug: str
-    dictionary: str
-    repo: str
-    revision: str
-    path: str
-    model_revision: str | None
-    writes: AlignmentSide
-    reads: AlignmentSide | None = None
-
-
-def load_rows(path: Path | None = DEFAULT_PATH) -> dict[str, list[AlignmentRow]]:
-    """The rows in ``path`` by pole slug; empty if it doesn't exist.
-
-    Args:
-        path: JSONL file of :class:`AlignmentRow` records, or ``None`` for an empty result.
-    """
-    out: dict[str, list[AlignmentRow]] = defaultdict(list)
-    if path is None or not Path(path).exists():
-        return out
-    for line in Path(path).read_text().splitlines():
-        if line.strip():
-            row = AlignmentRow.model_validate_json(line)
-            out[row.slug].append(row)
-    return out
 
 
 def dictionaries_for(model_name: str, layer: int) -> list[str]:
@@ -107,6 +58,13 @@ def dictionaries_for(model_name: str, layer: int) -> list[str]:
     Args:
         model_name: Model name to match against dictionary presets.
         layer: Layer index that each returned dictionary covers.
+
+    Returns:
+        The names.
+
+    Examples:
+        >>> dictionaries_for("no/such-model", 0)
+        []
     """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
@@ -135,6 +93,9 @@ def crossref(
         out: Output JSONL path where new :class:`AlignmentRow` records append.
         k: Number of top aligned latents to keep per side.
         echo: Callable that logs progress and skip messages.
+
+    Returns:
+        The number of rows.
     """
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
     from openinterpretability.harness.crossref import align_layer
@@ -171,27 +132,6 @@ def crossref(
     return wrote
 
 
-def sort_rows(path: Path) -> None:
-    """Rewrite ``path`` in a stable order, so reruns that append don't churn the diff.
-
-    Args:
-        path: JSONL file of alignment rows to sort by ``(slug, dictionary)``.
-    """
-    rows = sorted(
-        (r for rows in load_rows(path).values() for r in rows), key=lambda r: (r.slug, r.dictionary)
-    )
-    path.write_text("".join(r.model_dump_json() + "\n" for r in rows))
-
-
-def layer_of(row: AlignmentRow) -> int:
-    """The layer of the pole that ``row`` is about, read from its slug.
-
-    Args:
-        row: Alignment row whose pole slug contains the layer index.
-    """
-    return int(row.slug.split("/L")[1].split("/")[0])
-
-
 def neuronpedia_url(row: AlignmentRow, feature_idx: int, *, api: bool = False) -> str | None:
     """The latent's Neuronpedia page (or API endpoint), where Neuronpedia hosts it.
 
@@ -199,6 +139,15 @@ def neuronpedia_url(row: AlignmentRow, feature_idx: int, *, api: bool = False) -
         row: Alignment row naming the dictionary and pole layer.
         feature_idx: Latent index within the dictionary.
         api: When True, return the API endpoint URL instead of the web page URL.
+
+    Returns:
+        The URL, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> row = SimpleNamespace(slug="m/L3/N7-positive", dictionary="d")
+        >>> neuronpedia_url(row, 5) is None  # no preset has this name
+        True
     """
     return latent_url(row.dictionary, layer_of(row), feature_idx, api=api)
 
@@ -213,6 +162,13 @@ def latent_url(dictionary: str, layer: int, feature_idx: int, *, api: bool = Fal
         layer: Layer index of the latent.
         feature_idx: Latent index within the dictionary.
         api: When True, return the API endpoint URL instead of the web page URL.
+
+    Returns:
+        The URL, or ``None``.
+
+    Examples:
+        >>> latent_url("no-such-dictionary", 0, 5) is None
+        True
     """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
@@ -235,7 +191,15 @@ class Explanation(StrictModel):
 
 
 def user_agent() -> str:
-    """The User-Agent for requests to Neuronpedia: this package, its version and its repo."""
+    """The User-Agent for requests to Neuronpedia: this package, its version and its repo.
+
+    Returns:
+        The header's value.
+
+    Examples:
+        >>> user_agent().split("/")[0]
+        'openinterpretability'
+    """
     from importlib.metadata import PackageNotFoundError, metadata
 
     from openinterpretability import __version__
@@ -263,6 +227,15 @@ def neuronpedia_explanations(
         feature_idx: Latent index within the dictionary.
         timeout: Request timeout in seconds.
         **kwargs: Extra keyword arguments forwarded to :func:`latent_explanations`.
+
+    Returns:
+        The explanations, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> row = SimpleNamespace(slug="m/L3/N7-positive", dictionary="d")
+        >>> neuronpedia_explanations(row, 5) is None  # no preset has this name
+        True
     """
     return latent_explanations(row.dictionary, layer_of(row), feature_idx, timeout, **kwargs)
 
@@ -291,6 +264,13 @@ def latent_explanations(
         retries: Maximum number of retries on HTTP 429 or 5xx responses.
         sleep: Callable that waits between retry attempts.
         opener: URL opener callable that executes the request.
+
+    Returns:
+        The explanations, or ``None``.
+
+    Examples:
+        >>> latent_explanations("no-such-dictionary", 0, 5) is None
+        True
     """
     url = latent_url(dictionary, layer, feature_idx, api=True)
     if url is None:
@@ -327,6 +307,15 @@ def neuronpedia_description(row: AlignmentRow, feature_idx: int, **kwargs) -> Ex
         row: Alignment row naming the dictionary and pole layer.
         feature_idx: Latent index within the dictionary.
         **kwargs: Extra keyword arguments forwarded to :func:`neuronpedia_explanations`.
+
+    Returns:
+        The explanation, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> row = SimpleNamespace(slug="m/L3/N7-positive", dictionary="d")
+        >>> neuronpedia_description(row, 5) is None  # no preset has this name
+        True
     """
     found = neuronpedia_explanations(row, feature_idx, **kwargs) or []
     return machine_explanation(found) or next(iter(found), None)
@@ -337,6 +326,17 @@ def machine_explanation(found: Iterable[Explanation] | None) -> Explanation | No
 
     Args:
         found: Explanations to search for a non-human explainer, or ``None``.
+
+    Returns:
+        The explanation, or ``None``.
+
+    Examples:
+        >>> human = Explanation(description="months", explainer="human")
+        >>> model = Explanation(description="May", explainer="gpt-4")
+        >>> machine_explanation([human, model]).explainer
+        'gpt-4'
+        >>> machine_explanation([human]) is None
+        True
     """
     return next((e for e in found or [] if e.explainer != "human"), None)
 
@@ -347,6 +347,15 @@ def feature_slug(row: AlignmentRow, feature_idx: int) -> str:
     Args:
         row: Alignment row naming the model slug, layer, and dictionary.
         feature_idx: Latent index within the dictionary.
+
+    Returns:
+        The slug.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> row = SimpleNamespace(slug="m/L3/N7-positive", dictionary="d")
+        >>> feature_slug(row, 5)
+        'm/L3/d/F5'
     """
     model_slug = row.slug.split("/L")[0]
     return f"{model_slug}/L{layer_of(row)}/{row.dictionary}/F{feature_idx}"
@@ -371,6 +380,18 @@ def describe(
         registry: Optional mapping from feature slugs to explanations audited in this registry.
         fetch: Callable ``(row, feature_idx) -> Explanation | None`` for uncached latents.
         min_percentile: Minimum alignment percentile required to include a side's matches.
+
+    Returns:
+        One dictionary for each latent: its row, side, match, description and source.
+
+    Examples:
+        >>> match = LatentMatch(feature_idx=5, cosine=0.5)
+        >>> side = AlignmentSide(matches=[match], chance=0.1, percentile=0.9)
+        >>> row = AlignmentRow(slug="m/L3/N7-positive", dictionary="d", repo="r", revision="v",
+        ...                    path="p", model_revision=None, writes=side)
+        >>> found = describe([row], {"m/L3/d/F5": "Fires on months."})
+        >>> found[0]["description"], found[0]["source"]
+        ('Fires on months.', 'this registry')
     """
     registry = registry or {}
     out = []
@@ -405,6 +426,19 @@ def registry_explanations(records: Iterable[AuditRecord]) -> dict[str, str]:
 
     Args:
         records: Audit records to scan for verified dictionary-feature explanations.
+
+    Returns:
+        Each explanation, keyed by its latent's slug.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from datetime import date
+        >>> ident = SimpleNamespace(kind="dictionary_feature", slug="m/L3/d/F5")
+        >>> record = SimpleNamespace(
+        ...     submission=SimpleNamespace(identifier=ident, natural_language_explanation="May."),
+        ...     verdict=SimpleNamespace(timestamp=date(2026, 1, 2)))
+        >>> registry_explanations([record])
+        {'m/L3/d/F5': 'May.'}
     """
     newest: dict[str, AuditRecord] = {}
     for record in records:
@@ -425,6 +459,18 @@ def format_for_reviewer(described: list[dict]) -> str:
 
     Args:
         described: Latent description dictionaries returned by :func:`describe`.
+
+    Returns:
+        The text, or an empty string when no latent has a description.
+
+    Examples:
+        >>> match = LatentMatch(feature_idx=5, cosine=0.5)
+        >>> side = AlignmentSide(matches=[match], chance=0.1, percentile=0.9)
+        >>> row = AlignmentRow(slug="m/L3/N7-positive", dictionary="d", repo="r", revision="v",
+        ...                    path="p", model_revision=None, writes=side)
+        >>> text = format_for_reviewer(describe([row], {"m/L3/d/F5": "Fires on months."}))
+        >>> "latent 5 writes along this pole (cosine +0.50; chance 0.10)" in text
+        True
     """
     lines = []
     for d in described:

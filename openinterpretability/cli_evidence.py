@@ -27,6 +27,14 @@ from openinterpretability.audit_options import (  # noqa: F401  (re-exported)
 )
 from openinterpretability.cli import cli
 from openinterpretability.cli_evidence_helpers import _audit_options
+from openinterpretability.cli_evidence_inputs import (  # noqa: F401  (re-exported)
+    REGISTRY_CORPUS,
+    check_dictionary,
+    load_sister,
+    load_superseded,
+    scan_corpus,
+    with_costs,
+)
 from openinterpretability.evidence import (  # noqa: F401  (re-exported)
     ScanRequest,
     Unauditable,
@@ -35,25 +43,6 @@ from openinterpretability.evidence import (  # noqa: F401  (re-exported)
     sha256,
 )
 
-REGISTRY_CORPUS = Path("corpus.jsonl")
-
-
-def load_superseded(path: Path):
-    """The archived, reviewed record that ``audit --supersedes`` names.
-
-    Args:
-        path: JSON file of the archived audit record to supersede.
-    """
-    from openinterpretability.core.schemas import AuditRecord
-
-    try:
-        record = AuditRecord.model_validate_json(path.read_text())
-    except ValueError as exc:
-        raise click.BadParameter(f"not an audit record: {exc}", param_hint="--supersedes") from exc
-    if record.verdict is None:
-        raise click.BadParameter("that record has no verdict yet", param_hint="--supersedes")
-    return record
-
 
 def answer_path(prompt_path: Path, suffix: str) -> Path:
     """``review.prompt.md`` or ``review.md`` -> ``review<suffix>``.
@@ -61,23 +50,16 @@ def answer_path(prompt_path: Path, suffix: str) -> Path:
     Args:
         prompt_path: Path to the prompt file.
         suffix: New filename suffix for the answer file.
+
+    Returns:
+        The answer file's path, beside the prompt.
+
+    Examples:
+        >>> answer_path(Path("exchange/review.prompt.md"), ".probes.json").name
+        'review.probes.json'
     """
     name = prompt_path.name.removesuffix(".md").removesuffix(".prompt")
     return prompt_path.with_name(name + suffix)
-
-
-def with_costs(provenance, *parts):
-    """Return ``provenance`` with ``parts`` merged into its costs, or ``None`` if unset.
-
-    Args:
-        provenance: Provenance object to update, or ``None``.
-        *parts: Cost records to merge into ``provenance.costs``.
-    """
-    from openinterpretability.core.costs import merge
-
-    if provenance is None:
-        return None
-    return provenance.model_copy(update={"costs": merge(provenance.costs, *parts)})
 
 
 def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
@@ -91,6 +73,12 @@ def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
         random_pick: True when the unit was selected at random (``--random`` or
             ``--selection random``).
         wiki_dir: Registry root directory where the draw or stop page goes.
+
+    Examples:
+        A stop with no draw leaves nothing to record:
+
+        >>> from types import SimpleNamespace
+        >>> record_draw(SimpleNamespace(draw=None), True, getfixture("tmp_path"))
     """
     from openinterpretability.builder.wiki import write_stop_page
     from openinterpretability.cli import _skip_wiki
@@ -118,6 +106,9 @@ def proposer_context(evidence, wiki_dir: Path, sisters: bool, sister_file=None, 
         sisters: Include studied sister neurons in the proposer context.
         sister_file: Optional archived record path from ``--sister-of``.
         superseded: Optional superseded ``AuditRecord`` from ``--supersedes``.
+
+    Returns:
+        The context as one text, or ``""`` when nothing links to the unit.
     """
     from openinterpretability.cli_review import partners_text, sisters_text
     from openinterpretability.revision import previous_attempt, unit_history
@@ -131,21 +122,6 @@ def proposer_context(evidence, wiki_dir: Path, sisters: bool, sister_file=None, 
     else:
         tail = unit_history(evidence.identifier.slug, wiki_dir)
     return partners_text(evidence, wiki_dir) + related + tail
-
-
-def load_sister(path: Path, unit):
-    """The record ``audit --sister-of`` names, checked against the audited ``unit``.
-
-    Args:
-        path: Archived record path passed to ``--sister-of``.
-        unit: Identifier of the unit currently being audited.
-    """
-    from openinterpretability.sisters import load_sister_source
-
-    try:
-        return load_sister_source(path, unit)
-    except ValueError as exc:
-        raise click.BadParameter(str(exc), param_hint="--sister-of") from exc
 
 
 def write_evidence(evidence, path: Path, full_snippets: bool = False, related: str = "") -> None:
@@ -252,6 +228,11 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
         mock_reviewer_model: Reviewer model name for mock-review cost accounting.
         device: Torch device for loading and running the model.
         dtype: Torch dtype name for model weights.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(audit, []).output.splitlines()[-1]
+        'Error: --model is required unless --evidence is given.'
     """
     unit = resolve_unit(unit, neuron, pole, head, feature, dictionary)
     superposition = None
@@ -308,52 +289,6 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
     write_submission(agent, draft, runner, evidence, superseded, out, contributor, sister_file)
 
 
-def check_dictionary(dictionary, model_name, window_tokens) -> str:
-    """The model ``--dictionary`` is for, after checking it fits the scan's windows.
-
-    Args:
-        dictionary: Name of the sparse dictionary from ``--dictionary``.
-        model_name: Model name from ``--model``, or ``None`` to infer from the dictionary.
-        window_tokens: Window length from ``--window-tokens``, checked against context limit.
-    """
-    from openinterpretability.harness.dictionaries import dictionary_spec
-
-    if dictionary is None:
-        raise click.UsageError("--unit feature needs --dictionary.")
-    try:
-        spec = dictionary_spec(dictionary)
-    except ValueError as exc:
-        raise click.BadParameter(str(exc), param_hint="--dictionary") from exc
-    if model_name not in (None, spec.model_name):
-        raise click.UsageError(f"{dictionary} is a dictionary for {spec.model_name}.")
-    limit = spec.context_tokens
-    if limit and (window_tokens is None or window_tokens > limit):
-        raise click.UsageError(
-            f"{dictionary} only fits contexts of up to {limit} tokens; "
-            f"scan with --window-tokens {limit}."
-        )
-    return spec.model_name
-
-
-def scan_corpus(corpus: Path | None) -> Path:
-    """Return the corpus to scan: ``--corpus``, else the registry's ``corpus.jsonl``.
-
-    Never the built-in sample, whose ~552 tokens make a scan that says little.
-
-    Args:
-        corpus: Corpus path from ``--corpus``, or ``None`` to use ``corpus.jsonl``.
-    """
-    if corpus is not None:
-        return corpus
-    if REGISTRY_CORPUS.exists():
-        click.echo(f"Scanning {REGISTRY_CORPUS} (no --corpus given).", err=True)
-        return REGISTRY_CORPUS
-    raise click.UsageError(
-        f"No --corpus given and no {REGISTRY_CORPUS} here. Build the registry's scan corpus "
-        "with `open-interpretability corpus` (see the README), copy it in, or pass --corpus."
-    )
-
-
 def load_answer(
     evidence_file,
     hypothesis_file,
@@ -374,6 +309,9 @@ def load_answer(
         dtype: Torch dtype name for loading the model runner.
         mock_probes: Probe files for mock-review cost accounting.
         mock_reviewer_model: Reviewer model name for mock-review cost accounting.
+
+    Returns:
+        The evidence, the draft, the model's runner and the proposer agent.
     """
     from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
@@ -404,6 +342,9 @@ def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_
         wiki_dir: Registry root directory for recording draws or stop pages.
         device: Torch device for loading and running the model.
         reuse_file: Optional earlier scan file whose activations to reuse.
+
+    Returns:
+        The model's runner and the scan's evidence.
     """
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
     from openinterpretability.evidence_lenses import with_token_change
@@ -434,6 +375,9 @@ def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", 
         full_snippets: Show the proposer full documents without trimming.
         related: Related context text from partners, sisters, and prior attempts.
         runner: Optional loaded model runner passed to the proposer.
+
+    Returns:
+        The proposer agent and its draft.
     """
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.agents.proposer import ProposerAgent

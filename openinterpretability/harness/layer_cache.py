@@ -29,7 +29,7 @@ import secrets
 import shutil
 from collections.abc import Iterator, Sequence
 from contextlib import suppress
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -38,6 +38,7 @@ import torch
 
 from openinterpretability.core.cache_dirs import cache_root
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.layer_cache_entry import _BITS, Entry
 from openinterpretability.harness.scan import Chunk, Piece
 from openinterpretability.harness.scan_backend import scan_device
 
@@ -49,87 +50,19 @@ DEFAULT_GB = 40.0
 # A scan's folder while it writes: ``.<key>.<pid>.<hex>`` (LayerCache._record).
 TEMPORARY = re.compile(r"\.[0-9a-f]{20}\.(\d+)\.[0-9a-f]{8}")
 
-# numpy has no bfloat16: store its bits as int16 and view them back.
-_BITS = {torch.bfloat16: torch.int16}
-
 
 def default_root() -> Path | None:
-    """``$OPENINTERPRETABILITY_SCAN_CACHE``, else ``<cache folder>/scans``; None if off."""
+    """``$OPENINTERPRETABILITY_SCAN_CACHE``, else ``<cache folder>/scans``; None if off.
+
+    Returns:
+        The folder, or ``None``.
+
+    Examples:
+        >>> getfixture("monkeypatch").setenv("OPENINTERPRETABILITY_SCAN_CACHE", "off")
+        >>> default_root() is None
+        True
+    """
     return cache_root(ENV, "scans")
-
-
-@dataclass(frozen=True)
-class Entry:
-    """One cached layer scan."""
-
-    path: Path
-    meta: dict
-
-    @property
-    def size(self) -> int:
-        """The entry's size on disk, in bytes."""
-        return sum(f.stat().st_size for f in self.path.iterdir())
-
-    @property
-    def last_used(self) -> float:
-        """When the entry was last read or written, as a timestamp."""
-        return (self.path / "meta.json").stat().st_mtime
-
-    def pieces(self) -> list[Piece]:
-        """The pieces that the entry scanned, in scan order."""
-        return [Piece(**p) for p in json.loads((self.path / "pieces.json").read_text())]
-
-    def rows(self, name: str) -> np.ndarray:
-        """A per-row array: ``ids``, ``positions``, ``piece`` or ``counted``.
-
-        Args:
-            name: Stem name of the saved NumPy array file to memory-map.
-        """
-        return np.load(self.path / f"{name}.npy", mmap_mode="r")
-
-    def acts(self) -> np.memmap:
-        """The whole layer's activations, ``[rows, width]``, memory-mapped."""
-        shape = (self.meta["rows"], self.meta["width"])
-        return np.memmap(self.path / "acts.bin", dtype=self.meta["storage"], mode="r", shape=shape)
-
-    def column(self, neuron_idx: int) -> torch.Tensor:
-        """One neuron's activation on every row, as float32 (as the scan reads it).
-
-        Args:
-            neuron_idx: Coordinate of the MLP neuron column to read.
-        """
-        return self._tensor(np.ascontiguousarray(self.acts()[:, neuron_idx])).float()
-
-    def _tensor(self, array: np.ndarray) -> torch.Tensor:
-        """Convert a stored NumPy slice back into its recorded PyTorch dtype.
-
-        Args:
-            array: NumPy slice read from ``acts.bin``.
-        """
-        tensor = torch.from_numpy(np.array(array))
-        dtype = getattr(torch, self.meta["dtype"])
-        return tensor.view(dtype) if dtype in _BITS else tensor
-
-    def chunks(self) -> Iterator[Chunk]:
-        """The scan's batches again, as the model produced them."""
-        pieces = self.pieces()
-        acts = self.acts()
-        ids, positions = self.rows("ids"), self.rows("positions")
-        counted, piece = self.rows("counted"), self.rows("piece")
-        lengths = np.bincount(piece, minlength=len(pieces)).tolist()
-        start = row = 0
-        for size in self.meta["batches"]:
-            batch_lengths = lengths[start : start + size]
-            end = row + sum(batch_lengths)
-            yield Chunk(
-                pieces=pieces[start : start + size],
-                lengths=batch_lengths,
-                ids=torch.from_numpy(np.array(ids[row:end])).long(),
-                positions=torch.from_numpy(np.array(positions[row:end])).long(),
-                counted=torch.from_numpy(np.array(counted[row:end])),
-                acts=self._tensor(acts[row:end]),
-            )
-            start, row = start + size, end
 
 
 class LayerCache:
@@ -153,6 +86,14 @@ class LayerCache:
         """The cache at the default location, or ``None`` when caching is off.
 
         Opening it removes the temporary folders of scans whose process died (:meth:`sweep`).
+
+        Returns:
+            The cache, or ``None``.
+
+        Examples:
+            >>> getfixture("monkeypatch").setenv("OPENINTERPRETABILITY_SCAN_CACHE", "off")
+            >>> LayerCache.default() is None
+            True
         """
         root = default_root()
         if root is None:
@@ -170,6 +111,10 @@ class LayerCache:
 
         Returns:
             The folders removed.
+
+        Examples:
+            >>> LayerCache(getfixture("tmp_path")).sweep()
+            []
         """
         removed = []
         for tmp in self.root.glob("*/L*/.*"):
@@ -192,6 +137,15 @@ class LayerCache:
             layer: Zero-based transformer layer index being scanned.
             pieces: Windowed corpus pieces in scan order.
             batch_tokens: Token budget per forward batch that sets batch padding.
+
+        Returns:
+            The key's fields, or ``None``.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> runner = SimpleNamespace(model=None)  # a model with no name is never cached
+            >>> LayerCache.fields(runner, 0, [], batch_tokens=8) is None
+            True
         """
         config = getattr(runner.model, "config", None)
         model = getattr(runner, "model_name", None) or getattr(config, "_name_or_path", None)
@@ -226,6 +180,14 @@ class LayerCache:
 
         Args:
             fields: Key dictionary produced by :meth:`fields`.
+
+        Returns:
+            The directory's path.
+
+        Examples:
+            >>> path = LayerCache(Path("scans")).path({"model": "org/m", "layer": 3})
+            >>> path.parent.as_posix(), len(path.name)
+            ('scans/org--m/L3', 20)
         """
         key = hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()[:20]
         return self.root / fields["model"].replace("/", "--") / f"L{fields['layer']}" / key
@@ -242,6 +204,15 @@ class LayerCache:
             layer: Zero-based transformer layer index.
             pieces: Windowed corpus pieces in scan order.
             batch_tokens: Token budget per forward batch.
+
+        Returns:
+            The entry, or ``None``.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> runner = SimpleNamespace(model=None)  # a model with no name is never cached
+            >>> LayerCache(Path("scans")).lookup(runner, 0, [], batch_tokens=8) is None
+            True
         """
         fields = self.fields(runner, layer, pieces, batch_tokens)
         if fields is None:
@@ -255,7 +226,19 @@ class LayerCache:
         return Entry(path, meta)
 
     def entries(self) -> list[Entry]:
-        """Every complete entry in the cache."""
+        """Every complete entry in the cache.
+
+        Returns:
+            The entries, the least recently used first.
+
+        Examples:
+            >>> folder = getfixture("tmp_path") / "m" / "L0" / "k"
+            >>> folder.mkdir(parents=True)
+            >>> _ = (folder / "meta.json").write_text('{"fields": {"model": "m", "layer": 0}}')
+            >>> cache = LayerCache(getfixture("tmp_path"), max_bytes=0)
+            >>> [entry.path.name for entry in cache.entries()]
+            ['k']
+        """
         found = []
         for meta in self.root.glob("*/L*/*/meta.json"):
             if meta.parent.name.startswith("."):
@@ -271,6 +254,17 @@ class LayerCache:
 
         Args:
             model: Model identifier matching ``meta["fields"]["model"]``.
+
+        Returns:
+            The layers' indices.
+
+        Examples:
+            >>> folder = getfixture("tmp_path") / "m" / "L0" / "k"
+            >>> folder.mkdir(parents=True)
+            >>> _ = (folder / "meta.json").write_text('{"fields": {"model": "m", "layer": 0}}')
+            >>> cache = LayerCache(getfixture("tmp_path"), max_bytes=0)
+            >>> cache.cached_layers("m"), cache.cached_layers("other")
+            ({0}, set())
         """
         entries = self.entries()
         return {e.meta["fields"]["layer"] for e in entries if e.meta["fields"]["model"] == model}
@@ -293,6 +287,15 @@ class LayerCache:
             pieces: Windowed corpus pieces in scan order.
             batch_tokens: Token budget per forward batch.
             chunks: Live activation chunks to yield and persist on a cache miss.
+
+        Returns:
+            The chunks, in scan order.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> runner = SimpleNamespace(model=None)  # a model with no name is never cached
+            >>> list(LayerCache(Path("scans")).through(runner, 0, [], 8, iter(["chunk"])))
+            ['chunk']
         """
         entry = self.lookup(runner, layer, pieces, batch_tokens)
         self.replayed, self.last = entry is not None, entry and entry.path
@@ -346,6 +349,17 @@ class LayerCache:
 
         Args:
             keep: Optional entry path protected from eviction during this pass.
+
+        Returns:
+            The deleted entries.
+
+        Examples:
+            >>> folder = getfixture("tmp_path") / "m" / "L0" / "k"
+            >>> folder.mkdir(parents=True)
+            >>> _ = (folder / "meta.json").write_text('{"fields": {"model": "m", "layer": 0}}')
+            >>> cache = LayerCache(getfixture("tmp_path"), max_bytes=0)
+            >>> len(cache.evict(keep=folder)), len(cache.evict()), cache.entries()
+            (0, 1, [])
         """
         entries = self.entries()
         total = sum(e.size for e in entries)
@@ -361,7 +375,19 @@ class LayerCache:
         return removed
 
     def clear(self) -> int:
-        """Delete every entry; returns how many there were."""
+        """Delete every entry; returns how many there were.
+
+        Returns:
+            The number of deleted entries.
+
+        Examples:
+            >>> folder = getfixture("tmp_path") / "m" / "L0" / "k"
+            >>> folder.mkdir(parents=True)
+            >>> _ = (folder / "meta.json").write_text('{"fields": {"model": "m", "layer": 0}}')
+            >>> cache = LayerCache(getfixture("tmp_path"), max_bytes=0)
+            >>> cache.clear(), cache.entries()
+            (1, [])
+        """
         entries = self.entries()
         for entry in entries:
             shutil.rmtree(entry.path, ignore_errors=True)

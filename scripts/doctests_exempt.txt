@@ -415,3 +415,52 @@ openinterpretability/cli_submission.py::read_wiring  needs a model runner; tests
 openinterpretability/cli_submission.py::readouts  needs a model runner; tests/test_cli_agent_flow.py runs it through audit on a toy model
 openinterpretability/cli_submission.py::write_submission  needs a model runner and scan evidence; tests/test_cli_submission.py runs it on the toy model
 openinterpretability/cli_submission.py::build_submission  needs a model runner and a proposer agent; tests/test_cli_submission.py runs it on the toy model
+openinterpretability/cli.py::main  the console entry point, which runs the process's own command line; tests/test_cli.py runs it
+openinterpretability/cli_patch.py::check_command  a Click command that loads a model; tests/test_cli_patch.py runs it on a tiny GPT-NeoX
+openinterpretability/cli_review.py::load_submission  reads a whole submission or record; tests/test_top_part6_batch2.py runs it on both
+openinterpretability/cli_review.py::write_review_prompt  needs a whole submission; tests/test_top_part6_batch2.py runs it
+openinterpretability/cli_review.py::write_token_check  downloads a tokenizer; tests/test_top_part6_batch2.py runs it with a fake one
+openinterpretability/cli_review.py::review_probes  needs a reviewer agent or its answer file; tests/test_top_part6_batch2.py runs it on both
+openinterpretability/cli_review_context.py::partners_text  needs scan evidence; tests/test_top_part6_batch2.py runs it
+openinterpretability/cli_evidence.py::proposer_context  needs scan evidence; tests/test_partner_context.py runs it
+openinterpretability/cli_evidence.py::write_evidence  needs scan evidence; tests/test_token_change.py runs it
+openinterpretability/cli_evidence.py::load_answer  needs scan evidence and loads a model; tests/test_cli_agent_flow.py runs it through audit on a toy model
+openinterpretability/cli_evidence.py::scan_or_record  loads a model and scans; tests/test_audit_options.py runs it with a fake scan
+openinterpretability/cli_evidence.py::ask_proposer  needs scan evidence and calls an LLM; tests/test_proposer_refine.py runs it with a fake agent
+openinterpretability/corpus.py::build_from_hub  reads a dataset from the Hub; tests/test_corpus.py runs it on local files
+openinterpretability/coverage.py::layer_row  needs a model runner; tests/test_coverage.py runs it on a toy model
+openinterpretability/reproduce.py::reproduce_record  needs a model runner and a whole record; tests/test_reproduce.py runs it on a toy model
+openinterpretability/concept_map.py::clusters  needs the optional map extra; tests/test_concept_map.py runs it
+openinterpretability/concept_map.py::layout  needs the optional map extra, and UMAP is slow to load; tests/test_concept_map.py runs it
+openinterpretability/checks.py::changed_records  reads this repository's git history; tests/test_reproduce.py runs it in a temporary repo
+openinterpretability/signing.py::sign_record  signs with an SSH key; tests/test_signing.py runs it with a temporary key
+openinterpretability/signing.py::configure_git_signing  changes a worktree's git config; tests/test_signing.py runs it in a temporary repo
+openinterpretability/signing.py::landing_times  reads git history; tests/test_signing.py runs it in a temporary repo
+openinterpretability/builder/compiler.py::compile_site  builds the whole site; tests/test_compiler.py runs it on a small registry
+openinterpretability/answer_review.py::patch_hooks  needs a model runner; tests/test_answer_records.py runs it on a toy model
+openinterpretability/answer_review.py::dependence  needs a model runner; tests/test_answer_records.py runs it on a toy model
+openinterpretability/answer_review.py::measure  needs a model runner and a whole claim; tests/test_answer_records.py runs it through review on a toy model
+openinterpretability/answer_review.py::review  needs a model runner and a whole claim; tests/test_answer_rule_1_1.py runs it on a toy model
+openinterpretability/evidence_branch.py::blob_commit  writes git objects; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::remote_head  reads a git remote; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::push  pushes to a git remote; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::load_branch  reads git objects; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::find_in_branches  reads git objects; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::upload  uploads to the Hub; tests/test_evidence_branch.py runs it with a fake client
+openinterpretability/evidence_branch.py::fetch_branches  fetches from a git remote; tests/test_evidence_fetch_retry.py runs it in a temporary clone
+openinterpretability/evidence_branch.py::publish_missing  uploads to the Hub; tests/test_evidence_branch.py runs it with a fake client
+openinterpretability/evidence_branch.py::unresolved  needs whole records and their evidence store; tests/test_evidence_branch.py runs it
+openinterpretability/concepts.py::load_split  reads a dataset from the Hub; tests/test_concepts.py runs it with a fake one
+openinterpretability/concepts.py::build_concept  reads a dataset from the Hub; tests/test_concepts.py runs it with a fake one
+openinterpretability/crossref.py::crossref  loads a model and a dictionary; tests/test_crossref.py runs it with fakes
+openinterpretability/harness/layer_cache_entry.py::Entry.chunks  needs a whole stored scan; tests/test_layer_cache.py runs it on a toy model's scan
+openinterpretability/harness/patcher.py::ActivationPatcher.patch  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.patch_many  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.denoise  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.noise  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.resample_ablation  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/scan.py::settle  needs a tokenizer and collected examples; tests/test_covariance.py runs it through a scan of a toy model
+openinterpretability/harness/scan.py::scan_chunks  needs a model runner; tests/test_layer_cache.py runs it through a scan of a toy model
+openinterpretability/harness/scan.py::scan_neuron  needs a model runner and a tokenizer; tests/test_harness_scan.py runs it on a toy model
+openinterpretability/harness/scan.py::top_activating_examples  needs a model runner and a tokenizer; tests/test_harness_scan.py runs it on a toy model
+openinterpretability/harness/layer_major.py::workers_for  needs a streamed model; tests/test_harness_layer_major.py runs it

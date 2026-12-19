@@ -1,0 +1,1 @@
+- Each public function of `answer_review`, `explanation_targets` and `syntax` has a doctest, or an exemption with a reason, and its `Returns:` and `Raises:` sections. The depth labels of `syntax` move to the new module `syntax_depths`, and `syntax` still exports them (#5479).

@@ -17,6 +17,12 @@ from datetime import UTC, datetime
 
 import torch
 
+from openinterpretability.answer_review_helpers import (
+    _capture_hook,
+    _patch_heads_hook,
+    _patch_neurons_hook,
+    _sites,
+)
 from openinterpretability.core.answer_records import (
     AnswerClaim,
     AnswerMeasures,
@@ -47,6 +53,18 @@ def answer_token(runner, answer: str) -> int:
     Args:
         runner: Model runner providing the tokenizer.
         answer: Target answer text that must encode to one token.
+
+    Returns:
+        The token's id.
+
+    Raises:
+        ValueError: The answer is not one token.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> encode = lambda text, add_special_tokens: [7] if text == " sky" else [1, 2]
+        >>> answer_token(SimpleNamespace(tokenizer=SimpleNamespace(encode=encode)), " sky")
+        7
     """
     ids = runner.tokenizer.encode(answer, add_special_tokens=False)
     if len(ids) != 1:
@@ -63,6 +81,17 @@ def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
         claim: Proposer's answer claim supplying the original and corrupted prompts.
         probes: Reviewer's probe set whose corrupted prompts are checked.
         policy: Review policy setting the protocol version and minimum corrupted count.
+
+    Returns:
+        One message for each problem.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tokenizer = SimpleNamespace(encode=lambda text, add_special_tokens=True: text.split())
+        >>> claim = SimpleNamespace(prompt="the sky is", corrupted="the sea is")
+        >>> probes = SimpleNamespace(corrupted=["the sun is", "the sun"])
+        >>> check_probes(tokenizer, claim, probes, AnswerPolicy())
+        ["the reviewer's corrupted prompt 'the sun' is not 3 tokens"]
     """
     if policy.protocol_version == "1.0":
         return []
@@ -85,6 +114,17 @@ def check_claim(tokenizer, claim: AnswerClaim) -> list[str]:
     Args:
         tokenizer: Model tokenizer used to check answer and prompt token counts.
         claim: Proposer's answer claim to check before running measurements.
+
+    Returns:
+        One message for each problem.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tokenizer = SimpleNamespace(encode=lambda text, add_special_tokens=True: text.split())
+        >>> claim = SimpleNamespace(answer="blue", prompt="the sky is", corrupted="the sea",
+        ...                         route=["L0/H1"])
+        >>> check_claim(tokenizer, claim)
+        ['the corrupted prompt is 2 tokens, the prompt 3']
     """
     problems = []
     if len(tokenizer.encode(claim.answer, add_special_tokens=False)) != 1:
@@ -106,6 +146,15 @@ def every_unit(runner, means) -> list[tuple[int, int, str]]:
     Args:
         runner: Model runner supplying the attention head count.
         means: Corpus mean activations naming every layer and neuron width.
+
+    Returns:
+        The units, as ``(layer, index, pole or "head")``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> means = SimpleNamespace(neurons={0: torch.zeros(1)}, heads={0: None})
+        >>> every_unit(SimpleNamespace(n_heads=1), means)
+        [(0, 0, 'positive'), (0, 0, 'negative'), (0, 0, 'head')]
     """
     units = []
     for layer, mean in sorted(means.neurons.items()):
@@ -116,86 +165,6 @@ def every_unit(runner, means) -> list[tuple[int, int, str]]:
     return units
 
 
-def _sites(units) -> tuple[dict[int, list[int]], dict[int, list[int]]]:
-    """The neurons and the heads of ``units``, by layer. A pole patches its whole neuron.
-
-    Args:
-        units: Parsed ``(layer, index, pole)`` tuples to group by kind and layer.
-    """
-    neurons: dict[int, list[int]] = {}
-    heads: dict[int, list[int]] = {}
-    for layer, index, pole in units:
-        (heads if pole == HEAD else neurons).setdefault(layer, []).append(index)
-    return neurons, heads
-
-
-def _capture_hook(store: dict[int, torch.Tensor], layer: int):
-    """Build a hook that copies ``layer``'s activations into ``store``.
-
-    Args:
-        store: Mapping from layer index to cloned activation tensors.
-        layer: Layer index under which the captured tensor is stored.
-    """
-
-    def hook(act):
-        """Save a detached copy of ``act`` for ``layer``.
-
-        Args:
-            act: Layer activation tensor from the forward pass.
-        """
-        store[layer] = act.detach().clone()
-
-    return hook
-
-
-def _patch_neurons_hook(seen: dict[int, torch.Tensor], indices: list[int], layer: int):
-    """Build a hook that overwrites selected neurons past the first token.
-
-    Args:
-        seen: Captured corrupted neuron activations keyed by layer index.
-        indices: Neuron indices in ``layer`` to overwrite.
-        layer: Layer index whose captured activations are patched in.
-    """
-
-    def hook(act):
-        """Patch the selected neurons in ``act`` past position 0.
-
-        Args:
-            act: Clean neuron activation tensor for ``layer``.
-        """
-        act = act.clone()
-        for n in indices:
-            act[..., 1:, n] = seen[layer][..., 1:, n].to(act)
-        return act
-
-    return hook
-
-
-def _patch_heads_hook(runner, seen: dict[int, torch.Tensor], indices: list[int], layer: int):
-    """Build a hook that overwrites selected attention heads past the first token.
-
-    Args:
-        runner: Model runner providing the per-head width of ``layer``.
-        seen: Captured corrupted head activations keyed by layer index.
-        indices: Attention head indices in ``layer`` to overwrite.
-        layer: Layer index whose captured activations are patched in.
-    """
-
-    def hook(z):
-        """Patch the selected head slices in ``z`` past position 0.
-
-        Args:
-            z: Clean attention-head activation tensor for ``layer``.
-        """
-        z, d = z.clone(), runner.head_dim(layer)
-        for h in indices:
-            cols = slice(h * d, (h + 1) * d)
-            z[..., 1:, cols] = seen[layer][..., 1:, cols].to(z)
-        return z
-
-    return hook
-
-
 @torch.no_grad()
 def patch_hooks(runner, corrupted: str, units):
     """Hooks that set ``units`` to their values on ``corrupted``, past the first token.
@@ -204,6 +173,9 @@ def patch_hooks(runner, corrupted: str, units):
         runner: Model runner used to record activations on ``corrupted``.
         corrupted: Corrupted prompt whose route activations are transplanted.
         units: Parsed ``(layer, index, pole)`` units to capture and patch.
+
+    Returns:
+        The neuron hooks and the head hooks, each keyed by layer.
     """
     neurons, heads = _sites(units)
     seen_n: dict[int, torch.Tensor] = {}
@@ -224,6 +196,16 @@ def top_token(runner, prompt: str) -> int:
     Args:
         runner: Model runner used to score next-token logits.
         prompt: Prompt text whose top next token is returned.
+
+    Returns:
+        The token's id.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> logits = torch.tensor([[[0.0, 2.0, 1.0]]])
+        >>> runner = SimpleNamespace(encode=len, forward=lambda ids: logits)
+        >>> top_token(runner, "the sky is")
+        1
     """
     return int(runner.forward(runner.encode(prompt))[0, -1].argmax())
 
@@ -246,7 +228,15 @@ def _came_out(runner, token: int, prompts, tops: dict[str, str]) -> dict[str, bo
 
 
 def draw_seed() -> int:
-    """A seed for the matched random sets, drawn at review time (rule 1.1, #4892)."""
+    """A seed for the matched random sets, drawn at review time (rule 1.1, #4892).
+
+    Returns:
+        The seed, from 0 to 2**31 - 1.
+
+    Examples:
+        >>> 0 <= draw_seed() < 2**31
+        True
+    """
     return secrets.randbelow(2**31)
 
 
@@ -277,6 +267,8 @@ def dependence(runner, means, prompt: str, token: int, position: int, coverage: 
 
     Returns:
         ``all_cut``, ``null_cuts`` and ``measurable`` (:func:`measurable`).
+
+
     """
     rng, units = random.Random(seed), every_unit(runner, means)
     nulls = [matched_draw(rng, units, coverage["minimal_units"]) for _ in range(draws)]
@@ -300,6 +292,10 @@ def measurable(all_cut: float, null_cuts: list[float]) -> bool:
 
     Returns:
         True when the gates ``necessity`` and ``sufficiency`` have a baseline.
+
+    Examples:
+        >>> measurable(1.0, [0.2, -0.5]), measurable(0.4, [0.2, -0.5])
+        (True, False)
     """
     return all_cut > max((abs(c) for c in null_cuts), default=0.0)
 
@@ -372,6 +368,9 @@ def measure(runner, means, claim: AnswerClaim, probes: AnswerProbes, policy: Ans
         probes: Reviewer's probes supplying more prompts and corrupted prompts.
         policy: Review policy setting the number of matched random sets to draw.
         seed: Seed for drawing matched random sets.
+
+    Returns:
+        The measures.
     """
     token, position = answer_token(runner, claim.answer), claim.position
     route = [parse_unit(u) for u in claim.route]
@@ -415,6 +414,12 @@ def review(runner, means, claim: AnswerClaim, probes: AnswerProbes,
         seed: Optional seed for matched random sets; drawn at review time when ``None``.
         remeasures: Optional id of an earlier record that this run remeasures.
         texts: Optional corpus texts used to fit the route space.
+
+    Returns:
+        The record.
+
+    Raises:
+        ValueError: The claim or the probes fail a check before any measure.
     """
     from openinterpretability.answer_readings import read_all
 

@@ -15,7 +15,7 @@ git grep -n -e '0\.25' -e 'activation_threshold' -e 'active line' -- \
 
 | Concept | Source |
 | --- | --- |
-| Protocol values: thresholds, gate defaults, verdict statuses, probe kinds, `PROTOCOL_VERSION` | `openinterpretability/core/schemas.py` (`ReviewPolicy`, `VerdictStatus`, `ACTIVATION_THRESHOLD`, …) |
+| Protocol values: thresholds, gate defaults, verdict statuses, probe kinds, `PROTOCOL_VERSION` | `openinterpretability/core/schemas.py` (`ReviewPolicy`, `VerdictStatus`, `ACTIVATION_THRESHOLD`, …), with the probe kinds in `core/claim_tests.py` |
 | The wiki directory's default and layout (`experiments/`, `draws/`, `stops/`) | `openinterpretability/core/paths.py` (`DEFAULT_WIKI_DIR`, `experiments_dir`, `draws_dir`, `stops_dir`). CLI commands take `wiki_dir_option()` from `openinterpretability/cli.py` |
 | Planner: base weights, ε, windows per model | `openinterpretability/planner.py` (`BASE_WEIGHTS`, `DEFAULT_EPSILON`, `configured_windows`) |
 | Reproduction tolerances | `openinterpretability/reproduce.py` (`Tolerance`) |

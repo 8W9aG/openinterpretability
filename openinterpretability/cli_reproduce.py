@@ -122,13 +122,14 @@ def reproduce(
     allowed_signers,
     shard,
 ):
-    """Re-run experiment and explanation records against their pinned model (no LLM calls).
+    """Re-run experiment, explanation and circuit records against their pinned model.
 
     Each experiment's scan evidence, counterfactual deltas and review are measured again
     with the model revision and dtype it pins, under its own review policy. Each
     explanation's attribution, coverage and figure data are measured again from its stored
-    inputs (#4793). Exits 1 if any number differs beyond tolerance, or any pass/fail, gate,
-    status or conclusion differs.
+    inputs (#4793). Each circuit's review is run again on its own probes (#4314). Exits 1
+    if any number differs beyond tolerance, or any pass/fail, gate, status or conclusion
+    differs.
 
     \f
     Args:

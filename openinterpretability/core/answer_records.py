@@ -38,32 +38,16 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from openinterpretability.core.answer_rules import (
-    CAUSAL_GATES as CAUSAL_GATES,
-)
-from openinterpretability.core.answer_rules import (
-    FALLBACK_CAUSAL_GATES as FALLBACK_CAUSAL_GATES,
-)
-from openinterpretability.core.answer_rules import (
-    AnswerBaseline as AnswerBaseline,
-)
-from openinterpretability.core.answer_rules import (
-    AnswerStatus as AnswerStatus,
-)
-from openinterpretability.core.answer_rules import (
-    baseline_rule as baseline_rule,
-)
-from openinterpretability.core.answer_rules import (
-    decide as decide,
-)
-from openinterpretability.core.answer_rules import (
-    margins as margins,
-)
-from openinterpretability.core.answer_rules import (
-    null_level as null_level,
-)
-from openinterpretability.core.answer_rules import (
-    quantile as quantile,
+from openinterpretability.core.answer_rules import (  # noqa: F401  (re-exported)
+    CAUSAL_GATES,
+    FALLBACK_CAUSAL_GATES,
+    AnswerBaseline,
+    AnswerStatus,
+    baseline_rule,
+    decide,
+    margins,
+    null_level,
+    quantile,
 )
 from openinterpretability.core.explanation_records import prompt_id
 from openinterpretability.core.identifiers import model_slug
@@ -82,6 +66,16 @@ def parse_unit(label: str) -> tuple[int, int, str]:
 
     Args:
         label: Short unit label such as ``L3/N7+``, ``L3/N7-`` or ``L2/H6``.
+
+    Returns:
+        The layer, the index, and the pole or ``"head"``.
+
+    Raises:
+        ValueError: ``label`` is not a unit label.
+
+    Examples:
+        >>> parse_unit("L3/N7-"), parse_unit("L2/H6")
+        ((3, 7, 'negative'), (2, 6, 'head'))
     """
     found = UNIT.match(label)
     if found is None:
@@ -123,7 +117,13 @@ class AnswerClaim(StrictModel):
 
     @property
     def prompt_id(self) -> str:
-        """The prompt's id, as its explanations have it."""
+        """The prompt's id, as its explanations have it.
+
+        Examples:
+            >>> claim = AnswerClaim.model_construct(model_name="m", position=-1, prompt="Hi")
+            >>> claim.prompt_id == prompt_id("m", -1, "Hi")
+            True
+        """
         return prompt_id(self.model_name, self.position, self.prompt)
 
 
@@ -229,7 +229,12 @@ class AnswerMeasures(StrictModel):
 
     @property
     def necessity(self) -> float:
-        """The route's cut as a share of the cut from ablating every unit, or 0."""
+        """The route's cut as a share of the cut from ablating every unit, or 0.
+
+        Examples:
+            >>> AnswerMeasures.model_construct(route_cut=1.0, all_cut=4.0).necessity
+            0.25
+        """
         return self.route_cut / self.all_cut if self.all_cut > 0 else 0.0
 
 
@@ -246,7 +251,12 @@ class AnswerVerdict(StrictModel):
 
     @property
     def failed(self) -> list[str]:
-        """The gates that failed, in the order :func:`decide` checks them."""
+        """The gates that failed, in the order :func:`decide` checks them.
+
+        Examples:
+            >>> AnswerVerdict.model_construct(gates={"necessity": True, "probes": False}).failed
+            ['probes']
+        """
         return [gate for gate, ok in self.gates.items() if not ok]
 
 
@@ -262,7 +272,14 @@ class AnswerRecord(StrictModel):
 
     @property
     def id(self) -> str:
-        """Its UTC stamp, as in its file name."""
+        """Its UTC stamp, as in its file name.
+
+        Examples:
+            >>> stamp = datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+            >>> verdict = AnswerVerdict.model_construct(timestamp=stamp)
+            >>> AnswerRecord.model_construct(verdict=verdict).id
+            '20260102T030405Z'
+        """
         return f"{self.verdict.timestamp.astimezone(UTC):%Y%m%dT%H%M%SZ}"
 
 
@@ -273,6 +290,13 @@ def working_dir(prompt_hash: str) -> Path:
 
     Args:
         prompt_hash: Short hash ID of the prompt being explained.
+
+    Returns:
+        The folder's path.
+
+    Examples:
+        >>> working_dir("ab12").name
+        'answer-ab12'
     """
     from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
 
@@ -286,6 +310,13 @@ def folder(wiki_dir: Path, model: str, prompt_hash: str) -> Path:
         wiki_dir: Root wiki directory that holds answer records.
         model: Model name whose answers live under this folder.
         prompt_hash: Short hash ID of the prompt.
+
+    Returns:
+        The folder's path.
+
+    Examples:
+        >>> folder(Path("registry"), "org/model", "ab12").as_posix()
+        'registry/answers/org--model/ab12'
     """
     return wiki_dir / ANSWERS_WIKI / model_slug(model) / prompt_hash
 
@@ -296,6 +327,16 @@ def record_path(wiki_dir: Path, record: AnswerRecord) -> Path:
     Args:
         wiki_dir: Root wiki directory that holds answer archives.
         record: Answer experiment record whose file path to build.
+
+    Returns:
+        The record's path.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> claim = SimpleNamespace(model_name="org/model", prompt_id="ab12")
+        >>> record = SimpleNamespace(claim=claim, id="20260102T030405Z")
+        >>> record_path(Path("registry"), record).as_posix()
+        'registry/answers/org--model/ab12/20260102T030405Z.json'
     """
     c = record.claim
     return folder(wiki_dir, c.model_name, c.prompt_id) / f"{record.id}.json"
@@ -308,6 +349,13 @@ def load(wiki_dir: Path, model: str, prompt_hash: str) -> list[AnswerRecord]:
         wiki_dir: Root wiki directory to load answer records from.
         model: Model name whose answer records to load.
         prompt_hash: Short hash ID of the prompt.
+
+    Returns:
+        The records.
+
+    Examples:
+        >>> load(getfixture("tmp_path"), "org/model", "ab12")
+        []
     """
     return [record for _, record in load_paths(wiki_dir, model, prompt_hash)]
 
@@ -319,6 +367,18 @@ def load_paths(wiki_dir: Path, model: str, prompt_hash: str) -> list[tuple[Path,
         wiki_dir: Root wiki directory to load answer records from.
         model: Model name whose answer records to load.
         prompt_hash: Short hash ID of the prompt.
+
+    Returns:
+        Each record's path, and the record.
+
+    Examples:
+        A file that is not a record is left out:
+
+        >>> root = folder(getfixture("tmp_path"), "org/model", "ab12")
+        >>> root.mkdir(parents=True)
+        >>> _ = (root / "bad.json").write_text("{}")
+        >>> load_paths(getfixture("tmp_path"), "org/model", "ab12")
+        []
     """
     from pydantic import ValidationError
 
@@ -336,6 +396,20 @@ def summary(record: AnswerRecord) -> dict[str, Any]:
 
     Args:
         record: Answer record to condense into a JSON-ready summary dict.
+
+    Returns:
+        The summary.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> claim = SimpleNamespace(attempt=1, route=[], sources=[], roles={}, explanation="")
+        >>> measures = SimpleNamespace(necessity=0.61234, sufficiency=0.5, patching=0.7,
+        ...                            probes={"p": True})
+        >>> verdict = SimpleNamespace(status="VERIFIED", failed=[], baseline="all_unit",
+        ...                           measures=measures)
+        >>> found = summary(SimpleNamespace(claim=claim, verdict=verdict))
+        >>> found["necessity"], found["reviewer_prompts_as_predicted"]
+        (0.6123, '1 of 1')
     """
     c, v = record.claim, record.verdict
     m = v.measures
@@ -354,6 +428,19 @@ def next_attempt(records: list[AnswerRecord]) -> int | None:
 
     Args:
         records: Existing answer records for one prompt.
+
+    Returns:
+        The number, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> verdict = SimpleNamespace(status="REJECTED")
+        >>> tried = SimpleNamespace(claim=SimpleNamespace(attempt=1), verdict=verdict)
+        >>> next_attempt([tried])
+        2
+        >>> verdict.status = "VERIFIED"
+        >>> next_attempt([tried]) is None
+        True
     """
     claims = {r.claim.attempt for r in records}  # a re-measure is not an attempt (#4917)
     if any(r.verdict.status == "VERIFIED" for r in records) or len(claims) >= MAX_ATTEMPTS:
@@ -371,6 +458,16 @@ def check_answers(wiki_dir: Path, report: Any, scope: set[Path] | None = None) -
         wiki_dir: Root wiki directory to validate under ``answers/``.
         report: Check report collector that records failures through ``report.add``.
         scope: Optional set of file paths to check, or None to check every file.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tmp, problems = getfixture("tmp_path"), []
+        >>> (tmp / "answers").mkdir()
+        >>> _ = (tmp / "answers" / "bad.json").write_text("{}")
+        >>> report = SimpleNamespace(add=lambda path, message: problems.append(path.name))
+        >>> check_answers(tmp, report)
+        >>> problems
+        ['bad.json']
     """
     from pydantic import ValidationError
 

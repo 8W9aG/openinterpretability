@@ -30,10 +30,18 @@ from openinterpretability.cli_helpers import (
 from openinterpretability.cli_helpers import (
     _write_wiki as _write_wiki,
 )
-from openinterpretability.cli_memory import memory_option
-from openinterpretability.core.contributors import CONTRIBUTOR_ENV
+from openinterpretability.cli_options import (  # noqa: F401  (re-exported)
+    contributor_option,
+    dtype_option,
+    explanation_scores_option,
+    model_options,
+    quiet_libraries,
+    recorded_model_option,
+    wiki_dir_option,
+    wiki_option,
+    with_model_options,
+)
 from openinterpretability.core.exceptions import OpenInterpretabilityError
-from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.project import site_url as project_site_url
 
 
@@ -105,6 +113,13 @@ def resolve_device(device: str) -> str:
 
     Args:
         device: Requested device string, ``ane``, or ``auto``.
+
+    Returns:
+        The device to load the model on: ``cpu``, ``mps``, ``cuda`` or ``cuda:N``.
+
+    Examples:
+        >>> resolve_device("cpu")
+        'cpu'
     """
     from openinterpretability.harness import devices
 
@@ -198,129 +213,6 @@ def _resolve_revision(model_name: str, revision: str | None) -> str | None:
         return revision
 
 
-dtype_option = click.option(
-    "--dtype",
-    type=click.Choice(["auto", "float32", "bfloat16", "float16"]),
-    default="float32",
-    show_default=True,
-)
-model_options = [
-    memory_option,
-    click.option(
-        "--device",
-        default="auto",
-        show_default=True,
-        help="cpu, cuda, cuda:N, mps, ane or auto: a free CUDA GPU, else MPS if it is free, "
-        "else scans on the ANE (Apple's Neural Engine) and the rest on the CPU. See "
-        "docs/experiments.md, Devices.",
-    ),
-    dtype_option,
-]
-
-
-def wiki_dir_option(help: str | None = None, *, exists: bool = False):
-    """The ``--wiki-dir`` option that every command shares.
-
-    It is the registry root, by default :data:`~openinterpretability.core.paths.DEFAULT_WIKI_DIR`.
-
-    Args:
-        help: Help text shown for the ``--wiki-dir`` CLI option.
-        exists: If True, require the directory to exist before running the command.
-    """
-    return click.option(
-        "--wiki-dir",
-        default=DEFAULT_WIKI_DIR,
-        show_default=True,
-        type=click.Path(exists=exists, file_okay=False, path_type=Path),
-        help=help,
-    )
-
-
-wiki_option = wiki_dir_option(
-    "Registry root: the experiment's record and page go in experiments/<slug>/. "
-    "Pass --wiki-dir '' to skip (then --out is required).",
-)
-
-
-explanation_scores_option = click.option(
-    "--explanation-scores",
-    "scores_file",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="ExplanationScores JSON from `open-interpretability score` for this explanation, "
-    "recorded in the verdict (reported, not gated).",
-)
-
-
-def recorded_model_option(_ctx, _param, value):
-    """Click callback for model options: return the name to record.
-
-    The name is after ``$OPENINTERPRETABILITY_MODEL_ALIASES``
-    (``openinterpretability.agents.base.recorded_model``).
-
-    Args:
-        _ctx: Click context (unused).
-        _param: Click parameter (unused).
-        value: Raw model option value passed on the command line.
-    """
-    from openinterpretability.agents.base import recorded_model
-
-    try:
-        return recorded_model(value)
-    except ValueError as exc:
-        raise click.BadParameter(str(exc)) from exc
-
-
-def contributor_option(role: str):
-    """``--contributor``: the human behind this step, recorded beside the agent model.
-
-    Args:
-        role: Role label shown in the option help text.
-    """
-    return click.option(
-        "--contributor",
-        envvar=CONTRIBUTOR_ENV,
-        callback=_contributor,
-        help=f"Your public handle (e.g. GitHub username, never an email), recorded as the "
-        f"{role}'s contributor (or ${CONTRIBUTOR_ENV}). Default: none recorded.",
-    )
-
-
-def quiet_libraries(quiet: bool) -> None:
-    """Keep Hugging Face and torch noise out of the output agents read.
-
-    Always drop torch's macOS note about redirects; drop progress bars when stderr
-    isn't a terminal or ``quiet``; with ``quiet``, also library warnings. Set before
-    ``transformers`` and ``huggingface_hub`` are imported, which read the environment
-    then; variables the user set win.
-
-    Args:
-        quiet: If True, silence transformers verbosity and Python warnings.
-    """
-    import logging
-    import os
-    import sys
-    import warnings
-
-    logging.getLogger("torch.distributed.elastic.multiprocessing.redirects").setLevel(logging.ERROR)
-    if quiet or not sys.stderr.isatty():
-        os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
-    if quiet:
-        os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
-        os.environ.setdefault("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1")
-        warnings.filterwarnings("ignore")
-
-
-def with_model_options(fn):
-    """Add the shared model options (:data:`model_options`) to a command.
-
-    Args:
-        fn: Click command function to decorate.
-    """
-    for option in reversed(model_options):
-        fn = option(fn)
-    return fn
-
-
 @click.group()
 @click.version_option(package_name=DISTRIBUTION)
 @click.option(
@@ -338,6 +230,11 @@ def cli(ctx, quiet) -> None:
     Args:
         ctx: Click context for reading the invoked subcommand and registering cleanup.
         quiet: If True, silence library warnings and progress bars.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(cli, ["--help"]).output.splitlines()[0]
+        'Usage: cli [OPTIONS] COMMAND [ARGS]...'
     """
     import time
 
@@ -371,6 +268,18 @@ def reevaluate(record, out, scores_file, wiki_dir, device, dtype):
         wiki_dir: Registry root directory, or empty to skip archiving.
         device: Target device name or ``auto``.
         dtype: Weight precision mode such as ``float32`` or ``auto``.
+
+    Raises:
+        click.UsageError: The new record would be written nowhere.
+        click.ClickException: ``record`` has no verdict.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> _ = (tmp / "record.json").write_text("{}")
+        >>> args = ["--record", str(tmp / "record.json"), "--wiki-dir", ""]
+        >>> CliRunner().invoke(reevaluate, args).output.splitlines()[-1]
+        "Error: --out is required when --wiki-dir '' skips the registry."
     """
     from openinterpretability.agents.reviewer import evaluate_submission, probes_from_verdict
     from openinterpretability.cli_score import load_scores
@@ -436,6 +345,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_model_check,
     cli_neuronpedia,
     cli_patch,
+    cli_patch_history,
     cli_pause,
     cli_pole_effects,
     cli_priorities,
@@ -480,6 +390,9 @@ def main() -> None:
 
     If the GPU (MPS or CUDA) fails, it runs the command again (``harness/devices.py``). After
     a CUDA out-of-memory error that is on the GPU with smaller batches. Else it is on the CPU.
+
+    Raises:
+        SystemExit: The command failed with an error of this project, or of labinacan.
     """
     from openinterpretability.harness import devices
 

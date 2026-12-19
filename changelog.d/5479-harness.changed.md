@@ -1,0 +1,1 @@
+- Each public function of `harness.layer_cache`, `harness.layer_major`, `harness.patcher` and `harness.scan` has a doctest, or an exemption with a reason, and its `Returns:` and `Raises:` sections. `Entry` moves from `harness.layer_cache` to `harness.layer_cache_entry`, and `harness.layer_cache` still exports it (#5479).
