@@ -49,32 +49,16 @@ from openinterpretability.harness.environment import run_environment
 from openinterpretability.harness.float32_floor import unit_floors
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
-from openinterpretability.reproduce_helpers import (
-    _check_example as _check_example,
-)
-from openinterpretability.reproduce_helpers import (
-    _check_examples as _check_examples,
-)
-from openinterpretability.reproduce_helpers import (
-    _check_sample as _check_sample,
-)
-from openinterpretability.reproduce_helpers import (
-    _check_scale as _check_scale,
-)
-from openinterpretability.reproduce_helpers import (
-    _compare_decision as _compare_decision,
-)
-from openinterpretability.reproduce_helpers import (
-    _compare_explanation_scores as _compare_explanation_scores,
-)
-from openinterpretability.reproduce_helpers import (
-    _compare_result as _compare_result,
-)
-from openinterpretability.reproduce_helpers import (
-    _compare_verdicts as _compare_verdicts,
-)
-from openinterpretability.reproduce_helpers import (
-    _review_again as _review_again,
+from openinterpretability.reproduce_helpers import (  # noqa: F401  (re-exported)
+    _check_example,
+    _check_examples,
+    _check_sample,
+    _check_scale,
+    _compare_decision,
+    _compare_explanation_scores,
+    _compare_result,
+    _compare_verdicts,
+    _review_again,
 )
 from openinterpretability.reproduce_policy import policy_problem
 
@@ -98,6 +82,15 @@ class Tolerance:
             recorded: Value stored in the record, or ``None``.
             reproduced: Newly measured value, or ``None``.
             scale: Reference scale for the absolute tolerance term.
+
+        Returns:
+            Whether the two values agree.
+
+        Examples:
+            >>> Tolerance().close(2.0, 2.01, scale=1.0), Tolerance().close(2.0, 2.2, scale=1.0)
+            (True, False)
+            >>> Tolerance().close(None, 2.0, scale=1.0)
+            False
         """
         if recorded is None or reproduced is None:
             return recorded is None and reproduced is None
@@ -109,6 +102,13 @@ class Tolerance:
 
         Args:
             dtype: Data type string pinned by the record.
+
+        Returns:
+            The tolerance to compare with.
+
+        Examples:
+            >>> Tolerance().for_dtype("bfloat16") == HALF_TOLERANCE
+            True
         """
         return self.widened(HALF_TOLERANCE) if dtype in HALF else self
 
@@ -118,6 +118,17 @@ class Tolerance:
         Args:
             ident: Identifier of the neuron or attention head.
             floors: Per-layer float32 noise floors for the model.
+
+        Returns:
+            The tolerance to compare with.
+
+        Examples:
+            The floor of the neuron's own layer counts:
+
+            >>> from openinterpretability.core.schemas import NeuronIdentifier
+            >>> neuron = NeuronIdentifier(model_name="m", layer=1, neuron_idx=7, pole="positive")
+            >>> Tolerance().for_unit(neuron, floors=[0.0, 0.25]).floor
+            0.25
         """
         from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
 
@@ -131,6 +142,13 @@ class Tolerance:
 
         Args:
             other: Tolerance to take the elementwise maximum with.
+
+        Returns:
+            A new tolerance.
+
+        Examples:
+            >>> Tolerance(atol=0.1, rtol=0.2).widened(Tolerance(atol=0.3, rtol=0.1))
+            Tolerance(atol=0.3, rtol=0.2, floor=0.0)
         """
         return Tolerance(
             atol=max(self.atol, other.atol),
@@ -167,7 +185,16 @@ class ReproductionReport:
 
     @property
     def ok(self) -> bool:
-        """True when nothing that the decision rule reads differed."""
+        """True when nothing that the decision rule reads differed.
+
+        Returns:
+            Whether the report has no mismatch.
+
+        Examples:
+            >>> report = ReproductionReport(path=None, record=None)
+            >>> report.ok
+            True
+        """
         return not self.mismatches
 
     def fail(self, message: str) -> None:
@@ -175,6 +202,12 @@ class ReproductionReport:
 
         Args:
             message: Description of the failed comparison.
+
+        Examples:
+            >>> report = ReproductionReport(path=None, record=None)
+            >>> report.fail("status differs")
+            >>> report.ok, report.mismatches
+            (False, ['status differs'])
         """
         self.mismatches.append(message)
 
@@ -184,6 +217,18 @@ def pinned_environment(record: AuditRecord) -> tuple[str | None, str]:
 
     Args:
         record: Audit record holding verdict and provenance pins.
+
+    Returns:
+        The revision, or ``None`` when nothing pins it, and the dtype.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> pins = SimpleNamespace(model_revision="abc", dtype="float32")
+        >>> scan = SimpleNamespace(model_revision=None, dtype="bfloat16")
+        >>> record = SimpleNamespace(verdict=SimpleNamespace(environment=pins),
+        ...     submission=SimpleNamespace(provenance=scan))
+        >>> pinned_environment(record)
+        ('abc', 'float32')
     """
     env = record.verdict.environment if record.verdict else None
     prov = record.submission.provenance
@@ -200,6 +245,18 @@ def scan_dtype(record: AuditRecord) -> str:
 
     Args:
         record: Audit record holding scan provenance and verdict environment.
+
+    Returns:
+        The dtype's name.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> pins = SimpleNamespace(model_revision="abc", dtype="float32")
+        >>> scan = SimpleNamespace(model_revision=None, dtype="bfloat16")
+        >>> record = SimpleNamespace(verdict=SimpleNamespace(environment=pins),
+        ...     submission=SimpleNamespace(provenance=scan))
+        >>> scan_dtype(record)
+        'bfloat16'
     """
     prov = record.submission.provenance
     return (prov and prov.dtype) or pinned_environment(record)[1]
@@ -210,6 +267,14 @@ def check_protocol(record: AuditRecord) -> str | None:
 
     Args:
         record: Audit record to check for protocol version and policy.
+
+    Returns:
+        The reason, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> check_protocol(SimpleNamespace(verdict=None))
+        'record has no verdict'
     """
     if record.verdict is None:
         return "record has no verdict"
@@ -235,6 +300,16 @@ def rotating_sample(paths: Sequence[Path], size: int, day: date) -> list[Path]:
         paths: Candidate record file paths to sample from.
         size: Maximum number of records to select for the day.
         day: Calendar date used to pick the rotating window.
+
+    Returns:
+        The day's paths.
+
+    Examples:
+        >>> paths = [Path(name) for name in "abcd"]
+        >>> first = rotating_sample(paths, 2, date(2026, 1, 1))
+        >>> second = rotating_sample(paths, 2, date(2026, 1, 2))
+        >>> sorted(first + second) == paths
+        True
     """
     order = sorted(paths, key=lambda p: hashlib.sha256(Path(p).as_posix().encode()).hexdigest())
     if size >= len(order):
@@ -269,6 +344,9 @@ def reproduce_record(
         corpus: Tuple of ``(documents, SHA-256)`` for the scan corpus, or ``None``.
         measurements_only: If true, skip the review when the protocol differs.
         scan_runner: Optional hook runner loaded for the scan dtype.
+
+    Returns:
+        The report: the mismatches, the warnings and how many values were compared.
     """
     report = ReproductionReport(path=path, record=record)
     reason = check_protocol(record)

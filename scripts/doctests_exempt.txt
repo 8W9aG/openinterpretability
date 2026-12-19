@@ -427,3 +427,9 @@ openinterpretability/cli_evidence.py::write_evidence  needs scan evidence; tests
 openinterpretability/cli_evidence.py::load_answer  needs scan evidence and loads a model; tests/test_cli_agent_flow.py runs it through audit on a toy model
 openinterpretability/cli_evidence.py::scan_or_record  loads a model and scans; tests/test_audit_options.py runs it with a fake scan
 openinterpretability/cli_evidence.py::ask_proposer  needs scan evidence and calls an LLM; tests/test_proposer_refine.py runs it with a fake agent
+openinterpretability/corpus.py::build_from_hub  reads a dataset from the Hub; tests/test_corpus.py runs it on local files
+openinterpretability/coverage.py::layer_row  needs a model runner; tests/test_coverage.py runs it on a toy model
+openinterpretability/reproduce.py::reproduce_record  needs a model runner and a whole record; tests/test_reproduce.py runs it on a toy model
+openinterpretability/concept_map.py::clusters  needs the optional map extra; tests/test_concept_map.py runs it
+openinterpretability/concept_map.py::layout  needs the optional map extra, and UMAP is slow to load; tests/test_concept_map.py runs it
+openinterpretability/checks.py::changed_records  reads this repository's git history; tests/test_reproduce.py runs it in a temporary repo

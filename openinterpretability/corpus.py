@@ -73,6 +73,13 @@ def source_path(corpus_path: Path) -> Path:
 
     Args:
         corpus_path: Path to the corpus JSONL file.
+
+    Returns:
+        The sidecar's path.
+
+    Examples:
+        >>> source_path(Path("data/corpus.jsonl")).name
+        'corpus.source.json'
     """
     return corpus_path.with_name(corpus_path.name.split(".")[0] + ".source.json")
 
@@ -111,6 +118,19 @@ def sample_documents(
         label_column: Optional column name whose values populate ``labels``.
         labels: List receiving one label per returned document for ``label_column``.
         chat: Optional chat formatter callable that turns one conversation row into text.
+
+    Returns:
+        The texts, in the order of the sampled row groups.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> import pyarrow as pa, pyarrow.parquet as pq
+        >>> path = str(getfixture("tmp_path") / "a.parquet")
+        >>> pq.write_table(pa.table({"text": ["one", "", "two", "three"]}), path)
+        >>> fs = SimpleNamespace(open=open)
+        >>> sample_documents(fs, [path], text_column="text", documents=2, seed=0,
+        ...                  max_chars=3000, docs_per_row_group=4)
+        ['one', 'two']
     """
     rng = random.Random(seed)
     paths = sorted(paths)
@@ -164,6 +184,18 @@ def first_documents(
         label_column: Optional column name whose values populate ``labels``.
         labels: List receiving one label per returned document for ``label_column``.
         chat: Optional chat formatter callable that turns one conversation row into text.
+
+    Returns:
+        The texts, in file order.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> import pyarrow as pa, pyarrow.parquet as pq
+        >>> path = str(getfixture("tmp_path") / "a.parquet")
+        >>> pq.write_table(pa.table({"text": ["one", "", "two", "three"]}), path)
+        >>> fs = SimpleNamespace(open=open)
+        >>> first_documents(fs, [path], text_column="text", documents=2, max_chars=3000)
+        ['one', 'two']
     """
     out: list[str] = []
     for path in sorted(paths):
@@ -194,6 +226,13 @@ def jsonl_bytes(
         texts: Document strings to encode as JSONL lines.
         ascii: When True, escape non-ASCII characters in JSON output.
         labels: Optional mapping from :data:`DOCUMENT_LABELS` fields to document label sequences.
+
+    Returns:
+        The corpus, encoded as UTF-8.
+
+    Examples:
+        >>> jsonl_bytes(["a", "b"], labels={"lang": ["en", "fr"]}).decode().splitlines()
+        ['{"text": "a", "lang": "en"}', '{"text": "b", "lang": "fr"}']
     """
     labels = labels or {}
     rows = ({"text": t} | {k: v[i] for k, v in labels.items()} for i, t in enumerate(texts))
@@ -209,6 +248,13 @@ def jsonl_lines(text: str) -> list[str]:
 
     Args:
         text: Raw JSONL text to split into non-blank lines.
+
+    Returns:
+        The lines, without their line ends.
+
+    Examples:
+        >>> len(jsonl_lines("a\\u2028b\\n\\nc\\n"))
+        2
     """
     return [line for line in text.split("\n") if line.strip()]
 
@@ -225,6 +271,16 @@ def sample_tokens(
         texts: Corpus documents to sample from.
         max_tokens: Maximum total token count of the sampled documents.
         seed: Random seed for document sampling order.
+
+    Returns:
+        The sampled texts and the description of the sample.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tokenizer = SimpleNamespace(encode=lambda text, add_special_tokens: text.split())
+        >>> texts, sample = sample_tokens(tokenizer, ["a b", "c d e", "f"], 3, seed=0)
+        >>> texts, sample.tokens
+        (['c d e'], 3)
     """
     picked, sample = sample_indices(tokenizer, texts, max_tokens, seed)
     return [texts[i] for i in picked], sample
@@ -240,6 +296,19 @@ def sample_indices(
         texts: Corpus documents to sample from.
         max_tokens: Maximum total token count of the sampled documents.
         seed: Random seed for document sampling order.
+
+    Returns:
+        The sampled indices and the description of the sample.
+
+    Raises:
+        ValueError: ``texts`` is empty.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tokenizer = SimpleNamespace(encode=lambda text, add_special_tokens: text.split())
+        >>> picked, sample = sample_indices(tokenizer, ["a b", "c d e", "f"], 3, seed=0)
+        >>> picked, sample.documents, sample.corpus_documents
+        ([1], 1, 3)
     """
     if not texts:
         raise ValueError("the corpus has no documents to sample")
@@ -277,6 +346,15 @@ def write_corpus(
         ascii: When True, escape non-ASCII characters in JSON output.
         labels: Optional mapping from :data:`DOCUMENT_LABELS` fields to document label sequences.
         **source: Metadata fields for :class:`CorpusSource`.
+
+    Returns:
+        The source, as the sidecar holds it.
+
+    Examples:
+        >>> out = getfixture("tmp_path") / "c.jsonl"
+        >>> found = write_corpus(["a", "b"], out, dataset="d", files="*", seed=0, max_chars=9)
+        >>> found.documents, load_source(out, found.sha256) == found
+        (2, True)
     """
     out.parent.mkdir(parents=True, exist_ok=True)
     data = jsonl_bytes(texts, ascii, labels)
@@ -294,6 +372,13 @@ def load_source(corpus_path: Path, sha256: str) -> CorpusSource | None:
     Args:
         corpus_path: Path to the corpus JSONL file whose sidecar to load.
         sha256: Expected SHA-256 hex digest of the corpus file bytes.
+
+    Returns:
+        The source, or ``None``.
+
+    Examples:
+        >>> load_source(getfixture("tmp_path") / "corpus.jsonl", "0" * 64) is None
+        True
     """
     path = source_path(corpus_path)
     if not path.exists():
@@ -312,6 +397,15 @@ def load_sources(paths: Sequence[Path]) -> dict[str, CorpusSource]:
 
     Args:
         paths: Paths to source JSON files, each holding one :class:`CorpusSource` or a list.
+
+    Returns:
+        Each source, keyed by the SHA-256 of its corpus.
+
+    Examples:
+        >>> out = getfixture("tmp_path") / "c.jsonl"
+        >>> found = write_corpus(["a"], out, dataset="d", files="*", seed=0, max_chars=9)
+        >>> load_sources([source_path(out), Path("missing.json")]) == {found.sha256: found}
+        True
     """
     sources = {}
     for path in paths:
@@ -375,6 +469,9 @@ def build_from_hub(
         detect_code: When True, detect ``code_language`` with :mod:`openinterpretability.codeid`.
         chat_template: Optional model ID whose chat template formats conversation rows.
         chat_template_revision: Optional revision of ``chat_template``. Defaults to latest commit.
+
+    Returns:
+        The source, as the sidecar holds it.
     """
     texts, labels, source = _sample_hub(
         dataset,

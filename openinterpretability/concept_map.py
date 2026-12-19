@@ -72,6 +72,14 @@ def window(example) -> str:
 
     Args:
         example: Top-activating example with tokens and a peak index.
+
+    Returns:
+        The text, with ``«»`` around the peak token.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> window(SimpleNamespace(tokens=["in", " May", " we"], max_token_index=1))
+        'in« May» we'
     """
     tokens, peak = example.tokens, example.max_token_index
     left, right = max(0, peak - WINDOW), min(len(tokens), peak + WINDOW + 1)
@@ -102,6 +110,14 @@ def corpus_family(provenance) -> str:
 
     Args:
         provenance: Submission provenance that names the scan corpus.
+
+    Returns:
+        The family's name.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> corpus_family(SimpleNamespace(corpus_source=None, corpus="pile-10k:train"))
+        'pile-10k'
     """
     src = provenance.corpus_source
     name = (src.blend or src.dataset) if src is not None else (provenance.corpus or "")
@@ -114,6 +130,13 @@ def studied_poles(models, wiki_dir: Path) -> list[Pole]:
     Args:
         models: Collection of model names to include in the map.
         wiki_dir: Root wiki directory that holds archived records.
+
+    Returns:
+        The poles.
+
+    Examples:
+        >>> studied_poles({"m"}, getfixture("tmp_path"))
+        []
     """
     from openinterpretability.builder.wiki import load_archive
 
@@ -147,6 +170,15 @@ def means(poles: list[Pole], encode: Callable):
     Args:
         poles: Studied poles whose top texts to embed.
         encode: Callable that embeds a list of texts into vectors.
+
+    Returns:
+        An array with one row for each pole.
+
+    Examples:
+        >>> pole = Pole("m", "m/L0/N1-positive", 0, 1, "positive", ("a",), "Reads a.", "VERIFIED")
+        >>> encode = lambda texts: [[1.0, 0.0] for _ in texts]
+        >>> means([pole], encode).tolist()
+        [[1.0, 0.0]]
     """
     import numpy as np
 
@@ -159,6 +191,15 @@ def centred(raw, centre):
     Args:
         raw: Array of per-pole mean embeddings before centring.
         centre: Pooled mean vector to subtract from each row.
+
+    Returns:
+        The normalised rows, and their norms.
+
+    Examples:
+        >>> import numpy as np
+        >>> unit, norms = centred(np.array([[4.0, 1.0], [1.0, 1.0]]), [1.0, 1.0])
+        >>> unit.tolist(), norms.tolist()
+        ([[1.0, 0.0], [0.0, 0.0]], [3.0, 0.0])
     """
     import numpy as np
 
@@ -180,6 +221,9 @@ def clusters(vectors, k: int = NEIGHBOURS, target: int = TARGET) -> list[int]:
         vectors: Unit-norm pole embeddings to cluster.
         k: Number of nearest neighbours per pole in the graph.
         target: Target number of regions when choosing the Leiden resolution.
+
+    Returns:
+        The region id of each row.
     """
     import igraph as ig
     import leidenalg
@@ -210,6 +254,9 @@ def layout(vectors, init=None) -> list[tuple[float, float]]:
     Args:
         vectors: Unit-norm pole embeddings to project into two dimensions.
         init: Optional starting coordinates for each row during a refit.
+
+    Returns:
+        The position of each row.
     """
     import numpy as np
     import umap
@@ -236,6 +283,15 @@ def place_new(old_vectors, old_points: list[dict], new_vectors, k: int = NEIGHBO
         old_points: Existing point dicts holding coordinates and cluster ids.
         new_vectors: Unit-norm embeddings of new poles to place.
         k: Number of nearest old poles to average over.
+
+    Returns:
+        ``(x, y, cluster)`` for each new vector.
+
+    Examples:
+        >>> import numpy as np
+        >>> points = [{"x": 0.0, "y": 0.0, "cluster": 0}, {"x": 1.0, "y": 0.5, "cluster": 3}]
+        >>> place_new(np.eye(2), points, np.array([[0.0, 1.0]]), k=1)
+        [(1.0, 0.5, 3)]
     """
     import numpy as np
 
@@ -281,6 +337,16 @@ def build(poles: list[Pole], encode: Callable, old: dict | None = None, *, refit
         refit: When ``True``, recompute the centre, layout, and regions from scratch.
         place: Callable that computes 2-D coordinates from centred vectors.
         group: Callable that assigns region ids from centred vectors.
+
+    Returns:
+        The map, as :func:`write` saves it.
+
+    Examples:
+        >>> pole = Pole("m", "m/L0/N1-positive", 0, 1, "positive", ("a",), "Reads a.", "VERIFIED")
+        >>> encode = lambda texts: [[1.0, 0.0] for _ in texts]
+        >>> found = build([pole], encode, place=lambda rows: [(0.5, 0.5)], group=lambda rows: [0])
+        >>> found["version"], found["points"][0]["x"], found["models"]
+        (1, 0.5, ['m'])
     """
     raw = means(poles, encode)
     if old is None or refit:
@@ -386,6 +452,12 @@ def write(found: dict, path: Path = SHARED) -> None:
     Args:
         found: Shared map dict to serialise.
         path: Destination JSON file path.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "map.json"
+        >>> write({"version": 1, "points": [{"x": 0.5}], "centre": [0.0]}, path)
+        >>> json.loads(path.read_text())["points"]
+        [{'x': 0.5}]
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     rest = {k: v for k, v in found.items() if k not in ("points", "centre")}
@@ -401,5 +473,16 @@ def load(path: Path = SHARED) -> dict | None:
 
     Args:
         path: Map JSON file path to read.
+
+    Returns:
+        The map, or ``None``.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "map.json"
+        >>> load(path) is None
+        True
+        >>> write({"version": 1, "points": [], "centre": []}, path)
+        >>> load(path)["version"]
+        1
     """
     return json.loads(path.read_bytes()) if path.exists() else None
