@@ -9,8 +9,4 @@ openinterpretability/builder/standing.py
 openinterpretability/builder/tree.py
 openinterpretability/builder/wiki.py
 openinterpretability/experiment_loop.py
-openinterpretability/harness/annotations.py
-openinterpretability/harness/devices.py
-openinterpretability/harness/explanation_scores.py
-openinterpretability/harness/hooks.py
 openinterpretability/reproduce_explanation.py

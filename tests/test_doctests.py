@@ -7,7 +7,8 @@ not a function, so a test here runs those. Two lists in ``scripts/`` hold the re
 
 - ``doctests_baseline.txt``: module files that still have public functions with no doctest.
   It only shrinks. A listed file that now passes fails, so delete its line.
-- ``doctests_exempt.txt``: single functions that can't run offline, each with a reason.
+- ``doctests_exempt.txt``: single functions that can't run offline, each with a reason. Those
+  of ``harness/`` are in ``doctests_exempt_harness.txt``.
 """
 
 import ast
@@ -23,12 +24,16 @@ PACKAGES = (ROOT / "openinterpretability",)  # labinacan's doctests run in its o
 # mutmut runs the tests from its copy, mutants/, whose modules hold its generated functions.
 pytestmark = pytest.mark.skipif(ROOT.name == "mutants", reason="mutmut's copy of the package")
 BASELINE = ROOT / "scripts" / "doctests_baseline.txt"
-EXEMPT = ROOT / "scripts" / "doctests_exempt.txt"
+EXEMPT = sorted((ROOT / "scripts").glob("doctests_exempt*.txt"))
 
 
 def _lines(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     return [line.split()[0] for line in text.splitlines() if line.strip() and line[0] != "#"]
+
+
+def _exempt() -> list[str]:
+    return [line for path in EXEMPT for line in _lines(path)]
 
 
 def missing(path: Path, source: str) -> list[str]:
@@ -62,7 +67,7 @@ def every_missing() -> dict[str, list[str]]:
 
 
 def test_every_public_function_has_a_doctest_or_is_listed():
-    exempt, listed = set(_lines(EXEMPT)), set(_lines(BASELINE))
+    exempt, listed = set(_exempt()), set(_lines(BASELINE))
     gaps = {f: [n for n in names if n not in exempt] for f, names in every_missing().items()}
     gaps = {f: names for f, names in gaps.items() if names}
     new = sorted(n for f, names in gaps.items() if f not in listed for n in names)
@@ -81,7 +86,7 @@ def test_a_new_undocumented_function_is_found():
 
 def test_every_exemption_names_a_real_function():
     names = {n for found in every_missing().values() for n in found}
-    for line in _lines(EXEMPT):
+    for line in _exempt():
         assert line in names, f"{line} has a doctest now or no longer exists"
 
 
