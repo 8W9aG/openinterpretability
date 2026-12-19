@@ -105,7 +105,8 @@ def draft_erratum(
         click.ClickException: ``open-interpretability check`` would refuse the erratum.
 
     Examples:
-        >>> draft_erratum(Path("wiki"), {"fixed_in": "gone"}, resolve=lambda ref: None)
+        >>> tmp = getfixture("tmp_path")
+        >>> draft_erratum(tmp, {"fixed_in": "gone"}, resolve=lambda ref: None)
         Traceback (most recent call last):
         click.exceptions.ClickException: --fixed-in gone is not a commit here
     """
