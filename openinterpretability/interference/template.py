@@ -66,6 +66,20 @@ def user_turn(render, tokenizer, text: str) -> dict:
     Returns:
         ``ids``, a ``[1, length]`` tensor, and ``text``, a boolean ``[length]`` tensor that
         is True on each token that overlaps ``text``.
+
+    Examples:
+        A tokenizer with one token for each character, and a template that puts the
+        turn between ``<u>`` and ``</u>``:
+
+        >>> class Chars:
+        ...     def apply_chat_template(self, turns, tokenize, add_generation_prompt):
+        ...         return "<u>" + turns[0]["content"] + "</u>"
+        ...     def __call__(self, text, return_offsets_mapping):
+        ...         return {"input_ids": [ord(c) for c in text],
+        ...                 "offset_mapping": [(i, i + 1) for i in range(len(text))]}
+        >>> turn = user_turn(Chars(), Chars(), "hi")
+        >>> turn["ids"].shape, turn["text"].tolist()
+        (torch.Size([1, 9]), [False, False, False, True, True, False, False, False, False])
     """
     turn = [{"role": "user", "content": text}]
     chat = render.apply_chat_template(turn, tokenize=False, add_generation_prompt=False)
@@ -91,6 +105,22 @@ def window_sample(render, tokenizer, batches: Sequence[torch.Tensor]) -> list[di
 
     Returns:
         One dict for each window that decodes to text, as :func:`user_turn` gives.
+
+    Examples:
+        A tokenizer with one token for each character. The second window is blank, so
+        the sample skips it:
+
+        >>> class Chars:
+        ...     def apply_chat_template(self, turns, tokenize, add_generation_prompt):
+        ...         return "<u>" + turns[0]["content"] + "</u>"
+        ...     def __call__(self, text, return_offsets_mapping):
+        ...         return {"input_ids": [ord(c) for c in text],
+        ...                 "offset_mapping": [(i, i + 1) for i in range(len(text))]}
+        ...     def decode(self, ids):
+        ...         return "".join(map(chr, ids))
+        >>> sample = window_sample(Chars(), Chars(), [torch.tensor([[104, 105], [32, 32]])])
+        >>> len(sample), int(sample[0]["text"].sum())
+        (1, 2)
     """
     out = []
     for batch in batches:
