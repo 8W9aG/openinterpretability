@@ -89,6 +89,24 @@ def matched(row: dict) -> bool:
     return row["fit"] >= MIN_FIT and row["fit"] - row["random"] >= MIN_GAIN
 
 
+def beyond_token(row: dict) -> bool:
+    """Tell if a matched pole also beats its token baseline by :data:`MIN_GAIN`.
+
+    This cut is not in the plan. It was added after the first pair's rows showed that the
+    token alone predicts many poles well.
+
+    Args:
+        row: An output row of ``fitted_directions.py``.
+
+    Returns:
+        True when the pole is matched and beats the token.
+
+    >>> [beyond_token({"fit": 0.6, "random": 0.2, "token": t}) for t in (0.3, 0.55)]
+    [True, False]
+    """
+    return matched(row) and row["fit"] - row["token"] >= MIN_GAIN
+
+
 def interval(rows: Sequence[dict], draws: int = DRAWS, seed: int = SEED) -> list[float]:
     """Give a 95% bootstrap interval of the matched share, with the poles resampled.
 
@@ -137,6 +155,7 @@ def describe(rows: Sequence[dict]) -> dict:
         "fit_above_token": share(lambda r: r["fit"] > r["token"]),
         "matched": share(matched),
         "matched_interval": interval(rows),
+        "beyond_token": share(beyond_token),
     }
 
 
@@ -148,8 +167,10 @@ def summarise(rows: Sequence[dict], sisters: set[tuple[str, str]]) -> dict:
         sisters: The ``(slug, other)`` pairs that have a sister.
 
     Returns:
-        ``{group: {"sister" or "none": summary}}``. An empty group is left out.
+        ``{group: {"sister" or "none": summary}}``. An empty group is left out. The group
+        ``across families, never`` has the poles with no sister in any other family.
     """
+    found = {r["slug"] for r in rows if (r["slug"], r["other"]) in sisters and not same_family(r)}
     groups: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
     for row in rows:
         kind = "sister" if (row["slug"], row["other"]) in sisters else "none"
@@ -157,6 +178,8 @@ def summarise(rows: Sequence[dict], sisters: set[tuple[str, str]]) -> dict:
         pair = f"{source_of(row)} -> {row['other'].replace('/', '--')}"
         for group in (family, pair):
             groups[group][kind].append(row)
+        if not same_family(row) and row["slug"] not in found:
+            groups["across families, never"]["none"].append(row)
     return {
         group: {kind: describe(members) for kind, members in sorted(kinds.items())}
         for group, kinds in sorted(groups.items())

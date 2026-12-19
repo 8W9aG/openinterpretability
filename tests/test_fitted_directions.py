@@ -247,4 +247,6 @@ def test_the_summary_splits_by_family_pair_and_sister(tmp_path, capsys):
     assert across["median_fit"] == 0.75
     assert (across["neuron_at_least_cut"], across["random_at_least_cut"]) == (0.5, 0.5)
     assert across["matched_interval"] == [0.0, 1.0]
+    assert across["beyond_token"] == 0.5
+    assert out["across families, never"]["none"] == across  # no sister across families here
     assert out["openai-community--gpt2 -> EleutherAI--pythia-70m"]["none"]["matched"] == 1.0
