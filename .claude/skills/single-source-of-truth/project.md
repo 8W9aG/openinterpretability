@@ -23,7 +23,8 @@ git grep -n -e '0\.25' -e 'activation_threshold' -e 'active line' -- \
 | Each model's licence and publishing terms | `[tool.openinterpretability.licenses]` in `pyproject.toml` (`configured_licenses`) |
 | Site-wide display maps: unit statuses, their order and colours | `openinterpretability/builder/statuses.py` (`MAP_STATUSES`, `STATUS_FILL`, `STATUS_BADGE`) |
 | Evidence strength bands (strong / moderate / weak) | `openinterpretability/builder/significance.py` (`STRONG_EVIDENCE`, `evidence_strength`) |
-| Standing roles and `CONTESTED` | `openinterpretability/builder/standing.py` |
+| Standing roles and the score margin | `openinterpretability/builder/standing_types.py` (`ROLES`, `SCORE_MARGIN`) |
+| The standing rule | `openinterpretability/builder/standing.py` (`pole_standing`) |
 | Canonical agent model names | `openinterpretability/core/agent_names.py` |
 | Corpus sampling defaults | `openinterpretability/corpus.py` |
 

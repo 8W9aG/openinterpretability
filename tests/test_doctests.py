@@ -3,12 +3,9 @@
 A public function is one whose name has no leading underscore, in a module outside a
 private (``_``) path. Its docstring must hold a ``>>>`` example, which pytest runs
 (``--doctest-modules``). pytest finds no example on a Click command, which is an object and
-not a function, so a test here runs those. Two lists in ``scripts/`` hold the rest:
-
-- ``doctests_baseline.txt``: module files that still have public functions with no doctest.
-  It only shrinks. A listed file that now passes fails, so delete its line.
-- ``doctests_exempt.txt``: single functions that can't run offline, each with a reason. Those
-  of ``harness/`` are in ``doctests_exempt_harness.txt``.
+not a function, so a test here runs those. ``scripts/doctests_exempt.txt`` lists the single
+functions that can't run offline, each with a reason. Those of ``harness/`` are in
+``doctests_exempt_harness.txt``.
 """
 
 import ast
@@ -23,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (ROOT / "openinterpretability",)  # labinacan's doctests run in its own repo (#7003)
 # mutmut runs the tests from its copy, mutants/, whose modules hold its generated functions.
 pytestmark = pytest.mark.skipif(ROOT.name == "mutants", reason="mutmut's copy of the package")
-BASELINE = ROOT / "scripts" / "doctests_baseline.txt"
 EXEMPT = sorted((ROOT / "scripts").glob("doctests_exempt*.txt"))
 
 
@@ -67,13 +63,9 @@ def every_missing() -> dict[str, list[str]]:
 
 
 def test_every_public_function_has_a_doctest_or_is_listed():
-    exempt, listed = set(_exempt()), set(_lines(BASELINE))
-    gaps = {f: [n for n in names if n not in exempt] for f, names in every_missing().items()}
-    gaps = {f: names for f, names in gaps.items() if names}
-    new = sorted(n for f, names in gaps.items() if f not in listed for n in names)
-    stale = sorted(listed - set(gaps))
+    exempt = set(_exempt())
+    new = sorted(n for names in every_missing().values() for n in names if n not in exempt)
     assert not new, f"write a doctest (see the commenting skill): {new[:10]}"
-    assert not stale, f"these files have every doctest now; delete their lines: {stale}"
 
 
 def test_a_new_undocumented_function_is_found():

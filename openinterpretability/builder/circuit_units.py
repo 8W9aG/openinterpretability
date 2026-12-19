@@ -17,182 +17,22 @@ even split is :data:`CONTESTED`.
 
 from __future__ import annotations
 
-import re
-from collections import Counter
 from dataclasses import dataclass, field
 from functools import partial
-from pathlib import Path
 
-from openinterpretability.circuit_ids import CIRCUITS_DIR, jaccard
-from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord, null_threshold
-
-CONTESTED = "CONTESTED"  # an even split between statuses
-_MEMBER = re.compile(r"L(\d+)/([NH])(\d+)")
-
-
-@dataclass
-class CircuitData:
-    """What the build reads for one model's registry circuits and hubs."""
-
-    lineage: list[dict] = field(default_factory=list)  # data/circuits/<model>.jsonl
-    records: list[tuple[str, CircuitRecord]] = field(default_factory=list)  # (source, record)
-    norms: dict = field(default_factory=dict)  # hubs.load_norms
-    sisters: list = field(default_factory=list)  # circuit_sisters.SisterCircuitRow, by source
-
-
-def load_circuit_data(
-    wiki_dir: Path, circuits_dir: Path = CIRCUITS_DIR, hubs_dir=None, sisters_path=None
-) -> dict:
-    """Each model's :class:`CircuitData`, keyed by model slug. Missing files give nothing.
-
-    Args:
-        wiki_dir: The wiki directory that holds circuit experiment records.
-        circuits_dir: The directory with per-model circuit lineage JSONL files.
-        hubs_dir: The directory with hub norm JSONL files, or None for ``HUBS_DIR``.
-        sisters_path: Path to the ``circuit-sisters`` JSONL file (#8561), or None to skip it.
-    """
-    import json
-
-    from openinterpretability.circuit_sisters import load_rows
-    from openinterpretability.hubs import HUBS_DIR, load_norms
-
-    out: dict[str, CircuitData] = {}
-    for path in sorted(Path(circuits_dir).glob("*.jsonl")):
-        lines = path.read_bytes().splitlines()  # json reads UTF-8 bytes
-        out.setdefault(path.stem, CircuitData()).lineage = [json.loads(x) for x in lines if x]
-    for path in sorted((Path(wiki_dir) / CIRCUITS_WIKI).glob("*/*/*.json")):
-        record = CircuitRecord.model_validate_json(path.read_bytes())
-        source = path.relative_to(Path(wiki_dir).parent).as_posix()
-        out.setdefault(path.parts[-3], CircuitData()).records.append((source, record))
-    for path in sorted(Path(hubs_dir or HUBS_DIR).glob("*.jsonl")):
-        out.setdefault(path.stem, CircuitData()).norms = load_norms(path)
-    for row in load_rows(sisters_path):
-        out.setdefault(row.source.split("/")[0], CircuitData()).sisters.append(row)
-    return out
-
-
-@dataclass
-class ExperimentView:
-    """One circuit experiment, and how it stands against the circuit's members now."""
-
-    record: CircuitRecord
-    source: str  # the record's path in the repository
-    joined: list[str] = field(default_factory=list)  # members since it ran
-    left: list[str] = field(default_factory=list)
-    href: str = ""  # its page (hrefs.circuit_experiment_href), set with the circuit's slug
-    superseded_by: list[ExperimentView] = field(default_factory=list)  # later revisions
-    supersedes: ExperimentView | None = None  # the record it revises, when on this site
-
-    @property
-    def id(self) -> str:
-        """The record's name: its UTC timestamp."""
-        return Path(self.source).stem
-
-    @property
-    def stale(self) -> bool:
-        """True when the circuit's members changed since the experiment ran."""
-        return bool(self.joined or self.left)
-
-    @property
-    def independent(self) -> bool:
-        """True when the reviewer is not the proposer."""
-        r = self.record
-        return r.verdict.reviewer_agent_model != r.hypothesis.submitting_agent_model
-
-    @property
-    def null(self) -> float:
-        """The necessity that random sets like the members reach, at the policy's quantile."""
-        v = self.record.verdict
-        return null_threshold(v.measures.null_necessities, v.policy.null_quantile)
-
-    @property
-    def specificity(self) -> float | None:
-        """The share of negative tasks that the members don't carry."""
-        v = self.record.verdict
-        negatives = list(v.measures.negative_necessities.values())
-        passing = sum(abs(n) < v.policy.max_negative_necessity for n in negatives)
-        return passing / len(negatives) if negatives else None
-
-
-def task_standing(experiments: list[ExperimentView]) -> str | None:
-    """A task's standing from its experiments (module docstring), or None with none.
-
-    Args:
-        experiments: Circuit experiment views for one task hypothesis.
-    """
-    replaced = {e.record.hypothesis.supersedes for e in experiments} - {None}
-    live = [e for e in experiments if e.id not in replaced and e.source not in replaced]
-    counted = [e for e in live if e.independent] or live
-    tally = Counter(e.record.verdict.status for e in counted).most_common()
-    if not tally:
-        return None
-    if len(tally) > 1 and tally[0][1] == tally[1][1]:
-        return CONTESTED
-    return tally[0][0]
-
-
-@dataclass
-class TaskView:
-    """One task hypothesis of a circuit, with its standing and experiments, newest first."""
-
-    name: str
-    description: str
-    standing: str | None
-    experiments: list[ExperimentView]
-
-
-def label(href: str) -> str:
-    """A member's label from its page or its name: ``L3/N7`` or ``L5/H1``.
-
-    Args:
-        href: A unit page href or identifier string to extract the label from.
-    """
-    found = _MEMBER.search(href)
-    return f"L{found[1]}/{found[2]}{found[3]}" if found else href
-
-
-def tasks_of(records, members: frozenset[str], page=None) -> list[TaskView]:
-    """The circuit's tasks, each with its experiments against the ``members`` now.
-
-    Args:
-        records: ``(source, record)`` pairs of the circuit's experiments.
-        members: The circuit's members now.
-        page: Gives an experiment's page from its record's name, or None for no pages.
-
-    Returns:
-        The tasks, each with its experiments, newest first.
-    """
-    by_task: dict[str, list[ExperimentView]] = {}
-    for source, record in sorted(records, key=lambda sr: sr[1].verdict.timestamp, reverse=True):
-        then = frozenset(record.hypothesis.cluster_members)
-        joined = sorted(label(m) for m in members - then) if then else []
-        left = sorted(label(m) for m in then - members)
-        view = ExperimentView(record, source, joined, left)
-        view.href = page(view.id) if page else ""
-        by_task.setdefault(record.hypothesis.task.name, []).append(view)
-    link_revisions([e for views in by_task.values() for e in views])
-    out = []
-    for name, views in by_task.items():
-        description = views[0].record.hypothesis.task.description
-        out.append(TaskView(name, description, task_standing(views), views))
-    return out
-
-
-def link_revisions(views: list[ExperimentView]) -> None:
-    """Link each experiment to the one it supersedes, and to those that supersede it.
-
-    A record names the one it revises by its name or by its path (``task_standing``).
-
-    Args:
-        views: The circuit's experiments. Each is changed in place.
-    """
-    by_name = {key: v for v in views for key in (v.id, v.source)}
-    for view in views:
-        named = view.record.hypothesis.supersedes
-        older = by_name.get(named)  # no key is None: each is a record's path or name
-        if older is not None and older is not view:
-            view.supersedes = older
-            older.superseded_by.append(view)
+from openinterpretability.builder.circuit_tasks import (  # noqa: F401  (re-exported)
+    _MEMBER,
+    CONTESTED,
+    CircuitData,
+    ExperimentView,
+    TaskView,
+    label,
+    link_revisions,
+    load_circuit_data,
+    task_standing,
+    tasks_of,
+)
+from openinterpretability.circuit_ids import jaccard
 
 
 @dataclass
@@ -212,6 +52,18 @@ def lineage_of(cid: str, events: list[dict]) -> tuple[list[LineageStep], float |
     Args:
         cid: The registry circuit identifier (for example, ``C3``).
         events: Chronological lineage event rows for the model's circuits.
+
+    Returns:
+        The steps in the events' order, and the overlap, or ``None`` with no members.
+
+    Examples:
+        >>> events = [
+        ...     {"id": "C1", "date": "2026-10-01", "event": "new", "members": ["L0/N1", "L0/N2"]},
+        ...     {"id": "C1", "date": "2026-10-02", "event": "grow", "members": ["L0/N1", "L0/N3"]},
+        ... ]
+        >>> steps, stability = lineage_of("C1", events)
+        >>> steps[1].joined, steps[1].left, round(stability, 2)
+        (['L0/N3'], ['L0/N2'], 0.33)
     """
     steps, first, before = [], None, frozenset()
     for e in events:
@@ -234,6 +86,14 @@ def family(cid: str, events: list[dict]) -> tuple[list[str], list[str]]:
     Args:
         cid: The registry circuit identifier (for example, ``C3``).
         events: Chronological lineage event rows for the model's circuits.
+
+    Returns:
+        The ids of the sub-circuits, and of the larger circuits.
+
+    Examples:
+        >>> events = [{"id": "C1", "event": "merge", "from": ["C1", "C2"]}]
+        >>> family("C1", events), family("C2", events)
+        ((['C2'], []), ([], ['C1']))
     """
     subs = sorted({s for e in events if e["event"] == "merge" and e["id"] == cid
                    for s in e.get("from", []) if s != cid})  # fmt: skip
@@ -271,13 +131,28 @@ class CircuitView:
 
     @property
     def layers(self) -> tuple[int, int] | None:
-        """The first and last layer of the members."""
+        """The first and last layer of the members.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> members = [MemberView("L3/N7", None, None), MemberView("L5/H1", None, None)]
+            >>> CircuitView.layers.fget(SimpleNamespace(members=members))
+            (3, 5)
+        """
         found = [int(m[1]) for m in (_MEMBER.search(x.label) for x in self.members) if m]
         return (min(found), max(found)) if found else None
 
     @property
     def stale(self) -> int:
-        """How many of its experiments ran on members that have changed since."""
+        """How many of its experiments ran on members that have changed since.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> experiments = [ExperimentView(None, "e1.json", joined=["L0/N1"])]
+            >>> task = TaskView("plurals", "", None, experiments)
+            >>> CircuitView.stale.fget(SimpleNamespace(tasks=[task]))
+            1
+        """
         return sum(e.stale for t in self.tasks for e in t.experiments)
 
 
@@ -323,6 +198,19 @@ def circuit_views(
         edges: Wiring edges (``circuit_edges``) between studied units of ``model``.
         studied: Unit page hrefs that the build writes, passed to :func:`sister_views`.
         others: Circuit ids with pages in other models, keyed by model slug.
+
+    Returns:
+        A view per circuit, the merged ones included.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> events = [
+        ...     {"id": "C1", "date": "2026-10-01", "event": "new", "members": ["L0/N1", "L0/N2"]},
+        ... ]
+        >>> model = SimpleNamespace(slug="m", layers=[], n_layers=4)
+        >>> [view] = circuit_views(model, CircuitData(lineage=events), edges=[])
+        >>> view.id, [member.label for member in view.members], view.depth
+        ('C1', ['L0/N1', 'L0/N2'], 0.0)
     """
     from labinacan.site.pii import scrub
 
@@ -450,6 +338,11 @@ def page_ids(data: CircuitData) -> frozenset[str]:
 
     Returns:
         The circuit ids.
+
+    Examples:
+        >>> events = [{"id": "C1", "event": "new", "members": ["L0/N1", "L0/N2"]}]
+        >>> page_ids(CircuitData(lineage=events))
+        frozenset({'C1'})
     """
     from openinterpretability.circuit_ids import load_events
 
