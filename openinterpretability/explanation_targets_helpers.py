@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import math
 import time
+from typing import TYPE_CHECKING
 
 from openinterpretability.experiment_loop import Finished
+
+if TYPE_CHECKING:
+    from openinterpretability.explanation_targets import Target
 
 
 def _group_status(g, labels: dict, circuits: dict) -> str:
@@ -53,6 +58,34 @@ def _rejoin_targets(standby: list, targets_list: list, done: dict[str, str], sta
             say(f"{t.label} lost VERIFIED: a target again")
 
 
+def expected_gain(odds, t: Target, state) -> float:
+    """The sort key that puts the target with the largest expected gain first.
+
+    The expected gain is the target's gain times the chance that its next experiment ends
+    VERIFIED. A target with no measured gain gets infinity, so it sorts after every one with
+    a gain. A stable sort keeps the plan's order among ties.
+
+    Args:
+        odds: The registry's :class:`~openinterpretability.verify_odds.VerifyOdds`.
+        t: The target.
+        state: Its planner state, or None for an unstudied unit.
+
+    Returns:
+        Minus the expected gain, or infinity for a target with no gain.
+
+    Examples:
+        >>> from openinterpretability.explanation_targets import Target
+        >>> from openinterpretability.verify_odds import VerifyOdds
+        >>> gained = Target("m/L1/H2", "m", 1, "", "L1/H2", gain=0.2)  # A chance of 0.5.
+        >>> unmeasured = Target("m/L1/H3", "m", 1, "", "L1/H3")  # No gain.
+        >>> expected_gain(VerifyOdds(), gained, None), expected_gain(VerifyOdds(), unmeasured, None)
+        (-0.1, inf)
+    """
+    if t.gain is None:
+        return math.inf
+    return -t.gain * odds.chance(t.slug, state)
+
+
 def _pick_target(draws, states, stops, claimed, claims, now, held):
     """Return the next target that needs an experiment and its candidate choice.
 
@@ -68,7 +101,6 @@ def _pick_target(draws, states, stops, claimed, claims, now, held):
     Returns:
         ``(target, choice)``, or None when no target needs one now.
     """
-    from openinterpretability.explanation_targets import expected_gain
     from openinterpretability.planner import claim_key
     from openinterpretability.verify_odds import VerifyOdds
 

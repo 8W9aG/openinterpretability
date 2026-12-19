@@ -1,7 +1,6 @@
 # Module files that still have public functions with no doctest (tests/test_doctests.py,
 # #5356). The list only shrinks: when a file has every doctest, delete its line.
 openinterpretability/agents/reviewer.py
-openinterpretability/answer_review.py
 openinterpretability/builder/charts.py
 openinterpretability/builder/circuit_units.py
 openinterpretability/builder/explanation_figures.py
@@ -18,7 +17,6 @@ openinterpretability/evidence.py
 openinterpretability/evidence_branch.py
 openinterpretability/experiment_loop.py
 openinterpretability/explain.py
-openinterpretability/explanation_targets.py
 openinterpretability/harness/annotations.py
 openinterpretability/harness/devices.py
 openinterpretability/harness/explanation_scores.py
@@ -29,5 +27,4 @@ openinterpretability/harness/patcher.py
 openinterpretability/harness/scan.py
 openinterpretability/reproduce_explanation.py
 openinterpretability/sisters.py
-openinterpretability/syntax.py
 openinterpretability/wordnet.py
