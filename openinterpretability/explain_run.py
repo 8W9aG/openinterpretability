@@ -21,7 +21,7 @@ from openinterpretability.loop_pending import PendingRecords
 def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit: int,
          wiki_dir: Path, measure=(None, None), local: bool = False, prepared=None,
          judge: str = "", batch=None, *, rank: str = "first",
-         max_total_attempts: int = 0):  # fmt: skip
+         max_total_attempts: int = 0, worktree: Path | None = None):  # fmt: skip
     """Run the plan through the experiment loop, and return what it did.
 
     It returns the run's summary, its exit code and the records of its open PRs
@@ -52,6 +52,8 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
             #7393).
         max_total_attempts: Skip units with at least this many prior registry attempts
             (#7005).
+        worktree: The loop's worktree, or None for this slot's (``explain --worktree``,
+            #14996).
 
     Returns:
         Tuple ``(ran, exit_code, pending)`` summarizing the run, exit status, and open PRs.
@@ -81,7 +83,7 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     out: dict = {}
     extra = {k: v for k, v in (("judge", judge or None), ("batch", batch)) if v is not None}
     code = run_loop(proposer, reviewer, draws, out=out, local=local, sessions=sessions,
-                    worktree=explain_slots.slot_worktree(), **extra)  # fmt: skip
+                    worktree=worktree or explain_slots.slot_worktree(), **extra)  # fmt: skip
     loop = out.get("loop")
     ran = _ran(loop, plan.before, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()

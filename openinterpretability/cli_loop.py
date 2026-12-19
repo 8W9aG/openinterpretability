@@ -320,6 +320,7 @@ def run_loop(  # long-function: one step per piece of the loop it sets up and te
     from openinterpretability.planner_claims import unit_claims
 
     repo, worktree = (Path.cwd(), Path.cwd()) if local else loop_worktree(worktree)
+    held = None if local else hold_worktree(repo, worktree)  # one loop per worktree (#14996)
     corpus = corpus and str(Path(corpus).resolve())
     if reviewer == proposer:
         click.echo(
@@ -348,12 +349,49 @@ def run_loop(  # long-function: one step per piece of the loop it sets up and te
     if out is not None:
         out["loop"] = loop
     try:
-        code = loop.run()
+        try:
+            code = loop.run()
+        finally:
+            if batch is not None:  # the last batch opens however the loop ends
+                batch.flush(options.pending)
+        loop_restart.restart_if_due(loop)  # after the batch flush, so no batch is lost
     finally:
-        if batch is not None:  # the last batch opens however the loop ends
-            batch.flush(options.pending)
-    loop_restart.restart_if_due(loop)  # after the batch flush, so no batch is lost
+        if held is not None:
+            held.close()  # closing the file releases the lock; an exec closes it too
     return code
+
+
+def hold_worktree(repo: Path, worktree: Path):
+    """Lock ``worktree`` for this loop, or stop when another loop holds it (#14996).
+
+    Two loops in one worktree check out their branches in the same folder. Then each
+    session commits onto the other loop's branch. The lock is a ``flock`` on a file in
+    the main repository's ``.git``, so ``git clean`` in the worktree does not remove it.
+    The operating system releases it when the loop's process ends.
+
+    Args:
+        repo: The main repository (:func:`loop_worktree`).
+        worktree: The loop's worktree.
+
+    Returns:
+        The open lock file. Keep it open while the loop runs, and close it after.
+
+    Raises:
+        click.ClickException: Another loop runs in ``worktree``.
+    """
+    import fcntl
+    import hashlib
+
+    name = hashlib.sha256(str(worktree.resolve()).encode()).hexdigest()[:12]
+    handle = open(repo / ".git" / f"oi-loop-{name}.lock", "w")  # noqa: SIM115  # held while it runs
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        raise click.ClickException(
+            f"another loop runs in {worktree}: give this one its own with --worktree"
+        ) from None
+    return handle
 
 
 def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
