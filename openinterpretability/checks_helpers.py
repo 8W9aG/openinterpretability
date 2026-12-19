@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from openinterpretability.builder.wiki import _read_front_matter, archive_path
+from openinterpretability.core.evidence import EvidenceMissing, EvidenceRateLimited
 from openinterpretability.core.paths import PRIORITIES_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.page_checks import front_matter_problems
@@ -99,9 +100,8 @@ def _check_records(wiki_dir: Path, report: CheckReport, scope: set[Path] | None 
         return
     for path in _chosen(sorted(root.rglob("*.json")), scope):
         report.records += 1
-        record = _load(path)
+        record = _load(path, report)
         if record is None:
-            report.add(path, "invalid experiment record")
             continue
         if record.verdict is None:
             report.add(
@@ -244,13 +244,28 @@ def _check_pages(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = 
             report.add(sig, f"signature for a missing record {sig.with_suffix('').name}")
 
 
-def _load(path: Path) -> AuditRecord | None:
-    """Load and validate an ``AuditRecord`` from ``path``, or return None if invalid.
+def _load(path: Path, report: CheckReport | None = None) -> AuditRecord | None:
+    """Load and validate an ``AuditRecord`` from ``path``, or return None if it can't be read.
 
     Args:
         path: Path to the JSON experiment record.
+        report: Report that gets the reason for a None, or None to leave it out.
+
+    Returns:
+        The record, or None when it is invalid or its evidence is missing.
+
+    Raises:
+        EvidenceRateLimited: The dataset refuses downloads. That says nothing about the
+            record, and the next record would get the same answer.
     """
     try:
         return AuditRecord.model_validate_json(path.read_bytes())
     except ValidationError:
-        return None
+        problem = "invalid experiment record"
+    except EvidenceRateLimited:
+        raise
+    except EvidenceMissing as error:
+        problem = str(error)
+    if report is not None:
+        report.add(path, problem)
+    return None

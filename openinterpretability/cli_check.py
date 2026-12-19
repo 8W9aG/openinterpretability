@@ -24,7 +24,8 @@ def check(wiki_dir, base_ref):
 
     Raises:
         SystemExit: A record or a page has a problem. The exit code is 1.
-        click.ClickException: Git can't diff against ``base_ref``.
+        click.ClickException: Git can't diff against ``base_ref``, or Hugging Face's rate
+            limit stops the download of evidence.
 
     Examples:
         >>> from click.testing import CliRunner
@@ -37,6 +38,7 @@ def check(wiki_dir, base_ref):
     import subprocess
 
     from openinterpretability.checks import check_registry
+    from openinterpretability.core.evidence import EvidenceRateLimited
 
     try:
         report = check_registry(wiki_dir, base_ref=base_ref)
@@ -45,6 +47,8 @@ def check(wiki_dir, base_ref):
             f"can't diff against {base_ref} ({error.stderr.strip()}). "
             "Fetch the ref, or run `open-interpretability check` to check every record."
         ) from error
+    except EvidenceRateLimited as error:
+        raise click.ClickException(f"the check did not finish. {error}") from error
     in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
     for problem in report.problems:
         if in_actions:
