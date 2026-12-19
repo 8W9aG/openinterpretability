@@ -51,6 +51,32 @@ jobs:
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Repository size against its budget (warns only)
         run: python3 scripts/repo_size.py
+      - name: Whether the check reads every record
+        # It does on main, and on a PR that changes a file outside the wiki (checks_helpers.py,
+        # _scope). A wrong answer here costs time only, never a wrong result.
+        id: scope
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ] &&
+            git diff --quiet "origin/$BASE_REF...HEAD" -- . ':!wiki' ':!priorities'; then
+            echo "all=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "all=true" >> "$GITHUB_OUTPUT"
+          fi
+          cache=$(make -s cache-dir)
+          echo "CACHE_DIR=${cache/#$HOME/\~}" >> "$GITHUB_ENV"
+      - name: Restore the project's cache
+        # Read-only restore of main's deploy cache (deploy.yml), which holds the published
+        # evidence blobs. Without it, the check asks Hugging Face for about 12,000 blobs with
+        # no token, and a rate limit (HTTP 429) failed the job (#14877). Each read checks the
+        # blob's hash, so the cache can't change a result.
+        if: steps.scope.outputs.all == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ env.CACHE_DIR }}
+          key: deploy-cache-
+          restore-keys: deploy-cache-
       - name: Evidence of records that merged before the deploy published it
         # The deploy on main publishes a merged record's blobs (`evidence publish`). Until
         # then, its evidence branch holds them, so a check that reads that record works.
