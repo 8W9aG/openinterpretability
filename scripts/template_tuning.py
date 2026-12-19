@@ -10,8 +10,8 @@ each pole's base-to-instruct correlation on a plain sample and on a chat sample.
 each pole's mean strength on the template's own tokens too. It writes no record.
 
 Three readings follow up the paper (#6285). The plain sample's windows are read again, each
-as one user turn of the template, for a correlation whose only difference from the plain one
-is the template. The pole's maximum on those windows inside the template, over its maximum on
+as one user turn of the template. The template is then the only difference from the plain
+correlation. The pole's maximum on those windows inside the template, over its maximum on
 plain text, sets a second scale for each model. The probes are read inside the template again
 with that scale, in the conditions ``base_chat_tset`` and ``instruct_chat_tset``. ``--slugs``
 reads only the poles of an earlier run's file.
@@ -234,6 +234,37 @@ def only(records: list, slugs: Path | None) -> list:
     return [r for r in records if r.submission.identifier.slug in keep]
 
 
+def pole_row(base, instruct, render, record, stats: dict) -> dict:
+    """The ``pole`` row of one record: its readings in each of :data:`CONDITIONS`.
+
+    Args:
+        base: The base model's runner.
+        instruct: The instruct model's runner.
+        render: The tokenizer whose chat template renders each probe.
+        record: The VERIFIED record.
+        stats: The pole's ``ratio`` and ``pearson`` from ``sample_stats``, with the values of
+            :func:`matched_stats` and :func:`chat_stats`. A scale that is None or 0 reads
+            as 1, the base model's own scale on plain text.
+
+    Returns:
+        The row.
+    """
+    ident = record.submission.identifier
+    ratio = stats["ratio"] or 1.0
+    in_base, in_instruct = stats["tset_base"] or 1.0, stats["tset_instruct"] or 1.0
+    return {
+        "table": "pole", "slug": ident.slug, "layer": ident.layer, "pole": ident.pole,
+        "base_plain": readings(base, record),
+        "base_chat": readings(base, record, 1.0, chat=True, template=render),
+        "instruct_plain": readings(instruct, record, ratio),
+        "instruct_chat": readings(instruct, record, ratio, chat=True, template=render),
+        "base_chat_tset": readings(base, record, in_base, chat=True, template=render),
+        "instruct_chat_tset": readings(instruct, record, in_instruct, chat=True, template=render),
+        "ratio": stats["ratio"], "pearson_plain": stats["pearson"],
+        **{k: v for k, v in stats.items() if k not in ("ratio", "pearson")},
+    }  # fmt: skip
+
+
 @click.command()
 @click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
@@ -279,24 +310,11 @@ def main(wiki_dir: Path, out: Path, device: str, base_name: str, corpus: str,
     rows = []
     begun = time.monotonic()
     for i, record in enumerate(records, 1):
-        ident = record.submission.identifier
-        ratio = plain[ident.slug]["ratio"] or 1.0
-        tset = matched[ident.slug]
-        rows.append({
-            "table": "pole", "slug": ident.slug, "layer": ident.layer, "pole": ident.pole,
-            "base_plain": readings(base, record),
-            "base_chat": readings(base, record, 1.0, chat=True, template=render),
-            "instruct_plain": readings(instruct, record, ratio),
-            "instruct_chat": readings(instruct, record, ratio, chat=True, template=render),
-            "base_chat_tset": readings(base, record, tset["tset_base"] or 1.0, chat=True,
-                                       template=render),
-            "instruct_chat_tset": readings(instruct, record, tset["tset_instruct"] or 1.0,
-                                           chat=True, template=render),
-            "ratio": plain[ident.slug]["ratio"], "pearson_plain": plain[ident.slug]["pearson"],
-            **chat[ident.slug], **tset,
-        })  # fmt: skip
+        slug = record.submission.identifier.slug
+        stats = {**plain[slug], **matched[slug], **chat[slug]}
+        rows.append(pole_row(base, instruct, render, record, stats))
         each = (time.monotonic() - begun) / i
-        progress(f"pole {i}/{len(records)} {ident.slug}: {each:.1f}s a pole, "
+        progress(f"pole {i}/{len(records)} {slug}: {each:.1f}s a pole, "
                  f"{each * (len(records) - i) / 60:.1f} min left", started)  # fmt: skip
     head = summary(rows, base_name)
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -190,3 +190,29 @@ def test_only_keeps_the_poles_of_an_earlier_results_file(tmp_path):
     )
     assert script.only(records, None) == records
     assert script.only(records, earlier) == records[:1]
+
+
+def test_pole_row_reads_each_condition_at_its_own_scale(monkeypatch):
+    script = _script()
+    calls = []
+
+    def fake(runner, record, scale_factor=1.0, chat=False, template=None):
+        calls.append((runner, scale_factor, chat, template))
+        return len(calls)
+
+    monkeypatch.setattr(script, "readings", fake)
+    record = _records("positive")[0]
+    stats = {"ratio": 0.5, "pearson": 0.9, "pearson_matched": 0.8, "tset_base": 0.25,
+             "tset_instruct": None, "pearson_chat": 0.7}  # fmt: skip
+    row = script.pole_row("B", "I", "R", record, stats)
+    assert calls == [
+        ("B", 1.0, False, None), ("B", 1.0, True, "R"), ("I", 0.5, False, None),
+        ("I", 0.5, True, "R"), ("B", 0.25, True, "R"), ("I", 1.0, True, "R"),
+    ]  # fmt: skip
+    assert [row[c] for c in script.CONDITIONS] == [1, 2, 3, 4, 5, 6]
+    assert row["ratio"] == 0.5 and row["pearson_plain"] == 0.9 and "pearson" not in row
+    assert row["pearson_matched"] == 0.8 and row["tset_instruct"] is None
+    assert row["slug"] == "M/L1/N2-positive" and row["layer"] == 1 and row["table"] == "pole"
+    calls.clear()
+    script.pole_row("B", "I", "R", record, {**stats, "ratio": None, "tset_base": 0.0})
+    assert calls[2][1] == 1.0 and calls[4][1] == 1.0  # no scale reads at the base scale

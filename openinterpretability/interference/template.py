@@ -80,7 +80,7 @@ def window_sample(render, tokenizer, batches: Sequence[torch.Tensor]) -> list[di
     """Each window of the plain sample as one user turn of the template (#6285).
 
     The plain sample (``keep.sample_windows``) and this sample then hold the same text in
-    the same contexts, so that the template is the only difference between them. Each
+    the same contexts. So the template is the only difference between them. Each
     window is decoded to text and tokenized again inside the turn. So a window's first or
     last token can differ from the plain window's.
 
