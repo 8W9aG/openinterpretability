@@ -68,6 +68,13 @@ def test_every_public_function_has_a_doctest_or_is_listed():
     assert not new, f"write a doctest (see the commenting skill): {new[:10]}"
 
 
+def test_no_example_is_skipped():
+    skip = "doctest: " + "+SKIP"
+    files = (path for package in PACKAGES for path in package.rglob("*.py"))
+    found = [path.name for path in files if skip in path.read_text(encoding="utf-8")]
+    assert not found, f"run the example or list the function as exempt: {found}"
+
+
 def test_a_new_undocumented_function_is_found():
     shown = 'def shown():\n    """Shown.\n\n    >>> 1\n    1\n    """\n'
     plain = 'def plain():\n    """No."""\n'
