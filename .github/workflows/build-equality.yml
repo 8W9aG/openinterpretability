@@ -4,8 +4,9 @@ name: Build equality
 # unit's inputs changed (#13791). A missed input would leave an old page live with no error.
 # Each night this job builds main twice on the deploy's cache: once with the cache, as the
 # deploy does, and once with --full. Then it requires the two builds to be byte-equal
-# (`make build-equality`). It does not save the cache, so the deploy's cache stays as the
-# deploy left it.
+# (`make build-equality`). The two builds make no search index: the comparison skips it, and
+# Pagefind on the full site used all of the runner's memory (#14882). It does not save the
+# cache, so the deploy's cache stays as the deploy left it.
 
 on:
   schedule:
@@ -24,7 +25,7 @@ jobs:
   equality:
     name: Incremental build equals full build
     runs-on: ubuntu-latest
-    # Two builds of about 20 minutes each on this runner, and the install.
+    # Two builds of about 17 minutes each on this runner, and the install.
     timeout-minutes: 90
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}  # read-only, for what the build downloads
