@@ -61,6 +61,9 @@ def explanation_view(scores, scale: float) -> dict | None:
     Args:
         scores: The verdict's ``ExplanationScores`` object, or None.
         scale: The pole's maximum scan activation used to normalize token heat.
+
+    Returns:
+        The scores, the windows of each task and the outcome counts, or ``None``.
     """
     if scores is None:
         return None

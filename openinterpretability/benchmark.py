@@ -20,34 +20,33 @@ from __future__ import annotations
 
 import hashlib
 import json
-import random
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from openinterpretability.benchmark_helpers import (
-    _bootstrap,
     _check_test_labels,
-    _class_rate,
     _eligible,
     _explanation,
     _manifest,
-    _mean,
     _unit,
     _unit_probes,
 )
-from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
-from openinterpretability.core.stats import balanced_accuracy
+from openinterpretability.benchmark_scores import (  # noqa: F401  (re-exported)
+    CHANCE,
+    LISTED_ALL_SHARE,
+    score,
+    shuffled,
+    summarize,
+    unit_score,
+)
+from openinterpretability.core.schemas import AuditRecord
 
 NAME = "openinterpretability-explainer-benchmark"
 LICENSE = "CC-BY-4.0"  # the records' licence (wiki/LICENSE.md)
 TEST_FRACTION = 0.2
 MIN_PER_CLASS = 3  # active and inactive probes a unit needs, so that both rates exist
 PROBE_KINDS = ("hard_negative", "positive_holdout")
-CHANCE = 0.5  # the score of a unit that has no explanation
-# A unit whose judge listed this share of its texts or more is flagged (issue #3303). An
-# injection that makes the judge list every text would look like that.
-LISTED_ALL_SHARE = 0.9
 BOOTSTRAP_SAMPLES = 2000
 
 MANIFEST = "manifest.json"
@@ -83,6 +82,15 @@ def split_of(slug: str, version: str, test_fraction: float = TEST_FRACTION) -> s
         slug: Canonical unit slug to hash into a split.
         version: Benchmark version string used as the hash salt.
         test_fraction: Target share of units routed to the test split.
+
+    Returns:
+        The split's name.
+
+    Examples:
+        >>> split_of("m/L0/N1-positive", "v1", test_fraction=0.0)
+        'dev'
+        >>> split_of("m/L0/N1-positive", "v1", test_fraction=1.0)
+        'test'
     """
     digest = hashlib.sha256(f"{version}:{slug}".encode()).hexdigest()
     return "test" if int(digest[:8], 16) / 0x1_0000_0000 < test_fraction else "dev"
@@ -102,6 +110,18 @@ def ordered(units: Iterable[Unit], order: str, version: str) -> list[Unit]:
         units: Benchmark units to order.
         order: Sort mode, either ``"slug"`` or ``"shuffled"``.
         version: Benchmark version string used as the hash salt for ``"shuffled"``.
+
+    Returns:
+        The units, as a new list.
+
+    Raises:
+        ValueError: ``order`` is not in :data:`ORDERS`.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> units = [SimpleNamespace(unit="b"), SimpleNamespace(unit="a")]
+        >>> [u.unit for u in ordered(units, "slug", "v1")]
+        ['a', 'b']
     """
     if order not in ORDERS:
         raise ValueError(f"unknown order {order!r}; use one of {', '.join(ORDERS)}")
@@ -127,6 +147,17 @@ def probe_labels(record: AuditRecord) -> list[tuple[str, bool, str]]:
 
     Args:
         record: Reviewed audit record supplying measured adversarial probes.
+
+    Returns:
+        One tuple for each probe.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> probe = SimpleNamespace(kind="hard_negative", measured=True, expected_active=False,
+        ...                         passed=False, prompt="in May")
+        >>> verdict = SimpleNamespace(adversarial_test_results=[probe])
+        >>> probe_labels(SimpleNamespace(verdict=verdict))
+        [('in May', True, 'hard_negative')]
     """
     rows = []
     for r in record.verdict.adversarial_test_results:
@@ -163,6 +194,14 @@ def freeze(
         version: Version identifier of the benchmark to freeze.
         test_fraction: Target share of eligible units assigned to the test split.
         min_per_class: Minimum active and inactive probe counts required per unit.
+
+    Returns:
+        The version's manifest, units, dev probes and explanations.
+
+    Examples:
+        >>> frozen = freeze([], "v1")
+        >>> frozen.units, frozen.manifest["version"]
+        ([], 'v1')
     """
     by_unit: dict[str, list[AuditRecord]] = {}
     for record in records:
@@ -196,6 +235,12 @@ def write_jsonl(path: Path, rows: Iterable[dict]) -> None:
     Args:
         path: Output JSONL file path to create or overwrite.
         rows: Dictionaries to serialize as one JSON line each.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "rows.jsonl"
+        >>> write_jsonl(path, [{"b": 1, "a": 2}])
+        >>> path.read_text()
+        '{"a": 2, "b": 1}\\n'
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     text = "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows)
@@ -207,6 +252,15 @@ def read_jsonl(path: Path) -> list[dict]:
 
     Args:
         path: JSONL file path to read.
+
+    Returns:
+        The objects, in file order.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "rows.jsonl"
+        >>> write_jsonl(path, [{"a": 1}, {"a": 2}])
+        >>> read_jsonl(path)
+        [{'a': 1}, {'a': 2}]
     """
     from openinterpretability.corpus import jsonl_lines
 
@@ -219,6 +273,12 @@ def write(frozen: Frozen, out_dir: Path) -> None:
     Args:
         frozen: Frozen benchmark bundle returned by :func:`freeze`.
         out_dir: Directory where the manifest, units, probes, and explanations are written.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> write(freeze([], "v1"), tmp)
+        >>> sorted(path.name for path in tmp.iterdir())
+        ['dev', 'manifest.json', 'test', 'units.jsonl']
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     write_manifest(out_dir, frozen.manifest)
@@ -234,6 +294,12 @@ def write_manifest(out_dir: Path, manifest: dict) -> None:
     Args:
         out_dir: Benchmark version directory receiving ``manifest.json``.
         manifest: Manifest dictionary to serialize with sorted keys.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> write_manifest(tmp, {"version": "v1"})
+        >>> (tmp / MANIFEST).read_text()
+        '{\\n  "version": "v1"\\n}\\n'
     """
     text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
     (out_dir / MANIFEST).write_bytes(text.encode())
@@ -244,6 +310,15 @@ def read_manifest(bench_dir: Path) -> dict:
 
     Args:
         bench_dir: Benchmark version directory containing ``manifest.json``.
+
+    Returns:
+        The manifest.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> write_manifest(tmp, {"version": "v1"})
+        >>> read_manifest(tmp)
+        {'version': 'v1'}
     """
     return json.loads((Path(bench_dir) / MANIFEST).read_bytes())
 
@@ -253,6 +328,16 @@ def read_units(bench_dir: Path) -> dict[str, Unit]:
 
     Args:
         bench_dir: Benchmark version directory containing ``units.jsonl``.
+
+    Returns:
+        Each unit, keyed by its slug.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> unit = Unit("m/L0/N1-positive", "m", None, 0, 1, "positive", "dev")
+        >>> write_jsonl(tmp / UNITS, [unit.__dict__])
+        >>> read_units(tmp) == {"m/L0/N1-positive": unit}
+        True
     """
     return {row["unit"]: Unit(**row) for row in read_jsonl(Path(bench_dir) / UNITS)}
 
@@ -262,6 +347,15 @@ def labels_sha256(path: Path) -> str:
 
     Args:
         path: Path to the labels file to hash.
+
+    Returns:
+        The hex digest.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "labels.jsonl"
+        >>> _ = path.write_bytes(b"")
+        >>> labels_sha256(path)[:8]
+        'e3b0c442'
     """
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -275,6 +369,17 @@ def seal(bench_dir: Path, labels_path: Path) -> dict:
     Args:
         bench_dir: Benchmark version directory whose manifest is updated.
         labels_path: Path to the private test-labels JSONL file to validate and sort.
+
+    Returns:
+        The new manifest.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> labels = tmp / "labels.jsonl"
+        >>> write_jsonl(labels, [])
+        >>> write(freeze([], "v1"), tmp / "v1")
+        >>> seal(tmp / "v1", labels)["test_labels_sha256"] == labels_sha256(labels)
+        True
     """
     units = read_units(bench_dir)
     manifest = read_manifest(bench_dir)
@@ -296,6 +401,18 @@ def load_labels(bench_dir: Path, split: str, labels_path: Path | None) -> dict[s
         bench_dir: Benchmark version directory holding the manifest and dev probes.
         split: Split name to load (``"dev"`` or ``"test"``).
         labels_path: Path to the sealed private test-labels file, or ``None`` for dev.
+
+    Returns:
+        Each unit's probes, keyed by its slug.
+
+    Raises:
+        ValueError: The test labels are not sealed, not given, or not the sealed ones.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> write_jsonl(tmp / DEV_PROBES, [{"unit": "a", "text": "in May"}])
+        >>> load_labels(tmp, "dev", None)
+        {'a': [{'text': 'in May', 'unit': 'a'}]}
     """
     if split == "dev":
         rows = read_jsonl(Path(bench_dir) / DEV_PROBES)
@@ -312,119 +429,3 @@ def load_labels(bench_dir: Path, split: str, labels_path: Path | None) -> dict[s
     for row in rows:
         by_unit.setdefault(row["unit"], []).append(row)
     return by_unit
-
-
-def shuffled(probes: Sequence[dict], slug: str) -> list[dict]:
-    """``probes`` in an order fixed by ``slug``, so that no label shows in the order.
-
-    Args:
-        probes: Probe dictionaries for one unit.
-        slug: Unit slug used to seed the deterministic shuffle.
-    """
-    out = sorted(probes, key=lambda p: p["text"])
-    random.Random(slug).shuffle(out)
-    return out
-
-
-def unit_score(
-    probes: Sequence[dict], predicted: Sequence[bool], cluster_threshold: float
-) -> dict[str, float | int | None]:
-    """Balanced accuracy of ``predicted`` against the probes' labels.
-
-    Near-duplicate probes count once, as in the review (docs/PROTOCOL.md §4). The row also
-    gives ``listed_share``, the share of texts that the judge listed (issue #3303).
-
-    Args:
-        probes: Measured probe rows for one unit, aligned with ``predicted``.
-        predicted: Judge active/inactive predictions aligned with ``probes``.
-        cluster_threshold: Similarity threshold for collapsing near-duplicate probes.
-    """
-    inactive = _class_rate(probes, predicted, False, cluster_threshold)
-    active = _class_rate(probes, predicted, True, cluster_threshold)
-    return {
-        "balanced_accuracy": round(balanced_accuracy(inactive, active), 6),
-        "listed_share": round(sum(predicted) / len(predicted), 6) if predicted else None,
-        "specificity": None if inactive.rate is None else round(inactive.rate, 6),
-        "sensitivity": None if active.rate is None else round(active.rate, 6),
-        "active_probes": active.raw,
-        "inactive_probes": inactive.raw,
-    }
-
-
-def summarize(
-    rows: Sequence[dict], units: Sequence[Unit], seed: int = 0, split_units: int | None = None
-) -> dict:
-    """The split's score: mean balanced accuracy over every unit, chance where missing.
-
-    A unit without an explanation scores :data:`CHANCE`, so leaving hard units out does not
-    raise the mean. The interval is a bootstrap over units. ``split_units`` is the size of
-    the whole split, when ``units`` are only part of it.
-
-    ``listed_nearly_all`` names the units whose judge listed at least
-    :data:`LISTED_ALL_SHARE` of the texts. An explanation that tells the judge to list
-    every text would look like that. Rows from before ``listed_share`` existed are skipped.
-
-    Args:
-        rows: Per-unit score dictionaries returned by :func:`score`.
-        units: Benchmark units evaluated in this summary.
-        seed: Random seed for the bootstrap confidence interval.
-        split_units: Total unit count of the full split, or ``None`` to use ``len(units)``.
-    """
-    scored = {r["unit"]: r["balanced_accuracy"] for r in rows}
-    values = [scored.get(u.unit, CHANCE) for u in units]
-    summary = {
-        "units": len(units),
-        "explained": sum(u.unit in scored for u in units),
-        "mean_balanced_accuracy": _mean(values),
-        "ci95": _bootstrap(values, seed),
-        "per_model": {},
-        "split_units": len(units) if split_units is None else split_units,
-        "listed_nearly_all": sorted(
-            r["unit"] for r in rows if (r.get("listed_share") or 0) >= LISTED_ALL_SHARE
-        ),
-    }
-    for model in sorted({u.model for u in units}):
-        mine = [scored.get(u.unit, CHANCE) for u in units if u.model == model]
-        summary["per_model"][model] = {"units": len(mine), "mean_balanced_accuracy": _mean(mine)}
-    return summary
-
-
-def score(
-    probes_by_unit: dict[str, list[dict]],
-    explanations: dict[str, str],
-    judge: Callable[[str, str, list[str]], list[bool] | None],
-    *,
-    done: dict[str, dict] | None = None,
-    cluster_threshold: float = ReviewPolicy().probe_cluster_threshold,
-    on_row: Callable[[dict], None] | None = None,
-) -> list[dict]:
-    """Score each explained unit; ``judge(unit, explanation, texts)`` says which texts fire.
-
-    Units in ``done`` (from an earlier, interrupted run) are not judged again. A judge that
-    has no answer yet returns ``None``. Then the unit is left out of the rows, and a later
-    run scores it.
-
-    Args:
-        probes_by_unit: Mapping from unit slug to measured probe dictionaries.
-        explanations: Mapping from unit slug to the explanation text to judge.
-        judge: Callable taking ``(slug, explanation, texts)`` and returning predictions or ``None``.
-        done: Previously scored rows keyed by unit slug to reuse without re-judging.
-        cluster_threshold: Similarity threshold for collapsing near-duplicate probes.
-        on_row: Optional callback invoked with each newly scored row.
-    """
-    rows = []
-    for slug in sorted(probes_by_unit):
-        if slug not in explanations:
-            continue
-        if done and slug in done:
-            rows.append(done[slug])
-            continue
-        probes = shuffled(probes_by_unit[slug], slug)
-        predicted = judge(slug, explanations[slug], [p["text"] for p in probes])
-        if predicted is None:
-            continue
-        row = {"unit": slug, **unit_score(probes, predicted, cluster_threshold)}
-        rows.append(row)
-        if on_row:
-            on_row(row)
-    return rows

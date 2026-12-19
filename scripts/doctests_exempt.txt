@@ -433,3 +433,7 @@ openinterpretability/reproduce.py::reproduce_record  needs a model runner and a 
 openinterpretability/concept_map.py::clusters  needs the optional map extra; tests/test_concept_map.py runs it
 openinterpretability/concept_map.py::layout  needs the optional map extra, and UMAP is slow to load; tests/test_concept_map.py runs it
 openinterpretability/checks.py::changed_records  reads this repository's git history; tests/test_reproduce.py runs it in a temporary repo
+openinterpretability/signing.py::sign_record  signs with an SSH key; tests/test_signing.py runs it with a temporary key
+openinterpretability/signing.py::configure_git_signing  changes a worktree's git config; tests/test_signing.py runs it in a temporary repo
+openinterpretability/signing.py::landing_times  reads git history; tests/test_signing.py runs it in a temporary repo
+openinterpretability/builder/compiler.py::compile_site  builds the whole site; tests/test_compiler.py runs it on a small registry
