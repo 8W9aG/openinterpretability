@@ -1,1 +1,0 @@
-- The page cache hashes each record with pydantic's own JSON, not a walk over the record in Python. On 1,766 Qwen2.5-0.5B units, the keys took 4.6 s, not 82.8 s, and no tree of each record stays in memory. After each model's unit pages, `build` prints how many units the cache kept and how many rendered (#13791).
