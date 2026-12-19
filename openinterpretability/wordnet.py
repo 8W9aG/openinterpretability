@@ -25,10 +25,13 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from functools import cache
-from typing import Protocol
 
 from openinterpretability.core.examples import ActivatingExample
+from openinterpretability.wordnet_lexicon import (  # noqa: F401  (re-exported)
+    Lexicon,
+    WordNet,
+    lexicon,
+)
 
 MAX_SENSES = 3  # noun senses of a word that count, most frequent first
 MIN_LENGTH = 3  # shorter words ("a", "is") match unrelated abbreviations
@@ -38,176 +41,6 @@ MAX_GROUPS = 4
 MAX_LISTED = 8  # holdouts, siblings and other senses given to the reviewer
 MAX_GLOSS = 80  # characters of a gloss given to the reviewer
 WORD = re.compile(r"[^\W\d_]+")
-
-
-class Lexicon(Protocol):
-    """The parts of WordNet that this module reads. Synsets are named ``"city.n.01"``."""
-
-    def has(self, synset: str) -> bool:
-        """Is ``synset`` a noun synset in WordNet?
-
-        Args:
-            synset: WordNet synset name.
-        """
-        ...
-
-    def senses(self, word: str) -> list[str]:
-        """The noun synsets of ``word``, most frequent first.
-
-        Args:
-            word: English word to look up.
-        """
-        ...
-
-    def hypernyms(self, synset: str) -> list[str]:
-        """The direct hypernyms of ``synset``, instance hypernyms included.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        ...
-
-    def hyponyms(self, synset: str) -> list[str]:
-        """The direct hyponyms of ``synset``, instance hyponyms included.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        ...
-
-    def lemma(self, synset: str) -> str:
-        """The first lemma of ``synset``, with spaces (``"body part"``).
-
-        Args:
-            synset: WordNet synset name.
-        """
-        ...
-
-    def depth(self, synset: str) -> int:
-        """The length of the shortest hypernym path from ``synset`` to the root.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        ...
-
-    def gloss(self, synset: str) -> str:
-        """The definition of ``synset``.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        ...
-
-    def count(self, synset: str) -> int:
-        """How often the lemmas of ``synset`` occur in WordNet's tagged corpus.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        ...
-
-
-class WordNet:
-    """:class:`Lexicon` over NLTK's WordNet.
-
-    Args:
-        wn: Loaded NLTK WordNet corpus reader.
-    """
-
-    def __init__(self, wn) -> None:
-        self.wn = wn
-
-    def has(self, synset: str) -> bool:
-        """Is ``synset`` a noun synset in WordNet?
-
-        Args:
-            synset: WordNet synset name.
-        """
-        from nltk.corpus.reader.wordnet import WordNetError
-
-        try:
-            return self.wn.synset(synset).pos() == self.wn.NOUN
-        except (ValueError, WordNetError):  # a malformed name, or no such synset
-            return False
-
-    def senses(self, word: str) -> list[str]:
-        """The noun synsets of ``word``, most frequent first.
-
-        Args:
-            word: English word to look up.
-        """
-        return [s.name() for s in self.wn.synsets(word, pos=self.wn.NOUN)]
-
-    def hypernyms(self, synset: str) -> list[str]:
-        """The direct hypernyms of ``synset``, instance hypernyms included.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        s = self.wn.synset(synset)
-        return [h.name() for h in s.hypernyms() + s.instance_hypernyms()]
-
-    def hyponyms(self, synset: str) -> list[str]:
-        """The direct hyponyms of ``synset``, instance hyponyms included.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        s = self.wn.synset(synset)
-        return [h.name() for h in s.hyponyms() + s.instance_hyponyms()]
-
-    def lemma(self, synset: str) -> str:
-        """The first lemma of ``synset``, with spaces (``"body part"``).
-
-        Args:
-            synset: WordNet synset name.
-        """
-        return self.wn.synset(synset).lemma_names()[0].replace("_", " ")
-
-    def depth(self, synset: str) -> int:
-        """The length of the shortest hypernym path from ``synset`` to the root.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        return self.wn.synset(synset).min_depth()
-
-    def gloss(self, synset: str) -> str:
-        """The definition of ``synset``.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        return self.wn.synset(synset).definition()
-
-    def count(self, synset: str) -> int:
-        """How often the lemmas of ``synset`` occur in WordNet's tagged corpus.
-
-        Args:
-            synset: WordNet synset name.
-        """
-        return sum(lemma.count() for lemma in self.wn.synset(synset).lemmas())
-
-
-@cache
-def lexicon() -> Lexicon | None:
-    """WordNet, downloaded by NLTK on first use, or ``None`` if it can't be had."""
-    try:
-        import nltk
-        from nltk.corpus import wordnet as wn
-    except ImportError:
-        return None
-    try:
-        wn.ensure_loaded()
-    except LookupError:
-        if not nltk.download("wordnet", quiet=True):
-            return None
-        try:
-            wn.ensure_loaded()
-        except LookupError:
-            return None
-    return WordNet(wn)
 
 
 @dataclass(frozen=True)
@@ -238,6 +71,20 @@ def peak_word(ex: ActivatingExample) -> str | None:
 
     Args:
         ex: Activating example holding tokens and peak token index.
+
+    Returns:
+        The word, or ``None``.
+
+    Examples:
+        >>> example = ActivatingExample(
+        ...     text="a black cat",
+        ...     tokens=["a", " black", " c", "at"],
+        ...     activations=[0.0, 0.0, 1.0, 0.0],
+        ...     max_activation=1.0,
+        ...     max_token_index=2,
+        ... )
+        >>> peak_word(example)
+        'cat'
     """
     peak = ex.max_token_index
     lo, hi = max(0, peak - 8), min(len(ex.tokens), peak + 8)
@@ -255,6 +102,20 @@ def peak_words(examples: Sequence[ActivatingExample]) -> list[str]:
 
     Args:
         examples: Activating examples to extract distinct peak words from.
+
+    Returns:
+        The words.
+
+    Examples:
+        >>> example = ActivatingExample(
+        ...     text="a black cat",
+        ...     tokens=["a", " black", " c", "at"],
+        ...     activations=[0.0, 0.0, 1.0, 0.0],
+        ...     max_activation=1.0,
+        ...     max_token_index=2,
+        ... )
+        >>> peak_words([example, example])
+        ['cat']
     """
     words = (peak_word(ex) for ex in examples)
     return list(dict.fromkeys(w for w in words if w and len(w) >= MIN_LENGTH))
@@ -266,6 +127,16 @@ def ancestors(lex: Lexicon, synset: str) -> set[str]:
     Args:
         lex: WordNet lexicon interface.
         synset: Starting WordNet synset name.
+
+    Returns:
+        The synsets' names.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> up = {"cat.n.01": ["pet.n.01"], "dog.n.01": ["pet.n.01"], "pet.n.01": ["animal.n.01"]}
+        >>> lex = SimpleNamespace(hypernyms=lambda s: up.get(s, []))
+        >>> sorted(ancestors(lex, "cat.n.01"))
+        ['animal.n.01', 'cat.n.01', 'pet.n.01']
     """
     seen, todo = set(), [synset]
     while todo:
@@ -286,6 +157,21 @@ def categorise(words: Sequence[str], lex: Lexicon) -> Categories:
     Args:
         words: Peak words to group under shared WordNet noun synsets.
         lex: WordNet lexicon interface.
+
+    Returns:
+        The words found in WordNet, those that are not, and the categories.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> lex = SimpleNamespace(
+        ...     senses=lambda word: [] if word == "xyz" else ["pet.n.01"],
+        ...     hypernyms=lambda s: [],
+        ...     depth=lambda s: 5,
+        ...     lemma=lambda s: "pet",
+        ... )
+        >>> found = categorise(["cat", "dog", "xyz", "hamster"], lex)
+        >>> found.missing, [(g.lemma, g.words) for g in found.groups]
+        (('xyz',), [('pet', ('cat', 'dog', 'hamster'))])
     """
     under: dict[str, set[str]] = {}
     known, missing = [], []
@@ -320,6 +206,13 @@ def format_for_proposer(examples: Sequence[ActivatingExample], lex: Lexicon | No
     Args:
         examples: Top activating examples for the unit.
         lex: WordNet lexicon interface, or ``None`` when unavailable.
+
+    Returns:
+        The note.
+
+    Examples:
+        >>> format_for_proposer([], None)  # without WordNet
+        ''
     """
     if lex is None:
         return ""
@@ -351,6 +244,16 @@ def descendants(lex: Lexicon, synset: str) -> list[str]:
     Args:
         lex: WordNet lexicon interface.
         synset: Parent WordNet synset name.
+
+    Returns:
+        The synsets' names.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> down = {"animal.n.01": ["pet.n.01"], "pet.n.01": ["cat.n.01", "dog.n.01"]}
+        >>> lex = SimpleNamespace(hyponyms=lambda s: down.get(s, []))
+        >>> descendants(lex, "animal.n.01")
+        ['pet.n.01', 'cat.n.01', 'dog.n.01']
     """
     seen, todo, found = set(), list(lex.hyponyms(synset)), []
     for s in todo:
@@ -373,6 +276,16 @@ def ranked_lemmas(
         synsets: Candidate synsets to extract lemmas from.
         exclude: Lower-case words to omit from the output.
         limit: Maximum number of lemmas to return.
+
+    Returns:
+        At most ``limit`` lemmas.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> counts = {"cat": 9, "dog": 5, "fox": 1}
+        >>> lex = SimpleNamespace(lemma=lambda s: s, count=counts.get)
+        >>> ranked_lemmas(lex, ["fox", "cat", "dog"], exclude={"dog"}, limit=2)
+        ['cat', 'fox']
     """
     lemmas: dict[str, int] = {}
     for s in synsets:
@@ -392,6 +305,20 @@ def holdouts(
         synset: Target category synset name.
         exclude: Lower-case words to omit from the holdout list.
         limit: Maximum number of holdout lemmas to return.
+
+    Returns:
+        At most ``limit`` lemmas.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> down = {"animal.n.01": ["pet.n.01"], "pet.n.01": ["cat.n.01", "dog.n.01"]}
+        >>> lex = SimpleNamespace(
+        ...     hyponyms=lambda s: down.get(s, []),
+        ...     lemma=lambda s: s.split(".")[0],
+        ...     count=lambda s: len(s),
+        ... )
+        >>> holdouts(lex, "pet.n.01", exclude={"cat"})
+        ['dog']
     """
     return ranked_lemmas(lex, descendants(lex, synset), exclude, limit)
 
@@ -402,6 +329,21 @@ def sibling_synsets(lex: Lexicon, synset: str) -> list[str]:
     Args:
         lex: WordNet lexicon interface.
         synset: Target synset whose parent hypernyms give siblings.
+
+    Returns:
+        The synsets' names.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> up = {"cat.n.01": ["pet.n.01"], "dog.n.01": ["pet.n.01"], "pet.n.01": ["animal.n.01"]}
+        >>> down = {"animal.n.01": ["pet.n.01"], "pet.n.01": ["cat.n.01", "dog.n.01"]}
+        >>> lex = SimpleNamespace(
+        ...     hypernyms=lambda s: up.get(s, []),
+        ...     hyponyms=lambda s: down.get(s, []),
+        ...     count=lambda s: len(s),
+        ... )
+        >>> sibling_synsets(lex, "cat.n.01")
+        ['dog.n.01']
     """
     found = {s for parent in lex.hypernyms(synset) for s in lex.hyponyms(parent) if s != synset}
     return sorted(found, key=lambda s: (-lex.count(s), s))
@@ -414,6 +356,22 @@ def siblings(lex: Lexicon, category: Category, limit: int = MAX_LISTED) -> list[
         lex: WordNet lexicon interface.
         category: Category whose sibling synset lemmas to list.
         limit: Maximum number of sibling lemmas to return.
+
+    Returns:
+        At most ``limit`` lemmas.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> up = {"cat.n.01": ["pet.n.01"], "dog.n.01": ["pet.n.01"], "pet.n.01": ["animal.n.01"]}
+        >>> down = {"animal.n.01": ["pet.n.01"], "pet.n.01": ["cat.n.01", "dog.n.01"]}
+        >>> lex = SimpleNamespace(
+        ...     hypernyms=lambda s: up.get(s, []),
+        ...     hyponyms=lambda s: down.get(s, []),
+        ...     lemma=lambda s: s.split(".")[0],
+        ...     count=lambda s: len(s),
+        ... )
+        >>> siblings(lex, Category("cat.n.01", "cat", 3, words=(), outside=()))
+        ['dog']
     """
     return [lex.lemma(s) for s in sibling_synsets(lex, category.synset)][:limit]
 
@@ -432,6 +390,22 @@ def sibling_words(
         synset: Target synset whose siblings supply words.
         exclude: Lower-case words to omit from the output.
         limit: Maximum number of sibling words to return.
+
+    Returns:
+        ``(synsets, words)``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> up = {"cat.n.01": ["pet.n.01"], "dog.n.01": ["pet.n.01"], "pet.n.01": ["animal.n.01"]}
+        >>> down = {"animal.n.01": ["pet.n.01"], "pet.n.01": ["cat.n.01", "dog.n.01"]}
+        >>> lex = SimpleNamespace(
+        ...     hypernyms=lambda s: up.get(s, []),
+        ...     hyponyms=lambda s: down.get(s, []),
+        ...     lemma=lambda s: s.split(".")[0],
+        ...     count=lambda s: len(s),
+        ... )
+        >>> sibling_words(lex, "cat.n.01", exclude=set(), limit=5)
+        (['dog.n.01'], ['dog'])
     """
     near = sibling_synsets(lex, synset)
     queues = [ranked_lemmas(lex, [s, *descendants(lex, s)], exclude, limit) for s in near]
@@ -455,6 +429,19 @@ def other_senses(
         lex: WordNet lexicon interface.
         category: Category whose peak words to check for outside senses.
         limit: Maximum number of ``(word, gloss)`` pairs to return.
+
+    Returns:
+        At most ``limit`` pairs.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> lex = SimpleNamespace(
+        ...     senses=lambda word: ["limb.n.01", "support.n.01"],
+        ...     hypernyms=lambda s: [],
+        ...     gloss=lambda s: "one of the supports of a table",
+        ... )
+        >>> other_senses(lex, Category("limb.n.01", "limb", 5, words=("leg",), outside=()))
+        [('leg', 'one of the supports of a table')]
     """
     out = []
     for word in category.words:
@@ -473,6 +460,13 @@ def format_for_reviewer(examples: Sequence[ActivatingExample], lex: Lexicon | No
     Args:
         examples: Top activating examples for the unit.
         lex: WordNet lexicon interface, or ``None`` when unavailable.
+
+    Returns:
+        The material.
+
+    Examples:
+        >>> format_for_reviewer([], None)  # without WordNet
+        ''
     """
     if lex is None:
         return ""

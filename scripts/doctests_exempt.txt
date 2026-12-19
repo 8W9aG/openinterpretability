@@ -464,3 +464,29 @@ openinterpretability/harness/scan.py::scan_chunks  needs a model runner; tests/t
 openinterpretability/harness/scan.py::scan_neuron  needs a model runner and a tokenizer; tests/test_harness_scan.py runs it on a toy model
 openinterpretability/harness/scan.py::top_activating_examples  needs a model runner and a tokenizer; tests/test_harness_scan.py runs it on a toy model
 openinterpretability/harness/layer_major.py::workers_for  needs a streamed model; tests/test_harness_layer_major.py runs it
+openinterpretability/evidence.py::scan_evidence  needs a model runner; tests/test_evidence.py runs it on a tiny GPT-2
+openinterpretability/evidence.py::load_texts  needs a model runner; tests/test_near_misses.py runs it on a toy model
+openinterpretability/evidence.py::run_scan  needs a model runner; tests/test_evidence.py runs it on a tiny GPT-2
+openinterpretability/evidence.py::scan_provenance  needs a model runner; tests/test_evidence.py runs it on a tiny GPT-2
+openinterpretability/explain.py::unit_means  needs a model runner; tests/test_explain.py runs it on a toy model
+openinterpretability/explain.py::Graph.tensors  needs a model's kept graph; tests/test_explain.py runs it on a tiny GPT-2
+openinterpretability/explain.py::Graph.gradients  needs a model's kept graph; tests/test_explain.py runs it on a tiny GPT-2
+openinterpretability/explain.py::Graph.offset  needs a model's kept graph; tests/test_explain.py runs it on a tiny GPT-2
+openinterpretability/explain.py::Graph.scores  needs a model's kept graph; tests/test_explain.py runs it on a tiny GPT-2
+openinterpretability/explain.py::Graph.contribution  needs a model's kept graph; tests/test_explain.py runs it on a tiny GPT-2
+openinterpretability/explain.py::attribute  needs a model runner; tests/test_explain.py runs it on a toy model
+openinterpretability/explain.py::logits_with  needs a model runner; tests/test_explain.py runs it on a toy model
+openinterpretability/explain.py::explain  needs a model runner; tests/test_explain.py runs it on a toy model
+openinterpretability/sisters.py::sisters  needs two model runners; tests/test_sisters.py runs it on a tiny Qwen2
+openinterpretability/sisters.py::load_sister_source  needs a whole record; tests/test_sisters.py runs it on one
+openinterpretability/sisters.py::sister_ref  needs a whole record; tests/test_top_part8_batch1.py runs it on one
+openinterpretability/wordnet_lexicon.py::Lexicon.has  a protocol's method, with no code; WordNet.has is the real one
+openinterpretability/wordnet_lexicon.py::Lexicon.senses  a protocol's method, with no code; WordNet.senses is the real one
+openinterpretability/wordnet_lexicon.py::Lexicon.hypernyms  a protocol's method, with no code; WordNet.hypernyms is the real one
+openinterpretability/wordnet_lexicon.py::Lexicon.hyponyms  a protocol's method, with no code; WordNet.hyponyms is the real one
+openinterpretability/wordnet_lexicon.py::Lexicon.lemma  a protocol's method, with no code; WordNet.lemma is the real one
+openinterpretability/wordnet_lexicon.py::Lexicon.depth  a protocol's method, with no code; WordNet.depth is the real one
+openinterpretability/wordnet_lexicon.py::Lexicon.gloss  a protocol's method, with no code; WordNet.gloss is the real one
+openinterpretability/wordnet_lexicon.py::Lexicon.count  a protocol's method, with no code; WordNet.count is the real one
+openinterpretability/wordnet_lexicon.py::WordNet.has  needs the optional nltk; tests/test_wordnet.py runs it on a fake one
+openinterpretability/wordnet_lexicon.py::lexicon  downloads WordNet on first use; tests/test_wordnet.py runs it on a fake one

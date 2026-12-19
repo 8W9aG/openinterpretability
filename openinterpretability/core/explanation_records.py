@@ -138,7 +138,7 @@ class CoverageDetail(StrictModel):
             >>> CoverageDetail.of({"random_matched": True, "heads_only": 0.5}).heads_only
             0.5
         """
-        from openinterpretability.explain import PoleAttribution
+        from openinterpretability.explain_records import PoleAttribution
 
         if "random_matched" not in coverage:
             return None
