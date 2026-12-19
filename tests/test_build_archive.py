@@ -28,8 +28,10 @@ def _wiring(method="weights", **kwargs):
 
 def _provenance(source):
     """The provenance of a scan whose corpus came from ``source``."""
-    return ExperimentProvenance(dtype="float32", corpus="c", n_snippets=1, tokens_scanned=1,
-                                selection="manual", harness_version="0", corpus_source=source)  # fmt: skip
+    return ExperimentProvenance(
+        dtype="float32", corpus="c", n_snippets=1, tokens_scanned=1,
+        selection="manual", harness_version="0", corpus_source=source,
+    )  # fmt: skip
 
 
 def _record(record, idx, layer, model="org/m"):

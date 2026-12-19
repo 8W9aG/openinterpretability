@@ -457,9 +457,7 @@ def test_pole_scans_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     }
 
 
-def test_site_context_agents_and_index(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_site_context_agents_and_index(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     t1 = datetime(2026, 6, 1, 10, 0, tzinfo=UTC)
     t2 = datetime(2026, 6, 2, 10, 0, tzinfo=UTC)
     e1 = NS(record=NS(verdict=NS(timestamp=t1)))
