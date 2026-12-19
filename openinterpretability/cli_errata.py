@@ -25,7 +25,14 @@ KINDS = ("mlp_neuron_pole", "attn_head", "dictionary_feature")
 
 @cli.group()
 def erratum() -> None:
-    """Draft errata for signed records (docs/PROTOCOL.md §5)."""
+    """Draft errata for signed records (docs/PROTOCOL.md §5).
+
+    \f
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> "draft" in CliRunner().invoke(erratum, ["--help"]).output
+        True
+    """
 
 
 def _edit(text: str) -> dict:
@@ -59,6 +66,13 @@ def resolve_commit(ref: str) -> str | None:
 
     Args:
         ref: A Git ref, branch name, tag, or commit hash to resolve.
+
+    Returns:
+        The full commit hash, or ``None`` when ``ref`` names no commit.
+
+    Examples:
+        >>> resolve_commit("no-such-ref") is None
+        True
     """
     done = subprocess.run(
         ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
@@ -83,6 +97,17 @@ def draft_erratum(
         fields: Erratum fields dictionary (``id``, ``date``, ``title``, ``bug``,
             ``fixed_in``, ``edits``, ``set_aside``, ``records``, and ``rule``).
         resolve: Function that resolves a Git ref string to a full commit hash.
+
+    Returns:
+        A pair ``(erratum, covered)``. ``covered`` lists ``(ref, record)`` in order of ``ref``.
+
+    Raises:
+        click.ClickException: ``open-interpretability check`` would refuse the erratum.
+
+    Examples:
+        >>> draft_erratum(Path("wiki"), {"fixed_in": "gone"}, resolve=lambda ref: None)
+        Traceback (most recent call last):
+        click.exceptions.ClickException: --fixed-in gone is not a commit here
     """
     from pydantic import ValidationError
 
@@ -151,6 +176,12 @@ def draft(wiki_dir, erratum_id, title, bug, fixed_in, day, records, edits, set_a
         set_aside: Mark covered records so they count toward no status.
         write: Append the drafted erratum JSON line to ``wiki/errata.jsonl``.
         **rule: Optional rule filter fields (models, kinds, versions, and dates).
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--id", "x", "--title", "t", "--bug", "b", "--fixed-in", "no-such-ref"]
+        >>> CliRunner().invoke(draft, args).output
+        'Error: --fixed-in no-such-ref is not a commit here\\n'
     """
     from openinterpretability.core.errata import errata_path
 

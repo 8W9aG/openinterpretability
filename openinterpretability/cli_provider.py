@@ -30,12 +30,31 @@ def _load(name: str) -> providers.Provider:
 
 @cli.group(name="provider")
 def provider_group() -> None:
-    """Model providers that can drive a session: profiles in data/providers.toml."""
+    """Model providers that can drive a session: profiles in data/providers.toml.
+
+    \f
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> "annotate" in CliRunner().invoke(provider_group, ["--help"]).output
+        True
+    """
 
 
 @provider_group.command(name="list")
 def list_command() -> None:
-    """Each profile, its driving model, and whether its key is set (never the key)."""
+    """Each profile, its driving model, and whether its key is set (never the key).
+
+    \f
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> from types import SimpleNamespace
+        >>> toy = SimpleNamespace(driver="toy-1", key_env="TOY_KEY", proxy_config=None)
+        >>> patch = getfixture("monkeypatch")
+        >>> patch.setattr(providers, "profiles", lambda: {"toy": toy})
+        >>> patch.setattr(providers, "key", lambda provider: None)
+        >>> CliRunner().invoke(list_command, []).output
+        'toy: toy-1; no key ($TOY_KEY)\\n'
+    """
     for name, provider in sorted(providers.profiles().items()):
         has_key = "key set" if providers.key(provider) else f"no key (${provider.key_env})"
         via = f", proxy :{provider.proxy_port}" if provider.proxy_config else ""
@@ -47,8 +66,15 @@ def list_command() -> None:
 def model_command(name: str) -> None:
     """Print the model that Claude Code drives with for NAME (its `--model`).
 
+    \f
     Args:
         name: Provider profile name from ``data/providers.toml``.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> result = CliRunner().invoke(model_command, ["no-such-provider"])
+        >>> "unknown provider 'no-such-provider'" in result.output
+        True
     """
     click.echo(_load(name).model)
 
@@ -63,11 +89,21 @@ def pair_command(judge: str) -> None:
     to standard error. It fails when no provider has a key, or when there is no judge model,
     which `loop --ask` needs.
 
+    \f
     Args:
         judge: Judge choice, as :func:`openinterpretability.agents.jev.resolve_judge` reads it.
 
     Raises:
         click.ClickException: No default provider has a key, or there is no judge model.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> from openinterpretability import default_agents
+        >>> def no_key():
+        ...     raise ValueError("no provider has a key")
+        >>> getfixture("monkeypatch").setattr(default_agents, "choose", no_key)
+        >>> CliRunner().invoke(pair_command, []).output
+        'Error: no provider has a key\\n'
     """
     from openinterpretability import default_agents
     from openinterpretability.agents.jev import API_KEY_ENV, resolve_judge
@@ -92,9 +128,20 @@ def exec_command(name: str, command: tuple[str, ...]) -> None:
 
     The key goes into COMMAND's environment only. Nothing prints it.
 
+    \f
     Args:
         name: Provider profile name from ``data/providers.toml``.
         command: Command and arguments to run in the provider environment.
+
+    Raises:
+        SystemExit: The command ended. The exit code is its own.
+        click.UsageError: No command follows ``name``, or no profile has that name.
+        click.ClickException: The key is missing, or the proxy did not start.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(exec_command, ["no-such-provider", "true"]).exit_code
+        2
     """
     provider = _load(name)
     command = command[1:] if command[:1] == ("--",) else command
@@ -116,8 +163,17 @@ def exec_command(name: str, command: tuple[str, ...]) -> None:
 def annotate_command(name: str, session: Path) -> None:
     """Record NAME as the driver in SESSION, a `claude --output-format json` file.
 
+    \f
     Args:
         name: Provider profile name to record as the driver.
         session: Path to the ``claude --output-format json`` session file.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> session = getfixture("tmp_path") / "session.json"
+        >>> _ = session.write_text("{}")
+        >>> result = CliRunner().invoke(annotate_command, ["no-such-provider", str(session)])
+        >>> result.exit_code, session.read_text()
+        (2, '{}')
     """
     providers.annotate(session, _load(name))

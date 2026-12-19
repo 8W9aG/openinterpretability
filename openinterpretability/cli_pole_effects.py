@@ -60,6 +60,7 @@ def pole_effects(
     (openinterpretability/pole_effects.py). --check measures some poles exactly and reports the
     Spearman correlation with the estimate.
 
+    \f
     Args:
         model_name: Hugging Face model ID to analyze.
         corpus: Path to the corpus file used to draw evaluation windows.

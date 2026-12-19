@@ -393,3 +393,7 @@ openinterpretability/builder/page_cache.py::code_fingerprint  reads every file o
 openinterpretability/builder/page_cache.py::site_digest  reads the installed packages and the takedowns; tests/test_page_cache.py runs builds that use it
 openinterpretability/builder/page_cache.py::UnitPageCache.render  reads and writes cache files and pages; tests/test_page_cache.py runs it in a temporary folder
 openinterpretability/builder/page_cache.py::UnitPageCache.prune  removes cache files; tests/test_page_cache.py runs it in a temporary folder
+openinterpretability/cli_coverage.py::coverage  a Click command that loads a model; tests/test_cli_coverage.py runs it on the toy model
+openinterpretability/cli_pole_effects.py::pole_effects  a Click command that loads a model; tests/test_cli_pole_effects.py runs it on the toy model
+openinterpretability/cli_probing.py::probe_compare  a Click command that loads a model and reads a record; tests/test_cli_probing.py runs it on the toy model
+openinterpretability/cli_build.py::build  a Click command that compiles the whole site; tests/test_compiler.py runs it through CliRunner

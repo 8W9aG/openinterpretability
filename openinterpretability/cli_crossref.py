@@ -33,11 +33,19 @@ def crossref_command(wiki_dir, path, k, device):
     Covers each pole whose model has a dictionary preset at its layer. Resumes by
     skipping rows already in ``--out``. Inspects weights only without running text.
 
+    \f
     Args:
         wiki_dir: Registry wiki directory holding archived neuron poles.
         path: Output JSONL path for alignment rows.
         k: Number of top aligned latents to keep per side.
         device: Compute device for loading model weights.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--out", str(tmp / "rows.jsonl")]
+        >>> CliRunner().invoke(crossref_command, args).output.startswith("Aligned 0 pole")
+        True
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.crossref import crossref, sort_rows
@@ -67,10 +75,20 @@ def aligned_latents(slug, path, wiki_dir):
     The pole is a slug such as Qwen--Qwen2.5-0.5B/L3/N12-positive. The descriptions come
     from this registry or Neuronpedia.
 
+    \f
     Args:
         slug: Pole identifier such as ``Qwen--Qwen2.5-0.5B/L3/N12-positive``.
         path: JSONL file of alignment rows written by ``crossref``.
         wiki_dir: Registry wiki directory for local pole descriptions.
+
+    Raises:
+        click.ClickException: ``path`` has no row for ``slug``.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["toy/L0/N1-positive", "--out", "no-such-file.jsonl"]
+        >>> CliRunner().invoke(aligned_latents, args).output
+        'Error: no alignment rows for toy/L0/N1-positive in no-such-file.jsonl; run crossref\\n'
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.crossref import (

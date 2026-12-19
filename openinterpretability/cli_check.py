@@ -17,9 +17,21 @@ from openinterpretability.cli import cli, wiki_dir_option
 def check(wiki_dir, base_ref):
     """Check that every posted experiment has a valid record and wiki page (CI gate).
 
+    \f
     Args:
         wiki_dir: Path to the experiment archive directory.
         base_ref: Git ref to diff against, or None to check every record.
+
+    Raises:
+        SystemExit: A record or a page has a problem. The exit code is 1.
+        click.ClickException: Git can't diff against ``base_ref``.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> clean = CliRunner(env={"GITHUB_ACTIONS": None})
+        >>> clean.invoke(check, ["--wiki-dir", str(tmp)]).output
+        'Checked 0 experiment records and 0 experiment pages: all consistent.\\n'
     """
     import os
     import subprocess

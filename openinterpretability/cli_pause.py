@@ -39,10 +39,20 @@ def pause_command(reason, minutes, status):
     `--status`, so a check by mistake doesn't extend it (#6839). Give --for or
     --reason to replace a standing pause.
 
+    \f
     Args:
         reason: Why new experiments wait.
         minutes: Minutes until the pause ends by itself.
         status: Show the active pause without changing it, and exit 75 if paused.
+
+    Raises:
+        SystemExit: The command only showed the pause. The code is 75 if paused, else 0.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> getfixture("monkeypatch").setattr(pause, "read", lambda: None)
+        >>> CliRunner().invoke(pause_command, ["--status"]).output
+        'New experiments are not paused.\\n'
     """
     current = pause.read()
     if status or (current and reason is None and minutes is None):
@@ -56,5 +66,13 @@ def pause_command(reason, minutes, status):
 
 @cli.command(name="resume")
 def resume_command():
-    """End a pause that `open-interpretability pause` started."""
+    """End a pause that `open-interpretability pause` started.
+
+    \f
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> getfixture("monkeypatch").setattr(pause, "stop", lambda: True)
+        >>> CliRunner().invoke(resume_command, []).output
+        'Resumed new experiments.\\n'
+    """
     click.echo("Resumed new experiments." if pause.stop() else "New experiments were not paused.")

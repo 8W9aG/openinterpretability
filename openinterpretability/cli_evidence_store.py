@@ -61,7 +61,14 @@ def _added_patches(wiki_dir: Path, base_ref: str) -> list[Path]:
 
 @cli.group()
 def evidence() -> None:
-    """Carry slim records' evidence blobs to the public dataset (docs/analyses/repo-size.md)."""
+    """Carry slim records' evidence blobs to the public dataset (docs/analyses/repo-size.md).
+
+    \f
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> "verify" in CliRunner().invoke(evidence, ["--help"]).output
+        True
+    """
 
 
 @evidence.command()
@@ -76,6 +83,15 @@ def push(wiki_dir: Path, base_ref: str, remote: str) -> None:
         wiki_dir: Registry root directory containing experiment records.
         base_ref: Git base ref used to find records added on this branch.
         remote: Git remote name to push the evidence branch to.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> from openinterpretability import cli_evidence_store
+        >>> patch = getfixture("monkeypatch")
+        >>> patch.setattr(cli_evidence_store, "_added", lambda wiki, base: [])
+        >>> patch.setattr(cli_evidence_store, "_added_patches", lambda wiki, base: [])
+        >>> CliRunner().invoke(push, []).output
+        'No slim record or patch on this branch: nothing to push.\\n'
     """
     from openinterpretability.evidence_branch import push as push_blobs
     from openinterpretability.evidence_branch import record_refs
@@ -103,6 +119,14 @@ def load(ref: str) -> None:
     \f
     Args:
         ref: Git ref of the evidence branch to load blobs from.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> from openinterpretability import evidence_branch
+        >>> patch = getfixture("monkeypatch")
+        >>> patch.setattr(evidence_branch, "load_branch", lambda ref: ["a" * 64])
+        >>> CliRunner().invoke(load, ["--ref", "FETCH_HEAD"]).output
+        'Loaded 1 evidence blobs from FETCH_HEAD.\\n'
     """
     from openinterpretability.evidence_branch import load_branch
 
@@ -120,6 +144,16 @@ def load_all(remote: str) -> None:
     \f
     Args:
         remote: Git remote name whose evidence branches to fetch and load.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> from openinterpretability import evidence_branch
+        >>> patch = getfixture("monkeypatch")
+        >>> patch.setattr(evidence_branch, "fetch_branches", lambda remote: None)
+        >>> patch.setattr(evidence_branch, "_git", lambda *args: b"refs/a refs/b")
+        >>> patch.setattr(evidence_branch, "load_branch", lambda ref: ["a" * 64])
+        >>> CliRunner().invoke(load_all, []).output
+        'Loaded 2 evidence blobs from 2 evidence branches.\\n'
     """
     from openinterpretability.evidence_branch import LOCAL_REFS, _git, fetch_branches, load_branch
 
@@ -142,6 +176,19 @@ def publish(wiki_dir: Path, remote: str) -> None:
     Args:
         wiki_dir: Registry root directory containing experiment records.
         remote: Git remote name whose evidence branches hold missing blobs.
+
+    Raises:
+        click.ClickException: A blob is on no evidence branch.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> from openinterpretability import evidence_branch
+        >>> patch = getfixture("monkeypatch")
+        >>> patch.setattr(evidence_branch, "fetch_branches", lambda remote: None)
+        >>> patch.setattr(evidence_branch, "publish_missing", lambda records, patches: (0, ["a1"]))
+        >>> args = ["--wiki-dir", str(getfixture("tmp_path"))]
+        >>> CliRunner().invoke(publish, args).output.splitlines()[-1]
+        "Error: 1 blobs are on no evidence branch: ['a1']"
     """
     from openinterpretability.core.evidence import EVIDENCE_REPO
     from openinterpretability.core.paths import experiments_dir
@@ -167,6 +214,18 @@ def verify(wiki_dir: Path, base_ref: str) -> None:
     Args:
         wiki_dir: Registry root directory containing experiment records.
         base_ref: Git base ref used to find records added on this branch.
+
+    Raises:
+        click.ClickException: A record or a patch lacks a blob, or a hash is wrong.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> from openinterpretability import cli_evidence_store
+        >>> patch = getfixture("monkeypatch")
+        >>> patch.setattr(cli_evidence_store, "_added", lambda wiki, base: [])
+        >>> patch.setattr(cli_evidence_store, "_added_patches", lambda wiki, base: [])
+        >>> CliRunner().invoke(verify, []).output
+        'Every added record and patch has its blobs.\\n'
     """
     from openinterpretability.evidence_branch import unresolved, unresolved_tensors
 

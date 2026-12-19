@@ -35,11 +35,19 @@ def wiring_backfill(wiki_dir, out, limit, device):
     Records are write-once and often signed, so they are left alone.
     `open-interpretability build` shows a row's wiring for its record, marked as backfilled.
 
+    \f
     Args:
         wiki_dir: The registry root holding archived audit records.
         out: Destination JSONL path for backfilled wiring rows.
         limit: Maximum number of records to backfill, or ``None`` for all.
         device: Compute device (``cpu``, ``cuda``, ``mps``, or ``auto``).
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--out", str(tmp / "wiring.jsonl")]
+        >>> CliRunner().invoke(wiring_backfill, args).output.startswith("Wired 0 experiments")
+        True
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.harness.units import attn_implementation
