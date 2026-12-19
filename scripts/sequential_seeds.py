@@ -14,11 +14,10 @@ again, as *cells*. A cell is one arm, one starting model and one seed (:data:`CE
 
 The seed sets the draw of the training pairs and their order. The held-out pairs stay the
 same. Every cell reads the poles of the paper's own run, by slug. Each cell writes its rows
-to ``--cells`` when it is done, and a later run skips it. ``--analyse`` joins the cells into
-``--out`` and adds the comparison rows. The script writes no record and saves no weights.
+to ``--cells`` when it is done, and a later run skips it. The script writes no record and saves
+no weights. ``scripts/sequential_seeds_report.py`` joins the cells and compares them.
 
     uv run python scripts/sequential_seeds.py --device cuda --cells /tmp/cells
-    uv run python scripts/sequential_seeds.py --analyse --cells /tmp/cells
 """
 
 from __future__ import annotations
