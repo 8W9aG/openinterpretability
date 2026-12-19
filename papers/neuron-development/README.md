@@ -2,7 +2,7 @@
 
 Explanations of single neurons are usually written for a finished model, but it is not known whether they describe the model for most of its training. We followed 86 neurons of Pythia-70m back through 20 public training checkpoints. Each one's explanation had passed an adversarial review. The training loss reaches within 1% of its final value by step 16,000. At that step, the neurons' activations correlate with their final form at a median of only 0.62, and they keep changing until the end of training. 38 of the 86 explanations hold without a break from step 16,000 or earlier, and 38 only from step 64,000 or later. Of the 13 explanations that hold at step 16,000 and fail later, 9 pass again before the final step. Late in training, checkpoints 8,000 steps apart show steady drift, not jumps. Two measures of formation are only weakly related. A second set of test prompts repeats most of their failures, but it rejects 5 of the 13 on the final model. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true. Over the whole of each layer, the deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant.
 
-**Status:** Preprint. Work left: #5713 (more PolyPythias seeds), #12508 (OLMo), #12509 (the local learning coefficient) and #6524 (whether the late checkpoints learn new data more slowly).
+**Status:** Preprint. Work left: #14878 (more PolyPythias seeds), #12508 (OLMo), #12509 (the local learning coefficient) and #6524 (whether the late checkpoints learn new data more slowly).
 
 ## Introduction
 
@@ -284,7 +284,7 @@ For a set of tested explanations, the result means that an explanation describes
 
 The 86 reviewed neurons of Pythia-70m keep changing for most of training, long after the loss has settled. Adjacent checkpoints show that they keep moving, and late in training they drift steadily rather than jump. Fewer than half of their explanations hold at the step where the loss stops improving. Neuron explanations should therefore be read as descriptions of one checkpoint. These tests would sharpen this result:
 
-- The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles (#12508). Also on more PolyPythias runs of this model, and on more poles of seed 1, to test whether its later explanations follow its later loss (#5713).
+- The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles (#12508). Also on more PolyPythias runs of this model, and on more poles of seed 1, to test whether its later explanations follow its later loss (#14878).
 - The local learning coefficient at the same checkpoints, to test whether the late changes line up with a change in it, not in the loss (#12509).
 - More sets of test prompts for each explanation, to give each pass rate an interval. A second set already rejects 5 of the 13 explanations that we retested on the final model, and about half of the passing explanations across the four models ([`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md)).
 - A test of plasticity itself: train the late checkpoints on new data, and compare how fast they learn with the step-4,000 checkpoint, whose rank is highest.
