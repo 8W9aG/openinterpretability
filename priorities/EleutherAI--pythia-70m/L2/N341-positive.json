@@ -1,0 +1,12 @@
+{
+  "model": "EleutherAI/pythia-70m",
+  "slug": "EleutherAI--pythia-70m/L2/N341-positive",
+  "layer": 2,
+  "index": 341,
+  "pole": "positive",
+  "rank": 111,
+  "gain": 0.0051,
+  "issue": 13533,
+  "note": "Alone, this unit brings all 50 sampled prompts to 80% on the patched model (#13533)",
+  "selection": "attribution"
+}
