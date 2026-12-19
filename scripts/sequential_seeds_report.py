@@ -140,8 +140,9 @@ def seed_pairs(kept: dict, every: set[str], same: set[str]) -> list[dict]:
         same: Those of them that read the same as in the paper's first run.
 
     Returns:
-        ``pair`` rows. The kind is ``again`` for the first run and its repeat with the same
-        seed, else ``seed``. Where both ran, the first run stands aside for its repeat.
+        ``pair`` rows. The kind is ``seed``, or ``again`` for the first run and its repeat with
+        the same seed. The first run used another attention kernel (#8777), so it has no other
+        pair.
     """
     out = []
     for a, b in combinations(kept, 2):
@@ -151,18 +152,15 @@ def seed_pairs(kept: dict, every: set[str], same: set[str]) -> list[dict]:
             out.append(paired("seed", a, b, kept, every))
         elif 0 in (a[2], b[2]):
             out.append(paired("again", a, b, kept, same))
-        elif (a[0], a[1], 0, *a[3:]) not in kept:
-            out.append(paired("seed", a, b, kept, same))
     return out
 
 
-def returns(kept: dict, every: set[str], same: set[str]) -> list[dict]:
+def returns(kept: dict, every: set[str]) -> list[dict]:
     """How often a failure passes at the next stage, and in another seed at the same stage.
 
     Args:
-        kept: Each run's keeps, with those of :func:`first_run`.
+        kept: Each run's keeps, from the cells only.
         every: The poles that count.
-        same: Those of them that read the same as in the paper's first run.
 
     Returns:
         One ``return`` row for each forward stage that has a later stage. ``next`` counts the
@@ -175,12 +173,11 @@ def returns(kept: dict, every: set[str], same: set[str]) -> list[dict]:
         arm, model, seed, stage, task = key
         after = next((k for k in kept if k[:4] == (arm, model, seed, stage + 1)
                       and not str(k[4]).startswith("again")), None)  # fmt: skip
-        if arm != "forward" or after is None or (seed == FIRST and model == "base"):
+        if arm != "forward" or after is None:
             continue
         others = [k for k in kept if (k[0], k[1], *k[3:]) == (arm, model, stage, task)
-                  and k[2] != seed and not (k[2] == FIRST and model == "base")]  # fmt: skip
-        failed = {s for s in (same if FIRST in (seed, *(k[2] for k in others)) else every)
-                  if not now[s]}  # fmt: skip
+                  and k[2] != seed]  # fmt: skip
+        failed = {s for s in every if not now[s]}
         out.append({"table": "return", "model": model, "seed": seed, "stage": stage, "task": task,
                     "failed": len(failed), "next": sum(kept[after][s] for s in failed),
                     "other": sum(kept[k][s] for k in others for s in failed),
@@ -266,7 +263,7 @@ def report(rows: list[dict], results: list[dict]) -> list[dict]:
     head = {"table": "summary", "poles": len(start), "reproduced": len(every),
             "unchanged": len(same)}  # fmt: skip
     return [head, *spread(cells, every), *seed_pairs(both, every, same),
-            *returns(both, every, same), *controls(cells, every), *stored]  # fmt: skip
+            *returns(cells, every), *controls(cells, every), *stored]  # fmt: skip
 
 
 def read_rows(path: Path) -> list[dict]:

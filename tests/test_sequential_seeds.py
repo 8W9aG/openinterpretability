@@ -285,16 +285,15 @@ def test_report_pairs_the_seeds_and_the_first_run(report):
     seed = _pairs(rows, "seed")
     base = [r for r in seed.values() if r["a"][1] == "base"]
     assert len(base) == 1 and base[0]["poles"] == 5 and base[0]["differ"] == 2
-    tuned = [r for r in seed.values() if r["a"][1] == "instruct"]
-    # The instruct model's seed 0 exists in the first run only, so that run stands in for it.
-    assert len(tuned) == 1 and tuned[0]["b"][2] == "paper" and tuned[0]["poles"] == 4
+    # The instruct model has seed 1 only, and the first run is no second seed.
+    assert len(seed) == 1
 
 
 def test_report_counts_returns_against_another_seed(report):
     got = {(r["model"], r["seed"], r["stage"]): r for r in report.report(_cells(), _results())
            if r["table"] == "return"}  # fmt: skip
     # Stage 1 fails a and b: a keeps at stage 2, and b keeps in seed 1. The recoveries after
-    # stage 3 are no next stage, and the first run's base stages have seed 0's repeat.
+    # stage 3 are no next stage, and the first run is no other seed.
     assert set(got) == {("base", 0, 1), ("base", 0, 2)}
     first = got[("base", 0, 1)]
     assert (first["failed"], first["next"], first["other"], first["other_of"]) == (2, 1, 1, 2)
