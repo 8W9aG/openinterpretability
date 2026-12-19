@@ -441,3 +441,15 @@ openinterpretability/answer_review.py::patch_hooks  needs a model runner; tests/
 openinterpretability/answer_review.py::dependence  needs a model runner; tests/test_answer_records.py runs it on a toy model
 openinterpretability/answer_review.py::measure  needs a model runner and a whole claim; tests/test_answer_records.py runs it through review on a toy model
 openinterpretability/answer_review.py::review  needs a model runner and a whole claim; tests/test_answer_rule_1_1.py runs it on a toy model
+openinterpretability/evidence_branch.py::blob_commit  writes git objects; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::remote_head  reads a git remote; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::push  pushes to a git remote; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::load_branch  reads git objects; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::find_in_branches  reads git objects; tests/test_evidence_branch.py runs it in a temporary repo
+openinterpretability/evidence_branch.py::upload  uploads to the Hub; tests/test_evidence_branch.py runs it with a fake client
+openinterpretability/evidence_branch.py::fetch_branches  fetches from a git remote; tests/test_evidence_fetch_retry.py runs it in a temporary clone
+openinterpretability/evidence_branch.py::publish_missing  uploads to the Hub; tests/test_evidence_branch.py runs it with a fake client
+openinterpretability/evidence_branch.py::unresolved  needs whole records and their evidence store; tests/test_evidence_branch.py runs it
+openinterpretability/concepts.py::load_split  reads a dataset from the Hub; tests/test_concepts.py runs it with a fake one
+openinterpretability/concepts.py::build_concept  reads a dataset from the Hub; tests/test_concepts.py runs it with a fake one
+openinterpretability/crossref.py::crossref  loads a model and a dictionary; tests/test_crossref.py runs it with fakes

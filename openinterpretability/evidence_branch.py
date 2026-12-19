@@ -68,6 +68,15 @@ def record_refs(paths: Iterable[Path]) -> set[str]:
 
     Args:
         paths: Slim experiment record JSON files to inspect.
+
+    Returns:
+        The hashes.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "r.json"
+        >>> _ = path.write_text('{"submission": {}}')
+        >>> record_refs([path])
+        set()
     """
     found = set()
     for path in paths:
@@ -255,6 +264,12 @@ def load_branch(ref: str, root: Path | None = None, only: set[str] | None = None
         ref: Git ref or commit whose tree contains evidence blobs.
         root: Optional local evidence store directory to write verified blobs into.
         only: Optional subset of hex SHA-256 hashes to copy. Copies all when ``None``.
+
+    Returns:
+        The hashes of the copied blobs.
+
+    Raises:
+        evidence.EvidenceMissing: A blob does not have the hash that its path names.
     """
     loaded = []
     for name, oid in _tree(ref):
@@ -437,6 +452,9 @@ def unresolved(paths: Iterable[Path]) -> list[str]:
 
     Args:
         paths: Experiment record JSON files to validate for resolvable evidence blobs.
+
+    Returns:
+        One line for each such record.
     """
     from openinterpretability.core.schemas import AuditRecord
 
@@ -457,6 +475,10 @@ def unresolved_tensors(paths: Iterable[Path]) -> list[str]:
 
     Returns:
         One line for each missing tensor.
+
+    Examples:
+        >>> unresolved_tensors([])
+        []
     """
     from openinterpretability.patches.tensors import get_bytes, patch_refs
 
