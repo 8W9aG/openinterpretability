@@ -14,7 +14,13 @@ from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 @cli.group(name="circuits")
 def circuits_group() -> None:
-    """Circuits: clusters of the wiring graph (docs/circuits-and-hubs.md)."""
+    """Circuits: clusters of the wiring graph (docs/circuits-and-hubs.md).
+
+    \f
+    Examples:
+        >>> sorted(circuits_group.commands)
+        ['hubs', 'identify', 'propose', 'review']
+    """
 
 
 @circuits_group.command(name="identify")
@@ -33,10 +39,22 @@ def identify_command(wiki_dir: Path, out_dir: Path, only: str) -> None:
 
     It appends what changed to data/circuits/<model>.jsonl (openinterpretability/circuit_ids.py).
 
+    \f
     Args:
         wiki_dir: Path to the experiment archive directory.
         out_dir: Output directory for per-model circuit JSONL files.
         only: Model slug filter, or empty string for every model.
+
+    Examples:
+        An empty registry has no circuits to match:
+
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--out-dir", str(tmp / "circuits")]
+        >>> CliRunner().invoke(identify_command, args).output
+        ''
+        >>> (tmp / "circuits").exists()
+        False
     """
     from openinterpretability import circuit_ids
     from openinterpretability.builder.tree import build_tree
@@ -71,11 +89,23 @@ def hubs_command(wiki_dir: Path, out_dir: Path, only: str, device: str) -> None:
     It appends one row per hub to data/hubs/<model>.jsonl (openinterpretability/hubs.py).
     Only the weights are read.
 
+    \f
     Args:
         wiki_dir: Path to the experiment archive directory.
         out_dir: Output directory for per-model hub JSONL files.
         only: Model slug filter, or empty string for every model.
         device: Compute device for loading model weights.
+
+    Examples:
+        An empty registry has no hubs, so no model loads:
+
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--out-dir", str(tmp / "hubs")]
+        >>> CliRunner().invoke(hubs_command, args).output
+        ''
+        >>> (tmp / "hubs").exists()
+        False
     """
     from openinterpretability import hubs
     from openinterpretability.builder.circuits import circuits_and_hubs
@@ -132,6 +162,7 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
                     device, out):  # fmt: skip
     """Write a task hypothesis: the circuit's cluster grown by attribution on the task.
 
+    \f
     Args:
         model: Hugging Face model identifier.
         circuit_id: Circuit identifier from ``data/circuits``.
@@ -142,6 +173,19 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
         circuits_dir: Directory holding per-model circuit JSONL files.
         device: Compute device for the model runner.
         out: Output path for the ``CircuitHypothesis`` JSON file.
+
+    Raises:
+        click.UsageError: ``circuit_id`` is not a current circuit of ``model``.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> _ = (tmp / "task.json").write_text("{}")
+        >>> args = ["--model", "toy", "--circuit", "C4", "--task", str(tmp / "task.json"),
+        ...         "--explanation", "copies names", "--agent-model", "m",
+        ...         "--circuits-dir", str(tmp), "--out", str(tmp / "out.json")]
+        >>> CliRunner().invoke(propose_command, args).output.splitlines()[-1]
+        'Error: C4 is not a current circuit of toy'
     """
     from openinterpretability import circuit_ids
     from openinterpretability.circuit_review import propose
@@ -176,6 +220,7 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
 def review_command(hypothesis_file, probes_file, wiki_dir, device):
     """Measure a hypothesis on the reviewer's probes, decide it, and archive the record.
 
+    \f
     Args:
         hypothesis_file: Path to the ``CircuitHypothesis`` JSON input file.
         probes_file: Path to the ``CircuitProbes`` JSON input file.
@@ -226,6 +271,7 @@ def circuit_sisters_command(wiki_dir, others, circuits_dir, null_sets, out, devi
     One row per experiment and other model goes to --out (openinterpretability/circuit_sisters.py).
     A rerun skips the rows that are there.
 
+    \f
     Args:
         wiki_dir: The registry, with the circuit experiments.
         others: The models to run the tasks on.
@@ -237,6 +283,12 @@ def circuit_sisters_command(wiki_dir, others, circuits_dir, null_sets, out, devi
 
     Raises:
         click.UsageError: The registry has no circuit experiment.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--wiki-dir", str(getfixture("tmp_path"))]
+        >>> CliRunner().invoke(circuit_sisters_command, args).output.splitlines()[-1]
+        'Error: no circuit experiments in ...'
     """
     from openinterpretability import circuit_sisters as cs
     from openinterpretability import head_sisters, sisters

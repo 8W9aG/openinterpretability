@@ -136,6 +136,7 @@ def score(  # long-function: a click command; one branch for each mode
         open-interpretability score --task score.task.json \\
           --judge-model external/<model that answered>
 
+    \f
     Args:
         audit_file: Submission or audit record JSON file to score.
         corpus: Corpus file to draw held-out text windows from.
@@ -153,6 +154,14 @@ def score(  # long-function: a click command; one branch for each mode
         out: Destination JSON path for the computed scores.
         device: Compute device for loading the unit's model.
         dtype: Numeric precision for loading the unit's model.
+
+    Raises:
+        click.UsageError: The options don't go together, or the claim is an inverse claim.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(score, []).output.splitlines()[-1]
+        'Error: --audit-file is required unless --task is given.'
     """
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.cli import (
@@ -290,6 +299,9 @@ def score_submission(
         max_windows: Maximum candidate windows to scan from the corpus.
         controls: Include empty and decoy-unit control prompts when true.
         importance_sample: Draw detection's inactive windows by importance when true.
+
+    Returns:
+        The ``ExplanationScores`` of the submission's explanation.
     """
     from openinterpretability.agents.judge import ExplanationJudge
     from openinterpretability.score_controls import judge_controls
@@ -318,6 +330,27 @@ def load_scores(path: Path | None, submission):
     Args:
         path: Path to the explanation scores JSON file, or ``None``.
         submission: Submission to check slug, explanation, and threshold against.
+
+    Returns:
+        The ``ExplanationScores``, or ``None`` when ``path`` is ``None``.
+
+    Raises:
+        click.UsageError: The scores are for another unit, explanation or threshold.
+
+    Examples:
+        >>> load_scores(None, None) is None
+        True
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.explanation import ExplanationScores
+        >>> path = getfixture("tmp_path") / "scores.json"
+        >>> _ = path.write_text(ExplanationScores(
+        ...     slug="m/L0/N1+", explanation="e", threshold=0.5, window_tokens=8,
+        ...     quantiles=2, quantile_edges=[0.5, 1.0], seed=0, corpus="c",
+        ...     candidate_windows=10, active_windows=4).model_dump_json())
+        >>> other = SimpleNamespace(identifier=SimpleNamespace(slug="m/L0/N2+"))
+        >>> load_scores(path, other)
+        Traceback (most recent call last):
+        click.exceptions.UsageError: ...scores.json scores m/L0/N1+, not m/L0/N2+.
     """
     from openinterpretability.core.explanation import ExplanationScores
 
