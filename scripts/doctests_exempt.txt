@@ -437,3 +437,7 @@ openinterpretability/signing.py::sign_record  signs with an SSH key; tests/test_
 openinterpretability/signing.py::configure_git_signing  changes a worktree's git config; tests/test_signing.py runs it in a temporary repo
 openinterpretability/signing.py::landing_times  reads git history; tests/test_signing.py runs it in a temporary repo
 openinterpretability/builder/compiler.py::compile_site  builds the whole site; tests/test_compiler.py runs it on a small registry
+openinterpretability/answer_review.py::patch_hooks  needs a model runner; tests/test_answer_records.py runs it on a toy model
+openinterpretability/answer_review.py::dependence  needs a model runner; tests/test_answer_records.py runs it on a toy model
+openinterpretability/answer_review.py::measure  needs a model runner and a whole claim; tests/test_answer_records.py runs it through review on a toy model
+openinterpretability/answer_review.py::review  needs a model runner and a whole claim; tests/test_answer_rule_1_1.py runs it on a toy model
