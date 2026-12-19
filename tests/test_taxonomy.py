@@ -46,9 +46,8 @@ def test_the_audited_units_are_the_component_kinds():
 def test_reproduced_comes_from_the_record_kinds():
     """Each unit with a verdict is re-run by reproduce; a model has no record (#4794)."""
     by_term = {c.term: c for c in TAXONOMY}
-    for term in ("Pole", "Head", "Superposition", "Dictionary feature", "Explanation"):
+    for term in ("Pole", "Head", "Superposition", "Dictionary feature", "Explanation", "Circuit"):
         assert by_term[term].reproduced == REMEASURED
-    assert by_term["Circuit"].reproduced == "re-derived from its own stored measures"
     assert by_term["Model"].reproduced == "—"
 
 
