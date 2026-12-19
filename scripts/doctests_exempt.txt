@@ -405,3 +405,13 @@ openinterpretability/cli_answers.py::space_command  a Click command that loads a
 openinterpretability/cli_score.py::score_submission  needs a model runner and an LLM judge; tests/test_cli_score.py runs it through score with a fake judge
 openinterpretability/cli_baseline.py::paired_row  needs an archived record with explanation scores; tests/test_cli_baseline.py runs it through the command
 openinterpretability/cli_baseline.py::n2g_row  needs an archived record with explanation scores; tests/test_n2g.py runs it
+openinterpretability/cli_loop.py::run_loop  runs experiments in a git worktree with a model; tests/test_cli_loop.py runs it with a fake loop
+openinterpretability/cli_loop.py::loop_worktree  makes a git worktree and fetches; tests/test_cli_loop.py runs it in a temporary repo
+openinterpretability/cli_registry.py::next_experiment  a Click command that reads the machine's pause file and GitHub claims; tests/test_cli_registry.py runs it
+openinterpretability/cli_submission.py::read_patchscope  needs a model runner; tests/test_cli_submission.py runs it on the toy model
+openinterpretability/cli_submission.py::read_steering  needs a model runner; tests/test_cli_submission.py runs it on the toy model
+openinterpretability/cli_submission.py::read_specificity  needs a model runner and WordNet; tests/test_cli_submission.py runs it on the toy model
+openinterpretability/cli_submission.py::read_wiring  needs a model runner; tests/test_cli_submission.py runs it on the toy model
+openinterpretability/cli_submission.py::readouts  needs a model runner; tests/test_cli_agent_flow.py runs it through audit on a toy model
+openinterpretability/cli_submission.py::write_submission  needs a model runner and scan evidence; tests/test_cli_submission.py runs it on the toy model
+openinterpretability/cli_submission.py::build_submission  needs a model runner and a proposer agent; tests/test_cli_submission.py runs it on the toy model

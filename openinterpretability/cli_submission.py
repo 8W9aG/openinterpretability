@@ -23,6 +23,9 @@ def read_patchscope(runner, submission):
     Args:
         runner: Loaded model hook runner.
         submission: Submission holding the unit identifier.
+
+    Returns:
+        The ``PatchscopeReadout``, or ``None``.
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.patchscope import patchscope, write_direction
@@ -45,6 +48,14 @@ def read_prior_art(runner, submission):
     Args:
         runner: Loaded model hook runner.
         submission: Submission holding the unit identifier and metadata.
+
+    Returns:
+        The published explanations found, or ``None`` when the lookup is off.
+
+    Examples:
+        >>> getfixture("monkeypatch").setenv("OPENINTERPRETABILITY_PRIOR_ART", "off")
+        >>> read_prior_art(None, None) is None
+        True
     """
     from openinterpretability.prior_art import enabled, find_prior_art
 
@@ -63,6 +74,9 @@ def read_steering(runner, submission):
     Args:
         runner: Loaded model hook runner.
         submission: Submission holding the unit identifier and ``max_activation``.
+
+    Returns:
+        The steering samples, or ``None``.
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.kl_steering import kl_steered_texts
@@ -92,6 +106,9 @@ def read_specificity(runner, submission, draft):
         runner: Loaded model hook runner.
         submission: Submission holding the unit, ``max_activation``, and ``top_examples``.
         draft: Proposer draft holding ``wordnet_synset``.
+
+    Returns:
+        The specificity readout, or ``None``.
     """
     from openinterpretability import wordnet
     from openinterpretability.core import costs
@@ -125,6 +142,9 @@ def read_wiring(runner, submission):
     Args:
         runner: Loaded model hook runner.
         submission: Submission holding the unit identifier.
+
+    Returns:
+        The wiring readout, or ``None``.
     """
     from openinterpretability.core import costs
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
@@ -153,6 +173,11 @@ def read_self_check(runner, submission, draft):
 
     Returns:
         A :class:`~openinterpretability.core.self_check.SelfCheck`, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> read_self_check(None, None, SimpleNamespace(self_checks=[])) is None
+        True
     """
     from openinterpretability.core import costs
     from openinterpretability.core.self_check import measure_self_checks
@@ -179,6 +204,9 @@ def readouts(runner, submission, draft) -> dict:
         runner: Loaded model hook runner.
         submission: Submission holding the unit, ``max_activation``, and ``top_examples``.
         draft: Proposer draft holding ``wordnet_synset`` and ``self_checks``.
+
+    Returns:
+        Each readout, or ``None`` for one that doesn't apply, keyed by its submission field.
     """
     return {
         "patchscope": read_patchscope(runner, submission),
@@ -231,6 +259,9 @@ def write_submission(
         out: Destination JSON path, or ``None`` for the default submissions directory.
         contributor: Contributor name to record on the submission, or ``None``.
         sister_file: Path to a sister study record JSON file, or ``None``.
+
+    Raises:
+        click.UsageError: ``superseded`` is about another unit.
     """
     from openinterpretability.builder.wiki import experiment_id
     from openinterpretability.core import costs
@@ -288,6 +319,11 @@ def refuse_repeat(explanation: str, slug: str, wiki_dir, superseded) -> None:
 
     Raises:
         click.ClickException: The explanation repeats a REJECTED explanation on the unit.
+
+    Examples:
+        With the wiki skipped, there is no record to compare:
+
+        >>> refuse_repeat("Fires on months.", "m/L0/N1-positive", "", None)
     """
     from openinterpretability.cli import _skip_wiki
     from openinterpretability.repeat_check import find_repeat
@@ -321,6 +357,14 @@ def refuse_without_effect(ident, draft, sister) -> None:
     Raises:
         click.UsageError: The draft is on a neuron pole or a latent, it is not a sister
             study, and it has no output effect.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier
+        >>> unit = NeuronIdentifier(model_name="m", layer=0, neuron_idx=1, pole="positive")
+        >>> refuse_without_effect(unit, SimpleNamespace(output_effect=None), None)
+        Traceback (most recent call last):
+        click.exceptions.UsageError: ...
     """
     from openinterpretability.core.steering import require_output_effect
 
@@ -341,6 +385,13 @@ def sister_draft(sister_file, ident, draft):
         sister_file: Path to the sister audit record JSON file, or ``None``.
         ident: Unit identifier of the current audit.
         draft: Proposer draft to update with the sister's explanation.
+
+    Returns:
+        The sister record, or ``None``, and the draft to use.
+
+    Examples:
+        >>> sister_draft(None, None, "the draft")
+        (None, 'the draft')
     """
     from openinterpretability.cli_evidence import load_sister
 
@@ -360,6 +411,12 @@ def build_submission(agent, draft, runner, evidence):
         draft: Proposer hypothesis draft.
         runner: Loaded model hook runner.
         evidence: Scan evidence for the unit.
+
+    Returns:
+        The submission that the agent built.
+
+    Raises:
+        click.ClickException: A counterfactual prompt can't be measured.
     """
     from openinterpretability.core import costs
 
