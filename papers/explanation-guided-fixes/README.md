@@ -2,7 +2,7 @@
 
 Pythia-70m answers "A spider has eight legs and a tricycle has three" with " legs": it copies the first clause's unit. An earlier explanation says that the right unit is present but outvoted at layers 3 to 5. As Hase et al. (2023) did for causal tracing, we asked whether it predicts the best edit site, across 70 fix settings. Each fix trains on 155 failures and is scored on 700 held-out failures and unseen wordings. At the explanation's MLP layers, the best fix resolves 0.88 of unseen failures at a token KL of 0.043. Stacking MEMIT with early MLPs fixes 0.90 at 0.012, and the chosen stack, MEMIT with random heads, 0.84 at 0.011. On 817 explained neuron poles, each of eight fixes breaks about as many explanations as a random change at its sites, and the traffic map ranks what they break ($\rho = 0.79$, counted flips $\rho = 0.90$). The fixed patch does not learn a subject's unit: it fixes 0.62 of new subjects with a fitted unit and 0.012 with a new unit. Its fixed answers run through the heads that it edits, not the error's route. A written addition module adds a skill that the model lacks. Its core is right on all 100 digit pairs, but the whole patch gets 0.17 of new phrasings right.
 
-**Status:** Preprint. Work left: #5220 (the definition of a fixed failure and remaining phases), #5238 (a whole evaluation and experiments 3 to 11 of #5240).
+**Status:** Preprint. Work left: #5238 (a whole evaluation and experiments 3 to 11 of #5240).
 
 ## Introduction
 
