@@ -35,90 +35,10 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from openinterpretability.concept_presets import CONCEPT_PRESETS, ConceptPreset
 from openinterpretability.core.probing import ConceptSource
 from openinterpretability.corpus import _license, source_path
 from openinterpretability.harness.annotations import Span
-
-
-@dataclass(frozen=True)
-class ConceptPreset:
-    """Where a concept preset's labels are, and how its rows become documents."""
-
-    dataset: str
-    files: str  # glob within the dataset repo, with {split} and, for treebanks, {subset}
-    split: str  # the default split: a held-out one, which is small
-    column: str  # word tags, or one class per row
-    # How rows become documents. "conll": pre-tokenised words, joined with spaces. "ud":
-    # words found in each sentence's text. "document": one per row, with one class.
-    layout: str
-    revision: str | None = None
-    subset: str | None = None  # default treebank, for "ud"
-    bio: bool = False  # tags carry B-/I- prefixes
-    text_column: str = "text"
-
-
-# Licences differ, and some forbid redistribution: check before quoting excerpts in the wiki.
-CONCEPT_PRESETS = {
-    # CoNLL-2003 English NER (PER, ORG, LOC, MISC) over Reuters news of 1996. Licence
-    # "other": the text is Reuters RCV1, for research use, so don't publish excerpts. The
-    # main branch is a loading script, so read the Hub's Parquet conversion.
-    "conll2003-ner": ConceptPreset(
-        "eriktks/conll2003",
-        "conll2003/{split}/*.parquet",
-        "validation",
-        "ner_tags",
-        "conll",
-        revision="refs/convert/parquet",
-        bio=True,
-    ),
-    # The same sentences' Penn Treebank tags (NNP, VBD, ...): a second part-of-speech
-    # source, independent of Universal Dependencies' genres. A tagger made them, not people:
-    # the memory-based MBT tagger (Tjong Kim Sang & De Meulder, 2003). The NER tags are by hand.
-    "conll2003-pos": ConceptPreset(
-        "eriktks/conll2003",
-        "conll2003/{split}/*.parquet",
-        "validation",
-        "pos_tags",
-        "conll",
-        revision="refs/convert/parquet",
-    ),
-    # Universal Dependencies parts of speech (NOUN, VERB, ADP, ...) for any of its ~300
-    # treebanks; --subset picks one (en_ewt: English web text; en_gum: eight genres).
-    # Licences are per treebank (en_ewt CC BY-SA 4.0, en_gum CC BY-NC-SA 4.0).
-    "ud-upos": ConceptPreset(
-        "universal-dependencies/universal_dependencies",
-        "parquet/{subset}/{split}.parquet",
-        "dev",
-        "upos",
-        "ud",
-        subset="en_ewt",
-    ),
-    # The same treebanks' dependency relations (nsubj, obj, amod, ...), for syntax neurons.
-    "ud-deprel": ConceptPreset(
-        "universal-dependencies/universal_dependencies",
-        "parquet/{subset}/{split}.parquet",
-        "dev",
-        "deprel",
-        "ud",
-        subset="en_ewt",
-    ),
-    # Sentences and reviews in 20 languages. Their codes are ar, bg, de, el, en, es, fr,
-    # hi, it, ja, nl, pl, pt, ru, sw, th, tr, ur, vi and zh. No licence on the card; its
-    # sources include Amazon reviews and XNLI (CC BY-NC 4.0). The main branch is CSV.
-    "language-identification": ConceptPreset(
-        "papluca/language-identification",
-        "default/{split}/*.parquet",
-        "validation",
-        "labels",
-        "document",
-        revision="refs/convert/parquet",
-    ),
-    # AG News headlines and lead sentences in four topics (World, Sports, Business,
-    # Sci/Tech). Licence "unknown": academic, non-commercial use.
-    "ag_news": ConceptPreset(
-        "fancyzhx/ag_news", "data/{split}-*.parquet", "test", "label", "document"
-    ),
-}
 
 
 @dataclass(frozen=True)
@@ -141,6 +61,13 @@ def join_words(words: Sequence[str]) -> tuple[str, list[tuple[int, int]]]:
 
     Args:
         words: Pre-tokenised word strings to join.
+
+    Returns:
+        The text, and one pair for each word.
+
+    Examples:
+        >>> join_words(["(", "AP", ")", "lobster", ","])
+        ('(AP) lobster,', [(0, 1), (1, 3), (3, 4), (5, 12), (12, 13)])
     """
     text, offsets = "", []
     for i, word in enumerate(words):
@@ -164,6 +91,15 @@ def locate_words(
         text: Original sentence text.
         words: Token strings in sentence order.
         mwt: Multiword token records mapping index ranges to surface forms.
+
+    Returns:
+        One pair for each word, or ``None``.
+
+    Examples:
+        >>> locate_words("du pain", ["de", "le", "pain"], [{"id": "1-2", "form": "du"}])
+        [(0, 2), (0, 2), (3, 7)]
+        >>> locate_words("du pain", ["vin"]) is None
+        True
     """
     fused = {}
     for token in mwt or ():
@@ -194,6 +130,16 @@ def group_sentences(sentences: Sequence[Sentence], max_chars: int) -> list[tuple
     Args:
         sentences: Annotated sentences in source order.
         max_chars: Character limit for each joined document.
+
+    Returns:
+        Each document's text and its spans.
+
+    Examples:
+        >>> sentences = [Sentence("A b.", [Span(0, 1, "DET")]), Sentence("C d.", [], newpar=False)]
+        >>> group_sentences(sentences, max_chars=20)[0][0]
+        'A b. C d.'
+        >>> len(group_sentences(sentences, max_chars=5))
+        2
     """
     docs: list[tuple[str, list[Span]]] = []
     text, spans = "", []
@@ -221,6 +167,13 @@ def tag_matches(tag: str, label: str) -> bool:
     Args:
         tag: Annotated tag string from the dataset.
         label: Target concept label to match against.
+
+    Returns:
+        Whether the tag counts as the label.
+
+    Examples:
+        >>> tag_matches("nmod:poss", "nmod"), tag_matches("nmod", "nmod:poss")
+        (True, False)
     """
     return tag == label or tag.split(":")[0] == label
 
@@ -250,6 +203,16 @@ def class_names(schema, column: str) -> list[str] | None:
     Args:
         schema: Arrow schema read from the Parquet file.
         column: Feature column name to inspect.
+
+    Returns:
+        The names, or ``None`` when the file does not give them.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> info = {"info": {"features": {"tag": {"feature": {"names": ["O", "PER"]}}}}}
+        >>> schema = SimpleNamespace(metadata={b"huggingface": json.dumps(info).encode()})
+        >>> class_names(schema, "tag")
+        ['O', 'PER']
     """
     meta = (schema.metadata or {}).get(b"huggingface")
     if meta is None:
@@ -331,7 +294,16 @@ class LoadedSplit:
     skipped_sentences: int
 
     def counts(self) -> Counter:
-        """How many words (or documents) carry each label."""
+        """How many words (or documents) carry each label.
+
+        Returns:
+            The count of each label.
+
+        Examples:
+            >>> docs = [("a b", [Span(0, 1, "DET"), Span(2, 3, "DET")])]
+            >>> LoadedSplit(docs, "d", "r", "f", None, 0).counts()
+            Counter({'DET': 2})
+        """
         return Counter(span.label for _, spans in self.docs for span in spans)
 
 
@@ -351,6 +323,12 @@ def load_split(
         subset: Treebank subset override, or ``None`` for the preset default.
         column: Label column override, or ``None`` for the preset default.
         max_chars: Character limit for each loaded document.
+
+    Returns:
+        The split.
+
+    Raises:
+        FileNotFoundError: The dataset has no such split or subset.
     """
     from huggingface_hub import HfApi, HfFileSystem
 
@@ -401,6 +379,14 @@ def sample_concept(
         documents: Maximum number of documents to return.
         seed: Random seed for deterministic sampling.
         balance: When ``True``, sample equal positive and negative document counts.
+
+    Returns:
+        Each document's text and the characters of its spans.
+
+    Examples:
+        >>> docs = [("May", [Span(0, 3, "month")]), ("red", [Span(0, 3, "colour")]), ("a", [])]
+        >>> sample_concept(docs, "month", documents=3, seed=0, balance=False)
+        [('May', [(0, 3)]), ('red', []), ('a', [])]
     """
     marked = [[(s.start, s.end) for s in spans if tag_matches(s.label, label)] for _, spans in docs]
     rng = random.Random(seed)
@@ -438,6 +424,12 @@ def build_concept(
         documents: Maximum number of documents to sample.
         seed: Random seed for deterministic sampling.
         max_chars: Character limit for each document.
+
+    Returns:
+        The source, as the sidecar holds it.
+
+    Raises:
+        ValueError: The split has no such label.
     """
     preset = CONCEPT_PRESETS[name]
     loaded = load_split(name, split=split, subset=subset, column=column, max_chars=max_chars)
