@@ -107,6 +107,15 @@ def first_position_share(
         strengths: Callable mapping encoded inputs to pole strengths, or a cached reader.
         line: Activation threshold above which a vocabulary token counts as active.
         batch_size: Vocabulary tokens scored in one forward pass.
+
+    Returns:
+        The share, from 0 to 1.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> strengths = SimpleNamespace(first_position=lambda: torch.tensor([0.0, 2.0]))
+        >>> first_position_share(None, strengths, line=1.0)
+        0.5
     """
     from openinterpretability.harness import first_position
 
@@ -130,6 +139,17 @@ def has_first_token_floor(
         strengths: Callable mapping encoded inputs to pole strengths.
         scale: Peak activation scale used to set the active threshold line.
         policy: Review policy supplying ``activation_threshold`` and ``max_active_share``.
+
+    Returns:
+        Whether it has the floor.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> strengths = SimpleNamespace(first_position=lambda: torch.tensor([0.0, 2.0]))
+        >>> has_first_token_floor(None, strengths, scale=2.0, policy=ReviewPolicy())
+        True
+        >>> has_first_token_floor(None, strengths, scale=0.0, policy=ReviewPolicy())
+        False
     """
     if scale <= 0:
         return False
@@ -166,6 +186,9 @@ def settle(
         top: Candidate collector holding every scanned piece's strengths.
         k: Maximum number of top non-overlapping examples to return.
         labels: Optional token-label store attaching peak token labels to examples.
+
+    Returns:
+        ``(examples, values, floor)``.
     """
     best = top.top(runner.tokenizer, 1, skip_first=True)  # pragma: no mutate, equivalent: best[0]
     scale = best[0].max_activation if best else 0.0
@@ -190,6 +213,13 @@ def batches(
         runner: Model runner used to tokenize and encode each batch.
         pieces: Document or window pieces to group into forward passes.
         batch_tokens: Maximum padded token count per forward pass.
+
+    Yields:
+        One batch for each forward pass.
+
+    Examples:
+        >>> list(batches(None, []))
+        []
     """
     from labinacan.progress import Progress
 
@@ -225,6 +255,13 @@ def layer_chunks(
         pieces: Document or window pieces to pass through the model.
         layer: Zero-based transformer layer index whose MLP activations to capture.
         batch_tokens: Maximum padded token count per forward pass.
+
+    Yields:
+        One chunk for each forward pass.
+
+    Examples:
+        >>> list(layer_chunks(None, [], layer=0, batch_tokens=8))
+        []
     """
     for batch in batches(runner, pieces, batch_tokens):
         cache = runner.layer_activations(batch.encoded, [layer])
@@ -255,6 +292,9 @@ def scan_chunks(
         layer: Zero-based transformer layer index to capture or replay.
         batch_tokens: Maximum padded token count per forward pass.
         cache: Optional layer activation cache to read from and write to.
+
+    Returns:
+        The chunks, in scan order.
     """
     chunks = forward_chunks(runner, pieces, layer, batch_tokens)  # on the ANE if it can
     return chunks if cache is None else cache.through(runner, layer, pieces, batch_tokens, chunks)
@@ -299,6 +339,12 @@ def scan_neuron(
         cache: Optional layer activation cache to reuse across neuron scans.
         opposite_k: Maximum number of top examples to record for the opposite pole.
         taggers: Token taggers that add labels and confound entries during the pass.
+
+    Returns:
+        What the scan found.
+
+    Raises:
+        ValueError: ``runner`` has no tokenizer.
     """
     if runner.tokenizer is None:
         raise ValueError("scan_neuron requires a tokenizer")
@@ -436,6 +482,9 @@ def top_activating_examples(
         pole: Target pole (``"positive"`` or ``"negative"``) to scan.
         k: Maximum number of top non-overlapping examples to return.
         batch_tokens: Maximum padded token count per forward pass.
+
+    Returns:
+        The examples, and the strength of each counted token.
     """
     result = scan_neuron(runner, texts, layer, neuron_idx, pole, k=k, batch_tokens=batch_tokens)
     return result.examples, result.values

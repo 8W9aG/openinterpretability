@@ -64,12 +64,27 @@ class LayerScheduler:
         self.failed: BaseException | None = None  # a layer load raised this (#13295)
 
     def start(self) -> None:
-        """A worker thread starts."""
+        """A worker thread starts.
+
+        Examples:
+            >>> scheduler = LayerScheduler([nn.Identity()])
+            >>> scheduler.start()
+            >>> scheduler.running
+            1
+        """
         with self.cond:
             self.running += 1
 
     def finish(self) -> None:
-        """A worker thread ends, normally or with an exception."""
+        """A worker thread ends, normally or with an exception.
+
+        Examples:
+            >>> scheduler = LayerScheduler([nn.Identity()])
+            >>> scheduler.start()
+            >>> scheduler.finish()
+            >>> scheduler.running
+            0
+        """
         with self.cond:
             self.running -= 1
             self._advance_if_idle()
@@ -85,6 +100,13 @@ class LayerScheduler:
             self.failed: The error of a layer load that failed, in this thread or in
                 another one. The thread's counts are put back first, so that the other
                 threads go on.
+
+        Examples:
+            >>> scheduler = LayerScheduler([nn.Identity()])
+            >>> scheduler.start()
+            >>> scheduler.enter(0)
+            >>> scheduler.loaded, scheduler.inside
+            (0, 1)
         """
         me = threading.get_ident()
         with self.cond:
@@ -105,6 +127,14 @@ class LayerScheduler:
 
         Args:
             layer: Zero-based layer index matching :meth:`enter`.
+
+        Examples:
+            >>> scheduler = LayerScheduler([nn.Identity()])
+            >>> scheduler.start()
+            >>> scheduler.enter(0)
+            >>> scheduler.leave(0)
+            >>> scheduler.inside
+            0
         """
         # ``layer`` matches enter(layer), so the hooks call both the same way.
         with self.cond:
@@ -174,14 +204,35 @@ class LayerScheduler:
             module._hf_hook.post_forward(module, None)  # frees the weights
 
     def close(self) -> None:
-        """Free the layer that is still loaded."""
+        """Free the layer that is still loaded.
+
+        Examples:
+            >>> scheduler = LayerScheduler([nn.Identity()])
+            >>> scheduler.start()
+            >>> scheduler.enter(0)
+            >>> scheduler.close()
+            >>> scheduler.loaded is None
+            True
+        """
         if self.loaded is not None:
             self._release(self.loaded)
             self.loaded = None
 
     @contextmanager
     def installed(self) -> Iterator[None]:
-        """Route every pass through :meth:`enter` and :meth:`leave` at each layer."""
+        """Route every pass through :meth:`enter` and :meth:`leave` at each layer.
+
+        Yields:
+            Nothing, while the layers' ``forward`` methods are wrapped.
+
+        Examples:
+            >>> scheduler = LayerScheduler([nn.Identity()])
+            >>> scheduler.start()
+            >>> with scheduler.installed():
+            ...     _ = scheduler.layers[0](torch.zeros(1))
+            >>> scheduler.loads
+            1
+        """
         originals = [layer.forward for layer in self.layers]
 
         def through(index: int, forward: Callable) -> Callable:
@@ -320,6 +371,9 @@ def workers_for(runner, n_items: int, tokens: int, logits: bool) -> int:
         n_items: Total work items waiting to run.
         tokens: Planned token length of each item's largest forward pass.
         logits: Whether each pass materializes full vocabulary logits.
+
+    Returns:
+        The number of passes, at least 1.
     """
     rows = stream_rows(runner, tokens, 1, logits=logits)
     return max(1, min(n_items, MAX_WORKERS, rows))
@@ -331,6 +385,15 @@ def prompt_tokens(runner, texts: Sequence[str]) -> int:
     Args:
         runner: Active model hook runner used to encode each text.
         texts: Prompt strings whose maximum encoded token count to compute.
+
+    Returns:
+        The count, or 1 with no texts.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> encode = lambda texts: {"input_ids": torch.zeros(1, len(texts[0].split()))}
+        >>> prompt_tokens(SimpleNamespace(encode=encode), ["a b c", "d"])
+        3
     """
     return max((runner.encode([t])["input_ids"].shape[1] for t in texts), default=1)
 
@@ -356,6 +419,15 @@ def map_layer_major(
         items: Sequence of inputs passed to ``fn``.
         tokens: Planned maximum token count of a pass inside ``fn``.
         logits: Whether passes inside ``fn`` compute full vocabulary logits.
+
+    Returns:
+        The results.
+
+    Examples:
+        One item runs directly:
+
+        >>> map_layer_major(None, len, ["abc"])
+        [3]
     """
     global _active
     items = list(items)
