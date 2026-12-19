@@ -351,7 +351,6 @@ def test_one_heavy_job_keeps_the_memory_cap_when_it_is_set(loop_env, monkeypatch
 
 def test_a_second_loop_in_the_same_worktree_stops_before_it_starts(loop_env, tmp_path):
     # #14996: two loops in one worktree committed onto each other's branches.
-    (loop_env.repo / ".git").mkdir(parents=True)
     held = cli_loop.hold_worktree(loop_env.repo, loop_env.worktree)
     with pytest.raises(click.ClickException, match="another loop runs in .*--worktree"):
         cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree)

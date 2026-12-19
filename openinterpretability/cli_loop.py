@@ -378,11 +378,23 @@ def hold_worktree(repo: Path, worktree: Path):
 
     Raises:
         click.ClickException: Another loop runs in ``worktree``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     held = hold_worktree(Path(tmp), Path(tmp) / "loop")
+        ...     try:
+        ...         hold_worktree(Path(tmp), Path(tmp) / "loop")
+        ...     except click.ClickException as e:
+        ...         print(e.message.startswith("another loop runs in"))
+        ...     held.close()
+        True
     """
     import fcntl
     import hashlib
 
     name = hashlib.sha256(str(worktree.resolve()).encode()).hexdigest()[:12]
+    (repo / ".git").mkdir(parents=True, exist_ok=True)  # as loop_worktree makes it
     handle = open(repo / ".git" / f"oi-loop-{name}.lock", "w")  # noqa: SIM115  # held while it runs
     try:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
