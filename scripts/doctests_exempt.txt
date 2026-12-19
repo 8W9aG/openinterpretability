@@ -402,3 +402,22 @@ openinterpretability/wordnet_lexicon.py::Lexicon.gloss  a protocol's method, wit
 openinterpretability/wordnet_lexicon.py::Lexicon.count  a protocol's method, with no code; WordNet.count is the real one
 openinterpretability/wordnet_lexicon.py::WordNet.has  needs the optional nltk; tests/test_wordnet.py runs it on a fake one
 openinterpretability/wordnet_lexicon.py::lexicon  downloads WordNet on first use; tests/test_wordnet.py runs it on a fake one
+openinterpretability/agents/reviewer.py::ReviewerAgent.generate_probes  asks an LLM; tests/test_agents.py runs it on a fake one
+openinterpretability/agents/reviewer.py::ReviewerAgent.probe_prompt  needs a whole submission; tests/test_agents.py runs it on one
+openinterpretability/agents/reviewer.py::ReviewerAgent.token_check_prompt  needs a whole submission; tests/test_token_check.py runs it on one
+openinterpretability/agents/reviewer.py::ReviewerAgent.review  asks an LLM and needs a model runner; tests/test_agents.py runs it on fake ones
+openinterpretability/agents/reviewer.py::evaluate_submission  needs a model runner; tests/test_agents.py runs it on a toy model
+openinterpretability/loop_commands.py::openinterpretability  runs a command of this CLI; tests/test_experiment_loop.py runs it on a fake one
+openinterpretability/experiment_loop.py::reset  resets the worktree with git; tests/test_experiment_loop.py runs it in a temporary repo
+openinterpretability/experiment_loop.py::pr_url  asks GitHub; tests/test_experiment_loop.py runs it with a fake gh
+openinterpretability/experiment_loop.py::new_files  asks git; tests/test_experiment_loop.py runs it in a temporary repo
+openinterpretability/experiment_loop.py::verdict_of  needs a new record; tests/test_experiment_loop.py runs it on one
+openinterpretability/experiment_loop.py::post  commits and pushes; tests/test_experiment_loop.py runs it in a temporary repo
+openinterpretability/experiment_loop.py::land  changes a PR with gh; tests/test_experiment_loop.py runs it with a fake gh
+openinterpretability/experiment_loop.py::delete_branch  deletes a branch on origin; tests/test_experiment_loop.py runs it in a temporary repo
+openinterpretability/experiment_loop.py::iteration  runs a whole experiment; tests/test_experiment_loop.py runs it with fake steps
+openinterpretability/experiment_loop.py::more_turns  runs the later turns of a draw; tests/test_until_verified.py runs it with fake steps
+openinterpretability/experiment_loop.py::run_work  runs a draw's steps and posts; tests/test_experiment_loop.py runs it with fake steps
+openinterpretability/reproduce_explanation.py::reproduce_explanation  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
+openinterpretability/reproduce_explanation.py::check_path  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
+openinterpretability/reproduce_explanation.py::inputs_of  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
