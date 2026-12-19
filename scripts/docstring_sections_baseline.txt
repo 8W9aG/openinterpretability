@@ -114,9 +114,7 @@ openinterpretability/cli_benchmark.py::freeze
 openinterpretability/cli_benchmark.py::measure
 openinterpretability/cli_benchmark.py::seal
 openinterpretability/cli_benchmark.py::score
-openinterpretability/cli_check.py::check
 openinterpretability/cli_circuits.py::propose_command
-openinterpretability/cli_concepts.py::concepts
 openinterpretability/cli_corpus.py::corpus
 openinterpretability/cli_costs.py::read_ledger
 openinterpretability/cli_costs.py::read_session
@@ -125,9 +123,6 @@ openinterpretability/cli_costs.py::summarise
 openinterpretability/cli_costs.py::registry_costs
 openinterpretability/cli_costs.py::costs
 openinterpretability/cli_costs.py::usage
-openinterpretability/cli_crossref.py::aligned_latents
-openinterpretability/cli_errata.py::resolve_commit
-openinterpretability/cli_errata.py::draft_erratum
 openinterpretability/cli_evidence.py::load_superseded
 openinterpretability/cli_evidence.py::answer_path
 openinterpretability/cli_evidence.py::with_costs
@@ -138,16 +133,11 @@ openinterpretability/cli_evidence.py::scan_corpus
 openinterpretability/cli_evidence.py::load_answer
 openinterpretability/cli_evidence.py::scan_or_record
 openinterpretability/cli_evidence.py::ask_proposer
-openinterpretability/cli_evidence_store.py::publish
-openinterpretability/cli_evidence_store.py::verify
 openinterpretability/cli_explain.py::explain_command
-openinterpretability/cli_interference.py::interference_command
 openinterpretability/cli_loop.py::loop_command
 openinterpretability/cli_loop.py::run_loop
 openinterpretability/cli_loop.py::loop_worktree
 openinterpretability/cli_loop.py::loop_bug_command
-openinterpretability/cli_map.py::map_command
-openinterpretability/cli_neuronpedia.py::baseline_submission
 openinterpretability/cli_patch.py::patch_options
 openinterpretability/cli_patch.py::patch_target
 openinterpretability/cli_patch.py::seal_command
@@ -155,9 +145,6 @@ openinterpretability/cli_patch.py::branch_command
 openinterpretability/cli_patch.py::revert_command
 openinterpretability/cli_patch.py::merge_command
 openinterpretability/cli_patch.py::check_command
-openinterpretability/cli_pause.py::pause_command
-openinterpretability/cli_probing.py::probe_compare
-openinterpretability/cli_provider.py::exec_command
 openinterpretability/cli_registry.py::registry_stats
 openinterpretability/cli_registry.py::show
 openinterpretability/cli_registry.py::next_experiment
@@ -185,8 +172,6 @@ openinterpretability/cli_submission.py::readouts
 openinterpretability/cli_submission.py::write_submission
 openinterpretability/cli_submission.py::sister_draft
 openinterpretability/cli_submission.py::build_submission
-openinterpretability/cli_superpositions.py::grammatical_number_command
-openinterpretability/cli_superpositions.py::show_command
 openinterpretability/concept_map.py::window
 openinterpretability/concept_map.py::corpus_family
 openinterpretability/concept_map.py::studied_poles

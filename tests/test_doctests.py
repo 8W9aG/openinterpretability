@@ -2,7 +2,8 @@
 
 A public function is one whose name has no leading underscore, in a module outside a
 private (``_``) path. Its docstring must hold a ``>>>`` example, which pytest runs
-(``--doctest-modules``). Two lists in ``scripts/`` hold the rest:
+(``--doctest-modules``). pytest finds no example on a Click command, which is an object and
+not a function, so a test here runs those. Two lists in ``scripts/`` hold the rest:
 
 - ``doctests_baseline.txt``: module files that still have public functions with no doctest.
   It only shrinks. A listed file that now passes fails, so delete its line.
@@ -10,8 +11,11 @@ private (``_``) path. Its docstring must hold a ``>>>`` example, which pytest ru
 """
 
 import ast
+import doctest
+import importlib
 from pathlib import Path
 
+import click
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,3 +83,42 @@ def test_every_exemption_names_a_real_function():
     names = {n for found in every_missing().values() for n in found}
     for line in _lines(EXEMPT):
         assert line in names, f"{line} has a doctest now or no longer exists"
+
+
+def command_examples() -> list:
+    """Each Click command of the package whose docstring has an example, with its module."""
+    found = []
+    for path in sorted((ROOT / "openinterpretability").glob("cli*.py")):
+        module = importlib.import_module(f"openinterpretability.{path.stem}")
+        for name, value in vars(module).items():
+            run = value.callback if isinstance(value, click.Command) else None
+            # A module also holds the commands it imports: run each one in its own module only.
+            if run and run.__module__ == module.__name__ and ">>>" in (run.__doc__ or ""):
+                found.append(pytest.param(module, run, id=f"{path.stem}.{name}"))
+    return found
+
+
+def failures(function, names: dict) -> str:
+    """The doctest report of ``function``'s examples, empty when each one passes."""
+    flags = doctest.NORMALIZE_WHITESPACE | doctest.ELLIPSIS  # as doctest_optionflags
+    test = doctest.DocTestParser().get_doctest(function.__doc__, names, function.__name__, None, 0)
+    report = []
+    doctest.DocTestRunner(optionflags=flags).run(test, out=report.append)
+    return "".join(report)
+
+
+@pytest.mark.parametrize(("module", "run"), command_examples())
+def test_a_commands_examples_pass(module, run, request):
+    report = failures(run, {**vars(module), "getfixture": request.getfixturevalue})
+    assert not report, report
+
+
+def test_a_wrong_example_is_reported():
+    def wrong():
+        """Wrong.
+
+        >>> 1 + 1
+        3
+        """
+
+    assert "Expected:\n    3\nGot:\n    2" in failures(wrong, {})

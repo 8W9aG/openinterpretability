@@ -194,6 +194,7 @@ def build(  # noqa: PLR0913 (one option per input file)
 ):
     """Compile every archived experiment into static pages and data/registry.parquet.
 
+    \f
     Args:
         wiki_dir: Path to the experiment archive directory.
         output_dir: Destination directory for the built static site.

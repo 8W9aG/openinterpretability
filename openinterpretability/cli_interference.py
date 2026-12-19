@@ -98,6 +98,7 @@ def interference_command(model_name, changed, out, corpus, tokens, route_sample,
     Give exactly one of ``--changed`` and ``--patch``. With ``--patch`` and
     ``--evidence-out``, the summary is also written for ``patch seal --evidence keep=...``.
 
+    \f
     Args:
         model_name: Base model name or identifier.
         changed: Second model name to compare with ``model_name``, or ``None``.
@@ -111,6 +112,15 @@ def interference_command(model_name, changed, out, corpus, tokens, route_sample,
         wiki_dir: Registry directory path.
         device: Compute device for loading models.
         dtype: Floating-point dtype for loading models.
+
+    Raises:
+        click.UsageError: Both of ``changed`` and ``patch_ref`` are given, or neither is.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--model", "toy", "--out", "rows.jsonl"]
+        >>> CliRunner().invoke(interference_command, args).output.splitlines()[-1]
+        'Error: give exactly one of --changed and --patch'
     """
     from openinterpretability.evidence import read_corpus
     from openinterpretability.interference import behaviour, keep, report, routes

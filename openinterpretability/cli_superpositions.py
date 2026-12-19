@@ -37,7 +37,14 @@ def _write(out: Path, definitions: list[dict]) -> None:
 
 @cli.group()
 def superpositions() -> None:
-    """Find superpositions: sparse directions over one layer's MLP neurons."""
+    """Find superpositions: sparse directions over one layer's MLP neurons.
+
+    \f
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> "from-circuit" in CliRunner().invoke(superpositions, ["--help"]).output
+        True
+    """
 
 
 @superpositions.command("from-circuit")
@@ -55,12 +62,22 @@ def superpositions() -> None:
 def from_circuit_command(rows_file, model, top, min_members, out):
     """One definition per layer with at least --min-members of the circuit's --top neurons.
 
+    \f
     Args:
         rows_file: Circuit JSONL file holding ranked neuron rows.
         model: Model name to write into each definition.
         top: Number of top-ranked circuit neurons to include.
         min_members: Minimum number of neurons required per layer.
         out: Destination JSONL file path.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> _ = (tmp / "rows.jsonl").write_text("")
+        >>> args = ["--rows", str(tmp / "rows.jsonl"), "--model", "toy"]
+        >>> args += ["--out", str(tmp / "out.jsonl")]
+        >>> CliRunner().invoke(from_circuit_command, args).output.startswith("wrote 0 definitions")
+        True
     """
     from openinterpretability.superposition_finders import definition, from_circuit
 
@@ -82,6 +99,7 @@ def from_circuit_command(rows_file, model, top, min_members, out):
 def grammatical_number_command(model, layers, k, n, seed, device, out):
     """One definition per layer: a sparse probe for the number of the agreeing noun.
 
+    \f
     Args:
         model: Model name to probe and write into each definition.
         layers: Comma-separated layer indices to probe.
@@ -90,6 +108,15 @@ def grammatical_number_command(model, layers, k, n, seed, device, out):
         seed: Random seed for sampling agreement pairs.
         device: Compute device (``cpu``, ``cuda``, ``mps``, or ``auto``).
         out: Destination JSONL file path.
+
+    Raises:
+        click.BadParameter: ``layers`` holds something that is not an integer.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--model", "toy", "--layers", "first", "--out", "out.jsonl"]
+        >>> CliRunner().invoke(grammatical_number_command, args).output.splitlines()[-1]
+        'Error: Invalid value for --layers: give layers as integers...'
     """
     from openinterpretability.superposition_finders import definition, grammatical_number
 
@@ -125,11 +152,21 @@ def grammatical_number_command(model, layers, k, n, seed, device, out):
 def show_command(superposition_id, model, definitions_file, out):
     """Write the definition whose id is SUPERPOSITION_ID, as one JSON object.
 
+    \f
     Args:
         superposition_id: Identifier of the superposition definition to extract.
         model: Model name used to locate the default definitions file.
         definitions_file: Definitions JSONL file to search, or ``None`` for the default.
         out: Destination JSON file path for the matching definition.
+
+    Raises:
+        click.ClickException: There is no definitions file, or it has no such id.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["s1", "--model", "no-such-model", "--out", "out.json"]
+        >>> CliRunner().invoke(show_command, args).output.startswith("Error: no definitions file")
+        True
     """
     from openinterpretability.planner_superpositions import (
         default_definitions,

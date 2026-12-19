@@ -44,6 +44,7 @@ def concepts(preset, label, split, subset, column, documents, seed, max_chars, o
     (language-identification, ag_news) mark whole documents, half of them of the class.
     Also writes <name>.source.json, which pins the dataset commit, split and licence.
 
+    \f
     Args:
         preset: Dataset preset name from ``CONCEPT_PRESETS``.
         label: Label to mark, or None to list available labels in the split.
@@ -54,6 +55,16 @@ def concepts(preset, label, split, subset, column, documents, seed, max_chars, o
         seed: Random seed for sampling documents.
         max_chars: Maximum characters per joined document.
         out: Output JSONL path for the concept set.
+
+    Raises:
+        click.UsageError: ``label`` is given and ``out`` is not.
+        click.ClickException: The dataset has no such label, or the options don't fit it.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--dataset", "ag_news", "--label", "Sports"]
+        >>> CliRunner().invoke(concepts, args).output.splitlines()[-1]
+        'Error: --out is required with --label.'
     """
     from openinterpretability.concepts import build_concept, load_split
 
