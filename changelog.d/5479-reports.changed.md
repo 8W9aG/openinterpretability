@@ -1,0 +1,1 @@
+- Each public function of `baseline`, `neuronpedia_baseline`, `neuronpedia_review`, `score_controls` and `show` has a doctest, and its `Returns:` and `Raises:` sections (#5479).
