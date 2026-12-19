@@ -60,18 +60,19 @@ def test_a_fetch_that_always_fails_raises_the_last_error_after_three_tries(clone
     assert caught.value.cmd[:2] == ["git", "fetch"]
 
 
-def test_the_fetch_gives_up_on_a_silent_server(monkeypatch):
-    seen = {}
+def test_every_try_gives_up_on_a_silent_server(monkeypatch):
+    seen = []
 
     def run(cmd, **kwargs):
-        seen.update(kwargs["env"])
-        return subprocess.CompletedProcess(cmd, 0, b"", b"")
+        seen.append(kwargs["env"])
+        raise subprocess.CalledProcessError(128, cmd, b"", b"fatal: too slow")
 
     monkeypatch.setattr(eb.subprocess, "run", run)
-    eb.fetch_branches()
-    assert seen["GIT_HTTP_LOW_SPEED_LIMIT"] == "1"
-    assert seen["GIT_HTTP_LOW_SPEED_TIME"] == "60"
-    assert seen["PATH"] == os.environ["PATH"]
+    with pytest.raises(eb.GitError):
+        eb.fetch_branches()
+    limits = [(e.get("GIT_HTTP_LOW_SPEED_LIMIT"), e.get("GIT_HTTP_LOW_SPEED_TIME")) for e in seen]
+    assert limits == [("1", "60")] * 3
+    assert {e["PATH"] for e in seen} == {os.environ["PATH"]}
 
 
 def test_a_git_error_keeps_the_output_and_survives_bytes_that_are_not_utf8(monkeypatch):
