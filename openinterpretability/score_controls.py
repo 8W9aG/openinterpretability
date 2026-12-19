@@ -53,6 +53,18 @@ def other_unit_explanation(slug: str, seed: int, wiki_dir: Path = DEFAULT_WIKI_D
         slug: Unit slug to exclude and derive the draw seed from.
         seed: Random seed for choosing the decoy unit.
         wiki_dir: Wiki root directory holding experiment records.
+
+    Returns:
+        The other unit's slug and its explanation, or ``None``.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> unit = experiments_dir(tmp) / "m" / "L0" / "N2-positive"
+        >>> unit.mkdir(parents=True)
+        >>> record = {"submission": {"natural_language_explanation": "Fires on months."}}
+        >>> _ = (unit / "1.json").write_text(json.dumps(record))
+        >>> other_unit_explanation("m/L0/N1-positive", 0, tmp)
+        ('m/L0/N2-positive', 'Fires on months.')
     """
     model_dir = experiments_dir(Path(wiki_dir)) / slug.split("/", 1)[0]
     latest: dict[str, tuple[str, bool]] = {}
@@ -79,6 +91,16 @@ def control_tasks(slug: str, seed: int, wiki_dir: Path = DEFAULT_WIKI_DIR) -> li
         slug: Unit slug to build control tasks for.
         seed: Random seed for choosing the ``other_unit`` decoy.
         wiki_dir: Wiki root directory holding experiment records.
+
+    Returns:
+        The control tasks, in that order.
+
+    Examples:
+        With no other unit in the registry, two controls are left:
+
+        >>> controls = control_tasks("m/L0/N1-positive", 0, getfixture("tmp_path"))
+        >>> [control.kind for control in controls]
+        ['empty', 'broad']
     """
     controls = [ControlTask(kind="empty", explanation="")]
     other = other_unit_explanation(slug, seed, wiki_dir)
@@ -95,6 +117,14 @@ def prompt_path(task_path: Path, control: ControlTask, kind: str) -> Path:
         task_path: Path of the main score task file.
         control: Control task whose prompt path to build.
         kind: Scoring kind, ``"detection"`` or ``"fuzzing"``.
+
+    Returns:
+        The prompt's path.
+
+    Examples:
+        >>> empty = ControlTask(kind="empty", explanation="")
+        >>> prompt_path(Path("score.task.json"), empty, "detection").name
+        'score.control-empty.detection.prompt.md'
     """
     return task_path.with_name(
         task_path.name.split(".")[0] + f".control-{control.kind}.{kind}.prompt.md"
@@ -108,6 +138,14 @@ def answer_path(task_path: Path, control: ControlTask, kind: str) -> Path:
         task_path: Path of the main score task file.
         control: Control task whose answer path to build.
         kind: Scoring kind, ``"detection"`` or ``"fuzzing"``.
+
+    Returns:
+        The answer's path.
+
+    Examples:
+        >>> empty = ControlTask(kind="empty", explanation="")
+        >>> answer_path(Path("score.task.json"), empty, "fuzzing").name
+        'score.control-empty.fuzzing.json'
     """
     return task_path.with_name(
         task_path.name.split(".")[0] + f".control-{control.kind}.{kind}.json"
@@ -123,6 +161,14 @@ def unscored(control: ControlTask, detection: list[bool], fuzzing: list[bool]) -
         control: Control task that the judge answered.
         detection: Per-window detection flags from the judge.
         fuzzing: Per-window fuzzing flags from the judge.
+
+    Returns:
+        The control with its answers, and no scores.
+
+    Examples:
+        >>> empty = ControlTask(kind="empty", explanation="")
+        >>> unscored(empty, [True, False], []).detection_judged
+        [True, False]
     """
     return ControlScore(
         kind=control.kind,
@@ -138,6 +184,18 @@ def gap_summary(scores: ExplanationScores) -> str:
 
     Args:
         scores: Explanation scores holding real and control results.
+
+    Returns:
+        The lines as one text, empty when ``scores`` has no controls.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> control = SimpleNamespace(kind="empty", source_slug=None, fuzzing=None,
+        ...     detection=SimpleNamespace(balanced_accuracy=0.5))
+        >>> scores = SimpleNamespace(controls=[control], fuzzing=None,
+        ...     detection=SimpleNamespace(balanced_accuracy=0.9))
+        >>> gap_summary(scores)
+        'Control empty: detection 0.50 (gap +0.40)'
     """
     lines = []
     for c in scores.controls:
@@ -159,6 +217,17 @@ def write_prompts(task, task_path: Path, noun: str) -> None:
         task: Score task containing controls and evaluation windows.
         task_path: Path of the main score task file.
         noun: Singular unit noun to insert into judge prompts.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> empty = ControlTask(kind="empty", explanation="")
+        >>> from openinterpretability.agents.judge import TaskWindow
+        >>> windows = [TaskWindow(text="in May", tokens=["in", " May"])]
+        >>> task = SimpleNamespace(controls=[empty], detection=windows, fuzzing=[])
+        >>> tmp = getfixture("tmp_path")
+        >>> write_prompts(task, tmp / "score.task.json", "neuron")
+        >>> [path.name for path in tmp.iterdir()]
+        ['score.control-empty.detection.prompt.md']
     """
     from openinterpretability.agents.judge import DetectionAnswer, ExplanationJudge, FuzzingAnswer
 
@@ -184,6 +253,20 @@ def read_answers(task, task_path: Path) -> list[ControlScore]:
     Args:
         task: Score task containing controls and evaluation windows.
         task_path: Path of the main score task file.
+
+    Returns:
+        Each control with its answers, in the order of ``task.controls``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> empty = ControlTask(kind="empty", explanation="")
+        >>> from openinterpretability.agents.judge import TaskWindow
+        >>> windows = [TaskWindow(text="in May", tokens=["in", " May"])]
+        >>> task = SimpleNamespace(controls=[empty], detection=windows, fuzzing=[])
+        >>> tmp = getfixture("tmp_path")
+        >>> _ = (tmp / "score.control-empty.detection.json").write_text('{"active": []}')
+        >>> [c.detection_judged for c in read_answers(task, tmp / "score.task.json")]
+        [[False]]
     """
     from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, answered
 
@@ -211,6 +294,19 @@ def judge_controls(judge, task, noun: str) -> list[ControlScore]:
         judge: Judge client that scores detection and fuzzing windows.
         task: Score task containing controls and evaluation windows.
         noun: Singular unit noun for judge prompts.
+
+    Returns:
+        Each control with its answers, in the order of ``task.controls``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> empty = ControlTask(kind="empty", explanation="")
+        >>> from openinterpretability.agents.judge import TaskWindow
+        >>> windows = [TaskWindow(text="in May", tokens=["in", " May"])]
+        >>> task = SimpleNamespace(controls=[empty], detection=windows, fuzzing=[])
+        >>> judge = SimpleNamespace(detect=lambda *asked: SimpleNamespace(active=[]))
+        >>> [c.detection_judged for c in judge_controls(judge, task, "neuron")]
+        [[False]]
     """
     from openinterpretability.agents.judge import answered
 

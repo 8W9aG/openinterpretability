@@ -37,6 +37,13 @@ def probe_gates(gates: dict[str, bool]) -> dict[str, bool]:
 
     Args:
         gates: All gate outcomes keyed by gate name.
+
+    Returns:
+        The gates outside :data:`NOT_PROBE_GATES`, with their outcomes.
+
+    Examples:
+        >>> probe_gates({"min_specificity": True, "independent_review": False})
+        {'min_specificity': True}
     """
     return {k: v for k, v in gates.items() if k not in NOT_PROBE_GATES}
 
@@ -61,6 +68,16 @@ def side(metrics) -> dict:
 
     Args:
         metrics: The verdict metrics object containing scores and gate results.
+
+    Returns:
+        Each metric of :data:`METRICS`, the probe gates, and whether every one of them passed.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> metrics = SimpleNamespace(gates={"min_specificity": True, "independent_review": False},
+        ...     balanced_accuracy=0.9, specificity=1.0, sensitivity=0.8)
+        >>> side(metrics)["probe_verified"]
+        True
     """
     gates = probe_gates(metrics.gates)
     return {
@@ -75,6 +92,13 @@ def report(rows: Sequence[ReviewRow]) -> str:
 
     Args:
         rows: The latent review rows to summarize in the report.
+
+    Returns:
+        The page's text.
+
+    Examples:
+        >>> report([]).splitlines()[0]
+        '# Neuronpedia explanations through the adversarial review'
     """
     done = [r for r in rows if r.neuronpedia is not None]
     agent_ok = sum(r.agent["probe_verified"] for r in done)
