@@ -190,6 +190,7 @@ def loop_command(
     With no agent option, the loop chooses the --ask and --ask-reviewer providers from the
     API keys it finds. It prints the pair that it chose (docs/providers.md).
 
+    \f
     Args:
         proposer: LiteLLM proposer model name, or empty string for provider default.
         reviewer: LiteLLM reviewer model name, or empty string for provider default.
@@ -214,6 +215,16 @@ def loop_command(
         parallel: Number of parallel worker slots to run.
         budget: Dollars this loop may spend, or ``None`` for no cap.
         daily_budget: Dollars all loops may spend today (UTC), or ``None`` for no cap.
+
+    Raises:
+        click.UsageError: Two of the options can't go together.
+        SystemExit: Always, when the loop ends, with its exit code.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--parallel", "2", "--budget", "5"]
+        >>> CliRunner().invoke(loop_command, args).output.splitlines()[-1]
+        "Error: --budget can't go with --parallel; use --daily-budget"
     """
     import sys
 
@@ -297,6 +308,9 @@ def run_loop(  # long-function: one step per piece of the loop it sets up and te
         budget: Optional :class:`~openinterpretability.loop_budget.Budget`, the spending caps.
         restart: If ``True``, start the command again when the installed packages change
             (:mod:`~openinterpretability.loop_restart`, #13535). Only ``loop`` sets it.
+
+    Returns:
+        The loop's exit code.
     """
     import time
 
@@ -350,6 +364,9 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
 
     Args:
         worktree: Target worktree path, or ``None`` for ``<repo.parent>/<repo.name>-loop``.
+
+    Returns:
+        The main repository's folder, and the worktree's.
     """
     import fcntl
 
@@ -393,6 +410,7 @@ def loop_bug_command(title, command_, error, branch, record, dry_run):
     It removes secrets, email addresses and home-directory paths first. See the
     land-experiment skill for when to use it (openinterpretability/loop_bugs.py, issue #3261).
 
+    \f
     Args:
         title: One-line summary of what failed.
         command_: Command that failed.
@@ -400,6 +418,16 @@ def loop_bug_command(title, command_, error, branch, record, dry_run):
         branch: Git branch the loop ran on, or empty string.
         record: Record or slug associated with the experiment, or empty string.
         dry_run: If ``True``, print the report without posting to GitHub.
+
+    Raises:
+        click.ClickException: ``gh`` failed.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--title", "Crash", "--command", "pytest", "--dry-run"]
+        >>> result = CliRunner().invoke(loop_bug_command, args, input="ValueError: bad")
+        >>> result.output.splitlines()[0]
+        'would post (fingerprint ...):'
     """
     from openinterpretability.loop_bugs import Report, file
 

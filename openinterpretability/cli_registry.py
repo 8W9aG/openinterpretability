@@ -47,12 +47,18 @@ from openinterpretability.planner import DEFAULT_EPSILON
 def wiki(import_dir, github_wiki, repo_url, guard_edits, wiki_dir):
     """Rebuild the wiki indexes, importing loose records as experiments if asked.
 
+    \f
     Args:
         import_dir: Directory of loose audit JSON files to import, or ``None``.
         github_wiki: GitHub Wiki checkout directory to export pages into, or ``None``.
         repo_url: Repository URL for links to files on ``main``, or ``None`` for default.
         guard_edits: Undo post-export edits in ``github_wiki`` before exporting.
         wiki_dir: Registry wiki directory.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(wiki, ["--guard-edits"]).output.splitlines()[-1]
+        'Error: --guard-edits needs --github-wiki'
     """
     if guard_edits and github_wiki is None:
         click.get_current_context().fail("--guard-edits needs --github-wiki")
@@ -90,6 +96,15 @@ def registry_stats(records, set_aside: int = 0) -> str:  # long-function: nested
     Args:
         records: Audit records to count.
         set_aside: Number of records that errata excluded from ``records``.
+
+    Returns:
+        One line for the registry, one for each model, and one for the protocol versions.
+
+    Examples:
+        >>> print(registry_stats([], set_aside=1))
+        Registry: 0 experiments on 0 units; VERIFIED 0/0, self-reviewed 0/0, 0 models
+        Protocol versions: none
+        Set aside by errata, and not counted: 1 experiments
     """
     from collections import Counter
 
@@ -145,8 +160,15 @@ def stats(wiki_dir):
     protocol versions in use. It counts the records as the site does, with the errata's
     edits applied and the records that they set aside left out.
 
+    \f
     Args:
         wiki_dir: Registry wiki directory.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--wiki-dir", str(getfixture("tmp_path"))]
+        >>> CliRunner().invoke(stats, args).output.splitlines()[-1]
+        'Protocol versions: none'
     """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.core.errata import load_errata, standing_records
@@ -167,9 +189,20 @@ def show(path, full):
     peak and top examples. For a proposer's hypothesis draft, it checks the draft against
     its schema first. If the draft doesn't match, it exits 2 with the error.
 
+    \f
     Args:
         path: Record, submission, draft, scan evidence, or unit directory path.
         full: Show full probes, examples, and Discussion without truncation.
+
+    Raises:
+        click.BadParameter: ``path`` holds nothing that this command can show.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> path = getfixture("tmp_path") / "notes.json"
+        >>> _ = path.write_text("{}")
+        >>> CliRunner().invoke(show, [str(path)]).exit_code
+        2
     """
     from openinterpretability.show import show as summarise
 
@@ -292,6 +325,7 @@ def next_experiment(
 
     While `open-interpretability pause` is in force it draws nothing and exits 75.
 
+    \f
     Args:
         wiki_dir: Registry wiki directory.
         seed: Random seed to repeat a draw, or ``None`` for fresh randomness.
@@ -312,6 +346,9 @@ def next_experiment(
         until_verified: Force an until-verified draw, disable it, or ``None`` for chance.
         max_turns: Turn cap for an until-verified draw, or ``None`` for default.
         continue_slug: Unit slug to print the next until-verified turn for.
+
+    Raises:
+        click.UsageError: ``fresh_corpus`` and ``corpus`` are both set.
     """
     from openinterpretability import until_verified as uv
     from openinterpretability.planner import plan_next
@@ -356,9 +393,16 @@ def ledger_report(wiki_dir, as_json):
     The ledger (wiki/ledger/) holds every draw that `open-interpretability next --steps` made,
     before its run. A draw with no record and no stop was dropped, or is still running.
 
+    \f
     Args:
         wiki_dir: Registry wiki directory.
         as_json: Print the ledger summary as JSON.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--wiki-dir", str(getfixture("tmp_path"))]
+        >>> CliRunner().invoke(ledger_report, args).output.strip()
+        "0 draws: {...}. Explore draws: 0, 0 VERIFIED."
     """
     import json
 
@@ -396,6 +440,18 @@ def record_draw_entry(plan, wiki_dir, turns: int | None = None) -> str:
         plan: Selected draw plan.
         wiki_dir: Registry wiki directory.
         turns: Maximum turns for an until-verified draw, or ``None``.
+
+    Returns:
+        The path of the new entry.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.planner import Candidate
+        >>> unit = Candidate("explore", "m", 1.0, "test", (), slug="m/L0/N1-positive")
+        >>> plan = SimpleNamespace(choice=unit, seed=7)
+        >>> path = record_draw_entry(plan, getfixture("tmp_path"))
+        >>> json.loads(Path(path).read_text())["slug"]
+        'm/L0/N1-positive'
     """
     from datetime import UTC, datetime
 

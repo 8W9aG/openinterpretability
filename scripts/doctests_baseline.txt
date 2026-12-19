@@ -14,15 +14,9 @@ openinterpretability/builder/tree.py
 openinterpretability/builder/wiki.py
 openinterpretability/checks.py
 openinterpretability/cli.py
-openinterpretability/cli_benchmark.py
-openinterpretability/cli_corpus.py
 openinterpretability/cli_evidence.py
-openinterpretability/cli_explain.py
-openinterpretability/cli_loop.py
 openinterpretability/cli_patch.py
-openinterpretability/cli_registry.py
 openinterpretability/cli_review.py
-openinterpretability/cli_submission.py
 openinterpretability/concept_map.py
 openinterpretability/concepts.py
 openinterpretability/core/answer_records.py

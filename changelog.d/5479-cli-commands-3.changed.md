@@ -1,0 +1,1 @@
+- Each public function of `cli_benchmark`, `cli_corpus`, `cli_explain`, `cli_loop`, `cli_registry` and `cli_submission` has a doctest or an exemption with its reason, and its `Returns:` and `Raises:` sections. `--help` of these commands no longer prints the `Args:` section (#5479).

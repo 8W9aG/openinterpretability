@@ -180,6 +180,15 @@ def explain_command(  # long-function: one argument per option, then one line pe
         wiki_dir: Registry root directory.
         device: Torch device for loading and running the model.
         dtype: Torch dtype name for model weights.
+
+    Raises:
+        click.UsageError: ``patch_ref`` comes with an option that writes to the registry.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["The sky is", "--model", "gpt2", "--parallel", "2"]
+        >>> CliRunner().invoke(explain_command, args).output.splitlines()[-1]
+        'Error: --parallel takes --run alone: no --complete, --record, --local or --patch'
     """
     if parallel > 1:  # each slot runs this command again, with --parallel left out (#6060, #7389)
         explain_slots.start(parallel, run, complete or write_record or local or patch_ref)
