@@ -5,9 +5,9 @@ narrow tasks, with one seed, one order and no control. This script runs the same
 again, as *cells*. A cell is one arm, one starting model and one seed (:data:`CELLS`):
 
 - ``start``: the model before any fine-tune, read once.
-- ``forward``: SST-2, XSum, then GSM8K. Then it recovers: from the final weights, a half stage
-  on SST-2 pairs that the first stage did not draw, and, from the same weights, a half stage
-  of plain text.
+- ``forward``: SST-2, XSum, then GSM8K. Then two recoveries, each a half stage from the same
+  final weights. One trains on SST-2 pairs that the first stage did not draw, and the other
+  on plain text.
 - ``reverse``: GSM8K, XSum, then SST-2.
 - ``text``: one stage of plain pile-10k text, with no instruction format.
 - ``bare``: one stage of SST-2's sentences and labels, with no instruction template.

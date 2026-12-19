@@ -2,9 +2,9 @@
 
 The script joins the cells into one file, ``papers/sequential-tuning/seeds.jsonl``. It adds the
 comparison rows, from the stored keeps only, so it needs no model. A pole counts when it keeps
-on the unchanged base model now. A comparison with the paper's first run (``results.jsonl``)
-also leaves out each pole whose record changed since, so that it reads differently now on the
-unchanged base model.
+on the unchanged base model now. Some records changed after the paper's first run
+(``results.jsonl``), so their poles read differently now on that model. A comparison with the
+first run leaves those poles out.
 
     uv run python scripts/sequential_seeds_report.py --cells /tmp/cells
     uv run python scripts/sequential_seeds_report.py   # the comparison rows again, no cells
