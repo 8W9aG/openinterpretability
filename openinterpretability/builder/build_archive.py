@@ -89,7 +89,8 @@ class BuildArchive(SlimArchive):
         Examples:
             >>> from types import SimpleNamespace as Box
             >>> from openinterpretability.core.wiring import Wiring, WiringEdge
-            >>> edges = [WiringEdge(kind="mlp_neuron", layer=1, index=i, weight=1.0) for i in (8, 9)]
+            >>> edge = WiringEdge(kind="mlp_neuron", layer=1, index=8, weight=1.0)
+            >>> edges = [edge, edge.model_copy(update={"index": 9})]
             >>> wiring = Wiring(method="weights", upstream_neurons=edges, downstream_neurons=[])
             >>> unit = Box(model_slug="m")
             >>> submission = Box(identifier=unit, wiring=wiring, provenance=None)
