@@ -1,1 +1,0 @@
-- labinacan is pinned at 0.1.28. Its page workers and its background child now save the personal-data matches that they find, so this project's own save in each child (`keep_spans`) is gone. The build keeps the same matches as before (#13791).
