@@ -1,0 +1,23 @@
+{
+ "source": "media/recovery.svg",
+ "sha256": "48d36cd0e6d6419886c49d5815fc1653d2842cab415363d0eb61c6a4fb40a1c8",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "recovery": {
+   "sha256": "48d36cd0e6d6419886c49d5815fc1653d2842cab415363d0eb61c6a4fb40a1c8",
+   "files": [
+    "social-recovery.mp4",
+    "social-recovery.png"
+   ]
+  },
+  "spread": {
+   "sha256": "8e4c92c45fff131ceebf51e7478bddcc6c78e57568f0dfb192b6faff9948d922",
+   "files": [
+    "social-spread.png"
+   ]
+  }
+ }
+}

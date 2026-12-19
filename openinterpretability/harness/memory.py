@@ -38,12 +38,14 @@ from openinterpretability.harness.memory_helpers import (  # noqa: F401 - re-exp
     _recompute_wrapper,
     _snapshot,
     checkpoint_bytes,
+    close_checkpoint,
     keep_checkpoint_open,
     loaded,
     offload_dir,
     plan,
     stream_device,
     stream_device_map,
+    total_bytes,
     weights_bytes,
 )
 
@@ -59,6 +61,8 @@ GPU_MARGIN_PER_WEIGHT = 4
 # A streamed scan's batch: as many tokens as its activations fit in, within these bounds.
 # The floor is the normal scan's batch (harness/scan.py, BATCH_TOKENS).
 STREAM_BATCH_TOKENS_MAX = 65536
+STREAM_BATCH_DIVISOR = 2  # CPU/RAM: fit activations in half of free memory
+CUDA_STREAM_BATCH_DIVISOR = 4  # CUDA: leave headroom for layer weights and allocator (#13485)
 
 # The most rows a streamed pass of single prompts runs at once (:func:`stream_rows`).
 STREAM_ROWS_MAX = 64
@@ -127,11 +131,57 @@ def available_bytes(device: str | torch.device | None = None) -> int | None:
     try:
         if device.type == "cuda":
             return int(torch.cuda.mem_get_info(device)[0])
-        import psutil
-
-        return int(psutil.virtual_memory().available + psutil.swap_memory().free)
-    except Exception:  # psutil missing, an unsupported platform, or no CUDA
+    except Exception:  # no CUDA
         return None
+    from openinterpretability.core.heavy_lock import system_free_bytes
+
+    return system_free_bytes()
+
+
+def load_budget(model_name: str, dtype, revision: str | None, device: str):
+    """What a load of ``model_name`` needs on ``device``, and all the memory of ``device``.
+
+    The need is the one that the streaming decision uses (:func:`_plan_load`). The memory
+    cap (``core/heavy_lock.py``, ``memory_slot``) reads it.
+
+    Args:
+        model_name: Local checkpoint directory or Hugging Face model repository id.
+        dtype: Requested load dtype or ``"auto"``.
+        revision: Optional Git revision of ``model_name``.
+        device: Requested execution device string.
+
+    Returns:
+        The needed bytes and the total bytes. Each is ``None`` when it can't be read.
+
+    Examples:
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setattr("openinterpretability.harness.memory._need", lambda *a: 7)
+        >>> mp.setattr("openinterpretability.harness.memory.total_bytes", lambda d: 9)
+        >>> load_budget("org/model", "auto", None, "cpu")
+        (7, 9)
+    """
+    return _need(model_name, dtype, revision, device), total_bytes(device)
+
+
+def _need(model_name: str, dtype, revision: str | None, device: str) -> int | None:
+    """The weights of ``model_name`` at ``dtype`` plus the working margin, or ``None``.
+
+    It is ``None`` offline or for an unknown layout.
+
+    Args:
+        model_name: Local checkpoint directory or Hugging Face model repository id.
+        dtype: Requested load dtype or ``"auto"``.
+        revision: Optional Git revision of ``model_name``.
+        device: Requested execution device string.
+    """
+    with suppress(Exception):
+        snapshot = _snapshot(model_name, revision)
+        from transformers import AutoConfig
+
+        config = AutoConfig.from_pretrained(model_name, revision=revision)
+        weights = weights_bytes(snapshot, config, dtype)
+        return weights + working_margin(weights, device)
+    return None
 
 
 _budget_device = "cpu"  # where the last model was loaded: what available_bytes plans for
@@ -223,15 +273,7 @@ def _plan_load(model_name: str, dtype, revision: str | None, device: str = "cpu"
     mode = requested()
     if mode == "normal":
         return plan(mode, None, None)
-    need = None
-    # Offline, or an unknown layout: don't stream unless asked.
-    with suppress(Exception):
-        snapshot = _snapshot(model_name, revision)
-        from transformers import AutoConfig
-
-        config = AutoConfig.from_pretrained(model_name, revision=revision)
-        weights = weights_bytes(snapshot, config, dtype)
-        need = weights + working_margin(weights, device)
+    need = _need(model_name, dtype, revision, device)  # None: don't stream unless asked
     on_gpu = torch.device(device).type == "cuda"
     return plan(mode, need, available_bytes(device), "on the GPU" if on_gpu else "RAM and swap")
 
@@ -259,18 +301,27 @@ def working_margin(weights: int, device: str) -> int:
     return WORKING_MARGIN_BYTES
 
 
-def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int) -> int:
-    """A streamed scan's batch: the tokens whose activations fit in half of ``have``.
+def stream_batch_tokens(
+    config,
+    dtype: torch.dtype,
+    have: int | None,
+    floor: int,
+    device: str | torch.device | None = None,
+) -> int:
+    """A streamed scan's batch: tokens whose activations fit in a share of ``have``.
 
-    One token of one layer holds about 4 residual-width and 3 MLP-width vectors at once
-    (the residual, attention and MLP inputs and outputs). The result is between
-    ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
+    Uses half of ``have`` on the CPU, and a quarter on CUDA to leave headroom for streamed
+    layer weights, padding and allocator fragmentation (#13485). ``device`` defaults to the
+    device the last model loaded on. One token of one layer holds about 4 residual-width
+    and 3 MLP-width vectors at once (the residual, attention and MLP inputs and outputs).
+    The result is between ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
 
     Args:
         config: Model configuration carrying hidden and MLP widths.
         dtype: Activation tensor dtype used to estimate bytes per token.
         have: Free memory in bytes, or ``None`` when unknown.
         floor: Minimum token count returned even when memory is tight or unknown.
+        device: Target execution device, or ``None`` to reuse the last loaded device.
 
     Returns:
         Token batch size clamped between ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
@@ -279,13 +330,19 @@ def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int
         >>> from types import SimpleNamespace
         >>> stream_batch_tokens(SimpleNamespace(hidden_size=64), torch.float32, 2**20, floor=32)
         128
+        >>> stream_batch_tokens(
+        ...     SimpleNamespace(hidden_size=64), torch.float32, 2**20, floor=32, device="cuda"
+        ... )
+        64
     """
     width = getattr(config, "hidden_size", None) or getattr(config, "n_embd", None)
     inner = getattr(config, "intermediate_size", None) or getattr(config, "n_inner", None)
     if not width or have is None:
         return floor
     per_token = _itemsize(dtype) * (4 * width + 3 * (inner or 4 * width))
-    tokens = have // (2 * per_token)
+    target = torch.device(device if device is not None else _budget_device)
+    divisor = CUDA_STREAM_BATCH_DIVISOR if target.type == "cuda" else STREAM_BATCH_DIVISOR
+    tokens = have // (divisor * per_token)
     return max(floor, min(STREAM_BATCH_TOKENS_MAX, tokens))
 
 

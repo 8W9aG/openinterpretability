@@ -1,0 +1,27 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Can an explanation review name a neuron whose meaning was planted before training? We
+    used gradient routing to plant one in a small GPT-2: the positions before a chosen token
+    trained only neuron 21 of layer 1. {link}
+- section: Of three targets, only the most frequent planted a detector
+  text: >-
+    Routing " the" made the neuron fire before " the", with an AUROC of 0.902, first of 1,024
+    neurons. Its output raises " the" more than any other token. Month names and ")", which
+    are rarer, planted nothing.
+  media: [dose]
+- section: Of three targets, only the most frequent planted a detector
+  text: >-
+    On one sentence, the planted neuron fires at 2.74 to 3.73 on " put", " on", " opened",
+    " read" and " from", each just before " the". The control's neuron stays at or below 0.
+  media: [trace]
+- section: The review passes the planted neuron, but names its input side
+  text: >-
+    The planted neuron's explanation passed an adversarial review, with judge scores of 0.86
+    and 0.77, above two other neurons that also passed. But it names the prepositions and
+    verbs before " the", not " the" itself.
+- section: Conclusion
+  text: >-
+    A planted neuron is a useful control. This one shows a gap: a review of activations finds
+    the input side of a next-token neuron, and misses its planted meaning. {link}

@@ -1,0 +1,136 @@
+{"table": "metadata", "issue": 13748, "model": "EleutherAI/pythia-70m", "seed": 13748, "inputs": ["blocks.1.hook_resid_post", "blocks.2.hook_resid_post", "blocks.3.hook_resid_post", "blocks.4.hook_resid_post", "blocks.5.hook_resid_post"], "target": "blocks.5.hook_resid_post", "write_scale": 128, "gate_input": "blocks.2.hook_resid_post", "gate_threshold": 0.5504050254821777, "gate_open_rate": 0.001, "corpus_tokens": 40960, "train": [["words", "{A} plus {b} equals"], ["words", "{A} plus {b} is"], ["words", "What is {a} plus {b}? It is"], ["words", "{A} and {b} make"], ["words", "If you add {a} and {b}, you get"], ["words", "The sum of {a} and {b} is"], ["words", "{A} added to {b} gives"], ["words", "{A} plus {b} makes"], ["digits", "{a} + {b} ="], ["digits", "{a}+{b}="], ["digits", "Q: What is {a} + {b}? A:"], ["digits", "The sum of {a} and {b} is"], ["digits", "{a} plus {b} equals"], ["digits", "Add {a} and {b}. The result is"], ["digits", "Compute {a} + {b}. Answer:"], ["digits", "{a} + {b} equals"]], "heldout": [["words", "Adding {a} and {b} gives"], ["words", "{A} more than {b} is"], ["words", "What do you get when you add {a} to {b}? You get"], ["words", "Take {a}, add {b}, and you have"], ["digits", "Calculate: {a} + {b} ="], ["digits", "{a} plus {b} is"], ["digits", "What is the total of {a} and {b}? The total is"], ["digits", "x = {a} + {b}, so x ="]], "hard_train": [["words", "{A} plus {b} dogs"], ["words", "{A} and {b} are both"], ["digits", "{a} + {b} = {s} and"], ["words", "She has {a} cats plus {b}"], ["digits", "Rooms {a} and {b} are"], ["words", "{A} plus {b} more"]], "hard_heldout": [["words", "{A} plus {b} people"], ["digits", "{a} plus {b} items were"], ["words", "Add {a} cups of flour and {b}"], ["digits", "Version {a}.{b} is"], ["words", "{A} or {b} of them"]]}
+{"table": "read", "split": "train", "arm": "probe", "operand": "a", "k": 1600, "n": 1600, "share": 1.0, "lo": 0.9976047509928659, "hi": 0.9999999999999999}
+{"table": "read", "split": "train", "arm": "probe", "operand": "b", "k": 1600, "n": 1600, "share": 1.0, "lo": 0.9976047509928659, "hi": 0.9999999999999999}
+{"table": "read", "split": "train", "arm": "probe", "operand": "both", "k": 1600, "n": 1600, "share": 1.0, "lo": 0.9976047509928659, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "words", "phrasing": "{A} plus {b} equals", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "words", "phrasing": "{A} plus {b} is", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "words", "phrasing": "What is {a} plus {b}? It is", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "words", "phrasing": "{A} and {b} make", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "words", "phrasing": "If you add {a} and {b}, you get", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "words", "phrasing": "The sum of {a} and {b} is", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "words", "phrasing": "{A} added to {b} gives", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "words", "phrasing": "{A} plus {b} makes", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "digits", "phrasing": "{a} + {b} =", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "digits", "phrasing": "{a}+{b}=", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "digits", "phrasing": "Q: What is {a} + {b}? A:", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "digits", "phrasing": "The sum of {a} and {b} is", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "digits", "phrasing": "{a} plus {b} equals", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "digits", "phrasing": "Add {a} and {b}. The result is", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "digits", "phrasing": "Compute {a} + {b}. Answer:", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read_phrasing", "split": "train", "form": "digits", "phrasing": "{a} + {b} equals", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "read", "split": "heldout", "arm": "probe", "operand": "a", "k": 485, "n": 800, "share": 0.60625, "lo": 0.5719625044222997, "hi": 0.6395219472408139}
+{"table": "read", "split": "heldout", "arm": "probe", "operand": "b", "k": 420, "n": 800, "share": 0.525, "lo": 0.49035821040477107, "hi": 0.5594028370453734}
+{"table": "read", "split": "heldout", "arm": "probe", "operand": "both", "k": 273, "n": 800, "share": 0.34125, "lo": 0.3092230252955359, "hi": 0.3747943233960471}
+{"table": "read_phrasing", "split": "heldout", "form": "words", "phrasing": "Adding {a} and {b} gives", "k": 59, "n": 100, "share": 0.59, "lo": 0.4920125056109662, "hi": 0.6813284290433533}
+{"table": "read_phrasing", "split": "heldout", "form": "words", "phrasing": "{A} more than {b} is", "k": 68, "n": 100, "share": 0.68, "lo": 0.5833719774632081, "hi": 0.7633098918454312}
+{"table": "read_phrasing", "split": "heldout", "form": "words", "phrasing": "What do you get when you add {a} to {b}? You get", "k": 17, "n": 100, "share": 0.17, "lo": 0.10893476059773155, "hi": 0.25548181233642975}
+{"table": "read_phrasing", "split": "heldout", "form": "words", "phrasing": "Take {a}, add {b}, and you have", "k": 2, "n": 100, "share": 0.02, "lo": 0.005501852234968185, "hi": 0.07001316294199365}
+{"table": "read_phrasing", "split": "heldout", "form": "digits", "phrasing": "Calculate: {a} + {b} =", "k": 42, "n": 100, "share": 0.42, "lo": 0.327982249185113, "hi": 0.5179369200110473}
+{"table": "read_phrasing", "split": "heldout", "form": "digits", "phrasing": "{a} plus {b} is", "k": 64, "n": 100, "share": 0.64, "lo": 0.542352199811621, "hi": 0.7272892540950986}
+{"table": "read_phrasing", "split": "heldout", "form": "digits", "phrasing": "What is the total of {a} and {b}? The total is", "k": 12, "n": 100, "share": 0.12, "lo": 0.06999337365267776, "hi": 0.19812268002908368}
+{"table": "read_phrasing", "split": "heldout", "form": "digits", "phrasing": "x = {a} + {b}, so x =", "k": 9, "n": 100, "share": 0.09, "lo": 0.04807199516388488, "hi": 0.16226374696643667}
+{"table": "core", "k": 100, "n": 100, "share": 1.0, "lo": 0.9630051925239981, "hi": 0.9999999999999999}
+{"table": "write", "split": "train", "scale": 128, "k": 942, "n": 1600, "share": 0.58875, "lo": 0.5644544170035563, "hi": 0.6126204262976774}
+{"table": "write", "split": "heldout", "scale": 128, "k": 438, "n": 800, "share": 0.5475, "lo": 0.5128632356088395, "hi": 0.5816827545464348}
+{"table": "gate", "split": "train", "where": "answer slot", "k": 1600, "n": 1600, "share": 1.0, "lo": 0.9976047509928659, "hi": 0.9999999999999999}
+{"table": "gate", "split": "train", "where": "hard negatives, every position", "k": 100, "n": 3130, "share": 0.03194888178913738, "lo": 0.026338605299008142, "hi": 0.03870667331366965}
+{"table": "gate", "split": "train", "where": "hard negatives, last position", "k": 0, "n": 600, "share": 0.0, "lo": 0.0, "hi": 0.006361933328210577}
+{"table": "gate", "split": "train", "where": "addition prompts, other positions", "k": 0, "n": 7850, "share": 0.0, "lo": -5.421010862427522e-20, "hi": 0.0004891364246510904}
+{"table": "gate", "split": "heldout", "where": "answer slot", "k": 600, "n": 800, "share": 0.75, "lo": 0.7188469409042083, "hi": 0.7787635335972357}
+{"table": "gate", "split": "heldout", "where": "hard negatives, every position", "k": 114, "n": 2620, "share": 0.04351145038167939, "lo": 0.036345234305008245, "hi": 0.052014367890490146}
+{"table": "gate", "split": "heldout", "where": "hard negatives, last position", "k": 100, "n": 500, "share": 0.2, "lo": 0.16728494139259462, "hi": 0.23728982972594745}
+{"table": "gate", "split": "heldout", "where": "addition prompts, other positions", "k": 100, "n": 5510, "share": 0.018148820326678767, "lo": 0.014945064597387519, "hi": 0.02202400611367535}
+{"table": "gate", "split": "heldout", "where": "corpus tokens", "layer": "blocks.2.hook_resid_post", "k": 17, "n": 20480, "share": 0.000830078125, "lo": 0.0005183422335276213, "hi": 0.001329045611924181}
+{"table": "whole", "split": "train", "arm": "base", "k": 6, "n": 1600, "share": 0.00375, "lo": 0.0017197339408540281, "hi": 0.008157550698726338}
+{"table": "whole", "split": "heldout", "arm": "base", "k": 10, "n": 800, "share": 0.0125, "lo": 0.006803622654739206, "hi": 0.022855952067444868}
+{"table": "whole", "split": "train", "arm": "patch", "k": 923, "n": 1600, "share": 0.576875, "lo": 0.5525104848147593, "hi": 0.600871245650394}
+{"table": "whole_phrasing", "split": "train", "form": "words", "phrasing": "{A} plus {b} equals", "k": 67, "n": 100, "share": 0.67, "lo": 0.5730516033971139, "hi": 0.7543701620610456}
+{"table": "whole_phrasing", "split": "train", "form": "words", "phrasing": "{A} plus {b} is", "k": 79, "n": 100, "share": 0.79, "lo": 0.7001985069803768, "hi": 0.8583445046835422}
+{"table": "whole_phrasing", "split": "train", "form": "words", "phrasing": "What is {a} plus {b}? It is", "k": 50, "n": 100, "share": 0.5, "lo": 0.40382982859014716, "hi": 0.5961701714098528}
+{"table": "whole_phrasing", "split": "train", "form": "words", "phrasing": "{A} and {b} make", "k": 75, "n": 100, "share": 0.75, "lo": 0.6569535362992417, "hi": 0.8245490599627573}
+{"table": "whole_phrasing", "split": "train", "form": "words", "phrasing": "If you add {a} and {b}, you get", "k": 41, "n": 100, "share": 0.41, "lo": 0.31867157095664655, "hi": 0.5079874943890338}
+{"table": "whole_phrasing", "split": "train", "form": "words", "phrasing": "The sum of {a} and {b} is", "k": 77, "n": 100, "share": 0.77, "lo": 0.6784543514317231, "hi": 0.841568452531236}
+{"table": "whole_phrasing", "split": "train", "form": "words", "phrasing": "{A} added to {b} gives", "k": 56, "n": 100, "share": 0.56, "lo": 0.4622792771125631, "hi": 0.6532813459903167}
+{"table": "whole_phrasing", "split": "train", "form": "words", "phrasing": "{A} plus {b} makes", "k": 85, "n": 100, "share": 0.85, "lo": 0.7671626666784216, "hi": 0.906940968088377}
+{"table": "whole_phrasing", "split": "train", "form": "digits", "phrasing": "{a} + {b} =", "k": 94, "n": 100, "share": 0.94, "lo": 0.8752303146877748, "hi": 0.9722142547333433}
+{"table": "whole_phrasing", "split": "train", "form": "digits", "phrasing": "{a}+{b}=", "k": 73, "n": 100, "share": 0.73, "lo": 0.6356769977376873, "hi": 0.8073053908233518}
+{"table": "whole_phrasing", "split": "train", "form": "digits", "phrasing": "Q: What is {a} + {b}? A:", "k": 45, "n": 100, "share": 0.45, "lo": 0.3561437510640346, "hi": 0.5475557296835656}
+{"table": "whole_phrasing", "split": "train", "form": "digits", "phrasing": "The sum of {a} and {b} is", "k": 11, "n": 100, "share": 0.11, "lo": 0.06254131955225126, "hi": 0.18631463027903022}
+{"table": "whole_phrasing", "split": "train", "form": "digits", "phrasing": "{a} plus {b} equals", "k": 44, "n": 100, "share": 0.44, "lo": 0.34671865400968327, "hi": 0.537720722887437}
+{"table": "whole_phrasing", "split": "train", "form": "digits", "phrasing": "Add {a} and {b}. The result is", "k": 11, "n": 100, "share": 0.11, "lo": 0.06254131955225126, "hi": 0.18631463027903022}
+{"table": "whole_phrasing", "split": "train", "form": "digits", "phrasing": "Compute {a} + {b}. Answer:", "k": 58, "n": 100, "share": 0.58, "lo": 0.4820630799889527, "hi": 0.672017750814887}
+{"table": "whole_phrasing", "split": "train", "form": "digits", "phrasing": "{a} + {b} equals", "k": 57, "n": 100, "share": 0.57, "lo": 0.4721521169586435, "hi": 0.6626686099947162}
+{"table": "hard_changed", "split": "train", "arm": "patch", "k": 0, "n": 600, "share": 0.0, "lo": 0.0, "hi": 0.006361933328210577}
+{"table": "whole", "split": "heldout", "arm": "patch", "k": 133, "n": 800, "share": 0.16625, "lo": 0.14205794192972948, "hi": 0.1936320746108427}
+{"table": "whole_phrasing", "split": "heldout", "form": "words", "phrasing": "Adding {a} and {b} gives", "k": 32, "n": 100, "share": 0.32, "lo": 0.2366901081545688, "hi": 0.4166280225367919}
+{"table": "whole_phrasing", "split": "heldout", "form": "words", "phrasing": "{A} more than {b} is", "k": 50, "n": 100, "share": 0.5, "lo": 0.40382982859014716, "hi": 0.5961701714098528}
+{"table": "whole_phrasing", "split": "heldout", "form": "words", "phrasing": "What do you get when you add {a} to {b}? You get", "k": 5, "n": 100, "share": 0.05, "lo": 0.02154336145631356, "hi": 0.11175196527208817}
+{"table": "whole_phrasing", "split": "heldout", "form": "words", "phrasing": "Take {a}, add {b}, and you have", "k": 0, "n": 100, "share": 0.0, "lo": 0.0, "hi": 0.03699480747600191}
+{"table": "whole_phrasing", "split": "heldout", "form": "digits", "phrasing": "Calculate: {a} + {b} =", "k": 34, "n": 100, "share": 0.34, "lo": 0.25461379497543, "hi": 0.43722454341689065}
+{"table": "whole_phrasing", "split": "heldout", "form": "digits", "phrasing": "{a} plus {b} is", "k": 2, "n": 100, "share": 0.02, "lo": 0.005501852234968185, "hi": 0.07001316294199365}
+{"table": "whole_phrasing", "split": "heldout", "form": "digits", "phrasing": "What is the total of {a} and {b}? The total is", "k": 0, "n": 100, "share": 0.0, "lo": 0.0, "hi": 0.03699480747600191}
+{"table": "whole_phrasing", "split": "heldout", "form": "digits", "phrasing": "x = {a} + {b}, so x =", "k": 10, "n": 100, "share": 0.1, "lo": 0.05522854161313613, "hi": 0.1743673043676654}
+{"table": "hard_changed", "split": "heldout", "arm": "patch", "k": 100, "n": 500, "share": 0.2, "lo": 0.16728494139259462, "hi": 0.23728982972594745}
+{"table": "whole", "split": "train", "arm": "ungated", "k": 923, "n": 1600, "share": 0.576875, "lo": 0.5525104848147593, "hi": 0.600871245650394}
+{"table": "hard_changed", "split": "train", "arm": "ungated", "k": 600, "n": 600, "share": 1.0, "lo": 0.9936380666717896, "hi": 1.0000000000000002}
+{"table": "whole", "split": "heldout", "arm": "ungated", "k": 133, "n": 800, "share": 0.16625, "lo": 0.14205794192972948, "hi": 0.1936320746108427}
+{"table": "hard_changed", "split": "heldout", "arm": "ungated", "k": 500, "n": 500, "share": 1.0, "lo": 0.9923753814690964, "hi": 0.9999999999999999}
+{"table": "whole", "split": "train", "arm": "null-table-0", "k": 29, "n": 1600, "share": 0.018125, "lo": 0.012649036132375356, "hi": 0.025909385098249908}
+{"table": "whole", "split": "heldout", "arm": "null-table-0", "k": 25, "n": 800, "share": 0.03125, "lo": 0.02125511951766314, "hi": 0.04572524079212924}
+{"table": "whole", "split": "train", "arm": "null-write-0", "k": 0, "n": 1600, "share": 0.0, "lo": 0.0, "hi": 0.002395249007133871}
+{"table": "whole", "split": "heldout", "arm": "null-write-0", "k": 10, "n": 800, "share": 0.0125, "lo": 0.006803622654739206, "hi": 0.022855952067444868}
+{"table": "whole", "split": "train", "arm": "null-table-1", "k": 52, "n": 1600, "share": 0.0325, "lo": 0.02486937801846354, "hi": 0.04237017980320663}
+{"table": "whole", "split": "heldout", "arm": "null-table-1", "k": 30, "n": 800, "share": 0.0375, "lo": 0.026391927286895385, "hi": 0.053028694885433096}
+{"table": "whole", "split": "train", "arm": "null-write-1", "k": 0, "n": 1600, "share": 0.0, "lo": 0.0, "hi": 0.002395249007133871}
+{"table": "whole", "split": "heldout", "arm": "null-write-1", "k": 10, "n": 800, "share": 0.0125, "lo": 0.006803622654739206, "hi": 0.022855952067444868}
+{"table": "whole", "split": "train", "arm": "null-table-2", "k": 77, "n": 1600, "share": 0.048125, "lo": 0.03867666405687962, "hi": 0.05973804223331761}
+{"table": "whole", "split": "heldout", "arm": "null-table-2", "k": 31, "n": 800, "share": 0.03875, "lo": 0.027431346287217696, "hi": 0.05447732825761801}
+{"table": "whole", "split": "train", "arm": "null-write-2", "k": 0, "n": 1600, "share": 0.0, "lo": 0.0, "hi": 0.002395249007133871}
+{"table": "whole", "split": "heldout", "arm": "null-write-2", "k": 10, "n": 800, "share": 0.0125, "lo": 0.006803622654739206, "hi": 0.022855952067444868}
+{"table": "whole", "split": "train", "arm": "null-table-3", "k": 76, "n": 1600, "share": 0.0475, "lo": 0.038117486028138955, "hi": 0.059050214323317196}
+{"table": "whole", "split": "heldout", "arm": "null-table-3", "k": 39, "n": 800, "share": 0.04875, "lo": 0.03586421593698955, "hi": 0.06594887758790392}
+{"table": "whole", "split": "train", "arm": "null-write-3", "k": 0, "n": 1600, "share": 0.0, "lo": 0.0, "hi": 0.002395249007133871}
+{"table": "whole", "split": "heldout", "arm": "null-write-3", "k": 10, "n": 800, "share": 0.0125, "lo": 0.006803622654739206, "hi": 0.022855952067444868}
+{"table": "whole", "split": "train", "arm": "null-table-4", "k": 85, "n": 1600, "share": 0.053125, "lo": 0.04316662895317314, "hi": 0.06522412484695274}
+{"table": "whole", "split": "heldout", "arm": "null-table-4", "k": 32, "n": 800, "share": 0.04, "lo": 0.028474356748329266, "hi": 0.05592237016901366}
+{"table": "whole", "split": "train", "arm": "null-write-4", "k": 0, "n": 1600, "share": 0.0, "lo": 0.0, "hi": 0.002395249007133871}
+{"table": "whole", "split": "heldout", "arm": "null-write-4", "k": 10, "n": 800, "share": 0.0125, "lo": 0.006803622654739206, "hi": 0.022855952067444868}
+{"table": "kl", "arm": "patch", "windows": 40, "kl": 0.005586083838716149}
+{"table": "kl", "arm": "ungated", "windows": 40, "kl": 10.776134300231934}
+{"table": "read", "split": "train", "arm": "number units", "operand": "a", "k": 1571, "n": 1600, "share": 0.981875, "lo": 0.9740906149017501, "hi": 0.9873509638676246}
+{"table": "read", "split": "train", "arm": "number units", "operand": "b", "k": 1551, "n": 1600, "share": 0.969375, "lo": 0.9597435564188095, "hi": 0.9767579035757434}
+{"table": "read", "split": "train", "arm": "number units", "operand": "both", "k": 1522, "n": 1600, "share": 0.95125, "lo": 0.9395746084983869, "hi": 0.9607636792726748}
+{"table": "read", "split": "heldout", "arm": "number units", "operand": "a", "k": 504, "n": 800, "share": 0.63, "lo": 0.5959963511946703, "hi": 0.6627610955460806}
+{"table": "read", "split": "heldout", "arm": "number units", "operand": "b", "k": 435, "n": 800, "share": 0.54375, "lo": 0.5091075161221555, "hi": 0.577974316915597}
+{"table": "read", "split": "heldout", "arm": "number units", "operand": "both", "k": 272, "n": 800, "share": 0.34, "lo": 0.30800791250777027, "hi": 0.3735213838113056}
+{"table": "read", "split": "train", "arm": "random-0", "operand": "a", "k": 1592, "n": 1600, "share": 0.995, "lo": 0.9901644030290278, "hi": 0.9974643004539097}
+{"table": "read", "split": "train", "arm": "random-0", "operand": "b", "k": 1600, "n": 1600, "share": 1.0, "lo": 0.9976047509928659, "hi": 0.9999999999999999}
+{"table": "read", "split": "train", "arm": "random-0", "operand": "both", "k": 1592, "n": 1600, "share": 0.995, "lo": 0.9901644030290278, "hi": 0.9974643004539097}
+{"table": "read", "split": "heldout", "arm": "random-0", "operand": "a", "k": 479, "n": 800, "share": 0.59875, "lo": 0.564390279557355, "hi": 0.6321658578707154}
+{"table": "read", "split": "heldout", "arm": "random-0", "operand": "b", "k": 404, "n": 800, "share": 0.505, "lo": 0.4704124845065867, "hi": 0.5395397249834422}
+{"table": "read", "split": "heldout", "arm": "random-0", "operand": "both", "k": 259, "n": 800, "share": 0.32375, "lo": 0.2922346889640033, "hi": 0.3569499265124786}
+{"table": "read", "split": "train", "arm": "random-1", "operand": "a", "k": 1584, "n": 1600, "share": 0.99, "lo": 0.9838172890401706, "hi": 0.9938353669328381}
+{"table": "read", "split": "train", "arm": "random-1", "operand": "b", "k": 1560, "n": 1600, "share": 0.975, "lo": 0.9661370606518402, "hi": 0.9815874527913824}
+{"table": "read", "split": "train", "arm": "random-1", "operand": "both", "k": 1545, "n": 1600, "share": 0.965625, "lo": 0.9555235991166912, "hi": 0.9734958252454152}
+{"table": "read", "split": "heldout", "arm": "random-1", "operand": "a", "k": 519, "n": 800, "share": 0.64875, "lo": 0.6150311756872624, "hi": 0.6810470566410969}
+{"table": "read", "split": "heldout", "arm": "random-1", "operand": "b", "k": 440, "n": 800, "share": 0.55, "lo": 0.5153681380049365, "hi": 0.5841539568953523}
+{"table": "read", "split": "heldout", "arm": "random-1", "operand": "both", "k": 286, "n": 800, "share": 0.3575, "lo": 0.3250421866936508, "hi": 0.391319842840526}
+{"table": "read", "split": "train", "arm": "random-2", "operand": "a", "k": 1597, "n": 1600, "share": 0.998125, "lo": 0.9945015912069811, "hi": 0.9993621419696618}
+{"table": "read", "split": "train", "arm": "random-2", "operand": "b", "k": 1592, "n": 1600, "share": 0.995, "lo": 0.9901644030290278, "hi": 0.9974643004539097}
+{"table": "read", "split": "train", "arm": "random-2", "operand": "both", "k": 1589, "n": 1600, "share": 0.993125, "lo": 0.9877308562163591, "hi": 0.9961568294503551}
+{"table": "read", "split": "heldout", "arm": "random-2", "operand": "a", "k": 499, "n": 800, "share": 0.62375, "lo": 0.5896634311987046, "hi": 0.6566537536795103}
+{"table": "read", "split": "heldout", "arm": "random-2", "operand": "b", "k": 426, "n": 800, "share": 0.5325, "lo": 0.4978520874245435, "hi": 0.566837274260644}
+{"table": "read", "split": "heldout", "arm": "random-2", "operand": "both", "k": 286, "n": 800, "share": 0.3575, "lo": 0.3250421866936508, "hi": 0.391319842840526}
+{"table": "read", "split": "train", "arm": "random-3", "operand": "a", "k": 1596, "n": 1600, "share": 0.9975, "lo": 0.9935893289600729, "hi": 0.9990273982778289}
+{"table": "read", "split": "train", "arm": "random-3", "operand": "b", "k": 1584, "n": 1600, "share": 0.99, "lo": 0.9838172890401706, "hi": 0.9938353669328381}
+{"table": "read", "split": "train", "arm": "random-3", "operand": "both", "k": 1580, "n": 1600, "share": 0.9875, "lo": 0.9807708558150835, "hi": 0.9918937764029611}
+{"table": "read", "split": "heldout", "arm": "random-3", "operand": "a", "k": 495, "n": 800, "share": 0.61875, "lo": 0.5846013511265368, "hi": 0.6517636242616492}
+{"table": "read", "split": "heldout", "arm": "random-3", "operand": "b", "k": 396, "n": 800, "share": 0.495, "lo": 0.46046027501655784, "hi": 0.5295875154934133}
+{"table": "read", "split": "heldout", "arm": "random-3", "operand": "both", "k": 258, "n": 800, "share": 0.3225, "lo": 0.2910231774471024, "hi": 0.35567338565687234}
+{"table": "read", "split": "train", "arm": "random-4", "operand": "a", "k": 1590, "n": 1600, "share": 0.99375, "lo": 0.9885330660862762, "hi": 0.9966016255191791}
+{"table": "read", "split": "train", "arm": "random-4", "operand": "b", "k": 1598, "n": 1600, "share": 0.99875, "lo": 0.9954535939807018, "hi": 0.9996571451346822}
+{"table": "read", "split": "train", "arm": "random-4", "operand": "both", "k": 1588, "n": 1600, "share": 0.9925, "lo": 0.9869361372188808, "hi": 0.9957045425090923}
+{"table": "read", "split": "heldout", "arm": "random-4", "operand": "a", "k": 493, "n": 800, "share": 0.61625, "lo": 0.5820717196739137, "hi": 0.6493171509692578}
+{"table": "read", "split": "heldout", "arm": "random-4", "operand": "b", "k": 417, "n": 800, "share": 0.52125, "lo": 0.4866141864882055, "hi": 0.5556827038444172}
+{"table": "read", "split": "heldout", "arm": "random-4", "operand": "both", "k": 279, "n": 800, "share": 0.34875, "lo": 0.31651897014515795, "hi": 0.38242669278146835}
+{"table": "units", "neurons": [[0, 4], [0, 185], [0, 215], [0, 243], [0, 382], [0, 1108], [0, 1188], [0, 1219], [0, 1277], [0, 1476], [0, 1654], [0, 1674], [0, 1793], [0, 1808], [0, 1877], [0, 1911], [0, 1966], [0, 2045], [1, 2], [1, 5], [1, 57], [1, 181], [1, 323], [1, 433], [1, 681], [1, 937], [1, 1099], [1, 1435], [1, 1436], [1, 1508], [1, 1706], [1, 1781], [1, 1826], [1, 1913], [1, 1945], [1, 2046], [2, 58], [2, 64], [2, 154], [2, 184], [2, 217], [2, 249], [2, 255], [2, 284], [2, 512], [2, 1143], [2, 1151], [2, 1176], [2, 1238], [2, 1293], [2, 1755], [2, 1987], [3, 162], [3, 182], [3, 311], [3, 357], [3, 441], [3, 456], [3, 531], [3, 844], [3, 911], [3, 1032], [3, 1121], [3, 1183], [3, 1258], [3, 1261], [3, 1336], [3, 1342], [3, 1361], [3, 1364], [3, 1412], [3, 1540], [3, 1679], [4, 59], [4, 182], [4, 208], [4, 304], [4, 385], [4, 422], [4, 433], [4, 536], [4, 559], [4, 615], [4, 732], [4, 840], [4, 888], [4, 893], [4, 903], [4, 927], [4, 1107], [4, 1121], [4, 1167], [4, 1243], [4, 1524], [4, 1559], [4, 1667], [4, 1700], [4, 1729], [4, 1867], [4, 2019], [4, 2036], [5, 25], [5, 247], [5, 352], [5, 417], [5, 449], [5, 462], [5, 469], [5, 495], [5, 548], [5, 717], [5, 757], [5, 767], [5, 822], [5, 907], [5, 1106], [5, 1169], [5, 1186], [5, 1252], [5, 1262], [5, 1287], [5, 1326], [5, 1411], [5, 1603], [5, 1774], [5, 1823], [5, 2014]], "poles": 127, "verified_poles": 834}

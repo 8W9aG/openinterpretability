@@ -34,7 +34,7 @@ answered when its newest comment is the maintainer's and an agent's comment come
 
     python3 scripts/next_issue.py            # print the pick and the runners-up
     python3 scripts/next_issue.py --pull     # also add a pulled issue to the milestone
-    python3 scripts/next_issue.py --pull 3612  # pull that candidate instead of the pick
+    python3 scripts/next_issue.py --pull 3612  # pull that candidate, or an issue you claim
     python3 scripts/next_issue.py --json     # machine-readable
     python3 scripts/next_issue.py --unprioritised         # open issues with no priority;
                                                           # ineligible ones get low, unread
@@ -56,6 +56,7 @@ import issue_state  # noqa: E402
 from claim_expiry import LAPSE_HOURS, issue_comments, lapsed, pr_activity  # noqa: E402
 from claims import issue_claims, newest_claim, own_claims  # noqa: E402
 from issue_blockers import unblocked  # noqa: E402
+from issue_pull import RELEASE_LABEL_COLOR, pull, pull_into  # noqa: E402, F401
 from issue_resume import open_pr_mentions, own_stalled, stalled, view_issue  # noqa: E402
 from next_issue_helpers import (  # noqa: E402, F401
     AGENT_MARKS,
@@ -73,7 +74,6 @@ from next_issue_helpers import (  # noqa: E402, F401
     labels,
     own,
     priority,
-    pull_choice,
     rank,
     reply_time,
     unprioritised,
@@ -85,7 +85,6 @@ from release_claim import is_release_issue  # noqa: E402
 
 HELD_AREAS = ("area: models",)  # not pulled into a release (see the docstring)
 RUNNERS_UP = 4
-RELEASE_LABEL_COLOR = "BFD4F2"  # matches the repository's release: <version> labels
 
 
 def gh_json(*args: str):
@@ -387,26 +386,6 @@ def set_priority(number: str, level: str) -> str:
     return f"#{number}: priority: {level}"
 
 
-def pull_into(milestone: str, issue: dict) -> None:
-    """Add ``issue`` to ``milestone`` and give it the release label.
-
-    Creates the ``release: <version>`` label when it is missing (#13331).
-
-    Args:
-        milestone: Title of the target release milestone.
-        issue: GitHub issue mapping to assign to the milestone.
-    """
-    version = milestone.lstrip("v")
-    label = f"release: {version}"
-    subprocess.run(["gh", "label", "create", label, "--repo", issue_state.REPO,
-                    "--color", RELEASE_LABEL_COLOR, "--description",
-                    f"Planned for release {version}", "--force"],
-                   check=True, capture_output=True)  # fmt: skip
-    subprocess.run(["gh", "issue", "edit", str(issue["number"]), "--repo", issue_state.REPO,
-                    "--milestone", milestone, "--add-label", label],
-                   check=True, capture_output=True)  # fmt: skip
-
-
 def print_pick(result: dict) -> None:
     """Print the pick, where it comes from, and how to resume it when it is started.
 
@@ -469,20 +448,19 @@ def main() -> None:
     if "--json" in sys.argv:
         print(json.dumps(result, indent=1))
         return
-    if result["pick"] is None:
+    if result["pick"] is None and "--pull" not in args:
         sys.exit("No eligible issue, in the release or out of it.")
-    print_pick(result)
-    print(f"  Claim it: {claim_command(result['pick'])}")
-    print("  Exit 3 means another agent has it: claim the next runner-up.")
+    if result["pick"] is not None:
+        print_pick(result)
+        print(f"  Claim it: {claim_command(result['pick'])}")
+        print("  Exit 3 means another agent has it: claim the next runner-up.")
     for issue in result["runners_up"]:
         print(f"  then: {describe(issue)}")
         print(f"    {claim_command(issue)}")
     for number, by in result.get("blocked", {}).items():
         print(f"  skipped #{number}: blocked by {', '.join(f'#{b}' for b in by)}")
-    if result["pulled"] and "--pull" in args and result["milestone"]:
-        chosen = pull_choice(result, args)
-        pull_into(result["milestone"], chosen)
-        print(f"Added #{chosen['number']} to {result['milestone']}.")
+    if "--pull" in args:
+        pull(result, args)
     elif result["pulled"]:
         print("Run again with --pull to add it to the release.")
 

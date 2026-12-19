@@ -54,7 +54,51 @@ def _check_all(reproducer, paths, in_actions: bool, time_budget: float | None):
     return results, [], signed
 
 
-def _chosen_records(records, base_ref, sample, sample_date, wiki_dir) -> list[Path]:
+def _shard(value: str | None) -> tuple[int, int] | None:
+    """``--shard I/N`` as ``(i, n)``, or ``None`` when it is not given.
+
+    Args:
+        value: The option's text, such as ``"2/5"``.
+
+    Raises:
+        click.BadParameter: The text is not ``I/N`` with ``1 <= I <= N``.
+
+    Examples:
+        >>> _shard("2/5"), _shard(None)
+        ((2, 5), None)
+    """
+    if value is None:
+        return None
+    first, _, second = value.partition("/")
+    if not (first.isdigit() and second.isdigit()) or not 1 <= int(first) <= int(second):
+        raise click.BadParameter(f"{value!r} is not I/N with 1 <= I <= N", param_hint="--shard")
+    return int(first), int(second)
+
+
+def shard_of(paths: list[Path], i: int, n: int) -> list[Path]:
+    """Shard ``i`` of ``n`` of ``paths``: every ``n``-th path in sorted order, from the ``i``-th.
+
+    The shards of one list are disjoint and together hold every path, whatever order the
+    paths come in (#13618).
+
+    Args:
+        paths: The chosen records.
+        i: The shard, from 1.
+        n: The number of shards.
+
+    Returns:
+        The shard's paths, in sorted order.
+
+    Examples:
+        >>> shard_of([Path(c) for c in "edcba"], 2, 2)
+        [PosixPath('b'), PosixPath('d')]
+    """
+    return sorted(paths)[i - 1 :: n]
+
+
+def _chosen_records(
+    records, base_ref, sample, sample_date, wiki_dir, model_slugs: tuple[str, ...] = ()
+) -> list[Path]:
     """Return the named records, then the branch's changes, then the day's sample.
 
     Args:
@@ -63,10 +107,12 @@ def _chosen_records(records, base_ref, sample, sample_date, wiki_dir) -> list[Pa
         sample: Number of rotating sample records to include.
         sample_date: Date that selects the rotating sample, or ``None`` for today.
         wiki_dir: Registry wiki directory.
+        model_slugs: Optional model-slug directories to filter the selected records by.
     """
     from datetime import UTC, datetime
 
     from openinterpretability.checks import changed_records
+    from openinterpretability.core.record_kinds import record_model_slug
     from openinterpretability.reproduce import rotating_sample
 
     paths = list(records)
@@ -76,6 +122,9 @@ def _chosen_records(records, base_ref, sample, sample_date, wiki_dir) -> list[Pa
         day = (sample_date or datetime.now(UTC)).date()
         registry = sorted(experiments_dir(wiki_dir).rglob("*.json"))
         paths += [p for p in rotating_sample(registry, sample, day) if p not in paths]
+    if model_slugs:
+        wanted = set(model_slugs)
+        paths = [p for p in paths if record_model_slug(p) in wanted]
     return paths
 
 
@@ -94,13 +143,14 @@ class _Reproducer:
     measurements_only: bool = False  # for records from another protocol version
     errata: list = field(default_factory=list)  # wiki/errata.jsonl (core/errata.py)
     new: set = field(default_factory=set)  # resolved paths of records added since --base-ref
+    base_ref: str = "HEAD"  # --base-ref: a new explanation record's pin must be in its history
     runners: dict[tuple, object] = field(default_factory=dict)
 
     def check(self, path: Path) -> tuple[str, list[str], list[str]]:  # long-function: imports
         """(status, mismatches, warnings) for the record at ``path``.
 
         Args:
-            path: Path to the experiment or explanation record JSON file.
+            path: Path to the experiment, explanation or fix record JSON file.
         """
         from pydantic import ValidationError
 
@@ -109,9 +159,9 @@ class _Reproducer:
         from openinterpretability.core.schemas import AuditRecord
         from openinterpretability.reproduce import reproduce_record
         from openinterpretability.reproduce_explanation import check_path, is_explanation
+        from openinterpretability.reproduce_fix import check_path as check_fix
+        from openinterpretability.reproduce_fix import is_fix
 
-        if is_explanation(path):  # #4793
-            return check_path(self, path)
         notes = []
         try:
             signer = signing.verify_record(path, self.signers, self.landed.get(path.resolve()))
@@ -121,6 +171,12 @@ class _Reproducer:
             return "FAILED", [str(exc)], []
         if signer and not self.include_signed:
             return f"SIGNED by {signer} (reproduction skipped)", [], []
+        if is_explanation(path):  # #4793; a signed one skips like an experiment (#13618)
+            status, problems, warnings = check_path(self, path)
+            return status, problems, notes + warnings
+        if is_fix(path):  # #13621; a signed one skips too, unless --include-signed
+            status, problems, warnings = check_fix(self, path)
+            return status, problems, notes + warnings
         try:
             text = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: codec case
             record = AuditRecord.model_validate_json(text)
@@ -165,16 +221,30 @@ class _Reproducer:
     def load(self, model: str, revision, dtype: str, attn):
         """The runner for ``model`` at ``revision`` in ``dtype``, loaded once.
 
+        Drops cached runners for other models before loading a new one (#13472). That keeps
+        multi-model runs from holding every model in memory at once.
+
         Args:
             model: Hugging Face model identifier.
             revision: Pinned model revision hash, or ``None``.
             dtype: Torch dtype string for model weights.
             attn: Attention implementation name, or ``None``.
         """
+        import gc
+
+        import torch
+
         from openinterpretability.cli import _load_runner
 
         key = (model, revision, dtype, attn)
         if key not in self.runners:
+            stale = [other for other in self.runners if other[0] != model]
+            if stale:
+                for other in stale:
+                    del self.runners[other]
+                gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
             self.runners[key] = _load_runner(model, self.device, dtype, revision, attn)
         return self.runners[key]
 

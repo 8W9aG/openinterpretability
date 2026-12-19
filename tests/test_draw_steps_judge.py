@@ -94,11 +94,11 @@ def test_next_prints_the_judge_and_checks_the_reviewing_provider(tmp_path, monke
     monkeypatch.setattr(providers, "dotenv_paths", lambda: [])
     base = ["next", "--wiki-dir", str(tmp_path), "--no-claims", "--steps"]
     monkeypatch.setenv("TYPESAFE_API_KEY", "k")
-    auto = CliRunner().invoke(cli, [*base, "--reviewer-provider", "muse"])
+    auto = CliRunner().invoke(cli, [*base, "--reviewer-provider", "zai"])
     assert auto.exit_code == 0, auto.output
     assert "Judge: typesafe/jev-latest" in auto.output
     assert (
-        "ask --provider muse" in auto.output and "--judge-model typesafe/jev-latest" in auto.output
+        "ask --provider zai" in auto.output and "--judge-model typesafe/jev-latest" in auto.output
     )
     monkeypatch.delenv("TYPESAFE_API_KEY")
     none = CliRunner().invoke(cli, base)

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set unit_page = true %}{# no site-wide date in the footer (base.html, #13791) #}
 {% from "_macros.html" import breadcrumb, status_badge, evidence_badge, self_review_badge, builtin_sample_badge, pole_mark, heat_tokens, spoiler, stop_outcome %}
 {% from "_site_macros.html" import fold, read_more %}
 

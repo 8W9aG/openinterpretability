@@ -9,7 +9,7 @@
   text: >-
     At about the same total of active subcomponents, the start from the neurons ends with
     a mean KL of 0.091 against 0.146 over three seeds, a gap of 0.055 (95% interval
-    0.016–0.093). It doesn't start ahead: in seed 0, at step 0 its KL is 5.34 against 4.56.
+    0.016–0.093). It does not start ahead: in seed 0, at step 0 its KL is 5.34 against 4.56.
   media: [whole-model]
 - section: How does each start fit the input projections, site by site?
   text: >-
@@ -30,9 +30,10 @@
     0.26 on down projections.
 - section: Does a constant learning rate close the gap?
   text: >-
-    Did a falling learning rate stop the random start from catching up? We continued it for
-    10,000 steps at the peak rate. Its KL stayed between 0.162 and 0.201, against 0.158
-    before and 0.093 from the neurons.
+    Over 200,000 steps at peak rate, the random start's KL falls to 0.095 (within run D's
+    50,000-step 3-seed range of 0.084–0.097). Yet its objective plateaus at 5.08 against
+    4.28, layers 1–9 input projections stay 0.10–0.19 behind, and alignment stays 0.08–0.11.
+  media: [continuation]
 - section: Does SPD split neurons when it has more subcomponents than neurons?
   text: >-
     With four copies of each neuron, SPD splits 28% of down-projection neurons but only
@@ -41,6 +42,6 @@
   media: [splits]
 - section: Conclusion
   text: >-
-    SPD's losses favour GPT-2's neurons, and training does not find them from a random
-    start. The objective favoured the neurons on the down projections alone too, by less,
-    so GELU does not explain all of the lead. {link}
+    SPD's objective favours GPT-2's neurons, and even 200,000 steps from random do not find
+    them. Four times the steps close whole-model KL, but not the objective, middle-layer
+    input fits or basis alignment. {link}

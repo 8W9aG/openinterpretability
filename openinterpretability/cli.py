@@ -75,7 +75,12 @@ def _load_runner(
         "float16": torch.float16,
     }[dtype]
     click.echo(f"Loading {model_name} on {device}…", err=True)
-    with costs.stage("model_load"):
+    from openinterpretability.core.heavy_lock import memory_slot
+    from openinterpretability.harness import memory
+
+    budget = lambda: memory.load_budget(model_name, torch_dtype, revision, device)  # noqa: E731
+    # With OPENINTERPRETABILITY_HEAVY_LOCK=memory, wait until the model fits in free memory.
+    with memory_slot(budget, lambda: memory.available_bytes(device)), costs.stage("model_load"):
         runner = _load(model_name, device, torch_dtype, revision, attn_implementation)
     from openinterpretability.harness import devices
 
@@ -420,6 +425,8 @@ from openinterpretability import (  # noqa: E402, F401
     cli_explain,
     cli_explain_family,
     cli_fix,
+    cli_fix_promote,
+    cli_fix_reproduce,
     cli_head_program,
     cli_interference,
     cli_loop,
@@ -451,6 +458,23 @@ from openinterpretability import (  # noqa: E402, F401
 )
 
 
+def _enable_faulthandler() -> bool:
+    """Enable Python's native crash traceback handler on stderr when supported.
+
+    Returns:
+        True when ``faulthandler.enable`` succeeded, else False when stderr lacks a file
+        descriptor.
+    """
+    import faulthandler
+    import io
+
+    try:
+        faulthandler.enable()
+    except (AttributeError, OSError, io.UnsupportedOperation):
+        return False
+    return True
+
+
 def main() -> None:
     """The console entry point: run the CLI, and print this repo's or labinacan's error as text.
 
@@ -459,6 +483,7 @@ def main() -> None:
     """
     from openinterpretability.harness import devices
 
+    _enable_faulthandler()
     try:
         cli(standalone_mode=True)
     except (OpenInterpretabilityError, LabinacanError) as exc:

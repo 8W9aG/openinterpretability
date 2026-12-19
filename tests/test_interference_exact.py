@@ -104,7 +104,7 @@ def _routes(monkeypatch, coverages):
 
     monkeypatch.setattr(explain_coverage, "prompt_coverage", prompt_coverage)
     monkeypatch.setattr(answer_records, "parse_unit", lambda label: f"unit {label}")
-    record = SimpleNamespace(prompt="p", position=4,
+    record = SimpleNamespace(prompt="p", position=4, prompt_id="pid",
                              inputs=SimpleNamespace(explained=["a", "b"], token_id=9))  # fmt: skip
     sides = {name: _Side(name) for name in coverages}
     rows = routes.explanation_routes(sides, [record], {name: f"m{name}" for name in coverages})

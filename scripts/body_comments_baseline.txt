@@ -54,7 +54,6 @@ openinterpretability/reproduce_helpers.py::_compare_result
 openinterpretability/reproduce_helpers.py::_compare_decision
 openinterpretability/show.py::_metrics
 openinterpretability/show.py::show_evidence
-openinterpretability/sisters.py::sisters
 openinterpretability/wiring_backfill.py::wire
 openinterpretability/wordnet.py::categorise
 openinterpretability/wordnet.py::format_for_proposer

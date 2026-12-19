@@ -1,0 +1,104 @@
+name: Build equality
+
+# The deploy builds the site with the unit-page cache: it renders a unit again only when the
+# unit's inputs changed (#13791). A missed input would leave an old page live with no error.
+# Each night this job builds main twice on the deploy's cache: once with the cache, as the
+# deploy does, and once with --full. Then it requires the two builds to be byte-equal
+# (`make build-equality`). It does not save the cache, so the deploy's cache stays as the
+# deploy left it.
+
+on:
+  schedule:
+    - cron: "23 2 * * *"  # off the top of the hour, when Actions is busiest
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read  # a build may read each record's PR author
+
+concurrency:
+  group: build-equality
+  cancel-in-progress: false
+
+jobs:
+  equality:
+    name: Incremental build equals full build
+    runs-on: ubuntu-latest
+    # Two builds of about 20 minutes each on this runner, and the install.
+    timeout-minutes: 90
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}  # read-only, for what the build downloads
+      UV_NO_SYNC: "1"  # keep the packages that ci-install.sh put in .venv
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # the build reads main's history, as in deploy.yml
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install dependencies (CPU-only torch)
+        run: |
+          ./scripts/ci-install.sh
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Read the project's cache folder
+        # The same text as deploy.yml writes, so that the restore finds the deploy's cache.
+        run: |
+          cache=$(make -s cache-dir)
+          echo "CACHE_DIR=${cache/#$HOME/\~}" >> "$GITHUB_ENV"
+      - name: Restore the deploy's cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ env.CACHE_DIR }}
+          key: deploy-cache-
+          restore-keys: deploy-cache-
+      - name: Build twice and compare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}  # a build may read PR authors from the API
+          CAPPED_SWAP: 2G  # as in deploy.yml
+        # The deploy's memory cap (scripts/capped.sh, #4592), on each of the two builds.
+        run: make build-equality BUILD_WRAPPER='$(CI_BUILD_WRAPPER)'
+
+  # A difference means that the deploy may serve an old page, and nobody sees a failed
+  # nightly job unless they look at Actions. So a failure opens an issue, or comments on the
+  # one already open, as deploy.yml does. scripts/issue_state.py reads TITLE from this file
+  # (pyproject.toml, automatic_issue_workflows), so the issue is eligible for agents.
+  report:
+    name: Open an issue on failure
+    needs: equality
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Incremental build differs from full build
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      HEAD: ${{ github.sha }}
+    steps:
+      - name: Open an issue, or comment on the open one
+        shell: bash
+        # Fixed fields only: the run and the commit. The run's log lists the files that differ.
+        run: |
+          {
+            echo "Run: $RUN"
+            echo "Commit: $HEAD"
+            echo
+            echo "The build with the unit-page cache differs from \`build --full\`, or the job"
+            echo "failed before the comparison. The step \"Build twice and compare\" lists the"
+            echo "first 50 files that differ: \`gh run view $GITHUB_RUN_ID --log-failed\`."
+            echo "To check here: \`make build-equality\`."
+          } > issue.md
+          # Only an issue that this workflow opened: anyone can open one with this title.
+          number=$(gh issue list --state open --author app/github-actions \
+            --search "\"$TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file issue.md
+          else
+            gh issue create --title "$TITLE" --body-file issue.md \
+              --label bug --label "priority: high" --label "area: site"
+          fi

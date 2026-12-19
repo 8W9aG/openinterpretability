@@ -13,6 +13,7 @@ issue work needs (#8393).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -21,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from openinterpretability.agy_sessions import PRODUCT as AGY_PRODUCT
+from openinterpretability.codex_sessions import PRODUCT as CODEX_PRODUCT
 from openinterpretability.core.agent_names import PRODUCT_ENV
 from openinterpretability.explain_backend import claude_bin
 from openinterpretability.model_worker import WORKER_ENV, default_socket
@@ -110,7 +112,7 @@ class Session:
     provider: str = ""  # a provider profile (docs/providers.md) whose environment it uses
     tools: str = "experiment"  # a key of TOOLS
     stream: bool = False  # stream-json: one event per line, as they happen (#8420)
-    harness: str = "claude"  # or "agy", Google's Antigravity CLI (#8430)
+    harness: str = "claude"  # or "agy", Google's Antigravity CLI (#8430), or "codex" (#9621)
     rules: bool = True  # an experiment driver gets SESSION_RULES; `ask` hands one prompt over
 
     def command(self, env: dict[str, str] | None = None, prompt: str = "") -> list[str]:
@@ -118,7 +120,8 @@ class Session:
 
         Args:
             env: The environment, for ``$CLAUDE_BIN``; the process's by default.
-            prompt: The prompt, which ``agy`` takes as an argument; ``claude`` reads stdin.
+            prompt: The prompt, which ``agy`` takes as an argument; ``claude`` and
+                ``codex`` read stdin.
 
         Returns:
             The arguments to run, with the allowed tools last, as ``claude`` reads them.
@@ -138,11 +141,17 @@ class Session:
             ['--output-format', 'stream-json', '--verbose']
             >>> Session("", 5, harness="agy").command({}, "Go.")[:3]
             ['agy', '-p', 'Go.']
+            >>> Session("", 5, harness="codex").command({})[:3]
+            ['codex', 'exec', '--json']
         """
         if self.harness == "agy":
             from openinterpretability import agy_sessions
 
             return agy_sessions.command(prompt, self.driver, True, env)
+        if self.harness == "codex":
+            from openinterpretability import codex_sessions
+
+            return codex_sessions.command(self.driver, env)
         launch = [claude_bin(env)]
         if self.provider:
             launch = ["uv", "run", "--quiet", "open-interpretability", "provider", "exec",
@@ -175,9 +184,10 @@ class Session:
         if self.tools == "experiment" and self.rules:
             prompt = f"{prompt.rstrip()}\n\n{SESSION_RULES}\n"
         env = session_env(os.environ, ledger, cwd)
-        if self.harness == "agy":  # Antigravity always streams, so its result is translated
-            env[PRODUCT_ENV] = AGY_PRODUCT  # always: it marks reviews without the hook (#8430)
-        if not self.stream and self.harness != "agy":
+        products = {"agy": AGY_PRODUCT, "codex": CODEX_PRODUCT}
+        if self.harness in products:  # these always stream, so their result is translated
+            env[PRODUCT_ENV] = products[self.harness]  # always: it marks their records (#8430)
+        if not self.stream and self.harness == "claude":
             with open(result, "w") as out, open(log, "a") as err:
                 done = subprocess.run(self.command(env), input=prompt, text=True, cwd=cwd,
                                       stdout=out, stderr=err, env=env)  # fmt: skip
@@ -186,10 +196,17 @@ class Session:
             proc = subprocess.Popen(self.command(env, prompt), stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=err, text=True, cwd=cwd,
                                     env=env)  # fmt: skip
-            proc.stdin.write(prompt)
-            proc.stdin.close()
+            # The child can exit before it reads the prompt: agy takes it as an argument, and
+            # any session can stop early. Then the pipe is broken, and click would exit 1
+            # with no message on EPIPE (#14188). So the session's own exit code is returned.
+            with contextlib.suppress(BrokenPipeError):
+                proc.stdin.write(prompt)
+            with contextlib.suppress(BrokenPipeError):
+                proc.stdin.close()  # it closes the pipe also when its flush fails
             quiet = echo is None or not self.stream
-            follow(proc.stdout, result, (lambda _line: None) if quiet else echo, self.driver)
+            # follow() ignores what echo returns, so a mutant that returns 0 is the same.
+            ignore = lambda _line: None  # noqa: E731  # pragma: no mutate, equivalent
+            follow(proc.stdout, result, ignore if quiet else echo, self.driver)
             return proc.wait()
 
 
@@ -207,7 +224,7 @@ def follow(
         lines: The session's stdout, one JSON event per line.
         result: Where the result event goes.
         echo: Called with each line that :func:`event_lines` makes.
-        model: The driver, for an Antigravity result's ``modelUsage`` (#8430).
+        model: The driver, for an Antigravity or Codex result's ``modelUsage`` (#8430).
 
     Examples:
         >>> folder = Path(getfixture("tmp_path"))
@@ -220,10 +237,12 @@ def follow(
         2
     """
     from openinterpretability import agy_sessions as agy
+    from openinterpretability import codex_sessions
 
     final: dict | str = ""  # pragma: no mutate, equivalent: None is also falsy
     turns = 0  # the requests of every Claude Code result event, added up
     texts: dict[int, str] = {}  # an Antigravity step's text, gathered by step
+    codex = codex_sessions.Stream()  # a Codex session, which writes no result event (#9621)
     with open(result.with_suffix(".events.jsonl"), "w") as events:
         for raw in lines:
             events.write(raw if raw.endswith("\n") else raw + "\n")
@@ -233,6 +252,9 @@ def follow(
             except ValueError:
                 continue
             if not isinstance(event, dict):
+                continue
+            if codex_sessions.is_codex(event):  # Codex's events, read as Claude Code's (#9621)
+                final = codex.feed(event, lambda line: echo(_cut(line)), model)
                 continue
             if agy.is_agy(event):  # Antigravity's events, read as Claude Code's (#8430)
                 for line in agy.lines(event, texts):

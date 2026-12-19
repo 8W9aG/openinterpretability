@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import os
 import posixpath
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from collections.abc import Set as AbstractSet
+from contextlib import contextmanager
 from importlib.metadata import metadata
 from pathlib import Path
 
+from labinacan.site import paper_pdf
 from labinacan.site.brand import write_brand
 from labinacan.site.sections import render_sections
 
@@ -16,6 +19,7 @@ from openinterpretability import DISTRIBUTION
 from openinterpretability.builder.explanation_pages import render_explanations
 from openinterpretability.builder.fix_pages import render_fixes
 from openinterpretability.builder.taxonomy_view import taxonomy_rows
+from openinterpretability.core.cache_dirs import cache_root
 from openinterpretability.core.licenses import DATA_TERMS
 from openinterpretability.core.schemas import ReviewPolicy
 from openinterpretability.record_schema import copy_schemas
@@ -43,8 +47,8 @@ def with_explanations(stats: dict, explanations) -> dict:
     return stats
 
 
-def stats_for_pages(render, stats: dict, explanations) -> dict:
-    """``stats`` for the pages: the explanations' tile, and each model's baseline (#5838).
+def stats_for_pages(render, stats: dict, explanations, fixes=()) -> dict:
+    """``stats`` for the pages: the explanations' and fixes' tiles, and each model's baseline.
 
     A model's page shows its own learned-basis baseline, so ``render.common`` gets the
     baselines by model name.
@@ -53,19 +57,56 @@ def stats_for_pages(render, stats: dict, explanations) -> dict:
         render: The site's renderer, whose ``common`` context every page gets.
         stats: The registry's stats (``registry_stats``).
         explanations: The explanations' prompt views.
+        fixes: The fix views, one for each fix (#13526).
 
     Returns:
-        ``stats``, with the explanation count.
+        ``stats``, with the explanation and fix counts.
 
     Examples:
         >>> from types import SimpleNamespace
         >>> render = SimpleNamespace(common={})
-        >>> found = stats_for_pages(render, {"totals": {}, "baseline": []}, [1, 2])
-        >>> found["totals"]["explanations"], render.common["baselines"]
-        (2, {})
+        >>> found = stats_for_pages(render, {"totals": {}, "baseline": []}, [1, 2], [3])
+        >>> found["totals"]["explanations"], found["totals"]["fixes"], render.common["baselines"]
+        (2, 1, {})
     """
     render.common["baselines"] = {b.model_name: b for b in stats["baseline"]}
+    stats["totals"]["fixes"] = len(list(fixes or ()))
     return with_explanations(stats, explanations)
+
+
+@contextmanager
+def pdf_cache_in_project_folder() -> Iterator[None]:
+    """Keep the paper PDFs in this project's cache folder while the block runs (#13791).
+
+    labinacan keeps each paper's PDF in ``~/.cache/<command>/paper-pdf`` (labinacan 0.1.25).
+    The command is ``open-interpretability``, but the deploy restores and saves the folder
+    that ``make -s cache-dir`` prints (``legacy_names.cache_base``). So in the block,
+    ``$OPENINTERPRETABILITY_PDF_CACHE`` names ``<cache folder>/paper-pdf``. A value that is
+    set already, such as ``off``, stays. After the block, the variable is removed again.
+
+    Yields:
+        None, once, while the variable names the folder.
+
+    Examples:
+        >>> name = paper_pdf.PDF_CACHE_ENV
+        >>> was = os.environ.pop(name, None)
+        >>> with pdf_cache_in_project_folder():
+        ...     paper_pdf.cache_dir() == cache_root(name, "paper-pdf")
+        True
+        >>> name in os.environ
+        False
+        >>> if was is not None:
+        ...     os.environ[name] = was
+    """
+    name = paper_pdf.PDF_CACHE_ENV
+    if name in os.environ:
+        yield
+        return
+    os.environ[name] = str(cache_root(name, paper_pdf.PDF_CACHE_NAME))
+    try:
+        yield
+    finally:
+        del os.environ[name]
 
 
 def render_reference_pages(
@@ -130,8 +171,9 @@ def render_reference_pages(
 
     # The Research index links the explanations and the fixes when there are any.
     index = {"explained": bool(views), "fixed": bool(fix_views)}
-    render_sections(render, report, (about, explained, fixed), papers_dir=papers_dir,
-                    posts_dir=posts_dir, pdfs=pdfs, research_index=index)  # fmt: skip
+    with pdf_cache_in_project_folder():
+        render_sections(render, report, (about, explained, fixed), papers_dir=papers_dir,
+                        posts_dir=posts_dir, pdfs=pdfs, research_index=index)  # fmt: skip
     fix_readme_links(render.output_dir, report.pages, render.common["repo_url"])
 
 

@@ -46,7 +46,7 @@ def test_the_branch_fallback_checks_the_fetched_branches_for_the_blob(tmp_path, 
     sha = evidence.sha256(data)
     seen = []
 
-    def find_in_branches(wanted, refs, root):
+    def find_in_branches(wanted, refs, root, name=None):
         seen.append((wanted, list(refs), root))
         evidence.put(data, root)
         return data

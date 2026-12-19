@@ -1,8 +1,9 @@
-"""Write the results of papers/spd-input-projections/ from ten SPD runs.
+"""Write the results of papers/spd-input-projections/ from eleven SPD runs.
 
-``--logs`` holds each run's ``train.log``: ``A.log`` to ``D.log``, ``C-constant.log`` for run
-E and ``F.log`` for run F. Run E continues run C at a constant learning rate (#4104). Run F
-starts from 4 copies of each neuron (#6048). ``C-seed1.log``, ``C-seed2.log``,
+``--logs`` holds each run's ``train.log``: ``A.log`` to ``D.log``, ``C-constant.log``,
+``C-constant-200k.log`` and ``F.log``. Run E continues run C for 10,000 steps at a constant
+learning rate (#4104). Run E2 continues run E to step 200,000 at that same rate (#13305).
+Run F starts from 4 copies of each neuron (#6048). ``C-seed1.log``, ``C-seed2.log``,
 ``D-seed1.log`` and ``D-seed2.log`` repeat runs C and D with seeds 1 and 2 (#8453). The
 split rows come from ``scripts/spd_splits.py``. A log read back from Google Drive has
 Markdown escapes, and this script removes them. It needs no model and no checkpoint.
@@ -25,6 +26,7 @@ from scipy import stats
 ANALYSES = Path(__file__).parents[1] / "docs" / "analyses"
 COMPARES = {"C": "spd-baseline-colab-both-random.json", "D": "spd-baseline-colab-both-neurons.json",
             "E": "spd-baseline-colab-both-random-constant-lr.json",
+            "E2": "spd-baseline-colab-both-random-200k-constant-lr.json",
             "F": "spd-baseline-colab-both-split4.json"}  # fmt: skip
 # Runs C and D again, with seeds 1 and 2 (#8453). Run C is seed 0 of each start.
 SEED_COMPARES = {"C1": "spd-baseline-colab-both-random-seed1.json",
@@ -37,8 +39,8 @@ INTERVAL = 0.95  # the coverage of the interval on the gap between the starts
 CURVES = "spd-baseline-up-neurons.json"
 LAYERS = range(12)
 LOGS = {"A": "A.log", "B": "B.log", "C": "C.log", "D": "D.log", "E": "C-constant.log",
-        "F": "F.log", "C1": "C-seed1.log", "C2": "C-seed2.log", "D1": "D-seed1.log",
-        "D2": "D-seed2.log"}  # fmt: skip
+        "E2": "C-constant-200k.log", "F": "F.log", "C1": "C-seed1.log", "C2": "C-seed2.log",
+        "D1": "D-seed1.log", "D2": "D-seed2.log"}  # fmt: skip
 SPLITS = "spd-splits.json"  # run F's splits, from scripts/spd_splits.py
 PAIR = ("C", "D")  # the runs whose active counts set each site's one count (#4104)
 # The weight of each logged loss, from the notebook's settings and train_spd.py's defaults.
@@ -47,7 +49,8 @@ WEIGHTS = {"faith": 1e7, "imp": 6e-5, "stoch": 0.5, "layerwise": 0.5, "ci_masked
 SETTLED_FROM = 40_000  # the evaluations that give each run's mean objective
 # Run E's first evaluation, at step 50,000, comes one step after its new optimizer started:
 # its gates keep 14,418 subcomponents active, against about 5,100 from step 51,000 on.
-SETTLED_FROM_RUN = {"E": 51_000}
+# Run E2 runs to step 199,999, so its last 11 evaluations start at step 190,000 (#13305).
+SETTLED_FROM_RUN = {"E": 51_000, "E2": 190_000}
 ALIVE = re.compile(r"^L(\d+(?:\.up)?): (\d+) of \d+ subcomponents alive")
 
 
@@ -243,14 +246,15 @@ def split_rows(splits: dict) -> list[dict]:
 
 
 def trace_row(run: str, row: dict) -> dict:
-    """Return one evaluation of one run, with its per-site values when the log has them.
+    """Return one evaluation of one run, with its objective and per-site values when logged.
 
     Args:
         run: Run label, such as ``"A"``.
         row: One evaluation row from the training log.
     """
+    objective = round(sum(w * row[name] for name, w in WEIGHTS.items()), 3)
     trace = {"kind": "trace", "run": run, "step": row["step"], "kl": row["kl_ci"],
-             "unrecovered": row["ce_unrecovered"]}  # fmt: skip
+             "unrecovered": row["ce_unrecovered"], "objective": objective}  # fmt: skip
     if "explained_variance" in row:
         trace |= {"explained_variance": row["explained_variance"], "active": row["l0"]}
     return trace

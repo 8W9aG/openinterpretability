@@ -247,41 +247,124 @@ def counts(rows: list[dict]) -> Figure:
     return fig
 
 
-def continuation(rows: list[dict]) -> Figure:
-    """Show run C's KL when it continues at a constant learning rate, as run E (#4104).
+def _seed_band(rows: list[dict], metric: str) -> tuple[float, float, float]:
+    """Return run D's 3-seed min, mean and max for ``metric``.
 
     Args:
-        rows: The paper's results, with the ``trace`` rows of runs C, D and E.
+        rows: Paper result rows containing ``seeds`` entries.
+        metric: Seed metric key, such as ``"kl"`` or ``"objective"``.
+    """
+    row = next(r for r in rows if r["kind"] == "seeds" and r["metric"] == metric)
+    d = row["D"]
+    return d["min"], d["mean"], d["max"]
+
+
+def _rolling_mean(trace: list[dict], field: str, window: int = 11) -> tuple[list[int], list[float]]:
+    """Return trailing-window means of ``field`` over ``trace`` evaluations.
+
+    Args:
+        trace: Ordered evaluation rows for one series.
+        field: Numeric field name to average.
+        window: Trailing evaluation count, matching Table 1's 11-evaluation window.
+    """
+    values = [r[field] for r in trace]
+    steps = [r["step"] for r in trace[window - 1 :]]
+    means = [sum(values[i - window + 1 : i + 1]) / window for i in range(window - 1, len(values))]
+    return steps, means
+
+
+def _continuation_panel(
+    panel: Panel,
+    rows: list[dict],
+    d_trace: list[dict],
+    random_trace: list[dict],
+    spec: tuple[str, str, list[float], int, bool],
+) -> None:
+    """Draw one continuation panel (KL or objective) with run D's 3-seed band.
+
+    Args:
+        panel: Target panel to populate.
+        rows: Paper result rows containing ``seeds`` entries.
+        d_trace: Evaluation rows for run D from step 30,000.
+        random_trace: Evaluation rows for runs C, E and E2 from step 30,000.
+        spec: ``(metric, title, yticks, decimals, smooth)`` tuple.
+    """
+    metric, title, yticks, decimals, smooth = spec
+    fig = panel.figure
+    low, mean, high = _seed_band(rows, metric)
+    panel.grid_y(yticks, decimals)
+    panel.grid_x([40_000, 80_000, 120_000, 160_000, 200_000], 0, thousands=True)
+    band = [(panel.x(x), panel.y(y)) for x, y in ((30_000, low), (200_000, low), (200_000, high),
+                                                  (30_000, high))]  # fmt: skip
+    fig.shaded(band, FROM_NEURONS, 0.14)
+    panel.horizontal(mean, "dip")
+    panel.vertical(50_000, "dip")
+    panel.vertical(60_000, "dip")
+    panel.head(title)
+    panel.x_title("training step")
+    fig.text(panel.x(63_000), panel.top + 12, "restarts: 50k, 60k", "small")
+    fmt = f".{decimals + 1}f" if decimals == 2 else ".2f"
+    fig.text(panel.x(198_000), panel.y(low) + 12, f"run D, 3 seeds ({low:{fmt}}–{high:{fmt}})",
+             "small", "end")  # fmt: skip
+    d_steps, d_vals = [r["step"] for r in d_trace], [r[metric] for r in d_trace]
+    r_steps, r_vals = [r["step"] for r in random_trace], [r[metric] for r in random_trace]
+    if smooth:
+        panel.curve(d_steps, d_vals, "line sc1 soft")
+        panel.curve(r_steps, r_vals, "line sc2 soft")
+        dx, dy = _rolling_mean(d_trace, metric)
+        rx, ry = _rolling_mean(random_trace, metric)
+        panel.curve(dx, dy, "line sc1")
+        panel.curve(rx, ry, "line sc2")
+        fig.dot(panel.x(dx[-1]), panel.y(dy[-1]), 3.5, f"{FROM_NEURONS} ring")
+        fig.dot(panel.x(rx[-1]), panel.y(ry[-1]), 3.5, "open sc2")
+        return
+    panel.curve(d_steps, d_vals, "line sc1")
+    panel.curve(r_steps, r_vals, "line sc2")
+    fig.dot(panel.x(d_steps[-1]), panel.y(d_vals[-1]), 3.5, f"{FROM_NEURONS} ring")
+    for step in (49_999, 59_999, 199_999):
+        point = next(r for r in random_trace if r["step"] == step)
+        cls = f"{FROM_RANDOM} ring" if step == 49_999 else "open sc2"
+        fig.dot(panel.x(point["step"]), panel.y(point[metric]), 3.5, cls)
+
+
+def continuation(rows: list[dict]) -> Figure:
+    """Show run C's KL and objective when continued to 200,000 steps at peak rate (#13305).
+
+    Args:
+        rows: The paper's results, with ``trace`` and ``seeds`` rows.
     """
     fig = Figure(
-        ["At a constant learning rate, run C's KL does not fall towards run D's"],
-        ["KL of the output with every mask at its causal importance, on held-out text, from",
-         "step 30,000. Open rings: run E, which continues run C from step 50,000 at the peak",
-         "learning rate, with a new optimizer. Lower is better."],
-        "Run C ends at 0.158 at step 49,999. Continued for 10,000 steps at a constant rate, it "
-        "stays between 0.162 and 0.201, while run D ended at 0.093.",
+        ["Over 200,000 steps at peak rate, random KL catches up but the objective stays higher"],
+        ["KL on held-out text (left) and training-batch objective (right) from step 30,000.",
+         "Shaded band: run D's 3-seed range at step 50,000 (line: mean). Bold right lines",
+         "show 11-evaluation trailing means over faint per-step values. Lower is better."],
+        "Continued from run C at peak learning rate through runs E (60,000 steps) and E2 "
+        "(200,000 steps), KL falls from 0.158 to 0.095, inside run D's 3-seed range of 0.084 to "
+        "0.097. The objective falls from 6.06 to 5.08 and stays above run D's 4.22 to 4.40.",
     )  # fmt: skip
-    fig.legend(fig.body_top + 12, [(FROM_NEURONS, "Run D, from the neurons"),
-                                   (FROM_RANDOM, "Runs C and E, from random")])  # fmt: skip
-    panel = Panel(fig, (48, fig.body_top + 48, 660, 220), (30_000, 60_000), (0, 0.25))
-    panel.grid_y([0, 0.05, 0.1, 0.15, 0.2, 0.25], 2)
-    panel.grid_x([30_000, 40_000, 50_000, 60_000], 0, thousands=True)
-    panel.vertical(50_000, "dip")
-    fig.text(panel.x(50_400), panel.top + 12, "constant rate from here", "small")
-    panel.x_title("training step")
-    for run, dot, line, ring in (("D", FROM_NEURONS, "sc1", "ring"),
-                                 ("C", FROM_RANDOM, "sc2", "ring"),
-                                 ("E", FROM_RANDOM, "sc2", "open")):  # fmt: skip
-        trace = [r for r in _trace(rows, run) if r["step"] >= 30_000]
-        panel.curve([r["step"] for r in trace], [r["kl"] for r in trace], f"line {line}")
-        for r in trace:
-            cls = f"open {line}" if ring == "open" else f"{dot} ring"
-            fig.dot(panel.x(r["step"]), panel.y(r["kl"]), 3.5, cls)
+    fig.legend(
+        fig.body_top + 12,
+        [
+            (FROM_NEURONS, "Run D, from the neurons (50k)"),
+            (FROM_RANDOM, "Runs C, E and E2, from random (to 200k)"),
+        ],
+    )
+    panels = columns(fig, 2, 48, fig.body_top + 46, 220, (30_000, 200_000), (0, 0.25), gap=44)
+    right = (panels[1].left, panels[1].top, panels[1].width, panels[1].height)
+    obj_panel = Panel(fig, right, (30_000, 200_000), (3, 7))
+    d_trace = [r for r in _trace(rows, "D") if r["step"] >= 30_000]
+    random_trace = [r for run in ("C", "E", "E2") for r in _trace(rows, run) if r["step"] >= 30_000]
+    specs = (
+        (panels[0], ("kl", "Whole-model KL", [0, 0.05, 0.1, 0.15, 0.2, 0.25], 2, False)),
+        (obj_panel, ("objective", "Whole-model objective", [3, 4, 5, 6, 7], 0, True)),
+    )
+    for panel, spec in specs:
+        _continuation_panel(panel, rows, d_trace, random_trace, spec)
     return fig
 
 
-STANDINGS = (("VERIFIED", "VERIFIED"), ("NEEDS_REVISION", "Needs revision"),
-             ("REJECTED", "REJECTED"), ("unstudied", "Not studied"))  # fmt: skip
+STANDINGS = (("VERIFIED", "Passed review"), ("NEEDS_REVISION", "Partly passed"),
+             ("REJECTED", "Failed review"), ("unstudied", "Not studied"))  # fmt: skip
 
 
 def _split_sites(rows: list[dict], matrix: str) -> list[dict]:

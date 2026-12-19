@@ -65,7 +65,7 @@ def test_seal_writes_the_draft_with_its_evidence_and_history_commands_read_it(tm
 def test_a_draft_runs_patched_and_the_base_comes_back(tmp_path, neox):  # noqa: F811
     path = _draft(tmp_path)
     target = resolve(str(path), tmp_path / "wiki", MODEL)
-    assert target.patch == read_draft(path) and target.key.startswith("+patch:")
+    assert target.patch == read_draft(path) and target.key.startswith("+patched:")
     base = neox(input_ids=IDS).logits
     with patched(neox, target):
         assert not torch.allclose(neox(input_ids=IDS).logits, base)

@@ -1,0 +1,44 @@
+{
+  "model": "EleutherAI/pythia-70m",
+  "revision": null,
+  "layer": 4,
+  "input_site": "mlp_in",
+  "data": {
+    "dataset": "NeelNanda/pile-10k",
+    "revision": "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+    "excluded_scan_docs": 518,
+    "validation_docs": 100
+  },
+  "tokens": 13434056,
+  "width": 8192,
+  "k": 32,
+  "k_aux": 256,
+  "aux_coef": 0.03125,
+  "dead_after": 2000000,
+  "lr": 0.0002,
+  "batch": 4096,
+  "seq_len": 1024,
+  "seed": 0,
+  "device_name": "NVIDIA GeForce RTX 4070 Ti",
+  "wall_seconds": 659.7085206508636,
+  "dtype": "float32",
+  "tf32": true,
+  "threshold": {
+    "rule": "per-latent top-k firing rate, times one scale",
+    "scale": 1.25,
+    "median": 0.4637,
+    "max": 5.7294
+  },
+  "held_out_tokens": 10492,
+  "topk": {
+    "explained_variance": 0.8517,
+    "mean_l0": 30.66,
+    "fired_share": 0.4615
+  },
+  "jumprelu": {
+    "explained_variance": 0.8483,
+    "mean_l0": 29.25,
+    "fired_share": 0.3385
+  },
+  "ev_drop": 0.0034
+}

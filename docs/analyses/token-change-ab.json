@@ -1,0 +1,328 @@
+{
+  "summary": {
+    "pairs": 10,
+    "verified": {
+      "on": 7,
+      "off": 1
+    },
+    "discordant": {
+      "on_only": 7,
+      "off_only": 1
+    },
+    "mcnemar_p": 0.0703,
+    "mean_difference": {
+      "specificity": 0.0703,
+      "sensitivity": 0.0544,
+      "detection": -0.026,
+      "fuzzing": -0.0053,
+      "token_change_cited": 1.0,
+      "token_change_new": 1.4
+    },
+    "stops": []
+  },
+  "rows": [
+    {
+      "unit": "L0-N151",
+      "on": {
+        "status": "VERIFIED",
+        "specificity": 0.9,
+        "sensitivity": 1.0,
+        "failed_gates": [],
+        "detection": 0.38,
+        "fuzzing": 0.5448717948717949,
+        "token_change_cited": 9,
+        "token_change_new": 5,
+        "claim": "Prediction rule: this unit is a broad retrospective layer-0 token-identity detector, so only the current tokenizer piece matters, not the topic or syntax; a text is predicted active if and only if it contains at least one of the firing pieces listed here (including when the piece appears as a subword token inside a longer word), and inactive if it contains none. The firing pieces are: bare line-initial/punctuation-adjacent private, public, protected, import; space-prefixed or capitalized private, Private, import, Import, trade, Trade, Scientific, diss, suffer, suffered, improve, improved, liability, profit, tax, insurance, insured, mortgage, banking, retail, investor, tariff, subsidy, creditors, insolvency, corporate, plaintiff, appellant, appellee, sued, alleges, complaint, complainant, erred, lobbying, sectional, commercially, sell, seller, sold, selling, sells, pay, taxpayer, press; weaker pieces that still fire above the 0.25\u00d7max line \u2014 such, try, some, except, either, mobility, privately, publicly, reported, reports, appealed, complain, complained, complaining, tried, tries, trying, trading, trades, importing, and the bare subword/non-English pieces kemb, emb (as in kembangan), har (in berharap), hav (in Behaviors), leg (in legi\u00f3n), inf, javax, RUN, STR, ANY, Im, \u0131, \u0131\u015f, \u00fc, \u00f6, \u03cc, \u0449, ru, rij, h\u00e5, \u00fcber, apro, pued, liter, trabal, \ufffd \u2014 so texts containing seller, sold, reported, appealed, mobility, leg, hav, har or emb are active. Exact-piece only: tax fires but taxes and taxpayers do not, pay fires but paid does not, import fires but imported and imports do not, profit fires but profits does not, liability fires but liabilities does not, complaint fires but complaints does not; topic alone never fires, so company, prices, earnings, finance, market, stock, bank, loan, contract, court, judge, lawyer, defendant, guilty, verdict, government, economy, policy, business, static, class, package, merchandise, published, space-prefixed public/protected and biology/evolution terms stay inactive, as do ordinary function words (the, of, other, many, what, about). For example, 'The private sector grew.' is predicted active (space-prefixed ' private') while 'The public sector grew.' is predicted inactive (space-prefixed ' public' does not fire), and 'The taxes on profits and liabilities were paid by taxpayers.' is predicted inactive.",
+        "output_effect": "Clamping this pole high on neutral text steers continuations toward corporate/financial/legal reporting vocabulary \u2014 Company, Ltd/Limited, prices, earnings, expense, Finance, bankruptcy, Hospital, Poor, securities, GBP, and Reuters-style news \u2014 while suppressing biology and evolution words such as evolutionary, zebrafish, cloning, epigenetics and ancestors."
+      },
+      "off": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.7,
+        "sensitivity": 1.0,
+        "failed_gates": [
+          "specificity"
+        ],
+        "detection": 0.42,
+        "fuzzing": 0.5448717948717949,
+        "token_change_cited": 8,
+        "token_change_new": 3,
+        "claim": "Retrospective layer-0 token-identity detector (the current token alone decides activation): it fires at or above the line on a fixed legal/commercial/insurance-risk token family \u2014 legal-claim and liability forms (plaintiff/appellant/appellee/complainant, sued, litigation/litig, allege(s)/complaint, declaratory, inj, indemnify, liability, insurance, debtor, insolvency, mortgage, collateral, deductible, fraud, bribery, scam, compensation, malpractice, disability, reimbursement), commercial/financial and formal-document forms including capitalised or bare no-leading-space variants (private, bare public, import, try/tried/tries/trying, trade/Trade/DEAL, capitalised Scientific, Inc, Ltd/Limited, Company/Corporation/corporate, profit, tax, tariff, refund, retail, export, shareholder forms including Share, pound/euro, Report/reported, such, pay), injury-risk forms (injured, wounded, hurt, ache, sick, toxic, vulnerable, risk, suffer(ed), worsening, worry), and the whole tokens mobility and reported. The whole tokens mobility and reported are triggers too, and it fires on the subword pieces diss, wor, inf, har, leg, emb, hav and ru whenever they are tokenised as those pieces (even inside longer words, e.g. ' leg' in legi\u00f3n, 'har' in berharap, 'emb' in kembangan, 'hav' in Behaviors), while staying below the line on ordinary prose and function words, lowercase scientific, ' public' with a leading space, and on ordinary legal/financial/medical vocabulary outside these forms \u2014 including company, bank, court, contract, price, market, merger, bankruptcy, loan, investment, stock, bond, trader, defendant, attorney, law, firm, warranty, guarantee, hospital, doctor, patient and medicine \u2014 even inside legal or business sentences.",
+        "output_effect": "Clamping this pole high on neutral text pushes the continuation toward the corporate/financial/legal register: it promotes tokens such as ' Ltd', 'Company', ' Limited', ' prices', ' expenses', ' bankruptcy', ' securities', ' Finance', ' Appellees' and '\u00a3', and suppresses biology/evolution words such as 'swarm', 'ancestors', 'cloning' and 'evolutionary'."
+      }
+    },
+    {
+      "unit": "L1-N539",
+      "on": {
+        "status": "VERIFIED",
+        "specificity": 0.888889,
+        "sensitivity": 1.0,
+        "failed_gates": [],
+        "detection": 0.45999999999999996,
+        "fuzzing": 0.5,
+        "token_change_cited": 16,
+        "token_change_new": 12,
+        "claim": "Broad retrospective detector of predicative qualifier/stance words and of stressed or non-initial content-word pieces: it fires on negative/evaluative words (bad, hard, difficult, expensive, negative), desire/attitude verbs (want, need, wanted, prefer, like, liked, dislike, desire, remember, tried, asked), modal/degree/affirmation words (necessarily, never, always, quite, Sure, Yes, and object 'that' after such verbs or negation), category/measure/time nouns (type, kind, style, design, grade, digit, year, century, minute, date, weekend, season, winter, generation), direction/path words (out, ahead, forward, leave, route, about, phase), and word pieces including rare/foreign or template fragments (orts in torts, odal in multimodal, wards in outwards, Mach in Machapisho, ob in Tobacco, immer in Grimmer, plus the weak-band pieces '\u0131n' in imkan\u0131n\u0131, ' ik' in ikitarajiwa, 'uj' in kujali, 'ive' in incentive, 'roll' in Trollope, the replacement character '\ufffd', and the 'end' of <|im_end|>). It peaks when such a token is the focused predicate complement after a verb, possessive, quantifier, comparative, intensifier or negation \u2014 'go ahead', 'just want', 'not necessarily', 'we said design' 0.40, 'I need your design' 0.48, 'I need better design' 0.79, 'very bad' 0.53, 'not bad' 0.62, 'I do not want that' 0.80, and negation also fires need even with a non-class object ('I do not need a table' 0.44) \u2014 so not plus a class word beats not plus a generic positive ('It is not bad' 0.62 vs 'It is not good' 0.00), category noun design fires while concrete/entity noun plan stays quiet in the same frame ('better design' 0.79 vs 'better plan' 0.21; 'said design' 0.40 vs 'said plan' 0.06), the stressed piece 'wards' fires only in outwards and not in outlook ('At the table we said outwards quietly' 0.87 vs 'outlook' 0.06), and ordinary prose content words sit in the weak band (about, leave, years, entered, want, style, name); by contrast it is inactive on generic positive/basic predicates (good, easy, simple, new, right, important, possible, positive: 'It is good' 0.00, 'It is very good' 0.00), on bare definite-topic predicates ('The design is bad' 0.21, 'The movie was bad' 0.09, 'The design is good' 0.00, though an intensifier revives them: 'The table is very bad' 0.50), on bare definite 'the' noun phrases as objects ('I need the design' 0.22, 'we discussed the design' 0.04), on concrete/entity nouns (plan, table, time, idea, amount, size, level, quality, category, variety, position, week, month, hour, day) and function words, on distant semantic neighbours (terrible, awful, ugly, cheap, sort, class, form, method, pattern, outside, in, back, away, certainly, probably), and in plain past narrative ('He entered the room' 0.00, though 'He was entering the room' 0.28 fires); negation 'not' can weakly lift an adjacent non-class verb over the line ('I do not know it' 0.27, 'I do not plan houses' 0.26), and swapping two quiet nouns under an already-firing class verb leaves the peak unchanged ('I like your plan' and 'I like your idea' both peak on ' like' at 0.41).",
+        "output_effect": "When clamped high on neutral text, continuations drift toward natural/agricultural variation vocabulary (variation, flora, varieties, pasture, trout, cultivation, uniformity, 1/4, 1/2, diversity, selection, breadth, proportions, cultivars, olive, butter) in encyclopedic/technical prose, while long whitespace runs and time/news or code tokens (Tue, Fri, Times, pm, offline, Async) are suppressed."
+      },
+      "off": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.75,
+        "sensitivity": 1.0,
+        "failed_gates": [
+          "specificity"
+        ],
+        "detection": 0.6,
+        "fuzzing": 0.4823717948717949,
+        "token_change_cited": 4,
+        "token_change_new": 0,
+        "claim": "Retrospective, token-identity-driven lexical detector (token identity explains 61% of variance; lens agreement 0%): it fires on a broad set of short English stance/response/volition/directive tokens, strongest on sentence-initial or specially cased forms ('Sure', 'Yes', 'No', 'Right', 'Exactly', 'Absolutely', 'Correct', 'Obviously', 'Probably', 'Maybe', 'Never', 'Always', 'Want', 'Need', 'Try', 'Use', 'Ask', 'Go', 'Out', 'Down', 'Must', 'Not', 'DTD', plus opaque leftovers 'Hard', 'Case', 'Month', 'Normal'), and on lowercase mid-sentence tokens in supporting clauses ('I/you/can/will/should' or their negations + 'want'/'try'/'choose'/'agree'/'promise'/'refuse'/'decide'/'prefer'/'like'; 'not' + 'necessarily'/'always'; 'I say' + 'yes'/'no'; 'are'/'All' + 'right'/'wrong'; 'am' + 'positive'; 'go'/'come'/'run'/'move'/'walk' + 'out'/'ahead'/'forward'/'away'; 'Please' + 'try'/'enter'/'leave'/'pass'; 'good'/'nice' + 'design'), plus word-internal or no-leading-space BPE pieces of longer or rare words in supportive neighbours ('orts', 'al', 'at', 'ob', 'odal', 'wards', 'immer', 'zing', 'ive', 'end', 'roll', 'ope', 'ass', 'background', 'enter'). It is quiet on ordinary descriptive nouns, verbs and adverbs, greetings, politeness and neutral evaluatives ('good', 'great', 'hello', 'please', 'okay', 'people', 'time'), and on the same words in unsupported token or context forms ('sure', 'certainly', 'clearly', ' end', ' background', 'road ahead', 'get out', 'the design', 'it/that is right', 'the answer is yes/no', 'it is always true', 'he said no', 'the tobacco plant').",
+        "output_effect": "Clamping this pole high on neutral text should push the continuation toward formal descriptive or encyclopedic prose about the natural world, promoting tokens such as ' trout', ' wilderness', ' flora', ' cultivated', ' variation', ' breadth' and ' Guidelines' (with fractions '\u00bc'/'\u00bd'), and suppressing long runs of spaces, tabs and newlines; as an early-layer lexical unit the visible topic shift may be weak, but steered text should drift toward nature/landscape or measurement/guideline vocabulary and away from indented or whitespace-heavy layout."
+      }
+    },
+    {
+      "unit": "L4-N1194",
+      "on": {
+        "status": "VERIFIED",
+        "specificity": 0.85,
+        "sensitivity": 0.8,
+        "failed_gates": [],
+        "detection": 0.6,
+        "fuzzing": 0.6698717948717949,
+        "token_change_cited": 4,
+        "token_change_new": 2,
+        "claim": "Retrospective and broad: this pole fires strongly on specific key/head tokens in code, markup, math, and technical prose \u2014 declaration keywords (var, int, const, let) and typed/visibility field declarations (e.g., 'private MyWindow window;'), named attribute/property keys (class=, content=, width:, data-...) even in short markup snippets, commas separating items in a multi-item import or parameter list (a single-item import without a comma is weak), indentation before a statement, 'Let' before a symbol, and relational/operational heads (stores, accepts, specifies, reads, computes, increases, affects, houses, covers) or licensed prepositions (for in 'support for', 'option for', 'used for', 'suitable for'; of in 'number of') that introduce a following argument or value. It requires formal, technical, or expository context: the same tokens in narrative fiction, dialogue, imperative recipe/instruction sentences, personal sentences about people (e.g., 'The woman stores the value.'), bare code assignments and method-call chains without declaration keywords or attribute keys, bare navigation markup without those attribute keys, or plain prose that merely mentions a code keyword as a word (e.g., 'The var keyword is used...') stay below the line; bare technical sentences with a weak predicate (uses, catalyzes, pumps) and short license/legal boilerplate headers can sit just below the line; exception: an isolated strong status/relational token (e.g., cancelled) or a hyphenated compound (e.g., south-southeast) is predicted active even in an otherwise plain sentence, just above the line.",
+        "output_effect": "Clamping this pole high on neutral text should push the continuation toward technical/code-like, documentation-style and rare-token-heavy vocabulary (promoted tokens such as var, width, int, aspx, amssymb, Errno, plus rare fragments) while suppressing punctuation and narrative past-tense words like owed, meant, and involved, so the text should read as jargon-heavy technical or code-like prose (sometimes slightly fragmented) rather than fluent narrative. A visible lexical drift is expected, though its direct logit-lens direction is mostly formatting whitespace, so the style shift may be noisy."
+      },
+      "off": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.537037,
+        "sensitivity": 0.8,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "specificity"
+        ],
+        "detection": 0.6399999999999999,
+        "fuzzing": 0.5448717948717949,
+        "token_change_cited": 7,
+        "token_change_new": 1,
+        "claim": "Retrospective detector of formal, technical and structural tokens in code, markup, math, legal and technical documentation: it fires strongly on code declarator/type keywords in declarations and for-loop headers (var, int, Let, private MyWindow), markup/CSS property, attribute and directive names (class=, content=, width:, RewriteEngine On/In), field separators (commas separating function parameters or import names, hyphen inside identifiers or place-name compounds such as data-col and south-southeast, the closing quote of an attribute value, indentation before a config key), formal verbs and passive participles (specifies, affects, gives, covers, runs, meets, knows, takes, published, stored, loaded), the binding prepositions for, on, at and uppercase TO in formal or technical prose (including short sentences like designed for, used for, is published), and the word number in a test-case specification. It is weaker in ordinary formal prose and inactive on plain narrative or everyday sentences even with the same surface words in ordinary senses (the class of animals, the width of the room, stored on a shelf, a file for the report, the number of people, shows or describes a result, is on the table), on bare method-call code without structural keywords or attribute names (getMessage/parseInt/ServerErrorResponse), on generic HTML tags and attributes such as href and uppercase NAV/UL/LI, on quotation marks around words like \"AS IS\", on non-Latin scripts and on pure whitespace; of prepositions only for, on, at and TO trigger, and in, by, with, as, to, from, over, of and into do not trigger after used or designed (used in and designed in are inactive), while shows and describes do not trigger after a subject (This field shows is inactive).",
+        "output_effect": "Clamping this pole high pushes the continuation toward formal/technical content words (unreadable, whole, works, amssymb, aspx, hospital, kg, shoot) and suppresses long whitespace/indentation runs, so steered text should be denser with concrete technical lexical tokens instead of blank formatted lines."
+      }
+    },
+    {
+      "unit": "L4-N1241",
+      "on": {
+        "status": "VERIFIED",
+        "specificity": 0.877551,
+        "sensitivity": 1.0,
+        "failed_gates": [],
+        "detection": 0.6000000000000001,
+        "fuzzing": 0.5961538461538461,
+        "token_change_cited": 7,
+        "token_change_new": 4,
+        "claim": "The positive pole fires only when the current token itself is one of a learned set of short word-onset pieces \u2014 tokens ' \u03c3\u03c4\u03b7', ' \u0437', ' \u03c3', ' \u0432', ' la', ' De', ' Re', ' un', ' in', '\u30c9' (including name-initial ' De' in 'Debbie', the ' la' that starts 'lauded' in 'was lauded', and the token ' in' in 'was in the room') \u2014 appearing in word-initial position in fluent prose, typically after a verb/auxiliary, article/preposition, conjunction or proper name, including prose fragments built around a verb. Only exact tokens in this set qualify: a longer word that begins with the same letters (such as ' inside' in 'was inside the room') is inactive, as is the word-internal 'la' inside ' applaud'; other word-initial tokens outside the set, such as ordinary English verb/name starts (' praised', ' Tommy'), Russian ' \u0434\u043e' in '\u0434\u043e\u043c\u0435', and katakana '\u756a' in '\u30c6\u30ec\u30d3\u756a\u7d44', are also inactive. The in-set tokens are strongly active in fluent prose, including verb-containing fragments (e.g. ' \u03c3' in '\u03c4\u03bf \u03c3\u03c5\u03bc\u03c0\u03b5\u03c1\u03b9\u03bb\u03b1\u03bc\u03b2\u03ac\u03bd\u03b5\u03b9 \u03c3\u03c4\u03b1', ' \u0432' in '\u0438\u0441\u043f\u044b\u0442\u044b\u0432\u0430\u0435\u0442 \u0432\u043d\u0435\u0437\u0430\u043f\u043d\u044b\u0439', ' la' in 'The book was lauded by critics.' and French ' la' in 'la porte', ' in' in 'was in the room', ' \u0437' in '\u0432 \u0437\u043e\u043d\u0435', '\u30c9' in '\u30c6\u30ec\u30d3\u30c9\u30e9\u30de'), while word-internal continuation suffixes, ordinary English whole-word starts (e.g. ' on', ' the', ' cat'), longer whole words, unspaced Chinese characters, and bare name/date lists or clipped nominal fragments where the preceding word is an adjective or noun (e.g. ' \u0440\u0430\u0437\u043b\u0438\u0447\u043d\u044b\u0435 \u0432\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u0438\u0435 \u0440') stay below; the pole is active above the line, at 0.25\u20130.4 of max, on very short internal pieces ('et' in 'Penetapan') and corrupted bytes ('\ufffd'), while short English clauses with 'met Debbie' or without an auxiliary ('The book lauded...') stay weak.",
+        "output_effect": "Clamping this pole high suppresses continuation suffixes and pushes the continuation toward word-start-heavy, fragmentary text with short content words such as ' hairs', 'touch', 'minute', 'headlines', 'breath', 'tongue', 'control', and 'date'."
+      },
+      "off": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.947368,
+        "sensitivity": 0.5,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "sensitivity"
+        ],
+        "detection": 0.6,
+        "fuzzing": 0.5,
+        "token_change_cited": 9,
+        "token_change_new": 6,
+        "claim": "Retrospective tokenizer-fragmentation detector that is active on short (1-3 character) subword pieces of words split across multiple tokens and on short foreign function tokens or articles - e.g. ' la' in 'lauded', ' le' in 'leaps', ' un' in 'unplugged', ' De' in 'Debbie', 'et' in 'Penetapan', Greek ' \u03c3\u03c4\u03b7', ' \u03c3', ' \u03b5', ' \u03ba\u03b1', ' \u03c3\u03c5', Cyrillic ' \u0437', ' \u0432', ' \u043a', Turkish ' i\u00e7', Japanese '\u30a8', Korean and Indic pieces, byte-fallback glyphs, and ' La', ' la', ' De', ' un' - and it is strongest on high-strength pieces such as ' \u03c3\u03c4\u03b7', ' \u0437', ' La', ' la', ' De' and on dense fragmented Greek, Cyrillic, Turkish, Japanese, Korean or Indic sentences. Its weak band (0.25-0.6x max) also reaches English ' in' in declarative predicative locative phrases ('is in the box', 'put it in the bag'), isolated answer capitals such as ' B' in short quiz or answer text, and punctuation or markup tokens in fragmented code and markup; it stays below the line on ordinary complete-word English or German prose, stative, metalinguistic or question ' in' phrases ('lives in London', 'the word in', 'What is in the box?'), short Greek or Cyrillic proper-name and date lists and sparse Cyrillic sentences with only weaker pieces, Chinese characters, isolated ordinary fragments, and plain code.",
+        "output_effect": "Clamping this unit high on neutral text should push the continuation toward short word-initial pieces and common concrete nouns ('hair', 'hairs', 'touch', 'minute', 'tongues', 'reader', 'control', 'breath') while suppressing long suffix continuations ('-hentic', '-astic', '-irement', '-ousing'), so steered text should look choppy, fragmented or noun-heavy rather than fluent prose."
+      }
+    },
+    {
+      "unit": "L4-N497",
+      "on": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.314815,
+        "sensitivity": 0.944444,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "specificity"
+        ],
+        "detection": 0.54,
+        "fuzzing": 0.5833333333333333,
+        "token_change_cited": 0,
+        "token_change_new": 0,
+        "claim": "A retrospective word-final suffix and content-token detector. Predict a text ACTIVE whenever it contains at least one strong trigger token: the colon character ':' right after a word (for example a heading ending in ':'); a word ending in a productive non-English suffix piece (Dutch -er as in the Dutch word 'beter', Portuguese -ros as in 'outros', Czech -\u00e1s as in 'Pron\u00e1sledov\u00e1n\u00ed', Indonesian -kan as in 'diungkapkan', -nya, or -aling as in 'paling'); a whole Greek word token such as ' \u03c4\u03b1' or '\u03b1\u03bd'; or one of the selected English content-word tokens, including plural nouns and verbs (passage, erosion, options, situations, arthritis, degraded, called, began, half, violin, government, church, cat, cats, dog). Predict a text INACTIVE when its word-final tokens are only basic common nouns, function words or determiners (house, time, answer, streets, cards, airport, capital, mat), long nominalizers like Portuguese -idade, non-Latin-script byte fragments, or word-initial or mid-word initial pieces.",
+        "output_effect": "Clamping this pole high should push the continuation toward emitting whitespace, newline/indentation and sentence-ending boundaries after content words, and suppress continuing a word with suffix pieces like -nement, -semble or -heid; the visible text drifts to shorter clauses with breaks rather than a specific topic."
+      },
+      "off": {
+        "status": "REJECTED",
+        "specificity": 0.16,
+        "sensitivity": 1.0,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "specificity"
+        ],
+        "detection": 0.5800000000000001,
+        "fuzzing": 0.4823717948717949,
+        "token_change_cited": 0,
+        "token_change_new": 0,
+        "claim": "Broad retrospective detector of word-final lexical tokens, predicted active (>=0.25 of max) when the peak token is a strongly weighted word-final content piece: polysyllabic/Latinate or technical English nouns and verbs (organization, reduction, aspect, discussed, system, framework, path, method, committee, proposal, situations), numerals/years, non-English Latin-script words or word-final suffix pieces (Indonesian yang/dan/-kan/-nya/-asi, Spanish -ion/-arde, Turkish -lar/-cil/-ile, German -ung, French chat, Portuguese casa/outros, Dutch beter, Czech -as), a replacement-byte token ('\ufffd'), Greek word-final suffix pieces ('\u03c1\u03b1', '\u03b1\u03bd'), punctuation such as ':', and the short predicate verbs went, met and works. Predicted inactive (<0.25) are texts whose strongest tokens are common English function words or ordinary short/everyday words (it, go, cat, dog, book, table, study, report, information, question, problem, government, development, directory, files, DNA, extracted, amplified, published), short sentences built only from them, Cyrillic/Arabic/Indic/Korean/Japanese text, simple short Greek sentences, short math/code lines peaking on operators, and function-word-heavy Latin windows like 'como eclusa... cruza-'.",
+        "output_effect": "Clamping this pole high pushes the continuation toward long runs of whitespace/newlines and replacement characters ('\ufffd') while suppressing word-final suffix tokens; no coherent topical or lexical drift is expected, so steered text should look mostly blank/formatted or garbled rather than semantically shifted."
+      }
+    },
+    {
+      "unit": "L4-N892",
+      "on": {
+        "status": "VERIFIED",
+        "specificity": 0.9,
+        "sensitivity": 0.9,
+        "failed_gates": [],
+        "detection": 0.6599999999999999,
+        "fuzzing": 0.5096153846153846,
+        "token_change_cited": 5,
+        "token_change_new": 1,
+        "claim": "This broad, softly-tuned retrospective unit detects the predicative/comment layer of written English and source code rather than its referring nouns: it is weakly active on personal and wh-pronouns and prepositional complements in connected prose (e.g. 'he left it on the table', 'of what', an embedded 'you' clause like 'Please close the door when you leave'), on verb plus evaluative adverb complements ('she answered correctly'), on indented or nested markup lines opened by tags (leading whitespace or a closing-item tag fragment like 'li' inside an indented or nested list block), and strongly active on degree-intensified predicate modifiers ('the road was very wide', 'it was very big', 'it seemed very bad', 'was very clear', 'much worse', 'more serious'); removing the degree word lowers activation, so 'it seemed very bad' is active while 'it seemed bad' is inactive. It is also strongly active on unmodified evaluative predicates with a noun subject ('the task was difficult', 'the plan was clear', 'she was ready'), on a small digit literal right after '=' or '+=' in assignments and 'for' loops, and on the newline, brace or indentation that opens a code or markup block after '{', '=>' or an HTML tag. It stays inactive on noun-dominated or academic prose with no evaluative trigger (such as the drought window or long neutral committee prose), number or noun lists, bare formulas or math windows even when a pronoun like 'to you' appears, non-English text, flat unindented HTML lists such as '<div><ul><li>Summary</li>' (even though they contain 'li'), runs of closing tags such as '</LI> </UL> </NAV>', noun-heavy academic prose where a bare preposition like 'in' is the only candidate ('...impact in Central European region'), unadorned physical-property or generic predication ('it was big', 'the sky was blue', 'the cat was quiet', 'it was clear', 'she was tired'), and attributive degree phrases ('a very big house', 'the very big house', unless the modifier is strong like 'perfectly' in 'a perfectly clear explanation'), while light or generic modifiers remain below the line even when intensified ('she walked very quickly', 'he is a very good student', 'the water is very cold', 'significantly') and a weak modifier like 'useful' sits on the boundary and can cross once a little context precedes it.",
+        "output_effect": "Clamping this pole high should push continuations toward structurally formatted text: extra newlines and indentation, closing tags or braces and terse predicate words such as 'needed', 'required', 'should', 'worth' or 'contributor', while suppressing concrete nouns and plural noun endings. The text should drift toward code or markup-like line breaks or formal requirement boilerplate rather than narrative nouns."
+      },
+      "off": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.7,
+        "sensitivity": 1.0,
+        "failed_gates": [
+          "specificity"
+        ],
+        "detection": 0.6000000000000001,
+        "fuzzing": 0.6875,
+        "token_change_cited": 4,
+        "token_change_new": 0,
+        "claim": "A broad, diffuse retrospective unit for syntactic scaffold in written text. In source code and markup it fires strongly on structural tokens of nested constructs \u2014 newlines and indentation after `{`, `=>` or an opening tag, braces/brackets, block/type keywords such as public, class, extends, for, if, void, and the digit tokens 0 and 1, which fire much more strongly than other digits such as 5 (a digit 0 or 1 also triggers inside ordinary prose, e.g. an interval [0,1], but not a multiline LaTeX-style formula) \u2014 while in connected written English prose (narrative or expository passages) it is weakly active around the activation line, typically peaking on degree/quantity or evaluative modifiers (perfectly, partly, full, much, very, serious, heavy, difficult, ready) or on a pronoun or preposition/particle (it, to, in, on) inside a continuing clause. It stays inactive (below 0.25) on non-English text, numbered software help or step-by-step instructions, recipes, modern business/news reporting, scientific abstract sentences about measurements or drought statistics, LaTeX-style or multiline math formulas, flat scripts (import lists, shell commands, simple string declarations), flat HTML tag lists with no indentation or running text, closing-only runs of tags such as </LI></UL></NAV>, short bare copular sentences with a plain predicate adjective (such as 'They were happy.'), and neutral descriptive or manner wording such as badly, slowly, slow or mostly.",
+        "output_effect": "Clamping this pole high on neutral text should nudge continuations toward evaluative/necessity word choices promoted by its Jacobian lens (needed, should, worth, required, contributor) together with code/formatting punctuation such as newlines, tabs and quote-brace sequences; it is a diffuse style shift rather than a single topic."
+      }
+    },
+    {
+      "unit": "L5-N1548",
+      "on": {
+        "status": "VERIFIED",
+        "specificity": 0.8,
+        "sensitivity": 0.9,
+        "failed_gates": [],
+        "detection": 0.76,
+        "fuzzing": 0.5625,
+        "token_change_cited": 0,
+        "token_change_new": 0,
+        "claim": "Broad, retrospective, context-accumulating detector of English/Latin-script public and social-life prose. Its peak lands on a closed-class function token \u2014 the auxiliaries/copulas was, were, is, are, be, been, will, would; the determiners/prepositions/function words the, to, of, at, by, about, after, also, later, worth (modals such as can/could/may/must only in richer context) \u2014 or on a strong lexical trigger: short single-character/word-initial fragments m, M, r, C, j, ch, Ch (including bare initials inside names/acronyms such as the C in AMC and the M in Maksymilian), and institutional nouns council, Minister, ministry, Association, directors, governors, committee, board, Organization. A function-token peak crosses the line when its local clause (the immediately preceding subject/predicate phrase, or for a sentence-initial token the sentence immediately before it) contains public/social/institutional/commercial/urban/event/media/leisure vocabulary \u2014 government, parliament, council, committee, ministry, organization, association, conference, election, campaign, company, team, bank, university, church, hospital, school, market, works, office, station, airport, stadium, restaurant, hotel, museum, theater, shop, store, kitchen, garden, park, meeting, concert, wedding, funeral, match, race, film, show, series, episode, news, plan, project, budget, policy, bill, treaty, city, town, street, country, state, nation, public/professional roles such as minister, president, doctor, lawyer, teacher, farmer, singer, coach, priest, king, pope, and social/leisure or dining words such as played, cooked, bought, talked, dinner, lunch, meal, family. It stays below the line (peak <0.25 x max) on non-Latin/non-English text without those fragments, on terse bullet lists/headers/boilerplate (even when they mention schools or classrooms), and on short plain private/domestic/natural/abstract clauses whose local subject/context is ordinary (dog, cat, man, woman, child, law, court, book, water, food, road, car, color, name, value, idea, fact, question, story, test), for example 'The dog ran in the garden.', 'The law was passed.', 'The cat sat on the mat.', 'The company reported strong earnings this quarter.', and 'The judge ruled that the law was unconstitutional.'; public vocabulary alone without a following trigger token (for example 'The government met.') can stay below the line.",
+        "output_effect": "Clamping this pole high pushes the continuation toward long space/newline runs and replacement-character ('\ufffd') junk tokens while strongly suppressing ordinary word pieces, so on neutral text the model drifts to blank indentation/whitespace or garbled non-word output rather than a specific topic."
+      },
+      "off": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.4,
+        "sensitivity": 0.9,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "specificity"
+        ],
+        "detection": 0.72,
+        "fuzzing": 0.5897435897435898,
+        "token_change_cited": 0,
+        "token_change_new": 0,
+        "claim": "This pole is a retrospective detector for specific high-weight tokens, amplified by nearby context. It crosses the activation line on a mid-sentence ' m' or ' M' token\u2014whether the word-initial piece of a longer word or name (munching, marshal, meneur, mijn, Maksymilian, Mika; e.g., 'I saw Mika' fires on ' M') or the standalone letter ('The letter m is short'); also mid-sentence ' j', ' r'/' re', an abbreviation letter like ' C' in AMC, or ' m' right after 'The'/'This'/'My'/'Some'/'Every' (e.g., 'The mumbling man stood there'), but not after a lone 'A'/'An'/'Each' ('A mumbling man stood there'), not in a sentence-initial word ('Munching the apple, she smiled'), and not isolated letters without a leading space. It also fires on the exact lowercase tokens ' council', ' committee', ' directors', ' governors', ' minister', ' ministry', ' meeting', ' president', ' mayor', and on an auxiliary or determiner (' was', ' be', ' will', ' are', ' is', ' at', ' by', ' the') that directly follows or is chained after an event or collective noun (show, event, concert, election, company, government, people): 'The show will be good' fires on ' be' but 'The door will be good' does not; those nouns alone do not fire ('The government raised taxes' and 'The company sold its products' stay below the line). It also fires on function words in a formal public-affairs window (e.g., 'the Organization...', 'hospitals... By procuring'), and stays below the line in everyday concrete or technical sentences, code, capitalized title forms (' Council', ' Committee', ' Directors'), and event listings such as 'The show runs from January...'.",
+        "output_effect": "Clamping it high pushes the next-token distribution toward whitespace, newline and replacement-character tokens and suppresses word-internal content fragments such as ' muscle', ' cells', 'picture' and 'canvas', so on neutral text it should produce whitespace-heavy or broken-spacing continuations with no coherent topical drift rather than specific new words."
+      }
+    },
+    {
+      "unit": "L5-N1836",
+      "on": {
+        "status": "REJECTED",
+        "specificity": 0.157895,
+        "sensitivity": 0.9,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "specificity"
+        ],
+        "detection": 0.5,
+        "fuzzing": 0.5,
+        "token_change_cited": 0,
+        "token_change_new": 0,
+        "claim": "Retrospective broad narrative-prose unit biased to male third-person subjects and possessors: it accumulates across connected prose on a male subject or possessive ('he/his/him', man, boy, father, son, brother, husband, king, male names such as John/Bob/Jonathan) and fires strongly (0.35-0.9 of max) on the predicate, complementizer, punctuation or next token of the clause about him (e.g. 'The boy went [[home]]', 'Neither his father [[nor]]', 'The old man said [[that]]'), so replacing that male subject or possessive with a female one drops activation by roughly 0.2-0.6 of max, while a male object ('him') or a female, plural or inanimate subject does not produce this strong regime. Even without a male referent, almost any connected English sentence is predicted ACTIVE at the line (weak peak about 0.25-0.35 of max, >= 0.25, usually at a sentence-final period, newline or clause transition, including female, plural, inanimate, math and markup sentences, and some odd/split subwords such as 'nav' in 'subNav' or periods in dotted identifiers); only short wh-questions, plain code lines without periods or odd subwords, chat templates, bullet lists and bare words/fragments are predicted INACTIVE (<0.25).",
+        "output_effect": "Clamping this pole high on neutral text strongly suppresses third-person male pronouns (' he', ' his', ' him', ' himself', with mean logit changes of about -40 to -58) and relatively favors replacement-character/byte-fallback and blank whitespace tokens, so the continuation drifts away from coherent English pronoun use toward garbled or blank output rather than a new topic."
+      },
+      "off": {
+        "status": "VERIFIED",
+        "specificity": 0.842105,
+        "sensitivity": 1.0,
+        "failed_gates": [],
+        "detection": 0.5800000000000001,
+        "fuzzing": 0.6698717948717949,
+        "token_change_cited": 0,
+        "token_change_new": 0,
+        "claim": "On English prose this broad retrospective unit fires weakly just over the 0.25 line (0.25-0.35x max) when the text contains a newline or any '.' token after the first token - every later period counts, including mid-sentence periods after numbers, final periods after formulas, decimals, dotted identifiers, and periods in arithmetic explanations - or an isolated masculine word; it does not require length, so long prose with no period, newline or masculine referent stays under the line. However, a text whose very first token is a period (e.g. a corpus window cut mid-sentence such as '. When she ...' or '. Also ...') is predicted INACTIVE even when later periods occur (the leading period suppresses them), unless a singular masculine subject is followed by a continuation token. It fires strongly (0.4-1.0x max) when a singular masculine human referent (he/his/him/himself, a male name, or a male role noun such as man, boy, father, king, soldier or owner) is followed by a continuation token (verb, preposition, coordinator, relative pronoun like 'who', or clause/sentence boundary); feminine counterparts (she/her/woman/girl/mother/queen/Mary) never trigger this, masculine objects with no following continuation ('She saw the man', '... waken him,') do not count, and short multiword text with no newline, no non-leading period and no masculine referent (female-subject or inanimate clauses like 'The woman sat on the mat', greetings, short fragments), as well as question, exclamation, comma, semicolon or colon endings, stays under the line.",
+        "output_effect": "Clamped high on neutral text, the model should strongly avoid the suppressed masculine pronouns he/his/him and, because the promoted lens tokens are only replacement/byte tokens ('\ufffd'), either emit those unreadable byte tokens or continue third-person narrative with names, role nouns and connectors (verbs, prepositions, 'and'/'that'/'until') instead of repeating pronouns."
+      }
+    },
+    {
+      "unit": "L5-N2023",
+      "on": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.75,
+        "sensitivity": 1.0,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "specificity"
+        ],
+        "detection": 0.6599999999999999,
+        "fuzzing": 0.5961538461538461,
+        "token_change_cited": 9,
+        "token_change_new": 0,
+        "claim": "Broad retrospective detector of connected non-English text, not of isolated foreign strings: it fires on full sentences and running passages in non-English languages (Italian, French, Spanish, German, Dutch, Portuguese, Greek, Cyrillic, Indic, Arabic/Persian, Hebrew, CJK, Vietnamese and similar), peaking on non-English function words, articles/elision markers and subword or byte-fallback pieces (e.g. ' la', ' del', ' una', ' della', ' ein', ' eine', ' te', ' \u03ba\u03b1\u03b9', ' \u03b7', '\u0930', ' \u03b4\u03b9\u03b1', and byte pieces rendered '\ufffd'). It does NOT fire on ordinary English prose, English determiners alone, ASCII code, or short isolated foreign stubs (names, titles, place lists or advert fragments, e.g. Greek/Tamil title fragments or Turkish/Swahili name and ad stubs) \u2014 except that non-Latin byte-fallback pieces in Devanagari, Hangul or some Tamil word forms can cross even in short place-name lists; English crosses only weakly when it imports foreign tokens ('della', 'una', 'ein', 'casa'), in the frames 'According to a study/report ... published' or 'The study was published', in quantity phrases ('sales rose by 12 percent', 'three times a day'), or in a few borderline short declaratives near 0.25-0.3 such as 'The cat sleeps on the sofa all day long'.",
+        "output_effect": "Clamping this pole high on neutral text pushes the model's continuation toward English determiners and quantifiers (' a', ' an', ' the', ' some', ' any', ' another', ' several', ' this', ' these') and away from non-ASCII/byte-fallback tokens, so the generated text drifts toward noun-phrase openings with indefinite/definite articles."
+      },
+      "off": {
+        "status": "NEEDS_REVISION",
+        "specificity": 0.65,
+        "sensitivity": 1.0,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "specificity"
+        ],
+        "detection": 0.72,
+        "fuzzing": 0.5753205128205128,
+        "token_change_cited": 9,
+        "token_change_new": 0,
+        "claim": "Retrospective detector of specific non-English word pieces rather than of non-English text in general: it fires strongly on elided-article apostrophes (l', un', L'), foreign function words and subword continuations (te, \u03b4\u03b9\u03b1, \u03ba\u03b1\u03b9, ein/eine, una, ella, -ina, -\u044b\u0439, \u0930), accented Latin-script continuation suffixes (-\u00e9s, -\u00e1s, -aucoup, which cross even alone in a short phrase such as 'Buenos d\u00edas, \u00bfc\u00f3mo est\u00e1s?'), non-Latin-script tokens and replacement-byte '\ufffd' tokens inside running text, and a few non-English word tokens (casa, eine, pizza), with activation rising as more non-English context accumulates; the peak sits on the foreign piece, so removing elided apostrophes (lestate/lallunaggio), replacing a triggering English participle (published/written) with printed, replacing a non-Latin word (\u0915\u0930\u0928\u093e) with Latin karna, replacing a non-English subword such as -se or -no with an English word, or replacing casa with house lowers the peak. Non-English prose (Italian, French, Dutch, German, Greek and similar) crosses the line only when it contains such function words or subword/continuation pieces; mere non-English Latin-script text without them stays inactive, as do short plain-English sentences, code, short foreign greetings built from whole common or whole accented words ('Hola, me llamo Juan', 'Gracias por todo', 'Danke sch\u00f6n', 'Ev \u00e7ok g\u00fczel'), isolated whole foreign words in an English frame (libro), ordinary Turkish, Swahili and Polish passages made of whole common words, and short Greek or Tamil fragments or tiny replacement-byte mojibake runs (only a few '\ufffd' bytes, around 0.2 x max); only longer coherent non-English prose, longer byte-fallback runs (Korean, Devanagari, Tamil), and scattered verb/predicate/subword tokens in longer English prose (was written/published, -ized, open, happy, exist, interested) cross the line weakly (0.25-0.5 x max), while single short plain-English sentences stay below.",
+        "output_effect": "Clamping this pole high on neutral text pushes the next token toward English determiners (' a', ' an', ' the', ' this', ' these', ' some', ' any', ' another', ' several') and suppresses replacement/byte tokens, so the continuation drifts into generic English article-led noun phrases (e.g. 'a ...', 'the ...') rather than continuing non-English text."
+      }
+    },
+    {
+      "unit": "L5-N256",
+      "on": {
+        "status": "VERIFIED",
+        "specificity": 0.95,
+        "sensitivity": 0.8,
+        "failed_gates": [],
+        "detection": 0.5800000000000001,
+        "fuzzing": 0.5032051282051282,
+        "token_change_cited": 3,
+        "token_change_new": 0,
+        "claim": "Retrospective, context-primed detector of rare, technical or formulaic lexical material: it fires on relatively uncommon or distinctive tokens and token pieces (technical/medical/business terms like 'diabetes' or 'insurance policy', distinctive lexical words like 'winding', math/code symbols, identifier fragments, rare proper names and non-Latin byte pieces), on the token that introduces or completes a familiar rare expression ('Apache' in 'under the Apache', ' 1' in 'type 1 diabetes', ' of' after 'Albert Einstein ... theory', 'highway' after 'Route 92'), and on a repeated rare string or pattern anywhere in the long context (drive extends >16 tokens back; even a longer repeated distinctive phrase such as a memorized sentence can weakly cross). It stays below the line on frequent/generic words and common prose ('xylophone', 'cancer', 'straight', 'libraries', 'the'), on short unprimed license/HTML boilerplate and simple formulas, on rare names/terms in unrelated phrases ('need insurance for the trip', 'discussed the Apache project', 'is a number'), and on rare words split into common subword pieces ('photoluminescence', 'heterostructure').",
+        "output_effect": "Clamping this pole high on neutral text steers the continuation toward rare code/markup/foreign subword tokens and symbols ('<!', 'xspace', 'NdEx', 'DECLARE', '>>>', '<>();', byte fragments) and away from ordinary concrete English nouns and names (horse, riders, wagon, Turner, Honda), so prose becomes punctuated with code-like or garbled rare pieces."
+      },
+      "off": {
+        "status": "NEEDS_REVISION",
+        "specificity": 1.0,
+        "sensitivity": 0.5,
+        "failed_gates": [
+          "beats_confound_baseline",
+          "sensitivity"
+        ],
+        "detection": 0.54,
+        "fuzzing": 0.5416666666666667,
+        "token_change_cited": 2,
+        "token_change_new": 0,
+        "claim": "Retrospective detector of specific, information-bearing lexical tokens: it is active on rare or technical content words, subword fragments, chemical/gene/formula pieces, code/HTML/math symbols, URL and version strings, and proper names, and strongest when such a token or string is repeated in context (e.g. repeated NFE2L2/Plk2, an identifier list such as apple1, apple2, apple3, apple4) or sits in a structured technical/formal passage (Apache license headers with URL/version symbols, repeated HTML nav-list rows, formulas, identifier lists, dense technical prose). Single tokens such as ' Apache' in a license phrase, ' href' in a repeated nav-list anchor, ' owner' in copyright owner(s), ' diabetic' in dense medical prose, and uncommon descriptive words like ' winding' are active at or above the weak line, whereas ordinary common words, function words, chat, plain sentences, unrepeated technical terms in short sentences (e.g. 'We study Plk2 in the lab.' or 'Mutations in NFE2L2 and KEAP1 were sequenced...'), short widespread acronyms (MIT, GNU), and generic one-line boilerplate or isolated HTML links (e.g. 'All rights reserved. Use is subject to license terms ... http://zentific.com' or the lone allclasses_noframe link) stay inactive.",
+        "output_effect": "Clamping this pole high on neutral text pushes the model's continuation toward rare, non-English and code-like tokens (such as '<!', '>>>', '<>();', 'xspace', 'NdEx', and accented/Cyrillic/Indic fragments) and suppresses ordinary English nouns and whitespace runs (e.g., Baxter, Turner, Honda, horse, wagon), so the text drifts toward odd symbol/foreign-token noise and away from plain English prose."
+      }
+    }
+  ]
+}

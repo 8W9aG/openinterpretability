@@ -1,0 +1,26 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Neuron explanations are tested where the neuron fires strongly. Do they also predict its
+    weak activations, between 0.05 and 0.25 of its maximum? We read 1,596 verified
+    explanations and 71,970 judged windows. {link}
+- section: Do the explanations predict weak activations?
+  text: >-
+    Within each neuron, a judge accepts weak windows 7.6 points more often than windows
+    below 0.05 of the maximum. A permutation null gives 0.9 at its 97.5th percentile
+    (p = 0.001).
+- section: How much of the lift holds below the line?
+  text: >-
+    Strong windows get 27.6 points, so the weak band keeps about 28% of the lift. Each of
+    four models keeps 20% to 33%.
+  media: [models]
+- section: Does the lift fall off at the line, or before it?
+  text: >-
+    The lift rises with the window's peak, from 1.5 points just below 0.05 to 12.9 just
+    below the threshold, then 22.2 above it. There is no flat region below the line.
+  media: [curve]
+- section: Conclusion
+  text: >-
+    The explanations hold in part below the line, but most of what they predict is still in
+    the strong activations. {link}

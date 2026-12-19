@@ -53,8 +53,7 @@ openinterpretability/builder/circuit_units.py::lineage_of
 openinterpretability/builder/circuit_units.py::family
 openinterpretability/builder/circuit_units.py::circuit_views
 openinterpretability/builder/compiler.py::load_records
-openinterpretability/builder/compiler.py::explanation_view
-openinterpretability/builder/compiler.py::pole_scans
+openinterpretability/builder/experiment_view.py::explanation_view
 openinterpretability/builder/compiler.py::compile_site
 openinterpretability/builder/explanation_figures.py::figures
 openinterpretability/builder/explanation_figures.py::with_run
@@ -283,10 +282,7 @@ openinterpretability/evidence.py::check_ceiling
 openinterpretability/evidence.py::check_default_on
 openinterpretability/evidence.py::check_context
 openinterpretability/evidence_branch.py::record_refs
-openinterpretability/evidence_branch.py::blob_commit
 openinterpretability/evidence_branch.py::load_branch
-openinterpretability/evidence_branch.py::upload
-openinterpretability/evidence_branch.py::publish_missing
 openinterpretability/evidence_branch.py::unresolved
 openinterpretability/experiment_loop.py::Result.line
 openinterpretability/experiment_loop.py::sh
@@ -359,7 +355,6 @@ openinterpretability/harness/explanation_scores.py::sample_heldout
 openinterpretability/harness/explanation_scores.py::label_windows
 openinterpretability/harness/explanation_scores.py::judge_score
 openinterpretability/harness/explanation_scores.py::auroc
-openinterpretability/harness/explanation_scores.py::explanation_free_baseline
 openinterpretability/harness/explanation_scores.py::finalize_scores
 openinterpretability/harness/explanation_scores.py::remeasure
 openinterpretability/harness/explanation_scores.py::embedding_similarities

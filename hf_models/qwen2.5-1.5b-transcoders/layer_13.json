@@ -1,0 +1,38 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B",
+  "revision": null,
+  "layer": 13,
+  "input_site": "mlp_in",
+  "data": {
+    "dataset": "NeelNanda/pile-10k",
+    "revision": "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+    "excluded_scan_docs": 518,
+    "validation_docs": 100
+  },
+  "tokens": 13496316,
+  "width": 24576,
+  "k": 32,
+  "k_aux": 256,
+  "aux_coef": 0.03125,
+  "dead_after": 2000000,
+  "lr": 0.0002,
+  "batch": 4096,
+  "seq_len": 1024,
+  "seed": 0,
+  "device_name": "NVIDIA A100-SXM4-40GB",
+  "wall_seconds": 12241.057219982147,
+  "dtype": "float32",
+  "tf32": true,
+  "threshold": 0.4619004428386688,
+  "held_out_tokens": 11479,
+  "topk": {
+    "explained_variance": 0.4956,
+    "mean_l0": 30.94,
+    "fired_share": 0.153
+  },
+  "jumprelu": {
+    "explained_variance": 0.4951,
+    "mean_l0": 30.17,
+    "fired_share": 0.3018
+  }
+}

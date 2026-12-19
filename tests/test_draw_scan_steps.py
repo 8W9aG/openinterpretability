@@ -73,6 +73,8 @@ def test_the_step_with_an_api_proposer(kind, reuse, link):
     ("audit", "note"),
     [
         (f"{UNIT} --random", dsh._STOPPED),
+        (f"{UNIT} --selection random", dsh._STOPPED),
+        (f"{UNIT} --selection attribution", dsh._STOPPED_CHOSEN),
         (UNIT, dsh._STOPPED_CHOSEN),
         (None, dsh._STOPPED_CHOSEN),
     ],

@@ -7,9 +7,10 @@ pushes it to its own branch, ``evidence/<branch>``. The pull request's CI reads 
 (:func:`load_branch`) and checks every record (:func:`unresolved`). It holds no write token.
 After the merge, the deploy on ``main`` uploads the blobs that ``main``'s records refer to
 and the public dataset lacks (:func:`publish_missing`). So the content of a pull request
-that never merges is never published. A workflow deletes the evidence branch once its PR is
-closed and its blobs are on the dataset. This uses git plumbing and a separate index, so it
-never touches the work tree.
+that never merges is never published. A patch's tensors (``patches/tensors.py``) ride the
+same way, at their own path, ``tensors/<sha[:2]>/<sha>.safetensors`` (#13495). A workflow
+deletes the evidence branch once its PR is closed and its blobs are on the dataset. This
+uses git plumbing and a separate index, so it never touches the work tree.
 """
 
 from __future__ import annotations
@@ -57,21 +58,106 @@ def record_refs(paths: Iterable[Path]) -> set[str]:
     return found
 
 
-def blob_commit(shas: Iterable[str], root: Path | None = None) -> str:
+def _is_tensor(name: str) -> bool:
+    """Whether the blob at path ``name`` is a patch's tensor, not record evidence.
+
+    Args:
+        name: The blob's path in the store.
+
+    Returns:
+        True for a path in the tensors' folder.
+
+    Examples:
+        >>> _is_tensor("tensors/ab/ab.safetensors"), _is_tensor("ab/ab.json")
+        (True, False)
+    """
+    from openinterpretability.patches.tensors import PREFIX
+
+    return name.startswith(f"{PREFIX}/")
+
+
+def _tensor_root(root: Path | None) -> Path:
+    """The tensor store inside the evidence store ``root``.
+
+    Args:
+        root: Local evidence store directory, or None for the default store.
+
+    Returns:
+        The tensors' folder of that store.
+    """
+    from openinterpretability.patches.tensors import PREFIX
+
+    return (root or evidence.store_dir()) / PREFIX
+
+
+def _store(name: str, data: bytes, root: Path | None) -> None:
+    """Write blob ``data``, whose hash the caller checked, at its path ``name``.
+
+    Args:
+        name: The blob's path in the store.
+        data: The blob's bytes.
+        root: Local evidence store directory, or None for the default store.
+    """
+    from openinterpretability.patches.tensors import put_bytes
+
+    if _is_tensor(name):
+        put_bytes(data, _tensor_root(root))
+    else:
+        evidence.put(data, root)
+
+
+def _read(name: str, root: Path | None) -> bytes:
+    """The bytes of the blob at path ``name``, with the hash checked, fetched if missing.
+
+    Args:
+        name: The blob's path in the store.
+        root: Local evidence store directory, or None for the default store.
+
+    Returns:
+        The blob's bytes.
+    """
+    from openinterpretability.patches.tensors import get_bytes
+
+    sha = Path(name).stem
+    return get_bytes(sha, _tensor_root(root)) if _is_tensor(name) else evidence.get(sha, root)
+
+
+def blob_names(shas: Iterable[str], tensors: Iterable[str] = ()) -> set[str]:
+    """The store paths of the evidence blobs ``shas`` and the patch tensors ``tensors``.
+
+    Args:
+        shas: Hashes of record evidence blobs.
+        tensors: Hashes of patch tensors.
+
+    Returns:
+        The set of paths.
+
+    Examples:
+        >>> sorted(blob_names(["a" * 64], ["b" * 64]))[0].startswith("aa/")
+        True
+    """
+    from openinterpretability.patches.tensors import blob_name
+
+    return {evidence.blob_name(s) for s in shas} | {blob_name(t) for t in tensors}
+
+
+def blob_commit(shas: Iterable[str], root: Path | None = None, tensors: Iterable[str] = ()) -> str:
     """A commit with no parent whose tree holds each blob at its store path.
 
     Args:
         shas: Hex SHA-256 blob hashes to pack into the orphan commit tree.
         root: Optional local evidence store directory. Uses the default store when ``None``.
+        tensors: Hashes of patch tensors to pack too (#13495).
+
+    Returns:
+        The commit's hash.
     """
-    store = root or evidence.store_dir()
     with tempfile.TemporaryDirectory() as tmp:
         env = {"GIT_INDEX_FILE": str(Path(tmp) / "index")}
-        for sha in sorted(shas):
-            data = evidence.get(sha, store)  # checks the hash
+        for name in sorted(blob_names(shas, tensors)):
+            data = _read(name, root)  # checks the hash
             oid = _git("hash-object", "-w", "--stdin", data=data).decode().strip()
-            info = f"100644,{oid},{evidence.blob_name(sha)}"
-            _git("update-index", "--add", "--cacheinfo", info, env=env)
+            _git("update-index", "--add", "--cacheinfo", f"100644,{oid},{name}", env=env)
         tree = _git("write-tree", env=env).decode().strip()
     return _git("commit-tree", tree, "-m", "Evidence blobs (issue #3254)").decode().strip()
 
@@ -93,7 +179,9 @@ def remote_head(target: str, remote: str = "origin") -> str | None:
     return out[0] if out else None
 
 
-def push(branch: str, shas: Iterable[str], remote: str = "origin") -> str:
+def push(
+    branch: str, shas: Iterable[str], remote: str = "origin", tensors: Iterable[str] = ()
+) -> str:
     """Add the blobs to ``evidence/<branch>`` on ``remote``.
 
     The push only adds blobs, and never drops one. A branch name can come back: a second
@@ -108,6 +196,7 @@ def push(branch: str, shas: Iterable[str], remote: str = "origin") -> str:
         branch: The PR's branch. The blobs go to ``evidence/<branch>``.
         shas: The hashes of the blobs to add. Each one is in the local store.
         remote: The remote.
+        tensors: The hashes of patch tensors to add. Each one is in the local store.
 
     Returns:
         The evidence branch's name.
@@ -116,14 +205,17 @@ def push(branch: str, shas: Iterable[str], remote: str = "origin") -> str:
         RuntimeError: Other pushes kept landing first, :data:`PUSH_TRIES` times.
     """
     target = BRANCH_PREFIX + branch
-    wanted = set(shas)
+    shas, tensors = set(shas), set(tensors)
     for _ in range(PUSH_TRIES):
         old = remote_head(target, remote)
         kept: set[str] = set()
         if old:
             _git("fetch", "--quiet", remote, f"refs/heads/{target}")
-            kept = set(load_branch(old))  # into the local store, so blob_commit can read them
-        commit = blob_commit(wanted | kept)
+            load_branch(old)  # into the local store, so blob_commit can read them
+            kept = {name for name, _ in _tree(old)}
+        kept_tensors = {Path(n).stem for n in kept if _is_tensor(n)}
+        kept_shas = {Path(n).stem for n in kept} - kept_tensors
+        commit = blob_commit(shas | kept_shas, None, tensors | kept_tensors)
         lease = f"--force-with-lease=refs/heads/{target}:{old or ''}"
         try:
             _git("push", lease, remote, f"{commit}:refs/heads/{target}")
@@ -144,33 +236,52 @@ def load_branch(ref: str, root: Path | None = None, only: set[str] | None = None
         only: Optional subset of hex SHA-256 hashes to copy. Copies all when ``None``.
     """
     loaded = []
-    for line in _git("ls-tree", "-r", ref).decode().splitlines():
-        meta, name = line.split("\t", 1)
+    for name, oid in _tree(ref):
         sha = Path(name).stem
         if only is not None and sha not in only:
             continue
-        data = _git("cat-file", "blob", meta.split()[2])
+        data = _git("cat-file", "blob", oid)
         if evidence.sha256(data) != sha:
             raise evidence.EvidenceMissing(f"{ref}:{name} has the wrong hash")
-        evidence.put(data, root)
+        _store(name, data, root)
         loaded.append(sha)
     return loaded
 
 
-def find_in_branches(sha: str, refs: Sequence[str], root: Path | None = None) -> bytes | None:
+def _tree(ref: str) -> list[tuple[str, str]]:
+    """The ``(path, object id)`` of each blob in the tree of ``ref``.
+
+    Args:
+        ref: Git ref or commit of an evidence branch.
+
+    Returns:
+        One pair for each blob.
+    """
+    pairs = []
+    for line in _git("ls-tree", "-r", ref).decode().splitlines():
+        meta, name = line.split("\t", 1)
+        pairs.append((name, meta.split()[2]))
+    return pairs
+
+
+def find_in_branches(
+    sha: str, refs: Sequence[str], root: Path | None = None, name: str | None = None
+) -> bytes | None:
     """Find blob ``sha`` across ``refs`` in one batch-check, store it, and return its bytes.
 
     Args:
         sha: Hex SHA-256 of the requested evidence blob.
         refs: Local git refs (such as ``refs/evidence/*``) to search.
         root: Optional local evidence store directory.
+        name: The blob's path, or None for the evidence path of ``sha``. A patch's tensor
+            gives its own path (#13495).
 
     Returns:
         Verified blob bytes when any ref holds ``sha``, else ``None``.
     """
     if not refs:
         return None
-    name = evidence.blob_name(sha)
+    name = name or evidence.blob_name(sha)
     # One batch-check avoids spawning one git subprocess per evidence branch (#7005).
     query = "".join(f"{ref}:{name}\n" for ref in refs).encode()
     lines = _git("cat-file", "--batch-check", data=query).decode().splitlines()
@@ -181,12 +292,14 @@ def find_in_branches(sha: str, refs: Sequence[str], root: Path | None = None) ->
         data = _git("cat-file", "blob", oid)
         if evidence.sha256(data) != sha:
             continue
-        evidence.put(data, root)
+        _store(name, data, root)
         return data
     return None
 
 
-def upload(shas: Sequence[str], root: Path | None = None, api=None) -> int:
+def upload(
+    shas: Sequence[str], root: Path | None = None, api=None, tensors: Sequence[str] = ()
+) -> int:
     """Upload the blobs to the evidence dataset (``core.evidence.EVIDENCE_REPO``); return how many.
 
     The dataset is created, public, only if it doesn't exist yet. So a token with write
@@ -196,26 +309,30 @@ def upload(shas: Sequence[str], root: Path | None = None, api=None) -> int:
         shas: Hex SHA-256 hashes of local evidence blobs to upload.
         root: Optional local evidence store directory to read blobs from.
         api: Optional ``HfApi`` client. Constructs a default client when ``None``.
+        tensors: Hashes of patch tensors to upload too (#13495).
+
+    Returns:
+        How many blobs it uploaded.
     """
-    if not shas:
+    names = blob_names(shas, tensors)
+    if not names:
         return 0
     if api is None:
         from huggingface_hub import HfApi
 
         api = HfApi()
-    store = root or evidence.store_dir()
     if not api.repo_exists(evidence.EVIDENCE_REPO, repo_type="dataset"):
         api.create_repo(evidence.EVIDENCE_REPO, repo_type="dataset", private=False)
     with tempfile.TemporaryDirectory() as tmp:
-        for sha in shas:
-            target = Path(tmp) / evidence.blob_name(sha)
+        for name in sorted(names):
+            target = Path(tmp) / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(evidence.get(sha, store))
+            target.write_bytes(_read(name, root))
         api.upload_folder(
             repo_id=evidence.EVIDENCE_REPO, repo_type="dataset", folder_path=tmp,
-            commit_message=f"{len(shas)} evidence blobs (issue #3254)",
+            commit_message=f"{len(names)} evidence blobs (issue #3254)",
         )  # fmt: skip
-    return len(shas)
+    return len(names)
 
 
 LOCAL_REFS = "refs/evidence/"
@@ -231,7 +348,8 @@ def fetch_branches(remote: str = "origin") -> None:
     _git("fetch", "--quiet", "--force", remote, f"refs/heads/{BRANCH_PREFIX}*:{LOCAL_REFS}*")
 
 
-def publish_missing(paths: Iterable[Path], root: Path | None = None, api=None):
+def publish_missing(paths: Iterable[Path], root: Path | None = None, api=None,
+                    patches: Iterable[Path] = ()):  # fmt: skip
     """Upload the blobs that the records at ``paths`` refer to and the dataset lacks.
 
     It reads them from the evidence branches under :data:`LOCAL_REFS`, so only blobs that
@@ -242,12 +360,21 @@ def publish_missing(paths: Iterable[Path], root: Path | None = None, api=None):
         paths: Merged record JSON files whose referenced blobs must exist on the dataset.
         root: Optional local evidence store directory used as staging cache.
         api: Optional ``HfApi`` client. Constructs a default client when ``None``.
+        patches: Merged patch records whose tensors must exist on the dataset (#13495).
+
+    Returns:
+        The pair ``(uploaded, still missing)``.
     """
+    from openinterpretability.patches.tensors import patch_refs
+
     if api is None:
         from huggingface_hub import HfApi
 
         api = HfApi()
-    wanted = record_refs(paths)
+    # A record's blobs and a patch's tensors are looked up and loaded the same way. Only
+    # the upload must know which is which, since each kind has its own path.
+    tensors = patch_refs(patches)
+    wanted = record_refs(paths) | tensors
     have = set()
     if api.repo_exists(evidence.EVIDENCE_REPO, repo_type="dataset"):
         files = api.list_repo_files(evidence.EVIDENCE_REPO, repo_type="dataset")
@@ -258,7 +385,8 @@ def publish_missing(paths: Iterable[Path], root: Path | None = None, api=None):
     for ref in refs:
         if need - found:
             found.update(load_branch(ref, root, only=need - found))
-    return upload(sorted(found), root, api), sorted(need - found)
+    uploaded = upload(sorted(found - tensors), root, api, sorted(found & tensors))
+    return uploaded, sorted(need - found)
 
 
 def unresolved(paths: Iterable[Path]) -> list[str]:
@@ -275,4 +403,25 @@ def unresolved(paths: Iterable[Path]) -> list[str]:
             AuditRecord.model_validate_json(Path(path).read_bytes())
         except evidence.EvidenceMissing as exc:
             problems.append(f"{path}: {exc}")
+    return problems
+
+
+def unresolved_tensors(paths: Iterable[Path]) -> list[str]:
+    """``path: reason`` for each tensor of the patches at ``paths`` that can't be had (#13495).
+
+    Args:
+        paths: Patch record JSON files to check.
+
+    Returns:
+        One line for each missing tensor.
+    """
+    from openinterpretability.patches.tensors import get_bytes, patch_refs
+
+    problems = []
+    for path in paths:
+        for sha in sorted(patch_refs([path])):
+            try:
+                get_bytes(sha)
+            except ValueError as exc:
+                problems.append(f"{path}: {exc}")
     return problems

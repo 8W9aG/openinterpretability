@@ -1,13 +1,14 @@
 """`open-interpretability explain` (openinterpretability/cli_explain.py): options and printing."""
 
 import json
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_explain, explain_output
+from openinterpretability import cli_explain, explain_output, runner_cache
 from openinterpretability import explain as ex
 from openinterpretability.cli import cli
 from openinterpretability.explain_plan import CAVEAT, Plan, PlannedExperiment
@@ -45,6 +46,34 @@ def test_json_with_evidence_out_also_writes_the_result_there(explain_args, tmp_p
     assert result.exit_code == 0, result.output
     assert out.read_text() == result.output
     assert json.loads(out.read_text())["coverage"]["coverage"] == 0.0
+
+
+def test_patch_explains_the_patched_model_and_loads_it_once(
+    explain_args, toy_runner, tmp_path, monkeypatch
+):
+    """``--patch`` measures the runner that it patched, not a second, unpatched one (#13533)."""
+    loads, seen, keys = [], [], []
+    load = runner_cache.cached(lambda *a, **k: loads.append(a) or toy_runner)  # as cli.py does
+    monkeypatch.setattr(cli_explain, "_load_runner", load)
+    monkeypatch.setattr(runner_cache, "_runners", None)  # the cache is off, as in one command
+    fix = SimpleNamespace(key="+patched:abc")
+    monkeypatch.setattr(cli_explain, "patch_target", lambda *a: fix)
+
+    @contextmanager
+    def patched(model, target):
+        seen.append((model, target))
+        yield model
+
+    monkeypatch.setattr(cli_explain, "patched", patched)
+    means = ex.unit_means
+    monkeypatch.setattr(ex, "unit_means", lambda r, k, *a: keys.append((r, k)) or means(r, k, *a))
+    out = tmp_path / "e.json"
+    result = _invoke(*explain_args, "--patch", "abc", "--evidence-out", out)
+    assert result.exit_code == 0, result.output
+    assert len(loads) == 1 and seen == [(toy_runner.model, fix)]
+    assert keys == [(toy_runner, "toy+patched:abc")]
+    assert json.loads(out.read_text())["token_id"] is not None
+    assert runner_cache._runners is None  # the cache is off again after the command
 
 
 def test_an_explanation_at_the_target_only_gains_the_new_level(explain_args, tmp_path, monkeypatch):

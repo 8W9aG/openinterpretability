@@ -123,8 +123,11 @@ def test_read_jsonl_skips_blank_lines(tmp_path):
 
 
 @pytest.mark.parametrize(("setting", "group"), [
-    ("E", "edit"), ("F-alpha-r1", "edit"), ("A-r1-mu1", "guided"), ("B-r4-gated", "guided"),
-    ("D-r1-mu1", "null"), ("P-r4-mu1", "null"), ("layer3-mu1", "free"), ("C-r1-mu1", "free"),
+    ("E", "edit"), ("F-alpha-r1", "edit"), ("G", "edit"), ("H", "edit"),
+    ("F-full+G", "stack"), ("A-r1-mu1", "guided"), ("B-r4-gated", "guided"),
+    ("D-r1-mu1", "null"), ("P-r4-mu1", "null"), ("layer3-mu1", "free"),
+    ("C-r1-mu1", "free"), ("I-gated", "free"), ("J-mu1", "free"),
+    ("F-full+heads-all-r1-mu1", "stack"), ("heads-all-r1-f0-s0-mu1-on-F-full-stack", "stack"),
 ])  # fmt: skip
 def test_group_sorts_each_setting_by_how_its_site_was_chosen(setting, group):
     assert fx.group(setting) == group
@@ -133,6 +136,7 @@ def test_group_sorts_each_setting_by_how_its_site_was_chosen(setting, group):
 def test_label_names_the_site_and_rank():
     assert fx.label("C-r1-f0-s0-mu1") == "every MLP (C), rank 1"
     assert fx.label("F-rfull-f0-s0-mu1") == "closed-form edit (F)"
+    assert fx.label("heads-all-r1-f0-s0-mu1-on-F-full-stack") == "MEMIT + random heads, rank 1"
 
 
 def test_build_draws_three_figures_with_the_chosen_fix_and_the_counts():
@@ -174,3 +178,86 @@ def test_frontier_titles_a_guided_fix_that_no_fix_beats():
     rows = [dict(r, interference=0.001) if r.get("setting") == "B-r4-gated" else r
             for r in _rows()]  # fmt: skip
     assert "No fix beats the best fix" in fx.frontier(rows).render()
+
+
+def test_frontier_titles_a_stack_beater_when_chosen_trades_off_generality():
+    rows = _rows()
+    for r in rows:
+        if r.get("setting") == "C-r1-mu1":
+            r["chosen"] = False
+            r["setting"] = "F-full+mlp-early-r1-mu1"
+            r["interference"] = 0.012
+    rows.append(
+        {
+            "table": "setting",
+            "setting": "F-full+heads-all-r1-mu1",
+            "generality": 0.84,
+            "interference": 0.011,
+            "control": False,
+            "low": 0.84,
+            "high": 0.84,
+            "fits": 1,
+            "frontier": True,
+            "knee": False,
+            "chosen": True,
+        }
+    )
+    svg = fx.frontier(rows).render()
+    assert "MEMIT + early MLPs beats every fix" in svg
+    assert "chosen: F-full+heads-all-r1-mu1" in svg
+
+
+def test_frontier_marks_stacks_as_diamonds_and_names_the_knee():
+    rows = _rows()
+    rows.append({"table": "setting", "setting": "F-full+H", "generality": 0.4,
+                 "interference": 0.002, "control": False, "low": 0.4, "high": 0.4, "fits": 2,
+                 "frontier": True, "knee": False, "chosen": False})  # fmt: skip
+    svg = fx.frontier(rows).render()
+    assert "two-arm stack: MEMIT (F-full) + a later arm" in svg
+    assert "knee: F-full" in svg and svg.count("open sc2") == 2  # the stack and its legend mark
+
+
+def _transfer(arms=("patch", "null")) -> list[dict]:
+    """Transfer rows for each arm, group and side, with made-up shares."""
+    return [{"table": "transfer", "arm": a, "group": g, "side": s, "share": share,
+             "lo": share - 0.05, "hi": share + 0.05}
+            for a in arms for g, _ in fx.TRANSFER_GROUPS
+            for s, share in (("failure", 0.6 if a == "patch" else 0.01),
+                             ("keep", 0.9))]  # fmt: skip
+
+
+def test_build_adds_the_transfer_figure_only_with_transfer_rows():
+    figs = {name: fig.render() for name, fig in fx.build(_rows() + _transfer()).items()}
+    assert "transfer.svg" in figs
+    svg = figs["transfer.svg"]
+    assert "fixes 60% of new subjects with a family unit, and 60% with a new unit" in svg
+    assert "the fixed patch" in svg and "matched random change" in svg
+    assert "the widened refit" not in svg  # no refit rows, so no refit key
+    rows = [
+        r
+        for r in _transfer(("patch", "null", "refit"))
+        if not (r["arm"] == "refit" and r["group"] == "new_first")
+    ]  # the refit fitted it
+    refit = fx.transfer(rows).render()
+    assert "the widened refit" in refit
+    # A mark and an interval line on each of 6 rows, and a key.
+    assert refit.count("<path") == svg.count("<path") + 2 * 6 + 1
+
+
+def _addition() -> list[dict]:
+    """Addition rows for each part and split, with made-up shares."""
+    return [{"table": "addition", "part": p, "split": s, "share": 0.4 if s == "heldout" else 0.9,
+             "lo": 0.3, "hi": 1.0, "n": 100}
+            for p, _, _, _ in fx.ADDITION_PARTS for s in ("train", "heldout")]  # fmt: skip
+
+
+def test_build_adds_the_addition_figure_only_with_addition_rows():
+    assert "addition.svg" not in fx.build(_rows())
+    svg = fx.build(_rows() + _addition())["addition.svg"].render()
+    assert "patch gets 40% right: the read adapter reads 40%" in svg
+    assert "16 train phrasings" in svg and "8 held-out phrasings" in svg
+    for _, _, _, name in fx.ADDITION_PARTS:
+        assert name in svg
+    partial = [r for r in _addition() if not (r["part"] == "base" and r["split"] == "train")]
+    # Without the base model's train row, its mark and its interval line are gone.
+    assert fx.addition(partial).render().count("<path") == svg.count("<path") - 2

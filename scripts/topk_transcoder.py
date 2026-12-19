@@ -9,6 +9,9 @@ from __future__ import annotations
 import torch
 from torch import nn
 
+# The scales that ``TopKTranscoder.thresholds_for`` tries on the rate-matched thresholds.
+THRESHOLD_SCALES = (1.0, 1.1, 1.25, 1.5, 2.0, 3.0)
+
 
 class TopKTranscoder(nn.Module):
     """Trains on inputs and outputs scaled to an average norm of sqrt(d).
@@ -89,26 +92,66 @@ class TopKTranscoder(nn.Module):
         self.w_dec /= self.w_dec.norm(dim=-1, keepdim=True)
 
     @torch.no_grad()
-    def threshold_for(self, x: torch.Tensor) -> float:
-        """Return the one JumpReLU threshold that keeps the k·T largest pre-activations.
+    def rate_thresholds(self, x: torch.Tensor, chunk: int = 1024) -> torch.Tensor:
+        """Return one JumpReLU threshold per latent, so it fires as often as under top-k.
 
-        The pre-activations are of these T tokens. So the converted L0 is k on average.
+        On these T tokens, top-k fires latent j on c_j tokens. On each of them, j's
+        pre-activation is positive and among the token's k largest. Its threshold is
+        halfway between its c_j-th and (c_j + 1)-th largest pre-activation, and at least
+        0. So the JumpReLU fires j on c_j of these tokens too. A latent that top-k never
+        fires here gets its largest pre-activation on these tokens, and at least 0. So it
+        stays alive, and fires only above every value that it took here.
 
         Args:
             x: Scaled held-out MLP input tensor.
+            chunk: Number of latents to sort at a time, to bound the memory.
         """
-        pre = self.pre(x).relu().flatten().cpu()  # hundreds of millions of values
-        keep = self.k * x.shape[0]
-        return float(pre.kthvalue(pre.numel() - keep + 1).values)
+        pre = self.pre(x)
+        top = pre.topk(self.k, dim=-1)
+        fired = torch.zeros_like(pre).scatter(-1, top.indices, (top.values > 0).to(pre.dtype))
+        counts = fired.sum(0).long()
+        del fired, top
+        tokens, n = pre.shape
+        thresholds = torch.empty(n, device=pre.device)
+        for start in range(0, n, chunk):
+            values = pre[:, start : start + chunk].sort(0, descending=True).values
+            values = torch.cat([values, values[-1:].clamp(max=0)])  # a (T + 1)-th value
+            c = counts[start : start + chunk]
+            at = values.gather(0, (c - 1).clamp(min=0)[None])[0]
+            below = values.gather(0, c.clamp(max=tokens)[None])[0]
+            mid = ((at + below) / 2).clamp(min=0)
+            thresholds[start : start + chunk] = torch.where(c > 0, mid, values[0].clamp(min=0))
+        return thresholds
 
     @torch.no_grad()
-    def evaluate(self, x: torch.Tensor, y: torch.Tensor, threshold: float | None) -> dict:
+    def thresholds_for(self, x: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, float]:
+        """Return the JumpReLU thresholds for these tokens, and the scale they were given.
+
+        Each latent's threshold is its ``rate_thresholds`` value times one scale from
+        ``THRESHOLD_SCALES``, the scale with the highest explained variance on ``x`` and
+        ``y``. A scale above 1 can only lower the L0. Top-k caps each token at k latents,
+        and a JumpReLU has no cap. So on a few tokens the JumpReLU can fire thousands of
+        latents, and the higher scale stops most of them. In Pythia-70m (#13671), one
+        threshold for all latents lost up to 2.35 explained variance against top-k. This
+        rule lost at most 0.04, at an L0 near or below top-k's.
+
+        Args:
+            x: Scaled held-out MLP input tensor.
+            y: Scaled held-out MLP output target tensor.
+        """
+        rate = self.rate_thresholds(x)
+        ev = {s: self.evaluate(x, y, rate * s)["explained_variance"] for s in THRESHOLD_SCALES}
+        scale = max(THRESHOLD_SCALES, key=lambda s: (ev[s], -s))
+        return rate * scale, scale
+
+    @torch.no_grad()
+    def evaluate(self, x: torch.Tensor, y: torch.Tensor, threshold: torch.Tensor | None) -> dict:
         """Explained variance and L0 on ``x``, with top-k or with the JumpReLU ``threshold``.
 
         Args:
             x: Scaled held-out MLP input tensor.
             y: Scaled held-out MLP output target tensor.
-            threshold: JumpReLU threshold to test, or None for top-k mode.
+            threshold: The JumpReLU thresholds ``[n]`` to test, or None for top-k.
         """
         pre = self.pre(x)
         if threshold is None:
@@ -126,21 +169,20 @@ class TopKTranscoder(nn.Module):
         }
 
     @torch.no_grad()
-    def export(self, threshold: float) -> dict[str, torch.Tensor]:
+    def export(self, threshold: torch.Tensor) -> dict[str, torch.Tensor]:
         """Return the weights on the model's own scale.
 
         x is the raw MLP input, and the output is the raw MLP output. W_skip is
         ``[d_out, d_in]``, applied as ``x @ W_skip.T``.
 
         Args:
-            threshold: JumpReLU firing threshold for exported latents.
+            threshold: Each latent's JumpReLU threshold ``[n]``, on the scaled input.
         """
         s_in, s_out = float(self.scale_in), float(self.scale_out)
-        n = self.b_enc.shape[0]
         return {
             "W_enc": (self.w_enc * s_in).contiguous(),
             "b_enc": self.b_enc.clone(),
-            "threshold": torch.full((n,), threshold),
+            "threshold": threshold.float().contiguous(),
             "W_dec": (self.w_dec / s_out).contiguous(),
             "b_dec": self.b_dec / s_out,
             "W_skip": (self.w_skip * (s_in / s_out)).contiguous(),

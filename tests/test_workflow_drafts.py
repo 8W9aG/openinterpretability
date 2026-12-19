@@ -53,3 +53,30 @@ def test_a_draft_time_run_cannot_cancel_the_ready_run():
         group = _load(name)["concurrency"]
         assert group["group"].endswith("-${{ github.event.pull_request.draft }}"), name
         assert group["cancel-in-progress"] is True, name
+
+
+def test_ci_reproduce_splits_by_model_and_keeps_required_gate():
+    jobs = _load("ci.yml")["jobs"]
+    gate = jobs["record-changes"]
+    assert set(gate["outputs"]) >= {"records", "models", "shards"}
+
+    per_model = jobs["reproduce-model"]
+    assert per_model["needs"] == "record-changes"
+    assert per_model["strategy"]["fail-fast"] is False
+    matrix = str(per_model["strategy"]["matrix"]["include"])
+    assert "needs.record-changes.outputs.shards" in matrix
+    group = "reproduce-records-${{ matrix.model }}-${{ matrix.shard }}"
+    assert per_model["concurrency"]["group"] == group
+    assert per_model["timeout-minutes"] >= 90
+    step_text = "\n".join(str(s) for s in per_model["steps"])
+    assert "deploy-cache-" in step_text
+    assert "evidence load-all" in step_text
+    assert "--model-slug" in step_text
+    assert '--shard "$SHARD"' in step_text
+
+    agg = jobs["reproduce"]
+    assert agg["name"] == "Reproduce records"
+    assert set(agg["needs"]) == {"record-changes", "reproduce-model"}
+    assert "always()" in agg["if"]
+    assert "!github.event.pull_request.draft" in agg["if"]
+    assert "needs.reproduce-model.result" in str(agg["steps"])

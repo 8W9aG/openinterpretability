@@ -310,6 +310,27 @@ def test_default_attribution_dtype_picks_float64_only_for_unstreamed_float32_cpu
     assert ex.default_attribution_dtype(toy_runner) == "float32"
 
 
+def test_default_attribution_dtype_caps_float64_at_max_bytes(monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability import explain_dtype as ed
+
+    assert ed.FLOAT64_MAX_BYTES == 4 * 2**30
+    p1 = torch.nn.Parameter(torch.zeros((2, 3), dtype=torch.float32))
+    p2 = torch.nn.Parameter(torch.zeros((4,), dtype=torch.float16))
+    multi = SimpleNamespace(parameters=lambda: iter([p1, p2]))
+    assert ed._param_bytes(multi) == 2 * 3 * 4 + 4 * 2
+
+    param = torch.nn.Parameter(torch.zeros(1, dtype=torch.float32))
+    runner = SimpleNamespace(
+        device=torch.device("cpu"), model=SimpleNamespace(parameters=lambda: iter([param]))
+    )
+    monkeypatch.setattr(ed, "_param_bytes", lambda _m: ed.FLOAT64_MAX_BYTES)
+    assert ed.default_attribution_dtype(runner) == "float64"
+    monkeypatch.setattr(ed, "_param_bytes", lambda _m: ed.FLOAT64_MAX_BYTES + 1)
+    assert ed.default_attribution_dtype(runner) == "float32"
+
+
 def test_parse_dtype_and_graph_target():
     from openinterpretability import explain_dtype as ed
 
@@ -480,3 +501,36 @@ def test_superposition_score_is_zero_when_projection_is_exactly_zero():
     grads = {("N", 0): torch.tensor([[3.0, -3.0]], dtype=torch.float64)}
     graph = SimpleNamespace(offset=lambda _k, _l: (act, offset), grads=grads)
     assert superposition_score(graph, group) == 0.0
+
+
+def test_unit_means_batches_windows_when_stream_rows_exceeds_one(gpt2, tmp_path, monkeypatch):
+    monkeypatch.setattr(ex, "WINDOW", 4)
+    monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "one"))
+    single = ex.unit_means(gpt2, "tiny-batch", TEXTS, 28)  # 7 windows (not divisible by 3)
+
+    seen_args = []
+    seen_batches = []
+    orig_encode = gpt2.encode
+
+    def spy_stream_rows(runner, tokens_per_row, default, *, logits):
+        seen_args.append((runner, tokens_per_row, default, logits))
+        return 3
+
+    def spy_encode(inputs):
+        if isinstance(inputs, torch.Tensor):
+            seen_batches.append(inputs.shape[0])
+        return orig_encode(inputs)
+
+    monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "batched"))
+    monkeypatch.setattr("openinterpretability.harness.memory.stream_rows", spy_stream_rows)
+    monkeypatch.setattr(gpt2, "encode", spy_encode)
+    batched = ex.unit_means(gpt2, "tiny-batch", TEXTS, 28)
+
+    assert seen_args == [(gpt2, 4, 1, True)]
+    assert seen_batches == [3, 3, 1]
+    assert set(batched.neurons) == set(single.neurons)
+    for la in single.neurons:
+        assert torch.allclose(batched.neurons[la], single.neurons[la], atol=1e-5, rtol=1e-5)
+    assert set(batched.heads) == set(single.heads)
+    for la in single.heads:
+        assert torch.allclose(batched.heads[la], single.heads[la], atol=1e-5, rtol=1e-5)

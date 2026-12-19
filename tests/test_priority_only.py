@@ -86,14 +86,14 @@ def test_the_flag_reaches_the_loops_options(monkeypatch):
     seen = {}
     monkeypatch.setattr("openinterpretability.cli_loop.run_loop",
                         lambda *a, **k: seen.update(k) or 0)  # fmt: skip
-    for key in ("DEEPSEEK_API_KEY", "MUSE_API_KEY", "TYPESAFE_API_KEY"):
+    for key in ("DEEPSEEK_API_KEY", "ZAI_API_KEY", "TYPESAFE_API_KEY"):
         monkeypatch.setenv(key, "k")
-    out = CliRunner().invoke(cli, ["loop", "--ask", "deepseek", "--ask-reviewer", "muse",
+    out = CliRunner().invoke(cli, ["loop", "--ask", "deepseek", "--ask-reviewer", "zai",
                                    "--priority-only"])  # fmt: skip
     assert out.exit_code == 0, out.output
     assert seen.get("priority_only") is True
     seen.clear()
-    out = CliRunner().invoke(cli, ["loop", "--ask", "deepseek", "--ask-reviewer", "muse"])
+    out = CliRunner().invoke(cli, ["loop", "--ask", "deepseek", "--ask-reviewer", "zai"])
     assert out.exit_code == 0, out.output
     assert "priority_only" not in seen  # run_loop's default, False, applies
 

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 411" width="760" height="411" role="img">
-<title>closed-form edit (F): 13 flipped by the fix, 26 by the random change; copy heads (A), rank 1: 38 flipped by the fix, 39 by the random change; fact-layer MLPs (B), rank 1: 40 flipped by the fix, 43 by the random change; placebo (P), rank 1: 43 flipped by the fix, 39 by the random change; every MLP (C), rank 1: 45 flipped by the fix, 53 by the random change; early MLPs, rank 4: 69 flipped by the fix, 68 by the random change; random heads (D), rank 1: 81 flipped by the fix, 65 by the random change</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 443" width="760" height="443" role="img">
+<title>closed-form edit (F): 13 flipped by the fix, 26 by the random change; copy heads (A), rank 1: 38 flipped by the fix, 39 by the random change; fact-layer MLPs (B), rank 1: 40 flipped by the fix, 43 by the random change; placebo (P), rank 1: 43 flipped by the fix, 39 by the random change; every MLP (C), rank 1: 45 flipped by the fix, 53 by the random change; MEMIT + random heads, rank 1: 53 flipped by the fix, 48 by the random change; early MLPs, rank 4: 69 flipped by the fix, 68 by the random change; random heads (D), rank 1: 81 flipped by the fix, 65 by the random change</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -28,23 +28,23 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 </style>
-<rect class="bg" width="760" height="411" rx="10"/>
-<text x="20.0" y="30.0" class="title">3 of 7 fixes flip more explained neurons than a random change at the same</text>
+<rect class="bg" width="760" height="443" rx="10"/>
+<text x="20.0" y="30.0" class="title">4 of 8 fixes flip more explained neurons than a random change at the same</text>
 <text x="20.0" y="53.0" class="title">sites, by 1 to 16 of them</text>
 <text x="20.0" y="73.0" class="sub">Each row is one fix&#x27;s interference report on the 817 neuron poles whose explanation</text>
 <text x="20.0" y="91.0" class="sub">passed our adversarial review. A circle is the fix, a triangle its matched random change.</text>
-<path class="grid" d="M230.0 139.0L230.0 363.0"/>
-<text x="230.0" y="378.0" class="small" text-anchor="middle">0</text>
-<path class="grid" d="M324.0 139.0L324.0 363.0"/>
-<text x="324.0" y="378.0" class="small" text-anchor="middle">20</text>
-<path class="grid" d="M418.0 139.0L418.0 363.0"/>
-<text x="418.0" y="378.0" class="small" text-anchor="middle">40</text>
-<path class="grid" d="M512.0 139.0L512.0 363.0"/>
-<text x="512.0" y="378.0" class="small" text-anchor="middle">60</text>
-<path class="grid" d="M606.0 139.0L606.0 363.0"/>
-<text x="606.0" y="378.0" class="small" text-anchor="middle">80</text>
-<path class="grid" d="M700.0 139.0L700.0 363.0"/>
-<text x="700.0" y="378.0" class="small" text-anchor="middle">100</text>
+<path class="grid" d="M230.0 139.0L230.0 395.0"/>
+<text x="230.0" y="410.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M324.0 139.0L324.0 395.0"/>
+<text x="324.0" y="410.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M418.0 139.0L418.0 395.0"/>
+<text x="418.0" y="410.0" class="small" text-anchor="middle">40</text>
+<path class="grid" d="M512.0 139.0L512.0 395.0"/>
+<text x="512.0" y="410.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M606.0 139.0L606.0 395.0"/>
+<text x="606.0" y="410.0" class="small" text-anchor="middle">80</text>
+<path class="grid" d="M700.0 139.0L700.0 395.0"/>
+<text x="700.0" y="410.0" class="small" text-anchor="middle">100</text>
 <text x="20.0" y="159.0" class="small">closed-form edit (F)</text>
 <path class="grid" d="M291.1 155.0L352.2 155.0"/>
 <path class="fneutral" d="M352.2 149.0L358.2 159.8L346.2 159.8Z"/>
@@ -65,13 +65,17 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <path class="grid" d="M441.5 283.0L479.1 283.0"/>
 <path class="fneutral" d="M479.1 277.0L485.1 287.8L473.1 287.8Z"/>
 <circle class="fc2 ring" cx="441.5" cy="283.0" r="6"/>
-<text x="20.0" y="319.0" class="small">early MLPs, rank 4</text>
-<path class="grid" d="M554.3 315.0L549.6 315.0"/>
-<path class="fneutral" d="M549.6 309.0L555.6 319.8L543.6 319.8Z"/>
-<circle class="fc2 ring" cx="554.3" cy="315.0" r="6"/>
-<text x="20.0" y="351.0" class="small">random heads (D), rank 1</text>
-<path class="grid" d="M610.7 347.0L535.5 347.0"/>
-<path class="fneutral" d="M535.5 341.0L541.5 351.8L529.5 351.8Z"/>
-<circle class="fc2 ring" cx="610.7" cy="347.0" r="6"/>
-<text x="465.0" y="394.0" class="small" text-anchor="middle">explained poles that fail their test prompts (of 817)</text>
+<text x="20.0" y="319.0" class="small">MEMIT + random heads, rank 1</text>
+<path class="grid" d="M479.1 315.0L455.6 315.0"/>
+<path class="fneutral" d="M455.6 309.0L461.6 319.8L449.6 319.8Z"/>
+<circle class="fc2 ring" cx="479.1" cy="315.0" r="6"/>
+<text x="20.0" y="351.0" class="small">early MLPs, rank 4</text>
+<path class="grid" d="M554.3 347.0L549.6 347.0"/>
+<path class="fneutral" d="M549.6 341.0L555.6 351.8L543.6 351.8Z"/>
+<circle class="fc2 ring" cx="554.3" cy="347.0" r="6"/>
+<text x="20.0" y="383.0" class="small">random heads (D), rank 1</text>
+<path class="grid" d="M610.7 379.0L535.5 379.0"/>
+<path class="fneutral" d="M535.5 373.0L541.5 383.8L529.5 383.8Z"/>
+<circle class="fc2 ring" cx="610.7" cy="379.0" r="6"/>
+<text x="465.0" y="426.0" class="small" text-anchor="middle">explained poles that fail their test prompts (of 817)</text>
 </svg>

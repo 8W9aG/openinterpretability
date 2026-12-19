@@ -307,7 +307,7 @@ def direct_review(args: list[str]) -> str | None:
         with no endpoint of its own, or a call that failed.
 
     Examples:
-        >>> direct_review("uv run open-interpretability ask --provider muse --agent x p".split())
+        >>> direct_review("uv run open-interpretability ask --provider zai --agent x p".split())
     """
     from openinterpretability import experiment_loop as el
     from openinterpretability import providers

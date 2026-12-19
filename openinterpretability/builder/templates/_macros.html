@@ -220,3 +220,27 @@
 {{ caller() }}
 </header>
 {%- endmacro %}
+
+{# The table of a list of fixes: the fixes index and each model's page use it (#13526). #}
+{% macro fix_rows(fixes, root) -%}
+<div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Newest</th><th class="px-3 py-2">Failure → right answer</th><th class="px-3 py-2">Chosen</th><th class="px-3 py-2 text-right">Generality</th><th class="px-3 py-2 text-right">Interference</th><th class="px-3 py-2">Status</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for f in fixes %}
+{% set ex = f.record.problem.example %}{% set c = f.chosen_point %}
+<tr class="align-top">
+  <td class="whitespace-nowrap px-3 py-2 font-mono text-xs"><time datetime="{{ f.record.written.isoformat() }}">{{ f.record.written.strftime("%Y-%m-%d") }}</time></td>
+  <td class="px-3 py-2"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}{{ f.href }}">{{ ex.prompt | truncate(80) }} → <span class="font-mono">{{ ex.right }}</span></a></td>
+  <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">{{ f.record.plan.chosen or "none" }}</td>
+  <td class="px-3 py-2 text-right font-mono tabular-nums">{{ c.generality | pct_fine if c else "—" }}</td>
+  <td class="px-3 py-2 text-right font-mono tabular-nums">{{ c.interference | num(3) if c else "—" }}</td>
+  <td class="px-3 py-2 text-xs">{{ f.record.status }}</td>
+</tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}

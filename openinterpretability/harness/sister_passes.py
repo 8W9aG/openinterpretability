@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 import torch
 
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.memory_helpers import close_checkpoint
 from openinterpretability.harness.scan import BATCH_TOKENS
 from openinterpretability.harness.sister_pass_helpers import (  # noqa: F401 - re-exported
     _boundaries,
@@ -114,8 +115,13 @@ def search(
     batch_tokens: int = BATCH_TOKENS,
     correlation_bytes: int = CORRELATION_BYTES,
     progress: Callable[[str, int], None] | None = None,
+    done: Callable[[Job], None] | None = None,
 ) -> None:
     """Fill in each job's sisters, in four stages over the corpus (module docstring).
+
+    A job is complete when the backward stage of its source model ends. Then the search
+    calls ``done`` with the job at once, before it loads the next model. So a run that
+    stops keeps the jobs that are complete (#13732).
 
     Args:
         jobs: Ordered source-to-target sister-search jobs updated in place.
@@ -125,6 +131,7 @@ def search(
         batch_tokens: Maximum padded token count per forward pass.
         correlation_bytes: Byte budget for float64 correlation sums held at once.
         progress: Optional callback ``(stage, token_count)`` reporting progress.
+        done: Optional callback that receives each job when it is complete.
     """
     run = _Stages(list(jobs), load, texts, k, batch_tokens, correlation_bytes, progress)
     for key in _keys(j.source for j in jobs):
@@ -135,10 +142,12 @@ def search(
         run.match_series(key)
     for key in _keys(j.source for j in jobs):
         run.backward(key)
-    for job in jobs:
-        job.found = run.result(job)
-        job.rows, job.match_series, job.rotated, job.back = [], [], {}, []
-        job.check_corr = None
+        for job in (j for j in jobs if j.source == key):
+            job.found = run.result(job)
+            job.rows, job.match_series, job.rotated, job.back = [], [], {}, []
+            job.check_corr = None
+            if done is not None:
+                done(job)
 
 
 @dataclass
@@ -190,6 +199,7 @@ class _Stages:
         for job in jobs:
             job.readable, job.source_layers = readable, runner.n_layers
             job.source_revision = _revision(runner)
+        close_checkpoint(runner.model)
         del runner
         _free()
 
@@ -216,6 +226,7 @@ class _Stages:
         for job in jobs:
             job.matches = _top(corr[id(job)], every, widths, self.k)
             job.tokens = corr[id(job)].n
+        close_checkpoint(runner.model)
         del runner
         _free()
 
@@ -241,6 +252,7 @@ class _Stages:
                 job.check_corr = Correlations(len(job.by_layer[job.check_layer]))
         runner = self.load(*key)
         self._match_pass(runner, jobs, self.models[key].tokens)
+        close_checkpoint(runner.model)
         del runner
         _free()
 
@@ -301,6 +313,7 @@ class _Stages:
             corr = back[id(job)]
             best = _top(corr, every, widths, 1)  # pragma: no mutate, only m[0] is read
             job.back = [m[0] for m in best]
+        close_checkpoint(runner.model)
         del runner
         _free()
 

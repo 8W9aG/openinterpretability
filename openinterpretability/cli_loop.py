@@ -11,7 +11,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability import explain_slots
+from openinterpretability import explain_slots, loop_restart
 from openinterpretability.cli import cli
 from openinterpretability.cli_loop_helpers import (
     _api_model,
@@ -114,7 +114,8 @@ from openinterpretability.cli_loop_helpers import (
     "--one-heavy-job",
     is_flag=True,
     help="Queue behind a machine-wide lock before loading the model (openinterpretability/core/"
-    "heavy_lock.py). The loop keeps its model loaded, so it holds the lock until it ends.",
+    "heavy_lock.py). The loop keeps its model loaded, so it holds the lock until it ends. With "
+    "OPENINTERPRETABILITY_HEAVY_LOCK=memory set, it keeps the cap by memory in place of the lock.",
 )
 @click.option(
     "--max-failures",
@@ -182,6 +183,7 @@ def loop_command(
     Each runs in a detached worktree reset to origin/main. A model loads once for the
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
+    When the installed packages change, the loop runs the same command again before its next draw.
     Each experiment's costs go to logs/loop/<stamp>.costs.jsonl, which --budget and
     --daily-budget add up.
 
@@ -248,15 +250,15 @@ def loop_command(
         extra["budget"] = Budget(budget, daily_budget)
     raise SystemExit(
         run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
-                 **extra)
+                 restart=True, **extra)
     )  # fmt: skip
 
 
-def run_loop(
+def run_loop(  # long-function: one step per piece of the loop it sets up and tears down
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
     local=False, sessions=None, batch=None, judge=None, asks=None, priority_only=False,
-    budget=None,
+    budget=None, restart=False,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -293,11 +295,14 @@ def run_loop(
         asks: Optional ``Asks`` configuration for ``ask`` sessions.
         priority_only: If ``True``, draw only priority units, and wait while all are claimed.
         budget: Optional :class:`~openinterpretability.loop_budget.Budget`, the spending caps.
+        restart: If ``True``, start the command again when the installed packages change
+            (:mod:`~openinterpretability.loop_restart`, #13535). Only ``loop`` sets it.
     """
     import time
 
     from openinterpretability import runner_cache
     from openinterpretability.experiment_loop import Loop, Options
+    from openinterpretability.experiment_loop_helpers import loop_stop_marker
     from openinterpretability.planner_claims import unit_claims
 
     repo, worktree = (Path.cwd(), Path.cwd()) if local else loop_worktree(worktree)
@@ -308,9 +313,9 @@ def run_loop(
             "self-reviewed; pass another --reviewer for independent ones.",
             err=True,
         )
-    if one_heavy_job:  # every model load in this process, and every child, takes the lock
-        from openinterpretability.core.heavy_lock import ENABLE_ENV
+    from openinterpretability.core.heavy_lock import ENABLE_ENV, memory_cap
 
+    if one_heavy_job and not memory_cap():  # every load here, and in every child, takes the lock
         os.environ[ENABLE_ENV] = "1"
     runner_cache.keep()
     os.chdir(worktree)
@@ -322,13 +327,19 @@ def run_loop(
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip
     loop.budget = budget
+    if not local:  # the marker that `scripts/experiment-loop.sh --stop` touches (#13536)
+        loop.stop_marker = loop_stop_marker(worktree)
+    if restart:
+        loop.watch, loop.done = loop_restart.Watch(), loop_restart.done_before()
     if out is not None:
         out["loop"] = loop
     try:
-        return loop.run()
+        code = loop.run()
     finally:
         if batch is not None:  # the last batch opens however the loop ends
             batch.flush(options.pending)
+    loop_restart.restart_if_due(loop)  # after the batch flush, so no batch is lost
+    return code
 
 
 def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:

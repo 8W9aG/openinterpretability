@@ -190,20 +190,64 @@ def test_gate_and_pooled_edges():
 
 
 def test_ladder_puts_the_new_layer_before_the_controls():
-    rungs = fp.ladder(LAYOUT, layers=2, heads=2, n_heads=2)
+    rungs = fp.ladder(LAYOUT, layers=3, heads=2, n_heads=2)
+    assert [(r.name, r.kind, r.arm) for r in rungs] == [
+        ("E", "prefix", "B"),
+        ("F", "closed", "memit"),
+        ("F-alpha", "closed", "alphaedit"),
+        ("B", "trained", "B"),
+        ("C", "trained", "C"),
+        ("mlp-early", "trained", "B"),
+        ("heads-early", "trained", "B"),
+        ("heads-all", "trained", "B"),
+        ("layer", "layer", "B"),
+        ("G", "written", "B"),
+        ("H", "table", "B"),
+        ("I", "corrector", "B"),
+        ("J", "circuit", "B"),
+        ("A", "trained", "A"),
+        ("D", "trained", "D"),
+        ("P", "trained", "B"),
+    ]
     names = [r.name for r in rungs]
-    assert names.index("layer") == names.index("H") - 1 == names.index("I") - 2
-    assert names.index("I") == names.index("J") - 1 == names.index("A") - 2
-    assert not rungs[names.index("H")].trains and rungs[names.index("J")].trains
-    assert rungs[names.index("I")].kind == "corrector" and rungs[names.index("I")].trains
+    assert not rungs[names.index("G")].trains and not rungs[names.index("H")].trains
+    assert rungs[names.index("I")].trains and rungs[names.index("J")].trains
     layer = rungs[names.index("layer")]
-    assert layer.kind == "layer" and layer.placements == (0, 1) and layer.trains
+    assert layer.placements == (0, 1, 2) and layer.trains
     assert not rungs[0].trains and not rungs[1].trains
     early = rungs[names.index("heads-early")].sites
     assert all(t.startswith("blocks.0.") for t, _ in early) and (1, 0) not in early
     assert (("blocks.1.attn.W_O", 0)) not in rungs[names.index("heads-all")].sites
-    assert rungs[names.index("P")].placebo and rungs[names.index("D")].arm == "D"
-    assert rungs[names.index("F-alpha")].arm == "alphaedit"
+    assert rungs[names.index("P")].placebo
+    assert fp.setting(fp.Rung("layer", "layer"), 2, False) == "layer2-mu1"
+    assert fp.setting(fp.Rung("layer", "layer"), 2, True) == "layer2-gated"
+    assert fp.setting(fp.Rung("G", "written"), None, False) == "G"
+
+
+def test_train_rung_passes_gentle_and_replicate_to_layer_and_corrector(monkeypatch, tmp_path):
+    from openinterpretability.fix import gated as fg
+
+    seen = []
+
+    def fake_layer(runner, fam, rank, lam, steps, gentle=None, replicate=0):
+        seen.append(("layer", rank, lam, steps, gentle, replicate))
+        return "L"
+
+    def fake_gated(runner, fam, windows, lam, steps, gentle=None, replicate=0):
+        seen.append(("corrector", lam, steps, gentle, replicate))
+        return "I"
+
+    monkeypatch.setattr(fl, "fit_layer", fake_layer)
+    monkeypatch.setattr(fg, "fit_gated", fake_gated)
+    train_win = torch.ones((2, 4), dtype=torch.long)
+    ctx = fp.Context("r", "m", None, LAYOUT, train_win, train_win, [], tmp_path, 7)
+    fam = ff.Family([], [], [])
+    assert fp.train_rung(ctx, fp.Rung("layer", "layer"), 1, fam, 3.0, 2) == "L"
+    assert fp.train_rung(ctx, fp.Rung("I", "corrector"), None, fam, 3.0, 2) == "I"
+    assert seen == [
+        ("layer", 1, fp.LAMBDA, 7, fa.Gentle(3.0, train_win), 2),
+        ("corrector", fp.LAMBDA, 7, fa.Gentle(3.0, train_win), 2),
+    ]
 
 
 def _fake(log):
@@ -371,7 +415,7 @@ def test_prefix_change_is_zero_for_an_empty_effect(runner):
     assert fm.share_right(runner.model, runner.tokenizer, []) == 0.0
 
 
-@pytest.mark.parametrize("name", ["E", "F", "B", "layer", "H", "I", "J", "P"])
+@pytest.mark.parametrize("name", ["E", "F", "B", "layer", "G", "H", "I", "J", "P"])
 def test_fit_one_gives_a_full_row_for_each_kind(name, runner, files, tmp_path):
     w = fw.read_wordings(*files)
     torch.manual_seed(1)
@@ -387,7 +431,7 @@ def test_fit_one_gives_a_full_row_for_each_kind(name, runner, files, tmp_path):
         2,
     )
     rung = {r.name: r for r in fp.ladder(LAYOUT, 2, 2, n_heads=2)}[name]
-    rank = {"E": None, "F": 1, "layer": 1, "H": None, "I": None, "J": None}.get(name, 1)
+    rank = {"E": None, "F": 1, "layer": 1, "G": None, "H": None, "I": None, "J": None}.get(name, 1)
     row = fp.fit_one(ctx, rung, rank, 0, fp.MU, 0)
     assert row["rung"] == name and row["fold"] == 0 and row["replicate"] == 0
     assert row["n_heldout"] == 2 and row["n_unseen"] == 2 and row["n_fit"] == 8
@@ -548,7 +592,7 @@ def test_fix_plan_command_end_to_end(files, tmp_path, runner, monkeypatch, deter
     assert len((out / "fits.jsonl").read_text().splitlines()) == len(fits)
 
 
-def test_chosen_prefix_and_patched_outputs(runner, files, tmp_path):
+def test_chosen_prefix_and_patched_outputs(runner, files, tmp_path, monkeypatch):
     rows = [
         {"setting": "E", "fold": 1, "replicate": 0, "prefix": "wrong"},
         {"setting": "E", "fold": 0, "replicate": 1, "prefix": "wrong"},
@@ -580,11 +624,146 @@ def test_chosen_prefix_and_patched_outputs(runner, files, tmp_path):
         ("ij o", True, "x", "y"),
     ]
     assert all(len(o["after"]) == 1 for o in out)
+    plain = fm.chosen_outputs(ctx, None, limit=1)
+    assert [o["after"] for o in out] != [o["after"] for o in plain]  # the draft is applied
+    seen = []
+    real = ff.top_tokens
+
+    def spy(model, tokenizer, texts):
+        seen.append(texts)
+        return real(model, tokenizer, texts)
+
+    monkeypatch.setattr(ff, "top_tokens", spy)
     pref_out = fm.chosen_outputs(ctx, None, prefix="ab y. ")
     assert [o["prompt"] for o in pref_out] == ["ab o", "ij o", "kl o"]
-    want = [
-        runner.tokenizer.decode([t])
-        for t in ff.top_tokens(runner.model, runner.tokenizer,
-                               ["ab y. ab o", "ab y. ij o", "ab y. kl o"])
-    ]  # fmt: skip
+    assert seen == [["ab y. ab o", "ab y. ij o", "ab y. kl o"]]
+    want = [runner.tokenizer.decode([t]) for t in real(runner.model, runner.tokenizer, seen[0])]
     assert [o["after"] for o in pref_out] == want
+
+
+def test_train_answers_reads_the_base_model_then_the_fixed_model(runner, tmp_path):
+    items = [ff.Item("ab o", "y", "x"), ff.Item("cd o", "z", "x")]
+    prompts = [i.prompt for i in items]
+    tok = runner.tokenizer
+
+    def tops(texts):
+        return [tok.decode([t]) for t in ff.top_tokens(runner.model, tok, texts)]
+
+    base = tops(prompts)
+    plain = fm.train_answers(runner.model, tok, items)
+    assert plain == [
+        {"prompt": "ab o", "target": "y", "before": base[0], "after": base[0]},
+        {"prompt": "cd o", "target": "z", "before": base[1], "after": base[1]},
+    ]
+    seen = []
+    real = ff.top_tokens
+
+    def spy(model, tokenizer, texts):
+        seen.append(texts)
+        return real(model, tokenizer, texts)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(ff, "top_tokens", spy)
+        fm.train_answers(runner.model, tok, items, prefix="ab y. ")
+    assert seen == [prompts, ["ab y. " + p for p in prompts]]
+
+    new = fl.NewLayer(Graph(runner.model), 0, 12, 32, seed=1)
+    with torch.no_grad():
+        new.w2.normal_(std=5.0)
+        new.b2.normal_(std=5.0)
+    draft_path = tmp_path / "draft.json"
+    draft_path.write_text(
+        json.dumps(
+            ff.draft(
+                ff.Fit("K", {}, [(new.target, _params(new))], kind="layer"),
+                "m@a",
+                ff.Family([], [], []),
+            )
+        )
+    )
+    ops = fm.draft_ops(draft_path)
+    fixed = fm.train_answers(runner.model, tok, items, ops)
+    with applied(runner.model, ops):
+        assert [a["after"] for a in fixed] == tops(prompts)
+    assert [a["after"] for a in fixed] != base
+    assert [a["before"] for a in fixed] == base
+    assert tops(prompts) == base  # the patch is off again
+
+
+def _finish(ctx, tmp_path, fits, monkeypatch, report=True, floor=0.5):
+    """Run ``finish_plan`` with spies on its measures and its interference report."""
+    from openinterpretability.cli_fix import finish_plan
+
+    calls = {}
+
+    def spy(name, result):
+        def record(*args, **kwargs):
+            calls[name] = args
+            return result
+
+        return record
+
+    monkeypatch.setattr(fm, "chosen_outputs", spy("outputs", [{"o": 1}]))
+    monkeypatch.setattr(fm, "train_answers", spy("answers", [{"a": 1}]))
+    monkeypatch.setattr("openinterpretability.fix.harness.report", spy("report", {"kl": 0.1}))
+    out = tmp_path / "plan"
+    out.mkdir(exist_ok=True)
+    summary = finish_plan(ctx, out, fits, report, "m", tmp_path / "corpus.jsonl", 64,
+                          tmp_path / "wiki", "cpu", floor)  # fmt: skip
+    assert json.loads((out / "summary.json").read_text(encoding="utf-8")) == summary
+    rows = [json.loads(line) for line in (out / "plan.jsonl").read_text().splitlines()]
+    return summary, rows, calls
+
+
+def _fit(rung, kind, rank, generality, interference, draft=None, prefix=None):
+    return {"rung": rung, "kind": kind, "rank": rank, "fold": 0, "mu": 1.0,
+            "generality": generality, "interference": interference, "control": False,
+            "draft": draft, "prefix": prefix}  # fmt: skip
+
+
+def test_finish_plan_records_the_chosen_fix_its_answers_and_its_report(
+    runner, files, tmp_path, monkeypatch
+):
+    ctx = fp.Context(runner, "m", fw.read_wordings(*files), LAYOUT, None, None, [],
+                     tmp_path / "plan", 1)  # fmt: skip
+    from openinterpretability.patches.schema import Op, Patch
+
+    draft = tmp_path / "B.json"
+    op = Op(op_id="b0", type="scale", targets=["blocks.0.mlp.W_out"], params={"factor": 2.0})
+    draft.write_text(Patch(base="m@a", ops=[op]).model_dump_json(exclude={"id"}))
+    fits = [
+        _fit("B", "trained", 1, 0.9, 0.05, draft=str(draft)),
+        _fit("E", "prefix", None, 0.2, 0.0),
+    ]
+    unreported, _, calls = _finish(ctx, tmp_path, fits, monkeypatch, report=False)
+    assert "report" not in calls and "chosen_interference" not in unreported
+    summary, rows, calls = _finish(ctx, tmp_path, fits, monkeypatch)
+    assert [r["setting"] for r in rows] == ["B-r1-mu1", "E"]
+    assert summary["chosen"] == "B-r1-mu1" and summary["chosen_draft"] == str(draft)
+    assert summary["chosen_outputs"] == [{"o": 1}] and calls["outputs"] == (ctx, draft, "")
+    assert summary["train_answers"] == [{"a": 1}]
+    model, tokenizer, items, ops, prefix = calls["answers"]
+    assert (model, tokenizer, items, prefix) == (runner.model, runner.tokenizer,
+                                                 ctx.wordings.train, "")  # fmt: skip
+    assert [o.op_id for _, o in ops] == ["b0"]
+    assert summary["chosen_interference"] == {"kl": 0.1}
+    assert calls["report"] == ("m", draft, tmp_path / "plan" / "reports" / "B.jsonl",
+                               tmp_path / "corpus.jsonl", 64, tmp_path / "wiki", "cpu")  # fmt: skip
+
+
+def test_finish_plan_passes_a_prefix_and_skips_the_report_with_no_draft(
+    runner, files, tmp_path, monkeypatch
+):
+    ctx = fp.Context(runner, "m", fw.read_wordings(*files), LAYOUT, None, None, [],
+                     tmp_path / "plan", 1)  # fmt: skip
+    fits = [_fit("E", "prefix", None, 0.9, 0.0, prefix="ab y. ")]
+    summary, _, calls = _finish(ctx, tmp_path, fits, monkeypatch)
+    assert summary["chosen"] == "E" and summary["chosen_draft"] is None
+    assert calls["outputs"] == (ctx, None, "ab y. ")
+    assert calls["answers"][3:] == (None, "ab y. ")
+    assert "report" not in calls and "chosen_interference" not in summary
+
+    fits[0]["control"] = True  # a plan of controls only chooses nothing
+    summary, _, calls = _finish(ctx, tmp_path, fits, monkeypatch)
+    assert summary["chosen"] is None and calls == {}
+    assert "chosen_outputs" not in summary and "train_answers" not in summary

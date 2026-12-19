@@ -14,8 +14,9 @@
   <p class="mt-2 text-slate-600 dark:text-slate-400">
     Every experiment on the neurons and attention heads of open-weight models, each tested by an adversarial reviewer. Failed hypotheses are published too. <a class="underline" href="{{ root }}about.html">How it works</a>.
   </p>
-  <dl class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4 lg:grid-cols-7 dark:border-slate-800 dark:bg-slate-800">
+  <dl class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4 lg:grid-cols-8 dark:border-slate-800 dark:bg-slate-800">
     {% set explained = t.explanations or 0 %}
+    {% set fixed = t.fixes or 0 %}
     {% for label, value, href, title in [
       ("Experiments", t.experiments, none, none),
       ("Neurons studied", t.neurons, none, none),
@@ -24,11 +25,13 @@
       ("Verified units", t.verified, none, none),
       ("Explanations", explained, "explanations/index.html" if explained else none,
        "Prompts with a published explanation: one per prompt and model, whatever its number of runs"),
+      ("Fixes", fixed, "fixes/index.html" if fixed else none,
+       "Published fixes: patches that repair one family of a model's failures"),
       ("Conclusive nulls", t.conclusive_nulls, none, none),
     ] %}
-    {# Seven tiles: the last fills its row in the 2- and 4-column grids, so no cell is empty. #}
+    {# Eight tiles fill every row of the 2-, 4- and 8-column grids, so no cell is empty (#13526). #}
     {# A flex column with the value at mt-auto: every value in a row sits on one baseline, whatever the length of its label (#5832). #}
-    <div class="flex flex-col bg-white p-4 dark:bg-slate-950{{ ' col-span-2 lg:col-span-1' if loop.last }}"{% if title %} title="{{ title }}"{% endif %}>
+    <div class="flex flex-col bg-white p-4 dark:bg-slate-950"{% if title %} title="{{ title }}"{% endif %}>
       <dt class="text-xs uppercase tracking-wide text-slate-500">{% if href %}<a class="underline underline-offset-2" href="{{ root }}{{ href }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</dt>
       <dd class="mt-auto pt-1 font-mono text-2xl tabular-nums">{{ value }}</dd>
     </div>

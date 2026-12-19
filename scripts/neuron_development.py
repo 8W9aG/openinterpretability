@@ -18,6 +18,10 @@ Each step also gets the mean next-token loss on the same windows. The rows go to
 
     uv run python scripts/neuron_development.py --out papers/neuron-development/results.jsonl
 
+``--model`` reads another run of the model, such as a PolyPythias seed (#5713). Its slug
+(``/`` becomes ``--``) chooses the records under ``--wiki-dir``. So the seed's records can
+live outside the registry, for example in ``papers/neuron-development/seed1``.
+
 ``--probe-set DIR`` measures a second, independent probe set in place of each record's probes
 (#5556). ``DIR`` holds one ProbeSet JSON for each pole, ``<layer>-<neuron>.probes.json``, such
 as ``L4-N216-positive.probes.json``. Only the poles with a file there are measured.
@@ -54,7 +58,19 @@ FIRST_RUN = (
 )
 
 
-def verified_records(wiki_dir: Path) -> list[dict]:
+def slug_of(model: str) -> str:
+    """The registry slug of ``model``: its Hugging Face repo with ``/`` as ``--``.
+
+    Args:
+        model: Hugging Face repo name, such as ``EleutherAI/pythia-70m-seed1``.
+
+    Returns:
+        The slug, such as ``EleutherAI--pythia-70m-seed1``.
+    """
+    return model.replace("/", "--")
+
+
+def verified_records(wiki_dir: Path, slug: str = SLUG) -> list[dict]:
     """The newest record of each pole of the model, for the poles where it is VERIFIED.
 
     A pole whose newest record is not VERIFIED is left out, even with an older VERIFIED
@@ -62,37 +78,40 @@ def verified_records(wiki_dir: Path) -> list[dict]:
 
     Args:
         wiki_dir: Root wiki directory containing experiment records.
+        slug: Slug of the model whose records to read.
     """
-    return [r for r in _newest(wiki_dir).values() if r["verdict"]["status"] == "VERIFIED"]
+    return [r for r in _newest(wiki_dir, slug).values() if r["verdict"]["status"] == "VERIFIED"]
 
 
-def left_out(wiki_dir: Path) -> list[str]:
+def left_out(wiki_dir: Path, slug: str = SLUG) -> list[str]:
     """The poles with a VERIFIED record whose newest record is not VERIFIED.
 
     Args:
         wiki_dir: Root wiki directory containing experiment records.
+        slug: Slug of the model whose records to read.
     """
     verified = {
         f"{p.parent.parent.name}/{p.parent.name}"
-        for p in wiki_dir.glob(f"experiments/{SLUG}/L*/N*/*.json")
+        for p in wiki_dir.glob(f"experiments/{slug}/L*/N*/*.json")
         if json.loads(p.read_text(encoding="utf-8"))["verdict"]["status"] == "VERIFIED"
     }
-    newest = _newest(wiki_dir)
+    newest = _newest(wiki_dir, slug)
     return sorted(p for p in verified if newest[p]["verdict"]["status"] != "VERIFIED")
 
 
-def _newest(wiki_dir: Path) -> dict[str, dict]:
+def _newest(wiki_dir: Path, slug: str = SLUG) -> dict[str, dict]:
     """Each pole's newest record, by pole, in the order of their file names.
 
     Args:
         wiki_dir: Root wiki directory containing experiment records.
+        slug: Slug of the model whose records to read.
     """
     newest: dict[str, tuple[str, dict]] = {}
-    for path in sorted(wiki_dir.glob(f"experiments/{SLUG}/L*/N*/*.json")):
+    for path in sorted(wiki_dir.glob(f"experiments/{slug}/L*/N*/*.json")):
         pole = f"{path.parent.parent.name}/{path.parent.name}"
         if pole not in newest or path.name > newest[pole][0]:
             record = json.loads(path.read_text(encoding="utf-8"))
-            record["_slug"] = f"{SLUG}/{pole}"  # the pole's slug, from where its record lives
+            record["_slug"] = f"{slug}/{pole}"  # the pole's slug, from where its record lives
             newest[pole] = (path.name, record)
     ordered = sorted(newest.items(), key=lambda kv: kv[1][0])
     return {pole: record for pole, (_, record) in ordered}
@@ -116,7 +135,7 @@ def probes_of(record: dict) -> list[tuple[str, bool]]:
     ]
 
 
-def with_probe_set(records: list[dict], directory: Path) -> list[dict]:
+def with_probe_set(records: list[dict], directory: Path, slug: str = SLUG) -> list[dict]:
     """The records that have a ProbeSet file in ``directory``, each with that set attached.
 
     The set goes in the record's ``_probes`` key, which :func:`probes_of` reads. A record
@@ -125,10 +144,11 @@ def with_probe_set(records: list[dict], directory: Path) -> list[dict]:
     Args:
         records: Records from :func:`verified_records`.
         directory: Folder with one ``<layer>-<neuron>.probes.json`` for each pole.
+        slug: Slug of the model that the records belong to.
     """
     out = []
     for record in records:
-        name = record["_slug"].removeprefix(f"{SLUG}/").replace("/", "-")
+        name = record["_slug"].removeprefix(f"{slug}/").replace("/", "-")
         path = directory / f"{name}.probes.json"
         if path.is_file():
             probes = json.loads(path.read_text(encoding="utf-8"))["probes"]
@@ -198,7 +218,9 @@ def window_loss(runner, windows: list[str]) -> float:
     return total / count
 
 
-def measure_step(step: int, records: list[dict], texts: list[str], device: str) -> tuple:
+def measure_step(
+    step: int, records: list[dict], texts: list[str], device: str, model: str = MODEL
+) -> tuple:
     """Each pole's strengths over the windows and probes at ``step``, and the step's loss.
 
     Args:
@@ -206,18 +228,20 @@ def measure_step(step: int, records: list[dict], texts: list[str], device: str) 
         records: Audit records for the poles to measure.
         texts: Fixed corpus windows to score at this step.
         device: PyTorch device string passed to the model loader.
+        model: Hugging Face repo of the training run to load.
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
     from openinterpretability.harness.units import peak_strength, submission_unit
 
-    runner = _load_runner(MODEL, device, "float32", f"step{step}")
+    runner = _load_runner(model, device, "float32", f"step{step}")
     windows = texts
     out = {}
     for record in records:
         data = {k: v for k, v in record.items() if not k.startswith("_")}
-        unit = submission_unit(AuditRecord.model_validate(data).submission)
+        # JSON mode: a strict model rejects the record's timestamp strings in Python mode.
+        unit = submission_unit(AuditRecord.model_validate_json(json.dumps(data)).submission)
         probe_texts = [t for t, _ in probes_of(record)]
         everything = [*windows, *probe_texts]
         strengths = map_layer_major(
@@ -264,6 +288,7 @@ def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> l
 
 
 @click.command()
+@click.option("--model", default=MODEL, show_default=True, help="The training run to read.")
 @click.option("--wiki-dir", type=click.Path(file_okay=False, path_type=Path), default=Path("wiki"))
 @click.option(
     "--corpus", type=click.Path(dir_okay=False, path_type=Path), default=Path("corpus.jsonl")
@@ -280,10 +305,11 @@ def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> l
     help="Measure the ProbeSet files in this folder in place of the records' probes.",
 )
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, probe_set, out):
-    """Measure every VERIFIED pole of Pythia-70m at each step in STEPS.
+def main(model, wiki_dir, corpus, windows, window_tokens, device, steps, poles, probe_set, out):
+    """Measure every VERIFIED pole of the run at each step in STEPS.
 
     Args:
+        model: Hugging Face repo of the training run, such as a PolyPythias seed.
         wiki_dir: Root wiki directory containing experiment records.
         corpus: JSONL corpus file used to sample fixed text windows.
         windows: Number of corpus windows to evaluate.
@@ -299,16 +325,18 @@ def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, probe_s
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.explanation_scores import cut_windows
 
-    records = verified_records(wiki_dir)
+    slug = slug_of(model)
+    records = verified_records(wiki_dir, slug)
     if poles:
-        records = [r for r in records if r["_slug"].removeprefix(f"{SLUG}/") in poles]
+        records = [r for r in records if r["_slug"].removeprefix(f"{slug}/") in poles]
     if probe_set:
-        records = with_probe_set(records, probe_set)
-    selection = {"table": "selection", "date": f"{datetime.now(UTC):%Y-%m-%d}",
-                 "poles": len(records), "left_out": left_out(wiki_dir),
+        records = with_probe_set(records, probe_set, slug)
+    selection = {"table": "selection", "model": model,
+                 "date": f"{datetime.now(UTC):%Y-%m-%d}",
+                 "poles": len(records), "left_out": left_out(wiki_dir, slug),
                  "probe_set": str(probe_set) if probe_set else None}  # fmt: skip
     docs = [json.loads(line)["text"] for line in corpus.read_text().splitlines()[-200:]]
-    final = _load_runner(MODEL, "cpu", "float32", f"step{(sorted(steps) or STEPS)[-1]}")
+    final = _load_runner(model, "cpu", "float32", f"step{(sorted(steps) or STEPS)[-1]}")
     texts = cut_windows(final, docs, window_tokens)[:windows]
     del final
     click.echo(f"{len(records)} VERIFIED poles, {len(texts)} windows, {len(STEPS)} steps")
@@ -316,16 +344,16 @@ def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, probe_s
     steps = tuple(sorted(steps)) or STEPS
     by_step, losses = {}, {}
     for step in steps:
-        by_step[step], losses[step] = measure_step(step, records, texts, device)
+        by_step[step], losses[step] = measure_step(step, records, texts, device, model)
         click.echo(f"step {step}: loss {losses[step]:.3f}")
 
-    rows = [selection, {"table": "first", "slugs": list(FIRST_RUN)}]
+    # The "first" row names the first 9 poles, which belong to the original run only.
+    rows = [selection, *([{"table": "first", "slugs": list(FIRST_RUN)}] if model == MODEL else [])]
     for record in records:
-        slug = record["_slug"]
         pole_rows = measure_pole(record, by_step, steps, len(texts))
         rows += pole_rows
         explanation = record["submission"]["natural_language_explanation"]
-        rows.append({"table": "born", "slug": slug, "step": born_at(pole_rows),
+        rows.append({"table": "born", "slug": record["_slug"], "step": born_at(pole_rows),
                      "explanation": explanation})  # fmt: skip
     rows += [{"table": "loss", "step": s, "loss": round(losses[s], 5)} for s in steps]
     out.parent.mkdir(parents=True, exist_ok=True)

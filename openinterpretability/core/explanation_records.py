@@ -204,6 +204,7 @@ class ExplanationInputs(StrictModel):
     # Dtype of the attribution graph (explain.Graph). None in records before #9162, which ran
     # in the runner's dtype.
     attribution_dtype: str | None = None
+    registry_commit: str | None = None  # the commit checked out at writing (#13678), or None
 
 
 def prompt_id(model: str, position: int, prompt: str) -> str:
@@ -479,8 +480,11 @@ def check_explanations(wiki_dir: Path, report: Any, scope: set[Path] | None = No
     for path in sorted(root.rglob("*")):
         if path.is_dir() or (scope is not None and path not in scope):
             continue
+        if path.name.endswith(".json.sig"):
+            continue  # the check of signed records reads signatures (checks.py, #13618)
         if path.suffix != ".json":
-            report.add(path, "only explanation records (.json) belong in wiki/explanations/")
+            report.add(path, "only explanation records (.json) and signatures belong in "
+                       "wiki/explanations/")  # fmt: skip
             continue
         try:
             raw = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: codec case

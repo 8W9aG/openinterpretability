@@ -31,8 +31,17 @@ def _threshold(submission) -> float:
     return ReviewPolicy().activation_threshold * submission.max_activation
 
 
-def _draw_task(
-    runner, submission, corpus, seed, window_tokens, quantiles, per_quantile, cap, controls=False
+def _draw_task(  # long-function: one ScoringTask with a field for each part of the draw
+    runner,
+    submission,
+    corpus,
+    seed,
+    window_tokens,
+    quantiles,
+    per_quantile,
+    cap,
+    controls=False,
+    importance=False,
 ):
     """Sample held-out windows and build a ``ScoringTask`` for ``submission``.
 
@@ -46,6 +55,7 @@ def _draw_task(
         per_quantile: Active windows sampled per quantile bin for each task.
         cap: Maximum candidate windows to scan from the corpus.
         controls: Include empty and decoy-unit control tasks when true.
+        importance: Draw detection's inactive windows by importance when true (#3595).
     """
     from openinterpretability.agents.judge import ScoringTask
     from openinterpretability.cli_evidence import read_corpus
@@ -58,7 +68,16 @@ def _draw_task(
     submission = _with_first_token_floor(runner, submission)
     click.echo(f"Measuring held-out {window_tokens}-token windows (seed {seed})…", err=True)
     sample = _sample(
-        runner, texts, submission, threshold, seed, window_tokens, cap, quantiles, per_quantile
+        runner,
+        texts,
+        submission,
+        threshold,
+        seed,
+        window_tokens,
+        cap,
+        quantiles,
+        per_quantile,
+        importance,
     )
     windows = _task_windows
     return ScoringTask(
@@ -81,11 +100,21 @@ def _draw_task(
         fuzzing=windows(sample.fuzzing),
         controls=control_tasks(submission.identifier.slug, seed) if controls else [],
         fuzzing_decoys=DECOYS,
+        inactive_sampling=sample.inactive_sampling,
     )
 
 
 def _sample(
-    runner, texts, submission, threshold, seed, window_tokens, cap, quantiles, per_quantile
+    runner,
+    texts,
+    submission,
+    threshold,
+    seed,
+    window_tokens,
+    cap,
+    quantiles,
+    per_quantile,
+    importance=False,
 ):
     """Held-out windows of the corpus, leaving out the top examples.
 
@@ -99,10 +128,24 @@ def _sample(
         cap: Maximum candidate windows to scan from ``texts``.
         quantiles: Number of activation quantile bins for sampling.
         per_quantile: Active windows sampled per quantile bin for each task.
+        importance: Draw detection's inactive windows by importance when true (#3595).
     """
+    from functools import partial
+
     from openinterpretability.core import costs
-    from openinterpretability.harness.explanation_scores import sample_heldout
+    from openinterpretability.harness.explanation_scores import (
+        DEFAULT_EMBEDDING_MODEL,
+        embedding_similarities,
+        sample_heldout,
+    )
+    from openinterpretability.harness.importance_sampling import importance_sampling
     from openinterpretability.harness.units import submission_unit
+
+    proxy, label = None, "uniform"
+    if importance:
+        explanation = submission.natural_language_explanation
+        proxy = partial(embedding_similarities, DEFAULT_EMBEDDING_MODEL, explanation)
+        label = importance_sampling(DEFAULT_EMBEDDING_MODEL)
 
     try:
         with costs.stage("heldout_windows"):
@@ -117,6 +160,8 @@ def _sample(
                 max_windows=cap,
                 quantiles=quantiles,
                 per_quantile=per_quantile,
+                inactive_proxy=proxy,
+                inactive_sampling=label,
             )
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
@@ -152,7 +197,10 @@ def _task_windows(ws):
     """
     from openinterpretability.agents.judge import TaskWindow
 
-    return [TaskWindow(text=w.text, tokens=w.tokens, highlighted=list(w.highlighted)) for w in ws]
+    return [
+        TaskWindow(text=w.text, tokens=w.tokens, highlighted=list(w.highlighted), weight=w.weight)
+        for w in ws
+    ]
 
 
 def _write_task(task, path: Path) -> None:
@@ -198,17 +246,12 @@ def _score_task(task, runner, detection, fuzzing, judge_model, embedding_model, 
         embedding_model: Hugging Face sentence encoder name, or ``""`` to skip.
         controls: Scored control-task results to record.
     """
-    from openinterpretability.agents.judge import answered
     from openinterpretability.core import costs
     from openinterpretability.core.explanation import ExplanationScores
     from openinterpretability.harness.explanation_scores import embedding_similarities
     from openinterpretability.harness.units import submission_unit
 
-    try:
-        det = answered(detection.active, len(task.detection), "detection")
-        fuz = answered(fuzzing.correct, len(task.fuzzing), "fuzzing")
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
+    det, fuz, det_probs, fuz_probs = _read_answers(task, detection, fuzzing)
     sims = [None] * len(task.detection)
     if embedding_model:
         click.echo(f"Embedding the explanation and windows with {embedding_model}…", err=True)
@@ -230,10 +273,11 @@ def _score_task(task, runner, detection, fuzzing, judge_model, embedding_model, 
         active_windows=task.active_windows,
         judge_model=judge_model,
         embedding_model=embedding_model or None,
-        detection_windows=_unmeasured(task.detection, det, sims),
-        fuzzing_windows=_unmeasured(task.fuzzing, fuz, [None] * len(task.fuzzing)),
+        detection_windows=_unmeasured(task.detection, det, sims, det_probs),
+        fuzzing_windows=_unmeasured(task.fuzzing, fuz, [None] * len(task.fuzzing), fuz_probs),
         controls=list(controls),
         fuzzing_decoys=task.fuzzing_decoys,
+        inactive_sampling=task.inactive_sampling,
     )
     return _measure(scores, runner, submission_unit(task))
 
@@ -260,7 +304,63 @@ def _measure(scores, runner, unit):
     return scores.model_copy(update={"scrubbing": scrub})
 
 
-def _unmeasured(windows, answers, similarities):
+def _read_answers(task, detection, fuzzing):
+    """The judge's yes/no answers and probabilities for each window of ``task``.
+
+    Args:
+        task: Scoring task holding the detection and fuzzing windows.
+        detection: Judge answers for the detection windows.
+        fuzzing: Judge answers for the fuzzing windows.
+
+    Returns:
+        Detection answers, fuzzing answers, detection probabilities, fuzzing probabilities.
+
+    Raises:
+        click.ClickException: When an answer names a text that does not exist, or gives
+            probabilities for another number of texts.
+    """
+    from openinterpretability.agents.judge import answered
+
+    try:
+        return (
+            answered(detection.active, len(task.detection), "detection"),
+            answered(fuzzing.correct, len(task.fuzzing), "fuzzing"),
+            _probabilities(detection, len(task.detection), "detection"),
+            _probabilities(fuzzing, len(task.fuzzing), "fuzzing"),
+        )
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
+def _probabilities(answer, count: int, what: str) -> list[float | None]:
+    """The judge's probability for each window, or ``None`` for each when it gave none.
+
+    Args:
+        answer: A ``DetectionAnswer`` or ``FuzzingAnswer``.
+        count: Number of windows in the task.
+        what: Task name included in the error message.
+
+    Raises:
+        ValueError: When the answer gives probabilities for another number of windows.
+
+    Examples:
+        >>> from openinterpretability.agents.judge import DetectionAnswer
+        >>> _probabilities(DetectionAnswer(active=[], probabilities=[0.5]), 1, "detection")
+        [0.5]
+        >>> _probabilities(DetectionAnswer(active=[]), 2, "detection")
+        [None, None]
+    """
+    if answer.probabilities is None:
+        return [None] * count
+    if len(answer.probabilities) != count:
+        raise ValueError(
+            f"{what} answer gives {len(answer.probabilities)} probabilities, "
+            f"but there are {count} texts"
+        )
+    return list(answer.probabilities)
+
+
+def _unmeasured(windows, answers, similarities, probabilities):
     """Build unmeasured ``ScoredWindow`` objects from judge answers.
 
     ``remeasure`` fills the activations and labels later.
@@ -269,6 +369,7 @@ def _unmeasured(windows, answers, similarities):
         windows: Task windows presented to the judge.
         answers: Boolean judge predictions aligned with ``windows``.
         similarities: Cosine similarities aligned with ``windows``, or ``None`` entries.
+        probabilities: Judge probabilities aligned with ``windows``, or ``None`` entries.
     """
     from openinterpretability.core.explanation import ScoredWindow
 
@@ -281,8 +382,10 @@ def _unmeasured(windows, answers, similarities):
             label=False,  # re-derived from a fresh measurement below
             judged=a,
             similarity=s,
+            weight=w.weight,
+            probability=p,
         )
-        for w, a, s in zip(windows, answers, similarities, strict=True)
+        for w, a, s, p in zip(windows, answers, similarities, probabilities, strict=True)
     ]
 
 
@@ -310,9 +413,12 @@ def _summary(scores) -> str:
         """
         if s is None:
             return "—"
+        weighted = s.weighted_specificity
+        extra = "" if weighted is None else f", weighted specificity {_num(weighted)}"
+        extra += "" if s.auroc is None else f", AUROC {_num(s.auroc)}"
         return (
             f"{s.balanced_accuracy:.2f} (TPR {_num(s.true_positive_rate)}, "
-            f"FPR {_num(s.false_positive_rate)})"
+            f"FPR {_num(s.false_positive_rate)}{extra})"
         )
 
     from openinterpretability.score_controls import gap_summary

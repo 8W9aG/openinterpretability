@@ -224,6 +224,21 @@ class OpenCheckpoint(Mapping):
         tensor = tensor.to(self.device)
         return tensor.to(getattr(torch, info["dtype"])) if "dtype" in info else tensor
 
+    def close(self) -> None:
+        """Drop every cached safetensors handle so memory maps release at once.
+
+        Examples:
+            >>> class _Stub(dict):
+            ...     index: dict = {}
+            ...     state_dict: dict = {}
+            >>> ckpt = OpenCheckpoint(_Stub())
+            >>> ckpt.files["a.safetensors"] = object()
+            >>> ckpt.close()
+            >>> ckpt.files
+            {}
+        """
+        self.files.clear()
+
     def __iter__(self) -> Iterator[str]:
         return iter(self.loader)
 
@@ -251,6 +266,29 @@ def keep_checkpoint_open(model: nn.Module, device: str = "cpu") -> None:
         if isinstance(weights, PrefixedDataset) and hasattr(weights.dataset, "index"):
             key = id(weights.dataset)
             weights.dataset = opened.setdefault(key, OpenCheckpoint(weights.dataset, device))
+
+
+def close_checkpoint(model: nn.Module) -> int:
+    """Close every :class:`OpenCheckpoint` attached to ``model`` and return how many.
+
+    Args:
+        model: Model that may carry streamed ``accelerate`` hooks.
+
+    Returns:
+        Number of distinct :class:`OpenCheckpoint` instances closed.
+
+    Examples:
+        >>> close_checkpoint(nn.Linear(2, 2))
+        0
+    """
+    closed: set[int] = set()
+    for module in model.modules():
+        weights = getattr(getattr(module, "_hf_hook", None), "weights_map", None)
+        dataset = getattr(weights, "dataset", None)
+        if isinstance(dataset, OpenCheckpoint) and id(dataset) not in closed:
+            dataset.close()
+            closed.add(id(dataset))
+    return len(closed)
 
 
 def offload_dir() -> Path:
@@ -428,3 +466,33 @@ def _gb(n: int) -> str:
         n: Byte count to format.
     """
     return f"{n / 2**30:.1f} GB"
+
+
+def total_bytes(device: str) -> int | None:
+    """All the memory of ``device``, or ``None`` when it can't be read.
+
+    On a CUDA device that is the GPU's memory. Elsewhere it is RAM plus swap, to match
+    ``memory.available_bytes``.
+
+    Args:
+        device: Target execution device string.
+
+    Returns:
+        Total memory in bytes, or ``None`` when it can't be read.
+
+    Examples:
+        >>> import psutil
+        >>> mp = getfixture("monkeypatch")
+        >>> mp.setattr(psutil, "virtual_memory", lambda: type("M", (), {"total": 8}))
+        >>> mp.setattr(psutil, "swap_memory", lambda: type("S", (), {"total": 2}))
+        >>> total_bytes("cpu")
+        10
+    """
+    try:
+        if torch.device(device).type == "cuda":
+            return int(torch.cuda.mem_get_info(device)[1])
+        import psutil
+
+        return int(psutil.virtual_memory().total + psutil.swap_memory().total)
+    except Exception:  # psutil missing, an unsupported platform, or no CUDA
+        return None

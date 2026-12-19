@@ -19,7 +19,7 @@ from pathlib import Path
 
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
-from openinterpretability.harness.explanation_scores import _balanced, explanation_free_baseline
+from openinterpretability.harness.rule_baseline import _balanced, explanation_free_baseline
 
 
 def pooled(records) -> dict:

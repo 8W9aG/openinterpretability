@@ -43,11 +43,29 @@ def site_dtype(tensor: torch.Tensor) -> torch.dtype:
     return torch.promote_types(tensor.dtype, torch.float32)
 
 
-def default_attribution_dtype(runner) -> str:
-    """Return the default dtype name for ``Graph`` on ``runner`` (#9162).
+# Models above this float32 weight size stay in float32 on CPU (#13472).
+# At 4 GiB in float32, casting to float64 takes 8 GiB (~12 GiB peak). That fits on a 16 GB CI
+# runner. Larger models exceed 16 GB in float64 and thrash swap or fail when streamed.
+FLOAT64_MAX_BYTES = 4 * 2**30
 
-    Unstreamed float32 CPU runners use ``"float64"``. CUDA, MPS and streamed runners keep
-    their own weight dtype.
+
+def _param_bytes(model) -> int:
+    """Return total byte size of ``model``'s parameters.
+
+    Args:
+        model: Loaded language model exposing ``parameters()``.
+
+    Returns:
+        Sum of ``numel() * element_size()`` across every parameter tensor.
+    """
+    return sum(p.numel() * p.element_size() for p in model.parameters())
+
+
+def default_attribution_dtype(runner) -> str:
+    """Return the default dtype name for ``Graph`` on ``runner`` (#9162, #13472).
+
+    Unstreamed float32 CPU runners with weights up to :data:`FLOAT64_MAX_BYTES` use
+    ``"float64"``. CUDA, MPS, streamed and larger CPU runners keep their own weight dtype.
 
     Args:
         runner: Hook runner holding the loaded model.
@@ -66,7 +84,12 @@ def default_attribution_dtype(runner) -> str:
     from openinterpretability.harness.memory import is_streamed
 
     dtype = _model_dtype(runner)
-    if runner.device.type == "cpu" and dtype == torch.float32 and not is_streamed(runner.model):
+    if (
+        runner.device.type == "cpu"
+        and dtype == torch.float32
+        and not is_streamed(runner.model)
+        and _param_bytes(runner.model) <= FLOAT64_MAX_BYTES
+    ):
         return "float64"
     return str(dtype).removeprefix("torch.")
 

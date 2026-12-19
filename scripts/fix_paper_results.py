@@ -41,10 +41,9 @@ from pathlib import Path
 import click
 
 from openinterpretability.interference.fisher import spearman
+from openinterpretability.interference.traffic import MAP, predicted, site_traffic
 
-TRAFFIC = Path(__file__).parents[1] / "papers" / "traffic-map" / "results.jsonl"
 DROP = ("draft", "prefix")  # local paths and long prompt text, which the paper does not use
-TARGET = re.compile(r"blocks\.(\d+)\.(mlp\.W_out|attn\.W_O)$")
 # A prompt of the copy family's template, "A <X> has <n> <unit> and a <Y> has <m>". A fix
 # is meant to change these answers, so a broken route on one is the fix working.
 COPY = re.compile(r"^An? \w+ has \w+ \w+ and an? \w+ has \w+$")
@@ -145,62 +144,6 @@ def report_row(name: str, rows: list[dict]) -> dict:
             "token_kl_random": summary["token_kl"]["floor:random"]}  # fmt: skip
 
 
-def site_traffic(rows: list[dict]) -> dict[tuple[int, str], list[tuple[slice, float]]]:
-    """Each changed parameter's sites, as column slices with their traffic.
-
-    Args:
-        rows: The traffic map's rows. Its ``site`` rows are read.
-
-    Returns:
-        ``(layer, target)`` to ``[(columns, traffic)]``, where ``target`` is ``mlp.W_out``
-        or ``attn.W_O``.
-
-    Examples:
-        >>> s = {"table": "site", "kind": "head", "layer": 2, "start": 64, "stop": 128,
-        ...      "traffic": 0.5}
-        >>> site_traffic([s])[(2, "attn.W_O")]
-        [(slice(64, 128, None), 0.5)]
-    """
-    out: dict[tuple[int, str], list[tuple[slice, float]]] = defaultdict(list)
-    for r in rows:
-        if r.get("table") == "site":
-            target = "mlp.W_out" if r["kind"] == "mlp" else "attn.W_O"
-            out[(r["layer"], target)].append((slice(r["start"], r["stop"]), r["traffic"]))
-    return dict(out)
-
-
-def predicted(deltas: list[tuple[str, object]], sites: dict) -> tuple[float, float]:
-    """The traffic map's prediction for a set of weight changes, and their size.
-
-    Args:
-        deltas: ``(target, ΔW)`` pairs, with ΔW of shape ``[out, in]``.
-        sites: The sites of :func:`site_traffic`.
-
-    Raises:
-        ValueError: A target is not an MLP write or a head output.
-
-    Returns:
-        ``(Σ_s traffic(s) · ‖ΔW_s‖, Σ_s ‖ΔW_s‖)`` over the sites.
-
-    Examples:
-        >>> import torch
-        >>> d = torch.zeros(2, 4); d[:, 1] = torch.tensor([3.0, 4.0])
-        >>> s = {(0, "mlp.W_out"): [(slice(i, i + 1), float(i)) for i in range(4)]}
-        >>> predicted([("blocks.0.mlp.W_out", d)], s)
-        (5.0, 5.0)
-    """
-    score = size = 0.0
-    for target, delta in deltas:
-        match = TARGET.match(target)
-        if match is None:
-            raise ValueError(f"no traffic for target {target!r}")
-        for columns, traffic in sites[(int(match[1]), match[2])]:
-            norm = float(delta[:, columns].norm())
-            score += traffic * norm
-            size += norm
-    return score, size
-
-
 def exact_p(xs: list[float], ys: list[float], rho: float) -> float:
     """The two-sided exact p of a Spearman correlation, over every order of ``ys``.
 
@@ -282,7 +225,7 @@ def main(plan_dir: Path, reports: Path, out: Path) -> None:  # pragma: no cover
     rows += setting_rows(summary, read_jsonl(plan_dir / "plan.jsonl"))
     rows.append({"table": "plan", "frontier": summary["frontier"], "knee": summary["knee"],
                  "floor": summary["floor"], "chosen": summary["chosen"]})  # fmt: skip
-    sites = site_traffic(read_jsonl(TRAFFIC))
+    sites = site_traffic(read_jsonl(MAP))
     for path in sorted(reports.glob("*.jsonl")):
         report = report_row(path.stem, read_jsonl(path))
         draft = json.loads((plan_dir / "drafts" / f"{path.stem}.json").read_text())

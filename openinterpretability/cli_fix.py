@@ -2,9 +2,11 @@
 
 ``fix plan`` runs the ladder of fix techniques on one failure family
 (``openinterpretability/fix/plan.py``). At its end, it writes a draft fix record, as
-``fix record`` does (``openinterpretability/fix/record.py``, #13182). ``fix frontier`` reads
-the rows of a fix plan, one row for each setting and fold. It finds the
-generality–interference frontier, its knee and the chosen fix
+``fix record`` does (``openinterpretability/fix/record.py``, #13182). ``fix answers`` adds
+each train prompt's answers before and after the fix to an older record (#13533).
+``fix explain`` adds the patched model's explanation of a sample of the train prompts.
+``fix frontier`` reads the rows of a fix plan, one row for each setting and fold. It finds
+the generality–interference frontier, its knee and the chosen fix
 (``openinterpretability/fix/frontier.py``).
 """
 
@@ -16,7 +18,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.cli import cli, wiki_dir_option
+from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_model_options
 from openinterpretability.fix.frontier import FLOOR, choose, read_rows
 from openinterpretability.fix.stack import MAX_ARMS
 
@@ -208,19 +210,138 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
 @click.option("--family", default=Path("docs/analyses/copy-family.jsonl"), show_default=True,
               type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
 @click.option("--model", "model_name", default="EleutherAI/pythia-70m", show_default=True)
+@click.option(
+    "--land/--no-land", "land", default=True, show_default=True,
+    help="Land the record and its patch as their own PR, from a fresh origin/main in the loop "
+    "worktree, with the patch's tensors on its evidence branch (#13500). --no-land writes "
+    "them to --wiki-dir only.",
+)  # fmt: skip
 @wiki_dir_option()
-def record_command(plan_dir: Path, family: Path, model_name: str, wiki_dir: Path) -> None:
+def record_command(plan_dir: Path, family: Path, model_name: str, land: bool,
+                   wiki_dir: Path) -> None:  # fmt: skip
     """Seal the chosen patch of the plan in PLAN_DIR, and write its draft fix record.
 
-    PLAN_DIR is the folder of ``fix plan``, with ``summary.json``.
+    PLAN_DIR is the folder of ``fix plan``, with ``summary.json``. By default the record
+    and the patch are landed as a PR, as ``explain --record`` lands an explanation.
 
     Args:
         plan_dir: The plan's folder.
         family: The family file that the plan used.
         model_name: The base model.
-        wiki_dir: The registry to write to.
+        land: Land the record and the patch as their own PR.
+        wiki_dir: The registry to write to with ``--no-land``.
     """
-    record_fix(plan_dir, family, model_name, wiki_dir)
+    if land:
+        land_fix_command(plan_dir, family, model_name)
+    else:
+        record_fix(plan_dir, family, model_name, wiki_dir)
+
+
+@fix_group.command(name="answers")
+@click.argument("record", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@wiki_dir_option()
+@with_model_options
+def answers_command(record: Path, wiki_dir: Path, device: str, dtype: str) -> None:
+    """Write a new version of the fix RECORD, with each train prompt's answers (#13533).
+
+    It runs the base model, and the model with the record's sealed patch, on the train
+    prompts of the record's family. The new version goes to ``--wiki-dir``. A record
+    written by ``fix plan`` has the answers already.
+
+    Args:
+        record: The fix record's file.
+        wiki_dir: The registry that holds the patch, and to write to.
+        device: Torch device for the model.
+        dtype: Torch dtype name for the model's weights.
+
+    Raises:
+        click.ClickException: The record has no sealed patch, or its family has changed.
+    """
+    from openinterpretability.core.fix_records import FixRecord
+    from openinterpretability.fix.record import add_answers
+
+    name = FixRecord.model_validate_json(record.read_text(encoding="utf-8")).problem.model_name
+    try:
+        path = add_answers(record, _load_runner(name, device, dtype), wiki_dir)
+    except ValueError as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"fix record: {path}")
+
+
+@fix_group.command(name="explain")
+@click.argument("record", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--sample", "print_sample", is_flag=True,
+              help="Print the sampled prompts, one on each line, and stop. Give them to "
+              "`explain-family --prompts` to record the base model's explanations.")  # fmt: skip
+@click.option("--corpus", default=None, type=click.Path(path_type=Path),
+              help="The corpus of each unit's mean. Default: explain's.")  # fmt: skip
+@click.option("--mean-tokens", default=20_000, show_default=True,
+              help="Tokens of the corpus for each unit's mean.")  # fmt: skip
+@wiki_dir_option()
+@with_model_options
+def explain_command(record: Path, print_sample: bool, corpus: Path | None, mean_tokens: int,
+                    wiki_dir: Path, device: str, dtype: str) -> None:  # fmt: skip
+    """Write a new version of the fix RECORD, with explanations before and after (#13533).
+
+    It takes a seeded sample of the train prompts. It explains each one on the model with
+    the record's sealed patch, with no LLM, and keeps the coverage and the top units. It links
+    each prompt's best explanation record of the base model again, so record those first:
+    `explain-family --prompts <the --sample output> --record --no-land`.
+
+    \f
+    Args:
+        record: The fix record's file.
+        print_sample: ``--sample``: print the sample and stop.
+        corpus: ``--corpus``, or None for explain's.
+        mean_tokens: ``--mean-tokens``.
+        wiki_dir: The registry that holds the patch and the explanations, and to write to.
+        device: Torch device for the model.
+        dtype: Torch dtype name for the model's weights.
+
+    Raises:
+        click.ClickException: The record has no sealed patch.
+    """
+    from openinterpretability.cli_explain import _default_corpus
+    from openinterpretability.core.fix_records import FixRecord
+    from openinterpretability.evidence import read_corpus
+    from openinterpretability.fix.record import add_explanations, explained_sample
+
+    fix = FixRecord.model_validate_json(record.read_text(encoding="utf-8"))
+    if print_sample:
+        click.echo("\n".join(explained_sample([e.prompt for e in fix.evidence])))
+        return
+    texts = read_corpus(corpus or _default_corpus())[0]
+    runner = _load_runner(fix.problem.model_name, device, dtype)
+    try:
+        path = add_explanations(record, runner, wiki_dir, texts, mean_tokens)
+    except ValueError as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"fix record: {path}")
+
+
+def land_fix_command(plan_dir: Path, family: Path, model_name: str) -> None:
+    """Land the plan's fix as a PR, print the PR, and fail cleanly on a bad plan.
+
+    Args:
+        plan_dir: The plan's folder.
+        family: The family file that the plan used.
+        model_name: The base model.
+
+    Raises:
+        click.ClickException: The plan has no summary, or the fix can't be written or landed.
+    """
+    from pydantic import ValidationError
+
+    from openinterpretability.experiment_loop import LoopError
+    from openinterpretability.fix_land import land_fix
+
+    if not (plan_dir / "summary.json").is_file():
+        raise click.ClickException(f"{plan_dir} has no summary.json: run fix plan first")
+    try:
+        url, merged = land_fix(plan_dir, family, model_name)
+    except (ValueError, ValidationError, FileExistsError, LoopError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"fix PR: {url} ({'merged' if merged else 'open'})")
 
 
 def record_fix(plan_dir: Path, family: Path, model_name: str, wiki_dir: Path) -> None:
@@ -301,7 +422,7 @@ def plan_context(family: Path, wordings: Path, out: Path, model_name: str, devic
 
 def finish_plan(ctx, out: Path, fits: list[dict], report: bool, model_name: str, corpus: Path,
                 tokens: int, wiki_dir: Path, device: str,
-                floor: float = FLOOR) -> dict:  # pragma: no cover  # fmt: skip
+                floor: float = FLOOR) -> dict:  # fmt: skip
     """Write the plan's points and summary, and run the interference report on the choice.
 
     Args:
@@ -321,16 +442,26 @@ def finish_plan(ctx, out: Path, fits: list[dict], report: bool, model_name: str,
     """
     from openinterpretability.fix import plan as fp
     from openinterpretability.fix.harness import report as interference_report
-    from openinterpretability.fix.measures import chosen_outputs, chosen_prefix
+    from openinterpretability.fix.measures import (
+        chosen_outputs,
+        chosen_prefix,
+        draft_ops,
+        train_answers,
+    )
 
     rows = fp.plan_rows(fits)
-    (out / "plan.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    text = "".join(json.dumps(r) + "\n" for r in rows)
+    # Python writes UTF-8 by default on every platform here (PEP 538, 540).
+    (out / "plan.jsonl").write_text(text, encoding="utf-8")  # pragma: no mutate, equivalent
     summary = choose(rows, floor)
     summary["chosen_draft"] = fp.chosen_draft(rows, summary["chosen"])
     if summary["chosen"] is not None:
         draft = Path(summary["chosen_draft"]) if summary["chosen_draft"] else None
         prefix = chosen_prefix(rows, summary["chosen"])
         summary["chosen_outputs"] = chosen_outputs(ctx, draft, prefix)
+        summary["train_answers"] = train_answers(ctx.runner.model, ctx.runner.tokenizer,
+                                                 ctx.wordings.train, draft_ops(draft),
+                                                 prefix)  # fmt: skip
     if report and summary["chosen_draft"]:
         draft = Path(summary["chosen_draft"])
         summary["chosen_interference"] = interference_report(

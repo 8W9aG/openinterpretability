@@ -46,12 +46,15 @@ class Target:
     def key(self) -> str:
         """What caches keyed by the model must add, so a patched model has its own entries.
 
+        Before #13533, ``explain --patch`` wrote the base model's unit means under the key
+        ``+patch:<id>``. The key is now ``+patched:<id>``, so no cache reads those entries.
+
         Examples:
             >>> p = Patch(base="m@r").sealed()
-            >>> Target(p, PatchStore("wiki", "m@r")).key.startswith("+patch:")
+            >>> Target(p, PatchStore("wiki", "m@r")).key == f"+patched:{p.id}"
             True
         """
-        return f"+patch:{self.patch.id}"
+        return f"+patched:{self.patch.id}"
 
 
 def read_draft(path: Path) -> Patch:

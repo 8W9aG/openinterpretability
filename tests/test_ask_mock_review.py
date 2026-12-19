@@ -266,11 +266,11 @@ def test_a_scan_draw_mock_reviews_under_the_proposers_provider_except_a_sister(k
 def test_another_provider_can_mock_review_and_the_proposer_still_revises(tmp_path):
     world = World(tmp_path, [json.dumps(REPORT), json.dumps(PASSED)])
     run = world.runner()
-    run.mock_reviewer = "muse"
+    run.mock_reviewer = "zai"
     run.run(world.step)
     asked = [(c.split()[7], c.split()[5]) for c in world.ran if " ask " in c]
-    assert asked == [("neuron-reviewer", "muse"), ("neuron-proposer", "deepseek"),
-                     ("neuron-reviewer", "muse")]  # fmt: skip
+    assert asked == [("neuron-reviewer", "zai"), ("neuron-proposer", "deepseek"),
+                     ("neuron-reviewer", "zai")]  # fmt: skip
 
 
 def test_by_default_no_old_review_is_kept_and_the_proposers_provider_reviews(tmp_path):

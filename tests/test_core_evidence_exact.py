@@ -109,7 +109,7 @@ def test_the_branch_fallback_lists_the_local_refs_and_asks_for_the_one_blob(tmp_
         gits.append(args)
         return b"refs/evidence/a\n"
 
-    def find_in_branches(wanted, refs, root):
+    def find_in_branches(wanted, refs, root, name=None):
         loads.append((wanted, list(refs), root))
         evidence.put(data, root)
         return data
@@ -135,7 +135,11 @@ def test_a_missing_blob_names_the_given_store(tmp_path, monkeypatch, offline):
     monkeypatch.setenv(evidence.DIR_ENV, str(tmp_path / "default"))
     monkeypatch.setenv(evidence.BRANCHES_ENV, "0")
     root = tmp_path / "given"
-    message = f"evidence blob {SHA} is not in {root} or {evidence.EVIDENCE_REPO}"
+    message = (
+        f"evidence blob {SHA} is not in {root} or {evidence.EVIDENCE_REPO}: run"
+        " `open-interpretability evidence load-all --remote origin`, or wait for the deploy"
+        " to publish it"
+    )
     with pytest.raises(evidence.EvidenceMissing, match=f"^{re.escape(message)}$"):
         evidence.get(SHA, root)
 
@@ -216,7 +220,7 @@ def test_a_forgotten_cache_fetches_the_branches_again(tmp_path, monkeypatch):
     monkeypatch.setattr(evidence, "_BRANCHES", {})
     monkeypatch.setattr(eb, "fetch_branches", lambda: fetches.append("fetch"))
     monkeypatch.setattr(eb, "_git", lambda *args: b"refs/evidence/a\n")
-    monkeypatch.setattr(eb, "find_in_branches", lambda sha, refs, root: None)
+    monkeypatch.setattr(eb, "find_in_branches", lambda sha, refs, root, name=None: None)
     assert evidence._from_branches(SHA, tmp_path) is None
     assert evidence._from_branches(SHA, tmp_path) is None  # a remembered miss: no fetch
     assert fetches == ["fetch"]

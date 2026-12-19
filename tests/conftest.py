@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import faulthandler
 import os
+import signal
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -86,11 +87,21 @@ def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 (pytest's hook si
     disk once (#7550). Use ``tmp_path`` (``getfixture("tmp_path")`` in a doctest) instead.
     Only the controller checks, after every xdist worker has finished.
 
+    An xdist worker ignores SIGINT from here on (#14218). This hook runs before the worker
+    tells the controller that it finished. Then the controller closes the worker's gateway,
+    and execnet sends the worker a SIGINT if the worker's code still runs 5 s later. The
+    worker's cleanup can take that long: pytest runs ``gc.collect()`` at unconfigure. The
+    SIGINT then stopped the cleanup with a ``KeyboardInterrupt``. execnet still ends a worker
+    that hangs, with ``os._exit()`` 10 s after the SIGINT.
+
     Args:
         session: The pytest session.
         exitstatus: Its status so far.
     """
-    if os.environ.get(TEMP_CHECK) != "1" or hasattr(session.config, "workerinput"):
+    if hasattr(session.config, "workerinput"):
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        return
+    if os.environ.get(TEMP_CHECK) != "1":
         return
     left = temp_leftovers(Path(tempfile.gettempdir()))
     if left:
@@ -127,6 +138,49 @@ def timeout_of(node, config) -> float | None:
         return float(marker.args[0])
     limit = config.getini("timeout")
     return float(limit) if limit else None
+
+
+# Tests that run a child process on Apple's GPU (MPS) or Neural Engine (#13515). The test
+# process only waits for the child. At a load of about 400, the child's cold import of torch
+# and transformers took more than the ini timeout of 180 s. pytest-timeout then ended the
+# xdist worker ("worker crashed", with no traceback). So these tests get their own pytest
+# timeout, and the parent waits for the child 60 s less than that (#8956).
+CHILD_TEST_SECONDS = 600
+CHILD_SECONDS = CHILD_TEST_SECONDS - 60
+# The xdist group of these tests. With `--dist loadgroup` (pyproject.toml), one worker runs
+# all of them, one at a time. So two of them never share the GPU or the ANE.
+ACCELERATOR_GROUP = "apple-accelerator"
+
+
+def on_apple_accelerator(test):
+    """Mark a test whose child runs on Apple's GPU or ANE: give it time, and run it alone.
+
+    Args:
+        test: The test function.
+
+    Returns:
+        The test, with a ``timeout`` of :data:`CHILD_TEST_SECONDS` and the
+        :data:`ACCELERATOR_GROUP` xdist group.
+    """
+    return pytest.mark.xdist_group(ACCELERATOR_GROUP)(pytest.mark.timeout(CHILD_TEST_SECONDS)(test))
+
+
+def child_env(tmp_path: Path) -> dict[str, str]:
+    """The environment for a test's child process, with its temporary folder in ``tmp_path``.
+
+    A child that is killed, or that ends itself with faulthandler's ``exit=True``, never runs
+    its cleanup. coremltools' temporary ``.mlpackage`` then stayed in the run's temporary
+    folder, and failed the run (#7550, #13515). In ``tmp_path``, pytest removes it.
+
+    Args:
+        tmp_path: The test's ``tmp_path``.
+
+    Returns:
+        A copy of ``os.environ``, with ``TMPDIR`` at a new folder in ``tmp_path``.
+    """
+    folder = tmp_path / "child-tmp"
+    folder.mkdir(exist_ok=True)
+    return {**os.environ, "TMPDIR": str(folder)}
 
 
 @pytest.fixture(autouse=True)
@@ -383,20 +437,23 @@ def _one_build_job(monkeypatch):
     monkeypatch.setenv(JOBS_ENV, "1")
 
 
-# A test that checks the changelog, the literature review or the feeds marks itself with
-# this, and reads the repo's real ones (#8064).
+# A test that checks the changelog, the literature review, the feeds or the real papers
+# through a build marks itself with this. It then reads the repo's real ones (#8064, #6579).
 REAL_REFERENCE = "real_reference_pages"
+REPO = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(autouse=True)
 def _no_real_reference_pages(request, monkeypatch):
-    """A site build in a test reads no real changelog and no real literature reviews (#8064).
+    """A site build in a test reads no real changelog, reviews, papers or posts (#8064, #6579).
 
     labinacan's ``render_sections`` loads the repo's ``CHANGELOG.md`` and every page of
     ``docs/literature/``, and renders them, the map and the feeds. That took about three
     quarters of each site build, in tests that check other pages. It made each builder
-    mutant run for minutes, until it timed out. A test marked ``real_reference_pages``
-    keeps the real ones.
+    mutant run for minutes, until it timed out. ``open-interpretability build`` also reads
+    the repo's ``papers/`` and ``posts/`` by default, which took about 2 s more of each
+    build. A folder of papers that a test makes itself is still read. A test marked
+    ``real_reference_pages`` keeps the real ones.
     """
     if request.node.get_closest_marker(REAL_REFERENCE):
         return
@@ -404,6 +461,15 @@ def _no_real_reference_pages(request, monkeypatch):
 
     monkeypatch.setattr(sections, "load_versions", lambda repo_url: [])
     monkeypatch.setattr(sections, "load_reviews", lambda repo_url: [])
+    real_load = sections.load_papers
+    real_folders = {REPO / "papers", REPO / "posts"}
+
+    def load_papers(papers_dir, repo_url, source="papers"):
+        if papers_dir is not None and Path(papers_dir).resolve() in real_folders:
+            return []
+        return real_load(papers_dir, repo_url, source)
+
+    monkeypatch.setattr(sections, "load_papers", load_papers)
 
 
 @pytest.fixture(autouse=True)
@@ -520,6 +586,9 @@ def _whole_records(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENINTERPRETABILITY_EVIDENCE_BRANCHES", "0")  # no git fetch (#4530)
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", str(tmp_path / "rotations"))  # #3646
     monkeypatch.setenv("OPENINTERPRETABILITY_SLIM_CACHE", "0")  # keep test rows out of ~/.cache
+    monkeypatch.setenv("OPENINTERPRETABILITY_PAGE_CACHE", "0")  # each build renders (#13791)
+    monkeypatch.setenv("OPENINTERPRETABILITY_ROW_CACHE", "0")  # each export loads records (#14151)
+    monkeypatch.setenv("OPENINTERPRETABILITY_PDF_CACHE", "0")  # each build prints (#14053)
 
 
 @pytest.fixture(autouse=True)
