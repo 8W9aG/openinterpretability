@@ -415,3 +415,15 @@ openinterpretability/cli_submission.py::read_wiring  needs a model runner; tests
 openinterpretability/cli_submission.py::readouts  needs a model runner; tests/test_cli_agent_flow.py runs it through audit on a toy model
 openinterpretability/cli_submission.py::write_submission  needs a model runner and scan evidence; tests/test_cli_submission.py runs it on the toy model
 openinterpretability/cli_submission.py::build_submission  needs a model runner and a proposer agent; tests/test_cli_submission.py runs it on the toy model
+openinterpretability/cli.py::main  the console entry point, which runs the process's own command line; tests/test_cli.py runs it
+openinterpretability/cli_patch.py::check_command  a Click command that loads a model; tests/test_cli_patch.py runs it on a tiny GPT-NeoX
+openinterpretability/cli_review.py::load_submission  reads a whole submission or record; tests/test_top_part6_batch2.py runs it on both
+openinterpretability/cli_review.py::write_review_prompt  needs a whole submission; tests/test_top_part6_batch2.py runs it
+openinterpretability/cli_review.py::write_token_check  downloads a tokenizer; tests/test_top_part6_batch2.py runs it with a fake one
+openinterpretability/cli_review.py::review_probes  needs a reviewer agent or its answer file; tests/test_top_part6_batch2.py runs it on both
+openinterpretability/cli_review_context.py::partners_text  needs scan evidence; tests/test_top_part6_batch2.py runs it
+openinterpretability/cli_evidence.py::proposer_context  needs scan evidence; tests/test_partner_context.py runs it
+openinterpretability/cli_evidence.py::write_evidence  needs scan evidence; tests/test_token_change.py runs it
+openinterpretability/cli_evidence.py::load_answer  needs scan evidence and loads a model; tests/test_cli_agent_flow.py runs it through audit on a toy model
+openinterpretability/cli_evidence.py::scan_or_record  loads a model and scans; tests/test_audit_options.py runs it with a fake scan
+openinterpretability/cli_evidence.py::ask_proposer  needs scan evidence and calls an LLM; tests/test_proposer_refine.py runs it with a fake agent

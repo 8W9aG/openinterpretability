@@ -13,10 +13,6 @@ openinterpretability/builder/standing.py
 openinterpretability/builder/tree.py
 openinterpretability/builder/wiki.py
 openinterpretability/checks.py
-openinterpretability/cli.py
-openinterpretability/cli_evidence.py
-openinterpretability/cli_patch.py
-openinterpretability/cli_review.py
 openinterpretability/concept_map.py
 openinterpretability/concepts.py
 openinterpretability/core/answer_records.py
