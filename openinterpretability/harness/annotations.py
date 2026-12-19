@@ -23,20 +23,23 @@ document.
 from __future__ import annotations
 
 import math
-from bisect import bisect_left
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
-from itertools import accumulate
-from typing import TYPE_CHECKING, Protocol
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import torch
 
-from openinterpretability.core.confounds import NO_MATCH
 from openinterpretability.core.schemas import (
     ConfoundProfile,
     LabelConfound,
     LabelStat,
     ReviewPolicy,
+)
+from openinterpretability.harness.label_spans import (  # noqa: F401  (re-exported)
+    DocumentLabels,
+    MatchTagger,
+    Span,
+    Tagger,
+    align,
 )
 
 if TYPE_CHECKING:
@@ -45,108 +48,6 @@ if TYPE_CHECKING:
 ACTIVATION_BINS = 8
 MAX_LEVELS = 50  # labels listed in a record, most frequent first
 UNLABELLED = -1
-
-
-@dataclass(frozen=True)
-class Span:
-    """Characters [start, end) of a document carry ``label``."""
-
-    start: int
-    end: int
-    label: str
-
-
-class Tagger(Protocol):
-    """Anything that labels character spans of a document, under one label set's name."""
-
-    name: str  # the label set's name in the record (``"language"``)
-
-    def spans(self, doc: int, text: str) -> list[Span]:
-        """The labelled spans of document ``doc``, whose text is ``text``.
-
-        Args:
-            doc: Document index in the scan corpus.
-            text: Full text of the document.
-        """
-        ...
-
-
-@dataclass(frozen=True)
-class DocumentLabels:
-    """One label per document, known in advance (a corpus field such as ``lang``)."""
-
-    name: str
-    labels: Sequence[str | None]
-
-    def spans(self, doc: int, text: str) -> list[Span]:
-        """One span over the whole text, or none when the document has no label.
-
-        Args:
-            doc: Document index in the scan corpus.
-            text: Full text of the document.
-        """
-        label = self.labels[doc]
-        return [] if label is None else [Span(0, len(text), label)]
-
-
-@dataclass(frozen=True)
-class MatchTagger:
-    """Label what ``find`` matches in a document, and every other character ``NO_MATCH``."""
-
-    name: str
-    find: Callable[[str], Sequence[tuple[int, int, str]]]
-
-    def spans(self, doc: int, text: str) -> list[Span]:  # noqa: ARG002
-        # ``doc`` is in every tagger's signature: the document taggers read it.
-        """The matches, then the gaps, so a token half in a match takes the match's label.
-
-        Args:
-            doc: Document index in the scan corpus (unused by pattern taggers).
-            text: Full text of the document to scan for matches.
-        """
-        matches = self.find(text)
-        spans = [Span(start, end, label) for start, end, label in matches]
-        position = 0
-        for start, end, _ in matches:
-            if start > position:
-                spans.append(Span(position, start, NO_MATCH))
-            position = max(position, end)
-        if position < len(text):
-            spans.append(Span(position, len(text), NO_MATCH))
-        return spans
-
-
-def align(offsets: Sequence[tuple[int, int]], spans: Sequence[Span]) -> list[str | None]:
-    """Return each token's label: that of the span that covers most of its characters.
-
-    The first span wins a tie. ``None`` when no span covers the token. Tokens with no
-    characters (special tokens) are unlabelled.
-
-    Args:
-        offsets: ``(start, end)`` character offsets for each token in the document.
-        spans: Labelled character spans of the document.
-    """
-    # A document has about as many syntax spans as tokens, so reading every span for every
-    # token is too slow. The spans are sorted by start. A walk back from the token's end
-    # stops when no earlier span reaches past the token's start.
-    order = sorted(range(len(spans)), key=lambda i: spans[i].start)
-    starts = [spans[i].start for i in order]
-    ends = (spans[i].end for i in order)
-    reach = list(accumulate(ends, max))  # pragma: no mutate, equivalent: pruning only
-    n = len(spans)
-    out: list[str | None] = []
-    for start, end in offsets:
-        best, most = None, 0
-        for i in range(bisect_left(starts, end) - 1, -1, -1):
-            if reach[i] <= start:  # pragma: no mutate, equivalent: pruning only
-                break  # pragma: no mutate, equivalent: pruning only
-            span = spans[order[i]]
-            overlap = min(end, span.end) - max(start, span.start)
-            key = overlap * n - order[i]
-            if key > most:
-                best, most = span.label, key
-        out.append(best)
-    return out
 
 
 class TokenLabels:
@@ -171,6 +72,16 @@ class TokenLabels:
         Args:
             piece: Scan piece whose token labels are requested.
             ids: Real (non-padding) token IDs of ``piece``.
+
+        Returns:
+            The label indices by tagger.
+
+        Examples:
+            >>> from openinterpretability.harness.scan_pieces import Piece
+            >>> labels = TokenLabels(None, ["Bonjour"], [DocumentLabels("language", ["fr"])])
+            >>> piece = Piece(0, 0, 2, "Bonjour")
+            >>> labels.of(piece, torch.tensor([5, 6]))
+            {'language': tensor([0, 0])}
         """
         if piece not in self._pieces:
             self._pieces[piece] = {t.name: self._align(t, piece, ids) for t in self.taggers}
@@ -185,6 +96,16 @@ class TokenLabels:
             piece: Scan piece containing the token.
             ids: Real (non-padding) token IDs of ``piece``.
             index: Position of the target token within ``ids``.
+
+        Returns:
+            The labels by tagger, or ``None``.
+
+        Examples:
+            >>> from openinterpretability.harness.scan_pieces import Piece
+            >>> labels = TokenLabels(None, ["Bonjour"], [DocumentLabels("language", ["fr"])])
+            >>> piece = Piece(0, 0, 2, "Bonjour")
+            >>> labels.at(piece, [5, 6], index=1)
+            {'language': 'fr'}
         """
         row = self.of(piece, torch.as_tensor(ids, dtype=torch.long))
         found = {name: int(labels[index]) for name, labels in row.items()}
@@ -279,6 +200,12 @@ class LabelAccumulator:
         Args:
             labels: Integer label indices for each token, or ``UNLABELLED``.
             strengths: Pole strengths aligned with ``labels``.
+
+        Examples:
+            >>> counted = LabelAccumulator()
+            >>> counted.update(torch.tensor([0, 1]), torch.tensor([0.0, 2.0]))
+            >>> len(counted.labels), len(counted.values)
+            (1, 1)
         """
         self.labels.append(labels.long())
         self.values.append(strengths.double())
@@ -289,6 +216,19 @@ class LabelAccumulator:
         Args:
             names: Label names indexed by the integer IDs stored in ``labels``.
             line: Activation threshold at or above which a token counts as active.
+
+        Returns:
+            The confound.
+
+        Examples:
+            >>> counted = LabelAccumulator()
+            >>> labels = torch.tensor([0, 0, 1, UNLABELLED])
+            >>> counted.update(labels, torch.tensor([0.0, 0.0, 2.0, 9.0]))
+            >>> found = counted.finalize(["en", "fr"], line=1.0)
+            >>> found.r2, found.unlabelled_tokens
+            (1.0, 1)
+            >>> [(level.label, level.active) for level in found.levels]
+            [('en', 0), ('fr', 1)]
         """
         labels = torch.cat(self.labels) if self.labels else torch.zeros(0, dtype=torch.long)
         values = torch.cat(self.values) if self.values else torch.zeros(0)
@@ -344,6 +284,13 @@ def activation_bins(values: torch.Tensor, bins: int = ACTIVATION_BINS) -> torch.
     Args:
         values: Non-negative pole strengths to discretize.
         bins: Number of equal-count bins for positive strengths.
+
+    Returns:
+        The bins' indices.
+
+    Examples:
+        >>> activation_bins(torch.tensor([0.0, 1.0, 2.0, 3.0]), bins=3)
+        tensor([0, 1, 2, 3])
     """
     out = torch.zeros(values.numel(), dtype=torch.long)
     positive = values > 0
@@ -361,6 +308,14 @@ def mutual_information(values: torch.Tensor, labels: torch.Tensor, n_labels: int
         values: Pole strengths of the labelled tokens.
         labels: Integer label index for each token.
         n_labels: Total number of distinct label indices.
+
+    Returns:
+        The information in bits.
+
+    Examples:
+        >>> strengths, labels = torch.tensor([0.0, 0.0, 5.0, 5.0]), torch.tensor([0, 0, 1, 1])
+        >>> round(mutual_information(strengths, labels, n_labels=2), 2)
+        1.18
     """
     count = values.numel()
     if count == 0 or n_labels < 2:
@@ -444,6 +399,9 @@ class LabelPass:
         Args:
             confounds: Confound profile to update with label-set results.
             values: Settled scan strengths used to set the activation line.
+
+        Returns:
+            A copy with the confounds, or ``confounds`` when the pass has no tagger.
         """
         if not self.accumulators:
             return confounds

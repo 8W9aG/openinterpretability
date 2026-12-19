@@ -2,7 +2,7 @@
 # `git filter-repo --paths-from-file` reads this list to cut the template, so the two
 # repositories share history. One path per line: a file, or a folder taken whole.
 # scripts/check_leftovers.py reads it too, and tests/test_check_leftovers.py checks that
-# each path exists. The check baselines (scripts/*_baseline.txt, doctests_exempt.txt) stay
+# each path exists. The check baselines (scripts/*_baseline.txt, doctests_exempt*.txt) stay
 # here: they name this repository's functions, and the template starts with its own. So do
 # the PR template, codeql.yml, .gitleaks.toml and lychee.toml, which name this project's
 # records and links: the template writes its own when it is cut (#6631, plan step 4).

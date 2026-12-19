@@ -2,8 +2,8 @@
 
 import torch
 
+from openinterpretability.core.confounds import NO_MATCH
 from openinterpretability.harness.annotations import (
-    NO_MATCH,
     LabelAccumulator,
     MatchTagger,
     Span,

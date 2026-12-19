@@ -1,0 +1,115 @@
+# The exemptions of openinterpretability/harness/, in the format of doctests_exempt.txt.
+openinterpretability/harness/head_clusters.py::head_clusters  needs a loaded model with eager attention
+openinterpretability/harness/head_clusters.py::head_projections  needs a loaded model's weights
+openinterpretability/harness/head_clusters.py::pair_vectors  needs a loaded model with eager attention
+openinterpretability/harness/ov_lens.py::mappings  needs a loaded model's weights
+openinterpretability/harness/ov_lens.py::ov_circuit  needs a loaded model's weights
+openinterpretability/harness/ov_lens.py::ov_lens  needs a loaded model's weights
+openinterpretability/harness/ov_lens.py::unembedding  needs a loaded model's weights
+openinterpretability/harness/head_sisters.py::head_strengths  runs a model's forward passes
+openinterpretability/harness/n2g.py::example_pattern  needs a model runner; tests/test_n2g.py runs it on a toy unit
+openinterpretability/harness/n2g.py::build_graph  needs a model runner; tests/test_n2g.py runs it on a toy unit
+openinterpretability/harness/probe_steering.py::causal_tests  runs a model's forward passes
+openinterpretability/harness/probe_gradients.py::outcome_gradients  runs a model's forward and backward passes
+openinterpretability/harness/probe_steering.py::readout_scores  runs a model's forward passes
+openinterpretability/harness/probe_steering.py::residual_tests  runs a model's forward passes
+openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model
+openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model runner; tests/test_kl_steering.py runs it on the toy model
+openinterpretability/harness/token_change.py::mean_logit_change  needs a model runner; tests/test_token_change.py runs it on the toy model
+openinterpretability/harness/token_change.py::token_change  needs a model runner; tests/test_token_change.py runs it on the toy model
+openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2
+openinterpretability/harness/steering_fluency.py::continuation_fluency  needs a model runner; tests/test_harness_steering.py runs it on the toy model
+openinterpretability/harness/steering_fluency.py::steering_fluency  needs a model runner; tests/test_harness_steering.py runs it through steering_samples on the toy model
+openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
+openinterpretability/harness/float32_floor.py::float32_floors  needs a model runner; tests/test_float32_floor.py runs it on a tiny GPT-2
+openinterpretability/harness/float32_floor.py::unit_floors  needs a model runner; tests/test_float32_floor.py runs it on a toy model
+openinterpretability/harness/head_program.py::patch_attention_pattern  needs a model runner; tests/test_head_program.py runs it on a tiny GPT-2
+openinterpretability/harness/head_program.py::evaluate_head_program  needs a model runner with eager attention; tests/test_head_program.py runs it on a tiny GPT-2
+openinterpretability/harness/ane/convert.py::compile_to  needs coremltools on Apple silicon and writes a .mlmodelc bundle; tests/test_harness_ane_convert.py tests it with a fake coremltools
+openinterpretability/harness/ane/convert.py::load  needs coremltools and a compiled .mlmodelc bundle; tests/test_harness_ane_convert.py tests it with a fake coremltools
+openinterpretability/harness/ane/convert.py::predict  needs a Core ML CompiledMLModel and stores arrays in module-level _INPUTS; tests/test_harness_ane_convert.py tests it with a fake model
+openinterpretability/harness/ane/cache.py::ConversionCache.default  reads $OPENINTERPRETABILITY_COREML_CACHE, $OPENINTERPRETABILITY_COREML_CACHE_GB, and host ~/.cache; tests/test_harness_ane_cache.py tests it with monkeypatch
+openinterpretability/harness/ane/backend.py::AneScan.for_model  checks coremltools, prunes host macOS e5 bundle cache, and opens ConversionCache.default(); tests/test_harness_ane_backend.py tests it with monkeypatch
+openinterpretability/harness/ane/backend.py::AneScan.prepare  spawns a background compile thread and reads host memory and $OPENINTERPRETABILITY_ANE_PREPARE_MINUTES; tests/test_harness_ane_backend.py tests it with stubs
+openinterpretability/harness/ane/backend.py::AneScan.chunks  needs a NeuronHookRunner and compiled Core ML models; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::AneScan.batch_acts  runs compiled Core ML models through convert.predict; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::AneScan.compiled  compiles and loads Core ML .mlmodelc bundles; tests/test_ane.py and tests/test_harness_ane_backend.py test it with fakes
+openinterpretability/harness/ane/backend.py::prepare_minutes  reads $OPENINTERPRETABILITY_ANE_PREPARE_MINUTES; tests/test_harness_ane_backend.py tests it with monkeypatch
+openinterpretability/harness/cpu_speed.py::apply_cpu_threads  reads host CPU count and load average and mutates process-wide torch.set_num_threads; tests/test_cpu_speed.py and tests/test_harness_cpu_speed.py test it with monkeypatch
+openinterpretability/harness/environment.py::device_name  reads host CUDA GPU name, sysctl, or /proc/cpuinfo; tests/test_harness_environment.py tests it with monkeypatch
+openinterpretability/harness/cuda_devices.py::utilization  runs nvidia-smi in a subprocess and sleeps between readings; tests/test_harness_cuda_devices.py tests it with monkeypatch
+openinterpretability/harness/cuda_devices.py::plan_cuda  reads host CUDA device count, lease files, and nvidia-smi; tests/test_harness_cuda_devices.py tests it with monkeypatch
+openinterpretability/harness/attribution.py::attribution_patching  needs a model runner with forward and backward passes; tests/test_harness_attribution.py tests it on a toy model
+openinterpretability/harness/specificity.py::specificity  needs a WordNet Lexicon, model runner, and auditable unit; tests/test_harness_specificity.py tests it with stubs
+openinterpretability/harness/superpositions.py::scan_superposition  needs a model runner and corpus to run scan_latent; tests/test_superpositions.py and tests/test_harness_superpositions.py test it on a toy model
+openinterpretability/harness/causal.py::causal_metrics  needs a model runner and counterfactual patching setup; tests/test_harness_causal.py tests it on a toy model
+openinterpretability/harness/crossref.py::align_layer  loads a dictionary checkpoint through load_spec and reads model MLP weights; tests/test_crossref.py and tests/test_harness_crossref.py test it
+openinterpretability/harness/dreaming.py::dream  needs a differentiable model runner with forward and backward passes; tests/test_dreaming.py tests it on a toy model
+openinterpretability/harness/memory.py::load_causal_lm  loads a Hugging Face AutoModelForCausalLM checkpoint and optional accelerate disk offload; tests/test_memory.py and tests/test_harness_memory.py test it with stubs
+openinterpretability/harness/patchscope.py::patchscope  needs a hooked decoder-layer runner and tokenizer for greedy decoding; tests/test_patchscope.py and tests/test_harness_patchscope.py test it
+openinterpretability/harness/circuit_measures.py::task_means  needs a hooked model runner with forward passes over clean and corrupted pairs; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::ablated  needs a hooked model runner and task means; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::measures  needs a hooked model runner and task means; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::null_necessity  runs repeated ablated forward passes through a hooked model runner; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/circuit_measures.py::attribution  needs a differentiable hooked model runner for clean forward and corrupted backward passes; tests/test_circuit_measures.py and tests/test_harness_circuit_measures.py test it
+openinterpretability/harness/covariance.py::joint_ablation  needs a hooked model runner to measure clean and ablated KL divergence; tests/test_covariance.py and tests/test_harness_covariance.py test it
+openinterpretability/harness/features.py::scan_feature  loads a dictionary and scans corpus texts through a model runner; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::scan_latent  scans corpus texts through a hooked model runner and dictionary; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::latent_activations  runs a hooked model runner through dictionary_io to encode one prompt; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::write_changes  runs a hooked model runner on base and counterfactual prompts; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/features.py::patch_features  needs a hooked model runner for batched dictionary patching interventions; tests/test_feature_audit.py and tests/test_harness_features.py test it
+openinterpretability/harness/heads.py::scan_head  runs multi-pass head scans, OV lens, and clustering through a hooked model runner with eager attention; tests/test_head_audit.py and tests/test_harness_heads.py test it
+openinterpretability/harness/heads.py::patch_heads  needs a hooked model runner for batched head patching interventions; tests/test_heads.py and tests/test_harness_heads.py test it
+openinterpretability/harness/input_attribution.py::integrated_gradients  needs a differentiable model runner with forward hooks and autograd passes; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/input_attribution.py::ablate_positions  needs a hooked model runner to replace token embeddings across forward passes; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/input_attribution.py::input_attribution  runs integrated gradients and single-token ablations through a model runner and tokenizer; tests/test_input_attribution.py and tests/test_harness_input_attribution.py test it
+openinterpretability/harness/jlens.py::transported_direction  needs a hooked model runner for central-difference residual perturbations; tests/test_jlens.py and tests/test_fast_lenses_attribution.py test it
+openinterpretability/harness/jlens.py::vocabulary_lens  needs a hooked model runner for Jacobian transport and unembedding projection; tests/test_jlens.py tests it
+openinterpretability/harness/jlens.py::direction_lens  needs a hooked model runner for Jacobian transport and unembedding projection; tests/test_jlens.py tests it
+openinterpretability/harness/probing.py::collect  needs a hooked model runner to capture MLP hidden and residual block outputs; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/probing.py::token_sets  collects training and held-out activations through a hooked model runner; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/probing.py::compare  needs a hooked model runner and submission to collect activations and fit probes; tests/test_probing.py and tests/test_harness_probing.py test it
+openinterpretability/harness/sister_passes.py::search  loads pairs of model runners and runs four multi-stage corpus passes; tests/test_harness_sister_passes.py tests it
+openinterpretability/harness/sisters.py::paired_rows  runs batched forward passes with cache across two model runners; tests/test_sisters.py tests it
+openinterpretability/harness/sisters.py::find_sisters  runs two-pass cross-model correlation searches and random basis rotations over two model runners; tests/test_sisters.py tests it
+openinterpretability/harness/steering.py::next_token_kls  runs batched forward passes with steering hooks through a model runner; tests/test_steering.py and tests/test_harness_steering.py test it
+openinterpretability/harness/steering.py::steering_samples  runs greedy generation, matched control, and fluency scoring through a model runner and tokenizer; tests/test_steering.py and tests/test_harness_steering.py test it
+openinterpretability/harness/wiring.py::weight_wiring  needs a full multi-layer transformer runner with MLP and attention projections; tests/test_wiring.py and tests/test_harness_wiring.py test it
+openinterpretability/harness/wiring_activations.py::activation_wiring  runs clean, gradient, and patched forward passes through a hooked model runner; tests/test_wiring.py and tests/test_harness_wiring_activations.py test it
+openinterpretability/harness/layer_cache_entry.py::Entry.chunks  needs a whole stored scan; tests/test_layer_cache.py runs it on a toy model's scan
+openinterpretability/harness/patcher.py::ActivationPatcher.patch  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.patch_many  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.denoise  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.noise  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/patcher.py::ActivationPatcher.resample_ablation  needs a model runner; tests/test_patcher.py runs it on a toy model
+openinterpretability/harness/scan.py::settle  needs a tokenizer and collected examples; tests/test_covariance.py runs it through a scan of a toy model
+openinterpretability/harness/scan.py::scan_chunks  needs a model runner; tests/test_layer_cache.py runs it through a scan of a toy model
+openinterpretability/harness/scan.py::scan_neuron  needs a model runner and a tokenizer; tests/test_harness_scan.py runs it on a toy model
+openinterpretability/harness/scan.py::top_activating_examples  needs a model runner and a tokenizer; tests/test_harness_scan.py runs it on a toy model
+openinterpretability/harness/layer_major.py::workers_for  needs a streamed model; tests/test_harness_layer_major.py runs it
+openinterpretability/harness/label_spans.py::Tagger.spans  a protocol's method, with no code; DocumentLabels.spans is a real one
+openinterpretability/harness/annotations.py::LabelPass.update_chunk  needs a scan's tokenized pieces; tests/test_annotations.py runs it in a scan
+openinterpretability/harness/annotations.py::LabelPass.update  needs a scan's tokenized pieces; tests/test_annotations.py runs it in a scan
+openinterpretability/harness/annotations.py::LabelPass.finalize  needs a scan's tokenized pieces; tests/test_annotations.py runs it in a scan
+openinterpretability/harness/devices.py::read_load  reads this machine's GPU; tests/test_harness_devices.py runs it on fake readings
+openinterpretability/harness/devices.py::gpu_utilization  reads this machine's GPU; tests/test_harness_devices.py runs it on fake readings
+openinterpretability/harness/devices.py::planned  reads this machine's GPU; tests/test_devices.py runs it on fake readings
+openinterpretability/harness/devices.py::ane_possible  reads this machine's hardware; tests/test_ane.py runs it on a fake machine
+openinterpretability/harness/devices.py::retry  starts this command again; tests/test_harness_devices.py runs it with a fake exec
+openinterpretability/harness/devices.py::rerun_on_cpu  starts this command again; tests/test_harness_devices.py runs it with a fake exec
+openinterpretability/harness/devices.py::mps_stuck  runs an operation on the GPU; tests/test_harness_devices.py runs it with a fake probe
+openinterpretability/harness/explanation_scores.py::measure_windows  needs a model runner; tests/test_explanation_scores.py runs it on a toy model
+openinterpretability/harness/explanation_scores.py::sample_heldout  needs a model runner; tests/test_explanation_scores.py runs it on a toy model
+openinterpretability/harness/explanation_scores.py::finalize_scores  needs a whole score record; tests/test_baseline.py runs it on one
+openinterpretability/harness/explanation_scores.py::remeasure  needs a model runner; tests/test_explanation_scores.py runs it on a toy model
+openinterpretability/harness/explanation_scores.py::embedding_similarities  loads an encoder from the Hub; tests/test_harness_explanation_scores.py runs it on a fake one
+openinterpretability/harness/explanation_scores.py::embed  loads an encoder from the Hub; tests/test_harness_explanation_scores.py runs it on a fake one
+openinterpretability/harness/hooks.py::NeuronHookRunner.forward  needs a whole model; tests/test_hooks.py runs it on a toy model
+openinterpretability/harness/hooks.py::NeuronHookRunner.run_with_cache  needs a whole model; tests/test_hooks.py runs it on a toy model
+openinterpretability/harness/hooks.py::NeuronHookRunner.layer_activations  needs a whole model; tests/test_hooks.py runs it on a toy model
+openinterpretability/harness/hooks.py::NeuronHookRunner.run_with_interventions  needs a whole model; tests/test_hooks.py runs it on a toy model
+openinterpretability/harness/hooks.py::NeuronHookRunner.head_outputs  needs a whole model; tests/test_heads.py runs it on a toy model
+openinterpretability/harness/hooks.py::NeuronHookRunner.head_write_norm  needs a whole model; tests/test_heads.py runs it on a toy model
+openinterpretability/harness/hooks.py::NeuronHookRunner.attention_patterns  needs a whole model; tests/test_heads.py runs it on a toy model
+openinterpretability/harness/hooks.py::NeuronHookRunner.neuron_activations  needs a whole model; tests/test_hooks.py runs it on a toy model
+openinterpretability/harness/hooks.py::NeuronHookRunner.max_pole_strength  needs a whole model; tests/test_harness_hooks.py runs it on a toy model
