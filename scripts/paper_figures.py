@@ -28,6 +28,7 @@ import figures_development_seeds
 import figures_dormant
 import figures_explanation_fixes
 import figures_fisher_keep
+import figures_fixed_answer
 import figures_gradient_routing
 import figures_granger
 import figures_instruct_difference
@@ -154,7 +155,8 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         },
         "explanation-guided-fixes": figures_explanation_fixes.build(
             _rows("explanation-guided-fixes")
-        ),
+        )
+        | figures_fixed_answer.build(_rows("explanation-guided-fixes")),
         "below-the-line": figures_below_line.build(_rows("below-the-line")),
         "fisher-keep": figures_fisher_keep.build(
             _rows("fisher-keep"),

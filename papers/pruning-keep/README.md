@@ -2,7 +2,7 @@
 
 Magnitude pruning removes most of a network's weights for a small loss, which suggests that a unit's behaviour rests on a few large weights. This paper tests that claim on single neurons whose explanations have passed an adversarial review. For each of the 127 neuron poles of Pythia-70m whose explanations passed, we zeroed the smallest 50%, 75% or 90% of the neuron's input weights, with no retraining. Then we ran each explanation's own test prompts again. As a null, we zeroed the same number of weights at random. With magnitude pruning, 94 explanations keep at 50%, 73 at 75% and 63 at 90%. With random pruning, 73, 42 and 17 keep. On the poles where the two methods disagree, magnitude pruning wins 30 to 9, 37 to 6 and 49 to 3 (exact McNemar p = 0.001, $2 \times 10^{-6}$ and $10^{-11}$). Half of the explanations still pass with a tenth of the input weights left, although each pole's activations then correlate with their unpruned form at a median of only 0.54. Most failures are on specificity: a pruned neuron starts to fire on the near-misses that its explanation excludes. So the part of a neuron that an explanation describes rests on its largest input weights, and much of the rest of its activity does not.
 
-**Status:** Preprint. Work left: #6164 (GPT-2, Qwen2.5-0.5B, the output weights and more random seeds).
+**Status:** Preprint. Work left: #14837 (GPT-2 and Qwen2.5-0.5B), #14838 (the output weights) and #14839 (more random seeds).
 
 ## Introduction
 
