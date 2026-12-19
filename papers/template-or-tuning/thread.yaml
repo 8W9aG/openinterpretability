@@ -21,6 +21,12 @@
     The activations do move a little more on chat text: the base-to-instruct correlation is
     lower for 343 of 360 poles, by a median of 0.011.
   media: [pearson]
+- section: Does a threshold set inside the template bring the explanations back?
+  text: >-
+    A firing threshold set inside the template brings back only 5 of 74 lost explanations
+    on Qwen2.5-0.5B and 4 of 30 on Qwen2.5-1.5B. The poles' maxima inside the template
+    hardly change.
+  media: [threshold]
 - section: Conclusion
   text: >-
     Test a base-model explanation inside the template on the base model before blaming

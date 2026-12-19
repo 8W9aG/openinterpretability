@@ -23,6 +23,12 @@
    "files": [
     "social-square.png"
    ]
+  },
+  "threshold": {
+   "sha256": "f43a634f139909a3c989616638e0bfd07a146f95e728411e84d489db5ff5b018",
+   "files": [
+    "social-threshold.png"
+   ]
   }
  }
 }

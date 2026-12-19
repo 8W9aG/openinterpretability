@@ -280,7 +280,7 @@ def pole_row(base, instruct, render, record, stats: dict) -> dict:
 )
 def main(wiki_dir: Path, out: Path, device: str, base_name: str, corpus: str,
          limit: int | None, slugs: Path | None) -> None:  # fmt: skip
-    """Read each VERIFIED pole in the four conditions, and write the rows.
+    """Read each VERIFIED pole in each condition of ``CONDITIONS``, and write the rows.
 
     Args:
         wiki_dir: The registry's wiki.

@@ -278,14 +278,105 @@ def pearson(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+def build(rows: list[dict], sizes: list[tuple[str, list[dict]]]) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results.
+        sizes: Each model size's name and its results with the ``_tset`` conditions (#6285).
 
     Returns:
         Each figure by its file name in ``media/``.
     """
     return {"square.svg": square(rows), "grid.svg": grid(rows), "tuning.svg": tuning(rows),
-            "pearson.svg": pearson(rows)}  # fmt: skip
+            "pearson.svg": pearson(rows), "threshold.svg": threshold_figure(sizes)}  # fmt: skip
+
+
+def threshold_figure(sizes: list[tuple[str, list[dict]]]) -> Figure:
+    """The threshold figure, with its title and text alternative from the results.
+
+    Args:
+        sizes: Each model size's name and its results with the ``_tset`` conditions.
+
+    Returns:
+        The figure.
+    """
+    shares = [(name, _shares(rows)) for name, rows in sizes]
+    alt = " ".join(
+        f"{name}: the base model keeps {number(s['base_plain'], 0)}% on plain text, "
+        f"{number(s['base_chat'], 0)}% inside the template and {number(s['base_chat_tset'], 0)}% "
+        f"with its own line there; the instruct model {number(s['instruct_plain'], 0)}%, "
+        f"{number(s['instruct_chat'], 0)}% and {number(s['instruct_chat_tset'], 0)}%."
+        for name, s in shares
+    )  # fmt: skip
+    title = ["A firing line set inside the template brings back",
+             "almost none of the poles that the template costs"]  # fmt: skip
+    return threshold(sizes, title, "Two line charts. " + alt)
+
+
+# The three readings of each model in the threshold figure, in order along its x axis.
+STEPS = (("plain", "plain text"), ("chat", "template"), ("chat_tset", "template, own line"))
+
+
+def _shares(rows: list[dict]) -> dict[str, float]:
+    """The percentage of poles that keep in each condition of the threshold figure.
+
+    Args:
+        rows: One run's results, with the ``_tset`` conditions.
+
+    Returns:
+        ``{condition: percent}`` over the poles that keep on the base model as plain text.
+    """
+    poles = _poles(rows)
+    return {f"{m}_{s}": 100 * sum(r[f"{m}_{s}"]["passes"] for r in poles) / len(poles)
+            for m, _, _ in MODELS for s, _ in STEPS}  # fmt: skip
+
+
+def threshold(sizes: list[tuple[str, list[dict]]], title: list[str], alt: str) -> Figure:
+    """The share of poles that keep on plain text, in the template, and with a line set there.
+
+    Args:
+        sizes: Each model size's name and its results, with the ``_tset`` conditions.
+        title: The figure's title lines, which state the finding.
+        alt: The figure's text alternative.
+
+    Returns:
+        The figure: one panel for each size, one line for each model.
+    """
+    fig = Figure(
+        title,
+        ["The share of passing poles that still pass both tests. Inside the template, the "
+         "firing line", "is set from the plain-text maximum (middle) or from the maximum "
+         "inside the template (right)."],
+        alt,
+    )  # fmt: skip
+    top = fig.body_top + 30
+    panels = columns(fig, len(sizes), 70, top, 220, (-0.35, 2.35), (60, 107), gap=40)
+    for panel, (name, rows) in zip(panels, sizes, strict=True):
+        panel.grid_y([60, 70, 80, 90, 100], 0)
+        panel.head(f"{name}: {len(_poles(rows))} poles, % that keep")
+        values = _shares(rows)
+        for model, colour, _ in MODELS:
+            other = "instruct" if model == "base" else "base"
+            ys = [values[f"{model}_{s}"] for s, _ in STEPS]
+            panel.curve(range(len(STEPS)), ys, f"line s{colour}")
+            for x, ((step, _), y) in enumerate(zip(STEPS, ys, strict=True)):
+                _mark(fig, model, panel.x(x), panel.y(y), 5, f"f{colour} ring")
+                # The label goes above the higher model's mark and below the lower one's.
+                higher = y > values[f"{other}_{step}"] or (y == values[f"{other}_{step}"]
+                                                           and model == "base")  # fmt: skip
+                lift = -9 if higher else 17
+                fig.text(panel.x(x), panel.y(y) + lift, number(y, 0), "ink", "middle")
+        for x, (_, label) in enumerate(STEPS):
+            fig.text(panel.x(x), panel.top + panel.height + 18, label, "small", "middle")
+    bottom = top + 220 + 50
+    x = 20.0
+    for model, colour, label in (
+        ("base", "c1", "base model"),
+        ("instruct", "c2", "instruct model"),
+    ):
+        _mark(fig, model, x + 5, bottom - 4, 5, f"f{colour}")
+        fig.text(x + 15, bottom, label)
+        x += 40 + 6.4 * len(label)
+    fig.bottom = bottom
+    return fig
