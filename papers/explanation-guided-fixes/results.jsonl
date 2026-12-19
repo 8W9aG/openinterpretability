@@ -411,3 +411,31 @@
 {"table": "addition", "part": "null-table", "split": "heldout", "share": 0.03925, "lo": 0.03125, "hi": 0.04875, "n": 800}
 {"table": "addition", "part": "null-write", "split": "train", "share": 0.0, "lo": 0.0, "hi": 0.0, "n": 1600}
 {"table": "addition", "part": "null-write", "split": "heldout", "share": 0.0125, "lo": 0.0125, "hi": 0.0125, "n": 800}
+{"table": "fixed_answer", "unit": "L2/H4", "before": 8, "after": 50, "edited": true}
+{"table": "fixed_answer", "unit": "L2/H5", "before": 16, "after": 49, "edited": true}
+{"table": "fixed_answer", "unit": "L0/H2", "before": 24, "after": 29, "edited": false}
+{"table": "fixed_answer", "unit": "L1/H5", "before": 0, "after": 24, "edited": true}
+{"table": "fixed_answer", "unit": "L0/H3", "before": 7, "after": 21, "edited": false}
+{"table": "fixed_answer", "unit": "L1/H0", "before": 27, "after": 13, "edited": false}
+{"table": "fixed_answer", "unit": "L5/H7", "before": 0, "after": 9, "edited": false}
+{"table": "fixed_answer", "unit": "L0/H7", "before": 12, "after": 7, "edited": true}
+{"table": "fixed_answer", "unit": "L2/H3", "before": 35, "after": 7, "edited": false}
+{"table": "fixed_answer", "unit": "L3/H4", "before": 22, "after": 6, "edited": false}
+{"table": "fixed_answer", "unit": "L1/H2", "before": 4, "after": 4, "edited": true}
+{"table": "fixed_answer", "unit": "L1/H6", "before": 19, "after": 4, "edited": false}
+{"table": "fixed_answer", "unit": "L2/H1", "before": 17, "after": 4, "edited": true}
+{"table": "fixed_answer", "unit": "L2/H2", "before": 2, "after": 4, "edited": false}
+{"table": "fixed_answer", "unit": "L0/H5", "before": 7, "after": 3, "edited": true}
+{"table": "fixed_answer", "unit": "L0/H1", "before": 2, "after": 2, "edited": true}
+{"table": "fixed_answer", "unit": "L0/H4", "before": 2, "after": 2, "edited": false}
+{"table": "fixed_answer", "unit": "L0/H6", "before": 3, "after": 2, "edited": true}
+{"table": "fixed_answer", "unit": "L2/H7", "before": 1, "after": 2, "edited": true}
+{"table": "fixed_answer", "unit": "L0/H0", "before": 1, "after": 1, "edited": true}
+{"table": "fixed_answer", "unit": "L3/H3", "before": 6, "after": 1, "edited": false}
+{"table": "fixed_answer", "unit": "L1/H3", "before": 4, "after": 0, "edited": true}
+{"table": "fixed_answer", "unit": "L1/H4", "before": 4, "after": 0, "edited": false}
+{"table": "fixed_answer", "unit": "L1/H7", "before": 2, "after": 0, "edited": false}
+{"table": "fixed_answer", "unit": "L2/H0", "before": 1, "after": 0, "edited": false}
+{"table": "fixed_answer", "unit": "L4/H0", "before": 1, "after": 0, "edited": false}
+{"table": "fixed_answer", "unit": "L4/H6", "before": 1, "after": 0, "edited": false}
+{"table": "fixed_answer", "unit": "summary", "prompts": 50, "edited_heads": 13, "edited_share_before": 0.3, "edited_share_after": 0.592, "shared": 1.6, "coverage_before": 0.9331, "coverage_after": 0.8916, "coverage_after_min": 0.8018}
