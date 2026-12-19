@@ -1,8 +1,8 @@
 # Is it the template or the tuning? Why neuron explanations fail inside a chat model's prompt format
 
-When the test prompts of a verified neuron explanation are read by an instruct model inside its chat template, fewer explanations pass than on plain text. An earlier analysis could not say whether the template or the tuning caused the fall, because it read only the instruct model inside the template. We read all 361 neuron poles of Qwen2.5-0.5B whose explanations passed an adversarial review, in four conditions: the base and the instruct model, each on plain text and inside the same chat template. 360 poles pass on the base model with plain text. The template alone costs the base model 76 of them, and the tuning alone costs 61 on plain text. Inside the template, the tuning costs only a net 19, and its effect on mean sensitivity is near zero (−0.003, against −0.024 on plain text). So instruction tuning does not move these explanations more on chat-formatted text. The template hurts the base model more than the instruct model, which suggests that the tuning adapted the model to its own format. Activations differ slightly: the base-to-instruct correlation is lower on chat text for 343 of 360 poles, although by a median of only 0.011. The fall in the keep share inside the template is therefore mostly a format effect that the base model shows too.
+When the test prompts of a verified neuron explanation are read by an instruct model inside its chat template, fewer explanations pass than on plain text. An earlier analysis could not say whether the template or the tuning caused the fall, because it read only the instruct model inside the template. We read all 361 neuron poles of Qwen2.5-0.5B whose explanations passed an adversarial review, in four conditions: the base and the instruct model, each on plain text and inside the same chat template. 360 poles pass on the base model with plain text. The template alone costs the base model 76 of them, and the tuning alone costs 61 on plain text. Inside the template, the tuning costs only a net 19. Qwen2.5-1.5B repeats the pattern: the template costs 30 of 120, and the tuning gains a net 2 inside it. So instruction tuning does not move these explanations more on chat-formatted text. A firing threshold set inside the template brings back almost none of them, because the poles' maxima there hardly change. On the same contexts with and without the template, the base-to-instruct correlation of Qwen2.5-0.5B is lower inside the template for 339 of 352 poles, by a median of 0.014. The fall inside the template is mostly a format effect that the base model shows too.
 
-**Status:** Preprint. Work left: #6285 (a second size, matched contexts and a threshold set inside the template).
+**Status:** Preprint. Work left: #14872 (whether the cost comes from the template or from any prefix before a short prompt).
 
 ## Introduction
 
@@ -18,6 +18,8 @@ The paper's contributions are these:
 - Evidence that the template, not the tuning, causes most of the fall inside the template. The template costs the base model 76 explanations, and the tuning costs only a net 19 inside the template.
 - Evidence that the tuning moves the test-prompt readings further inside the template, but in both directions, so that it undoes about as much as it breaks.
 - Each pole's base-to-instruct activation correlation on a chat-formatted sample beside a plain one, and its mean activation on the template's own tokens in both models.
+- A repeat of the design on Qwen2.5-1.5B, which gives the same answer.
+- Two controls. One reads the correlation on the same contexts with and without the template. The other sets each pole's firing threshold from its maximum inside the template.
 
 The paper bears on research question 4, *Do explanations carry across models?* ([research questions](../../docs/research-questions.md)).
 
@@ -57,6 +59,18 @@ where $m$ is the measure in a condition. $\Delta_{\text{tuning, chat}}$ is the t
 **Tests.** Every comparison is paired by pole. For keep, the test is an exact McNemar test: a two-sided binomial test at one half on the poles that change outcome. For the rates, the test is an exact two-sided sign test on the poles whose rate rises or falls, and we give the mean change beside it. The rates are shares of 10 to 30 test prompts, so many changes are ties or a few equal steps, and a sign test handles ties more simply than a signed-rank test. Only the 360 poles that pass on the base model with plain text count, because a pole that fails there has no explanation to lose.
 
 **Activations on text.** Each pole's activations are also read on two corpus samples, about 20,000 tokens each, from the start of our scan corpus. The *plain* sample is the corpus as one stream of tokens in windows of 512. The *chat* sample is each document, cut at 2,000 characters, as one user turn of the template. For each pole, Pearson's $r$ between the two models' activations is read over the plain sample, and over the document tokens of the chat sample. On the chat sample, each pole's mean strength on the template's own tokens is read in both models: the activation clamped at zero from below, with the sign flipped for a negative pole.
+
+**Matched contexts.** The plain and chat samples differ in more than the template, so a third sample removes the other differences. Each 512-token window of the plain sample is decoded to text and placed as one user turn of the template. The *matched* correlation is Pearson's $r$ between the two models' activations over the window's own tokens on this sample. It differs from the plain correlation only by the template around each window. The text is tokenized again inside the turn, so the first or last token of a window can differ from the plain one.
+
+**A threshold set inside the template.** The firing threshold of the four conditions comes from plain text. For each pole and each model, a second scale is read on the matched sample:
+
+$$
+s_{\text{template}} = \frac{\max_{t \in \text{matched}} a(t)}{\max_{t \in \text{plain}} a_{\text{base}}(t)},
+$$
+
+where $a(t)$ is the pole's activation, sign-flipped for a negative pole, at token $t$ of the window text, and $a_{\text{base}}$ is the base model's. The test prompts are then read inside the template again with the base scale times $s_{\text{template}}$. These are two more conditions, *base, chat, own threshold* and *instruct, chat, own threshold*. A pole that the template costs only because the template lowers its whole range passes again in them.
+
+**A second size.** The same design runs on Qwen2.5-1.5B and Qwen2.5-1.5B-Instruct, with 28 layers (Yang et al., 2024) of 8,960 MLP neurons, the intermediate size in the released model configuration. On 2026-12-19 it had 120 passing poles. The Qwen2.5-0.5B poles were read again with the two controls, on the 354 of the earlier 361 that still passed on that day.
 
 **The animated figure.** The order of the four conditions is the argument, so Figure 2 steps through them.
 
@@ -112,32 +126,63 @@ They do, slightly. Across the 360 poles, the base-to-instruct correlation has a 
 
 **Figure 4.** On chat text, 343 of 360 poles correlate less between the base and instruct models. Each mark is one pole: Pearson's $r$ between its activations in the base and instruct models, on the plain corpus sample (across) and on the document tokens of the chat sample (up). The line marks equal correlation. Nearly every mark is below it.
 
-The two samples differ in more than the template. The plain sample reads windows of 512 tokens across document boundaries, and the chat sample reads each document as one turn of up to 2,000 characters. So the drop mixes the template with the length and the starts of the contexts. It is consistent with our extension of Kumar et al.'s result, but it does not test it alone.
+The two samples differ in more than the template. The plain sample reads windows of 512 tokens across document boundaries, and the chat sample reads each document as one turn of up to 2,000 characters. So the drop mixes the template with the length and the starts of the contexts. The matched sample separates them, and it shows that the template alone gives the drop (see *Is the lower correlation the template's own effect?*).
 
 On the template's own tokens, the poles fire weakly and about equally in both models. The mean strength there has a median of 0.036 on the base model and 0.040 on the instruct model. It is higher on the instruct model for 199 poles and lower for 161 (p = 0.051). A pole's strength on the template does not predict how much the template costs its sensitivity ($\rho$ = 0.005). The template tokens that Minder et al. (2025) found to carry chat-specific latents do not engage these base-model poles in either model.
 
+## Does the answer hold at a second size?
+
+It does. On Qwen2.5-1.5B, all 120 passing poles pass on the base model with plain text, and the three changes have the same signs as on Qwen2.5-0.5B (Table 2). The template costs the base model 30 explanations, again through sensitivity: the mean falls by 0.069, with 48 poles down and 19 up, whereas specificity rises slightly. The tuning costs 11 on plain text and gains none. Inside the template, it loses 10 and gains 12, a net gain of 2 (p = 0.83). For 20 poles the tuning does better inside the template than on plain text, and for 7 it does worse (p = 0.019).
+
+**Table 2.** The three paired changes on Qwen2.5-1.5B, over the 120 poles that pass on the base model with plain text, in the form of Table 1.
+
+| Change | Keeps | Lost | Gained | p | Sensitivity: down, up | p | Mean | Specificity: down, up | p | Mean |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Template, base model | 120 → 90 | 30 | 0 | $< 10^{-6}$ | 48, 19 | 0.0005 | −0.069 | 27, 37 | 0.26 | +0.004 |
+| Tuning, plain text | 120 → 109 | 11 | 0 | 0.001 | 14, 9 | 0.40 | −0.011 | 14, 11 | 0.69 | −0.003 |
+| Tuning, chat text | 90 → 92 | 10 | 12 | 0.83 | 29, 33 | 0.70 | +0.003 | 23, 20 | 0.76 | −0.005 |
+
+The template is about as large a cause at this size as at the smaller one. It costs 25% of the explanations on the base model, against 21% on Qwen2.5-0.5B (Fisher's exact p = 0.37), whereas the tuning on plain text costs 9% against 17% (p = 0.039). As on the smaller model, the template harms the instruct model less: on it, the template costs 19 and gains 2, a net 17 against 30 on the base model. Of the 28 poles that fail on the instruct model inside the template, 18 already fail on the base model there. The earlier analysis found a fall from 88% to 70% for this model on 43 poles. The present sample is nearly three times larger, and it puts most of that fall on the template.
+
+## Is the lower correlation the template's own effect?
+
+It is. On the matched sample, the template is the only difference from the plain sample. There the base-to-instruct correlation is lower than on plain text for 339 of 352 Qwen2.5-0.5B poles, higher for 2, and equal at four decimal places for 11 ($p < 10^{-6}$). It is lower for all 120 Qwen2.5-1.5B poles. The median falls from 0.974 to 0.959 on the smaller model and from 0.988 to 0.969 on the larger one. The median drop is 0.014 and 0.018.
+
+The matched correlation is, if anything, slightly lower than the correlation on whole documents as user turns. It is lower for 243 of 352 poles on Qwen2.5-0.5B and 83 of 120 on Qwen2.5-1.5B, by a median of 0.003 and 0.004. So the differences of window length and context start, which the earlier comparison could not separate, do not explain the drop. The template itself makes the two models' activations agree less on the same text. The effect is small, but it is in the direction that our extension of Kumar et al. (2022) predicts.
+
+## Does a threshold set inside the template bring the explanations back?
+
+It does not. If the template lowered a pole's whole range of activation, a threshold set from the pole's maximum inside the template would restore the keeps. The template barely moves that maximum, however. The ratio $s_{\text{template}}$ for the base model has a median of 1.00 on both sizes, with a quartile range of 0.97–1.02 on Qwen2.5-0.5B, and it is within 10% of 1 for 304 of 352 poles and 105 of 120.
+
+So the new threshold changes few outcomes (Figure 5). On Qwen2.5-0.5B, the base model keeps 277 inside the template with its own threshold, against 278 with the plain one. Of the 74 poles that the template costs, 5 come back, and 6 others fail instead. On Qwen2.5-1.5B the keeps are 91 against 90, with 4 of the 30 back. The instruct model is the same: 259 against 259 on the smaller model and 93 against 92 on the larger. A pole's scale ratio also does not predict how much the template costs its sensitivity (Spearman $\rho$ = 0.09 and 0.06).
+
+![Two line charts, one per model size: the share of poles that keep on plain text, inside the template, and inside the template with their own threshold, for the base and instruct models.](media/threshold.svg)
+
+**Figure 5.** A firing line set inside the template brings back almost none of the poles that the template costs. The share of passing poles that still pass both tests, on Qwen2.5-0.5B (left) and Qwen2.5-1.5B (right). Circles are the base model and triangles the instruct model. The firing line inside the template is set from the plain-text maximum (middle) or from the maximum inside the template (right). Both lines stay flat from the middle to the right.
+
+The template therefore does not scale the poles down on text in general. On corpus windows of 512 tokens, the poles reach nearly the same maxima with or without the template around them (median ratio 1.00, within 10% for 304 of 352 and 105 of 120). The loss is on the test prompts, which are a few tokens to a sentence long. One reading is that the template's tokens in front of a short prompt change the context that the prompt's first tokens see, in the way any prefix would. Another is that the template's tokens matter in particular. This paper does not separate the two.
+
 ## Discussion
 
-The question was whether instruction tuning moves passing explanations more on chat-formatted text than on plain text. The answer for Qwen2.5-0.5B is no. The fall in the keep share inside the template is mostly a format effect. The base model shows it too, and it shows it more strongly than the instruct model. The tuning costs explanations on plain text (61 of 360), whereas inside the template it costs a net 19.
+The question was whether instruction tuning moves passing explanations more on chat-formatted text than on plain text. The answer for Qwen2.5-0.5B and Qwen2.5-1.5B is no. The fall in the keep share inside the template is mostly a format effect. The base model shows it too, and it shows it more strongly than the instruct model. The tuning costs explanations on plain text (61 of 360 and 11 of 120), whereas inside the template it costs a net 19 on the smaller model and gains a net 2 on the larger one.
 
-This is analogous to the split of Zheng et al. (2025) between format and knowledge, here a loss that comes from the format beside a smaller loss from what the tuning changed. Kotha et al. (2024) argue that fine-tuning changes which task a model infers from a prompt's form more than its capabilities, and that a prompt reshaped to look less like the tuning data brings old behaviour back. At the level of one neuron, the format effect is a fall in sensitivity. The template frame lowers the poles' activations on the test prompts' own tokens, so fewer positive test prompts reach the line at 0.25 of the maximum. The explanations' hard negatives still stay quiet, which suggests that the poles still compute the same thing, at a lower level. That fits the view of Jain et al. (2024) that fine-tuning at a small learning rate mostly adds a small transform on top of unchanged capabilities, although their capabilities are linear readouts, not single neurons. A threshold set inside the template, not on plain text, could recover many of these poles. We did not test that.
+This is analogous to the split of Zheng et al. (2025) between format and knowledge, here a loss that comes from the format beside a smaller loss from what the tuning changed. Kotha et al. (2024) argue that fine-tuning changes which task a model infers from a prompt's form more than its capabilities, and that a prompt reshaped to look less like the tuning data brings old behaviour back. At the level of one neuron, the format effect is a fall in sensitivity. The template frame lowers the poles' activations on the test prompts' own tokens, so fewer positive test prompts reach the line at 0.25 of the maximum. The explanations' hard negatives still stay quiet, which suggests that the poles still compute the same thing, at a lower level. That fits the view of Jain et al. (2024) that fine-tuning at a small learning rate mostly adds a small transform on top of unchanged capabilities, although their capabilities are linear readouts, not single neurons. The lower level is local, however. A threshold set from the pole's maximum inside the template recovers almost none of these poles, because on long contexts the template leaves that maximum nearly unchanged. This suggests that the format effect acts on the short test prompts, not on the pole's range as a whole.
 
-The tuning moves the test-prompt readings further inside the template than on plain text, as our extension of Kumar et al. (2022) predicts, and the activations correlate less across the tuning on chat text. But the larger movement is not a larger loss. On the instruct model, the template costs 34 explanations net, against 76 on the base model. One reading is that the tuning adapted the model to its own template, so that text inside the frame looks more like plain text to the instruct model than to the base model. Another reading is regression: the poles that the template hurt most on the base model have the most room to rise. The 22 poles that come back fit both readings.
+The tuning moves the test-prompt readings further inside the template than on plain text, as our extension of Kumar et al. (2022) predicts. The activations also correlate less across the tuning on the same text inside the template, at both sizes. But the larger movement is not a larger loss. On the instruct model, the template costs 34 explanations net, against 76 on the base model. One reading is that the tuning adapted the model to its own template, so that text inside the frame looks more like plain text to the instruct model than to the base model. Another reading is regression: the poles that the template hurt most on the base model have the most room to rise. The 22 poles that come back fit both readings.
 
 For an interpreter, the practical result is that a base-model explanation should be tested inside the template on the base model before the tuning is blamed for a failure. In this sample, more than half of the failures inside the template on the instruct model (54 of 95) are already failures inside the template on the base model. For our earlier analysis, the keep share inside the template measures the format as much as the tuning.
 
 ## Limitations
 
-- **One model pair.** The test uses Qwen2.5-0.5B and its instruct model. The earlier analysis found a larger fall on Qwen2.5-1.5B, from 88% to 70%, on 43 poles. Another size or family could split differently.
-- **One template, one turn.** Each test prompt is one user turn of one template, with the instruct model's default system prompt. Other system prompts, earlier turns and the assistant's side of the template were not tested.
-- **The scale comes from plain text.** The firing threshold is 0.25 of the pole's maximum on plain text. A template that lowers a pole's whole range shows as lost sensitivity here, even if the pole's pattern inside the template is unchanged.
-- **The two samples differ in context.** The plain and chat samples differ in window length and in where the contexts start, so the drop in correlation is not the template's effect alone.
+- **One family.** The test uses two sizes of Qwen2.5 and their instruct models. Another family, with another template and other tuning data, could split differently.
+- **One template, one turn.** Each test prompt is one user turn of one template, with the instruct model's default system prompt. Other system prompts, earlier turns and the assistant's side of the template were not tested. Nor was a plain prefix of the template's length, which would tell the template's tokens from any prefix (#14872).
+- **The second threshold comes from corpus windows.** The threshold inside the template is set from the maximum on 512-token windows. A threshold set on short texts inside the template could differ.
 - **Test prompts from the review.** The test prompts were written to test the explanation on plain text. Test prompts written for chat use could behave differently.
-- **One run.** The readings are deterministic for a given model and device, but the run used a CUDA GPU in float32, whereas the stored records were measured on other devices. One pole of 361 did not pass on the base model with plain text in this run.
+- **Two devices.** The readings are deterministic for a given model and device. The first run used a CUDA GPU in float32, and the controls and the second size used an Apple GPU in float32. On the 354 Qwen2.5-0.5B poles that both runs read, the two disagree on whether a pole keeps for 1 to 3 poles in each condition. Two poles did not pass on the base model with plain text in the second run, and one in the first.
 
 ## Conclusion
 
-Instruction tuning does not move the passing explanations of Qwen2.5-0.5B more on chat-formatted text than on plain text. The chat template itself costs the base model 76 of 360 explanations, mostly through lost sensitivity. Inside the template, the tuning moves the readings further but in both directions, for a net loss of 19 against 61 on plain text. The fall in the keep share inside the template is mostly a format effect.
+Instruction tuning does not move the passing explanations of Qwen2.5-0.5B or Qwen2.5-1.5B more on chat-formatted text than on plain text. The chat template itself costs the base model 76 of 360 and 30 of 120 explanations, mostly through lost sensitivity. Inside the template, the tuning moves the readings further but in both directions, for a net loss of 19 against 61 on plain text on the smaller model. A threshold set from corpus windows inside the template does not restore the lost explanations. The fall in the keep share inside the template is mostly a format effect, which the template's prefix appears to exert on the short test prompts.
 
 ## References
 
@@ -162,9 +207,19 @@ The script reads the registry's VERIFIED records of Qwen2.5-0.5B from `wiki/`, l
 
 The rows are in `results.jsonl`. The first row is the `summary`: the keeps in each condition with 95% Wilson intervals. The next three are the `change` rows of Table 1. Each `pole` row gives the four readings of one pole (specificity, sensitivity, whether it passes and which gate fails), its scale ratio, its correlations on the two samples and its strength on the template's tokens in both models. The code is `scripts/template_tuning.py` and `openinterpretability/interference/template.py`.
 
+The controls and the second size (#6285) ran on an Apple GPU, with the code at the commit that added them. The script now reads six conditions, the matched sample and the two template scales. `--slugs` limits a run to the poles of an earlier results file, here the 354 of the first run's that were still passing:
+
+    uv run python scripts/template_tuning.py --device mps \
+        --slugs papers/template-or-tuning/results.jsonl \
+        --out papers/template-or-tuning/extension-0.5b.jsonl
+    uv run python scripts/template_tuning.py --device mps --base Qwen/Qwen2.5-1.5B \
+        --out papers/template-or-tuning/extension-1.5b.jsonl
+
+The Qwen2.5-0.5B run took 7.3 hours on a machine that other jobs loaded heavily, and the Qwen2.5-1.5B run took 30 minutes on a quieter one. In `extension-0.5b.jsonl` and `extension-1.5b.jsonl`, the `summary` row gives the six conditions and five `change` rows follow: the three of Table 1 and the two with the template's own threshold (`template_tset`, `tuning_chat_tset`). Each `pole` row adds `pearson_matched`, `tset_base` and `tset_instruct`: the ratio $s_{\text{template}}$ for each model, or null when the plain maximum is 0.
+
 ### B. Keeps by depth and sign
 
-**Table 2.** The poles that keep in each condition, by third of the layers and by sign.
+**Table 3.** The poles that keep in each condition, by third of the layers and by sign.
 
 | Group | Poles | Base, plain | Base, chat | Instruct, plain | Instruct, chat |
 | --- | --- | --- | --- | --- | --- |

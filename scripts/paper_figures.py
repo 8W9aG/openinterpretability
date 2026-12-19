@@ -188,7 +188,13 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             _other_models("syntax-positive-controls"),
             _rows("syntax-positive-controls", "results.followups.jsonl"),
         ),
-        "template-or-tuning": figures_template_tuning.build(_rows("template-or-tuning")),
+        "template-or-tuning": figures_template_tuning.build(
+            _rows("template-or-tuning"),
+            [
+                (size, _rows("template-or-tuning", f"extension-{size.lower()}.jsonl"))
+                for size in ("0.5B", "1.5B")
+            ],  # fmt: skip
+        ),
         "token-set-ceiling": figures_token_set.build(_rows("token-set-ceiling")),
         "toy-superposition-finders": figures_toy_superposition.build(
             _rows("toy-superposition-finders")

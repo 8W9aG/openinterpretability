@@ -122,7 +122,6 @@ scripts/next_issue.py::main
 scripts/null_calibration.py::relabel
 scripts/null_calibration.py::swap
 scripts/null_calibration.py::review_probes
-scripts/paper_figures.py::build_all
 scripts/perf_bench.py::main
 scripts/position_zero.py::layer_rows
 scripts/protocol_mix.py::report
