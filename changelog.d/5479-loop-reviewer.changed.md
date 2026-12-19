@@ -1,0 +1,1 @@
+- Each public function of `agents.reviewer`, `experiment_loop` and `reproduce_explanation` has a doctest, or an exemption with a reason, and its `Returns:` and `Raises:` sections. Parts move to `agents.probe_sets`, `agents.review_decision`, `loop_types`, `loop_commands`, `explanation_report` and `quoted_numbers`. The old modules still export every name (#5479).

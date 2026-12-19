@@ -42,63 +42,21 @@ isn't there is a warning.
 
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass, field
 from math import copysign
 from pathlib import Path
 
 from openinterpretability.core.explanation_records import ExplanationRecord
-from openinterpretability.reproduce import Tolerance
+from openinterpretability.explanation_report import (  # noqa: F401  (re-exported)
+    ExplanationReport,
+)
+from openinterpretability.quoted_numbers import (  # noqa: F401  (re-exported)
+    NUMBER,
+    _found,
+    _values,
+    unquoted_numbers,
+)
 
 SHARE_SCALE = 1.0  # shares and coverages are fractions
-
-
-@dataclass
-class ExplanationReport:
-    """The result of reproducing one explanation record."""
-
-    path: Path | None
-    record: ExplanationRecord
-    tolerance: Tolerance
-    mismatches: list[str] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
-    compared: int = 0
-
-    @property
-    def ok(self) -> bool:
-        """True when nothing differed beyond tolerance, and every conclusion agreed."""
-        return not self.mismatches
-
-    def number(self, what: str, recorded, reproduced, scale: float, *, warn=False) -> None:
-        """Compare one number.
-
-        A difference is a mismatch, or with ``warn`` a warning.
-
-        Args:
-            what: Label for the value under comparison.
-            recorded: Value stored in the record.
-            reproduced: Newly measured value.
-            scale: Reference scale for the tolerance check.
-            warn: If true, record a difference as a warning instead of a mismatch.
-        """
-        self.compared += 1
-        if not self.tolerance.close(recorded, reproduced, scale):
-            message = f"{what}: recorded {recorded}, reproduced {reproduced}"
-            (self.warnings if warn else self.mismatches).append(message)
-
-    def same(self, what: str, recorded, reproduced, *, warn=False) -> None:
-        """Compare one conclusion, which must agree exactly.
-
-        Args:
-            what: Label for the conclusion under comparison.
-            recorded: Conclusion stored in the record.
-            reproduced: Newly computed conclusion.
-            warn: If true, record a difference as a warning instead of a mismatch.
-        """
-        self.compared += 1
-        if recorded != reproduced:
-            message = f"{what}: recorded {recorded!r}, reproduced {reproduced!r}"
-            (self.warnings if warn else self.mismatches).append(message)
 
 
 def not_reproducible(record: ExplanationRecord) -> str | None:
@@ -106,6 +64,14 @@ def not_reproducible(record: ExplanationRecord) -> str | None:
 
     Args:
         record: Explanation record to inspect.
+
+    Returns:
+        The reason, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> not_reproducible(SimpleNamespace(inputs=None))
+        'it was written before explanation records kept their inputs (#4793)'
     """
     from openinterpretability.explain import MEANS_VERSION, WINDOW
 
@@ -125,6 +91,15 @@ def means_corpus(record: ExplanationRecord, corpora: dict[str, list[str]]) -> li
     Args:
         record: Explanation record specifying the means corpus hash and source.
         corpora: Mapping from corpus SHA-256 hex digest to its document list.
+
+    Returns:
+        The documents.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> inputs = SimpleNamespace(means_corpus_sha256="ab12", means_corpus_source=None)
+        >>> means_corpus(SimpleNamespace(inputs=inputs), {"ab12": ["One text."]})
+        ['One text.']
     """
     from openinterpretability.corpus_rebuild import corpus_texts
 
@@ -148,6 +123,9 @@ def reproduce_explanation(record: ExplanationRecord, runner, texts: list[str], t
         tolerance: Numeric tolerance for comparing values.
         path: Path to the record file, or ``None``.
         groups: Superposition and circuit groups, or ``None`` to load the defaults.
+
+    Returns:
+        The report of every comparison.
     """
     from openinterpretability import explain_groups
     from openinterpretability.explain import explain, unit_means
@@ -353,65 +331,20 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
         report.number(f"random draw {i}", a, b, SHARE_SCALE, warn=True)  # (module docstring)
 
 
-NUMBER = re.compile(r"(?<![\w.])[-+−]?\d+\.\d+%?|(?<![\w.])\d+%")
-
-
-def unquoted_numbers(record: ExplanationRecord) -> list[str]:
-    """The decimals and percentages in the narration that no number in the record gives.
-
-    Args:
-        record: Recorded explanation with narration and numeric fields.
-    """
-    texts = [s.get("text", "") for s in record.narration.sections] + [record.narration.paragraph]
-    values = _values(record.model_dump(mode="json", exclude={"narration"}))
-    missing = []
-    for text in texts:
-        for quoted in NUMBER.findall(text):
-            if not _found(quoted, values) and quoted not in missing:
-                missing.append(quoted)
-    return missing
-
-
-def _values(data) -> list[float]:
-    """Every number in ``data``, a record's JSON, and in each string of it.
-
-    Args:
-        data: JSON-decoded value from an explanation record.
-    """
-    if isinstance(data, bool):
-        return []
-    if isinstance(data, int | float):
-        return [float(data)]
-    if isinstance(data, str):
-        return [float(x.replace("−", "-").rstrip("%")) for x in NUMBER.findall(data)]
-    items = data.values() if isinstance(data, dict) else data if isinstance(data, list) else []
-    return [v for item in items for v in _values(item)]
-
-
-def _found(quoted: str, values: list[float]) -> bool:
-    """True when some value rounds to ``quoted`` at its precision, as a fraction or as itself.
-
-    Args:
-        quoted: Decimal or percentage string extracted from the narration.
-        values: Numeric values present in the record.
-    """
-    text = quoted.replace("−", "-")
-    percent = text.endswith("%")
-    number = float(text.rstrip("%"))
-    places = len(text.rstrip("%").partition(".")[2])
-    half = 0.5 * 10**-places + 1e-9
-    for v in values:
-        for candidate in (v * 100, v) if percent else (v,):
-            if abs(abs(candidate) - abs(number)) <= half:
-                return True
-    return False
-
-
 def is_explanation(path: Path) -> bool:
     """True when ``path`` is an explanation record, under ``wiki/explanations/``.
 
     Args:
         path: File path to check.
+
+    Returns:
+        Whether it is one.
+
+    Examples:
+        >>> is_explanation(Path("explanations/m/prompt/20261201T000000Z.json"))
+        True
+        >>> is_explanation(Path("README.md"))
+        False
     """
     from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
 
@@ -428,6 +361,9 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     Args:
         reproducer: Reproducer holding runners, corpora, and new-record paths.
         path: Path to the explanation JSON file.
+
+    Returns:
+        The three values.
     """
     from pydantic import ValidationError
 
@@ -479,6 +415,9 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
         planned: Planned explanation holding blocked unit targets.
         corpus: Tuple of ``(SHA-256, CorpusSource or None)`` for the means corpus.
         mean_tokens: Token budget used to compute unit means.
+
+    Returns:
+        The :class:`~openinterpretability.core.explanation_records.ExplanationInputs`.
     """
     from openinterpretability.core.explanation_records import ExplanationInputs
     from openinterpretability.explain import MEANS_VERSION, WINDOW
