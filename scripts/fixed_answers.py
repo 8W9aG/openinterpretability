@@ -1,10 +1,10 @@
 """Which units carry an answer before and after a fix (#5240, #13533).
 
-A fix record holds, for a seeded sample of its train prompts, the top units of the answer
-on the patched model (``open-interpretability fix explain``). Each prompt also links its
-explanation record of the base model's answer. This script counts, for each attention head,
-the prompts that have it among their top units on each side. It marks the heads that the
-patch edits, and writes the ``fixed_answer`` rows of the paper's ``results.jsonl``.
+A fix record holds a seeded sample of its train prompts. ``open-interpretability fix
+explain`` gives each one the top units of its answer on the patched model. Each prompt also
+links the explanation record of the base model's answer. For each attention head, this
+script counts the prompts that have it among their top units on each side. It marks the
+heads that the patch edits. It writes the ``fixed_answer`` rows of the paper's results.
 
 The two sides explain different answers: the wrong copy on the base model, and the right
 unit on the patched model.
@@ -105,8 +105,9 @@ def read_sample(record: dict, wiki_dir: Path) -> list[dict]:
         if (found["prompt"], found["answer"]) != (e["prompt"], e["before"]):
             raise ValueError(f"{e['explanation']} does not explain {e['prompt']!r}")
         units = sorted(found["units"], key=lambda u: -abs(u["attribution"]))
-        out.append({"before": [u["unit"] for u in units[:TOP]], "after": e["patched_units"],
-                    "coverage": e["coverage"], "patched_coverage": e["patched_coverage"]})  # fmt: skip
+        kept = {k: e[k] for k in ("coverage", "patched_coverage")}
+        before = [u["unit"] for u in units[:TOP]]
+        out.append({"before": before, "after": e["patched_units"], **kept})
     return out
 
 
