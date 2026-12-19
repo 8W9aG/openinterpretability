@@ -223,7 +223,7 @@ def _out(slug, other, fit, control=0.1, neuron=0.2):
 
 
 def test_the_summary_splits_by_family_pair_and_sister(tmp_path, capsys):
-    gpt2, pythia = "openai-community--gpt2/L0/N1-positive", "EleutherAI--pythia-70m/L0/N2-negative"
+    gpt2, pythia = "openai-community--gpt2/L0/N1-positive", "EleutherAI--pythia-70m/L3/N2-negative"
     medium = "stanford-crfm/arwen-gpt2-medium-x21"
     rows = [
         _out(gpt2, medium, 0.9),
@@ -248,5 +248,9 @@ def test_the_summary_splits_by_family_pair_and_sister(tmp_path, capsys):
     assert (across["neuron_at_least_cut"], across["random_at_least_cut"]) == (0.5, 0.5)
     assert across["matched_interval"] == [0.0, 1.0]
     assert across["beyond_token"] == 0.5
-    assert out["across families, never"]["none"] == across  # no sister across families here
+    assert across["poles_matched_anywhere"] == 0.5
+    never = {g: kinds["none"] for g, kinds in out.items() if g.startswith("across families, never")}
+    assert never["across families, never"] == across  # no sister across families here
+    assert never["across families, never, layer 0"]["median_fit"] == 0.7
+    assert never["across families, never, later layers"]["median_fit"] == 0.8
     assert out["openai-community--gpt2 -> EleutherAI--pythia-70m"]["none"]["matched"] == 1.0

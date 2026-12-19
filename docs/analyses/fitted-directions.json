@@ -18,7 +18,8 @@
     0.8485,
     0.8985
    ],
-   "beyond_token": 0.4809
+   "beyond_token": 0.4809,
+   "poles_matched_anywhere": 0.8735
   },
   "sister": {
    "rows": 154,
@@ -38,7 +39,8 @@
     0.9091,
     0.9805
    ],
-   "beyond_token": 0.5195
+   "beyond_token": 0.5195,
+   "poles_matched_anywhere": 0.9481
   }
  },
  "EleutherAI--pythia-70m -> Qwen--Qwen2.5-1.5B": {
@@ -60,7 +62,8 @@
     0.8913,
     0.9339
    ],
-   "beyond_token": 0.5404
+   "beyond_token": 0.5404,
+   "poles_matched_anywhere": 0.9134
   },
   "sister": {
    "rows": 153,
@@ -80,7 +83,8 @@
     0.902,
     0.9739
    ],
-   "beyond_token": 0.549
+   "beyond_token": 0.549,
+   "poles_matched_anywhere": 0.9412
   }
  },
  "EleutherAI--pythia-70m -> openai-community--gpt2": {
@@ -102,7 +106,8 @@
     0.8817,
     0.926
    ],
-   "beyond_token": 0.5133
+   "beyond_token": 0.5133,
+   "poles_matched_anywhere": 0.9038
   },
   "sister": {
    "rows": 158,
@@ -122,7 +127,8 @@
     0.8987,
     0.9747
    ],
-   "beyond_token": 0.6076
+   "beyond_token": 0.6076,
+   "poles_matched_anywhere": 0.9367
   }
  },
  "EleutherAI--pythia-70m -> stanford-crfm--arwen-gpt2-medium-x21": {
@@ -144,7 +150,8 @@
     0.8656,
     0.9129
    ],
-   "beyond_token": 0.4948
+   "beyond_token": 0.4948,
+   "poles_matched_anywhere": 0.8892
   },
   "sister": {
    "rows": 157,
@@ -164,7 +171,8 @@
     0.8662,
     0.9554
    ],
-   "beyond_token": 0.586
+   "beyond_token": 0.586,
+   "poles_matched_anywhere": 0.9108
   }
  },
  "Qwen--Qwen2.5-0.5B -> EleutherAI--pythia-70m": {
@@ -186,7 +194,8 @@
     0.1659,
     0.238
    ],
-   "beyond_token": 0.1354
+   "beyond_token": 0.1354,
+   "poles_matched_anywhere": 0.2031
   },
   "sister": {
    "rows": 19,
@@ -206,7 +215,8 @@
     0.5789,
     0.9474
    ],
-   "beyond_token": 0.4211
+   "beyond_token": 0.4211,
+   "poles_matched_anywhere": 0.7895
   }
  },
  "Qwen--Qwen2.5-0.5B -> Qwen--Qwen2.5-1.5B": {
@@ -228,7 +238,8 @@
     0.4556,
     0.5583
    ],
-   "beyond_token": 0.3806
+   "beyond_token": 0.3806,
+   "poles_matched_anywhere": 0.5056
   },
   "sister": {
    "rows": 117,
@@ -248,7 +259,8 @@
     0.6581,
     0.8205
    ],
-   "beyond_token": 0.5897
+   "beyond_token": 0.5897,
+   "poles_matched_anywhere": 0.7436
   }
  },
  "Qwen--Qwen2.5-0.5B -> openai-community--gpt2": {
@@ -270,7 +282,8 @@
     0.2427,
     0.3236
    ],
-   "beyond_token": 0.1775
+   "beyond_token": 0.1775,
+   "poles_matched_anywhere": 0.2831
   },
   "sister": {
    "rows": 32,
@@ -290,7 +303,8 @@
     0.75,
     0.9688
    ],
-   "beyond_token": 0.5
+   "beyond_token": 0.5,
+   "poles_matched_anywhere": 0.875
   }
  },
  "Qwen--Qwen2.5-0.5B -> stanford-crfm--arwen-gpt2-medium-x21": {
@@ -312,7 +326,8 @@
     0.2763,
     0.363
    ],
-   "beyond_token": 0.226
+   "beyond_token": 0.226,
+   "poles_matched_anywhere": 0.3196
   },
   "sister": {
    "rows": 39,
@@ -332,7 +347,8 @@
     0.7692,
     0.9744
    ],
-   "beyond_token": 0.4872
+   "beyond_token": 0.4872,
+   "poles_matched_anywhere": 0.8718
   }
  },
  "Qwen--Qwen2.5-1.5B -> EleutherAI--pythia-70m": {
@@ -354,7 +370,8 @@
     0.0177,
     0.1062
    ],
-   "beyond_token": 0.0354
+   "beyond_token": 0.0354,
+   "poles_matched_anywhere": 0.0619
   },
   "sister": {
    "rows": 7,
@@ -374,7 +391,8 @@
     0.2857,
     1.0
    ],
-   "beyond_token": 0.7143
+   "beyond_token": 0.7143,
+   "poles_matched_anywhere": 0.7143
   }
  },
  "Qwen--Qwen2.5-1.5B -> Qwen--Qwen2.5-0.5B": {
@@ -396,7 +414,8 @@
     0.1461,
     0.3146
    ],
-   "beyond_token": 0.1798
+   "beyond_token": 0.1798,
+   "poles_matched_anywhere": 0.2247
   },
   "sister": {
    "rows": 31,
@@ -416,7 +435,8 @@
     0.3871,
     0.7097
    ],
-   "beyond_token": 0.3871
+   "beyond_token": 0.3871,
+   "poles_matched_anywhere": 0.5484
   }
  },
  "Qwen--Qwen2.5-1.5B -> openai-community--gpt2": {
@@ -438,7 +458,8 @@
     0.0648,
     0.1852
    ],
-   "beyond_token": 0.0741
+   "beyond_token": 0.0741,
+   "poles_matched_anywhere": 0.1204
   },
   "sister": {
    "rows": 12,
@@ -458,7 +479,8 @@
     0.4167,
     0.9167
    ],
-   "beyond_token": 0.4167
+   "beyond_token": 0.4167,
+   "poles_matched_anywhere": 0.6667
   }
  },
  "Qwen--Qwen2.5-1.5B -> stanford-crfm--arwen-gpt2-medium-x21": {
@@ -480,7 +502,8 @@
     0.0833,
     0.2222
    ],
-   "beyond_token": 0.1019
+   "beyond_token": 0.1019,
+   "poles_matched_anywhere": 0.1481
   },
   "sister": {
    "rows": 12,
@@ -500,7 +523,8 @@
     0.1667,
     0.6667
    ],
-   "beyond_token": 0.25
+   "beyond_token": 0.25,
+   "poles_matched_anywhere": 0.4167
   }
  },
  "across families": {
@@ -522,7 +546,8 @@
     0.6407,
     0.6853
    ],
-   "beyond_token": 0.3968
+   "beyond_token": 0.3968,
+   "poles_matched_anywhere": 0.6963
   },
   "sister": {
    "rows": 883,
@@ -542,7 +567,8 @@
     0.8681,
     0.9206
    ],
-   "beyond_token": 0.5345
+   "beyond_token": 0.5345,
+   "poles_matched_anywhere": 0.88
   }
  },
  "across families, never": {
@@ -564,7 +590,54 @@
     0.6186,
     0.6661
    ],
-   "beyond_token": 0.3761
+   "beyond_token": 0.3761,
+   "poles_matched_anywhere": 0.6636
+  }
+ },
+ "across families, never, later layers": {
+  "none": {
+   "rows": 3808,
+   "poles": 1125,
+   "median_fit": 0.54,
+   "median_neuron": 0.2097,
+   "median_rotated": 0.097,
+   "median_random": 0.2084,
+   "median_token": 0.357,
+   "fit_at_least_cut": 0.5916,
+   "neuron_at_least_cut": 0.036,
+   "random_at_least_cut": 0.0129,
+   "fit_above_neuron": 0.9971,
+   "fit_above_token": 0.912,
+   "matched": 0.5882,
+   "matched_interval": [
+    0.5608,
+    0.6144
+   ],
+   "beyond_token": 0.443,
+   "poles_matched_anywhere": 0.6142
+  }
+ },
+ "across families, never, layer 0": {
+  "none": {
+   "rows": 678,
+   "poles": 180,
+   "median_fit": 0.6708,
+   "median_neuron": 0.2535,
+   "median_rotated": 0.135,
+   "median_random": 0.3268,
+   "median_token": 0.8508,
+   "fit_at_least_cut": 0.9572,
+   "neuron_at_least_cut": 0.0649,
+   "random_at_least_cut": 0.1504,
+   "fit_above_neuron": 1.0,
+   "fit_above_token": 0.0177,
+   "matched": 0.9499,
+   "matched_interval": [
+    0.9235,
+    0.9723
+   ],
+   "beyond_token": 0.0,
+   "poles_matched_anywhere": 0.9722
   }
  },
  "openai-community--gpt2 -> EleutherAI--pythia-70m": {
@@ -586,7 +659,8 @@
     0.5869,
     0.7027
    ],
-   "beyond_token": 0.4286
+   "beyond_token": 0.4286,
+   "poles_matched_anywhere": 0.6448
   },
   "sister": {
    "rows": 33,
@@ -606,7 +680,8 @@
     0.697,
     0.9697
    ],
-   "beyond_token": 0.6061
+   "beyond_token": 0.6061,
+   "poles_matched_anywhere": 0.8485
   }
  },
  "openai-community--gpt2 -> Qwen--Qwen2.5-0.5B": {
@@ -628,7 +703,8 @@
     0.7901,
     0.8807
    ],
-   "beyond_token": 0.5597
+   "beyond_token": 0.5597,
+   "poles_matched_anywhere": 0.8354
   },
   "sister": {
    "rows": 49,
@@ -648,7 +724,8 @@
     0.7143,
     0.9388
    ],
-   "beyond_token": 0.4082
+   "beyond_token": 0.4082,
+   "poles_matched_anywhere": 0.8367
   }
  },
  "openai-community--gpt2 -> Qwen--Qwen2.5-1.5B": {
@@ -670,7 +747,8 @@
     0.8034,
     0.8932
    ],
-   "beyond_token": 0.5812
+   "beyond_token": 0.5812,
+   "poles_matched_anywhere": 0.8504
   },
   "sister": {
    "rows": 58,
@@ -690,7 +768,8 @@
     0.6897,
     0.8793
    ],
-   "beyond_token": 0.4138
+   "beyond_token": 0.4138,
+   "poles_matched_anywhere": 0.7931
   }
  },
  "openai-community--gpt2 -> stanford-crfm--arwen-gpt2-medium-x21": {
@@ -712,7 +791,8 @@
     0.8348,
     0.9174
    ],
-   "beyond_token": 0.6217
+   "beyond_token": 0.6217,
+   "poles_matched_anywhere": 0.8783
   },
   "sister": {
    "rows": 62,
@@ -732,7 +812,8 @@
     0.7742,
     0.9516
    ],
-   "beyond_token": 0.6452
+   "beyond_token": 0.6452,
+   "poles_matched_anywhere": 0.871
   }
  },
  "stanford-crfm--arwen-gpt2-medium-x21 -> EleutherAI--pythia-70m": {
@@ -754,7 +835,8 @@
     0.2857,
     1.0
    ],
-   "beyond_token": 0.7143
+   "beyond_token": 0.7143,
+   "poles_matched_anywhere": 0.7143
   }
  },
  "stanford-crfm--arwen-gpt2-medium-x21 -> Qwen--Qwen2.5-0.5B": {
@@ -776,7 +858,8 @@
     0.5714,
     1.0
    ],
-   "beyond_token": 0.8571
+   "beyond_token": 0.8571,
+   "poles_matched_anywhere": 0.8571
   }
  },
  "stanford-crfm--arwen-gpt2-medium-x21 -> Qwen--Qwen2.5-1.5B": {
@@ -798,7 +881,8 @@
     0.5714,
     1.0
    ],
-   "beyond_token": 0.8571
+   "beyond_token": 0.8571,
+   "poles_matched_anywhere": 0.8571
   }
  },
  "stanford-crfm--arwen-gpt2-medium-x21 -> openai-community--gpt2": {
@@ -820,7 +904,8 @@
     1.0,
     1.0
    ],
-   "beyond_token": 1.0
+   "beyond_token": 1.0,
+   "poles_matched_anywhere": 1.0
   }
  },
  "within family": {
@@ -842,7 +927,8 @@
     0.5627,
     0.6341
    ],
-   "beyond_token": 0.4417
+   "beyond_token": 0.4417,
+   "poles_matched_anywhere": 0.5991
   },
   "sister": {
    "rows": 210,
@@ -862,7 +948,8 @@
     0.6905,
     0.8095
    ],
-   "beyond_token": 0.5762
+   "beyond_token": 0.5762,
+   "poles_matched_anywhere": 0.7524
   }
  }
 }

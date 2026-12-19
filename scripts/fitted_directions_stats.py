@@ -144,9 +144,10 @@ def describe(rows: Sequence[dict]) -> dict:
         share.
     """
     share = lambda test: round(sum(map(test, rows)) / len(rows), 4)  # noqa: E731
+    poles = len({r["slug"] for r in rows})
     return {
         "rows": len(rows),
-        "poles": len({r["slug"] for r in rows}),
+        "poles": poles,
         **{f"median_{m}": round(statistics.median(r[m] for r in rows), 4) for m in MEASURES},
         "fit_at_least_cut": share(lambda r: r["fit"] >= MIN_FIT),
         "neuron_at_least_cut": share(lambda r: r["neuron"] >= MIN_FIT),
@@ -156,6 +157,7 @@ def describe(rows: Sequence[dict]) -> dict:
         "matched": share(matched),
         "matched_interval": interval(rows),
         "beyond_token": share(beyond_token),
+        "poles_matched_anywhere": round(len({r["slug"] for r in rows if matched(r)}) / poles, 4),
     }
 
 
@@ -168,7 +170,8 @@ def summarise(rows: Sequence[dict], sisters: set[tuple[str, str]]) -> dict:
 
     Returns:
         ``{group: {"sister" or "none": summary}}``. An empty group is left out. The group
-        ``across families, never`` has the poles with no sister in any other family.
+        ``across families, never`` has the poles with no sister in any other family. Two more
+        groups split it at layer 0, where a pole mostly reads the token.
     """
     found = {r["slug"] for r in rows if (r["slug"], r["other"]) in sisters and not same_family(r)}
     groups: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
@@ -179,7 +182,9 @@ def summarise(rows: Sequence[dict], sisters: set[tuple[str, str]]) -> dict:
         for group in (family, pair):
             groups[group][kind].append(row)
         if not same_family(row) and row["slug"] not in found:
-            groups["across families, never"]["none"].append(row)
+            depth = "layer 0" if "/L0/" in row["slug"] else "later layers"
+            for group in ("across families, never", f"across families, never, {depth}"):
+                groups[group]["none"].append(row)
     return {
         group: {kind: describe(members) for kind, members in sorted(kinds.items())}
         for group, kinds in sorted(groups.items())
