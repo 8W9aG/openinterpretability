@@ -15,7 +15,7 @@ from click.testing import CliRunner
 from openinterpretability.builder.wiki import archive_record
 from openinterpretability.checks import check_registry
 from openinterpretability.cli import cli
-from openinterpretability.core import evidence
+from openinterpretability.core import evidence, hub_download
 from openinterpretability.patches import tensors
 
 DATA = b"[1]"
@@ -46,8 +46,8 @@ def hub(tmp_path, monkeypatch):
         return str(blob)
 
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
-    monkeypatch.setattr(evidence.time, "sleep", state.waits.append)
-    monkeypatch.setattr(evidence, "_WAITED", {"seconds": 0.0})
+    monkeypatch.setattr(hub_download.time, "sleep", state.waits.append)
+    monkeypatch.setattr(hub_download, "_WAITED", {"seconds": 0.0})
     return state
 
 
@@ -62,10 +62,10 @@ def test_a_rate_limit_of_a_few_minutes_is_waited_out(hub, tmp_path, capsys):
 
 def test_a_download_that_works_restores_the_patience(hub):
     hub.refusals = 10  # exactly PATIENCE of waits
-    assert evidence.download("a") == DATA
-    assert evidence._WAITED == {"seconds": 0.0}
+    assert hub_download.download("a") == DATA
+    assert hub_download._WAITED == {"seconds": 0.0}
     hub.refusals = len(hub.asked) + 10
-    assert evidence.download("b") == DATA
+    assert hub_download.download("b") == DATA
 
 
 def test_a_limit_that_does_not_end_costs_the_wait_once(hub, tmp_path):
@@ -93,7 +93,7 @@ def test_another_error_is_not_waited_for(hub, monkeypatch):
 
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", absent)
     with pytest.raises(OSError, match="404"):
-        evidence.download("a")
+        hub_download.download("a")
     assert evidence._fetch(SHA) is None
     assert hub.waits == []
 
@@ -118,7 +118,7 @@ def test_the_hub_library_hides_a_429_where_the_code_looks(tmp_path, monkeypatch)
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Busy)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setattr(evidence.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(hub_download.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(huggingface_hub.constants, "HF_HUB_OFFLINE", False)
     try:
         with pytest.raises(Exception) as caught:
@@ -129,7 +129,7 @@ def test_the_hub_library_hides_a_429_where_the_code_looks(tmp_path, monkeypatch)
     finally:
         server.shutdown()
         server.server_close()
-    assert evidence.is_rate_limited(caught.value)
+    assert hub_download.is_rate_limited(caught.value)
 
 
 @pytest.fixture

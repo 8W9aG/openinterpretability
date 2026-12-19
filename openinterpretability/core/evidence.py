@@ -22,8 +22,6 @@ import hashlib
 import json
 import os
 import re
-import sys
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -49,7 +47,7 @@ class EvidenceMissing(ValueError):
 
 
 class EvidenceRateLimited(EvidenceMissing):
-    """The dataset refused a blob with HTTP 429 for longer than :data:`PATIENCE` (#14877)."""
+    """The dataset refused a blob with HTTP 429 for longer than the waits (#14877)."""
 
 
 RECOVER = (
@@ -210,81 +208,6 @@ def put(data: bytes, root: Path | None = None) -> str:
 Fetch = Callable[[str], bytes | None]
 
 
-TOO_MANY_REQUESTS = 429
-RATE_LIMIT_WAIT = 60.0  # seconds between two tries of a download that got HTTP 429
-PATIENCE = 600.0  # seconds of such waits, with no download between them, before an error
-_WAITED = {"seconds": 0.0}  # the waits since the last download that worked
-
-
-def is_rate_limited(error: BaseException | None) -> bool:
-    """Whether ``error``, or an error that caused it, is an HTTP 429 response.
-
-    ``hf_hub_download`` hides a 429 behind a ``LocalEntryNotFoundError``, whose cause holds
-    the response.
-
-    Args:
-        error: The exception that a download raised, or None.
-
-    Returns:
-        True when an error in the chain of causes has a response with status 429.
-
-    Examples:
-        >>> from types import SimpleNamespace
-        >>> busy, hidden = OSError("busy"), OSError("not found")
-        >>> busy.response = SimpleNamespace(status_code=429)
-        >>> hidden.__cause__ = busy
-        >>> is_rate_limited(hidden), is_rate_limited(OSError("offline"))
-        (True, False)
-    """
-    while error is not None:
-        if getattr(getattr(error, "response", None), "status_code", None) == TOO_MANY_REQUESTS:
-            return True
-        error = error.__cause__
-    return False
-
-
-def download(name: str) -> bytes:
-    """The file at path ``name`` of the public dataset, after a wait if it is rate limited.
-
-    ``huggingface_hub`` tries a 429 again for about 23 seconds, or for as long as the
-    response asks. A rate limit can last minutes, so this function waits and tries again
-    (#14877). All downloads of the process share :data:`PATIENCE`, and one that works
-    restores it. So a limit that doesn't end costs the wait once, not once per blob.
-
-    Args:
-        name: The file's path in :data:`EVIDENCE_REPO`.
-
-    Returns:
-        The file's bytes. The caller checks the hash.
-
-    Raises:
-        EvidenceRateLimited: The rate limit outlasted :data:`PATIENCE`.
-    """
-    from huggingface_hub import hf_hub_download
-
-    while True:
-        try:
-            local = hf_hub_download(EVIDENCE_REPO, name, repo_type="dataset")
-        except Exception as error:
-            if not is_rate_limited(error):
-                raise
-            if _WAITED["seconds"] >= PATIENCE:
-                raise EvidenceRateLimited(
-                    f"Hugging Face still refuses {name} of {EVIDENCE_REPO} with HTTP 429 (too many"
-                    f" requests) after {PATIENCE:g} s of waits: run the command again later, or"
-                    " set HF_TOKEN for a higher limit"
-                ) from error
-            print(
-                f"Hugging Face rate limit: trying {name} again in {RATE_LIMIT_WAIT:g} s",
-                file=sys.stderr,
-            )
-            time.sleep(RATE_LIMIT_WAIT)
-            _WAITED["seconds"] += RATE_LIMIT_WAIT
-        else:
-            _WAITED["seconds"] = 0.0
-            return Path(local).read_bytes()
-
-
 def _fetch(sha: str) -> bytes | None:
     """The blob from the public dataset, or ``None`` if it can't be had.
 
@@ -294,6 +217,8 @@ def _fetch(sha: str) -> bytes | None:
     Raises:
         EvidenceRateLimited: The dataset's rate limit outlasted the waits.
     """
+    from openinterpretability.core.hub_download import download
+
     try:
         return download(blob_name(sha))
     except EvidenceRateLimited:
@@ -383,8 +308,6 @@ def get(sha: str, root: Path | None = None, fetch: Fetch | None = None) -> bytes
 
     Raises:
         EvidenceMissing: When the blob cannot be found or its hash does not match ``sha``.
-        EvidenceRateLimited: When the dataset's rate limit outlasted the waits, and no
-            evidence branch has the blob.
 
     Examples:
         >>> import tempfile
@@ -394,15 +317,14 @@ def get(sha: str, root: Path | None = None, fetch: Fetch | None = None) -> bytes
         b'[]'
     """
     path = (root or store_dir()) / blob_name(sha)
-    limited = None
     try:
         data = path.read_bytes() if path.exists() else (fetch or _fetch)(sha)
-    except EvidenceRateLimited as error:
-        data, limited = None, error
+    except EvidenceRateLimited:
+        data = _from_branches(sha, root)
+        if data is None:
+            raise
     if data is None and fetch is None:
         data = _from_branches(sha, root)
-    if data is None and limited is not None:
-        raise limited
     if data is None:
         raise EvidenceMissing(
             f"evidence blob {sha} is not in {root or store_dir()} or {EVIDENCE_REPO}: {RECOVER}"
