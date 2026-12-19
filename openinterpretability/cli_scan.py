@@ -90,6 +90,7 @@ def activations(
     Each token counts once, as in the audit's histogram. Use this rather than writing
     a scan loop: for example every occurrence of a token with --token ' the' --top 0.
 
+    \f
     Args:
         model_name: Hugging Face model identifier.
         layer: Zero-based MLP layer index.
@@ -109,6 +110,15 @@ def activations(
         use_scan_cache: Read from and write to the layer scan cache.
         device: Compute device name.
         dtype: Torch dtype string for model weights.
+
+    Raises:
+        click.UsageError: ``stride`` has no ``window_tokens``, or is larger than it.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--model", "toy", "--layer", "0", "--neuron", "1", "--stride", "8"]
+        >>> CliRunner().invoke(activations, args).output.splitlines()[-1]
+        "Error: --stride needs --window-tokens, and can't exceed it."
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.scan import cut_pieces
@@ -254,8 +264,15 @@ def scan_cache(clear):
     $XDG_CACHE_HOME/openinterpretability/scans or ~/.cache/openinterpretability/scans.
     Size cap: $OPENINTERPRETABILITY_SCAN_CACHE_GB (default 40); least recently used go first.
 
+    \f
     Args:
         clear: Delete every cached layer scan instead of listing them.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> env = {"OPENINTERPRETABILITY_SCAN_CACHE": "off"}
+        >>> CliRunner().invoke(scan_cache, env=env).output.strip()
+        'The scan cache is off ($OPENINTERPRETABILITY_SCAN_CACHE).'
     """
     from openinterpretability.harness.layer_cache import LayerCache
 

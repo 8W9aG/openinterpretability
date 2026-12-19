@@ -88,6 +88,14 @@ def patchscope_baseline(wiki_dir, work_dir, judge_model, out, device, dtype):  #
         out: Output path prefix without suffix for ``.jsonl`` and ``.md`` files.
         device: Target device name or ``auto``.
         dtype: Unused option from ``with_model_options`` because each record pins its dtype.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--work-dir", str(tmp), "--out", str(tmp / "report")]
+        >>> _ = CliRunner().invoke(patchscope_baseline, args)
+        >>> (tmp / "report.md").read_text().splitlines()[0]
+        '# Patchscope readout as a blind proposer baseline'
     """
     from openinterpretability.builder.wiki import load_archive_paths
 
@@ -147,6 +155,9 @@ def paired_row(
         work_dir: Working directory for judge prompts and answers.
         judge_model: Judge model name used to match and record paired scores.
         dev: True if the unit is in the development split.
+
+    Returns:
+        The record's ``BaselineRow``, and whether it still waits for judge answers.
     """
     from openinterpretability.baseline import METRICS, BaselineRow, metric, rescored
     from openinterpretability.builder.wiki import experiment_id
@@ -222,6 +233,17 @@ def neuronpedia_baseline(wiki_dir, work_dir, judge_model, out):
         work_dir: Working directory for judge prompts and answers.
         judge_model: Judge model name used to match and record paired scores.
         out: Output path prefix without suffix for ``.jsonl`` and ``.md`` files.
+
+    Raises:
+        click.ClickException: Neuronpedia's explanations of a latent could not be read.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--work-dir", str(tmp), "--out", str(tmp / "report")]
+        >>> _ = CliRunner().invoke(neuronpedia_baseline, args)
+        >>> (tmp / "report.md").read_text().splitlines()[0]
+        '# Neuronpedia explanations as a blind proposer baseline'
     """
     from openinterpretability.builder.wiki import load_archive_paths
     from openinterpretability.crossref import latent_explanations, latent_url, machine_explanation
@@ -291,6 +313,14 @@ def n2g_baseline(wiki_dir, work_dir, out, device, dtype):  # noqa: ARG001
         out: The path of the report, without its suffix.
         device: The device to run the models on.
         dtype: Not used: each model loads with its record's pinned dtype.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--work-dir", str(tmp), "--out", str(tmp / "report")]
+        >>> _ = CliRunner().invoke(n2g_baseline, args)
+        >>> (tmp / "report.md").read_text().splitlines()[0]
+        '# Neuron to Graph (N2G) as a non-LLM explainer baseline'
     """
     from openinterpretability.builder.wiki import load_archive_paths
 

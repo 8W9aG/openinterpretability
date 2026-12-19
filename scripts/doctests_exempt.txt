@@ -397,3 +397,11 @@ openinterpretability/cli_coverage.py::coverage  a Click command that loads a mod
 openinterpretability/cli_pole_effects.py::pole_effects  a Click command that loads a model; tests/test_cli_pole_effects.py runs it on the toy model
 openinterpretability/cli_probing.py::probe_compare  a Click command that loads a model and reads a record; tests/test_cli_probing.py runs it on the toy model
 openinterpretability/cli_build.py::build  a Click command that compiles the whole site; tests/test_compiler.py runs it through CliRunner
+openinterpretability/cli_circuits.py::review_command  a Click command that loads a model; tests/test_cli_circuits.py runs it on a tiny model
+openinterpretability/cli_answers.py::check_command  a Click command that downloads a tokenizer; tests/test_cli_answers.py runs it with a character tokenizer
+openinterpretability/cli_answers.py::review_command  a Click command that loads a model; tests/test_cli_answers.py runs it on a tiny GPT-2
+openinterpretability/cli_answers.py::remeasure_command  a Click command that loads a model and reads a record; tests/test_cli_answers.py runs it on a tiny GPT-2
+openinterpretability/cli_answers.py::space_command  a Click command that loads a model; tests/test_cli_answers.py runs it on a tiny GPT-2
+openinterpretability/cli_score.py::score_submission  needs a model runner and an LLM judge; tests/test_cli_score.py runs it through score with a fake judge
+openinterpretability/cli_baseline.py::paired_row  needs an archived record with explanation scores; tests/test_cli_baseline.py runs it through the command
+openinterpretability/cli_baseline.py::n2g_row  needs an archived record with explanation scores; tests/test_n2g.py runs it

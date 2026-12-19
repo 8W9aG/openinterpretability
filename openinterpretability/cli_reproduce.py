@@ -130,6 +130,7 @@ def reproduce(
     inputs (#4793). Exits 1 if any number differs beyond tolerance, or any pass/fail, gate,
     status or conclusion differs.
 
+    \f
     Args:
         records: Explicit record paths to reproduce.
         base_ref: Git ref whose added or changed records to reproduce.
@@ -146,6 +147,14 @@ def reproduce(
         model_slugs: Model-slug directory names to restrict reproduction to, or empty for all.
         allowed_signers: Path to the ``allowed_signers`` file.
         shard: ``(i, n)`` to reproduce only shard ``i`` of ``n``, or ``None`` for all.
+
+    Raises:
+        SystemExit: A record did not reproduce. The exit code is 1.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(reproduce, []).output.strip()
+        'No records to reproduce.'
     """
     import os
 
@@ -223,10 +232,22 @@ def sign(records, key, allowed_signers):
     still comes from the review protocol: a signature only says you vouch that the
     record is what it claims to be. Commit the .sig files with the records.
 
+    \f
     Args:
         records: Record JSON paths to sign.
         key: Private SSH key path for signing.
         allowed_signers: Path to the ``allowed_signers`` file.
+
+    Raises:
+        click.UsageError: A path in ``records`` is not a record that can be signed.
+        SystemExit: ``allowed_signers`` doesn't trust the key now. The exit code is 1.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> notes = getfixture("tmp_path") / "notes.json"
+        >>> _ = notes.write_text("{}")
+        >>> CliRunner().invoke(sign, [str(notes)]).output.splitlines()[-1]
+        'Error: only records under wiki/experiments/, ... can be signed: ...notes.json'
     """
     from openinterpretability.core.record_kinds import SIGNABLE, signable
     from openinterpretability.signing import (
@@ -287,12 +308,20 @@ def signatures(records, ref, allowed_signers, paths_only, wiki_dir):
     reproduce them: open-interpretability reproduce --include-signed \\
     $(open-interpretability signatures --paths-only).
 
+    \f
     Args:
         records: Record paths to check, or empty for all registry records.
         ref: Git ref whose history supplies signature landing timestamps.
         allowed_signers: Path to the ``allowed_signers`` file.
         paths_only: Print only untrusted record paths, one per line.
         wiki_dir: Registry wiki directory.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> getfixture("monkeypatch").chdir(tmp)
+        >>> CliRunner().invoke(signatures, ["--wiki-dir", str(tmp)]).output.strip()
+        '0 of 0 signed record(s) not trusted.'
     """
     from openinterpretability.signing import (
         SignatureError,
@@ -323,6 +352,15 @@ def scan_corpora(paths) -> dict[str, list[str]]:
 
     Args:
         paths: Extra corpus file paths to index alongside the built-in corpus.
+
+    Returns:
+        Each corpus's documents, keyed by the SHA-256 of its file.
+
+    Examples:
+        >>> corpus = getfixture("tmp_path") / "corpus.txt"
+        >>> _ = corpus.write_text("one\\ntwo")
+        >>> list(scan_corpora([corpus]).values())[1:]  # the built-in corpus is first
+        [['one', 'two']]
     """
     from openinterpretability.cli_evidence import read_corpus
 

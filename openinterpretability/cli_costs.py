@@ -23,6 +23,15 @@ def read_ledger(paths) -> list[dict]:
 
     Args:
         paths: Ledger file paths to read.
+
+    Returns:
+        The entries, in the order of ``paths`` and of each file's lines.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> _ = (tmp / "costs.jsonl").write_text('{"command": "audit", "seconds": 1.5}\\n')
+        >>> read_ledger([tmp / "missing.jsonl", tmp / "costs.jsonl"])
+        [{'command': 'audit', 'seconds': 1.5}]
     """
     entries = []
     for path in paths:
@@ -39,6 +48,17 @@ def read_session(path: Path) -> dict | None:
 
     Args:
         path: Path to the session JSON file.
+
+    Returns:
+        The object, or ``None`` if the file can't be read or holds no JSON object.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> _ = (tmp / "session.json").write_text('{"num_turns": 3}')
+        >>> read_session(tmp / "session.json")
+        {'num_turns': 3}
+        >>> read_session(tmp / "missing.json") is None
+        True
     """
     try:
         data = json.loads(path.read_text())
@@ -53,6 +73,14 @@ def reported_usd(entries: list[dict], sessions: list[dict]) -> tuple[float, int]
     Args:
         entries: Ledger entry dicts from ``read_ledger``.
         sessions: Session result dicts from ``read_session``.
+
+    Returns:
+        The total in dollars, and how many calls and sessions have no cost.
+
+    Examples:
+        >>> calls = [{"cost_usd": 0.25}, {"cost_usd": None}]
+        >>> reported_usd([{"llm_calls": calls}], [{"total_cost_usd": 1.5}])
+        (1.75, 1)
     """
     calls = [c for e in entries for c in e.get("llm_calls", [])]
     priced = [c["cost_usd"] for c in calls if c.get("cost_usd") is not None]
@@ -68,6 +96,16 @@ def summarise(entries: list[dict], sessions: list[dict]) -> str:
     Args:
         entries: Ledger entry dicts to summarise.
         sessions: Session result dicts from the driving agent.
+
+    Returns:
+        The tables and a last line with the totals, as one text.
+
+    Examples:
+        >>> print(summarise([{"command": "audit", "seconds": 90.0}], [{"total_cost_usd": 1.5}]))
+        Commands (wall time, s):
+          audit                  ×1        90.0
+        Driver: 1 session, 0.0 min, 0 turns, 0 input (0 cache reads) + 0 output tokens, $1.50
+        Total: 1.5 min in openinterpretability commands, $1.50 reported
     """
     commands: dict[str, list[float]] = defaultdict(list)
     stages: dict[str, list[float]] = defaultdict(list)
@@ -171,6 +209,13 @@ def registry_costs(wiki_dir: Path) -> str:
 
     Args:
         wiki_dir: Registry wiki directory holding experiment records.
+
+    Returns:
+        The table, or one line when no record holds an LLM call.
+
+    Examples:
+        >>> registry_costs(getfixture("tmp_path"))
+        'No LLM calls recorded in 0 records.'
     """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.core.costs import by_agent
@@ -238,11 +283,20 @@ def costs(ledgers, sessions, wiki_dir, usd):
     measured there: its wall time, its stages and its LLM calls. Records hold the same numbers for
     their own experiment, in `submission.provenance.costs`. Reported, never gated.
 
+    \f
     Args:
         ledgers: Ledger file paths to read.
         sessions: Session JSON files from the driving agent.
         wiki_dir: Registry wiki directory to summarise instead of ledgers.
         usd: Print only total reported dollars to stdout.
+
+    Raises:
+        click.UsageError: There is nothing to summarise, or ``wiki_dir`` comes with ledgers.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(costs, ["--usd"]).output.strip()  # no ledger yet: nothing spent
+        '0.0000'
     """
     if wiki_dir is not None:
         if ledgers or sessions:
@@ -283,9 +337,24 @@ def usage(agent, answer):
     price for the model that they record. That is after $OPENINTERPRETABILITY_MODEL_ALIASES, so a
     proxied model is priced as the model that actually answered.
 
+    \f
     Args:
         agent: Subagent ID or path to its JSONL transcript.
         answer: Answer file written by the subagent.
+
+    Raises:
+        click.BadParameter: ``agent`` has no transcript.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> use = {"input_tokens": 10, "output_tokens": 5}
+        >>> row = {"type": "assistant", "message": {"id": "r1", "model": "m", "usage": use}}
+        >>> _ = (tmp / "agent-1.jsonl").write_text(json.dumps(row))
+        >>> _ = (tmp / "ev.hypothesis.json").write_text("{}")
+        >>> args = [str(tmp / "agent-1.jsonl"), "--answer", str(tmp / "ev.hypothesis.json")]
+        >>> CliRunner().invoke(usage, args).output.strip()
+        'm: 1 requests, 10 input (0 cache reads) + 5 output tokens. Wrote ...usage.json'
     """
     from openinterpretability.core.transcripts import find_transcript
 
@@ -332,6 +401,15 @@ def write_usage(
         transcript: The subagent's transcript.
         answer: The answer file that the subagent wrote.
         extra_transcripts: Earlier subagent transcripts from the same session to audit too.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> use = {"input_tokens": 10, "output_tokens": 5}
+        >>> row = {"type": "assistant", "message": {"id": "r1", "model": "m", "usage": use}}
+        >>> _ = (tmp / "agent-1.jsonl").write_text(json.dumps(row))
+        >>> _ = (tmp / "ev.hypothesis.json").write_text("{}")
+        >>> write_usage(tmp / "agent-1.jsonl", tmp / "ev.hypothesis.json")
+        m: 1 requests, 10 input (0 cache reads) + 5 output tokens. Wrote ...usage.json
     """
     from openinterpretability.core.costs import usage_path
     from openinterpretability.core.paths import PROBES_SUFFIX

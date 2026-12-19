@@ -1,0 +1,1 @@
+- Each public function of 8 more command modules has a doctest or an exemption with its reason, and its `Returns:` and `Raises:` sections. `--help` of these commands no longer prints the `Args:` section (#5479).
