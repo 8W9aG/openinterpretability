@@ -21,7 +21,7 @@ DEPLOY_PREPARE := project-deploy-prepare
 include labinacan.mk
 
 .PHONY: project-lint project-deploy-prepare perf check check-all stats maps analyses sample-run loop \
-	build-equality
+	build-equality equality-build
 
 # This project's checks inside `make lint`: the data files, the old package name, and the
 # record schema of the current protocol (schema/, #3291), and the stamp line of each registry
@@ -96,7 +96,9 @@ sample-run:
 # each unit page. A difference is a page that the cache kept after one of its inputs changed.
 # Both builds read one open-PR list (an empty one) and print no paper PDFs, because Chrome
 # writes the time into each PDF. Thus only the cache can make the two builds differ. The
-# comparison skips the Pagefind index: two runs on equal pages give other file names.
+# builds make no Pagefind index (equality-build, not build). Two runs on equal pages give
+# other index file names, so the index cannot be compared. Pagefind on the full site also
+# used all of the runner's memory and stopped the nightly job (#14882).
 # build-equality.yml runs this each night on the deploy's cache.
 EQUALITY_DIR := build/equality
 build-equality:
@@ -104,9 +106,9 @@ build-equality:
 	mkdir -p $(EQUALITY_DIR)
 	echo '[]' > $(EQUALITY_DIR)/pending.json
 	OPENINTERPRETABILITY_PENDING_FILE=$(EQUALITY_DIR)/pending.json $(MAKE) --no-print-directory \
-		build DIST_DIR=$(EQUALITY_DIR)/incremental BUILD_FLAGS=--no-paper-pdfs
+		equality-build DIST_DIR=$(EQUALITY_DIR)/incremental BUILD_FLAGS=--no-paper-pdfs
 	OPENINTERPRETABILITY_PENDING_FILE=$(EQUALITY_DIR)/pending.json $(MAKE) --no-print-directory \
-		build DIST_DIR=$(EQUALITY_DIR)/full BUILD_FLAGS="--no-paper-pdfs --full"
+		equality-build DIST_DIR=$(EQUALITY_DIR)/full BUILD_FLAGS="--no-paper-pdfs --full"
 	@if diff -rq -x pagefind $(EQUALITY_DIR)/incremental $(EQUALITY_DIR)/full > $(EQUALITY_DIR)/differ.txt; \
 	then \
 		echo "The incremental build equals the full build."; \
@@ -115,6 +117,12 @@ build-equality:
 		head -n 50 $(EQUALITY_DIR)/differ.txt; \
 		exit 1; \
 	fi
+
+# One build of build-equality: the pages and the stylesheet, as `make build` makes them, with
+# no Pagefind index.
+equality-build:
+	$(BUILD_COMMAND)
+	@$(MAKE) --no-print-directory css
 
 # Run experiments back to back with headless Claude Code; see scripts/experiment-loop.sh --help.
 loop:
