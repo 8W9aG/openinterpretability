@@ -187,9 +187,11 @@ build:
 css:
 	uv run python -m $(CSS_MODULE) --site $(DIST_DIR)
 
-# Pagefind (a locked dev dependency, so no Node is needed) indexes dist/ for search.
+# Pagefind (a locked dev dependency, so no Node is needed) indexes dist/ for search. It reads
+# a project's pagefind.yml from this folder. It goes through $(BUILD_WRAPPER) as the build
+# does, so in CI the memory cap stops it with a clear error and reports its peak.
 search-index:
-	uv run python -m pagefind --site $(DIST_DIR)
+	$(BUILD_WRAPPER) uv run python -m pagefind --site $(DIST_DIR)
 
 serve:
 	uv run python -m http.server --directory $(DIST_DIR) 8000

@@ -1,0 +1,12 @@
+# Pagefind reads this file from the working directory: `make search-index` runs from here.
+#
+# The search index leaves out the token views (#14885). These are the heatmaps
+# (`<span class="hm">`, heat.heat_html) and the tables of token values
+# (`<table class="vt">`, _experiment.html). Each one shows corpus text one token at a
+# time, and each value cell becomes a word of its own, such as "influenced0.000". On a
+# build of 26003 files, these views gave 1.58M of the index's words. Pagefind then used
+# 18.4 GB, more than the deploy's 16 GB runner, so the deploy stopped with Error 137.
+# With the views left out, it indexes the same 15946 pages, with 188k words and 4.2 GB.
+exclude_selectors:
+  - ".hm"
+  - ".vt"
