@@ -53,6 +53,10 @@ def verified_standings(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR):
 
     Yields:
         ``(layer, neuron_idx, pole, standing)`` for each VERIFIED pole.
+
+    Examples:
+        >>> list(verified_standings("m", getfixture("tmp_path")))
+        []
     """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.tree import build_tree
@@ -76,6 +80,13 @@ def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[i
     Args:
         model_name: Hugging Face model ID to filter VERIFIED standings by.
         wiki_dir: Registry folder that holds experiment records and errata.
+
+    Returns:
+        The VERIFIED poles of each layer that has one.
+
+    Examples:
+        >>> verified_poles("m", getfixture("tmp_path"))
+        {}
     """
     out: dict[int, set] = {}
     for layer, idx, side, _ in verified_standings(model_name, wiki_dir):
@@ -94,6 +105,20 @@ def windows(runner: NeuronHookRunner, texts: Sequence[str], count: int, tokens: 
         count: Number of windows in each of the fit and test splits.
         tokens: Exact token length taken from the start of each eligible document.
         seed: Random seed that shuffles eligible documents before splitting.
+
+    Returns:
+        The fit windows and the test windows, each as ``[count, tokens]`` token IDs.
+
+    Raises:
+        ValueError: Too few documents fill a window.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> lengths = lambda text: {"input_ids": [len(word) for word in text.split()]}
+        >>> runner = SimpleNamespace(tokenizer=lengths)
+        >>> fit, test = windows(runner, ["a bb ccc", "dd e", "f"], count=1, tokens=2, seed=0)
+        >>> sorted(fit.tolist() + test.tolist())
+        [[1, 2], [2, 1]]
     """
     ids = [runner.tokenizer(t)["input_ids"] for t in texts]
     starts = [row[:tokens] for row in ids if len(row) >= tokens]
@@ -112,6 +137,18 @@ def pole_means(runner: NeuronHookRunner, ids: torch.Tensor, layer: int, batch: i
         ids: Fit token windows of shape ``[windows, tokens]``.
         layer: Zero-based MLP layer index to measure.
         batch: Number of windows per forward pass.
+
+    Returns:
+        ``(m_pos, m_neg)``, each a ``[width]`` tensor.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> acts = torch.tensor([[[1.0, -2.0], [3.0, 0.0]]])
+        >>> runner = SimpleNamespace(layer_activations=lambda ids, layers: {0: acts})
+        >>> ids = torch.tensor([[5, 6]])
+        >>> pos, neg = pole_means(runner, ids, layer=0, batch=1)
+        >>> pos.tolist(), neg.tolist()
+        ([2.0, 0.0], [0.0, -1.0])
     """
     pos = neg = None
     for chunk in ids.split(batch):
@@ -131,6 +168,11 @@ def keep_masks(keep: set, width: int) -> tuple[torch.Tensor, torch.Tensor]:
 
     Returns:
         ``(keep_pos, keep_neg)``, each a ``[width]`` boolean tensor.
+
+    Examples:
+        >>> pos, neg = keep_masks({(1, "positive"), (0, "negative")}, width=2)
+        >>> pos.tolist(), neg.tolist()
+        ([False, True], [True, False])
     """
     keep_pos = torch.zeros(width, dtype=torch.bool)
     keep_neg = torch.zeros(width, dtype=torch.bool)
@@ -146,6 +188,14 @@ def keep_poles(means, keep: set, width: int):
         means: Pair ``(m_pos, m_neg)`` of per-neuron pole means from :func:`pole_means`.
         keep: Kept poles as ``{(neuron_idx, "positive" | "negative")}``.
         width: Number of MLP neurons in the layer.
+
+    Returns:
+        An intervention for ``NeuronHookRunner.run_with_interventions``.
+
+    Examples:
+        >>> means = torch.tensor([0.5, 0.5]), torch.tensor([0.0, 0.0])
+        >>> keep_poles(means, {(0, "positive")}, width=2)(torch.tensor([[3.0, 3.0]])).tolist()
+        [[3.0, 0.5]]
     """
     m_pos, m_neg = means
     keep_pos, keep_neg = keep_masks(keep, width)
@@ -175,6 +225,14 @@ def fit_rows(runner: NeuronHookRunner, ids: torch.Tensor, layer: int, batch: int
 
     Returns:
         A float32 tensor with one row for each token position of ``ids``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> acts = torch.tensor([[[1.0, -2.0], [3.0, 0.0]]])
+        >>> runner = SimpleNamespace(layer_activations=lambda ids, layers: {0: acts})
+        >>> ids = torch.tensor([[5, 6]])
+        >>> fit_rows(runner, ids, layer=0, batch=1).tolist()
+        [[1.0, -2.0], [3.0, 0.0]]
     """
     rows = [
         runner.layer_activations(chunk, [layer])[layer].float().flatten(0, -2).cpu()
@@ -197,6 +255,14 @@ def resample_poles(rows: torch.Tensor, keep: set, width: int, seed: int):
 
     Returns:
         An intervention for ``NeuronHookRunner.run_with_interventions``.
+
+    Examples:
+        The kept pole has its own value. The other neuron takes the only fit row's value:
+
+        >>> rows = torch.tensor([[7.0, 7.0]])
+        >>> intervene = resample_poles(rows, {(0, "positive")}, width=2, seed=0)
+        >>> intervene(torch.tensor([[3.0, 3.0]])).tolist()
+        [[3.0, 7.0]]
     """
     keep_pos, keep_neg = keep_masks(keep, width)
     generator = torch.Generator().manual_seed(seed)
@@ -226,6 +292,18 @@ def mean_loss(runner: NeuronHookRunner, ids: torch.Tensor, batch: int, intervent
         ids: Token windows of shape ``[windows, tokens]``.
         batch: Number of windows per forward pass.
         interventions: Optional mapping from layer index to intervention callable.
+
+    Returns:
+        The mean loss per predicted token, in nats.
+
+    Examples:
+        Equal logits over 4 tokens give a loss of log 4:
+
+        >>> from types import SimpleNamespace
+        >>> uniform = lambda inputs, interventions: torch.zeros(1, 3, 4)
+        >>> runner = SimpleNamespace(device="cpu", run_with_interventions=uniform)
+        >>> round(mean_loss(runner, torch.tensor([[0, 1, 2]]), batch=1), 4)
+        1.3863
     """
     total, count = 0.0, 0
     for chunk in ids.split(batch):
@@ -249,6 +327,13 @@ def random_poles(verified: set, width: int, seed: int) -> set:
         verified: VERIFIED poles to exclude and match in count.
         width: Number of MLP neurons in the layer.
         seed: Random seed for sampling the baseline poles.
+
+    Returns:
+        The drawn poles, as ``{(neuron_idx, pole)}``.
+
+    Examples:
+        >>> random_poles({(0, "positive")}, width=1, seed=0)
+        {(0, 'negative')}
     """
     others = [
         (i, p) for i in range(width) for p in ("positive", "negative") if (i, p) not in verified
@@ -263,6 +348,15 @@ def recovered(clean: float, ablated: float, kept: float) -> float | None:
         clean: Unablated mean next-token loss.
         ablated: Mean next-token loss with every pole in the layer ablated.
         kept: Mean next-token loss with the selected poles kept.
+
+    Returns:
+        The share, or ``None`` when the ablation does not raise the loss.
+
+    Examples:
+        >>> recovered(clean=2.0, ablated=4.0, kept=3.0)
+        0.5
+        >>> recovered(clean=2.0, ablated=1.0, kept=1.0) is None
+        True
     """
     rise = ablated - clean
     return None if rise <= 0 else (ablated - kept) / rise
@@ -290,6 +384,12 @@ def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch:
         draws: Number of random-pole baseline draws to average.
         ablation: Ablation method, ``"mean"`` or ``"resample"``.
         simulated: Optional ``[windows, tokens, width]`` simulated activations over ``test``.
+
+    Returns:
+        The row: the losses and the recovered shares by name.
+
+    Raises:
+        ValueError: ``ablation`` is not a known method.
     """
     width = runner.mlp_width(layer)
     if ablation == "mean":
