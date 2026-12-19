@@ -46,10 +46,11 @@ class Stub:
     """The parts of ``_Reproducer`` that a circuit check reads."""
 
     def __init__(self, runner, refusal=None):
-        self.runner, self.refusal, self.loads = runner, refusal, []
+        self.runner, self.refusal, self.loads, self.asked = runner, refusal, [], []
         self.tolerance = Tolerance()
 
     def model_refusal(self, model, revision):
+        self.asked.append((model, revision))
         return self.refusal
 
     def load(self, model, revision, dtype, attn):
@@ -64,19 +65,37 @@ def _edit(path: Path, change) -> Path:
     return path
 
 
+def _measures(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))["verdict"]["measures"]
+
+
 def test_an_unchanged_record_reproduces_in_float32(written, runner):
     stub = Stub(runner)
     assert check_path(stub, written) == ("REPRODUCED", [], [])
+    assert stub.asked == [("toy/model", None)]
     assert stub.loads == [("toy/model", None, "float32", None)]
 
 
-def test_an_edited_measure_fails(written, runner):
+def test_the_pinned_revision_is_checked_and_loaded(written, runner):
     def change(data):
-        data["verdict"]["measures"]["holdout_necessity"] += 0.05
+        data["hypothesis"]["model_revision"] = "abc123"
+
+    stub = Stub(runner)
+    assert check_path(stub, _edit(written, change)) == ("REPRODUCED", [], [])
+    assert stub.asked == [("toy/model", "abc123")]
+    assert stub.loads == [("toy/model", "abc123", "float32", None)]
+
+
+@pytest.mark.parametrize("name", ["holdout_faithfulness", "holdout_necessity"])
+def test_an_edited_measure_fails(written, runner, name):
+    true = _measures(written)[name]
+
+    def change(data):
+        data["verdict"]["measures"][name] = true + 0.05
 
     status, problems, _ = check_path(Stub(runner), _edit(written, change))
     assert status == "FAILED"
-    assert [p.split(":")[0] for p in problems] == ["holdout_necessity"]
+    assert problems == [f"{name}: recorded {true + 0.05}, reproduced {true}"]
 
 
 def test_an_invented_negative_task_measure_fails(written, runner):
@@ -89,15 +108,29 @@ def test_an_invented_negative_task_measure_fails(written, runner):
 
 
 def test_a_changed_status_and_gate_fail(written, runner):
+    data = json.loads(written.read_text(encoding="utf-8"))["verdict"]
+    status_was, gate_was = data["status"], data["gates"]["specificity"]
+    status_now = "VERIFIED" if status_was != "VERIFIED" else "REJECTED"
+
     def change(data):
-        verdict = data["verdict"]
-        verdict["status"] = "VERIFIED" if verdict["status"] != "VERIFIED" else "REJECTED"
-        verdict["gates"]["specificity"] = not verdict["gates"]["specificity"]
+        data["verdict"]["status"] = status_now
+        data["verdict"]["gates"]["specificity"] = not gate_was
 
     status, problems, _ = check_path(Stub(runner), _edit(written, change))
     assert status == "FAILED"
-    assert problems[0].startswith("status: recorded ")
-    assert problems[1].startswith("gate specificity: recorded ")
+    assert problems == [
+        f"status: recorded {status_now}, reproduced {status_was}",
+        f"gate specificity: recorded {not gate_was}, reproduced {gate_was}",
+    ]
+
+
+def test_a_gate_on_one_side_only_fails(written, runner):
+    def change(data):
+        data["verdict"]["gates"]["invented"] = True
+
+    status, problems, _ = check_path(Stub(runner), _edit(written, change))
+    assert status == "FAILED"
+    assert problems == ["gate invented: recorded True, reproduced None"]
 
 
 def test_another_circuit_protocol_fails_unmeasured(written, runner):
