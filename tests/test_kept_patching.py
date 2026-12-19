@@ -16,8 +16,14 @@ def _claim():
 
 
 def test_sources_keep_the_corrupted_prompt_first_and_drop_other_lengths_and_repeats():
-    probes = N(prompts=[N(prompt="a b", expect="kept"), N(prompt="g b", expect="changed"),
-                        N(prompt="f b", expect="kept"), N(prompt="d b", expect="kept")])
+    probes = N(
+        prompts=[
+            N(prompt="a b", expect="kept"),
+            N(prompt="g b", expect="changed"),
+            N(prompt="f b", expect="kept"),
+            N(prompt="d b", expect="kept"),
+        ]
+    )
     got = kp.sources(_claim(), probes, lambda t: len(t.split()))
     assert got == [("corrupted", "a c"), ("kept", "d b"), ("probe_kept", "f b")]
 

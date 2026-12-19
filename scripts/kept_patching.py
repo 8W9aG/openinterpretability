@@ -7,9 +7,9 @@ answer stays. Those are the claim's ``kept`` counterfactuals, and, as a second s
 reviewer's probes that expect ``kept``. Only prompts with the clean prompt's token count are
 used, because the patch copies activations position by position.
 
-For each VERIFIED answer record it writes one ``patch`` row per source prompt and unit set,
-with the change in the answer's log-probability in nats. Each row is the clean
-log-probability minus the patched one. It writes no registry record.
+For each VERIFIED answer record, it writes one ``patch`` row per source prompt and unit set.
+The row's change is the clean log-probability of the answer minus the patched one, in nats.
+The script writes no registry record.
 
     uv run python scripts/kept_patching.py --out papers/patching-condition-null/results.jsonl
 """
@@ -226,6 +226,10 @@ def main(records: Path, out: Path, corpus: Path, device: str) -> None:  # pragma
         s = summary(mine)
         click.echo(f"{i}/{len(found)} {path}: corrupted {s['corrupted']:.3f} nats, "
                    f"kept ratios {s['ratios']}", err=True)  # fmt: skip
+        for r in (r for r in mine if r["set"] == "route"):
+            above = null_rank(mine, r["prompt"])
+            click.echo(f"  {r['source']} {r['prompt']!r}: carry {carry(r)}, "
+                       f"above {above} of the random sets", err=True)  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
 
