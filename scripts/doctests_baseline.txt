@@ -2,10 +2,8 @@
 # #5356). The list only shrinks: when a file has every doctest, delete its line.
 openinterpretability/agents/reviewer.py
 openinterpretability/answer_review.py
-openinterpretability/benchmark.py
 openinterpretability/builder/charts.py
 openinterpretability/builder/circuit_units.py
-openinterpretability/builder/compiler.py
 openinterpretability/builder/explanation_figures.py
 openinterpretability/builder/explanation_pages.py
 openinterpretability/builder/standing.py
@@ -30,7 +28,6 @@ openinterpretability/harness/layer_major.py
 openinterpretability/harness/patcher.py
 openinterpretability/harness/scan.py
 openinterpretability/reproduce_explanation.py
-openinterpretability/signing.py
 openinterpretability/sisters.py
 openinterpretability/syntax.py
 openinterpretability/wordnet.py

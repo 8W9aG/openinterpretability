@@ -86,6 +86,16 @@ def load_records(audits_dir: Path) -> list[AuditRecord]:
 
     Args:
         audits_dir: Directory tree that holds JSON audit record files.
+
+    Returns:
+        The records, in path order.
+
+    Raises:
+        RegistryError: A file is not a valid record.
+
+    Examples:
+        >>> load_records(getfixture("tmp_path"))
+        []
     """
     records = []
     for path in sorted(Path(audits_dir).rglob("*.json")):
@@ -152,6 +162,9 @@ def compile_site(  # long-function: one line per build step, in the order they r
         concept_map: Shared concept map data from ``builder/concept_map_view.load_maps``.
         archive: Slim archive handle when ``records`` were loaded slim (``slim.py``).
         full: Render every unit page, though the page cache holds it (``build --full``).
+
+    Returns:
+        The report: what the build wrote.
     """
     rows, output_dir = wiring_rows or {}, Path(output_dir)
     report = BuildReport(output_dir, len(records), 0)

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import benchmark, cli_registry, crossref, draw_steps
+from openinterpretability import benchmark, benchmark_helpers, cli_registry, crossref, draw_steps
 from openinterpretability.core.identifiers import FeatureIdentifier, HeadIdentifier
 from openinterpretability.core.schemas import (
     AdversarialTestResult,
@@ -452,10 +452,10 @@ def test_benchmark_splits_freeze_io_scoring_and_summary(tmp_path, record, monkey
     assert us_empty["specificity"] is None and us_empty["sensitivity"] is None
 
     # summarize, _mean, _bootstrap: exact 6-decimal CIs, seed=0 vs 1, per_model.
-    assert benchmark._mean([0.0, 0.0, 1.0]) == round(1 / 3, 6)
+    assert benchmark_helpers._mean([0.0, 0.0, 1.0]) == round(1 / 3, 6)
     bvals = [1 / 7, 2 / 7, 3 / 11, 5 / 13, 7 / 17, 11 / 19, 13 / 17]
-    assert benchmark._bootstrap(bvals, seed=0) == [0.275179, 0.563167]
-    assert benchmark._bootstrap(bvals, seed=1) == [0.273323, 0.549961]
+    assert benchmark_helpers._bootstrap(bvals, seed=0) == [0.275179, 0.563167]
+    assert benchmark_helpers._bootstrap(bvals, seed=1) == [0.273323, 0.549961]
 
     u_a, u_b = frozen.units[0], frozen.units[2]
     units_7 = [replace(u_a, unit=f"u{i}") for i in range(6)] + [u_b]
