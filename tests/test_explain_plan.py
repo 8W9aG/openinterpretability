@@ -304,6 +304,11 @@ def test_the_reached_line():
         "against 5.0% for random units matched by kind and layer; explained share of "
         "|attribution| 42.0%."
     )
+    assert reached(0.42, 0.8, {"coverage": 0.3, "random": 0.05}) == (
+        "Reached: prompt coverage 30.0%, target 80%, "
+        "against 5.0% for random units matched by kind and layer; explained share of "
+        "|attribution| 42.0%."
+    )
     assert reached(0.0, 1.0, {"coverage": None}) == (
         "Reached: no prompt coverage, target 100%; explained share of |attribution| 0.0%."
     )

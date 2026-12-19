@@ -1,6 +1,7 @@
 """Audit option checks: superposition files and the unit the options name."""
 
 import json
+from pathlib import Path
 from typing import get_args
 
 import click
@@ -8,6 +9,7 @@ import pytest
 
 from openinterpretability.audit_options import (
     CHOSEN,
+    check_mock_review,
     mock_review_options,
     read_superposition,
     resolve_unit,
@@ -77,6 +79,19 @@ def test_options_imply_the_unit_when_none_is_given():
     assert resolve_unit(None, None, None, 2, None, None) == "head"
     assert resolve_unit(None, None, None, None, 4, "d") == "feature"
     assert resolve_unit(None, 5, "positive", None, None, None) == "neuron"
+
+
+def test_check_mock_review_rejects_mismatched_or_missing_evidence():
+    probes = (Path("round-1.probes.json"),)
+    with pytest.raises(
+        click.UsageError, match=r"^--mock-probes and --mock-reviewer-model go together\.$"
+    ):
+        check_mock_review(probes, None, Path("ev.json"))
+    with pytest.raises(
+        click.UsageError,
+        match=r"^--mock-probes and --mock-reviewer-model need --evidence and --hypothesis\.$",
+    ):
+        check_mock_review(probes, "external/test", None)
 
 
 def test_selection_option_matches_schema_and_accepts_random():

@@ -44,6 +44,14 @@ def check_takedowns(
         base_ref: Git ref to compare against, or ``None``.
         changes: List of ``(status, path)`` file changes on the branch.
         allowed_signers: Path to the allowed SSH signers file.
+
+    Examples:
+        >>> from openinterpretability.checks import CheckReport
+        >>> tmp = getfixture("tmp_path")
+        >>> report = CheckReport()
+        >>> check_takedowns(tmp, report, None, [], tmp / "allowed_signers")
+        >>> report.ok
+        True
     """
     path = path_of(wiki_dir)
     if any(p == path and status == "D" for status, p in changes):
@@ -62,6 +70,7 @@ def check_takedowns(
     for dup in sorted({i for i in ids if ids.count(i) > 1}):
         report.add(path, f"takedown id {dup!r} is used more than once")
     changed = changed_file(path, base_ref, changes)
+    # Check append-only history against base_ref only when this branch edited the file.
     if base_ref and changed:
         shown = subprocess.run(
             ["git", "show", f"{base_ref}:{path.as_posix()}"], capture_output=True, text=True
@@ -83,6 +92,13 @@ def page_redaction_ok(before: str, after: str, wiki_dir: Path) -> bool:
         before: Page text before the change, up to Discussion.
         after: Page text after the change, up to Discussion.
         wiki_dir: Directory holding the wiki and its takedown file.
+
+    Returns:
+        True when ``after`` differs from ``before`` solely by takedown redactions, else False.
+
+    Examples:
+        >>> page_redaction_ok("same text", "same text", getfixture("tmp_path"))
+        False
     """
     from labinacan.site.pii import REMOVED_TEXT
 

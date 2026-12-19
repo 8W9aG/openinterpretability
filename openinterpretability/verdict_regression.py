@@ -26,6 +26,14 @@ def recompute(record: AuditRecord):
 
     Args:
         record: Audit record with stored probe results, metrics, and review policy.
+
+    Returns:
+        A pair ``(metrics, status)``, or ``None`` when the record lacks verdict data.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> recompute(SimpleNamespace(verdict=None)) is None
+        True
     """
     verdict = record.verdict
     if verdict is None or verdict.metrics is None or verdict.policy is None:
@@ -54,10 +62,19 @@ def verdict_drift(record: AuditRecord) -> str | None:
 
     Args:
         record: Audit record whose stored verdict we check against current rules.
+
+    Returns:
+        A description of any drift from stored results, or ``None`` when none applies.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> verdict_drift(SimpleNamespace(verdict=None)) is None
+        True
     """
     verdict = record.verdict
     if verdict is None or verdict.policy is None:
         return None
+    # Skip older protocols because their decision rules differed (docs/PROTOCOL.md §6).
     if verdict.policy.protocol_version != PROTOCOL_VERSION:
         return None
     result = recompute(record)
