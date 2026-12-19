@@ -16,10 +16,11 @@ underscore, in modules outside a private (``_``) path.
 Ruff's DOC rules are left off. They need ``preview = true`` for the whole linter, and they
 treat properties and re-raises differently, so the two checks would block each other.
 
-The rule is ratcheted in, as ``check_docstring_args.py`` is. :data:`BASELINE` lists the
-functions that broke it when it was added, one ``path::Qualified.name`` a line. A function
-that breaks it and isn't listed fails. So does a listed function that now passes or no
-longer exists, so the list only shrinks.
+This repository has no baseline: every public function must pass (#5479). A repository made
+from the labinacan template can ratchet the rule in, as ``check_docstring_args.py`` is.
+:data:`BASELINE` then lists the functions that break it, one ``path::Qualified.name`` a
+line. A function that breaks it and isn't listed fails. So does a listed function that now
+passes or no longer exists, so the list only shrinks.
 
 Run with ``make lint``; CI runs it in the lint step. ``--write-baseline`` rewrites the list.
 """
