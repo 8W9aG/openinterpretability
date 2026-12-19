@@ -4,7 +4,7 @@
   "layer": 0,
   "index": 1334,
   "pole": "negative",
-  "rank": 121,
+  "rank": 221,
   "gain": 0.004,
   "issue": 13533,
   "note": "Alone, this unit brings all 50 sampled prompts to 80% on the patched model (#13533)",
