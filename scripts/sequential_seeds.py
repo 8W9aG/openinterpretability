@@ -312,6 +312,13 @@ def run_cell(cell: Cell, runner, run: dict) -> list[dict]:
     device, started = run["device"], run["started"]
 
     def measured(stage: int, task: str | None, extra: dict) -> dict:
+        """The row of the model as it is now.
+
+        Args:
+            stage: The stage's number in the cell.
+            task: The stage's data, or None at stage 0.
+            extra: The stage's training measures.
+        """
         tasks = {t.name: run["data"][t.name] for t in TASKS}
         row = {**extra, **seq.measure_stage(runner, tasks, run["arc"], device)}
         now = seq.columns(runner, run["batches"], run["layers"])
