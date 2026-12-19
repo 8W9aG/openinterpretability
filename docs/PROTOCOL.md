@@ -35,7 +35,7 @@ The registry's concepts, and how they nest. `openinterpretability/core/taxonomy.
 | Head | One attention head of a layer. A head has no sign, so it has no poles. | a layer | yes | re-measured by reproduce | `L5/H1` | In the registry: a mutual best match by strength over a shared corpus (`open-interpretability head-sisters`). |
 | Superposition | A feature that one layer spreads over several of its neurons. It is a direction within one layer, never across layers. | a layer | yes | re-measured by reproduce | `L2/S0123456789ab` | In the registry: the poles of another model that track it over a shared corpus (`open-interpretability superposition-sisters`). A superposition in another model is planned. |
 | Dictionary feature | A latent of a published sparse dictionary (an SAE or a transcoder) on one layer. It is a learned direction, the baseline for native neurons, and never counted with them. | a layer | yes | re-measured by reproduce | `L4/F12` | None planned: it is a baseline. |
-| Circuit | Units in several layers that work together: a cluster of the wiring graph between studied units. A task circuit traced by attribution is an analysis, not a registry circuit. | a model | yes | re-derived from its own stored measures | `C3` | In the registry: the units of another model that carry the circuit's task, found by attribution (`open-interpretability circuit-sisters`). |
+| Circuit | Units in several layers that work together: a cluster of the wiring graph between studied units. A task circuit traced by attribution is an analysis, not a registry circuit. | a model | yes | re-measured by reproduce | `C3` | In the registry: the units of another model that carry the circuit's task, found by attribution (`open-interpretability circuit-sisters`). |
 | Hub | A neuron or head that the wiring joins to many studied units. Circuits leave hubs out, and a hub has no experiments of its own. | a model | no | — | `L3/N7/HUB` | Through its center. |
 | Explanation | Why a model gives one answer to one prompt. It is written from the registry's evidence at three levels: a short form, a long form and the mechanism. A prompt is a page, and each explanation of it is an experiment. | a sub-unit of a model | no | re-measured by reproduce | `3f9a0c21b7e4` | — |
 | Experiment | One test of one hypothesis about one audited unit, with a verdict. | an audited unit | no | re-measured by reproduce | `20261019T050928Z` | A sister study tests a pole's explanation on its sister. |
@@ -191,7 +191,7 @@ A circuit experiment has its own rule, versioned apart from the rule above (`CIR
 | `beats_null` | > 95th percentile | The loss is larger than that of 95% of 64 random sets with the members' layers and kinds. |
 | `specificity` | ≥ 0.80 | On at least 80% of the other tasks, ablating the members loses less than 20% of the metric. |
 
-All three pass: **VERIFIED**. The first two pass and specificity fails: **NEEDS_REVISION**, because the members carry the task but other tasks too. Otherwise **REJECTED**. The gates come from the pilot (`docs/analyses/circuit-pilot.md`): a bare wiring cluster fails them, and the same cluster grown by attribution passes the first two. Records live in `wiki/circuits/<model>/<circuit id>/`, and `open-interpretability check` recomputes each verdict from its stored measures.
+All three pass: **VERIFIED**. The first two pass and specificity fails: **NEEDS_REVISION**, because the members carry the task but other tasks too. Otherwise **REJECTED**. The gates come from the pilot (`docs/analyses/circuit-pilot.md`): a bare wiring cluster fails them, and the same cluster grown by attribution passes the first two. Records live in `wiki/circuits/<model>/<circuit id>/`. `open-interpretability check` recomputes each verdict from its stored measures, and `open-interpretability reproduce` runs the review again and compares (#4314).
 
 ### Answer experiments
 
@@ -345,7 +345,7 @@ One answer can take several attempts. Each attempt is its own record, and its pr
 | Record kind | Path | How CI checks it |
 | --- | --- | --- |
 | Experiment | `wiki/experiments/` | Re-measured: `reproduce` runs the model again and compares. |
-| Circuit | `wiki/circuits/` | Re-derived: its stored measures must give its status. Nothing is re-run. |
+| Circuit | `wiki/circuits/` | Re-derived: its stored measures must give its status. Re-measured: `reproduce` runs its review again on its own hypothesis, probes and policy, in float32 at its pinned revision (#4314). The status and each gate must be the same, and each measure must agree within the tolerance, at a scale of 1. |
 | Answer | `wiki/answers/` | Re-derived: its stored measures must give its status. Nothing is re-run. |
 | Explanation | `wiki/explanations/` | Re-measured: `reproduce` runs the model again and compares (#4793). A record written before #4793 holds no inputs, so it is reported as not reproducible. |
 | Draw | `wiki/draws/` | Not checked. |
