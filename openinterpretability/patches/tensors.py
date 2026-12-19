@@ -115,13 +115,11 @@ def _remote(sha: str) -> bytes | None:
         The bytes, or None when neither place has them. The caller checks the hash.
     """
     from openinterpretability.core import evidence
+    from openinterpretability.core.hub_download import download
 
     try:
-        from huggingface_hub import hf_hub_download
-
-        local = hf_hub_download(evidence.EVIDENCE_REPO, blob_name(sha), repo_type="dataset")
-        return Path(local).read_bytes()
-    except Exception:  # noqa: BLE001 - offline, no dataset yet, or no such blob
+        return download(blob_name(sha))
+    except Exception:  # noqa: BLE001 - offline, rate limited, no dataset yet, or no such blob
         # A patch that merged a moment ago: its evidence branch holds the tensor until the
         # deploy uploads it.
         return evidence._from_branches(sha, None, name=blob_name(sha))
