@@ -12,6 +12,10 @@ It reads, and computes nothing that needs a model:
   measured again under today's protocol by ``scripts/native_vs_learned_reevaluate.py``.
 * ``docs/analyses/transcoder-baseline-coverage.jsonl``. It holds the share of each layer's
   MLP output that those units write, from ``scripts/native_vs_learned_coverage.py``.
+* ``docs/analyses/transcoder-baseline-qwen.jsonl``, the same two arms on Qwen2.5-0.5B
+  (#12943), and ``transcoder-baseline-qwen-coverage.jsonl``, their share of the MLP output.
+  Other agents reviewed them, after a mock review that allows one revision. So their rows
+  have kinds of their own, and no row compares them with another model's arms.
 * the transcoders' weights, for the number of latents per layer.
 
     uv run python scripts/native_vs_learned.py --out papers/native-vs-learned/results.jsonl
@@ -27,13 +31,19 @@ from pathlib import Path
 import click
 
 from openinterpretability.builder.learned_baseline import fisher_exact
+from openinterpretability.core import evidence
 
 TRANSCODER_ROWS = Path("docs/analyses/transcoder-baseline.jsonl")
 BASIS_ROWS = Path("docs/analyses/null-calibration-basis.jsonl")
 REEVALUATED_ROWS = Path("docs/analyses/transcoder-baseline-reevaluated.jsonl")
 COVERAGE_ROWS = Path("docs/analyses/transcoder-baseline-coverage.jsonl")
+QWEN_ROWS = Path("docs/analyses/transcoder-baseline-qwen.jsonl")
+QWEN_COVERAGE_ROWS = Path("docs/analyses/transcoder-baseline-qwen-coverage.jsonl")
 NEURONS_PER_LAYER = 3072  # GPT-2 small's MLP width
 GPT2_LAYERS = 12
+QWEN = "Qwen2.5-0.5B"
+QWEN_LAYERS = 24
+ARMS = ("latent", "positive_pole")
 AGENTS = ("proposer", "reviewer")
 
 
@@ -66,28 +76,29 @@ def share_row(arm: str, model: str, verified: int, units: int, note: str = "") -
     }  # fmt: skip
 
 
-def transcoder_shares(rows: list[dict]) -> list[dict]:
+def transcoder_shares(rows: list[dict], model: str = "GPT-2 small") -> list[dict]:
     """The latents (live, and with dead draws counted) and the positive poles.
 
     Args:
-        rows: Records loaded from ``transcoder-baseline.jsonl``.
+        rows: Records loaded from ``transcoder-baseline.jsonl``, or from another model's log.
+        model: Model name for the output rows.
     """
     live = [r for r in rows if r["arm"] == "latent" and r["outcome"] == "live"]
     dead = [r for r in rows if r["arm"] == "latent" and r["outcome"] == "dead"]
     poles = [r for r in rows if r["arm"] == "positive_pole"]
     kept = sum(r["verdict"] == "VERIFIED" for r in live)
     return [
-        share_row("transcoder latents", "GPT-2 small", kept, len(live), "latents that fired"),
+        share_row("transcoder latents", model, kept, len(live), "latents that fired"),
         share_row(
             "transcoder latents, dead draws counted",
-            "GPT-2 small",
+            model,
             kept,
             len(live) + len(dead),
             "a dead draw counts as not VERIFIED",
         ),  # fmt: skip
         share_row(
             "positive neuron poles",
-            "GPT-2 small",
+            model,
             sum(r["verdict"] == "VERIFIED" for r in poles),
             len(poles),
         ),  # fmt: skip
@@ -125,8 +136,66 @@ def reevaluated_shares(rows: list[dict], dead: int) -> list[dict]:
     return out
 
 
-def coverage(rows: list[dict], layers: int = GPT2_LAYERS) -> list[dict]:
-    """How much of GPT-2's MLP output each arm's 40 audits explain, from the coverage rows.
+def qwen_shares(rows: list[dict]) -> list[dict]:
+    """The two Qwen arms' shares VERIFIED, and the Fisher test between them.
+
+    Args:
+        rows: Draws loaded from ``transcoder-baseline-qwen.jsonl``.
+    """
+    shares = transcoder_shares(rows, QWEN)
+    live, counted, poles = ((s["verified"], s["units"]) for s in shares)
+    return [
+        *({**row, "kind": "qwen_share"} for row in shares),
+        {
+            "kind": "qwen_test",
+            "fisher_p_live": fisher_exact(*live, *poles),
+            "fisher_p_dead_counted": fisher_exact(*counted, *poles),
+        },
+    ]
+
+
+def explanation_scores(rows: list[dict], model: str) -> list[dict]:
+    """How well each arm's explanations pick out the windows where their units fire.
+
+    A unit with no active held-out window has nothing to detect. The judge can then score
+    1.0 by marking nothing, so such a unit counts in ``units`` but not in the medians.
+
+    Args:
+        rows: Draws with a ``record``, loaded from a draw log.
+        model: Model name for the output rows.
+    """
+    out = []
+    for arm in ARMS:
+        scores = []
+        for row in rows:
+            if row["arm"] == arm and "record" in row:
+                record = json.loads(Path(row["record"]).read_text(encoding="utf-8"))
+                # Only the verdict: the submission's evidence is another, larger download.
+                verdict = evidence.resolve({"verdict": record["verdict"]})["verdict"]
+                scores.append(verdict["explanation_scores"])
+        line = {
+            "kind": "explanation_scores", "arm": arm, "model": model, "units": len(scores),
+            "silent_units": sum(s["active_windows"] == 0 for s in scores),
+            "median_active_windows": statistics.median(s["active_windows"] for s in scores),
+        }  # fmt: skip
+        for test in ("detection", "fuzzing"):
+            values = [
+                s[test]["balanced_accuracy"]
+                for s in scores
+                if s[test] and s[test]["true_positive_rate"] is not None
+            ]
+            line[f"{test}_units"] = len(values)
+            line[f"{test}_median"] = round(statistics.median(values), 4) if values else None
+            line[f"{test}_at_chance"] = sum(v <= 0.5 for v in values)
+        out.append(line)
+    return out
+
+
+def coverage(
+    rows: list[dict], layers: int = GPT2_LAYERS, model: str = "GPT-2 small",
+    kind: str = "coverage",
+) -> list[dict]:  # fmt: skip
+    """How much of a model's MLP output each arm's 40 audits explain, from the coverage rows.
 
     A layer's share is additive, so the model's share is the mean of its layers' shares.
     A layer where an arm audited no unit adds 0. ``random_unit_share`` is what one unit
@@ -135,14 +204,16 @@ def coverage(rows: list[dict], layers: int = GPT2_LAYERS) -> list[dict]:
     Args:
         rows: Rows of ``transcoder-baseline-coverage.jsonl``.
         layers: The model's MLP layers.
+        model: Model name for the output rows.
+        kind: The output rows' kind.
     """
     out = []
-    for arm in ("latent", "positive_pole"):
+    for arm in ARMS:
         arm_layers = [r for r in rows if r["kind"] == "layer" and r["arm"] == arm]
         units = [r for r in rows if r["kind"] == "unit" and r["arm"] == arm]
         shares = [r["share"] for r in units if r["verified"]]
         out.append({
-            "kind": "coverage", "arm": arm, "model": "GPT-2 small",
+            "kind": kind, "arm": arm, "model": model,
             "audited": len(units), "verified": len(shares),
             "model_share_verified": round(sum(r["share_verified"] for r in arm_layers) / layers, 8),
             "model_fve_verified": round(sum(r["fve_verified"] for r in arm_layers) / layers, 8),
@@ -175,7 +246,7 @@ def prompt_sizes(rows: list[dict]) -> list[dict]:
         rows: Records loaded from ``transcoder-baseline.jsonl``.
     """
     out = []
-    for arm in ("latent", "positive_pole"):
+    for arm in ARMS:
         sizes: dict[str, list[int]] = {a: [] for a in AGENTS}
         for row in rows:
             if row["arm"] != arm or "record" not in row:
@@ -242,10 +313,14 @@ def main(out: Path) -> None:
     basis = [json.loads(line) for line in BASIS_ROWS.open(encoding="utf-8")]
     reevaluated = [json.loads(line) for line in REEVALUATED_ROWS.open(encoding="utf-8")]
     covered = [json.loads(line) for line in COVERAGE_ROWS.open(encoding="utf-8")]
+    qwen = [json.loads(line) for line in QWEN_ROWS.open(encoding="utf-8")]
+    qwen_covered = [json.loads(line) for line in QWEN_COVERAGE_ROWS.open(encoding="utf-8")]
     shares = transcoder_shares(transcoder) + basis_shares(basis)
     dead = sum(r["arm"] == "latent" and r["outcome"] == "dead" for r in transcoder)
     rows = [*shares, *reevaluated_shares(reevaluated, dead), *coverage(covered),
-            *prompt_sizes(transcoder), layer_budget(shares, latents_per_layer())]  # fmt: skip
+            *prompt_sizes(transcoder), layer_budget(shares, latents_per_layer()),
+            *qwen_shares(qwen), *explanation_scores(qwen, QWEN),
+            *coverage(qwen_covered, QWEN_LAYERS, QWEN, "qwen_coverage")]  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     for row in rows:
