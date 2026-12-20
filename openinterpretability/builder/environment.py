@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -30,6 +31,39 @@ from openinterpretability.planner import configured_licenses
 OWNED_PATHS = ("index.html", "about.html", "404.html", "learned-baseline.html", "models",
                "agents", "users", "neurons", "research", "posts", "data", "pagefind",
                "schema", "fixes")  # fmt: skip
+
+
+# The environment variable that names the file where the build writes its current phase.
+# scripts/capped.sh sets it, and keeps the peak memory of each phase (#4805).
+PHASE_FILE_VARIABLE = "CAPPED_PHASE_FILE"
+
+
+def mark_phase(name: str) -> None:
+    """Write ``name`` to the file that ``CAPPED_PHASE_FILE`` names, if it is set (#4805).
+
+    The write goes to a temporary file first, and then replaces the phase file. So a
+    reader never sees a part of the name.
+
+    Args:
+        name: The phase that starts now.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     path = Path(folder) / "phase"
+        ...     os.environ[PHASE_FILE_VARIABLE] = str(path)
+        ...     mark_phase("tree")
+        ...     del os.environ[PHASE_FILE_VARIABLE]
+        ...     mark_phase("index")  # with no variable, nothing is written
+        ...     path.read_text()
+        'tree\\n'
+    """
+    target = os.environ.get(PHASE_FILE_VARIABLE)
+    if not target:
+        return
+    partial = Path(f"{target}.partial")
+    partial.write_text(f"{name}\n")
+    os.replace(partial, target)
 
 
 @dataclass(frozen=True)
@@ -70,11 +104,13 @@ class BuildReport:
             >>> [(p.name, p.pages) for p in report.phases]
             [('index', 1)]
         """
+        mark_phase(name)  # for the peak memory of each phase in scripts/capped.sh (#4805)
         start, before = perf_counter(), len(self.pages)
         try:
             yield
         finally:
             self.phases.append(Phase(name, perf_counter() - start, len(self.pages) - before))
+            mark_phase(f"after {name}")
 
     def phase_table(self) -> str:
         """Return one line for each phase, slowest first: seconds, share of the total, pages.

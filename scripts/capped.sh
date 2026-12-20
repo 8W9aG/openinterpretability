@@ -57,14 +57,35 @@ cgroup=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)
 # keeps the largest "anon" (process memory) once a second. The kernel can move process
 # memory to swap, and then "anon" drops. So the sampler also keeps the largest sum of
 # "anon" and the swap in use, read in the same second (#4805).
+# The build writes its current phase to CAPPED_PHASE_FILE (builder.environment.mark_phase).
+# The sampler keeps the two peaks of each phase, in the order the phases start, one line
+# each: phase, process memory, process memory with swap, separated by tabs (#4805).
+export CAPPED_PHASE_FILE="$CAPPED_REPORT.phase"
+echo "before the first phase" > "$CAPPED_PHASE_FILE"
 (
   most=0 both=0
+  declare -A anon_of both_of
+  order=()
   while sleep 1; do
     anon=$(awk "/^anon /{print \$2}" "$cgroup/memory.stat" 2>/dev/null)
     swapped=$(cat "$cgroup/memory.swap.current" 2>/dev/null)
     sum=$(( ${anon:-0} + ${swapped:-0} ))
     if [ "${anon:-0}" -gt "$most" ]; then most=$anon; echo "$most" > "$CAPPED_REPORT.anon"; fi
     if [ "$sum" -gt "$both" ]; then both=$sum; echo "$both" > "$CAPPED_REPORT.both"; fi
+    phase=$(cat "$CAPPED_PHASE_FILE" 2>/dev/null)
+    phase=${phase:-unknown}
+    if [ -z "${anon_of[$phase]+set}" ]; then
+      order+=("$phase") anon_of[$phase]=0 both_of[$phase]=0
+    fi
+    changed=
+    if [ "${anon:-0}" -gt "${anon_of[$phase]}" ]; then anon_of[$phase]=$anon changed=1; fi
+    if [ "$sum" -gt "${both_of[$phase]}" ]; then both_of[$phase]=$sum changed=1; fi
+    if [ -n "$changed" ]; then
+      for p in "${order[@]}"; do
+        printf "%s\t%s\t%s\n" "$p" "${anon_of[$p]}" "${both_of[$p]}"
+      done > "$CAPPED_REPORT.phases.partial"
+      mv "$CAPPED_REPORT.phases.partial" "$CAPPED_REPORT.phases"
+    fi
   done
 ) &
 sampler=$!
@@ -88,7 +109,8 @@ sudo systemd-run --scope --quiet "${limits[@]}" \
 status=$?
 
 read -r inner_status peak kills swap total both < "$report" 2>/dev/null || true
-rm -f "$report" "$report.anon" "$report.both" "$envfile"
+phases=$(cat "$report.phases" 2>/dev/null)
+rm -f "$report" "$report".* "$envfile"
 gib() { awk -v b="$1" 'BEGIN { printf "%.1f GiB", b / 1073741824 }'; }
 summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
 
@@ -108,6 +130,16 @@ if [ "${swap:-0}" -gt 0 ]; then
 fi
 echo "$line"
 summary "$line"
+# The peak of each phase of the build, so a memory cut can aim at the phase that holds
+# the peak (#4805). Only a command that writes CAPPED_PHASE_FILE has more than one phase.
+if [ -n "$phases" ]; then
+  echo "Peak memory of each phase (process memory, then with swap), in the order they ran:"
+  summary $'\n| Phase | Peak memory | Peak memory with swap |\n|---|---|---|'
+  while IFS=$'\t' read -r name anon sum; do
+    printf '  %s  %s  %s\n' "$(gib "$anon")" "$(gib "$sum")" "$name"
+    summary "| $name | $(gib "$anon") | $(gib "$sum") |"
+  done <<< "$phases"
+fi
 if [ "${kills:-0}" -gt 0 ]; then
   echo "::error::The command ran out of memory: it went above its $cap cap, and the kernel killed $kills process(es)."
   summary "**Out of memory:** the command went above its $cap cap."

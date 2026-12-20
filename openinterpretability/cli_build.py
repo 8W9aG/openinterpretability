@@ -54,13 +54,16 @@ def _load(wiki_dir: Path):
         wiki_dir: Path to the experiment archive directory.
     """
     from openinterpretability.builder.build_archive import BuildArchive, archived_units
+    from openinterpretability.builder.environment import mark_phase
     from openinterpretability.builder.wiki import load_archive_paths
     from openinterpretability.core.errata import load_errata
     from openinterpretability.planner_states import states_of
 
+    mark_phase("load records")  # for the peak memory of each phase (scripts/capped.sh, #4805)
     start = perf_counter()
     archive = BuildArchive(load_errata(wiki_dir), archived_units(wiki_dir))
     pairs = load_archive_paths(wiki_dir, keep=archive)
+    mark_phase("load the other inputs")
     inputs = _wiki_inputs(wiki_dir, states_of(pairs, archive.errata))
     return archive, [record for _, record in pairs], inputs, perf_counter() - start
 
