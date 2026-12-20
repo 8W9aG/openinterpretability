@@ -49,11 +49,11 @@ def run_command(benchmark_name, model_name, patch_ref, wiki_dir, device, dtype) 
     Examples:
         >>> from click.testing import CliRunner
         >>> result = CliRunner().invoke(run_command, ["--benchmark", "other", "--model", "m"])
-        >>> "'other' is not 'lambada-openai'" in result.output
+        >>> "'other' is not one of 'arc-easy', 'lambada-openai'" in result.output
         True
     """
     from openinterpretability.capability.needed import pin
-    from openinterpretability.capability.run import encode, progress_lines, read_items, score_items
+    from openinterpretability.capability.run import read_items, score_items
     from openinterpretability.core.capability_records import from_results, write
     from openinterpretability.core.fix_records import now
     from openinterpretability.harness.environment import run_environment
@@ -67,12 +67,11 @@ def run_command(benchmark_name, model_name, patch_ref, wiki_dir, device, dtype) 
         target = resolve(patch_ref, wiki_dir, model_name) if patch_ref else None
     except PatchError as error:
         raise click.UsageError(str(error)) from error
-    pairs = read_items(benchmark)  # before the model loads, which can take minutes
+    items = read_items(benchmark)  # before the model loads, which can take minutes
     runner = _load_runner(model_name, device, dtype)
-    items = [encode(runner.tokenizer, context, word) for context, word in pairs]
-    progress = progress_lines(items, lambda line: click.echo(line, err=True))
     with patched(runner.model, target) as model:
-        results = score_items(model, items, progress)
+        results = score_items(model, runner.tokenizer, benchmark, items,
+                              lambda line: click.echo(line, err=True))  # fmt: skip
     record = from_results(pin(benchmark), model_name, target and target.patch.id, results,
                           run_environment(runner), now())  # fmt: skip
     path = write(wiki_dir, record)

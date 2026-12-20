@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 import torch
 
+from openinterpretability.capability.definitions import ARC_EASY, arc_prompt
 from openinterpretability.harness.attention_kernels import exact_attention_grads
 
 TEMPLATE = "### Instruction:\n{instruction}\n\n### Input:\n{input}\n\n### Response:\n"
@@ -52,9 +53,8 @@ TASKS = (
          "main/train-00000-of-00001.parquet", "main/test-00000-of-00001.parquet",
          ("question", "answer"), "Solve the maths problem. End with the answer after ####."),
 )  # fmt: skip
-ARC = Task("arc_easy", "allenai/ai2_arc", "210d026faf9955653af8916fad021475a3f00453", "",
-           "ARC-Easy/test-00000-of-00001.parquet", ("question", "choices", "answerKey"),
-           "")  # fmt: skip
+ARC = Task("arc_easy", ARC_EASY.repo, ARC_EASY.revision, "", ARC_EASY.file,
+           ("question", "choices", "answerKey"), "")  # fmt: skip
 
 
 def pair(task: Task, row: dict) -> tuple[str, str]:
@@ -317,22 +317,6 @@ def stage_kl(before, after, tokenizer, pairs: list[tuple[str, str]], device: str
         q, _, _ = response_log_probs(after, *batch_rows, device)
         total, count = total + float((p.exp() * (p - q)).sum()), count + len(p)
     return total / max(count, 1)
-
-
-def arc_prompt(question: str) -> str:
-    """The zero-shot prompt of one ARC question.
-
-    Args:
-        question: The question's text.
-
-    Returns:
-        The prompt.
-
-    Examples:
-        >>> arc_prompt("Why?")
-        'Question: Why?\\nAnswer:'
-    """
-    return f"Question: {question.strip()}\nAnswer:"
 
 
 @torch.no_grad()

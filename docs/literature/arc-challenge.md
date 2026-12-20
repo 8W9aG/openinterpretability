@@ -4,7 +4,7 @@
 
 **Mismatch.** The licence is unclear. The Hugging Face copy, `allenai/ai2_arc`, gives `cc-by-sa-4.0` in its card's header at commit `210d026faf9955653af8916fad021475a3f00453`. The same card's *Licensing Information* section says "More Information Needed". The paper says that its largest source, an anonymous partner that it calls "Mercury", gave its questions "for non-commercial research purposes". Mercury's questions are 5,128 of the 7,787 in Appendix A's Table 7.
 
-**Status.** Used. `openinterpretability/interference/tuning.py` reads the ARC-Easy test split as its general benchmark, and `papers/sequential-tuning/` (#5125) reports it.
+**Status.** Used. `openinterpretability/interference/tuning.py` reads the ARC-Easy test split as its general benchmark, and `papers/sequential-tuning/` (#5125) reports it. It is also the site's second capability benchmark ([`capability-benchmarks.md`](../capability-benchmarks.md), #15105).
 
 **Read.** On 2026-11-26 a `web-fetch` subagent read the abstract page and the HTML of version 1 for this page's author, a model (Claude Opus 5.5). It read the text in two passes, the second from where the first stopped. It had the source's text for every section, Tables 1 to 7 and Appendices A and B. The tool allows only short verbatim quotes, so much of that text came back paraphrased. It did not see Figures 1 and 2, only their captions.
 
