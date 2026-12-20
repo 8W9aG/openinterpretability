@@ -132,6 +132,21 @@ def test_equal_corpus_sources_are_one_object(wiki_dir):
     assert one.submission.provenance.corpus_source is not two.submission.provenance.corpus_source
 
 
+def test_different_corpus_sources_stay_apart(record, tmp_path):
+    archive = BuildArchive([], set())
+    held = []
+    for idx, seed in ((7, 0), (8, 1)):
+        r = _record(record, idx, 0)
+        source = r.submission.provenance.corpus_source.model_copy(update={"seed": seed})
+        provenance = r.submission.provenance.model_copy(update={"corpus_source": source})
+        r = r.model_copy(update={"submission": r.submission.model_copy(
+            update={"provenance": provenance})})  # fmt: skip
+        one = archive(tmp_path / f"{idx}.json", r)
+        archive.settle(one)
+        held.append(one.submission.provenance.corpus_source)
+    assert [s.seed for s in held] == [0, 1] and len(archive.sources) == 2
+
+
 def test_a_record_held_in_full_keeps_every_edge(wiki_dir, record):
     archive = BuildArchive([editing(_record(record, 7, 0))], set())
     records = _load(wiki_dir, archive)
