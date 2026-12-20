@@ -19,6 +19,23 @@ def model_href(slug: str) -> str:
     return f"models/{slug}/index.html"
 
 
+def patch_href(slug: str, patch_id: str) -> str:
+    """The page of one patch of the model (#15079).
+
+    Args:
+        slug: URL-safe slug of the base model.
+        patch_id: The patch's full id.
+
+    Returns:
+        The page's path from the site's root.
+
+    Examples:
+        >>> patch_href("org--m", "abc123")
+        'patches/org--m/abc123.html'
+    """
+    return f"patches/{slug}/{patch_id}.html"
+
+
 def circuits_href(slug: str) -> str:
     """The model's circuits page.
 

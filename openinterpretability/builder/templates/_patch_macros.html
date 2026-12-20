@@ -1,0 +1,132 @@
+{# The parts of a patch's page (#15079). A fix's page shares the interference and use parts. #}
+{% from "_macros.html" import chart %}
+
+{# The colours only repeat the kind: each kind also has its own sign, shape and outline. #}
+{% set kind_boxes = {
+  "added": "fill-sky-100 stroke-sky-700 dark:fill-sky-950 dark:stroke-sky-400",
+  "edited": "fill-white stroke-amber-700 dark:fill-slate-950 dark:stroke-amber-400",
+  "removed": "fill-white stroke-slate-600 dark:fill-slate-950 dark:stroke-slate-300",
+  "gate": "fill-white stroke-slate-500 dark:fill-slate-950 dark:stroke-slate-400",
+  "unknown": "fill-white stroke-slate-600 dark:fill-slate-950 dark:stroke-slate-300"} %}
+{% set kind_marks = {
+  "edited": "fill-amber-700 dark:fill-amber-400",
+  "removed": "fill-none stroke-slate-600 dark:stroke-slate-300"} %}
+{% set kind_widths = {"added": 1, "edited": 3, "removed": 2, "gate": 1, "unknown": 2} %}
+{% set kind_dashes = {"removed": "7 4", "unknown": "2 3"} %}
+{% set kind_words = {"added": "added", "edited": "edited: a thick outline, with its changed units marked", "removed": "removed: a dashed outline", "gate": "a gate, with a line to what it controls", "unknown": "an operation that this page can't draw: a dotted outline"} %}
+
+{# One unit's mark in a box: a filled cell is changed, and an empty cell is not. #}
+{% macro unit_mark(box, m, y) -%}
+<rect x="{{ box.x + m.x }}" y="{{ y }}" width="{{ m.width }}" height="12" class="{{ kind_marks[m.kind] if m.kind else 'fill-none stroke-slate-400 dark:stroke-slate-600' }}"{% if m.kind == "removed" %} stroke-width="2" stroke-dasharray="3 2"{% endif %}><title>{{ m.label }}{% if m.kind %}: {{ m.kind }}{% else %}: not changed{% endif %}</title></rect>
+{%- endmacro %}
+
+{# The diagram of one section (builder/patch_diagram.py). The table below it says the same in text. #}
+{% macro patch_diagram(section, root) -%}
+{% set d = section.diagram %}
+<figure class="mt-3" data-pagefind-ignore data-patch-diagram="{{ section.key }}">
+{% set label %}{{ section.title }}, on the model's layers from the input to the output: {{ section.tally }}. The table below has the same changes as text.{% endset %}
+{% call chart(d.width, d.height, section.title, label, role="group") %}
+  <line x1="{{ (d.left + d.right) / 2 }}" y1="16" x2="{{ (d.left + d.right) / 2 }}" y2="{{ d.height - 16 }}" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="2"/>
+  {% for row in d.rows %}
+  {% if row.shape == "layer" %}
+  <text x="0" y="{{ row.y + 16 }}" class="fill-slate-600 dark:fill-slate-400" font-size="12">{{ row.label }}</text>
+  {% for box in row.boxes %}
+  <rect x="{{ box.x }}" y="{{ row.y }}" width="{{ box.width }}" height="{{ row.height }}" rx="4" class="{{ kind_boxes[box.kind] if box.kind else 'fill-white stroke-slate-300 dark:fill-slate-950 dark:stroke-slate-700' }}" stroke-width="{{ kind_widths[box.kind] if box.kind else 1 }}"{% if box.kind in kind_dashes %} stroke-dasharray="{{ kind_dashes[box.kind] }}"{% endif %}/>
+  <text x="{{ box.x + 8 }}" y="{{ row.y + 16 }}" class="{{ 'fill-slate-800 dark:fill-slate-200' if box.kind else 'fill-slate-500' }}" font-size="12">{{ box.title }}</text>
+  {% for m in box.marks %}{% if m.href %}<a href="{{ root }}{{ m.href }}" tabindex="-1" aria-label="{{ m.label }} of layer {{ row.label }}">{{ unit_mark(box, m, row.y + 21) }}</a>{% else %}{{ unit_mark(box, m, row.y + 21) }}{% endif %}
+  {% endfor %}
+  {% for line in box.lines %}<text x="{{ box.x + 8 }}" y="{{ row.y + box.text_y + 14 + 16 * loop.index0 }}" class="fill-slate-800 dark:fill-slate-200" font-size="12">{{ line }}</text>
+  {% endfor %}
+  {% endfor %}
+  {% elif row.shape == "bar" %}
+  <g><title>{{ row.title }}</title>
+  <rect x="{{ d.left }}" y="{{ row.y }}" width="{{ d.right - d.left }}" height="{{ row.height }}" rx="4" class="{{ kind_boxes[row.kind] }}" stroke-width="{{ kind_widths[row.kind] }}"{% if row.kind in kind_dashes %} stroke-dasharray="{{ kind_dashes[row.kind] }}"{% endif %}/>
+  {% if row.kind == "added" %}<rect x="{{ d.left }}" y="{{ row.y }}" width="5" height="{{ row.height }}" class="fill-sky-700 dark:fill-sky-400"/>{% endif %}
+  {% for line in row.lines %}<text x="{{ d.left + 12 }}" y="{{ row.y + 17 + 16 * loop.index0 }}" class="{{ 'fill-slate-800 dark:fill-slate-200' if loop.first else 'fill-slate-600 dark:fill-slate-400' }}" font-size="12">{{ line }}</text>
+  {% endfor %}
+  {% if row.kind == "gate" %}<path d="M{{ d.right - 9 }},{{ row.middle }}l9,-9l9,9l-9,9z" class="fill-white stroke-slate-700 dark:fill-slate-950 dark:stroke-slate-300" stroke-width="2"/>{% endif %}
+  </g>
+  {% else %}
+  <rect x="{{ (d.left + d.right) / 2 - 80 }}" y="{{ row.y }}" width="160" height="{{ row.height }}" class="fill-white dark:fill-slate-950"/>
+  <text x="{{ (d.left + d.right) / 2 }}" y="{{ row.y + 12 }}" text-anchor="middle" class="fill-slate-600 dark:fill-slate-400" font-size="12">{{ row.text }}</text>
+  {% endif %}
+  {% endfor %}
+  {% for link in d.links %}
+  <g class="fill-none stroke-slate-700 dark:stroke-slate-300" stroke-width="1.5"><title>{{ link.title }}</title><path d="{{ link.path }}"/><path d="{{ link.tip }}"/></g>
+  {% endfor %}
+{% endcall %}
+<figcaption class="mt-2 text-xs text-slate-500">{% for kind, sign in d.kinds %}<span class="mr-3 inline-block"><span class="font-mono" aria-hidden="true">{{ sign }}</span> {{ kind_words[kind] }}</span>{% endfor %}</figcaption>
+</figure>
+{%- endmacro %}
+
+{# The heads or neurons of one change, the largest change first, each with the size of its change. #}
+{% macro unit_list(change, root) -%}
+{% for u in change.units | sort(attribute="index") | sort(attribute="size", reverse=true) if u.size is not none %}<li>{% if u.href %}<a class="underline" href="{{ root }}{{ u.href }}">{{ u.label }}</a>{% else %}{{ u.label }}{% endif %} {{ u.size | num(3) }}</li>
+{% else %}{% for u in change.units %}<li>{% if u.href %}<a class="underline" href="{{ root }}{{ u.href }}">{{ u.label }}</a>{% else %}{{ u.label }}{% endif %}</li>{% endfor %}{% endfor %}
+{%- endmacro %}
+
+{% macro op_table(section, root, names, listed_units) -%}
+<div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800" tabindex="0" role="region" aria-label="{{ section.title }}, as a table">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Kind</th><th class="px-3 py-2">What</th><th class="px-3 py-2">Where</th><th class="px-3 py-2">Units, with the size of each change</th><th class="px-3 py-2">Gate</th>{% if names %}<th class="px-3 py-2">From</th>{% endif %}</tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for c in section.changes %}
+<tr class="align-top">
+  <td class="whitespace-nowrap px-3 py-2">{{ c.kind }}{% if c.inherited %}<div class="text-xs text-slate-500">already in the parent</div>{% endif %}</td>
+  <td class="px-3 py-2">{{ c.what }}<div class="font-mono text-xs text-slate-500">{{ c.type }} · {{ c.op_id }}</div></td>
+  <td class="px-3 py-2 font-mono text-xs">{{ c.where or "—" }}</td>
+  <td class="px-3 py-2 text-xs">{% if c.unresolved %}units not resolved{% elif c.units %}{% if c.count %}<div>{{ c.count }}{% if c.touched != c.units | length %}; {{ c.touched | thousands }} changed at all{% endif %}</div>{% endif %}
+    {% if c.units | length > listed_units %}<details class="mt-1"><summary class="cursor-pointer underline">All {{ c.units | length | thousands }} units</summary><ul class="mt-1 max-h-64 overflow-y-auto font-mono" tabindex="0" aria-label="Units of {{ c.op_id }}">{{ unit_list(c, root) }}</ul></details>{% else %}<ul class="mt-1 font-mono">{{ unit_list(c, root) }}</ul>{% endif %}{% else %}—{% endif %}</td>
+  <td class="px-3 py-2 font-mono text-xs">{% if c.gate %}{{ c.gate.partition(":")[2] }}{% elif c.children %}combines {% for g in c.children %}{{ g.partition(":")[2] }}{{ ", " if not loop.last }}{% endfor %}{% else %}none{% endif %}</td>
+  {% if names %}<td class="px-3 py-2 text-xs">{% for s in c.sources %}{{ names.get(s, "this merge") }}{{ " and " if not loop.last }}{% endfor %}</td>{% endif %}
+</tr>
+{% else %}
+<tr><td class="px-3 py-2 text-slate-500" colspan="{{ 6 if names else 5 }}">This patch changes nothing.</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
+
+{# The plain values of an interference summary. #}
+{% macro interference_values(scalars) -%}
+<dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+  {% for k, v in scalars %}<div class="flex justify-between gap-4"><dt class="font-mono text-xs text-slate-500">{{ k }}</dt><dd class="font-mono tabular-nums">{{ v | num(4) if v is float else v }}</dd></div>{% endfor %}
+</dl>
+{%- endmacro %}
+
+{# How to export a patch and how to load it. #}
+{% macro use_patch(patch_id, model_name) -%}
+<p class="mt-2 text-sm">Its tensors are in the public evidence dataset, and the command downloads them by hash. To write the patched weights in the Hugging Face format:</p>
+<pre class="mt-2 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-900"><code>uv run open-interpretability patch export {{ patch_id[:12] }} --model {{ model_name }} --out fixed-model</code></pre>
+<p class="mt-2 text-sm">Then <code class="font-mono">AutoModelForCausalLM.from_pretrained("fixed-model")</code> loads the fixed model. Only weight ops can go into weights. For a patch with other ops, load the base model with the patch applied by hooks:</p>
+<pre class="mt-2 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-900"><code>from openinterpretability.patches.export import load_patched
+
+with load_patched("{{ patch_id[:12] }}", "{{ model_name }}") as model:
+    logits = model(input_ids=ids).logits</code></pre>
+{%- endmacro %}
+
+{# The table of one model's patches: the patches index and the model's page use it. #}
+{% macro patch_rows(views, patches, root) -%}
+<div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800" tabindex="0" role="region" aria-label="Patches">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Patch</th><th class="px-3 py-2">Setting</th><th class="px-3 py-2">Changes to the base model</th><th class="px-3 py-2">Builds on</th><th class="px-3 py-2">Verdict</th><th class="px-3 py-2 text-right">Fixes that chose it</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for v in views %}
+<tr class="align-top">
+  <td class="px-3 py-2 font-mono text-xs"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}{{ v.href }}">{{ v.short }}</a></td>
+  <td class="px-3 py-2 font-mono text-xs [overflow-wrap:anywhere]">{{ v.arm or "not recorded" }}</td>
+  <td class="px-3 py-2 text-xs">{{ patches.sections(v)[-1].tally }}</td>
+  <td class="px-3 py-2 text-xs">{% for p in v.patch.parents %}<span class="font-mono">{{ p[:12] }}</span>{{ " and " if not loop.last }}{% else %}the base model{% endfor %}</td>
+  <td class="px-3 py-2 text-xs">{{ v.patch.evidence.get("verdict") or "no verdict yet" }}</td>
+  <td class="px-3 py-2 text-right tabular-nums">{{ patches.uses(v) | length }}</td>
+</tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}

@@ -7,7 +7,7 @@
 {% block content %}
 <nav class="mb-4 text-xs text-slate-500"><a class="underline" href="{{ root }}index.html">Registry</a> / Fixes</nav>
 <h1 class="text-2xl font-semibold">Fixes</h1>
-<p class="mt-2 text-sm text-slate-600 dark:text-slate-400">A fix repairs one family of failures of a model with a patch. <code class="font-mono">open-interpretability fix plan</code> fits a ladder of patches. Then it measures how many unseen failures each one fixes (generality) and how much each one changes the model on ordinary text (interference), and chooses one. A fix is a draft until each unit in its footprint is studied and kept. Then it is fixed.</p>
+<p class="mt-2 text-sm text-slate-600 dark:text-slate-400">A fix repairs one family of failures of a model with a patch. <code class="font-mono">open-interpretability fix plan</code> fits a ladder of patches. Then it measures how many unseen failures each one fixes (generality) and how much each one changes the model on ordinary text (interference), and chooses one. A fix is a draft until each unit in its footprint is studied and kept. Then it is fixed.{% if patches is defined and patches.views %} Each fix links to its <a class="underline" href="{{ root }}patches/index.html">patch</a>.{% endif %}</p>
 {% for model_name, fixes in groups.items() %}
 <h2 class="mb-2 mt-8 text-lg font-semibold"><span class="font-mono">{{ model_name }}</span></h2>
 {{ fix_rows(fixes, root) }}

@@ -49,6 +49,7 @@ from openinterpretability.builder.model_facts import ModelFacts, model_page_extr
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
 from openinterpretability.builder.parquet_export import export_draws
+from openinterpretability.builder.patch_pages import PatchSet, layers_of, render_patches
 from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.pole_scans import pole_scans
 from openinterpretability.builder.recent import recent_experiments
@@ -136,6 +137,7 @@ def compile_site(  # long-function: one line per build step, in the order they r
     pending: Sequence = (),
     explanations: Sequence = (),  # builder/explanation_pages.load_views
     fixes: Sequence = (),  # builder/fix_pages.load_fixes
+    patches: Sequence = (),  # builder/patch_pages.load_patches
     scores: Scores | None = None,  # core/capability_records.load_scores
     circuits: dict | None = None,  # builder/circuit_units.load_circuit_data
     concept_map: dict | None = None,  # builder/concept_map_view.load_maps
@@ -166,6 +168,7 @@ def compile_site(  # long-function: one line per build step, in the order they r
         pending: Open experiment PR rows from ``builder/pending.py``.
         explanations: Prompt explanation views from ``builder/explanation_pages.load_views``.
         fixes: Fix views from ``builder/fix_pages.load_fixes`` (#13182).
+        patches: Patch views from ``builder/patch_pages.load_patches`` (#15079).
         scores: Capability scores from ``core.capability_records.load_scores`` (#15061).
         circuits: Per-model circuit data from ``builder/circuit_units.load_circuit_data``.
         concept_map: Shared concept map data from ``builder/concept_map_view.load_maps``.
@@ -209,6 +212,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
         common = _site_context(site_title, corpus_sources, experiments, shown_pending)
         common |= model_page_extras(coverage_rows or {}, explanations, circuits or {}, concept_map)
         common["fixes_by_model"] = fix_by_model(list(fixes))  # each model page's Fixes (#13526)
+        layers = layers_of(model_facts or {})
+        common["patches"] = PatchSet(patches, fixes, studied, layers)  # #15079
         common["capability"] = CapabilityView(scores or Scores(()), fixes)  # #15061
     render = Renderer(_environment(pieces.grid_scale(models)), output_dir, common, report, jobs)
     folder = cache_dir()  # the unit pages of earlier builds (builder/page_cache.py)
@@ -229,6 +234,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
     with phase("benchmark pages"):
         pages = {r["name"]: r["href"] for r in model_rows}
         render_benchmarks(render, common["capability"], pages)
+    with phase("patch pages"):
+        render_patches(render, common["patches"], pages)
     with phase("agents and users"):
         agents = _render_agents(render, experiments, output_dir, report)
     with phase("index"):

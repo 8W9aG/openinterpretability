@@ -70,9 +70,8 @@ def check_patch_units(wiki_dir: Path, report, scope: set[Path] | None = None) ->
     if not root.exists():
         return
     for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        if scope is None or path in scope:
-            if problem := units_problem(wiki_dir, path):
-                report.add(path, problem)
+        if (scope is None or path in scope) and (problem := units_problem(wiki_dir, path)):
+            report.add(path, problem)
     for path in sorted(patches_dir(wiki_dir).glob("*/*.json")):
         slug = path.parent.name
         if not units_path(wiki_dir, slug, path.stem).exists():

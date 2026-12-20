@@ -80,12 +80,20 @@ def _merged(old: dict, new: dict) -> dict:
     return out
 
 
-def _local(patch_id: str, op: Op) -> Op:
+def qualified(patch_id: str, op: Op) -> Op:
     """``op`` with its gate and its composite gates written as full refs.
 
     Args:
         patch_id: Content hash of the patch that owns ``op``.
         op: Operation whose bare gate names are qualified with ``patch_id``.
+
+    Returns:
+        The operation, with no name that needs its own patch to be read.
+
+    Examples:
+        >>> op = Op(op_id="s", type="scale", params={"factor": 0.5}, gate="g")
+        >>> qualified("abc", op).gate
+        'abc:g'
     """
 
     def full(name: str) -> str:
@@ -123,7 +131,7 @@ def replay(patch_id: str, lookup: Lookup) -> list[tuple[str, Op]]:
     ops: list[tuple[str, Op]] = []
     for patch in ancestors(patch_id, lookup):
         for raw in patch.ops:
-            op = _local(patch.id, raw)
+            op = qualified(patch.id, raw)
             _check_targets(op, ops)
             if op.type == "set":
                 ops = [(r, _retuned(o, op) if r in op.targets else o) for r, o in ops]
