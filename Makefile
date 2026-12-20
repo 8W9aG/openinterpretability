@@ -82,6 +82,8 @@ SAMPLE_RECORDS = $(addprefix wiki/experiments/Qwen--Qwen2.5-0.5B/, \
 	L11/N4255-positive/20261020T171549Z.json \
 	L12/N4232-negative/20261021T044854Z.json \
 	L20/N967-negative/20261021T040406Z.json)
+# One sealed patch, with its units, so the accessibility check sees the patch pages (#15079).
+SAMPLE_PATCH = EleutherAI--pythia-70m/2b3d2b4ce12440b5b7461f523eec02356657ea1f0d6a0d8424122b8a8de07769.json
 
 # Builds the site from a small sample of real records (no model or LLM calls).
 sample-run:
@@ -89,6 +91,9 @@ sample-run:
 	mkdir -p build/sample-records
 	cp $(SAMPLE_RECORDS) build/sample-records/
 	uv run open-interpretability wiki --import-dir build/sample-records --wiki-dir build/sample-wiki
+	mkdir -p $(dir build/sample-wiki/patches/$(SAMPLE_PATCH) build/sample-wiki/patch-units/$(SAMPLE_PATCH))
+	cp wiki/patches/$(SAMPLE_PATCH) build/sample-wiki/patches/$(SAMPLE_PATCH)
+	cp wiki/patch-units/$(SAMPLE_PATCH) build/sample-wiki/patch-units/$(SAMPLE_PATCH)
 	@# two fake pending rows, so the accessibility check sees the pending table (#5429)
 	@OPENINTERPRETABILITY_PENDING_FILE=tests/fixtures/sample-pending.json \
 		$(MAKE) --no-print-directory build WIKI_DIR=build/sample-wiki
