@@ -1,8 +1,8 @@
 # Do neuron explanations survive a sequence of narrow fine-tunes?
 
-Benchmarks show that a language model fine-tuned on one narrow task after another loses general skill, but they do not show what happens to the units inside it. We fine-tuned Qwen2.5-0.5B and its instruct model through three narrow tasks in turn, SST-2 sentiment, XSum summaries and GSM8K maths. After each stage, we re-read the test prompts of the 362 neuron explanations of the base model that passed an adversarial review and reproduce. After three stages, 267 explanations keep on the base model (74%) and 257 on the instruct model (71%). The first stage alone costs the base model 66 explanations, about as many as instruction tuning costs (62), and 28 of them are the same poles, against 11 expected by chance. From the first stage on, the two models keep about the same explanations, so the instruction tune neither protects them nor exposes them. The losses churn: many explanations fail at one stage and pass again at a later one. Zero-shot ARC-Easy accuracy does not track any of this. It ends 3.5 points above its start on the base model, while a quarter of the explanations fail. The stage with the largest KL divergence on its own data costs the fewest explanations.
+Language models are often fine-tuned more than once, and each fine-tune may break what is known about the units inside the model. We fine-tuned Qwen2.5-0.5B and its instruct model on three narrow tasks in turn: sentiment labels, news summaries and school maths. After each stage, we re-tested 362 natural-language explanations of single neurons that had passed an adversarial review on the base model. After three stages, about three quarters still pass. The loss is stable in size but not in membership. Across three seeds, the count moves by at most 16 of 354, while two seeds disagree on about one explanation in seven after one stage. A rounding difference alone gives as much disagreement. The first stage costs the most, and the cost does not need narrow data. A stage of plain web text breaks as many explanations, and the same sentiment data without an instruction template breaks almost twice as many. Failed explanations often pass again later, but on average no more often than they pass in another seed. A short retraining on the first task restores the task and not the explanations. Accuracy on a general benchmark recovers at the second stage while the explanations keep failing. Explanations therefore need a new test on each fine-tuned model, and a claim about one unit needs more than one run.
 
-**Status:** Preprint. Work left: #6367 (seeds, a control stage, a second size and recovery).
+**Status:** Preprint. Work left: #14989 (a second size, frozen MLP weights, a learning-rate sweep and a KL-regularised stage).
 
 ## Introduction
 
@@ -15,19 +15,22 @@ We have measured one step. An earlier analysis re-tested the passing explanation
 This paper's contributions are these:
 
 - A re-test of every passing explanation of Qwen2.5-0.5B after each of three narrow fine-tunes, in the base model and in its instruct model, with paired tests at each stage.
-- Evidence that the first narrow fine-tune of the base model costs about as many explanations as instruction tuning does, and that the two costs fall on an overlapping set of poles.
-- Evidence that after the first stage, the two models do not differ. Instruction tuning spends its share of explanations first, and the later stages cost both models alike.
-- Evidence that losses churn between stages, and that neither a general benchmark nor the KL on a stage's own data tracks them.
+- Evidence that the first narrow fine-tune of the base model costs about as many explanations as instruction tuning does, on an overlapping set of poles, and that the instruction tune does not protect explanations from later stages.
+- A noise floor. Over three seeds, the number of explanations that keep is stable. Two runs that differ only in their training pairs, or only in their arithmetic, disagree on about one explanation in seven after one stage and one in four after three.
+- Two controls for the first stage, a reverse order of the tasks, and a short retraining on the first task.
+- Evidence that neither a general benchmark nor the KL on a stage's own data tracks the explanations that a stage costs.
 
 The paper bears on research question 4, *Do explanations carry across models?* ([research questions](../../docs/research-questions.md)). A fine-tuned model is a nearby model, so the question asks how far an explanation carries along a path of them.
 
 ## Related work
 
-**Forgetting in sequences of fine-tunes.** Luo et al. (2023) give the benchmark version of this paper's question. Their sequence is five generation tasks with 100,000 samples each, trained for three epochs at a learning rate of $2 \times 10^{-5}$, and they read general skill from benchmarks such as MMLU and the reasoning sets of lm-evaluation-harness. Their forgetting measure is relative to the initial score and averaged over stages. We keep their learning rate and their form of a fixed sequence, and replace the benchmarks with our tested explanations, beside one benchmark. Kirkpatrick et al. (2017) proposed elastic weight consolidation, which slows learning on the weights that matter to earlier tasks. We do not test a remedy. In a related design, von Oswald et al. (2020) compare each task's accuracy right after it is learned with its accuracy after all tasks. Our first-failure counts take that comparison to single units and name the stage at which each one first fails.
+**Forgetting in sequences of fine-tunes.** Luo et al. (2023) give the benchmark version of this paper's question. Their sequence is five generation tasks with 100,000 samples each, trained for three epochs at a learning rate of $2 \times 10^{-5}$, and they read general skill from benchmarks such as MMLU and the reasoning sets of lm-evaluation-harness. We keep their learning rate and their form of a fixed sequence, and replace the benchmarks with our tested explanations, beside one benchmark. Kirkpatrick et al. (2017) proposed elastic weight consolidation, which slows learning on the weights that matter to earlier tasks. We do not test a remedy. In a related design, von Oswald et al. (2020) compare each task's accuracy right after it is learned with its accuracy after all tasks. We take that comparison to single units.
 
-**Forgetting that is not lost knowledge.** Zheng et al. (2025) split a language model's score on a task into its alignment to the task's format and the knowledge beneath it. They show that training on a new task can undo the alignment while the knowledge stays, and that a further epoch on half of the old task's data restores the score, in a synthetic setting. Kotha et al. (2024) propose that fine-tuning moves the model's inference of which task a prompt poses, more than it changes capabilities. Jain et al. (2024) find that fine-tuning at a small learning rate mostly adds a thin wrapper over a capability that stays. Their small rates are $10^{-5}$ and $10^{-6}$, below this paper's $2 \times 10^{-5}$. All three predict that a benchmark can fall while the units beneath it do not change. This paper tests the converse as well: whether units can fail while the benchmark does not fall.
+**Forgetting that is not lost knowledge.** Zheng et al. (2025) split a language model's score on a task into its alignment to the task's format and the knowledge beneath it. They show that training on a new task can undo the alignment while the knowledge stays, and that a further epoch on half of the old task's data restores the score, in a synthetic setting. Kotha et al. (2024) propose that fine-tuning moves the model's inference of which task a prompt poses, more than it changes capabilities. Jain et al. (2024) find that fine-tuning at a small learning rate mostly adds a thin wrapper over a capability that stays. Their small rates are $10^{-5}$ and $10^{-6}$, below this paper's $2 \times 10^{-5}$. Their evidence is mostly from models of about 3 million parameters. All three suggest that a benchmark can fall while the capability beneath it stays. This paper extends the question to units, and asks the converse as well: whether units can fail while the benchmark does not fall.
 
-**Which layers change.** Ramasesh et al. (2021) trained image networks on two tasks in turn, and found that the layers nearest the output change most and cause most of the forgetting. A single-author preprint on continual fine-tuning of language models reports instead that the MLP blocks of the middle layers change their representations most (Laitinen-Fredriksson Lundstrom-Imanov, 2026). Its review page notes that several of its references do not support their claims, so we cite its result as a report, not a finding. Chen et al. (2026) propose a mechanism at the level of features: narrow supervised fine-tuning pushes correlated features in superposition onto a shared direction, so that general inputs give spurious activations. Biderman et al. (2024) find that LoRA forgets less than full fine-tuning, which is why this paper's full fine-tune is the harder case for explanations.
+**Which layers change.** Ramasesh et al. (2021) trained image networks on two tasks in turn, and found that the layers nearest the output change most and cause most of the forgetting. A single-author preprint on continual fine-tuning of language models reports instead that the MLP blocks of the middle layers change their representations most (Laitinen-Fredriksson Lundstrom-Imanov, 2026). Its review page notes that several of its references do not support their claims, so we cite its result as a report, not a finding. Chen et al. (2026) propose a mechanism at the level of features: narrow supervised fine-tuning pushes correlated features in superposition onto a shared direction, so that general inputs give spurious activations. Biderman et al. (2024) find that LoRA forgets less than full fine-tuning, so we expect the full fine-tune of this paper to be the harder case for explanations.
+
+**Seeds, controls and relearning.** Van der Wal et al. (2025) trained Pythia models at five sizes from nine further seeds each. Accuracy and representations are mostly similar across seeds, whereas the answers to single questions agree only moderately (Cohen's $\kappa$ of about 0.5). They do not report single units. Betley et al. (2025) fine-tuned models on insecure code, and on the same code with a request that gives it a benign purpose. In GPT-4o, only the first was misaligned on their main evaluations, so the prompt around the same data changed how far the fine-tune spread. Hinton and Plaut (1987) found in a small network with fast and slow weights that retraining on a tenth of the old associations also improved the others, at first almost as much. We test whether a short retraining does this for explanations.
 
 **What predicts forgetting.** Shenfeld et al. (2026) find that forgetting after fine-tuning is predicted by the KL divergence between the old and new models, measured on inputs from the new task. Their strongest evidence is from a toy setting, and the fit is weaker on language models. We read this KL for each stage, on the stage's own held-out data, and compare it with the explanations that the stage costs.
 
@@ -63,17 +66,15 @@ where $p^{(s)}$ is the model after stage $s$, $x^{<t}$ the tokens before $t$, $v
 
 **The repeated runs.** The run described so far is called the *first run*. It has one seed, one task order and no control, so a second set of runs repeats and varies it. A *seed* here sets which 2,000 training pairs are drawn and the order in which they are read. The held-out pairs and the starting weights stay the same. The second set has five parts:
 
-- *Seeds.* The three stages in the same order, with seeds 0, 1 and 2, for both models. Seed 0 draws the same pairs in the same order as the first run.
-- *Plain text.* One stage of 500 steps on 2,000 documents of pile-10k, a sample of the Pile (Gao et al., 2020), each cut to 1,000 characters. The loss is on every token but the first. This control has no task and no instruction template. It uses three seeds on the base model and one on the instruct model.
-- *No template.* The first stage's own SST-2 sentences and labels, with the instruction template removed, so that the label follows the sentence directly. It uses three seeds on the base model. This control keeps the data and changes only the framing, as Betley et al. (2025) do with their matched data sets.
+- *Seeds.* The same three stages with seeds 0, 1 and 2, for both models. Seed 0 draws the same pairs in the same order as the first run.
+- *Plain text.* One stage of 500 steps on 2,000 documents of pile-10k, a sample of the Pile (Gao et al., 2020), each cut to 1,000 characters. The loss is on every token but the first. It uses three seeds on the base model and one on the instruct model.
+- *No template.* The first stage's own sentences and labels without the instruction template, so that the label follows the sentence directly. It uses three seeds on the base model. Like the matched data sets of Betley et al. (2025), it keeps the data and changes the prompt around them.
 - *Reverse order.* GSM8K, then XSum, then SST-2, with three seeds on the base model and one on the instruct model.
 - *Recovery.* From the weights after the third stage, a half stage of 250 steps on 1,000 SST-2 pairs that the first stage did not draw. Its control is a half stage of plain text from the same weights.
 
-By the time of the second set, 356 of the 363 poles still had a passing explanation on record, and 354 of these reproduce on the base model. Every share from the second set is therefore out of 354. The library versions and the attention routine had also changed (Appendix D), so the two sets are never pooled. The first run and seed 0 of the second set share their data, order and starting weights, and differ in arithmetic only. Their comparison uses the 345 explanations that read the same on the base model in both sets.
+By the time of the second set, 356 of the 363 poles still had a passing explanation on record, and 354 of these reproduce on the base model. Every share from the second set is therefore out of 354. The library versions and the attention routine had also changed (Appendix D), so the two sets are never pooled. The first run and seed 0 of the second set differ in arithmetic only, and their comparison uses the 345 explanations that read the same on the base model in both sets. Two seeds of one stage give a *noise floor*: the number of poles that keep in one seed and fail in the other.
 
-**Tests.** The tests between runs are the paired tests above. Two seeds of one stage give a *noise floor*: the number of poles that one seed keeps and the other does not, when nothing but the draw of the data differs.
-
-The first run took about 4 hours, and the second set about 11 hours, on one GPU.
+@@TIME
 
 ## Does a sequence of narrow fine-tunes cost explanations?
 
@@ -83,7 +84,7 @@ The question is how many of the 362 explanations still pass their own test promp
 
 **Figure 1.** After three narrow fine-tunes, a quarter of the explanations fail, and ARC-Easy ends near its start. The share of the 362 reproduced explanations that keep (left), and zero-shot ARC-Easy accuracy (right), at the start and after each of three narrow fine-tunes. Circles are the base model and triangles the instruct model. Bars are 95% Wilson intervals.
 
-**Table 1.** The explanations that stop keeping (lost) and start keeping (gained) at each stage, with an exact McNemar p, and the mean change of each gate over the 362 poles.
+**Table 1.** The explanations that stop keeping (lost) and start keeping (gained) at each stage, with an exact McNemar p, and the mean change of each share over the 362 poles.
 
 | Model | Stage | Keep after | Lost | Gained | p | Mean Δ specificity | Mean Δ sensitivity |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -98,11 +99,11 @@ The sequence costs explanations at every stage, and the cost falls with each sta
 
 The two tests show how the explanations fail. Specificity moves by at most 0.014 at any stage, whereas sensitivity falls by up to 0.034. So a failing explanation mostly stops firing on its positive test prompts, and rarely starts firing on its hard negatives. The base-instruct analysis and the template paper found the same pattern.
 
-Each stage did learn its task (Figure 3). The held-out loss of each task falls at its own stage: SST-2 from 2.31 to 0.20 nats on the base model, XSum from 3.12 to 2.54 and GSM8K from 1.15 to 0.57. The training loss of each stage falls too (Appendix C). So the explanations fail while the model learns, not because a stage failed to train.
+Each stage did learn its task (Table C1). The held-out loss of each task falls at its own stage: SST-2 from 2.31 to 0.20 nats on the base model, XSum from 3.12 to 2.54 and GSM8K from 1.15 to 0.57. So the explanations fail while the model learns, not because a stage failed to train.
 
 ## Does instruction tuning protect explanations, or spend them first?
 
-Luo et al. (2023) found that a general instruction tune before the sequence reduced forgetting on benchmarks. The question here is whether it does the same for explanations. Table 2 compares the two models stage by stage, on the poles that keep on one model only.
+Luo et al. (2023) found, for one of the two pairs that they compared, that a general instruction tune before the sequence reduced forgetting on benchmarks. The question here is whether it does the same for explanations. Table 2 compares the two models stage by stage, on the poles that keep on one model only.
 
 **Table 2.** At each stage, the explanations that keep on the base model only and on the instruct model only, with an exact McNemar p.
 
@@ -113,73 +114,85 @@ Luo et al. (2023) found that a general instruction tune before the sequence redu
 | after XSum | 35 | 32 | 0.81 |
 | after GSM8K | 44 | 34 | 0.31 |
 
-The instruct model starts 62 explanations behind, which is the cost of its instruction tune. After the first narrow stage, the gap is gone. At every later stage, the poles that keep on one model only split almost evenly, and no test comes near significance. So the instruction tune neither protects explanations through the sequence nor makes them more fragile. It spends its share before the sequence starts, and the base model spends about the same share at its first stage.
+The instruct model starts 62 explanations behind, which is the cost of its instruction tune. After the first narrow stage, the gap is almost gone, and no later test comes near significance. The repeated runs (Table 3) refine this. In each of the three seeds and after each of the three stages, the instruct model keeps fewer explanations than the base model, by 1 to 15 of 354. No paired test at these stages separates the two (p from 0.096 to 1). So the instruction tune does not protect explanations through the sequence, and at most makes them slightly more fragile. It spends its share before the sequence starts, and the base model spends about the same share at its first stage.
 
 The two first costs fall on the same poles more often than chance. The first stage costs the base model 66 explanations, and the instruction tune costs 62. 28 poles are in both sets, against 11.3 expected if the sets were independent (hypergeometric $p = 3.8 \times 10^{-8}$). This suggests a set of fragile explanations that the first update of any kind breaks, whether it is a general instruction tune or 500 steps of sentiment labels. The instruct model's own first narrow stage costs only a net 9 (36 lost, 27 gained, p = 0.31), which agrees with that reading: its fragile explanations had already failed.
 
 ## How much of the loss is noise?
 
-One run gives one keep count for each stage. The question is how far the count, and the set of poles behind it, would move in another run. Table 3 gives both for the repeated runs.
+One run gives one keep count for each stage. The question is how far the count, and the set of poles behind it, would move in another run.
 
 **Table 3.** The explanations that keep after each stage, of 354, for each seed. *Differ* is the number of poles that keep in one seed and fail in another, as a range over the pairs of seeds. The last two columns count the poles that fail in every seed and in at least one.
 
 | Model | Stage | Seed 0 | Seed 1 | Seed 2 | Differ | Fail in all | Fail in any |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-@@TABLE3
+| base | SST-2 | 292 | 290 | 293 | 51–55 | 27 | 107 |
+| base | XSum | 281 | 275 | 269 | 66–76 | 28 | 135 |
+| base | GSM8K | 259 | 260 | 267 | 76–91 | 36 | 159 |
+| instruct | SST-2 | 291 | 275 | 283 | 48–58 | 32 | 112 |
+| instruct | XSum | 266 | 272 | 263 | 60–75 | 41 | 144 |
+| instruct | GSM8K | 251 | 246 | 260 | 79–94 | 43 | 171 |
 
-The counts are stable. At each stage of the base model, the three seeds lie within 12 explanations of each other, and every seed gives the same picture as the first run: about 60 losses at the first stage and about 90 by the last. The sets are not stable. After SST-2 the base model keeps 292, 290 and 293 explanations, but any two of these runs disagree on 51 to 55 poles. So about one explanation in seven has its outcome decided by the draw of the training pairs.
+The counts are stable. At each stage, the three seeds lie within 16 explanations of each other, and each seed repeats the first run's picture. The sets of poles are not stable. Two seeds disagree on 48 to 58 poles after the first stage, about one in seven, and on 76 to 94 after the third, about one in four.
 
-Even the draw is not needed. The first run and its repeat share the data, the order and the starting weights, and differ only in the arithmetic of the attention routine. They disagree on 53 of 345 poles after the base model's first stage, 47 after the second and 73 after the third, as many as two seeds do. Training amplifies a rounding difference into another final model, whose keep count is the same and whose failures are partly others.
+Even another draw of the data is not needed. The first run and its repeat share the data, the order and the starting weights, and differ only in the arithmetic of the training. They disagree on 45 to 73 of 345 poles at the six stages, about as many as two seeds do. Training amplifies a rounding difference into another final model, which keeps about as many explanations but partly others.
 
-The failures are not random either. Two seeds share 35 or 36 failures after the base model's first stage, against about 11 expected if they were independent ($p < 10^{-14}$ for each pair), and 27 poles fail in all three seeds. The failures of one run are thus a mix of a fixed set of fragile explanations and a set that another run would replace. This agrees with the work on pre-training seeds: van der Wal et al. (2025) trained Pythia models from nine further seeds and found that accuracy and representations agree closely across them. Here too the aggregate agrees, but a single unit's outcome does not.
+The failures are not random either. After the base model's first stage, two seeds share 35 or 36 failures, against about 11 expected if they were independent ($p < 10^{-14}$ for each pair), and 27 poles fail in all three seeds. The failures of one run are thus a mix of a fixed set of fragile explanations and a set that another run would replace. Van der Wal et al. (2025) report a related pattern for pre-training seeds, where scores agree better than the answers to single questions do.
 
 ## Does the first stage's loss come from narrow instruction data?
 
-The first stage differs from ordinary training in its narrow task and in its instruction template. The question is which of these the explanations fail from. Figure 2 compares SST-2 in its template with the same sentences and labels without it, and with plain text.
+The first stage differs from ordinary training in its narrow task and in its instruction template. The question is which of these the explanations fail from. Figure 2 compares the stage with its two controls.
 
 ![Figure 2](media/control.svg)
 
-**Figure 2.** @@CONTROLTITLE The share of the 354 reproduced explanations that keep after one stage of 500 steps. Each mark is one seed, and the line is their mean. Circles are the base model and triangles the instruct model. The dashed line is the instruct model before any stage.
+**Figure 2.** Plain text costs as many explanations as a narrow task, and the same task without its template costs far more. The share of the 354 explanations that keep after one stage of 500 steps. Each mark is one seed, and the line is their mean. Circles are the base model and triangles the instruct model. The dashed line is the instruct model before any stage.
 
-Plain text costs as much as the narrow task. On the base model it keeps 282, 279 and 283 explanations, against 292, 290 and 293 for SST-2 in its template. No seed's paired test separates the two (p = 0.24 to 0.31), and the direction is the same in all three. On the instruct model, plain text keeps 272 and SST-2 keeps 291 (p = 0.045). So the cost of the first stage is not a cost of narrow data or of instruction tuning. A continued pass over ordinary web text, close to what the model was pre-trained on, breaks at least as many explanations. The failures also overlap. Plain text and SST-2 share 26 to 34 failures within a seed, against 12 to 14 expected, and plain text and the instruction tune share 28 to 33, against 12 to 13.
+Plain text costs at least as much as the narrow task. On the base model it keeps 282, 279 and 283 explanations, against 292, 290 and 293 for SST-2 in its template. The direction is the same in all three seeds, but no paired test separates the two (p from 0.24 to 0.31). On the instruct model, one seed of plain text keeps 272, against 275 to 291 for SST-2. So the loss does not need narrow data or an instruction format. A further pass over web text, close to what the model was pre-trained on, breaks as many explanations. These are partly the same ones: within a seed of the base model, plain text and SST-2 share 26 to 34 failures, against 12 to 14 expected.
 
-The two stages are not matched in size. A plain-text step trains on about @@TOKENS times as many tokens, and after 500 steps its weights have moved about twice as far (a relative change of 0.016 against 0.008). An equal change of the weights could therefore cost fewer explanations on plain text than on SST-2. What the control rules out is the reading that the loss needs a narrow task.
+The two stages are not matched in size. A plain-text step trains on about 100 times as many tokens, and after 500 steps its weights have moved about twice as far (a relative change of 0.016 against 0.008). At an equal change of the weights, plain text could therefore cost less than SST-2.
 
-Without its template, the same SST-2 data cost much more. The base model keeps only 244, 257 and @@BARE2 explanations, and each seed differs from its templated twin (p = @@BAREP). The weights move by as much as with the template, so the size of the change does not explain the gap. The difference is in what the stage teaches. With the template, the model learns to answer with a label after one fixed instruction, and it can leave its behaviour on other text alone. Without it, the label follows ordinary text directly, so the stage changes how the model continues any text. The held-out XSum loss shows this: it rises from 2.37 to @@BAREXSUM nats without the template, and to @@SSTXSUM with it. The test prompts of the explanations are ordinary text too. The template therefore shields the explanations, as Betley et al. (2025) found for behaviour that a change of framing alone can decide what a fine-tune spreads to.
+Without its template, the same SST-2 data cost much more. The base model keeps only 244, 257 and 228 explanations, and each seed differs from its templated twin (p = $5 \times 10^{-7}$, $2 \times 10^{-4}$ and $7 \times 10^{-12}$). The weights move as far as with the template, so the size of the change does not explain the gap. What the stage teaches can explain it. With the template, the model learns to answer with a label after one fixed instruction, and its behaviour on other text can stay. Without it, the label follows ordinary text directly, so the stage changes how the model continues any text. The held-out XSum loss agrees: it rises from 2.37 to between 6.6 and 7.3 nats without the template, and to at most 3.2 with it. The test prompts of the explanations are ordinary text too, so the template shields them. Betley et al. (2025) report a related effect on behaviour, where the same completions spread less when the request gave them a benign purpose.
+
+@@ORDER
 
 ## Do failed explanations stay failed?
 
-A keep test at one stage gives a snapshot. The question here is whether an explanation that fails stays failed. Figure 2 steps through each model's stages, one pole per mark.
+A keep test at one stage gives a snapshot. The question here is whether an explanation that fails stays failed. Figure 4 steps through each model's stages, one pole per mark.
 
-![Figure 2](media/grid.svg)
+![Figure 4](media/grid.svg)
 
-**Figure 2.** Explanations fail in every layer, most in the middle, and many come back at a later stage. Every reproduced pole, in the column of its layer, at each stage of each model in turn. A filled mark passes its own test prompts, and an open mark fails. Circles are the base model and triangles the instruct model. The animation rests on the instruct model after the last stage. Each frame is a measured stage.
+**Figure 4.** Explanations fail in every layer, most in the middle, and many come back at a later stage. Every reproduced pole, in the column of its layer, at each stage of each model in turn. A filled mark passes its own test prompts, and an open mark fails. Circles are the base model and triangles the instruct model. The animation rests on the instruct model after the last stage. Each frame is a measured stage.
 
 The losses churn. On the base model, 136 explanations fail at some stage, but only 95 fail at the end, because 50 of those that fail come back at a later stage. Some fail again after that. On the instruct model, 151 fail at some stage, 105 at the end, and 70 come back. Table 1 shows the churn within each stage. Apart from the base model's first stage, every stage both loses and gains explanations, from 18 to 29 gains a stage.
 
-The first failures concentrate early. On the base model, 66 of the 136 poles that ever fail do so first at SST-2, 48 at XSum and 22 at GSM8K. On the instruct model, 62 fail before any narrow stage, then 36, 33 and 20. So the first update finds the most fragile explanations, and each later update finds fewer new ones.
+The middle third of the layers loses the most (Appendix E), and the first failures concentrate early. On the base model, 66 of the 136 poles that ever fail do so first at SST-2, 48 at XSum and 22 at GSM8K. On the instruct model, 62 fail before any narrow stage, then 36, 33 and 20. So the first update finds the most fragile explanations, and each later update finds fewer new ones.
 
-A pole that comes back was often near a threshold. The thresholds are on shares of 10 to 30 test prompts, so one test prompt that crosses the pole's firing level can flip a pole. The repeated runs show how much of the churn this noise explains. If a later stage restored explanations, a failed one would pass at the next stage more often than it passes at the same stage of another seed. Figure @@R compares the two shares.
+The thresholds are on shares of 10 to 30 test prompts, so one test prompt that crosses the pole's firing level can flip a pole. The repeated runs show how much of the churn such noise explains. If a later stage restored explanations, a failed one would pass at the next stage more often than it passes at the same stage of another seed. Figure 5 compares the two shares.
 
-![Figure @@R](media/returns.svg)
+![Figure 5](media/returns.svg)
 
-**Figure @@R.** @@RETURNSTITLE Of the explanations that fail at a stage, the share that keeps at the next stage of the same run, and the share that keeps at the same stage of another seed. Each mark is one run, and the line is their mean. Circles are the base model and triangles the instruct model.
+**Figure 5.** A failed explanation passes in another seed about as often as at the next stage, or more often. Of the explanations that fail at a stage, the share that keeps at the next stage of the same run, and the share that keeps at the same stage of another seed. Each mark is one run, and the line is their mean. Circles are the base model and triangles the instruct model.
 
-It does not. On the base model, 33% to 53% of the SST-2 failures pass after XSum, and 42% to 45% pass in another seed after the same SST-2 stage. For the XSum failures the shares are 29% to 32% at the next stage and 44% to 47% in another seed. @@RETURNSINSTRUCT So the churn needs no recovery to explain it. Another draw of the data revives a failed explanation at least as often as another stage of training does.
+On average it does not. Of the base model's SST-2 failures, 43% on average pass after XSum, and 43% pass in another seed after the same SST-2 stage. On the instruct model the shares are 34% and 37%. For the XSum failures, the next stage revives fewer than another seed does in every run: 30% against 45% on the base model, and 24% against 39% on the instruct model. So the churn needs no recovery to explain it.
 
 ## Does a short retraining bring explanations back?
 
-Zheng et al. (2025) restored a forgotten task with an epoch on half of its old data, and Hinton and Plaut (1987) found in a small network that retraining on a few old associations restores the others too. The question is whether a half stage of SST-2 after the sequence brings back the explanations that kept at the start, beyond what a half stage of plain text does. Table 4 gives both.
+Zheng et al. (2025) restored a forgotten task with an epoch on half of its old data, and Hinton and Plaut (1987) saw retraining spread to associations that it did not include. The question is whether a half stage of SST-2 after the sequence brings back explanations, beyond what a half stage of plain text does.
 
-**Table 4.** The explanations that keep after the third stage, and after a further half stage of SST-2 or of plain text from the same weights, of 354. The last columns take the poles that failed after both the first and the third stage, and count those that keep after each half stage.
+**Table 4.** The explanations that keep after the third stage, and after a further half stage of SST-2 or of plain text from the same weights, of 354, with an exact McNemar p between the two. The last columns take the poles that failed after both the first and the third stage, and count those that keep after each half stage.
 
-| Model | Seed | After stage 3 | + SST-2 | + plain text | p | Failed twice | Back, SST-2 | Back, plain text |
+| Model | Seed | Stage 3 | + SST-2 | + plain text | p | Failed twice | Back, SST-2 | Back, plain text |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-@@TABLE4
+| base | 0 | 259 | 252 | 267 | 0.10 | 39 | 6 | 13 |
+| base | 1 | 260 | 259 | 263 | 0.74 | 39 | 6 | 13 |
+| base | 2 | 267 | 248 | 256 | 0.46 | 35 | 2 | 9 |
+| instruct | 0 | 251 | 246 | 273 | 0.0021 | 42 | 5 | 10 |
+| instruct | 1 | 246 | 230 | 255 | 0.011 | 53 | 5 | 14 |
+| instruct | 2 | 260 | 225 | 262 | $1.9 \times 10^{-4}$ | 49 | 8 | 11 |
 
-The task comes back and the explanations do not. The half stage of SST-2 returns the held-out SST-2 loss to 0.18 to 0.30 nats, as low as after the first stage. It keeps no more explanations than the third stage did in any run, and fewer in all of them. The half stage of plain text keeps more than the half stage of SST-2 in every run, @@RECSIG. Of the poles that failed twice, plain text also brings back more than SST-2 does, 9 to 14 against 2 to 6.
+The task comes back and the explanations do not. The half stage of SST-2 returns the held-out SST-2 loss to between 0.18 and 0.30 nats, as low as after the first stage. Yet it leaves fewer explanations than the third stage did, in all six runs. The half stage of plain text leaves more than SST-2 does in all six, and the paired test separates the two on the instruct model only. Of the poles that failed twice, plain text also brings back more, 9 to 14 against 2 to 8.
 
-So the retraining result for task scores does not carry over to units. The explanations describe what a pole does on ordinary text, and a further half stage on sentiment labels is one more narrow update. The gain with plain text is small, and on the base model it lies within the noise of Table 3. It fits the idea that training on text like the test prompts moves units back toward their old behaviour, but these runs do not establish it.
+So the retraining result for task scores does not carry over to units here. The explanations describe what a pole does on ordinary text, and a further half stage on sentiment labels is one more narrow update. Training on text like the test prompts may move units back toward their old behaviour, but plain text gains on the third stage in five runs of six and beyond noise in one (p = 0.0071), so these runs do not establish it.
 
 ## Does the benchmark score track the explanations?
 
@@ -187,53 +200,42 @@ A general benchmark is the usual measure of forgetting. The question is whether 
 
 It does not, but one run gives a misleading picture of the benchmark too. In the first run, the base model's ARC-Easy accuracy ends at 0.614, 3.5 points above its start of 0.578. The repeated runs end at 0.575, 0.591 and 0.577, so there is no gain to explain. The interval of one reading, about two points on each side, covers the sampling of the questions but not the noise of the training. The first run and its repeat, on the same data, end 3.9 points apart.
 
-Two patterns hold in every run. First, accuracy falls at the SST-2 stage, from 0.578 to between 0.498 and 0.561 on the base model and from 0.593 to between 0.499 and @@ARCI on the instruct model. Second, it comes back at the XSum stage, to 0.581 to 0.599 and @@ARCX. Over those same two stages, the explanations only fall. After the plain-text stage, accuracy is 0.588 to 0.611 on the base model, at or above its start, while about a fifth of the explanations fail. So a benchmark that has recovered, or that never fell, says nothing about the explanations.
+Two patterns hold in every run. First, accuracy falls at the SST-2 stage, from 0.578 to between 0.498 and 0.561 on the base model and from 0.593 to between 0.499 and 0.538 on the instruct model. Second, it comes back at the XSum stage, to between 0.581 and 0.599 on the base model and 0.575 to 0.613 on the instruct model. Over those same two stages, the explanations only fall. After the plain-text stage, accuracy is 0.588 to 0.611 on the base model, at or above its start, while about a fifth of the explanations fail. So a benchmark that has recovered, or that never fell, says nothing about the explanations.
 
-The fall and recovery fit the account of Zheng et al. (2025). A stage that teaches a one-word answer can disturb the zero-shot answers of ARC, and the next stage, with a longer free-text response, can undo it. The recovery runs agree: a half stage of SST-2 after the sequence lowers accuracy again, to 0.488 to 0.523 on the base model. We did not test the account further. The point that this paper's data support is narrower: a benchmark score and the keep share of explanations can move in opposite directions, so neither stands in for the other.
+The fall and recovery fit the account of Zheng et al. (2025). A stage that teaches a one-word answer can disturb the zero-shot answers of ARC, and the next stage, with a longer free-text response, can undo it. The recovery runs agree: a half stage of SST-2 after the sequence lowers accuracy again, to between 0.488 and 0.523 on the base model.
 
 ## Does the stage's KL predict the explanations it costs?
 
-Shenfeld et al. (2026) find that the KL divergence on the new task's inputs predicts forgetting. The question is whether it predicts the explanations that a stage costs. Figure 4 plots each stage's KL against its net loss of explanations, and Figure 3 gives the task losses that bear on it.
+Shenfeld et al. (2026) find that the KL divergence on the new task's inputs predicts forgetting. The question is whether it predicts the explanations that a stage costs. Figure 6 gives the task losses, and Figure 7 plots each stage's KL against its net loss of explanations.
 
-![Figure 3](media/losses.svg)
+![Figure 6](media/losses.svg)
 
-**Figure 3.** Each stage learns its task, and the later stages undo part of the earlier ones. The mean loss on the response tokens of 200 held-out pairs of each task, after each stage. Each task's loss falls at its own stage, and the SST-2 loss rises again at the later stages.
+**Figure 6.** Each stage learns its task, and the later stages undo part of the earlier ones. The mean loss on the response tokens of 200 held-out pairs of each task, after each stage. Each task's loss falls at its own stage, and the SST-2 loss rises again at the later stages.
 
-![Figure 4](media/kl.svg)
+![Figure 7](media/kl.svg)
 
-**Figure 4.** The stage that moves its own data most is not the stage that costs the most explanations. Each stage of each model: the KL divergence from the model before the stage to the model after it, on the stage's own held-out responses, against the net number of explanations lost at that stage (lost minus gained).
+**Figure 7.** The stage that moves its own data most is not the stage that costs the most explanations. Each stage of each model: the KL divergence from the model before the stage to the model after it, on the stage's own held-out responses, against the net number of explanations lost at that stage (lost minus gained).
 
 The KL does not order the stages by their cost. The instruct model's SST-2 stage has by far the largest KL, 18.6 nats, and costs a net 9 explanations. The base model's SST-2 stage has a KL of 6.3 and costs 66. The other four stages have KLs from 1.3 to 2.9 and cost a net 10 to 19. The control stages widen the gap. Plain text has the smallest KL of any first stage, 0.38 to 0.39 nats on the base model, and costs 71 to 75 explanations. SST-2 in its template has a KL of 5.9 to 6.8 and costs 61 to 64.
 
-With few stages and one model size, this is not a test of the law of Shenfeld et al. (2026), which concerns forgetting of earlier tasks, not internal units. It does show that the KL on a stage's own data measures how far the outputs move on that data. The instruct model's large KL comes from a new answer form. It does not measure how far the explained units move.
-
-## Where in the model do explanations fail?
-
-The question is whether some depths lose more explanations than others. Figure 2 shows the poles by layer, and Table 3 gives the keeps after the last stage, by thirds of the layers.
-
-**Table 3.** The explanations that keep after the last stage, by thirds of the 24 layers.
-
-| Layers | Poles | Base keeps | Instruct keeps |
-| --- | --- | --- | --- |
-| 0–7 | 133 | 115 (86%) | 109 (82%) |
-| 8–15 | 101 | 57 (56%) | 56 (55%) |
-| 16–23 | 128 | 95 (74%) | 92 (72%) |
-
-The middle layers lose the most. After three stages, about 55% of the explanations in layers 8 to 15 keep, against 82–86% in the first third and 72–74% in the last. Both models show the same order, at almost the same shares. One reading is that early-layer explanations are more often about single tokens, whose inputs a short fine-tune barely changes. Another is that the updates are larger in the middle layers, as Laitinen-Fredriksson Lundstrom-Imanov (2026) reports for continual fine-tuning. The first reading also differs from Ramasesh et al. (2021), who found that the layers nearest the output change most. This run measured neither the inputs nor the updates, so it cannot choose between them.
+With few stages and one model size, this is not a test of the law of Shenfeld et al. (2026), which concerns forgetting of earlier tasks, not internal units. The KL on a stage's own data measures how far the outputs move on that data. It does not measure how far the explained units move.
 
 ## Discussion
 
-Three findings bear on how a set of tested explanations should treat fine-tuned models. First, an explanation of a base model carries to its fine-tuned descendants at a rate that falls with each stage, to about 70–75% after three narrow fine-tunes here. That is high enough for the explanations to be useful on such a model, and low enough that every explanation needs a re-test. Second, the cost is front-loaded. The first update costs the most, whether it is a broad instruction tune or a narrow one, and the explanations that it breaks overlap. So one re-test after the first update could find most of the fragile explanations. Third, a pass or a fail at one stage is a noisy reading for many poles near their thresholds. Marking an explanation as broken after one failed re-test will mark some that pass again at the next stage.
+Four findings bear on how a set of tested explanations should treat fine-tuned models. First, an explanation of a base model carries to its fine-tuned descendants at a rate that falls along the sequence, to about 70–75% after three narrow fine-tunes here, in every seed. That is high enough for the explanations to be useful on such a model, and low enough that every explanation needs a new test. Second, the cost is front-loaded, and it does not need narrow data. The first update costs the base model the most, whether it is a broad instruction tune, a narrow task or plain text, and the explanations that these break overlap. Third, the prompt around the data matters. The same sentences and labels cost about 60 explanations inside an instruction template and about 110 outside it. Fourth, a pass or a fail on one fine-tuned model is a noisy reading. The share of explanations that keep moves by only a few points between seeds, so it can be compared between models. The outcome of one pole changes with the seed for about one pole in seven, so a claim about one pole needs several seeds.
 
-The results also bear on how forgetting is measured. Luo et al. (2023) measured forgetting with benchmarks, and found that it grows along a sequence. Our explanations agree that losses grow along the sequence, but our benchmark does not: ARC-Easy ends higher on the base model. The disagreement fits the split of Zheng et al. (2025) between format and knowledge, and the wrapper account of Jain et al. (2024). A benchmark reads the model's answers through its current answer format, whereas a keep test reads a unit's activations directly. The two can move apart in either direction.
+The noise floor also limits what a single run can show about a method. A list of the units that a fine-tune broke, taken from one run, is partly a list of the units that this run happened to break. The poles that fail in every seed are the better object of study. After SST-2 on the base model, they are 27 of the 107 that fail in any seed.
 
-Other readings remain. The keep test reads the test prompts on plain text, so it does not measure how the explanations hold inside the instruction template that the stages train on. The template paper found that the template alone costs the base model explanations, so a keep test inside the template would likely show more failures. The scale ratio is fixed from one corpus sample per stage. A pole whose maximum moves on rare tokens could pass or fail on the ratio alone. Finally, the stages are short: 2,000 pairs each, a fiftieth of the 100,000 samples that Luo et al. (2023) used, and about a seventy-fifth of the samples seen in training.
+The results also bear on how forgetting is measured. Luo et al. (2023) found with benchmarks that forgetting grows along a sequence. The losses of explanations grow in the same way, but ARC-Easy ends close to where it started. This fits the split of Zheng et al. (2025) between format and knowledge, and the wrapper account of Jain et al. (2024). A benchmark reads the model through its current answer format, whereas a keep test reads a unit's activations directly.
+
+Other readings remain. The template paper found that the template alone costs the base model explanations, so a keep test inside the template would likely show more failures. The scale ratio comes from one corpus sample per stage, so a pole whose largest activation moves on rare tokens could pass or fail on the ratio alone. Finally, the stages are short, at a fiftieth of the 100,000 samples that Luo et al. (2023) used for each task.
 
 ## Limitations
 
-- **One seed and one order.** Every number comes from one run. The churn shows that many poles sit near a gate, so a second seed could move the per-stage counts. #6367 runs seeds and the reverse order.
-- **No control stage.** A stage of plain corpus text with the same steps would show whether the first-stage loss comes from narrow instruction data or from any update (#6367).
-- **One size and one family.** Qwen2.5-0.5B only. The base-instruct analysis found a higher keep share on Qwen2.5-1.5B.
+- **Three seeds at most.** The seed sets the training pairs and their order. Three seeds show that the counts are stable, but they give only a rough estimate of the spread. @@LIMSEEDS
+- **The controls are not matched in size.** The plain-text stage has the same number of steps as the narrow one, but about 100 times as many trained tokens, and it moves the weights twice as far. A stage of equal weight change would be a closer control. The companion paper on random changes matches that size ([random change](../random-change-keep/README.md)).
+- **The no-template control ran on the base model only.**
+- **One size and one family.** Qwen2.5-0.5B only. The base-instruct analysis found a higher keep share on Qwen2.5-1.5B. Issue #14989 plans a second size, frozen MLP weights, a sweep of the learning rate and a stage with a KL penalty.
 - **Short stages.** 2,000 pairs for two epochs. Longer stages could cost more.
 - **One benchmark.** ARC-Easy, zero-shot, with a per-token mean of log-probabilities. This differs from lm-evaluation-harness's normalised accuracy, which divides by characters, so our ARC numbers are not comparable with theirs.
 - **Plain-text test prompts.** The keep test does not read the test prompts inside the instruction template.
@@ -241,17 +243,18 @@ Other readings remain. The keep test reads the test prompts on plain text, so it
 
 ## Conclusion
 
-A sequence of narrow fine-tunes costs a growing share of neuron explanations. After three stages, about three quarters keep on Qwen2.5-0.5B and its instruct model. The first update costs the most, and a broad instruction tune and a narrow sentiment tune break an overlapping set of explanations. After the first stage, instruction tuning makes no difference to which explanations keep. Many failures are not permanent. Neither ARC-Easy accuracy nor the KL on a stage's own data tracks the explanations that a stage costs, so a set of tested explanations has to be re-tested on each fine-tuned model, not infer their state from its benchmarks.
+A sequence of narrow fine-tunes costs a growing share of neuron explanations. After three stages, about three quarters keep on Qwen2.5-0.5B and slightly fewer on its instruct model, and the counts repeat across seeds. The first update costs the most, whatever it is: a broad instruction tune, a narrow sentiment task and plain text break about the same number of explanations, and partly the same ones. The same sentiment task without its instruction template costs almost twice as many. Which explanations fail is partly noise. Two runs that differ only in their training pairs, or only in rounding, disagree on about one explanation in seven, and this noise is enough to explain why failed explanations come back. A short retraining on the first task restores its loss and not the explanations. Neither ARC-Easy accuracy nor the KL on a stage's own data tracks the explanations that a stage costs. A set of tested explanations therefore has to be re-tested on each fine-tuned model, and a claim about a single unit needs more than one run.
 
 ## References
 
-- Betley, J., Tan, D., Warncke, N., Sztyber-Betley, A., Bao, X., Soto, M., Labenz, N., & Evans, O. (2025). *Emergent misalignment: Narrow finetuning can produce broadly misaligned LLMs*. Preprint. [arXiv:2502.17424](https://arxiv.org/abs/2502.17424).
+- Betley, J., Tan, D., Warncke, N., Sztyber-Betley, A., Bao, X., Soto, M., Labenz, N., & Evans, O. (2025). *Emergent misalignment: Narrow finetuning can produce broadly misaligned LLMs*. ICML 2025. [arXiv:2502.17424](https://arxiv.org/abs/2502.17424).
 - Biderman, D., Portes, J., Gonzalez Ortiz, J. J., Paul, M., Greengard, P., Jennings, C., King, D., Havens, S., Chiley, V., Frankle, J., Blakeney, C., & Cunningham, J. P. (2024). *LoRA learns less and forgets less*. Transactions on Machine Learning Research. [arXiv:2405.09673](https://arxiv.org/abs/2405.09673).
 - Cammarata, N. (2026). *Neural networks are already clean*. Goodfire research essay. [already-clean.goodfire.com](https://already-clean.goodfire.com/).
 - Chen, H., Zhu, J., & Wang, W. (2026). *Unifying and beyond the theory of pervasive capability degradation in LLM post-training SFT from feature interference*. Preprint. [arXiv:2611.05003](https://arxiv.org/abs/2611.05003).
 - Clark, P., Cowhey, I., Etzioni, O., Khot, T., Sabharwal, A., Schoenick, C., & Tafjord, O. (2018). *Think you have solved question answering? Try ARC, the AI2 reasoning challenge*. Preprint. [arXiv:1803.05457](https://arxiv.org/abs/1803.05457).
 - Cobbe, K., Kosaraju, V., Bavarian, M., Chen, M., Jun, H., Kaiser, L., Plappert, M., Tworek, J., Hilton, J., Nakano, R., Hesse, C., & Schulman, J. (2021). *Training verifiers to solve math word problems*. Preprint. [arXiv:2110.14168](https://arxiv.org/abs/2110.14168).
 - Gao, L., Biderman, S., Black, S., Golding, L., Hoppe, T., Foster, C., Phang, J., He, H., Thite, A., Nabeshima, N., Presser, S., & Leahy, C. (2020). *The Pile: An 800GB dataset of diverse text for language modeling*. Preprint. [arXiv:2101.00027](https://arxiv.org/abs/2101.00027).
+- Hinton, G. E., & Plaut, D. C. (1987). *Using fast weights to deblur old memories*. Proceedings of the 9th Annual Conference of the Cognitive Science Society, 177–186. [scanned PDF](https://www.cnbc.cmu.edu/~plaut/papers/pdf/HintonPlaut87CogSciConf.fastWeights.pdf).
 - Jain, S., Kirk, R., Lubana, E. S., Dick, R. P., Tanaka, H., Grefenstette, E., Rocktäschel, T., & Krueger, D. (2024). *Mechanistically analyzing the effects of fine-tuning on procedurally defined tasks*. ICLR 2024. [arXiv:2311.12786](https://arxiv.org/abs/2311.12786).
 - Kirkpatrick, J., Pascanu, R., Rabinowitz, N., Veness, J., Desjardins, G., Rusu, A. A., Milan, K., Quan, J., Ramalho, T., Grabska-Barwinska, A., Hassabis, D., Clopath, C., Kumaran, D., & Hadsell, R. (2017). *Overcoming catastrophic forgetting in neural networks*. Proceedings of the National Academy of Sciences, 114(13), 3521–3526. [doi:10.1073/pnas.1611835114](https://doi.org/10.1073/pnas.1611835114). [arXiv:1612.00796](https://arxiv.org/abs/1612.00796).
 - Kotha, S., Springer, J. M., & Raghunathan, A. (2024). *Understanding catastrophic forgetting in language models via implicit inference*. ICLR 2024. [arXiv:2309.10105](https://arxiv.org/abs/2309.10105).
@@ -262,6 +265,7 @@ A sequence of narrow fine-tunes costs a growing share of neuron explanations. Af
 - Ramasesh, V. V., Dyer, E., & Raghu, M. (2021). *Anatomy of catastrophic forgetting: Hidden representations and task semantics*. ICLR 2021. [arXiv:2007.07400](https://arxiv.org/abs/2007.07400).
 - Shenfeld, I., Pari, J., & Agrawal, P. (2026). *RL's razor: Why online reinforcement learning forgets less*. ICLR 2026. [arXiv:2509.04259](https://arxiv.org/abs/2509.04259).
 - Socher, R., Perelygin, A., Wu, J., Chuang, J., Manning, C. D., Ng, A., & Potts, C. (2013). *Recursive deep models for semantic compositionality over a sentiment treebank*. EMNLP 2013. [aclanthology.org/D13-1170](https://aclanthology.org/D13-1170/).
+- van der Wal, O., Lesci, P., Müller-Eberstein, M., Saphra, N., Schoelkopf, H., Zuidema, W., & Biderman, S. (2025). *PolyPythias: Stability and outliers across fifty language model pre-training runs*. ICLR 2025. [arXiv:2503.09543](https://arxiv.org/abs/2503.09543).
 - von Oswald, J., Henning, C., Grewe, B. F., & Sacramento, J. (2020). *Continual learning with hypernetworks*. ICLR 2020. [arXiv:1906.00695](https://arxiv.org/abs/1906.00695).
 - Yang, A., Yang, B., Zhang, B., Hui, B., Zheng, B., Yu, B., Li, C., Liu, D., Huang, F., Wei, H., Lin, H., Yang, J., Tu, J., Zhang, J., Yang, J., Yang, J., Zhou, J., Lin, J., Dang, K., . . . Qiu, Z. (2024). *Qwen2.5 technical report*. Preprint. [arXiv:2412.15115](https://arxiv.org/abs/2412.15115).
 - Zheng, J., Cai, X., Qiu, S., & Ma, Q. (2025). *Spurious forgetting in continual learning of language models*. ICLR 2025. [arXiv:2501.13453](https://arxiv.org/abs/2501.13453).
@@ -333,3 +337,15 @@ The repeated runs use the same scripts for the data, the training and the keep t
 - *The libraries.* Transformers moved from 5.23.0 to 5.27.1 and Accelerate from 1.15.0 to 1.16.0. PyTorch stayed at 2.15.0.
 
 The change of routine accounts for the whole difference at the start. On the first training batch, the fused routine gives the first run's loss of 2.044 nats exactly, and the mathematical routine gives the repeated run's 2.064. The unchanged models' ARC-Easy counts and task losses are equal in the two sets.
+
+### E. Where in the model explanations fail
+
+**Table E1.** The explanations of the first run that keep after the last stage, by thirds of the 24 layers.
+
+| Layers | Poles | Base keeps | Instruct keeps |
+| --- | --- | --- | --- |
+| 0–7 | 133 | 115 (86%) | 109 (82%) |
+| 8–15 | 101 | 57 (56%) | 56 (55%) |
+| 16–23 | 128 | 95 (74%) | 92 (72%) |
+
+The middle layers lose the most, in both models and at almost the same shares (Table E1). One reading is that early-layer explanations are more often about single tokens, whose inputs a short fine-tune barely changes. Another is that representations change more in the middle layers, as Laitinen-Fredriksson Lundstrom-Imanov (2026) reports for continual fine-tuning. The pattern differs from that of Ramasesh et al. (2021), who found that the layers nearest the output change most. These runs measured neither, so they cannot choose between the two readings.
