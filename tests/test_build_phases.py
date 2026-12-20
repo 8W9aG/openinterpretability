@@ -89,5 +89,8 @@ def test_loading_marks_the_records_and_then_the_other_inputs(tmp_path, monkeypat
     )
     monkeypatch.setattr(planner_states, "states_of", lambda pairs, ers: {})
     monkeypatch.setattr(cli_build, "_wiki_inputs", lambda w, s: events.append("inputs") or {})
-    cli_build._load(tmp_path)
+    clock = iter([10.0, 12.5])
+    monkeypatch.setattr(cli_build, "perf_counter", lambda: next(clock))
+    seconds = cli_build._load(tmp_path)[3]
     assert events == ["load records", "records", "load the other inputs", "inputs"]
+    assert seconds == 2.5
