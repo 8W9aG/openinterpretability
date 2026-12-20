@@ -62,17 +62,6 @@ def test_standardised_weights_each_proposer_by_its_pooled_share():
     assert out["b"]["share"] == 0.5294
 
 
-def test_kappa_is_zero_at_chance_and_one_when_every_reading_agrees_on_one_value():
-    pairs = ("VERIFIED->VERIFIED", "VERIFIED->REJECTED", "REJECTED->VERIFIED", "REJECTED->REJECTED")
-    chance = {"arm": "x", "transitions": dict.fromkeys(pairs, 2)}
-    assert ncr.kappa(chance) == {"table": "replication_kappa", "arm": "x", "kappa": 0.0}
-    same = {"arm": "y", "transitions": {"VERIFIED->VERIFIED": 4}}
-    assert ncr.kappa(same)["kappa"] == 1.0
-    # NEEDS_REVISION and REJECTED both count as not VERIFIED.
-    mixed = {"arm": "z", "transitions": {"VERIFIED->VERIFIED": 3, "NEEDS_REVISION->REJECTED": 3}}
-    assert ncr.kappa(mixed)["kappa"] == 1.0
-
-
 def test_results_keep_the_paper_tables_and_add_the_derived_rows():
     rows = [
         {"table": "all", "units": 10},
@@ -83,8 +72,7 @@ def test_results_keep_the_paper_tables_and_add_the_derived_rows():
          "transitions": {"VERIFIED->VERIFIED": 1, "REJECTED->REJECTED": 1}},
     ]  # fmt: skip
     tables = [r["table"] for r in ncr.results(rows)]
-    assert tables == ["all", "scan_stops", "replications", "replications", "draw_adjusted",
-                      "replication_kappa"]  # fmt: skip
+    assert tables == ["all", "scan_stops", "replications", "replications", "draw_adjusted"]
 
 
 def test_main_writes_one_json_row_per_result(tmp_path):
