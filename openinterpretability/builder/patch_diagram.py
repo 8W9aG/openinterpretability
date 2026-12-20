@@ -229,8 +229,17 @@ def _fitted(text: str, width: float) -> str:
         text: The line.
         width: The space for it.
     """
-    most = int(width / 6.4)  # px: a wide guess for one 12 px character of the site's font
+    most = _most(width)
     return text if len(text) <= most else text[: most - 1] + "…"
+
+
+def _most(width: float) -> int:
+    """How many characters fit in ``width`` px at the charts' text size.
+
+    Args:
+        width: The space for the line.
+    """
+    return int(width / 6.4)  # px: a wide guess for one 12 px character of the site's font
 
 
 def _layer(index: int, inside: Sequence[Change], heads: int, names: Mapping[str, str]) -> dict:
@@ -285,8 +294,11 @@ def _box_lines(own: Sequence[Change], names: Mapping[str, str]) -> list[str]:
         else:
             indices = {u.index for c in found for u in c.units}
             total = max(c.total for c in found)
-            words = (f"{len(indices):,} of {total:,} {unit}s" if total
-                     else f"{unit} {', '.join(map(str, sorted(indices)))}")  # fmt: skip
+            words = f"{len(indices):,} of {total:,} {unit}s"
+            if not total:
+                words = f"{unit} {', '.join(map(str, sorted(indices)))}"
+            elif len(words) + 2 > _most(BOX - INSET):  # the total is in the table
+                words = f"{len(indices):,} {unit}s"
         lines.append(_fitted(f"{SIGNS[kind]} {words}", BOX - INSET))
         if source:
             lines.append(_fitted(source, BOX - INSET))
@@ -344,9 +356,8 @@ def _links(changes: Sequence[Change], at: Mapping[str, dict]) -> list[dict]:
         else:
             end = row["middle"]
             line = f"{start}{end:g}H{RIGHT}"
-            tip = (
-                f"M{RIGHT + ARROW},{end - ARROW:g}L{RIGHT},{end:g}L{RIGHT + ARROW},{end + ARROW:g}"
-            )
+            back = RIGHT + ARROW
+            tip = f"M{back},{end - ARROW:g}L{RIGHT},{end:g}L{back},{end + ARROW:g}"
         found.setdefault((line, tip), []).append(c.op_id)
     return [{"path": line, "tip": tip, "title": "gates " + ", ".join(ops)}
             for (line, tip), ops in found.items()]  # fmt: skip

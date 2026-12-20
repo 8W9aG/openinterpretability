@@ -183,7 +183,8 @@ def units_command(refs: tuple[str, ...], model_name: str, wiki_dir: Path) -> Non
         path = write_units(wiki_dir, slug, patch, store.get, download=True)
         if path is None:
             raise click.ClickException(
-                f"can't read the config of {model_name} or a tensor of {patch.id[:12]}")
+                f"can't read the config of {model_name} or a tensor of {patch.id[:12]}"
+            )
         click.echo(f"{patch.id[:12]} → {path}")
 
 

@@ -44,7 +44,7 @@
   {% if row.kind == "added" %}<rect x="{{ d.left }}" y="{{ row.y }}" width="5" height="{{ row.height }}" class="fill-sky-700 dark:fill-sky-400"/>{% endif %}
   {% for line in row.lines %}<text x="{{ d.left + 12 }}" y="{{ row.y + 17 + 16 * loop.index0 }}" class="{{ 'fill-slate-800 dark:fill-slate-200' if loop.first else 'fill-slate-600 dark:fill-slate-400' }}" font-size="12">{{ line }}</text>
   {% endfor %}
-  {% if row.kind == "gate" %}<path d="M{{ d.right - 9 }},{{ row.middle }}l9,-9l9,9l-9,9z" class="fill-white stroke-slate-700 dark:fill-slate-950 dark:stroke-slate-300" stroke-width="2"/>{% endif %}
+  {% if row.kind == "gate" %}<path d="M{{ d.right - 18 }},{{ row.middle }}l9,-9l9,9l-9,9z" class="fill-white stroke-slate-700 dark:fill-slate-950 dark:stroke-slate-300" stroke-width="2"/>{% endif %}
   </g>
   {% else %}
   <rect x="{{ (d.left + d.right) / 2 - 80 }}" y="{{ row.y }}" width="160" height="{{ row.height }}" class="fill-white dark:fill-slate-950"/>
@@ -69,7 +69,7 @@
 <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800" tabindex="0" role="region" aria-label="{{ section.title }}, as a table">
   <table class="w-full text-left text-sm">
     <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
-      <tr><th class="px-3 py-2">Kind</th><th class="px-3 py-2">What</th><th class="px-3 py-2">Where</th><th class="px-3 py-2">Units, with the size of each change</th><th class="px-3 py-2">Gate</th>{% if names %}<th class="px-3 py-2">From</th>{% endif %}</tr>
+      <tr><th class="px-3 py-2">Kind</th><th class="min-w-56 px-3 py-2">What</th><th class="px-3 py-2">Where</th><th class="min-w-56 px-3 py-2">Units, with the size of each change</th><th class="px-3 py-2">Gate</th>{% if names %}<th class="px-3 py-2">From</th>{% endif %}</tr>
     </thead>
     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
 {% for c in section.changes %}
