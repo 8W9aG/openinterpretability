@@ -54,7 +54,7 @@ from openinterpretability.core.errata import Erratum, apply_errata, covering, re
 from openinterpretability.core.schemas import AuditRecord
 
 if TYPE_CHECKING:
-    pass
+    from openinterpretability.builder.probe_facts import ProbeFacts
 
 
 def mlp_widths(records: Iterable[AuditRecord]) -> dict[str, int]:
@@ -119,6 +119,7 @@ def build_tree(
     errata: Sequence[Erratum],
     users: Mapping[str, str] | None = None,
     claims: Mapping[int, str] | None = None,
+    facts: Mapping[int, ProbeFacts] | None = None,
 ) -> list[ModelNode]:
     """Group the reviewed records into models, layers and units.
 
@@ -132,6 +133,8 @@ def build_tree(
         errata: Errata entries applied to matching records.
         users: Fallback GitHub handles by record ref when a record has no contributor.
         claims: Precomputed claim hashes keyed by ``id(record)`` for slim or cached records.
+        facts: What the probe results of a slim record gave as it loaded, keyed by
+            ``id(record)``, for a record that no longer holds them (``probe_facts.py``).
 
     Returns:
         The models by name, each with its layers and units.
@@ -157,7 +160,8 @@ def build_tree(
         # A known claim (a slim record's, builder/slim.py, or the planner's cache, #7519)
         # holds only for a record that no erratum edited.
         known = claims.get(id(r)) if claims and edited is r else None
-        experiment = _add_experiment(models, units, edited, is_latest, widths, known)
+        found_facts = facts.get(id(r)) if facts and edited is r else None
+        experiment = _add_experiment(models, units, edited, is_latest, widths, known, found_facts)
         experiment.errata, experiment.edits = found, edits
         experiment.loaded = id(r)  # builder/slim.py finds its file by this
         experiment.user = r.submission.contributor or (users or {}).get(record_ref(r))

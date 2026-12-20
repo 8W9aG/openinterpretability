@@ -11,17 +11,16 @@ page needs:
   the corpus's source.
 - **Unread fields** (:data:`UNREAD`). No page, export or feed of the build reads them from
   a slim record. The exported ``record_json`` comes from the record in full.
+- **Probe results** (``verdict.adversarial_test_results``). Outside a unit's pages, which
+  load the record in full (``slim.full_records``), the build reads only three things from
+  them (:mod:`~openinterpretability.builder.probe_facts`). The archive keeps those in
+  ``BuildArchive.facts``.
 
-:class:`BuildArchive` removes those edges, shares the equal sources and empties the unread
-fields as each record loads. So the next record uses the memory again. This is not in
-``slim.py``, because the disk cache of slim records makes every row again when that file
-changes (``slim_cache.fingerprint``). The cache keeps each record as ``slim.py`` makes it.
-
-A third part is needed only until the export has made its rows: the **probe results**
-(``verdict.adversarial_test_results``). The tree reads them for each experiment's
-significance and probe reuse, and the export plan counts them. After that, only a unit's
-pages read them, and those load the record in full (``slim.full_records``).
-:func:`drop_probes` then removes them from each slim record.
+:class:`BuildArchive` removes those edges, shares the equal sources, and empties the unread
+fields and the probe results as each record loads. So the next record uses the memory
+again. This is not in ``slim.py``, because the disk cache of slim records makes every row
+again when that file changes (``slim_cache.fingerprint``). The cache keeps each record as
+``slim.py`` makes it.
 """
 
 from __future__ import annotations
@@ -31,11 +30,11 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from openinterpretability.builder.probe_facts import ProbeFacts, probe_facts
 from openinterpretability.builder.slim import SlimArchive
 from openinterpretability.builder.wiki import experiments_dir
 
 if TYPE_CHECKING:
-    from openinterpretability.builder.experiment import Experiment
     from openinterpretability.core.corpora import CorpusSource
     from openinterpretability.core.errata import Erratum
     from openinterpretability.core.schemas import AuditRecord
@@ -89,10 +88,14 @@ class BuildArchive(SlimArchive):
         super().__init__(errata)
         self.units = units
         self.sources: dict[str, CorpusSource] = {}  # by JSON: a blend is not hashable
+        # By id() of each slim record, as SlimArchive.claims. Not on SlimArchive: a change to
+        # slim.py makes the disk cache parse every record again (slim_cache.fingerprint).
+        self.facts: dict[int, ProbeFacts] = {}
 
     def settle(self, held: AuditRecord) -> None:
         """Trim ``held`` in place, after the disk cache has kept it as it was.
 
+        It keeps the facts of ``held``'s probe results (:attr:`facts`) before it empties them.
         A record held in full has no file to load again, so it is not changed.
 
         Args:
@@ -108,11 +111,16 @@ class BuildArchive(SlimArchive):
             >>> submission = Box(identifier=unit, wiring=wiring, provenance=None,
             ...                  self_check="check", manifold=None)
             >>> archive = BuildArchive([], {("m", "mlp_neuron", 1, 8)})
-            >>> held = Box(submission=submission, verdict=Box(wiring=None))
+            >>> probe = Box(kind="hard_negative", prompt="p", passed=True, measured=True,
+            ...             expected_active=False)
+            >>> verdict = Box(wiring=None, policy=None, adversarial_test_results=[probe])
+            >>> held = Box(submission=submission, verdict=verdict)
             >>> archive.paths[id(held)] = Path("a.json")
             >>> archive.settle(held)
             >>> [edge.index for edge in wiring.upstream_neurons], submission.self_check
             ([8], None)
+            >>> verdict.adversarial_test_results, archive.facts[id(held)].tests
+            ([], (1, 1))
         """
         if id(held) not in self.paths:
             return
@@ -120,6 +128,9 @@ class BuildArchive(SlimArchive):
         for wiring in (held.submission.wiring, held.verdict.wiring):
             if wiring is not None:
                 self._trim(wiring, slug)
+        self.facts[id(held)] = probe_facts(held)
+        # The models are frozen. The build reads the probe results only through the facts.
+        held.verdict.__dict__["adversarial_test_results"] = []
         for name in UNREAD:
             # The models are frozen. The build reads neither field, so no reading changes.
             held.submission.__dict__[name] = None
@@ -142,31 +153,3 @@ class BuildArchive(SlimArchive):
                       wiring.downstream_neurons, wiring.downstream_heads):  # fmt: skip
             if edges:
                 edges[:] = [e for e in edges if (slug, e.kind, e.layer, e.index) in self.units]
-
-
-def drop_probes(experiments: Sequence[Experiment]) -> None:
-    """Remove the probe results from each slim record, after the export has made its plan.
-
-    Call this after ``registry_apart.export_apart``. A record held in full (``source`` is
-    ``None``) has no file to load again, so it is not changed.
-
-    Args:
-        experiments: The site-tree experiments, changed in place.
-
-    Examples:
-        >>> from types import SimpleNamespace as Box
-        >>> from openinterpretability.builder.experiment import Experiment
-        >>> verdict = Box(adversarial_test_results=["probe"])
-        >>> verdict.model_copy = lambda update: Box(**(verdict.__dict__ | update))
-        >>> record = Box(verdict=verdict)
-        >>> record.model_copy = lambda update: Box(**(record.__dict__ | update))
-        >>> slim_one = Experiment(record, None, "a", True, source=Path("a.json"))
-        >>> full_one = Experiment(record, None, "b", True)
-        >>> drop_probes([slim_one, full_one])
-        >>> slim_one.record.verdict.adversarial_test_results, full_one.record is record
-        ([], True)
-    """
-    for e in experiments:
-        if e.source is not None:
-            verdict = e.record.verdict.model_copy(update={"adversarial_test_results": []})
-            e.record = e.record.model_copy(update={"verdict": verdict})
