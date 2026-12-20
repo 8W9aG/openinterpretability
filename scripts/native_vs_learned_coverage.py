@@ -29,6 +29,14 @@ is its first 500 documents, so no scanned token is measured here. Build the text
     uv run python scripts/native_vs_learned_coverage.py --corpus pile1000.jsonl \
         --out docs/analyses/transcoder-baseline-coverage.jsonl
 
+``--rows`` and ``--dictionary`` measure the arms of another model (#12943). The model is
+the one that the dictionary was trained on:
+
+    uv run python scripts/native_vs_learned_coverage.py --corpus pile1000.jsonl \
+        --rows docs/analyses/transcoder-baseline-qwen.jsonl \
+        --dictionary qwen2.5-0.5b-transcoders \
+        --out docs/analyses/transcoder-baseline-qwen-coverage.jsonl
+
 Each window's first token is left out. The transcoders were not trained on that
 attention sink (``harness/features.py``). ``scripts/native_vs_learned.py`` reads the rows.
 """
@@ -45,7 +53,6 @@ import click
 import torch
 
 REEVALUATED_ROWS = Path("docs/analyses/transcoder-baseline-reevaluated.jsonl")
-MODEL = "openai-community/gpt2"
 DICTIONARY = "gpt2-small-transcoders"
 SCANNED_DOCUMENTS = 500  # corpus.jsonl is pile-10k's first 500 documents
 UNIT = re.compile(r"^L(?P<layer>\d+)/(?P<kind>[FN])(?P<idx>\d+)(?P<pole>[+-]?)$")
@@ -79,8 +86,21 @@ def parse_unit(row: dict) -> Unit:
     expected = ("F", "") if row["arm"] == "latent" else ("N", "+")
     if match is None or (match["kind"], match["pole"]) != expected:
         raise ValueError(f"{row['unit']} is not a unit of arm {row['arm']}")
+    verdict = row["verdict_after"] if "verdict_after" in row else row["verdict"]
     return Unit(row["arm"], row["unit"], int(match["layer"]), int(match["idx"]),
-                row["verdict_after"] == "VERIFIED")  # fmt: skip
+                verdict == "VERIFIED")  # fmt: skip
+
+
+def audited_units(rows: list[dict]) -> list[Unit]:
+    """The units of a draw log that were audited. A dead draw has no audit, so it is left out.
+
+    Args:
+        rows: The rows of a draw log, or of ``transcoder-baseline-reevaluated.jsonl``.
+
+    >>> audited_units([{"arm": "latent", "unit": "L1/F2", "outcome": "dead"}])
+    []
+    """
+    return [parse_unit(r) for r in rows if r.get("outcome", "live") == "live"]
 
 
 @dataclass
@@ -262,13 +282,18 @@ def layer_rows(layer: int, units: list[Unit], measured: dict[str, dict],
 @click.option("--corpus", type=click.Path(exists=True, dir_okay=False, path_type=Path),
               required=True, help="pile-10k's first 1,000 documents.")  # fmt: skip
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
+@click.option("--rows", "rows_path", default=REEVALUATED_ROWS, show_default=True,
+              type=click.Path(exists=True, dir_okay=False, path_type=Path),
+              help="The audited units: a draw log, or its re-evaluated rows.")  # fmt: skip
+@click.option("--dictionary", "dictionary_name", default=DICTIONARY, show_default=True,
+              help="The transcoders that the latents come from.")  # fmt: skip
 @click.option("--window-tokens", default=128, show_default=True)
 @click.option("--batch", default=32, show_default=True, help="Windows per forward pass.")
 @click.option("--layers", default=None, help="Comma-separated layers. Default: every audited one.")
 @click.option("--device", default="auto", show_default=True)
 @click.option("--dtype", default="float32", show_default=True)
-def main(corpus: Path, out: Path, window_tokens: int, batch: int, layers: str | None,
-         device: str, dtype: str) -> None:  # fmt: skip
+def main(corpus: Path, out: Path, rows_path: Path, dictionary_name: str, window_tokens: int,
+         batch: int, layers: str | None, device: str, dtype: str) -> None:  # fmt: skip
     """Measure each layer that holds an audited unit, and append its rows to ``out``.
 
     A layer that ``out`` has already is skipped, so a run can go in parts. The meta row
@@ -277,6 +302,8 @@ def main(corpus: Path, out: Path, window_tokens: int, batch: int, layers: str | 
     Args:
         corpus: JSONL of pile-10k's first 1,000 documents. The first 500 are skipped.
         out: JSONL path to append the rows to.
+        rows_path: JSONL of the audited units.
+        dictionary_name: Preset name of the transcoders, which also names the model.
         window_tokens: Tokens per window.
         batch: Windows per forward pass.
         layers: Comma-separated layers to measure, or ``None`` for every audited layer.
@@ -286,17 +313,17 @@ def main(corpus: Path, out: Path, window_tokens: int, batch: int, layers: str | 
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.dictionaries import DICTIONARIES, load_spec
 
-    rows = [json.loads(line) for line in REEVALUATED_ROWS.open(encoding="utf-8")]
-    units = [parse_unit(r) for r in rows]
+    rows = [json.loads(line) for line in rows_path.open(encoding="utf-8")]
+    units = audited_units(rows)
     raw = corpus.read_bytes()
     texts = [json.loads(line)["text"] for line in raw.decode("utf-8").splitlines()]
     if len(texts) <= SCANNED_DOCUMENTS:
         raise click.UsageError(f"{corpus} has no document after the first {SCANNED_DOCUMENTS}")
-    runner = _load_runner(MODEL, device, dtype)
-    spec = DICTIONARIES[DICTIONARY]
+    spec = DICTIONARIES[dictionary_name]
+    runner = _load_runner(spec.model_name, device, dtype)
     ids = torch.tensor(windows(runner, texts[SCANNED_DOCUMENTS:], window_tokens))
     batches = [chunk.to(runner.device) for chunk in ids.split(batch)]
-    meta = {"kind": "meta", "model": MODEL, "dictionary": DICTIONARY,
+    meta = {"kind": "meta", "model": spec.model_name, "dictionary": dictionary_name,
             "corpus_sha256": hashlib.sha256(raw).hexdigest(),
             "documents": [SCANNED_DOCUMENTS + 1, len(texts)], "windows": len(ids),
             "window_tokens": window_tokens, "dtype": dtype}  # fmt: skip

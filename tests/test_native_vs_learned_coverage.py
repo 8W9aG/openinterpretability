@@ -228,12 +228,12 @@ def test_main_measures_each_audited_layer_on_the_documents_after_the_scan(
     corpus.write_text(
         "".join(json.dumps({"text": t}) + "\n" for t in ["scanned", "abcdefgh", "ijkl"])
     )
-    monkeypatch.setattr(cov, "REEVALUATED_ROWS", rows)
     monkeypatch.setattr(cov, "SCANNED_DOCUMENTS", 1)
     monkeypatch.setattr(cli, "_load_runner", lambda *a: runner)
     monkeypatch.setattr(dictionaries, "load_spec", lambda spec, layer, device: _dictionary())
     out = tmp_path / "out.jsonl"
-    args = ["--corpus", str(corpus), "--out", str(out), "--window-tokens", "4", "--batch", "2"]
+    args = ["--corpus", str(corpus), "--out", str(out), "--rows", str(rows),
+            "--window-tokens", "4", "--batch", "2"]  # fmt: skip
     result = CliRunner().invoke(cov.main, args)
     assert result.exit_code == 0, result.output
     written = [json.loads(line) for line in out.read_text().splitlines()]
@@ -255,7 +255,6 @@ def test_main_goes_in_parts_and_skips_the_layers_it_has(model, tmp_path, monkeyp
     rows.write_text("".join(json.dumps(_row("latent", u)) + "\n" for u in ["L1/F2", "L4/F0"]))
     corpus = tmp_path / "pile.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in ["scanned", "abcdefgh"]))
-    monkeypatch.setattr(cov, "REEVALUATED_ROWS", rows)
     monkeypatch.setattr(cov, "SCANNED_DOCUMENTS", 1)
     monkeypatch.setattr(cli, "_load_runner", lambda *a: runner)
     measured = []
@@ -266,7 +265,8 @@ def test_main_goes_in_parts_and_skips_the_layers_it_has(model, tmp_path, monkeyp
 
     monkeypatch.setattr(dictionaries, "load_spec", load)
     out = tmp_path / "out.jsonl"
-    args = ["--corpus", str(corpus), "--out", str(out), "--window-tokens", "4"]
+    args = ["--corpus", str(corpus), "--out", str(out), "--rows", str(rows),
+            "--window-tokens", "4"]  # fmt: skip
     assert CliRunner().invoke(cov.main, [*args, "--layers", "1,7"]).exit_code == 0
     assert measured == [1]  # layer 7 holds no audited unit
     assert CliRunner().invoke(cov.main, args).exit_code == 0
@@ -284,10 +284,51 @@ def test_main_refuses_a_corpus_with_no_held_out_document(tmp_path, monkeypatch):
     rows.write_text(json.dumps(_row("latent", "L1/F2")) + "\n")
     corpus = tmp_path / "pile.jsonl"
     corpus.write_text(json.dumps({"text": "scanned"}) + "\n")
-    monkeypatch.setattr(cov, "REEVALUATED_ROWS", rows)
     monkeypatch.setattr(cov, "SCANNED_DOCUMENTS", 1)
-    result = CliRunner().invoke(cov.main, ["--corpus", str(corpus), "--out", str(tmp_path / "o")])
+    args = ["--corpus", str(corpus), "--out", str(tmp_path / "o"), "--rows", str(rows)]
+    result = CliRunner().invoke(cov.main, args)
     assert result.exit_code == 2 and "no document after the first 1" in result.output
+
+
+def test_a_draw_log_gives_its_live_units_with_the_verdict_of_their_one_review():
+    rows = [
+        {"arm": "latent", "unit": "L1/F2", "outcome": "live", "verdict": "VERIFIED"},
+        {"arm": "latent", "unit": "L1/F3", "outcome": "dead"},
+        {"arm": "positive_pole", "unit": "L4/N0+", "outcome": "live", "verdict": "REJECTED"},
+    ]
+    units = cov.audited_units(rows)
+    assert [(u.name, u.verified) for u in units] == [("L1/F2", True), ("L4/N0+", False)]
+
+
+def test_the_verdict_after_a_reevaluation_wins_over_the_first_one():
+    row = _row("latent", "L1/F2", "NEEDS_REVISION") | {"verdict": "VERIFIED"}
+    assert cov.parse_unit(row).verified is False
+
+
+def test_main_measures_the_model_of_the_dictionary_it_is_given(model, tmp_path, monkeypatch):
+    import openinterpretability.cli as cli
+    import openinterpretability.harness.dictionaries as dictionaries
+
+    runner, _ = model
+    rows = tmp_path / "draws.jsonl"
+    row = {"arm": "latent", "unit": "L1/F2", "outcome": "live", "verdict": "VERIFIED"}
+    rows.write_text(json.dumps(row) + "\n")
+    corpus = tmp_path / "pile.jsonl"
+    corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in ["scanned", "abcdefgh"]))
+    monkeypatch.setattr(cov, "SCANNED_DOCUMENTS", 1)
+    loaded = []
+    monkeypatch.setattr(cli, "_load_runner", lambda name, *a: loaded.append(name) or runner)
+    monkeypatch.setattr(dictionaries, "load_spec",
+                        lambda spec, *a: loaded.append(spec.repo) or _dictionary())  # fmt: skip
+    out = tmp_path / "out.jsonl"
+    args = ["--corpus", str(corpus), "--out", str(out), "--rows", str(rows),
+            "--dictionary", "qwen2.5-0.5b-transcoders", "--window-tokens", "4"]  # fmt: skip
+    result = CliRunner().invoke(cov.main, args)
+    assert result.exit_code == 0, result.output
+    assert loaded == ["Qwen/Qwen2.5-0.5B", "sackfield/qwen2.5-0.5b-transcoders"]
+    meta = json.loads(out.read_text().splitlines()[0])
+    assert meta["model"] == "Qwen/Qwen2.5-0.5B"
+    assert meta["dictionary"] == "qwen2.5-0.5b-transcoders"
 
 
 def _layer(arm, layer, **values):
