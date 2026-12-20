@@ -715,8 +715,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "build_tree",
-        lambda recs, errata, users, claims: (
-            log.append(("tree", recs, errata, users, claims)),
+        lambda recs, errata, users, claims, facts: (
+            log.append(("tree", recs, errata, users, claims, facts)),
             [m1],
         )[1],
     )
@@ -747,7 +747,6 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         return lambda: out / "reg.parquet"
 
     monkeypatch.setattr(compiler, "export_apart", fake_export_apart)
-    monkeypatch.setattr(compiler, "drop_probes", lambda exps: log.append(("drop", exps)))
     monkeypatch.setattr(
         compiler, "export_draws", lambda draws, out: log.append(("export_draws", draws, out))
     )
@@ -863,7 +862,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(compiler.P_USEFUL, "save", lambda: log.append(("save_p_useful",)))
 
     out_dir = tmp_path / "nested" / "dist"
-    archive = NS(claims={"c": 1}, paths={"p": 2})
+    archive = NS(claims={"c": 1}, paths={"p": 2}, facts={"f": 3})
     patch_set = ("patch set", ["pa1"], ["fx1"], {"n1.html", "s1.html"}, {"layers": {"mf": 1}})
     report = compiler.compile_site(
         ["rec1", "rec2"],  # type: ignore[arg-type]
@@ -927,7 +926,9 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     rend = renderers[-1]
     by_tag = {entry[0]: entry for entry in log}
     assert by_tag["clean"] == ("clean", out_dir, compiler.OWNED_PATHS)
-    assert by_tag["tree"] == ("tree", ["rec1", "rec2"], ["err1"], {"u": "alice"}, {"c": 1})
+    assert by_tag["tree"] == (
+        "tree", ["rec1", "rec2"], ["err1"], {"u": "alice"}, {"c": 1}, {"f": 3}
+    )  # fmt: skip
     assert by_tag["stopped"] == ("stopped", [m1], ("d1", "st1"))
     assert by_tag["members"] == ("members", [m1])
     assert by_tag["hand_over"] == ("hand_over", ["rec1", "rec2"], [e1], {"p": 2})
@@ -1023,9 +1024,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE the registry export
     tags = [entry[0] for entry in log]
     assert tags.index("true_stats") < tags.index("scrub") < tags.index("export_reg")
-    # Probe results leave the slim records only after the export plan has counted them
-    assert tags.index("export_reg") < tags.index("drop") < tags.index("export_draws")
-    assert by_tag["drop"] == ("drop", [e1])
+    assert tags.index("export_reg") < tags.index("export_draws")
     assert [entry[1] for entry in log if entry[0] == "bg"] == [3]
     assert [entry[1] for entry in log if entry[0] == "apart"] == [3]
 
@@ -1035,7 +1034,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     defaults_dir.mkdir()
     compiler.compile_site([], defaults_dir)
     by_tag_def = {entry[0]: entry for entry in log}
-    assert by_tag_def["tree"] == ("tree", [], (), None, None)
+    assert by_tag_def["tree"] == ("tree", [], (), None, None, None)
     assert by_tag_def["hand_over"] == ("hand_over", [], [e1], None)
     assert by_tag_def["with_pages"] == ("with_pages", (), {"n1.html", "s1.html"})
     assert by_tag_def["ctx"] == ("ctx", "Open Interpretability", None, [e1], ["marked"])

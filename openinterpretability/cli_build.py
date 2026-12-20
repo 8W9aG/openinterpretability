@@ -68,7 +68,8 @@ def _load(wiki_dir: Path):
     archive = BuildArchive(load_errata(wiki_dir), archived_units(wiki_dir))
     pairs = load_archive_paths(wiki_dir, keep=archive)
     mark_phase("load the other inputs")
-    inputs = _wiki_inputs(wiki_dir, states_of(pairs, archive.errata))
+    # The slim records hold no probe results: the archive kept what they gave (#4805).
+    inputs = _wiki_inputs(wiki_dir, states_of(pairs, archive.errata, facts=archive.facts))
     return archive, [record for _, record in pairs], inputs, perf_counter() - start
 
 

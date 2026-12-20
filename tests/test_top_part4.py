@@ -503,12 +503,12 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         "concept_map": ("maps", concept_map.MAPS_DIR),
     }
 
-    # _load constructs BuildArchive, passes keep=archive, calls states_of(pairs, archive.errata).
+    # _load constructs BuildArchive, passes keep=archive, calls states_of with its errata, facts.
     seen_load = []
 
     class _FakeSlim:
         def __init__(self, ers, units):
-            self.errata, self.units = ers, units
+            self.errata, self.units, self.facts = ers, units, {"f": 1}
 
     monkeypatch.setattr(build_archive, "BuildArchive", _FakeSlim)
     monkeypatch.setattr(build_archive, "archived_units", lambda w: ("units", w))
@@ -522,7 +522,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(
         planner_states,
         "states_of",
-        lambda pairs, ers: {"pairs": pairs, "ers": ers},
+        lambda pairs, ers, facts: {"pairs": pairs, "ers": ers, "facts": facts},
     )
     arch, recs, inps, seconds = cli_build._load(wdir)
     assert seconds >= 0
@@ -533,7 +533,11 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     assert inps["explanations"] == (
         "exps",
         wdir,
-        {"pairs": [(Path("p1"), "R1"), (Path("p2"), "R2")], "ers": ("errata", wdir)},
+        {
+            "pairs": [(Path("p1"), "R1"), (Path("p2"), "R2")],
+            "ers": ("errata", wdir),
+            "facts": {"f": 1},
+        },  # the slim records' probe facts (#4805)
     )
 
     # Full build CLI checks activation order, job defaults, and compile_site kwargs.

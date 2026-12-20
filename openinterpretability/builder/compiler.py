@@ -24,7 +24,6 @@ from openinterpretability.builder.agents import (
     legacy_redirects,
 )
 from openinterpretability.builder.aligned import aligned_latents
-from openinterpretability.builder.build_archive import drop_probes
 from openinterpretability.builder.capability_pages import CapabilityView, render_benchmarks
 from openinterpretability.builder.circuit_pages import render_circuits
 from openinterpretability.builder.circuits import circuits_and_hubs
@@ -185,7 +184,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
         clean_owned(output_dir, OWNED_PATHS)
         output_dir.mkdir(parents=True, exist_ok=True)
     with phase("tree"):
-        models = build_tree(records, errata, users, archive and archive.claims)
+        facts = getattr(archive, "facts", None)  # a BuildArchive's (build_archive.py, #4805)
+        models = build_tree(records, errata, users, archive and archive.claims, facts)
         add_stopped(models, (*draws, *stops))  # neurons that only stopped scans cover
         add_members(models)  # the neurons of each superposition, linked back to it
     experiments = [e for m in models for la in m.layers for n in la.units for e in n.experiments]
@@ -200,7 +200,6 @@ def compile_site(  # long-function: one line per build step, in the order they r
         stats_result = stats_apart(experiments, draws, corpus_sources, jobs)
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
         parquet = export_apart(experiments, output_dir, corpus_sources, jobs, row_cache)
-        drop_probes(experiments)  # read again only in full, by unit pages (#4805)
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 

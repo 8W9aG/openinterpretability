@@ -220,18 +220,21 @@ def studied(states: dict, wiki_dir: Path) -> set[str]:
     return set(states) | {stop.identifier.slug for stop in stops}
 
 
-def states_of(pairs, errata, claims=None) -> dict[str, NeuronState]:
+def states_of(pairs, errata, claims=None, facts=None) -> dict[str, NeuronState]:
     """The states of :func:`load_states`, from records that are already loaded.
 
     ``pairs`` are ``(path, record)`` tuples, oldest first, as ``load_archive_paths`` returns
     them. The site build uses this function, so that it does not load the archive again. A
     second copy of every record made the deploy runner run out of memory. ``claims`` gives
-    each record's claim by ``id()``, when the caller knows them (``build_tree``).
+    each record's claim by ``id()``, when the caller knows them (``build_tree``). A slim
+    record of a site build holds no probe results. ``facts`` then gives, by ``id()``, what
+    they gave as the record loaded (``builder/probe_facts.py``).
 
     Args:
         pairs: Sequence of ``(path, record)`` tuples ordered from oldest to newest.
         errata: Loaded errata mapping applied to each archived record.
         claims: Optional mapping from ``id(record)`` to its precomputed claim key.
+        facts: Optional mapping from ``id(record)`` to its ``ProbeFacts``.
 
     Returns:
         Mapping from unit slug to its derived :class:`NeuronState`.
@@ -263,7 +266,7 @@ def states_of(pairs, errata, claims=None) -> dict[str, NeuronState]:
         state.reviewers.add(canonical_agent(record.verdict.reviewer_agent_model))
         state.independent_reviews += not record.self_reviewed
         state.last = record.verdict.timestamp
-    for slug, standing in standings(records, errata, claims).items():
+    for slug, standing in standings(records, errata, claims, facts).items():
         # Every standing's lead is a record that the loop above already added, so this always
         # holds. It guards against a change to how standings are built.
         if slug in states:  # pragma: no branch
@@ -274,15 +277,17 @@ def states_of(pairs, errata, claims=None) -> dict[str, NeuronState]:
     return states
 
 
-def standings(records, errata, claims=None) -> dict:
+def standings(records, errata, claims=None, facts=None) -> dict:
     """Map the slug of each native pole and head to its standing (``builder.standing``).
 
-    ``claims`` gives each record's claim by ``id()``, when the caller knows them.
+    ``claims`` gives each record's claim by ``id()``, when the caller knows them. ``facts``
+    is as in :func:`states_of`.
 
     Args:
         records: Archived audit records from which to build standings.
         errata: Loaded errata mapping applied when building the experiment tree.
         claims: Optional mapping from ``id(record)`` to its precomputed claim key.
+        facts: Optional mapping from ``id(record)`` to its ``ProbeFacts``.
 
     Returns:
         Mapping from native unit slug to its derived standing object.
@@ -296,7 +301,9 @@ def standings(records, errata, claims=None) -> dict:
 
     return {
         standing.lead.record.submission.identifier.slug: standing
-        for _, _, standing in native_standings(build_tree(records, errata, claims=claims))
+        for _, _, standing in native_standings(
+            build_tree(records, errata, claims=claims, facts=facts)
+        )
     }
 
 

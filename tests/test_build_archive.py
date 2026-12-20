@@ -9,13 +9,22 @@ import pytest
 from openinterpretability.builder import wiki
 from openinterpretability.builder.build_archive import UNREAD, BuildArchive, archived_units
 from openinterpretability.builder.circuits import circuit_edges
+from openinterpretability.builder.probe_facts import probe_facts
 from openinterpretability.builder.slim import SlimArchive, full_record, hand_over
 from openinterpretability.builder.slim_cache import SLIM_CACHE_ENV
 from openinterpretability.builder.tree import build_tree
+from openinterpretability.core.claim_tests import AdversarialTestResult
 from openinterpretability.core.corpora import CorpusSource
 from openinterpretability.core.identifiers import NeuronIdentifier
-from openinterpretability.core.schemas import ExperimentProvenance, SelfCheck
+from openinterpretability.core.schemas import (
+    CONFIRMATION_PROTOCOL,
+    UNCONFIRMED,
+    ExperimentProvenance,
+    ReviewPolicy,
+    SelfCheck,
+)
 from openinterpretability.core.wiring import Wiring, WiringEdge
+from openinterpretability.planner_states import states_of
 from tests.test_builder_slim_exact import editing
 
 
@@ -183,6 +192,89 @@ def test_a_record_with_no_wiring_and_no_source_is_not_changed(record, tmp_path):
         )  # fmt: skip
         archive = BuildArchive([], set())
         held = archive(tmp_path / "r.json", bare)
-        before = held.model_dump()
+        before = held.model_dump(exclude={"verdict": {"adversarial_test_results"}})
         archive.settle(held)
-        assert held.model_dump() == before and archive.sources == {}
+        after = held.model_dump(exclude={"verdict": {"adversarial_test_results"}})
+        assert after == before and archive.sources == {}
+
+
+def test_the_probe_results_leave_a_slim_record_and_their_facts_stay(wiki_dir):
+    full = _load(wiki_dir, None)
+    assert all(r.verdict.adversarial_test_results for r in full)
+    for _ in range(2):  # parsed from the file, then read from the disk cache
+        archive = BuildArchive([], set())
+        records = _load(wiki_dir, archive)
+        assert all(r.verdict.adversarial_test_results == [] for r in records)
+        assert [archive.facts[id(r)] for r in records] == [probe_facts(r) for r in full]
+    records = _load(wiki_dir, SlimArchive([]))  # what the cache keeps
+    assert [r.verdict.adversarial_test_results for r in records] == [
+        r.verdict.adversarial_test_results for r in full
+    ]
+
+
+def test_a_unit_page_loads_the_probe_results_in_full(wiki_dir):
+    records = _load(wiki_dir, archive := BuildArchive([], set()))
+    [model] = build_tree(records, [], None, archive.claims, archive.facts)
+    experiments = [e for la in model.layers for u in la.units for e in u.experiments]
+    hand_over(records, experiments, archive.paths)
+    assert all(e.record.verdict.adversarial_test_results == [] for e in experiments)
+    assert all(full_record(e).verdict.adversarial_test_results for e in experiments)
+
+
+def test_a_record_held_in_full_keeps_its_probe_results(wiki_dir, record):
+    archive = BuildArchive([editing(_record(record, 7, 0))], set())
+    held = [r for r in _load(wiki_dir, archive) if r.submission.identifier.neuron_idx == 7]
+    assert held[0].verdict.adversarial_test_results and id(held[0]) not in archive.facts
+
+
+def _tree(records, archive=None):
+    """Each experiment's id, significance and reuse link in a tree of ``records``."""
+    facts = archive.facts if archive else None
+    return [
+        (e.id, e.sig, e.reuses)
+        for m in build_tree(records, [], None, None, facts)
+        for la in m.layers for u in la.units for e in u.experiments
+    ]  # fmt: skip
+
+
+def test_the_tree_and_the_planner_read_the_facts_as_the_probes(record, tmp_path, monkeypatch):
+    """A slim record without probes gives the same tree and standings as the full record."""
+    monkeypatch.setenv(SLIM_CACHE_ENV, str(tmp_path / "slim.sqlite"))
+    root = tmp_path / "wiki"
+    probes = [
+        AdversarialTestResult(kind="hard_negative", prompt=f"n{i}", passed=i % 3 > 0,
+                              expected_active=False)
+        for i in range(8)
+    ] + [
+        AdversarialTestResult(kind="positive_holdout", prompt=f"p{i}", passed=True,
+                              expected_active=True)
+        for i in range(6)
+    ]  # fmt: skip
+    base = _record(record, 7, 0)
+    # Under the confirmation protocol, a re-review of the same probes confirms nothing.
+    policy = ReviewPolicy(protocol_version=CONFIRMATION_PROTOCOL)
+    for hours in (0, 1):  # a re-review of the same probes, an hour later
+        verdict = base.verdict.model_copy(update={
+            "adversarial_test_results": probes, "status": "VERIFIED", "policy": policy,
+            "timestamp": base.verdict.timestamp.replace(hour=hours + 1),
+        })  # fmt: skip
+        r = base.model_copy(update={"verdict": verdict})
+        path = wiki.archive_path(root, r)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(r.model_dump_json())
+    full_pairs = list(wiki.load_archive_paths(root))
+    archive = BuildArchive([], set())
+    slim_pairs = list(wiki.load_archive_paths(root, keep=archive))
+    plain = _tree([r for _, r in full_pairs])
+    assert plain == _tree([r for _, r in slim_pairs], archive)
+    assert plain[1][2] == plain[0][0]  # the later one reuses the earlier probe set
+    assert plain[0][1].negatives.raw == 8
+    expected = states_of(full_pairs, [])
+    found = states_of(slim_pairs, [], facts=archive.facts)
+
+    def view(states):
+        return {k: (s.standing[0], s.standing[1].verdict.timestamp, s.contested)
+                for k, s in states.items()}  # fmt: skip
+
+    assert view(found) == view(expected)
+    assert [status for status, *_ in view(found).values()] == [UNCONFIRMED]
