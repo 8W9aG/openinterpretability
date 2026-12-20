@@ -2,7 +2,7 @@
 
 Issue #3372. Can the scan and the weights tell, before any agent writes a hypothesis, whether a random neuron pole will be VERIFIED? If so, the planner could steer explore draws toward poles likely to verify. Run on 2026-11-14 with `scripts/verify_predictor.py`, on the registry as `open-interpretability build` exported it. The rows are in `verify-predictor.jsonl`. Reported, not gated.
 
-**Answer: not yet.** The neuron's features rank poles better than chance, also within one proposer. But their forecasts are no better than the base rate of VERIFIED in earlier units. So this result doesn't justify steering the planner.
+**Answer: not yet.** The neuron's features rank poles better than chance, also within one proposer. But their forecasts are no better than the base rate of VERIFIED in earlier units. So this result alone didn't justify steering the planner. The maintainer later chose to steer half of the uniform draws by the ranking (#3669, *The draw ranking* below).
 
 ## Method
 
@@ -42,9 +42,21 @@ Issue #3372. Can the scan and the weights tell, before any agent writes a hypoth
 
 ## For the planner
 
-The issue's condition for steering was a forecast that beats the earlier base rate, and this one doesn't. So `open-interpretability next` doesn't change.
+The issue's condition for steering was a forecast that beats the earlier base rate, and this one doesn't. So this result changed nothing in `open-interpretability next`.
 
-A ranking alone could still steer draws: draw more often from the poles ranked high, and keep a share of draws uniform. That would raise the share VERIFIED by the AUC's margin at most. It would also skew any statistic over the steered draws, so the registry's random-unit statistics would have to use only the uniform ones. Whether that trade is worth it is the maintainer's call.
+A ranking alone could still steer draws: draw more often from the poles ranked high, and keep a share of draws uniform. That would raise the share VERIFIED by the AUC's margin at most. It would also skew any statistic over the steered draws, so the registry's random-unit statistics would have to use only the uniform ones. The maintainer decided on that trade in #3669, and the next section describes the result.
+
+## The draw ranking
+
+Issue #3669. `open-interpretability next` now steers half of the explore draws that would otherwise be uniform. A steered draw takes one cached layer of the model at random, ranks its free poles, and draws one of the top tenth. It records `selection: steered`, so the random-unit statistics use only the uniform draws. The code is in `openinterpretability/planner_steered.py`. The weights are in `data/verify-predictor/draw-ranking.json`, which `scripts/verify_predictor.py --draw-ranking` writes. They were fitted on 2026-12-20.
+
+- **Features.** Only what a cached layer gives for every pole at once: `token_r2`, `position_r2`, the two histogram shares, the log of the maximum activation, and the pole. The model and the depth are the same for each pole of a layer, so they can't change the rank.
+- **Units.** 2,878 random neuron poles. The first 70% by time (2,014) train, and the rest (864) test. The stored weights are then fitted on all of them.
+- **Ranking.** The AUC on the test units is 0.63 (95% CI 0.59–0.67). Over the 7,966 pairs of poles in the same layer it is 0.66. A steered draw makes that second comparison.
+- **Agreement with audits.** The features computed from the cache were compared with those that six audits recorded for the same poles. Each R² agrees to 1e-6, and the scores correlate at 0.9998. The largest difference is on a nearly dead pole with a maximum of 0.002.
+- **The sample is skewed.** In the three cached layers of `arwen-gpt2-medium-x21`, a GELU model, the top tenth holds only positive poles. In Qwen2.5-3B, 44% of it is positive at layer 2 and 26% at layer 18.
+
+Whether steered draws verify more often than uniform ones is not measured yet.
 
 ## Limits
 
