@@ -13,11 +13,11 @@ from openinterpretability.patches.apply import (
     ZeroStartError,
     applied,
     logits,
-    weight_sizes,
     zero_start_check,
 )
 from openinterpretability.patches.export import bake
 from openinterpretability.patches.schema import Op, PatchError, ref
+from openinterpretability.patches.sizes import weight_sizes
 from openinterpretability.patches.tensors import load, put_tensor
 from tests.test_patches import IDS, MLP, D, T, lookup_of, neox, patch, run, tensor_store
 

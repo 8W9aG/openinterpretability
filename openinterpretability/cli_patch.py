@@ -222,10 +222,11 @@ def check_command(ref, model_name, corpus, texts, strength, wiki_dir, device, dt
     import torch
 
     from openinterpretability.evidence import read_corpus
-    from openinterpretability.patches.apply import ZeroStartError, weight_sizes, zero_start_check
+    from openinterpretability.patches.apply import ZeroStartError, zero_start_check
     from openinterpretability.patches.history import replay
     from openinterpretability.patches.schema import PatchError
     from openinterpretability.patches.session import resolve
+    from openinterpretability.patches.sizes import weight_sizes
 
     worst = 0.0
     try:
@@ -233,6 +234,7 @@ def check_command(ref, model_name, corpus, texts, strength, wiki_dir, device, dt
         runner = _load_runner(model_name, device, dtype)
         sample = read_corpus(corpus)[0][:texts]
         ops = replay(target.patch.id, target.lookup)
+        # The sizes come first: a bad edit then fails even when the corpus sample is empty.
         for op_ref, name, rank, norm in weight_sizes(runner.model, ops):
             op_id = op_ref.split(":")[-1]
             click.echo(f"{op_id} on {name}: rank {rank}, relative Frobenius norm {norm:.3g}")

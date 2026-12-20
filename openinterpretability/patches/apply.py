@@ -11,7 +11,6 @@ A gated op is further multiplied by its gate's output at each position.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -20,6 +19,7 @@ import torch
 from torch import nn
 
 from openinterpretability.patches import tensors
+from openinterpretability.patches.deltas import weight_delta
 from openinterpretability.patches.gates import Gates, inputs_of
 from openinterpretability.patches.graph import (
     Graph,
@@ -119,121 +119,6 @@ def _resolve(name: str, ref: str) -> str:
     return name if ":" in name else f"{ref.split(':')[0]}:{name}"
 
 
-def _shaped(tensor: torch.Tensor, shape: tuple[int, ...], op: Op, what: str) -> torch.Tensor:
-    """``tensor``, if it has ``shape``. PyTorch would broadcast some wrong shapes (#15110).
-
-    Args:
-        tensor: A tensor that a weight operation holds.
-        shape: The shape that the edited parameter needs.
-        op: The operation, named in the error.
-        what: What the tensor is, for the error.
-
-    Raises:
-        PatchError: When the shape differs.
-    """
-    if tuple(tensor.shape) != shape:
-        raise PatchError(
-            f"{op.type} op {op.op_id!r} on {op.targets[0]}: {what} has shape "
-            f"{tuple(tensor.shape)}, and the parameter needs {shape}"
-        )
-    return tensor
-
-
-def _delta(ctx: _Context, op: Op, target: str) -> torch.Tensor:
-    """The change ΔW (or Δb) that a weight edit makes to parameter ``target``.
-
-    Hooks and :func:`~.export.bake` both read it, so both refuse the same bad edits.
-
-    Args:
-        ctx: Shared context holding the model graph and tensor loader.
-        op: Weight operation specifying the delta form and parameters.
-        target: Canonical parameter name being edited.
-
-    Raises:
-        PatchError: When a tensor has the wrong shape, or a value of ΔW is not finite.
-    """
-    delta = _raw_delta(ctx, op, target)
-    if not torch.isfinite(delta).all():
-        raise PatchError(
-            f"{op.type} op {op.op_id!r} on {target}: the change holds values that are not finite"
-        )
-    return delta
-
-
-def _raw_delta(ctx: _Context, op: Op, target: str) -> torch.Tensor:
-    """ΔW (or Δb) with its shape checked and its values not checked.
-
-    Args:
-        ctx: Shared context holding the model graph and tensor loader.
-        op: Weight operation specifying the delta form and parameters.
-        target: Canonical parameter name being edited.
-    """
-    p, kind, shape = op.params, op.type, ctx.graph.shape(target)
-    if kind == "dense_add":
-        return _shaped(ctx.load(p["delta"]), shape, op, "delta")
-    if kind == "lowrank_add":
-        a, b = ctx.load(p["A"]), ctx.load(p["B"])
-        rank = b.shape[-1]
-        return _shaped(b, (shape[0], rank), op, "B") @ _shaped(a, (rank, *shape[1:]), op, "A")
-    current = ctx.graph.weight(target)
-    if kind == "sparse_add":
-        delta = torch.zeros_like(current)
-        index = [int(i) for i in p["index"]]
-        values = ctx.load(p["values"])
-        if p["axis"] == "row" or current.dim() == 1:
-            delta[index] = _shaped(values, (len(index), *shape[1:]), op, "values")
-        else:
-            delta[:, index] = _shaped(values, (shape[0], len(index)), op, "values")
-        return delta
-    if kind == "replace":
-        return _shaped(ctx.load(p["value"]), shape, op, "value") - current
-    return (float(p["factor"]) - 1.0) * current  # scale
-
-
-@torch.no_grad()
-def weight_sizes(model: nn.Module, ops: Sequence[tuple[str, Op]],
-                 root: Path | None = None) -> list[tuple[str, str, int, float]]:  # fmt: skip
-    """The size of each weight op's edit, as its rank and its norm relative to the parameter.
-
-    These are information for a reader, not a limit (#15110). A gate and the patch's strength
-    are not counted.
-
-    Args:
-        model: Loaded Hugging Face model that the patch edits.
-        ops: Replayed ``(ref, op)`` sequence. Ops that are not weight edits are left out.
-        root: Optional tensor store directory for loading blob references.
-
-    Returns:
-        One ``(ref, target, rank, norm)`` for each weight op. ``norm`` is the Frobenius norm
-        ‖scale·ΔW‖ / ‖W‖, and it is infinite when the parameter is all zeros or is a bias
-        that the model does not have. The rank of a bias edit is 1, or 0 when it changes nothing.
-
-    Raises:
-        PatchError: When an edit has the wrong shape or a value that is not finite.
-
-    Examples:
-        >>> from transformers import GPT2Config, GPT2LMHeadModel
-        >>> model = GPT2LMHeadModel(GPT2Config(n_layer=1, n_embd=8, n_head=2, vocab_size=16))
-        >>> op = Op(op_id="s", type="scale", targets=["blocks.0.mlp.W_in"],
-        ...         params={"factor": 1.5})
-        >>> [(ref, target, rank, round(norm, 3))
-        ...  for ref, target, rank, norm in weight_sizes(model, [("p:s", op)])]
-        [('p:s', 'blocks.0.mlp.W_in', 8, 0.5)]
-    """
-    ctx = _Context(model, {}, 1.0, root)
-    sizes = []
-    for ref, op in ops:
-        if OP_TYPES[op.type].family != "weight":
-            continue
-        (target,) = op.targets
-        edit = float(op.params.get("scale", 1.0)) * _delta(ctx, op, target)
-        rank = int(torch.linalg.matrix_rank(edit if edit.dim() == 2 else edit[None]))
-        current = getattr(*ctx.graph.parameter(target))
-        whole = 0.0 if current is None else float(current.float().norm())
-        sizes.append((ref, target, rank, float(edit.norm()) / whole if whole else math.inf))
-    return sizes
-
-
 def _weight(ctx: _Context, ref: str, op: Op) -> None:
     """Install a parameter hook that adds the scaled weight or bias delta.
 
@@ -243,7 +128,7 @@ def _weight(ctx: _Context, ref: str, op: Op) -> None:
         op: Weight-family operation to install.
     """
     (target,) = op.targets
-    delta = _delta(ctx, op, target)
+    delta = weight_delta(ctx, op, target)
     bias = ctx.graph.parameter(target)[1] == "bias"
 
     def add(x: torch.Tensor) -> torch.Tensor:
@@ -551,6 +436,7 @@ def zero_start_check(model: nn.Module, ops: Sequence[tuple[str, Op]], input_ids:
 
     The default, 0, checks the patch with every output scale at zero. Strength 1 checks ops
     that are the identity as they start (``identity_at_init``). Return the largest |Δ logit|.
+    A weight op that can't be applied raises :class:`~.schema.PatchError` (:mod:`~.deltas`).
 
     Args:
         model: Loaded Hugging Face model to compare before and after patching.
@@ -565,7 +451,6 @@ def zero_start_check(model: nn.Module, ops: Sequence[tuple[str, Op]], input_ids:
     Raises:
         ZeroStartError: When the maximum logit difference exceeds :data:`FLOAT32_NOISE` or is
             not finite.
-        PatchError: When a weight op has the wrong shape or a value that is not finite.
     """
     base = logits(model, input_ids)
     with applied(model, ops, strength, root):

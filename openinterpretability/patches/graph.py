@@ -114,6 +114,13 @@ class Graph:
 
         Returns:
             ``(out, in)`` for a weight, and ``(out,)`` for a bias.
+
+        Examples:
+            >>> from transformers import GPT2Config, GPT2LMHeadModel
+            >>> config = GPT2Config(n_layer=1, n_embd=8, n_head=2, vocab_size=16)
+            >>> graph = Graph(GPT2LMHeadModel(config))
+            >>> graph.shape("blocks.0.mlp.W_out"), graph.shape("blocks.0.mlp.b_in")
+            ((8, 32), (32,))
         """
         module, which = self.parameter(name)
         shape = tuple(module.weight.shape)
