@@ -176,7 +176,7 @@ def pole_features(acts, ids, positions, counted, threshold: float) -> dict[str, 
         ([0.0], [None])
     """
     ids, positions = np.asarray(ids), np.asarray(positions)
-    rows = np.flatnonzero(np.asarray(counted, dtype=bool))
+    rows = np.flatnonzero(counted)
     later = rows[positions[rows] > 0]
     found = {}
     for pole, sign in (("positive", 1.0), ("negative", -1.0)):

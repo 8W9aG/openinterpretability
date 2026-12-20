@@ -119,6 +119,23 @@ def test_a_token_of_the_other_pole_counts_as_0():
     )
 
 
+def test_a_strength_on_a_bins_edge_counts_in_the_bin_above():
+    acts = np.arange(31.0)[:, None]  # the edges are the whole numbers
+    found = histogram_shares(acts, np.arange(31), 1.0, 0.5)
+    assert found["floor_share"].tolist() == pytest.approx([1 / 31])
+    assert found["active_share"].tolist() == pytest.approx([16 / 31])  # 15 to 30
+
+
+def test_no_bin_is_active_when_the_line_is_above_every_lower_edge():
+    found = histogram_shares(np.arange(31.0)[:, None], np.arange(31), 1.0, 1.0)
+    assert found["active_share"].tolist() == [0.0]
+
+
+def test_a_constant_strength_sits_in_the_lowest_bin():
+    found = histogram_shares(np.full((4, 1), 2.0), np.arange(4), 1.0, 0.25)
+    assert (found["floor_share"].tolist(), found["active_share"].tolist()) == ([1.0], [1.0])
+
+
 def test_a_pole_that_is_never_above_0_is_dead():
     acts = np.array([[4.0], [5.0], [8.0]])
     found = pole_features(acts, np.arange(3), np.arange(3), np.ones(3), 0.25)
@@ -181,7 +198,11 @@ def test_a_steered_draw_takes_the_top_tenth_and_records_steered(tmp_path, monkey
         neuron, pole = c.slug.rsplit("/N", 1)[1].split("-")
         assert f"--layer {c.layer} --neuron {neuron} --pole {pole} " in command
         assert (int(neuron), pole) in best
-        assert f"from the top {len(best)} free poles of cached layer {c.layer}," in c.rationale
+        assert c.rationale == (
+            f"new pole from the top {len(best)} free poles of cached layer {c.layer}, as the "
+            "verify predictor ranks them; selection steered, so it doesn't count towards "
+            "registry statistics"
+        )
         assert c.skills == planner.SKILLS["explore"]
         seen.add((c.layer, int(neuron), pole))
     assert seen == {(layer, *unit) for layer in (4, 7) for unit in best}
