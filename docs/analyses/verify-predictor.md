@@ -53,7 +53,7 @@ Issue #3669. `open-interpretability next` now steers half of the explore draws t
 - **Features.** Only what a cached layer gives for every pole at once: `token_r2`, `position_r2`, the two histogram shares, the log of the maximum activation, and the pole. The model and the depth are the same for each pole of a layer, so they can't change the rank.
 - **Units.** 2,878 random neuron poles. The first 70% by time (2,014) train, and the rest (864) test. The stored weights are then fitted on all of them.
 - **Ranking.** The AUC on the test units is 0.63 (95% CI 0.59–0.67). Over the 7,966 pairs of poles in the same layer it is 0.66. A steered draw makes that second comparison.
-- **Check against audits.** The features computed from the cache were compared with those that six audits recorded for the same poles. Each R² agrees to 1e-6, and the scores correlate at 0.9998. The largest difference is on a nearly dead pole with a maximum of 0.002.
+- **Agreement with audits.** The features computed from the cache were compared with those that six audits recorded for the same poles. Each R² agrees to 1e-6, and the scores correlate at 0.9998. The largest difference is on a nearly dead pole with a maximum of 0.002.
 - **The sample is skewed.** In the three cached layers of `arwen-gpt2-medium-x21`, a GELU model, the top tenth holds only positive poles. In Qwen2.5-3B, 44% of it is positive at layer 2 and 26% at layer 18.
 
 Whether steered draws verify more often than uniform ones is not measured yet.

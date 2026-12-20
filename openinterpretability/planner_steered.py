@@ -1,11 +1,13 @@
 """Explore draws steered by the verify predictor's ranking (issue #3669).
 
 The verify predictor (``scripts/verify_predictor.py``) ranks random neuron poles by their
-chance of VERIFIED better than chance does, but its forecasts don't beat the base rate. So
-these draws use its rank and not its probability. A share of the explore draws that would
-otherwise be uniform (``[tool.openinterpretability] steered_draws``, default 0.5) takes one
-cached layer of the model (``harness/layer_cache``) at random. It ranks the layer's free
-poles, and draws one of the top tenth at random.
+chance of VERIFIED. The rank is better than chance, but the forecasts don't beat the base
+rate. So these draws use its rank and not its probability.
+
+A share of the explore draws that would otherwise be uniform is steered
+(``[tool.openinterpretability] steered_draws``, default 0.5). A steered draw takes one cached
+layer of the model (``harness/layer_cache``) at random. It ranks the layer's free poles, and
+draws one of the top tenth at random.
 
 The weights are in ``data/verify-predictor/draw-ranking.json``, which the predictor's script
 writes. They use only the features that a cached layer scan gives for every pole at once. The
@@ -13,8 +15,8 @@ model and the depth are the same for each pole of a layer, so they can't change 
 
 These draws record ``selection: steered``. The registry statistics count only ``random``
 draws as a uniform sample, so they do not change. A model with no cached layer, or a
-repository with no weights, draws uniformly. Poles that an audit would stop on are not
-ranked: a dead pole, and a pole that is active on too much of the scan (default-on).
+repository with no weights, draws uniformly. The ranking leaves out the poles that an audit
+would stop on. These are dead poles, and poles active on too much of the scan (default-on).
 """
 
 from __future__ import annotations
@@ -331,6 +333,7 @@ def steered_draw(rng: random.Random, model: str, pyproject: Path, taken: set[str
     top = top_rows(model, ranked_rows(layer, features, ranking, policy.max_active_share), taken)
     if not top:
         return None
+    # One of the top tenth at random, not the best, so that parallel agents spread out.
     row = rng.choice(top)
     audit = (
         f"open-interpretability audit --model {model} --layer {layer} "
