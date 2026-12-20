@@ -232,9 +232,9 @@ Other readings remain. The template paper found that the template alone costs th
 
 ## Limitations
 
-- **Three seeds at most.** The seed sets the training pairs and their order. Three seeds show that the counts are stable, but they give only a rough estimate of the spread. @@LIMSEEDS
+- **Three seeds at most.** The seed sets the training pairs and their order. Three seeds show that the counts are stable, but they give only a rough estimate of the spread. On the instruct model, the plain-text stage and the reverse order have one seed each.
 - **The controls are not matched in size.** The plain-text stage has the same number of steps as the narrow one, but about 100 times as many trained tokens, and it moves the weights twice as far. A stage of equal weight change would be a closer control. The companion paper on random changes matches that size ([random change](../random-change-keep/README.md)).
-- **The no-template control ran on the base model only.**
+- **The no-template control ran on the base model only.** An instruct model could react in another way.
 - **One size and one family.** Qwen2.5-0.5B only. The base-instruct analysis found a higher keep share on Qwen2.5-1.5B. Issue #14989 plans a second size, frozen MLP weights, a sweep of the learning rate and a stage with a KL penalty.
 - **Short stages.** 2,000 pairs for two epochs. Longer stages could cost more.
 - **One benchmark.** ARC-Easy, zero-shot, with a per-token mean of log-probabilities. This differs from lm-evaluation-harness's normalised accuracy, which divides by characters, so our ARC numbers are not comparable with theirs.
