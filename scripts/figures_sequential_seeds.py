@@ -70,6 +70,7 @@ def control(rows: list[dict], title: list[str]) -> Figure:
          "one", "seed, and the line is their mean. Dashed: the instruct model before any stage."],
         f"Two panels of marks, one mark for each seed. The keep share after one stage. {said}.",
     )  # fmt: skip
+    fig.motion += ".dash{stroke-dasharray:6 4}"
     top = fig.body_top + 30
     tuned = _spread(rows, "start", "instruct", 0, None)  # type: ignore[arg-type]
     start = tuned["keeps"][0] / tuned["poles"]
@@ -196,5 +197,12 @@ def build(rows: list[dict]) -> dict[str, Figure]:
     Returns:
         Each figure by its file name in ``media/``.
     """
-    return {"control.svg": control(rows, ["TITLE"]), "returns.svg": returns(rows, ["TITLE"]),
-            "orders.svg": orders(rows, ["TITLE"])}  # fmt: skip
+    titles = {
+        "control": ["Plain text costs as many explanations as a narrow task,",
+                    "and the same task without its template costs far more"],
+        "returns": ["A failed explanation passes in another seed",
+                    "at least as often as at the next stage"],
+        "orders": ["TITLE"],
+    }  # fmt: skip
+    draw = {"control": control, "returns": returns, "orders": orders}
+    return {f"{name}.svg": draw[name](rows, title) for name, title in titles.items()}
