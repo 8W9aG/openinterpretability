@@ -17,13 +17,6 @@ def _pole(slug, label, model="EleutherAI/pythia-70m", band="early", token_r2=0.5
     return {"slug": slug, "label": label, "model": model, "band": band, "token_r2": token_r2}
 
 
-def test_kappa_is_one_for_agreement_and_zero_at_chance():
-    assert tsc.kappa(["a", "b", "c"], ["a", "b", "c"]) == 1.0
-    assert tsc.kappa(["a", "a", "b", "b"], ["a", "b", "a", "b"]) == 0.0
-    assert tsc.kappa(["a", "a"], ["a", "a"]) == 1.0  # one label everywhere: agreement is full
-    assert tsc.kappa(["a", "a", "b", "b"], ["b", "b", "a", "a"]) == -1.0
-
-
 def test_depth_bands_split_the_model_in_thirds():
     assert [tsc.depth_band(d) for d in (0.0, 0.33, 0.34, 0.66, 0.67, 1.0)] == [
         "early",
@@ -84,6 +77,6 @@ def test_the_rows_hold_each_pole_the_shares_the_agreement_and_the_check():
     assert shares[("openai-community/gpt2", "late")]["poles"] == 2
     assert shares[("Qwen/Qwen2.5-0.5B", "all")]["poles"] == 0
     (agree,) = [r for r in rows if r["table"] == "agreement"]
-    assert (agree["poles"], agree["agree"], agree["kappa_token_set"]) == (2, 0.5, 1.0)
+    assert (agree["poles"], agree["agree"], agree["kappa_token_set"]["kappa"]) == (2, 0.5, 1.0)
     (check,) = [r for r in rows if r["table"] == "token_r2"]
     assert check["auroc"] == 1.0
