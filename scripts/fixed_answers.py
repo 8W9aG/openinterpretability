@@ -132,7 +132,8 @@ def main(record: Path, wiki_dir: Path, results: Path, d_head: int) -> None:  # p
     fix = json.loads(record.read_text(encoding="utf-8"))
     target = resolve(fix["chosen"]["patch_id"], wiki_dir, fix["problem"]["model_name"])
     ops = [(int(op.targets[0].split(".")[1]), load(op.params["A"]).flatten().tolist())
-           for _, op in replay(target.patch.id, target.lookup) if op.targets[0].endswith("attn.W_O")]  # fmt: skip
+           for _, op in replay(target.patch.id, target.lookup)
+           if op.targets[0].endswith("attn.W_O")]  # fmt: skip
     new = rows(read_sample(fix, wiki_dir), edited_heads(ops, d_head))
     kept = [json.loads(x) for x in results.read_text(encoding="utf-8").splitlines()]
     write_rows(results, [r for r in kept if r.get("table") != TABLE] + new)

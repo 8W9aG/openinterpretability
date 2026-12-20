@@ -343,3 +343,4 @@ _.comparison  # CapabilityBenchmark, read by the template benchmark.html (#15061
 _.source_url  # CapabilityBenchmark, read by the template benchmark.html (#15061)
 missing_command  # a click command of 'open-interpretability capability' (#15061)
 _._derived  # a pydantic validator of CapabilityScore (core/capability_records.py, #15061)
+units_command  # a click command of 'open-interpretability patch' (cli_patch.py, #15079)
