@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 453" width="760" height="453" role="img">
-<title>Three line charts, one per task, each with one line per model over four stages. Each task&#x27;s loss falls at its own stage. The SST-2 loss rises again at the later stages.</title>
+<title>Three line charts, one per task, each with one line per model over four stages. Each task&#x27;s loss falls at its own stage. The SST-2 loss rises again after it.</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -29,7 +29,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 </style>
 <rect class="bg" width="760" height="453" rx="10"/>
-<text x="20.0" y="30.0" class="title">Each stage learns its task, and the later</text>
+<text x="20.0" y="30.0" class="title">Each stage lowers its own task&#x27;s loss, and the later</text>
 <text x="20.0" y="53.0" class="title">stages undo part of the earlier ones</text>
 <text x="20.0" y="73.0" class="sub">The mean loss, in nats, on the response tokens of 200 held-out pairs of each task, after</text>
 <text x="20.0" y="91.0" class="sub">each stage. A stage trains on one task, in the order SST-2, XSum, GSM8K.</text>

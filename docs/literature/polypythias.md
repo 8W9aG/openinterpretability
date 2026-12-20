@@ -4,7 +4,7 @@
 
 **Mismatch.** None found. Our reference gives the seven authors, 2025 and ICLR 2025, as the arXiv listing does. We didn't check the ICLR page itself.
 
-**Status.** Used. `papers/neuron-development` reads the seed-1 run of pythia-70m beside the original run, in its section *A second training run* (#5713). #14878 holds the other seeds and more seed-1 poles.
+**Status.** Used. `papers/neuron-development` reads the seed-1 run of pythia-70m beside the original run, in its section *A second training run* (#5713). #14878 holds the other seeds and more seed-1 poles. `papers/sequential-tuning` cites its agreement between seeds beside its own seeds of a fine-tune (#6367).
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the abstract page and the HTML of version 2 for this page's author, a model (Claude Opus 5.5). In five fetches it had Sections 1 to 7 and Appendices B, C and E in the source's own words. It saw the figure captions but not the figures. The values in Tables 2 and 3 came through the HTML garbled, so this page uses only the numbers that the text gives.
 
