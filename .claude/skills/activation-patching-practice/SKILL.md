@@ -52,6 +52,10 @@ Gating on a new metric is a protocol change: bump `PROTOCOL_VERSION` and update 
 
 `freeze_downstream=True` pins later *MLP outputs*, but attention heads and the final norm can still compensate (Rushing & Nanda). Report both frozen and unfrozen effects. A large gap is itself evidence that something downstream reads this neuron.
 
+## Sufficient but not necessary
+
+A fact can be stored more than once. In Pearce and Batson (2026, `docs/literature/birthday-neurons.md`), one neuron restores the birth year of 54% of very famous people after nine layers of neurons are zeroed. But removing that neuron from the intact model changes the year for 1% of them. So report both scores, and don't read a low necessity as "this unit plays no part". Don't read a high sufficiency as "the answer is stored here" either. That score also depends on the ablation: with the other neurons patched in from a real person, the 54% falls to 1%.
+
 ## Two units together
 
 `joint_ablation` stores the redundancy ratio, (KL both − KL partners) / KL alone. KL is about quadratic in a small logit change. So two effects that only add move the ratio away from 1 when they point the same way or opposite ways. Don't read a ratio above 1 as masking, or a ratio near 0 as a shared pathway. Measure the four-point contrast in logits (`scripts/joint_ablation_contrast.py`, `docs/analyses/joint-ablation-contrast.md`).
@@ -59,3 +63,5 @@ Gating on a new metric is a protocol change: bump `PROTOCOL_VERSION` and update 
 ## Attribution patching for selection
 
 `attribution_patching(runner, clean, corrupted, layers, metric=..., pole=...)` gives a first-order effect for every neuron in one backward pass. Use it to *select* candidates (`provenance.selection = "attribution"`), then check with exact patching. Following AtP\*, distrust neurons whose attribution sign flips between pole-split and unsplit runs, and spot-check the top 10 with exact patching. `tests/test_patcher.py` checks that the two agree exactly at the final layer.
+
+A ranking that uses the answer can pick units that only happen to push the right way. In the same post, 9 neurons ranked by their push on the right year recover half of the obscure people. But 15 of a stranger's neurons, ranked the same way, do it too. Random units don't show this, because nothing selected them on the answer. So give a set chosen by attribution a control that is selected the same way: another prompt's activations, or a wrong answer as the target (#15133).
