@@ -1,6 +1,6 @@
 """Hold less of each slim record during a site build (#4805).
 
-Two parts of a slim record (:mod:`~openinterpretability.builder.slim`) took memory that no
+Some parts of a slim record (:mod:`~openinterpretability.builder.slim`) took memory that no
 page needs:
 
 - **Wiring.** Circuits join two units that both have pages
@@ -9,11 +9,13 @@ page needs:
   its record in full.
 - **Corpus sources.** Many records scanned the same corpus, and each held its own copy of
   the corpus's source.
+- **Unread fields** (:data:`UNREAD`). No page, export or feed of the build reads them from
+  a slim record. The exported ``record_json`` comes from the record in full.
 
-:class:`BuildArchive` removes those edges and shares the equal sources as each record
-loads, so the next record uses the memory again. This is not in ``slim.py``, because the
-disk cache of slim records makes every row again when that file changes
-(``slim_cache.fingerprint``). The cache keeps each record as ``slim.py`` makes it.
+:class:`BuildArchive` removes those edges, shares the equal sources and empties the unread
+fields as each record loads. So the next record uses the memory again. This is not in
+``slim.py``, because the disk cache of slim records makes every row again when that file
+changes (``slim_cache.fingerprint``). The cache keeps each record as ``slim.py`` makes it.
 
 A third part is needed only until the export has made its rows: the **probe results**
 (``verdict.adversarial_test_results``). The tree reads them for each experiment's
@@ -44,6 +46,9 @@ Unit = tuple[str, str, int, int]
 
 KINDS = {"N": "mlp_neuron", "H": "attn_head"}
 """The edge kind (``WiringEdge.kind``) of each letter that starts a unit's folder name."""
+
+UNREAD = ("self_check", "manifold")
+"""The fields of a submission that the build never reads from a slim record."""
 
 UNIT_FOLDER = re.compile(r"([NH])(\d+)(?:-positive|-negative)?")
 
@@ -100,13 +105,14 @@ class BuildArchive(SlimArchive):
             >>> edges = [edge, edge.model_copy(update={"index": 9})]
             >>> wiring = Wiring(method="weights", upstream_neurons=edges, downstream_neurons=[])
             >>> unit = Box(model_slug="m")
-            >>> submission = Box(identifier=unit, wiring=wiring, provenance=None)
+            >>> submission = Box(identifier=unit, wiring=wiring, provenance=None,
+            ...                  self_check="check", manifold=None)
             >>> archive = BuildArchive([], {("m", "mlp_neuron", 1, 8)})
             >>> held = Box(submission=submission, verdict=Box(wiring=None))
             >>> archive.paths[id(held)] = Path("a.json")
             >>> archive.settle(held)
-            >>> [edge.index for edge in wiring.upstream_neurons]
-            [8]
+            >>> [edge.index for edge in wiring.upstream_neurons], submission.self_check
+            ([8], None)
         """
         if id(held) not in self.paths:
             return
@@ -114,6 +120,9 @@ class BuildArchive(SlimArchive):
         for wiring in (held.submission.wiring, held.verdict.wiring):
             if wiring is not None:
                 self._trim(wiring, slug)
+        for name in UNREAD:
+            # The models are frozen. The build reads neither field, so no reading changes.
+            held.submission.__dict__[name] = None
         provenance = held.submission.provenance
         if provenance is not None and provenance.corpus_source is not None:
             source = provenance.corpus_source

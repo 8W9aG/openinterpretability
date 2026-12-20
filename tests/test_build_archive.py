@@ -1,16 +1,20 @@
-"""A build's slim records hold no edge to a unit with no page, and share corpus sources (#4805)."""
+"""A build's slim records are smaller than the records in the disk cache (#4805).
+
+They hold no edge to a unit with no page, share corpus sources, and hold no field that the
+build does not read.
+"""
 
 import pytest
 
 from openinterpretability.builder import wiki
-from openinterpretability.builder.build_archive import BuildArchive, archived_units
+from openinterpretability.builder.build_archive import UNREAD, BuildArchive, archived_units
 from openinterpretability.builder.circuits import circuit_edges
 from openinterpretability.builder.slim import SlimArchive, full_record, hand_over
 from openinterpretability.builder.slim_cache import SLIM_CACHE_ENV
 from openinterpretability.builder.tree import build_tree
 from openinterpretability.core.corpora import CorpusSource
 from openinterpretability.core.identifiers import NeuronIdentifier
-from openinterpretability.core.schemas import ExperimentProvenance
+from openinterpretability.core.schemas import ExperimentProvenance, SelfCheck
 from openinterpretability.core.wiring import Wiring, WiringEdge
 from tests.test_builder_slim_exact import editing
 
@@ -34,6 +38,14 @@ def _provenance(source):
     )  # fmt: skip
 
 
+def _self_check():
+    """A self-check of one text."""
+    return SelfCheck.model_validate(
+        {"scale": 1.0, "activation_threshold": 0.25,
+         "readings": [{"text": "a b", "predicted_active": True}]}
+    )  # fmt: skip
+
+
 def _record(record, idx, layer, model="org/m"):
     """``record`` for neuron ``idx``, with wiring in both places and its own corpus source."""
     ident = NeuronIdentifier(model_name=model, layer=layer, neuron_idx=idx, pole="positive")
@@ -41,8 +53,9 @@ def _record(record, idx, layer, model="org/m"):
     source = part.model_copy(update={"components": [part]})  # a blend, which is not hashable
     provenance = _provenance(source)
     sub = record.submission.model_copy(
-        update={"identifier": ident, "wiring": _wiring(), "provenance": provenance}
-    )
+        update={"identifier": ident, "wiring": _wiring(), "provenance": provenance,
+                "self_check": _self_check(), "manifold": None}
+    )  # fmt: skip
     verdict = record.verdict.model_copy(update={"wiring": _wiring("activations")})
     return record.model_copy(update={"submission": sub, "verdict": verdict})
 
@@ -126,8 +139,28 @@ def test_a_record_held_in_full_keeps_every_edge(wiki_dir, record):
     assert all(len(r.submission.wiring.upstream_neurons) == 2 for r in records)
 
 
+def test_the_unread_fields_are_dropped_but_kept_in_the_cache_and_in_full(wiki_dir):
+    assert UNREAD == ("self_check", "manifold")
+    for _ in range(2):  # parsed from the file, then read from the disk cache
+        for r in _load(wiki_dir, BuildArchive([], set())):
+            assert r.submission.self_check is None and r.submission.manifold is None
+    records = _load(wiki_dir, SlimArchive([]))  # what the cache keeps
+    assert all(r.submission.self_check == _self_check() for r in records)
+    records = _load(wiki_dir, archive := BuildArchive([], set()))
+    [model] = build_tree(records, [], None, archive.claims)
+    experiments = [e for la in model.layers for u in la.units for e in u.experiments]
+    hand_over(records, experiments, archive.paths)
+    assert full_record(experiments[0]).submission.self_check == _self_check()  # a unit's page
+
+
+def test_a_record_held_in_full_keeps_the_unread_fields(wiki_dir, record):
+    archive = BuildArchive([editing(_record(record, 7, 0))], set())
+    held = [r for r in _load(wiki_dir, archive) if r.submission.identifier.neuron_idx == 7]
+    assert held[0].submission.self_check == _self_check()
+
+
 def test_a_record_with_no_wiring_and_no_source_is_not_changed(record, tmp_path):
-    sub = record.submission.model_copy(update={"wiring": None})
+    sub = record.submission.model_copy(update={"wiring": None, "self_check": None})
     for provenance in (None, _provenance(None)):
         bare = record.model_copy(
             update={"submission": sub.model_copy(update={"provenance": provenance}),
