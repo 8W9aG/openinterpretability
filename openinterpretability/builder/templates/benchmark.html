@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import score_rows %}
+{# One capability benchmark's page (#15061, builder/capability_pages.py). Expects `view`, `benchmark`, `rows` and `pages`. #}
+
+{% block title %}{{ benchmark.title }} · Benchmarks · {{ site_title }}{% endblock %}
+
+{% block content %}
+<article data-pagefind-body>
+<nav class="mb-4 text-xs text-slate-500"><a class="underline" href="{{ root }}index.html">Registry</a> / <a class="underline" href="{{ root }}benchmarks/index.html">Benchmarks</a> / <span class="font-mono">{{ benchmark.name }}</span></nav>
+<h1 class="text-2xl font-semibold">{{ benchmark.title }}</h1>
+<p class="mt-2 text-sm">{{ benchmark.measures }}</p>
+<p class="mt-2 text-sm text-slate-600 dark:text-slate-400">This page scores the models, not the registry's explanations of them.</p>
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Scores</h2>
+<p class="mb-3 text-sm text-slate-600 dark:text-slate-400">The score is the share of the {{ benchmark.items | thousands }} items that are right. A fix is listed under its model. Its change is in percentage points, from a paired comparison on the same items. It is called a gain or a drop only when its 95% interval leaves out zero.</p>
+{{ score_rows(rows, view, root, repo_url, pages) }}
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Scoring rule</h2>
+<p class="text-sm">{{ benchmark.rule }}</p>
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Check against published scores</h2>
+<p class="text-sm">{{ benchmark.comparison }} The <a class="underline" href="{{ repo_url }}/blob/main/docs/capability-benchmarks.md#check-against-published-scores">documentation</a> has each number.</p>
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Source and licence</h2>
+<dl class="mt-2 grid grid-cols-1 gap-y-2 text-sm sm:grid-cols-[minmax(7rem,auto)_1fr] sm:gap-x-4">
+  <dt class="text-slate-500">Data</dt><dd class="min-w-0 break-words"><a class="underline" href="{{ benchmark.source_url }}">{{ benchmark.repo }}, {{ benchmark.file }}</a></dd>
+  <dt class="text-slate-500">Revision</dt><dd class="min-w-0 break-all font-mono text-xs">{{ benchmark.revision }}</dd>
+  <dt class="text-slate-500">SHA-256</dt><dd class="min-w-0 break-all font-mono text-xs">{{ benchmark.sha256 }}</dd>
+  <dt class="text-slate-500">Licence</dt><dd>{{ benchmark.licence }}</dd>
+  <dt class="text-slate-500">Paper</dt><dd><a class="underline" href="{{ benchmark.paper_url }}">{{ benchmark.paper }}</a></dd>
+</dl>
+</article>
+{% endblock %}

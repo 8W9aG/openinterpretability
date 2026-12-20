@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{# The Benchmarks index (#15061, builder/capability_pages.py): one entry for each capability benchmark. #}
+
+{% block title %}Benchmarks · {{ site_title }}{% endblock %}
+
+{% block content %}
+<nav class="mb-4 text-xs text-slate-500"><a class="underline" href="{{ root }}index.html">Registry</a> / Benchmarks</nav>
+<h1 class="text-2xl font-semibold">Benchmarks</h1>
+<p class="mt-2 text-sm text-slate-600 dark:text-slate-400">How well each model does a public task, and what each fix changes. These scores are about the models, not about the registry's explanations of them. Every score has a 95% interval, and a record with the result of each item.</p>
+{% for b in view.benchmarks %}
+<section class="mt-8">
+  <h2 class="mb-1 text-lg font-semibold"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}benchmarks/{{ b.name }}.html">{{ b.title }}</a></h2>
+  <p class="text-sm">{{ b.measures }}</p>
+  <p class="mt-1 text-xs text-slate-500">{{ b.items | thousands }} items · {{ view.measured(b) }} models measured</p>
+</section>
+{% endfor %}
+{% endblock %}

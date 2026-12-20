@@ -124,6 +124,7 @@ def test_environment_and_owned_paths() -> None:
         "pagefind",
         "schema",
         "fixes",
+        "benchmarks",
     )
     assert compiler.OUTCOMES == {
         (True, False): "missed",
@@ -792,6 +793,12 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         lambda r, st, expl, fixes: (log.append(("stats_pages", r, st, expl, fixes)), st)[1],
     )
     monkeypatch.setattr(compiler, "fix_by_model", lambda fixes: {"by_model": fixes})
+    monkeypatch.setattr(compiler, "CapabilityView", lambda scores, fixes: ("view", scores, fixes))
+    monkeypatch.setattr(
+        compiler,
+        "render_benchmarks",
+        lambda r, view, pages: log.append(("benchmarks", r, view, pages)),
+    )
     monkeypatch.setattr(compiler.sister_lib, "sister_tests", lambda exps: {"st": exps})
     monkeypatch.setattr(
         compiler,
@@ -812,7 +819,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         "render_models",
         lambda r, models, facts, fn, all_stops: (
             log.append(("render_models", r, models, facts, fn, all_stops)),
-            [{"name": "row"}],
+            [{"name": "row", "href": "m.html"}, {"name": "no page", "href": None}],
         )[1],
     )
     monkeypatch.setattr(
@@ -871,6 +878,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         pending=["p1"],
         explanations=["ex1"],
         fixes=["fx1"],
+        scores="scores",  # type: ignore[arg-type]
         circuits={"ci": 1},
         concept_map={"cm": 1},
         archive=archive,  # type: ignore[arg-type]
@@ -896,6 +904,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
             f"model {m1.slug}: its unit pages",
             "sister pages",
             "models page, unstudied models",
+            "benchmark pages",
             "agents and users",
             "index",
             "wait for parquet",
@@ -923,7 +932,12 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         "renderer",
         ("env", 5),
         out_dir,
-        {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]}},
+        {
+            "base": 1,
+            "extra": 2,
+            "fixes_by_model": {"by_model": ["fx1"]},
+            "capability": ("view", "scores", ["fx1"]),
+        },
         report,
         3,
     )
@@ -955,6 +969,12 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         compiler._render_model,
         ("d1", "st1"),
     )
+    assert by_tag["benchmarks"] == (
+        "benchmarks",
+        rend,
+        ("view", "scores", ["fx1"]),
+        {"row": "m.html", "no page": None},
+    )
     assert by_tag["render_agents"] == ("render_agents", rend, [e1], out_dir, report)
     assert by_tag["pageless"] == ("pageless", {"n": 1}, [m1])
     assert by_tag["render_index"] == (
@@ -977,8 +997,9 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         ["fx1"],
     )
     assert by_tag["feeds"] == (
-        "feeds", report, [e1], {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]}},
-        [{"name": "row"}])  # fmt: skip
+        "feeds", report, [e1], {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]},
+         "capability": ("view", "scores", ["fx1"])},
+        [{"name": "row", "href": "m.html"}, {"name": "no page", "href": None}])  # fmt: skip
     assert ("save_spans",) in log
     assert ("save_p_useful",) in log
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE the registry export

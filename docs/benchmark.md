@@ -1,5 +1,7 @@
 # Explainer benchmark
 
+This benchmark scores explanations. For the scores of the models and their fixes on public tasks, see [`capability-benchmarks.md`](capability-benchmarks.md).
+
 A frozen, versioned benchmark for tools that explain neurons. Other labs can score their own explainers on it. The data is in [`benchmark/`](../benchmark/), and `open-interpretability benchmark` freezes and scores it ([openinterpretability/benchmark.py](../openinterpretability/benchmark.py), [openinterpretability/cli_benchmark.py](../openinterpretability/cli_benchmark.py)).
 
 ## What it measures

@@ -65,6 +65,13 @@ RECORD_KINDS = (
         "the chosen patch is measured again (#13621)",
         suffixes=(".json", ".json.sig"),
     ),
+    RecordKind(
+        "capability score",
+        "wiki/capability/",
+        DERIVED,
+        "each item's result gives the score and its interval (#15061)",
+        suffixes=(".json", ".json.sig"),
+    ),
 )
 
 # The kinds that ``open-interpretability sign`` signs: the ones that may hold ``.json.sig``

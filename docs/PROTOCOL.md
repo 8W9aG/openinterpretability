@@ -355,6 +355,7 @@ One answer can take several attempts. Each attempt is its own record, and its pr
 | Erratum | `wiki/errata.jsonl` | Signed by a key in `.github/allowed_signers`. |
 | Patch | `wiki/patches/` | Not checked. A fix patch to a base model, not a new model (#5229). It is signed when written, but CI does not check the signature yet. |
 | Fix | `wiki/fixes/` | Re-derived: its stored points must give its frontier, knee and choice, and its chosen patch must be in `wiki/patches/`. A `fixed` fix needs a `fixed` patch (#5220 §9.1) (#13182). Re-measured: `reproduce` runs the chosen patch again and compares (#13621, below). A record written before #13621 has no reproduction block, so it is reported as not reproducible. |
+| Capability score | `wiki/capability/` | Re-derived: its items' results must give its score and its interval, and its data must be the benchmark's pinned data ([`capability-benchmarks.md`](capability-benchmarks.md)) (#15061). Each configured model and each `fixed` fix must have one. Nothing is re-run. |
 
 **How `reproduce` checks a fix** (#13621). A fix's plan points are means over its folds and replicates, so no point is the chosen patch's own number. The record's `chosen.reproduction` block holds the chosen patch's own measures, on inputs that CI can read again. `open-interpretability fix reproducible <record>` writes it in a new version of the record. `reproduce` then:
 

@@ -152,7 +152,7 @@ auto_merge_rule = "openinterpretability/core/record_kinds.py:reproducible"
 breaking = { file = "openinterpretability/core/schemas.py", marker = "PROTOCOL_VERSION =" }
 # The kinds of page that scripts/a11y_check.py opens first: a model, a layer, a neuron and
 # an experiment.
-a11y_pages = ["models/*/index.html", "models/*/L*/index.html", "models/*/L*/N*.html", "models/*/L*/N*-*/*.html"]
+a11y_pages = ["benchmarks/index.html", "benchmarks/*.html", "models/*/index.html", "models/*/L*/index.html", "models/*/L*/N*.html", "models/*/L*/N*-*/*.html"]
 # A pull request that changes only these folders runs no lint and tests (labinacan-ci.yml).
 data_only = ["wiki/", "priorities/"]  # priorities/: a result deletes its unit (#8491)
 generated = [
