@@ -19,6 +19,7 @@ from pathlib import Path
 from openinterpretability.core.explanation_records import ExplanationRecord, record_path
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
+from openinterpretability.signing import sign_written, signature_path
 
 
 def branch_name(record: ExplanationRecord, now: datetime | None = None) -> str:
@@ -109,9 +110,10 @@ def land_record(record: ExplanationRecord) -> tuple[str, bool]:
     path = record_path(DEFAULT_WIKI_DIR, record)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())
+    signed = sign_written(path)
     openinterpretability(["check", "--base-ref", "origin/main"])
     title = f"Explanation: {record.model_name} · {record.prompt_id}"
-    sh(["git", "add", str(path)])
+    sh(["git", "add", str(path), *([str(signature_path(path))] if signed else [])])
     sh(["git", "commit", "--quiet", "-m", title])
     sh(["git", "push", "--quiet", "-u", "origin", branch])
     sh(["gh", "pr", "create", "--title", title, "--body", pr_body(record)])
@@ -141,4 +143,5 @@ def write_local(record: ExplanationRecord, wiki_dir: Path) -> Path:
     path = record_path(Path(wiki_dir), record)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())
+    sign_written(path)
     return path

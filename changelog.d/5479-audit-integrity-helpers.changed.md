@@ -1,0 +1,1 @@
+- Add doctests and docstring sections for 14 audit, draw, integrity, and revision helper modules (`audit_options`, `draw_steps`, `errata_checks`, `evidence_lenses`, `explain_output`, `inverse_claims`, `loop_bugs`, `model_revisions`, `reproduce_policy`, `revision`, `runner_cache`, `takedown_checks`, `until_verified`, `verdict_regression`) (#5479).

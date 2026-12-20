@@ -21,6 +21,9 @@ def main_commits(model: str) -> frozenset[str]:
 
     Args:
         model: The Hugging Face model repository identifier.
+
+    Returns:
+        The set of 40-character commit SHAs on ``model``'s ``main`` branch.
     """
     from huggingface_hub import HfApi
 
@@ -35,6 +38,15 @@ def unapproved_revision(model: str, revision: str | None) -> str | None:
     Args:
         model: The Hugging Face model repository identifier.
         revision: The requested commit SHA, or None for ``main``.
+
+    Returns:
+        A rejection reason string, or ``None`` when CI may load ``revision``.
+
+    Examples:
+        >>> unapproved_revision("gpt2", None) is None
+        True
+        >>> unapproved_revision("gpt2", "refs/pr/1")
+        "its model revision 'refs/pr/1' is not a full commit SHA"
     """
     if revision is None:
         return None

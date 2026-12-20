@@ -1,0 +1,2 @@
+- Each public function of 16 command modules has a doctest or an exemption with its reason, and its `Returns:` and `Raises:` sections. `--help` of these commands no longer prints the `Args:` section (#5479).
+- The test suite now runs the docstring examples of each Click command. pytest did not collect them, so a wrong example passed (#5479).

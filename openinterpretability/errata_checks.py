@@ -49,6 +49,14 @@ def check_errata(
         base_ref: Optional git base ref for append-only and signer checks on a branch.
         changes: Changed ``(git_status, path)`` pairs relative to ``base_ref``.
         allowed_signers: Path to the allowed-signers file that defines trusted keys.
+
+    Examples:
+        >>> from openinterpretability.checks import CheckReport
+        >>> tmp = getfixture("tmp_path")
+        >>> report = CheckReport()
+        >>> check_errata(tmp, report, None, [], tmp / "allowed_signers")
+        >>> report.ok
+        True
     """
     path = errata_path(wiki_dir)
     if any(p == path and status == "D" for status, p in changes):
@@ -83,6 +91,16 @@ def changed_file(path: Path, base_ref: str | None, changes: list[tuple[str, Path
         path: File path to check alongside its detached signature file.
         base_ref: Optional git base ref. When ``None``, also checks ``git status``.
         changes: Changed ``(git_status, path)`` pairs for the current branch.
+
+    Returns:
+        True when ``path`` or its detached signature changed, else False.
+
+    Examples:
+        >>> p = Path("wiki/errata.jsonl")
+        >>> changed_file(p, "origin/main", [("M", p)])
+        True
+        >>> changed_file(p, "origin/main", [])
+        False
     """
     files = {path, signature_path(path)}
     if any(status != "D" and p in files for status, p in changes):
@@ -163,6 +181,13 @@ def check_signature(
         signers: Allowed-signers file text defining trusted keys and validity windows.
         changed: Whether ``path`` or its signature changed since landing on ``main``.
         what: Short human-readable label for ``path`` used in error messages.
+
+    Examples:
+        >>> from openinterpretability.checks import CheckReport
+        >>> report = CheckReport()
+        >>> check_signature(getfixture("tmp_path") / "errata.jsonl", report, "", True)
+        >>> len(report.problems)
+        1
     """
     if not signature_path(path).exists():
         report.add(

@@ -26,7 +26,13 @@ bench_option = click.option(
 
 @cli.group()
 def benchmark() -> None:
-    """The public benchmark for explanation tools (docs/benchmark.md)."""
+    """The public benchmark for explanation tools (docs/benchmark.md).
+
+    \f
+    Examples:
+        >>> sorted(benchmark.commands)
+        ['freeze', 'measure', 'score', 'seal']
+    """
 
 
 @benchmark.command()
@@ -37,11 +43,22 @@ def benchmark() -> None:
 def freeze(wiki_dir, version, out_root, force):
     """Build a version from the registry's records: units, split and dev probes.
 
+    \f
     Args:
         wiki_dir: Path to the experiment archive directory.
         version: Version name that salts the train and test split.
         out_root: Root directory where the version folder goes.
         force: Replace an existing, unpublished version when set.
+
+    Raises:
+        click.ClickException: The version exists, and ``force`` is not set.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--version", "v1", "--out", str(tmp)]
+        >>> CliRunner().invoke(freeze, args).output.strip()
+        'Wrote ...v1: 0 dev units (0 probes), 0 test units awaiting fresh probes'
     """
     from openinterpretability import benchmark as bench
     from openinterpretability.builder.wiki import load_archive
@@ -80,6 +97,7 @@ def freeze(wiki_dir, version, out_root, force):
 def measure(bench_dir, wiki_dir, slug, probes_file, labels_path, device, dtype, **_):
     """Measure fresh probes for one test unit, and append their labels to a private file.
 
+    \f
     Args:
         bench_dir: Frozen benchmark version directory.
         wiki_dir: Path to the experiment archive directory.
@@ -89,6 +107,18 @@ def measure(bench_dir, wiki_dir, slug, probes_file, labels_path, device, dtype, 
         device: Compute device for the model runner.
         dtype: Weight data type for the model runner.
         **_: Extra model options from the shared CLI decorator.
+
+    Raises:
+        click.ClickException: git would not ignore ``labels_path``, or ``slug`` is not a test unit.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> _ = (tmp / "probes.json").write_text("{}")
+        >>> args = ["--bench", str(tmp), "--unit", "m/L0/N1-positive",
+        ...         "--probes", str(tmp / "probes.json"), "--labels", "labels.jsonl"]
+        >>> CliRunner().invoke(measure, args).output.strip()
+        'Error: --labels must end with .private.jsonl, which git ignores'
     """
     from openinterpretability import benchmark as bench
     from openinterpretability.agents.review_measurements import (
@@ -133,9 +163,23 @@ def measure(bench_dir, wiki_dir, slug, probes_file, labels_path, device, dtype, 
 def seal(bench_dir, labels_path):
     """Sort the private test labels and publish their SHA-256 in the manifest.
 
+    \f
     Args:
         bench_dir: Frozen benchmark version directory.
         labels_path: Private JSONL file of measured test labels.
+
+    Raises:
+        click.ClickException: The labels don't fit the version's test units.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> new = ["--wiki-dir", str(tmp), "--version", "v1", "--out", str(tmp)]
+        >>> _ = CliRunner().invoke(freeze, new)
+        >>> _ = (tmp / "t.private.jsonl").write_text("")
+        >>> args = ["--bench", str(tmp / "v1"), "--labels", str(tmp / "t.private.jsonl")]
+        >>> CliRunner().invoke(seal, args).output.strip()
+        'Sealed 0 test probes: e3b0c442...'
     """
     from openinterpretability import benchmark as bench
 
@@ -198,6 +242,7 @@ def score(
     With ``--prompts-dir``, many judges answer at once, one prompt file each. The summary
     is written only when every explained unit has an answer.
 
+    \f
     Args:
         bench_dir: Frozen benchmark version directory.
         split: Benchmark split to score, ``dev`` or ``test``.
@@ -208,6 +253,18 @@ def score(
         limit: Maximum number of units to score, or None for all units.
         order: Unit ordering before applying ``limit``, ``slug`` or ``shuffled``.
         prompts_dir: Directory for external judge prompt and answer files.
+
+    Raises:
+        click.UsageError: ``prompts_dir`` is set, and the judge is not an external one.
+        click.ClickException: The labels can't be read, or don't match the manifest.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--bench", str(tmp), "--explanations", "registry", "--judge-model", "gpt-4o",
+        ...         "--out", str(tmp / "rows.jsonl"), "--prompts-dir", str(tmp)]
+        >>> CliRunner().invoke(score, args).output.splitlines()[-1]
+        'Error: --prompts-dir needs an external/<name> judge model'
     """
     from openinterpretability import benchmark as bench
 

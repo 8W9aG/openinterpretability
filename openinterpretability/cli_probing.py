@@ -102,6 +102,7 @@ def probe_compare(
     tests on the residual directions. With --random-init, every probe and the pole index
     read a copy of the model with fresh weights, on the same tokens.
 
+    \f
     Args:
         record: Path to the verified ``AuditRecord`` JSON file.
         train_path: Path to the labelled JSONL training dataset.
@@ -119,6 +120,10 @@ def probe_compare(
         out: Output path for the ``ProbeComparison`` JSON report.
         device: Device string for loading the model.
         dtype: Floating-point dtype name for loading the model.
+
+    Raises:
+        click.ClickException: The record is no neuron pole with a recorded scale, or the
+            labelled data has too few examples.
     """
     from openinterpretability.core.probing import ProbeComparison
     from openinterpretability.core.schemas import AuditRecord

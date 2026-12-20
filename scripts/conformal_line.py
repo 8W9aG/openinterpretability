@@ -21,6 +21,15 @@ The probes' peaks are in the records, so step two runs no model. Nothing is writ
 ``wiki/``::
 
     uv run python scripts/conformal_line.py --out papers/conformal-line/results.jsonl
+
+Neighbouring windows come from the same document, so a split by window puts windows of one
+document on both sides. ``--split document`` puts each document's windows on one side only
+(#6692). ``--poles`` reads the poles of an earlier run, each from its record before
+:data:`PAPER_DAY`, so that the two splits measure the same records::
+
+    uv run python scripts/conformal_line.py --split document \\
+        --poles papers/conformal-line/results.jsonl \\
+        --out papers/conformal-line/results-by-document.jsonl
 """
 
 from __future__ import annotations
@@ -40,6 +49,7 @@ WINDOW_TOKENS = 20  # about a probe's length: the probes' median is 14 words
 WINDOWS = 2000  # half calibrate the line, half check its coverage
 SEED = 0
 PROBES = ("hard_negative", "positive_holdout")
+PAPER_DAY = "20261125"  # the paper's records are older than this day (2026-11-24 run)
 
 
 def newest_verified(wiki_dir: Path) -> dict[str, list[dict]]:
@@ -62,6 +72,48 @@ def newest_verified(wiki_dir: Path) -> dict[str, list[dict]]:
             continue
         slug = str(folder.relative_to(wiki_dir / "experiments"))
         out.setdefault(slug.split("/")[0], []).append(record | {"_slug": slug})
+    return out
+
+
+def paper_record(wiki_dir: Path, slug: str, before: str = PAPER_DAY) -> Path:
+    """The newest record of ``slug`` older than ``before``: the one the paper read.
+
+    Args:
+        wiki_dir: The wiki folder.
+        slug: The pole's slug, for example ``EleutherAI--pythia-70m/L0/N1-positive``.
+        before: A day as ``YYYYMMDD``. Record names start with their time.
+
+    Returns:
+        The record's path.
+
+    Raises:
+        FileNotFoundError: When the pole has no record before that day.
+    """
+    paths = [p for p in sorted((wiki_dir / "experiments" / slug).glob("*.json"))
+             if p.name < before]  # fmt: skip
+    if not paths:
+        raise FileNotFoundError(f"{slug}: no record before {before}")
+    return paths[-1]
+
+
+def paper_poles(wiki_dir: Path, results: Path, before: str = PAPER_DAY) -> dict[str, list[dict]]:
+    """The poles of an earlier run, each from its record before ``before``, by model slug.
+
+    Args:
+        wiki_dir: The wiki folder.
+        results: The earlier run's rows. Its pole rows name the poles.
+        before: A day as ``YYYYMMDD``.
+
+    Returns:
+        Each model's records, each with its ``_slug``, in the order of the rows.
+    """
+    rows = [json.loads(line) for line in results.read_text().splitlines()]
+    out: dict[str, list[dict]] = {}
+    for row in rows:
+        if row["table"] != "pole":
+            continue
+        record = json.loads(paper_record(wiki_dir, row["slug"], before).read_text())
+        out.setdefault(row["slug"].split("/")[0], []).append(record | {"_slug": row["slug"]})
     return out
 
 
@@ -162,6 +214,62 @@ def split(windows: list[str], seed: int = SEED) -> tuple[list[str], list[str]]:
     return order[:half], order[half:]
 
 
+def split_by_document(
+    windows: list[str], docs: list[int], size: int, seed: int = SEED
+) -> tuple[list[str], list[str]]:
+    """Calibration and held-out windows, with each document's windows on one side only.
+
+    A seeded shuffle of the documents puts the first half of them on the calibration side
+    and the rest on the held-out side. Then a seeded shuffle of each side's windows takes
+    ``size`` of them, as :func:`split` and its cut do for windows.
+
+    Args:
+        windows: The corpus windows.
+        docs: The document index of each window.
+        size: How many windows each side keeps, at most.
+        seed: The shuffles' seed.
+
+    Returns:
+        The calibration windows and the held-out windows.
+
+    Examples:
+        >>> cal, held = split_by_document(list("abcdef"), [0, 0, 1, 1, 2, 2], 9)
+        >>> sorted(cal + held) == list("abcdef") and len(cal) % 2 == 0
+        True
+    """
+    order = sorted(set(docs))
+    random.Random(seed).shuffle(order)
+    calibrating = set(order[: len(order) // 2])
+    sides: tuple[list[str], list[str]] = ([], [])
+    for window, doc in zip(windows, docs, strict=True):
+        sides[doc not in calibrating].append(window)
+    for side in sides:
+        random.Random(seed).shuffle(side)
+    return sides[0][:size], sides[1][:size]
+
+
+def document_windows(runner, docs: list[str], window_tokens: int) -> tuple[list[str], list[int]]:
+    """The corpus windows, as ``cut_windows`` cuts them, and the document of each.
+
+    Args:
+        runner: The model, for its tokenizer.
+        docs: The corpus's documents.
+        window_tokens: Tokens in each window.
+
+    Returns:
+        The windows, and the index in ``docs`` of each window's document.
+    """
+    from openinterpretability.harness.explanation_scores import cut_windows
+
+    windows: list[str] = []
+    numbers: list[int] = []
+    for number, text in enumerate(docs):
+        pieces = cut_windows(runner, [text], window_tokens)
+        windows += pieces
+        numbers += [number] * len(pieces)
+    return windows, numbers
+
+
 def pole_row(record: dict, cal: list[float], held: list[float]) -> dict:
     """One pole's row: its own line and each conformal line, with what each changes.
 
@@ -216,7 +324,31 @@ def window_peaks(runner, windows: list[str], records: list[dict]) -> list[list[f
     return peaks
 
 
-def model_rows(model: str, records: list[dict], docs: list[str], device: str) -> list[dict]:
+def calibration_windows(
+    windows: list[str], numbers: list[int], by: str
+) -> tuple[list[str], list[str]]:
+    """The calibration and held-out windows of one model, split by window or by document.
+
+    Both splits draw from the same pool: the first ``4 × WINDOWS`` windows of the corpus.
+
+    Args:
+        windows: The corpus windows.
+        numbers: The document index of each window.
+        by: ``window`` or ``document``.
+
+    Returns:
+        The calibration windows and the held-out windows, ``WINDOWS // 2`` of each.
+    """
+    pool, pool_numbers = windows[: WINDOWS * 4], numbers[: WINDOWS * 4]
+    if by == "document":
+        return split_by_document(pool, pool_numbers, WINDOWS // 2)
+    cal, held = split(pool)
+    return cal[: WINDOWS // 2], held[: WINDOWS // 2]
+
+
+def model_rows(
+    model: str, records: list[dict], docs: list[str], device: str, by: str = "window"
+) -> list[dict]:
     """The rows of one model: a summary row, then a row for each of its poles.
 
     Args:
@@ -224,21 +356,19 @@ def model_rows(model: str, records: list[dict], docs: list[str], device: str) ->
         records: Its poles' records.
         docs: The corpus's documents.
         device: Where the model runs.
+        by: Split the windows by ``window`` or by ``document``.
 
     Returns:
         The rows.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.explanation_scores import cut_windows
 
     runner = _load_runner(model, device, "float32", None)
-    windows = cut_windows(runner, docs, WINDOW_TOKENS)[: WINDOWS * 4]
-    cal, held = split(windows)
-    cal, held = cal[: WINDOWS // 2], held[: WINDOWS // 2]
+    cal, held = calibration_windows(*document_windows(runner, docs, WINDOW_TOKENS), by)
     peaks_cal, peaks_held = window_peaks(runner, cal, records), window_peaks(runner, held, records)
     rows = [pole_row(r, c, h) | {"model": model}
             for r, c, h in zip(records, peaks_cal, peaks_held, strict=True)]  # fmt: skip
-    summary = {"table": "model", "model": model, "poles": len(records),
+    summary = {"table": "model", "model": model, "poles": len(records), "split": by,
                "calibration": len(cal), "held_out": len(held)}  # fmt: skip
     return [summary, *rows]
 
@@ -250,8 +380,16 @@ def model_rows(model: str, records: list[dict], docs: list[str], device: str) ->
 )
 @click.option("--device", default="auto", show_default=True)
 @click.option("--model", "models", multiple=True, help="Only these model slugs.")
+@click.option(
+    "--split", "by", type=click.Choice(["window", "document"]), default="window",
+    show_default=True, help="Keep each document's windows on one side with 'document'.",
+)  # fmt: skip
+@click.option(
+    "--poles", type=click.Path(dir_okay=False, path_type=Path), default=None,
+    help="Read the poles of this earlier run, each from its record before the paper's day.",
+)  # fmt: skip
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def main(wiki_dir, corpus, device, models, out):  # pragma: no cover - loads models
+def main(wiki_dir, corpus, device, models, by, poles, out):  # pragma: no cover - loads models
     """Measure a conformal line for each VERIFIED pole, and re-read its probes.
 
     Args:
@@ -259,16 +397,19 @@ def main(wiki_dir, corpus, device, models, out):  # pragma: no cover - loads mod
         corpus: The JSONL corpus that the windows come from.
         device: Where each model runs.
         models: Only these model slugs, for example ``EleutherAI--pythia-70m``.
+        by: Split the windows by ``window`` or by ``document``.
+        poles: An earlier run's rows, whose poles to read again, or None for today's.
         out: The JSONL file for the rows.
     """
     docs = [json.loads(line)["text"] for line in corpus.read_text().splitlines()]
+    found = paper_poles(wiki_dir, poles) if poles else newest_verified(wiki_dir)
     rows = []
-    for slug, records in newest_verified(wiki_dir).items():
+    for slug, records in found.items():
         if models and slug not in models:
             continue
         model = records[0]["submission"]["identifier"]["model_name"]
         click.echo(f"{model}: {len(records)} VERIFIED poles", err=True)
-        rows += model_rows(model, records, docs, device)
+        rows += model_rows(model, records, docs, device, by)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text("".join(json.dumps(r) + "\n" for r in rows))  # each model as it ends
     click.echo(f"wrote {len(rows)} rows → {out}")

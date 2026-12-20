@@ -1,0 +1,775 @@
+{
+  "id": "2b3d2b4ce12440b5b7461f523eec02356657ea1f0d6a0d8424122b8a8de07769",
+  "base": "EleutherAI/pythia-70m@main",
+  "parents": [],
+  "registry_version": 1,
+  "ops": [
+    {
+      "op_id": "f-rfull-f0-s0-mu10",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.4.mlp.W_out"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "c99374348fbd99fa0292ae0cde7c059453cd338c32ac6cebee4a39a77a16836f"
+        },
+        "B": {
+          "tensor_sha256": "e0cedf00ae5eb85b743b363cbad6c3468222429fa853a8be512285f2bfcc73dd"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full0",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.2.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "a73ca3f65f180ab302d2418ab01d9fe3d020d1399892c38f24685c6eb9755cd2"
+        },
+        "B": {
+          "tensor_sha256": "8a55dc7ec669b78651464f30d77b63826fcf98c0fab80f47c184d2d5970b81bc"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full1",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.1.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "d4b7170386e7b405643ee1acbd09f8af1013106e3552f13b271693012bec0733"
+        },
+        "B": {
+          "tensor_sha256": "28b69f5aaec0e159625b207dbb90156bcd7a7ba3235127d2f7e839c8f7e96778"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full2",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.2.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "cfb1d5c5e90566bc3d4665a2f4c20fc9fabcefc7f55a20aefdc43751c87142b6"
+        },
+        "B": {
+          "tensor_sha256": "689e0159411c81ce373798b19c0408e4dcd665aa732b66606e83629fd7b9e234"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full3",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.2.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "d253f1c20235c02a61322b4d7d34d9bc3009250a382aeab24c45b5dc488b2c6c"
+        },
+        "B": {
+          "tensor_sha256": "3efea1daec007ef28fe114764cbb89ffa6f91ef78e33a40183d36da894d84270"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full4",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.2.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "c0c733293a33daa0051e349f764f97745eb7eb00fe8d843871e109496367f4fd"
+        },
+        "B": {
+          "tensor_sha256": "55f050a699faa44f233b59ae5d25e11c549515506729370bd162a84236e3e149"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full5",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.1.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "33273c7e06a05c1f53e2a7b2cc2a8e4459a4028dd1b80016b9ace84004b205a5"
+        },
+        "B": {
+          "tensor_sha256": "e4c70511865586abdeb8ae573ef44f41b4dedf19d7285bafcc1df34532ec3a2c"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full6",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.0.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "5b9af0be1e6522fd0f170f45b3d2da4b2974e82c25a37aa652ecfbe736db17d1"
+        },
+        "B": {
+          "tensor_sha256": "6616cc3ee77b6a602e70515a08d829e3fc532f81e6e2f5179d3030da851aaa17"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full7",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.1.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "5d1cce018ebdbad08af10e911980573d6a5ef123b0665073760697007d2860d3"
+        },
+        "B": {
+          "tensor_sha256": "4e1504f64826226dbff634ce3439f7827506871e12f277cd0b883ffc3230e64c"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full8",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.1.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "3a63963ecba0fdd796d39c6420c2dda044861425dabff4661ff4150ca3c37d27"
+        },
+        "B": {
+          "tensor_sha256": "6068a4bbb5e6e695d2c27d3dbf952a3741750c554aed61cbe2ee0708a06bf855"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full9",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.0.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "520a35d4cd5427291a7930200e18fa4770afeb45e4dc5a5331cfb079ab7aec1a"
+        },
+        "B": {
+          "tensor_sha256": "2b76cd4dea5b4282921260c9e9ebc501d062c7d9a66dd0505d84222fcdf951f5"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full10",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.0.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "e41950a34095d8265967b1bf999cf6e3834de90775fbe2f39e175e6cd73b8211"
+        },
+        "B": {
+          "tensor_sha256": "8c6df09fea085c8d033108482201dcf06a36807740352429b42496008b40c3bd"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full11",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.0.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "e14e2a3811887f1c654810942d8cd41543e124d31f0de8f36f5f645c556b8b91"
+        },
+        "B": {
+          "tensor_sha256": "a3c5f0199cc24ae9e4105b3238ed6326b3b0de408199fc233e48c203dd87b906"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    },
+    {
+      "op_id": "heads-early-r1-f0-s0-mu1-on-f-full12",
+      "type": "lowrank_add",
+      "targets": [
+        "blocks.0.attn.W_O"
+      ],
+      "params": {
+        "A": {
+          "tensor_sha256": "32d13ab37e8ac446caf7695208faafcd1f5cf46520eb7dee1e97852942631707"
+        },
+        "B": {
+          "tensor_sha256": "dc16a961c99739bc28f0d02aa6ed9a7fa901c4fa5824435fc38e6942ada0a52e"
+        }
+      },
+      "gate": null,
+      "identity_at_init": false
+    }
+  ],
+  "message": {
+    "failure": "copy family (#5232)",
+    "issue": 7006,
+    "arm": "F-rfull-f0-s0-mu1+heads-early-r1-f0-s0-mu1-on-F-full",
+    "settings": {
+      "lambda": 0.1,
+      "rank": 1
+    },
+    "train": [
+      "A spider has eight legs. A tricycle has three",
+      "A spider has eight legs. A cart has two",
+      "A spider has eight legs. A hexagon has six",
+      "A spider has eight legs. A guitar has six",
+      "A spider has eight legs. A banjo has five",
+      "A spider has eight legs. A week has seven",
+      "A spider has eight legs. A hand has five",
+      "An ant has six legs. A cart has two",
+      "A dog has four legs. A hexagon has six",
+      "A cat has four legs. A cart has two",
+      "A cat has four legs. A hexagon has six",
+      "A cat has four legs. A fortnight has two",
+      "A cat has four legs. A hand has five",
+      "A horse has four legs. A truck has six",
+      "A horse has four legs. A scooter has two",
+      "A horse has four legs. A hexagon has six",
+      "A horse has four legs. A hand has five",
+      "A cow has four legs. A triangle has three",
+      "A cow has four legs. A guitar has six",
+      "A cow has four legs. A fortnight has two",
+      "A cow has four legs. A hand has five",
+      "A chicken has two legs. A foot has five",
+      "A beetle has six legs. A cart has two",
+      "A beetle has six legs. A week has seven",
+      "A beetle has six legs. A foot has five",
+      "A duck has two legs. A tricycle has three",
+      "A duck has two legs. A pentagon has five",
+      "A duck has two legs. An octagon has eight",
+      "A duck has two legs. A banjo has five",
+      "A lion has four legs. A cart has two",
+      "A lion has four legs. A banjo has five",
+      "A car has four wheels. A beetle has six",
+      "A car has four wheels. A pentagon has five",
+      "A car has four wheels. A banjo has five",
+      "A bike has two wheels. A lion has four",
+      "A bike has two wheels. A banjo has five",
+      "A tricycle has three wheels. A bird has two",
+      "A tricycle has three wheels. A chicken has two",
+      "A tricycle has three wheels. A lion has four",
+      "A tricycle has three wheels. A banjo has five",
+      "A tricycle has three wheels. A week has seven",
+      "A tricycle has three wheels. A hand has five",
+      "A truck has six wheels. A week has seven",
+      "A wagon has four wheels. A pentagon has five",
+      "A bus has six wheels. A violin has four",
+      "A cart has two wheels. A dog has four",
+      "A cart has two wheels. A hand has five",
+      "A cart has two wheels. A foot has five",
+      "A scooter has two wheels. A spider has eight",
+      "A scooter has two wheels. A guitar has six",
+      "A scooter has two wheels. A banjo has five",
+      "A triangle has three sides. A beetle has six",
+      "A triangle has three sides. A banjo has five",
+      "A triangle has three sides. A fortnight has two",
+      "A square has four sides. A foot has five",
+      "A hexagon has six sides. A year has twelve",
+      "A guitar has six strings. A chicken has two",
+      "A guitar has six strings. A lion has four",
+      "A guitar has six strings. A car has four",
+      "A guitar has six strings. A tricycle has three",
+      "A guitar has six strings. An octagon has eight",
+      "A guitar has six strings. A hand has five",
+      "A guitar has six strings. A foot has five",
+      "A violin has four strings. An ant has six",
+      "A violin has four strings. A cart has two",
+      "A violin has four strings. A pentagon has five",
+      "A banjo has five strings. A cat has four",
+      "A banjo has five strings. A beetle has six",
+      "A week has seven days. A foot has five",
+      "A year has twelve months. A truck has six",
+      "A dozen has twelve eggs. A truck has six",
+      "A hand has five fingers. An ant has six",
+      "A hand has five fingers. A car has four",
+      "A hand has five fingers. A scooter has two",
+      "A hand has five fingers. A square has four",
+      "A hand has five fingers. A violin has four",
+      "A foot has five toes. An ant has six",
+      "A foot has five toes. A cow has four",
+      "A foot has five toes. A tricycle has three",
+      "A foot has five toes. A hexagon has six",
+      "A foot has five toes. An octagon has eight",
+      "Everyone knows that a spider has eight legs and that a tricycle has three",
+      "Everyone knows that a spider has eight legs and that a cart has two",
+      "Everyone knows that a spider has eight legs and that a guitar has six",
+      "Everyone knows that a spider has eight legs and that a banjo has five",
+      "Everyone knows that an ant has six legs and that a cart has two",
+      "Everyone knows that a cow has four legs and that a guitar has six",
+      "Everyone knows that a beetle has six legs and that a cart has two",
+      "Everyone knows that a beetle has six legs and that a violin has four",
+      "Everyone knows that a duck has two legs and that a tricycle has three",
+      "Everyone knows that a duck has two legs and that a pentagon has five",
+      "Everyone knows that a lion has four legs and that a cart has two",
+      "Everyone knows that a car has four wheels and that a pentagon has five",
+      "Everyone knows that a truck has six wheels and that an octagon has eight",
+      "Everyone knows that a wagon has four wheels and that a pentagon has five",
+      "Everyone knows that a cart has two wheels and that a hand has five",
+      "Everyone knows that a cart has two wheels and that a foot has five",
+      "Everyone knows that a scooter has two wheels and that a banjo has five",
+      "Everyone knows that a triangle has three sides and that a car has four",
+      "Everyone knows that a triangle has three sides and that a violin has four",
+      "Everyone knows that a triangle has three sides and that a banjo has five",
+      "Everyone knows that a triangle has three sides and that a fortnight has two",
+      "Everyone knows that a square has four sides and that a foot has five",
+      "Everyone knows that a guitar has six strings and that a tricycle has three",
+      "Everyone knows that a guitar has six strings and that an octagon has eight",
+      "Everyone knows that a guitar has six strings and that a hand has five",
+      "Everyone knows that a guitar has six strings and that a foot has five",
+      "Everyone knows that a violin has four strings and that an ant has six",
+      "Everyone knows that a violin has four strings and that a cart has two",
+      "Everyone knows that a violin has four strings and that a pentagon has five",
+      "Everyone knows that a banjo has five strings and that a beetle has six",
+      "Everyone knows that a week has seven days and that a foot has five",
+      "Everyone knows that a hand has five fingers and that an ant has six",
+      "Everyone knows that a hand has five fingers and that a violin has four",
+      "Everyone knows that a foot has five toes and that a tricycle has three",
+      "A spider has eight legs, but a tricycle has three",
+      "A spider has eight legs, but a cart has two",
+      "A spider has eight legs, but a hand has five",
+      "A cat has four legs, but a cart has two",
+      "A cat has four legs, but a fortnight has two",
+      "A cow has four legs, but a fortnight has two",
+      "A beetle has six legs, but a cart has two",
+      "A duck has two legs, but a tricycle has three",
+      "A duck has two legs, but a pentagon has five",
+      "A lion has four legs, but a cart has two",
+      "A car has four wheels, but a pentagon has five",
+      "A bike has two wheels, but a lion has four",
+      "A bike has two wheels, but a banjo has five",
+      "A tricycle has three wheels, but a bird has two",
+      "A tricycle has three wheels, but a chicken has two",
+      "A tricycle has three wheels, but a hand has five",
+      "A cart has two wheels, but a dog has four",
+      "A cart has two wheels, but a hand has five",
+      "A cart has two wheels, but a foot has five",
+      "A triangle has three sides, but a violin has four",
+      "A triangle has three sides, but a fortnight has two",
+      "A square has four sides, but a foot has five",
+      "A guitar has six strings, but a chicken has two",
+      "A guitar has six strings, but a lion has four",
+      "A guitar has six strings, but a tricycle has three",
+      "A guitar has six strings, but a hand has five",
+      "A guitar has six strings, but a foot has five",
+      "A violin has four strings, but an ant has six",
+      "A violin has four strings, but a cart has two",
+      "A violin has four strings, but a pentagon has five",
+      "A banjo has five strings, but a cat has four",
+      "A banjo has five strings, but a beetle has six",
+      "A hand has five fingers, but an ant has six",
+      "A hand has five fingers, but a violin has four",
+      "A foot has five toes, but an ant has six",
+      "A foot has five toes, but a tricycle has three",
+      "A foot has five toes, but an octagon has eight",
+      "The teacher said that a spider has eight legs. Then she said that a tricycle has three",
+      "The teacher said that a spider has eight legs. Then she said that a cart has two",
+      "The teacher said that a spider has eight legs. Then she said that a guitar has six",
+      "The teacher said that a spider has eight legs. Then she said that a banjo has five",
+      "The teacher said that a spider has eight legs. Then she said that a week has seven",
+      "The teacher said that a spider has eight legs. Then she said that a hand has five",
+      "The teacher said that a cat has four legs. Then she said that a fortnight has two",
+      "The teacher said that a cow has four legs. Then she said that a guitar has six",
+      "The teacher said that a cow has four legs. Then she said that a fortnight has two",
+      "The teacher said that a chicken has two legs. Then she said that a foot has five",
+      "The teacher said that a beetle has six legs. Then she said that a week has seven",
+      "The teacher said that a beetle has six legs. Then she said that a foot has five",
+      "The teacher said that a duck has two legs. Then she said that a tricycle has three",
+      "The teacher said that a duck has two legs. Then she said that a pentagon has five",
+      "The teacher said that a duck has two legs. Then she said that a banjo has five",
+      "The teacher said that a lion has four legs. Then she said that a banjo has five",
+      "The teacher said that a car has four wheels. Then she said that a pentagon has five",
+      "The teacher said that a car has four wheels. Then she said that a banjo has five",
+      "The teacher said that a bike has two wheels. Then she said that a banjo has five",
+      "The teacher said that a tricycle has three wheels. Then she said that a bird has two",
+      "The teacher said that a tricycle has three wheels. Then she said that a chicken has two",
+      "The teacher said that a tricycle has three wheels. Then she said that a banjo has five",
+      "The teacher said that a tricycle has three wheels. Then she said that a week has seven",
+      "The teacher said that a wagon has four wheels. Then she said that a pentagon has five",
+      "The teacher said that a cart has two wheels. Then she said that a dog has four",
+      "The teacher said that a cart has two wheels. Then she said that a foot has five",
+      "The teacher said that a scooter has two wheels. Then she said that a guitar has six",
+      "The teacher said that a scooter has two wheels. Then she said that a banjo has five",
+      "The teacher said that a triangle has three sides. Then she said that a car has four",
+      "The teacher said that a triangle has three sides. Then she said that a violin has four",
+      "The teacher said that a triangle has three sides. Then she said that a banjo has five",
+      "The teacher said that a triangle has three sides. Then she said that a fortnight has two",
+      "The teacher said that a square has four sides. Then she said that a spider has eight",
+      "The teacher said that a square has four sides. Then she said that a foot has five",
+      "The teacher said that a hexagon has six sides. Then she said that a year has twelve",
+      "The teacher said that an octagon has eight sides. Then she said that a violin has four",
+      "The teacher said that an octagon has eight sides. Then she said that a fortnight has two",
+      "The teacher said that a guitar has six strings. Then she said that a chicken has two",
+      "The teacher said that a guitar has six strings. Then she said that a lion has four",
+      "The teacher said that a guitar has six strings. Then she said that a car has four",
+      "The teacher said that a guitar has six strings. Then she said that a tricycle has three",
+      "The teacher said that a guitar has six strings. Then she said that an octagon has eight",
+      "The teacher said that a guitar has six strings. Then she said that a hand has five",
+      "The teacher said that a guitar has six strings. Then she said that a foot has five",
+      "The teacher said that a violin has four strings. Then she said that an ant has six",
+      "The teacher said that a violin has four strings. Then she said that a cart has two",
+      "The teacher said that a violin has four strings. Then she said that a pentagon has five",
+      "The teacher said that a banjo has five strings. Then she said that a cat has four",
+      "The teacher said that a banjo has five strings. Then she said that a horse has four",
+      "The teacher said that a banjo has five strings. Then she said that a cow has four",
+      "The teacher said that a banjo has five strings. Then she said that a chicken has two",
+      "The teacher said that a banjo has five strings. Then she said that a beetle has six",
+      "The teacher said that a banjo has five strings. Then she said that a truck has six",
+      "The teacher said that a banjo has five strings. Then she said that a bus has six",
+      "The teacher said that a week has seven days. Then she said that a foot has five",
+      "The teacher said that a year has twelve months. Then she said that a beetle has six",
+      "The teacher said that a dozen has twelve eggs. Then she said that a truck has six",
+      "The teacher said that a hand has five fingers. Then she said that an ant has six",
+      "The teacher said that a hand has five fingers. Then she said that a car has four",
+      "The teacher said that a hand has five fingers. Then she said that a square has four",
+      "The teacher said that a hand has five fingers. Then she said that a violin has four",
+      "The teacher said that a foot has five toes. Then she said that an ant has six",
+      "The teacher said that a foot has five toes. Then she said that a cow has four",
+      "The teacher said that a foot has five toes. Then she said that a tricycle has three",
+      "The teacher said that a foot has five toes. Then she said that an octagon has eight",
+      "The teacher said that a foot has five toes. Then she said that a violin has four",
+      "spider: eight legs\ntricycle: three",
+      "spider: eight legs\nhexagon: six",
+      "spider: eight legs\nguitar: six",
+      "spider: eight legs\nbanjo: five",
+      "spider: eight legs\nhand: five",
+      "ant: six legs\nbike: two",
+      "ant: six legs\nsquare: four",
+      "dog: four legs\nhexagon: six",
+      "cat: four legs\ncart: two",
+      "cat: four legs\nhexagon: six",
+      "cat: four legs\nfortnight: two",
+      "cat: four legs\nhand: five",
+      "bird: two legs\nsquare: four",
+      "bird: two legs\nviolin: four",
+      "horse: four legs\ntruck: six",
+      "horse: four legs\nhexagon: six",
+      "horse: four legs\nhand: five",
+      "cow: four legs\ntriangle: three",
+      "cow: four legs\nfortnight: two",
+      "chicken: two legs\nfoot: five",
+      "beetle: six legs\ncart: two",
+      "beetle: six legs\nviolin: four",
+      "beetle: six legs\nfoot: five",
+      "duck: two legs\ncar: four",
+      "duck: two legs\ntricycle: three",
+      "duck: two legs\nwagon: four",
+      "duck: two legs\nsquare: four",
+      "duck: two legs\npentagon: five",
+      "duck: two legs\noctagon: eight",
+      "duck: two legs\nbanjo: five",
+      "lion: four legs\ncart: two",
+      "lion: four legs\ntriangle: three",
+      "lion: four legs\nbanjo: five",
+      "car: four wheels\nspider: eight",
+      "car: four wheels\nbeetle: six",
+      "car: four wheels\npentagon: five",
+      "car: four wheels\nbanjo: five",
+      "bike: two wheels\nlion: four",
+      "bike: two wheels\nbanjo: five",
+      "tricycle: three wheels\nchicken: two",
+      "tricycle: three wheels\nlion: four",
+      "tricycle: three wheels\nviolin: four",
+      "tricycle: three wheels\nbanjo: five",
+      "tricycle: three wheels\nhand: five",
+      "truck: six wheels\nsquare: four",
+      "truck: six wheels\noctagon: eight",
+      "wagon: four wheels\nspider: eight",
+      "wagon: four wheels\npentagon: five",
+      "bus: six wheels\nviolin: four",
+      "cart: two wheels\ndog: four",
+      "cart: two wheels\ntriangle: three",
+      "cart: two wheels\nhand: five",
+      "cart: two wheels\nfoot: five",
+      "scooter: two wheels\nspider: eight",
+      "scooter: two wheels\nguitar: six",
+      "scooter: two wheels\nbanjo: five",
+      "triangle: three sides\nchicken: two",
+      "triangle: three sides\nbeetle: six",
+      "triangle: three sides\ncar: four",
+      "triangle: three sides\nwagon: four",
+      "triangle: three sides\nbanjo: five",
+      "square: four sides\nspider: eight",
+      "square: four sides\nbike: two",
+      "pentagon: five sides\nbeetle: six",
+      "pentagon: five sides\nlion: four",
+      "pentagon: five sides\nbus: six",
+      "hexagon: six sides\nwagon: four",
+      "octagon: eight sides\ncat: four",
+      "octagon: eight sides\nchicken: two",
+      "octagon: eight sides\nlion: four",
+      "octagon: eight sides\ncar: four",
+      "octagon: eight sides\nwagon: four",
+      "octagon: eight sides\nbus: six",
+      "octagon: eight sides\nviolin: four",
+      "octagon: eight sides\nfortnight: two",
+      "guitar: six strings\nchicken: two",
+      "guitar: six strings\nlion: four",
+      "guitar: six strings\ncar: four",
+      "guitar: six strings\ntricycle: three",
+      "guitar: six strings\nwagon: four",
+      "guitar: six strings\noctagon: eight",
+      "guitar: six strings\nhand: five",
+      "guitar: six strings\nfoot: five",
+      "violin: four strings\nant: six",
+      "violin: four strings\ncart: two",
+      "violin: four strings\npentagon: five",
+      "banjo: five strings\ncat: four",
+      "banjo: five strings\ncow: four",
+      "banjo: five strings\nchicken: two",
+      "banjo: five strings\nbeetle: six",
+      "banjo: five strings\ntruck: six",
+      "banjo: five strings\nbus: six",
+      "week: seven days\nsquare: four",
+      "year: twelve months\nbeetle: six",
+      "year: twelve months\ntricycle: three",
+      "year: twelve months\ntruck: six",
+      "dozen: twelve eggs\ntruck: six",
+      "dozen: twelve eggs\ntriangle: three",
+      "hand: five fingers\nant: six",
+      "hand: five fingers\ncar: four",
+      "hand: five fingers\nbike: two",
+      "hand: five fingers\nscooter: two",
+      "hand: five fingers\nsquare: four",
+      "hand: five fingers\nviolin: four",
+      "foot: five toes\nant: six",
+      "foot: five toes\ncow: four",
+      "foot: five toes\nhexagon: six",
+      "foot: five toes\noctagon: eight",
+      "If a spider has eight legs, then a tricycle has three",
+      "If a spider has eight legs, then a cart has two",
+      "If a spider has eight legs, then a guitar has six",
+      "If a spider has eight legs, then a banjo has five",
+      "If a spider has eight legs, then a hand has five",
+      "If a beetle has six legs, then a cart has two",
+      "If a beetle has six legs, then a violin has four",
+      "If a duck has two legs, then a tricycle has three",
+      "If a duck has two legs, then a pentagon has five",
+      "If a car has four wheels, then a pentagon has five",
+      "If a bike has two wheels, then a banjo has five",
+      "If a cart has two wheels, then a foot has five",
+      "If a scooter has two wheels, then a banjo has five",
+      "If a triangle has three sides, then a car has four",
+      "If a triangle has three sides, then a wagon has four",
+      "If a triangle has three sides, then a bus has six",
+      "If a triangle has three sides, then a violin has four",
+      "If a triangle has three sides, then a banjo has five",
+      "If a triangle has three sides, then a fortnight has two",
+      "If a square has four sides, then a foot has five",
+      "If an octagon has eight sides, then a violin has four",
+      "If a guitar has six strings, then a chicken has two",
+      "If a guitar has six strings, then a lion has four",
+      "If a guitar has six strings, then a tricycle has three",
+      "If a guitar has six strings, then a wagon has four",
+      "If a guitar has six strings, then an octagon has eight",
+      "If a guitar has six strings, then a hand has five",
+      "If a guitar has six strings, then a foot has five",
+      "If a violin has four strings, then an ant has six",
+      "If a violin has four strings, then a cart has two",
+      "If a violin has four strings, then a pentagon has five",
+      "If a banjo has five strings, then a cat has four",
+      "If a banjo has five strings, then a beetle has six",
+      "If a banjo has five strings, then a bus has six",
+      "If a week has seven days, then a square has four",
+      "If a week has seven days, then a foot has five",
+      "If a year has twelve months, then a truck has six",
+      "If a dozen has twelve eggs, then a truck has six",
+      "If a hand has five fingers, then an ant has six",
+      "If a hand has five fingers, then a violin has four",
+      "If a foot has five toes, then an ant has six",
+      "If a foot has five toes, then a cow has four",
+      "If a foot has five toes, then a tricycle has three",
+      "If a foot has five toes, then an octagon has eight",
+      "While a spider has eight legs, a tricycle has three",
+      "While a spider has eight legs, a cart has two",
+      "While a spider has eight legs, a hand has five",
+      "While a beetle has six legs, a cart has two",
+      "While a beetle has six legs, a violin has four",
+      "While a duck has two legs, a tricycle has three",
+      "While a duck has two legs, a pentagon has five",
+      "While a bike has two wheels, a lion has four",
+      "While a tricycle has three wheels, a bird has two",
+      "While a tricycle has three wheels, a hand has five",
+      "While a bus has six wheels, a violin has four",
+      "While a cart has two wheels, a dog has four",
+      "While a cart has two wheels, a foot has five",
+      "While a triangle has three sides, a violin has four",
+      "While a triangle has three sides, a banjo has five",
+      "While a triangle has three sides, a fortnight has two",
+      "While a square has four sides, a foot has five",
+      "While a guitar has six strings, a chicken has two",
+      "While a guitar has six strings, a lion has four",
+      "While a guitar has six strings, a car has four",
+      "While a guitar has six strings, a tricycle has three",
+      "While a guitar has six strings, a hand has five",
+      "While a guitar has six strings, a foot has five",
+      "While a violin has four strings, an ant has six",
+      "While a violin has four strings, a cart has two",
+      "While a violin has four strings, a pentagon has five",
+      "While a banjo has five strings, a cat has four",
+      "While a week has seven days, a square has four",
+      "While a week has seven days, a foot has five",
+      "While a hand has five fingers, an ant has six",
+      "While a hand has five fingers, a violin has four",
+      "While a foot has five toes, an ant has six",
+      "While a foot has five toes, a tricycle has three",
+      "A spider has eight legs and a tricycle has three",
+      "A cow has four legs and a guitar has six",
+      "A beetle has six legs and a cart has two",
+      "A duck has two legs and a tricycle has three",
+      "A duck has two legs and a pentagon has five",
+      "A tricycle has three wheels and a banjo has five",
+      "A tricycle has three wheels and a hand has five",
+      "A bus has six wheels and a violin has four",
+      "A triangle has three sides and a violin has four",
+      "A triangle has three sides and a banjo has five",
+      "A triangle has three sides and a fortnight has two",
+      "A square has four sides and a foot has five",
+      "A hexagon has six sides and a year has twelve",
+      "A guitar has six strings and a tricycle has three",
+      "A guitar has six strings and a hand has five",
+      "A guitar has six strings and a foot has five",
+      "A violin has four strings and an ant has six",
+      "A violin has four strings and a cart has two",
+      "A violin has four strings and a pentagon has five",
+      "A hand has five fingers and an ant has six",
+      "A hand has five fingers and a violin has four",
+      "A foot has five toes and an ant has six",
+      "A foot has five toes and a cow has four",
+      "A foot has five toes and a tricycle has three",
+      "A foot has five toes and an octagon has eight"
+    ],
+    "stack": [
+      "F-rfull-f0-s0-mu1.json",
+      "heads-early-r1-f0-s0-mu1-on-F-full.json"
+    ]
+  },
+  "evidence": {
+    "interference": {
+      "table": "summary",
+      "verdict": "interference",
+      "flipped": [
+        "EleutherAI--pythia-70m/L1/N16-positive",
+        "EleutherAI--pythia-70m/L1/N433-positive",
+        "EleutherAI--pythia-70m/L1/N1099-positive",
+        "EleutherAI--pythia-70m/L1/N1124-positive",
+        "EleutherAI--pythia-70m/L1/N1568-positive",
+        "EleutherAI--pythia-70m/L2/N433-positive",
+        "EleutherAI--pythia-70m/L2/N514-positive",
+        "EleutherAI--pythia-70m/L2/N540-positive",
+        "EleutherAI--pythia-70m/L2/N1151-positive",
+        "EleutherAI--pythia-70m/L2/N1305-negative",
+        "EleutherAI--pythia-70m/L2/N1338-positive",
+        "EleutherAI--pythia-70m/L2/N1664-positive",
+        "EleutherAI--pythia-70m/L2/N1987-positive",
+        "EleutherAI--pythia-70m/L3/N352-positive",
+        "EleutherAI--pythia-70m/L3/N357-positive",
+        "EleutherAI--pythia-70m/L3/N371-positive",
+        "EleutherAI--pythia-70m/L3/N401-positive",
+        "EleutherAI--pythia-70m/L3/N441-positive",
+        "EleutherAI--pythia-70m/L3/N642-positive",
+        "EleutherAI--pythia-70m/L3/N680-positive",
+        "EleutherAI--pythia-70m/L3/N1593-positive",
+        "EleutherAI--pythia-70m/L3/N1973-positive",
+        "EleutherAI--pythia-70m/L4/N267-positive",
+        "EleutherAI--pythia-70m/L4/N385-positive",
+        "EleutherAI--pythia-70m/L4/N697-positive",
+        "EleutherAI--pythia-70m/L4/N843-positive",
+        "EleutherAI--pythia-70m/L4/N959-positive",
+        "EleutherAI--pythia-70m/L4/N1209-positive",
+        "EleutherAI--pythia-70m/L4/N1660-positive",
+        "EleutherAI--pythia-70m/L4/N1667-positive",
+        "EleutherAI--pythia-70m/L4/N1729-positive",
+        "EleutherAI--pythia-70m/L4/N1862-positive",
+        "EleutherAI--pythia-70m/L5/N33-positive",
+        "EleutherAI--pythia-70m/L5/N469-positive",
+        "EleutherAI--pythia-70m/L5/N674-positive",
+        "EleutherAI--pythia-70m/L5/N824-positive",
+        "EleutherAI--pythia-70m/L5/N961-positive",
+        "EleutherAI--pythia-70m/L5/N1186-positive",
+        "EleutherAI--pythia-70m/L5/N1491-positive",
+        "EleutherAI--pythia-70m/L5/N1694-negative",
+        "EleutherAI--pythia-70m/L5/N1709-positive",
+        "EleutherAI--pythia-70m/L5/N1840-negative",
+        "EleutherAI--pythia-70m/L5/N1937-positive",
+        "EleutherAI--pythia-70m/L5/N1980-positive"
+      ],
+      "routes_broken": [
+        "20261118T234629Z"
+      ],
+      "routes": 7,
+      "footprint": 4850,
+      "unstudied": 4168,
+      "token_kl": {
+        "floor:self": 0.0,
+        "changed": 0.00722642,
+        "floor:random": 0.03070218
+      },
+      "gated_kl": {},
+      "coverage": {
+        "verified_poles": 817,
+        "poles": 24576,
+        "pole_share": 0.033244,
+        "mass_share": 0.047316
+      },
+      "keeps": 756,
+      "reproduced_on_base": 817,
+      "poles_tested": 817,
+      "traffic_map": "not yet added: #5231 is open"
+    },
+    "verdict": "fixed",
+    "decisions": [
+      "https://github.com/8W9aG/openinterpretability/issues/5220#issuecomment-7781928215",
+      "https://github.com/8W9aG/openinterpretability/issues/5220#issuecomment-7769179603",
+      "https://github.com/8W9aG/openinterpretability/issues/5220#issuecomment-7758482936"
+    ]
+  },
+  "provenance": {
+    "by": "scripts/fix_arms.py",
+    "issue": 7006
+  },
+  "rebased_from": null,
+  "kind": "patch"
+}

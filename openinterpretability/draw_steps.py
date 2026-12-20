@@ -9,6 +9,7 @@ for the draw.
 from __future__ import annotations
 
 import random
+import re
 from datetime import UTC, datetime
 
 from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
@@ -69,6 +70,13 @@ def random_neuron(model: str, seed: int, dims: tuple[int, int], pole: str | None
         seed: Random seed matching ``--random --seed``.
         dims: Pair ``(n_layers, mlp_width)`` for the model.
         pole: Optional fixed pole (``"positive"`` or ``"negative"``), or ``None`` to draw one.
+
+    Returns:
+        The neuron pole slug drawn for ``seed``.
+
+    Examples:
+        >>> random_neuron("m", 7, (4, 16), pole="positive")
+        'm/L2/N4-positive'
     """
     from openinterpretability.core.identifiers import NeuronIdentifier
 
@@ -88,6 +96,13 @@ def random_head(model: str, seed: int, dims: tuple[int, int]) -> str:
         model: Model name for the generated identifier.
         seed: Random seed matching ``--random --seed``.
         dims: Pair ``(n_layers, n_heads)`` for the model.
+
+    Returns:
+        The attention head slug drawn for ``seed``.
+
+    Examples:
+        >>> random_head("m", 7, (4, 8))
+        'm/L2/H2'
     """
     from openinterpretability.core.identifiers import HeadIdentifier
 
@@ -105,6 +120,13 @@ def draw_slug(choice: Candidate) -> str | None:
 
     Args:
         choice: Planner candidate describing the drawn unit or random seed.
+
+    Returns:
+        The target unit slug, or ``None`` when the slug cannot be worked out offline.
+
+    Examples:
+        >>> draw_slug(Candidate("explore", "m", 1.0, "test", (), slug="m/L0/N1-positive"))
+        'm/L0/N1-positive'
     """
     options = choice.audit.split() if choice.audit else []
     if choice.slug or "--random" not in options:
@@ -161,6 +183,15 @@ def steps(
         judge: Optional judge model name for scoring or verification.
         reviewer_provider: Optional provider profile for running the reviewer with ``ask``.
         proposer_provider: Optional provider profile for running the proposer with ``ask``.
+
+    Returns:
+        Ordered :class:`Step` objects from claiming the branch to posting the record.
+
+    Examples:
+        >>> c = Candidate("explore", "m", 1.0, "test", (), slug="m/L0/N1-positive", audit="--m")
+        >>> s = steps(Plan(seed=1, choice=c, explored=True, candidates=[c]))
+        >>> (s[0].title, s[-1].title)
+        ('Claim it before any other work', 'Post the result, whatever it is')
     """
     c = plan.choice
     slug = draw_slug(c)
@@ -200,7 +231,38 @@ def claim_branch(kind: str, key: str, now: datetime | None = None) -> str:
     """
     if kind in NEW_UNIT_KINDS:
         return f"experiment/{key}"
-    return f"experiment/{key}-{kind}-{(now or datetime.now(UTC)):%m%d%H%M%S}"
+    return f"experiment/{key}-{kind}-{(now or datetime.now(UTC)):{CLAIM_TIME}}"
+
+
+CLAIM_TIME = "%m%d%H%M%S"  # the draw's UTC time in a follow-up's branch: 10 digits
+
+
+def claim_branch_pattern(kind: str, key: str) -> re.Pattern[str]:
+    """The pattern of each branch that :func:`claim_branch` can give for ``kind`` and ``key``.
+
+    The pattern matches the full name (#6691). A unit whose key starts with ``key`` doesn't
+    match, and nor does another kind on the same unit. Any draw time matches.
+
+    Args:
+        kind: The draw's kind.
+        key: The unit's key.
+
+    Returns:
+        The pattern, for ``fullmatch``.
+
+    Examples:
+        >>> t = datetime(2026, 11, 24, 1, 2, 3, tzinfo=UTC)
+        >>> bool(claim_branch_pattern("revise", "k").fullmatch(claim_branch("revise", "k", t)))
+        True
+        >>> [bool(claim_branch_pattern("explore", "m-L1-N2").fullmatch(b))
+        ...  for b in ("experiment/m-L1-N2", "experiment/m-L1-N20")]
+        [True, False]
+    """
+    head = re.escape(f"experiment/{key}")
+    if kind in NEW_UNIT_KINDS:
+        return re.compile(head)
+    digits = len(f"{datetime(2000, 1, 1):{CLAIM_TIME}}")
+    return re.compile(rf"{head}-{re.escape(kind)}-\d{{{digits}}}")
 
 
 VERBS = {
@@ -227,6 +289,15 @@ def render(steps_: list[Step]) -> str:
 
     Args:
         steps_: Ordered steps to format as numbered instructions.
+
+    Returns:
+        A multi-line numbered instruction block for ``steps_``.
+
+    Examples:
+        >>> print(render([Step("Claim", ("git status",), "Check tree.")]))
+        1. Claim
+           $ git status
+           Check tree.
     """
     lines = []
     for n, step in enumerate(steps_, 1):

@@ -26,10 +26,21 @@ def map_command(out, refit, wiki_dir):
     mean. A first run fits the map. A later run keeps each old pole where it is and places
     the new ones among their nearest neighbours (concept_map.py).
 
+    \f
     Args:
         out: Output JSON path for the concept map, or ``None`` for the default path.
         refit: If ``True``, refit the whole map from existing positions.
         wiki_dir: Registry directory path.
+
+    Raises:
+        click.ClickException: The ``map`` extra is not installed, or too few poles are studied.
+
+    Examples:
+        >>> import sys
+        >>> from click.testing import CliRunner
+        >>> getfixture("monkeypatch").setitem(sys.modules, "sentence_transformers", None)
+        >>> "needs the map extra" in CliRunner().invoke(map_command, []).output
+        True
     """
     from openinterpretability import concept_map as cm
     from openinterpretability.planner import configured_models

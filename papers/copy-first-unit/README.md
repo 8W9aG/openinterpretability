@@ -1,6 +1,6 @@
 # Why Pythia-70m copies the first clause's unit
 
-Pythia-70m answers "A week has seven days and a year has twelve" with " days", and five similar prompts the same way: it copies the first clause's unit. An earlier study verified the route by which it copies. This paper asks whether the right answer is missing from the model, or present and outvoted. We measured the six wrong prompts and three prompts that copying answers right. The model barely knows the facts on their own: with only the second clause, one of the six right answers is its top token. No MLP at the second clause's subject writes the right answer into the top 1% of the vocabulary. Yet at the answer position the right answer reaches rank 2 to 4 by layer 4, where the copied unit leads. Switching off the three verified copy heads, or them and a fourth head, flips the answer on one prompt of six. So the right answer is present but weak, and the copy is spread over more units than the verified route names.
+Pythia-70m answers "A week has seven days and a year has twelve" with " days", and five similar prompts the same way: it copies the first clause's unit. An earlier study verified the route by which it copies. This paper asks whether the right answer is missing from the model, or present and outvoted. We measured the six wrong prompts and three prompts that copying answers right. The model barely knows the facts on their own: with only the second clause, one of the six right answers is its top token. No MLP at the second clause's subject writes the right answer into the top 1% of the vocabulary. Yet at the answer position the right answer reaches rank 2 to 4 by layer 4, where the copied unit leads. Switching off the three verified copy heads, or them and a fourth head, flips the answer on one prompt of six. So the right answer is present but weak, and the copy is spread over more units than the verified route names. Larger models copy less. Pythia-410m knows five of the six facts on their own and answers all six prompts right. But on a family of 1,366 prompts of the same form, Pythia-160m and Pythia-410m still answer 513 and 466 with the copied unit, against 855 for Pythia-70m.
 
 **Status:** Preprint. Work left: #6390 (the remaining picks above the 0.1% coverage-gain floor of the " days" explanation).
 
@@ -15,6 +15,7 @@ The paper's contributions are these:
 3. **The right unit is present at the answer position, and outvoted.** Under the lens, the right unit is rank 2 to 4 after layer 4 on five of the six prompts. The copied unit is rank 1 or 2 there. The last layer leaves the order unchanged.
 4. **The verified copy heads are not the whole copy.** Switching off L3/H3, L4/H0 and L4/H7 narrows $\mathrm{logit}(\text{right}) - \mathrm{logit}(\text{copied})$ on five prompts. Only " eggs" flips, to " hours". Switching off L4/H1 as well flips no other prompt. On three prompts, the copy heads move the gap no further than 20 random sets of three heads do. *Limit:* switching a head off sets its output to zero, which isn't a mean ablation. And the random sets come from layers 3 and 4 only.
 5. **L5/N2014+ is part of the prompt's structure, not of its fact.** It is active on four of the six wrong prompts, and below its activity line on every second clause alone. On the " days" prompt it is the second-largest writer toward " months". On two other prompts it writes toward the copied unit. Its unit experiment VERIFIES it as a time-expression value-slot pole (#5093).
+6. **Larger models copy less, but they still copy.** Pythia-160m still copies on four of the six prompts, and Pythia-410m on none. On 1,366 prompts of the same form whose units differ, the copied unit is the answer on 855 for Pythia-70m, 513 for Pythia-160m and 466 for Pythia-410m. *Limit:* only the answer and the lens were measured on the larger models, not the heads.
 
 These results don't show what a repair would do. They describe the model as it is, with no change made to it.
 
@@ -26,7 +27,7 @@ Geva et al. (2021) read feed-forward layers as key-value memories, whose values 
 
 **Terms.** A neuron in a transformer's MLP layer can carry a different meaning when it is strongly positive and when it is strongly negative. Following Cammarata (2026), we study one side at a time, and call it a *pole*.
 
-**Model.** EleutherAI/pythia-70m, in float32 on the CPU, at its main revision.
+**Model.** EleutherAI/pythia-70m, in float32 on the CPU, at its main revision. The section *Larger Pythia models* repeats the measures that name no head on EleutherAI/pythia-160m (12 layers) and EleutherAI/pythia-410m (24 layers), which the Pythia suite trained on the same data in the same order (Biderman et al., 2023).
 
 **Prompts.** The 35-prompt shortlist (`docs/analyses/hallucination-shortlist.jsonl`, from `scripts/hallucination_shortlist.py`) keeps six prompts that the model answers wrong with a confident content word. Each copies the first clause's unit, or in one case a noun (Table 1):
 
@@ -115,6 +116,31 @@ On the three controls, switching the copy heads off keeps the right answer, and 
 
 L5/N2014+ has the largest single attribution on the " days" prompt in the #4781 explanation. Its maximum on the scan corpus is 6.10, so its activity line is 1.52. At the answer position it is above that line on four of the six wrong prompts: 3.11 on "months, not days" and on "minutes, not seconds", 2.61 on "seconds, not minutes" and 1.97 on "days, not months". It stays below the line on every second clause alone, with 1.15 the highest. Its direct write toward " months" on the " days" prompt is +0.27, the second-largest of any layer 4 or 5 pole. On "seconds, not minutes" and on the reversed prompt it writes toward the copied unit instead (−0.06 and −0.18). So it responds to the two-clause frame of the prompts, not to the fact. Its unit experiment (#5093) passed the adversarial review, at confidence 0.97. Its explanation: it fires on the token that fills the value slot of a time or date expression, after a cue such as "within", "every" or "earlier". It passed 19 of 20 hard negatives and 10 of 10 prompts that it predicted would fire the neuron. Judges scored it 0.62 for detection and 0.54 for fuzzing. In these prompts the slot is the second clause's number, such as "twelve". The clause alone has the same slot, yet the pole stays below its line there. So here the time reading comes from the first clause's unit, and the pole is silent when that unit isn't a time unit, as with "fingers" and "eggs".
 
+## Larger Pythia models
+
+Does the copy persist when the model is larger? We ran the answer, the second clause alone and the lens at the answer position on Pythia-160m and Pythia-410m. We also ran every prompt of the template "A `<X>` has `<n>` `<unit of X>` and a `<Y>` has `<m>`", over every ordered pair of 41 facts. Of these, 1,366 prompts have two different units, so a copy is wrong. 194 have the same unit, so a copy is right.
+
+| Prompt (right, not copied) | Pythia-70m | Pythia-160m | Pythia-410m | Clause alone: 70m, 160m, 410m |
+| --- | --- | --- | --- | --- |
+| minutes, not seconds | seconds (2) | seconds (2) | **minutes** (1) | 2, 2, 2 |
+| months, not days | days (4) | "." (5) | **months** (1) | 2, 2, 1 |
+| toes, not fingers | fingers (2) | fingers (2) | **toes** (1) | 15, 34, 1 |
+| months, not eggs | eggs (6) | days (2) | **months** (1) | 2, 2, 1 |
+| seconds, not minutes | minutes (2) | minutes (2) | **seconds** (1) | 3, 2, 1 |
+| days, not months | months (2) | months (3) | **days** (1) | 1, 1, 1 |
+
+**Table 4.** Each model's answer to the six wrong prompts, with the right unit's rank in brackets. The last column gives the right unit's rank after the second clause alone. Bold answers are right.
+
+Pythia-410m answers all six prompts right (Table 4), and the second clause alone gets its unit on five of the six. So in the larger model the fact is strong enough to win. Pythia-160m sits between the two. It copies on four prompts, and its right unit is rank 2 to 5. Alone, the clause gets its unit on one prompt of six, as Pythia-70m's does. On the three controls, Pythia-160m answers "." and puts the shared unit second. Under the lens, Pythia-410m's right unit is rank 1 at the answer position from layer 20 of 24 on every wrong prompt.
+
+![Larger Pythia models copy less, but pythia-410m still copies a third](media/sizes.svg)
+
+**Figure 4.** Larger Pythia models copy less, but pythia-410m still copies a third. Each bar splits the 1,366 family prompts whose two units differ by the model's top token: the copied unit (copy), the right unit (right) or another token (other). At the right, the number of the six wrong prompts of Table 1 that each model answers with the copied unit.
+
+The six prompts overstate the change (Figure 4). On the 1,366 prompts with two units, the copied unit is the top token for 855 (63%) on Pythia-70m, 513 (38%) on Pythia-160m and 466 (34%) on Pythia-410m. The right unit is the top token for 149, 113 and 342. Pythia-70m copies on 855 prompts, and Pythia-410m still copies on 394 of them. It answers 172 of them right, and its median rank for the right unit there is 4, against 9 for Pythia-70m. On the 194 prompts where a copy is right, the three models copy on 194, 117 and 170.
+
+So scale weakens the copy, but it doesn't remove it. At 410 million parameters, the facts of the six shortlist prompts are strong enough to win. A third of the family's prompts still get the first clause's unit.
+
 ## Discussion
 
 The measures agree on one picture. The facts are weak in this small model: the second clause alone rarely gets its unit (Table 2). The MLPs at the subject don't enrich it. The right unit still reaches the answer position, from elsewhere, and rises to rank 2 to 4 by layer 4 (Figure 2). There the copied unit outvotes it. In Geva et al.'s (2023) terms, enrichment fails, and extraction takes the wrong source. In Yu et al.'s (2023) terms, the context's answer wins over a weak memory, as they found for small models.
@@ -123,7 +149,7 @@ The verified route explains how the copy works, but it is not the only path. Swi
 
 ## Limitations
 
-- **One small model.** Pythia-70m has six layers. Larger Pythia models may hold the facts. Yu et al. (2023) found that smaller models take the answer in the context more often (see #4784's synthesis).
+- **Mostly one small model.** The heads, the subject's MLPs and L5/N2014+ were measured on Pythia-70m only. On the larger models we measured the answer, the clause alone and the lens. Yu et al. (2023) found that smaller models take the answer in the context more often (see #4784's synthesis), and the larger Pythia models agree.
 - **Six prompts.** The shortlist is small, and its prompts share one template. One of the six copies a noun, not a unit.
 - **First-order lens.** The lens reads each state as if the remaining layers did nothing. A rank under it is a hint of what the state holds, not a measure of what the model does with it.
 - **Switching off is not mean ablation.** A head's output set to zero is far from its usual value, and may add effects of its own. The random-head control shares that cost.
@@ -137,11 +163,12 @@ Pythia-70m copies the first clause's unit because the right unit is weak, not be
 - What L4/H1 does (#5063), now that it is known to read the copied unit. On these prompts it lowers the copied unit, but too weakly to change an answer (`docs/analyses/copy-suppression-l4h1.md`).
 - Pythia SAEs (#5065) and a gradient-routed positive control (#5066) would test the copy another way.
 - The remaining picks above the 0.1% coverage-gain floor of the " days" explanation (#6390). Earlier work revised the three units (#5094).
-- The same measures on larger Pythia models would test whether the fact grows strong enough to win.
+- On Pythia-410m the fact wins on the six prompts, but the copy still wins on a third of the family. Which of its heads carry that copy is open (#14175).
 - Whether the model can tell a wrong copy from a right one (#5074). The route's units can't, but a residual-stream direction after layer 2 does, modestly (`docs/analyses/copy-route-separation.md`).
 
 ## References
 
+- Biderman, S., Schoelkopf, H., Anthony, Q., Bradley, H., O'Brien, K., Hallahan, E., Khan, M. A., Purohit, S., Prashanth, U. S., Raff, E., Skowron, A., Sutawika, L., & van der Wal, O. (2023). *Pythia: A Suite for Analyzing Large Language Models Across Training and Scaling*. ICML 2023. [arXiv:2304.01373](https://arxiv.org/abs/2304.01373).
 - Cammarata, N. (2026). *Neural networks are already clean*. Goodfire research essay. [already-clean.goodfire.com](https://already-clean.goodfire.com/).
 - Gekhman, Z., Yona, G., Aharoni, R., Eyal, M., Feder, A., Reichart, R., & Herzig, J. (2024). *Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?* EMNLP 2024. [arXiv:2405.05904](https://arxiv.org/abs/2405.05904).
 - Geva, M., Schuster, R., Berant, J., & Levy, O. (2021). *Transformer Feed-Forward Layers Are Key-Value Memories*. EMNLP 2021. [arXiv:2012.14913](https://arxiv.org/abs/2012.14913).
@@ -160,3 +187,10 @@ uv run python scripts/paper_figures.py
 ```
 
 The script reads EleutherAI/pythia-70m twice, once with eager attention for the patterns. It runs in about 10 seconds on a CPU. The random head sets come from seed 0, and `results.jsonl` lists them.
+
+The larger models' rows come from a second script. It reads Pythia-70m, Pythia-160m and Pythia-410m in turn, in float32 on the CPU, and takes about six minutes:
+
+```bash
+uv run python scripts/copy_first_unit_sizes.py --out papers/copy-first-unit/sizes.jsonl
+uv run python scripts/paper_figures.py
+```

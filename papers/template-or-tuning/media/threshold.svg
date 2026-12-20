@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 463" width="760" height="463" role="img">
+<title>Two line charts. 0.5B: the base model keeps 100% on plain text, 79% inside the template and 79% with its own line there; the instruct model 83%, 74% and 74%. 1.5B: the base model keeps 100% on plain text, 75% inside the template and 76% with its own line there; the instruct model 91%, 77% and 78%.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="463" rx="10"/>
+<text x="20.0" y="30.0" class="title">A firing line set inside the template brings back</text>
+<text x="20.0" y="53.0" class="title">almost none of the poles that the template costs</text>
+<text x="20.0" y="73.0" class="sub">The share of passing poles that still pass both tests. Inside the template, the firing line</text>
+<text x="20.0" y="91.0" class="sub">is set from the plain-text maximum (middle) or from the maximum inside the template (right).</text>
+<path class="grid" d="M70.0 365.0L383.0 365.0"/>
+<text x="63.0" y="369.0" class="small" text-anchor="end">60</text>
+<path class="grid" d="M70.0 318.2L383.0 318.2"/>
+<text x="63.0" y="322.2" class="small" text-anchor="end">70</text>
+<path class="grid" d="M70.0 271.4L383.0 271.4"/>
+<text x="63.0" y="275.4" class="small" text-anchor="end">80</text>
+<path class="grid" d="M70.0 224.6L383.0 224.6"/>
+<text x="63.0" y="228.6" class="small" text-anchor="end">90</text>
+<path class="grid" d="M70.0 177.8L383.0 177.8"/>
+<text x="63.0" y="181.8" class="small" text-anchor="end">100</text>
+<text x="70.0" y="137.0" class="head">0.5B: 352 poles, % that keep</text>
+<path class="line sc1" d="M110.6 177.8L226.5 276.2L342.4 277.5"/>
+<circle class="fc1 ring" cx="110.6" cy="177.8" r="5"/>
+<text x="110.6" y="168.8" class="ink" text-anchor="middle">100</text>
+<circle class="fc1 ring" cx="226.5" cy="276.2" r="5"/>
+<text x="226.5" y="267.2" class="ink" text-anchor="middle">79</text>
+<circle class="fc1 ring" cx="342.4" cy="277.5" r="5"/>
+<text x="342.4" y="268.5" class="ink" text-anchor="middle">79</text>
+<path class="line sc2" d="M110.6 257.6L226.5 301.4L342.4 301.4"/>
+<path class="fc2 ring" d="M110.6 251.6L116.6 262.4L104.6 262.4Z"/>
+<text x="110.6" y="274.6" class="ink" text-anchor="middle">83</text>
+<path class="fc2 ring" d="M226.5 295.4L232.5 306.2L220.5 306.2Z"/>
+<text x="226.5" y="318.4" class="ink" text-anchor="middle">74</text>
+<path class="fc2 ring" d="M342.4 295.4L348.4 306.2L336.4 306.2Z"/>
+<text x="342.4" y="318.4" class="ink" text-anchor="middle">74</text>
+<text x="110.6" y="383.0" class="small" text-anchor="middle">plain text</text>
+<text x="226.5" y="383.0" class="small" text-anchor="middle">template</text>
+<text x="342.4" y="383.0" class="small" text-anchor="middle">template, own line</text>
+<path class="grid" d="M423.0 365.0L736.0 365.0"/>
+<text x="416.0" y="369.0" class="small" text-anchor="end">60</text>
+<path class="grid" d="M423.0 318.2L736.0 318.2"/>
+<text x="416.0" y="322.2" class="small" text-anchor="end">70</text>
+<path class="grid" d="M423.0 271.4L736.0 271.4"/>
+<text x="416.0" y="275.4" class="small" text-anchor="end">80</text>
+<path class="grid" d="M423.0 224.6L736.0 224.6"/>
+<text x="416.0" y="228.6" class="small" text-anchor="end">90</text>
+<path class="grid" d="M423.0 177.8L736.0 177.8"/>
+<text x="416.0" y="181.8" class="small" text-anchor="end">100</text>
+<text x="423.0" y="137.0" class="head">1.5B: 120 poles, % that keep</text>
+<path class="line sc1" d="M463.6 177.8L579.5 294.8L695.4 290.9"/>
+<circle class="fc1 ring" cx="463.6" cy="177.8" r="5"/>
+<text x="463.6" y="168.8" class="ink" text-anchor="middle">100</text>
+<circle class="fc1 ring" cx="579.5" cy="294.8" r="5"/>
+<text x="579.5" y="311.8" class="ink" text-anchor="middle">75</text>
+<circle class="fc1 ring" cx="695.4" cy="290.9" r="5"/>
+<text x="695.4" y="307.9" class="ink" text-anchor="middle">76</text>
+<path class="line sc2" d="M463.6 220.7L579.5 287.0L695.4 283.1"/>
+<path class="fc2 ring" d="M463.6 214.7L469.6 225.5L457.6 225.5Z"/>
+<text x="463.6" y="237.7" class="ink" text-anchor="middle">91</text>
+<path class="fc2 ring" d="M579.5 281.0L585.5 291.8L573.5 291.8Z"/>
+<text x="579.5" y="278.0" class="ink" text-anchor="middle">77</text>
+<path class="fc2 ring" d="M695.4 277.1L701.4 287.9L689.4 287.9Z"/>
+<text x="695.4" y="274.1" class="ink" text-anchor="middle">78</text>
+<text x="463.6" y="383.0" class="small" text-anchor="middle">plain text</text>
+<text x="579.5" y="383.0" class="small" text-anchor="middle">template</text>
+<text x="695.4" y="383.0" class="small" text-anchor="middle">template, own line</text>
+<circle class="fc1" cx="25.0" cy="411.0" r="5"/>
+<text x="35.0" y="415.0">base model</text>
+<path class="fc2" d="M129.0 405.0L135.0 415.8L123.0 415.8Z"/>
+<text x="139.0" y="415.0">instruct model</text>
+</svg>

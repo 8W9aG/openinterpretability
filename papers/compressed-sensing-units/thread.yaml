@@ -1,0 +1,32 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Compressed sensing says a few hundred random tests can find the few units that matter
+    among tens of thousands. Can random keep-sets find the units behind one answer of a
+    language model faster than a greedy search? {link}
+- section: How many masks does sparse recovery need?
+  text: >-
+    A gradient-guided greedy search reached 0.9 of the answer in 378 to 652 forward passes.
+    Sets ranked by an L1 fit on up to 3,200 random masks reached it on one prompt of three,
+    with 342 units against 22.
+  media: [recovery]
+- section: Do the masks narrow the greedy search?
+  text: >-
+    Using the masks as a screen, then searching greedily inside it, reached 0.9 on two
+    prompts, at 10 to 11 times the forward passes of the plain search.
+  media: [passes]
+- section: Do the units interact?
+  text: >-
+    The first-order fits explain at most about half of the held-out variance. Pair terms
+    among the 200 most correlated units explain no more of it.
+- section: Does the keep probability matter?
+  text: >-
+    Masks that keep 80% or more of the units gave the worst sets on all three prompts. On
+    pythia-70m, the fit at 95% was as good as at 50%: it explains the masks, not a small set.
+  media: [keep]
+- section: Conclusion
+  text: >-
+    The greedy search stays the cheaper way to find an answer's units. If masks are tried
+    again, they should keep at most half of the units and be drawn near the set already
+    found. {link}

@@ -16,6 +16,7 @@ _SPEC = importlib.util.spec_from_file_location("next_issue", SCRIPTS / "next_iss
 next_issue = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(next_issue)
 ME = {"login": next_issue.issue_state.MAINTAINER}
+issue_pull = sys.modules["issue_pull"]  # where --pull lives (#6774)
 OPEN_BLOCKERS = next_issue.open_blockers  # the real one, before the fixture replaces it
 
 
@@ -211,6 +212,27 @@ def test_only_the_maintainers_login_can_answer_or_hold_an_issue():
     assert next_issue.waiting_answer(hidden) == "1"
 
 
+def test_a_progress_comment_changes_no_wait_and_no_answer():  # #14946
+    progress = "**Progress** (agent a): a note"
+    asked = _comments("**Plan** (agent a)", "**Question** (agent a): 1 or 2?", progress)
+    assert next_issue.asked(asked) and next_issue.waiting_answer(asked) is None
+    day = datetime(2026, 12, 14, tzinfo=UTC)
+    assert next_issue.waiting(_comments("**Waiting until 2026-12-16** (agent a)", progress), day)
+    replied = [*asked[:2], {"author": ME, "body": "2", "createdAt": "2026-11-25T08:00:00Z"}]
+    replied.append({"author": ME, "body": progress, "createdAt": "2026-11-26T08:00:00Z"})
+    assert next_issue.waiting_answer(replied) == "2" and not next_issue.asked(replied)
+    assert next_issue.reply_time(replied) == "20261125T080000Z"  # the reply, not the note
+    acted = [*asked, *_comments("**Deviation** (agent a): going on without an answer")]
+    assert not next_issue.asked(acted)  # any other agent comment still ends the wait
+
+
+def test_an_own_issue_with_a_question_then_progress_gives_the_next_pick(monkeypatch):  # #14946
+    held = _comments("**Question** (agent a): 1 or 2?", "**Progress** (agent a): a note")
+    _own_setup(monkeypatch, {"6": {"state": "In Progress"}}, comments={"6": held})
+    result = next_issue.choose()
+    assert not result["resume"] and result["pick"]["number"] == 9
+
+
 def test_pick_skips_an_issue_with_an_open_blocker(monkeypatch):
     """An open "blocked by" issue holds a candidate back, and says which issue (#3842)."""
     monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))
@@ -347,26 +369,102 @@ def _pulled(pick=8, runners=(9, 10)):
     [(["--pull"], 8), (["--pull", "9"], 9), (["--pull", "#10"], 10), (["--json", "--pull"], 8)],
 )
 def test_pull_takes_the_named_candidate_or_the_pick(args, number):
-    assert next_issue.pull_choice(_pulled(), args)["number"] == number
+    assert issue_pull.pull_choice(_pulled(), args) == number
 
 
-def test_pull_refuses_an_issue_that_is_not_a_candidate():
-    with pytest.raises(SystemExit, match="#11 is not the pick or a runner-up"):
-        next_issue.pull_choice(_pulled(), ["--pull", "11"])
+def test_pull_refuses_an_issue_that_is_not_a_candidate_or_claimed():
+    with pytest.raises(SystemExit, match="#11 is not the pick, a runner-up or an issue that you"):
+        issue_pull.pull_choice(_pulled(), ["--pull", "11"], [12])
+
+
+def test_pull_takes_a_claimed_issue_that_the_new_pick_left_out():
+    # The agent claimed #5141, so the next run picks another issue (#6774).
+    assert issue_pull.pull_choice(_pulled(), ["--pull", "5141"], [5141]) == 5141
+
+
+def test_bare_pull_with_no_backlog_pick_names_no_issue():
+    result = _pulled() | {"pulled": False}
+    assert issue_pull.pull_choice(result, ["--pull"], [5141]) is None
+    assert issue_pull.pull_choice(result | {"pick": None}, ["--pull"]) is None
+
+
+def _viewed(number, milestone=None, state="OPEN"):
+    return {"number": number, "state": state,
+            "milestone": {"title": milestone} if milestone else None}  # fmt: skip
+
+
+def _run_pull(monkeypatch, argv, result=None, own=(), issues=None):
+    """Run main with --pull. Returns the issues that pull_into got."""
+    pulled, issues = [], issues or {}
+    monkeypatch.setattr(next_issue, "choose", lambda: result or _pulled())
+    monkeypatch.setattr(issue_pull, "own_claims", lambda: list(own))
+    monkeypatch.setattr(issue_pull, "view_issue",
+                        lambda repo, n: issues.get(int(n), _viewed(int(n))))  # fmt: skip
+    monkeypatch.setattr(issue_pull, "pull_into", lambda m, issue: pulled.append(issue["number"]))
+    monkeypatch.setattr(sys, "argv", ["next_issue.py", *argv])
+    next_issue.main()
+    return pulled
 
 
 @pytest.mark.parametrize("argv, added", [(["--pull", "9"], [9]), ([], [])])
 def test_main_pulls_the_issue_the_skill_chose(monkeypatch, capsys, argv, added):
     # The skill skipped the pick, #8, and took the runner-up #9 (#3612).
-    pulled = []
-    monkeypatch.setattr(next_issue, "choose", _pulled)
-    monkeypatch.setattr(next_issue, "pull_into", lambda m, issue: pulled.append(issue["number"]))
-    monkeypatch.setattr(sys, "argv", ["next_issue.py", *argv])
-    next_issue.main()
-    assert pulled == added
+    assert _run_pull(monkeypatch, argv) == added
     out = capsys.readouterr().out
     assert ("Added #9 to v9.9.9." in out) == bool(added)
     assert ("Run again with --pull" in out) != bool(added)
+
+
+def test_main_pulls_a_claimed_issue_after_a_re_pick(monkeypatch, capsys):
+    # The evidence of 2026-12-17: the claimed runner-up came back as "resume your own".
+    own = _issue(5602, "pipe") | {"own": True}
+    result = {"milestone": "v9.9.9", "pulled": False, "resume": "own", "pick": own,
+              "runners_up": [], "blocked": {}}  # fmt: skip
+    assert _run_pull(monkeypatch, ["--pull", "5602"], result, own=[5602]) == [5602]
+    assert "Added #5602 to v9.9.9." in capsys.readouterr().out
+
+
+def test_main_pulls_with_no_pick_left(monkeypatch, capsys):
+    # The claim took the last eligible issue: the pull still works.
+    result = {"milestone": "v9.9.9", "pulled": False, "resume": False, "pick": None,
+              "runners_up": [], "blocked": {}}  # fmt: skip
+    assert _run_pull(monkeypatch, ["--pull"], result, own=[3, 4],
+                     issues={3: _viewed(3, "v9.9.8")}) == [4]  # fmt: skip
+    assert capsys.readouterr().out == "Added #4 to v9.9.9.\n"
+
+
+@pytest.mark.parametrize("issues", [{}, {3: _viewed(3, state="CLOSED")}])
+def test_bare_pull_needs_one_claimed_issue_with_no_milestone(monkeypatch, issues):
+    result = _pulled() | {"pulled": False}
+    with pytest.raises(SystemExit, match=r"needs the issue's number: .*: #3, #4\."):
+        _run_pull(monkeypatch, ["--pull"], result, own=[3, 4], issues={})
+    with pytest.raises(SystemExit, match=r"no milestone: none\."):
+        _run_pull(monkeypatch, ["--pull"], result, own=[3],
+                  issues={3: _viewed(3, "v9.9.8")} | issues)  # fmt: skip
+
+
+def test_main_leaves_an_issue_that_is_in_a_milestone_already(monkeypatch, capsys):
+    assert _run_pull(monkeypatch, ["--pull", "9"], issues={9: _viewed(9, "v9.9.9")}) == []
+    assert "#9 is in v9.9.9 already." in capsys.readouterr().out
+
+
+def test_main_refuses_to_pull_a_closed_issue(monkeypatch):
+    with pytest.raises(SystemExit, match="#9 is closed: nothing to pull."):
+        _run_pull(monkeypatch, ["--pull", "9"], issues={9: _viewed(9, state="CLOSED")})
+
+
+def test_main_refuses_to_pull_with_no_milestone(monkeypatch):
+    with pytest.raises(SystemExit, match="No open milestone to pull into."):
+        _run_pull(monkeypatch, ["--pull", "9"], _pulled() | {"milestone": None})
+
+
+def test_main_with_no_pick_and_no_pull_says_so(monkeypatch):
+    result = {"milestone": "v9.9.9", "pulled": False, "resume": False, "pick": None,
+              "runners_up": [], "blocked": {}}  # fmt: skip
+    monkeypatch.setattr(next_issue, "choose", lambda: result)
+    monkeypatch.setattr(sys, "argv", ["next_issue.py"])
+    with pytest.raises(SystemExit, match="No eligible issue"):
+        next_issue.main()
 
 
 def _claim_message(number, agent, hours_ago):
@@ -447,12 +545,12 @@ def test_pull_into_creates_the_release_label_before_editing_the_issue(monkeypatc
     """pull_into ensures the release label exists before gh issue edit (#13331)."""
     calls = []
     monkeypatch.setattr(next_issue.subprocess, "run", lambda args, **kw: calls.append((args, kw)))
-    next_issue.pull_into(milestone, {"number": 13327})
+    issue_pull.pull_into(milestone, {"number": 13327})
     repo = next_issue.issue_state.REPO
     assert calls == [
         (
             ["gh", "label", "create", "release: 0.7.3", "--repo", repo, "--color",
-             next_issue.RELEASE_LABEL_COLOR, "--description", "Planned for release 0.7.3",
+             issue_pull.RELEASE_LABEL_COLOR, "--description", "Planned for release 0.7.3",
              "--force"],
             {"check": True, "capture_output": True},
         ),
@@ -474,5 +572,5 @@ def test_pull_into_stops_if_label_creation_fails(monkeypatch):
 
     monkeypatch.setattr(next_issue.subprocess, "run", fail_on_create)
     with pytest.raises(subprocess.CalledProcessError):
-        next_issue.pull_into("v0.7.3", {"number": 13327})
+        issue_pull.pull_into("v0.7.3", {"number": 13327})
     assert len(calls) == 1 and calls[0][:3] == ["gh", "label", "create"]

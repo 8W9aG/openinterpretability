@@ -27,7 +27,7 @@ from openinterpretability.patches.graph import (
     parameter_hook,
     parse,
 )
-from openinterpretability.patches.readers import add_head, memory, on
+from openinterpretability.patches.readers import add_head, compiled, memory, on
 from openinterpretability.patches.schema import OP_TYPES, Op, PatchError
 
 FLOAT32_NOISE = 1e-4  # largest |Δ logit| that the zero-start check calls equal (#4749)
@@ -366,7 +366,7 @@ def _activation(ctx: _Context, ref: str, op: Op) -> None:
 
 
 INSTALL = {"weight": _weight, "structural": _structural, "activation": _activation,
-           "memory": memory}  # fmt: skip
+           "memory": memory, "compiled": compiled}  # fmt: skip
 
 
 def _recorders(ctx: _Context, gates: dict[str, dict]) -> None:

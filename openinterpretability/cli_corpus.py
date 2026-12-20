@@ -146,6 +146,7 @@ def corpus(
     pins the dataset commit, files, seed and licence. `open-interpretability audit --corpus <out>`
     records that source in the submission's provenance.
 
+    \f
     Args:
         ctx: Click context used to check which options the caller passed.
         dataset: Blend name, preset name, or Hugging Face dataset ID.
@@ -167,6 +168,15 @@ def corpus(
         week: ISO week ``YYYY-Www`` for ``weekly``, or ``None`` for the current UTC week.
         same_as: Submission record whose pinned corpus source to rebuild.
         out: Output JSONL file path.
+
+    Raises:
+        click.UsageError: ``week`` is set without ``weekly``.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--week", "2026-W50", "--out", "corpus.jsonl"]
+        >>> CliRunner().invoke(corpus, args).output.splitlines()[-1]
+        'Error: --week requires --weekly MODEL.'
     """
     if same_as:
         _same_as(ctx, same_as, out)
@@ -289,8 +299,15 @@ def corpus_cache(clear):
     Size cap: $OPENINTERPRETABILITY_CORPUS_CACHE_GB (default 5). Least recently used entries go
     first.
 
+    \f
     Args:
         clear: Delete every entry in the corpus cache.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> env = {"OPENINTERPRETABILITY_CORPUS_CACHE": "off"}
+        >>> CliRunner().invoke(corpus_cache, env=env).output.strip()
+        'The corpus cache is off ($OPENINTERPRETABILITY_CORPUS_CACHE).'
     """
     from openinterpretability.corpus_cache import ParquetCache
 

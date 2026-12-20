@@ -27,6 +27,14 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
         spec: Dictionary specification used to load decoder weights for feature units.
         corpus: Loaded corpus texts supplying prompt excerpts for the Jacobian lens.
         scan: Completed scan result providing top examples and first-token floor status.
+
+    Returns:
+        A pair ``(lens, attribution)``, with ``None`` for fields that do not apply to the unit.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> read_lenses(None, SimpleNamespace(unit="head"), None, None, None, None)
+        (None, None)
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.dictionaries import load_spec
@@ -69,6 +77,44 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
     return lens, attribution
 
 
+def with_token_change(runner, request: ScanRequest, evidence):
+    """Return ``evidence`` with its TokenChange tokens when ``request`` asks for them (#7334).
+
+    The prompts are the first long documents that ``request`` scans. A head has no
+    direction to steer, so it gets none. Nor does a corpus with no document long enough.
+
+    Args:
+        runner: The loaded model.
+        request: The ``ScanRequest`` that gave the evidence.
+        evidence: The ``ScanEvidence``, from a scan or from a reused one.
+
+    Returns:
+        A copy with ``token_change``, or ``evidence`` itself when none was measured.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> request = SimpleNamespace(unit="head", token_change=True)
+        >>> with_token_change(None, request, "the head's evidence")
+        "the head's evidence"
+    """
+    from openinterpretability.core import costs
+    from openinterpretability.harness.token_change import token_change
+    from openinterpretability.harness.units import submission_unit
+    from openinterpretability.near_misses import scanned_texts
+
+    if not request.token_change or request.unit == "head":
+        return evidence
+    click.echo("Steering the unit to read the tokens whose logits change most…", err=True)
+    scale = evidence.top_examples[0].max_activation
+    with costs.stage("token_change"):
+        found = token_change(
+            runner, submission_unit(evidence), scale, scanned_texts(runner, request)
+        )
+    if found is None:
+        return evidence
+    return evidence.model_copy(update={"token_change": found})
+
+
 def read_manifold(runner, ident, scan):
     """A neuron pole's multi-dimensional feature check (``harness/manifold.py``).
 
@@ -78,6 +124,15 @@ def read_manifold(runner, ident, scan):
         runner: Model hook runner used to probe partner-pole geometry.
         ident: Parsed unit identity checked for ``mlp_neuron_pole`` kind, layer, and pole.
         scan: Completed scan result supplying correlated partner poles and top examples.
+
+    Returns:
+        The manifold-check result for a neuron pole with partner poles, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> head = SimpleNamespace(kind="attention_head")
+        >>> read_manifold(None, head, SimpleNamespace(correlated=[])) is None
+        True
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.manifold import axes, manifold_check

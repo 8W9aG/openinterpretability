@@ -8,14 +8,20 @@ writes one at the end of a fix plan (#13180). The record holds these parts:
   the chosen setting;
 - the chosen fix: its sealed patch in ``wiki/patches/`` (#5229) and the summary of its
   interference report (#5230);
-- the evidence of #5220 §9.6: each prompt that the fix trained on, with its best explanation
-  record and that record's coverage;
-- a status: ``draft`` until the fix meets #5220 §9.1, then ``fixed``.
+- the evidence of #5220 §9.6: each prompt that the fix trained on. Each has its answers
+  before and after the fix, and its best explanation record with its coverage. For a seeded
+  sample of the prompts, it also has the patched model's coverage and top units (#13533);
+- a status: ``draft`` until the fix meets #5220 §9.1, then ``fixed``. ``fix promote`` writes
+  the ``fixed`` version, with links to the maintainer's decisions and the footprint units
+  that count as stopped (#13532).
 
 Records are write-once, so each version of a fix is a new file:
 ``wiki/fixes/<model slug>/<fix id>/<UTC stamp>.json``. The newest file is the fix's current
 state. The fix id comes from the model and the family's hash. So a new plan of the same
 problem is a new version of the same fix.
+
+``chosen.reproduction`` holds the chosen patch's own measures, which ``reproduce`` measures
+again (:class:`FixReproduction`, #13621).
 """
 
 from __future__ import annotations
@@ -23,17 +29,20 @@ from __future__ import annotations
 import hashlib
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from openinterpretability.core.explanation_records import MODEL_NAME, STAMP
+from openinterpretability.core.corpora import CorpusSource
+from openinterpretability.core.explanation_records import MODEL_NAME, STAMP, UNIT_SLUG
 from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.schemas import SISTER_OF_PATTERN
 from openinterpretability.core.strict import StrictModel, UnitFloat
 
 FIXES_WIKI = "fixes"  # records live in wiki/fixes/
 SHA256 = r"^[0-9a-f]{64}$"
 FixStatus = Literal["draft", "fixed"]
+EXPLAINED_COVERAGE = 0.8  # a prompt is explained at this prompt coverage (#13533)
 
 
 def fix_id(model_name: str, family_sha256: str) -> str:
@@ -102,6 +111,62 @@ class PatchedOutput(StrictModel):
     heldout: bool = False
 
 
+class KeepReading(StrictModel):
+    """One VERIFIED pole of the keep sample, and whether it keeps with the patch (#13621)."""
+
+    experiment: str = Field(pattern=SISTER_OF_PATTERN, description="<pole slug>/<experiment id>.")
+    passes: bool
+
+
+class FixReproduction(StrictModel):
+    """The chosen patch's own measures, on inputs that CI can read again (#13621).
+
+    ``plan.points`` averages each setting over its folds and replicates, so no point is the
+    chosen patch's own number. ``fix reproducible`` measures this block on the chosen patch
+    alone, and ``reproduce`` measures it again and compares
+    (:mod:`openinterpretability.reproduce_fix`).
+
+    - Generality: the right answers on the held-out failures of the original wording, and
+      on the failures of the other fold. These are counts, so they compare exactly.
+    - Token KL: KL(base ‖ patched) on the first ``tokens`` tokens of the corpus.
+    - Keeps: the keep test of each pole in a seeded sample of the VERIFIED poles. The
+      sample also holds each pole that the interference report flipped. The registry
+      changes after the record is written, so the check does not draw the sample again.
+      It checks the seed, the size and that no drawn pole is missing (``keep_pool``).
+    """
+
+    wordings: str = Field(min_length=1, description="The wordings file's repository path.")
+    wordings_sha256: str = Field(pattern=SHA256)
+    fold: int = Field(ge=0, le=1, description="The fold that the patch trained on.")
+    heldout_right: int = Field(ge=0)
+    heldout: int = Field(ge=0)
+    unseen_right: int = Field(ge=0)
+    unseen: int = Field(ge=0)
+    corpus_sha256: str = Field(pattern=SHA256)
+    corpus_source: CorpusSource | None = None  # how to build that corpus again
+    tokens: int = Field(gt=0)
+    token_kl: float = Field(ge=0.0)
+    keep_seed: int
+    keep_size: int = Field(ge=0)
+    keep_pool: int = Field(ge=0, description="The VERIFIED poles that the sample was drawn from.")
+    keeps: list[KeepReading]
+
+    @property
+    def generality(self) -> float:
+        """The share of all unseen failures that the patch fixes.
+
+        Examples:
+            >>> FixReproduction.model_construct(heldout_right=1, heldout=2, unseen_right=2,
+            ...                                 unseen=2).generality
+            0.75
+            >>> FixReproduction.model_construct(heldout_right=0, heldout=0, unseen_right=0,
+            ...                                 unseen=0).generality
+            0.0
+        """
+        total = self.heldout + self.unseen
+        return (self.heldout_right + self.unseen_right) / total if total else 0.0
+
+
 class ChosenFix(StrictModel):
     """The chosen setting, its sealed patch, its interference summary and its outputs."""
 
@@ -111,18 +176,38 @@ class ChosenFix(StrictModel):
     )
     interference: dict[str, Any] | None = None
     outputs: list[PatchedOutput] = Field(default_factory=list)
+    reproduction: FixReproduction | None = Field(
+        default=None, description="None in a record written before #13621."
+    )
 
 
 class PromptEvidence(StrictModel):
-    """One prompt that the fix trained on, with its best explanation (#5220 §9.6)."""
+    """One prompt that the fix trained on, with its answers and its best explanation.
+
+    ``before`` is the top token of the base model, and ``after`` is the top token of the
+    model with the chosen fix. ``target`` is the right unit (#13533). They are None in a
+    record that was written before #13533 or that has no chosen fix. The explanation is
+    that of #5220 §9.6: the base model's answer.
+
+    ``patched_coverage`` is the prompt coverage of the patched model's answer.
+    ``patched_units`` are the units with the largest attribution to that answer. Both are
+    as ``explain --patch`` gives them (#13533). ``explain --patch`` writes nothing to the
+    registry, so the fix record keeps them. They are None and empty for a prompt outside
+    the explained sample (``fix.record.explained_sample``).
+    """
 
     prompt: str = Field(min_length=1)
+    target: str | None = None
+    before: str | None = None
+    after: str | None = None
     explanation: str | None = Field(
         default=None,
         pattern=r"^[0-9a-f]{12}/" + STAMP.removeprefix("^"),
         description="<prompt id>/<record id>, or None when no explanation exists.",
     )
     coverage: float | None = None
+    patched_coverage: float | None = None
+    patched_units: list[str] = Field(default_factory=list)
 
 
 class FixRecord(StrictModel):
@@ -133,6 +218,14 @@ class FixRecord(StrictModel):
     chosen: ChosenFix | None
     evidence: list[PromptEvidence]
     status: FixStatus = "draft"
+    decisions: list[Annotated[str, Field(pattern=r"^https://")]] = Field(
+        default_factory=list,
+        description="Links to the maintainer's decisions that make the fix fixed (#13532).",
+    )
+    stopped_footprint: list[Annotated[str, Field(pattern=UNIT_SLUG)]] = Field(
+        default_factory=list,
+        description="Footprint units counted as stopped, so with no keep test (#13532).",
+    )
     package_version: str
     written: datetime
 
@@ -156,6 +249,56 @@ class FixRecord(StrictModel):
             '20261201T000000Z'
         """
         return f"{self.written.astimezone(UTC):%Y%m%dT%H%M%SZ}"
+
+    @property
+    def right_shares(self) -> tuple[float, float] | None:
+        """The share of the answered evidence prompts whose answer is the right unit.
+
+        Returns:
+            The share before the fix and the share after it, or None when no evidence
+            prompt has both answers.
+
+        Examples:
+            >>> ev = [PromptEvidence(prompt="p", target=" a", before=" b", after=" a"),
+            ...       PromptEvidence(prompt="q", target=" a", before=" a", after=" a"),
+            ...       PromptEvidence(prompt="r")]
+            >>> FixRecord.model_construct(evidence=ev).right_shares
+            (0.5, 1.0)
+            >>> FixRecord.model_construct(evidence=ev[2:]).right_shares
+        """
+        answered = [e for e in self.evidence if e.before is not None and e.after is not None]
+        if not answered:
+            return None
+        before = sum(e.before == e.target for e in answered) / len(answered)
+        return before, sum(e.after == e.target for e in answered) / len(answered)
+
+    @property
+    def explained_shares(self) -> tuple[float, float] | None:
+        """The share of the explained sample at ``EXPLAINED_COVERAGE``, before and after.
+
+        The sample is the evidence prompts with a patched coverage. Before is the base
+        model's explanation record, and after is the patched model's coverage.
+
+        Returns:
+            The share before the fix and the share after it, or None when no prompt has a
+            patched coverage.
+
+        Examples:
+            >>> e = f"{'0' * 12}/20261201T000000Z"
+            >>> ev = [PromptEvidence(prompt="p", explanation=e, coverage=0.9,
+            ...                      patched_coverage=0.7),
+            ...       PromptEvidence(prompt="q", patched_coverage=0.8),
+            ...       PromptEvidence(prompt="r", explanation=e, coverage=0.95)]
+            >>> FixRecord.model_construct(evidence=ev).explained_shares
+            (0.5, 0.5)
+            >>> FixRecord.model_construct(evidence=ev[2:]).explained_shares
+        """
+        pairs = [(e.coverage or 0.0, e.patched_coverage) for e in self.evidence
+                 if e.patched_coverage is not None]  # fmt: skip
+        if not pairs:
+            return None
+        before = sum(b >= EXPLAINED_COVERAGE for b, _ in pairs) / len(pairs)
+        return before, sum(a >= EXPLAINED_COVERAGE for _, a in pairs) / len(pairs)
 
     @property
     def explained_share(self) -> float:

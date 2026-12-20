@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
 FUNCTIONS = (ROOT / "scripts" / "loop-worktree.sh").read_text()
-SOURCED = ("loop-worktree.sh", "loop-idle.sh")  # the files that the loop script sources
+SOURCED = ("loop-worktree.sh", "loop-idle.sh", "loop-harness.sh")  # the loop script sources these
 
 
 def _bash(body: str, cwd: Path) -> subprocess.CompletedProcess:

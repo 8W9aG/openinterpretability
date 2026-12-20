@@ -1,5 +1,7 @@
 """The figures of papers/fisher-keep/README.md, from its results.jsonl."""
 
+import math
+
 from figure_motion import counter
 from figure_svg import Figure, Panel, number
 
@@ -87,6 +89,7 @@ def keep(rows: list[dict]) -> Figure:
         The figure.
     """
     poles = [r for r in rows if r["table"] == "pole"]
+    # The primary test of the paper: the total model Fisher against the plain keep outcome.
     t = _test(rows, "keeps", "auc", "model", "total")
     fig = Figure(
         ["A neuron's Fisher importance does not tell", "whether its explanation keeps"],
@@ -102,12 +105,30 @@ def keep(rows: list[dict]) -> Figure:
         f"same range, with similar medians. The AUC is {number(t['observed'], 3)}, and the null "
         f"mean is {number(t['null_mean'], 3)}.",
     )
+    _strip(
+        fig,
+        poles,
+        lambda p: p["percentile"]["model"]["total"],
+        "percentile of the neuron's Fisher within its layer",
+    )
+    return fig
+
+
+def _strip(fig: Figure, poles: list[dict], read, title: str) -> None:
+    """Draw one row of marks for the poles that keep and one for those that fail.
+
+    Args:
+        fig: The figure. Its bottom is set below the legend.
+        poles: The pole rows.
+        read: Gives a pole's percentile.
+        title: The x axis's title.
+    """
     fig.motion += HALF
     panel = Panel(fig, (90, fig.body_top + 20, 640, 170), (0, 1), (0, 2))
     panel.grid_x([0, 0.25, 0.5, 0.75, 1], 2)
-    panel.x_title("percentile of the neuron's Fisher within its layer")
+    panel.x_title(title)
     for slot, (keeps, colour, label) in enumerate(OUTCOMES):
-        values = [p["percentile"]["model"]["total"] for p in poles if p["keeps"] is keeps]
+        values = [read(p) for p in poles if p["keeps"] is keeps]
         centre = 1.5 - slot
         fig.text(panel.left - 10, panel.y(centre) + 4, f"{label} ({len(values)})", "small", "end")
         for i, v in enumerate(sorted(values)):
@@ -119,6 +140,41 @@ def keep(rows: list[dict]) -> Figure:
     bottom = panel.top + panel.height + 52
     _legend(fig, bottom)
     fig.bottom = bottom
+
+
+def effect(rows: list[dict]) -> Figure:
+    """Each pole's within-layer pole-effects percentile, for the poles that keep and that fail.
+
+    Args:
+        rows: The rows of ``pole-effects.jsonl`` (#6128).
+
+    Returns:
+        The figure.
+    """
+    poles = [r for r in rows if r["table"] == "pole"]
+    t = next(r for r in rows if r["table"] == "test" and r["outcome"] == "keeps"
+             and r["statistic"] == "auc" and r["predictor"] == "effect")  # fmt: skip
+    fig = Figure(
+        ["Poles whose ablation costs more loss", "fail a little more often"],
+        [
+            "Each mark is a passing pole of Qwen2.5-0.5B: its own estimated effect on the loss, "
+            "as a percentile among",
+            f"the poles of its sign in its layer. AUC {number(t['observed'], 3)} against a "
+            f"within-layer null of {number(t['null_mean'], 3)} (p = {number(t['p'], 2)}). "
+            "The ticks are medians.",
+        ],
+        f"A strip plot of the within-layer pole-effects percentile of {len(poles)} poles, in "
+        f"two rows: the {sum(p['keeps'] for p in poles)} that keep their explanation on the "
+        f"instruct model and the {sum(not p['keeps'] for p in poles)} that fail. The failing "
+        f"poles sit a little to the right. The AUC is {number(t['observed'], 3)}, and the null "
+        f"mean is {number(t['null_mean'], 3)}.",
+    )
+    _strip(
+        fig,
+        poles,
+        lambda p: p["percentile"]["effect"],
+        "percentile of the pole's estimated effect on the loss within its layer and sign",
+    )
     return fig
 
 
@@ -297,14 +353,100 @@ def kl(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+REPLICATION_SETS = (  # each set of results.replication.jsonl (#6139): its name and its label
+    ("1.5b-random", "1.5B, random neurons"),
+    ("0.5b-random", "0.5B, random neurons"),
+    ("0.5b-probes", "0.5B poles, own probes"),
+)
+FISHERS = (("model", "true"), ("data", "empirical"))  # each Fisher: its label and its name
+
+
+def _replication_lines(rows: list[dict], rep_rows: list[dict]) -> list[tuple[str, str, dict]]:
+    """The input Fisher's partial ρ test of the first finding and of each replication set.
+
+    Args:
+        rows: The paper's results, for the first finding.
+        rep_rows: The rows of ``results.replication.jsonl``.
+
+    Returns:
+        ``(set's label, Fisher's label, test row)`` for each set and kind of Fisher, the
+        first finding first.
+    """
+    lines = [("0.5B poles, web text (found)", label,
+              _test(rows, "one_minus_r", "partial_spearman", label, "input"))
+             for label, _ in FISHERS]  # fmt: skip
+    for name, title in REPLICATION_SETS:
+        for label, _ in FISHERS:
+            t = next(r for r in rep_rows if r["table"] == "test" and r["set"] == name
+                     and r["outcome"] == "one_minus_r" and r["statistic"] == "partial_spearman"
+                     and r["fisher"] == label and r["weights"] == "input")  # fmt: skip
+            lines.append((title, label, t))
+    return lines
+
+
+def replication(rows: list[dict], rep_rows: list[dict]) -> Figure:  # long-function: one figure
+    """The partial ρ of the input Fisher with 1 − r in each test, against its null (#6139).
+
+    Args:
+        rows: The paper's results, for the first finding.
+        rep_rows: The rows of ``results.replication.jsonl``.
+
+    Returns:
+        The figure.
+    """
+    lines = _replication_lines(rows, rep_rows)
+    primary = lines[2][2]
+    fig = Figure(
+        [
+            "The input Fisher's relation replicates on random",
+            "neurons, not on a pole's own test prompts",
+        ],
+        [
+            "Partial Spearman ρ of the input-weight Fisher percentile with 1 − r, the RMS "
+            "percentile taken out.",
+            "Dots: observed. Ticks: the within-layer null's mean, bars its central 95%. "
+            "The top two rows are the first finding.",
+        ],
+        f"A dot plot of {len(lines)} partial correlations, one per test and kind of Fisher. "
+        f"The first finding on Qwen2.5-0.5B's VERIFIED poles is "
+        f"{number(lines[0][2]['observed'], 3)}. The registered replication on random neurons "
+        f"of Qwen2.5-1.5B is {number(primary['observed'], 3)} against a null mean of "
+        f"{number(primary['null_mean'], 3)} (p = {number(primary['p'], 4)}).",
+    )
+    values = [v for *_, t in lines for v in (t["observed"], *t.get("null_95", ()))]
+    low, high = math.floor(min(values) * 10) / 10, math.ceil(max(values) * 10) / 10
+    panel = Panel(fig, (300, fig.body_top + 20, 340, 24 * len(lines)), (low, high),
+                  (0, len(lines)))  # fmt: skip
+    ticks = [round(low + 0.1 * i, 1) for i in range(round((high - low) * 10) + 1)]
+    panel.grid_x(ticks, 1)
+    panel.vertical(0.0, "line sneutral dash")
+    panel.x_title("partial Spearman ρ with 1 − r")
+    for i, (title, label, t) in enumerate(lines):
+        y = panel.y(len(lines) - i - 0.5)
+        name = dict(FISHERS)[label]
+        fig.text(panel.left - 10, y + 4, f"{title}, {name} (n = {t['n']})", "small", "end")
+        if "null_95" in t:
+            a, b = t["null_95"]
+            fig.line(panel.x(a), y, panel.x(b), y, "line sneutral")
+        fig.line(panel.x(t["null_mean"]), y - 6, panel.x(t["null_mean"]), y + 6, "line sneutral")
+        fig.dot(panel.x(t["observed"]), y, 4.5, "fc1" if label == "model" else "fc2")
+        fig.text(panel.left + panel.width + 10, y + 4, f"p = {number(t['p'], 4)}", "small")
+    fig.motion += ".dash{stroke-dasharray:6 4}"
+    fig.bottom = panel.top + panel.height + 44
+    return fig
+
+
+def build(rows: list[dict], effect_rows: list[dict], rep_rows: list[dict]) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results.
+        effect_rows: The rows of ``pole-effects.jsonl`` (#6128).
+        rep_rows: The rows of ``results.replication.jsonl`` (#6139).
 
     Returns:
         Each figure by its file name in ``media/``.
     """
     return {"keep.svg": keep(rows), "shuffles.svg": null(rows), "move.svg": move(rows),
-            "kl.svg": kl(rows)}  # fmt: skip
+            "kl.svg": kl(rows), "effect.svg": effect(effect_rows),
+            "replication.svg": replication(rows, rep_rows)}  # fmt: skip

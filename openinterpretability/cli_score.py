@@ -91,12 +91,19 @@ def _load_submission(path: Path):
     "report the gaps (openinterpretability/score_controls.py).",
 )
 @click.option(
+    "--importance-sample",
+    is_flag=True,
+    help="Draw detection's inactive windows by their embedding similarity to the "
+    "explanation (80%) and uniformly (20%), and report the weighted specificity. Such "
+    "windows test false positives more often (#3595).",
+)
+@click.option(
     "--out",
     type=click.Path(dir_okay=False, path_type=Path),
     help="ExplanationScores JSON (default with --task: score.scores.json next to it).",
 )
 @with_model_options
-def score(
+def score(  # long-function: a click command; one branch for each mode
     audit_file,
     corpus,
     seed,
@@ -109,6 +116,7 @@ def score(
     per_quantile,
     max_windows,
     controls,
+    importance_sample,
     out,
     device,
     dtype,
@@ -128,6 +136,7 @@ def score(
         open-interpretability score --task score.task.json \\
           --judge-model external/<model that answered>
 
+    \f
     Args:
         audit_file: Submission or audit record JSON file to score.
         corpus: Corpus file to draw held-out text windows from.
@@ -141,9 +150,18 @@ def score(
         per_quantile: Active windows sampled per quantile bin for each task.
         max_windows: Maximum candidate windows to scan from the corpus.
         controls: Include empty and decoy-unit control prompts when true.
+        importance_sample: Draw detection's inactive windows by importance when true.
         out: Destination JSON path for the computed scores.
         device: Compute device for loading the unit's model.
         dtype: Numeric precision for loading the unit's model.
+
+    Raises:
+        click.UsageError: The options don't go together, or the claim is an inverse claim.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(score, []).output.splitlines()[-1]
+        'Error: --audit-file is required unless --task is given.'
     """
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.cli import (
@@ -167,7 +185,15 @@ def score(
         if submission.claim == "inverse":  # the judges label activity, not quiet (#4951)
             raise click.UsageError("explanation scores are not computed for an inverse claim")
         runner = _load_unit_runner(submission.identifier, device, dtype)
-        sampling = (seed, window_tokens, quantiles, per_quantile, max_windows, controls)
+        sampling = (
+            seed,
+            window_tokens,
+            quantiles,
+            per_quantile,
+            max_windows,
+            controls,
+            importance_sample,
+        )
         if emit_task is not None:
             task = _draw_task(runner, submission, corpus, *sampling)
             _write_task(task.model_copy(update={"costs": costs.measured()}), emit_task)
@@ -256,6 +282,7 @@ def score_submission(
     per_quantile: int = 5,
     max_windows: int = 4000,
     controls: bool = False,
+    importance_sample: bool = False,
 ):
     """Draw held-out windows and score the explanation with an LLM judge, in one step.
 
@@ -271,11 +298,23 @@ def score_submission(
         per_quantile: Active windows sampled per quantile bin for each task.
         max_windows: Maximum candidate windows to scan from the corpus.
         controls: Include empty and decoy-unit control prompts when true.
+        importance_sample: Draw detection's inactive windows by importance when true.
+
+    Returns:
+        The ``ExplanationScores`` of the submission's explanation.
     """
     from openinterpretability.agents.judge import ExplanationJudge
     from openinterpretability.score_controls import judge_controls
 
-    sampling = (seed, window_tokens, quantiles, per_quantile, max_windows, controls)
+    sampling = (
+        seed,
+        window_tokens,
+        quantiles,
+        per_quantile,
+        max_windows,
+        controls,
+        importance_sample,
+    )
     task = _draw_task(runner, submission, corpus, *sampling)
     judge = ExplanationJudge(judge_model)
     click.echo(f"Asking {judge.model} to judge {len(task.detection)} windows…", err=True)
@@ -291,6 +330,27 @@ def load_scores(path: Path | None, submission):
     Args:
         path: Path to the explanation scores JSON file, or ``None``.
         submission: Submission to check slug, explanation, and threshold against.
+
+    Returns:
+        The ``ExplanationScores``, or ``None`` when ``path`` is ``None``.
+
+    Raises:
+        click.UsageError: The scores are for another unit, explanation or threshold.
+
+    Examples:
+        >>> load_scores(None, None) is None
+        True
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.explanation import ExplanationScores
+        >>> path = getfixture("tmp_path") / "scores.json"
+        >>> _ = path.write_text(ExplanationScores(
+        ...     slug="m/L0/N1+", explanation="e", threshold=0.5, window_tokens=8,
+        ...     quantiles=2, quantile_edges=[0.5, 1.0], seed=0, corpus="c",
+        ...     candidate_windows=10, active_windows=4).model_dump_json())
+        >>> other = SimpleNamespace(identifier=SimpleNamespace(slug="m/L0/N2+"))
+        >>> load_scores(path, other)
+        Traceback (most recent call last):
+        click.exceptions.UsageError: ...scores.json scores m/L0/N1+, not m/L0/N2+.
     """
     from openinterpretability.core.explanation import ExplanationScores
 

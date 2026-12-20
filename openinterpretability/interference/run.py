@@ -11,22 +11,62 @@ from dataclasses import dataclass, field
 
 import torch
 
-from openinterpretability.interference import behaviour, keep, report, routes, units
+from openinterpretability.interference import behaviour, keep, report, routes, traffic, units
 
 
-def _columns(side, layer: int) -> torch.Tensor:
+def _columns(side, layer: int, part: str = "W_out") -> torch.Tensor:
     """The side's output columns. A gated weight edit is read with its gates forced open.
 
     Args:
-        side: The model state (:mod:`.floors`) whose down projection is read.
+        side: The model state (:mod:`.floors`) whose output weight is read.
         layer: Zero-based transformer layer index to read.
+        part: ``W_out``, the down projection, or ``W_O``, the attention output.
     """
     from openinterpretability.patches.schema import PatchError
 
     try:
-        return units.output_columns(side, layer)
+        return units.output_columns(side, layer, part)
     except PatchError:
-        return units.output_columns(side.forced_open(), layer)
+        return units.output_columns(side.forced_open(), layer, part)
+
+
+def _traffic_map(sides: dict, n_layers: int, model_name: str) -> dict:
+    """The traffic map's prediction for each non-base side (#5231), or why there is none.
+
+    Args:
+        sides: Mapping from side name to side object, including ``base`` and ``changed``.
+        n_layers: Total number of transformer layers in the model.
+        model_name: The base model, which the map must be for.
+
+    Returns:
+        ``map`` (the map's path, or ``None``) and, with a map, each side's
+        :func:`.traffic.side_summary` under ``sides``; ``changed`` also lists its top sites.
+        One report gives no correlation: that is over many reports
+        (:file:`scripts/fix_paper_results.py`).
+    """
+    sites = traffic.load(model_name)
+    if sites is None:
+        return {"map": None, "note": f"no traffic map for {model_name}"}
+    report.say("traffic map: output weights of every layer")
+    targets = [(f"blocks.{layer}.{name}", layer, part) for layer in range(n_layers)
+               for name, part in traffic.PARTS.items()]  # fmt: skip
+
+    def read(side) -> dict:
+        """Each target's output columns on ``side``.
+
+        Args:
+            side: The model state (:mod:`.floors`) whose output weights are read.
+        """
+        return {target: _columns(side, layer, part) for target, layer, part in targets}
+
+    base = read(sides["base"])
+    out = {}
+    for name, side in sides.items():
+        if name != "base":
+            deltas = traffic.side_deltas(base, read(side))
+            top = traffic.TOP_SITES if name == "changed" else 0
+            out[name] = traffic.side_summary(deltas, sites, top)
+    return {"map": traffic.MAP_NAME, "sides": out}
 
 
 def _unembedding(side) -> torch.Tensor:
@@ -152,6 +192,15 @@ def _routes(sides: dict, given: Inputs) -> list[dict]:
             + routes.explanation_routes(sides, given.explanations, means))  # fmt: skip
 
 
+def _broken(route_rows: list[dict]) -> list[str]:
+    """Each route that the change breaks, named by its ``id``, or by its prompt if it has none.
+
+    Args:
+        route_rows: The route rows of :func:`_routes`.
+    """
+    return [r.get("id") or r["prompt"] for r in route_rows if r["counts"]]
+
+
 def run(sides: dict, given: Inputs) -> list[dict]:
     """Every row of the report: the summary first, then units, routes, answers, footprint.
 
@@ -183,7 +232,7 @@ def run(sides: dict, given: Inputs) -> list[dict]:
         else {}
     )
     flipped = [r["slug"] for r in rows if r["counts"]]
-    broken = [r.get("id") or r["prompt"] for r in route_rows if r["counts"]]
+    broken = _broken(route_rows)
     unstudied = [f for f in feet if not f["studied"]]
     summary = {"table": "summary", "verdict": report.verdict(flipped + broken, unstudied),
                "flipped": flipped, "routes_broken": broken, "routes": len(route_rows),
@@ -193,7 +242,7 @@ def run(sides: dict, given: Inputs) -> list[dict]:
                "keeps": sum(r["readings"]["changed"]["passes"] for r in rows),
                "reproduced_on_base": sum(r["readings"]["base"]["passes"] for r in rows),
                "poles_tested": len(rows),
-               "traffic_map": "not yet added: #5231 is open"}  # fmt: skip
+               "traffic_map": _traffic_map(sides, given.n_layers, given.key)}  # fmt: skip
     prompt_rows = [{"table": "answer", **p, **{k: v[i] for k, v in answers.items()}}
                    for i, p in enumerate(given.prompts)]  # fmt: skip
     return [summary, *rows, *route_rows, *prompt_rows, *feet]

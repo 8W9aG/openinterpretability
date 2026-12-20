@@ -46,6 +46,20 @@ class EvidenceMissing(ValueError):
     """A record refers to a blob that neither the local store nor the dataset holds."""
 
 
+class EvidenceRateLimited(EvidenceMissing):
+    """The dataset refused a blob with HTTP 429 for longer than the waits (#14877)."""
+
+
+RECOVER = (
+    "run `open-interpretability evidence load-all --remote origin`,"
+    " or wait for the deploy to publish it"
+)
+"""The recovery step that the missing-blob error gives (#4252).
+
+A record that merged before the deploy published its blobs is still on its evidence branch.
+"""
+
+
 def offload_enabled() -> bool:
     """Whether new archived records are written slim: yes, unless the variable is ``0``.
 
@@ -199,14 +213,18 @@ def _fetch(sha: str) -> bytes | None:
 
     Args:
         sha: Hex SHA-256 hash of the blob to download.
-    """
-    try:
-        from huggingface_hub import hf_hub_download
 
-        local = hf_hub_download(EVIDENCE_REPO, blob_name(sha), repo_type="dataset")
+    Raises:
+        EvidenceRateLimited: The dataset's rate limit outlasted the waits.
+    """
+    from openinterpretability.core.hub_download import download
+
+    try:
+        return download(blob_name(sha))
+    except EvidenceRateLimited:
+        raise
     except Exception:  # noqa: BLE001 - offline, no dataset yet, or no such blob
         return None
-    return Path(local).read_bytes()
 
 
 _BRANCHES: dict[str, Any] = {}  # cached branch fetch flag, ref list, and missed SHAs
@@ -277,7 +295,8 @@ def get(sha: str, root: Path | None = None, fetch: Fetch | None = None) -> bytes
 
     ``fetch`` defaults to the read-only fetch from :data:`EVIDENCE_REPO`, then the
     remote's evidence branches (:func:`_from_branches`). Raises :class:`EvidenceMissing`
-    when the blob can't be had or its hash is wrong.
+    when the blob can't be had or its hash is wrong. When a rate limit is the reason, it
+    raises the subclass :class:`EvidenceRateLimited`.
 
     Args:
         sha: Expected hex SHA-256 hash of the blob.
@@ -298,12 +317,17 @@ def get(sha: str, root: Path | None = None, fetch: Fetch | None = None) -> bytes
         b'[]'
     """
     path = (root or store_dir()) / blob_name(sha)
-    data = path.read_bytes() if path.exists() else (fetch or _fetch)(sha)
+    try:
+        data = path.read_bytes() if path.exists() else (fetch or _fetch)(sha)
+    except EvidenceRateLimited:
+        data = _from_branches(sha, root)
+        if data is None:
+            raise
     if data is None and fetch is None:
         data = _from_branches(sha, root)
     if data is None:
         raise EvidenceMissing(
-            f"evidence blob {sha} is not in {root or store_dir()} or {EVIDENCE_REPO}"
+            f"evidence blob {sha} is not in {root or store_dir()} or {EVIDENCE_REPO}: {RECOVER}"
         )
     if sha256(data) != sha:
         raise EvidenceMissing(f"evidence blob {sha} has the wrong hash; the store holds a bad copy")

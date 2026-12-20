@@ -125,12 +125,28 @@ class CheckReport:
 
     @property
     def extra_counts(self) -> dict[str, int]:
-        """How many records of each optional kind the check read."""
+        """How many records of each optional kind the check read.
+
+        Returns:
+            The count of each kind, keyed by its name.
+
+        Examples:
+            >>> CheckReport(draws=2).extra_counts
+            {'draw': 2, 'stop': 0, 'ledger entry': 0}
+        """
         return {"draw": self.draws, "stop": self.stops, "ledger entry": self.ledger}
 
     @property
     def ok(self) -> bool:
-        """True when no check failed."""
+        """True when no check failed.
+
+        Returns:
+            Whether there is no problem.
+
+        Examples:
+            >>> CheckReport().ok
+            True
+        """
         return not self.problems
 
     def add(self, path: Path, message: str) -> None:
@@ -139,6 +155,12 @@ class CheckReport:
         Args:
             path: File that failed a check.
             message: Description of the check failure.
+
+        Examples:
+            >>> report = CheckReport()
+            >>> report.add(Path("a.json"), "no page")
+            >>> str(report.problems[0]), report.ok
+            ('a.json: no page', False)
         """
         self.problems.append(Problem(Path(path), message))
 
@@ -157,6 +179,15 @@ def check_registry(
         base_ref: Base git reference for branch-only checks, or None to check all files.
         legacy_audits_dir: Retired audits directory that must contain no JSON records.
         allowed_signers: File of SSH public keys allowed to sign records.
+
+    Returns:
+        The report: the problems and how many files were read.
+
+    Examples:
+        >>> tmp = getfixture("tmp_path")
+        >>> report = check_registry(tmp, legacy_audits_dir=tmp / "audits")
+        >>> report.ok, report.records
+        (True, 0)
     """
     report = CheckReport()
     wiki_dir = Path(wiki_dir)
@@ -405,6 +436,9 @@ def changed_records(wiki_dir: Path, base_ref: str) -> list[Path]:
     Args:
         wiki_dir: Registry root directory.
         base_ref: Base git reference to compare ``HEAD`` against.
+
+    Returns:
+        The paths of the records.
     """
     from openinterpretability.core.record_kinds import REPRODUCIBLE
 

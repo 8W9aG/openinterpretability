@@ -28,25 +28,24 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Literal, Protocol
+from typing import Protocol
 
 import torch
 
 from openinterpretability.core.exceptions import ShapeMismatchError
 from openinterpretability.core.schemas import Pole
 from openinterpretability.harness.downstream import target_pass
-from openinterpretability.harness.hooks import (
-    Inputs,
-    Intervention,
-    NeuronHookRunner,
-    replace_pole,
-)
+from openinterpretability.harness.hooks import Inputs, NeuronHookRunner
 from openinterpretability.harness.memory import stream_rows
+from openinterpretability.harness.patcher_helpers import (
+    Positions,
+    _batch_pole_injector,
+    _pole_injector,
+)
 
 Metric = Callable[[torch.Tensor], torch.Tensor]
 # (patched logits [1, seq, vocab], unpatched target logits [1, seq, vocab]) -> effect
 Effect = Callable[[torch.Tensor, torch.Tensor], float]
-Positions = Literal["all", "last"]
 
 
 class NeuronRef(Protocol):
@@ -63,6 +62,14 @@ def token_logit_metric(token_id: int, position: int = -1) -> Metric:
     Args:
         token_id: Vocabulary index of the tracked token.
         position: Sequence position to score.
+
+    Returns:
+        The metric.
+
+    Examples:
+        >>> logits = torch.tensor([[[1.0, 4.0]]])
+        >>> float(token_logit_metric(1)(logits))
+        4.0
     """
     return lambda logits: logits[:, position, token_id].mean()
 
@@ -74,6 +81,14 @@ def logit_diff_metric(correct_id: int, incorrect_id: int, position: int = -1) ->
         correct_id: Vocabulary index of the target token.
         incorrect_id: Vocabulary index of the foil token.
         position: Sequence position to score.
+
+    Returns:
+        The metric.
+
+    Examples:
+        >>> logits = torch.tensor([[[1.0, 4.0]]])
+        >>> float(logit_diff_metric(1, 0)(logits))
+        3.0
     """
     return lambda logits: (
         logits[:, position, correct_id] - logits[:, position, incorrect_id]
@@ -90,6 +105,14 @@ def logit_direction_metric(weights: torch.Tensor, position: int = -1) -> Metric:
     Args:
         weights: Vocabulary weight vector ``[vocab]`` defining the direction.
         position: Sequence position to score.
+
+    Returns:
+        The metric.
+
+    Examples:
+        >>> logits = torch.tensor([[[1.0, 4.0]]])
+        >>> float(logit_direction_metric(torch.tensor([0.0, 1.0]))(logits))
+        1.5
     """
     w = weights.float()
     w = w - w.mean()
@@ -101,6 +124,14 @@ def metric_change(metric: Metric) -> Effect:
 
     Args:
         metric: Scalar logit metric applied to patched and unpatched logits.
+
+    Returns:
+        The effect.
+
+    Examples:
+        >>> logits = torch.tensor([[[1.0, 4.0]]])
+        >>> metric_change(token_logit_metric(1))(logits + 2, logits)
+        2.0
     """
     return lambda patched, target: float(metric(patched)) - float(metric(target))
 
@@ -110,6 +141,16 @@ def next_token_kl(position: int = -1) -> Effect:
 
     Args:
         position: Sequence position whose next-token distribution is compared.
+
+    Returns:
+        The effect, in nats.
+
+    Examples:
+        >>> logits = torch.tensor([[[1.0, 4.0]]])
+        >>> next_token_kl()(logits, logits)
+        0.0
+        >>> next_token_kl()(-logits, logits) > 1
+        True
     """
 
     def effect(patched: torch.Tensor, target: torch.Tensor) -> float:
@@ -139,60 +180,6 @@ def _normalised(patched: float, baseline: float, reference: float, eps: float = 
     return math.nan if abs(denom) < eps else (patched - baseline) / denom
 
 
-def _pole_injector(
-    idx: int, src_act: torch.Tensor, pole: Pole, positions: Positions
-) -> Intervention:
-    """Build an intervention that patches one neuron pole from ``src_act``.
-
-    Args:
-        idx: Neuron index within the MLP hidden layer.
-        src_act: Source run hidden activations ``[batch, seq, width]``.
-        pole: Neuron pole sign to overwrite.
-        positions: Whether to replace ``"all"`` tokens or only the ``"last"`` token.
-    """
-
-    def inject(act: torch.Tensor) -> torch.Tensor:
-        """Overwrite ``idx``'s pole activation with the cached source value.
-
-        Args:
-            act: Target run hidden activations ``[batch, seq, width]``.
-        """
-        act = act.clone()
-        if positions == "all":
-            act[..., idx] = replace_pole(act[..., idx], src_act[..., idx], pole)
-        else:
-            act[:, -1, idx] = replace_pole(act[:, -1, idx], src_act[:, -1, idx], pole)
-        return act
-
-    return inject
-
-
-def _batch_pole_injector(
-    chunk: Sequence[int], span: slice, src_act: torch.Tensor, pole: Pole
-) -> Intervention:
-    """Build an intervention that patches one neuron pole per batch row.
-
-    Args:
-        chunk: Neuron indices, one assigned to each row in the batch.
-        span: Sequence slice to overwrite (all positions or the last position).
-        src_act: Source run hidden activations ``[1, seq, width]``.
-        pole: Neuron pole sign to overwrite.
-    """
-
-    def inject(act: torch.Tensor) -> torch.Tensor:
-        """Overwrite each row's assigned neuron pole with its source activation.
-
-        Args:
-            act: Batched target hidden activations ``[rows, seq, width]``.
-        """
-        act = act.clone()
-        for row, idx in enumerate(chunk):
-            act[row, span, idx] = replace_pole(act[row, span, idx], src_act[0, span, idx], pole)
-        return act
-
-    return inject
-
-
 @dataclass(frozen=True)
 class PatchResult:
     """Outcome of patching a neuron pole from a source run into a target run.
@@ -208,12 +195,24 @@ class PatchResult:
 
     @property
     def metric_delta(self) -> float:
-        """The patched metric minus the baseline metric."""
+        """The patched metric minus the baseline metric.
+
+        Examples:
+            >>> result = PatchResult(1.0, 3.0, 2.0, logit_delta=torch.zeros(1))
+            >>> result.metric_delta
+            1.0
+        """
         return self.patched_metric - self.baseline_metric
 
     @property
     def recovery(self) -> float:
-        """Fraction of the source-vs-target metric gap closed by the patch (NaN if no gap)."""
+        """Fraction of the source-vs-target metric gap closed by the patch (NaN if no gap).
+
+        Examples:
+            >>> result = PatchResult(1.0, 3.0, 2.0, logit_delta=torch.zeros(1))
+            >>> result.recovery
+            0.5
+        """
         return _normalised(self.patched_metric, self.baseline_metric, self.reference_metric)
 
 
@@ -225,12 +224,24 @@ class AblationResult:
 
     @property
     def mean_metric_delta(self) -> float:
-        """The mean metric delta over the source prompts."""
+        """The mean metric delta over the source prompts.
+
+        Examples:
+            >>> result = PatchResult(1.0, 3.0, 2.0, logit_delta=torch.zeros(1))
+            >>> AblationResult([result, result]).mean_metric_delta
+            1.0
+        """
         return sum(r.metric_delta for r in self.per_source) / len(self.per_source)
 
     @property
     def mean_recovery(self) -> float:
-        """The mean recovery over the prompts where it is defined; NaN when none is."""
+        """The mean recovery over the prompts where it is defined; NaN when none is.
+
+        Examples:
+            >>> result = PatchResult(1.0, 3.0, 2.0, logit_delta=torch.zeros(1))
+            >>> AblationResult([result]).mean_recovery, AblationResult([]).mean_recovery
+            (0.5, nan)
+        """
         finite = [r.recovery for r in self.per_source if math.isfinite(r.recovery)]
         return sum(finite) / len(finite) if finite else math.nan
 
@@ -269,6 +280,12 @@ class ActivationPatcher:
             positions: Patch ``"all"`` token positions or only the ``"last"`` position.
             freeze_downstream: Pin later MLP outputs to target values to block self-repair.
             direct_effect: Also pin later attention outputs and the final norm's scale.
+
+        Returns:
+            The metrics of the two runs and of the patched run.
+
+        Raises:
+            ShapeMismatchError: ``positions`` is ``"all"`` and the runs differ in length.
         """
         runner = self.runner
         layer, idx, pole = neuron.layer, neuron.neuron_idx, neuron.pole
@@ -332,6 +349,13 @@ class ActivationPatcher:
             freeze_downstream: Pin later MLP outputs to target values to block self-repair.
             direct_effect: Also pin later attention outputs and the final norm's scale.
             batch_size: Minimum number of neurons evaluated per forward pass.
+
+        Returns:
+            One effect for each neuron, in the order of ``neuron_indices``.
+
+        Raises:
+            ValueError: ``source`` or ``target`` holds more than one prompt.
+            ShapeMismatchError: ``positions`` is ``"all"`` and the runs differ in length.
         """
         runner = self.runner
         src_act = runner.layer_activations(source, [layer])[layer]  # stops at the layer
@@ -368,6 +392,9 @@ class ActivationPatcher:
             corrupted: Corrupted prompt or encoded inputs receiving the patch.
             neuron: Layer, index, and pole of the neuron to patch.
             **kw: Keyword options forwarded to :meth:`patch`.
+
+        Returns:
+            The result of :meth:`patch`.
         """
         return self.patch(clean, corrupted, neuron, **kw)
 
@@ -379,6 +406,9 @@ class ActivationPatcher:
             corrupted: Corrupted prompt or encoded inputs supplying the cached activation.
             neuron: Layer, index, and pole of the neuron to patch.
             **kw: Keyword options forwarded to :meth:`patch`.
+
+        Returns:
+            The result of :meth:`patch`.
         """
         return self.patch(corrupted, clean, neuron, **kw)
 
@@ -406,6 +436,9 @@ class ActivationPatcher:
             positions: Patch ``"all"`` token positions or only the ``"last"`` position.
             freeze_downstream: Pin later MLP outputs to target values to block self-repair.
             direct_effect: Also pin later attention outputs and the final norm's scale.
+
+        Returns:
+            One patch result for each source.
         """
         if metric is None:
             target_logits = self.runner.run_with_interventions(target)

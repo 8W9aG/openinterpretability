@@ -13,8 +13,10 @@ from openinterpretability.cli_reproduce_helpers import (
     _chosen_records,
     _rebuild_hint,  # noqa: F401
     _Reproducer,
+    _shard,
     _step_summary,
     _summary,
+    shard_of,
 )
 from openinterpretability.core.paths import experiments_dir
 
@@ -96,6 +98,13 @@ from openinterpretability.core.paths import experiments_dir
     help="Records signed by a key listed here skip reproduction. With --base-ref the file "
     "is read from that ref, so a branch can't add its own key.",
 )
+@click.option(
+    "--shard",
+    callback=lambda _ctx, _param, value: _shard(value),
+    metavar="I/N",
+    help="Reproduce only shard I of N: every N-th of the chosen records, in path order, "
+    "from the I-th. CI splits a large pull request across runners this way (#13618).",
+)
 def reproduce(
     records,
     base_ref,
@@ -111,15 +120,18 @@ def reproduce(
     allowed_models,
     model_slugs,
     allowed_signers,
+    shard,
 ):
-    """Re-run experiment and explanation records against their pinned model (no LLM calls).
+    """Re-run experiment, explanation and circuit records against their pinned model.
 
     Each experiment's scan evidence, counterfactual deltas and review are measured again
     with the model revision and dtype it pins, under its own review policy. Each
     explanation's attribution, coverage and figure data are measured again from its stored
-    inputs (#4793). Exits 1 if any number differs beyond tolerance, or any pass/fail, gate,
-    status or conclusion differs.
+    inputs (#4793). Each circuit's review is run again on its own probes (#4314). Exits 1
+    if any number differs beyond tolerance, or any pass/fail, gate, status or conclusion
+    differs.
 
+    \f
     Args:
         records: Explicit record paths to reproduce.
         base_ref: Git ref whose added or changed records to reproduce.
@@ -135,6 +147,15 @@ def reproduce(
         allowed_models: Allowed Hugging Face model IDs, or empty for any model.
         model_slugs: Model-slug directory names to restrict reproduction to, or empty for all.
         allowed_signers: Path to the ``allowed_signers`` file.
+        shard: ``(i, n)`` to reproduce only shard ``i`` of ``n``, or ``None`` for all.
+
+    Raises:
+        SystemExit: A record did not reproduce. The exit code is 1.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(reproduce, []).output.strip()
+        'No records to reproduce.'
     """
     import os
 
@@ -144,6 +165,9 @@ def reproduce(
     from openinterpretability.signing import allowed_signers_text, landing_times
 
     paths = _chosen_records(records, base_ref, sample, sample_date, wiki_dir, model_slugs)
+    if shard is not None:
+        paths = shard_of(paths, *shard)
+        click.echo(f"Shard {shard[0]} of {shard[1]}: {len(paths)} record(s).")
     if not paths:
         click.echo("No records to reproduce.")
         return
@@ -160,6 +184,7 @@ def reproduce(
         measurements_only=sample is not None,
         errata=load_errata(wiki_dir),
         new={p.resolve() for p in changed_records(wiki_dir, base_ref)} if base_ref else set(),
+        base_ref=base_ref or "HEAD",
     )
     results, unreached, signed = _check_all(reproducer, paths, in_actions, time_budget)
     failed = sum(bool(problems) for _, problems, _ in results)
@@ -200,17 +225,32 @@ def _default_key() -> Path:
     type=click.Path(dir_okay=False, path_type=Path),
 )
 def sign(records, key, allowed_signers):
-    """Vouch for experiment records with your SSH key, so CI skips reproducing them.
+    """Vouch for experiment, explanation, fix or patch records with your SSH key.
 
-    Writes <id>.json.sig next to each record; the record itself is not changed. The
-    verdict still comes from the review protocol: a signature only says you vouch that
-    the record is what it claims to be. Commit the .sig files with the records.
+    Writes <id>.json.sig next to each record; the record itself is not changed. CI skips
+    reproducing a signed experiment or explanation record. A fix or patch has no
+    reproduction, so its signature is what vouches for its numbers (#13618). The verdict
+    still comes from the review protocol: a signature only says you vouch that the
+    record is what it claims to be. Commit the .sig files with the records.
 
+    \f
     Args:
         records: Record JSON paths to sign.
         key: Private SSH key path for signing.
         allowed_signers: Path to the ``allowed_signers`` file.
+
+    Raises:
+        click.UsageError: A path in ``records`` is not a record that can be signed.
+        SystemExit: ``allowed_signers`` doesn't trust the key now. The exit code is 1.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> notes = getfixture("tmp_path") / "notes.json"
+        >>> _ = notes.write_text("{}")
+        >>> CliRunner().invoke(sign, [str(notes)]).output.splitlines()[-1]
+        'Error: only records under wiki/experiments/, ... can be signed: ...notes.json'
     """
+    from openinterpretability.core.record_kinds import SIGNABLE, signable
     from openinterpretability.signing import (
         SignatureError,
         SignatureOutsideWindow,
@@ -219,6 +259,10 @@ def sign(records, key, allowed_signers):
         verify_record,
     )
 
+    refused = [str(path) for path in records if not signable(path)]
+    if refused:
+        kinds = ", ".join(SIGNABLE)
+        raise click.UsageError(f"only records under {kinds} can be signed: {', '.join(refused)}")
     signers = allowed_signers_text(allowed_signers)
     for path in records:
         sig = sign_record(path, key.expanduser())
@@ -265,12 +309,20 @@ def signatures(records, ref, allowed_signers, paths_only, wiki_dir):
     reproduce them: open-interpretability reproduce --include-signed \\
     $(open-interpretability signatures --paths-only).
 
+    \f
     Args:
         records: Record paths to check, or empty for all registry records.
         ref: Git ref whose history supplies signature landing timestamps.
         allowed_signers: Path to the ``allowed_signers`` file.
         paths_only: Print only untrusted record paths, one per line.
         wiki_dir: Registry wiki directory.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> getfixture("monkeypatch").chdir(tmp)
+        >>> CliRunner().invoke(signatures, ["--wiki-dir", str(tmp)]).output.strip()
+        '0 of 0 signed record(s) not trusted.'
     """
     from openinterpretability.signing import (
         SignatureError,
@@ -301,6 +353,15 @@ def scan_corpora(paths) -> dict[str, list[str]]:
 
     Args:
         paths: Extra corpus file paths to index alongside the built-in corpus.
+
+    Returns:
+        Each corpus's documents, keyed by the SHA-256 of its file.
+
+    Examples:
+        >>> corpus = getfixture("tmp_path") / "corpus.txt"
+        >>> _ = corpus.write_text("one\\ntwo")
+        >>> list(scan_corpora([corpus]).values())[1:]  # the built-in corpus is first
+        [['one', 'two']]
     """
     from openinterpretability.cli_evidence import read_corpus
 

@@ -215,3 +215,49 @@ def test_frontier_marks_stacks_as_diamonds_and_names_the_knee():
     svg = fx.frontier(rows).render()
     assert "two-arm stack: MEMIT (F-full) + a later arm" in svg
     assert "knee: F-full" in svg and svg.count("open sc2") == 2  # the stack and its legend mark
+
+
+def _transfer(arms=("patch", "null")) -> list[dict]:
+    """Transfer rows for each arm, group and side, with made-up shares."""
+    return [{"table": "transfer", "arm": a, "group": g, "side": s, "share": share,
+             "lo": share - 0.05, "hi": share + 0.05}
+            for a in arms for g, _ in fx.TRANSFER_GROUPS
+            for s, share in (("failure", 0.6 if a == "patch" else 0.01),
+                             ("keep", 0.9))]  # fmt: skip
+
+
+def test_build_adds_the_transfer_figure_only_with_transfer_rows():
+    figs = {name: fig.render() for name, fig in fx.build(_rows() + _transfer()).items()}
+    assert "transfer.svg" in figs
+    svg = figs["transfer.svg"]
+    assert "fixes 60% of new subjects with a family unit, and 60% with a new unit" in svg
+    assert "the fixed patch" in svg and "matched random change" in svg
+    assert "the widened refit" not in svg  # no refit rows, so no refit key
+    rows = [
+        r
+        for r in _transfer(("patch", "null", "refit"))
+        if not (r["arm"] == "refit" and r["group"] == "new_first")
+    ]  # the refit fitted it
+    refit = fx.transfer(rows).render()
+    assert "the widened refit" in refit
+    # A mark and an interval line on each of 6 rows, and a key.
+    assert refit.count("<path") == svg.count("<path") + 2 * 6 + 1
+
+
+def _addition() -> list[dict]:
+    """Addition rows for each part and split, with made-up shares."""
+    return [{"table": "addition", "part": p, "split": s, "share": 0.4 if s == "heldout" else 0.9,
+             "lo": 0.3, "hi": 1.0, "n": 100}
+            for p, _, _, _ in fx.ADDITION_PARTS for s in ("train", "heldout")]  # fmt: skip
+
+
+def test_build_adds_the_addition_figure_only_with_addition_rows():
+    assert "addition.svg" not in fx.build(_rows())
+    svg = fx.build(_rows() + _addition())["addition.svg"].render()
+    assert "patch gets 40% right: the read adapter reads 40%" in svg
+    assert "16 train phrasings" in svg and "8 held-out phrasings" in svg
+    for _, _, _, name in fx.ADDITION_PARTS:
+        assert name in svg
+    partial = [r for r in _addition() if not (r["part"] == "base" and r["split"] == "train")]
+    # Without the base model's train row, its mark and its interval line are gone.
+    assert fx.addition(partial).render().count("<path") == svg.count("<path") - 2

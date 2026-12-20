@@ -106,9 +106,11 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     (token ends they share), so they may tokenize differently. Every pole of every layer
     of the other model is correlated with each VERIFIED pole. Then each match is
     correlated with every pole of the first model, so a row says whether the match is
-    mutual. Poles already in --out for that
-    model are skipped, so a run can resume.
+    mutual. The rows of a pair go to --out when the search of that pair is complete, so
+    a run that stops keeps them. Poles already in --out for that model are skipped, so a
+    run can resume.
 
+    \f
     Args:
         wiki_dir: The registry root holding archived audit records.
         model_name: Match only this model's VERIFIED poles, or ``None`` for all models.
@@ -117,6 +119,15 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
         path: Destination JSONL file for matched sister rows.
         k: Number of top-correlated poles to keep per pole and model.
         device: Compute device (``cpu``, ``cuda``, ``mps``, or ``auto``).
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> corpus = tmp / "corpus.jsonl"
+        >>> _ = corpus.write_text('{"text": "a"}\\n')
+        >>> args = ["--model", "lone/model", "--corpus", str(corpus), "--wiki-dir", str(tmp)]
+        >>> CliRunner().invoke(sisters_command, args).output.splitlines()[-1]
+        'Error: no model pairs to match; pass --model and --other'
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.evidence import read_corpus
@@ -135,13 +146,17 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
         """
         return _load(name, revision, device)
 
-    wrote = sisters(
-        load_archive(wiki_dir), load, path, texts, todo, corpus=corpus_name,
-        corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, echo=click.echo,
-    )  # fmt: skip
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch()
+    try:
+        wrote = sisters(
+            load_archive(wiki_dir), load, path, texts, todo, corpus=corpus_name,
+            corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, echo=click.echo,
+        )  # fmt: skip
+    finally:  # a run that stops keeps the rows of its complete pairs, in order (#13732)
+        sort_rows(path)
     for (source, other), n in wrote.items():
         click.echo(f"Matched {n} poles of {source} against {other} → {path}")
-    sort_rows(path)  # sisters() always opens --out, so it exists
 
 
 def _reader(name: str, revision: str | None):
@@ -218,6 +233,7 @@ def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, shifts, 
     shifts the other model's rows inside each text, --shifts times (#7745). A row in --out
     without a null gets one.
 
+    \f
     Args:
         wiki_dir: The registry.
         model_name: --model.
@@ -227,6 +243,15 @@ def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, shifts, 
         k: -k.
         shifts: --shifts.
         device: --device.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> corpus = tmp / "corpus.jsonl"
+        >>> _ = corpus.write_text('{"text": "a"}\\n')
+        >>> args = ["--model", "lone/model", "--corpus", str(corpus), "--wiki-dir", str(tmp)]
+        >>> CliRunner().invoke(head_sisters_command, args).output.splitlines()[-1]
+        'Error: no model pairs to match; pass --model and --other'
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.core.errata import load_errata
@@ -303,6 +328,7 @@ def superposition_sisters_command(wiki_dir, model_name, others, corpus, path, k,
     and a rotation of the match's layer gives a reference. Superpositions already in --out
     for that model are skipped, so a run can resume.
 
+    \f
     Args:
         wiki_dir: The registry.
         model_name: --model.
@@ -311,6 +337,15 @@ def superposition_sisters_command(wiki_dir, model_name, others, corpus, path, k,
         path: --out.
         k: -k.
         device: --device.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> corpus = tmp / "corpus.jsonl"
+        >>> _ = corpus.write_text('{"text": "a"}\\n')
+        >>> args = ["--model", "lone/model", "--corpus", str(corpus), "--wiki-dir", str(tmp)]
+        >>> CliRunner().invoke(superposition_sisters_command, args).output.splitlines()[-1]
+        'Error: no model pairs to match; pass --model and --other'
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.core.errata import load_errata

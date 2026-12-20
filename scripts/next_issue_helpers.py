@@ -20,6 +20,7 @@ STARTED = ("In Progress", "In Review")
 # **Question**. The others are the merge line of the next-issue skill, the fallback line of
 # issue_state.py, and the line that the Linear sync posts.
 QUESTION = "**Question**"  # how an agent's question to the maintainer starts
+PROGRESS = "**Progress**"  # how an agent's hourly progress note starts (#9630)
 AGENT_MARKS = ("**", "Merged in #", "Working on this.", "<!-- linear-linkback")
 
 
@@ -127,11 +128,34 @@ def own(comments: list[dict]) -> list[dict]:
     return [c for c in comments if (c.get("author") or {}).get("login") == issue_state.MAINTAINER]
 
 
+def standing(comments: list[dict]) -> list[dict]:
+    """The maintainer login's comments that can start or end a wait.
+
+    A ``**Progress**`` comment only renews a claim (#9630). It does not answer a question,
+    and it does not end a wait or hide a reply (#14946). So it is dropped.
+
+    Args:
+        comments: Issue comment mappings to filter.
+
+    Returns:
+        The comments from :func:`own` that do not start with :data:`PROGRESS`.
+
+    Examples:
+        >>> me = {"login": issue_state.MAINTAINER}
+        >>> said = [{"author": me, "body": "**Question** A or B?"},
+        ...         {"author": me, "body": "**Progress** (agent a-1) a note"}]
+        >>> [c["body"][:12] for c in standing(said)]
+        ['**Question**']
+    """
+    return [c for c in own(comments) if not c["body"].lstrip().startswith(PROGRESS)]
+
+
 def waiting_answer(comments: list[dict]) -> str | None:
     """The maintainer's reply that an agent hasn't acted on yet, else ``None``.
 
-    Only the maintainer's login's comments count (:func:`own`). The reply is the newest of
-    them, when it isn't an agent's and an agent's comment is before it.
+    Only the maintainer's login's comments count, with no ``**Progress**`` comment
+    (:func:`standing`). The reply is the newest of them, when it isn't an agent's and an
+    agent's comment is before it.
 
     Args:
         comments: Issue comment mappings ordered oldest first.
@@ -139,7 +163,7 @@ def waiting_answer(comments: list[dict]) -> str | None:
     Returns:
         The reply body string, or ``None`` when no reply awaits action.
     """
-    comments = own(comments)
+    comments = standing(comments)
     if not comments or is_agent(comments[-1]["body"]):
         return None
     if not any(is_agent(c["body"]) for c in comments[:-1]):
@@ -148,24 +172,26 @@ def waiting_answer(comments: list[dict]) -> str | None:
 
 
 def asked(comments: list[dict]) -> bool:
-    """Whether the newest of the maintainer's login's comments is a ``**Question**``.
+    """Whether the newest comment of :func:`standing` is a ``**Question**``.
+
+    An agent's ``**Progress**`` comment after the question does not end the wait (#14946).
 
     Args:
         comments: Issue comment mappings ordered oldest first.
 
     Returns:
-        True when the latest maintainer-login comment starts with :data:`QUESTION`.
+        True when the newest comment that :func:`standing` keeps starts with :data:`QUESTION`.
     """
-    comments = own(comments)
+    comments = standing(comments)
     return bool(comments) and comments[-1]["body"].lstrip().startswith(QUESTION)
 
 
 def waiting(comments: list[dict], now: datetime | None = None) -> bool:
-    """Whether the newest comment of the maintainer's login holds the issue until a later day.
+    """Whether the newest comment of :func:`standing` holds the issue until a later day.
 
     Such a comment starts with ``**Waiting until YYYY-MM-DD**`` (``claim_expiry.WAITING``,
     #13327). On that day (UTC) the issue is offered again. A newer comment, such as the
-    maintainer's reply, ends the wait.
+    maintainer's reply, ends the wait. A ``**Progress**`` comment does not (#14946).
 
     Args:
         comments: Issue comment mappings ordered oldest first.
@@ -180,7 +206,7 @@ def waiting(comments: list[dict], now: datetime | None = None) -> bool:
         >>> [waiting(wait, datetime(2026, 12, d, 23, tzinfo=UTC)) for d in (15, 16)]
         [True, False]
     """
-    comments = own(comments)
+    comments = standing(comments)
     day = waiting_day(comments[-1]["body"]) if comments else None
     if day is None:
         return False
@@ -201,7 +227,7 @@ def holds(comments: list[dict]) -> bool:
 
 
 def reply_time(comments: list[dict]) -> str:
-    """The time of the newest of the maintainer's login's comments.
+    """The time of the newest comment of :func:`standing`, which is the reply.
 
     The resume of an answered issue claims a branch named with this time (#6725). So each
     reply is resumed by one agent, and a later reply can be resumed again.
@@ -212,7 +238,7 @@ def reply_time(comments: list[dict]) -> str:
     Returns:
         The time, for example ``20261124T194025Z``.
     """
-    return re.sub(r"[-:]", "", own(comments)[-1]["createdAt"])
+    return re.sub(r"[-:]", "", standing(comments)[-1]["createdAt"])
 
 
 def claim_command(issue: dict) -> str:
@@ -304,21 +330,30 @@ def describe(issue: dict) -> str:
     return f"#{issue['number']} {issue['title']} ({area(issue)}, {prio})"
 
 
-def pull_choice(result: dict, args: list[str]) -> dict:
-    """The issue that ``--pull`` adds: the candidate named after it, else the pick (#3612).
+def pull_choice(result: dict, args: list[str], own: list[int] | tuple = ()) -> int | None:
+    """The number of the issue that ``--pull`` adds (#3612, #6774).
+
+    A number after ``--pull`` must be the pick, a runner-up or an issue in ``own``. A claim
+    sets its issue In Progress, so the next run no longer offers it. The claim makes it
+    this agent's, and ``--pull`` takes it all the same (#6774). Any other number stops the
+    command, so that text from outside can't make an agent pull an unrelated issue.
 
     Args:
         result: ``choose``'s result, with the pick and the runners-up.
         args: The command's arguments, with ``--pull`` among them.
+        own: The issues that this agent claims (``claims.own_claims``).
 
     Returns:
-        The issue to pull.
+        The named issue's number. With no number, the pick's number when the pick comes
+        from the backlog, else None: the caller then looks in ``own``.
     """
     at = args.index("--pull")
     named = args[at + 1].lstrip("#") if at + 1 < len(args) else ""
     if not named.isdigit():
-        return result["pick"]
-    found = [i for i in (result["pick"], *result["runners_up"]) if i["number"] == int(named)]
-    if not found:
-        sys.exit(f"#{named} is not the pick or a runner-up printed above: pull one of those.")
-    return found[0]
+        return result["pick"]["number"] if result["pulled"] and result["pick"] else None
+    offered = {i["number"] for i in (result["pick"], *result["runners_up"]) if i}
+    if int(named) not in offered | set(own):
+        sys.exit(
+            f"#{named} is not the pick, a runner-up or an issue that you claim: pull one of those."
+        )
+    return int(named)

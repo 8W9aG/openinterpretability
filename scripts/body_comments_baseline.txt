@@ -46,7 +46,6 @@ openinterpretability/explain_print.py::print_result
 openinterpretability/explanation_registry.py::registry_mismatches
 openinterpretability/half_precision.py::recorded_pass
 openinterpretability/half_precision.py::rederived
-openinterpretability/loop_bugs.py::Report.body
 openinterpretability/neuronpedia_baseline.py::report
 openinterpretability/neuronpedia_review.py::report
 openinterpretability/reproduce_helpers.py::_check_example
@@ -55,8 +54,6 @@ openinterpretability/reproduce_helpers.py::_compare_result
 openinterpretability/reproduce_helpers.py::_compare_decision
 openinterpretability/show.py::_metrics
 openinterpretability/show.py::show_evidence
-openinterpretability/takedown_checks.py::check_takedowns
-openinterpretability/verdict_regression.py::verdict_drift
 openinterpretability/wiring_backfill.py::wire
 openinterpretability/wordnet.py::categorise
 openinterpretability/wordnet.py::format_for_proposer
@@ -125,7 +122,6 @@ scripts/next_issue.py::main
 scripts/null_calibration.py::relabel
 scripts/null_calibration.py::swap
 scripts/null_calibration.py::review_probes
-scripts/paper_figures.py::build_all
 scripts/perf_bench.py::main
 scripts/position_zero.py::layer_rows
 scripts/protocol_mix.py::report

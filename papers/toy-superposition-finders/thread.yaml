@@ -1,0 +1,19 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Two ways to find a feature spread over several neurons, a sparse probe and a circuit's
+    attributions, disagreed on a language model. Which is right? We test both on a toy model
+    whose true features are known. {link}
+- section: How many features does each finder recover?
+  text: >-
+    When features use few neurons, both finders recover almost all of them: 59 and 57 of 59
+    at sparsity 0.7. At sparsity 0.99 they recover 0 and 1 of 41, although the best direction
+    over 16 neurons recovers all 41.
+  media: [recovery]
+- section: Why does recovery fall with sparsity?
+  text: >-
+    Recovery falls as a feature spreads over more neurons. Of 53 features that use 10 or more
+    neurons, neither finder recovers any. Check a finder against a known truth before you read
+    its direction as a feature. {link}
+  media: [spread]

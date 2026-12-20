@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from time import perf_counter
 
 import click
 
@@ -44,23 +45,40 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
 
 
 def _load(wiki_dir: Path):
-    """Return the slim archive, its records and the other inputs, as the build holds them.
+    """Return the slim archive, its records, the other inputs and the seconds they took.
 
-    Each record is held slim as it loads (``builder.slim.SlimArchive``, #4652). The records
+    Each record is held slim as it loads (``builder.build_archive``, #4652). The records
     are the one copy that the build holds: ``compile_site`` takes them over.
 
     Args:
         wiki_dir: Path to the experiment archive directory.
     """
-    from openinterpretability.builder.slim import SlimArchive
+    from openinterpretability.builder.build_archive import BuildArchive, archived_units
     from openinterpretability.builder.wiki import load_archive_paths
     from openinterpretability.core.errata import load_errata
     from openinterpretability.planner_states import states_of
 
-    archive = SlimArchive(load_errata(wiki_dir))
+    start = perf_counter()
+    archive = BuildArchive(load_errata(wiki_dir), archived_units(wiki_dir))
     pairs = load_archive_paths(wiki_dir, keep=archive)
     inputs = _wiki_inputs(wiki_dir, states_of(pairs, archive.errata))
-    return archive, [record for _, record in pairs], inputs
+    return archive, [record for _, record in pairs], inputs, perf_counter() - start
+
+
+def _print_report(report, loaded: float, output_dir: Path) -> None:
+    """Print what the build wrote, and where its time went, so each deploy log has it (#13791).
+
+    Args:
+        report: The ``BuildReport`` that ``compile_site`` returned.
+        loaded: The seconds that loading the records took.
+        output_dir: Destination directory of the built site.
+    """
+    click.echo(f"Published {report.experiments_published} experiments: {len(report.pages)} "
+               f"pages, {report.parquet} → {output_dir}")  # fmt: skip
+    click.echo(f"Loaded the records in {loaded:.1f}s. Build steps, slowest first:")
+    click.echo(report.phase_table())
+    for note in report.notes:  # such as each model's units that the page cache kept
+        click.echo(note)
 
 
 @cli.command()
@@ -153,6 +171,12 @@ def _load(wiki_dir: Path):
     help="Worker processes that render the unit pages. Default: one per CPU. 1 renders in "
     "this process.",
 )
+@click.option(
+    "--full",
+    is_flag=True,
+    help="Render every unit page, though the page cache holds it, and write the cache again "
+    "(#13791).",
+)
 def build(  # noqa: PLR0913 (one option per input file)
     wiki_dir,
     output_dir,
@@ -166,9 +190,11 @@ def build(  # noqa: PLR0913 (one option per input file)
     posts_dir,
     paper_pdfs,
     jobs,
+    full,
 ):
     """Compile every archived experiment into static pages and data/registry.parquet.
 
+    \f
     Args:
         wiki_dir: Path to the experiment archive directory.
         output_dir: Destination directory for the built static site.
@@ -182,6 +208,7 @@ def build(  # noqa: PLR0913 (one option per input file)
         posts_dir: Directory containing posts for the Posts section.
         paper_pdfs: Print PDFs for papers with headless Chrome when true.
         jobs: Worker process count for rendering unit pages.
+        full: Render every unit page with no use of the page cache.
     """
     from labinacan.site.parallel import default_jobs
     from labinacan.site.takedowns import activate, load_takedowns
@@ -200,7 +227,7 @@ def build(  # noqa: PLR0913 (one option per input file)
     from openinterpretability.wiring_backfill import load_rows
 
     activate(load_takedowns(wiki_dir))  # before any text is scrubbed; workers fork after this
-    archive, records, inputs = _load(wiki_dir)
+    archive, records, inputs, loaded = _load(wiki_dir)
     report = compile_site(
         records,
         output_dir,
@@ -218,7 +245,7 @@ def build(  # noqa: PLR0913 (one option per input file)
         paper_pdfs=paper_pdfs,
         pending=open_experiments(),
         archive=archive,
+        full=full,
         **inputs,
     )
-    click.echo(f"Published {report.experiments_published} experiments: {len(report.pages)} "
-               f"pages, {report.parquet} → {output_dir}")  # fmt: skip
+    _print_report(report, loaded, output_dir)

@@ -80,7 +80,8 @@ def test_a_record_with_a_known_source_says_how_to_rebuild_it(record):
 def test_a_key_outside_its_window_signs_nothing(tmp_path, record):
     from tests.test_signing import keypair, signer_line
 
-    path = tmp_path / "r.json"
+    path = tmp_path / "wiki" / "experiments" / "m" / "r.json"
+    path.parent.mkdir(parents=True)
     path.write_text(record.model_dump_json())
     key = keypair(tmp_path, "maintainer")
     signers = tmp_path / "allowed_signers"
@@ -403,3 +404,25 @@ def test_chosen_records_combines_explicit_changed_and_sampled(tmp_path, monkeypa
             os.environ["TZ"] = old_tz
         if hasattr(time, "tzset"):
             time.tzset()
+
+
+def test_reproduce_gives_the_base_ref_to_the_reproducer(tmp_path, monkeypatch):
+    """A new explanation record's registry pin is checked against --base-ref, not HEAD."""
+    from openinterpretability import checks, cli_reproduce, signing
+
+    record = tmp_path / "r.json"
+    record.write_text("{}")
+    seen = []
+
+    def check_all(reproducer, paths, *rest):
+        seen.append(reproducer.base_ref)
+        return [], [], []
+
+    monkeypatch.setattr(cli_reproduce, "_check_all", check_all)
+    monkeypatch.setattr(checks, "changed_records", lambda wiki, ref: [])
+    monkeypatch.setattr(signing, "allowed_signers_text", lambda path, ref: "")
+    monkeypatch.setattr(signing, "landing_times", lambda ref: {})
+    for options in (["--base-ref", "origin/main"], []):
+        result = CliRunner().invoke(cli, ["reproduce", str(record), *options])
+        assert result.exit_code == 0, result.output
+    assert seen == ["origin/main", "HEAD"]

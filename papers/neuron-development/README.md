@@ -2,7 +2,7 @@
 
 Explanations of single neurons are usually written for a finished model, but it is not known whether they describe the model for most of its training. We followed 86 neurons of Pythia-70m back through 20 public training checkpoints. Each one's explanation had passed an adversarial review. The training loss reaches within 1% of its final value by step 16,000. At that step, the neurons' activations correlate with their final form at a median of only 0.62, and they keep changing until the end of training. 38 of the 86 explanations hold without a break from step 16,000 or earlier, and 38 only from step 64,000 or later. Of the 13 explanations that hold at step 16,000 and fail later, 9 pass again before the final step. Late in training, checkpoints 8,000 steps apart show steady drift, not jumps. Two measures of formation are only weakly related. A second set of test prompts repeats most of their failures, but it rejects 5 of the 13 on the final model. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true. Over the whole of each layer, the deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant.
 
-**Status:** Preprint. Work left: #12508 (OLMo), #12509 (the local learning coefficient) and #6524 (whether the late checkpoints learn new data more slowly).
+**Status:** Preprint. Work left: #14878 (more PolyPythias seeds), #12508 (OLMo), #12509 (the local learning coefficient) and #6524 (whether the late checkpoints learn new data more slowly).
 
 ## Introduction
 
@@ -215,6 +215,50 @@ Figure 5 and Table 5 give the answer, which has three parts.
 
 The rank on all 18,782 tokens shows the same shape at each step. So Pythia-70m shows the falling rank of Dohare et al., late and in its deeper layers. It does not show their dormant units, by their own rule. This does not show a loss of plasticity, which would need a test of how well the late checkpoints learn new data. It agrees with the late movement of the passing poles above.
 
+## A second training run
+
+All the results above come from one training run. PolyPythias trained the same model nine more times, with other seeds (van der Wal et al., 2025). Seed 1 is the first of these. Its neurons are not the units of the original run, so we audited its own poles. We drew 18 positive poles at random, three in each layer, and gave each the same adversarial review as our set of tested explanations. 11 passed (Table 7). The other 7 need revision. The seed's records are in `seed1/`, apart from our set of tested explanations. Then we measured the 11 poles at the same 20 checkpoints, on the same 300 windows, with the same script.
+
+The poles take shape on about the original schedule (Figure 6, left, and Table 6). At step 16,000, the median correlation of seed 1's poles with their final form is 0.55, against 0.62 for the original run. At step 64,000 it is 0.78, against 0.80. The correlations between adjacent checkpoints are also close. From step 16,000 to step 128,000 their medians are 0.75 to 0.81 in seed 1, and 0.78 to 0.82 in the original run.
+
+The explanations hold later (Figure 6, right). Only 1 of seed 1's 11 explanations holds without a break from step 16,000 or earlier, against 38 of the original run's 86 (Fisher's exact test, two-sided p = 0.046). 9 of the 11 hold only from step 64,000 or later, and 5 only from step 128,000. 6 of the 11 pass at step 16,000 itself, but 5 of these fail again at a later checkpoint.
+
+Seed 1's loss also settles later. On the same windows, its loss at step 16,000 is 3.63, 2.8% above its final 3.53. It comes within 1% of its final value only at step 64,000, where the original run's loss is within 1% from step 16,000. Measured from each run's own settled step, the two runs agree: 6 of seed 1's 11 explanations hold from step 64,000 or earlier, and 38 of the original run's 86 hold from step 16,000 or earlier. So the later explanations of seed 1 may follow its later loss, not a different order of formation. In both runs, many explanations hold only after the loss settles, and 5 of seed 1's hold only from step 128,000.
+
+With 11 poles, the median first step with $r \geq 0.8$ is coarse. Seed 1's median correlation is 0.78 at step 64,000, just under the level. So its median first step is 128,000, against 64,000 for the original run (Table 6), although the two curves are close.
+
+![In a second run of Pythia-70m, poles take shape on time but explanations hold later](media/seeds.svg)
+
+**Figure 6.** In a second run of Pythia-70m, poles take shape on time but explanations hold later. Left: the median correlation of each run's positive poles with their final form, by training step on a log scale. The solid line and its band (the middle half of the poles) are the original run's 85 positive poles. The dashed line with a ring at each checkpoint is the 11 poles of PolyPythias seed 1. Right: the share of each run's explanations that hold without a break from each step on. The vertical line marks step 16,000.
+
+| | Original run | Seed 1 |
+| --- | ---: | ---: |
+| Poles (positive) | 86 (85) | 11 (11) |
+| Correlation with the final form at step 16,000: quartiles | 0.48 / 0.62 / 0.73 | 0.36 / 0.55 / 0.66 |
+| Median first step with $r \geq 0.8$ | 64,000 | 128,000 |
+| Hold from step 16,000 or earlier | 38 | 1 |
+| Hold from step 32,000 | 10 | 1 |
+| Hold from step 64,000 or later | 38 | 9 |
+| Loss at step 16,000 / at the end | 3.62 / 3.59 | 3.63 / 3.53 |
+
+**Table 6.** The original run and PolyPythias seed 1, measured the same way. `figures_development_seeds.py` prints these from `results.jsonl` and `results.seed1.jsonl`.
+
+| Pole of seed 1 | What it detects | $r$ at step 16,000 | First step with $r \geq 0.8$ | Holds from step |
+| --- | --- | ---: | ---: | ---: |
+| L0/N889+ | The token of a fixed set of words such as *appropriate* and *corresponding* | 0.55 | 128,000 | 128,000 |
+| L0/N182+ | The word-start pieces *Co* and *Ca* of split words | 0.57 | 128,000 | 64,000 |
+| L0/N1075+ | The piece *ut* split out of a word | 0.36 | 128,000 | 8,000 |
+| L1/N219+ | Short pieces of a word that the tokenizer splits | 0.22 | 128,000 | 128,000 |
+| L1/N862+ | The prefix piece *re* or *rem* before a stem | 0.65 | 64,000 | 64,000 |
+| L2/N586+ | Words about thinking, possibility and responsibility | 0.35 | 128,000 | 128,000 |
+| L2/N491+ | A function word after a word that opens a time, place or condition | 0.36 | 128,000 | 128,000 |
+| L3/N803+ | Words that place something in time relative to the present | 0.67 | 64,000 | 32,000 |
+| L4/N1122+ | Friendly wording that looks forward or invites the reader | 0.66 | 64,000 | 64,000 |
+| L4/N364+ | Split pieces of names, in formal or advisory writing | 0.68 | 64,000 | 64,000 |
+| L5/N952+ | Two or more parties that act as a set | 0.51 | 128,000 | 128,000 |
+
+**Table 7.** The 11 poles of seed 1 that passed review. The 7 that need revision are L1/N1169+, L2/N1651+, L3/N632+, L3/N1481+, L4/N1869+, L5/N681+ and L5/N762+.
+
 ## Discussion
 
 The first version found that the two measures of formation order its 9 poles in reverse (Table 1). The poles whose activations take their final shape early, L4/N812+, L4/N216+ and L4/N566+, were the ones whose explanations settled last. The poles whose explanations held early, L5/N655+ and L5/N674+, took their final shape late. Over the 9, the Spearman correlation between the step from which an explanation holds and the first step with $r \geq 0.8$ is −0.73.
@@ -227,7 +271,7 @@ For a set of tested explanations, the result means that an explanation describes
 
 ## Limitations
 
-- **One model and one run.** We read only the original training run. PolyPythias offers nine more runs of the same model with other seeds (van der Wal et al., 2025). Its neurons are not the same units, though, so a second run needs its own audited poles.
+- **One model and two runs, one of them small.** Most results come from the original training run. PolyPythias offers nine more runs of the same model with other seeds (van der Wal et al., 2025). Their neurons are not the same units, so each run needs its own audited poles. Seed 1 has 11, all drawn at random, while the original run's 86 include follow-ups and targeted draws. So the two runs' samples differ in kind as well as size. In seed 1's audits, Claude Opus wrote each explanation and Claude Sonnet wrote its test prompts, with no mock review round.
 - **Not a random sample.** The 86 poles are the ones whose explanations passed our review, and many were drawn by follow-ups and targeted draws. Layers 2 and 5 have fewer poles than the others.
 - **One negative pole, and it saturates.** The only negative pole sits at GELU's dip at every checkpoint, so it gives no correlation. The result says nothing about negative poles in general.
 - **Noise from few test prompts.** Each explanation is tested with 30 test prompts. So a pass rate near a gate can change from one checkpoint to the next by chance alone (see the review of Yan, Oikarinen and Weng in [`faithful-stable-explanations.md`](../../docs/literature/faithful-stable-explanations.md)). A single failed checkpoint therefore resets the step from which an explanation holds. A second set of test prompts repeats most failures where it holds at the final step (Table 4). But it rejects 5 of the 13 explanations on the final model, which the first set passes by selection. So the choice of test prompts can change a verdict as much as a checkpoint can. Two sets give no interval for any one pass rate, and only the 13 explanations have a second set. Of 40 random explanations across the four models that passed the adversarial review, a new set from the same reviewer passes only 21 (52%, 95% CI 37%–67%, [`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md), #10661).
@@ -240,7 +284,7 @@ For a set of tested explanations, the result means that an explanation describes
 
 The 86 reviewed neurons of Pythia-70m keep changing for most of training, long after the loss has settled. Adjacent checkpoints show that they keep moving, and late in training they drift steadily rather than jump. Fewer than half of their explanations hold at the step where the loss stops improving. Neuron explanations should therefore be read as descriptions of one checkpoint. These tests would sharpen this result:
 
-- The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles (#12508). Also on the PolyPythias runs of this model.
+- The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles (#12508). Also on more PolyPythias runs of this model, and on more poles of seed 1, to test whether its later explanations follow its later loss (#14878).
 - The local learning coefficient at the same checkpoints, to test whether the late changes line up with a change in it, not in the loss (#12509).
 - More sets of test prompts for each explanation, to give each pass rate an interval. A second set already rejects 5 of the 13 explanations that we retested on the final model, and about half of the passing explanations across the four models ([`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md)).
 - A test of plasticity itself: train the late checkpoints on new data, and compare how fast they learn with the step-4,000 checkpoint, whose rank is highest.
@@ -291,6 +335,14 @@ uv run python scripts/neuron_development.py --device cuda \
 ```
 
 Each second set came from `open-interpretability review --audit-file <record> --emit-prompt`, answered by `open-interpretability ask --provider muse --agent neuron-reviewer`, then one round of `review --check-probes`.
+
+The second training run reads PolyPythias seed 1's records from `seed1/`, apart from our set of tested explanations. Each of its 18 poles was drawn with `open-interpretability audit --model EleutherAI/pythia-70m-seed1 --layer <layer> --random --seed <seed> --pole positive`, with the seeds 5713001 to 5713018. Then it went through `review` with `--wiki-dir ''` and `--out` under `seed1/`. The measurement took about 40 minutes on the M1 Max's GPU:
+
+```bash
+uv run python scripts/neuron_development.py --device mps --model EleutherAI/pythia-70m-seed1 \
+  --wiki-dir papers/neuron-development/seed1 --out papers/neuron-development/results.seed1.jsonl
+uv run python scripts/figures_development_seeds.py
+```
 
 `dormant_rank.py` reads every neuron of each layer, so it needs no registry. It took 15 minutes on the M1 Max's CPU, with the checkpoints already downloaded. The token sample for the effective rank uses seed 0.
 

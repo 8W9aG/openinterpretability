@@ -592,7 +592,7 @@ def test_fix_plan_command_end_to_end(files, tmp_path, runner, monkeypatch, deter
     assert len((out / "fits.jsonl").read_text().splitlines()) == len(fits)
 
 
-def test_chosen_prefix_and_patched_outputs(runner, files, tmp_path):
+def test_chosen_prefix_and_patched_outputs(runner, files, tmp_path, monkeypatch):
     rows = [
         {"setting": "E", "fold": 1, "replicate": 0, "prefix": "wrong"},
         {"setting": "E", "fold": 0, "replicate": 1, "prefix": "wrong"},
@@ -624,11 +624,146 @@ def test_chosen_prefix_and_patched_outputs(runner, files, tmp_path):
         ("ij o", True, "x", "y"),
     ]
     assert all(len(o["after"]) == 1 for o in out)
+    plain = fm.chosen_outputs(ctx, None, limit=1)
+    assert [o["after"] for o in out] != [o["after"] for o in plain]  # the draft is applied
+    seen = []
+    real = ff.top_tokens
+
+    def spy(model, tokenizer, texts):
+        seen.append(texts)
+        return real(model, tokenizer, texts)
+
+    monkeypatch.setattr(ff, "top_tokens", spy)
     pref_out = fm.chosen_outputs(ctx, None, prefix="ab y. ")
     assert [o["prompt"] for o in pref_out] == ["ab o", "ij o", "kl o"]
-    want = [
-        runner.tokenizer.decode([t])
-        for t in ff.top_tokens(runner.model, runner.tokenizer,
-                               ["ab y. ab o", "ab y. ij o", "ab y. kl o"])
-    ]  # fmt: skip
+    assert seen == [["ab y. ab o", "ab y. ij o", "ab y. kl o"]]
+    want = [runner.tokenizer.decode([t]) for t in real(runner.model, runner.tokenizer, seen[0])]
     assert [o["after"] for o in pref_out] == want
+
+
+def test_train_answers_reads_the_base_model_then_the_fixed_model(runner, tmp_path):
+    items = [ff.Item("ab o", "y", "x"), ff.Item("cd o", "z", "x")]
+    prompts = [i.prompt for i in items]
+    tok = runner.tokenizer
+
+    def tops(texts):
+        return [tok.decode([t]) for t in ff.top_tokens(runner.model, tok, texts)]
+
+    base = tops(prompts)
+    plain = fm.train_answers(runner.model, tok, items)
+    assert plain == [
+        {"prompt": "ab o", "target": "y", "before": base[0], "after": base[0]},
+        {"prompt": "cd o", "target": "z", "before": base[1], "after": base[1]},
+    ]
+    seen = []
+    real = ff.top_tokens
+
+    def spy(model, tokenizer, texts):
+        seen.append(texts)
+        return real(model, tokenizer, texts)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(ff, "top_tokens", spy)
+        fm.train_answers(runner.model, tok, items, prefix="ab y. ")
+    assert seen == [prompts, ["ab y. " + p for p in prompts]]
+
+    new = fl.NewLayer(Graph(runner.model), 0, 12, 32, seed=1)
+    with torch.no_grad():
+        new.w2.normal_(std=5.0)
+        new.b2.normal_(std=5.0)
+    draft_path = tmp_path / "draft.json"
+    draft_path.write_text(
+        json.dumps(
+            ff.draft(
+                ff.Fit("K", {}, [(new.target, _params(new))], kind="layer"),
+                "m@a",
+                ff.Family([], [], []),
+            )
+        )
+    )
+    ops = fm.draft_ops(draft_path)
+    fixed = fm.train_answers(runner.model, tok, items, ops)
+    with applied(runner.model, ops):
+        assert [a["after"] for a in fixed] == tops(prompts)
+    assert [a["after"] for a in fixed] != base
+    assert [a["before"] for a in fixed] == base
+    assert tops(prompts) == base  # the patch is off again
+
+
+def _finish(ctx, tmp_path, fits, monkeypatch, report=True, floor=0.5):
+    """Run ``finish_plan`` with spies on its measures and its interference report."""
+    from openinterpretability.cli_fix import finish_plan
+
+    calls = {}
+
+    def spy(name, result):
+        def record(*args, **kwargs):
+            calls[name] = args
+            return result
+
+        return record
+
+    monkeypatch.setattr(fm, "chosen_outputs", spy("outputs", [{"o": 1}]))
+    monkeypatch.setattr(fm, "train_answers", spy("answers", [{"a": 1}]))
+    monkeypatch.setattr("openinterpretability.fix.harness.report", spy("report", {"kl": 0.1}))
+    out = tmp_path / "plan"
+    out.mkdir(exist_ok=True)
+    summary = finish_plan(ctx, out, fits, report, "m", tmp_path / "corpus.jsonl", 64,
+                          tmp_path / "wiki", "cpu", floor)  # fmt: skip
+    assert json.loads((out / "summary.json").read_text(encoding="utf-8")) == summary
+    rows = [json.loads(line) for line in (out / "plan.jsonl").read_text().splitlines()]
+    return summary, rows, calls
+
+
+def _fit(rung, kind, rank, generality, interference, draft=None, prefix=None):
+    return {"rung": rung, "kind": kind, "rank": rank, "fold": 0, "mu": 1.0,
+            "generality": generality, "interference": interference, "control": False,
+            "draft": draft, "prefix": prefix}  # fmt: skip
+
+
+def test_finish_plan_records_the_chosen_fix_its_answers_and_its_report(
+    runner, files, tmp_path, monkeypatch
+):
+    ctx = fp.Context(runner, "m", fw.read_wordings(*files), LAYOUT, None, None, [],
+                     tmp_path / "plan", 1)  # fmt: skip
+    from openinterpretability.patches.schema import Op, Patch
+
+    draft = tmp_path / "B.json"
+    op = Op(op_id="b0", type="scale", targets=["blocks.0.mlp.W_out"], params={"factor": 2.0})
+    draft.write_text(Patch(base="m@a", ops=[op]).model_dump_json(exclude={"id"}))
+    fits = [
+        _fit("B", "trained", 1, 0.9, 0.05, draft=str(draft)),
+        _fit("E", "prefix", None, 0.2, 0.0),
+    ]
+    unreported, _, calls = _finish(ctx, tmp_path, fits, monkeypatch, report=False)
+    assert "report" not in calls and "chosen_interference" not in unreported
+    summary, rows, calls = _finish(ctx, tmp_path, fits, monkeypatch)
+    assert [r["setting"] for r in rows] == ["B-r1-mu1", "E"]
+    assert summary["chosen"] == "B-r1-mu1" and summary["chosen_draft"] == str(draft)
+    assert summary["chosen_outputs"] == [{"o": 1}] and calls["outputs"] == (ctx, draft, "")
+    assert summary["train_answers"] == [{"a": 1}]
+    model, tokenizer, items, ops, prefix = calls["answers"]
+    assert (model, tokenizer, items, prefix) == (runner.model, runner.tokenizer,
+                                                 ctx.wordings.train, "")  # fmt: skip
+    assert [o.op_id for _, o in ops] == ["b0"]
+    assert summary["chosen_interference"] == {"kl": 0.1}
+    assert calls["report"] == ("m", draft, tmp_path / "plan" / "reports" / "B.jsonl",
+                               tmp_path / "corpus.jsonl", 64, tmp_path / "wiki", "cpu")  # fmt: skip
+
+
+def test_finish_plan_passes_a_prefix_and_skips_the_report_with_no_draft(
+    runner, files, tmp_path, monkeypatch
+):
+    ctx = fp.Context(runner, "m", fw.read_wordings(*files), LAYOUT, None, None, [],
+                     tmp_path / "plan", 1)  # fmt: skip
+    fits = [_fit("E", "prefix", None, 0.9, 0.0, prefix="ab y. ")]
+    summary, _, calls = _finish(ctx, tmp_path, fits, monkeypatch)
+    assert summary["chosen"] == "E" and summary["chosen_draft"] is None
+    assert calls["outputs"] == (ctx, None, "ab y. ")
+    assert calls["answers"][3:] == (None, "ab y. ")
+    assert "report" not in calls and "chosen_interference" not in summary
+
+    fits[0]["control"] = True  # a plan of controls only chooses nothing
+    summary, _, calls = _finish(ctx, tmp_path, fits, monkeypatch)
+    assert summary["chosen"] is None and calls == {}
+    assert "chosen_outputs" not in summary and "train_answers" not in summary

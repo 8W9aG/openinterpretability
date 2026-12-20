@@ -197,17 +197,24 @@ def holding(rows: list[dict]) -> Figure:
     return fig
 
 
-def _holding_panels(fig: Figure) -> tuple[Panel, Panel]:
+# Figure 2's panel heads, left then right.
+HOLDING_HEADS = (
+    "Share whose explanation holds from here on",
+    "Correlation with the checkpoint before",
+)
+
+
+def _holding_panels(fig: Figure, heads: tuple[str, str] = HOLDING_HEADS) -> tuple[Panel, Panel]:
     """Figure 2's two panels, each a share from 0 to 1 over the log steps, with the 16k line.
 
     Args:
         fig: Figure to add the two panels to.
+        heads: The left and the right panel's heads.
     """
     span = (0.0, _x(150_000))
     left = Panel(fig, (64, fig.body_top + 28, 300, 240), span, (0.0, 1.0))
     right = Panel(fig, (436, fig.body_top + 28, 300, 240), span, (0.0, 1.0))
-    for panel, head in ((left, "Share whose explanation holds from here on"),
-                        (right, "Correlation with the checkpoint before")):  # fmt: skip
+    for panel, head in zip((left, right), heads, strict=True):
         panel.head(head)
         for tick in TICKS:
             fig.line(panel.x(_x(tick)), panel.top, panel.x(_x(tick)), panel.top + panel.height,

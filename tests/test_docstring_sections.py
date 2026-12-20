@@ -120,6 +120,6 @@ def test_the_baseline_only_shrinks(tmp_path, monkeypatch, capsys):
     assert "a.py::new: Yields: document it" in out and "a.py::fixed: now passes" in out
 
 
-def test_the_repo_matches_its_baseline():
-    listed = set(check.BASELINE.read_text(encoding="utf-8").split())
-    assert {line.split(": ")[0] for line in check.every_offender()} == listed
+def test_every_public_function_has_its_sections_and_no_baseline_is_left():
+    assert check.every_offender() == []
+    assert not check.BASELINE.exists()

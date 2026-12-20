@@ -118,20 +118,23 @@ def activation_stats(first, second, batches: list[torch.Tensor], n_layers: int) 
 
 
 @torch.no_grad()
-def output_columns(side, layer: int) -> torch.Tensor:
+def output_columns(side, layer: int, part: str = "W_out") -> torch.Tensor:
     """``[d_model, d_mlp]``: what layer ``layer``'s down projection writes per neuron.
 
     Args:
         side: The model state (:mod:`.floors`) whose down projection is probed.
         layer: Zero-based transformer layer index to read.
+        part: The output weight to read: ``W_out``, the down projection, or ``W_O``, the
+            attention output, whose columns are the heads' dimensions in head order.
 
     Returns:
-        Float32 CPU tensor of shape ``[d_model, d_mlp]`` with one output column per neuron.
+        Float32 CPU tensor of shape ``[d_model, in]`` with one output column per input
+        dimension: ``in`` is ``d_mlp`` for ``W_out`` and ``d_model`` for ``W_O``.
     """
     from openinterpretability.patches.graph import Graph
 
     with side.entered() as runner:
-        module = Graph(runner.model).block(layer, "W_out")
+        module = Graph(runner.model).block(layer, part)
         width = getattr(module, "in_features", None) or module.weight.shape[0]
         param = next(module.parameters())
         zero = module(torch.zeros(1, 1, width, device=param.device, dtype=param.dtype))[0, 0]

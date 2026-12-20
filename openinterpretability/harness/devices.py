@@ -35,12 +35,10 @@ from __future__ import annotations
 import atexit
 import os
 import platform
-import re
 import subprocess
 import threading  # noqa: F401 - re-exported for tests that patch devices.threading
 import time
 from contextlib import suppress
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from openinterpretability.core.cache_dirs import cache_root
@@ -56,6 +54,20 @@ from openinterpretability.harness.device_helpers import (  # noqa: F401 - re-exp
     _probe_mps,
     _running,
 )
+from openinterpretability.harness.device_plan import (  # noqa: F401  (re-exported)
+    _UTILIZATION,
+    DevicePlan,
+    Load,
+    _busy,
+    choose,
+    lease_name,
+    parse_utilization,
+)
+from openinterpretability.harness.device_retry import (  # noqa: F401  (re-exported)
+    batch_scale,
+    forced,
+    out_of_memory,
+)
 
 LEASES_ENV = "OPENINTERPRETABILITY_DEVICE_LEASES"  # lease directory, or "off"
 GPU_BUSY_ENV = "OPENINTERPRETABILITY_GPU_BUSY_PERCENT"
@@ -66,80 +78,27 @@ DEFAULT_CPU_BUSY_PERCENT = 50.0  # the 1-minute load average, as a share of the 
 GPU_SAMPLES = 5
 GPU_SAMPLE_SECONDS = 0.4
 
-_UTILIZATION = re.compile(r'"Device Utilization %"=(\d+)')
-
-
-@dataclass(frozen=True)
-class Load:
-    """What the planner saw: other processes on each device, and the GPU's utilization."""
-
-    jobs: dict[str, list[int]] = field(default_factory=dict)  # device -> process ids
-    gpu_percent: float | None = None  # mean utilization, or None if it was not read
-
-
-@dataclass(frozen=True)
-class DevicePlan:
-    """The device to use, and why."""
-
-    device: str
-    reason: str
-    fallback: bool = False  # True when a busy device was not used
-    scan: str | None = None  # "ane" when scans run on Apple's Neural Engine
-    hint: str = "mps"  # the --device value that uses the GPU even when it is busy
-
-
-def choose(
-    load: Load, mps_available: bool, busy_percent: float, ane_ok: bool = False
-) -> DevicePlan:
-    """Return the device plan for ``load``: MPS if free, else ANE for scans, else CPU.
-
-    With the ANE, the scans' forward passes run there, and the rest runs on the CPU.
-
-    Args:
-        load: Active device leases and GPU utilization snapshot.
-        mps_available: Whether this machine has an Apple GPU available to PyTorch.
-        busy_percent: GPU utilization percentage threshold above which the GPU counts as busy.
-        ane_ok: Whether this machine can run Core ML models on the ANE.
-    """
-    if not mps_available:
-        return DevicePlan("cpu", "this machine has no Apple GPU")
-    busy = _busy(load.jobs.get("mps"), "the GPU", load.gpu_percent, busy_percent)
-    if busy is None:
-        return DevicePlan("mps", "the GPU is free")
-    if ane_ok and not load.jobs.get("ane"):
-        return DevicePlan("cpu", busy, True, scan="ane")
-    if ane_ok:
-        busy += " and " + _busy(load.jobs["ane"], "the ANE")
-    return DevicePlan("cpu", busy, True)
-
-
-def _busy(
-    others: list[int] | None, name: str, percent: float | None = None, limit: float | None = None
-) -> str | None:
-    """Return why ``name`` is busy, or ``None`` when it is free.
-
-    Args:
-        others: Process ids of other jobs holding a lease on ``name``.
-        name: Human-readable device label used in the reason text.
-        percent: Measured device utilization percentage, or ``None`` when unknown.
-        limit: Utilization percentage above which the device counts as busy.
-    """
-    if others:
-        ids = ", ".join(str(pid) for pid in others)
-        noun = "job uses" if len(others) == 1 else "jobs use"
-        return f"another openinterpretability {noun} {name} (process {ids})"
-    if percent is not None and limit is not None and percent > limit:
-        return f"{name} is {percent:.0f}% busy, more than {limit:.0f}%"
-    return None
-
 
 def busy_percent() -> float:
-    """``$OPENINTERPRETABILITY_GPU_BUSY_PERCENT``, else :data:`DEFAULT_GPU_BUSY_PERCENT`."""
+    """``$OPENINTERPRETABILITY_GPU_BUSY_PERCENT``, else :data:`DEFAULT_GPU_BUSY_PERCENT`.
+
+    Returns:
+        The percentage.
+
+    Examples:
+        >>> getfixture("monkeypatch").setenv(GPU_BUSY_ENV, "80")
+        >>> busy_percent()
+        80.0
+    """
     return float(os.environ.get(GPU_BUSY_ENV) or DEFAULT_GPU_BUSY_PERCENT)
 
 
 def read_load() -> Load:
-    """The other processes on MPS and the ANE, and the GPU's utilization if no job is on it."""
+    """The other processes on MPS and the ANE, and the GPU's utilization if no job is on it.
+
+    Returns:
+        The load.
+    """
     jobs = {"mps": holders("mps"), "ane": holders("ane")}
     return Load(jobs, None if jobs["mps"] else gpu_utilization())
 
@@ -150,6 +109,9 @@ def gpu_utilization(samples: int = GPU_SAMPLES, seconds: float = GPU_SAMPLE_SECO
     Args:
         samples: Number of utilization readings to average.
         seconds: Delay in seconds between consecutive readings.
+
+    Returns:
+        The mean percentage, or ``None``.
     """
     readings = []
     for i in range(samples):
@@ -177,18 +139,17 @@ def _read_utilization() -> float | None:
     return parse_utilization(out)
 
 
-def parse_utilization(ioreg_output: str) -> float | None:
-    """Return the largest ``Device Utilization %`` in ``ioreg`` output, or ``None``.
-
-    Args:
-        ioreg_output: Raw stdout text from ``ioreg -r -d 1 -c IOAccelerator``.
-    """
-    values = [float(v) for v in _UTILIZATION.findall(ioreg_output)]
-    return max(values) if values else None
-
-
 def lease_root() -> Path | None:
-    """``$OPENINTERPRETABILITY_DEVICE_LEASES``, else ``<cache folder>/devices``; None if off."""
+    """``$OPENINTERPRETABILITY_DEVICE_LEASES``, else ``<cache folder>/devices``; None if off.
+
+    Returns:
+        The folder, or ``None``.
+
+    Examples:
+        >>> getfixture("monkeypatch").setenv(LEASES_ENV, "off")
+        >>> lease_root() is None
+        True
+    """
     return cache_root(LEASES_ENV, "devices")
 
 
@@ -199,6 +160,14 @@ def holders(device: str) -> list[int]:
 
     Args:
         device: Lease folder name for the device (such as ``mps``, ``ane``, or ``cuda0``).
+
+    Returns:
+        The process ids, sorted.
+
+    Examples:
+        >>> getfixture("monkeypatch").setenv(LEASES_ENV, str(getfixture("tmp_path")))
+        >>> holders("mps")
+        []
     """
     root = lease_root()
     folder = root / device if root else None
@@ -219,24 +188,14 @@ def holders(device: str) -> list[int]:
 _used: set[str] = set()  # devices that this process ran models on
 
 
-def lease_name(device: str) -> str | None:
-    """Return the lease folder name of a GPU device, or ``None`` for non-GPU devices.
-
-    Args:
-        device: PyTorch device string such as ``mps``, ``cuda``, ``cuda:1``, or ``cpu``.
-    """
-    if device == "mps":
-        return "mps"
-    if device.startswith("cuda"):
-        return f"cuda{device.partition(':')[2] or 0}"
-    return None
-
-
 def take_lease(device: str) -> None:
     """Record that this process uses the GPU ``device``, until it stops.
 
     Args:
         device: PyTorch device string to lease when it refers to a GPU.
+
+    Examples:
+        >>> take_lease("cpu")  # only a GPU has a lease
     """
     name = lease_name(device)
     if name is None:
@@ -262,13 +221,28 @@ def note_choice(text: str) -> None:
 
     Args:
         text: Human-readable summary of the device selection decision.
+
+    Examples:
+        >>> note_choice("--device cpu")
+        >>> choice()
+        '--device cpu'
+        >>> forget()
     """
     global _choice
     _choice = text
 
 
 def choice() -> str | None:
-    """How this process chose its device, or None if nothing chose it (e.g., in a test)."""
+    """How this process chose its device, or None if nothing chose it (e.g., in a test).
+
+    Returns:
+        The text, or ``None``.
+
+    Examples:
+        >>> forget()
+        >>> choice() is None
+        True
+    """
     return _choice
 
 
@@ -278,13 +252,28 @@ _forced_ane = False
 
 
 def force_ane() -> None:
-    """Run scans on the ANE whatever the plan says (``--device ane``)."""
+    """Run scans on the ANE whatever the plan says (``--device ane``).
+
+    Examples:
+        >>> force_ane()
+        >>> scans_on_ane()
+        True
+        >>> forget()
+    """
     global _forced_ane
     _forced_ane = True
 
 
 def cpu_load_percent() -> float:
-    """The 1-minute load average, as a percentage of the CPU's cores."""
+    """The 1-minute load average, as a percentage of the CPU's cores.
+
+    Returns:
+        The percentage. It can be more than 100.
+
+    Examples:
+        >>> cpu_load_percent() >= 0
+        True
+    """
     return 100.0 * os.getloadavg()[0] / (os.cpu_count() or 1)
 
 
@@ -293,6 +282,15 @@ def streamed_scans_skip_ane() -> str | None:
 
     The CPU's scan of a streamed model is faster than the ANE's when the CPU is free.
     ``--device ane`` keeps the ANE.
+
+    Returns:
+        The reason, or ``None``.
+
+    Examples:
+        >>> force_ane()
+        >>> streamed_scans_skip_ane() is None
+        True
+        >>> forget()
     """
     if _forced_ane:
         return None
@@ -303,12 +301,30 @@ def streamed_scans_skip_ane() -> str | None:
 
 
 def scans_on_ane() -> bool:
-    """True if scans should run on the ANE: ``--device ane``, or the plan's choice."""
+    """True if scans should run on the ANE: ``--device ane``, or the plan's choice.
+
+    Returns:
+        Whether they should.
+
+    Examples:
+        >>> forget()
+        >>> scans_on_ane()  # nothing planned yet
+        False
+    """
     return _forced_ane or (_planned is not None and _planned.scan == "ane")
 
 
 def notice() -> str | None:
-    """At the first call only: why the plan did not use a busy GPU. Else None."""
+    """At the first call only: why the plan did not use a busy GPU. Else None.
+
+    Returns:
+        The notice, or ``None``.
+
+    Examples:
+        >>> forget()
+        >>> notice() is None  # nothing planned yet
+        True
+    """
     global _noticed
     if _noticed or _planned is None or not _planned.fallback:
         return None
@@ -321,7 +337,11 @@ def notice() -> str | None:
 
 
 def planned() -> DevicePlan:
-    """This process's plan, made at the first call."""
+    """This process's plan, made at the first call.
+
+    Returns:
+        The plan.
+    """
     global _planned
     if _planned is None:
         import torch
@@ -352,22 +372,28 @@ def replan() -> None:
 
 
 def ane_possible() -> bool:
-    """True if this machine can run Core ML models on the ANE: a Mac with coremltools."""
+    """True if this machine can run Core ML models on the ANE: a Mac with coremltools.
+
+    Returns:
+        Whether it can.
+    """
     from openinterpretability.harness.ane import convert
 
     return platform.system() == "Darwin" and platform.machine() == "arm64" and convert.available()
 
 
 def forget() -> None:
-    """Make the next :func:`planned` plan again (for tests)."""
+    """Make the next :func:`planned` plan again (for tests).
+
+    Examples:
+        >>> force_ane()
+        >>> forget()
+        >>> scans_on_ane()
+        False
+    """
     global _planned, _noticed, _forced_ane, _start_checked, _choice
     _planned, _noticed, _forced_ane, _start_checked, _choice = None, False, False, False, None
     _used.clear()
-
-
-def forced() -> str | None:
-    """The device that a retry after a GPU failure set, or None."""
-    return os.environ.get(FORCE_ENV) or None
 
 
 def gpu_failed(exc: BaseException) -> str | None:
@@ -378,6 +404,14 @@ def gpu_failed(exc: BaseException) -> str | None:
 
     Args:
         exc: Top-level exception raised by the command.
+
+    Returns:
+        The GPU's label, or ``None``.
+
+    Examples:
+        >>> forget()
+        >>> gpu_failed(RuntimeError("MPS backend failed")) is None  # no model ran on a GPU here
+        True
     """
     if forced():
         return None
@@ -391,29 +425,6 @@ def gpu_failed(exc: BaseException) -> str | None:
                 return found.upper()
         exc = exc.__cause__ or exc.__context__
     return None
-
-
-def batch_scale() -> int:
-    """How much smaller batches are in this process: 1, or more after a GPU ran out of memory."""
-    try:
-        return max(1, int(os.environ.get(BATCH_SCALE_ENV) or 1))
-    except ValueError:
-        return 1
-
-
-def out_of_memory(exc: BaseException) -> bool:
-    """Return whether an exception in ``exc``'s chain reports an out-of-memory error.
-
-    Args:
-        exc: Top-level exception whose cause and context chain to inspect.
-    """
-    seen: set[int] = set()
-    while exc is not None and id(exc) not in seen:
-        seen.add(id(exc))
-        if isinstance(exc, MemoryError) or "out of memory" in str(exc).lower():
-            return True
-        exc = exc.__cause__ or exc.__context__
-    return False
 
 
 def retry(exc: BaseException, gpu: str) -> None:
@@ -456,6 +467,9 @@ def mps_stuck() -> str | None:
     (docs/analyses/device-contention.md). So a first small operation runs on a
     background thread. The process waits for it at most ``$OPENINTERPRETABILITY_MPS_START_SECONDS``
     (default :data:`DEFAULT_START_SECONDS`). The check runs once in a process.
+
+    Returns:
+        The reason, or ``None``.
     """
     global _start_checked
     if _start_checked is False:

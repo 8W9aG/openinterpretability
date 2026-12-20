@@ -4,7 +4,7 @@
 
 **Mismatch.** None found. Our reference gives the seven authors, 2025 and ICLR 2025, as the arXiv listing does. We didn't check the ICLR page itself.
 
-**Status.** Planned. `papers/neuron-development` reads one training run of pythia-70m, and names the PolyPythias runs of that model as a next step. #5713 holds that work.
+**Status.** Used. `papers/neuron-development` reads the seed-1 run of pythia-70m beside the original run, in its section *A second training run* (#5713). #14878 holds the other seeds and more seed-1 poles.
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the abstract page and the HTML of version 2 for this page's author, a model (Claude Opus 5.5). In five fetches it had Sections 1 to 7 and Appendices B, C and E in the source's own words. It saw the figure captions but not the figures. The values in Tables 2 and 3 came through the HTML garbled, so this page uses only the numbers that the text gives.
 
@@ -42,6 +42,6 @@
 - **"Its neurons are not the same units" is our own step.** `papers/neuron-development` says that a second run needs its own audited poles. The source doesn't study neurons, so it neither supports nor contradicts this. It follows from the change of initialisation. [`universal-neurons.md`](universal-neurons.md) and [`convergent-learning.md`](convergent-learning.md) review how far neurons match across seeds.
 - **The seed-0 run is the same run we read.** The fifty runs count the original Pythia run as seed 0. So the registry's `EleutherAI/pythia-70m` is one of ten runs at its size, and its histories can now be compared with nine others.
 - **pythia-70m isn't an outlier size.** The only outlier runs are at 410M. Our reading: the 70M runs make a fair comparison set for the one-run limit in `papers/neuron-development`.
-- **Follow-up.** #5713 would repeat the neuron-development measures on the nine other pythia-70m runs. Each run would need its own audited poles first.
+- **Follow-up.** #5713 repeated the neuron-development measures on seed 1, with its own audited poles. #14878 would do the same for seeds 2 to 9, and audit more seed-1 poles.
 - **No question for the maintainer.**
 - **Related pages.** [`pythia.md`](pythia.md) reviews the original suite, and [`the-pile.md`](the-pile.md) its data.

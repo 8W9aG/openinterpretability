@@ -10,20 +10,27 @@ import json
 import sys
 from pathlib import Path
 
+import figures_below_line
+import figures_compressed_sensing
 import figures_concept_space
+import figures_condition_null
 import figures_conformal
 import figures_copy_first_unit
 import figures_copy_heads
 import figures_count_tiles
 import figures_coverage_planner
+import figures_days_development
 import figures_default_on
 import figures_default_on_decoding
 import figures_depth
 import figures_development
 import figures_development_late
+import figures_development_seeds
 import figures_dormant
 import figures_explanation_fixes
 import figures_fisher_keep
+import figures_fixed_answer
+import figures_gradient_routing
 import figures_granger
 import figures_instruct_difference
 import figures_lora_units
@@ -41,6 +48,7 @@ import figures_spd_input
 import figures_syntax
 import figures_template_tuning
 import figures_token_set
+import figures_toy_superposition
 import figures_traffic_map
 import figures_transfer
 import figures_unseen_types
@@ -112,16 +120,27 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "decoding.svg": figures_default_on_decoding.decoding(poles),
             "ridges.svg": figures_depth.ridges(poles, dip),
         },
-        "shared-concept-space": figures_concept_space.build(_rows("shared-concept-space")),
+        "shared-concept-space": figures_concept_space.build(
+            _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
+        ),
         "copy-first-unit": figures_copy_first_unit.build(
-            [r for r in _rows("copy-first-unit") if "prompt" in r]
+            [r for r in _rows("copy-first-unit") if "prompt" in r],
+            _rows("copy-first-unit", "sizes.jsonl"),
         ),
         "copy-head-attention": figures_copy_heads.build(
             [r for r in _rows("copy-head-attention") if "prompt" in r]
         ),
         "count-tiles": figures_count_tiles.build(_rows("count-tiles")),
+        "days-development": figures_days_development.build(_rows("days-development")),
         "coverage-planner": figures_coverage_planner.build(_rows("coverage-planner")),
-        "conformal-line": figures_conformal.build(_rows("conformal-line")),
+        "compressed-sensing-units": figures_compressed_sensing.build(
+            _rows("compressed-sensing-units")
+        ),
+        "conformal-line": figures_conformal.build(
+            _rows("conformal-line"),
+            _rows("conformal-line", "uncovered.jsonl"),
+            _rows("conformal-line", "results-by-document.jsonl"),
+        ),
         "instruct-difference": figures_instruct_difference.build(_rows("instruct-difference")),
         "neuron-development": {
             **figures_development.build(_rows("neuron-development")),
@@ -131,11 +150,23 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "late.svg": figures_development_late.figure(
                 _rows("neuron-development", "results.late.jsonl")
             ),
+            "seeds.svg": figures_development_seeds.figure(
+                _rows("neuron-development"), _rows("neuron-development", "results.seed1.jsonl")
+            ),
         },
         "explanation-guided-fixes": figures_explanation_fixes.build(
             _rows("explanation-guided-fixes")
+        )
+        | figures_fixed_answer.build(_rows("explanation-guided-fixes")),
+        "below-the-line": figures_below_line.build(_rows("below-the-line")),
+        "fisher-keep": figures_fisher_keep.build(
+            _rows("fisher-keep"),
+            _rows("fisher-keep", "pole-effects.jsonl"),
+            _rows("fisher-keep", "results.replication.jsonl"),
         ),
-        "fisher-keep": figures_fisher_keep.build(_rows("fisher-keep")),
+        "gradient-routing-control": figures_gradient_routing.build(
+            _rows("gradient-routing-control")
+        ),
         "granger-development": figures_granger.build(
             _rows("granger-development"), _rows("granger-development", "results.series.jsonl")
         ),
@@ -146,6 +177,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
         "nf4-keep": figures_nf4_keep.build(_rows("nf4-keep")),
+        "patching-condition-null": figures_condition_null.build(_rows("patching-condition-null")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),
         "random-change-keep": figures_random_change_keep.build(_rows("random-change-keep")),
         "rome-keep": figures_rome_keep.build(_rows("rome-keep")),
@@ -158,8 +190,17 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             _other_models("syntax-positive-controls"),
             _rows("syntax-positive-controls", "results.followups.jsonl"),
         ),
-        "template-or-tuning": figures_template_tuning.build(_rows("template-or-tuning")),
+        "template-or-tuning": figures_template_tuning.build(
+            _rows("template-or-tuning"),
+            [
+                (size, _rows("template-or-tuning", f"extension-{size.lower()}.jsonl"))
+                for size in ("0.5B", "1.5B")
+            ],  # fmt: skip
+        ),
         "token-set-ceiling": figures_token_set.build(_rows("token-set-ceiling")),
+        "toy-superposition-finders": figures_toy_superposition.build(
+            _rows("toy-superposition-finders")
+        ),
         "traffic-map": figures_traffic_map.build(_rows("traffic-map")),
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
         "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),

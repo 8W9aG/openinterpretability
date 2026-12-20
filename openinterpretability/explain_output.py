@@ -108,6 +108,9 @@ def reached(share: float, target: float, coverage: dict, ran=None) -> str:
         coverage: Prompt coverage measurements with ``coverage`` and ``random`` keys.
         ran: Optional run summary carrying ``share_before``, or ``None``.
 
+    Returns:
+        The formatted closing summary line for ``explain``.
+
     Examples:
         >>> reached(0.25, 0.8, {"coverage": 0.5, "random": 0.1})[:46]
         'Reached: prompt coverage 50.0%, target 80%, ag'

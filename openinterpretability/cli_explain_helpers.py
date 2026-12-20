@@ -122,9 +122,10 @@ def _narrate(result, coverage, planned, model: str | None, answer: dict | None =
 def _keep(record, home: Path, land: bool) -> None:
     """Land ``record`` as its own PR, or with ``--no-land`` write it under ``home`` (#4475).
 
-    The record is written under ``home`` before it lands, so a landing that fails loses
-    nothing, the narration included (#5965). Once it lands, the copy goes, so a pull of the
-    merged PR meets no untracked file.
+    The record pins the commit that is checked out at ``home`` (#13678). The record is
+    written under ``home`` before it lands, so a landing that fails loses nothing, the
+    narration included (#5965). Once it lands, the copy goes, so a pull of the merged PR
+    meets no untracked file.
 
     Args:
         record: Explanation record to save locally and optionally land as a PR.
@@ -133,7 +134,11 @@ def _keep(record, home: Path, land: bool) -> None:
     """
     from openinterpretability.experiment_loop import LoopError
     from openinterpretability.explain_land import land_record, write_local
+    from openinterpretability.explanation_registry import registry_commit
 
+    if record.inputs is not None:  # pin the registry it read, for reproduce (#13678)
+        pinned = record.inputs.model_copy(update={"registry_commit": registry_commit(home)})
+        record = record.model_copy(update={"inputs": pinned})
     path = write_local(record, home)
     if not land:
         click.echo(f"Explanation → {path}")

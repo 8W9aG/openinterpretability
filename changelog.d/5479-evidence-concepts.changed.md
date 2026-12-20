@@ -1,0 +1,1 @@
+- Each public function of `evidence_branch`, `concepts` and `crossref` has a doctest, or an exemption with a reason, and its `Returns:` and `Raises:` sections. The preset table of `concepts` moves to `concept_presets`, and the row models of `crossref` move to `alignment_rows`. The old modules still export the names (#5479).

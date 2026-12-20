@@ -19,7 +19,9 @@ def test_running_the_module_prints_the_reproducible_prefixes():
         [sys.executable, str(ROOT / "openinterpretability/core/record_kinds.py")],
         capture_output=True, text=True, check=True,
     ).stdout  # fmt: skip
-    assert out.split() == list(REPRODUCIBLE) == ["wiki/experiments/", "wiki/explanations/"]
+    assert out.split() == list(REPRODUCIBLE) == [
+        "wiki/experiments/", "wiki/circuits/", "wiki/explanations/", "wiki/fixes/"
+    ]  # fmt: skip
 
 
 def test_the_workflows_read_the_list_not_their_own():
@@ -47,7 +49,8 @@ def test_every_wiki_record_kind_is_listed_and_documented():
     assert not reproducible("wiki/experiments/m/README.md")
     assert reproducible("wiki/explanations/m/abc/1.json")  # since #4793
     assert not reproducible("wiki/explanations/m/abc/1.md")
-    assert not reproducible("wiki/circuits/m/abc/1.json")
+    assert reproducible("wiki/circuits/m/abc/1.json")  # since #4314
+    assert not reproducible("wiki/circuits/m/abc/1.md")
 
 
 def test_the_module_run_as_a_script_in_this_process_prints_the_prefixes(capsys):
@@ -66,6 +69,9 @@ def test_record_model_slug_extracts_directory_for_reproducible_records():
         "Qwen--Qwen2.5-3B"
     )
     assert record_model_slug("wiki/experiments/m/1.json") == "m"
+    assert record_model_slug("wiki/fixes/EleutherAI--pythia-70m/abc/1.json") == (
+        "EleutherAI--pythia-70m"
+    )
     assert (
         record_model_slug(
             "/work/experiments/repo/wiki/explanations/openai-community--gpt2/a/1.json"
@@ -75,4 +81,5 @@ def test_record_model_slug_extracts_directory_for_reproducible_records():
     assert record_model_slug("wiki/experiments/stray.json") is None
     assert record_model_slug("wiki/other/experiments") is None
     assert record_model_slug("r.json") is None
-    assert record_model_slug("wiki/circuits/m/a/1.json") is None
+    assert record_model_slug("wiki/circuits/m/a/1.json") == "m"  # since #4314
+    assert record_model_slug("wiki/answers/m/a/1.json") is None

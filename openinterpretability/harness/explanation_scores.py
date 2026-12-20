@@ -10,64 +10,32 @@ from __future__ import annotations
 
 import bisect
 import random
-from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Sequence
+from dataclasses import replace
 
 import torch
 
 from openinterpretability.core.explanation import (
     ControlScore,
     ExplanationScores,
-    JudgeScore,
     ScoredWindow,
 )
+from openinterpretability.harness.heldout_windows import (  # noqa: F401  (re-exported)
+    HeldOutSample,
+    Window,
+    placed,
+)
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.importance_sampling import draw_inactive
+from openinterpretability.harness.judge_scores import (  # noqa: F401  (re-exported)
+    auroc,
+    judge_score,
+    probability_auroc,
+)
+from openinterpretability.harness.rule_baseline import explanation_free_baseline
 from openinterpretability.harness.units import Unit
 
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-
-
-@dataclass(frozen=True)
-class Window:
-    """One held-out window: its text, tokens, strengths and marked tokens."""
-
-    text: str
-    tokens: list[str]
-    activations: list[float]
-    highlighted: tuple[int, ...] = ()
-    start: int = 0  # 1 for a unit with a first-token floor (protocol 0.8)
-
-    @property
-    def peak(self) -> float:
-        """Over the measured tokens."""
-        return max(self.activations[self.start :], default=0.0)
-
-    def hot(self, threshold: float) -> list[int]:
-        """Return measured token positions at or above ``threshold``.
-
-        Args:
-            threshold: Activation floor at or above which a token counts as active.
-        """
-        return [i for i, a in enumerate(self.activations) if i >= self.start and a >= threshold]
-
-    def cold(self, threshold: float) -> list[int]:
-        """Return measured token positions below ``threshold``.
-
-        Args:
-            threshold: Activation ceiling below which a token counts as inactive.
-        """
-        return [i for i, a in enumerate(self.activations) if i >= self.start and a < threshold]
-
-
-@dataclass(frozen=True)
-class HeldOutSample:
-    """The detection and fuzzing windows, and how many windows they were drawn from."""
-
-    detection: list[Window]
-    fuzzing: list[Window]
-    quantile_edges: list[float]
-    candidate_windows: int
-    active_windows: int
 
 
 def cut_windows(runner: NeuronHookRunner, texts: Sequence[str], window_tokens: int) -> list[str]:
@@ -79,6 +47,17 @@ def cut_windows(runner: NeuronHookRunner, texts: Sequence[str], window_tokens: i
         runner: Hook runner providing the tokenizer.
         texts: Source documents to slice into fixed-length token windows.
         window_tokens: Number of tokens in each window.
+
+    Returns:
+        The windows' texts.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tokenizer = SimpleNamespace(
+        ...     encode=lambda text, add_special_tokens: list(text), decode="".join
+        ... )
+        >>> cut_windows(SimpleNamespace(tokenizer=tokenizer), ["abcdefghi"], window_tokens=4)
+        ['abcd', 'efgh']
     """
     tok = runner.tokenizer
     pieces = []
@@ -109,6 +88,9 @@ def measure_windows(
         texts: Window texts to run independently through the model.
         unit: Audited unit whose per-token activation strengths to record.
         batch_size: Number of windows scored in one forward pass.
+
+    Returns:
+        One window for each text.
     """
     windows = []
     for start in range(0, len(texts), batch_size):
@@ -134,29 +116,6 @@ def measure_windows(
 DECOYS = "matched-shape"
 
 
-def placed(rng: random.Random, shape: Sequence[int], free: Sequence[int]) -> list[int]:
-    """Move ``shape``'s offsets to a random position where every mark lands in ``free``.
-
-    A decoy that copies the real marks' count and spacing gives a judge no cue from them
-    ("Scoring Explanations Without Reading Them", arXiv 2610.37676). If the shape fits
-    nowhere, it falls back to as many marks drawn at random from ``free``.
-
-    Args:
-        rng: Random generator used to pick the shifted start position or fallback marks.
-        shape: Token indices defining the count and relative spacing to preserve.
-        free: Allowed candidate token indices where decoy marks may land.
-    """
-    if not shape:
-        return []
-    offsets = [i - shape[0] for i in sorted(shape)]
-    allowed = set(free)
-    starts = [s for s in sorted(allowed) if all(s + o in allowed for o in offsets)]
-    if starts:
-        start = rng.choice(starts)
-        return [start + o for o in offsets]
-    return rng.sample(list(free), min(len(free), len(shape)))
-
-
 def sample_heldout(
     runner: NeuronHookRunner,
     texts: Sequence[str],
@@ -169,6 +128,8 @@ def sample_heldout(
     max_windows: int = 4000,
     quantiles: int = 5,
     per_quantile: int = 5,
+    inactive_proxy: Callable[[Sequence[str]], Sequence[float]] | None = None,
+    inactive_sampling: str = "uniform",
 ) -> HeldOutSample:
     """Draw detection and fuzzing windows from ``texts`` containing no ``exclude``.
 
@@ -181,6 +142,10 @@ def sample_heldout(
     each marked in the shape of a random active window's tokens. With no active window at all,
     detection gets ``quantiles × per_quantile`` inactive ones and fuzzing none.
 
+    With ``inactive_proxy``, detection's inactive windows come from an importance draw and
+    carry their weights (#3595). The aim is to show the judge more windows that the
+    explanation can wrongly call active. Fuzzing's inactive windows stay uniform.
+
     Args:
         runner: Hook runner holding the target model and tokenizer.
         texts: Corpus documents to cut into held-out candidate windows.
@@ -192,6 +157,15 @@ def sample_heldout(
         max_windows: Maximum number of shuffled candidate windows to measure.
         quantiles: Number of equal-count peak-activation bins for stratified sampling.
         per_quantile: Target number of active windows per quantile for each task.
+        inactive_proxy: Scores window texts for the explanation, or ``None`` to draw
+            detection's inactive windows uniformly.
+        inactive_sampling: The label recorded for the draw of the inactive windows.
+
+    Returns:
+        The windows of both tasks.
+
+    Raises:
+        ValueError: Every text holds an ``exclude``.
     """
     rng = random.Random(seed)
     # A top example may be a window of a longer document: leave out the whole document.
@@ -204,34 +178,33 @@ def sample_heldout(
     if not measured:
         raise ValueError("no held-out windows: every corpus snippet is a top example")
     if not active:  # the explanation can still be scored on false positives
-        drawn = rng.sample(inactive, min(len(inactive), quantiles * per_quantile))
-        return HeldOutSample(drawn, [], [], len(measured), 0)
+        drawn = draw_inactive(rng, inactive, quantiles * per_quantile, inactive_proxy)
+        return HeldOutSample(drawn, [], [], len(measured), 0, inactive_sampling)
     n = len(active)
     bins = [active[i * n // quantiles : (i + 1) * n // quantiles] for i in range(quantiles)]
     edges = [b[0].peak for b in bins[1:] if b]
-
     detect_active, fuzz_active = [], []
     for members in bins:
         drawn = rng.sample(members, min(len(members), 2 * per_quantile))
         half = (len(drawn) + 1) // 2
         detect_active += drawn[:half]
         fuzz_active += drawn[half:]
-    detection = detect_active + rng.sample(inactive, min(len(inactive), len(detect_active)))
-
+    detection = detect_active + draw_inactive(rng, inactive, len(detect_active), inactive_proxy)
+    chosen = {w.text for w in detection}
     fuzzing = []
     shapes = [w.hot(threshold) for w in fuzz_active]
     for n, w in enumerate(fuzz_active):
         hot, cold = w.hot(threshold), w.cold(threshold)
         marks = hot if n % 2 == 0 or len(cold) < len(hot) else placed(rng, hot, cold)
         fuzzing.append(replace(w, highlighted=tuple(sorted(marks))))
-    rest = [w for w in inactive if w not in detection]
+    rest = [w for w in inactive if w.text not in chosen]
     for w in rng.sample(rest, min(len(rest), len(fuzz_active) // 2)):
         cold = list(range(w.start, len(w.tokens)))
         marks = placed(rng, rng.choice(shapes), cold)
         fuzzing.append(replace(w, highlighted=tuple(sorted(marks))))
     rng.shuffle(detection)
     rng.shuffle(fuzzing)
-    return HeldOutSample(detection, fuzzing, edges, len(measured), len(active))
+    return HeldOutSample(detection, fuzzing, edges, len(measured), len(active), inactive_sampling)
 
 
 def label_windows(
@@ -242,6 +215,8 @@ def label_windows(
     fuzzing: bool,
     judged: Sequence[bool | None] | None = None,
     similarities: Sequence[float | None] | None = None,
+    weights: Sequence[float | None] | None = None,
+    probabilities: Sequence[float | None] | None = None,
 ) -> list[ScoredWindow]:
     """Label each window as the judge should answer it, attaching answers if given.
 
@@ -252,6 +227,17 @@ def label_windows(
         fuzzing: Whether labels test exact highlight matches rather than window activity.
         judged: Optional judge decisions aligned with ``windows``.
         similarities: Optional embedding similarities aligned with ``windows``.
+        weights: Optional importance weights aligned with ``windows``.
+        probabilities: Optional judge probabilities aligned with ``windows``.
+
+    Returns:
+        The labelled windows, in the same order.
+
+    Examples:
+        >>> window = Window("a cat", ["a", " cat"], [0.1, 2.0])
+        >>> [scored] = label_windows([window], 0.5, edges=[1.0], fuzzing=False, judged=[True])
+        >>> scored.label, scored.quantile, scored.judged
+        (True, 1, True)
     """
     out = []
     for n, w in enumerate(windows):
@@ -267,109 +253,11 @@ def label_windows(
                 label=label,
                 judged=judged[n] if judged is not None else None,
                 similarity=similarities[n] if similarities is not None else None,
+                weight=weights[n] if weights is not None else None,
+                probability=probabilities[n] if probabilities is not None else None,
             )
         )
     return out
-
-
-def judge_score(windows: Sequence[ScoredWindow], quantiles: int) -> JudgeScore | None:
-    """Return balanced accuracy of the judge's answers, or ``None`` if nothing was judged.
-
-    Args:
-        windows: Labeled windows carrying optional judge predictions.
-        quantiles: Number of activation quantiles for per-quantile recall breakdown.
-    """
-    judged = [w for w in windows if w.judged is not None]
-    pos = [w.judged for w in judged if w.label]
-    neg = [w.judged for w in judged if not w.label]
-    if not judged:
-        return None
-    tpr = sum(pos) / len(pos) if pos else None
-    fpr = sum(neg) / len(neg) if neg else None
-    rates = [r for r in (tpr, None if fpr is None else 1 - fpr) if r is not None]
-    by_q: list[float | None] = []
-    for q in range(quantiles):
-        hits = [w.judged for w in judged if w.label and w.quantile == q]
-        by_q.append(sum(hits) / len(hits) if hits else None)
-    return JudgeScore(
-        balanced_accuracy=sum(rates) / len(rates),
-        true_positive_rate=tpr,
-        false_positive_rate=fpr,
-        recall_by_quantile=by_q,
-    )
-
-
-def auroc(scores: Sequence[float], labels: Sequence[bool]) -> float | None:
-    """Return the Mann–Whitney U area under the ROC curve, or ``None`` with one class.
-
-    Ties count half.
-
-    Args:
-        scores: Continuous predictor values aligned with ``labels``.
-        labels: Ground-truth binary labels.
-    """
-    pos = [s for s, y in zip(scores, labels, strict=True) if y]
-    neg = [s for s, y in zip(scores, labels, strict=True) if not y]
-    if not pos or not neg:
-        return None
-    wins = sum((p > n) + 0.5 * (p == n) for p in pos for n in neg)
-    return wins / (len(pos) * len(neg))
-
-
-def _balanced(pairs: Sequence[tuple[bool, bool]]) -> float | None:
-    """Return balanced accuracy of ``(predicted, label)`` pairs, or ``None`` with one class.
-
-    Args:
-        pairs: Sequence of ``(predicted, label)`` boolean pairs.
-    """
-    pos = [p for p, y in pairs if y]
-    neg = [not p for p, y in pairs if not y]
-    if not pos or not neg:
-        return None
-    return (sum(pos) / len(pos) + sum(neg) / len(neg)) / 2
-
-
-def _contiguous(marks: Sequence[int]) -> bool:
-    """Return whether the marked tokens form one unbroken run.
-
-    Args:
-        marks: Highlighted token positions within a window.
-    """
-    return bool(marks) and max(marks) - min(marks) + 1 == len(marks)
-
-
-def _best_cut(values: Sequence[float], labels: Sequence[bool]) -> float | None:
-    """Return the highest balanced accuracy of ``value >= cut`` across all observed cuts.
-
-    Args:
-        values: Numeric feature values for each window.
-        labels: Ground-truth binary labels aligned with ``values``.
-    """
-    scores = [
-        _balanced([(v >= c, y) for v, y in zip(values, labels, strict=True)]) for c in set(values)
-    ]
-    return max((s for s in scores if s is not None), default=None)
-
-
-def explanation_free_baseline(detection, fuzzing) -> dict[str, float]:
-    """Return explanation-free rules' balanced accuracy on scored windows (arXiv 2610.37676).
-
-    Each cut is chosen on the same windows, so each number is an upper bound.
-
-    Args:
-        detection: Labeled detection windows.
-        fuzzing: Labeled fuzzing windows.
-    """
-    out = {
-        "detection_length": _best_cut(
-            [len(w.tokens) for w in detection], [w.label for w in detection]
-        ),
-        "fuzzing_contiguous": _balanced([(_contiguous(w.highlighted), w.label) for w in fuzzing]),
-        "fuzzing_count": _best_cut(
-            [len(w.highlighted) for w in fuzzing], [w.label for w in fuzzing]
-        ),
-    }
-    return {k: round(v, 6) for k, v in out.items() if v is not None}
 
 
 def finalize_scores(scores: ExplanationScores) -> ExplanationScores:
@@ -377,6 +265,9 @@ def finalize_scores(scores: ExplanationScores) -> ExplanationScores:
 
     Args:
         scores: Explanation-score record whose stored windows to summarize.
+
+    Returns:
+        A copy with the summary scores.
     """
     det = scores.detection_windows
     sims = [w.similarity for w in det]
@@ -428,6 +319,9 @@ def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
         scores: Stored explanation-score record to re-measure.
         runner: Hook runner holding the model under reproduction.
         unit: Audited unit whose per-token activations to re-measure.
+
+    Returns:
+        A copy with the new windows and scores.
     """
 
     def redo(windows: Sequence[ScoredWindow], fuzzing: bool) -> list[ScoredWindow]:
@@ -438,7 +332,7 @@ def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
             fuzzing: Whether labels check highlighted tokens rather than peak activity.
         """
         fresh = measure_windows(runner, [w.text for w in windows], unit)
-        pairs = zip(fresh, windows, strict=True)
+        pairs = zip(fresh, windows, strict=True)  # pragma: no mutate, equivalent: one per text
         # Preserve stored highlights so fuzzing labels check the exact marks the judge saw.
         fresh = [replace(f, highlighted=tuple(w.highlighted)) for f, w in pairs]
         return label_windows(
@@ -448,12 +342,16 @@ def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
             fuzzing=fuzzing,
             judged=[w.judged for w in windows],
             similarities=[w.similarity for w in windows],
+            weights=[w.weight for w in windows],
+            probabilities=[w.probability for w in windows],
         )
 
+    # None for False is falsy too.
+    detection = redo(scores.detection_windows, False)  # pragma: no mutate, equivalent
     return finalize_scores(
         scores.model_copy(
             update={
-                "detection_windows": redo(scores.detection_windows, False),
+                "detection_windows": detection,
                 "fuzzing_windows": redo(scores.fuzzing_windows, True),
             }
         )
@@ -467,6 +365,9 @@ def embedding_similarities(model_name: str, query: str, texts: Sequence[str]) ->
         model_name: Hugging Face repository id of the sentence encoder.
         query: Explanation text to compare against each window.
         texts: Window texts to score against ``query``.
+
+    Returns:
+        One cosine for each text.
     """
     emb = embed(model_name, [query, *texts])
     return [round(float(v), 6) for v in emb[1:] @ emb[0]]

@@ -21,6 +21,13 @@ from openinterpretability.core.causal import (  # noqa: F401  (re-exported)
     CausalTarget,
     PatchEffect,
 )
+from openinterpretability.core.claim_tests import (  # noqa: F401  (re-exported)
+    AdversarialTestResult,
+    CounterfactualPair,
+    LookaheadProfile,
+    ProbeKind,
+    ReviewMetrics,
+)
 from openinterpretability.core.confounds import (  # noqa: F401  (re-exported)
     ConfoundProfile,
     LabelConfound,
@@ -70,11 +77,11 @@ from openinterpretability.core.self_check import (  # noqa: F401  (re-exported)
 from openinterpretability.core.specificity import WordnetSpecificity, WordStrength  # noqa: F401
 from openinterpretability.core.steering import OutputEffect, SteeringSamples
 from openinterpretability.core.strict import StrictModel, UnitFloat
+from openinterpretability.core.token_change import TokenChange
 from openinterpretability.core.vocabulary_lens import VocabularyLens
 from openinterpretability.core.wiring import Wiring, WiringEdge  # noqa: F401  (re-exported)
 
 VerdictStatus = Literal["VERIFIED", "REJECTED", "NEEDS_REVISION"]
-ProbeKind = Literal["hard_negative", "positive_holdout", "counterfactual", "lookahead_consistency"]
 SelectionMethod = Literal["random", "attribution", "manual"]
 ClaimKind = Literal["detector", "inverse"]  # inverse: when a default-on pole goes quiet (#4951)
 
@@ -107,35 +114,6 @@ Contributor = Annotated[
         "never an email. None: not recorded.",
     ),
 ]
-
-
-class CounterfactualPair(StrictModel):
-    """A minimal pair predicted to change the neuron's pole activation.
-
-    A delta is ``strength(base) - strength(counterfactual)``, divided by the neuron's
-    maximum observed activation. So ``1.0`` means that the base prompt fully activates
-    the pole, and the counterfactual does not activate it at all.
-    """
-
-    base_prompt: str = Field(min_length=1)
-    counterfactual_prompt: str = Field(min_length=1)
-    expected_delta: float
-    observed_delta: float | None = None
-
-    @model_validator(mode="after")
-    def _prompts_differ(self) -> CounterfactualPair:
-        """Reject a pair whose base and counterfactual prompts are identical."""
-        if self.base_prompt == self.counterfactual_prompt:
-            raise ValueError("base_prompt and counterfactual_prompt must differ")
-        return self
-
-
-class LookaheadProfile(StrictModel):
-    """Whether the neuron prepares specific upcoming tokens rather than reacting to past ones."""
-
-    is_lookahead: bool
-    target_upcoming_tokens: list[str] = Field(default_factory=list)
-    kl_divergence: float = Field(ge=0.0)
 
 
 class ExperimentProvenance(StrictModel):
@@ -202,6 +180,7 @@ class ScanEvidence(StrictModel):
     # proposer prompt reads them, so a submission does not keep them.
     weak_band_examples: list[ActivatingExample] = Field(default_factory=list)
     near_misses: NearMisses | None = None  # near the top examples (#9208), for the prompt too
+    token_change: TokenChange | None = None  # --token-change (#7334), for the prompt only
     activation_histogram: Histogram | None = None
     first_token_floor: bool | None = None  # v0.8, see NeuronAuditSubmission
     provenance: ExperimentProvenance | None = None
@@ -319,24 +298,6 @@ class NeuronAuditSubmission(StrictModel):
         return require_unit_profile(self)
 
 
-class AdversarialTestResult(StrictModel):
-    """The outcome of one reviewer probe, measured on the model; the reviewer never sees it."""
-
-    kind: ProbeKind
-    prompt: str
-    passed: bool
-    expected_active: bool | None = None
-    activation: float | None = None
-    expected_delta: float | None = None
-    observed_delta: float | None = None
-    detail: str = ""
-    # v0.8: False for a one-token prompt to a unit with a first-token floor, which is not
-    # measured at the first token. It is recorded but counts in no metric.
-    measured: bool = True
-    # What each of the submission's rival readings predicts, in their order (#3197).
-    rival_expected_active: list[bool] | None = None
-
-
 class ReviewPolicy(StrictModel):
     """The decision rule a verdict was computed under; docs/PROTOCOL.md quotes its defaults."""
 
@@ -383,31 +344,21 @@ def scan_active_share(submission: NeuronAuditSubmission, policy: ReviewPolicy) -
     Args:
         submission: Submission holding the scan's activation histogram and max activation.
         policy: Review policy supplying the activation threshold fraction.
+
+    Returns:
+        The share, from 0 to 1, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> histogram = Histogram(bin_edges=[0.0, 1.0, 2.0], counts=[3, 1])
+        >>> scan = SimpleNamespace(activation_histogram=histogram, max_activation=4.0)
+        >>> scan_active_share(scan, ReviewPolicy())
+        0.25
     """
     histogram, scale = submission.activation_histogram, submission.max_activation
     if histogram is None or not scale:
         return None
     return histogram.share_at_least(policy.activation_threshold * scale)
-
-
-class ReviewMetrics(StrictModel):
-    """The rates and gates the decision rule computes from the probes (docs/PROTOCOL.md §4)."""
-
-    specificity: UnitFloat | None  # hard negatives correctly inactive
-    sensitivity: UnitFloat | None  # positive holdouts correctly active
-    balanced_accuracy: UnitFloat
-    counterfactual_reproduction: UnitFloat | None
-    lookahead_consistent: bool
-    independent_review: bool
-    gates: dict[str, bool]
-    effective_hard_negatives: int | None = None  # clusters of near-duplicate probes
-    effective_holdouts: int | None = None
-    confound_baseline_accuracy: UnitFloat | None = None  # best trivial baseline, same probes
-    confound_baseline: str | None = None
-    # v0.8: the share of the scan's tokens at or above the "active" line (from its
-    # histogram). Also, whether the measurement left out each text's first token.
-    active_share: UnitFloat | None = None
-    first_token_floor: bool | None = None
 
 
 class VerificationVerdict(StrictModel):
@@ -451,6 +402,26 @@ class AuditRecord(StrictModel):
         Args:
             json_data: Raw JSON bytes or text for an audit record.
             **kwargs: Extra keyword arguments forwarded to Pydantic validation.
+
+        Returns:
+            The record.
+
+        Examples:
+            >>> unit = NeuronIdentifier(model_name="m", layer=0, neuron_idx=7, pole="positive")
+            >>> pair = CounterfactualPair(
+            ...     base_prompt="a cat", counterfactual_prompt="a", expected_delta=1.0
+            ... )
+            >>> submission = NeuronAuditSubmission(
+            ...     identifier=unit,
+            ...     natural_language_explanation="Fires on cats.",
+            ...     activating_tokens=["cat"],
+            ...     counterfactuals=[pair],
+            ...     lookahead=LookaheadProfile(is_lookahead=False, kl_divergence=0.0),
+            ...     submitting_agent_model="opus",
+            ... )
+            >>> text = AuditRecord(submission=submission).model_dump_json()
+            >>> AuditRecord.model_validate_json(text).submission == submission
+            True
         """
         return super().model_validate_json(evidence.resolved_text(json_data), **kwargs)
 
@@ -461,6 +432,14 @@ class AuditRecord(StrictModel):
         Args:
             obj: Mapping or model instance representing an audit record.
             **kwargs: Extra keyword arguments forwarded to Pydantic validation.
+
+        Returns:
+            The record.
+
+        Examples:
+            >>> record = AuditRecord.model_construct(verdict=None)
+            >>> AuditRecord.model_validate(record) is record  # a record is returned as it is
+            True
         """
         text = evidence.resolved_dict_text(obj)
         if text is None:
@@ -469,7 +448,13 @@ class AuditRecord(StrictModel):
 
     @property
     def is_verified(self) -> bool:
-        """True when a verdict exists and its status is VERIFIED."""
+        """True when a verdict exists and its status is VERIFIED.
+
+        Examples:
+            >>> verdict = VerificationVerdict.model_construct(status="VERIFIED")
+            >>> AuditRecord.model_construct(verdict=verdict).is_verified
+            True
+        """
         return self.verdict is not None and self.verdict.status == "VERIFIED"
 
     @property
@@ -478,6 +463,12 @@ class AuditRecord(StrictModel):
 
         That sample is too small for a meaningful max activation, so follow-ups rescan
         the unit instead of reusing the scan.
+
+        Examples:
+            >>> scan = ExperimentProvenance.model_construct(corpus=BUILTIN_CORPUS)
+            >>> submission = NeuronAuditSubmission.model_construct(provenance=scan)
+            >>> AuditRecord.model_construct(submission=submission).scanned_on_builtin_sample
+            True
         """
         provenance = self.submission.provenance
         return provenance is not None and provenance.corpus == BUILTIN_CORPUS
@@ -488,6 +479,12 @@ class AuditRecord(StrictModel):
 
         Self-review is recorded and badged, not gated (§2). It is also true when the
         record calls the review independent but spells one model two ways (``[1m]``).
+
+        Examples:
+            >>> submission = NeuronAuditSubmission.model_construct(submitting_agent_model="opus")
+            >>> verdict = VerificationVerdict.model_construct(reviewer_agent_model="opus")
+            >>> AuditRecord.model_construct(submission=submission, verdict=verdict).self_reviewed
+            True
         """
         if self.verdict is None:
             return False

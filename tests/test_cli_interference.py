@@ -178,3 +178,30 @@ def test_sides_of_a_patch_name_the_patch_and_its_random_floor(tmp_path, monkeypa
         "changed": "patch 0123456789ab",
         "floor:random": "random patch",
     }
+
+
+@pytest.mark.parametrize(
+    ("extra", "measured"), [((), ["a", "b", "c"]), (("--route-sample", "2"), ["b", "c"])]
+)
+def test_route_sample_measures_a_seeded_sample_of_the_explanations(
+    tmp_path, monkeypatch, corpus, extra, measured
+):
+    from types import SimpleNamespace
+
+    from openinterpretability.interference import routes, run
+
+    _loads(monkeypatch, **{MODEL: _runner(0), "other/model": _runner(1)})
+    found = [SimpleNamespace(prompt=p, id="x") for p in "cab"]
+    monkeypatch.setattr(routes, "explanation_records", lambda wiki, model: found)
+    given = []
+    monkeypatch.setattr(run, "run", lambda sides, inputs: given.append(inputs) or
+                        [{"table": "summary"}])  # fmt: skip
+    args = _args(tmp_path, corpus, "--changed", "other/model", *extra)
+    CliRunner().invoke(cli, args, catch_exceptions=False)
+    assert [r.prompt for r in given[0].explanations] == measured
+
+
+def test_route_sample_refuses_a_sample_of_no_routes(tmp_path, corpus):
+    args = _args(tmp_path, corpus, "--changed", "other/model", "--route-sample", "0")
+    result = CliRunner().invoke(cli, args)
+    assert result.exit_code == 2 and "--route-sample" in result.output

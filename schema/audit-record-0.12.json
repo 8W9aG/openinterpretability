@@ -1628,6 +1628,19 @@
      "title": "Fuzzing Windows",
      "type": "array"
     },
+    "inactive_sampling": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "How detection's inactive windows were drawn: 'uniform', or 'importance:<encoder>,gamma=<\u03b3>,T=<T>' with open-interpretability score --importance-sample (#3595). None for scores from before #3595, which were uniform.",
+     "title": "Inactive Sampling"
+    },
     "judge_model": {
      "anyOf": [
       {
@@ -2259,6 +2272,21 @@
    "additionalProperties": false,
    "description": "How well the judge's answers match the labels.\n\n``recall_by_quantile[q]`` is the share of positive windows in activation bin ``q``\nthat the judge got right. It is ``None`` when the bin had no positive windows. It\nshows the weak activations, which the top activations can otherwise hide.",
    "properties": {
+    "auroc": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Area under the ROC curve of the judge's probabilities against the labels (#14262). It ranks the windows when every answer falls on one side of the cut. None when a judged window has no probability, or when one label is missing.",
+     "title": "Auroc"
+    },
     "balanced_accuracy": {
      "maximum": 1.0,
      "minimum": 0.0,
@@ -2306,6 +2334,21 @@
       }
      ],
      "title": "True Positive Rate"
+    },
+    "weighted_specificity": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1 \u2212 the importance-weighted false-positive rate of the inactive windows that have a weight. It estimates the specificity of a uniform draw. None when no window has a weight (#3595).",
+     "title": "Weighted Specificity"
     }
    },
    "required": [
@@ -4072,6 +4115,21 @@
      "title": "Label",
      "type": "boolean"
     },
+    "probability": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The judge's probability that the answer is yes, when the judge gives one (Jev, #14262). ``judged`` is this probability at the judge's fixed cut.",
+     "title": "Probability"
+    },
     "quantile": {
      "anyOf": [
       {
@@ -4109,6 +4167,20 @@
      },
      "title": "Tokens",
      "type": "array"
+    },
+    "weight": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Importance weight u/q of an inactive detection window drawn by open-interpretability score --importance-sample (#3595). None for a uniform draw and for active windows.",
+     "title": "Weight"
     }
    },
    "required": [

@@ -16,7 +16,6 @@ from contextlib import contextmanager, suppress
 from typing import Any
 
 import torch
-from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.schemas import DictionarySite, Pole
@@ -45,10 +44,10 @@ from openinterpretability.harness.hook_helpers import (  # noqa: F401 - re-expor
     pole_strength,
     replace_pole,
 )
-from openinterpretability.harness.memory import loaded
+from openinterpretability.harness.model_layout import ModelLayout
 
 
-class NeuronHookRunner:
+class NeuronHookRunner(ModelLayout):
     """Attach temporary hooks to MLP intermediate activations of a causal LM.
 
     Works with any Hugging Face ``PreTrainedModel`` whose layout matches
@@ -62,206 +61,6 @@ class NeuronHookRunner:
         attn_out_path: Optional dotted path within a layer to the attention output projection.
     """
 
-    def __init__(
-        self,
-        model: nn.Module,
-        tokenizer: Any | None = None,
-        *,
-        layer_path: str | None = None,
-        down_proj_path: str | None = None,
-        attn_out_path: str | None = None,
-    ) -> None:
-        self.model = model
-        self.tokenizer = tokenizer
-        if tokenizer is not None and getattr(tokenizer, "pad_token", None) is None:
-            tokenizer.pad_token = tokenizer.eos_token
-        self.layers, self.layer_path = self._resolve_layers(layer_path)
-        self.down_proj_path = self._resolve_down_proj(down_proj_path)
-        self._attn_out_path = attn_out_path  # resolved on first use: MLP audits don't need it
-        self.model_revision: str | None = None  # Hugging Face commit, set by the loader
-
-    def _resolve_layers(self, explicit: str | None) -> tuple[nn.ModuleList, str]:
-        """Locate the transformer layer ``ModuleList`` and its attribute path.
-
-        Args:
-            explicit: Caller-supplied dotted path, or ``None`` to probe :data:`LAYER_PATHS`.
-        """
-        for path in (explicit,) if explicit else LAYER_PATHS:
-            layers = _try_path(self.model, path)
-            if isinstance(layers, nn.ModuleList) and len(layers) > 0:
-                return layers, path
-        raise ArchitectureNotSupportedError(
-            f"Could not find transformer layers on {type(self.model).__name__}; "
-            "pass layer_path= explicitly."
-        )
-
-    def _resolve_down_proj(self, explicit: str | None) -> str:
-        """Locate the MLP down-projection attribute path inside each layer.
-
-        Args:
-            explicit: Caller-supplied dotted path, or ``None`` to probe :data:`DOWN_PROJ_PATHS`.
-        """
-        for path in (explicit,) if explicit else DOWN_PROJ_PATHS:
-            if isinstance(_try_path(self.layers[0], path), nn.Module):
-                return path
-        raise ArchitectureNotSupportedError(
-            f"Could not find the MLP down projection under {self.layer_path}[0]; "
-            "pass down_proj_path= explicitly."
-        )
-
-    # -- model introspection -------------------------------------------------
-
-    @property
-    def n_layers(self) -> int:
-        """The number of transformer layers."""
-        return len(self.layers)
-
-    @property
-    def device(self) -> torch.device:
-        """The device the model runs on: that of its first weight not left on disk."""
-        for param in self.model.parameters():
-            if param.device.type != "meta":  # a streamed layer's weights stay on disk
-                return param.device
-        return torch.device("cpu")
-
-    def down_proj(self, layer: int) -> nn.Module:
-        """The MLP down projection of ``layer``, whose input is the neuron basis.
-
-        Args:
-            layer: Zero-based transformer layer index.
-        """
-        if not 0 <= layer < self.n_layers:
-            raise IndexError(f"layer {layer} out of range for {self.n_layers}-layer model")
-        return _get_path(self.layers[layer], self.down_proj_path)
-
-    def attn_out(self, layer: int) -> nn.Module:
-        """The attention output projection of ``layer`` (input: concatenated head outputs).
-
-        Args:
-            layer: Zero-based transformer layer index.
-        """
-        if not 0 <= layer < self.n_layers:
-            raise IndexError(f"layer {layer} out of range for {self.n_layers}-layer model")
-        if self._attn_out_path is None:
-            for path in ATTN_OUT_PATHS:
-                if isinstance(_try_path(self.layers[0], path), nn.Module):
-                    self._attn_out_path = path
-                    break
-            else:
-                raise ArchitectureNotSupportedError(
-                    f"Could not find the attention output projection under {self.layer_path}[0]; "
-                    "pass attn_out_path= explicitly."
-                )
-        return _get_path(self.layers[layer], self._attn_out_path)
-
-    @property
-    def n_heads(self) -> int:
-        """The number of attention heads, from the model config."""
-        config = getattr(self.model, "config", None)
-        for name in ("num_attention_heads", "n_head", "num_heads"):
-            if isinstance(getattr(config, name, None), int):
-                return getattr(config, name)
-        raise ArchitectureNotSupportedError("model config does not give the number of heads")
-
-    def head_dim(self, layer: int) -> int:
-        """The width of one head's output at ``layer``.
-
-        Args:
-            layer: Zero-based transformer layer index.
-        """
-        proj = self.attn_out(layer)
-        width = int(proj.in_features) if hasattr(proj, "in_features") else proj.weight.shape[0]
-        if width % self.n_heads:
-            raise ArchitectureNotSupportedError(
-                f"attention output width {width} is not a multiple of {self.n_heads} heads"
-            )
-        return width // self.n_heads
-
-    def head_output_weights(self, layer: int, head: int) -> torch.Tensor:
-        """W_O for one head: ``[d_model, head_dim]``, so its write is ``W_O @ z``.
-
-        Args:
-            layer: Zero-based transformer layer index.
-            head: Zero-based attention head index within ``layer``.
-        """
-        if not 0 <= head < self.n_heads:
-            raise IndexError(f"head {head} out of range for {self.n_heads} heads")
-        proj, d = self.attn_out(layer), self.head_dim(layer)
-        with loaded(proj):  # streamed: the weights are real only inside this block
-            weight = proj.weight if hasattr(proj, "in_features") else proj.weight.T  # Conv1D
-            return weight[:, head * d : (head + 1) * d].detach().clone()
-
-    def mlp_width(self, layer: int) -> int:
-        """The number of MLP neurons at ``layer``.
-
-        Args:
-            layer: Zero-based transformer layer index.
-        """
-        proj = self.down_proj(layer)
-        if hasattr(proj, "in_features"):
-            return int(proj.in_features)
-        # transformers' Conv1D stores weight as (in_features, out_features).
-        return int(proj.weight.shape[0])
-
-    def mlp_norm(self, layer: int) -> nn.Module:
-        """The normalisation whose output is ``layer``'s MLP input.
-
-        Args:
-            layer: Zero-based transformer layer index.
-        """
-        for path in PRE_MLP_NORM_PATHS:
-            module = _try_path(self.layers[layer], path)
-            if isinstance(module, nn.Module):
-                return module
-        raise ArchitectureNotSupportedError(
-            f"Could not find the norm before the MLP under {self.layer_path}[{layer}]"
-        )
-
-    def mlp_write(self, layer: int) -> nn.Module:
-        """The module whose output ``layer``'s MLP adds: a post-MLP norm, else the down proj.
-
-        Args:
-            layer: Zero-based transformer layer index.
-        """
-        for path in POST_MLP_NORM_PATHS:
-            module = _try_path(self.layers[layer], path)
-            if isinstance(module, nn.Module):
-                return module
-        return self.down_proj(layer)
-
-    def mlp(self, layer: int) -> nn.Module:
-        """``layer``'s MLP block: the module that owns the down projection.
-
-        Args:
-            layer: Zero-based transformer layer index.
-        """
-        parent, _, _ = self.down_proj_path.rpartition(".")
-        if not parent:
-            raise ArchitectureNotSupportedError(
-                f"the down projection {self.down_proj_path} is not inside an MLP module"
-            )
-        return _get_path(self.layers[layer], parent)
-
-    def final_norm(self) -> nn.Module | None:
-        """The norm before the unembedding, or ``None`` if there is none."""
-        for path in FINAL_NORM_PATHS:
-            module = _try_path(self.model, path)
-            if isinstance(module, nn.Module):
-                return module
-        return None
-
-    def neuron_output_direction(self, layer: int, neuron_idx: int) -> torch.Tensor:
-        """The residual-stream vector written by one unit of activation of this neuron.
-
-        Args:
-            layer: Zero-based transformer layer index.
-            neuron_idx: Coordinate of the MLP neuron within ``layer``.
-        """
-        proj = self.down_proj(layer)
-        with loaded(proj):  # streamed: the weights are real only inside this block
-            w = proj.weight.detach()
-            return (w[:, neuron_idx] if hasattr(proj, "in_features") else w[neuron_idx]).clone()
-
     # -- running -------------------------------------------------------------
 
     def encode(self, inputs: Inputs) -> dict[str, torch.Tensor]:
@@ -269,6 +68,19 @@ class NeuronHookRunner:
 
         Args:
             inputs: Text prompt, sequence of prompts, token-id tensor, or encoded mapping.
+
+        Returns:
+            The model's keyword arguments.
+
+        Raises:
+            ValueError: ``inputs`` is text, and the runner has no tokenizer.
+
+        Examples:
+            >>> from torch import nn
+            >>> layer = nn.ModuleDict({"mlp": nn.ModuleDict({"down_proj": nn.Linear(8, 4)})})
+            >>> runner = NeuronHookRunner(nn.ModuleDict({"layers": nn.ModuleList([layer])}))
+            >>> runner.encode(torch.tensor([5, 6]))
+            {'input_ids': tensor([[5, 6]])}
         """
         if isinstance(inputs, torch.Tensor):
             ids = inputs if inputs.dim() == 2 else inputs.unsqueeze(0)
@@ -306,6 +118,19 @@ class NeuronHookRunner:
             output_interventions: Optional map of layer index to down-projection output callbacks.
             head_interventions: Optional map of layer index to attention-head output callbacks.
             dictionary_interventions: Optional map of layer index to ``(site, fn)`` callbacks.
+
+        Yields:
+            Nothing. The hooks are on while the block runs.
+
+        Examples:
+            >>> from torch import nn
+            >>> layer = nn.ModuleDict({"mlp": nn.ModuleDict({"down_proj": nn.Linear(8, 4)})})
+            >>> runner = NeuronHookRunner(nn.ModuleDict({"layers": nn.ModuleList([layer])}))
+            >>> seen = []
+            >>> with runner.hooks({0: lambda act: seen.append(act.shape)}):
+            ...     _ = runner.down_proj(0)(torch.ones(1, 3, 8))
+            >>> seen
+            [torch.Size([1, 3, 8])]
         """
         handles = []
         try:
@@ -344,6 +169,9 @@ class NeuronHookRunner:
 
         Args:
             encoded: Keyword tensor arguments (such as ``input_ids`` and ``attention_mask``).
+
+        Returns:
+            The logits, ``[batch, seq, vocabulary]``.
         """
         with exact_attention_grads(self.device):
             return logits_of(self.model(**self._forward_kwargs(encoded)))
@@ -357,6 +185,9 @@ class NeuronHookRunner:
         Args:
             inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
             layers: Layer indices whose MLP intermediate activations to capture.
+
+        Returns:
+            ``(logits, {layer: activations})``.
         """
         cache: dict[int, torch.Tensor] = {}
         with self.hooks(_recorders(cache, layers)):
@@ -373,6 +204,9 @@ class NeuronHookRunner:
         Args:
             inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
             layers: Layer indices whose MLP intermediate activations to capture.
+
+        Returns:
+            The activations by layer.
         """
         cache: dict[int, torch.Tensor] = {}
         with suppress(_StopForward), self.hooks(_recorders(cache, layers, stop=True)):
@@ -397,6 +231,9 @@ class NeuronHookRunner:
             output_interventions: Optional map of layer index to down-projection output callbacks.
             head_interventions: Optional map of layer index to attention-head output callbacks.
             dictionary_interventions: Optional map of layer index to ``(site, fn)`` callbacks.
+
+        Returns:
+            The logits, ``[batch, seq, vocabulary]``.
         """
         encoded = self.encode(inputs)
         with self.hooks(
@@ -415,6 +252,9 @@ class NeuronHookRunner:
         Args:
             inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
             layer: Zero-based transformer layer index to read head outputs from.
+
+        Returns:
+            The outputs.
         """
         captured: list[torch.Tensor] = []
 
@@ -440,6 +280,9 @@ class NeuronHookRunner:
             inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
             layer: Zero-based transformer layer index.
             head: Zero-based attention head index within ``layer``.
+
+        Returns:
+            The norms.
         """
         z = self.head_outputs(inputs, layer)[..., head, :]
         w_o = self.head_output_weights(layer, head).to(z.dtype)
@@ -455,6 +298,12 @@ class NeuronHookRunner:
         Args:
             inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
             layer: Zero-based transformer layer index.
+
+        Returns:
+            The weights.
+
+        Raises:
+            ArchitectureNotSupportedError: The model returned no weights.
         """
         output = self.model(**self._forward_kwargs(self.encode(inputs)), output_attentions=True)
         attentions = getattr(output, "attentions", None)
@@ -475,6 +324,9 @@ class NeuronHookRunner:
             layer: Zero-based transformer layer index.
             neuron_idx: Coordinate of the MLP neuron within ``layer``.
             pole: Optional pole side to convert activations to strengths, or ``None`` for raw.
+
+        Returns:
+            The activations, or the strengths of ``pole``.
         """
         act = self.layer_activations(inputs, [layer])[layer][..., neuron_idx]
         return act if pole is None else pole_strength(act, pole)
@@ -487,5 +339,8 @@ class NeuronHookRunner:
             layer: Zero-based transformer layer index.
             neuron_idx: Coordinate of the MLP neuron within ``layer``.
             pole: Sign side (``"positive"`` or ``"negative"``) to measure.
+
+        Returns:
+            The peak.
         """
         return float(self.neuron_activations(text, layer, neuron_idx, pole).max())

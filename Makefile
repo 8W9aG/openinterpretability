@@ -5,8 +5,17 @@ PACKAGES := openinterpretability
 # The heavy lock keeps two heavy jobs, such as a test run and a timing, from overlapping.
 TEST_WRAPPER := python -m openinterpretability.core.heavy_lock
 CSS_MODULE := openinterpretability.builder.css
+# BUILD_FLAGS adds options to the build, such as --full (build-equality below).
 BUILD_COMMAND = $(BUILD_WRAPPER) uv run open-interpretability build --wiki-dir $(WIKI_DIR) \
-	--output-dir $(DIST_DIR)
+	--output-dir $(DIST_DIR) $(BUILD_FLAGS)
+# The memory cap of the site build in CI (scripts/capped.sh CAP WARN, #4592). The deploy,
+# the nightly build-equality and the links check pass it as BUILD_WRAPPER='$(CI_BUILD_WRAPPER)'.
+# With 2G of swap (CAPPED_SWAP) it uses 12G of the runner's 16 GB. The build peaked at
+# 5.9 GiB on 2026-12-18 and grows with the records, so the old 6G cap stopped it (#14370).
+# Pagefind (search-index) also runs under this cap. On 26003 files, its peak was 18.4 GB
+# with the token views in the index: more than the runner, so the deploy stopped (#14885).
+# pagefind.yml leaves those views out, and the peak is 4.2 GB.
+CI_BUILD_WRAPPER := scripts/capped.sh 10G 8G --
 CACHE_DIR_COMMAND = uv run python -c \
 	"from openinterpretability.core.legacy_names import cache_base; print(cache_base())"
 PROJECT_LINT := project-lint
@@ -14,7 +23,8 @@ DEPLOY_PREPARE := project-deploy-prepare
 
 include labinacan.mk
 
-.PHONY: project-lint project-deploy-prepare perf check check-all stats maps analyses sample-run loop
+.PHONY: project-lint project-deploy-prepare perf check check-all stats maps analyses sample-run loop \
+	build-equality equality-build
 
 # This project's checks inside `make lint`: the data files, the old package name, and the
 # record schema of the current protocol (schema/, #3291), and the stamp line of each registry
@@ -83,6 +93,39 @@ sample-run:
 	@OPENINTERPRETABILITY_PENDING_FILE=tests/fixtures/sample-pending.json \
 		$(MAKE) --no-print-directory build WIKI_DIR=build/sample-wiki
 	@echo "Open $(DIST_DIR)/index.html, or run 'make serve' for DuckDB/Pagefind (needs HTTP)."
+
+# Build the site twice and require the two builds to be byte-equal (#13791). The first build
+# uses the unit-page cache, as the deploy does. The second build has --full, so it renders
+# each unit page. A difference is a page that the cache kept after one of its inputs changed.
+# Both builds read one open-PR list (an empty one) and print no paper PDFs, because Chrome
+# writes the time into each PDF. Thus only the cache can make the two builds differ. The
+# builds make no Pagefind index (equality-build, not build). Two runs on equal pages give
+# other index file names, so the index cannot be compared. Pagefind on the full site also
+# used all of the runner's memory and stopped the nightly job (#14882).
+# build-equality.yml runs this each night on the deploy's cache.
+EQUALITY_DIR := build/equality
+build-equality:
+	rm -rf $(EQUALITY_DIR)
+	mkdir -p $(EQUALITY_DIR)
+	echo '[]' > $(EQUALITY_DIR)/pending.json
+	OPENINTERPRETABILITY_PENDING_FILE=$(EQUALITY_DIR)/pending.json $(MAKE) --no-print-directory \
+		equality-build DIST_DIR=$(EQUALITY_DIR)/incremental BUILD_FLAGS=--no-paper-pdfs
+	OPENINTERPRETABILITY_PENDING_FILE=$(EQUALITY_DIR)/pending.json $(MAKE) --no-print-directory \
+		equality-build DIST_DIR=$(EQUALITY_DIR)/full BUILD_FLAGS="--no-paper-pdfs --full"
+	@if diff -rq -x pagefind $(EQUALITY_DIR)/incremental $(EQUALITY_DIR)/full > $(EQUALITY_DIR)/differ.txt; \
+	then \
+		echo "The incremental build equals the full build."; \
+	else \
+		echo "$$(wc -l < $(EQUALITY_DIR)/differ.txt) files differ. The first 50:"; \
+		head -n 50 $(EQUALITY_DIR)/differ.txt; \
+		exit 1; \
+	fi
+
+# One build of build-equality: the pages and the stylesheet, as `make build` makes them, with
+# no Pagefind index.
+equality-build:
+	$(BUILD_COMMAND)
+	@$(MAKE) --no-print-directory css
 
 # Run experiments back to back with headless Claude Code; see scripts/experiment-loop.sh --help.
 loop:

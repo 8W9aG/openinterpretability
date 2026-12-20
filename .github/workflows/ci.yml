@@ -28,6 +28,7 @@ env:
   ALLOWED_MODELS: >-
     Qwen/Qwen2.5-0.5B Qwen/Qwen2.5-1.5B Qwen/Qwen2.5-3B
     openai-community/gpt2 EleutherAI/pythia-70m
+    EleutherAI/pythia-160m EleutherAI/pythia-410m
     stanford-crfm/arwen-gpt2-medium-x21
   # LINT.ThenChange(pyproject.toml)
 
@@ -50,6 +51,32 @@ jobs:
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Repository size against its budget (warns only)
         run: python3 scripts/repo_size.py
+      - name: Whether the check reads every record
+        # It does on main, and on a PR that changes a file outside the wiki (checks_helpers.py,
+        # _scope). A wrong answer here costs time only, never a wrong result.
+        id: scope
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ] &&
+            git diff --quiet "origin/$BASE_REF...HEAD" -- . ':!wiki' ':!priorities'; then
+            echo "all=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "all=true" >> "$GITHUB_OUTPUT"
+          fi
+          cache=$(make -s cache-dir)
+          echo "CACHE_DIR=${cache/#$HOME/\~}" >> "$GITHUB_ENV"
+      - name: Restore the project's cache
+        # Read-only restore of main's deploy cache (deploy.yml), which holds the published
+        # evidence blobs. Without it, the check asks Hugging Face for about 12,000 blobs with
+        # no token, and a rate limit (HTTP 429) failed the job (#14877). Each read checks the
+        # blob's hash, so the cache can't change a result.
+        if: steps.scope.outputs.all == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ env.CACHE_DIR }}
+          key: deploy-cache-
+          restore-keys: deploy-cache-
       - name: Evidence of records that merged before the deploy published it
         # The deploy on main publishes a merged record's blobs (`evidence publish`). Until
         # then, its evidence branch holds them, so a check that reads that record works.
@@ -84,13 +111,16 @@ jobs:
     # `open-interpretability reproduce --base-ref` (checks.py, changed_records), so PRs
     # without record changes never wait in the reproduce queue. A PR whose records all
     # have a valid signature skips the queue too (#4669): reproduce would skip each one.
-    # Each model whose unsigned or explanation records changed becomes one matrix entry,
-    # so release PRs reproduce every model on its own runner (#13472).
+    # Each model whose unsigned or explanation records changed becomes one or more matrix
+    # entries, so release PRs reproduce every model on its own runner (#13472). A model with
+    # many records is split into shards on several runners (#13618), so that each shard ends
+    # inside the job's time limit (core/record_kinds.py, shard_matrix).
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     outputs:
       records: ${{ steps.diff.outputs.records }}
       models: ${{ steps.diff.outputs.models }}
+      shards: ${{ steps.diff.outputs.shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -106,6 +136,7 @@ jobs:
           if [ ! -s records.txt ]; then
             echo "records=false" >> "$GITHUB_OUTPUT"
             echo "models=[]" >> "$GITHUB_OUTPUT"
+            echo "shards=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # The gate runs from the base branch, so a PR can't change the gate that judges
@@ -143,17 +174,33 @@ jobs:
           print(json.dumps(needed))
           PY
           )
+          # The PR's own shard rule. Its cap (MAX_SHARDS) bounds the runners one PR takes.
+          shards=$(python3 -I - "$models" records.txt <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0, "openinterpretability/core")
+          from record_kinds import shard_matrix
+          models, records_file = json.loads(sys.argv[1]), sys.argv[2]
+          counts = {}
+          for line in pathlib.Path(records_file).read_text(encoding="utf-8").splitlines():
+              parts = pathlib.PurePosixPath(line).parts
+              if line:
+                  slug = parts[2] if len(parts) > 3 else "_all"
+                  counts[slug] = counts.get(slug, 0) + 1
+          print(json.dumps(shard_matrix(counts, models)))
+          PY
+          )
           if [ "$models" = "[]" ]; then
             records=false
           else
             records=true
           fi
-          echo "Reproduction needed: $records ($models)"
+          echo "Reproduction needed: $records ($models), shards: $shards"
           echo "records=$records" >> "$GITHUB_OUTPUT"
           echo "models=$models" >> "$GITHUB_OUTPUT"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
 
   reproduce-model:
-    name: Reproduce (${{ matrix.model }})
+    name: Reproduce (${{ matrix.model }}, shard ${{ matrix.shard }})
     # Re-runs every record a pull request adds or changes for one model against the model
     # commit it pins (docs/PROTOCOL.md §5, #13472). Splitting by model gives each model its
     # own 16 GB runner and timeout budget, while running release PRs in parallel. Fork PRs
@@ -163,13 +210,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ${{ fromJson(needs.record-changes.outputs.models) }}
+        include: ${{ fromJson(needs.record-changes.outputs.shards) }}
     # One reproduction per model at a time across all PRs, so cost can't explode with PR
     # volume while distinct models on one release PR run in parallel. `queue: max` keeps up
     # to 100 pending runs in order; without it a new pending run cancels the previous one. A
     # newer push to the same PR still cancels its old run through the workflow-level group.
     concurrency:
-      group: reproduce-records-${{ matrix.model }}
+      group: reproduce-records-${{ matrix.model }}-${{ matrix.shard }}
       cancel-in-progress: false
       queue: max
     runs-on: ubuntu-latest
@@ -226,11 +273,13 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           MODEL_SLUG: ${{ matrix.model }}
+          SHARD: ${{ matrix.shard }}
         run: |
           flags=()
           for model in $ALLOWED_MODELS; do flags+=(--allow-model "$model"); done
           if [ "$MODEL_SLUG" != "_all" ]; then flags+=(--model-slug "$MODEL_SLUG"); fi
-          open-interpretability reproduce --base-ref "origin/$BASE_REF" --device cpu "${flags[@]}"
+          open-interpretability reproduce --base-ref "origin/$BASE_REF" --device cpu \
+            --shard "$SHARD" "${flags[@]}"
 
   reproduce:
     name: Reproduce records

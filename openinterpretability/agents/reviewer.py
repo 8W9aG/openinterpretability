@@ -11,8 +11,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from pydantic import BaseModel, Field
-
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.agents.probe_hints import (  # noqa: F401  (re-exported)
     LANGUAGE_PROBES,
@@ -22,6 +20,20 @@ from openinterpretability.agents.probe_hints import (  # noqa: F401  (re-exporte
     has_language_labels,
     has_pos_labels,
     has_syntax_labels,
+)
+from openinterpretability.agents.probe_sets import (  # noqa: F401  (re-exported)
+    AdversarialProbe,
+    ProbeSet,
+)
+from openinterpretability.agents.review_decision import (  # noqa: F401  (re-exported)
+    _pass_rate,
+    _probe_score,
+    _summary,
+    best_baseline,
+    confound_baseline,
+    decide,
+    probes_from_verdict,
+    review_metrics,
 )
 from openinterpretability.agents.review_measurements import (  # noqa: F401  (_delta_agrees re-exported)
     _activation_wiring,
@@ -47,52 +59,19 @@ from openinterpretability.core.fence import FENCE_RULE
 from openinterpretability.core.rivals import compare
 from openinterpretability.core.schemas import (
     MAX_PROBES,
-    AdversarialTestResult,
     NeuronAuditSubmission,
-    ReviewMetrics,
     ReviewPolicy,
-    VerdictStatus,
     VerificationVerdict,
     scan_active_share,
 )
-from openinterpretability.core.stats import balanced_accuracy, effective_counts
 from openinterpretability.harness.confounds import (
     LENGTH_RATIO_WARN,  # noqa: F401 - re-exported
-    baseline_predictions,
-    length_predictions,
     length_ratio,  # noqa: F401 - re-exported
     length_warning,  # noqa: F401 - re-exported
 )
 from openinterpretability.harness.environment import run_environment
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.inverse_claims import INVERSE_RULE_VERSION
-from openinterpretability.inverse_claims import gates as claim_gates
-
-
-class AdversarialProbe(BaseModel):  # noqa: D101 (a docstring would join the JSON schema that the agent reads)
-    text: str
-    # The rationale comes before the label, so that the reviewer reasons before it commits
-    # to a label (#7005).
-    rationale: str = Field(
-        description="Write this before expected_active. Name the part of the hypothesis that "
-        "this probe tests. Then say if the probe's text matches the hypothesis's trigger "
-        "literally. If it matches, the hypothesis predicts active, even when the probe was "
-        "written as a near miss."
-    )
-    expected_active: bool = Field(
-        description="What the *hypothesis* predicts. Hard negatives are near-misses predicted "
-        "inactive; positive holdouts are novel cases predicted active."
-    )
-    rival_expected_active: list[bool] = Field(
-        default_factory=list,
-        description="What each rival reading predicts for this probe, in the order the prompt "
-        "lists them. Empty if the prompt lists none.",
-    )
-
-
-class ProbeSet(BaseModel):  # noqa: D101 (a docstring would join the JSON schema that the agent reads)
-    probes: list[AdversarialProbe] = Field(min_length=10, max_length=MAX_PROBES)
-
 
 DEFAULT_POLICY = ReviewPolicy()
 
@@ -131,6 +110,9 @@ class ReviewerAgent(LLMAgent):
             n: Target number of adversarial probes to request.
             full_snippets: Whether to show full untruncated example texts in the prompt.
             related: Optional notes on aligned latents and studied sister units.
+
+        Returns:
+            The probes that the reviewer wrote.
         """
         prompt = self.probe_prompt(submission, n, full_snippets, related)
         return self.structured(ProbeSet, prompt)
@@ -156,6 +138,9 @@ class ReviewerAgent(LLMAgent):
             n: Target number of adversarial probes to request.
             full_snippets: Whether to show full untruncated example texts in the prompt.
             related: Optional notes on aligned latents and studied sister units.
+
+        Returns:
+            The task text.
         """
         return build_probe_prompt(submission, n, full_snippets, related)
 
@@ -182,6 +167,9 @@ class ReviewerAgent(LLMAgent):
             probes: First-pass adversarial probes written by the reviewer.
             tokenizer: Model tokenizer used to render each probe as exact model tokens.
             flags: Optional per-probe boolean flags marking Jev label disagreements.
+
+        Returns:
+            The task text.
         """
         return build_token_check_prompt(submission, probes, tokenizer, flags)
 
@@ -200,6 +188,9 @@ class ReviewerAgent(LLMAgent):
             runner: Model hook runner used to measure probe and counterfactual activations.
             probes: Optional pre-written adversarial probes, or None to generate them.
             policy: Review policy governing thresholds and verification gates.
+
+        Returns:
+            The verdict of :func:`evaluate_submission`.
         """
         if probes is None:
             probes = self.generate_probes(submission).probes
@@ -227,6 +218,9 @@ def evaluate_submission(  # long-function: the review's steps, one or two lines 
         reviewer_model: Model identifier recorded as the reviewer on the verdict.
         policy: Review policy governing thresholds, baselines and verification gates.
         wire: Whether to compute activation wiring attribution at the unit's peak.
+
+    Returns:
+        The verdict, with every measurement that it rests on.
     """
     lap = costs.laps()
     submission, unit, scale = settle_first_token_floor(submission, runner, policy)
@@ -271,216 +265,3 @@ def evaluate_submission(  # long-function: the review's steps, one or two lines 
         inverse_rule_version=INVERSE_RULE_VERSION if inverse else None,
         notes=_summary(results, metrics),
     )
-
-
-def _probe_score(
-    probes: Sequence[AdversarialProbe],
-    predicted: Sequence[bool],
-    actual: Sequence[bool],
-    policy: ReviewPolicy,
-) -> float:
-    """Return the balanced accuracy of ``predicted`` vs ``actual`` activity.
-
-    It is split by the hypothesis's labels (hard negatives / holdouts), with near-duplicate
-    probes clustered.
-
-    Args:
-        probes: Measured adversarial probes providing text and hypothesis labels.
-        predicted: Candidate rule's predicted active flag for each probe.
-        actual: Measured ground-truth active flag for each probe.
-        policy: Review policy supplying the near-duplicate probe clustering threshold.
-    """
-
-    def subset(expected: bool):
-        """Clustered effective counts for probes whose hypothesis label equals ``expected``.
-
-        Args:
-            expected: Hypothesis active label (False for negatives, True for holdouts).
-        """
-        rows = [
-            (p.text, pr == a)
-            for p, pr, a in zip(probes, predicted, actual, strict=True)
-            if p.expected_active == expected
-        ]
-        return effective_counts(
-            [t for t, _ in rows], [ok for _, ok in rows], policy.probe_cluster_threshold
-        )
-
-    return balanced_accuracy(subset(False), subset(True))
-
-
-def confound_baseline(
-    submission: NeuronAuditSubmission,
-    runner: NeuronHookRunner,
-    probes: Sequence[AdversarialProbe],
-    actual: Sequence[bool],
-    threshold: float,
-    policy: ReviewPolicy,
-) -> tuple[str, float] | None:
-    """Return the best trivial explanation of the probes' activity: (name, accuracy).
-
-    The candidates are the token-identity and position rules, and "never active". Since
-    protocol 0.9 they also include each "at least n tokens" rule of probe length (#3525).
-    ``None`` when the submission has no confound profile (scan predates protocol 0.3).
-
-    Args:
-        submission: Audit submission holding the confound profile and floor flag.
-        runner: Model hook runner supplying the tokenizer for baseline rules.
-        probes: Measured adversarial probes to classify with each baseline rule.
-        actual: Measured ground-truth active flag for each probe.
-        threshold: Minimum peak strength that counts a probe as active.
-        policy: Review policy supplying probe clustering settings.
-    """
-    if submission.confounds is None or runner.tokenizer is None or not probes:
-        return None
-    texts = [p.text for p in probes]
-    skip_first = bool(submission.first_token_floor)
-    candidates = baseline_predictions(
-        submission.confounds, runner.tokenizer, texts, threshold, skip_first
-    )
-    candidates |= length_predictions(runner.tokenizer, texts, skip_first)  # protocol 0.9
-    candidates["never active"] = [False] * len(probes)
-    return best_baseline(candidates, probes, actual, policy)
-
-
-def best_baseline(
-    candidates: dict[str, Sequence[bool]],
-    probes: Sequence[AdversarialProbe],
-    actual: Sequence[bool],
-    policy: ReviewPolicy,
-) -> tuple[str, float]:
-    """The candidate rule that explains the probes' activity best: (name, balanced accuracy).
-
-    Ties go to the first name in sorted order.
-
-    Args:
-        candidates: Mapping from baseline rule name to per-probe boolean predictions.
-        probes: Measured adversarial probes used to group negatives and holdouts.
-        actual: Measured ground-truth active flag for each probe.
-        policy: Review policy supplying probe clustering settings.
-    """
-    scored = {name: _probe_score(probes, pred, actual, policy) for name, pred in candidates.items()}
-    best = max(sorted(scored), key=lambda name: scored[name])
-    return best, round(scored[best], 6)
-
-
-def _pass_rate(results: Sequence[AdversarialTestResult], kinds: set[str]) -> float | None:
-    """Return the share of measured ``results`` in ``kinds`` that passed, or None if empty.
-
-    Args:
-        results: Measured adversarial and counterfactual test results.
-        kinds: Test result ``kind`` values to include in the pass-rate calculation.
-    """
-    subset = [r for r in results if r.kind in kinds and r.measured]
-    return sum(r.passed for r in subset) / len(subset) if subset else None
-
-
-def review_metrics(
-    results: Sequence[AdversarialTestResult],
-    policy: ReviewPolicy,
-    *,
-    independent: bool,
-    baseline: tuple[str, float] | None = None,
-    active_share: float | None = None,
-    first_token_floor: bool | None = None,
-    inverse: bool = False,
-) -> ReviewMetrics:
-    """The rates and gates of the decision rule, from the measured results (docs/PROTOCOL.md §4).
-
-    Args:
-        results: Measured probe, counterfactual and lookahead test results.
-        policy: Review policy defining thresholds and required gate values.
-        independent: Whether reviewer and proposer came from different model families.
-        baseline: Optional ``(name, accuracy)`` of the best confound baseline rule.
-        active_share: Optional share of scanned tokens where the unit was active.
-        first_token_floor: Whether the unit has a first-token floor, or None if unknown.
-        inverse: Whether the submission claims an inverse feature.
-    """
-
-    def counts(kind: str):
-        """Clustered effective pass counts for measured results of ``kind``.
-
-        Args:
-            kind: Probe result kind (``hard_negative`` or ``positive_holdout``).
-        """
-        rows = [r for r in results if r.kind == kind and r.measured]
-        return effective_counts(
-            [r.prompt for r in rows], [r.passed for r in rows], policy.probe_cluster_threshold
-        )
-
-    negatives, holdouts = counts("hard_negative"), counts("positive_holdout")
-    reproduction = _pass_rate(results, {"counterfactual"})
-    lookahead = all(r.passed for r in results if r.kind == "lookahead_consistency")
-    balanced = balanced_accuracy(negatives, holdouts)
-    # The baseline's accuracy is stored rounded, so compare at the same precision. A tie
-    # passes (protocol 0.8). Before 0.8, 10/11 lost to a rounded-up 10/11.
-    beats = not policy.require_confound_control or (
-        baseline is not None and round(balanced, 6) >= baseline[1]
-    )
-
-    gates = claim_gates(policy, negatives, holdouts, reproduction, lookahead, independent, beats,
-                        active_share, inverse)  # fmt: skip
-    return ReviewMetrics(
-        specificity=None if negatives.rate is None else round(negatives.rate, 6),
-        sensitivity=None if holdouts.rate is None else round(holdouts.rate, 6),
-        balanced_accuracy=round(balanced, 6),
-        counterfactual_reproduction=reproduction,
-        lookahead_consistent=lookahead,
-        independent_review=independent,
-        gates=gates,
-        effective_hard_negatives=negatives.clusters,
-        effective_holdouts=holdouts.clusters,
-        confound_baseline=baseline[0] if baseline else None,
-        confound_baseline_accuracy=baseline[1] if baseline else None,
-        active_share=None if active_share is None else round(active_share, 6),
-        first_token_floor=first_token_floor,
-    )
-
-
-def decide(metrics: ReviewMetrics, policy: ReviewPolicy) -> VerdictStatus:
-    """VERIFIED if every gate passes; REJECTED if adequately probed yet near chance.
-
-    Args:
-        metrics: Computed review rates, balanced accuracy and individual gate outcomes.
-        policy: Review policy supplying the rejection balanced-accuracy ceiling.
-    """
-    if all(metrics.gates.values()):
-        return "VERIFIED"
-    adequately_probed = metrics.gates["enough_hard_negatives"] and metrics.gates["enough_holdouts"]
-    if adequately_probed and metrics.balanced_accuracy < policy.reject_below_balanced_accuracy:
-        return "REJECTED"
-    return "NEEDS_REVISION"
-
-
-def _summary(results: Sequence[AdversarialTestResult], metrics: ReviewMetrics) -> str:
-    """Format a one-line tally of passed tests by kind and any failed gates.
-
-    Args:
-        results: Measured test results to tally by kind.
-        metrics: Review metrics whose failed gate names are listed.
-    """
-    counts: dict[str, list[int]] = {}
-    for r in results:
-        passed, total = counts.setdefault(r.kind, [0, 0])
-        counts[r.kind] = [passed + r.passed, total + 1]
-    tally = "; ".join(f"{kind}: {p}/{t} passed" for kind, (p, t) in counts.items())
-    failed = [gate for gate, ok in metrics.gates.items() if not ok]
-    return tally + (f". Failed gates: {', '.join(failed)}." if failed else ". All gates passed.")
-
-
-def probes_from_verdict(verdict: VerificationVerdict) -> list[AdversarialProbe]:
-    """Recover the probe set stored in a verdict, to re-evaluate it under another policy.
-
-    Args:
-        verdict: Stored verification verdict containing adversarial test results.
-    """
-    return [
-        AdversarialProbe(
-            text=r.prompt,
-            expected_active=bool(r.expected_active),
-            rationale=r.detail,
-            rival_expected_active=r.rival_expected_active or [],
-        )
-        for r in verdict.adversarial_test_results
-        if r.kind in {"hard_negative", "positive_holdout"}
-    ]

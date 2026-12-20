@@ -1,0 +1,29 @@
+{
+ "source": "media/recovery.svg",
+ "sha256": "19b7106fb2910e6d7bf2cdccf7cd302cc1cf8d28aa81d55e5d4ddad3b10dd823",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "keep": {
+   "sha256": "7fb695e29b05304a882c6db691b320667d3abf05786e922e22a3a29a18711c15",
+   "files": [
+    "social-keep.png"
+   ]
+  },
+  "passes": {
+   "sha256": "5df50c844e7c0b5320fc764883b7a1173c766651940afd6be78d6c984f34a94a",
+   "files": [
+    "social-passes.png"
+   ]
+  },
+  "recovery": {
+   "sha256": "19b7106fb2910e6d7bf2cdccf7cd302cc1cf8d28aa81d55e5d4ddad3b10dd823",
+   "files": [
+    "social-recovery.mp4",
+    "social-recovery.png"
+   ]
+  }
+ }
+}

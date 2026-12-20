@@ -11,7 +11,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability import explain_slots
+from openinterpretability import explain_slots, loop_restart
 from openinterpretability.cli import cli
 from openinterpretability.cli_loop_helpers import (
     _api_model,
@@ -114,7 +114,8 @@ from openinterpretability.cli_loop_helpers import (
     "--one-heavy-job",
     is_flag=True,
     help="Queue behind a machine-wide lock before loading the model (openinterpretability/core/"
-    "heavy_lock.py). The loop keeps its model loaded, so it holds the lock until it ends.",
+    "heavy_lock.py). The loop keeps its model loaded, so it holds the lock until it ends. With "
+    "OPENINTERPRETABILITY_HEAVY_LOCK=memory set, it keeps the cap by memory in place of the lock.",
 )
 @click.option(
     "--max-failures",
@@ -182,12 +183,14 @@ def loop_command(
     Each runs in a detached worktree reset to origin/main. A model loads once for the
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
+    When the installed packages change, the loop runs the same command again before its next draw.
     Each experiment's costs go to logs/loop/<stamp>.costs.jsonl, which --budget and
     --daily-budget add up.
 
     With no agent option, the loop chooses the --ask and --ask-reviewer providers from the
     API keys it finds. It prints the pair that it chose (docs/providers.md).
 
+    \f
     Args:
         proposer: LiteLLM proposer model name, or empty string for provider default.
         reviewer: LiteLLM reviewer model name, or empty string for provider default.
@@ -212,6 +215,16 @@ def loop_command(
         parallel: Number of parallel worker slots to run.
         budget: Dollars this loop may spend, or ``None`` for no cap.
         daily_budget: Dollars all loops may spend today (UTC), or ``None`` for no cap.
+
+    Raises:
+        click.UsageError: Two of the options can't go together.
+        SystemExit: Always, when the loop ends, with its exit code.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--parallel", "2", "--budget", "5"]
+        >>> CliRunner().invoke(loop_command, args).output.splitlines()[-1]
+        "Error: --budget can't go with --parallel; use --daily-budget"
     """
     import sys
 
@@ -248,15 +261,15 @@ def loop_command(
         extra["budget"] = Budget(budget, daily_budget)
     raise SystemExit(
         run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
-                 **extra)
+                 restart=True, **extra)
     )  # fmt: skip
 
 
-def run_loop(
+def run_loop(  # long-function: one step per piece of the loop it sets up and tears down
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
     local=False, sessions=None, batch=None, judge=None, asks=None, priority_only=False,
-    budget=None,
+    budget=None, restart=False,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -293,14 +306,21 @@ def run_loop(
         asks: Optional ``Asks`` configuration for ``ask`` sessions.
         priority_only: If ``True``, draw only priority units, and wait while all are claimed.
         budget: Optional :class:`~openinterpretability.loop_budget.Budget`, the spending caps.
+        restart: If ``True``, start the command again when the installed packages change
+            (:mod:`~openinterpretability.loop_restart`, #13535). Only ``loop`` sets it.
+
+    Returns:
+        The loop's exit code.
     """
     import time
 
     from openinterpretability import runner_cache
     from openinterpretability.experiment_loop import Loop, Options
+    from openinterpretability.experiment_loop_helpers import loop_stop_marker
     from openinterpretability.planner_claims import unit_claims
 
     repo, worktree = (Path.cwd(), Path.cwd()) if local else loop_worktree(worktree)
+    held = None if local else hold_worktree(repo, worktree)  # one loop per worktree (#14996)
     corpus = corpus and str(Path(corpus).resolve())
     if reviewer == proposer:
         click.echo(
@@ -308,9 +328,9 @@ def run_loop(
             "self-reviewed; pass another --reviewer for independent ones.",
             err=True,
         )
-    if one_heavy_job:  # every model load in this process, and every child, takes the lock
-        from openinterpretability.core.heavy_lock import ENABLE_ENV
+    from openinterpretability.core.heavy_lock import ENABLE_ENV, memory_cap
 
+    if one_heavy_job and not memory_cap():  # every load here, and in every child, takes the lock
         os.environ[ENABLE_ENV] = "1"
     runner_cache.keep()
     os.chdir(worktree)
@@ -322,13 +342,68 @@ def run_loop(
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip
     loop.budget = budget
+    if not local:  # the marker that `scripts/experiment-loop.sh --stop` touches (#13536)
+        loop.stop_marker = loop_stop_marker(worktree)
+    if restart:
+        loop.watch, loop.done = loop_restart.Watch(), loop_restart.done_before()
     if out is not None:
         out["loop"] = loop
     try:
-        return loop.run()
+        try:
+            code = loop.run()
+        finally:
+            if batch is not None:  # the last batch opens however the loop ends
+                batch.flush(options.pending)
+        loop_restart.restart_if_due(loop)  # after the batch flush, so no batch is lost
     finally:
-        if batch is not None:  # the last batch opens however the loop ends
-            batch.flush(options.pending)
+        if held is not None:
+            held.close()  # closing the file releases the lock; an exec closes it too
+    return code
+
+
+def hold_worktree(repo: Path, worktree: Path):
+    """Lock ``worktree`` for this loop, or stop when another loop holds it (#14996).
+
+    Two loops in one worktree check out their branches in the same folder. Then each
+    session commits onto the other loop's branch. The lock is a ``flock`` on a file in
+    the main repository's ``.git``, so ``git clean`` in the worktree does not remove it.
+    The operating system releases it when the loop's process ends.
+
+    Args:
+        repo: The main repository (:func:`loop_worktree`).
+        worktree: The loop's worktree.
+
+    Returns:
+        The open lock file. Keep it open while the loop runs, and close it after.
+
+    Raises:
+        click.ClickException: Another loop runs in ``worktree``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     held = hold_worktree(Path(tmp), Path(tmp) / "loop")
+        ...     try:
+        ...         hold_worktree(Path(tmp), Path(tmp) / "loop")
+        ...     except click.ClickException as e:
+        ...         print(e.message.startswith("another loop runs in"))
+        ...     held.close()
+        True
+    """
+    import fcntl
+    import hashlib
+
+    name = hashlib.sha256(str(worktree.resolve()).encode()).hexdigest()[:12]
+    (repo / ".git").mkdir(parents=True, exist_ok=True)  # as loop_worktree makes it
+    handle = open(repo / ".git" / f"oi-loop-{name}.lock", "w")  # noqa: SIM115  # held while it runs
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        raise click.ClickException(
+            f"another loop runs in {worktree}: give this one its own with --worktree"
+        ) from None
+    return handle
 
 
 def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
@@ -339,6 +414,9 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
 
     Args:
         worktree: Target worktree path, or ``None`` for ``<repo.parent>/<repo.name>-loop``.
+
+    Returns:
+        The main repository's folder, and the worktree's.
     """
     import fcntl
 
@@ -382,6 +460,7 @@ def loop_bug_command(title, command_, error, branch, record, dry_run):
     It removes secrets, email addresses and home-directory paths first. See the
     land-experiment skill for when to use it (openinterpretability/loop_bugs.py, issue #3261).
 
+    \f
     Args:
         title: One-line summary of what failed.
         command_: Command that failed.
@@ -389,6 +468,16 @@ def loop_bug_command(title, command_, error, branch, record, dry_run):
         branch: Git branch the loop ran on, or empty string.
         record: Record or slug associated with the experiment, or empty string.
         dry_run: If ``True``, print the report without posting to GitHub.
+
+    Raises:
+        click.ClickException: ``gh`` failed.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--title", "Crash", "--command", "pytest", "--dry-run"]
+        >>> result = CliRunner().invoke(loop_bug_command, args, input="ValueError: bad")
+        >>> result.output.splitlines()[0]
+        'would post (fingerprint ...):'
     """
     from openinterpretability.loop_bugs import Report, file
 

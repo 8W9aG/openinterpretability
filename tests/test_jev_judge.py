@@ -140,9 +140,15 @@ def test_post_systemone_request_headers_url_and_errors(monkeypatch):
         jev._post_systemone({}, "k")
 
 
-def test_build_payload_and_judge_windows_detection_fuzzing_and_costs(monkeypatch):
-    """judge_windows applies calibrated cutoffs, handles empty input, and logs costs."""
-    assert jev.judge_windows("typesafe/jev-latest", "exp", [], kind="detection") == []
+def _judge(model, explanation, windows, *, kind, threshold=None, **kwargs):
+    """The numbers of the windows that Jev answers yes, at the cut for ``kind``."""
+    probs = jev.window_probabilities(model, explanation, windows, kind=kind, **kwargs)
+    return jev.cut(probs, kind, threshold)
+
+
+def test_build_payload_and_window_probabilities_detection_fuzzing_and_costs(monkeypatch):
+    """The cut applies calibrated cutoffs; asking handles empty input, and logs costs."""
+    assert _judge("typesafe/jev-latest", "exp", [], kind="detection") == []
 
     monkeypatch.setenv("TYPESAFE_API_KEY", "test-key")
     sent = []
@@ -160,7 +166,7 @@ def test_build_payload_and_judge_windows_detection_fuzzing_and_costs(monkeypatch
 
     costs.reset()
     ws_det = [_win("line1\nline2"), _win("plain")]
-    active = jev.judge_windows(
+    active = _judge(
         "typesafe/jev-latest",
         "fires on newlines",
         ws_det,
@@ -213,7 +219,7 @@ def test_build_payload_and_judge_windows_detection_fuzzing_and_costs(monkeypatch
 
     costs.reset()
     ws_fuz = [_win("tok", [0]), _win("other", [0])]
-    correct = jev.judge_windows(
+    correct = _judge(
         "typesafe/jev-1.14.0",
         "fires on tok",
         ws_fuz,
@@ -242,7 +248,7 @@ def test_build_payload_and_judge_windows_detection_fuzzing_and_costs(monkeypatch
 
     # Explicit threshold override and default noun="neuron" work.
     assert (
-        jev.judge_windows(
+        _judge(
             "typesafe/jev-latest",
             "exp",
             ws_det,
@@ -261,7 +267,7 @@ def test_build_payload_and_judge_windows_detection_fuzzing_and_costs(monkeypatch
         "_post_systemone",
         lambda p, k: ps_calls.append((p, k)) or {"answers": {"t1": {"noul": 0.9}}},
     )
-    assert jev.judge_windows("typesafe/jev-latest", "exp", [_win("a")], kind="detection") == [1]
+    assert _judge("typesafe/jev-latest", "exp", [_win("a")], kind="detection") == [1]
     assert len(ps_calls) == 1 and ps_calls[0][1] == "test-key"
 
 
@@ -269,15 +275,16 @@ def test_explanation_judge_dispatches_typesafe_and_pricing_prices_jev(monkeypatc
     """ExplanationJudge delegates typesafe/ models to Jev; pricing prices jev models."""
     calls = []
 
-    def fake_jw(model, explanation, windows, *, kind, noun="neuron"):
+    def fake_probs(model, explanation, windows, *, kind, noun="neuron"):
         calls.append((model, explanation, windows, kind, noun))
-        return [1]
+        return [0.3, 0.1]
 
-    monkeypatch.setattr(jev, "judge_windows", fake_jw)
+    monkeypatch.setattr(jev, "window_probabilities", fake_probs)
     judge = ExplanationJudge("typesafe/jev-latest")
-    ws = [_win("a")]
-    assert judge.detect("exp", ws, "head") == DetectionAnswer(active=[1])
-    assert judge.fuzz("exp", ws, "head") == FuzzingAnswer(correct=[1])
+    ws = [_win("a"), _win("b")]
+    # 0.3 is under the detection cut (0.35) and over the fuzzing cut (0.20) (#14262).
+    assert judge.detect("exp", ws, "head") == DetectionAnswer(active=[], probabilities=[0.3, 0.1])
+    assert judge.fuzz("exp", ws, "head") == FuzzingAnswer(correct=[1], probabilities=[0.3, 0.1])
     assert calls == [
         ("typesafe/jev-latest", "exp", ws, "detection", "head"),
         ("typesafe/jev-latest", "exp", ws, "fuzzing", "head"),

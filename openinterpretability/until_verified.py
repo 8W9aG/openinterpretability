@@ -39,6 +39,13 @@ def decide(seed: int, forced: bool | None = None) -> bool:
     Args:
         seed: Planner seed for the random draw.
         forced: Explicit boolean override, or ``None`` to draw from ``seed``.
+
+    Returns:
+        True when the draw runs in until-verified mode, else False.
+
+    Examples:
+        >>> (decide(1, forced=True), decide(1, forced=False))
+        (True, False)
     """
     if forced is not None:
         return forced
@@ -53,6 +60,13 @@ def keep_going(kind: str, verdict: str, turn: int, max_turns: int) -> bool:
         verdict: Verdict status from the completed turn.
         turn: One-based index of the completed turn.
         max_turns: Maximum number of turns in one draw.
+
+    Returns:
+        True when another turn should run, else False.
+
+    Examples:
+        >>> (keep_going("explore", "REJECTED", 1, 3), keep_going("explore", "VERIFIED", 1, 3))
+        (True, False)
     """
     return kind in UNIT_KINDS and verdict not in TERMINAL and turn < max_turns
 
@@ -66,6 +80,13 @@ def next_turn(slug: str, wiki_dir: Path):
     Args:
         slug: Unit slug in the state map.
         wiki_dir: Directory that holds the experiment records.
+
+    Returns:
+        A single-step :class:`~openinterpretability.planner.Plan` for the next turn, or ``None``.
+
+    Examples:
+        >>> next_turn("m/L0/N1-positive", getfixture("tmp_path")) is None
+        True
     """
     from datetime import UTC, datetime
 
@@ -92,6 +113,10 @@ def known_unit(slug: str, wiki_dir: Path):
 
     Returns:
         The unit's slug and its state, or ``slug`` and None when no records name the unit.
+
+    Examples:
+        >>> known_unit("m/L0/N1-positive", getfixture("tmp_path"))
+        ('m/L0/N1-positive', None)
     """
     from openinterpretability.planner import claim_key
     from openinterpretability.planner_states import load_states
@@ -137,5 +162,12 @@ def rule(slug: str | None, max_turns: int) -> str:
     Args:
         slug: Unit slug for the continue command, or ``None`` for a placeholder.
         max_turns: Maximum turn count for the rule text.
+
+    Returns:
+        The formatted until-verified instruction naming ``slug`` and ``max_turns``.
+
+    Examples:
+        >>> "next --continue m/L0/N1-positive" in rule("m/L0/N1-positive", 3)
+        True
     """
     return RULE.format(slug=slug or "<SLUG>", max_turns=max_turns)

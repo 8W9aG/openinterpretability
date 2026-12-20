@@ -52,6 +52,7 @@ def neuronpedia_review(wiki_dir, work_dir, reviewer_model, out, device, dtype): 
     Answer each prompt with its own neuron-reviewer.
     Then run it again to measure the probes and write the comparison.
 
+    \f
     Args:
         wiki_dir: Registry directory containing audited records.
         work_dir: Directory for prompts, probe sets, and cached verdicts.
@@ -59,6 +60,14 @@ def neuronpedia_review(wiki_dir, work_dir, reviewer_model, out, device, dtype): 
         out: Output path stem for the JSONL and Markdown reports.
         device: Compute device for loading unit runners.
         dtype: Floating-point dtype option (unused, as each runner uses its record's dtype).
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--wiki-dir", str(tmp), "--out", str(tmp / "review")]
+        >>> result = CliRunner().invoke(neuronpedia_review, args)
+        >>> (result.exit_code, (tmp / "review.jsonl").read_text())
+        (0, '')
     """
     from openinterpretability.neuronpedia_review import report
 
@@ -147,6 +156,18 @@ def baseline_submission(record, theirs):
     Args:
         record: Audited record whose submission and scan evidence to copy.
         theirs: Neuronpedia explanation object providing the description and explainer name.
+
+    Returns:
+        The copied submission, credited to ``neuronpedia/<explainer>``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.schemas import NeuronAuditSubmission
+        >>> sub = NeuronAuditSubmission.model_construct(activating_tokens=["cat"], lookahead=None)
+        >>> theirs = SimpleNamespace(description="animals", explainer="gpt-4o-mini")
+        >>> copy = baseline_submission(SimpleNamespace(submission=sub), theirs)
+        >>> copy.natural_language_explanation, copy.activating_tokens, copy.submitting_agent_model
+        ('animals', [], 'neuronpedia/gpt-4o-mini')
     """
     from openinterpretability.cli import _clear_costs
 

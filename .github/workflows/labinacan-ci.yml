@@ -107,6 +107,10 @@ jobs:
         env:
           UV_NO_SYNC: "1"  # keep the packages that ci-install.sh put in .venv
         run: make project-lint
+      - name: Unused code (make vulture)
+        env:
+          UV_NO_SYNC: "1"  # keep the packages that ci-install.sh put in .venv
+        run: make vulture
       - name: Paper status lines name no issue this PR closes (#5395)
         # A preprint's status line lists open issues as work left. A PR that closes one of
         # them must update the line, or publish the paper, in the same PR.

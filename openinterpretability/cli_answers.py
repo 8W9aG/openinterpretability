@@ -24,7 +24,13 @@ from openinterpretability.patches.session import patched
 
 @cli.group(name="answers")
 def answers_group() -> None:
-    """Answer experiments: how a model produces one answer (docs/PROTOCOL.md §4)."""
+    """Answer experiments: how a model produces one answer (docs/PROTOCOL.md §4).
+
+    \f
+    Examples:
+        >>> sorted(answers_group.commands)
+        ['check', 'propose-prompt', 'remeasure', 'review', 'review-prompt', 'space']
+    """
 
 
 def _read_claim(path: Path):
@@ -57,6 +63,17 @@ def propose_prompt_command(prompt, model_name, position, answer, out_dir, wiki_d
         answer: Expected answer token, or None to use the newest explanation's answer.
         out_dir: Output folder for the prompt and claim files, or None for default.
         wiki_dir: Registry root directory.
+
+    Raises:
+        click.UsageError: The prompt has no answer token to use, or no attempt left.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["The sky is", "--model", "gpt2", "--answer", " blue",
+        ...         "--out-dir", str(tmp / "work"), "--wiki-dir", str(tmp)]
+        >>> CliRunner().invoke(propose_prompt_command, args).output.strip()
+        'attempt 1: ...proposer-1.prompt.md (the claim goes to ...claim-1.json)'
     """
     from openinterpretability.answer_prompts import proposer_prompt
     from openinterpretability.core.answer_records import (
@@ -96,6 +113,9 @@ def check_command(claim_file: Path) -> None:
     \f
     Args:
         claim_file: Path to the JSON claim file to check.
+
+    Raises:
+        SystemExit: The claim has a problem. The exit code is 1.
     """
     from transformers import AutoTokenizer
 
@@ -122,6 +142,20 @@ def review_prompt_command(claim_file: Path, out: Path | None) -> None:
     Args:
         claim_file: Path to the JSON claim file to review.
         out: Destination file path for the prompt, or None for the default path.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> from openinterpretability.core.answer_records import AnswerClaim, Counterfactual
+        >>> tmp = getfixture("tmp_path")
+        >>> claim = AnswerClaim(
+        ...     model_name="gpt2", prompt="The sky is", answer=" blue", sources=[" sky"],
+        ...     route=["L0/H1"], explanation="L0/H1 copies the subject.", corrupted="The grass is",
+        ...     counterfactuals=[Counterfactual(prompt=p, expect="kept") for p in "wxyz"],
+        ...     submitting_agent_model="m")
+        >>> _ = (tmp / "claim-1.json").write_text(claim.model_dump_json())
+        >>> args = ["--claim", str(tmp / "claim-1.json")]
+        >>> CliRunner().invoke(review_prompt_command, args).output.strip()
+        '...reviewer-1.prompt.md (the probes go to ...answer-1.probes.json)'
     """
     from openinterpretability.answer_prompts import reviewer_prompt
 
@@ -165,6 +199,9 @@ def review_command(claim_file, probes_file, corpus, mean_tokens, seed, patch_ref
         wiki_dir: Registry root directory.
         device: Target device name or ``auto``.
         dtype: Weight precision mode such as ``float32`` or ``auto``.
+
+    Raises:
+        click.UsageError: The claim is not the next attempt, or the review can't measure it.
     """
     from openinterpretability.answer_review import review
     from openinterpretability.core.answer_records import (

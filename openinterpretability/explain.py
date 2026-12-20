@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Sequence
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import torch
@@ -41,7 +40,7 @@ from openinterpretability.explain_dtype import (
     parse_dtype,
     site_dtype,
 )
-from openinterpretability.explain_groups import HEAD, GroupAttribution, GroupDef
+from openinterpretability.explain_groups import HEAD, GroupDef
 from openinterpretability.explain_helpers import (
     _captured,
     _check,
@@ -55,6 +54,11 @@ from openinterpretability.explain_helpers import (
     _slug,  # noqa: F401
     first_tokens,
 )
+from openinterpretability.explain_records import (  # noqa: F401  (re-exported)
+    Explanation,
+    Means,
+    PoleAttribution,
+)
 from openinterpretability.harness.hooks import NeuronHookRunner
 
 MEANS_ENV = "OPENINTERPRETABILITY_MEANS"  # the cache of per-neuron means, or "off"
@@ -62,76 +66,21 @@ WINDOW = 128  # tokens per window of the mean's corpus sample
 MEANS_VERSION = 3  # in the cache key: 2 leaves each window's first token out; 3 adds heads
 
 
-@dataclass
-class PoleAttribution:
-    """One unit's attribution to the answer, with what the registry says of it.
-
-    The unit is a neuron pole, or an attention head when ``pole`` is :data:`HEAD`. Then
-    ``neuron`` holds the head's index.
-    """
-
-    layer: int
-    neuron: int
-    pole: str
-    attribution: float  # summed (a − mean) · grad over the positions where it is this pole
-    strength: float  # the pole's peak strength on the prompt
-    status: str = "unstudied"  # VERIFIED, NEEDS_REVISION, REJECTED, stopped, unstudied
-    explanation: str | None = None
-    max_activation: float | None = None
-    ablation_change: float | None = None  # target logit change when mean-ablated alone
-    hub: dict | None = None  # a HubNote, when the unit is a hub's center (#4472)
-
-    @property
-    def label(self) -> str:
-        """``L3/N7+`` for a pole, ``L3/H2`` for a head."""
-        if self.pole == HEAD:
-            return f"L{self.layer}/H{self.neuron}"
-        return f"L{self.layer}/N{self.neuron}{'+' if self.pole == 'positive' else '−'}"
-
-    @property
-    def key(self) -> tuple[int, int, str]:
-        """``(layer, neuron or head, pole or HEAD)``, the key of :func:`attribute`."""
-        return self.layer, self.neuron, self.pole
-
-
-@dataclass
-class Explanation:
-    """Everything ``open-interpretability explain`` reports for one prompt."""
-
-    prompt: str
-    position: int
-    token: str
-    logit: float
-    poles: list[PoleAttribution]  # the top poles, by |attribution|
-    total: float  # the sum of |attribution| over every pole of every layer
-    verified: float  # the same sum over VERIFIED poles only
-    joint: dict = field(default_factory=dict)  # the VERIFIED units ablated together
-    edges: list[dict] = field(default_factory=list)  # {source, target, weight} between top units
-    groups: list[GroupAttribution] = field(default_factory=list)  # all of them, by |attribution|
-    order: list = field(default_factory=list, repr=False)  # every unit, ranked (_ranked)
-    token_id: int = -1  # the answer token's id
-    net: float = 0.0  # the signed attribution of every unit, summed (the page's waterfall)
-    attribution_dtype: str = "float32"  # dtype that Graph used (#9162)
-
-    @property
-    def verified_share(self) -> float:
-        """The share of the total unit |attribution| that is explained (:func:`_ranked`)."""
-        return self.verified / self.total if self.total else 0.0
-
-
-@dataclass
-class Means:
-    """The attribution's baseline: each layer's mean neuron activation and head output."""
-
-    neurons: dict[int, torch.Tensor]  # layer → [d_mlp]
-    heads: dict[int, torch.Tensor]  # layer → [n_heads × head_dim]; empty without heads
-
-
 def has_heads(runner: NeuronHookRunner) -> bool:
     """Whether the runner can address the model's attention heads.
 
     Args:
         runner: Model hook runner to inspect.
+
+    Returns:
+        Whether it can.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> has_heads(SimpleNamespace(attn_out=lambda layer: "o_proj", n_heads=4))
+        True
+        >>> has_heads(SimpleNamespace(attn_out=lambda layer: None, n_heads=4))
+        False
     """
     from openinterpretability.harness.hooks import ArchitectureNotSupportedError
 
@@ -153,6 +102,9 @@ def unit_means(runner: NeuronHookRunner, model: str, texts: Sequence[str], token
         model: Model name for the cache key.
         texts: Corpus texts to sample tokens from.
         tokens: Maximum number of tokens to average over.
+
+    Returns:
+        The means, from the cache when it has them.
     """
     tag = f"{model}|{tokens}|{WINDOW}|{MEANS_VERSION}|"
     key = hashlib.sha256(tag.encode() + "\n".join(texts).encode())
@@ -221,7 +173,11 @@ class Graph:
         self.grads = self.gradients(self.logit)  # ∂logit/∂unit, kept for the paths
 
     def tensors(self) -> list[tuple[str, int, torch.Tensor]]:
-        """``(kind, layer, tensor)`` for every captured site; kind is ``N`` or ``H``."""
+        """``(kind, layer, tensor)`` for every captured site; kind is ``N`` or ``H``.
+
+        Returns:
+            The sites, neurons first, each kind in layer order.
+        """
         return [("N", la, t) for la, t in sorted(self.neurons.items())] + [
             ("H", la, t) for la, t in sorted(self.heads.items())
         ]
@@ -231,6 +187,9 @@ class Graph:
 
         Args:
             target: Scalar tensor to differentiate with respect to each site.
+
+        Returns:
+            The gradients by ``(kind, layer)``.
         """
         sites = self.tensors()
         grads = torch.autograd.grad(
@@ -248,6 +207,9 @@ class Graph:
         Args:
             kind: Site kind, ``"N"`` for neurons or ``"H"`` for heads.
             layer: Layer index to read.
+
+        Returns:
+            ``(values, offset)``, on the CPU.
         """
         store, mean = (
             (self.neurons, self.means.neurons) if kind == "N" else (self.heads, self.means.heads)
@@ -261,6 +223,9 @@ class Graph:
 
         Args:
             grads: Per-site gradients mapped by ``(kind, layer)``.
+
+        Returns:
+            The scores by unit.
         """
         out = {}
         for kind, layer, _ in self.tensors():
@@ -280,6 +245,9 @@ class Graph:
 
         Args:
             unit: Unit key ``(layer, index, pole)``.
+
+        Returns:
+            A scalar that keeps its graph.
         """
         layer, index, pole = unit
         if pole == HEAD:
@@ -305,6 +273,9 @@ def attribute(runner: NeuronHookRunner, prompt: str, means: Means, token: int, p
         means: Corpus mean activations for neurons and heads.
         token: Target answer token id.
         position: Token position of the target logit.
+
+    Returns:
+        ``(scores, logit)``.
     """
     graph = Graph(runner, prompt, means, token, position)
     return graph.scores(graph.grads), float(graph.logit.detach())
@@ -320,6 +291,20 @@ def paths(graph: Graph, units: Sequence[tuple[int, int, str]], targets: int) -> 
         graph: Forward-pass attribution graph for the prompt.
         units: Ordered unit keys to trace edges between.
         targets: Number of leading units in ``units`` to trace as targets.
+
+    Returns:
+        The edges, the largest |weight| first.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> a, b = (0, 5, "positive"), (1, 7, "positive")
+        >>> graph = SimpleNamespace(
+        ...     contribution=lambda unit: unit,
+        ...     gradients=lambda target: target,
+        ...     scores=lambda grads: {a: (0.5, 1.0)},
+        ... )
+        >>> paths(graph, [b, a], targets=1)
+        [{'source': 'L0/N5+', 'target': 'L1/N7+', 'weight': 0.5}]
     """
     labels = {u: PoleAttribution(*u, 0.0, 0.0).label for u in units}
     edges = []
@@ -343,6 +328,15 @@ def mean_ablation(units: Sequence[tuple[int, int, str]], means: Means, runner=No
         units: Unit keys ``(layer, index, pole)`` to ablate.
         means: Corpus mean activations for neurons and heads.
         runner: Model hook runner used to get head widths.
+
+    Returns:
+        The two dicts, each by layer.
+
+    Examples:
+        >>> means = Means(neurons={3: torch.zeros(8)}, heads={})
+        >>> neurons, heads = mean_ablation([(3, 7, "positive")], means)
+        >>> list(neurons), heads
+        ([3], {})
     """
     by_layer: dict[tuple[str, int], list[tuple[int, str]]] = {}
     for layer, index, pole in units:
@@ -372,6 +366,9 @@ def logits_with(runner: NeuronHookRunner, prompt: str, interventions, position: 
         prompt: Prompt text to run.
         interventions: Neuron hook dict or ``(neuron_hooks, head_hooks)`` pair.
         position: Token position to read logits from.
+
+    Returns:
+        A ``[vocabulary]`` tensor, on the CPU.
     """
     neurons, heads = interventions if isinstance(interventions, tuple) else (interventions, {})
     with runner.hooks(neurons, None, heads):
@@ -389,6 +386,13 @@ def registry_labels(wiki_dir: Path, model: str, states: dict | None = None) -> d
         wiki_dir: Root wiki directory holding experiment records.
         model: Model name to filter records for.
         states: Optional preloaded unit states mapping.
+
+    Returns:
+        The labels by unit slug.
+
+    Examples:
+        >>> registry_labels(getfixture("tmp_path"), "m", states={})
+        {}
     """
     from openinterpretability.planner import load_states, stopped
 
@@ -442,6 +446,9 @@ def explain(
         groups: Superposition and circuit definitions for the model.
         group_labels: Circuit labels mapped by circuit id.
         attribution_dtype: Optional dtype override for :class:`Graph`.
+
+    Returns:
+        Everything that the command reports.
     """
     base = logits_with(runner, prompt, {}, position)
     token = int(base.argmax()) if token is None else token

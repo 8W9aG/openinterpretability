@@ -15,6 +15,7 @@ import json
 import math
 import sys
 from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
 
 import torch
@@ -78,6 +79,7 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
     A batch holds :data:`BATCH` windows. After a GPU ran out of memory, a batch holds
     fewer windows (:func:`devices.batch_scale`, #13246), but always at least one.
     A corpus shorter than ``tokens`` gives the whole windows that it holds (#5909).
+    :func:`text_windows` cuts the windows, and refuses a corpus shorter than one window.
 
     Args:
         tokenizer: Tokenizer that encodes each corpus document into token ids.
@@ -86,9 +88,6 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
 
     Returns:
         List of token-id batch tensors, each with width :data:`WINDOW`.
-
-    Raises:
-        ValueError: The corpus holds less than one window.
 
     Examples:
         >>> import tempfile
@@ -100,15 +99,48 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
         ...     [tuple(b.shape) for b in batches]
         [(1, 512)]
     """
-    ids: list[int] = []
     with open(corpus, encoding="utf-8") as f:  # pragma: no mutate, equivalent: codec case
-        for line in f:
-            ids += tokenizer(json.loads(line)["text"])["input_ids"]
-            if len(ids) >= tokens:
-                break
+        return text_windows(tokenizer, (json.loads(line)["text"] for line in f), tokens, corpus)
+
+
+def text_windows(tokenizer, texts: Iterable[str], tokens: int = SAMPLE_TOKENS,
+                 name: object = "the corpus") -> list[torch.Tensor]:  # fmt: skip
+    """``tokens`` tokens of ``texts`` as rows of :data:`WINDOW` tokens, in batches.
+
+    :func:`sample_windows` reads a corpus file with it. ``fix reproducible`` and
+    ``reproduce`` read a corpus's documents with it (#13621). It reads ``texts`` only until
+    it has ``tokens`` tokens.
+
+    Args:
+        tokenizer: Tokenizer that encodes each document into token ids.
+        texts: The corpus's documents, in order.
+        tokens: Target number of tokens to collect before slicing into windows.
+        name: The corpus's name, for the error.
+
+    Returns:
+        List of token-id batch tensors, each with width :data:`WINDOW`.
+
+    Raises:
+        ValueError: The documents hold less than one window.
+
+    Examples:
+        >>> batches = text_windows(lambda s: {"input_ids": list(range(len(s)))},
+        ...                        ["a" * 600, "b" * 600], tokens=2 * WINDOW)
+        >>> [tuple(b.shape) for b in batches]
+        [(2, 512)]
+        >>> text_windows(lambda s: {"input_ids": [1]}, ["a"], name="c")
+        Traceback (most recent call last):
+        ...
+        ValueError: c holds 1 tokens, less than one window of 512
+    """
+    ids: list[int] = []
+    for text in texts:
+        ids += tokenizer(text)["input_ids"]
+        if len(ids) >= tokens:
+            break
     whole = min(len(ids), tokens) // WINDOW * WINDOW
     if not whole:
-        raise ValueError(f"{corpus} holds {len(ids)} tokens, less than one window of {WINDOW}")
+        raise ValueError(f"{name} holds {len(ids)} tokens, less than one window of {WINDOW}")
     from openinterpretability.harness.devices import batch_scale
 
     rows = torch.tensor(ids[:whole]).view(-1, WINDOW)

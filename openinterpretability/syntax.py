@@ -40,20 +40,20 @@ from openinterpretability.core.confounds import (
     SYNTAX_NODE,
 )
 from openinterpretability.harness.annotations import Span
-from openinterpretability.syntax_helpers import (
-    DEFAULT_INDENT as DEFAULT_INDENT,
+from openinterpretability.syntax_depths import (  # noqa: F401  (re-exported)
+    BRACKET,
+    CLOSER,
+    MAX_DEPTH,
+    _depth_label,
+    bracket_depths,
+    indent_depths,
 )
-from openinterpretability.syntax_helpers import (
-    _char_offsets as _char_offsets,
-)
-from openinterpretability.syntax_helpers import (
-    _encode as _encode,
-)
-from openinterpretability.syntax_helpers import (
-    _indent_unit as _indent_unit,
-)
-from openinterpretability.syntax_helpers import (
-    _runs as _runs,
+from openinterpretability.syntax_helpers import (  # noqa: F401  (re-exported)
+    DEFAULT_INDENT,
+    _char_offsets,
+    _encode,
+    _indent_unit,
+    _runs,
 )
 
 # The github-code preset's `language` values and their grammars: (package, module function).
@@ -82,15 +82,12 @@ STRING = "string"
 COMMENT = "comment"
 NUMBER = "number"
 OPERATOR = "operator"
-BRACKET = "bracket"
 PUNCTUATION = "punctuation"
 WHITESPACE = "whitespace"
 OTHER = "other"
 
 TOP_LEVEL = "top level"
-MAX_DEPTH = 8  # depths from here share a label: few tokens are deeper
 
-CLOSER = {"(": ")", "[": "]", "{": "}"}
 OPENING, CLOSING = set(CLOSER), set(CLOSER.values())
 # What can end a comment or a string that a cut leaves open: a line comment, a block
 # comment, then the quotes. The first entry adds nothing.
@@ -142,7 +139,15 @@ _CONSTRUCTS = (
 
 
 def detector() -> str:
-    """Name the parser and grammar versions, which fix what the syntax label sets say."""
+    """Name the parser and grammar versions, which fix what the syntax label sets say.
+
+    Returns:
+        The name, with each package's version.
+
+    Examples:
+        >>> detector().split(" ")[:2]
+        ['openinterpretability.syntax', '(tree-sitter']
+    """
     packages = ("tree-sitter", *sorted(package for package, _ in GRAMMARS.values()))
     return f"openinterpretability.syntax ({', '.join(f'{p} {version(p)}' for p in packages)})"
 
@@ -325,6 +330,16 @@ def parse_labels(text: str, language: str) -> tuple[list[str], list[str]]:
     Args:
         text: Source code text to label.
         language: Programming language key in :data:`GRAMMARS`.
+
+    Returns:
+        The two lists of labels, one label for each character.
+
+    Examples:
+        >>> nodes, constructs = parse_labels("f(1)", "Python")
+        >>> nodes
+        ['identifier', 'bracket', 'number', 'bracket']
+        >>> constructs
+        ['top level', 'call arguments', 'call arguments', 'call arguments']
     """
     nodes, constructs = _paint(text, language)
     errors = _error_chars(text, len(text), language)
@@ -350,59 +365,6 @@ def _gap_kind(char: str) -> str:
     return WHITESPACE if char.isspace() else OTHER
 
 
-def _depth_label(depth: int) -> str:
-    """Format ``depth`` as a label capped at ``MAX_DEPTH``.
-
-    Args:
-        depth: Integer nesting or indentation depth.
-    """
-    return f"{MAX_DEPTH}+" if depth >= MAX_DEPTH else str(depth)
-
-
-def bracket_depths(text: str, nodes: Sequence[str], kinds: str = "([{") -> list[str]:
-    """Return each character's depth of the brackets that ``kinds`` opens.
-
-    ``nodes`` holds the characters' ``syntax node`` labels. So a bracket in a string or
-    a comment doesn't count. A closing bracket with no opening bracket leaves the depth at 0.
-
-    Args:
-        text: Source code text to scan.
-        nodes: Per-character ``syntax node`` labels for ``text``.
-        kinds: Opening bracket characters to track.
-    """
-    openers, closers = set(kinds), {CLOSER[k] for k in kinds}
-    out, depth = [], 0
-    for i, char in enumerate(text):
-        node = nodes[i]
-        if node == BRACKET and char in openers:
-            depth += 1
-        out.append(_depth_label(depth))
-        if node == BRACKET and char in closers:
-            depth = max(0, depth - 1)
-    return out
-
-
-def indent_depths(text: str) -> list[str]:
-    """Return each character's ``indent depth`` label, from its line's leading whitespace.
-
-    Args:
-        text: Source code text to label by indentation.
-    """
-    lines = text.splitlines(keepends=True)
-    tabbed = [len(line) - len(line.lstrip(" \t")) for line in lines]
-    blank = [not line.strip() for line in lines]
-    tabs = [lines[i][: tabbed[i]].count("\t") for i in range(len(lines))]
-    spaces = [tabbed[i] - tabs[i] for i in range(len(lines))]
-    solid = [spaces[i] for i in range(len(lines)) if not blank[i] and not tabs[i]]
-    unit = _indent_unit(solid)
-    out, level = [], 0
-    for i, line in enumerate(lines):
-        if not blank[i]:
-            level = tabs[i] + spaces[i] // unit
-        out += [_depth_label(level)] * len(line)
-    return out
-
-
 @dataclass(frozen=True)
 class SyntaxTagger:
     """Label a document's characters with ``read``, for documents that have a grammar."""
@@ -416,6 +378,13 @@ class SyntaxTagger:
         Args:
             doc: Document index in the corpus.
             text: Document source text to label.
+
+        Returns:
+            The spans.
+
+        Examples:
+            >>> SyntaxTagger("set", lambda doc, text: [(0, len(text), "all")]).spans(0, "abc")
+            [(0, 3, 'all')]
         """
         return self.read(doc, text)
 
@@ -428,6 +397,14 @@ def syntax_taggers(languages: Sequence[str | None]) -> list[SyntaxTagger]:
 
     Args:
         languages: Sequence holding each document's language, or ``None``.
+
+    Returns:
+        The taggers.
+
+    Examples:
+        >>> taggers = syntax_taggers(["Python", None])
+        >>> len(taggers), taggers[0].spans(1, "f(1)")
+        (5, [])
     """
 
     @cache

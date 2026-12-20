@@ -75,6 +75,7 @@ def coverage(  # long-function: a click command; one loop writes one row per lay
 
     Reported, not gated. See openinterpretability/coverage.py for the method.
 
+    \f
     Args:
         model_name: Hugging Face model ID to evaluate.
         corpus: Path to the JSONL corpus file.

@@ -200,10 +200,68 @@ def single(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+def _sizes_label(model: str) -> str:
+    """A model's short name, such as "pythia-160m".
+
+    Args:
+        model: Hugging Face model identifier.
+    """
+    return model.split("/")[-1]
+
+
+def sizes(rows: list[dict]) -> Figure:
+    """Each Pythia size's answers to the family prompts whose units differ.
+
+    Args:
+        rows: Rows of ``sizes.jsonl``: one ``prompt`` row per model and prompt, and one
+            ``family`` row per model.
+    """
+    family = [r for r in rows if r["table"] == "family"]
+    total = family[0]["different_units"]["prompts"]
+    fig = Figure(
+        ["Larger Pythia models copy less, but pythia-410m still copies a third"],
+        [
+            f"The {total:,} family prompts whose two units differ, by the top token. A copy",
+            "is the first clause's unit, which is wrong here. At the right: the six wrong",
+            "prompts of the paper, how many each model still answers with the copied unit.",
+        ],
+        "Three stacked bars, one per model. pythia-70m copies 855 prompts, pythia-160m 513 "
+        "and pythia-410m 466. The right unit is the answer on 149, 113 and 342. "
+        "Of the six wrong prompts, the models copy on 6, 4 and 0.",
+    )
+    left, width, step = 130, 440, 62
+    parts = (("copies", "fneutral", "copy"), ("right", "ink", "right"), ("other", "fwash", "other"))
+    for i, row in enumerate(family):
+        y = fig.body_top + 30 + step * i
+        counts = row["different_units"]
+        values = {"copies": counts["copies"], "right": counts["right"],
+                  "other": counts["prompts"] - counts["copies"] - counts["right"]}  # fmt: skip
+        fig.text(left - 12, y + 14, _sizes_label(row["model"]), "head", "end")
+        x = left
+        for key, cls, _ in parts:
+            w = width * values[key] / total
+            fig.bar(x, y, w, 20, cls)
+            x += w
+        fig.text(left, y + 36, "  ·  ".join(f"{values[k]:,} {name}" for k, _, name in parts),
+                 "small")  # fmt: skip
+        copied = sum(
+            r["answer"]["top"] == r["copied"]
+            for r in rows
+            if r["table"] == "prompt" and r["model"] == row["model"] and r["wrong"]
+        )
+        fig.text(left + width + 20, y + 14, f"{copied} of 6 copied")
+    bottom = fig.body_top + 30 + step * len(family)
+    fig.legend(bottom + 10, [(cls, name) for _, cls, name in parts], x=left)
+    fig.bottom = bottom + 16
+    return fig
+
+
+def build(rows: list[dict], size_rows: list[dict]) -> dict[str, Figure]:
     """The paper's figures by file name.
 
     Args:
         rows: Result rows loaded from the paper's results file.
+        size_rows: Rows of the paper's ``sizes.jsonl`` (#5555).
     """
-    return {"layers.svg": layers(rows), "heads.svg": heads(rows), "single.svg": single(rows)}
+    return {"layers.svg": layers(rows), "heads.svg": heads(rows), "single.svg": single(rows),
+            "sizes.svg": sizes(size_rows)}  # fmt: skip

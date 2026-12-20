@@ -1,0 +1,1 @@
+- Each public function of `benchmark`, `signing` and `builder.compiler` has a doctest, or an exemption with a reason, and its `Returns:` and `Raises:` sections. The scoring functions of `benchmark` move to the new module `benchmark_scores`, and `benchmark` still exports them (#5479).

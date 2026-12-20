@@ -35,7 +35,6 @@ VERIFIED, when a scan stops on it (dead or default-on), or when it has used
 
 from __future__ import annotations
 
-import math
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -49,6 +48,7 @@ from openinterpretability.explanation_targets_helpers import (
     _rejoin_targets,
     _stop_if_done,
     _target_finished,
+    expected_gain,  # noqa: F401  (re-exported)
 )
 
 MAX_ATTEMPTS = 5  # runs per unit before the loop gives up on it
@@ -76,6 +76,15 @@ def by_gain(planned) -> list:
 
     Args:
         planned: Planned experiment entries with optional ``gain`` values.
+
+    Returns:
+        The experiments, as a new list.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> gains = [None, 0.1, 0.3]
+        >>> [e.gain for e in by_gain([SimpleNamespace(gain=g) for g in gains])]
+        [0.3, 0.1, None]
     """
     return sorted(planned, key=lambda e: (e.gain is None, -(e.gain or 0.0)))
 
@@ -91,6 +100,16 @@ def targets(planned, model: str, groups=()) -> list[Target]:
         model: Model name for building unit slugs and audit commands.
         groups: Model :class:`~openinterpretability.explain_groups.GroupDef` items for
             superposition definitions.
+
+    Returns:
+        The targets.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> head = SimpleNamespace(entity="head", target="L2/H4", units=[(2, 4, "head")], gain=0.3,
+        ...                        commands=["open-interpretability audit m --head 4"])
+        >>> [(t.slug, t.audit) for t in targets([head], "m")]
+        [('m/L2/H4', 'open-interpretability audit m --head 4')]
     """
     from openinterpretability.explain import _slug
     from openinterpretability.explain_plan import audit_command
@@ -124,6 +143,12 @@ def standby_targets(
 
     Returns:
         The targets, in the order's order. Each one's gain is its share of |attribution|.
+
+    Examples:
+        >>> order = [((2, 4, "head"), 0.3, "VERIFIED", True), ((2, 5, "head"), 0.3, None, False)]
+        >>> found = standby_targets(order, [], "m", Path(), labels={"m/L2/H4": ("VERIFIED",)})
+        >>> [(t.label, t.gain) for t in found]
+        [('L2/H4', 0.5)]
     """
     from openinterpretability.explain import _slug, registry_labels
     from openinterpretability.explain_plan import _label, audit_command
@@ -145,6 +170,15 @@ def circuit_notes(planned) -> list[str]:
 
     Args:
         planned: Planned experiments to filter for circuits.
+
+    Returns:
+        One note for each circuit.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> circuit = SimpleNamespace(entity="circuit", target="ioi", share=0.25, commands=["x"])
+        >>> circuit_notes([circuit])[0].split(":")[0]
+        'ioi (25.0%)'
     """
     out = []
     for e in planned:
@@ -167,6 +201,14 @@ def explained_now(
         wiki_dir: Registry directory to load labels from when not cached.
         labels: Preloaded registry labels, or None to load them.
         circuits: Preloaded circuit labels, or None to load them.
+
+    Returns:
+        The units that are VERIFIED, or in a group that is.
+
+    Examples:
+        >>> order = [((2, 4, "head"), 0.3, None, False), ((2, 5, "head"), 0.1, None, False)]
+        >>> explained_now("m", order, [], Path(), labels={"m/L2/H4": ("VERIFIED",)}, circuits={})
+        {(2, 4, 'head')}
     """
     from openinterpretability.explain import _slug, registry_labels
     from openinterpretability.explain_groups import circuit_labels
@@ -245,32 +287,6 @@ class CoverageMeter(_Keyed):
         return coverage if coverage > best else 0.0
 
 
-def expected_gain(odds, t: Target, state) -> float:
-    """The sort key that puts the target with the largest expected gain first.
-
-    The expected gain is the target's gain times the chance that its next experiment ends
-    VERIFIED. A target with no measured gain gets infinity, so it sorts after every one with
-    a gain. A stable sort keeps the plan's order among ties.
-
-    Args:
-        odds: The registry's :class:`~openinterpretability.verify_odds.VerifyOdds`.
-        t: The target.
-        state: Its planner state, or None for an unstudied unit.
-
-    Returns:
-        Minus the expected gain, or infinity for a target with no gain.
-
-    >>> from openinterpretability.verify_odds import VerifyOdds
-    >>> gained = Target("m/L1/H2", "m", 1, "", "L1/H2", gain=0.2)  # A chance of 0.5.
-    >>> unmeasured = Target("m/L1/H3", "m", 1, "", "L1/H3")  # No gain.
-    >>> expected_gain(VerifyOdds(), gained, None), expected_gain(VerifyOdds(), unmeasured, None)
-    (-0.1, inf)
-    """
-    if t.gain is None:
-        return math.inf
-    return -t.gain * odds.chance(t.slug, state)
-
-
 @dataclass
 class TargetedDraws:
     """A ``plan_next`` for the loop that draws only for ``targets`` (module docstring)."""
@@ -294,16 +310,19 @@ class TargetedDraws:
     max_total_attempts: int = 0  # skip units with >= this many prior registry attempts (#7005)
 
     # The keywords of planner.plan_next, so the loop calls either one the same way. Nothing
-    # here reads epsilon, so a mutant of its default changes nothing.
+    # here reads epsilon or lock, so a mutant of their defaults changes nothing.
     def __call__(self, wiki_dir: Path, *,
                  epsilon: float = 0.0,  # noqa: ARG002  # pragma: no mutate, equivalent: see above
-                 claims=()):  # fmt: skip
+                 claims=(),
+                 lock=None):  # noqa: ARG002  # pragma: no mutate, equivalent: see above  # fmt: skip
         """The next experiment for the first target that needs one, as a planner ``Plan``.
 
         Args:
             wiki_dir: Registry directory to read states and stops from.
             epsilon: Unused keyword matching ``planner.plan_next``.
             claims: Open PR claims to skip or pass to follow-up selection.
+            lock: Unused keyword matching ``planner.plan_next``. The loop's draw passes it
+                (#8703). The targets are not the planner's priority list, so no lock is taken.
         """
         from openinterpretability.experiment_loop import say
         from openinterpretability.planner import load_states, stopped
@@ -427,6 +446,13 @@ class TargetedDraws:
 
         Args:
             slug: The drawn target's slug.
+
+        Examples:
+            >>> t = Target("m/L1/H2", "m", 1, "", "L1/H2")
+            >>> draws = TargetedDraws([t], "model-a", attempts={t.slug: 2}, started=2)
+            >>> draws.unstart(t.slug)
+            >>> draws.attempts[t.slug], draws.started
+            (1, 1)
         """
         if self.shared is not None:
             self.shared.give_back(slug)
@@ -439,6 +465,14 @@ class TargetedDraws:
 
         A target that an open PR claims, or that this run attempted, waits on that PR. Any
         other target that hasn't left the list was not reached.
+
+        Returns:
+            The outcomes, as one line.
+
+        Examples:
+            >>> t = Target("m/L1/H2", "m", 1, "", "L1/H2")
+            >>> TargetedDraws([t], "model-a", done={t.slug: "VERIFIED"}).summary()
+            'L1/H2 VERIFIED'
         """
         parts = [f"{t.label} {self.done.get(t.slug, self._open(t.slug))}" for t in self.targets]
         return "; ".join(parts)

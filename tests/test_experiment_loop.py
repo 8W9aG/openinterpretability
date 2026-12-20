@@ -233,6 +233,23 @@ def test_the_stop_file_stops_before_any_draw(repo, monkeypatch, capsys):
     assert "Stopping" in capsys.readouterr().out
 
 
+def test_the_loops_stop_marker_stops_it_before_any_draw_and_goes(repo, monkeypatch, capsys):
+    # #13536: `scripts/experiment-loop.sh --stop` stops one --ask loop, not every loop.
+    monkeypatch.setattr(el, "iteration", lambda *a: pytest.fail("drew after the stop marker"))
+    marker = repo.tmp / helpers.STOP_MARKER
+    marker.touch()
+    loop = _loop(stop_marker=marker)
+    assert loop.run() == 0
+    assert "Stopping: asked to stop (--stop)." in capsys.readouterr().out
+    assert not marker.exists()
+
+
+def test_a_loop_runs_on_while_its_stop_marker_is_missing(repo, monkeypatch):
+    codes = [None, 7]  # an iteration that ends well, then one that stops the loop
+    monkeypatch.setattr(el, "_loop_one", lambda loop: codes.pop(0))
+    assert _loop(stop_marker=repo.tmp / helpers.STOP_MARKER).run() == 7 and codes == []
+
+
 def test_reset_keeps_a_branch_that_another_worktree_has(repo):
     # #6039: git refuses to delete a branch that a worktree has checked out, even a stale one.
     from openinterpretability.experiment_loop import reset
@@ -264,10 +281,10 @@ def test_merge_blockers():
 
 def test_only_the_maintainer_merges_records_that_ci_cannot_reproduce():
     """A contributor's PR may merge reproducible records only; the maintainer's, any (#4792)."""
-    other = {"files": [{"path": "wiki/circuits/m/abc/1.json"}],
+    other = {"files": [{"path": "wiki/answers/m/abc/1.json"}],
              "isDraft": False, "mergeable": "MERGEABLE"}  # fmt: skip
     assert el.merge_blockers(other, "WRITE") == [
-        "wiki/circuits/m/abc/1.json is not a record that CI reproduces"
+        "wiki/answers/m/abc/1.json is not a record that CI reproduces"
     ]
     assert el.merge_blockers(other, "ADMIN") == []
 

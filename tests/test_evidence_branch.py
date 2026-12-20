@@ -269,7 +269,8 @@ def test_only_experiment_records_are_checked_for_blobs(monkeypatch):
     from openinterpretability import cli_evidence_store
 
     added = [Path("wiki/experiments/m/L1/N2-positive/1.json"),
-             Path("wiki/explanations/m/abc123/20261119T013311Z.json")]  # fmt: skip
+             Path("wiki/explanations/m/abc123/20261119T013311Z.json"),
+             Path("wiki/fixes/m/1ca26bf312ef/20261216T190948Z.json")]  # fmt: skip
     monkeypatch.setattr("openinterpretability.checks.changed_records", lambda *a: added)
     assert cli_evidence_store._added(Path("wiki"), "main") == added[:1]
 

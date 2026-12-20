@@ -36,14 +36,31 @@ ALLOWED_TAG_SIGNERS = Path(".github/allowed_tag_signers")
 
 
 def default_key() -> Path:
-    """``~/.ssh/openinterpretability_signing``, or the old key file (:mod:`core.legacy_names`)."""
+    """``~/.ssh/openinterpretability_signing``, or the old key file (:mod:`core.legacy_names`).
+
+    Returns:
+        The key's path.
+
+    Examples:
+        >>> default_key().parent.name
+        '.ssh'
+    """
     from openinterpretability.core.legacy_names import signing_key as fallback
 
     return fallback()
 
 
 def signing_key() -> Path:
-    """The signing key: ``$OPENINTERPRETABILITY_SIGNING_KEY``, else :func:`default_key`."""
+    """The signing key: ``$OPENINTERPRETABILITY_SIGNING_KEY``, else :func:`default_key`.
+
+    Returns:
+        The key's path.
+
+    Examples:
+        >>> getfixture("monkeypatch").setenv("OPENINTERPRETABILITY_SIGNING_KEY", "/k/key")
+        >>> signing_key().as_posix()
+        '/k/key'
+    """
     return Path(os.environ.get("OPENINTERPRETABILITY_SIGNING_KEY") or default_key()).expanduser()
 
 
@@ -76,6 +93,13 @@ def signature_path(record_path: Path) -> Path:
 
     Args:
         record_path: Path to the signed record file.
+
+    Returns:
+        The signature's path.
+
+    Examples:
+        >>> signature_path(Path("a/r.json")).name
+        'r.json.sig'
     """
     return record_path.with_name(record_path.name + ".sig")
 
@@ -86,6 +110,9 @@ def sign_record(record_path: Path, key: Path) -> Path:
     Args:
         record_path: Path to the record file to sign.
         key: Path to the private SSH signing key.
+
+    Returns:
+        The signature's path.
     """
     sig = signature_path(record_path)
     sig.unlink(missing_ok=True)  # ssh-keygen refuses to overwrite
@@ -102,13 +129,20 @@ def _auto_sign_disabled() -> bool:
 def auto_sign(record_path: Path, allowed_signers: Path = ALLOWED_SIGNERS) -> str | None:
     """Sign a newly archived record if this machine holds a trusted signing key.
 
-    Returns the signer's principal. Returns ``None`` when signing is off
-    (``OPENINTERPRETABILITY_AUTO_SIGN=0``), when there is no key, or when the key isn't in
-    ``allowed_signers``. An untrusted signature would only make CI fail.
+    It signs nothing when signing is off (``OPENINTERPRETABILITY_AUTO_SIGN=0``), when there is
+    no key, or when the key isn't in ``allowed_signers``. CI would fail on that signature.
 
     Args:
         record_path: Path to the archived record file to sign.
         allowed_signers: Path to the OpenSSH allowed-signers file.
+
+    Returns:
+        The signer's principal, or ``None`` when it signed nothing.
+
+    Examples:
+        >>> getfixture("monkeypatch").setenv("OPENINTERPRETABILITY_AUTO_SIGN", "0")
+        >>> auto_sign(getfixture("tmp_path") / "r.json") is None
+        True
     """
     if _auto_sign_disabled():
         return None
@@ -128,6 +162,48 @@ def auto_sign(record_path: Path, allowed_signers: Path = ALLOWED_SIGNERS) -> str
         raise
 
 
+def sign_written(record_path: Path, say=None) -> str | None:
+    """Auto-sign a record that this run wrote, and say what happened (#13618).
+
+    It is :func:`auto_sign` for the records that are not experiments: explanation, fix
+    and patch records. A failed signature is removed and reported, not raised. With no
+    trusted key, it says how to sign the record later.
+
+    Args:
+        record_path: Path to the record file that this run wrote.
+        say: Callable that prints one line. Default: ``click.echo`` to stderr.
+
+    Returns:
+        The signer's principal, or ``None`` when the record stays unsigned.
+
+    Examples:
+        >>> import os, tempfile
+        >>> from unittest import mock
+        >>> off = {"OPENINTERPRETABILITY_AUTO_SIGN": "0"}
+        >>> with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, off):
+        ...     sign_written(Path(d) / "r.json", say=print) is None
+        Not signed: r.json. Sign it with `open-interpretability sign` and a trusted key.
+        True
+    """
+    if say is None:
+        import click
+
+        def say(line: str) -> None:
+            click.echo(line, err=True)
+
+    try:
+        signer = auto_sign(record_path)
+    except SignatureError as exc:
+        say(f"warning: could not sign {record_path}: {exc}")
+        return None
+    if signer is None:
+        say(f"Not signed: {record_path.name}. Sign it with `open-interpretability sign` and "
+            "a trusted key.")  # fmt: skip
+        return None
+    say(f"Signed as {signer}: {signature_path(record_path)}")
+    return signer
+
+
 def configure_git_signing(worktree: Path, allowed_tag_signers: Path | None = None) -> Path | None:
     """Configure SSH commit and tag signing for ``worktree`` when a signing key exists.
 
@@ -142,6 +218,8 @@ def configure_git_signing(worktree: Path, allowed_tag_signers: Path | None = Non
     Returns:
         The configured signing key, or ``None`` when automatic signing is off
         (``OPENINTERPRETABILITY_AUTO_SIGN=0``) or the key file does not exist.
+
+
     """
     if _auto_sign_disabled():
         return None
@@ -173,15 +251,23 @@ def verify_record(
     """The principal who signed ``record_path``, or ``None`` if it has no signature.
 
     ``allowed_signers`` is the *content* of an allowed-signers file. ``at`` is the time to
-    check each key's validity window at (default: now). Raises
-    :class:`SignatureOutsideWindow` if a listed key made the signature but is not valid
-    at ``at``. Raises :class:`SignatureError` if a signature exists but no allowed signer
-    made it over these exact bytes.
+    check each key's validity window at (default: now).
 
     Args:
         record_path: Path to the record file to verify.
         allowed_signers: Content of the OpenSSH allowed-signers file.
         at: Timestamp for checking key validity windows, or ``None`` for now.
+
+    Returns:
+        The principal, or ``None``.
+
+    Raises:
+        SignatureOutsideWindow: A listed key made the signature, but is not valid at ``at``.
+        SignatureError: No allowed signer made the signature over these exact bytes.
+
+    Examples:
+        >>> verify_record(getfixture("tmp_path") / "r.json", allowed_signers="") is None
+        True
     """
     sig = signature_path(record_path)
     if not sig.exists():
@@ -203,6 +289,13 @@ def without_windows(allowed_signers: str) -> str:
 
     Args:
         allowed_signers: Content of an OpenSSH allowed-signers file.
+
+    Returns:
+        The same lines without those options.
+
+    Examples:
+        >>> without_windows('me namespaces="n",valid-before="20260101Z" ssh-ed25519 AAAA')
+        'me namespaces="n" ssh-ed25519 AAAA\\n'
     """
     window = re.compile(r'\bvalid-(?:after|before)=(?:"[^"]*"|[^,\s]*),?')
     lines = (window.sub("", line) for line in allowed_signers.splitlines())
@@ -281,6 +374,9 @@ def landing_times(ref: str = "HEAD") -> dict[Path, datetime]:
 
     Args:
         ref: Git ref whose first-parent history sets each record's landing time.
+
+    Returns:
+        Each record's landing time, keyed by its resolved path.
     """
 
     def git(*args: str) -> str:
@@ -312,12 +408,18 @@ def landing_times(ref: str = "HEAD") -> dict[Path, datetime]:
 def allowed_signers_text(path: Path = ALLOWED_SIGNERS, base_ref: str | None = None) -> str:
     """The allowed-signers file's content: from ``base_ref`` if given, else from disk.
 
-    CI gives the pull request's base branch, so a pull request can't trust its own key. A
-    missing file gives an empty string, which trusts no key.
+    CI gives the pull request's base branch, so a pull request can't trust its own key.
 
     Args:
         path: Path to the allowed-signers file relative to the repository or disk.
         base_ref: Git ref to read the file from, or ``None`` to read from disk.
+
+    Returns:
+        The content. A missing file gives an empty string, which trusts no key.
+
+    Examples:
+        >>> allowed_signers_text(getfixture("tmp_path") / "missing")
+        ''
     """
     if base_ref:
         shown = subprocess.run(
@@ -327,22 +429,29 @@ def allowed_signers_text(path: Path = ALLOWED_SIGNERS, base_ref: str | None = No
     return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
-# The records whose valid signature lets ``reproduce`` skip them. Other kinds, such as
-# explanation records (#4793), are re-measured even when they are signed.
-SKIPPABLE = "wiki/experiments/"
+# The records whose valid signature lets ``reproduce`` skip them: experiment records, and
+# explanation records since #13618. Other kinds are re-measured even when they are signed.
+SKIPPABLE = ("wiki/experiments/", "wiki/explanations/")
 
 
 def needs_reproduction(paths: list[str], allowed_signers: str, landed: dict) -> bool:
     """Whether CI must run the reproduce job for the changed records ``paths`` (#4669).
 
-    It is False only when each record is an experiment record whose signature verifies at
-    the time it landed (``landed``, from :func:`landing_times`). A missing, bad or
-    out-of-window signature, another record kind or any error gives True.
+    It is False only when each record is an experiment or explanation record whose
+    signature verifies at the time it landed (``landed``, from :func:`landing_times`). A
+    missing, bad or out-of-window signature, another record kind or any error gives True.
 
     Args:
         paths: Changed file paths to check against signature rules.
         allowed_signers: Content of the OpenSSH allowed-signers file.
         landed: Map from resolved record paths to their landing timestamps.
+
+    Returns:
+        Whether at least one record must run again.
+
+    Examples:
+        >>> needs_reproduction(["wiki/fixes/r.json"], allowed_signers="", landed={})
+        True
     """
     try:
         for name in paths:

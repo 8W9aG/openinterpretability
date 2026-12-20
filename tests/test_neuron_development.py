@@ -83,3 +83,31 @@ def test_a_second_probe_set_replaces_the_records_probes(tmp_path):
     assert taken["_slug"].endswith("L4/N216-positive")
     assert nd.probes_of(taken) == [("new on", True), ("new off", False)]
     assert nd.probes_of(first) == [("old", False)]  # the record itself is not changed
+
+
+def test_another_run_reads_only_its_own_records(tmp_path):
+    # #5713: a PolyPythias seed's records sit beside seed 0's, and each run reads its own.
+    seed = nd.slug_of("EleutherAI/pythia-70m-seed1")
+    assert seed == "EleutherAI--pythia-70m-seed1"
+    for slug, status in ((nd.SLUG, "VERIFIED"), (seed, "VERIFIED"), (seed, "REJECTED")):
+        neuron = "N3-positive" if status == "VERIFIED" else "N9-positive"
+        folder = tmp_path / "experiments" / slug / "L2" / neuron
+        folder.mkdir(parents=True, exist_ok=True)
+        record = {"verdict": {"status": status}, "submission": {"slug": slug}}
+        (folder / "20260101T000000Z.json").write_text(json.dumps(record))
+    (record,) = nd.verified_records(tmp_path, seed)
+    assert record["_slug"] == f"{seed}/L2/N3-positive"
+    assert record["submission"]["slug"] == seed
+    assert nd.left_out(tmp_path, seed) == []
+    (original,) = nd.verified_records(tmp_path)
+    assert original["_slug"] == f"{nd.SLUG}/L2/N3-positive"
+
+
+def test_a_probe_set_is_found_by_the_runs_own_slug(tmp_path):
+    seed = nd.slug_of("EleutherAI/pythia-70m-seed1")
+    probes = [{"text": "on", "rationale": "", "expected_active": True}]
+    (tmp_path / "L2-N3-positive.probes.json").write_text(json.dumps({"probes": probes}))
+    record = {"_slug": f"{seed}/L2/N3-positive", "verdict": {"adversarial_test_results": []}}
+    (taken,) = nd.with_probe_set([record], tmp_path, seed)
+    assert nd.probes_of(taken) == [("on", True)]
+    assert nd.with_probe_set([record], tmp_path) == []  # seed 0's slug does not match

@@ -15,6 +15,8 @@ from tests.test_explanation_records import _record, _write
 
 WHEN = datetime(2026, 11, 17, tzinfo=UTC)
 
+NOT_A_RECORD = "only explanation records (.json) and signatures belong in wiki/explanations/"
+
 
 def test_a_coverage_result_without_its_random_baseline_has_no_detail():
     assert CoverageDetail.of({"coverage": 0.4}) is None
@@ -57,13 +59,15 @@ def test_the_check_refuses_other_files_and_records_at_the_wrong_path(tmp_path, m
     good = _write(wiki, _record(WHEN))
     note = good.parent / "notes.txt"
     note.write_text("x")
+    good.with_name(good.name + ".sig").write_text("sig")  # a signature is no stray file (#13618)
     moved = good.parent / "20200101T000000Z.json"
     shutil.move(good, moved)
     report = CheckReport()
     check_explanations(wiki, report)
     problems = {p.path: p.message for p in report.problems}
-    assert problems[note] == "only explanation records (.json) belong in wiki/explanations/"
+    assert problems[note] == NOT_A_RECORD
     assert problems[moved] == f"should be at {good}"
+    assert not any(p.name.endswith(".sig") for p in problems)
 
 
 def test_load_all_and_check_explanations_continue_past_invalid_records(tmp_path, monkeypatch):
@@ -82,4 +86,4 @@ def test_load_all_and_check_explanations_continue_past_invalid_records(tmp_path,
     check_explanations(wiki, report)
     problems = {p.path: p.message for p in report.problems}
     assert bad in problems and problems[bad].startswith("not a valid explanation record:")
-    assert problems[note] == "only explanation records (.json) belong in wiki/explanations/"
+    assert problems[note] == NOT_A_RECORD

@@ -2,29 +2,34 @@
 
 A public function is one whose name has no leading underscore, in a module outside a
 private (``_``) path. Its docstring must hold a ``>>>`` example, which pytest runs
-(``--doctest-modules``). Two lists in ``scripts/`` hold the rest:
-
-- ``doctests_baseline.txt``: module files that still have public functions with no doctest.
-  It only shrinks. A listed file that now passes fails, so delete its line.
-- ``doctests_exempt.txt``: single functions that can't run offline, each with a reason.
+(``--doctest-modules``). pytest finds no example on a Click command, which is an object and
+not a function, so a test here runs those. ``scripts/doctests_exempt.txt`` lists the single
+functions that can't run offline, each with a reason. Those of ``harness/`` are in
+``doctests_exempt_harness.txt``.
 """
 
 import ast
+import doctest
+import importlib
 from pathlib import Path
 
+import click
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (ROOT / "openinterpretability",)  # labinacan's doctests run in its own repo (#7003)
 # mutmut runs the tests from its copy, mutants/, whose modules hold its generated functions.
 pytestmark = pytest.mark.skipif(ROOT.name == "mutants", reason="mutmut's copy of the package")
-BASELINE = ROOT / "scripts" / "doctests_baseline.txt"
-EXEMPT = ROOT / "scripts" / "doctests_exempt.txt"
+EXEMPT = sorted((ROOT / "scripts").glob("doctests_exempt*.txt"))
 
 
 def _lines(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     return [line.split()[0] for line in text.splitlines() if line.strip() and line[0] != "#"]
+
+
+def _exempt() -> list[str]:
+    return [line for path in EXEMPT for line in _lines(path)]
 
 
 def missing(path: Path, source: str) -> list[str]:
@@ -58,13 +63,16 @@ def every_missing() -> dict[str, list[str]]:
 
 
 def test_every_public_function_has_a_doctest_or_is_listed():
-    exempt, listed = set(_lines(EXEMPT)), set(_lines(BASELINE))
-    gaps = {f: [n for n in names if n not in exempt] for f, names in every_missing().items()}
-    gaps = {f: names for f, names in gaps.items() if names}
-    new = sorted(n for f, names in gaps.items() if f not in listed for n in names)
-    stale = sorted(listed - set(gaps))
+    exempt = set(_exempt())
+    new = sorted(n for names in every_missing().values() for n in names if n not in exempt)
     assert not new, f"write a doctest (see the commenting skill): {new[:10]}"
-    assert not stale, f"these files have every doctest now; delete their lines: {stale}"
+
+
+def test_no_example_is_skipped():
+    skip = "doctest: " + "+SKIP"
+    files = (path for package in PACKAGES for path in package.rglob("*.py"))
+    found = [path.name for path in files if skip in path.read_text(encoding="utf-8")]
+    assert not found, f"run the example or list the function as exempt: {found}"
 
 
 def test_a_new_undocumented_function_is_found():
@@ -77,5 +85,44 @@ def test_a_new_undocumented_function_is_found():
 
 def test_every_exemption_names_a_real_function():
     names = {n for found in every_missing().values() for n in found}
-    for line in _lines(EXEMPT):
+    for line in _exempt():
         assert line in names, f"{line} has a doctest now or no longer exists"
+
+
+def command_examples() -> list:
+    """Each Click command of the package whose docstring has an example, with its module."""
+    found = []
+    for path in sorted((ROOT / "openinterpretability").glob("cli*.py")):
+        module = importlib.import_module(f"openinterpretability.{path.stem}")
+        for name, value in vars(module).items():
+            run = value.callback if isinstance(value, click.Command) else None
+            # A module also holds the commands it imports: run each one in its own module only.
+            if run and run.__module__ == module.__name__ and ">>>" in (run.__doc__ or ""):
+                found.append(pytest.param(module, run, id=f"{path.stem}.{name}"))
+    return found
+
+
+def failures(function, names: dict) -> str:
+    """The doctest report of ``function``'s examples, empty when each one passes."""
+    flags = doctest.NORMALIZE_WHITESPACE | doctest.ELLIPSIS  # as doctest_optionflags
+    test = doctest.DocTestParser().get_doctest(function.__doc__, names, function.__name__, None, 0)
+    report = []
+    doctest.DocTestRunner(optionflags=flags).run(test, out=report.append)
+    return "".join(report)
+
+
+@pytest.mark.parametrize(("module", "run"), command_examples())
+def test_a_commands_examples_pass(module, run, request):
+    report = failures(run, {**vars(module), "getfixture": request.getfixturevalue})
+    assert not report, report
+
+
+def test_a_wrong_example_is_reported():
+    def wrong():
+        """Wrong.
+
+        >>> 1 + 1
+        3
+        """
+
+    assert "Expected:\n    3\nGot:\n    2" in failures(wrong, {})

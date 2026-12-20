@@ -30,6 +30,13 @@ def reading(explainer: str | None) -> str:
 
     Args:
         explainer: The model or source that wrote the explanation, or None.
+
+    Returns:
+        The text of the row's ``reading``.
+
+    Examples:
+        >>> reading("gpt-4o-mini"), reading(None)
+        ('Neuronpedia, gpt-4o-mini', 'no Neuronpedia explanation')
     """
     return f"{CREDIT}, {explainer}" if explainer else f"no {CREDIT} explanation"
 
@@ -43,6 +50,13 @@ def report(rows: Sequence[BaselineRow], links: dict[str, str | None]) -> str:
     Args:
         rows: The paired baseline rows to compare and summarize.
         links: A mapping from each unit slug to its Neuronpedia URL, or None.
+
+    Returns:
+        The page's text.
+
+    Examples:
+        >>> report([], {}).splitlines()[0]
+        '# Neuronpedia explanations as a blind proposer baseline'
     """
     have = [r for r in rows if r.baseline_explanation is not None]
     judged = sum(r.baseline_judge_model is not None for r in rows)

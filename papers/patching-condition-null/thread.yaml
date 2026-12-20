@@ -1,0 +1,20 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Patching a route from a prompt where its claim predicts no change should do little. We
+    tested that control on the three answer routes that passed our review. {link}
+  media: [ratios]
+- section: Does a kept prompt move the answer by half as much?
+  text: >-
+    No route moved its answer by half as much from a kept prompt as from its corrupted prompt.
+    The largest ratio was 0.41, and for two routes it was below 0.07.
+- section: What does the ratio hide?
+  text: >-
+    The ratio is small when a kept prompt differs little. Read against each prompt's own gap,
+    the " sky" route carries 0.65 to 1.38 of a kept prompt's difference, as much as the 0.86 of
+    the corrupted one.
+- section: Conclusion
+  text: >-
+    Two routes carry the claimed difference and little else. One carries every difference. A
+    condition control for route patching should read that share. {link}

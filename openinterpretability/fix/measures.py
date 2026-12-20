@@ -66,14 +66,33 @@ def share_right(model, tokenizer, rows: list[dict], prefix: str = "") -> float:
         >>> share_right(None, None, [])
         0.0
     """
+    if not rows:
+        return 0.0
+    return right_count(model, tokenizer, rows, prefix) / len(rows)
+
+
+def right_count(model, tokenizer, rows: list[dict], prefix: str = "") -> int:
+    """How many of ``rows`` have the right unit as their top token.
+
+    Args:
+        model: The model, with any patch applied.
+        tokenizer: Its tokenizer.
+        rows: The prompts.
+        prefix: Text put before each prompt, for E.
+
+    Returns:
+        The count, or 0 for no rows.
+
+    Examples:
+        >>> right_count(None, None, [])
+        0
+    """
     from openinterpretability.fix.family import top_tokens
 
     if not rows:
-        return 0.0
+        return 0
     got = top_tokens(model, tokenizer, [prefix + r["prompt"] for r in rows])
-    return sum(t == token(tokenizer, r["right"]) for t, r in zip(got, rows, strict=True)) / len(
-        rows
-    )
+    return sum(t == token(tokenizer, r["right"]) for t, r in zip(got, rows, strict=True))
 
 
 @torch.no_grad()
@@ -226,14 +245,111 @@ def chosen_outputs(ctx: Context, draft: Path | None, prefix: str = "",
     Returns:
         One dict for the failure example and up to ``limit`` held-out failures.
     """
-    from openinterpretability.patches.history import replay
-    from openinterpretability.patches.session import read_draft
-
-    ops = None
-    if draft is not None:
-        patch = read_draft(draft)
-        ops = replay(patch.id, {patch.id: patch}.__getitem__)
     wrong_h, _ = unseen(ctx.wordings, ["original"])
     items = [(i, False) for i in ctx.wordings.train[:1]]
     items += [(to_item(r), True) for r in wrong_h[:limit]]
-    return patched_outputs(ctx.runner.model, ctx.runner.tokenizer, items, ops, prefix)
+    return patched_outputs(ctx.runner.model, ctx.runner.tokenizer, items, draft_ops(draft),
+                           prefix)  # fmt: skip
+
+
+def draft_ops(draft: Path | None):
+    """The replayed ops of a draft patch, or None when there is no draft.
+
+    Args:
+        draft: The draft patch's file, or None for a prefix setting such as ``E``.
+
+    Returns:
+        The ops, or None.
+
+    Examples:
+        >>> draft_ops(None)
+    """
+    from openinterpretability.patches.history import replay
+    from openinterpretability.patches.session import read_draft
+
+    if draft is None:
+        return None
+    patch = read_draft(draft)
+    return replay(patch.id, {patch.id: patch}.__getitem__)
+
+
+@torch.no_grad()
+def train_answers(model, tokenizer, items: list[Item], ops=None, prefix: str = "") -> list[dict]:
+    """Each prompt's top answer on the base model and on the model with the fix (#13533).
+
+    Args:
+        model: The base model.
+        tokenizer: Its tokenizer.
+        items: The prompts that the fix trained on, with their right units.
+        ops: The fix's replayed patch ops, or None for a prefix setting.
+        prefix: The few-shot prefix of the fix, put before each prompt, for ``E``.
+
+    Returns:
+        One dict per item, with ``prompt``, ``target``, ``before`` and ``after``.
+
+    Examples:
+        >>> train_answers(None, None, [])
+        []
+    """
+    from openinterpretability.fix.family import top_tokens
+    from openinterpretability.patches.apply import applied
+
+    if not items:
+        return []
+    prompts = [entry.prompt for entry in items]
+    before = top_tokens(model, tokenizer, prompts)
+    with applied(model, ops or []):
+        after = top_tokens(model, tokenizer, [prefix + p for p in prompts])
+    return [
+        {"prompt": entry.prompt, "target": entry.right, "before": tokenizer.decode([b]),
+         "after": tokenizer.decode([a])}
+        for entry, b, a in zip(items, before, after, strict=True)
+    ]  # fmt: skip
+
+
+PATCHED_UNITS = 5  # the patched answer's units that a fix record keeps (#13533)
+
+
+def patched_explanations(runner, model_name: str, target, prompts: list[str], wiki_dir: Path,
+                         texts: list[str], mean_tokens: int) -> list[dict]:  # fmt: skip
+    """The coverage and top units of each prompt's answer on the patched model (#13533).
+
+    This is the analysis of ``explain --patch``, with no LLM. It loads the model once for
+    all of the prompts, as ``explain-family`` does. The unit means take the patch's key, so
+    they are never the base model's means.
+
+    Args:
+        runner: The loaded base model's runner.
+        model_name: The base model.
+        target: The resolved patch (``patches.session.resolve``).
+        prompts: The prompts to explain.
+        wiki_dir: The registry, for the units' labels.
+        texts: The corpus of the unit means.
+        mean_tokens: The corpus tokens for each unit's mean.
+
+    Returns:
+        One dict per prompt, with ``prompt``, ``patched_coverage`` (None when the coverage
+        can't be measured) and ``patched_units``.
+
+    Examples:
+        >>> patched_explanations(None, "m", None, [], Path("w"), [], 0)
+        []
+    """
+    from openinterpretability.cli_explain import Ask
+    from openinterpretability.explain import unit_means
+    from openinterpretability.explain_family import analyse_family
+    from openinterpretability.patches.session import patched
+
+    if not prompts:
+        return []
+    with patched(runner.model, target):
+        means = unit_means(runner, model_name + target.key, texts, mean_tokens)
+        # The two zeros are edges and show. They change only what explain prints.
+        asks = [Ask(model_name, p, None, -1, PATCHED_UNITS, 0, None, 0)  # pragma: no mutate
+                for p in prompts]  # fmt: skip
+        founds, _ = analyse_family(runner, means, asks, wiki_dir)
+    return [
+        {"prompt": p, "patched_coverage": f.coverage["coverage"],
+         "patched_units": [u.label for u in f.result.poles[:PATCHED_UNITS]]}
+        for p, f in zip(prompts, founds, strict=True)  # pragma: no mutate, equivalent
+    ]  # fmt: skip

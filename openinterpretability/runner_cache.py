@@ -8,8 +8,10 @@ default.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import gc
+from collections.abc import Iterator
 
 _GPU_DEVICES = frozenset({"cuda", "mps"})
 
@@ -17,14 +19,63 @@ _runners: dict[tuple, object] | None = None  # None: the cache is off
 
 
 def keep() -> None:
-    """Turn the cache on for the rest of this process."""
+    """Turn the cache on for the rest of this process.
+
+    Examples:
+        >>> from openinterpretability import runner_cache
+        >>> getfixture("monkeypatch").setattr(runner_cache, "_runners", None)
+        >>> keep()
+        >>> isinstance(runner_cache._runners, dict)
+        True
+    """
     global _runners
     if _runners is None:
         _runners = {}
 
 
+@contextlib.contextmanager
+def kept() -> Iterator[None]:
+    """Turn the cache on for the ``with`` block, then set it back as it was.
+
+    ``explain --patch`` patches the model that it loads, and then its analysis loads the
+    model again. With the cache on, the second load gives the patched model, not a fresh,
+    unpatched one (#13533). A cache that was off drops its runners at the end of the block.
+
+    Yields:
+        None, while the cache is on.
+
+    Examples:
+        >>> load = cached(lambda name: object())
+        >>> with kept():
+        ...     load("m") is load("m")
+        True
+    """
+    global _runners
+    was = _runners
+    keep()
+    try:
+        yield
+    finally:
+        _runners = was
+
+
 def release_gpu_memory() -> None:
-    """Collect dropped tensors and empty unused CUDA and MPS allocator caches."""
+    """Collect dropped tensors and empty unused CUDA and MPS allocator caches.
+
+    Examples:
+        >>> import torch, weakref
+        >>> patch = getfixture("monkeypatch")
+        >>> patch.setattr(torch.cuda, "is_available", lambda: False)
+        >>> patch.setattr(torch.backends.mps, "is_available", lambda: False)
+        >>> class Runner: pass
+        >>> runner = Runner()
+        >>> runner.model = runner  # a cycle, which only the collector frees
+        >>> dropped = weakref.ref(runner)
+        >>> del runner
+        >>> release_gpu_memory()
+        >>> dropped() is None
+        True
+    """
     gc.collect()
     import torch
 
@@ -64,6 +115,17 @@ def cached(load):
 
     Args:
         load: Callable that loads a model runner.
+
+    Returns:
+        A wrapped loader that reuses runners by call arguments while the cache is on.
+
+    Examples:
+        >>> from openinterpretability import runner_cache
+        >>> getfixture("monkeypatch").setattr(runner_cache, "_runners", {})
+        >>> calls = []
+        >>> load = cached(lambda name: calls.append(name) or f"runner:{name}")
+        >>> (load("gpt2"), load("gpt2"), len(calls))
+        ('runner:gpt2', 'runner:gpt2', 1)
     """
 
     @functools.wraps(load)
