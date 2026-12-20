@@ -37,7 +37,7 @@ To merge a post before it goes out, mark it as a draft in `posts/README.md`. Wri
 
 When a post shows the output of a command, run the command and paste its real output. Don't type output by hand, and don't change it. Say which model and which version ran it.
 
-When a post names a command's options, a test checks them against the command's `--help`. `tests/test_posts.py` does this for the post on `explain`. Add the same check for a post on another command, so that the post fails when an option changes.
+When a post names a command's options, a test checks them against the command's `--help`. `tests/test_posts.py` does this for the posts on `explain` and `patch export`. Add a post on another command to its list, so that the post fails when an option changes.
 
 ## The head figure on X and in link cards
 
