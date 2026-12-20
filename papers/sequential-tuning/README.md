@@ -117,6 +117,36 @@ The instruct model starts 62 explanations behind, which is the cost of its instr
 
 The two first costs fall on the same poles more often than chance. The first stage costs the base model 66 explanations, and the instruction tune costs 62. 28 poles are in both sets, against 11.3 expected if the sets were independent (hypergeometric $p = 3.8 \times 10^{-8}$). This suggests a set of fragile explanations that the first update of any kind breaks, whether it is a general instruction tune or 500 steps of sentiment labels. The instruct model's own first narrow stage costs only a net 9 (36 lost, 27 gained, p = 0.31), which agrees with that reading: its fragile explanations had already failed.
 
+## How much of the loss is noise?
+
+One run gives one keep count for each stage. The question is how far the count, and the set of poles behind it, would move in another run. Table 3 gives both for the repeated runs.
+
+**Table 3.** The explanations that keep after each stage, of 354, for each seed. *Differ* is the number of poles that keep in one seed and fail in another, as a range over the pairs of seeds. The last two columns count the poles that fail in every seed and in at least one.
+
+| Model | Stage | Seed 0 | Seed 1 | Seed 2 | Differ | Fail in all | Fail in any |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+@@TABLE3
+
+The counts are stable. At each stage of the base model, the three seeds lie within 12 explanations of each other, and every seed gives the same picture as the first run: about 60 losses at the first stage and about 90 by the last. The sets are not stable. After SST-2 the base model keeps 292, 290 and 293 explanations, but any two of these runs disagree on 51 to 55 poles. So about one explanation in seven has its outcome decided by the draw of the training pairs.
+
+Even the draw is not needed. The first run and its repeat share the data, the order and the starting weights, and differ only in the arithmetic of the attention routine. They disagree on 53 of 345 poles after the base model's first stage, 47 after the second and 73 after the third, as many as two seeds do. Training amplifies a rounding difference into another final model, whose keep count is the same and whose failures are partly others.
+
+The failures are not random either. Two seeds share 35 or 36 failures after the base model's first stage, against about 11 expected if they were independent ($p < 10^{-14}$ for each pair), and 27 poles fail in all three seeds. The failures of one run are thus a mix of a fixed set of fragile explanations and a set that another run would replace. This agrees with the work on pre-training seeds: van der Wal et al. (2025) trained Pythia models from nine further seeds and found that accuracy and representations agree closely across them. Here too the aggregate agrees, but a single unit's outcome does not.
+
+## Does the first stage's loss come from narrow instruction data?
+
+The first stage differs from ordinary training in its narrow task and in its instruction template. The question is which of these the explanations fail from. Figure 2 compares SST-2 in its template with the same sentences and labels without it, and with plain text.
+
+![Figure 2](media/control.svg)
+
+**Figure 2.** @@CONTROLTITLE The share of the 354 reproduced explanations that keep after one stage of 500 steps. Each mark is one seed, and the line is their mean. Circles are the base model and triangles the instruct model. The dashed line is the instruct model before any stage.
+
+Plain text costs as much as the narrow task. On the base model it keeps 282, 279 and 283 explanations, against 292, 290 and 293 for SST-2 in its template. No seed's paired test separates the two (p = 0.24 to 0.31), and the direction is the same in all three. On the instruct model, plain text keeps 272 and SST-2 keeps 291 (p = 0.045). So the cost of the first stage is not a cost of narrow data or of instruction tuning. A continued pass over ordinary web text, close to what the model was pre-trained on, breaks at least as many explanations. The failures also overlap. Plain text and SST-2 share 26 to 34 failures within a seed, against 12 to 14 expected, and plain text and the instruction tune share 28 to 33, against 12 to 13.
+
+The two stages are not matched in size. A plain-text step trains on about @@TOKENS times as many tokens, and after 500 steps its weights have moved about twice as far (a relative change of 0.016 against 0.008). An equal change of the weights could therefore cost fewer explanations on plain text than on SST-2. What the control rules out is the reading that the loss needs a narrow task.
+
+Without its template, the same SST-2 data cost much more. The base model keeps only 244, 257 and @@BARE2 explanations, and each seed differs from its templated twin (p = @@BAREP). The weights move by as much as with the template, so the size of the change does not explain the gap. The difference is in what the stage teaches. With the template, the model learns to answer with a label after one fixed instruction, and it can leave its behaviour on other text alone. Without it, the label follows ordinary text directly, so the stage changes how the model continues any text. The held-out XSum loss shows this: it rises from 2.37 to @@BAREXSUM nats without the template, and to @@SSTXSUM with it. The test prompts of the explanations are ordinary text too. The template therefore shields the explanations, as Betley et al. (2025) found for behaviour that a change of framing alone can decide what a fine-tune spreads to.
+
 ## Do failed explanations stay failed?
 
 A keep test at one stage gives a snapshot. The question here is whether an explanation that fails stays failed. Figure 2 steps through each model's stages, one pole per mark.

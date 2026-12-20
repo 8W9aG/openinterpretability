@@ -193,14 +193,16 @@ def controls(kept: dict, every: set[str]) -> list[dict]:
         every: The poles that count.
 
     Returns:
-        ``pair`` rows, each within one seed and, but for ``model``, one model. ``text`` and ``bare`` compare a
-        stage with SST-2's first stage. ``tune`` compares a first stage on the base model with
-        the instruct model before any stage. ``order`` compares the last stages of the two
-        orders. ``recovery`` compares the two recoveries, over the poles that failed at the
-        first stage and at the last one, and ``recovery_all`` does so over every pole.
-        ``after`` compares the last stage with each recovery from it. ``model`` is the one kind
-        that crosses models: it compares a run on the base model with the same run on the
-        instruct model.
+        ``pair`` rows, each within one seed and, but for ``model``, one model.
+
+        - ``text`` and ``bare`` compare a stage with SST-2's first stage.
+        - ``tune`` compares a first stage on the base model with the instruct model before any
+          stage.
+        - ``order`` compares the last stages of the two orders.
+        - ``recovery`` compares the two recoveries, over the poles that failed at the first
+          stage and at the last one. ``recovery_all`` does so over every pole.
+        - ``after`` compares the last stage with each recovery from it.
+        - ``model`` compares a run on the base model with the same run on the instruct model.
     """
     tuned: Key = ("start", "instruct", 0, 0, None)
     out = []
