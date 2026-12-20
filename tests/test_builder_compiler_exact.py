@@ -603,12 +603,16 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         compiler, "stopped_unit", lambda m, s: (seen_stopped.append((m, s)), stopped_u)[1]
     )
 
+    batches: list[list[str]] = []
+
     def run_in_parallel(r, fn, items):
         assert r is render
+        batches.append([unit.href for _, unit in items])
         for a, b in items:
             fn(a, b)
 
     monkeypatch.setattr(compiler, "render_in_parallel", run_in_parallel)
+    monkeypatch.setattr(compiler, "UNITS_PER_FORK", 2)  # new workers after 2 units (#4805)
 
     studied = {"n1.html", "s0.html", "n9.html"}
     compiler._render_model(
@@ -684,6 +688,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         ("enter", []),
         ("exit", []),
     ]
+    assert batches == [["n1.html", "s0.html"], ["n9.html"]]
 
     # Defaults for alignment, sisters, stops
     rendered.clear()

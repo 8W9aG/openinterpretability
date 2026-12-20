@@ -78,6 +78,13 @@ from openinterpretability.core.exceptions import RegistryError
 from openinterpretability.core.project import project_links
 from openinterpretability.core.schemas import AuditRecord
 
+# The number of unit pages that one set of forked page workers renders (#4805). A worker
+# shares the build's memory pages until one of the two writes to a page. Then the kernel
+# copies that page. Each full record that a worker loads writes to more shared pages, so a
+# worker's private memory grows with each unit that it renders. So the build forks new
+# workers after this number of units, and the old workers give their copies back.
+UNITS_PER_FORK = 500
+
 
 def load_records(audits_dir: Path) -> list[AuditRecord]:
     """Load every ``*.json`` audit record under ``audits_dir`` (recursively).
@@ -413,6 +420,7 @@ def _render_model(
     if kept:  # each unit's cache file before the render, to count the kept units
         before = kept.stamps(neuron.href for _, neuron in units)
         kept.units.update(before)
-    render_in_parallel(render, unit_page, units)
+    for start in range(0, len(units), UNITS_PER_FORK):  # new workers for each part (#4805)
+        render_in_parallel(render, unit_page, units[start : start + UNITS_PER_FORK])
     if kept:  # the deploy log shows how many units the cache kept (#13791)
         render.report.notes.append(kept.tally(model.slug, before))
