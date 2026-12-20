@@ -20,15 +20,27 @@ The first benchmark is LAMBADA (Paperno et al., 2016), in the version that OpenA
 
 The definition is in [`openinterpretability/capability/definitions.py`](../openinterpretability/capability/definitions.py).
 
+## ARC-Easy
+
+The second benchmark is the test split of ARC-Easy (Clark et al., 2018). Each item is a grade-school science question, mostly with four options. It tests what a model knows, and LAMBADA tests how a model uses a long context. Guessing gives 25.0%.
+
+- **Data.** `ARC-Easy/test-00000-of-00001.parquet` of `allenai/ai2_arc`, at a pinned revision and SHA-256. It has 2,376 items.
+- **Licence.** The dataset card gives CC BY-SA 4.0. The paper says that its largest source gave its questions for non-commercial research ([our review](literature/arc-challenge.md)). Our records hold no text from it.
+- **Rule.** The model reads `Question: <question>`, then `Answer:` on a new line. Its answer is the option whose tokens have the highest total log-probability. No special token is added.
+- **Score.** The share of items that are right, with a 95% Wilson interval.
+
+A total favours a short option, because each token lowers it. The harness also reports `acc_norm`, which divides by the characters of the option. We use `acc`, the plain total. [The paper on sequential tuning](../papers/sequential-tuning/README.md) uses a third rule, the mean log-probability per token, so its ARC-Easy numbers don't compare with these.
+
 ## Score a model or a fix
 
 ```bash
 uv run open-interpretability capability run --model EleutherAI/pythia-70m
 uv run open-interpretability capability run --model EleutherAI/pythia-70m --patch 2b3d2b4ce124
+uv run open-interpretability capability run --benchmark arc-easy --model EleutherAI/pythia-70m
 uv run open-interpretability capability missing
 ```
 
-The last command prints the command for each score that the registry needs and doesn't have. `open-interpretability check` fails while there is one. The registry needs a score for each configured model. It also needs one for the chosen patch of each `fixed` fix.
+Without `--benchmark`, the command runs LAMBADA. The last command prints the command for each score that the registry needs and doesn't have. `open-interpretability check` fails while there is one. On each benchmark, the registry needs a score for each configured model. It also needs one for the chosen patch of each `fixed` fix.
 
 Every score in the registry is in float32, because half precision changes the scores (see below). A model that doesn't fit on the GPU in float32 runs with `--device cpu`.
 
@@ -39,6 +51,8 @@ The site compares the fix's score with the model's score on the same items. Both
 Both records keep each item's result, so the difference is computed when the site is built and is stored nowhere.
 
 ## Check against published scores
+
+### LAMBADA
 
 EleutherAI published LAMBADA scores for the Pythia models ([`evals/pythia-v1`](https://github.com/EleutherAI/pythia/tree/main/evals/pythia-v1)). They used the same data and the same rule, the task `lambada_openai` of the lm-evaluation-harness.
 
@@ -56,8 +70,27 @@ To run the float16 check again, write to a folder outside the registry:
 uv run open-interpretability capability run --model EleutherAI/pythia-70m --dtype float16 --wiki-dir /tmp/float16
 ```
 
+### ARC-Easy
+
+The same folder holds ARC-Easy scores, from the harness's task `arc_easy`. We compare with its measure `acc`.
+
+| Model | Published | Ours in float16 | Ours in float32 |
+| --- | --- | --- | --- |
+| Pythia-70m | 37.37% | 37.21% | 37.54% |
+| Pythia-160m | 43.52% | 43.10% | 43.64% |
+| Pythia-410m | 52.10% | 52.44% | 51.89% |
+
+The gaps are 4, 10 and 8 items in float16, and they come from rounding. In float16, two or more options can share the best score exactly. This happens on 182 to 190 of Pythia-70m's 2,376 items, and on 72 to 89 of Pythia-160m's. Rounding also depends on the batch. We wrote a second, independent scorer to check this. With batches of 16 and padding, as in the published runs, it gives the published 1,238 right items for Pythia-410m. It gives 1,232 when it reads one option at a time. For Pythia-70m and Pythia-160m, where many items tie, it gives 882 and 1,031, against the published 888 and 1,034.
+
+In float32 no item has a tie. The second scorer then gives the same counts as ours for all three models: 892, 1,037 and 1,233.
+
 ## Add a benchmark
 
-A benchmark of the same type needs one entry in `BENCHMARKS`. In this type, the model reads a context and must continue it with a target. The entry gives the pinned data, the licence, the rule, and a function that splits a row into its context and target. Compare at least one model with a published score first, and write the result in `comparison`. Then `capability missing` lists the runs that the registry needs.
+A benchmark needs one entry in `BENCHMARKS`. The entry gives the pinned data (JSON lines or parquet), the licence, the rule, and a function that makes a `Question` from a row. Its `test` is one of two types:
+
+- **`greedy`:** the model reads a context and must continue it with the one target, as in LAMBADA.
+- **`choice`:** the right option must have the highest total log-probability after the context, as in ARC-Easy.
+
+Compare at least one model with a published score first, and write the result in `comparison`. Then `capability missing` lists the runs that the registry needs.
 
 When a rule changes, change its `rule_id`. The old scores stay valid records, but they no longer count, so each model needs a new one.

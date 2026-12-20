@@ -86,7 +86,7 @@ def missing(
 
     Examples:
         >>> missing(Scores([]), ["org/m"], [])
-        [('lambada-openai', 'org/m', None)]
+        [('lambada-openai', 'org/m', None), ('arc-easy', 'org/m', None)]
     """
     subjects = [*((m, None) for m in models), *patches]
     return [

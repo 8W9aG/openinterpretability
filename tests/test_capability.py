@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -14,7 +15,7 @@ from pydantic import ValidationError
 
 from openinterpretability import capability_checks, cli_capability
 from openinterpretability.capability import needed, run
-from openinterpretability.capability.definitions import BENCHMARKS, LAMBADA
+from openinterpretability.capability.definitions import ARC_EASY, BENCHMARKS, LAMBADA, Question
 from openinterpretability.capability_checks import check_capability, pin_problem
 from openinterpretability.core.capability_records import (
     BASE,
@@ -57,7 +58,7 @@ class NextToken:
     def __call__(self, input_ids, use_cache, logits_to_keep):
         assert use_cache is False
         self.shapes.append(tuple(input_ids.shape))
-        logits = torch.nn.functional.one_hot(input_ids + 1, 50).float()
+        logits = 5.0 * torch.nn.functional.one_hot(input_ids + 1, 50)
         return SimpleNamespace(logits=logits[:, -logits_to_keep:])
 
 
@@ -74,12 +75,41 @@ def test_an_item_is_right_only_when_every_token_of_its_target_is_the_top_predict
         ([1, 2], 1),
     ]
     model, seen = NextToken(), []
-    assert run.score_items(model, items, lambda tokens, done: seen.append((tokens, done))) == (
-        "101001"
-    )
+    found = run.read_targets(model, items, lambda tokens, done: seen.append((tokens, done)))
+    assert [reading.top for reading in found] == [True, False, True, False, False, True]
     assert model.shapes == [(1, 5), (4, 3), (1, 2)]  # no padding
     assert seen == [(5, 1), (17, 5), (19, 6)]
-    assert run.score_items(model, items[:1]) == "1"
+    # A top token scores 5 and each of the 49 others 0. A target's tokens add up.
+    top = 5 - math.log(math.exp(5) + 49)
+    expected = [top, top - 5, 2 * top, 2 * top - 5, top - 5, top]
+    assert [reading.log_prob for reading in found] == pytest.approx(expected, abs=1e-5)
+    assert run.read_targets(model, items[:1]) == found[:1]
+
+
+class Letters:
+    """A tokenizer with one token for each letter: its place in the alphabet."""
+
+    def encode(self, text, add_special_tokens):
+        assert add_special_tokens is False
+        return [ord(letter) - ord("a") for letter in text]
+
+
+def test_a_choice_is_right_when_its_total_log_probability_is_the_highest():
+    items = [
+        Question("ab", ("c", "x", "y"), 0),  # right: c follows b
+        Question("ab", ("x", "c"), 0),  # wrong: the other option is more probable
+        Question("ab", ("xyz", "x"), 1),  # right: "xyz" has the better mean, not the better sum
+        Question("ab", ("x", "y"), 0),  # a tie goes to the first option
+        Question("ab", ("x", "y"), 1),
+    ]
+    assert run.score_items(NextToken(), Letters(), ARC_EASY, items) == "10110"
+
+
+def test_a_greedy_item_needs_the_top_prediction_for_each_token():
+    items = [Question("ab", ("cd",)), Question("ab", ("cx",)), Question("b", ("c",))]
+    lines = []
+    assert run.score_items(NextToken(), Letters(), LAMBADA, items, lines.append) == "101"
+    assert lines[-1] == "3/3 texts, about 0 s left"
 
 
 def test_scores_agree_with_a_real_model_one_item_at_a_time():
@@ -92,7 +122,11 @@ def test_scores_agree_with_a_real_model_one_item_at_a_time():
         ids = torch.randint(1, VOCAB, (1, length))
         ids[0, -1] = model(input_ids=ids[:, :-1]).logits[0, -1].argmax()
         items += [(ids[0].tolist(), 1), ([*ids[0, :-1].tolist(), int(ids[0, -1] + 1) % VOCAB], 1)]
-    assert run.score_items(model, items) == "10" * 4
+    found = run.read_targets(model, items)
+    assert [reading.top for reading in found] == [True, False] * 4
+    for reading, (ids, _) in zip(found, items, strict=True):
+        alone = model(input_ids=torch.tensor([ids[:-1]])).logits[0, -1].log_softmax(-1)[ids[-1]]
+        assert reading.log_prob == pytest.approx(alone.item(), abs=1e-4)
 
 
 def test_batches_hold_at_most_the_given_number_of_tokens():
@@ -100,6 +134,27 @@ def test_batches_hold_at_most_the_given_number_of_tokens():
     assert list(run.batches(items, most=6)) == [[0, 1], [2, 3], [4]]
     assert list(run.batches(items, most=2)) == [[0], [1], [2], [3], [4]]
     assert list(run.batches([([0] * 4096, 1)] * 3)) == [[0, 1], [2]]
+
+
+def test_batches_hold_at_most_the_given_number_of_predictions():
+    items = [([0] * 4, 1), ([0] * 4, 2), ([0] * 4, 1), ([0] * 3, 1), ([0] * 3, 1)]
+    # A text of 4 tokens counts 3 predictions, as its longest target has 2 tokens.
+    assert list(run.batches(items, predictions=6)) == [[0, 1], [2], [3, 4]]
+    assert list(run.batches(items, predictions=1)) == [[0], [1], [2], [3], [4]]
+    assert [len(g) for g in run.batches([([0, 0], 1)] * 1025)] == [1024, 1]
+
+
+def test_batches_are_smaller_after_the_gpu_ran_out_of_memory(monkeypatch):
+    from openinterpretability.harness import devices
+
+    monkeypatch.setattr(run, "BATCH_TOKENS", 24)
+    monkeypatch.setattr(run, "BATCH_PREDICTIONS", 16)
+    short, long = [([1, 2], 1)] * 8, [([1] * 6, 1)] * 4
+    for scale, shapes in ((1, [(4, 6), (8, 2)]), (4, [(1, 6)] * 4 + [(2, 2)] * 4)):
+        monkeypatch.setattr(devices, "batch_scale", lambda scale=scale: scale)
+        model = NextToken()
+        run.read_targets(model, [*short, *long])
+        assert model.shapes == shapes
 
 
 def test_encode_counts_the_tokens_after_the_context():
@@ -139,7 +194,10 @@ def _benchmark(tmp_path, monkeypatch, rows, **changes):
 def test_read_items_takes_the_pinned_file_only(tmp_path, monkeypatch):
     rows = ["He sat by the fire", "It was\nhers"]
     benchmark, calls = _benchmark(tmp_path, monkeypatch, rows)
-    assert run.read_items(benchmark) == [("He sat by the", " fire"), ("It", " was\nhers")]
+    assert run.read_items(benchmark) == [
+        Question("He sat by the", (" fire",)),
+        Question("It", (" was\nhers",)),
+    ]
     assert calls == [((LAMBADA.repo, LAMBADA.file),
                       {"repo_type": "dataset", "revision": LAMBADA.revision})]  # fmt: skip
     other, _ = _benchmark(tmp_path, monkeypatch, rows, sha256="0" * 64)
@@ -150,6 +208,29 @@ def test_read_items_takes_the_pinned_file_only(tmp_path, monkeypatch):
         run.read_items(short)
 
 
+def test_read_items_reads_parquet(tmp_path, monkeypatch):
+    import dataclasses
+
+    import huggingface_hub
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    path = tmp_path / "items.parquet"
+    choices = [{"text": ["ice", "steam", "fog"], "label": labels} for labels in ("ABC", "123")]
+    for choice in choices:
+        choice["label"] = list(choice["label"])
+    rows = [{"question": " What is hot? ", "choices": c, "answerKey": key}
+            for c, key in zip(choices, "B3", strict=True)]  # fmt: skip
+    pq.write_table(pa.Table.from_pylist(rows), path)
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda *a, **k: str(path))
+    sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+    prompt, options = "Question: What is hot?\nAnswer:", (" ice", " steam", " fog")
+    assert run.read_items(dataclasses.replace(ARC_EASY, sha256=sha256, items=2)) == [
+        Question(prompt, options, 1),
+        Question(prompt, options, 2),
+    ]
+
+
 def test_progress_is_printed_about_twenty_times():
     lines, times = [], iter([100.0, 101.0, 110.0])
     items = [([0] * 10, 1)] * 40
@@ -158,7 +239,7 @@ def test_progress_is_printed_about_twenty_times():
     show(20, 2)
     show(30, 3)  # the same step
     show(200, 20)
-    assert lines == ["2/40 items, about 19 s left", "20/40 items, about 10 s left"]
+    assert lines == ["2/40 texts, about 19 s left", "20/40 texts, about 10 s left"]
 
 
 # The statistics and the records
@@ -246,6 +327,12 @@ def test_scores_give_the_newest_of_the_present_rule():
 # What must have a score
 
 
+@pytest.fixture
+def only_lambada(monkeypatch):
+    """Ask for scores on one benchmark, so that a test lists each missing score once."""
+    monkeypatch.setattr(needed, "BENCHMARKS", {LAMBADA.name: LAMBADA})
+
+
 def _fix(wiki, when, **changes):
     from openinterpretability.core import fix_records
 
@@ -278,7 +365,7 @@ def test_a_folder_with_no_valid_fix_needs_no_score(tmp_path):
     assert needed.fixed_patches(tmp_path) == [(MODEL, PATCH)]
 
 
-def test_missing_lists_models_and_patches_with_no_comparable_score():
+def test_missing_lists_models_and_patches_with_no_comparable_score(only_lambada):
     name, patches = LAMBADA.name, [(MODEL, PATCH)]
     both = [(name, MODEL, None), (name, MODEL, PATCH)]
     assert needed.missing(Scores([]), [MODEL], patches) == both
@@ -287,6 +374,12 @@ def test_missing_lists_models_and_patches_with_no_comparable_score():
     # A patched score in another precision has no base score to compare with.
     other = score(patch=PATCH, dtype="float16")
     assert needed.missing(Scores([score(), other]), [MODEL], patches) == both[1:]
+
+
+def test_a_score_on_one_benchmark_does_not_count_on_another():
+    assert needed.missing(Scores([score()]), [MODEL], []) == [(ARC_EASY.name, MODEL, None)]
+    arc = score(pin=needed.pin(ARC_EASY))
+    assert needed.missing(Scores([score(), arc]), [MODEL], []) == []
 
 
 def test_the_command_for_a_missing_model_has_no_patch():
@@ -307,7 +400,7 @@ class Report:
 
 
 @pytest.fixture
-def checked(tmp_path, monkeypatch):
+def checked(tmp_path, monkeypatch, only_lambada):
     """Run the check on ``tmp_path`` with one configured model, and give its problems."""
     monkeypatch.setattr(capability_checks, "configured_models", lambda: [MODEL])
 
@@ -396,7 +489,8 @@ def cli_run(tmp_path, monkeypatch):
     runner, loads = _runner(), []
     monkeypatch.setattr(cli_capability, "_load_runner",
                         lambda *a: loads.append(a) or runner)  # fmt: skip
-    monkeypatch.setattr(run, "read_items", lambda b: [("ab", " c"), ("abc", " d"), ("b", " e")])
+    monkeypatch.setattr(run, "read_items", lambda b: [
+        Question("ab", (" c",)), Question("abc", (" d",)), Question("b", (" e",))])  # fmt: skip
 
     def call(*args):
         wiki = ("--wiki-dir", str(tmp_path / "wiki"))
@@ -415,7 +509,7 @@ def test_run_writes_a_record_and_prints_the_score(cli_run):
     assert f"{record.right} of 3 right: {record.score:.4f} (95% interval {low:.4f} to " in (
         result.output
     )
-    assert "3/3 items, about 0 s left" in result.output
+    assert "3/3 texts, about 0 s left" in result.output
 
 
 def test_run_applies_a_stored_patch(cli_run, tmp_path, monkeypatch):
@@ -438,7 +532,7 @@ def test_run_applies_a_stored_patch(cli_run, tmp_path, monkeypatch):
                         lambda *args: events.append(args) or target)  # fmt: skip
     monkeypatch.setattr(session, "patched", Patched)
     monkeypatch.setattr(run, "score_items",
-                        lambda m, items, progress: events.append(m) or "101")  # fmt: skip
+                        lambda m, *args: events.append(m) or "101")  # fmt: skip
     result = cli_run.call("run", "--model", MODEL, "--patch", "aaaa")
     assert result.exit_code == 0, result.output
     assert events == [("aaaa", cli_run.wiki, MODEL), target, model, "removed"]
@@ -457,7 +551,7 @@ def test_run_refuses_a_draft_and_an_unknown_patch(cli_run, tmp_path):
     assert cli_run.loads == []  # no model loads for a command that can't run
 
 
-def test_missing_prints_a_command_for_each_missing_score(cli_run, monkeypatch):
+def test_missing_prints_a_command_for_each_missing_score(cli_run, monkeypatch, only_lambada):
     from openinterpretability import planner
 
     monkeypatch.setattr(planner, "configured_models", lambda: [MODEL, "org/m"])

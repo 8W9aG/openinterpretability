@@ -54,10 +54,11 @@ A weight edit must have the shape of the parameter that it edits, and only finit
 
    `fix record` seals the setting that a fix plan chose. When that setting is a stack of two arms, it first seals the first arm on its own. It then seals the stack as a child of it (#15079).
 
-5. Score the patch on the capability benchmarks ([`capability-benchmarks.md`](capability-benchmarks.md)), and commit the record:
+5. Score the patch on each capability benchmark ([`capability-benchmarks.md`](capability-benchmarks.md)), and commit the record:
 
    ```bash
-   uv run open-interpretability capability run --model EleutherAI/pythia-70m --patch <patch id>
+   uv run open-interpretability capability run --benchmark lambada-openai --model EleutherAI/pythia-70m --patch <patch id>
+   uv run open-interpretability capability run --benchmark arc-easy --model EleutherAI/pythia-70m --patch <patch id>
    ```
 
    The fix's page then shows the model's score before and after the patch. `open-interpretability check` fails when a `fixed` fix has no score for its chosen patch. A score is not a condition for `fixed`: a drop is published as plainly as a gain.
