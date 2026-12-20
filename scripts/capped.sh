@@ -58,14 +58,15 @@ cgroup=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)
 # memory to swap, and then "anon" drops. So the sampler also keeps the largest sum of
 # "anon" and the swap in use, read in the same second (#4805).
 # The build writes its current phase to CAPPED_PHASE_FILE (builder.environment.mark_phase).
-# The sampler keeps the two peaks of each phase, in the order the phases start, one line
-# each: phase, process memory, process memory with swap, separated by tabs (#4805).
+# The sampler also appends one line for each sample: the phase, process memory, and
+# process memory with swap, separated by tabs. capped.sh takes the peak of each phase
+# from these lines after the command (#4805). The scope script uses no bash array:
+# systemd-run expands each dollar sign and brace in its arguments, so an array lookup
+# becomes empty.
 export CAPPED_PHASE_FILE="$CAPPED_REPORT.phase"
 echo "before the first phase" > "$CAPPED_PHASE_FILE"
 (
   most=0 both=0
-  declare -A anon_of both_of
-  order=()
   while sleep 1; do
     anon=$(awk "/^anon /{print \$2}" "$cgroup/memory.stat" 2>/dev/null)
     swapped=$(cat "$cgroup/memory.swap.current" 2>/dev/null)
@@ -73,19 +74,8 @@ echo "before the first phase" > "$CAPPED_PHASE_FILE"
     if [ "${anon:-0}" -gt "$most" ]; then most=$anon; echo "$most" > "$CAPPED_REPORT.anon"; fi
     if [ "$sum" -gt "$both" ]; then both=$sum; echo "$both" > "$CAPPED_REPORT.both"; fi
     phase=$(cat "$CAPPED_PHASE_FILE" 2>/dev/null)
-    phase=${phase:-unknown}
-    if [ -z "${anon_of[$phase]+set}" ]; then
-      order+=("$phase") anon_of[$phase]=0 both_of[$phase]=0
-    fi
-    changed=
-    if [ "${anon:-0}" -gt "${anon_of[$phase]}" ]; then anon_of[$phase]=$anon changed=1; fi
-    if [ "$sum" -gt "${both_of[$phase]}" ]; then both_of[$phase]=$sum changed=1; fi
-    if [ -n "$changed" ]; then
-      for p in "${order[@]}"; do
-        printf "%s\t%s\t%s\n" "$p" "${anon_of[$p]}" "${both_of[$p]}"
-      done > "$CAPPED_REPORT.phases.partial"
-      mv "$CAPPED_REPORT.phases.partial" "$CAPPED_REPORT.phases"
-    fi
+    [ -n "$phase" ] || phase=unknown
+    printf "%s\t%s\t%s\n" "$phase" "${anon:-0}" "$sum" >> "$CAPPED_REPORT.samples"
   done
 ) &
 sampler=$!
@@ -109,7 +99,14 @@ sudo systemd-run --scope --quiet "${limits[@]}" \
 status=$?
 
 read -r inner_status peak kills swap total both < "$report" 2>/dev/null || true
-phases=$(cat "$report.phases" 2>/dev/null)
+# The peak of each phase, in the order the phases started: phase, process memory, and
+# process memory with swap, separated by tabs.
+phases=$(awk -F '\t' '
+  !($1 in anon) { order[++n] = $1; anon[$1] = 0; both[$1] = 0 }
+  $2 > anon[$1] { anon[$1] = $2 }
+  $3 > both[$1] { both[$1] = $3 }
+  END { for (i = 1; i <= n; i++) printf "%s\t%s\t%s\n", order[i], anon[order[i]], both[order[i]] }
+' "$report.samples" 2>/dev/null)
 rm -f "$report" "$report".* "$envfile"
 gib() { awk -v b="$1" 'BEGIN { printf "%.1f GiB", b / 1073741824 }'; }
 summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
