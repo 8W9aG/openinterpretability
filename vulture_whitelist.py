@@ -344,3 +344,7 @@ _.source_url  # CapabilityBenchmark, read by the template benchmark.html (#15061
 missing_command  # a click command of 'open-interpretability capability' (#15061)
 _._derived  # a pydantic validator of CapabilityScore (core/capability_records.py, #15061)
 units_command  # a click command of 'open-interpretability patch' (cli_patch.py, #15079)
+_.built_from  # PatchSet, read by the template patch.html (#15079)
+_.same_ops  # PatchSet, read by the template patch.html (#15079)
+_.uses  # PatchSet, read by the template patch.html (#15079)
+diagram  # Section, read by the template _patch_macros.html (#15079)

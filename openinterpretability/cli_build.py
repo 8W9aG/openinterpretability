@@ -27,7 +27,7 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
     from openinterpretability.builder.concept_map_view import load_maps
     from openinterpretability.builder.explanation_pages import load_views
     from openinterpretability.builder.fix_pages import load_fixes
-    from openinterpretability.builder.patch_pages import load_patches
+    from openinterpretability.builder.patch_views import load_patches
     from openinterpretability.circuit_sisters import DEFAULT_PATH as SISTER_CIRCUITS_PATH
     from openinterpretability.concept_map import MAPS_DIR
     from openinterpretability.core.capability_records import load_scores

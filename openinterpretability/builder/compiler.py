@@ -137,7 +137,7 @@ def compile_site(  # long-function: one line per build step, in the order they r
     pending: Sequence = (),
     explanations: Sequence = (),  # builder/explanation_pages.load_views
     fixes: Sequence = (),  # builder/fix_pages.load_fixes
-    patches: Sequence = (),  # builder/patch_pages.load_patches
+    patches: Sequence = (),  # builder/patch_views.load_patches
     scores: Scores | None = None,  # core/capability_records.load_scores
     circuits: dict | None = None,  # builder/circuit_units.load_circuit_data
     concept_map: dict | None = None,  # builder/concept_map_view.load_maps
@@ -168,7 +168,7 @@ def compile_site(  # long-function: one line per build step, in the order they r
         pending: Open experiment PR rows from ``builder/pending.py``.
         explanations: Prompt explanation views from ``builder/explanation_pages.load_views``.
         fixes: Fix views from ``builder/fix_pages.load_fixes`` (#13182).
-        patches: Patch views from ``builder/patch_pages.load_patches`` (#15079).
+        patches: Patch views from ``builder/patch_views.load_patches`` (#15079).
         scores: Capability scores from ``core.capability_records.load_scores`` (#15061).
         circuits: Per-model circuit data from ``builder/circuit_units.load_circuit_data``.
         concept_map: Shared concept map data from ``builder/concept_map_view.load_maps``.

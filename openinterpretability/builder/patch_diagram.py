@@ -47,8 +47,12 @@ _TITLES = {"attn": "attention", "mlp": "MLP"}
 _BEFORE, _INSIDE, _AFTER = 0, 1, 2
 
 
-def drawing(changes: Sequence[Change], layers: int, heads: int = 0,
-            names: Mapping[str, str] | None = None) -> dict:  # fmt: skip
+def drawing(  # long-function: one pass down the model; its two helpers share its state
+    changes: Sequence[Change],
+    layers: int,
+    heads: int = 0,
+    names: Mapping[str, str] | None = None,
+) -> dict:
     """The places and the words of one diagram.
 
     Args:

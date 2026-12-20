@@ -334,16 +334,15 @@ def own_changes(patch: Patch, before: Mapping[str, Op], scope: Scope) -> list[Ch
 def before_of(patch: Patch, lookup: Callable[[str], Patch]) -> dict[str, Op]:
     """Every operation of the patch's ancestors, by full reference, dropped ones included.
 
+    A history that can't be replayed gives a ``PatchError``, and a missing patch gives the
+    error of ``lookup``.
+
     Args:
         patch: The patch.
         lookup: Loads a patch by its id.
 
     Returns:
         The operations, with each ``set`` of an earlier patch left out.
-
-    Raises:
-        PatchError: When the history can't be replayed.
-        KeyError: When ``lookup`` has no such patch.
 
     Examples:
         >>> before_of(Patch(base="m@r").sealed(), {}.__getitem__)
@@ -361,6 +360,9 @@ def before_of(patch: Patch, lookup: Callable[[str], Patch]) -> dict[str, Op]:
 def total_changes(patch: Patch, lookup: Callable[[str], Patch], scope: Scope) -> list[Change]:
     """Every change that applying the patch makes to the base model.
 
+    A history that can't be replayed gives a ``PatchError``, and a missing patch gives the
+    error of ``lookup``.
+
     For a merge, each change names the parents that it comes from, and the operations that
     the merge takes out or retunes are listed too.
 
@@ -371,10 +373,6 @@ def total_changes(patch: Patch, lookup: Callable[[str], Patch], scope: Scope) ->
 
     Returns:
         The changes, in the order in which they apply.
-
-    Raises:
-        PatchError: When the history can't be replayed.
-        KeyError: When ``lookup`` has no such patch.
 
     Examples:
         >>> op = Op(op_id="s", type="steer", targets=["blocks.0.mlp.hook_out"],

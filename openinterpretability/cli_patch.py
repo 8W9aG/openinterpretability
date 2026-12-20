@@ -174,6 +174,7 @@ def units_command(refs: tuple[str, ...], model_name: str, wiki_dir: Path) -> Non
     store = PatchStore(wiki_dir, f"{model_name}@any")
     slug = model_slug(store.base)
     stored = sorted(p.stem for p in store.folder.glob("*.json"))
+    # A summary that exists stays as it is: its patch never changes.
     missing = [i for i in stored if not units_path(wiki_dir, slug, i).exists()]
     for ref in refs or missing:
         try:

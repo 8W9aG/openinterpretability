@@ -24,7 +24,8 @@ from openinterpretability.builder.patch_changes import (
     describe,
     total_changes,
 )
-from openinterpretability.builder.patch_pages import PatchSet, PatchView, load_patches
+from openinterpretability.builder.patch_pages import PatchSet
+from openinterpretability.builder.patch_views import PatchView, load_patches
 from openinterpretability.core.patch_units import ChangedUnit, OpUnits, PatchUnits, units_path
 from openinterpretability.patches.schema import Op, Patch
 from openinterpretability.patches.store import PatchStore

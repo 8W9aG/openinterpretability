@@ -80,8 +80,13 @@ def test_the_family_must_be_in_the_repository_and_the_same_on_main(tmp_path):
     assert str(fix_land.family_in(family, repo_dir, worktree)) == "docs/f.jsonl"
 
 
-def test_the_fix_lands_on_its_own_branch_with_its_tensors_pushed(repo, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("units", [True, False])
+def test_the_fix_lands_on_its_own_branch_with_its_tensors_pushed(repo, monkeypatch, units):  # noqa: F811
     plan_dir, family = _plan(repo.tmp)
+    summary = "wiki/patch-units/EleutherAI--pythia-70m/a.json"
+    if units:  # what sealing the patch writes when the model's config is here (#15079)
+        (repo.work / summary).parent.mkdir(parents=True)
+        (repo.work / summary).write_text("{}")
     (repo.work / "docs").mkdir()
     (repo.work / "docs" / "family.jsonl").write_bytes(family.read_bytes())
     _git("add", "docs", cwd=repo.work)
@@ -101,6 +106,7 @@ def test_the_fix_lands_on_its_own_branch_with_its_tensors_pushed(repo, monkeypat
                            capture_output=True, text=True, check=True).stdout.split()  # fmt: skip
     assert any(f.startswith("wiki/fixes/EleutherAI--pythia-70m/") for f in files)
     assert any(f.startswith("wiki/patches/EleutherAI--pythia-70m/") for f in files)
+    assert (summary in files) is units
     record = json.loads(next((repo.work / "wiki/fixes").rglob("*.json")).read_text())
     assert record["problem"]["family"] == "docs/family.jsonl"  # the repository path
     gh = repo.gh_log.read_text()

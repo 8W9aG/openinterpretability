@@ -48,7 +48,7 @@ A patch applies through forward hooks, so the model's weights are never written 
        --evidence explain=explain.json --verdict fixed
    ```
 
-   `fix record` seals the setting that a fix plan chose. When that setting is a stack of two arms, it seals the first arm on its own, and then the stack as a child of it (#15079).
+   `fix record` seals the setting that a fix plan chose. When that setting is a stack of two arms, it first seals the first arm on its own. It then seals the stack as a child of it (#15079).
 
 5. Score the patch on the capability benchmarks ([`capability-benchmarks.md`](capability-benchmarks.md)), and commit the record:
 

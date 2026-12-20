@@ -2,8 +2,8 @@
 
 A weight edit names a whole matrix, such as ``blocks.4.mlp.W_out``. Only its tensors say
 which heads or neurons of that matrix it changes. The site build must not download tensors.
-So the units are found once, when the patch is sealed (:mod:`openinterpretability.patches.units`),
-and ``wiki/patch-units/<model slug>/<patch id>.json`` keeps them. The summary covers every
+So sealing the patch finds the units once (:mod:`openinterpretability.patches.units`). The file
+``wiki/patch-units/<model slug>/<patch id>.json`` keeps them. The summary covers every
 op that applying the patch installs, so it includes the ops of the patch's ancestors.
 
 An edited unit is not a footprint unit. A footprint unit is one whose activation moves when

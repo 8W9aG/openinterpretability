@@ -119,10 +119,10 @@ def evidence(wiki_dir: Path, model_name: str, prompts: list[str],
 def seal_chosen(wiki_dir: Path, draft: Path, interference: dict | None, sign: bool) -> str:
     """Seal the chosen draft into the patch store, with its interference summary.
 
-    A stack is sealed as a child of its base (#15079): the base draft is sealed first, and
-    the stack records it as its parent and holds only the new arm's ops. Applying the child
-    installs the same ops in the same order as the draft. When the base draft isn't beside
-    the stack, or its ops aren't the start of the stack's ops, the stack is sealed whole.
+    A stack is sealed as a child of its base (#15079). The base draft is sealed first. The
+    stack then records it as its parent, and holds only the new arm's ops. Applying the child
+    installs the same ops in the same order as the draft. Two cases seal the stack whole: the
+    base draft isn't beside it, or the base's ops don't start the stack's ops.
 
     Args:
         wiki_dir: Root wiki directory that holds ``patches/``.

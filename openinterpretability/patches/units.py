@@ -1,11 +1,11 @@
 """Find the heads and neurons that a patch's weight edits change (issue #15079).
 
-:meth:`.store.PatchStore.write` calls :func:`write_units` for each patch that it seals, and
+Sealing a patch (:meth:`.store.PatchStore.write`) calls :func:`write_units`. The command
 ``open-interpretability patch units`` does it for a stored patch. The record and its rule are
 in :mod:`openinterpretability.core.patch_units`.
 
-The size of a unit's change is the norm of the change to its own weights: its row of the
-matrix that reads the residual stream, or its columns of the one that writes to it. It
+The size of a unit's change is the norm of the change to its own weights. These are its row
+of the matrix that reads the residual stream, or its columns of the one that writes to it. It
 includes the op's ``scale``. It does not include a gate, which changes with the input.
 """
 
@@ -123,6 +123,8 @@ def patch_units(patch: Patch, lookup: Lookup, config: dict,
                 root: Path | None = None) -> PatchUnits | None:  # fmt: skip
     """The summary of one patch, with its ancestors' ops.
 
+    A tensor that is in no store gives the ``ValueError`` of :func:`op_units`.
+
     Args:
         patch: A sealed patch.
         lookup: Reads an ancestor by its id.
@@ -131,9 +133,6 @@ def patch_units(patch: Patch, lookup: Lookup, config: dict,
 
     Returns:
         The summary, or None when ``config`` doesn't give the model's size.
-
-    Raises:
-        ValueError: A tensor of the patch is in no store.
 
     Examples:
         >>> patch = Patch(base="m@r").sealed()

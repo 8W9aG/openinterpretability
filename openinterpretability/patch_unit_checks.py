@@ -1,7 +1,7 @@
 """Checks of the patch unit summaries in ``wiki/patch-units/`` (#15079).
 
-``check_registry`` runs these checks. Each summary must validate, belong to a stored patch,
-be at that patch's path, and hold an entry for each weight edit whose units can be found.
+``check_registry`` runs these checks. Each summary must validate, belong to a stored patch and
+be at that patch's path. It must hold an entry for each weight edit whose units can be found.
 Each stored patch must have a summary. No tensor is read here.
 """
 
