@@ -20,6 +20,7 @@ from openinterpretability.planner_steered import (
     explained_share,
     histogram_shares,
     pole_features,
+    pole_score,
     ranked_rows,
     steered_draw,
     steered_draws,
@@ -140,6 +141,23 @@ def test_a_pole_that_is_never_above_0_is_dead():
     acts = np.array([[4.0], [5.0], [8.0]])
     found = pole_features(acts, np.arange(3), np.arange(3), np.ones(3), 0.25)
     assert found["negative"]["log_max_activation"] == [None]
+
+
+def test_a_maximum_below_1_is_not_dead():
+    found = pole_features(np.array([[0.0], [0.5]]), np.arange(2), np.arange(2), np.ones(2), 0.25)
+    assert found["positive"]["log_max_activation"] == [pytest.approx(math.log(0.5))]
+
+
+def test_a_score_standardises_each_feature_and_adds_the_poles_term():
+    terms = {
+        name: {"mean": float(n), "sd": 2.0 + n, "weight": 0.5 - n}
+        for n, name in enumerate(FEATURES)
+    }
+    ranking = {"features": terms, "poles": {"positive": 0.25, "negative": -1.0}}
+    values = {name: 3.0 * n + 1.0 for n, name in enumerate(FEATURES)}
+    by_hand = 0.5 * 1 / 2 - 0.5 * 3 / 3 - 1.5 * 5 / 4 - 2.5 * 7 / 5 - 3.5 * 9 / 6
+    assert pole_score(ranking, "positive", values) == pytest.approx(0.25 + by_hand)
+    assert pole_score(ranking, "negative", values) == pytest.approx(-1.0 + by_hand)
 
 
 def test_dead_and_default_on_poles_are_not_ranked():
