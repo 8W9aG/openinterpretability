@@ -61,7 +61,19 @@ where $p^{(s)}$ is the model after stage $s$, $x^{<t}$ the tokens before $t$, $v
 
 **Tests.** Every comparison is paired by pole. For keep, the test is an exact McNemar test: a two-sided binomial test at one half on the poles that change outcome. The overlap of two sets of failing poles is tested with the upper tail of the hypergeometric distribution.
 
-The run is one seed and one task order. It took about 4 hours, most of it the keep tests.
+**The repeated runs.** The run described so far is called the *first run*. It has one seed, one task order and no control, so a second set of runs repeats and varies it. A *seed* here sets which 2,000 training pairs are drawn and the order in which they are read. The held-out pairs and the starting weights stay the same. The second set has five parts:
+
+- *Seeds.* The three stages in the same order, with seeds 0, 1 and 2, for both models. Seed 0 draws the same pairs in the same order as the first run.
+- *Plain text.* One stage of 500 steps on 2,000 documents of pile-10k, a sample of the Pile (Gao et al., 2020), each cut to 1,000 characters. The loss is on every token but the first. This control has no task and no instruction template. It uses three seeds on the base model and one on the instruct model.
+- *No template.* The first stage's own SST-2 sentences and labels, with the instruction template removed, so that the label follows the sentence directly. It uses three seeds on the base model. This control keeps the data and changes only the framing, as Betley et al. (2025) do with their matched data sets.
+- *Reverse order.* GSM8K, then XSum, then SST-2, with three seeds on the base model and one on the instruct model.
+- *Recovery.* From the weights after the third stage, a half stage of 250 steps on 1,000 SST-2 pairs that the first stage did not draw. Its control is a half stage of plain text from the same weights.
+
+By the time of the second set, 356 of the 363 poles still had a passing explanation on record, and 354 of these reproduce on the base model. Every share from the second set is therefore out of 354. The library versions and the attention routine had also changed (Appendix D), so the two sets are never pooled. The first run and seed 0 of the second set share their data, order and starting weights, and differ in arithmetic only. Their comparison uses the 345 explanations that read the same on the base model in both sets.
+
+**Tests.** The tests between runs are the paired tests above. Two seeds of one stage give a *noise floor*: the number of poles that one seed keeps and the other does not, when nothing but the draw of the data differs.
+
+The first run took about 4 hours, and the second set about 11 hours, on one GPU.
 
 ## Does a sequence of narrow fine-tunes cost explanations?
 
@@ -179,11 +191,13 @@ A sequence of narrow fine-tunes costs a growing share of neuron explanations. Af
 
 ## References
 
+- Betley, J., Tan, D., Warncke, N., Sztyber-Betley, A., Bao, X., Soto, M., Labenz, N., & Evans, O. (2025). *Emergent misalignment: Narrow finetuning can produce broadly misaligned LLMs*. Preprint. [arXiv:2502.17424](https://arxiv.org/abs/2502.17424).
 - Biderman, D., Portes, J., Gonzalez Ortiz, J. J., Paul, M., Greengard, P., Jennings, C., King, D., Havens, S., Chiley, V., Frankle, J., Blakeney, C., & Cunningham, J. P. (2024). *LoRA learns less and forgets less*. Transactions on Machine Learning Research. [arXiv:2405.09673](https://arxiv.org/abs/2405.09673).
 - Cammarata, N. (2026). *Neural networks are already clean*. Goodfire research essay. [already-clean.goodfire.com](https://already-clean.goodfire.com/).
 - Chen, H., Zhu, J., & Wang, W. (2026). *Unifying and beyond the theory of pervasive capability degradation in LLM post-training SFT from feature interference*. Preprint. [arXiv:2611.05003](https://arxiv.org/abs/2611.05003).
 - Clark, P., Cowhey, I., Etzioni, O., Khot, T., Sabharwal, A., Schoenick, C., & Tafjord, O. (2018). *Think you have solved question answering? Try ARC, the AI2 reasoning challenge*. Preprint. [arXiv:1803.05457](https://arxiv.org/abs/1803.05457).
 - Cobbe, K., Kosaraju, V., Bavarian, M., Chen, M., Jun, H., Kaiser, L., Plappert, M., Tworek, J., Hilton, J., Nakano, R., Hesse, C., & Schulman, J. (2021). *Training verifiers to solve math word problems*. Preprint. [arXiv:2110.14168](https://arxiv.org/abs/2110.14168).
+- Gao, L., Biderman, S., Black, S., Golding, L., Hoppe, T., Foster, C., Phang, J., He, H., Thite, A., Nabeshima, N., Presser, S., & Leahy, C. (2020). *The Pile: An 800GB dataset of diverse text for language modeling*. Preprint. [arXiv:2101.00027](https://arxiv.org/abs/2101.00027).
 - Jain, S., Kirk, R., Lubana, E. S., Dick, R. P., Tanaka, H., Grefenstette, E., Rocktäschel, T., & Krueger, D. (2024). *Mechanistically analyzing the effects of fine-tuning on procedurally defined tasks*. ICLR 2024. [arXiv:2311.12786](https://arxiv.org/abs/2311.12786).
 - Kirkpatrick, J., Pascanu, R., Rabinowitz, N., Veness, J., Desjardins, G., Rusu, A. A., Milan, K., Quan, J., Ramalho, T., Grabska-Barwinska, A., Hassabis, D., Clopath, C., Kumaran, D., & Hadsell, R. (2017). *Overcoming catastrophic forgetting in neural networks*. Proceedings of the National Academy of Sciences, 114(13), 3521–3526. [doi:10.1073/pnas.1611835114](https://doi.org/10.1073/pnas.1611835114). [arXiv:1612.00796](https://arxiv.org/abs/1612.00796).
 - Kotha, S., Springer, J. M., & Raghunathan, A. (2024). *Understanding catastrophic forgetting in language models via implicit inference*. ICLR 2024. [arXiv:2309.10105](https://arxiv.org/abs/2309.10105).
@@ -209,6 +223,8 @@ uv run python scripts/sequential_tuning.py --device cuda \
     --out papers/sequential-tuning/results.jsonl
 uv run python scripts/sequential_tuning.py --analyse \
     --out papers/sequential-tuning/results.jsonl   # the paired tests only, from the pole rows
+uv run python scripts/sequential_seeds.py --device cuda --cells /tmp/cells   # the repeated runs
+uv run python scripts/sequential_seeds_report.py --cells /tmp/cells   # joined in seeds.jsonl
 uv run python scripts/paper_figures.py
 ```
 
@@ -218,6 +234,7 @@ The datasets are read from the Hugging Face Hub at these commits:
 | --- | --- | --- | --- |
 | SST-2 | `stanfordnlp/sst2` | `8d51e7e4887a4caaa95b3fbebbf53c0490b58bbb` | unknown |
 | XSum | `EdinburghNLP/xsum` | `7d4d486c2f8ef850b1a11aead99b894ff3dd7da9` | unknown |
+| Plain text | `NeelNanda/pile-10k` | `127bfedcd5047750df5ccf3a12979a47bfa0bafa` | BigScience BLOOM RAIL 1.0 |
 | GSM8K | `openai/gsm8k` (main) | `740312add88f781978c0658806c59bc2815b9866` | MIT |
 | ARC-Easy | `allenai/ai2_arc` | `210d026faf9955653af8916fad021475a3f00453` | CC BY-SA 4.0 |
 
@@ -252,3 +269,13 @@ The SST-2 and XSum cards name no licence. The run reads them for measurement onl
 | instruct | SST-2 | 8.72 | 0.07 | 0.16 | 3.36 | 1.78 |
 | instruct | XSum | 3.29 | 1.17 | 3.10 | 2.54 | 1.24 |
 | instruct | GSM8K | 1.18 | 0.26 | 2.99 | 2.70 | 0.58 |
+
+### D. What differs between the first run and the repeated runs
+
+The repeated runs use the same scripts for the data, the training and the keep test. Three things changed between the two sets, and none was a choice of this study:
+
+- *The explanations.* Of the 363 passing poles of the first run, 356 still had a passing explanation, and 354 of these reproduce on the base model. Nine of the 354 have other values of specificity or sensitivity on the unchanged base model than in the first run, because their records were revised. Comparisons with the first run leave them out.
+- *The attention routine.* The first run trained with the fused attention routine of PyTorch. The repeated runs train with the plain mathematical one, which this repository adopted after it found that the fused routine can give wrong gradients on another model ([`docs/analyses/cuda-attention-gradients.md`](../../docs/analyses/cuda-attention-gradients.md)). On Qwen2.5-0.5B, the gradients of the two agree within 0.06%, so the first run had no fault.
+- *The libraries.* Transformers moved from 5.23.0 to 5.27.1 and Accelerate from 1.15.0 to 1.16.0. PyTorch stayed at 2.15.0.
+
+The change of routine accounts for the whole difference at the start. On the first training batch, the fused routine gives the first run's loss of 2.044 nats exactly, and the mathematical routine gives the repeated run's 2.064. The unchanged models' ARC-Easy counts and task losses are equal in the two sets.

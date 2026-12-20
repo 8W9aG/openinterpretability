@@ -193,11 +193,14 @@ def controls(kept: dict, every: set[str]) -> list[dict]:
         every: The poles that count.
 
     Returns:
-        ``pair`` rows, each within one model and one seed. ``text`` and ``bare`` compare a
+        ``pair`` rows, each within one seed and, but for ``model``, one model. ``text`` and ``bare`` compare a
         stage with SST-2's first stage. ``tune`` compares a first stage on the base model with
         the instruct model before any stage. ``order`` compares the last stages of the two
         orders. ``recovery`` compares the two recoveries, over the poles that failed at the
         first stage and at the last one, and ``recovery_all`` does so over every pole.
+        ``after`` compares the last stage with each recovery from it. ``model`` is the one kind
+        that crosses models: it compares a run on the base model with the same run on the
+        instruct model.
     """
     tuned: Key = ("start", "instruct", 0, 0, None)
     out = []
@@ -211,8 +214,13 @@ def controls(kept: dict, every: set[str]) -> list[dict]:
         other: Key = ("reverse", model, seed, 3, "sst2")
         if (arm, stage) == ("forward", 3) and other in kept:
             out.append(paired("order", key, other, kept, every))
+        twin: Key = (arm, "instruct", seed, stage, task)
+        if model == "base" and twin in kept:
+            out.append(paired("model", key, twin, kept, every))
+        last: Key = (arm, model, seed, 3, "gsm8k")
+        if stage == 4:
+            out.append(paired("after", last, key, kept, every))
         if task == "again":
-            last: Key = (arm, model, seed, 3, "gsm8k")
             text: Key = (*key[:4], "again_text")
             lost = {s for s in every if not kept[sst2][s] and not kept[last][s]}
             out.append(paired("recovery", key, text, kept, lost))

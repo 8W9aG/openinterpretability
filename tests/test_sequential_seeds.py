@@ -313,6 +313,22 @@ def test_report_pairs_each_control(report):
     assert len(_pairs(rows, "recovery_all")) == 1
 
 
+def test_report_pairs_the_models_and_each_recovery_with_its_start(report):
+    cells = [*_cells(), _cell("text", "instruct", 0, 1, "text", "011010")]
+    rows = report.report(cells, _results())
+    models = _pairs(rows, "model")
+    # Only the runs that both models have. Instruct's SST-2 stage is seed 1, as is one of base's.
+    assert {(a[0], a[2], a[3]) for a, _ in models} == {("start", 0, 0), ("text", 0, 1),
+                                                       ("forward", 1, 1)}  # fmt: skip
+    text = models[("text", "base", 0, 1, "text"), ("text", "instruct", 0, 1, "text")]
+    assert (text["a_keeps"], text["b_keeps"], text["a_only"], text["b_only"]) == (4, 3, 1, 0)
+    after = _pairs(rows, "after")
+    last = ("forward", "base", 0, 3, "gsm8k")
+    assert {(a, b[4]) for a, b in after} == {(last, "again"), (last, "again_text")}
+    again = after[last, ("forward", "base", 0, 4, "again")]
+    assert (again["a_only"], again["b_only"]) == (0, 1)  # b keeps after the recovery only
+
+
 def test_paired_gives_the_exact_tests(report):
     kept = {"x": dict(zip("abcdefgh", [False] * 6 + [True] * 2, strict=True)),
             "y": dict.fromkeys("abcdefgh", True)}  # fmt: skip
