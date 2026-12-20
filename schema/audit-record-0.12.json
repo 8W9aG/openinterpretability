@@ -1445,6 +1445,7 @@
      "enum": [
       "random",
       "attribution",
+      "steered",
       "manual"
      ],
      "title": "Selection",

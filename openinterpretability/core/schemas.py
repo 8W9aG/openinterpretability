@@ -82,7 +82,7 @@ from openinterpretability.core.vocabulary_lens import VocabularyLens
 from openinterpretability.core.wiring import Wiring, WiringEdge  # noqa: F401  (re-exported)
 
 VerdictStatus = Literal["VERIFIED", "REJECTED", "NEEDS_REVISION"]
-SelectionMethod = Literal["random", "attribution", "manual"]
+SelectionMethod = Literal["random", "attribution", "steered", "manual"]
 ClaimKind = Literal["detector", "inverse"]  # inverse: when a default-on pole goes quiet (#4951)
 
 PROTOCOL_VERSION = "0.12"
