@@ -101,3 +101,12 @@ def test_a_pass_stack_gives_each_thread_only_what_it_pushed():
     assert len(stack) == 2  # and leaves this thread's stack as it was
     assert stack.pop() is b and stack.pop() is a
     assert len(stack) == 0
+
+
+def test_a_path_steps_through_a_list_by_its_index():
+    from openinterpretability.patches.graph import _get
+
+    first, second = torch.nn.Linear(1, 1), torch.nn.Linear(1, 1)
+    root = torch.nn.Module()
+    root.blocks = [first, second]  # a plain list has no attribute "1", as a ModuleList has
+    assert _get(root, "blocks.1") is second

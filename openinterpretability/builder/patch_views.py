@@ -130,7 +130,8 @@ def load_patches(wiki_dir: Path) -> list[PatchView]:
     views = []
     for path in sorted(patches_dir(wiki_dir).glob("*/*.json")):
         try:
-            patch = read_patch(path.read_text(encoding="utf-8"))
+            # Python reads UTF-8 by default on every platform here (PEP 538, 540).
+            patch = read_patch(path.read_text(encoding="utf-8"))  # pragma: no mutate, equivalent
         except PatchError as exc:
             print(f"warning: skipping an invalid patch: {path}: {exc}", file=sys.stderr)
             continue

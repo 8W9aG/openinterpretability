@@ -255,7 +255,6 @@ class PatchSet:
             ['What the patch changes']
         """
         patch, scope = view.patch, Scope(view.units.by_op() if view.units else {}, self._unit(view))
-        names = {p: self.parent_name(i) for i, p in enumerate(patch.parents)}
         try:
             before = before_of(patch, self.lookup)
             total = total_changes(patch, self.lookup, scope)
@@ -263,19 +262,21 @@ class PatchSet:
             note = ("An earlier patch of this one's history can't be read. So this shows only the "
                     "operations of this patch.")  # fmt: skip
             own = own_changes(patch, {}, scope)
-            return [self._section(view, "own", "The operations of this patch", own, names, note)]
+            return [self._section(view, "own", "The operations of this patch", own, note=note)]
         if not patch.parents:
-            return [self._section(view, "total", "What the patch changes", total, names)]
+            return [self._section(view, "total", "What the patch changes", total)]
         if len(patch.parents) > 1:
             title = "The total change from the base model, with the parent of each change"
+            names = {p: self.parent_name(i) for i, p in enumerate(patch.parents)}
             return [self._section(view, "total", title, total, names)]
         own = own_changes(patch, before, scope)
-        return [self._section(view, "own", "The change from the parent patch", own, names),
-                self._section(view, "total", "The total change from the base model", total,
-                              names)]  # fmt: skip
+        return [
+            self._section(view, "own", "The change from the parent patch", own),
+            self._section(view, "total", "The total change from the base model", total),
+        ]
 
     def _section(self, view: PatchView, key: str, title: str, changes: list[Change],
-                 names: Mapping[str, str], note: str = "") -> Section:  # fmt: skip
+                 names: Mapping[str, str] | None = None, note: str = "") -> Section:  # fmt: skip
         """One section, with its diagram.
 
         Args:
@@ -283,7 +284,7 @@ class PatchSet:
             key: The section's name in the page's ids.
             title: The section's heading.
             changes: The changes to show.
-            names: The short name of each parent by its id.
+            names: For a merge, the short name of each parent by its id.
             note: What the reader must know about the section, or "".
         """
         units = view.units

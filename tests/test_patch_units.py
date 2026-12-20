@@ -16,6 +16,7 @@ from openinterpretability.patch_unit_checks import check_patch_units, units_prob
 from openinterpretability.patches.history import replay
 from openinterpretability.patches.schema import Op, Patch
 from openinterpretability.patches.store import PatchStore
+from openinterpretability.patches.tensors import put_tensor
 from openinterpretability.patches.units import op_units, patch_units, write_units
 
 BASE = "org/m@r"
@@ -109,6 +110,18 @@ def test_a_config_with_no_size_gives_no_summary(lost):
     if lost == "intermediate_size":  # config_dims derives it from the hidden size
         config.pop("num_hidden_layers")
     assert patch_units(patch, {}.__getitem__, config) is None
+
+
+def test_the_size_names_of_gpt2_give_a_summary():
+    config = {"n_layer": 2, "n_head": HEADS, "n_embd": D, "n_inner": MLP}
+    assert patch_units(Patch(base=BASE).sealed(), {}.__getitem__, config).neurons == MLP
+
+
+def test_the_tensors_come_from_the_store_that_the_caller_names(tmp_path):
+    root = tmp_path / "other-store"
+    params = {"B": put_tensor(torch.ones(D, 1), root), "A": put_tensor(torch.ones(1, MLP), root)}
+    entry = op_units("p:e", edit("lowrank_add", params), HEADS, MLP, D, root)
+    assert entry.touched == MLP
 
 
 def _stored(wiki, **extra):

@@ -205,6 +205,7 @@ def test_an_invalid_patch_is_skipped_with_a_warning(tmp_path, capsys):
     (folder / "bad.json").write_text("{}")
     (found,) = load_patches(tmp_path / "wiki")
     assert found.patch.id == good.id and found.units is None and found.signature == "Unsigned"
+    assert found.source == f"wiki/patches/{SLUG}/{good.id}.json"
     assert "jane.roe@gmail.com" not in str(found.patch.message)
     assert "skipping an invalid patch" in capsys.readouterr().err
 
@@ -385,6 +386,20 @@ def test_a_gate_is_drawn_before_what_it_controls_and_its_line_ends_at_its_box():
     assert to_mlp["path"].endswith(f"H{pd.RIGHT}") and to_mlp["title"] == "gates mlp, mlp2"
 
 
+def test_each_gate_has_its_own_lane_and_an_arrow_at_each_end():
+    # Rows: input 0, gate g 26, gate h 60, L0 94 (middle 114), output. A row's gap is 10 px.
+    gates = [change("a:g", GATE, 0, "hook_resid_pre"), change("a:h", GATE, 0, "hook_resid_pre")]
+    gated = [change("a:head", part="attn.W_O", gate="a:g"), change("a:mlp", gate="a:h")]
+    drawing = pd.drawing([*gates, *gated], 1)
+    g, h, layer = drawing["rows"][1:4]
+    head, mlp = drawing["links"]
+    top, middle = layer["y"], layer["middle"]
+    assert head["path"] == f"M314,{g['middle']:g}H322V{top - 5:g}H101V{top:g}"
+    assert head["tip"] == f"M97,{top - 4:g}L101,{top:g}L105,{top - 4:g}"
+    assert mlp["path"] == f"M314,{h['middle']:g}H330V{middle:g}H314"
+    assert mlp["tip"] == f"M318,{middle - 4:g}L314,{middle:g}L318,{middle + 4:g}"
+
+
 def test_gates_that_name_each_other_do_not_stop_the_drawing():
     a = change("a:a", GATE, 0, "x", children=("a:b",))
     b = change("a:b", GATE, 0, "x", children=("a:a",))
@@ -403,8 +418,12 @@ def test_a_box_marks_the_changed_heads_and_neurons():
     assert box["lines"] == ["± 1 of 8 heads"] and box["kind"] == EDITED
     assert box_of(head, heads=0, part="attn")["marks"] == []  # not known
     assert box_of(head, heads=64, part="attn")["marks"] == []  # too narrow to draw
+    assert {m["width"] for m in box["marks"]} == {12}  # a wide cell is a square
+    narrow = box_of(head, heads=16, part="attn")["marks"]
+    assert (narrow[3]["x"], narrow[3]["width"], narrow[3]["label"]) == (30.9, 5.6, "head 3")
     neurons = change(units=links(3), unit="neuron", total=2048)
     box = box_of(neurons)
+    assert [(m["x"], m["width"]) for m in box["marks"]] == [(8.0, 3.0), (8.1, 3.0), (8.1, 3.0)]
     assert len(box["marks"]) == 3 and box["lines"] == ["± 3 of 2,048 neurons"]
     space = pd.BOX - pd.INSET
     assert all(pd.INSET <= m["x"] <= space for m in box["marks"])
@@ -422,6 +441,7 @@ def test_a_box_says_what_is_removed_and_what_is_only_taken_out():
     mixed = box_of(dropped, change("a:f", unresolved=True))
     assert mixed["kind"] == EDITED and f"± {UNRESOLVED}" in mixed["lines"]
     assert box_of(change())["lines"] == ["± 1 change"]
+    assert box_of(change(), change("a:f"))["lines"] == ["± 2 changes"]
 
 
 def test_a_box_names_the_parent_of_a_merged_edit():
@@ -434,4 +454,4 @@ def test_a_box_names_the_parent_of_a_merged_edit():
 
 def test_a_long_line_is_cut():
     bar = pd.drawing([change(kind=ADDED, part="x", where="t" * 90)], 1)["rows"][2]
-    assert bar["lines"][1].endswith("…") and "t" * 90 in bar["title"]
+    assert bar["lines"][1] == "t" * 40 + "…" and "t" * 90 in bar["title"]
