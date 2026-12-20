@@ -3494,7 +3494,7 @@
    "name": "self-consolidating-language-models",
    "x": 0.2019,
    "y": 0.5377,
-   "sha256": "4546e97ea91207fb858b596bd36c7dd0209e111bb5bc5c046a806996f73d09f2",
+   "sha256": "36d2eb7246748305f2d8caa43058e04f3e6ad4b490a7778f9b7268060eb2fe0a",
    "region": 3,
    "neighbours": [
     "spurious-forgetting",
