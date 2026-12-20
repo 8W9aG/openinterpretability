@@ -18,92 +18,27 @@ pattern, and a sign is a line style. Each figure has a text alternative and a ta
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
 from labinacan.figures.motion import reveal
 from labinacan.figures.svg import WIDTH, Figure, Panel, number
 
-STATIC = "*{animation:none!important}"  # the static copy: every mark at its resting frame
-CYCLE = "9s"
-DEFS = (
-    '<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5" '
-    'patternTransform="rotate(45)"><path d="M0 0V5" class="hatchline"/></pattern></defs>'
+from openinterpretability.builder.figure_parts import (  # noqa: F401  (re-exported)
+    CYCLE,
+    DEFS,
+    EXTRA,
+    MARKERS,
+    STATIC,
+    Drawn,
+    _figure,
+    _finish,
+    _marker,
 )
-EXTRA = (
-    ".hatchline{stroke:var(--ink2);stroke-width:1.4}.fhatch{fill:url(#hatch)}"
-    ".dashed{stroke-dasharray:4 3}.outline{fill:var(--surface);stroke:var(--ink2);stroke-width:1.4}"
-    ".edge{fill:none;stroke:var(--ink2);stroke-opacity:.55}.cell{stroke:var(--surface)}"
-    ".oncell{fill:#ffffff;font-size:11px}"
+from openinterpretability.builder.graph_figure import (  # noqa: F401  (re-exported)
+    _edge,
+    _key,
+    _node,
+    _places,
+    graph,
 )
-# A status's marker: its shape names it, so colour is never needed.
-MARKERS = {"VERIFIED": "circle", "NEEDS_REVISION": "triangle", "REJECTED": "square"}
-
-
-@dataclass
-class Drawn:
-    """One figure of a page: its file name, the SVG, its static copy and what it says."""
-
-    name: str
-    title: str
-    svg: str
-    alt: str
-    table: list[list[str]] = field(default_factory=list)  # header row first
-    static: str | None = None  # the last frame, when the figure moves
-
-
-def _figure(title: str, subtitle: str, alt: str) -> Figure:
-    """Create a styled SVG figure with shared hatch definitions and CSS rules.
-
-    Args:
-        title: Main heading displayed at the top of the figure.
-        subtitle: Explanatory line displayed below ``title``.
-        alt: Accessible text description of the figure.
-    """
-    fig = Figure([title], [subtitle], alt)
-    fig.marks.append(DEFS)
-    fig.motion = EXTRA
-    return fig
-
-
-def _finish(name: str, fig: Figure, table: list[list[str]], moves: bool = False) -> Drawn:
-    """Render ``fig`` to SVG, plus a static copy when ``moves`` is true.
-
-    Args:
-        name: Short file stem used for ``fig-<name>.svg``.
-        fig: Populated figure object ready to render.
-        table: Accessible data table with the header row first.
-        moves: Whether to also render a non-animated static frame.
-    """
-    title = fig.alt.split(".")[0]
-    svg = fig.render()
-    static = None
-    if moves:
-        fig.motion += STATIC
-        static = fig.render()
-    return Drawn(name, title, svg, fig.alt, table, static)
-
-
-def _marker(fig: Figure, x: float, y: float, status: str, css_class: str = "fc1") -> None:
-    """Draw the status marker shape at ``(x, y)`` so colour is not needed.
-
-    Args:
-        fig: Target figure receiving the marker mark.
-        x: Horizontal centre of the marker, in pixels.
-        y: Vertical centre of the marker, in pixels.
-        status: Verdict status string that selects the marker shape.
-        css_class: CSS fill class for filled marker shapes.
-    """
-    shape = MARKERS.get(status)
-    if shape == "circle":
-        fig.dot(x, y, 5, css_class)
-    elif shape == "triangle":
-        fig.path([(x, y - 6), (x + 5.5, y + 4), (x - 5.5, y + 4)], css_class, close=True)
-    elif shape == "square":
-        fig.marks.append(
-            f'<rect class="outline" x="{x - 4:.1f}" y="{y - 4:.1f}" width="8" height="8"/>'
-        )
-    else:
-        fig.dot(x, y, 2.5, "fneutral")
 
 
 def figures(data, answer: str = "answer") -> list[Drawn]:
@@ -112,6 +47,18 @@ def figures(data, answer: str = "answer") -> list[Drawn]:
     Args:
         data: Explanation figure data carrying tokens, units, edges, and scores.
         answer: Target answer token text displayed in the attribution graph.
+
+    Returns:
+        The figures. A figure with no data is left out.
+
+    Examples:
+        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
+        ...                   status="VERIFIED", explained=True)
+        >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
+        ...                           net=2.5)
+        >>> [figure.name for figure in figures(data)]
+        ['graph', 'waterfall']
     """
     out = [
         graph(data, answer),
@@ -132,6 +79,20 @@ def with_run(data, run, answer: str = "answer") -> list[Drawn]:
         data: Explanation figure data for the prompt.
         run: Optional explanation run record providing per-draw explained shares.
         answer: Target answer token text displayed in the attribution graph.
+
+    Returns:
+        The figures, in page order.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
+        ...                   status="VERIFIED", explained=True)
+        >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
+        ...                           net=2.5, coverage=0.3)
+        >>> drawn = with_run(data, SimpleNamespace(shares=[0.1, 0.3]))
+        >>> drawn[2].table[-1]
+        ['draw 2', '30.00%']
     """
     out = figures(data, answer)
     if run is not None and run.shares:
@@ -139,129 +100,23 @@ def with_run(data, run, answer: str = "answer") -> list[Drawn]:
     return out
 
 
-def graph(data, answer: str = "answer") -> Drawn:
-    """Figure 1: the tokens, the top units by layer and the edges, built layer by layer.
-
-    Args:
-        data: Explanation figure data carrying tokens, units, and traced edges.
-        answer: Target answer token text drawn on the right edge.
-    """
-    fig = _figure(
-        "How the answer is built, layer by layer",
-        "Top units by layer. Edge width is weight; a dashed edge pushes the answer down.",
-        "Attribution graph. The prompt's tokens on the left, the top units in columns "
-        "by layer, and the traced edges between them, to the answer on the right.",
-    )
-    layers, pos, top, height = _places(data, fig.body_top + 10)
-    for i, tok in enumerate(data.tokens):
-        fig.text(20, top + (i + 1) * height / (len(data.tokens) + 1), repr(tok)[1:-1], "small")
-    fig.text(WIDTH - 20, top + height / 2 + 4, repr(answer)[1:-1], "head", "end")
-    weights = [abs(e["weight"]) for e in data.edges] + [abs(u.attribution) for u in data.units]
-    peak, layer_of = max(weights + [1e-9]), {u.label: u.layer for u in data.units}
-    for k, la in enumerate(layers):
-        cls = f"layer{k}"
-        fig.motion += reveal(cls, 80 * k / len(layers), CYCLE)
-        # Cap edges at 40 so dense graphs stay legible in the static SVG.
-        for e in data.edges[:40]:
-            a, b = pos.get(e["source"]), pos.get(e["target"])
-            if a and b and layer_of[e["target"]] == la:
-                _edge(fig, a, b, e["weight"] / peak, cls)
-        for u in (u for u in data.units if u.layer == la):
-            _edge(fig, pos[u.label], (WIDTH - 90, top + height / 2), u.attribution / peak, cls)
-            _node(fig, pos[u.label], u, cls, above=k % 2 == 0)
-        fig.text(
-            pos[next(u.label for u in data.units if u.layer == la)][0],
-            top + height + 14,
-            f"L{la}",
-            "small",
-            "middle",
-        )
-    fig.bottom = top + height + 4
-    _key(fig, fig.bottom + 26)
-    fig.bottom += 32
-    table = [["from", "to", "weight"]]
-    table += [[e["source"], e["target"], number(e["weight"], 3)] for e in data.edges[:40]]
-    return _finish("graph", fig, table, moves=True)
-
-
-def _places(data, top: float):
-    """The layers, each unit's (x, y) in its layer's column, and the body's top and height.
-
-    Args:
-        data: Explanation figure data containing the top units and their layers.
-        top: Starting y-coordinate of the graph body, in pixels.
-    """
-    layers = sorted({u.layer for u in data.units})
-    height = max(220, 26 * max(sum(u.layer == la for u in data.units) for la in layers))
-    left, right = 120, WIDTH - 110
-    pos = {}
-    for i, la in enumerate(layers):
-        column = [u for u in data.units if u.layer == la]
-        x = left + (i + 1) * (right - left) / (len(layers) + 1)
-        for j, u in enumerate(column):
-            pos[u.label] = (x, top + (j + 1) * height / (len(column) + 1))
-    return layers, pos, top, height
-
-
-def _node(fig: Figure, at: tuple[float, float], unit, css_class: str, above: bool) -> None:
-    """A unit's marker and short label. Neighbouring columns alternate, so labels don't collide.
-
-    Args:
-        fig: Target figure receiving the node group.
-        at: ``(x, y)`` position of the unit marker, in pixels.
-        unit: Top unit object carrying ``status`` and ``label``.
-        css_class: Layer animation CSS class applied to the node group.
-        above: Whether to place the text label above the marker instead of below.
-    """
-    x, y = at
-    fig.marks.append(f'<g class="{css_class}">')
-    _marker(fig, x, y, unit.status)
-    fig.text(x, y - 9 if above else y + 17, unit.label.split("/")[1], "small", "middle")
-    fig.marks.append("</g>")
-
-
-def _key(fig: Figure, y: float) -> None:
-    """The markers' key: each status's own shape, then its name.
-
-    Args:
-        fig: Target figure receiving the legend marks.
-        y: Baseline y-coordinate of the legend row, in pixels.
-    """
-    x = 20.0
-    for status, name in (
-        ("VERIFIED", "VERIFIED"),
-        ("NEEDS_REVISION", "NEEDS REVISION"),
-        ("REJECTED", "REJECTED"),
-        ("", "other"),  # pragma: no mutate, equivalent: any unmapped key draws the dot
-    ):
-        _marker(fig, x + 5, y - 4, status)
-        fig.text(x + 14, y, name, "small")
-        x += 30 + 6.2 * len(name)
-
-
-def _edge(fig: Figure, a, b, weight: float, css_class: str) -> None:
-    """Draw a straight attribution edge from ``a`` to ``b``.
-
-    Args:
-        fig: Target figure receiving the SVG path.
-        a: Start ``(x, y)`` coordinates of the edge, in pixels.
-        b: End ``(x, y)`` coordinates of the edge, in pixels.
-        weight: Signed normalized weight that sets stroke width and dash style.
-        css_class: Layer animation CSS class applied to the edge path.
-    """
-    width = 0.6 + 4 * min(1.0, abs(weight))
-    style = "edge dashed" if weight < 0 else "edge"
-    fig.marks.append(
-        f'<path class="{style} {css_class}" stroke-width="{width:.1f}" '
-        f'd="M{a[0]:.1f} {a[1]:.1f}L{b[0]:.1f} {b[1]:.1f}"/>'
-    )
-
-
 def waterfall(data) -> Drawn:
     """Figure 2: the logit built up from the units' mean, unit by unit in rank order.
 
     Args:
         data: Explanation figure data carrying ``logit``, ``net``, and ranked ``units``.
+
+    Returns:
+        The figure.
+
+    Examples:
+        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
+        ...                   status="VERIFIED", explained=True)
+        >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
+        ...                           net=2.5)
+        >>> waterfall(data).table[1:]
+        [['L1/N2+', '2.000', 'explained'], ['the rest', '0.500', 'rest']]
     """
     rest = data.net - sum(u.attribution for u in data.units)
     start = data.logit - data.net
@@ -314,6 +169,18 @@ def coverage(data, shares) -> Drawn | None:
     Args:
         data: Explanation figure data with ``coverage`` and ``random_draws``.
         shares: Optional per-draw explained shares from a run, or ``None``.
+
+    Returns:
+        The figure, or ``None`` when the record measured no coverage.
+
+    Examples:
+        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
+        ...                   status="VERIFIED", explained=True)
+        >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
+        ...                           net=2.5, coverage=0.3, random_draws=[0.01])
+        >>> coverage(data, None).table[1:]
+        [['explained units', '30.00%'], ['random 1', '1.00%']]
     """
     if data.coverage is None:
         return None
@@ -383,6 +250,18 @@ def reading(data) -> Drawn | None:
 
     Args:
         data: Explanation figure data carrying ``tokens`` and ``reading`` strengths.
+
+    Returns:
+        The figure, or ``None`` when the record holds no strengths.
+
+    Examples:
+        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
+        ...                   status="VERIFIED", explained=True)
+        >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
+        ...                           net=2.5, reading={"L1/N2+": [2.0]})
+        >>> reading(data).table
+        [['unit', 'a'], ['L1/N2+', '2.000']]
     """
     if not data.reading:
         return None
@@ -433,6 +312,19 @@ def ablation(data) -> Drawn | None:
 
     Args:
         data: Explanation figure data carrying before-and-after token probabilities.
+
+    Returns:
+        The figure, or ``None`` when the record holds no ablation.
+
+    Examples:
+        >>> row = {"token": " cat", "before": 0.5, "after": 0.1}
+        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
+        ...                   status="VERIFIED", explained=True)
+        >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
+        ...                           net=2.5, ablation=[row])
+        >>> ablation(data).table[1:]
+        [[' cat', '50.00%', '10.00%']]
     """
     if not data.ablation:
         return None
@@ -468,6 +360,15 @@ def groups(data) -> Drawn:
 
     Args:
         data: Explanation figure data carrying group metadata and member unit labels.
+
+    Returns:
+        The figure.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> group = {"name": "C1", "kind": "circuit", "status": "VERIFIED", "members": ["L1/N2+"]}
+        >>> groups(SimpleNamespace(groups=[group])).table[1:]
+        [['C1', 'circuit', 'VERIFIED', 'L1/N2+']]
     """
     fig = _figure(
         "The groups that hold the top units",

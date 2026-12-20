@@ -97,6 +97,11 @@ from openinterpretability.patches.session import patched
     f"{explain_slots.DEFAULT_PARALLEL}); --run N counts across all slots (#6060, #7389, #9224).",
 )  # fmt: skip
 @click.option(
+    "--worktree", default=None, type=click.Path(path_type=Path),
+    help="--run: the worktree that the experiments run in. Default: ../<repo>-loop. Give "
+    "another one when a loop already runs there (#14996). Not with --parallel.",
+)  # fmt: skip
+@click.option(
     "--record", "write_record", is_flag=True,
     help="Write the explanation to wiki/explanations/, for its page on the site (#3744).",
 )  # fmt: skip
@@ -133,7 +138,7 @@ def explain_command(  # long-function: one argument per option, then one line pe
     prompt, model_name, token, position, top, edges, corpus, mean_tokens, target, show, level,
     narrator_model, run, proposer, reviewer, provider, max_attempts, parallel, write_record,
     local, land, complete, as_json, yes, quiet, patch_ref, evidence_out,
-    wiki_dir, device, dtype,
+    wiki_dir, device, dtype, worktree=None,
 ):  # fmt: skip
     """Explain the model's answer to PROMPT as fully as the registry allows.
 
@@ -168,6 +173,7 @@ def explain_command(  # long-function: one argument per option, then one line pe
         provider: Provider profile name for ``--run``.
         max_attempts: Maximum experiment attempts per unit under ``--run``.
         parallel: Number of parallel worker slots for ``--run``.
+        worktree: The worktree for ``--run``, or None for the loop's default (#14996).
         write_record: Write the explanation record to ``wiki/explanations/``.
         local: Keep ``--run`` and record outputs local without opening PRs.
         land: Land the written explanation record as its own PR.
@@ -190,6 +196,8 @@ def explain_command(  # long-function: one argument per option, then one line pe
         >>> CliRunner().invoke(explain_command, args).output.splitlines()[-1]
         'Error: --parallel takes --run alone: no --complete, --record, --local or --patch'
     """
+    if parallel > 1 and worktree is not None:  # each slot has its own worktree (#9224)
+        raise click.UsageError("--worktree can't go with --parallel")
     if parallel > 1:  # each slot runs this command again, with --parallel left out (#6060, #7389)
         explain_slots.start(parallel, run, complete or write_record or local or patch_ref)
     fix = patch_target(patch_ref, evidence_out, wiki_dir, model_name)
@@ -203,7 +211,7 @@ def explain_command(  # long-function: one argument per option, then one line pe
                 prompt, model_name, token, position, top, edges, corpus, mean_tokens, target,
                 show, level, narrator_model, run, proposer, reviewer, provider, max_attempts,
                 write_record, land and not local, complete, as_json or fix is not None,
-                wiki_dir, device, dtype, fix, evidence_out, local, yes,
+                wiki_dir, device, dtype, fix, evidence_out, local, yes, worktree,
             )  # fmt: skip
 
 
@@ -211,6 +219,7 @@ def _explain(  # long-function: the body of explain_command, one line per step
     prompt, model_name, token, position, top, edges, corpus, mean_tokens, target, show, level,
     narrator_model, run, proposer, reviewer, provider, max_attempts, write_record, land, complete,
     as_json, wiki_dir, device, dtype, fix=None, evidence_out=None, local=False, yes=True,
+    worktree=None,
 ):  # fmt: skip
     """Run ``explain`` once, on the model as it stands (patched or not).
 
@@ -243,6 +252,7 @@ def _explain(  # long-function: the body of explain_command, one line per step
         evidence_out: Output JSON path when explaining a patched model.
         local: Keep ``--run`` and record outputs local without opening PRs.
         yes: Skip interactive confirmation before calling LLMs.
+        worktree: The worktree for ``--run``, or None for the loop's default (#14996).
     """
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
@@ -271,7 +281,8 @@ def _explain(  # long-function: the body of explain_command, one line per step
         agents = (proposer, reviewer, provider)
         stages.next("Running the plan's experiments")
         ran, code, pending = run_plan(found, ask, agents, max_attempts, run, Path(wiki_dir),
-                                      measure=(runner, means), local=local)  # fmt: skip
+                                      measure=(runner, means), local=local,
+                                      worktree=worktree)  # fmt: skip
         stages.next("Explaining the answer again, as the registry stands after the run")
         with pending.applied():  # its open PRs' records count, marked pending (#5826)
             found = _analyse(runner, means, ask, Path(wiki_dir))

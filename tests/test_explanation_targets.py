@@ -43,6 +43,16 @@ def test_an_unstudied_target_gets_its_attribution_audit(registry, tmp_path):
     assert plan.choice.commands == [A.audit] and "--selection attribution" in plan.choice.audit
 
 
+def test_the_loops_draw_runs_targeted_draws_with_its_lock(registry):  # #6390
+    """The loop's draw passes ``lock`` (#8703). ``explain --run`` failed on it before."""
+    draws = TargetedDraws([A], reviewer="b/r")
+    taken = []
+    options = experiment_loop.Options("a/p", "b/r")
+    plan = experiment_loop.draw(options, draws, claims=list, lock=taken.append)
+    assert plan.choice.slug == A.slug and draws.started == 1
+    assert taken == []  # the targets are not the planner's priority list
+
+
 def test_a_studied_target_gets_its_heaviest_follow_up_until_verified(registry, tmp_path):
     registry.states = {A.slug: _state("REJECTED")}
     registry.follow = [_candidate("reevaluate", 0.2), _candidate("revise", 0.9)]

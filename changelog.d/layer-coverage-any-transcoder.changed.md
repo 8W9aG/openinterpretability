@@ -1,0 +1,1 @@
+- **The layer-coverage script measures any transcoder preset.** `scripts/native_vs_learned_coverage.py` takes `--rows` (a draw log, or its re-evaluated rows) and `--dictionary`, which also names the model. The defaults still measure the GPT-2 arms (#12943).

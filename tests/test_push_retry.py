@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from openinterpretability import experiment_loop as el
+from openinterpretability import loop_commands
 from openinterpretability import push_retry as pr
 
 PUSH = ["git", "push", "--quiet"]
@@ -72,7 +73,7 @@ def test_only_a_push_is_tried_again():
 
 def test_the_loops_shell_tries_a_failed_push_again(monkeypatch, capsys):
     answers = [_done(1, REJECTED), _done(0)]
-    monkeypatch.setattr(el.subprocess, "run", lambda *a, **k: answers.pop(0))
+    monkeypatch.setattr(loop_commands.subprocess, "run", lambda *a, **k: answers.pop(0))
     waits = []
     monkeypatch.setattr(pr.time, "sleep", waits.append)
     assert el.sh(PUSH) == ""

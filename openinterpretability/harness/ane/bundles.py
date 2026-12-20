@@ -109,8 +109,13 @@ def bound() -> list[Path]:
     Returns:
         The folders that were removed. A later call removes nothing.
 
-    >>> bound()  # doctest: +SKIP
-    []
+    Examples:
+        >>> from openinterpretability.harness.ane import bundles
+        >>> patch, folder = getfixture("monkeypatch"), getfixture("tmp_path")
+        >>> patch.setattr(bundles, "_bounded", False)
+        >>> patch.setattr(bundles, "bundle_cache", lambda: folder)
+        >>> bound()  # an empty cache is under the limit
+        []
     """
     global _bounded
     if _bounded:

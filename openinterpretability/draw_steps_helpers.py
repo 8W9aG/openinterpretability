@@ -230,6 +230,34 @@ def _is_random_audit(audit: str | None) -> bool:
     return audit is not None and ("--random" in audit.split() or "--selection random" in audit)
 
 
+def _with_window(model: str, audit: str | None) -> str | None:
+    """Return ``audit`` with the model's configured scan window when it names no window.
+
+    A follow-up copies the window of the record it follows. A record from before #8279 has no
+    window. Its follow-up scan then stops on a long corpus document (#4324). This function adds
+    the window from ``[tool.openinterpretability.window_tokens]``.
+
+    Args:
+        model: Model name of the draw.
+        audit: CLI option string for ``open-interpretability audit``, or ``None``.
+
+    Returns:
+        ``audit``, with ``--window-tokens <n>`` added when it has none and ``model`` has one.
+
+    Examples:
+        >>> _with_window("no/such-model", "--model no/such-model")
+        '--model no/such-model'
+        >>> _with_window("EleutherAI/pythia-70m", "--model x --window-tokens 64")
+        '--model x --window-tokens 64'
+    """
+    from openinterpretability import planner
+
+    if audit is None or "--window-tokens" in audit.split():
+        return audit
+    window = planner.configured_windows().get(model)
+    return f"{audit} --window-tokens {window}" if window else audit
+
+
 def _scan(c, out, corpus, proposer, submission, provider: str | None = None) -> list[Step]:
     """Return the scan, proposal, mock-review, and submission steps for a scan draw.
 
@@ -247,8 +275,8 @@ def _scan(c, out, corpus, proposer, submission, provider: str | None = None) -> 
     if c.kind == "sister":  # the scan's options carry it; the submit step needs it too
         supersedes = f" --sister-of {c.record}"
     stopped = _STOPPED if _is_random_audit(c.audit) else _STOPPED_CHOSEN
-    reuse = f" --reuse-scan {c.record}" if c.kind in draw_steps.REUSE_KINDS else ""
-    audit = f"uv run open-interpretability audit {c.audit} --corpus {corpus}{reuse}"
+    audit = f"uv run open-interpretability audit {_with_window(c.model, c.audit)} --corpus {corpus}"
+    audit += f" --reuse-scan {c.record}" if c.kind in draw_steps.REUSE_KINDS else ""
     if proposer:
         once = "" if c.kind == "sister" else supersedes  # already in c.audit
         command = f"{audit} --agent-model {proposer}{once} --out {submission}"

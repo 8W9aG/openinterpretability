@@ -15,125 +15,20 @@ registry-wide reviewer agreement those readings give. Derived, never stored.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from openinterpretability.builder.standing_types import (  # noqa: F401  (re-exported)
+    ROLES,
+    SCORE_MARGIN,
+    Standing,
+    _newest_first,
+    _readings,
+)
 from openinterpretability.core.agent_names import same_agent
 from openinterpretability.core.schemas import CONFIRMATION_PROTOCOL, UNCONFIRMED
 
 if TYPE_CHECKING:
     from openinterpretability.builder.tree import Experiment, ModelNode
-
-# Why an experiment does or doesn't count towards its pole's standing, with its label.
-ROLES = {
-    "current": "counts toward status",
-    "remeasured": "re-measured since",
-    "outweighed": "outweighed by an independent review",
-    "earlier_hypothesis": "earlier hypothesis",
-    "contested_hypothesis": "earlier VERIFIED hypothesis, contested by a newer one",
-    "standing_hypothesis": "VERIFIED hypothesis that a newer, failed one doesn't overturn",
-    "failed_rival": "newer hypothesis that failed, and doesn't overturn the VERIFIED one",
-    "unconfirmed_rival": "newer hypothesis that waits for its confirmation review",
-    "set_aside": "set aside by an erratum",
-}
-
-
-@dataclass
-class Standing:
-    """What a pole's experiments say now. Derived, never stored (``pole_standing``)."""
-
-    status: str  # VERIFIED, UNCONFIRMED, NEEDS_REVISION, REJECTED or CONTESTED
-    readings: list[Experiment]  # the experiments it rests on: those that agree first, newest first
-    # The lead of an earlier VERIFIED hypothesis that a newer, failed one contests (#4654),
-    # or that keeps the standing against it (#4900). None when no newer hypothesis failed.
-    prior: Experiment | None = None
-    exhausted: str | None = None  # why ``next`` draws no new hypothesis on it (#8947)
-
-    @property
-    def margin(self) -> float:
-        """The lead in score that settles VERIFIED against REJECTED, for the pages (#4900)."""
-        return SCORE_MARGIN
-
-    @property
-    def lead(self) -> Experiment:
-        """The newest experiment that the standing rests on."""
-        return self.readings[0]
-
-    @property
-    def verified(self) -> bool:
-        """True when the standing is VERIFIED."""
-        return self.status == "VERIFIED"
-
-    @property
-    def broad(self) -> bool:
-        """True when the standing is VERIFIED and its unit is broad (#4545)."""
-        from openinterpretability.core.explanation import is_broad
-
-        return self.verified and is_broad(self.lead.record.verdict)
-
-    @property
-    def contested(self) -> bool:
-        """True when the standing is CONTESTED, by an even split or by a newer hypothesis."""
-        return self.status == "CONTESTED"
-
-    @property
-    def contested_by_hypothesis(self) -> bool:
-        """True when a newer hypothesis failed after an earlier VERIFIED one (#4654)."""
-        return self.contested and self.prior is not None
-
-    @property
-    def agreeing(self) -> list[Experiment]:
-        """The readings whose verdict is on the side of the standing: VERIFIED or not.
-
-        An UNCONFIRMED standing rests on its one VERIFIED reading.
-        """
-        verified = self.status in ("VERIFIED", UNCONFIRMED)
-        return [e for e in self.readings if (e.record.verdict.status == "VERIFIED") == verified]
-
-    @property
-    def dissent(self) -> int:
-        """How many readings the majority outvoted; 0 when all agree or the unit is contested."""
-        return 0 if self.contested else len(self.readings) - len(self.agreeing)
-
-    @property
-    def self_reviewed(self) -> bool:
-        """Only self-reviews back it: an independent review would have outweighed them."""
-        return all(e.record.self_reviewed for e in self.readings)
-
-    @property
-    def errata(self) -> list:
-        """The errata that cover a reading it rests on, each once, in first-seen order."""
-        return list({x.id: x for e in self.readings for x in e.errata}.values())
-
-
-def _newest_first(experiments: Sequence[Experiment]) -> list[Experiment]:
-    """Return ``experiments`` ordered by verdict timestamp and ID, newest first.
-
-    Args:
-        experiments: The experiments to sort.
-    """
-    return sorted(experiments, key=lambda e: (e.record.verdict.timestamp, e.id), reverse=True)
-
-
-def _readings(experiments: Sequence[Experiment]) -> list[Experiment]:
-    """Return the newest experiment per probe set, newest first.
-
-    A re-measurement (for example, under a newer protocol) replaces the reading that it
-    repeats, so it does not count twice.
-
-    Args:
-        experiments: The experiments to deduplicate by probe set.
-    """
-    seen: set[str] = set()
-    out = []
-    for e in _newest_first(experiments):
-        if e.probe_set not in seen:
-            seen.add(e.probe_set)
-            out.append(e)
-    return out
-
-
-SCORE_MARGIN = 0.05  # a lead in detection score that settles VERIFIED against REJECTED (#4900)
 
 
 def score(e: Experiment) -> float | None:
@@ -144,6 +39,16 @@ def score(e: Experiment) -> float | None:
 
     Args:
         e: The experiment whose comparison score to read.
+
+    Returns:
+        The score, or ``None`` when the verdict holds neither.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> metrics = SimpleNamespace(balanced_accuracy=0.9)
+        >>> verdict = SimpleNamespace(explanation_scores=None, metrics=metrics)
+        >>> score(SimpleNamespace(record=SimpleNamespace(verdict=verdict)))
+        0.9
     """
     verdict = e.record.verdict
     scores = verdict.explanation_scores
@@ -158,6 +63,20 @@ def by_score(verified: Experiment, rejected: Experiment) -> str:
     Args:
         verified: The VERIFIED experiment on one side of the dispute.
         rejected: The REJECTED experiment on the other side of the dispute.
+
+    Returns:
+        ``VERIFIED``, ``REJECTED`` or ``CONTESTED``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> def reading(accuracy):
+        ...     metrics = SimpleNamespace(balanced_accuracy=accuracy)
+        ...     verdict = SimpleNamespace(explanation_scores=None, metrics=metrics)
+        ...     return SimpleNamespace(record=SimpleNamespace(verdict=verdict))
+        >>> by_score(verified=reading(0.9), rejected=reading(0.7))
+        'VERIFIED'
+        >>> by_score(verified=reading(0.9), rejected=reading(0.88))
+        'CONTESTED'
     """
     a, b = score(verified), score(rejected)
     if a is None or b is None or abs(a - b) < SCORE_MARGIN:
@@ -356,6 +275,23 @@ def pole_standing(experiments: Sequence[Experiment]) -> Standing:
 
     Args:
         experiments: Every experiment recorded for one unit pole or head.
+
+    Returns:
+        The standing, which each experiment also holds as ``standing``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> def experiment(id, status, day):
+        ...     verdict = SimpleNamespace(status=status, timestamp=day, policy=None)
+        ...     record = SimpleNamespace(verdict=verdict, self_reviewed=False)
+        ...     return SimpleNamespace(
+        ...         id=id, claim="c", probe_set=id, set_aside=False, record=record
+        ...     )
+        >>> found = [experiment("a", "VERIFIED", 1), experiment("b", "NEEDS_REVISION", 2)]
+        >>> pole_standing(found).status  # NEEDS_REVISION never contests VERIFIED
+        'VERIFIED'
+        >>> [e.role for e in found]
+        ['current', 'current']
     """
     from openinterpretability.planner_states import exhaustion
 
@@ -397,6 +333,16 @@ def native_standings(models: Sequence[ModelNode]):
 
     Args:
         models: The model tree nodes to traverse.
+
+    Yields:
+        The unit, its side and the side's standing.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> unit = SimpleNamespace(is_native=True, standings={"positive": "a standing"})
+        >>> models = [SimpleNamespace(layers=[SimpleNamespace(units=[unit])])]
+        >>> [(side, standing) for _, side, standing in native_standings(models)]
+        [('positive', 'a standing')]
     """
     for m in models:
         for layer in m.layers:
@@ -411,6 +357,17 @@ def contested_units(models: Sequence[ModelNode]) -> list[dict]:
 
     Args:
         models: The model tree nodes to scan for contested standings.
+
+    Returns:
+        A row of the model, the unit, the side and the standing for each one.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> standings = {"positive": Standing("CONTESTED", [])}
+        >>> unit = SimpleNamespace(model="m", is_native=True, standings=standings)
+        >>> models = [SimpleNamespace(layers=[SimpleNamespace(units=[unit])])]
+        >>> [(row["model"], row["side"]) for row in contested_units(models)]
+        [('m', 'positive')]
     """
     return [
         {"model": n.model, "unit": n, "side": side, "standing": st}
@@ -429,6 +386,24 @@ def reviewer_agreement(models: Sequence[ModelNode]) -> dict:
 
     Args:
         models: The model tree nodes whose repeated claims to aggregate.
+
+    Returns:
+        The counts and the two agreement shares. A share is ``None`` with no pair.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> def experiment(id, verified, reviewer):
+        ...     verdict = SimpleNamespace(timestamp=id, reviewer_agent_model=reviewer)
+        ...     record = SimpleNamespace(verdict=verdict, is_verified=verified)
+        ...     return SimpleNamespace(
+        ...         id=id, side="positive", claim="c", probe_set=id, record=record
+        ...     )
+        >>> found = [experiment(i, v, "a") for i, v in (("1", True), ("2", True), ("3", False))]
+        >>> unit = SimpleNamespace(is_native=True, experiments=found)
+        >>> models = [SimpleNamespace(layers=[SimpleNamespace(units=[unit])])]
+        >>> agreement = reviewer_agreement(models)
+        >>> agreement["claims"], agreement["pairs"], agreement["pair_agreement"]
+        (1, 3, 0.3333)
     """
     claims = unanimous = pairs = agreeing = cross_pairs = cross_agreeing = 0
     for readings in _repeated_claims(models):
