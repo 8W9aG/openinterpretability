@@ -354,6 +354,7 @@ One answer can take several attempts. Each attempt is its own record, and its pr
 | Ledger entry | `wiki/ledger/` | Not checked. |
 | Erratum | `wiki/errata.jsonl` | Signed by a key in `.github/allowed_signers`. |
 | Patch | `wiki/patches/` | Not checked. A fix patch to a base model, not a new model (#5229). It is signed when written, but CI does not check the signature yet. |
+| Patch units | `wiki/patch-units/` | Checked against its patch: each patch must have one, at the patch's path, and it must cover the weight edits that the patch applies. The sizes are not computed again, because that needs the tensors. It is a summary for the site: the heads and neurons that a patch changes, and by how much ([`patches.md`](patches.md), *The units that a patch changes*) (#15079). |
 | Fix | `wiki/fixes/` | Re-derived: its stored points must give its frontier, knee and choice, and its chosen patch must be in `wiki/patches/`. A `fixed` fix needs a `fixed` patch (#5220 §9.1) (#13182). Re-measured: `reproduce` runs the chosen patch again and compares (#13621, below). A record written before #13621 has no reproduction block, so it is reported as not reproducible. |
 | Capability score | `wiki/capability/` | Re-derived: its items' results must give its score and its interval, and its data must be the benchmark's pinned data ([`capability-benchmarks.md`](capability-benchmarks.md)) (#15061). Each configured model and each `fixed` fix must have one. Nothing is re-run. |
 

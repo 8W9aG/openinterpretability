@@ -59,6 +59,13 @@ RECORD_KINDS = (
         suffixes=(".json", ".json.sig"),
     ),
     RecordKind(
+        "patch units",
+        "wiki/patch-units/",
+        DERIVED,
+        "the units that a patch changes, read from its tensors when it is sealed (#15079)",
+        suffixes=(".json",),
+    ),
+    RecordKind(
         "fix",
         "wiki/fixes/",
         REMEASURED,

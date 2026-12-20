@@ -20,14 +20,14 @@ Parameters, in ``nn.Linear`` orientation (``[out, in]``): ``blocks.<i>.mlp.W_in`
 
 from __future__ import annotations
 
-import re
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
 
 import torch
 from torch import nn
 
+from openinterpretability.patches.names import Name as Name
+from openinterpretability.patches.names import parse as parse
 from openinterpretability.patches.schema import PatchError
 
 # Where each canonical part sits in a supported architecture, by config.model_type.
@@ -41,42 +41,7 @@ ARCHS: dict[str, dict[str, str]] = {
               "attn": "self_attn", "W_in": "mlp.up_proj", "W_gate": "mlp.gate_proj",
               "W_out": "mlp.down_proj", "W_O": "self_attn.o_proj"},
 }  # fmt: skip
-_NAME = re.compile(r"^(?:blocks\.(\d+)\.)?([\w.]+?)(?:\[(head|index)=(\d+)\])?$")
 Hook = Callable[[torch.Tensor], torch.Tensor | None]
-
-
-@dataclass(frozen=True)
-class Name:
-    """A parsed canonical name: its layer, its part, and an optional head or unit."""
-
-    layer: int | None
-    part: str
-    select: str | None = None
-    index: int | None = None
-
-
-def parse(name: str) -> Name:
-    """Split ``blocks.3.mlp.hook_post[index=5]`` into its layer, part and selector.
-
-    Args:
-        name: Canonical hook point or parameter name to parse.
-
-    Returns:
-        Parsed :class:`Name` with layer, part, selector kind, and selector index.
-
-    Raises:
-        PatchError: When ``name`` does not match the canonical grammar.
-
-    Examples:
-        >>> parse("blocks.3.mlp.hook_post[index=5]")
-        Name(layer=3, part='mlp.hook_post', select='index', index=5)
-    """
-    found = _NAME.match(name)
-    if found is None:
-        raise PatchError(f"not a canonical name: {name!r}")
-    layer, part, select, index = found.groups()
-    return Name(None if layer is None else int(layer), part, select,
-                None if index is None else int(index))  # fmt: skip
 
 
 def _get(root: nn.Module, path: str) -> nn.Module:
