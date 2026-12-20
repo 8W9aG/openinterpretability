@@ -84,8 +84,9 @@ from openinterpretability.core.schemas import AuditRecord
 # shares the build's memory pages until one of the two writes to a page. Then the kernel
 # copies that page. Each full record that a worker loads writes to more shared pages, so a
 # worker's private memory grows with each unit that it renders. So the build forks new
-# workers after this number of units, and the old workers give their copies back.
-UNITS_PER_FORK = 500
+# workers after this number of units, and the old workers give their copies back. With 200
+# in place of 500, the peak of the deploy build fell from 3.9 to 3.6 GiB, with no more time.
+UNITS_PER_FORK = 200
 
 
 def load_records(audits_dir: Path) -> list[AuditRecord]:
