@@ -213,6 +213,7 @@ def controls(kept: dict, every: set[str]) -> list[dict]:
             out.append(paired(arm, sst2, key, kept, every))
         if stage == 1 and model == "base" and tuned in kept:
             out.append(paired("tune", key, tuned, kept, every))
+        # Both orders end on the same three tasks, so only their last stages compare.
         other: Key = ("reverse", model, seed, 3, "sst2")
         if (arm, stage) == ("forward", 3) and other in kept:
             out.append(paired("order", key, other, kept, every))
@@ -222,6 +223,7 @@ def controls(kept: dict, every: set[str]) -> list[dict]:
         last: Key = (arm, model, seed, 3, "gsm8k")
         if stage == 4:
             out.append(paired("after", last, key, kept, every))
+        # One recovery row stands for both half stages, so the SST-2 one finds its control.
         if task == "again":
             text: Key = (*key[:4], "again_text")
             lost = {s for s in every if not kept[sst2][s] and not kept[last][s]}

@@ -9,18 +9,30 @@
 - section: Does instruction tuning protect explanations, or spend them first?
   text: >-
     The first narrow stage costs the base model 66 explanations, about what instruction
-    tuning costs (62). 28 poles are in both sets, against 11 by chance. After that, the
-    two models keep the same explanations.
+    tuning costs (62). 28 poles are in both sets, against 11 by chance. The instruction tune
+    does not protect the rest.
+- section: How much of the loss is noise?
+  text: >-
+    How much is noise? We ran it again with three seeds. The count is stable (292, 290 and
+    293 of 354 keep after stage 1). The set is not: two seeds disagree on 51 to 55
+    explanations.
+- section: Does the first stage's loss come from narrow instruction data?
+  text: >-
+    Is it the narrow data? No. 500 steps on plain web text break as many explanations. The
+    same sentiment data with no instruction template break almost twice as many: 228 to 257
+    of 354 keep.
+  media: [control]
 - section: Do failed explanations stay failed?
   text: >-
     Losses churn. On the base model, 136 explanations fail at some stage, but only 95 at
-    the end: 50 come back at a later stage.
+    the end. Noise explains the returns: a failed explanation passes in another seed about
+    as often as at the next stage, or more often.
   media: [grid]
 - section: Does the benchmark score track the explanations?
   text: >-
-    ARC-Easy does not track any of it. On the base model it ends 3.5 points up while a
-    quarter of the explanations fail. On the instruct model it falls 9.4 points at the
-    stage that costs a net 9.
+    ARC-Easy does not track any of it. It falls at the first stage and is back at the
+    second in every run, while the explanations keep failing. After a stage of plain text it
+    does not fall at all, and a fifth of the explanations fail.
 - section: Conclusion
   text: >-
     Neuron explanations have to be re-tested on each fine-tuned model, not inferred from
