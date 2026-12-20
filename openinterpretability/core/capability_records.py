@@ -144,15 +144,14 @@ def record_path(wiki_dir: Path, record: CapabilityScore) -> Path:
 def write(wiki_dir: Path, record: CapabilityScore) -> Path:
     """Write ``record`` and sign it, if this machine holds a trusted key.
 
+    A second record with the same stamp stops with ``FileExistsError``: records are write-once.
+
     Args:
         wiki_dir: Root wiki directory.
         record: The record.
 
     Returns:
         The record's path.
-
-    Raises:
-        FileExistsError: A record with the same stamp exists.
 
     Examples:
         >>> patch = getfixture("monkeypatch")  # so that the example signs nothing
@@ -230,7 +229,7 @@ def change(before: CapabilityScore, after: CapabilityScore) -> Change | None:
     return Change(before, after, gained, lost, *paired_difference(gained, lost, len(pairs)))
 
 
-def _settings(record: CapabilityScore) -> tuple:
+def _settings(record: CapabilityScore) -> tuple[object, ...]:
     """What two scores must share before their items can be compared.
 
     Args:

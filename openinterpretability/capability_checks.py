@@ -60,8 +60,9 @@ def pin_problem(record: CapabilityScore) -> str | None:
 def check_capability(wiki_dir: Path, report, scope: set[Path] | None = None) -> None:
     """Add a problem to ``report`` for each bad or missing capability score.
 
-    A missing score is a problem in every run, not only when ``scope`` holds a score: the
-    change that needs one adds a model or a fix. A wiki with no ``capability/`` is left alone.
+    A missing score is a problem in every run, not only when ``scope`` holds a score. The
+    change that needs a score adds a model or a fix, not a score. A wiki with no
+    ``capability/`` is left alone.
 
     Args:
         wiki_dir: Root wiki directory that holds ``capability/``.

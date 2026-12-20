@@ -28,13 +28,13 @@ uv run open-interpretability capability run --model EleutherAI/pythia-70m --patc
 uv run open-interpretability capability missing
 ```
 
-The last command prints the command for each score that the registry needs and doesn't have. `open-interpretability check` fails while there is one. The registry needs a score for each configured model, and for the chosen patch of each fix whose newest version is `fixed`.
+The last command prints the command for each score that the registry needs and doesn't have. `open-interpretability check` fails while there is one. The registry needs a score for each configured model. It also needs one for the chosen patch of each `fixed` fix.
 
 Every score in the registry is in float32, because half precision changes the scores (see below). A model that doesn't fit on the GPU in float32 runs with `--device cpu`.
 
 ## The change that a fix makes
 
-The site compares the fix's score with the model's score on the same items, with the same data, rule, model revision, dtype and kind of device. An item is gained when only the fixed model gets it right, and lost when only the model itself does. The difference has a 95% interval for paired shares (Bonett and Price, 2012). The site says "gain" or "drop" only when the interval leaves out zero, and "no clear change" otherwise.
+The site compares the fix's score with the model's score on the same items. Both scores must have the same data, rule, model revision, dtype and kind of device. An item is gained when only the fixed model gets it right, and lost when only the model itself does. The difference has a 95% interval for paired shares (Bonett and Price, 2012). The site says "gain" or "drop" only when the interval leaves out zero, and "no clear change" otherwise.
 
 Both records keep each item's result, so the difference is computed when the site is built and is stored nowhere.
 
