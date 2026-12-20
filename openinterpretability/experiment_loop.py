@@ -133,13 +133,11 @@ def pr_url() -> str:
     """The URL of the pull request for the branch that is checked out.
 
     GitHub can take a moment to show a new PR by its branch, so ``gh pr view`` can fail just
-    after ``gh pr create``. This reads again after each of :data:`PR_WAITS` (#15044).
+    after ``gh pr create``. This reads again after each of :data:`PR_WAITS` (#15044). The
+    error goes up to the caller after the last wait, and at once when it is another failure.
 
     Returns:
         The URL.
-
-    Raises:
-        LoopError: GitHub still shows no PR after the last wait, or ``gh`` failed otherwise.
     """
     view = ["gh", "pr", "view", "--json", "url", "-q", ".url"]
     for seconds in PR_WAITS:
