@@ -9,3 +9,4 @@
 {"arm": "latent", "seed": 5, "unit": "L19/F8370", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L19/qwen2.5-0.5b-transcoders/F8370/20261220T031744Z.json", "run": "batch-2"}
 {"arm": "positive_pole", "seed": 5, "unit": "L19/N2092+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L19/N2092-positive/20261220T031031Z.json", "run": "batch-2"}
 {"arm": "positive_pole", "seed": 6, "unit": "L18/N660+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L18/N660-positive/20261220T031259Z.json", "run": "batch-2"}
+{"arm": "latent", "seed": 6, "unit": "L18/F2640", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L18/qwen2.5-0.5b-transcoders/F2640/20261220T045728Z.json", "run": "batch-2"}
