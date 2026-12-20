@@ -48,6 +48,14 @@ A patch applies through forward hooks, so the model's weights are never written 
        --evidence explain=explain.json --verdict fixed
    ```
 
+5. Score the patch on the capability benchmarks ([`capability-benchmarks.md`](capability-benchmarks.md)), and commit the record:
+
+   ```bash
+   uv run open-interpretability capability run --model EleutherAI/pythia-70m --patch <patch id>
+   ```
+
+   The fix's page then shows the model's score before and after the patch. `open-interpretability check` fails when a `fixed` fix has no score for its chosen patch. A score is not a condition for `fixed`: a drop is published as plainly as a gain.
+
 ## Use a patch
 
 There are two ways to use a patch outside this project (#13182):

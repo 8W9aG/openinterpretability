@@ -320,6 +320,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_baseline,
     cli_benchmark,
     cli_build,
+    cli_capability,
     cli_check,
     cli_circuits,
     cli_claude_session,

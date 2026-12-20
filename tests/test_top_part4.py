@@ -411,7 +411,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     from openinterpretability.builder import (
         wiki as b_wiki,
     )
-    from openinterpretability.core import draws, errata, project
+    from openinterpretability.core import capability_records, draws, errata, project
 
     # Option metadata checks on cli_build.build.
     assert cli_build.build.name == "build"
@@ -481,6 +481,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(errata, "load_errata", lambda w: ("errata", w))
     monkeypatch.setattr(explanation_pages, "load_views", lambda w, st: ("exps", w, st))
     monkeypatch.setattr(fix_pages, "load_fixes", lambda w: ("fixes", w))
+    monkeypatch.setattr(capability_records, "load_scores", lambda w: ("scores", w))
     monkeypatch.setattr(
         circuit_units,
         "load_circuit_data",
@@ -494,6 +495,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         "errata": ("errata", wdir),
         "explanations": ("exps", wdir, {"s": 1}),
         "fixes": ("fixes", wdir),
+        "scores": ("scores", wdir),
         "circuits": ("circs", wdir, circuit_sisters.DEFAULT_PATH),
         "concept_map": ("maps", concept_map.MAPS_DIR),
     }
