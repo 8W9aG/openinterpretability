@@ -1,0 +1,30 @@
+# The post's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the post only. {link} is the post's URL.
+- section: What we were trying to fix
+  text: >-
+    We asked a small model to finish "A week has seven days and a year has twelve". It said
+    " days". Last time we explained why. This time we fixed it: " months" goes from 3% to 97%,
+    on a prompt the fix never trained on. {link}
+  media: [before-after]
+- section: We tried 64 fixes
+  text: >-
+    We tried 64 fixes, some where the explanation pointed and some elsewhere. The best at the
+    explanation's sites corrects 89% of unseen mistakes. Others match it and disturb the model
+    far less. The one we chose edits 13 heads drawn at random.
+  media: [frontier]
+- section: So how does it work now?
+  text: >-
+    Explaining the fixed model shows why. The fix didn't repair the old route, it built a new
+    one. One of those random heads is now among the strongest units in all 50 answers we
+    checked.
+  media: [heads]
+- section: What it didn't learn
+  text: >-
+    It learned a list, not the idea. With a new subject but a known unit, it corrects 62% of
+    mistakes. With a new unit, 1%. A byte has eight... " sides".
+  media: [reach]
+- section: What we take from this
+  text: >-
+    The explanation didn't find the best place for the fix. It did show us the habit to fix,
+    what the fix really did, and what it broke: 65 of 834 explained neurons, against 46 for a
+    random change. {link}

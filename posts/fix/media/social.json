@@ -1,0 +1,36 @@
+{
+ "source": "media/before-after.svg",
+ "sha256": "096436e8e1e2d7849dec7e6f84e74ed5bf933c5d207f4f92dd9b3be017ee0057",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "before-after": {
+   "sha256": "096436e8e1e2d7849dec7e6f84e74ed5bf933c5d207f4f92dd9b3be017ee0057",
+   "files": [
+    "social-before-after.mp4",
+    "social-before-after.png"
+   ]
+  },
+  "frontier": {
+   "sha256": "e52c5643b159daa4f0d35b4d0d26f3ec78880de0137e976865f476257d8039fe",
+   "files": [
+    "social-frontier.mp4",
+    "social-frontier.png"
+   ]
+  },
+  "heads": {
+   "sha256": "85127076efae66da29bcadbcc77559bbdf3a7568ad3503298656e6a90bce58a7",
+   "files": [
+    "social-heads.png"
+   ]
+  },
+  "reach": {
+   "sha256": "6a638de7dbefbdddd30c4494a8f11d4119ed27046c5754be5d2b5b70d6513e34",
+   "files": [
+    "social-reach.png"
+   ]
+  }
+ }
+}
