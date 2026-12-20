@@ -93,9 +93,12 @@ def missing(
         (name, model, patch_id)
         for name, benchmark in BENCHMARKS.items()
         for model, patch_id in subjects
-        if not (scores.change(pin(benchmark), model, patch_id) if patch_id
-                else scores.newest(pin(benchmark), model))
-    ]  # fmt: skip
+        if not (
+            scores.change(pin(benchmark), model, patch_id)
+            if patch_id  # pragma: no mutate, equivalent: a score always has a change from itself
+            else scores.newest(pin(benchmark), model)
+        )
+    ]
 
 
 def command(benchmark: str, model: str, patch_id: str | None) -> str:
