@@ -24,6 +24,7 @@ from openinterpretability.builder.agents import (
     legacy_redirects,
 )
 from openinterpretability.builder.aligned import aligned_latents
+from openinterpretability.builder.build_archive import drop_probes
 from openinterpretability.builder.circuit_pages import render_circuits
 from openinterpretability.builder.circuits import circuits_and_hubs
 from openinterpretability.builder.dashboard import dashboard
@@ -185,6 +186,7 @@ def compile_site(  # long-function: one line per build step, in the order they r
         stats_result = stats_apart(experiments, draws, corpus_sources, jobs)
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
         parquet = export_apart(experiments, output_dir, corpus_sources, jobs, row_cache)
+        drop_probes(experiments)  # read again only in full, by unit pages (#4805)
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 

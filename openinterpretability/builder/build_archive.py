@@ -14,6 +14,12 @@ page needs:
 loads, so the next record uses the memory again. This is not in ``slim.py``, because the
 disk cache of slim records makes every row again when that file changes
 (``slim_cache.fingerprint``). The cache keeps each record as ``slim.py`` makes it.
+
+A third part is needed only until the export has made its rows: the **probe results**
+(``verdict.adversarial_test_results``). The tree reads them for each experiment's
+significance and probe reuse, and the export plan counts them. After that, only a unit's
+pages read them, and those load the record in full (``slim.full_records``).
+:func:`drop_probes` then removes them from each slim record.
 """
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ from openinterpretability.builder.slim import SlimArchive
 from openinterpretability.builder.wiki import experiments_dir
 
 if TYPE_CHECKING:
+    from openinterpretability.builder.experiment import Experiment
     from openinterpretability.core.corpora import CorpusSource
     from openinterpretability.core.errata import Erratum
     from openinterpretability.core.schemas import AuditRecord
@@ -126,3 +133,31 @@ class BuildArchive(SlimArchive):
                       wiring.downstream_neurons, wiring.downstream_heads):  # fmt: skip
             if edges:
                 edges[:] = [e for e in edges if (slug, e.kind, e.layer, e.index) in self.units]
+
+
+def drop_probes(experiments: Sequence[Experiment]) -> None:
+    """Remove the probe results from each slim record, after the export has made its plan.
+
+    Call this after ``registry_apart.export_apart``. A record held in full (``source`` is
+    ``None``) has no file to load again, so it is not changed.
+
+    Args:
+        experiments: The site-tree experiments, changed in place.
+
+    Examples:
+        >>> from types import SimpleNamespace as Box
+        >>> from openinterpretability.builder.experiment import Experiment
+        >>> verdict = Box(adversarial_test_results=["probe"])
+        >>> verdict.model_copy = lambda update: Box(**(verdict.__dict__ | update))
+        >>> record = Box(verdict=verdict)
+        >>> record.model_copy = lambda update: Box(**(record.__dict__ | update))
+        >>> slim_one = Experiment(record, None, "a", True, source=Path("a.json"))
+        >>> full_one = Experiment(record, None, "b", True)
+        >>> drop_probes([slim_one, full_one])
+        >>> slim_one.record.verdict.adversarial_test_results, full_one.record is record
+        ([], True)
+    """
+    for e in experiments:
+        if e.source is not None:
+            verdict = e.record.verdict.model_copy(update={"adversarial_test_results": []})
+            e.record = e.record.model_copy(update={"verdict": verdict})
