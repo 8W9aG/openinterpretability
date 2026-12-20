@@ -19,6 +19,7 @@ import torch
 from torch import nn
 
 from openinterpretability.patches import tensors
+from openinterpretability.patches.deltas import weight_delta
 from openinterpretability.patches.gates import Gates, inputs_of
 from openinterpretability.patches.graph import (
     Graph,
@@ -118,34 +119,6 @@ def _resolve(name: str, ref: str) -> str:
     return name if ":" in name else f"{ref.split(':')[0]}:{name}"
 
 
-def _delta(ctx: _Context, op: Op, target: str) -> torch.Tensor:
-    """The change ΔW (or Δb) that a weight edit makes to parameter ``target``.
-
-    Args:
-        ctx: Shared context holding the model graph and tensor loader.
-        op: Weight operation specifying the delta form and parameters.
-        target: Canonical parameter name being edited.
-    """
-    p, kind = op.params, op.type
-    if kind == "dense_add":
-        return ctx.load(p["delta"])
-    if kind == "lowrank_add":
-        return ctx.load(p["B"]) @ ctx.load(p["A"])
-    current = ctx.graph.weight(target)
-    if kind == "sparse_add":
-        delta = torch.zeros_like(current)
-        index = [int(i) for i in p["index"]]
-        values = ctx.load(p["values"])
-        if p["axis"] == "row" or current.dim() == 1:
-            delta[index] = values
-        else:
-            delta[:, index] = values
-        return delta
-    if kind == "replace":
-        return ctx.load(p["value"]) - current
-    return (float(p["factor"]) - 1.0) * current  # scale
-
-
 def _weight(ctx: _Context, ref: str, op: Op) -> None:
     """Install a parameter hook that adds the scaled weight or bias delta.
 
@@ -155,7 +128,7 @@ def _weight(ctx: _Context, ref: str, op: Op) -> None:
         op: Weight-family operation to install.
     """
     (target,) = op.targets
-    delta = _delta(ctx, op, target)
+    delta = weight_delta(ctx, op, target)
     bias = ctx.graph.parameter(target)[1] == "bias"
 
     def add(x: torch.Tensor) -> torch.Tensor:
@@ -463,6 +436,7 @@ def zero_start_check(model: nn.Module, ops: Sequence[tuple[str, Op]], input_ids:
 
     The default, 0, checks the patch with every output scale at zero. Strength 1 checks ops
     that are the identity as they start (``identity_at_init``). Return the largest |Δ logit|.
+    A weight op that can't be applied raises :class:`~.schema.PatchError` (:mod:`~.deltas`).
 
     Args:
         model: Loaded Hugging Face model to compare before and after patching.
@@ -475,12 +449,13 @@ def zero_start_check(model: nn.Module, ops: Sequence[tuple[str, Op]], input_ids:
         Largest absolute logit difference between the patched and base models.
 
     Raises:
-        ZeroStartError: When the maximum logit difference exceeds :data:`FLOAT32_NOISE`.
+        ZeroStartError: When the maximum logit difference exceeds :data:`FLOAT32_NOISE` or is
+            not finite.
     """
     base = logits(model, input_ids)
     with applied(model, ops, strength, root):
         patched = logits(model, input_ids)
     gap = float((patched - base).abs().max())
-    if gap > FLOAT32_NOISE:
+    if not gap <= FLOAT32_NOISE:  # a NaN gap fails too: every comparison with NaN is false
         raise ZeroStartError(f"patch at strength {strength} moves a logit by {gap:.3g}")
     return gap
