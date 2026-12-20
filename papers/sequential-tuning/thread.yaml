@@ -18,9 +18,9 @@
     explanations.
 - section: Does the first stage's loss come from narrow instruction data?
   text: >-
-    Is it the narrow data? No. 500 steps on plain web text break as many explanations. The
-    same sentiment data with no instruction template break almost twice as many: 228 to 257
-    of 354 keep.
+    Is it the narrow data? No. 500 steps on plain text break at least as many explanations.
+    The same sentiment data with no instruction template break 1.8 times as many on average:
+    228 to 257 of 354 keep.
   media: [control]
 - section: Do failed explanations stay failed?
   text: >-
@@ -30,8 +30,8 @@
   media: [grid]
 - section: Does the benchmark score track the explanations?
   text: >-
-    ARC-Easy does not track any of it. It falls at the first stage and is back at the
-    second in every run, while the explanations keep failing. After a stage of plain text it
+    ARC-Easy can't stand in for the test. It falls at the first stage and rises again at the
+    second in every run, while more explanations fail. After a stage of plain text it
     does not fall at all, and a fifth of the explanations fail.
 - section: Conclusion
   text: >-

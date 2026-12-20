@@ -198,10 +198,10 @@ def build(rows: list[dict]) -> dict[str, Figure]:
         Each figure by its file name in ``media/``.
     """
     titles = {
-        "control": ["Plain text costs as many explanations as a narrow task,",
+        "control": ["Plain text costs at least as many explanations as a narrow task,",
                     "and the same task without its template costs far more"],
-        "returns": ["A failed explanation passes in another seed about as often",
-                    "as at the next stage, or more often"],
+        "returns": ["On average, a failed explanation passes in another seed",
+                    "about as often as at the next stage, or more often"],
         "orders": ["TITLE"],
     }  # fmt: skip
     draw = {"control": control, "returns": returns, "orders": orders}
