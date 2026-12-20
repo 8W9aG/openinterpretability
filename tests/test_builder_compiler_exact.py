@@ -740,6 +740,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         return lambda: out / "reg.parquet"
 
     monkeypatch.setattr(compiler, "export_apart", fake_export_apart)
+    monkeypatch.setattr(compiler, "drop_probes", lambda exps: log.append(("drop", exps)))
     monkeypatch.setattr(
         compiler, "export_draws", lambda draws, out: log.append(("export_draws", draws, out))
     )
@@ -978,6 +979,9 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE the registry export
     tags = [entry[0] for entry in log]
     assert tags.index("true_stats") < tags.index("scrub") < tags.index("export_reg")
+    # Probe results leave the slim records only after the export plan has counted them
+    assert tags.index("export_reg") < tags.index("drop") < tags.index("export_draws")
+    assert by_tag["drop"] == ("drop", [e1])
     assert [entry[1] for entry in log if entry[0] == "bg"] == [3]
     assert [entry[1] for entry in log if entry[0] == "apart"] == [3]
 

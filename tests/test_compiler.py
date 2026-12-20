@@ -1785,6 +1785,40 @@ def test_a_build_from_slim_records_writes_the_same_site(tmp_path, records):
     assert a.keys() == b.keys() and all(a[k] == b[k] for k in a)
 
 
+def test_a_build_drops_slim_probes_after_the_export_counts_them(tmp_path, records, monkeypatch):
+    """Slim records lose their probe results once the export plan has counted them (#4805)."""
+    import pyarrow.parquet as pq
+
+    from openinterpretability.builder import build_archive, compiler
+    from openinterpretability.builder.slim import SlimArchive, full_record
+    from openinterpretability.builder.wiki import load_archive_paths
+
+    wiki = tmp_path / "wiki"
+    for i, rec in enumerate(records):
+        path = wiki / "experiments" / f"r{i}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(rec.model_dump_json())
+    archive = SlimArchive([])
+    slim = [r for _, r in load_archive_paths(wiki, keep=archive)]
+    seen = []
+
+    def spy(experiments):
+        build_archive.drop_probes(experiments)
+        seen.extend(experiments)
+
+    monkeypatch.setattr(compiler, "drop_probes", spy)
+    compile_site(slim, tmp_path / "site", archive=archive)
+    assert seen and all(e.source is not None for e in seen)
+    assert all(e.record.verdict.adversarial_test_results == [] for e in seen)
+    measured = sorted(sum(t.measured for t in r.verdict.adversarial_test_results) for r in records)
+    assert any(measured)
+    assert sorted(len(full_record(e).verdict.adversarial_test_results) for e in seen) == sorted(
+        len(r.verdict.adversarial_test_results) for r in records
+    )
+    table = pq.read_table(tmp_path / "site" / "data" / "registry.parquet")
+    assert sorted(table.column("tests_total").to_pylist()) == measured
+
+
 @pytest.mark.parametrize("copies", [1, 3])
 def test_a_build_holds_only_a_batch_or_a_unit_in_full(tmp_path, records, monkeypatch, copies):
     """The records held in full at once don't grow with the archive (#4652).
