@@ -21,7 +21,9 @@ Each operation has an `op_id`, a `type` from the registry (`patches/schema.py`),
 
 ## Applying a patch
 
-A patch applies through forward hooks, so the model's weights are never written and removing the patch is exact. Every op can name a gate, a part of the patch that decides at each position whether the op acts. The zero-start check runs the patch with every output scale at zero, and it fails if any logit moves beyond float32 noise.
+A patch applies through forward hooks, so the model's weights are never written and removing the patch is exact. Every op can name a gate, a part of the patch that decides at each position whether the op acts. The zero-start check runs the patch with every output scale at zero. It fails if any logit moves beyond float32 noise or is not finite.
+
+A weight edit must have the shape of the parameter that it edits, and only finite values. Applying or exporting a patch that breaks this rule stops with an error that names the op (#15110).
 
 ## The workflow
 
@@ -31,6 +33,8 @@ A patch applies through forward hooks, so the model's weights are never written 
    ```bash
    uv run open-interpretability patch check draft.json --model EleutherAI/pythia-70m
    ```
+
+   The command also prints the rank of each weight edit, and its Frobenius norm relative to the weights that it edits. These are information, not a limit.
 
 3. Run the fix's own checks with the patch applied. Each one writes its result to a file, never to the registry:
 
