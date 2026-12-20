@@ -578,7 +578,7 @@
    "name": "birthday-neurons",
    "x": 0.3842,
    "y": 0.0512,
-   "sha256": "850e455a5b35b9d1172b71f2834377825043c28c7b29b0ed2380bdfed1f03290",
+   "sha256": "ca6bc04f7b2805accc3e898b3245747b7ea8a81f20210036d1154cb8ec3410bf",
    "region": 4,
    "neighbours": [
     "goodfire-neuron-atlas",
