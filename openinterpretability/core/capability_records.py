@@ -133,8 +133,8 @@ def record_path(wiki_dir: Path, record: CapabilityScore) -> Path:
         >>> pin = BenchmarkPin.model_construct(name="b")
         >>> record = CapabilityScore.model_construct(
         ...     benchmark=pin, model_name="org/m", patch_id=None, written=datetime(2026, 12, 1))
-        >>> record_path(Path("wiki"), record).as_posix()
-        'wiki/capability/b/org--m/base/20261201T000000Z.json'
+        >>> record_path(Path("w"), record).as_posix()
+        'w/capability/b/org--m/base/20261201T000000Z.json'
     """
     what = record.patch_id[:PATCH_ID_LENGTH] if record.patch_id else BASE
     folder = wiki_dir / CAPABILITY_WIKI / record.benchmark.name / model_slug(record.model_name)

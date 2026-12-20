@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 
 from openinterpretability.builder.fix_pages import FixView
 from openinterpretability.capability.definitions import BENCHMARKS, CapabilityBenchmark
@@ -22,6 +21,7 @@ from openinterpretability.core.capability_records import (
     Scores,
     record_path,
 )
+from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 BENCHMARKS_INDEX = "benchmarks/index.html"
 
@@ -43,7 +43,7 @@ class ScoreRow:
             >>> ScoreRow("org/m").source is None
             True
         """
-        return record_path(Path("wiki"), self.score).as_posix() if self.score else None
+        return record_path(DEFAULT_WIKI_DIR, self.score).as_posix() if self.score else None
 
 
 def points(value: float) -> str:
