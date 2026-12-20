@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 import copy
+import math
 
 import pytest
 import torch
 
 from openinterpretability.patches import history
-from openinterpretability.patches.apply import ZeroStartError, applied, logits, zero_start_check
+from openinterpretability.patches.apply import (
+    ZeroStartError,
+    applied,
+    logits,
+    weight_sizes,
+    zero_start_check,
+)
+from openinterpretability.patches.export import bake
 from openinterpretability.patches.schema import Op, PatchError, ref
 from openinterpretability.patches.tensors import load, put_tensor
 from tests.test_patches import IDS, MLP, D, T, lookup_of, neox, patch, run, tensor_store
@@ -584,3 +592,117 @@ def test_a_compiled_term_sums_the_chance_of_each_class_over_three_operands():
     even = torch.zeros(1, 6)  # each operand is 0 or 1 with chance 1/2
     out = compiled_term([even], read, table, torch.eye(4))
     assert torch.allclose(out, torch.tensor([[1.0, 3.0, 3.0, 1.0]]) / 8, atol=1e-6)
+
+
+def _gpt2():
+    """The tiny random GPT-2 of #15110: 1 layer, width 8, 32 neurons."""
+    from transformers import GPT2Config, GPT2LMHeadModel
+
+    torch.manual_seed(1)
+    config = GPT2Config(n_layer=1, n_head=2, n_embd=8, vocab_size=50, n_positions=16)
+    return GPT2LMHeadModel(config).eval()
+
+
+def _weight_op(kind, target="blocks.0.mlp.W_out", **params):
+    stored = {k: put_tensor(v) if isinstance(v, torch.Tensor) else v for k, v in params.items()}
+    return Op(op_id="w", type=kind, targets=[target], params=stored)
+
+
+def _with(value, index):
+    delta = torch.zeros(8, 32)
+    delta[index] = value
+    return delta
+
+
+NEEDS = r"and the parameter needs \(8, 32\)"
+NOT_FINITE = "^dense_add op 'w' on blocks.0.mlp.W_out: the change holds values that are not finite$"
+
+
+@pytest.mark.parametrize(("delta", "message"), [
+    (_with(math.nan, (2, 3)), NOT_FINITE),
+    (_with(math.inf, 2), NOT_FINITE),
+    (torch.ones(1, 32),
+     rf"^dense_add op 'w' on blocks.0.mlp.W_out: delta has shape \(1, 32\), {NEEDS}$"),
+    (torch.ones(8, 31), rf"delta has shape \(8, 31\), {NEEDS}"),
+])  # fmt: skip
+def test_the_hooks_and_bake_refuse_each_bad_delta(delta, message):
+    model, ops = _gpt2(), _raw(_weight_op("dense_add", delta=delta))
+    before = copy.deepcopy(model.state_dict())
+    for use in (lambda: zero_start_check(model, ops, IDS), lambda: bake(model, ops)):
+        with pytest.raises(PatchError, match=message):
+            use()
+    assert all(torch.equal(v, before[k]) for k, v in model.state_dict().items())
+
+
+@pytest.mark.parametrize(("op", "message"), [
+    (("lowrank_add", {"A": torch.ones(2, 32), "B": torch.ones(1, 2)}),
+     r"B has shape \(1, 2\), and the parameter needs \(8, 2\)"),
+    (("lowrank_add", {"A": torch.ones(2, 31), "B": torch.ones(8, 2)}),
+     r"A has shape \(2, 31\), and the parameter needs \(2, 32\)"),
+    (("lowrank_add", {"A": torch.ones(3, 32), "B": torch.ones(8, 2)}),
+     r"A has shape \(3, 32\), and the parameter needs \(2, 32\)"),
+    (("replace", {"value": torch.ones(1, 32)}), rf"value has shape \(1, 32\), {NEEDS}"),
+    (("sparse_add", {"axis": "row", "index": [0, 1], "values": torch.ones(1, 32)}),
+     r"values has shape \(1, 32\), and the parameter needs \(2, 32\)"),
+    (("sparse_add", {"axis": "col", "index": [0, 1], "values": torch.ones(8, 1)}),
+     r"values has shape \(8, 1\), and the parameter needs \(8, 2\)"),
+    (("scale", {"factor": math.nan}), "^scale op 'w' .* not finite$"),
+])  # fmt: skip
+def test_each_weight_op_refuses_a_tensor_that_would_broadcast_or_fail(op, message):
+    with pytest.raises(PatchError, match=message):
+        _logits(_gpt2(), _raw(_weight_op(op[0], **op[1])))
+
+
+def test_a_bias_edit_needs_one_value_for_each_output():
+    bias = "blocks.0.mlp.b_in"  # 32 values, from a weight that GPT-2 stores as [8, 32]
+    model = _gpt2()
+    _logits(model, _raw(_weight_op("dense_add", bias, delta=torch.ones(32))))
+    sparse = {"axis": "row", "index": [0, 1], "values": torch.ones(1)}
+    for op, got, need in [
+        (_weight_op("dense_add", bias, delta=torch.ones(1)), 1, 32),
+        (_weight_op("sparse_add", bias, **sparse), 1, 2),
+    ]:
+        with pytest.raises(PatchError, match=rf"\({got},\), and the parameter needs \({need},\)"):
+            _logits(model, _raw(op))
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf])
+def test_the_zero_start_check_fails_a_gap_that_is_not_finite(neox, value):
+    vector = torch.full((D,), value)  # 0 x NaN and 0 x inf are both NaN
+    op = Op(op_id="v", type="steer", targets=["blocks.1.hook_resid_post"],
+            params={"vector": put_tensor(vector)})  # fmt: skip
+    with pytest.raises(ZeroStartError, match="patch at strength 0.0 moves a logit by nan"):
+        zero_start_check(neox, _raw(op), IDS)
+
+
+def test_weight_sizes_gives_the_rank_and_relative_norm_of_each_weight_op():
+    model = _gpt2()
+    mlp = model.transformer.h[0].mlp
+    a, b, bias = torch.randn(2, 32), torch.randn(8, 2), torch.ones(8)
+    with torch.no_grad():
+        mlp.c_proj.bias.fill_(2.0)
+        mlp.c_fc.bias.zero_()
+    steer = Op(op_id="v", type="steer", targets=["blocks.0.hook_resid_post"],
+               params={"vector": [0.0] * 8})  # fmt: skip
+    ops = _raw(
+        steer,
+        _weight_op("lowrank_add", A=a, B=b, scale=0.5),
+        _weight_op("dense_add", "blocks.0.mlp.b_out", delta=bias),
+        _weight_op("dense_add", "blocks.0.mlp.b_in", delta=torch.zeros(32)),
+    )
+    low, shifted, nothing = weight_sizes(model, ops)
+    assert low[:3] == ("p:w", "blocks.0.mlp.W_out", 2)
+    assert low[3] == pytest.approx(float(0.5 * (b @ a).norm() / mlp.c_proj.weight.detach().norm()))
+    assert shifted == ("p:w", "blocks.0.mlp.b_out", 1, pytest.approx(0.5))
+    assert nothing == ("p:w", "blocks.0.mlp.b_in", 0, math.inf)  # that bias is all zeros
+
+
+def test_a_bias_that_the_model_lacks_has_an_infinite_relative_norm():
+    from transformers import Qwen2Config, Qwen2ForCausalLM
+
+    sizes = {"hidden_size": D, "intermediate_size": MLP, "vocab_size": 50}
+    model = Qwen2ForCausalLM(Qwen2Config(num_hidden_layers=1, num_attention_heads=2,
+                                         num_key_value_heads=2, **sizes)).eval()  # fmt: skip
+    ops = _raw(_weight_op("dense_add", "blocks.0.mlp.b_out", delta=torch.ones(D)))
+    assert weight_sizes(model, ops) == [("p:w", "blocks.0.mlp.b_out", 1, math.inf)]
+    assert zero_start_check(model, ops, IDS) == 0.0  # the hooks can add a bias

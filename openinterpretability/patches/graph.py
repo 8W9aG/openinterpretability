@@ -104,6 +104,23 @@ class Graph:
         key = "W_" + part[2:] if part.startswith("b_") else part
         return self.block(n.layer, key), "bias" if part.startswith("b_") else "weight"
 
+    def shape(self, name: str) -> tuple[int, ...]:
+        """A parameter's shape, in ``nn.Linear`` orientation, read without its values.
+
+        A bias has one value for each output of its weight, also when the model has no bias.
+
+        Args:
+            name: Canonical parameter name (such as ``blocks.0.mlp.W_in``).
+
+        Returns:
+            ``(out, in)`` for a weight, and ``(out,)`` for a bias.
+        """
+        module, which = self.parameter(name)
+        shape = tuple(module.weight.shape)
+        if type(module).__name__ == "Conv1D":  # GPT-2 stores [in, out]
+            shape = shape[::-1]
+        return shape if which == "weight" else shape[:1]
+
     def weight(self, name: str) -> torch.Tensor:
         """A parameter's current value, in ``nn.Linear`` orientation, as float32.
 

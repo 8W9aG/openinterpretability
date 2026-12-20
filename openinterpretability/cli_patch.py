@@ -202,6 +202,9 @@ def units_command(refs: tuple[str, ...], model_name: str, wiki_dir: Path) -> Non
 def check_command(ref, model_name, corpus, texts, strength, wiki_dir, device, dtype) -> None:
     """The zero-start check: REF at --strength must keep the base model's logits.
 
+    It also fails on a weight edit with the wrong shape or a value that is not finite. It
+    prints the rank of each weight edit, and its norm relative to the weights that it edits.
+
     \f
     Args:
         ref: Patch id, prefix, or draft file path to check.
@@ -214,26 +217,30 @@ def check_command(ref, model_name, corpus, texts, strength, wiki_dir, device, dt
         dtype: Floating-point dtype name for loading the model.
 
     Raises:
-        click.ClickException: The patch moves the base model's logits.
+        click.ClickException: The patch moves the base model's logits, or it can't be applied.
     """
     import torch
 
     from openinterpretability.evidence import read_corpus
-    from openinterpretability.patches.apply import ZeroStartError, zero_start_check
+    from openinterpretability.patches.apply import ZeroStartError, weight_sizes, zero_start_check
     from openinterpretability.patches.history import replay
+    from openinterpretability.patches.schema import PatchError
     from openinterpretability.patches.session import resolve
 
-    target = resolve(ref, wiki_dir, model_name)
-    runner = _load_runner(model_name, device, dtype)
-    sample = read_corpus(corpus)[0][:texts]
     worst = 0.0
-    for text in sample:
-        ids = torch.tensor([runner.tokenizer.encode(text)[:128]], device=runner.device)
+    try:
+        target = resolve(ref, wiki_dir, model_name)
+        runner = _load_runner(model_name, device, dtype)
+        sample = read_corpus(corpus)[0][:texts]
         ops = replay(target.patch.id, target.lookup)
-        try:
+        for op_ref, name, rank, norm in weight_sizes(runner.model, ops):
+            op_id = op_ref.split(":")[-1]
+            click.echo(f"{op_id} on {name}: rank {rank}, relative Frobenius norm {norm:.3g}")
+        for text in sample:
+            ids = torch.tensor([runner.tokenizer.encode(text)[:128]], device=runner.device)
             worst = max(worst, zero_start_check(runner.model, ops, ids, strength))
-        except ZeroStartError as error:
-            raise click.ClickException(str(error)) from error
+    except (PatchError, ZeroStartError) as error:
+        raise click.ClickException(str(error)) from error
     click.echo(f"zero-start check passed on {len(sample)} texts: largest |Δ logit| {worst:.3g}")
 
 

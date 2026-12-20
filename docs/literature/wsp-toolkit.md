@@ -2,7 +2,7 @@
 
 **Citation.** Chandrahas Aroori and Kirah Sapong (both "Independent Research"). "Weight-Space Programming Needs a Standard Library". Preprint, no venue given. The text has no date. We read the [authors' repository](https://github.com/Exorust/wsp-toolkit) at commit `ca2afba7`, of 16 December 2026, which holds the LaTeX, the code and the results under the MIT licence. The repository also holds an anonymised version for ICLR, marked as under review. We found no arXiv version, no funding statement and no tool disclosure.
 
-**Status.** Planned. #15111 would test an edit of this kind as a new arm of the fix ladder, as part of #5240. #15110 would add the checks of its `check-patch` to our patches. No code, skill or protocol here depends on the paper.
+**Status.** Planned. #15111 would test an edit of this kind as a new arm of the fix ladder, as part of #5240. #15110 added shape and finite-value checks, like those of its `check-patch`, to our patches. No skill or protocol here depends on the paper.
 
 **Read.** On 2026-12-20 this page's author, a model (Claude Opus 5.5), read a clone of the repository. From the LaTeX source, it read all of `main.tex` verbatim, with its appendices. It also read the code of `rank1-steer` and `check-patch`, part of the README, and the released results file `paper2_master_summary.json`. We ran none of the code, and we did not install its agent skill or its MCP server. We did not see the PDF, the drawn figures, the other modules or the website.
 
@@ -65,12 +65,12 @@ The authors state other limits themselves. Several GPU rows are one run, and an 
 - **`rank1-steer` would be a new arm, not a copy of one.** Every weight arm of our ladder writes output weights (`openinterpretability/fix/arms.py`). Those are `W_O` of heads (A and D) or `W_out` of MLPs (B, C and F). None writes the MLP's input weights. The nearest arm is F, our MEMIT and AlphaEdit, which is also closed-form. But F fits a target for each prompt with 40 Adam steps, and `rank1-steer` needs recorded states only. The patch format can already hold the edit, as a `lowrank_add` on `W_in`.
 - **It does not fit pythia-70m as written.** The solve for $u$ uses a SwiGLU gate, and pythia-70m's MLP has none. #15111 plans a version that uses the activation's mean slope, with random directions of the same norm as controls.
 - **Its interference can't be compared with our arms yet.** The only side effect measured is MMLU, which the two good runs left at 0.56. Our ladder measures token KL on ordinary text and counts the explanations that a fix breaks. On that scale, full-rank MEMIT fixes 0.374 of unseen failures at a token KL of 0.0014. The chosen stack fixes 0.841 at 0.011 (`papers/explanation-guided-fixes/`). An unchanged MMLU score does not show that the units kept their meaning.
-- **Our patches lack the checks of `check-patch`.** We tested four bad deltas on a tiny random GPT-2.
-  - A delta with a NaN or an infinite row seals, exports, and passes `zero_start_check`. The check asks whether the gap is above a limit, and that is false for NaN.
-  - A delta with one row in place of eight also passes, because it broadcasts to every row.
-  - A delta with a wrong input width fails, but only with a raw PyTorch error.
+- **Our patches lacked the checks of `check-patch`.** We tested four bad deltas on a tiny random GPT-2, before #15110.
+  - A delta with a NaN or an infinite row sealed, exported, and passed `zero_start_check`. The check asked whether the gap was above a limit, and that is false for NaN.
+  - A delta with one row in place of eight also passed, because it broadcast to every row.
+  - A delta with a wrong input width failed, but only with a raw PyTorch error.
 
-  The fix is in #15110, which also checks the stored patches.
+  Since #15110, hooks and the export refuse all four with an error that names the op. All 16 stored patches pass the new checks.
 - **VERIFIED units are an untested answer to "where".** The authors name localisation as the gap, and the registry says what each unit does. But our own result is a caution. On pythia-70m, the best fix at the MLPs that the explanation named resolved 0.878 of unseen failures, at a token KL of 0.043. The early MLPs, which it did not name, resolved 0.923 at 0.033. No setting at the explanation's sites is on the frontier. So an explanation shows how an error arises, and that need not be the best place to edit. #5240 asks this question in its first experiment.
 - **The guide is a cheap control for agent work.** The written guide alone was enough in 10 of 28 pairs. A test of a tool for our proposer or reviewer agents should include an arm with instructions only.
 - **Related pages.** `rikiyat-weight-space-programming.md` covers the work that named the method and first edited the Qwen3.5-0.8B loop. `deterministic-weight-space-programming.md` removes the agent and keeps a fixed set of closed-form operators. This paper keeps the agent and gives it the operators. `interpretable-weight-space-programming.md` and `weight-space-programming-without-transformers.md` write whole small models instead of edits.
