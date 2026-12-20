@@ -18,3 +18,11 @@
 {"arm": "latent", "seed": 9, "unit": "L14/F12232", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L14/qwen2.5-0.5b-transcoders/F12232/20261220T120708Z.json", "run": "batch-3"}
 {"arm": "positive_pole", "seed": 10, "unit": "L18/N266+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L18/N266-positive/20261220T124813Z.json", "run": "batch-3"}
 {"arm": "latent", "seed": 10, "unit": "L18/F1067", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L18/qwen2.5-0.5b-transcoders/F1067/20261220T120853Z.json", "run": "batch-3"}
+{"arm": "latent", "seed": 11, "unit": "L14/F15258", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L14/qwen2.5-0.5b-transcoders/F15258/20261220T140139Z.json", "run": "batch-4"}
+{"arm": "positive_pole", "seed": 11, "unit": "L14/N4585+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L14/N4585-positive/20261220T155546Z.json", "run": "batch-4"}
+{"arm": "latent", "seed": 12, "unit": "L15/F8814", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L15/qwen2.5-0.5b-transcoders/F8814/20261220T152734Z.json", "run": "batch-4"}
+{"arm": "positive_pole", "seed": 12, "unit": "L15/N2203+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L15/N2203-positive/20261220T145907Z.json", "run": "batch-4"}
+{"arm": "latent", "seed": 13, "unit": "L8/F9527", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L8/qwen2.5-0.5b-transcoders/F9527/20261220T151830Z.json", "run": "batch-4"}
+{"arm": "positive_pole", "seed": 13, "unit": "L8/N2381+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L8/N2381-positive/20261220T152259Z.json", "run": "batch-4"}
+{"arm": "latent", "seed": 14, "unit": "L3/F8091", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L3/qwen2.5-0.5b-transcoders/F8091/20261220T170511Z.json", "run": "batch-4"}
+{"arm": "positive_pole", "seed": 14, "unit": "L3/N4318+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L3/N4318-positive/20261220T152025Z.json", "run": "batch-4"}
