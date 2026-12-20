@@ -237,7 +237,8 @@ def test_scores_give_the_newest_of_the_present_rule():
     assert scores.newest(PIN, MODEL, PATCH) == patched
     assert scores.newest(PIN, "org/other") is None
     # The base score of the pair is the newest with the patched run's settings.
-    assert scores.change(PIN, MODEL, PATCH).before == base
+    found = scores.change(PIN, MODEL, PATCH)
+    assert (found.before, found.after) == (base, patched)
     assert scores.change(PIN, MODEL, "b" * 64) is None
     assert Scores([cpu, patched]).change(PIN, MODEL, PATCH) is None
 
