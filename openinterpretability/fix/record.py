@@ -119,6 +119,11 @@ def evidence(wiki_dir: Path, model_name: str, prompts: list[str],
 def seal_chosen(wiki_dir: Path, draft: Path, interference: dict | None, sign: bool) -> str:
     """Seal the chosen draft into the patch store, with its interference summary.
 
+    A stack is sealed as a child of its base (#15079). The base draft is sealed first. The
+    stack then records it as its parent, and holds only the new arm's ops. Applying the child
+    installs the same ops in the same order as the draft. Two cases seal the stack whole: the
+    base draft isn't beside it, or the base's ops don't start the stack's ops.
+
     Args:
         wiki_dir: Root wiki directory that holds ``patches/``.
         draft: The chosen fit's draft file.
@@ -130,13 +135,34 @@ def seal_chosen(wiki_dir: Path, draft: Path, interference: dict | None, sign: bo
     """
     # Python reads and writes UTF-8 by default on every platform here (PEP 538, 540).
     text = draft.read_text(encoding=ENCODING)  # pragma: no mutate, equivalent: see above
-    patch = Patch.model_validate_json(text)
+    patch = _on_base(wiki_dir, draft, Patch.model_validate_json(text), sign)
     found = dict(patch.evidence)
     if interference is not None:
         found["interference"] = interference
     sealed = patch.model_copy(update={"evidence": found}).sealed()
     PatchStore(wiki_dir, sealed.base).write(sealed, sign=sign)
     return sealed.id
+
+
+def _on_base(wiki_dir: Path, draft: Path, patch: Patch, sign: bool) -> Patch:
+    """``patch`` as a child of its stack's base, which this seals. Else ``patch`` itself.
+
+    Args:
+        wiki_dir: Root wiki directory that holds ``patches/``.
+        draft: The stack's draft file. ``fix/stack.py`` keeps the base draft beside it.
+        patch: The draft's patch.
+        sign: Whether to sign the base's record.
+    """
+    stack = patch.message.get("stack")
+    base = draft.parent / stack[0] if stack else None
+    if patch.parents or base is None or not base.is_file():
+        return patch
+    first = Patch.model_validate_json(base.read_text(encoding=ENCODING))
+    size = len(first.ops)
+    if first.base != patch.base or first.ops != patch.ops[:size] or size == len(patch.ops):
+        return patch
+    parent = seal_chosen(wiki_dir, base, None, sign)
+    return patch.model_copy(update={"parents": [parent], "ops": patch.ops[size:]})
 
 
 def plan_of(summary: dict) -> FixPlan:

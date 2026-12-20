@@ -48,6 +48,8 @@ A patch applies through forward hooks, so the model's weights are never written 
        --evidence explain=explain.json --verdict fixed
    ```
 
+   `fix record` seals the setting that a fix plan chose. When that setting is a stack of two arms, it first seals the first arm on its own. It then seals the stack as a child of it (#15079).
+
 5. Score the patch on the capability benchmarks ([`capability-benchmarks.md`](capability-benchmarks.md)), and commit the record:
 
    ```bash
@@ -77,6 +79,30 @@ There are two ways to use a patch outside this project (#13182):
   ```
 
 Each fix also has a page in the site's Fixes section (`fixes/<model>/<fix id>.html`). The page shows the problem with before-and-after outputs, the plan's frontier, the interference summary and the evidence. It also gives these two commands for its chosen patch.
+
+Each patch has a page too (`patches/<model>/<patch id>.html`), and `patches/index.html` lists them by base model (#15079). The page shows:
+
+- the base model, the setting, the verdict and the signer.
+- the parents and the children. A patch with no parent says that it builds on the base model. A stack that was sealed before #15079 has no parents in its record. Its page shows what the stack was built from, and says that the record does not give these patches as parents.
+- what the patch changes, as a diagram on the model's layers and as a table with the same content. A patch with a parent shows the change from the parent, and then the total change. A merge shows which parent each change comes from.
+- the interference summary, and each fix that chose the patch.
+
+## The units that a patch changes
+
+A weight op names a whole matrix, such as `blocks.4.mlp.W_out`. Only its tensors say which heads or neurons it changes. The site build does not download tensors. So `patch seal` and `fix record` write a summary to `wiki/patch-units/<model>/<id>.json`, which holds the units of each weight op that the patch applies (`patches/units.py`, #15079).
+
+- **Size.** The size of a unit's change is the norm of the change to its own weights, with the op's `scale`. The gate is not part of it.
+- **Which units are listed.** A head is listed when its weights change at all. An edit of a whole matrix moves every neuron a little. So a neuron is listed when its change is at least half of the largest change of the same op (`NEURON_SHARE` in `core/patch_units.py`). The summary also counts every unit that changes at all.
+- **What is not resolved.** The change that a `replace` or `scale` op makes depends on the base model's weights, which sealing a patch does not load. The page then says "units not resolved". It says the same for a patch with no summary.
+- **An edited unit is not a footprint unit.** The footprint counts the units whose activations move on ordinary text, wherever the edit is.
+
+Sealing a patch writes no summary when the model's `config.json` or a tensor is not on the machine. `open-interpretability check` then fails, and names this command, which downloads both:
+
+```bash
+uv run open-interpretability patch units 3fa9c1 --model EleutherAI/pythia-70m
+```
+
+With no id, the command writes each summary that is missing for the model.
 
 ## History and branches
 

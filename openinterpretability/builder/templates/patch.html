@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_patch_macros.html" import interference_values, op_table, patch_diagram, use_patch %}
+{# One patch's page (#15079, builder/patch_pages.py). Expects `view`, `patches`, `sections`, `has_model`, `neuron_share` and `listed_units`. #}
+
+{% block title %}Patch {{ view.short }} · {{ view.model }} · {{ site_title }}{% endblock %}
+
+{% block content %}
+{% set p = view.patch %}{% set link = "text-brand-700 underline underline-offset-2 dark:text-brand-400" %}
+{% set names = {} %}{% if p.parents | length > 1 %}{% for id in p.parents %}{% set _ = names.update({id: patches.parent_name(loop.index0)}) %}{% endfor %}{% endif %}
+{% macro patch_link(v) %}<a class="{{ link }}" href="{{ root }}{{ v.href }}"><span class="font-mono">{{ v.short }}</span></a>{% if v.arm %} (<span class="font-mono text-xs [overflow-wrap:anywhere]">{{ v.arm }}</span>){% endif %}{% endmacro %}
+<article data-pagefind-body>
+<nav class="mb-4 text-xs text-slate-500"><a class="underline" href="{{ root }}index.html">Registry</a> / <a class="underline" href="{{ root }}patches/index.html">Patches</a> / <span class="font-mono">{{ view.short }}</span></nav>
+<h1 class="text-2xl font-semibold" data-pagefind-meta="title">Patch <span class="font-mono">{{ view.short }}</span></h1>
+<p class="mt-1 hidden" data-pagefind-filter="model">{{ view.model }}</p>
+<p class="mt-2 text-xs text-slate-500">
+  {{ view.signature }} ·
+  Verdict: <strong>{{ p.evidence.get("verdict") or "no verdict yet" }}</strong> ·
+  <a class="underline" href="{{ repo_url }}/blob/main/{{ view.source }}">Source</a>
+</p>
+<dl class="mt-4 grid grid-cols-1 gap-y-2 text-sm sm:grid-cols-[minmax(9rem,auto)_1fr] sm:gap-x-4">
+  <dt class="text-slate-500">Base model</dt><dd>{% if has_model %}<a class="{{ link }}" href="{{ root }}models/{{ view.slug }}/index.html"><span class="font-mono">{{ view.model }}</span></a>{% else %}<span class="font-mono">{{ view.model }}</span>{% endif %}{% if view.revision %}, revision <span class="font-mono [overflow-wrap:anywhere]">{{ view.revision }}</span>{% endif %}</dd>
+  <dt class="text-slate-500">Setting</dt><dd class="font-mono [overflow-wrap:anywhere]">{{ view.arm or "not recorded" }}</dd>
+  {% for k, v in view.settings %}<dt class="text-slate-500">{{ k }}</dt><dd class="font-mono">{{ v }}</dd>
+  {% endfor %}
+  {% if p.message.get("failure") %}<dt class="text-slate-500">Failure</dt><dd>{{ p.message.failure }}</dd>{% endif %}
+  <dt class="text-slate-500">Patch id</dt><dd class="font-mono text-xs [overflow-wrap:anywhere]">{{ p.id }}</dd>
+</dl>
+{% if p.evidence.get("decisions") %}
+<p class="mt-3 text-sm">The decisions behind the verdict:</p>
+<ul class="mt-1 list-disc space-y-1 pl-5 text-sm">
+  {% for url in p.evidence.decisions %}<li><a class="underline break-all" href="{{ url }}">{{ url }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+
+<h2 class="mb-2 mt-8 text-lg font-semibold" id="lineage">What it builds on</h2>
+{% if p.parents %}
+<p class="text-sm">{% if names %}This patch merges {{ p.parents | length }} patches:{% else %}This patch builds on one other patch:{% endif %}</p>
+<ul class="mt-1 list-disc space-y-1 pl-5 text-sm" data-patch-parents>
+  {% for id in p.parents %}<li>{% if names %}{{ names[id] }}: {% endif %}{% if id in patches.by_id %}{{ patch_link(patches.by_id[id]) }}{% else %}<span class="font-mono">{{ id[:12] }}</span>, which is not on this site{% endif %}</li>{% endfor %}
+</ul>
+{% else %}
+<p class="text-sm">This patch records no parent. It builds on the base model directly.</p>
+{% set parts = patches.built_from(view) %}
+{% if parts %}
+<p class="mt-3 text-sm"><strong>Built from.</strong> The record names these settings as the parts of a stack. The patch does not record them as parents. This list comes from their names, and from a search for a sealed patch with the same operations:</p>
+<ul class="mt-1 list-disc space-y-1 pl-5 text-sm" data-built-from>
+  {% for part in parts %}<li><span class="font-mono text-xs [overflow-wrap:anywhere]">{{ part.arm }}</span>{% if part.view %}: the same operations as {{ patch_link(part.view) }}{% else %}: no patch of it alone is on this site{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endif %}
+{% set children = patches.children(view) %}
+{% if children %}
+<p class="mt-3 text-sm">These patches build on it:</p>
+<ul class="mt-1 list-disc space-y-1 pl-5 text-sm" data-patch-children>
+  {% for v in children %}<li>{{ patch_link(v) }}</li>{% endfor %}
+</ul>
+{% else %}
+<p class="mt-3 text-sm">No other patch on this site records it as a parent.</p>
+{% endif %}
+{% set twins = patches.same_ops(view) %}
+{% if twins %}
+<p class="mt-3 text-sm">The same change to the model is also sealed as {% for v in twins %}{{ patch_link(v) }}{{ ", " if not loop.last }}{% endfor %}. Those records differ only in what they say about it, such as the verdict.</p>
+{% endif %}
+
+{% for s in sections %}
+<h2 class="mb-2 mt-8 text-lg font-semibold" id="{{ s.key }}">{{ s.title }}</h2>
+<p class="text-sm">{{ s.tally | capitalize }}.{% if s.note %} {{ s.note }}{% endif %}</p>
+{{ patch_diagram(s, root) }}
+{{ op_table(s, root, names, listed_units) }}
+{% endfor %}
+<p class="mt-3 text-xs text-slate-500" id="units">The size of a change is the norm of the change to the unit's weights. A head is listed when its weights change at all. A neuron is listed when its change is at least {{ neuron_share | pct }} of the largest change of the same operation, because an edit of a whole matrix moves every neuron a little. “Units not resolved” means that this site has no stored summary of the edit's tensors.{% if view.patch.evidence.get("interference", {}).get("footprint") is not none and view.scalars %} An edited unit is not the same as a unit of the footprint: the footprint counts the units whose activations move on ordinary text, wherever the edit is.{% endif %}</p>
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Interference</h2>
+{% if view.scalars %}
+<p class="text-sm">The summary of the patch's interference report (<code class="font-mono">open-interpretability interference</code>). The patch record keeps the full summary.</p>
+{{ interference_values(view.scalars) }}
+{% else %}
+<p class="text-sm text-slate-600 dark:text-slate-400">No interference report is recorded for this patch.</p>
+{% endif %}
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Fixes that chose it</h2>
+{% set uses = patches.uses(view) %}
+{% if uses %}
+<ul class="list-disc space-y-1 pl-5 text-sm" data-patch-fixes>
+  {% for use in uses %}{% set ex = use.fix.record.problem.example %}<li><a class="{{ link }}" href="{{ root }}{{ use.fix.href }}">{{ ex.prompt | truncate(80) }} → <span class="font-mono">{{ ex.right }}</span></a>, as <span class="font-mono text-xs [overflow-wrap:anywhere]">{{ use.choice.setting }}</span> ({% if use.latest %}the newest version of the fix{% else %}an earlier version of the fix, from <time datetime="{{ use.choice.written.isoformat() }}">{{ use.choice.written.strftime("%Y-%m-%d") }}</time>{% endif %})</li>{% endfor %}
+</ul>
+{% else %}
+<p class="text-sm text-slate-600 dark:text-slate-400">No fix on this site chose this patch. A fix names the patch of the setting that it chose. For a setting that it tried and did not choose, it records no patch.</p>
+{% endif %}
+
+<h2 class="mt-8 text-lg font-semibold">Use the patch</h2>
+{{ use_patch(p.id, view.model) }}
+</article>
+{% endblock %}

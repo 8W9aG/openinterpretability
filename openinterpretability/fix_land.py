@@ -15,6 +15,7 @@ from pathlib import Path
 
 from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord
 from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.patch_units import PATCH_UNITS_WIKI
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 
@@ -152,6 +153,8 @@ def land_fix(plan_dir: Path, family: Path, model_name: str) -> tuple[str, bool]:
     title = f"Fix: {model_name} · {record.id}"
     sh(["git", "switch", "--quiet", "-c", branch])  # the new files come with it
     sh(["git", "add", str(wiki / FIXES_WIKI), str(patches_dir(wiki))])
+    if (units := wiki / PATCH_UNITS_WIKI).exists():  # the units that the patch changes (#15079)
+        sh(["git", "add", str(units)])
     # "GIT" also runs on a case-insensitive file system (macOS), so mutmut's upper-case
     # mutant of this line survives there.
     sh(["git", "commit", "--quiet", "-m", title])  # pragma: no mutate, equivalent: see above

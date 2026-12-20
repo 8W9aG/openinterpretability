@@ -119,6 +119,24 @@ def model_heads(model: str, download: bool = True) -> tuple[int, int] | None:
     config = model_config(model, download)
     if config is None:
         return None
+    return config_heads(config)
+
+
+def config_heads(config: dict) -> tuple[int, int] | None:
+    """(layers, attention heads per layer) from a ``config.json``, or None without them.
+
+    Args:
+        config: Parsed ``config.json`` mapping for a transformer model.
+
+    Returns:
+        ``(layers, heads_per_layer)`` pair, or None when either count is absent.
+
+    Examples:
+        >>> config_heads({"num_hidden_layers": 12, "num_attention_heads": 8})
+        (12, 8)
+        >>> config_heads({"n_layer": 6}) is None
+        True
+    """
     layers = config.get("num_hidden_layers") or config.get("n_layer")
     heads = config.get("num_attention_heads") or config.get("n_head")
     return (layers, heads) if layers and heads else None

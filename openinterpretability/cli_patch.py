@@ -140,6 +140,55 @@ def seal_command(draft: Path, evidence, verdict, wiki_dir) -> None:
     click.echo(f"{sealed.id} → {path}")
 
 
+@patch_group.command(name="units")
+@click.argument("refs", nargs=-1)
+@model_option
+@wiki_dir_option()
+def units_command(refs: tuple[str, ...], model_name: str, wiki_dir: Path) -> None:
+    """Write which heads and neurons each patch in REFS changes, for the site (#15079).
+
+    With no REFS, do it for each patch of the model that has no summary. Sealing a patch
+    does this already. Use this command for a patch that was sealed where its tensors or the
+    model's config.json were missing. It downloads both.
+
+    \f
+    Args:
+        refs: Patch ids or unique prefixes.
+        model_name: The base model of the patches.
+        wiki_dir: Root wiki directory containing stored patches.
+
+    Raises:
+        click.ClickException: A patch is not found, or its units can't be found.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["3f2a", "--model", "m", "--wiki-dir", str(getfixture("tmp_path"))]
+        >>> CliRunner().invoke(units_command, args).output.strip()
+        "Error: no single patch '3f2a' in ..."
+    """
+    from openinterpretability.core.patch_units import units_path
+    from openinterpretability.patches.schema import PatchError
+    from openinterpretability.patches.store import PatchStore, model_slug
+    from openinterpretability.patches.units import write_units
+
+    store = PatchStore(wiki_dir, f"{model_name}@any")
+    slug = model_slug(store.base)
+    stored = sorted(p.stem for p in store.folder.glob("*.json"))
+    # A summary that exists stays as it is: its patch never changes.
+    missing = [i for i in stored if not units_path(wiki_dir, slug, i).exists()]
+    for ref in refs or missing:
+        try:
+            patch = store.get(ref)
+        except PatchError as error:
+            raise click.ClickException(str(error)) from error
+        path = write_units(wiki_dir, slug, patch, store.get, download=True)
+        if path is None:
+            raise click.ClickException(
+                f"can't read the config of {model_name} or a tensor of {patch.id[:12]}"
+            )
+        click.echo(f"{patch.id[:12]} → {path}")
+
+
 @patch_group.command(name="check")
 @click.argument("ref")
 @model_option

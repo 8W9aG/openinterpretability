@@ -1,0 +1,165 @@
+{
+ "patch": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261",
+ "layers": 6,
+ "heads": 8,
+ "neurons": 2048,
+ "ops": [
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu10",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 4,
+     "size": 0.9847
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu11",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 3,
+     "size": 0.8139
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu12",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 7,
+     "size": 1.25
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu13",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 1,
+     "size": 0.7905
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu14",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 5,
+     "size": 1.377
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu15",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 5,
+     "size": 1.453
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu16",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 5,
+     "size": 1.257
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu17",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 2,
+     "size": 0.8373
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu18",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 1,
+     "size": 1.551
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu19",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 6,
+     "size": 0.794
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu110",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 0,
+     "size": 1.341
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu111",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 7,
+     "size": 0.7029
+    }
+   ]
+  },
+  {
+   "op": "6101afc771e808a8974b40c76c0321581cdfd27741600addfc8b1666dd6fb261:heads-early-r1-f0-s0-mu112",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 1,
+     "size": 1.002
+    }
+   ]
+  }
+ ],
+ "kind": "patch-units"
+}
