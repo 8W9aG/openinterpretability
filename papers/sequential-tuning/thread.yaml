@@ -30,9 +30,9 @@
   media: [grid]
 - section: Does the benchmark score track the explanations?
   text: >-
-    ARC-Easy can't stand in for the test. It falls at the first stage and rises again at the
-    second in every run, while more explanations fail. After a stage of plain text it
-    does not fall at all, and a fifth of the explanations fail.
+    ARC-Easy can't stand in for the test. With the tasks in reverse order, the base model
+    ends with about as many explanations, but ARC-Easy ends near 0.48, not 0.58. After a
+    stage of plain text it does not fall at all, and a fifth of the explanations fail.
 - section: Conclusion
   text: >-
     Neuron explanations have to be re-tested on each fine-tuned model, not inferred from

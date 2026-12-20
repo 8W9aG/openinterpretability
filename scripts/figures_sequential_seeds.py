@@ -202,7 +202,7 @@ def build(rows: list[dict]) -> dict[str, Figure]:
                     "and the same task without its template costs far more"],
         "returns": ["On average, a failed explanation passes in another seed",
                     "about as often as at the next stage, or more often"],
-        "orders": ["TITLE"],
+        "orders": ["Both orders of the tasks end with a similar number of explanations"],
     }  # fmt: skip
     draw = {"control": control, "returns": returns, "orders": orders}
     return {f"{name}.svg": draw[name](rows, title) for name, title in titles.items()}
