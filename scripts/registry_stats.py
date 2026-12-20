@@ -263,24 +263,23 @@ def growth(units: list[dict]) -> list[dict]:
     return rows
 
 
-def verified_kappa(transitions: dict[str, int]) -> dict | None:
+def verified_kappa(table: dict[tuple[str, str], int]) -> dict | None:
     """Cohen's kappa on VERIFIED or not, between first and later readings.
 
     Args:
-        transitions: The number of pairs for each ``first->later`` status pair.
+        table: The number of pairs for each first and later status.
 
     Returns:
         The result of ``cohen_kappa.kappa_of_table``, or ``None`` with no pairs.
 
     Examples:
-        >>> verified_kappa({"VERIFIED->VERIFIED": 1, "REJECTED->NEEDS_REVISION": 1})["kappa"]
+        >>> verified_kappa({("VERIFIED", "VERIFIED"): 1, ("REJECTED", "REJECTED"): 1})["kappa"]
         1.0
         >>> verified_kappa({}) is None
         True
     """
     calls = Counter()
-    for pair, count in transitions.items():
-        first, later = pair.split("->")
+    for (first, later), count in table.items():
         calls[first == "VERIFIED", later == "VERIFIED"] += count
     return kappa_of_table(calls) if calls else None
 
@@ -314,7 +313,6 @@ def replications(readings: list[dict]) -> list[dict]:
         both_v = table["VERIFIED", "VERIFIED"]
         first_v = sum(v for (a, _), v in table.items() if a == "VERIFIED")
         later_v = sum(v for (a, b), v in table.items() if a != "VERIFIED" and b == "VERIFIED")
-        transitions = {f"{a}->{b}": v for (a, b), v in sorted(table.items())}
         rows.append(
             {
                 "table": "replications",
@@ -328,8 +326,8 @@ def replications(readings: list[dict]) -> list[dict]:
                 "verified_then_verified": both_v,
                 "first_not_verified": n - first_v,
                 "not_verified_then_verified": later_v,
-                "verified_kappa": verified_kappa(transitions),
-                "transitions": transitions,
+                "verified_kappa": verified_kappa(table),
+                "transitions": {f"{a}->{b}": v for (a, b), v in sorted(table.items())},
             }
         )
     return rows

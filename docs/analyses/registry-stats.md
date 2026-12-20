@@ -123,7 +123,7 @@ GPT-2 small now shows a layer effect (p = 0.018, against 0.075 on 2026-11-14). I
 
 - **The status agrees in 59% of pairs** (212 of 362). VERIFIED or not agrees in 72% (259), Cohen's κ = 0.38 (95% interval 0.28 to 0.48).
 - **A VERIFIED hypothesis is VERIFIED again 60% of the time** (78 of 131). One that was not VERIFIED becomes VERIFIED 22% of the time (50 of 231), nearly always from NEEDS_REVISION.
-- **Most later readings are by another reviewer model** (299). Those agree in 57% of pairs (κ = 0.34 on VERIFIED or not, 0.23 to 0.45), against 68% for the 63 by the same model (κ = 0.54, 0.26 to 0.78). The two intervals overlap. Same-model pairs mix run-to-run noise with the planner's choice of which units to re-read, so `verdict-stability.md` measures that noise instead.
+- **Most later readings are by another reviewer model** (299). Those agree in 57% of pairs (κ = 0.34 on VERIFIED or not, 0.23 to 0.45). The 63 by the same model agree in 68% (κ = 0.54, 0.26 to 0.78). The two intervals overlap. Same-model pairs mix run-to-run noise with the planner's choice of which units to re-read, so `verdict-stability.md` measures that noise instead.
 - The later readings weren't drawn at random. The planner asks for `replicate` after VERIFIED and for `independent_review` after a self-review. So these are agreement rates given a verdict, not one registry-wide agreement rate.
 - `registry_stats.py` computes each κ with `scripts/cohen_kappa.py` (#7412). The interval comes from Cohen's standard error, or from a bootstrap over the pairs when there are fewer than 100. Both treat the pairs as independent. Some hypotheses have more than one later reading, so the true intervals are a little wider.
 

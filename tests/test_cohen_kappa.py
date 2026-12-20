@@ -85,7 +85,8 @@ def test_the_committed_registry_kappas_match_their_counts():
     found = [r for r in rows if r["table"] == "replications"]
     assert len(found) == 3
     for row in found:
-        assert row["verified_kappa"] == registry_stats.verified_kappa(row["transitions"])
+        table = {tuple(k.split("->")): v for k, v in row["transitions"].items()}
+        assert row["verified_kappa"] == registry_stats.verified_kappa(table)
 
 
 def _crossover_rows(calls):
