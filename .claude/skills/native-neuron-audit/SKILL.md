@@ -7,6 +7,8 @@ description: Methodology for auditing a native MLP neuron pole without misreadin
 
 The source is Nick Cammarata / Goodfire, *Neural Networks Are Already Clean* (15 Oct 2026, <https://already-clean.goodfire.com/>). It is a working-hypothesis essay. Its technical companion is Tigges et al., *Neurons as an Interpretable Basis* (Goodfire, 10 Nov 2026), reviewed in `docs/literature/neurons-as-an-interpretable-basis.md`. In a preliminary Qwen3-32B audit, about 90% of neuron poles had one main job. About 7% had two related jobs, and 2–4% were not yet understood. The essay's central claim is that most *apparent* polysemanticity came from fixable tooling problems rather than superposition. Treat a messy-looking neuron as a possible tool failure before concluding that it is polysemantic.
 
+A clean pole says nothing about how the model stores similar facts. Pearce and Batson (2026, `docs/literature/birthday-neurons.md`) start from facts that a 550B model knows. One neuron can restore the birth year of 54% of very famous people, but of 0.7% of obscure people. Half of the obscure people need about 150 neurons, and each of those pushes towards many years. So don't generalise from a pole that you chose because it was clean. In an explanation, claim what this pole does, not that it is where the fact is stored.
+
 ## Checklist before writing a hypothesis
 
 1. **Long context and broad data.** Short inputs make long-context neurons look polysemantic, and narrow datasets hide what a neuron actually tracks. One "noise" neuron matched health SEO spam once the data was broad enough. Scan windows of ≥ 512 tokens over a mixed corpus (web, code, math, dialogue, non-English). The 64-token windows used in the first `L11/N4255` run are too short to rule this out.
