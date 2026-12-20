@@ -1,4 +1,4 @@
-"""How often does the multi-dimensional feature check pass with no order to find? (#8531)
+"""Measure how often the multi-dimensional feature check passes with no order to find (#8531).
 
 The check (``openinterpretability/harness/manifold.py``) scores weekdays and months as a
 circle, and number words as a line, over a pole and its 5 partners. Its null is 999 shuffled
@@ -40,7 +40,6 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from openinterpretability.core.cache_dirs import cache_root  # noqa: E402
 from openinterpretability.core.manifold import MIN_ACTIVE, MIN_ROUNDNESS, SIGNIFICANT  # noqa: E402
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD  # noqa: E402
 from openinterpretability.harness.manifold import FAMILIES, axes, peak_vector, scaled  # noqa: E402
@@ -53,6 +52,7 @@ from scripts.manifold_base_rate_math import (  # noqa: E402
 )
 
 OUT = ROOT / "docs" / "analyses" / "manifold-base-rate.jsonl"
+CACHE = ROOT / ".cache" / "manifold-base-rate"  # the units, which ``score`` reads
 SEED = 8531
 SETS = 199  # control sets for each family
 NEAREST = 40  # words of the nearest frequency that a member's control is drawn from
@@ -65,13 +65,16 @@ SCORE_UNITS = 16  # poles whose control sets are scored at once
 FREQUENCY = ("NeelNanda/pile-10k", "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
              "data/train-00000-of-00001-4746b8785c874cc7.parquet")  # fmt: skip
 # Words with an order of their own, which no control set may hold.
-ORDERED = frozenset(
-    """zero thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty
-    fifty sixty seventy eighty ninety hundred thousand million billion trillion dozen first
-    second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth once twice half
-    single double triple spring summer autumn winter today tomorrow yesterday jan feb mar apr jun
-    jul aug sep sept oct nov dec mon tue tues wed thu thur thurs fri sat sun""".split()
-)
+ORDERED = frozenset((
+    "zero", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+    "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
+    "ninety", "hundred", "thousand", "million", "billion", "trillion", "dozen", "first",
+    "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+    "eleventh", "twelfth", "once", "twice", "half", "single", "double", "triple", "spring",
+    "summer", "autumn", "winter", "today", "tomorrow", "yesterday", "jan", "feb", "mar",
+    "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "mon", "tue", "tues",
+    "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
+))  # fmt: skip
 
 
 def word_counts(texts: Iterable[str]) -> Counter:
@@ -303,7 +306,7 @@ def _cache(model: str) -> Path:
     Args:
         model: The model's name.
     """
-    return cache_root() / "manifold-base-rate" / f"{model.replace('/', '--')}.jsonl"
+    return CACHE / f"{model.replace('/', '--')}.jsonl"
 
 
 def _read(path: Path) -> list[dict]:

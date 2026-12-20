@@ -116,8 +116,9 @@ class _Runner:
 
 
 def test_word_table_reads_what_word_vector_reads():
-    poles = [ManifoldPole(neuron_idx=2, pole="negative"), ManifoldPole(neuron_idx=0, pole="positive")]
-    cols = br.columns([(p.neuron_idx, p.pole) for p in poles], 3)
+    picked = [(2, "negative"), (0, "positive")]
+    poles = [ManifoldPole(neuron_idx=n, pole=p) for n, p in picked]
+    cols = br.columns(picked, 3)
     table = br.word_table(_Runner(), ["Monday", "cat"])[0]
     for i, word in enumerate(("Monday", "cat")):
         want = manifold.word_vector(_Runner(), 0, poles, word)
