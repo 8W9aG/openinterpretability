@@ -193,6 +193,8 @@ def test_a_stack_with_no_parent_says_where_its_parts_come_from(tmp_path, record)
     assert "no patch of it alone is on this site" in second
     assert "The patch does not record them as parents." in page
     assert "also sealed as" in page and f"{twin.id}.html" in page
+    child = patch(edit(), parents=[part], message=stack.message)  # it records its parent
+    assert PatchSet([view(part), view(child)]).built_from(view(child)) == []
 
 
 def test_an_invalid_patch_is_skipped_with_a_warning(tmp_path, capsys):
@@ -211,10 +213,10 @@ def test_an_invalid_patch_is_skipped_with_a_warning(tmp_path, capsys):
 
 
 def test_a_fix_and_the_patch_that_it_chose_link_to_each_other(tmp_path, record):
-    old, new = patch(steer()), patch(edit())
+    old, new, unused = patch(steer()), patch(edit()), patch(steer(), edit())
     fixes = [fix_record(datetime(2026, 12, day, tzinfo=UTC), patch=p.id)
              for day, p in ((1, old), (2, new))]  # fmt: skip
-    page = site(tmp_path, record, old, new, fixes=fixes)
+    page = site(tmp_path, record, old, new, unused, fixes=fixes)
     (fix,) = load_fixes(tmp_path / "wiki")
     assert [c.patch_id for c in fix.choices] == [new.id, old.id]
     uses = page(new).split("data-patch-fixes", 1)[1].split("</ul>", 1)[0]
@@ -224,6 +226,7 @@ def test_a_fix_and_the_patch_that_it_chose_link_to_each_other(tmp_path, record):
     fix_page = (tmp_path / "site" / fix.href).read_text()
     assert f'patches/{SLUG}/{new.id}.html"' in fix_page
     assert "No fix on this site chose this patch." not in page(new)
+    assert "No fix on this site chose this patch." in page(unused)
 
 
 def test_the_models_page_lists_its_patches(tmp_path, record):
@@ -314,6 +317,15 @@ def test_a_parents_gate_is_shown_with_the_new_operation_that_uses_it():
     # Both gates lead to the composite gate, and it leads to the vector.
     assert sorted(link["title"] for link in own.diagram["links"]) == [
         "gates both", "gates both", "gates steer"]  # fmt: skip
+
+
+def test_a_parents_gate_that_two_new_operations_share_is_shown_once():
+    root = patch(gate())
+    uses = {"gate": f"{root.id}:when"}
+    child = patch(steer("one", **uses), steer("two", **uses), parents=[root])
+    own, _ = PatchSet([view(root), view(child)]).sections(view(child))
+    assert [c.op_id for c in own.changes if c.inherited] == ["when"]
+    assert own.tally == "2 additions"
 
 
 def test_a_merge_lists_what_it_takes_out():

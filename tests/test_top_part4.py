@@ -403,7 +403,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         fix_pages,
         head_sister_view,
         model_facts,
-        patch_pages,
+        patch_views,
         users,
     )
     from openinterpretability.builder import (
@@ -482,7 +482,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(errata, "load_errata", lambda w: ("errata", w))
     monkeypatch.setattr(explanation_pages, "load_views", lambda w, st: ("exps", w, st))
     monkeypatch.setattr(fix_pages, "load_fixes", lambda w: ("fixes", w))
-    monkeypatch.setattr(patch_pages, "load_patches", lambda w: ("patches", w))
+    monkeypatch.setattr(patch_views, "load_patches", lambda w: ("patches", w))
     monkeypatch.setattr(capability_records, "load_scores", lambda w: ("scores", w))
     monkeypatch.setattr(
         circuit_units,

@@ -29,7 +29,7 @@ def units_problem(wiki_dir: Path, path: Path) -> str | None:
         A one-line problem, or None.
 
     Examples:
-        >>> units_problem(Path("wiki"), Path("wiki/patch-units/notes.txt"))
+        >>> units_problem(Path("w"), Path("w/patch-units/notes.txt"))
         'not at patch-units/<model slug>/<patch id>.json'
     """
     if path.suffix != ".json" or path.parent.parent != wiki_dir / PATCH_UNITS_WIKI:
