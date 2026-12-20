@@ -159,15 +159,37 @@ The losses churn. On the base model, 136 explanations fail at some stage, but on
 
 The first failures concentrate early. On the base model, 66 of the 136 poles that ever fail do so first at SST-2, 48 at XSum and 22 at GSM8K. On the instruct model, 62 fail before any narrow stage, then 36, 33 and 20. So the first update finds the most fragile explanations, and each later update finds fewer new ones.
 
-A pole that comes back was, at most, near a threshold. The thresholds are on shares of 10 to 30 test prompts, so one test prompt that crosses the pole's firing level can flip a pole. The churn therefore says that many explanations sit near their thresholds after the first update, not that the later stages restore them. Without a second seed, this paper cannot say how much of the churn is noise of this kind (#6367).
+A pole that comes back was often near a threshold. The thresholds are on shares of 10 to 30 test prompts, so one test prompt that crosses the pole's firing level can flip a pole. The repeated runs show how much of the churn this noise explains. If a later stage restored explanations, a failed one would pass at the next stage more often than it passes at the same stage of another seed. Figure @@R compares the two shares.
+
+![Figure @@R](media/returns.svg)
+
+**Figure @@R.** @@RETURNSTITLE Of the explanations that fail at a stage, the share that keeps at the next stage of the same run, and the share that keeps at the same stage of another seed. Each mark is one run, and the line is their mean. Circles are the base model and triangles the instruct model.
+
+It does not. On the base model, 33% to 53% of the SST-2 failures pass after XSum, and 42% to 45% pass in another seed after the same SST-2 stage. For the XSum failures the shares are 29% to 32% at the next stage and 44% to 47% in another seed. @@RETURNSINSTRUCT So the churn needs no recovery to explain it. Another draw of the data revives a failed explanation at least as often as another stage of training does.
+
+## Does a short retraining bring explanations back?
+
+Zheng et al. (2025) restored a forgotten task with an epoch on half of its old data, and Hinton and Plaut (1987) found in a small network that retraining on a few old associations restores the others too. The question is whether a half stage of SST-2 after the sequence brings back the explanations that kept at the start, beyond what a half stage of plain text does. Table 4 gives both.
+
+**Table 4.** The explanations that keep after the third stage, and after a further half stage of SST-2 or of plain text from the same weights, of 354. The last columns take the poles that failed after both the first and the third stage, and count those that keep after each half stage.
+
+| Model | Seed | After stage 3 | + SST-2 | + plain text | p | Failed twice | Back, SST-2 | Back, plain text |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+@@TABLE4
+
+The task comes back and the explanations do not. The half stage of SST-2 returns the held-out SST-2 loss to 0.18 to 0.30 nats, as low as after the first stage. It keeps no more explanations than the third stage did in any run, and fewer in all of them. The half stage of plain text keeps more than the half stage of SST-2 in every run, @@RECSIG. Of the poles that failed twice, plain text also brings back more than SST-2 does, 9 to 14 against 2 to 6.
+
+So the retraining result for task scores does not carry over to units. The explanations describe what a pole does on ordinary text, and a further half stage on sentiment labels is one more narrow update. The gain with plain text is small, and on the base model it lies within the noise of Table 3. It fits the idea that training on text like the test prompts moves units back toward their old behaviour, but these runs do not establish it.
 
 ## Does the benchmark score track the explanations?
 
 A general benchmark is the usual measure of forgetting. The question is whether it moves with the explanations. Figure 1 shows ARC-Easy beside the keep share.
 
-It does not. On the base model, ARC-Easy accuracy falls from 0.578 to 0.561 at SST-2, then rises to 0.596 and 0.614, so it ends 3.5 points above its start. Over the same stages, the base model loses a quarter of its explanations. On the instruct model, ARC-Easy falls from 0.593 to 0.499 at SST-2, 9.4 points, while the explanations fall by a net 9 of 362. Then accuracy comes back to 0.595 at XSum and ends at 0.580. So the largest benchmark fall coincides with the smallest loss of explanations, and the largest loss of explanations coincides with a benchmark that hardly moves.
+It does not, but one run gives a misleading picture of the benchmark too. In the first run, the base model's ARC-Easy accuracy ends at 0.614, 3.5 points above its start of 0.578. The repeated runs end at 0.575, 0.591 and 0.577, so there is no gain to explain. The interval of one reading, about two points on each side, covers the sampling of the questions but not the noise of the training. The first run and its repeat, on the same data, end 3.9 points apart.
 
-The instruct model's fall and recovery fit the account of Zheng et al. (2025). Its SST-2 stage starts from a held-out SST-2 loss of 8.78 nats, far above the base model's 2.31, because the instruct model expects a different answer form. A stage that teaches a new answer form can disturb the zero-shot answers of ARC, and the next stage, with a longer free-text response, can undo it. We did not test this account. The point that this paper's data support is narrower: a benchmark score and the keep share of explanations can move in opposite directions, so neither stands in for the other.
+Two patterns hold in every run. First, accuracy falls at the SST-2 stage, from 0.578 to between 0.498 and 0.561 on the base model and from 0.593 to between 0.499 and @@ARCI on the instruct model. Second, it comes back at the XSum stage, to 0.581 to 0.599 and @@ARCX. Over those same two stages, the explanations only fall. After the plain-text stage, accuracy is 0.588 to 0.611 on the base model, at or above its start, while about a fifth of the explanations fail. So a benchmark that has recovered, or that never fell, says nothing about the explanations.
+
+The fall and recovery fit the account of Zheng et al. (2025). A stage that teaches a one-word answer can disturb the zero-shot answers of ARC, and the next stage, with a longer free-text response, can undo it. The recovery runs agree: a half stage of SST-2 after the sequence lowers accuracy again, to 0.488 to 0.523 on the base model. We did not test the account further. The point that this paper's data support is narrower: a benchmark score and the keep share of explanations can move in opposite directions, so neither stands in for the other.
 
 ## Does the stage's KL predict the explanations it costs?
 
@@ -181,7 +203,9 @@ Shenfeld et al. (2026) find that the KL divergence on the new task's inputs pred
 
 **Figure 4.** The stage that moves its own data most is not the stage that costs the most explanations. Each stage of each model: the KL divergence from the model before the stage to the model after it, on the stage's own held-out responses, against the net number of explanations lost at that stage (lost minus gained).
 
-The KL does not order the stages by their cost. The instruct model's SST-2 stage has by far the largest KL, 18.6 nats, and costs a net 9 explanations. The base model's SST-2 stage has a KL of 6.3 and costs 66. The other four stages have KLs from 1.3 to 2.9 and cost a net 10 to 19. With six stages, two models and one seed, this is not a test of the law of Shenfeld et al. (2026), which concerns forgetting of earlier tasks, not internal units. It does show that the KL on a stage's own data measures how far the outputs move on that data. The instruct model's large KL comes from a new answer form. It does not measure how far the explained units move.
+The KL does not order the stages by their cost. The instruct model's SST-2 stage has by far the largest KL, 18.6 nats, and costs a net 9 explanations. The base model's SST-2 stage has a KL of 6.3 and costs 66. The other four stages have KLs from 1.3 to 2.9 and cost a net 10 to 19. The control stages widen the gap. Plain text has the smallest KL of any first stage, 0.38 to 0.39 nats on the base model, and costs 71 to 75 explanations. SST-2 in its template has a KL of 5.9 to 6.8 and costs 61 to 64.
+
+With few stages and one model size, this is not a test of the law of Shenfeld et al. (2026), which concerns forgetting of earlier tasks, not internal units. It does show that the KL on a stage's own data measures how far the outputs move on that data. The instruct model's large KL comes from a new answer form. It does not measure how far the explained units move.
 
 ## Where in the model do explanations fail?
 
