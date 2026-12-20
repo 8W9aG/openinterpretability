@@ -19,6 +19,7 @@ from openinterpretability.builder.parquet_schema import (
     OV_COLUMNS,
     PARTNER_COLUMNS,
 )
+from openinterpretability.builder.probe_facts import probe_counts
 from openinterpretability.builder.tree import Experiment
 from openinterpretability.core.confounds import MATCH_LABEL_SETS, NO_MATCH
 from openinterpretability.core.schemas import AuditRecord, CorpusSource
@@ -87,16 +88,15 @@ def _verdict_columns(record: AuditRecord) -> dict:
     """
     verdict = record.verdict
     causal = verdict.causal_metrics if verdict else None
-    # A one-token prompt (protocol 0.8) is recorded but not measured, so it isn't a test.
-    tests = [t for t in verdict.adversarial_test_results if t.measured] if verdict else []
+    total, passed = probe_counts(verdict)
     return {
         "status": verdict.status if verdict else None,
         # The decision rule the verdict was judged under (docs/PROTOCOL.md §6).
         "protocol_version": verdict.policy.protocol_version if verdict and verdict.policy else None,
         "confidence_score": verdict.confidence_score if verdict else None,
         **_columns(causal, CAUSAL_COLUMNS),
-        "tests_total": len(tests),
-        "tests_passed": sum(t.passed for t in tests),
+        "tests_total": total,
+        "tests_passed": passed,
         "submitting_agent_model": record.submission.submitting_agent_model,
         "reviewer_agent_model": verdict.reviewer_agent_model if verdict else None,
         "submitting_contributor": record.submission.contributor,
@@ -189,6 +189,8 @@ def experiment_row(
         evidence = evidence_columns(exp.record, with_json=with_json)
     return {
         **record_to_row(exp.record, with_json=False),
+        # A slim record holds no probe results: the build counted them as it loaded (#4805).
+        **_tests_columns(exp.tests),
         **evidence,
         **_standing_columns(exp),
         **_corpus_columns(sub.provenance, corpus_sources or {}),
@@ -205,6 +207,22 @@ def experiment_row(
         **_columns(sub.head_profile and sub.head_profile.ov_lens, OV_COLUMNS),
         **_columns(sub.dictionary_profile, DICTIONARY_COLUMNS),
     }
+
+
+def _tests_columns(tests: tuple[int, int] | None) -> dict:
+    """Return the test-count columns from counts made as the record loaded, if any.
+
+    Args:
+        tests: ``Experiment.tests``: ``(total, passed)``, or ``None`` when the record that
+            the experiment holds has its probe results.
+
+    Examples:
+        >>> _tests_columns((3, 2)), _tests_columns(None)
+        ({'tests_total': 3, 'tests_passed': 2}, {})
+    """
+    if tests is None:
+        return {}
+    return {"tests_total": tests[0], "tests_passed": tests[1]}
 
 
 def _standing_columns(exp: Experiment) -> dict:

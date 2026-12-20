@@ -224,9 +224,9 @@ def test_the_evidence_numbers_come_from_the_true_probe_text(tmp_path, record, mo
     seen = []
     real = compiler.build_tree
 
-    def spy(records, errata=(), users=None, claims=None):
+    def spy(records, errata=(), users=None, claims=None, facts=None):
         seen.extend(records)
-        return real(records, errata, users, claims)
+        return real(records, errata, users, claims, facts)
 
     explanations = []
     real_stats = registry_apart.registry_stats

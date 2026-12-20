@@ -87,7 +87,7 @@ def test_loading_marks_the_records_and_then_the_other_inputs(tmp_path, monkeypat
     monkeypatch.setattr(
         wiki, "load_archive_paths", lambda w, keep=None: events.append("records") or []
     )
-    monkeypatch.setattr(planner_states, "states_of", lambda pairs, ers: {})
+    monkeypatch.setattr(planner_states, "states_of", lambda pairs, ers, facts: {})
     monkeypatch.setattr(cli_build, "_wiki_inputs", lambda w, s: events.append("inputs") or {})
     clock = iter([10.0, 12.5])
     monkeypatch.setattr(cli_build, "perf_counter", lambda: next(clock))
