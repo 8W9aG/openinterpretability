@@ -38,6 +38,8 @@ FEATURES_FILE = "steered_features.json"  # next to an entry's meta.json
 FEATURES = ("token_r2", "position_r2", "active_share", "floor_share", "log_max_activation")
 BINS = 30  # as in hook_helpers.activation_histogram, whose bins the predictor was fitted on
 _ROWS_PER_CHUNK = 16384
+_NO_VARIANCE = 1e-12  # as in confounds.ConfoundAccumulator: an R² is 0 at or below it
+_FLAT_SPAN = 1e-6  # as in activation_histogram: the bins' span for a constant strength
 
 
 def steered_draws(pyproject: Path) -> float:
@@ -94,18 +96,18 @@ def explained_share(acts, rows: np.ndarray, groups: np.ndarray, sign: float) -> 
     _, index, counts = np.unique(groups, return_inverse=True, return_counts=True)
     group = torch.from_numpy(index)
     sums = torch.zeros(len(counts), acts.shape[1], dtype=torch.float64)
-    square = torch.zeros(acts.shape[1], dtype=torch.float64)
+    square = 0.0
     start = 0
     for strengths in _strengths(acts, rows, sign):
         block = torch.from_numpy(strengths).double()
         sums.index_add_(0, group[start : start + len(block)], block)
         start += len(block)
-        square += (block**2).sum(0)
+        square = square + (block**2).sum(0)
     mean_part = sums.sum(0) ** 2 / len(rows)
     total = square - mean_part
     between = (sums**2 / torch.from_numpy(counts)[:, None]).sum(0) - mean_part
-    varies = total > 1e-12
-    share = torch.where(varies, between / torch.where(varies, total, 1.0), 0.0)
+    varies = total > _NO_VARIANCE  # pragma: no mutate, equivalent: only the line itself differs
+    share = torch.where(varies, between / total, 0.0)
     return share.clamp(0.0, 1.0).numpy()
 
 
@@ -135,7 +137,7 @@ def histogram_shares(acts, rows: np.ndarray, sign: float, threshold: float) -> d
     low, high = np.full(width, np.inf), np.full(width, -np.inf)
     for block in _strengths(acts, rows, sign):
         low, high = np.minimum(low, block.min(axis=0)), np.maximum(high, block.max(axis=0))
-    span = np.where(high > low, high - low, 1e-6)
+    span = np.where(high > low, high - low, _FLAT_SPAN)
     edges = low + span * (np.arange(BINS) / BINS)[:, None]  # [BINS, width], the lower edges
     active = edges >= threshold * high
     # The lowest edge of an active bin. No bin is active when every edge is below the line.

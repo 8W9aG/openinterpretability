@@ -128,8 +128,26 @@ def test_a_strength_on_a_bins_edge_counts_in_the_bin_above():
 
 
 def test_no_bin_is_active_when_the_line_is_above_every_lower_edge():
-    found = histogram_shares(np.arange(31.0)[:, None], np.arange(31), 1.0, 1.0)
-    assert found["active_share"].tolist() == [0.0]
+    acts = np.stack([np.arange(31.0), np.full(31, 2.0)], axis=1)  # the second is constant
+    found = histogram_shares(acts, np.arange(31), 1.0, 1.0)
+    assert found["active_share"].tolist() == [0.0, 1.0]
+
+
+def test_the_bins_start_at_each_neurons_own_lowest_strength():
+    acts = np.array([[30.0, 0.0], [31.0, 0.0], [45.0, 0.0], [60.0, 30.0]])
+    found = histogram_shares(acts, np.arange(4), 1.0, 0.25)
+    assert found["floor_share"].tolist() == [0.25, 0.75]  # the first bins end at 31 and 1
+
+
+def test_an_explained_share_stays_between_0_and_1_after_rounding():
+    g = np.random.default_rng(0)
+    groups = np.arange(60) % 3
+    by_group = 100.0 + 1e-3 * g.random((3, 500))  # each group is constant, so each R² is 1
+    share = explained_share(by_group[groups], np.arange(60), groups, 1.0)
+    assert share.max() == 1.0 and share.min() > 0.9
+    flat = np.repeat(100.0 + 1e-3 * g.random((20, 500)), 3, axis=0)  # the means are equal
+    share = explained_share(flat, np.arange(60), groups, 1.0)
+    assert share.min() == 0.0 and share.max() < 0.1
 
 
 def test_a_constant_strength_sits_in_the_lowest_bin():
@@ -259,7 +277,11 @@ def test_the_explore_draw_steers_after_the_other_shares(tmp_path, monkeypatch):
     none = "head_share = 0\neffect_share = 0\nlow_share_draws = 0\n"
     pyproject.write_text(steered + none)
     drawn = planner._explore(random.Random(0), [MODEL], {MODEL: 1.0}, pyproject, MODEL)
-    assert "--selection steered" in drawn.commands[0]
+    assert drawn.commands[0].endswith("--selection steered")
+    windows = f'[tool.openinterpretability.window_tokens]\n"{MODEL}" = 64\n'
+    pyproject.write_text(steered + none + windows)
+    drawn = planner._explore(random.Random(0), [MODEL], {MODEL: 1.0}, pyproject, MODEL)
+    assert drawn.commands[0].endswith("--selection steered --window-tokens 64")
     pyproject.write_text(steered + none.replace("low_share_draws = 0", "low_share_draws = 1"))
     drawn = planner._explore(random.Random(0), [MODEL], {MODEL: 1.0}, pyproject, MODEL)
     assert "--selection attribution" in drawn.commands[0]
