@@ -1134,16 +1134,14 @@ def test_a_batch_pr_with_no_body_claims_by_title_and_branch(monkeypatch):
     assert planner.open_pr_claims() == ["Batch batch/a"]
 
 
-def _pinned(record, revision):
+def _pinned(record, revision, dataset="monology/pile-uncopyrighted"):
     from openinterpretability.core.corpora import CorpusSource
     from openinterpretability.core.schemas import ExperimentProvenance
 
     part = {"files": "x/*.parquet", "documents": 1, "seed": 1, "max_chars": 3000}
-    pile = CorpusSource(
-        dataset="monology/pile-uncopyrighted", revision=revision, sha256="0" * 64, **part
-    )
+    component = CorpusSource(dataset=dataset, revision=revision, sha256="0" * 64, **part)
     blend = CorpusSource(
-        dataset="mixed", sha256="1" * 64, blend="mixed-v8", components=[pile], **part
+        dataset="mixed", sha256="1" * 64, blend="mixed-v8", components=[component], **part
     )
     provenance = ExperimentProvenance(
         dtype="float32",
@@ -1159,14 +1157,19 @@ def _pinned(record, revision):
 
 
 @pytest.mark.parametrize(
-    ("revision", "reviewed"),
-    [("5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d", False), ("ed21837", True)],
+    ("dataset", "revision", "reviewed"),
+    [
+        ("monology/pile-uncopyrighted", "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d", False),
+        ("monology/pile-uncopyrighted", "ed21837", True),
+        ("allenai/c4", "471813dd185b396650cd175ef54293ffb1125fb5", False),
+        ("allenai/c4", "1f84f2da571387f371cee7b70276da1175671349", True),
+    ],
 )
 def test_a_record_pinned_to_a_gone_dataset_commit_gets_no_review(
-    tmp_path, record, revision, reviewed
+    tmp_path, record, dataset, revision, reviewed
 ):
     gates = {"sensitivity": False, "independent_review": False}
-    rec = _pinned(_record(record, status="NEEDS_REVISION", idx=1, gates=gates), revision)
+    rec = _pinned(_record(record, status="NEEDS_REVISION", idx=1, gates=gates), revision, dataset)
     kinds = _kinds(plan_next(_registry(tmp_path, rec), seed=1, epsilon=0.0, now=NOW))
     assert ("revise", "N1-positive") in kinds
     assert (("independent_review", "N1-positive") in kinds) is reviewed
@@ -1175,11 +1178,18 @@ def test_a_record_pinned_to_a_gone_dataset_commit_gets_no_review(
 def test_rebuildable_reads_the_source_itself_and_each_component():
     from openinterpretability.core.corpora import GONE_REVISIONS, CorpusSource
 
-    ((dataset, gone),) = GONE_REVISIONS
+    expected = {
+        ("monology/pile-uncopyrighted", "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d"),
+        ("allenai/c4", "471813dd185b396650cd175ef54293ffb1125fb5"),
+    }
+    assert expected <= GONE_REVISIONS
     part = {"files": "x", "documents": 1, "seed": 1, "max_chars": 1, "sha256": "0" * 64}
-    dead = CorpusSource(dataset=dataset, revision=gone, **part)
-    live = CorpusSource(dataset=dataset, revision="ed21837", **part)
-    other = CorpusSource(dataset="other/set", revision=gone, **part)
-    assert not dead.rebuildable() and live.rebuildable() and other.rebuildable()
-    assert CorpusSource(dataset="m", blend="b", components=[live, live], **part).rebuildable()
-    assert not CorpusSource(dataset="m", blend="b", components=[live, dead], **part).rebuildable()
+    for dataset, gone in sorted(GONE_REVISIONS):
+        dead = CorpusSource(dataset=dataset, revision=gone, **part)
+        live = CorpusSource(dataset=dataset, revision="ed21837", **part)
+        other = CorpusSource(dataset="other/set", revision=gone, **part)
+        assert not dead.rebuildable() and live.rebuildable() and other.rebuildable()
+        assert CorpusSource(dataset="m", blend="b", components=[live, live], **part).rebuildable()
+        assert not CorpusSource(
+            dataset="m", blend="b", components=[live, dead], **part
+        ).rebuildable()
