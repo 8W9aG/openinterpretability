@@ -1,8 +1,8 @@
 # What error rate does the review's firing line imply? A conformal line for 784 explained neuron poles
 
-The review counts a test prompt as firing a pole when its peak reaches a quarter of the pole's maximum, the same share in every model. We asked what error rate that line implies, and what a line with a stated error rate would change. On held-out corpus text, the fixed line fires a median 23.1% of the time in Pythia-70m and 0.7% in Qwen2.5-1.5B. A split-conformal line set for a 5% error rate fires about 5% of the time in all four models, as its guarantee says. With that line in place, 451 of the 784 explanations would still pass their pass thresholds. The guarantee assumes that new text is like the calibration text, and the second model's test prompts are not. In Qwen2.5-1.5B, 26.2% of the test prompts predicted quiet fire at that line, five times the bound. In Pythia-70m it is 3.1%. A line that is fair to corpus text is therefore not fair to adversarial test prompts, and the gap differs by model. When each document's windows go to one side only, the median coverage stays at 0.95, but 95 of 784 poles fall below the band that exchangeable windows allow, against 21 with the split by window.
+The review counts a test prompt as firing a pole when its peak reaches a quarter of the pole's maximum, the same share in every model. On held-out corpus text, that fixed line fires a median 23.1% of the time in Pythia-70m and 0.7% in Qwen2.5-1.5B. A split-conformal line set for a 5% error rate fires about 5% of the time in all four models, and 451 of 784 explanations still pass both pass thresholds. On the second model's test prompts, however, quiet prompts fire 26.2% of the time in Qwen2.5-1.5B and 3.1% in Pythia-70m, because adversarial prompts are not drawn from the corpus. Splitting by document keeps median coverage at 0.950, but 95 of 784 poles fall below the exchangeable band, against 21 by window. To bound false passes directly, conformal risk control cannot choose both pass thresholds freely because it needs one scalar parameter. Learn then Test can choose both on a finite grid, but it requires independent, identically distributed explanations known to be wrong. At $\alpha = 0.05$ and $\delta = 0.10$, that requires at least 45 to 135 with zero false passes, and 285 to 387 on a two-dimensional grid at a 2% false-pass rate.
 
-**Status:** Preprint. Work left: #6551 (choosing the pass thresholds to bound false passes)
+**Status:** Published 2026-12-21. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -39,6 +39,8 @@ In our earlier work, the reliability of a verdict has been studied by repeating 
 **Re-reading the verdicts.** With a new line, each stored test prompt passes or fails again, as the review decides: it passes when "reaches the line" matches its prediction. The rates weight near-duplicate test prompts as the review does (`core.stats.effective_counts`), and group test prompts by kind. With the record's own line, this reproduces the stored specificity and sensitivity of all 784 records exactly. A pole *passes its pass thresholds* when both rates reach the record's own thresholds, 0.80 and 0.60.
 
 **Test prompts predicted quiet.** For the guarantee, the relevant test prompts are those predicted quiet: hard negatives, and the positive test prompts of an inverse claim. We count how many of them reach the line, pooled over each model's poles.
+
+**Static figures.** All figures in this paper are static because they compare cross-sectional distributions across models and splits, with no training trajectory, token sequence, or intervention to animate.
 
 ## The fixed line on corpus text
 
@@ -164,7 +166,62 @@ The median coverage does not move: 0.950 with the split by window, 0.949 with th
 
 So the split by window did not bias the line. It made the coverage of each pole look steadier than it is. A document is a unit of topic, so the effective sample is nearer the 166 to 187 documents on each side than the 1,000 windows. The guarantee is over a random draw of the calibration set. On average over the poles it still holds with the split by document. For one pole and one draw, coverage falls under $1 - \alpha$ by more than sampling noise about 4.5 times as often as the law for exchangeable windows allows.
 
-For #6551, this has two consequences. First, a rule that bounds false passes must calibrate on documents that it does not test on, or its bound will be too tight. Second, about 50 of 784 verdicts at the 5% line change with the split alone. A threshold that #6551 chooses must leave a margin of this size, or the choice of split will decide some verdicts.
+For choosing pass thresholds, this has two consequences. First, a rule that bounds false passes must calibrate on documents that it does not test on, or its bound will be too tight. Second, about 50 of 784 verdicts at the 5% line change with the split alone. Any calibrated threshold must leave a margin of this size, or the choice of split will decide some verdicts.
+
+## Choosing the pass thresholds to bound false passes
+
+The sections above calibrate the firing line on corpus windows, leaving the specificity threshold ($0.80$) and sensitivity threshold ($0.60$) fixed. Neither threshold states a bound on how often a wrong explanation passes. We now ask whether conformal risk control (Angelopoulos et al., 2025) or Learn then Test (Angelopoulos et al., 2022) can choose both pass thresholds to bound the rate of false passes, and what labelled calibration data that requires.
+
+Let $\lambda = (\tau_{\mathrm{spec}}, \tau_{\mathrm{sens}})$ denote a candidate pair of specificity and sensitivity pass thresholds. For a wrong explanation $i$ scored by the review pipeline, define the binary false-pass loss
+
+$$
+L_i(\lambda) = \mathbb{1}\{\text{explanation } i \text{ passes under } \lambda\} \in \{0, 1\},
+$$
+
+with population false-pass rate $R(\lambda) = \mathbb{E}[L_i(\lambda)]$.
+
+**Conformal risk control cannot choose both pass thresholds freely.** Conformal risk control bounds the expected test loss $\mathbb{E}[L_{n+1}(\hat{\lambda})] \le \alpha$ for any bounded ($L_i \le B$), right-continuous loss on exchangeable data (Angelopoulos et al., 2025, Theorem 1). The loss must be non-increasing in a single scalar parameter $\lambda \in \Lambda$ and satisfy $L_i(\lambda_{\max}) \le \alpha$ almost surely. It chooses
+
+$$
+\hat{\lambda} = \inf\left\{\lambda \in \Lambda : \frac{n}{n+1}\hat{R}_n(\lambda) + \frac{B}{n+1} \le \alpha\right\},
+$$
+
+with fallback $\hat{\lambda} = \lambda_{\max}$ when the set is empty, where $\hat{R}_n(\lambda) = \frac{1}{n}\sum_{i=1}^n L_i(\lambda)$ is the empirical calibration risk. For binary false-pass loss, the boundary condition $L_i(\lambda_{\max}) \le \alpha$ holds almost surely only if $\lambda_{\max}$ passes no explanation. Along a one-dimensional firing line, the false-fire rate on hard negatives is non-increasing as the line rises, and the miss rate on positive test prompts is non-increasing as the line falls. Holding one pass threshold fixed, $L_i(\lambda)$ is likewise non-increasing in the other threshold. However, both Theorem 1 and the non-monotone extension (Appendix A) require a one-dimensional $\lambda$, and even multiple-risk control takes a supremum over one scalar (Proposition 5). Conformal risk control therefore cannot search over independent pairs $(\tau_{\mathrm{spec}}, \tau_{\mathrm{sens}})$ unless the two thresholds are tied to a single one-dimensional path, such as a fixed ratio or one balanced-accuracy cutoff. Moreover, Theorem 1 bounds the marginal expectation averaged over both the calibration draw and the test point, rather than certifying one fixed pair of thresholds with high probability.
+
+**Learn then Test can choose both pass thresholds together.** Learn then Test makes no monotonicity or one-dimensional assumption (Angelopoulos et al., 2022, Section 2.1). Given any finite grid $\Lambda = \{\lambda_1, \dots, \lambda_N\}$ of threshold pairs (or triples that also vary the firing line), it tests the null hypothesis $H_j : R(\lambda_j) > \alpha$ for each $\lambda_j \in \Lambda$ using a finite-sample valid p-value $p_j$. Because $L_i(\lambda_j)$ is binary, Section 3.2 gives the exact binomial tail p-value
+
+$$
+p_j = \mathbb{P}\!\left(\mathrm{Bin}(n, \alpha) \le k_j\right), \qquad k_j = \sum_{i=1}^n L_i(\lambda_j),
+$$
+
+where $k_j$ is the count of calibration wrong explanations that pass at $\lambda_j$. Applying a family-wise error rate procedure at level $\delta$ (Bonferroni, fixed sequence testing, or two-dimensional sequential graphical testing) returns a certified set $\hat{\Lambda} \subseteq \Lambda$ satisfying $\mathbb{P}(\sup_{\lambda \in \hat{\Lambda}} R(\lambda) \le \alpha) \ge 1 - \delta$ (Theorem 1). Any pair $\hat{\lambda} \in \hat{\Lambda}$, such as the pair that keeps the most valid explanations, can then be chosen on the same data without breaking the guarantee. If no threshold pair passes the test, the procedure abstains ($\hat{\Lambda} = \emptyset$).
+
+**Weighted and online conformal variants do not avoid labelled explanations.** Weighted conformal prediction (Angelopoulos & Bates, 2021, Section 4.5) and weighted conformal risk control (Angelopoulos et al., 2025, Proposition 2) handle covariate shift only when the density ratio $w(x) = dP_{\mathrm{test}}(x) / dP_{\mathrm{cal}}(x)$ is known. The density ratio between corpus windows and adversarial test prompts is unknown, and the second model constructs test prompts from the explanation rather than sampling from a shifted marginal over text. In a study of 66 time-series forecasting configurations (58 conformal and 8 non-conformal baselines) across 50,143 series, Manokhin et al. (2026) find that 39 perform worse than split conformal prediction and 65 under-cover at the 90% level. Its online controllers require outcome feedback on past predictions (updated in batches of ten), which a single review lacks, and its weighted variant uses time-decay weights rather than a corpus-to-prompt density ratio.
+
+**What labelled calibration set the bound requires.** Both methods shift the calibration unit from a corpus window to a reviewed explanation. Conformal risk control requires exchangeable calibration and test explanations, while Learn then Test requires independent and identically distributed draws from the target review distribution (Angelopoulos et al., 2022, Section 1.1). Bounding $R(\lambda) = \mathbb{P}(\text{pass} \mid \text{wrong})$ therefore requires a held-out set of $n$ explanations **known to be wrong**, each scored by the exact review pipeline (same test-prompt model, prompt count, and scan setup) on unseen neurons and unseen documents. Choosing a useful pair inside $\hat{\Lambda}$ also requires a separate set of explanations **known to be right**, so that selection does not simply pick the strictest thresholds $\tau_{\mathrm{spec}} = \tau_{\mathrm{sens}} = 1$.
+
+Existing synthetic nulls do not supply that calibration distribution. In our earlier null study (`docs/analyses/null-calibration.md`), explanations swapped onto random same-layer neurons passed 0 of 40 times with fresh test prompts and 5 of 255 times (2.0%) on reused test prompts without the first model's own checks. Swapped explanations are blatantly mismatched to the target neuron, whereas real false passes arise from plausible, partly right, or over-broad explanations. Calibrating on swapped nulls alone violates the i.i.d. requirement and certifies thresholds that are too loose for real submissions. Building a valid calibration set requires either blind human adjudication of real submissions or a ground-truth benchmark of realistic near-miss explanations. Because the false-pass distribution depends on the model family, the explanation-writing model, the test-prompt model, and the scan corpus, changing any of those components breaks the guarantee and requires a new calibration draw.
+
+**How many labelled wrong explanations are needed.** Table 7 lists the smallest calibration size $n$ of labelled wrong explanations required to certify a threshold setting under exact binomial tail p-values for Learn then Test, alongside the one-dimensional conformal risk control minimum ($B = 1$). Writing $N$ for the grid size $|\Lambda|$, we report three Learn then Test testing budgets. They are a single-start fixed sequence test (effective budget $\delta$, $N = 1$), a $5 \times 5$ Bonferroni grid ($N = 25$), and a $10 \times 10$ Bonferroni grid ($N = 100$).
+
+| Target $\alpha$ | Error $\delta$ | Observed false passes | LTT fixed sequence ($N = 1$) | LTT Bonferroni ($5 \times 5$) | LTT Bonferroni ($10 \times 10$) | CRC 1D path ($B = 1$) |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 0.10 | 0.10 | $k = 0$ (0%) | 22 | 53 | 66 | 9 |
+| 0.10 | 0.10 | $k = 1$ | 38 | 74 | 89 | — |
+| 0.10 | 0.10 | 2% empirical rate | 22 | 74 | 89 | 12 |
+| 0.05 | 0.10 | $k = 0$ (0%) | 45 | 108 | 135 | 19 |
+| 0.05 | 0.10 | $k = 1$ | 77 | 151 | 181 | — |
+| 0.05 | 0.10 | $k = 2$ | 105 | 188 | 220 | — |
+| 0.05 | 0.10 | 2% empirical rate | 45 | 285 | 387 | 32 |
+| 0.05 | 0.05 | $k = 0$ (0%) | 59 | 122 | 149 | 19 |
+| 0.05 | 0.05 | 2% empirical rate | 93 | 336 | 438 | 32 |
+| 0.01 | 0.10 | $k = 0$ (0%) | 230 | 550 | 688 | 99 |
+| 0.01 | 0.10 | $k = 1$ | 388 | 765 | 920 | — |
+| 0.01 | 0.05 | $k = 0$ (0%) | 299 | 619 | 757 | 99 |
+
+**Table 7.** Minimum calibration sample size $n$ of independent labelled wrong explanations needed to certify a false-pass bound $\alpha$. LTT rows solve $\mathbb{P}(\mathrm{Bin}(n, \alpha) \le k) \le \delta / N$ (our calculation from Angelopoulos et al., 2022, Section 3.2), with $k = \lfloor 0.02 n \rfloor$ for the 2% empirical rate rows (so $n < 50$ gives $k = 0$). CRC rows solve $\frac{n}{n+1}\hat{R}_n + \frac{1}{n+1} \le \alpha$ for a single scalar path (Angelopoulos et al., 2025, Equation 4), plugging continuous $\hat{R}_n = 0.02$ in the 2% rows, which bounds only the marginal expectation rather than a $1 - \delta$ high-probability guarantee.
+
+At $\alpha = 0.05$ and $\delta = 0.10$, certifying even a single pre-ordered threshold pair with zero false passes requires at least 45 labelled wrong explanations. Searching a $10 \times 10$ Bonferroni grid requires at least 135 with zero false passes, 181 with one false pass, and 387 if 2% of wrong explanations pass. Two-dimensional sequential graphical testing (Angelopoulos et al., 2022, Section 3.4) sits between the fixed-sequence and Bonferroni columns when the ordering aligns with the true risk surface. Tightening the bound to $\alpha = 0.01$ raises the zero-error requirement to 230 for fixed sequence testing and 688 for a $10 \times 10$ grid. One-dimensional conformal risk control needs fewer samples (19 at $\alpha = 0.05$ with zero errors, 32 at 2%), but gives up independent control of the two thresholds and gives only an expected-risk bound. Finally, our document-split experiment shows that shared documents inflate the apparent sample size. Each calibration explanation must therefore be evaluated on distinct neurons and documents, and the total labelled budget scales with the number of model families or review pipelines calibrated separately.
 
 ## Discussion
 
@@ -172,7 +229,7 @@ The fixed line was chosen as a share of the maximum so that one rule fits every 
 
 A conformal line fixes the rate on corpus text, and keeps that promise in every model. It does not fix the rate on the second model's test prompts, which are adversarial by design. We did not test why Qwen2.5's test prompts cross the line so often. One possibility is that the conformal line in Qwen2.5 sits low, in the bulk of the activations, where near-miss text reaches it easily. Either way, no single $\alpha$ gives the same false-fire rate on test prompts in every model.
 
-So a conformal line alone would not make the verdicts comparable across models. It would change which explanations pass, in opposite directions by model, without a guarantee on the test prompts that decide the verdict. A rule with a stated error rate on false passes would need labelled examples of wrong explanations (#6551).
+So a conformal line alone would not make the verdicts comparable across models. It would change which explanations pass, in opposite directions by model, without a guarantee on the test prompts that decide the verdict. Bounding false passes directly is possible in principle with Learn then Test over a grid of specificity and sensitivity thresholds, whereas conformal risk control requires collapsing the two thresholds to one dimension. Both require an i.i.d. or exchangeable set of realistic labelled wrong explanations, which existing swapped-unit nulls cannot provide. At $\alpha = 0.05$ and $\delta = 0.10$, Learn then Test requires at least 45 to 387 such explanations depending on the grid size and observed error rate.
 
 ## Limitations
 
@@ -184,16 +241,18 @@ So a conformal line alone would not make the verdicts comparable across models. 
 
 ## Conclusion
 
-The review's fixed firing line implies a false-fire rate on corpus text that differs about thirtyfold between models. A split-conformal line removes that difference on corpus text. But it changes 333 of 784 test prompt verdicts at $\alpha = 0.05$, and it gives no guarantee on the second model's adversarial test prompts. Three steps would take this further:
+The review's fixed firing line implies a false-fire rate on corpus text that differs about thirtyfold between models. A split-conformal line removes that difference on corpus text. But it changes 333 of 784 test prompt verdicts at $\alpha = 0.05$, and it gives no guarantee on the second model's adversarial test prompts. Conformal risk control cannot choose the specificity and sensitivity pass thresholds freely without collapsing them to one dimension. Learn then Test can choose both on a finite grid, if given tens to hundreds of i.i.d. labelled wrong explanations from the target review distribution. Two steps would take this further:
 
-- Choose the pass thresholds to bound the rate of false passes, with Learn then Test or conformal risk control (#6551).
 - Label the held-out windows too, so that the coverage of the line from uncovered windows can be checked where the guarantee applies.
-- Decide whether the review should adopt a conformal line. That is a change to the decision rule, so it needs its own issue and a `PROTOCOL_VERSION` bump (`docs/PROTOCOL.md` §6).
+- Decide whether the review should adopt a conformal firing line or Learn then Test pass thresholds after collecting a realistic labelled calibration set. That is a change to the decision rule, so it needs its own issue and a `PROTOCOL_VERSION` bump (`docs/PROTOCOL.md` §6).
 
 ## References
 
 - Angelopoulos, A. N., & Bates, S. (2021). *A gentle introduction to conformal prediction and distribution-free uncertainty quantification*. Preprint, version 6 of 7 December 2022. [arXiv:2107.07511](https://arxiv.org/abs/2107.07511).
+- Angelopoulos, A. N., Bates, S., Candès, E. J., Jordan, M. I., & Lei, L. (2022). *Learn then test: Calibrating predictive algorithms to achieve risk control*. Preprint, version 5 of 29 September 2022. [arXiv:2110.01052](https://arxiv.org/abs/2110.01052).
+- Angelopoulos, A. N., Bates, S., Fisch, A., Lei, L., & Schuster, T. (2025). *Conformal risk control*. Preprint, version 4 of 13 June 2025. [arXiv:2208.02814](https://arxiv.org/abs/2208.02814).
 - Cammarata, N. (2026). *Neural networks are already clean*. Goodfire research essay. [already-clean.goodfire.com](https://already-clean.goodfire.com/).
+- Manokhin, V., Nurmatov, B.-M., Sreenivas, P., & Liang, L. (2026). *Conformal prediction for time-series forecasting: A large-scale empirical study*. Preprint, version 1 of 1 December 2026. [doi:10.5281/zenodo.24715782](https://doi.org/10.5281/zenodo.24715782).
 
 ## Appendices
 
