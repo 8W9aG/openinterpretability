@@ -7,6 +7,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from openinterpretability import codex_sessions as codex
@@ -193,17 +194,71 @@ def test_the_check_reports_a_stale_or_extra_agent(tmp_path, monkeypatch):
     assert ca.basic("a\tb") == '"a\\u0009b"'
 
 
+def trust(home: Path, folder: Path, level: str = "trusted") -> None:
+    """Write a Codex config in ``home`` that gives ``folder`` the trust ``level``."""
+    path = json.dumps(str(folder.resolve()))
+    (home / "config.toml").write_text(f'[projects.{path}]\ntrust_level = "{level}"\n')
+
+
+def test_trust_comes_from_the_checkout_or_its_main_checkout(tmp_path, monkeypatch):
+    main, linked, home = tmp_path / "main", tmp_path / "linked", tmp_path / "home"
+    home.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+           "-c", "commit.gpgsign=false"]  # fmt: skip
+    subprocess.run(["git", "init", "-q", str(main)], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], cwd=main, check=True)
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", str(linked)], cwd=main, check=True)
+    env = {"CODEX_HOME": str(home)}
+    assert codex.trusted(main, env) is False  # no config file
+    (home / "config.toml").write_text('model = "m"\n')
+    assert codex.trusted(main, env) is False  # a config with no projects
+    trust(home, main, "untrusted")
+    assert codex.trusted(main, env) is False
+    trust(home, main)
+    assert codex.trusted(main, env) is True and codex.trusted(linked, env) is True
+    trust(home, linked)  # trust of one worktree does not reach the main checkout
+    assert codex.trusted(linked, env) is True and codex.trusted(main, env) is False
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    assert codex.trusted(linked) is True  # the process's environment by default
+    monkeypatch.setenv("HOME", str(tmp_path / "user"))
+    (tmp_path / "user" / ".codex").mkdir(parents=True)
+    trust(tmp_path / "user" / ".codex", main)
+    seen_paths, seen_cmds = [], []
+    read_text, run_cmd = Path.read_text, subprocess.run
+    monkeypatch.setattr(
+        Path,
+        "read_text",
+        lambda self, *a, **k: (seen_paths.append(self), read_text(self, *a, **k))[1],
+    )
+    monkeypatch.setattr(
+        subprocess, "run", lambda cmd, *a, **k: (seen_cmds.append(cmd), run_cmd(cmd, *a, **k))[1]
+    )
+    assert codex.trusted(main, {}) is True  # ~/.codex by default
+    assert seen_paths[-1].parts[-2:] == (".codex", "config.toml")
+    assert seen_cmds[-1][0] == "git"
+    with pytest.raises(subprocess.CalledProcessError):
+        codex.trusted(tmp_path, env)  # not a git checkout
+    assert codex.item_lines(
+        {"type": "collab_tool_call", "tool": "spawn_agent", "prompt": None}, True
+    ) == ["subagent: started"]
+    assert codex.item_lines(
+        {"type": "file_change", "changes": [{"path": "a.py"}, {"path": "b.py"}]}, False
+    ) == ["edit: a.py, b.py"]
+
+
 def test_the_loop_picks_codex_and_marks_its_records(tmp_path):
     script = (ROOT / "scripts" / "experiment-loop.sh").read_text()
     head = script[: script.index("# Hold a worktree while this loop runs")]
     fake = tmp_path / "codex"
     fake.write_text("#!/bin/sh\n")
     fake.chmod(0o755)
-    env = {**os.environ, "CODEX_BIN": str(fake), "CLAUDE_BIN": "/bin/true"}
+    trust(tmp_path, CHECKOUT)
+    env = {**os.environ, "CODEX_BIN": str(fake), "CLAUDE_BIN": "/bin/true",
+           "CODEX_HOME": str(tmp_path)}  # fmt: skip
     show = 'echo "$HARNESS|$DRIVER|$OPENINTERPRETABILITY_AGENT_PRODUCT"\n'
 
     def run(*args, environ=env):
-        return subprocess.run(["/bin/bash", "-c", head + show, "loop", *args], cwd=ROOT,
+        return subprocess.run(["/bin/bash", "-c", head + show, "loop", *args], cwd=CHECKOUT,
                               capture_output=True, text=True, env=environ)  # fmt: skip
 
     out = run("--harness", "codex", "--skill", "next-issue")
@@ -217,6 +272,9 @@ def test_the_loop_picks_codex_and_marks_its_records(tmp_path):
     openai = run("--harness", "codex", "--reviewer", "openai/gpt-y")
     assert openai.returncode == 0 and "warning: Codex proposes" in openai.stderr
     assert "unknown --harness: x (claude, agy or codex)" in run("--harness", "x").stderr
+    distrusted = run("--harness", "codex", "--skill", "next-issue",
+                     environ={**env, "CODEX_HOME": str(tmp_path / "none")})  # fmt: skip
+    assert distrusted.returncode == 1 and "codex exec --trust" in distrusted.stderr
     missing = run("--harness", "codex", environ={**env, "CODEX_BIN": str(tmp_path / "none")})
     assert missing.returncode == 1 and "codex not found" in missing.stderr
 

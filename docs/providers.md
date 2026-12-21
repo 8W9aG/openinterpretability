@@ -92,9 +92,11 @@ scripts/issue-loop.sh --harness agy
 ```bash
 gh repo fork 8W9aG/openinterpretability --clone
 cd openinterpretability
+codex exec --trust "Reply OK."
 scripts/experiment-loop.sh --harness codex --proposer external/<the Codex model> --reviewer deepseek/deepseek-flash
 ```
 
+- `codex exec --trust` saves your trust for this clone in `~/.codex/config.toml`. Codex ignores `.codex/agents` in a folder that it does not trust, so the loop refuses to start without it. Run it once per clone. The loop's worktree takes its trust from the clone.
 - `--proposer external/<the Codex model>` makes the Codex session answer each proposer prompt with its `neuron-proposer` subagent. Give the model that Codex runs, for example the one that `--driver` names. Without `--driver`, Codex uses its own default model.
 - `--reviewer` takes any LiteLLM model that is not OpenAI's. `verify` then calls it directly with the review prompt alone, so the reviewer sees no records and no activations. The loop warns about an `openai/` reviewer. `--reviewer-provider <name>` also works, but it runs the review in a Claude Code session.
 - The loop refuses an `external/` reviewer without `--reviewer-provider`. A Codex `PreToolUse` hook does not say which subagent made a call, so the Codex session can't isolate a reviewer subagent (`docs/PROTOCOL.md`).
