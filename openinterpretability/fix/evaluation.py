@@ -197,8 +197,7 @@ def score_item(model, tokenizer, item: EvalItem, scorer: str = "exact_match") ->
         predicted, right = _free_decode(model, tokenizer, item)
         margin = _best_other_margin(logp, ans_id)
     else:
-        margin = _best_other_margin(logp, ans_id)
-        right = top_id == ans_id
+        margin, right = _best_other_margin(logp, ans_id), top_id == ans_id
     return ItemScore(item.item_id, right, abs(margin) < BORDERLINE_MARGIN,
                      round(margin, 4), predicted)  # fmt: skip
 
@@ -269,6 +268,10 @@ def calibrate_overlap_null(
 
     Returns:
         Calibrated overlap threshold, or 0.0 for fewer than two non-empty routes.
+
+    Examples:
+        >>> calibrate_overlap_null([("L0-N1",)])
+        0.0
     """
     non_empty = [list(dict.fromkeys(r)) for r in routes if r]
     if len(non_empty) < 2:
@@ -350,8 +353,7 @@ def _components(items: Sequence[EvalItem], cut: float) -> list[list[EvalItem]]:
     for start in range(n):
         if seen[start]:
             continue
-        comp: list[EvalItem] = []
-        queue = deque([start])
+        comp, queue = [], deque([start])
         seen[start] = True
         while queue:
             cur = queue.popleft()
@@ -403,14 +405,15 @@ def group_families(wrong_items: Sequence[EvalItem], threshold: float | None = No
 
     Returns:
         ``(families, threshold)`` ordered by lowest traffic first.
+
+    Examples:
+        >>> group_families([])
+        ([], 0.0)
     """
     if not wrong_items:
         return [], 0.0 if threshold is None else threshold
-    cut = (
-        calibrate_overlap_null([i.route for i in wrong_items], seed=seed)
-        if threshold is None
-        else threshold
-    )
+    cut = (calibrate_overlap_null([i.route for i in wrong_items], seed=seed)
+           if threshold is None else threshold)  # fmt: skip
     built = [_build_family(i, comp, cut) for i, comp in enumerate(_components(wrong_items, cut))]
     built.sort(key=lambda fam: (fam.traffic, fam.family_id))
     return built, round(cut, 4)
@@ -468,6 +471,10 @@ def check_plateau(history: Sequence[dict], patience: int = DEFAULT_PATIENCE,
 
     Returns:
         Dict with ``stopped``, ``reason``, ``best_generalisation``, and ``fitting_items_only``.
+
+    Examples:
+        >>> check_plateau([])["reason"]
+        'no_rounds'
     """
     if not history:
         return {"stopped": False, "reason": "no_rounds",

@@ -29,12 +29,16 @@ def _write_jsonl(path: Path, rows: list[dict]) -> Path:
     return path
 
 
-def _steer_patch(base: str, op_id: str, value: float, width: int = 8) -> Patch:
+def _steer_patch(
+    base: str, op_id: str, value: float, width: int = 8, target: str = "blocks.0.mlp.hook_out"
+) -> Patch:
+    # Zero-mean alternating vector survives final LayerNorm cleanly.
+    vec = [value if i % 2 == 0 else -value for i in range(width)]
     op = Op(
         op_id=op_id,
         type="steer",
-        targets=["blocks.0.mlp.hook_out"],
-        params={"vector": [value] * width},
+        targets=[target],
+        params={"vector": vec},
     )
     return Patch(base=base, ops=[op], message={"op_id": op_id}).sealed()
 
@@ -240,9 +244,10 @@ def test_route_overlap_null_classification_and_grouping():
 def test_hidden_cosine_check_detects_opposite_edits(runner):
     width = runner.model.config.hidden_size
     base = "tiny@main"
-    p_pos = _steer_patch(base, "pos", 1.0, width)
-    p_neg = _steer_patch(base, "neg", -1.0, width)
-    p_zero = _steer_patch(base, "zero", 0.0, width)
+    # Tiny perturbation on the final layer stays locally linear across platforms.
+    p_pos = _steer_patch(base, "pos", 0.001, width, target="blocks.1.mlp.hook_out")
+    p_neg = _steer_patch(base, "neg", -0.001, width, target="blocks.1.mlp.hook_out")
+    p_zero = _steer_patch(base, "zero", 0.0, width, target="blocks.1.mlp.hook_out")
 
     pos_ops = [(f"{p_pos.id}:pos", p_pos.ops[0])]
     neg_ops = [(f"{p_neg.id}:neg", p_neg.ops[0])]

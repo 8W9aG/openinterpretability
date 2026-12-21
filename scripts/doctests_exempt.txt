@@ -311,6 +311,12 @@ openinterpretability/reproduce_fix.py::check_path  loads a model and a patch; te
 openinterpretability/cli_fix_promote.py::promote_command  a Click command that writes a fix record and a patch; tests/test_fix_promote.py runs it through CliRunner
 openinterpretability/fix/promote.py::promote  reads and writes a fix record and a patch in a registry; tests/test_fix_promote.py runs it on a temporary registry
 openinterpretability/builder/experiment_view.py::explanation_view  needs a full AuditRecord fixture and charts; tests/test_builder_compiler_exact.py checks it
+openinterpretability/cli_fix_evaluate.py::evaluate_command  a Click command that loads a model and writes evaluation fix outputs; tests/test_fix_evaluation.py runs it through CliRunner
+openinterpretability/fix/eval_run.py::run_evaluation_fix  needs a model runner and writes a patch store; tests/test_fix_evaluation.py runs it on a tiny model
+openinterpretability/fix/evaluation.py::load_evaluation  reads a JSONL evaluation file from disk; tests/test_fix_evaluation.py tests it
+openinterpretability/fix/evaluation.py::score_item  needs a model and tokenizer; tests/test_fix_evaluation.py runs it on a tiny model
+openinterpretability/fix/evaluation.py::score_evaluation  needs a model and tokenizer; tests/test_fix_evaluation.py runs it on a tiny model
+openinterpretability/fix/evaluation.py::hidden_cosine_check  needs a model, tokenizer, and replayed patch ops; tests/test_fix_evaluation.py runs it on a tiny model
 openinterpretability/builder/page_cache.py::cache_dir  reads $OPENINTERPRETABILITY_PAGE_CACHE and the host cache folder; tests/test_page_cache.py sets it to a temporary folder
 openinterpretability/builder/page_cache.py::code_fingerprint  reads every file of two installed packages; tests/test_page_cache.py runs builds that use it
 openinterpretability/builder/page_cache.py::site_digest  reads the installed packages and the takedowns; tests/test_page_cache.py runs builds that use it
