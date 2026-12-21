@@ -400,8 +400,23 @@ def test_a_revision_sees_the_failed_gates_and_wrong_probes():
 
 
 def test_is_rate_limit():
+    class QuotaError(Exception):
+        pass
+
     assert el.is_rate_limit(RuntimeError("Error code: 429"))
+    assert el.is_rate_limit(RuntimeError("429 Too Many Requests"))
+    assert el.is_rate_limit(RuntimeError("status_code=429"))
+    assert el.is_rate_limit(RuntimeError("rate limit exceeded"))
+    assert el.is_rate_limit(QuotaError("plain"))
     assert not el.is_rate_limit(RuntimeError("bad JSON"))
+    # Digits inside a commit hash or larger number are not HTTP 429 (#15153).
+    sha_404 = (
+        "404 Client Error: Revision Not Found for url: "
+        "https://huggingface.co/api/datasets/allenai/c4/revision/"
+        "471813dd185b396650cd175ef54293ffb1125fb5"
+    )
+    assert not el.is_rate_limit(RuntimeError(sha_404))
+    assert not el.is_rate_limit(RuntimeError("issue 14290 failed"))
     assert json.dumps(el.BACKOFF_MINUTES) == "[1, 5, 15]"
 
 
