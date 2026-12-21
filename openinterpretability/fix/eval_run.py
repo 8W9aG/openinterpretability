@@ -53,7 +53,16 @@ class _RoundState:
 
 def _default_fit_family(runner, base: str, family: EvalFamily, retain_items: Sequence[EvalItem],
                         rank: int, steps: int) -> Patch:  # fmt: skip
-    """Fit one low-rank MLP patch for ``family`` using ``fix.arms.fit_trained``."""
+    """Fit one low-rank MLP patch for ``family`` using ``fix.arms.fit_trained``.
+
+    Args:
+        runner: Loaded model runner.
+        base: Patch base string ``<model>@<revision>``.
+        family: Failure family to fix.
+        retain_items: Evaluation right items kept in the retain set.
+        rank: Low-rank edit rank.
+        steps: Optimiser steps.
+    """
     if family.fit_proxies:
         train = [Item(p.prompt, p.answer, p.wrong or p.answer) for p in family.fit_proxies]
         genericity = GENERICITY_RANK[1]
@@ -94,7 +103,15 @@ def _item_matrix(
     scorer: str,
     patch_ops: dict[str, list[tuple[str, Op]]],
 ) -> dict[str, dict[str, bool]]:
-    """Build the ``patch × item`` boolean matrix showing which items each patch gets right."""
+    """Build the ``patch × item`` boolean matrix showing which items each patch gets right.
+
+    Args:
+        model: Base model.
+        tokenizer: Matching tokenizer.
+        items: Every evaluation item.
+        scorer: Scoring mode.
+        patch_ops: Mapping from patch label to replayed ops.
+    """
     matrix: dict[str, dict[str, bool]] = {}
     for label, ops in patch_ops.items():
         with applied(model, ops):
@@ -105,14 +122,29 @@ def _item_matrix(
 
 
 def _move_branch(store: PatchStore, name: str, patch_id: str) -> None:
-    """Create or update branch ``name`` in ``store`` to point at ``patch_id``."""
+    """Create or update branch ``name`` in ``store`` to point at ``patch_id``.
+
+    Args:
+        store: Patch store holding the branches.
+        name: Branch name to create or update.
+        patch_id: Sealed patch content hash.
+    """
     store.move(name, patch_id, create=name not in store.branches())
 
 
 def _merge_branches(store: PatchStore, branch_tips: Sequence[tuple[str, str]],
                     model, tokenizer, retain_prompts: Sequence[str],
                     seed: int) -> tuple[str | None, list[dict], list[dict]]:  # fmt: skip
-    """Merge per-family branches in traffic order, recording conflicts and cosine flags."""
+    """Merge per-family branches in traffic order, recording conflicts and cosine flags.
+
+    Args:
+        store: Patch store holding all family patches.
+        branch_tips: ``(family_id, patch_id)`` pairs in lowest-traffic-first order.
+        model: Base model.
+        tokenizer: Matching tokenizer.
+        retain_prompts: Retain prompts for pairwise cosine interference checks.
+        seed: Random seed for cosine null draws.
+    """
     if not branch_tips:
         return None, [], []
     conflict_rows: list[dict] = []
@@ -141,7 +173,12 @@ def _merge_branches(store: PatchStore, branch_tips: Sequence[tuple[str, str]],
 
 
 def _family_dict(fam: EvalFamily, patch_id: str | None) -> dict:
-    """Serialize one :class:`EvalFamily` for ``families.json``."""
+    """Serialize one :class:`EvalFamily` for ``families.json``.
+
+    Args:
+        fam: Failure family.
+        patch_id: Sealed patch id for ``fam``, or None.
+    """
     return {
         "family_id": fam.family_id,
         "items": [i.item_id for i in fam.items],
@@ -159,7 +196,12 @@ def _family_dict(fam: EvalFamily, patch_id: str | None) -> dict:
 
 
 def _joint_family(wrong: Sequence[EvalItem], families: Sequence[EvalFamily]) -> EvalFamily:
-    """Combine all current failures and proxies into one joint comparison family."""
+    """Combine all current failures and proxies into one joint comparison family.
+
+    Args:
+        wrong: Current failing evaluation items.
+        families: Grouped failure families for this round.
+    """
     return EvalFamily(
         family_id="joint",
         items=tuple(wrong),
@@ -185,10 +227,23 @@ def _score_round(
     patch_ops: dict[str, list[tuple[str, Op]]],
     matrix: dict[str, dict[str, bool]],
 ) -> tuple[dict, list[EvalItem]]:
-    """Compute merged/joint accuracy, held-out proxy generalisation, and remaining failures."""
+    """Compute merged/joint accuracy, held-out proxy generalisation, and remaining failures.
+
+    Args:
+        round_idx: Zero-based round index.
+        model: Base model.
+        tokenizer: Matching tokenizer.
+        items: Every evaluation item.
+        families: Grouped failure families for this round.
+        joint_fam: Combined joint family for proxy extraction.
+        use_scorer: Scoring mode.
+        patch_ops: Mapping from patch label to replayed ops.
+        matrix: Patch × item transfer matrix.
+    """
     merged_scores, joint_scores = matrix["merged"], matrix["joint"]
     merged_acc = sum(merged_scores.values()) / len(items)
     joint_acc = sum(joint_scores.values()) / len(items)
+    # Judge generalisation on held-out proxies and generic items, not overfit items.
     heldout = [
         EvalItem(f"hp-{i}", p.prompt, p.answer, p.wrong, p.route)
         for i, p in enumerate(joint_fam.heldout_proxies)
@@ -231,8 +286,24 @@ def _run_round(
     seed: int,
     fitter: FitCallback,
 ) -> _RoundState:
-    """Run one group-fit-merge-matrix round over ``wrong``."""
+    """Run one group-fit-merge-matrix round over ``wrong``.
+
+    Args:
+        round_idx: Zero-based round index.
+        runner: Loaded model runner.
+        base: Patch base string ``<model>@<revision>``.
+        store: Patch store for family, merged, and joint branches.
+        items: Every evaluation item.
+        wrong: Current failing items.
+        retain_items: Baseline-right items kept as the retain set.
+        use_scorer: Scoring mode.
+        rank: Low-rank edit rank.
+        steps: Optimiser steps.
+        seed: Random seed.
+        fitter: Family patch fitter callback.
+    """
     model, tokenizer = runner.model, runner.tokenizer
+    # Group remaining failures by route overlap and fit one branch per family.
     families, threshold = group_families(wrong, seed=seed + round_idx)
     branch_tips: list[tuple[str, str]] = []
     patch_ops: dict[str, list[tuple[str, Op]]] = {}
@@ -279,8 +350,19 @@ def _write_summary(
     history: list[dict],
     plateau: dict,
 ) -> dict:
-    """Write ``families.json``, ``matrix.json``, and ``summary.json`` and return the summary."""
+    """Write ``families.json``, ``matrix.json``, and ``summary.json`` and return the summary.
+
+    Args:
+        out: Output directory.
+        model_name: Base model name.
+        use_scorer: Scoring mode.
+        baseline: Baseline score dict.
+        last: Final round state, or None when zero rounds ran.
+        history: List of per-round metric dicts.
+        plateau: Plateau verdict dict from :func:`check_plateau`.
+    """
     families = last.families if last else []
+    # Count generic families apart from overfit singletons (Decision 5).
     generic_count = sum(1 for f in families if not f["overfit"])
     overfit_count = sum(1 for f in families if f["overfit"])
     threshold = last.threshold if last else 0.0
@@ -332,10 +414,29 @@ def run_evaluation_fix(
     seed: int = 0,
     fit_fn: FitCallback | None = None,
 ) -> dict:
-    """Run evaluation-mode fixing end to end and write all outputs to ``out``."""
+    """Run evaluation-mode fixing end to end and write all outputs to ``out``.
+
+    Args:
+        runner: Loaded model runner.
+        model_name: Base model name.
+        eval_path: Path to the JSONL evaluation file.
+        out: Output directory for JSON reports and the patch store.
+        scorer: Optional scorer override.
+        rank: Low-rank edit rank.
+        steps: Optimiser steps.
+        patience: Consecutive non-improving rounds before stopping.
+        delta: Minimum generalisation gain that counts as improvement.
+        max_rounds: Maximum rounds to run.
+        seed: Random seed.
+        fit_fn: Optional custom family fitter callback.
+
+    Returns:
+        Summary dictionary written to ``out/summary.json``.
+    """
     items, file_scorer = load_evaluation(eval_path)
     use_scorer = scorer or file_scorer
     out.mkdir(parents=True, exist_ok=True)
+    # Keep baseline-right items as the retain set so fixes do not break them.
     revision = getattr(runner.model.config, "_commit_hash", None) or "main"
     base = f"{model_name}@{revision}"
     store = PatchStore(out / "branches", base)

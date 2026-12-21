@@ -65,9 +65,13 @@ def evaluate_command(
         delta: Minimum generalisation gain to reset patience.
         max_rounds: Maximum rounds to run.
         seed: Random seed.
+
+    Raises:
+        click.ClickException: When the evaluation file is invalid.
     """
     from openinterpretability.fix.eval_run import run_evaluation_fix
 
+    # Freeze base weights so trained patches only optimize adapter parameters.
     runner = _load_runner(model_name, device, "float32")
     for p in runner.model.parameters():
         p.requires_grad_(False)

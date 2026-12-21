@@ -83,29 +83,24 @@ class EvalFamily:
 
 
 def _parse_item(row: dict, index: int) -> EvalItem:
-    """Parse one JSONL item row into an :class:`EvalItem`."""
+    """Parse one JSONL item row into an :class:`EvalItem`.
+
+    Args:
+        row: Decoded JSON object for one item.
+        index: Zero-based line index used as fallback item id.
+    """
     proxies = tuple(
-        ProxyItem(
-            prompt=str(p["prompt"]),
-            answer=str(p["answer"]),
-            wrong=str(p.get("wrong", "")),
-            route=tuple(str(u) for u in p.get("route", ())),
-            kind=str(p.get("kind", "failure")),
-        )
+        ProxyItem(str(p["prompt"]), str(p["answer"]), str(p.get("wrong", "")),
+                  tuple(str(u) for u in p.get("route", ())), str(p.get("kind", "failure")))
         for p in row.get("proxies", ())
-    )
+    )  # fmt: skip
+    # Preserve diagnostic flags and traffic so downstream grouping needs no reload.
     return EvalItem(
-        item_id=str(row.get("id", f"item-{index}")),
-        prompt=str(row["prompt"]),
-        answer=str(row["answer"]),
-        wrong=str(row.get("wrong", "")),
-        route=tuple(str(u) for u in row.get("route", ())),
-        proxies=proxies,
-        direct_answer=row.get("direct_answer"),
-        subject_enriched=row.get("subject_enriched"),
-        answer_in_logit_lens=row.get("answer_in_logit_lens"),
-        traffic=float(row.get("traffic", 0.0)),
-    )
+        str(row.get("id", f"item-{index}")), str(row["prompt"]), str(row["answer"]),
+        str(row.get("wrong", "")), tuple(str(u) for u in row.get("route", ())), proxies,
+        row.get("direct_answer"), row.get("subject_enriched"), row.get("answer_in_logit_lens"),
+        float(row.get("traffic", 0.0)),
+    )  # fmt: skip
 
 
 def load_evaluation(path: Path) -> tuple[list[EvalItem], str]:
@@ -139,14 +134,25 @@ def load_evaluation(path: Path) -> tuple[list[EvalItem], str]:
 
 
 def _best_other_margin(logp: torch.Tensor, ans_id: int) -> float:
-    """Log-probability margin of ``ans_id`` against the strongest competing token."""
+    """Log-probability margin of ``ans_id`` against the strongest competing token.
+
+    Args:
+        logp: Log-probabilities over the vocabulary.
+        ans_id: Target answer token id.
+    """
     masked = logp.clone()
     masked[ans_id] = float("-inf")
     return float(logp[ans_id] - masked.max())
 
 
 def _free_decode(model, tokenizer, item: EvalItem) -> tuple[str, bool]:
-    """Greedy-decode as many tokens as ``item.answer`` and check stripped equality."""
+    """Greedy-decode as many tokens as ``item.answer`` and check stripped equality.
+
+    Args:
+        model: Base or patched causal language model.
+        tokenizer: Matching tokenizer.
+        item: Evaluation item to decode.
+    """
     target_ids = tokenizer.encode(item.answer, add_special_tokens=False)
     steps = max(1, len(target_ids))
     ids = list(tokenizer.encode(item.prompt, add_special_tokens=False))
@@ -178,6 +184,7 @@ def score_item(model, tokenizer, item: EvalItem, scorer: str = "exact_match") ->
     """
     if scorer not in SCORERS:
         raise ValueError(f"unknown scorer {scorer!r}; expected one of {SCORERS}")
+    # Score with the evaluation's own scorer and flag small-margin items as borderline.
     logits = last_logits(model, tokenizer, [item.prompt])[0]
     logp = torch.log_softmax(logits.float(), dim=-1)
     ans_id = token(tokenizer, item.answer)
@@ -192,13 +199,8 @@ def score_item(model, tokenizer, item: EvalItem, scorer: str = "exact_match") ->
     else:
         margin = _best_other_margin(logp, ans_id)
         right = top_id == ans_id
-    return ItemScore(
-        item_id=item.item_id,
-        right=right,
-        borderline=abs(margin) < BORDERLINE_MARGIN,
-        margin=round(margin, 4),
-        predicted=predicted,
-    )
+    return ItemScore(item.item_id, right, abs(margin) < BORDERLINE_MARGIN,
+                     round(margin, 4), predicted)  # fmt: skip
 
 
 def score_evaluation(model, tokenizer, items: Sequence[EvalItem],
@@ -215,34 +217,29 @@ def score_evaluation(model, tokenizer, items: Sequence[EvalItem],
         Summary dict with right, wrong, borderline ids, accuracy, and Wilson 95% CI.
     """
     scores = [score_item(model, tokenizer, item, scorer) for item in items]
+    # Split items into right, wrong, and borderline with a Wilson 95% interval.
     right = [s.item_id for s in scores if s.right]
     wrong = [s.item_id for s in scores if not s.right]
     borderline = [s.item_id for s in scores if s.borderline]
     n = len(scores)
     lo, hi = wilson(len(right), n) if n else (0.0, 0.0)
     return {
-        "scorer": scorer,
-        "n": n,
-        "right": right,
-        "wrong": wrong,
-        "borderline": borderline,
-        "accuracy": len(right) / n if n else 0.0,
-        "ci95": [round(lo, 4), round(hi, 4)],
-        "items": [
-            {
-                "id": s.item_id,
-                "right": s.right,
-                "borderline": s.borderline,
-                "margin": s.margin,
-                "predicted": s.predicted,
-            }
-            for s in scores
-        ],
-    }
+        "scorer": scorer, "n": n, "right": right, "wrong": wrong, "borderline": borderline,
+        "accuracy": len(right) / n if n else 0.0, "ci95": [round(lo, 4), round(hi, 4)],
+        "items": [{"id": s.item_id, "right": s.right, "borderline": s.borderline,
+                   "margin": s.margin, "predicted": s.predicted} for s in scores],
+    }  # fmt: skip
 
 
 def route_overlap(a: Sequence[str], b: Sequence[str]) -> float:
     """Jaccard overlap of two unit routes.
+
+    Args:
+        a: First unit route.
+        b: Second unit route.
+
+    Returns:
+        Jaccard similarity in ``[0, 1]``.
 
     Examples:
         >>> route_overlap(("L0-N1", "L1-H2"), ("L1-H2", "L2-N3"))
@@ -262,7 +259,17 @@ def calibrate_overlap_null(
     draws: int = NULL_DRAWS,
     quantile: float = NULL_QUANTILE,
 ) -> float:
-    """Calibrate the route-overlap threshold from random unit sets of matching size."""
+    """Calibrate the route-overlap threshold from random unit sets of matching size.
+
+    Args:
+        routes: Observed unit routes across failing items.
+        seed: Random seed for reproducible draws.
+        draws: Number of random pairs to draw.
+        quantile: Upper quantile of the random overlap distribution.
+
+    Returns:
+        Calibrated overlap threshold, or 0.0 for fewer than two non-empty routes.
+    """
     non_empty = [list(dict.fromkeys(r)) for r in routes if r]
     if len(non_empty) < 2:
         return 0.0
@@ -281,6 +288,12 @@ def calibrate_overlap_null(
 
 def classify_family(items: Sequence[EvalItem]) -> str:
     """Classify a failure family as knowledge, reasoning, both, or unclassified (§4).
+
+    Args:
+        items: Evaluation items belonging to the family.
+
+    Returns:
+        One of ``knowledge``, ``reasoning``, ``both``, or ``unclassified``.
 
     Examples:
         >>> classify_family([EvalItem("1", "p", "a", direct_answer=False, subject_enriched=False)])
@@ -302,6 +315,7 @@ def classify_family(items: Sequence[EvalItem]) -> str:
     )
     if not has_diag:
         return "unclassified"
+    # Combine fact-presence and procedure diagnostics to separate knowledge from reasoning.
     missing_fact = any(i.direct_answer is False or i.subject_enriched is False for i in items)
     has_fact = any(i.direct_answer is True or i.subject_enriched is True for i in items)
     wrong_procedure = any(i.answer_in_logit_lens is True for i in items) or (
@@ -317,9 +331,15 @@ def classify_family(items: Sequence[EvalItem]) -> str:
 
 
 def _components(items: Sequence[EvalItem], cut: float) -> list[list[EvalItem]]:
-    """Connected components of ``items`` whose pairwise route overlap exceeds ``cut``."""
+    """Connected components of ``items`` whose pairwise route overlap exceeds ``cut``.
+
+    Args:
+        items: Failing evaluation items.
+        cut: Route-overlap threshold above which two items are linked.
+    """
     n = len(items)
     adj: list[list[int]] = [[] for _ in range(n)]
+    # Link pairs whose route overlap strictly exceeds the calibrated random null.
     for i in range(n):
         for j in range(i + 1, n):
             if route_overlap(items[i].route, items[j].route) > cut:
@@ -345,10 +365,17 @@ def _components(items: Sequence[EvalItem], cut: float) -> list[list[EvalItem]]:
 
 
 def _build_family(idx: int, comp: list[EvalItem], cut: float) -> EvalFamily:
-    """Validate proxies and build one :class:`EvalFamily` from a connected component."""
+    """Validate proxies and build one :class:`EvalFamily` from a connected component.
+
+    Args:
+        idx: Zero-based component index.
+        comp: Failing items in this component.
+        cut: Calibrated route-overlap threshold for proxy validation.
+    """
     route = tuple(sorted({u for item in comp for u in item.route}))
     valid_failure: list[ProxyItem] = []
     hard_negatives: list[ProxyItem] = []
+    # Keep only failure proxies whose route overlaps the family above the null.
     for item in comp:
         for proxy in item.proxies:
             if proxy.kind == "hard_negative":
@@ -359,22 +386,24 @@ def _build_family(idx: int, comp: list[EvalItem], cut: float) -> EvalFamily:
     fit_proxies = tuple(valid_failure[:split])
     singleton = len(comp) == 1
     return EvalFamily(
-        family_id=f"family-{idx}",
-        items=tuple(comp),
-        fit_proxies=fit_proxies,
-        heldout_proxies=tuple(valid_failure[split:]),
-        hard_negatives=tuple(hard_negatives),
-        route=route,
-        kind=classify_family(comp),
-        singleton=singleton,
-        overfit=singleton and not fit_proxies,
-        traffic=round(sum(item.traffic for item in comp) / len(comp), 4),
-    )
+        f"family-{idx}", tuple(comp), fit_proxies, tuple(valid_failure[split:]),
+        tuple(hard_negatives), route, classify_family(comp), singleton,
+        singleton and not fit_proxies, round(sum(item.traffic for item in comp) / len(comp), 4),
+    )  # fmt: skip
 
 
 def group_families(wrong_items: Sequence[EvalItem], threshold: float | None = None,
                    seed: int = 0) -> tuple[list[EvalFamily], float]:  # fmt: skip
-    """Group failing items by route overlap above a calibrated null, lowest traffic first."""
+    """Group failing items by route overlap above a calibrated null, lowest traffic first.
+
+    Args:
+        wrong_items: Failing evaluation items.
+        threshold: Optional fixed overlap threshold; calibrated from null when None.
+        seed: Random seed for null calibration.
+
+    Returns:
+        ``(families, threshold)`` ordered by lowest traffic first.
+    """
     if not wrong_items:
         return [], 0.0 if threshold is None else threshold
     cut = (
@@ -390,11 +419,24 @@ def group_families(wrong_items: Sequence[EvalItem], threshold: float | None = No
 @torch.no_grad()
 def hidden_cosine_check(model, tokenizer, prompts: Sequence[str], left_ops, right_ops,
                         seed: int = 0) -> dict:  # fmt: skip
-    """Compare two patches' output deltas on retain prompts against a random null (Polar)."""
+    """Compare two patches' output deltas on retain prompts against a random null (Polar).
+
+    Args:
+        model: Base model.
+        tokenizer: Matching tokenizer.
+        prompts: Retain prompts used to measure output deltas.
+        left_ops: Replayed ops of the first patch.
+        right_ops: Replayed ops of the second patch.
+        seed: Random seed for the random-direction null.
+
+    Returns:
+        Dict with ``cosine``, ``null_p05``, and ``conflict``.
+    """
     from openinterpretability.patches.apply import applied
 
     if not prompts:
         return {"cosine": 0.0, "null_p05": 0.0, "conflict": False}
+    # Flag opposing retain-prompt deltas only when more negative than a random null.
     base = last_logits(model, tokenizer, list(prompts)).float()
     with applied(model, left_ops):
         left = last_logits(model, tokenizer, list(prompts)).float() - base
@@ -411,24 +453,27 @@ def hidden_cosine_check(model, tokenizer, prompts: Sequence[str], left_ops, righ
         for r in (torch.randn(lv.shape, generator=gen, device=lv.device) for _ in range(50))
     )
     null_p05 = nulls[int(0.05 * len(nulls))]
-    return {
-        "cosine": round(cos, 4),
-        "null_p05": round(null_p05, 4),
-        "conflict": cos < 0.0 and cos < null_p05,
-    }
+    return {"cosine": round(cos, 4), "null_p05": round(null_p05, 4),
+            "conflict": cos < 0.0 and cos < null_p05}  # fmt: skip
 
 
 def check_plateau(history: Sequence[dict], patience: int = DEFAULT_PATIENCE,
                   delta: float = DEFAULT_DELTA) -> dict:  # fmt: skip
-    """Judge whether the evaluation loop has plateaued on generalisation score (§4, §5)."""
+    """Judge whether the evaluation loop has plateaued on generalisation score (§4, §5).
+
+    Args:
+        history: Round summary dicts with generalisation, fixed_items, and heldout_proxies.
+        patience: Consecutive non-improving rounds before stopping.
+        delta: Minimum improvement that counts as progress.
+
+    Returns:
+        Dict with ``stopped``, ``reason``, ``best_generalisation``, and ``fitting_items_only``.
+    """
     if not history:
-        return {
-            "stopped": False,
-            "reason": "no_rounds",
-            "best_generalisation": 0.0,
-            "fitting_items_only": False,
-        }
+        return {"stopped": False, "reason": "no_rounds",
+                "best_generalisation": 0.0, "fitting_items_only": False}  # fmt: skip
     best, stale = history[0]["generalisation"], 0
+    # Stop on generalisation plateau or when fixed items rise without proxy gain.
     for row in history[1:]:
         if row["generalisation"] > best + delta:
             best, stale = row["generalisation"], 0
@@ -444,9 +489,5 @@ def check_plateau(history: Sequence[dict], patience: int = DEFAULT_PATIENCE,
         reason, stopped = "plateau", True
     else:
         reason, stopped = "improving", False
-    return {
-        "stopped": stopped,
-        "reason": reason,
-        "best_generalisation": round(best, 4),
-        "fitting_items_only": fitting_only,
-    }
+    return {"stopped": stopped, "reason": reason,
+            "best_generalisation": round(best, 4), "fitting_items_only": fitting_only}  # fmt: skip
