@@ -30,6 +30,10 @@ with open(os.environ["GH_LOG"], "a") as log:
     log.write(" ".join(args) + "\\n")
 files = json.loads(os.environ.get("GH_FILES", '["wiki/experiments/x.json"]'))
 if args[:2] == ["pr", "view"] and "url" in args:
+    with open(os.environ["GH_LOG"]) as log:
+        views = log.read().count("pr view --json url")
+    if views <= int(os.environ.get("GH_MISSES", "0")):
+        sys.exit('no pull requests found for branch "b"')
     print("{url}")
 elif args[:2] == ["pr", "view"]:
     print(json.dumps({{"state": "OPEN", "isDraft": False, "mergeable": "MERGEABLE",
@@ -145,6 +149,59 @@ def test_one_iteration_claims_runs_posts_and_lands(repo, fakes, capsys):
         ["git", "branch", "--list", "experiment/*"], capture_output=True, text=True, cwd=repo.origin
     ).stdout
     assert "experiment/" in branches  # the PR's branch stays until its PR merges
+
+
+def test_an_iteration_goes_on_when_github_does_not_show_the_new_pr_yet(
+    repo, fakes, monkeypatch, capsys
+):
+    slept = []
+    monkeypatch.setenv("GH_MISSES", "1")
+    monkeypatch.setattr(el.time, "sleep", slept.append)
+    assert _loop(max_experiments=1).run() == 0
+    assert f"RESULT: {SLUG} VERIFIED {URL} open" in capsys.readouterr().out
+    assert slept[0] == el.PR_WAITS[0]
+
+
+def _pr_views(monkeypatch, answers):
+    """Let ``gh pr view`` give ``answers`` in turn, raising the errors; return calls and waits."""
+    calls, slept, shown = [], [], iter(answers)
+
+    def sh(args):
+        calls.append(args)
+        answer = next(shown)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(el, "sh", sh)
+    monkeypatch.setattr(el.time, "sleep", slept.append)
+    return calls, slept
+
+
+NO_PR_YET = '`gh pr view` failed: no pull requests found for branch "b"'
+
+
+def test_pr_url_reads_again_until_github_shows_the_pr(monkeypatch):
+    misses = len(el.PR_WAITS)  # the read after the last wait still counts
+    calls, slept = _pr_views(monkeypatch, [el.LoopError(NO_PR_YET)] * misses + [URL])
+    assert el.pr_url() == URL
+    assert calls == [["gh", "pr", "view", "--json", "url", "-q", ".url"]] * (misses + 1)
+    assert slept == [1, 2, 4, 8, 16]
+
+
+def test_pr_url_gives_up_after_the_last_wait(monkeypatch):
+    reads = len(el.PR_WAITS) + 1
+    calls, slept = _pr_views(monkeypatch, [el.LoopError(NO_PR_YET)] * reads)
+    with pytest.raises(el.LoopError, match="no pull requests found"):
+        el.pr_url()
+    assert len(calls) == reads and slept == list(el.PR_WAITS)
+
+
+def test_pr_url_raises_any_other_failure_at_once(monkeypatch):
+    calls, slept = _pr_views(monkeypatch, [el.LoopError("`gh pr view` failed: HTTP 401")])
+    with pytest.raises(el.LoopError, match="HTTP 401"):
+        el.pr_url()
+    assert len(calls) == 1 and slept == []
 
 
 @pytest.mark.parametrize(

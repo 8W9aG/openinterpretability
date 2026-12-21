@@ -11,8 +11,8 @@ from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
 
-from labinacan.site.parallel import in_background, render_in_parallel
-from labinacan.site.pii import save_spans, scrub
+from labinacan.site.parallel import render_in_parallel
+from labinacan.site.pii import save_spans
 from labinacan.site.render import Renderer, clean_owned, write_redirect
 from pydantic import ValidationError
 
@@ -24,6 +24,7 @@ from openinterpretability.builder.agents import (
     legacy_redirects,
 )
 from openinterpretability.builder.aligned import aligned_latents
+from openinterpretability.builder.capability_pages import CapabilityView, render_benchmarks
 from openinterpretability.builder.circuit_pages import render_circuits
 from openinterpretability.builder.circuits import circuits_and_hubs
 from openinterpretability.builder.dashboard import dashboard
@@ -46,14 +47,12 @@ from openinterpretability.builder.head_sister_view import head_sister_view
 from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
-from openinterpretability.builder.parquet_export import (
-    export_draws,
-    records_to_table,
-)
+from openinterpretability.builder.parquet_export import export_draws
+from openinterpretability.builder.patch_pages import PatchSet, layers_of, render_patches
 from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.pole_scans import pole_scans
 from openinterpretability.builder.recent import recent_experiments
-from openinterpretability.builder.registry_apart import export_apart
+from openinterpretability.builder.registry_apart import export_apart, stats_apart
 from openinterpretability.builder.registry_pii import scrub_experiments
 from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
 from openinterpretability.builder.row_cache import RowCache
@@ -74,11 +73,20 @@ from openinterpretability.builder.tree import (
     circuits_href,
     false_discovery,
 )
+from openinterpretability.core.capability_records import Scores
 from openinterpretability.core.draws import ChosenStop
 from openinterpretability.core.errata import Erratum
 from openinterpretability.core.exceptions import RegistryError
 from openinterpretability.core.project import project_links
 from openinterpretability.core.schemas import AuditRecord
+
+# The number of unit pages that one set of forked page workers renders (#4805). A worker
+# shares the build's memory pages until one of the two writes to a page. Then the kernel
+# copies that page. Each full record that a worker loads writes to more shared pages, so a
+# worker's private memory grows with each unit that it renders. So the build forks new
+# workers after this number of units, and the old workers give their copies back. With 200
+# in place of 500, the peak of the deploy build fell from 3.9 to 3.6 GiB, with no more time.
+UNITS_PER_FORK = 200
 
 
 def load_records(audits_dir: Path) -> list[AuditRecord]:
@@ -129,6 +137,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
     pending: Sequence = (),
     explanations: Sequence = (),  # builder/explanation_pages.load_views
     fixes: Sequence = (),  # builder/fix_pages.load_fixes
+    patches: Sequence = (),  # builder/patch_views.load_patches
+    scores: Scores | None = None,  # core/capability_records.load_scores
     circuits: dict | None = None,  # builder/circuit_units.load_circuit_data
     concept_map: dict | None = None,  # builder/concept_map_view.load_maps
     archive: SlimArchive | None = None,  # the records were loaded slim by it (slim.py)
@@ -158,6 +168,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
         pending: Open experiment PR rows from ``builder/pending.py``.
         explanations: Prompt explanation views from ``builder/explanation_pages.load_views``.
         fixes: Fix views from ``builder/fix_pages.load_fixes`` (#13182).
+        patches: Patch views from ``builder/patch_views.load_patches`` (#15079).
+        scores: Capability scores from ``core.capability_records.load_scores`` (#15061).
         circuits: Per-model circuit data from ``builder/circuit_units.load_circuit_data``.
         concept_map: Shared concept map data from ``builder/concept_map_view.load_maps``.
         archive: Slim archive handle when ``records`` were loaded slim (``slim.py``).
@@ -173,7 +185,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
         clean_owned(output_dir, OWNED_PATHS)
         output_dir.mkdir(parents=True, exist_ok=True)
     with phase("tree"):
-        models = build_tree(records, errata, users, archive and archive.claims)
+        facts = getattr(archive, "facts", None)  # a BuildArchive's (build_archive.py, #4805)
+        models = build_tree(records, errata, users, archive and archive.claims, facts)
         add_stopped(models, (*draws, *stops))  # neurons that only stopped scans cover
         add_members(models)  # the neurons of each superposition, linked back to it
     experiments = [e for m in models for la in m.layers for n in la.units for e in n.experiments]
@@ -181,14 +194,12 @@ def compile_site(  # long-function: one line per build step, in the order they r
     hand_over(records, experiments, archive and archive.paths)  # each slim record's file
     # Statistics read the true text: build_tree counts near-duplicate probes, and the queries
     # group readings by explanation. Only what the site publishes is scrubbed. The two
-    # exports run in the background while the pages render (labinacan.site.parallel).
+    # run in spawned processes while the pages render: a fork held a copy of 1.5 GiB of the
+    # tree (registry_apart.py, #4805).
     row_cache = RowCache.open()  # each record's evidence columns from earlier builds (#14151)
     with phase("start stats, scrub, exports"):
-        stats_result = in_background(
-            lambda: _true_text_stats(experiments, draws, corpus_sources), jobs
-        )
+        stats_result = stats_apart(experiments, draws, corpus_sources, jobs)
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
-        # In a spawned process: a fork held a copy of 1.6 GiB of the tree (registry_apart.py).
         parquet = export_apart(experiments, output_dir, corpus_sources, jobs, row_cache)
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
@@ -201,6 +212,9 @@ def compile_site(  # long-function: one line per build step, in the order they r
         common = _site_context(site_title, corpus_sources, experiments, shown_pending)
         common |= model_page_extras(coverage_rows or {}, explanations, circuits or {}, concept_map)
         common["fixes_by_model"] = fix_by_model(list(fixes))  # each model page's Fixes (#13526)
+        layers = layers_of(model_facts or {})
+        common["patches"] = PatchSet(patches, fixes, studied, layers)  # #15079
+        common["capability"] = CapabilityView(scores or Scores(()), fixes)  # #15061
     render = Renderer(_environment(pieces.grid_scale(models)), output_dir, common, report, jobs)
     folder = cache_dir()  # the unit pages of earlier builds (builder/page_cache.py)
     kept = folder and UnitPageCache(folder, site_digest(render.env, common), read=not full)
@@ -217,6 +231,11 @@ def compile_site(  # long-function: one line per build step, in the order they r
     with phase("models page, unstudied models"):
         model_rows = render_models(render, models, model_facts or {}, _render_model,
                                    (*draws, *stops))  # fmt: skip
+    with phase("benchmark pages"):
+        pages = {r["name"]: r["href"] for r in model_rows}
+        render_benchmarks(render, common["capability"], pages)
+    with phase("patch pages"):
+        render_patches(render, common["patches"], pages)
     with phase("agents and users"):
         agents = _render_agents(render, experiments, output_dir, report)
     with phase("index"):
@@ -240,22 +259,6 @@ def _save_caches() -> None:
     """Keep the matches of new text and the significance of new records for the next build."""
     save_spans()
     P_USEFUL.save()
-
-
-def _true_text_stats(experiments, draws, corpus_sources) -> dict:
-    """The home page's totals and leaderboards, from true text. Leaderboards are scrubbed.
-
-    The table comes from the records that the build holds, most of them slim, and stays in
-    memory. Loading each record in full again took 124 s of a warm build (#14151). The
-    statistics read no column that a slim record lacks (``registry_stats.STATS_COLUMNS``).
-
-    Args:
-        experiments: Unscrubbed experiments whose rows the statistics are queried over.
-        draws: Random draw rows counted in the registry summary.
-        corpus_sources: Fallback corpus metadata passed to ``records_to_table``.
-    """
-    true_text = records_to_table(experiments, corpus_sources, with_json=False, full=False)
-    return scrub(registry_stats(true_text, draws))
 
 
 def _render_agents(render, experiments, output_dir, report) -> list:
@@ -432,6 +435,7 @@ def _render_model(
     if kept:  # each unit's cache file before the render, to count the kept units
         before = kept.stamps(neuron.href for _, neuron in units)
         kept.units.update(before)
-    render_in_parallel(render, unit_page, units)
+    for start in range(0, len(units), UNITS_PER_FORK):  # new workers for each part (#4805)
+        render_in_parallel(render, unit_page, units[start : start + UNITS_PER_FORK])
     if kept:  # the deploy log shows how many units the cache kept (#13791)
         render.report.notes.append(kept.tally(model.slug, before))

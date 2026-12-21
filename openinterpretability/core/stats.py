@@ -10,6 +10,7 @@ false-discovery estimate.
 
 from __future__ import annotations
 
+import math
 import random
 import re
 from collections.abc import Sequence
@@ -229,6 +230,58 @@ def expected_false_discoveries(p_useful: Sequence[float]) -> float:
         0.75
     """
     return sum(1.0 - p for p in p_useful)
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson score interval for k successes in n trials.
+
+    Args:
+        k: Number of successes.
+        n: Total number of trials, must be positive.
+        z: Standard normal quantile for the desired confidence level.
+
+    Returns:
+        Lower and upper bounds of the interval clamped to ``[0.0, 1.0]``.
+
+    Examples:
+        >>> tuple(round(x, 3) for x in wilson(5, 10))
+        (0.237, 0.763)
+    """
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def paired_difference(
+    gained: int, lost: int, n: int, z: float = 1.96
+) -> tuple[float, float, float]:
+    """The change in a share between two runs on the same ``n`` items, with its 95% interval.
+
+    The interval is Bonett and Price's (2012): a Wald interval after one item is added to
+    each of the two counts that changed. Only the items that changed carry information, so it is
+    narrower than the gap between two separate intervals. It has a width also when no item
+    changed.
+
+    Args:
+        gained: Items that were wrong before and right after.
+        lost: Items that were right before and wrong after.
+        n: Number of items in both runs, must be positive.
+        z: Standard normal quantile for the desired confidence level.
+
+    Returns:
+        The difference (after minus before), and the interval's low and high ends.
+
+    Examples:
+        >>> [round(x, 4) for x in paired_difference(10, 30, 1000)]
+        [-0.02, -0.0326, -0.0073]
+        >>> [round(x, 4) for x in paired_difference(0, 0, 100)]
+        [0.0, -0.0272, 0.0272]
+    """
+    up, down = (gained + 1) / (n + 2), (lost + 1) / (n + 2)
+    half = z * math.sqrt((up + down - (up - down) ** 2) / (n + 2))
+    centre = up - down
+    return (gained - lost) / n, max(-1.0, centre - half), min(1.0, centre + half)
 
 
 def rank_columns(

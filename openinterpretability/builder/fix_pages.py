@@ -18,9 +18,12 @@ from __future__ import annotations
 
 import math
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
+from openinterpretability.builder.record_text import scalars_of, signature_of, signers_of
 from openinterpretability.core.fix_records import (
     EXPLAINED_COVERAGE,
     FIXES_WIKI,
@@ -32,6 +35,15 @@ from openinterpretability.core.identifiers import model_slug
 FIXES_INDEX = f"{FIXES_WIKI}/index.html"
 
 
+@dataclass(frozen=True)
+class Choice:
+    """The patch that one version of a fix chose (#15079)."""
+
+    written: datetime
+    setting: str
+    patch_id: str
+
+
 @dataclass
 class FixView:
     """The newest version of one fix, with its source and the number of its versions."""
@@ -40,6 +52,7 @@ class FixView:
     source: str  # its path in the repository, for the source link
     versions: int = 1
     signature: str = "Unsigned"  # "Signed by X", "Unsigned" or "Signature not trusted" (#13618)
+    choices: tuple[Choice, ...] = ()  # of each version that chose a patch, newest first
 
     @property
     def href(self) -> str:
@@ -149,8 +162,7 @@ class FixView:
             []
         """
         chosen = self.record.chosen
-        found = (chosen.interference or {}) if chosen is not None else {}
-        return sorted((k, v) for k, v in found.items() if isinstance(v, int | float | str | bool))
+        return scalars_of(chosen.interference if chosen is not None else None)
 
     @property
     def example_output(self) -> PatchedOutput | None:
@@ -191,6 +203,24 @@ class FixView:
         return [o for o in chosen.outputs if o.heldout]
 
 
+def choices_of(records: Iterable[FixRecord]) -> tuple[Choice, ...]:
+    """The patch that each version of a fix chose, newest first.
+
+    Args:
+        records: The versions of one fix.
+
+    Returns:
+        One choice for each version that chose a setting with a patch.
+
+    Examples:
+        >>> choices_of([FixRecord.model_construct(chosen=None)])
+        ()
+    """
+    found = [Choice(r.written, r.chosen.setting, r.chosen.patch_id) for r in records
+             if r.chosen is not None and r.chosen.patch_id is not None]  # fmt: skip
+    return tuple(sorted(found, key=lambda c: c.written, reverse=True))
+
+
 def load_fixes(wiki_dir: Path) -> list[FixView]:
     """The newest version of each fix, newest first; none without ``wiki/fixes/``.
 
@@ -221,50 +251,14 @@ def load_fixes(wiki_dir: Path) -> list[FixView]:
             print(f"warning: skipping an invalid fix record: {path}", file=sys.stderr)
             continue
         folders.setdefault(path.parent, []).append((path, record))
-    signers = _signers(wiki_dir.parent / ".github" / "allowed_signers")
+    signers = signers_of(wiki_dir.parent / ".github" / "allowed_signers")
     views = []
     for pairs in folders.values():
         path, newest = max(pairs, key=lambda pair: pair[1].written)
         source = path.relative_to(wiki_dir.parent).as_posix()
-        views.append(FixView(scrub(newest), source, len(pairs), signature_of(path, signers)))
+        views.append(FixView(scrub(newest), source, len(pairs), signature_of(path, signers),
+                             choices_of(record for _, record in pairs)))  # fmt: skip
     return sorted(views, key=lambda v: v.record.written, reverse=True)
-
-
-def _signers(path: Path) -> str:
-    """The text of the allowed-signers file at ``path``, or "" when there is none.
-
-    Args:
-        path: The allowed-signers file next to the wiki.
-
-    Examples:
-        >>> _signers(Path("no-such-file"))
-        ''
-    """
-    return path.read_text(encoding="utf-8") if path.exists() else ""
-
-
-def signature_of(path: Path, signers: str) -> str:
-    """What the fix page says about the signature of the record at ``path`` (#13618).
-
-    Args:
-        path: The fix record's file.
-        signers: The text of the allowed-signers file.
-
-    Returns:
-        ``"Signed by <principal>"``, ``"Unsigned"`` with no ``.sig`` file, or ``"Signature
-        not trusted"`` when the signature doesn't verify now.
-
-    Examples:
-        >>> signature_of(Path("no-such-record.json"), "")
-        'Unsigned'
-    """
-    from openinterpretability.signing import SignatureError, verify_record
-
-    try:
-        signer = verify_record(path, signers)
-    except SignatureError:
-        return "Signature not trusted"
-    return f"Signed by {signer}" if signer else "Unsigned"
 
 
 # The frontier figure's size and margins, in viewBox units.

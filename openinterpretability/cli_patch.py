@@ -140,6 +140,55 @@ def seal_command(draft: Path, evidence, verdict, wiki_dir) -> None:
     click.echo(f"{sealed.id} → {path}")
 
 
+@patch_group.command(name="units")
+@click.argument("refs", nargs=-1)
+@model_option
+@wiki_dir_option()
+def units_command(refs: tuple[str, ...], model_name: str, wiki_dir: Path) -> None:
+    """Write which heads and neurons each patch in REFS changes, for the site (#15079).
+
+    With no REFS, do it for each patch of the model that has no summary. Sealing a patch
+    does this already. Use this command for a patch that was sealed where its tensors or the
+    model's config.json were missing. It downloads both.
+
+    \f
+    Args:
+        refs: Patch ids or unique prefixes.
+        model_name: The base model of the patches.
+        wiki_dir: Root wiki directory containing stored patches.
+
+    Raises:
+        click.ClickException: A patch is not found, or its units can't be found.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["3f2a", "--model", "m", "--wiki-dir", str(getfixture("tmp_path"))]
+        >>> CliRunner().invoke(units_command, args).output.strip()
+        "Error: no single patch '3f2a' in ..."
+    """
+    from openinterpretability.core.patch_units import units_path
+    from openinterpretability.patches.schema import PatchError
+    from openinterpretability.patches.store import PatchStore, model_slug
+    from openinterpretability.patches.units import write_units
+
+    store = PatchStore(wiki_dir, f"{model_name}@any")
+    slug = model_slug(store.base)
+    stored = sorted(p.stem for p in store.folder.glob("*.json"))
+    # A summary that exists stays as it is: its patch never changes.
+    missing = [i for i in stored if not units_path(wiki_dir, slug, i).exists()]
+    for ref in refs or missing:
+        try:
+            patch = store.get(ref)
+        except PatchError as error:
+            raise click.ClickException(str(error)) from error
+        path = write_units(wiki_dir, slug, patch, store.get, download=True)
+        if path is None:
+            raise click.ClickException(
+                f"can't read the config of {model_name} or a tensor of {patch.id[:12]}"
+            )
+        click.echo(f"{patch.id[:12]} → {path}")
+
+
 @patch_group.command(name="check")
 @click.argument("ref")
 @model_option
@@ -153,6 +202,9 @@ def seal_command(draft: Path, evidence, verdict, wiki_dir) -> None:
 def check_command(ref, model_name, corpus, texts, strength, wiki_dir, device, dtype) -> None:
     """The zero-start check: REF at --strength must keep the base model's logits.
 
+    It also fails on a weight edit with the wrong shape or a value that is not finite. It
+    prints the rank of each weight edit, and its norm relative to the weights that it edits.
+
     \f
     Args:
         ref: Patch id, prefix, or draft file path to check.
@@ -165,26 +217,32 @@ def check_command(ref, model_name, corpus, texts, strength, wiki_dir, device, dt
         dtype: Floating-point dtype name for loading the model.
 
     Raises:
-        click.ClickException: The patch moves the base model's logits.
+        click.ClickException: The patch moves the base model's logits, or it can't be applied.
     """
     import torch
 
     from openinterpretability.evidence import read_corpus
     from openinterpretability.patches.apply import ZeroStartError, zero_start_check
     from openinterpretability.patches.history import replay
+    from openinterpretability.patches.schema import PatchError
     from openinterpretability.patches.session import resolve
+    from openinterpretability.patches.sizes import weight_sizes
 
-    target = resolve(ref, wiki_dir, model_name)
-    runner = _load_runner(model_name, device, dtype)
-    sample = read_corpus(corpus)[0][:texts]
     worst = 0.0
-    for text in sample:
-        ids = torch.tensor([runner.tokenizer.encode(text)[:128]], device=runner.device)
+    try:
+        target = resolve(ref, wiki_dir, model_name)
+        runner = _load_runner(model_name, device, dtype)
+        sample = read_corpus(corpus)[0][:texts]
         ops = replay(target.patch.id, target.lookup)
-        try:
+        # The sizes come first: a bad edit then fails even when the corpus sample is empty.
+        for op_ref, name, rank, norm in weight_sizes(runner.model, ops):
+            op_id = op_ref.split(":")[-1]
+            click.echo(f"{op_id} on {name}: rank {rank}, relative Frobenius norm {norm:.3g}")
+        for text in sample:
+            ids = torch.tensor([runner.tokenizer.encode(text)[:128]], device=runner.device)
             worst = max(worst, zero_start_check(runner.model, ops, ids, strength))
-        except ZeroStartError as error:
-            raise click.ClickException(str(error)) from error
+    except (PatchError, ZeroStartError) as error:
+        raise click.ClickException(str(error)) from error
     click.echo(f"zero-start check passed on {len(sample)} texts: largest |Δ logit| {worst:.3g}")
 
 

@@ -112,37 +112,6 @@ def standardised(rows: list[dict]) -> list[dict]:
     ]
 
 
-def kappa(row: dict) -> dict:
-    """Cohen's kappa for VERIFIED or not, between a hypothesis's first and later readings.
-
-    Args:
-        row: One ``replications`` row, with its ``transitions`` counts.
-
-    Returns:
-        A ``replication_kappa`` row for the same arm.
-
-    Examples:
-        >>> kappa({"arm": "all", "transitions": {"VERIFIED->VERIFIED": 5,
-        ...        "REJECTED->REJECTED": 5}})["kappa"]
-        1.0
-        >>> kappa({"arm": "all", "transitions": {"VERIFIED->VERIFIED": 1,
-        ...        "VERIFIED->REJECTED": 1, "REJECTED->VERIFIED": 1,
-        ...        "REJECTED->REJECTED": 1}})["kappa"]
-        0.0
-    """
-    cells = defaultdict(int)
-    for pair, count in row["transitions"].items():
-        first, later = pair.split("->")
-        cells[first == "VERIFIED", later == "VERIFIED"] += count
-    n = sum(cells.values())
-    observed = (cells[True, True] + cells[False, False]) / n
-    first_v = (cells[True, True] + cells[True, False]) / n
-    later_v = (cells[True, True] + cells[False, True]) / n
-    chance = first_v * later_v + (1 - first_v) * (1 - later_v)
-    value = (observed - chance) / (1 - chance) if chance < 1 else 1.0
-    return {"table": "replication_kappa", "arm": row["arm"], "kappa": round(value, 3)}
-
-
 def results(rows: list[dict]) -> list[dict]:
     """The paper's rows: the kept registry rows, then the derived rows.
 
@@ -160,8 +129,7 @@ def results(rows: list[dict]) -> list[dict]:
     kept = [r for r in rows if r["table"] in KEPT]
     stops = [r for r in rows if r["table"] == "scan_stops"]
     proposers = [r for r in rows if r["table"] == "proposer"]
-    kappas = [kappa(r) for r in rows if r["table"] == "replications" and r["pairs"]]
-    return kept + draw_adjusted(stops) + standardised(proposers) + kappas
+    return kept + draw_adjusted(stops) + standardised(proposers)
 
 
 @click.command()

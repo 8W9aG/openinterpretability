@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_patch_macros.html" import patch_rows %}
+{# The Patches index (#15079, builder/patch_pages.py): each sealed patch, by base model. Expects `patches`. #}
+
+{% block title %}Patches · {{ site_title }}{% endblock %}
+
+{% block content %}
+<nav class="mb-4 text-xs text-slate-500"><a class="underline" href="{{ root }}index.html">Registry</a> / Patches</nav>
+<h1 class="text-2xl font-semibold">Patches</h1>
+<p class="mt-2 text-sm text-slate-600 dark:text-slate-400">A patch is a signed record of a change to a model: what it adds, edits or removes, and where. It builds on the base model or on other patches. A <a class="underline" href="{{ root }}fixes/index.html">fix</a> tries many patches for one family of failures, and chooses one.</p>
+{% for model_name, views in patches.by_model().items() %}
+<h2 class="mb-2 mt-8 text-lg font-semibold"><span class="font-mono">{{ model_name }}</span></h2>
+{{ patch_rows(views, patches, root) }}
+{% endfor %}
+{% endblock %}

@@ -45,6 +45,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openinterpretability.capability_checks import check_capability
 from openinterpretability.checks_helpers import (
     _check_draws as _check_draws,
 )
@@ -86,6 +87,7 @@ from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.errata_checks import check_errata
 from openinterpretability.fix_checks import check_fixes
+from openinterpretability.patch_unit_checks import check_patch_units
 from openinterpretability.priorities import check_priorities
 from openinterpretability.signing import (
     ALLOWED_SIGNERS,
@@ -206,6 +208,8 @@ def check_registry(
     check_answers(wiki_dir, report, scope)
     check_explanations(wiki_dir, report, scope)
     check_fixes(wiki_dir, report, scope)
+    check_patch_units(wiki_dir, report, scope)
+    check_capability(wiki_dir, report, scope)
     check_errata(wiki_dir, report, base_ref, changes, allowed_signers)
     check_takedowns(wiki_dir, report, base_ref, changes, allowed_signers)
     if base_ref:

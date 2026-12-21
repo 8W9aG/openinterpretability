@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 463" width="760" height="463" role="img">
+<title>Two panels of marks, one mark for each seed. The keep share after one stage. base SST-2: 0.825, 0.819, 0.828; base no template: 0.689, 0.726, 0.644; base plain text: 0.797, 0.788, 0.799; instruct SST-2: 0.822, 0.777, 0.799; instruct plain text: 0.768.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}</style>
+<rect class="bg" width="760" height="463" rx="10"/>
+<text x="20.0" y="30.0" class="title">Plain text costs at least as many explanations as a narrow task,</text>
+<text x="20.0" y="53.0" class="title">and the same task without its template costs far more</text>
+<text x="20.0" y="73.0" class="sub">The share of the explanations that keep after one stage of 500 steps. Each mark is one</text>
+<text x="20.0" y="91.0" class="sub">seed, and the line is their mean. Dashed: the instruct model before any stage.</text>
+<path class="grid" d="M60.0 365.0L365.0 365.0"/>
+<text x="53.0" y="369.0" class="small" text-anchor="end">0.60</text>
+<path class="grid" d="M60.0 321.0L365.0 321.0"/>
+<text x="53.0" y="325.0" class="small" text-anchor="end">0.65</text>
+<path class="grid" d="M60.0 277.0L365.0 277.0"/>
+<text x="53.0" y="281.0" class="small" text-anchor="end">0.70</text>
+<path class="grid" d="M60.0 233.0L365.0 233.0"/>
+<text x="53.0" y="237.0" class="small" text-anchor="end">0.75</text>
+<path class="grid" d="M60.0 189.0L365.0 189.0"/>
+<text x="53.0" y="193.0" class="small" text-anchor="end">0.80</text>
+<path class="grid" d="M60.0 145.0L365.0 145.0"/>
+<text x="53.0" y="149.0" class="small" text-anchor="end">0.85</text>
+<text x="60.0" y="137.0" class="head">Qwen2.5-0.5B (base)</text>
+<path class="line sneutral dash" d="M60.0 164.6L365.0 164.6"/>
+<path class="line sc1" d="M93.8 168.0L127.8 168.0"/>
+<circle class="fc1 ring" cx="99.8" cy="167.1" r="4.5"/>
+<circle class="fc1 ring" cx="110.8" cy="172.1" r="4.5"/>
+<circle class="fc1 ring" cx="121.8" cy="164.6" r="4.5"/>
+<text x="110.8" y="380.0" class="small" text-anchor="middle">SST-2</text>
+<path class="line sc1" d="M195.5 288.9L229.5 288.9"/>
+<circle class="fc1 ring" cx="201.5" cy="286.4" r="4.5"/>
+<circle class="fc1 ring" cx="212.5" cy="254.1" r="4.5"/>
+<circle class="fc1 ring" cx="223.5" cy="326.2" r="4.5"/>
+<text x="212.5" y="380.0" class="small" text-anchor="middle">no template</text>
+<path class="line sc1" d="M297.2 193.6L331.2 193.6"/>
+<circle class="fc1 ring" cx="303.2" cy="192.0" r="4.5"/>
+<circle class="fc1 ring" cx="314.2" cy="199.4" r="4.5"/>
+<circle class="fc1 ring" cx="325.2" cy="189.5" r="4.5"/>
+<text x="314.2" y="380.0" class="small" text-anchor="middle">plain text</text>
+<path class="grid" d="M425.0 365.0L730.0 365.0"/>
+<text x="418.0" y="369.0" class="small" text-anchor="end">0.60</text>
+<path class="grid" d="M425.0 321.0L730.0 321.0"/>
+<text x="418.0" y="325.0" class="small" text-anchor="end">0.65</text>
+<path class="grid" d="M425.0 277.0L730.0 277.0"/>
+<text x="418.0" y="281.0" class="small" text-anchor="end">0.70</text>
+<path class="grid" d="M425.0 233.0L730.0 233.0"/>
+<text x="418.0" y="237.0" class="small" text-anchor="end">0.75</text>
+<path class="grid" d="M425.0 189.0L730.0 189.0"/>
+<text x="418.0" y="193.0" class="small" text-anchor="end">0.80</text>
+<path class="grid" d="M425.0 145.0L730.0 145.0"/>
+<text x="418.0" y="149.0" class="small" text-anchor="end">0.85</text>
+<text x="425.0" y="137.0" class="head">Qwen2.5-0.5B-Instruct</text>
+<path class="line sneutral dash" d="M425.0 164.6L730.0 164.6"/>
+<path class="line sc2" d="M458.8 189.5L492.8 189.5"/>
+<path class="fc2 ring" d="M464.8 164.2L470.2 173.9L459.4 173.9Z"/>
+<path class="fc2 ring" d="M475.8 204.0L481.2 213.7L470.4 213.7Z"/>
+<path class="fc2 ring" d="M486.8 184.1L492.2 193.8L481.4 193.8Z"/>
+<text x="475.8" y="380.0" class="small" text-anchor="middle">SST-2</text>
+<path class="line sc2" d="M560.5 216.8L594.5 216.8"/>
+<path class="fc2 ring" d="M577.5 211.4L582.9 221.2L572.1 221.2Z"/>
+<text x="577.5" y="380.0" class="small" text-anchor="middle">plain text</text>
+<circle class="fc1" cx="25.0" cy="411.0" r="5"/>
+<text x="35.0" y="415.0">Qwen2.5-0.5B (base)</text>
+<path class="fc2" d="M176.6 405.0L182.6 415.8L170.6 415.8Z"/>
+<text x="186.6" y="415.0">Qwen2.5-0.5B-Instruct</text>
+</svg>

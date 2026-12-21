@@ -17,6 +17,7 @@ from pathlib import Path
 import click
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cohen_kappa import cohen_kappa  # noqa: E402
 from push_judge_scores import (  # noqa: E402  (a script beside this one)
     BEHAVIOURS,
     MATCH_AT,
@@ -192,25 +193,6 @@ def second_sample(rows: Sequence[dict], first: Mapping[str, dict], seed: int) ->
     chosen = set(sample)
     flagged = [u for u in contradicted(rows, first) if u not in chosen]
     return sorted(sample), flagged
-
-
-def cohen_kappa(a: Sequence[bool], b: Sequence[bool]) -> float | None:
-    """Return Cohen's kappa between two raters' yes-or-no calls on the same items.
-
-    Args:
-        a: The first rater's calls.
-        b: The second rater's calls, in the same order.
-
-    Returns:
-        Kappa, or ``None`` when the chance agreement is 1 and kappa has no value.
-    """
-    n = len(a)
-    observed = sum(x == y for x, y in zip(a, b, strict=True)) / n
-    pa, pb = sum(a) / n, sum(b) / n
-    chance = pa * pb + (1 - pa) * (1 - pb)
-    if chance == 1:
-        return None
-    return (observed - chance) / (1 - chance)
 
 
 def compare(rows: Sequence[dict], first: Mapping[str, dict]) -> list[dict]:

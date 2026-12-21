@@ -428,3 +428,5 @@ openinterpretability/builder/wiki.py::write_stop_page  needs a whole draw; tests
 openinterpretability/builder/wiki.py::stop_page_text  needs a whole stop; write_stop_page calls it in tests/test_builder_wiki_exact.py
 openinterpretability/builder/wiki.py::stop_page  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
 openinterpretability/builder/wiki.py::stop_label  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
+openinterpretability/planner_steered.py::entry_features  reads and writes a layer-cache entry on disk; tests/test_planner_steered.py builds one
+openinterpretability/planner_steered.py::steered_draw  reads pyproject.toml, the weights and the layer cache; tests/test_planner_steered.py builds all three

@@ -141,3 +141,9 @@ The labels are in `labels/`: `labels-*.json` for the first raters and `second-la
 ### B. Who did the work
 
 A model, Claude Opus 5.5 in Claude Code, wrote the plan, the code, the analysis and the text. Ten subagents of the same model gave the labels. The registry's agents wrote and reviewed the 826 explanations.
+
+## Addenda
+
+### 2026-12-20
+
+The paper gives its two kappas with no interval. Cohen (1960) gives a standard error with kappa, and the largest kappa that the raters' label shares allow (#7412). On the three labels, kappa is 0.77 with a 95% interval of 0.68 to 0.86, and the largest possible kappa is 0.90. On token-set against the rest, kappa is 0.88 (0.79 to 0.98), and the largest is 0.92. So the second rater's agreement is well above chance on both, and the conclusions stand. `scripts/cohen_kappa.py` computes the intervals from the files in `labels/`. `results.jsonl` keeps the kappas as published, and a new run of `token_set_ceiling.py` also writes the intervals.

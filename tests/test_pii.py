@@ -219,24 +219,24 @@ def test_the_built_site_holds_no_personal_data_but_the_record_file_does(tmp_path
 
 
 def test_the_evidence_numbers_come_from_the_true_probe_text(tmp_path, record, monkeypatch):
-    from openinterpretability.builder import compiler
+    from openinterpretability.builder import compiler, registry_apart
 
     seen = []
     real = compiler.build_tree
 
-    def spy(records, errata=(), users=None, claims=None):
+    def spy(records, errata=(), users=None, claims=None, facts=None):
         seen.extend(records)
-        return real(records, errata, users, claims)
+        return real(records, errata, users, claims, facts)
 
     explanations = []
-    real_stats = compiler.registry_stats
+    real_stats = registry_apart.registry_stats
 
     def stats_spy(parquet, draws=()):
         explanations.extend(parquet["explanation"].to_pylist())  # a table, not a file (#14151)
         return real_stats(parquet, draws)
 
     monkeypatch.setattr(compiler, "build_tree", spy)
-    monkeypatch.setattr(compiler, "registry_stats", stats_spy)
+    monkeypatch.setattr(registry_apart, "registry_stats", stats_spy)
     compile_site([_planted(record)], tmp_path / "site")
     assert EMAIL in seen[0].model_dump_json()
     assert EMAIL in explanations[0]

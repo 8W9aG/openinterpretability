@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import chart %}
-{% from "_macros.html" import breadcrumb, map_fill, status_grid, status_badge, evidence_badge, self_review_badge, pole_mark, pending_table, explanation_rows, fix_rows %}
+{% from "_patch_macros.html" import patch_rows %}
+{% from "_macros.html" import breadcrumb, map_fill, status_grid, status_badge, evidence_badge, self_review_badge, pole_mark, pending_table, explanation_rows, fix_rows, score_rows %}
 {% from "_site_macros.html" import fold, read_more %}
 
 {% block title %}{{ model.name }} · {{ site_title }}{% endblock %}
@@ -138,6 +139,24 @@
   <h2 class="mb-1 text-lg font-semibold">Fixes</h2>
   <p class="mb-3 text-sm text-slate-600 dark:text-slate-400">Patches that repair one family of this model's failures, each with how far it generalises and how much it changes the model. <a class="underline" href="{{ root }}fixes/index.html">Every model's fixes</a>.</p>
   {{ fix_rows(own_fixes, root) }}
+</section>
+{% endif %}
+{% set own_patches = patches.by_model().get(model.name, []) if patches is defined else [] %}
+{% if own_patches %}
+<section class="mt-10" id="patches">
+  <h2 class="mb-1 text-lg font-semibold">Patches</h2>
+  <p class="mb-3 text-sm text-slate-600 dark:text-slate-400">Each signed change to this model, with a diagram of what it adds, edits or removes. <a class="underline" href="{{ root }}patches/index.html">Every model's patches</a>.</p>
+  {{ patch_rows(own_patches, patches, root) }}
+</section>
+{% endif %}
+{% if capability is defined %}
+<section class="mt-10" id="benchmarks">
+  <h2 class="mb-1 text-lg font-semibold">Benchmarks</h2>
+  <p class="mb-3 text-sm text-slate-600 dark:text-slate-400">How well this model does a public task, with and without each of its fixes. These scores are about the model, not about its explanations.</p>
+  {% for b in capability.benchmarks %}
+  <h3 class="mb-2 mt-4 text-base font-semibold"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}benchmarks/{{ b.name }}.html">{{ b.title }}</a></h3>
+  {{ score_rows(capability.rows(b, [model.name]), capability, root, repo_url, {}) }}
+  {% endfor %}
 </section>
 {% endif %}
 

@@ -59,6 +59,8 @@ OPENINTERPRETABILITY = ("uv", "run", "open-interpretability")
 AGENT_ONLY_KINDS = ("circuit",)  # draws whose steps need an agent to write a file
 NO_PRIORITY = "no priority unit was free for an hour; the list may be done (#10581)"
 AGENT_ONLY_REDRAWS = 5  # draws before the loop gives up on finding one it can run
+NO_PR = "no pull requests found"  # gh's error when GitHub shows no PR for the branch
+PR_WAITS = (1, 2, 4, 8, 16)  # seconds between the reads of a new PR's URL (#15044)
 
 
 def run_command(command: str) -> None:
@@ -130,10 +132,22 @@ def draw(options: Options, plan_next, claims, lock=None):
 def pr_url() -> str:
     """The URL of the pull request for the branch that is checked out.
 
+    GitHub can take a moment to show a new PR by its branch, so ``gh pr view`` can fail just
+    after ``gh pr create``. This reads again after each of :data:`PR_WAITS` (#15044). The
+    error goes up to the caller after the last wait, and at once when it is another failure.
+
     Returns:
         The URL.
     """
-    return sh(["gh", "pr", "view", "--json", "url", "-q", ".url"])
+    view = ["gh", "pr", "view", "--json", "url", "-q", ".url"]
+    for seconds in PR_WAITS:
+        try:
+            return sh(view)
+        except LoopError as exc:
+            if NO_PR not in str(exc):
+                raise
+        time.sleep(seconds)
+    return sh(view)
 
 
 def new_files(prefix: Path) -> list[Path]:

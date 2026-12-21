@@ -42,6 +42,7 @@ import figures_random_change_keep
 import figures_rome_keep
 import figures_rome_sequence
 import figures_route_keep
+import figures_sequential_seeds
 import figures_sequential_tuning
 import figures_size_specificity
 import figures_spd_input
@@ -208,7 +209,10 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
         "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),
         "verdict-reliability": figures_verdict_reliability.build(_rows("verdict-reliability")),
-        "sequential-tuning": figures_sequential_tuning.build(_rows("sequential-tuning")),
+        "sequential-tuning": {
+            **figures_sequential_tuning.build(_rows("sequential-tuning")),
+            **figures_sequential_seeds.build(_rows("sequential-tuning", "seeds.jsonl")),
+        },
         "why-neurons-rest": {
             "surface.svg": figures_depth.surface(resting, dip),
             **figures_why_rest.build(resting, dip),

@@ -21,7 +21,8 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from openinterpretability.patches.apply import _Context, _delta
+from openinterpretability.patches.apply import _Context
+from openinterpretability.patches.deltas import weight_delta
 from openinterpretability.patches.history import replay
 from openinterpretability.patches.schema import ENCODING, OP_TYPES, Op, PatchError
 from openinterpretability.patches.session import Target, patched, resolve
@@ -71,7 +72,8 @@ def bake(model: nn.Module, ops: Sequence[tuple[str, Op]], root: Path | None = No
         root: Optional tensor store directory for loading blob references.
 
     Raises:
-        PatchError: an op is not an ungated weight op, or its target parameter does not exist.
+        PatchError: an op is not an ungated weight op, its target parameter does not exist, or
+            its tensors have the wrong shape or values that are not finite.
 
     Examples:
         >>> import torch
@@ -95,7 +97,7 @@ def bake(model: nn.Module, ops: Sequence[tuple[str, Op]], root: Path | None = No
         if getattr(module, which, None) is None:
             raise PatchError(f"{ref} edits {target}, which this model does not have")
         scale = float(op.params.get("scale", 1.0))
-        deltas.append((module, which, scale * _delta(ctx, op, target)))
+        deltas.append((module, which, scale * weight_delta(ctx, op, target)))
     for module, which, delta in deltas:
         param = getattr(module, which)
         if type(module).__name__ == "Conv1D" and which == "weight":  # GPT-2 stores [in, out]

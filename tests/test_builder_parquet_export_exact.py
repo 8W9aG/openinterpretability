@@ -370,6 +370,7 @@ def test_experiment_row_and_standing_columns_populate_every_optional_section(rec
         ),
         reuses="prior-1",
         record=fake_rec,
+        tests=None,  # the record holds its probe results
     )
     sources = {"abc": NS(dataset="ds-inferred", revision="r1", license="mit")}
     row = pe.experiment_row(exp, sources)
@@ -388,6 +389,9 @@ def test_experiment_row_and_standing_columns_populate_every_optional_section(rec
     assert row["conclusiveness"] == 0.99
     assert row["evidence_direction"] == "verified"
     assert row["reuses_probes_of"] == "prior-1"
+    counted = pe.experiment_row(NS(**{**vars(exp), "tests": (9, 4)}), sources)  # slim (#4805)
+    assert (counted["tests_total"], counted["tests_passed"]) == (9, 4)
+    assert (row["tests_total"], row["tests_passed"]) != (9, 4)
     assert row["supersedes"] == "old-id"
     assert row["sister_of"] == "sis-ref"
     assert row["balanced_accuracy"] == 0.91

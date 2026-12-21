@@ -203,6 +203,31 @@ class SlimDiskCache:
         keep,
         rows: dict[str, Row],
     ) -> AuditRecord:
+        """Load one record (:meth:`_read`), then let a build's archive trim what it holds.
+
+        Args:
+            path: Experiment JSON path.
+            stamp: Current ``(mtime_ns, size, ino)`` of ``path``, or None.
+            keep: The ``keep`` callback passed to ``load_archive_paths``.
+            rows: Preloaded rows from :meth:`preload`.
+
+        Returns:
+            The loaded (and optionally slimmed) :class:`AuditRecord`.
+        """
+        from openinterpretability.builder.build_archive import BuildArchive
+
+        held = self._read(path, stamp, keep, rows)
+        if isinstance(keep, BuildArchive):
+            keep.settle(held)  # after the cache kept it: another build has other units (#4805)
+        return held
+
+    def _read(
+        self,
+        path: Path,
+        stamp: Stamp | None,
+        keep,
+        rows: dict[str, Row],
+    ) -> AuditRecord:
         """Load one record from the slim cache if valid, else parse ``path`` and cache it.
 
         Args:

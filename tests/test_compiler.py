@@ -1785,6 +1785,43 @@ def test_a_build_from_slim_records_writes_the_same_site(tmp_path, records):
     assert a.keys() == b.keys() and all(a[k] == b[k] for k in a)
 
 
+def test_a_build_without_slim_probes_writes_the_same_site(tmp_path, records):
+    """Slim records lose their probe results as they load, and no file changes (#4805).
+
+    The archive keeps what the build reads from them: each record's significance, its probe
+    set and its test counts (``probe_facts.py``).
+    """
+    import pyarrow.parquet as pq
+
+    from openinterpretability.builder.build_archive import BuildArchive, archived_units
+    from openinterpretability.builder.wiki import archive_path, load_archive_paths
+
+    wiki = tmp_path / "wiki"
+    for rec in records:
+        path = archive_path(wiki, rec)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(rec.model_dump_json())
+    full = [r for _, r in load_archive_paths(wiki)]
+    archive = BuildArchive([], archived_units(wiki))
+    slim = [r for _, r in load_archive_paths(wiki, keep=archive)]
+    assert len(archive.facts) == len(records)
+    assert all(r.verdict.adversarial_test_results == [] for r in slim)
+    held = list(slim)
+    compile_site(full, tmp_path / "a")
+    report = compile_site(slim, tmp_path / "b", archive=archive)
+    assert report.experiments_published == len(records)
+    a = {p.relative_to(tmp_path / "a"): p.read_bytes() for p in (tmp_path / "a").rglob("*")
+         if p.is_file()}  # fmt: skip
+    b = {p.relative_to(tmp_path / "b"): p.read_bytes() for p in (tmp_path / "b").rglob("*")
+         if p.is_file()}  # fmt: skip
+    assert a.keys() == b.keys() and all(a[k] == b[k] for k in a)
+    measured = sorted(sum(t.measured for t in r.verdict.adversarial_test_results) for r in records)
+    assert any(measured)
+    table = pq.read_table(tmp_path / "b" / "data" / "registry.parquet")
+    assert sorted(table.column("tests_total").to_pylist()) == measured
+    assert all(r.verdict.adversarial_test_results == [] for r in held)
+
+
 @pytest.mark.parametrize("copies", [1, 3])
 def test_a_build_holds_only_a_batch_or_a_unit_in_full(tmp_path, records, monkeypatch, copies):
     """The records held in full at once don't grow with the archive (#4652).

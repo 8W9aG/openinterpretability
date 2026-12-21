@@ -62,7 +62,7 @@ class PatchStore:
     """
 
     def __init__(self, wiki_dir: Path | str, base: str):
-        self.base = base
+        self.base, self.wiki_dir = base, Path(wiki_dir)
         self.folder = patches_dir(wiki_dir) / model_slug(base)
 
     def path(self, patch_id: str) -> Path:
@@ -83,6 +83,9 @@ class PatchStore:
     def write(self, patch: Patch, sign: bool = True) -> Path:
         """Write a sealed patch once, and sign it when this machine holds a trusted key.
 
+        It also writes the summary of the units that the patch changes
+        (:mod:`openinterpretability.core.patch_units`), when the tensors are here.
+
         Args:
             patch: Sealed patch record whose parents already exist in this store.
             sign: Whether to sign the written record with ``auto_sign``.
@@ -100,6 +103,7 @@ class PatchStore:
             ...     PatchStore(d, "m@r").write(p, sign=False).name == f"{p.id}.json"
             True
         """
+        from openinterpretability.patches.units import write_units
         from openinterpretability.signing import auto_sign
 
         patch.check_id()
@@ -120,6 +124,9 @@ class PatchStore:
             # Silent: `patch seal` prints the patch id alone, and scripts read it. A missing
             # key is reported once by `fix record`, for the fix record (#13618).
             auto_sign(path)
+        # The heads and neurons that it changes, for the site (#15079). `open-interpretability
+        # check` reports a patch with no summary.
+        write_units(self.wiki_dir, model_slug(self.base), patch, self.get)
         return path
 
     def get(self, patch_id: str) -> Patch:

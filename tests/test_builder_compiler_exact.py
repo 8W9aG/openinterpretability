@@ -124,6 +124,8 @@ def test_environment_and_owned_paths() -> None:
         "pagefind",
         "schema",
         "fixes",
+        "benchmarks",
+        "patches",
     )
     assert compiler.OUTCOMES == {
         (True, False): "missed",
@@ -457,9 +459,7 @@ def test_pole_scans_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     }
 
 
-def test_site_context_true_text_stats_agents_and_index(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_site_context_agents_and_index(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     t1 = datetime(2026, 6, 1, 10, 0, tzinfo=UTC)
     t2 = datetime(2026, 6, 2, 10, 0, tzinfo=UTC)
     e1 = NS(record=NS(verdict=NS(timestamp=t1)))
@@ -481,21 +481,6 @@ def test_site_context_true_text_stats_agents_and_index(
     assert ctx_full["corpus_sources"] == {"a": 1}
     assert ctx_full["pending"] == ["p1"]
     assert ctx_full["updated_at"] == t2
-
-    # _true_text_stats
-    seen_table = {}
-
-    def fake_table(exps, sources, **kwargs):
-        seen_table["args"] = (exps, sources, kwargs)
-        return "table"
-
-    monkeypatch.setattr(compiler, "records_to_table", fake_table)
-    monkeypatch.setattr(compiler, "registry_stats", lambda pq, draws: {"pq": pq, "draws": draws})
-    monkeypatch.setattr(compiler, "scrub", lambda data: {"scrubbed": data})
-    stats = compiler._true_text_stats(["e"], ["d"], {"s": 1})
-    # The held (slim) records, no record_json, no full load (#14151).
-    assert seen_table["args"] == (["e"], {"s": 1}, {"with_json": False, "full": False})
-    assert stats == {"scrubbed": {"pq": "table", "draws": ["d"]}}
 
     # _render_agents
     calls: list[tuple] = []
@@ -620,12 +605,16 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         compiler, "stopped_unit", lambda m, s: (seen_stopped.append((m, s)), stopped_u)[1]
     )
 
+    batches: list[list[str]] = []
+
     def run_in_parallel(r, fn, items):
         assert r is render
+        batches.append([unit.href for _, unit in items])
         for a, b in items:
             fn(a, b)
 
     monkeypatch.setattr(compiler, "render_in_parallel", run_in_parallel)
+    monkeypatch.setattr(compiler, "UNITS_PER_FORK", 2)  # new workers after 2 units (#4805)
 
     studied = {"n1.html", "s0.html", "n9.html"}
     compiler._render_model(
@@ -701,6 +690,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         ("enter", []),
         ("exit", []),
     ]
+    assert batches == [["n1.html", "s0.html"], ["n9.html"]]
 
     # Defaults for alignment, sisters, stops
     rendered.clear()
@@ -725,8 +715,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "build_tree",
-        lambda recs, errata, users, claims: (
-            log.append(("tree", recs, errata, users, claims)),
+        lambda recs, errata, users, claims, facts: (
+            log.append(("tree", recs, errata, users, claims, facts)),
             [m1],
         )[1],
     )
@@ -742,20 +732,12 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         lambda recs, exps, paths: log.append(("hand_over", recs, exps, paths)),
     )
 
-    def fake_in_bg(fn, jobs):
+    def fake_stats_apart(exps, draws, sources, jobs):
         log.append(("bg", jobs))
-        res = fn()
-        return lambda: res
+        log.append(("true_stats", exps, draws, sources))
+        return lambda: {"totals": {"n": 1}}
 
-    monkeypatch.setattr(compiler, "in_background", fake_in_bg)
-    monkeypatch.setattr(
-        compiler,
-        "_true_text_stats",
-        lambda exps, draws, sources: (
-            log.append(("true_stats", exps, draws, sources)),
-            {"totals": {"n": 1}},
-        )[1],
-    )
+    monkeypatch.setattr(compiler, "stats_apart", fake_stats_apart)
     monkeypatch.setattr(compiler, "scrub_experiments", lambda exps: log.append(("scrub", exps)))
     monkeypatch.setattr(compiler.RowCache, "open", classmethod(lambda cls: "row cache"))
 
@@ -811,6 +793,19 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         lambda r, st, expl, fixes: (log.append(("stats_pages", r, st, expl, fixes)), st)[1],
     )
     monkeypatch.setattr(compiler, "fix_by_model", lambda fixes: {"by_model": fixes})
+    monkeypatch.setattr(compiler, "CapabilityView", lambda scores, fixes: ("view", scores, fixes))
+    monkeypatch.setattr(
+        compiler,
+        "render_benchmarks",
+        lambda r, view, pages: log.append(("benchmarks", r, view, pages)),
+    )
+    monkeypatch.setattr(compiler, "layers_of", lambda facts: {"layers": facts})
+    monkeypatch.setattr(compiler, "PatchSet", lambda *parts: ("patch set", *parts))
+    monkeypatch.setattr(
+        compiler,
+        "render_patches",
+        lambda r, patches, pages: log.append(("patch_pages", r, patches, pages)),
+    )
     monkeypatch.setattr(compiler.sister_lib, "sister_tests", lambda exps: {"st": exps})
     monkeypatch.setattr(
         compiler,
@@ -831,7 +826,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         "render_models",
         lambda r, models, facts, fn, all_stops: (
             log.append(("render_models", r, models, facts, fn, all_stops)),
-            [{"name": "row"}],
+            [{"name": "row", "href": "m.html"}, {"name": "no page", "href": None}],
         )[1],
     )
     monkeypatch.setattr(
@@ -867,7 +862,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(compiler.P_USEFUL, "save", lambda: log.append(("save_p_useful",)))
 
     out_dir = tmp_path / "nested" / "dist"
-    archive = NS(claims={"c": 1}, paths={"p": 2})
+    archive = NS(claims={"c": 1}, paths={"p": 2}, facts={"f": 3})
+    patch_set = ("patch set", ["pa1"], ["fx1"], {"n1.html", "s1.html"}, {"layers": {"mf": 1}})
     report = compiler.compile_site(
         ["rec1", "rec2"],  # type: ignore[arg-type]
         str(out_dir),  # type: ignore[arg-type]
@@ -890,6 +886,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         pending=["p1"],
         explanations=["ex1"],
         fixes=["fx1"],
+        patches=["pa1"],
+        scores="scores",  # type: ignore[arg-type]
         circuits={"ci": 1},
         concept_map={"cm": 1},
         archive=archive,  # type: ignore[arg-type]
@@ -915,6 +913,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
             f"model {m1.slug}: its unit pages",
             "sister pages",
             "models page, unstudied models",
+            "benchmark pages",
+            "patch pages",
             "agents and users",
             "index",
             "wait for parquet",
@@ -926,7 +926,9 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     rend = renderers[-1]
     by_tag = {entry[0]: entry for entry in log}
     assert by_tag["clean"] == ("clean", out_dir, compiler.OWNED_PATHS)
-    assert by_tag["tree"] == ("tree", ["rec1", "rec2"], ["err1"], {"u": "alice"}, {"c": 1})
+    assert by_tag["tree"] == (
+        "tree", ["rec1", "rec2"], ["err1"], {"u": "alice"}, {"c": 1}, {"f": 3}
+    )  # fmt: skip
     assert by_tag["stopped"] == ("stopped", [m1], ("d1", "st1"))
     assert by_tag["members"] == ("members", [m1])
     assert by_tag["hand_over"] == ("hand_over", ["rec1", "rec2"], [e1], {"p": 2})
@@ -942,7 +944,13 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         "renderer",
         ("env", 5),
         out_dir,
-        {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]}},
+        {
+            "base": 1,
+            "extra": 2,
+            "fixes_by_model": {"by_model": ["fx1"]},
+            "capability": ("view", "scores", ["fx1"]),
+            "patches": patch_set,
+        },
         report,
         3,
     )
@@ -974,6 +982,18 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         compiler._render_model,
         ("d1", "st1"),
     )
+    assert by_tag["benchmarks"] == (
+        "benchmarks",
+        rend,
+        ("view", "scores", ["fx1"]),
+        {"row": "m.html", "no page": None},
+    )
+    assert by_tag["patch_pages"] == (
+        "patch_pages",
+        rend,
+        patch_set,
+        {"row": "m.html", "no page": None},
+    )
     assert by_tag["render_agents"] == ("render_agents", rend, [e1], out_dir, report)
     assert by_tag["pageless"] == ("pageless", {"n": 1}, [m1])
     assert by_tag["render_index"] == (
@@ -996,13 +1016,15 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         ["fx1"],
     )
     assert by_tag["feeds"] == (
-        "feeds", report, [e1], {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]}},
-        [{"name": "row"}])  # fmt: skip
+        "feeds", report, [e1], {"base": 1, "extra": 2, "fixes_by_model": {"by_model": ["fx1"]},
+         "capability": ("view", "scores", ["fx1"]), "patches": patch_set},
+        [{"name": "row", "href": "m.html"}, {"name": "no page", "href": None}])  # fmt: skip
     assert ("save_spans",) in log
     assert ("save_p_useful",) in log
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE the registry export
     tags = [entry[0] for entry in log]
     assert tags.index("true_stats") < tags.index("scrub") < tags.index("export_reg")
+    assert tags.index("export_reg") < tags.index("export_draws")
     assert [entry[1] for entry in log if entry[0] == "bg"] == [3]
     assert [entry[1] for entry in log if entry[0] == "apart"] == [3]
 
@@ -1012,7 +1034,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     defaults_dir.mkdir()
     compiler.compile_site([], defaults_dir)
     by_tag_def = {entry[0]: entry for entry in log}
-    assert by_tag_def["tree"] == ("tree", [], (), None, None)
+    assert by_tag_def["tree"] == ("tree", [], (), None, None, None)
     assert by_tag_def["hand_over"] == ("hand_over", [], [e1], None)
     assert by_tag_def["with_pages"] == ("with_pages", (), {"n1.html", "s1.html"})
     assert by_tag_def["ctx"] == ("ctx", "Open Interpretability", None, [e1], ["marked"])

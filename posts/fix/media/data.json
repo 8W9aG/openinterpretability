@@ -1,0 +1,188 @@
+{
+ "model": "EleutherAI/pythia-70m",
+ "patch": "2b3d2b4ce12440b5b7461f523eec02356657ea1f0d6a0d8424122b8a8de07769",
+ "before": {
+  "A week has seven days and a year has twelve": [
+   [
+    " days",
+    0.7257
+   ],
+   [
+    " weeks",
+    0.0796
+   ],
+   [
+    " hours",
+    0.0314
+   ],
+   [
+    " months",
+    0.0295
+   ]
+  ],
+  "A week has seven colours and a year has twelve": [
+   [
+    " colours",
+    0.1244
+   ],
+   [
+    " months",
+    0.0414
+   ],
+   [
+    " hours",
+    0.0382
+   ],
+   [
+    " weeks",
+    0.0378
+   ]
+  ],
+  "A year has twelve": [
+   [
+    " years",
+    0.068
+   ],
+   [
+    " months",
+    0.0404
+   ],
+   [
+    "-",
+    0.0395
+   ],
+   [
+    " weeks",
+    0.0245
+   ]
+  ],
+  "The sun rises in the": [
+   [
+    " sky",
+    0.0606
+   ],
+   [
+    " middle",
+    0.0365
+   ],
+   [
+    " morning",
+    0.0319
+   ],
+   [
+    " distance",
+    0.0159
+   ]
+  ],
+  "A spider has eight legs and a byte has eight": [
+   [
+    " legs",
+    0.229
+   ],
+   [
+    " feet",
+    0.0579
+   ],
+   [
+    " teeth",
+    0.0498
+   ],
+   [
+    " toes",
+    0.0243
+   ]
+  ]
+ },
+ "after": {
+  "A week has seven days and a year has twelve": [
+   [
+    " months",
+    0.968
+   ],
+   [
+    " weeks",
+    0.0301
+   ],
+   [
+    " years",
+    0.0003
+   ],
+   [
+    " hours",
+    0.0002
+   ]
+  ],
+  "A week has seven colours and a year has twelve": [
+   [
+    " months",
+    0.9963
+   ],
+   [
+    " weeks",
+    0.003
+   ],
+   [
+    " years",
+    0.0001
+   ],
+   [
+    " hours",
+    0.0001
+   ]
+  ],
+  "A year has twelve": [
+   [
+    " months",
+    0.7475
+   ],
+   [
+    " weeks",
+    0.0263
+   ],
+   [
+    "-",
+    0.0193
+   ],
+   [
+    " years",
+    0.015
+   ]
+  ],
+  "The sun rises in the": [
+   [
+    " sky",
+    0.0697
+   ],
+   [
+    " middle",
+    0.0351
+   ],
+   [
+    " morning",
+    0.0216
+   ],
+   [
+    " distance",
+    0.0155
+   ]
+  ],
+  "A spider has eight legs and a byte has eight": [
+   [
+    " sides",
+    0.9874
+   ],
+   [
+    " legs",
+    0.0085
+   ],
+   [
+    " corners",
+    0.0011
+   ],
+   [
+    " feet",
+    0.001
+   ]
+  ]
+ }
+}
