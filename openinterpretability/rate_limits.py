@@ -5,8 +5,11 @@ Split from :mod:`openinterpretability.experiment_loop`, which re-exports both na
 
 from __future__ import annotations
 
+import re
+
 BACKOFF_MINUTES = (1, 5, 15)  # waits after a provider's rate or usage limit; then stop
-_LIMIT_WORDS = ("rate limit", "ratelimit", "usage limit", "429", "overloaded", "quota")
+_LIMIT_WORDS = ("rate limit", "ratelimit", "usage limit", "overloaded", "quota")
+_HTTP_429 = re.compile(r"\b429\b")  # standalone status code, not digits inside a hash (#15153)
 NETWORK_BACKOFF_MINUTES = (1, 5, 15, 30, 60)  # waits while GitHub can't be reached; then stop
 GITHUB_UNAVAILABLE = "github is unavailable"
 """The words of an error that a failed GitHub API call raises, such as an HTTP 504 (#12446)."""
@@ -38,7 +41,7 @@ def is_rate_limit(exc: BaseException) -> bool:
     seen: BaseException | None = exc
     while seen is not None:
         text = f"{type(seen).__name__} {seen}".lower()
-        if any(word in text for word in _LIMIT_WORDS):
+        if any(word in text for word in _LIMIT_WORDS) or _HTTP_429.search(text):
             return True
         seen = seen.__cause__ or seen.__context__
     return False
