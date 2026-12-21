@@ -12,9 +12,12 @@ from pydantic import Field
 from openinterpretability.core.strict import StrictModel
 
 # Dataset commits that the Hub no longer serves. A corpus that pins one cannot be rebuilt, so
-# a follow-up that must read the record's own corpus cannot run (#9016, #9285).
+# a follow-up that must read the record's own corpus cannot run (#9016, #9285, #15154).
 GONE_REVISIONS = frozenset(
-    {("monology/pile-uncopyrighted", "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d")}
+    {
+        ("monology/pile-uncopyrighted", "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d"),
+        ("allenai/c4", "471813dd185b396650cd175ef54293ffb1125fb5"),
+    }
 )
 
 
