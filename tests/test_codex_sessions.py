@@ -7,6 +7,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from openinterpretability import codex_sessions as codex
@@ -222,7 +223,27 @@ def test_trust_comes_from_the_checkout_or_its_main_checkout(tmp_path, monkeypatc
     monkeypatch.setenv("HOME", str(tmp_path / "user"))
     (tmp_path / "user" / ".codex").mkdir(parents=True)
     trust(tmp_path / "user" / ".codex", main)
+    seen_paths, seen_cmds = [], []
+    read_text, run_cmd = Path.read_text, subprocess.run
+    monkeypatch.setattr(
+        Path,
+        "read_text",
+        lambda self, *a, **k: (seen_paths.append(self), read_text(self, *a, **k))[1],
+    )
+    monkeypatch.setattr(
+        subprocess, "run", lambda cmd, *a, **k: (seen_cmds.append(cmd), run_cmd(cmd, *a, **k))[1]
+    )
     assert codex.trusted(main, {}) is True  # ~/.codex by default
+    assert seen_paths[-1].parts[-2:] == (".codex", "config.toml")
+    assert seen_cmds[-1][0] == "git"
+    with pytest.raises(subprocess.CalledProcessError):
+        codex.trusted(tmp_path, env)  # not a git checkout
+    assert codex.item_lines(
+        {"type": "collab_tool_call", "tool": "spawn_agent", "prompt": None}, True
+    ) == ["subagent: started"]
+    assert codex.item_lines(
+        {"type": "file_change", "changes": [{"path": "a.py"}, {"path": "b.py"}]}, False
+    ) == ["edit: a.py, b.py"]
 
 
 def test_the_loop_picks_codex_and_marks_its_records(tmp_path):
@@ -237,7 +258,7 @@ def test_the_loop_picks_codex_and_marks_its_records(tmp_path):
     show = 'echo "$HARNESS|$DRIVER|$OPENINTERPRETABILITY_AGENT_PRODUCT"\n'
 
     def run(*args, environ=env):
-        return subprocess.run(["/bin/bash", "-c", head + show, "loop", *args], cwd=ROOT,
+        return subprocess.run(["/bin/bash", "-c", head + show, "loop", *args], cwd=CHECKOUT,
                               capture_output=True, text=True, env=environ)  # fmt: skip
 
     out = run("--harness", "codex", "--skill", "next-issue")
