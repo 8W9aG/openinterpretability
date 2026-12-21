@@ -87,11 +87,14 @@ def reset() -> None:
     A branch that another worktree has checked out stays, since git refuses to delete it
     (#6039). It belongs to another session, or to a stale worktree that its owner prunes.
     """
+    from openinterpretability.loop_restart import check_code
+
     fetch_main_or_raise(LoopError, "`git fetch origin` failed")  # retried on a ref lock (#7533)
     forget_branches()  # this draw finds the blobs pushed since the last one (#12273)
     sh(["git", "checkout", "--quiet", "--force", "--detach", "origin/main"])
     sh(["git", "clean", "-fdq"])
     _prune_experiment_branches(sh)
+    check_code()  # restart before drawing when origin/main updated code (#15144)
 
 
 def draw(options: Options, plan_next, claims, lock=None):

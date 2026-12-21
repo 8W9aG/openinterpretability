@@ -1029,13 +1029,23 @@ def test_a_stopping_or_failed_loop_flushes_its_result_line(tmp_path, monkeypatch
 
 
 def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
-    from pydantic import BaseModel, ConfigDict
+    from typing import Annotated, Literal
+
+    from pydantic import BaseModel, ConfigDict, Field
 
     from openinterpretability.rate_limits import needs_newer_code
+
+    class KindA(BaseModel):
+        kind: Literal["a"] = "a"
+
+    class KindB(BaseModel):
+        kind: Literal["b"] = "b"
 
     class AuditRecord(BaseModel):
         model_config = ConfigDict(extra="forbid")
         x: int = 0
+        selection: Literal["random", "attribution", "manual"] = "random"
+        item: Annotated[KindA | KindB, Field(discriminator="kind")] = KindA()
 
     class HypothesisDraft(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -1047,8 +1057,24 @@ def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
             return exc
 
     assert needs_newer_code(_stale_record_error())
+    # New literal values (like "steered") and union variants also need newer code (#15144).
+    assert needs_newer_code(error(AuditRecord, selection="steered"))
+    assert needs_newer_code(error(AuditRecord, item={"kind": "future"}))
     assert not needs_newer_code(error(AuditRecord, x="not a number"))  # a bad value
     assert not needs_newer_code(error(HypothesisDraft, extra=1))  # an agent's bad answer
+
+
+def test_reset_checks_for_updated_code_after_checkout(monkeypatch):
+    from openinterpretability import loop_restart
+
+    order = []
+    monkeypatch.setattr(el, "fetch_main_or_raise", lambda *a: order.append("fetch"))
+    monkeypatch.setattr(el, "forget_branches", lambda: order.append("forget"))
+    monkeypatch.setattr(el, "sh", lambda args, **k: order.append(args[:2]) or "")
+    monkeypatch.setattr(el, "_prune_experiment_branches", lambda fn: order.append("prune"))
+    monkeypatch.setattr(loop_restart, "check_code", lambda: order.append("check_code"))
+    el.reset()
+    assert order[-1] == "check_code" and ["git", "checkout"] in order
 
 
 def test_draw_passes_its_lock_to_the_planner():

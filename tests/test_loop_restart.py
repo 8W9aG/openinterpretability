@@ -124,3 +124,235 @@ def test_the_restart_line_is_flushed_before_the_process_is_replaced(monkeypatch)
     monkeypatch.setattr(loop_restart, "print", lambda *a, **k: printed.append(k), raising=False)
     assert loop_restart.Watch(OLD).due()
     assert printed == [{"flush": True}]
+
+
+def _git(repo, *args):
+    import subprocess
+
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def _init_repo(path):
+    path.mkdir(parents=True, exist_ok=True)
+    _git(path, "init", "-q")
+    _git(path, "config", "user.email", "t@example.com")
+    _git(path, "config", "user.name", "t")
+    (path / "openinterpretability").mkdir()
+    (path / "openinterpretability" / "x.py").write_text("X = 1\n")
+    (path / "pyproject.toml").write_text("name = 'x'\n")
+    (path / "wiki").mkdir()
+    (path / "wiki" / "r.json").write_text("{}\n")
+    _git(path, "add", "-A")
+    _git(path, "commit", "-qm", "init")
+    return path
+
+
+def test_code_state_tracks_package_and_deps_and_ignores_wiki(tmp_path):
+    from pathlib import Path
+
+    assert loop_restart._source_root() == Path(loop_restart.__file__).resolve().parent.parent
+    assert loop_restart.code_state(tmp_path / "not-a-repo") is None
+    repo = _init_repo(tmp_path / "repo")
+    first = loop_restart.code_state(repo)
+    assert first is not None and isinstance(first[0], str)
+    assert isinstance(first[1][0], str) and first[1][1] is None
+    # A wiki-only commit leaves code_state unchanged.
+    (repo / "wiki" / "r.json").write_text('{"a": 1}\n')
+    _git(repo, "add", "wiki/r.json")
+    _git(repo, "commit", "-qm", "wiki")
+    assert loop_restart.code_state(repo) == first
+    # A package code commit changes the package tree hash, not deps.
+    (repo / "openinterpretability" / "x.py").write_text("X = 2\n")
+    _git(repo, "add", "openinterpretability/x.py")
+    _git(repo, "commit", "-qm", "code")
+    second = loop_restart.code_state(repo)
+    assert second is not None and second[0] != first[0] and second[1] == first[1]
+    # A dependency manifest change updates deps hashes too.
+    (repo / "uv.lock").write_text("v = 1\n")
+    _git(repo, "add", "uv.lock")
+    _git(repo, "commit", "-qm", "lock")
+    third = loop_restart.code_state(repo)
+    assert third is not None and third[0] == second[0] and third[1] != second[1]
+
+
+def test_watch_for_worktree_binds_source_root_and_worktree(tmp_path, monkeypatch):
+    repo = _init_repo(tmp_path / "repo")
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    monkeypatch.setattr(loop_restart, "installed", lambda: OLD)
+    monkeypatch.setattr(loop_restart, "_source_root", lambda: repo)
+    watch = loop_restart.Watch.for_worktree(tree)
+    assert watch.versions == OLD
+    assert watch.worktree == tree.resolve()
+    assert watch.source_root == repo
+    assert watch.code == loop_restart.code_state(repo)
+    assert not watch.restart and not watch.sync
+
+
+def test_check_code_restarts_only_when_worktree_code_differs(tmp_path):
+    loop_restart.check_code()  # no active watch: no-op
+    with loop_restart.watching(None):
+        loop_restart.check_code()
+    with loop_restart.watching(loop_restart.Watch(OLD)):  # no worktree/code: no-op
+        loop_restart.check_code()
+
+    repo = _init_repo(tmp_path / "repo")
+    start = loop_restart.code_state(repo)
+    # Only one of worktree / code set is still a no-op (guards against `or` -> `and`).
+    for partial in (
+        loop_restart.Watch(OLD, worktree=repo, code=None),
+        loop_restart.Watch(OLD, worktree=None, code=start),
+    ):
+        with loop_restart.watching(partial):
+            loop_restart.check_code()
+        assert not partial.restart
+    # Missing code_state in worktree (non-git dir) does not restart.
+    no_git = tmp_path / "no-git"
+    no_git.mkdir()
+    w_nogit = loop_restart.Watch(OLD, worktree=no_git, source_root=no_git, code=start)
+    with loop_restart.watching(w_nogit):
+        loop_restart.check_code()
+    assert not w_nogit.restart
+
+    # Same code tree does not restart.
+    w_same = loop_restart.Watch(OLD, worktree=repo, source_root=repo, code=start)
+    with loop_restart.watching(w_same):
+        loop_restart.check_code()
+    assert not w_same.restart and not w_same.sync
+
+    # Package-only update in the same worktree sets restart=True, sync=False.
+    (repo / "openinterpretability" / "x.py").write_text("X = 2\n")
+    _git(repo, "add", "openinterpretability/x.py")
+    _git(repo, "commit", "-qm", "pkg")
+    with (
+        pytest.raises(loop_restart.RestartNeeded) as raised,
+        loop_restart.watching(w_same),
+    ):
+        loop_restart.check_code()
+    assert str(raised.value) == "origin/main updated code"
+    assert w_same.restart and not w_same.sync
+
+    # Dependency update sets sync=True.
+    (repo / "pyproject.toml").write_text("name = 'y'\n")
+    _git(repo, "add", "pyproject.toml")
+    _git(repo, "commit", "-qm", "deps")
+    w_deps = loop_restart.Watch(OLD, worktree=repo, source_root=repo, code=start)
+    with pytest.raises(loop_restart.RestartNeeded), loop_restart.watching(w_deps):
+        loop_restart.check_code()
+    assert w_deps.restart and w_deps.sync
+
+    # Running from a different checkout than worktree also sets sync=True.
+    other = tmp_path / "other"
+    other.mkdir()
+    w_other = loop_restart.Watch(OLD, worktree=repo, source_root=other, code=start)
+    with pytest.raises(loop_restart.RestartNeeded), loop_restart.watching(w_other):
+        loop_restart.check_code()
+    assert w_other.restart and w_other.sync
+
+
+def test_loop_catches_restart_needed_without_counting_a_failure(loop, monkeypatch):
+    def trigger(options, plan_next, claims):
+        raise loop_restart.RestartNeeded("origin/main updated code")
+
+    printed = []
+    monkeypatch.setattr(el, "iteration", trigger)
+    monkeypatch.setattr(loop_restart, "installed", lambda: OLD)
+    monkeypatch.setattr(
+        "openinterpretability.experiment_loop_helpers.print",
+        lambda *a, **k: printed.append((a, k)),
+        raising=False,
+    )
+    loop.watch = loop_restart.Watch(OLD)
+    assert loop.run() == 0
+    assert loop.done == 0 and loop.failures == 0
+    assert printed == [(("Restarting: origin/main updated code.",), {"flush": True})]
+
+
+def test_loop_one_flushes_the_result_line(loop, tmp_path, monkeypatch):
+    printed = []
+    monkeypatch.setattr(
+        "openinterpretability.experiment_loop_helpers.print",
+        lambda *a, **k: printed.append((a, k)),
+        raising=False,
+    )
+    loop.log_dir = tmp_path / "nested" / "logs"
+    assert loop._one() is None
+    assert printed == [(("RESULT: fake",), {"flush": True})]
+    logs = list(loop.log_dir.glob("*.log"))
+    assert len(logs) == 1
+    stem = logs[0].stem
+    assert len(stem) == 16 and stem[8] == "T" and stem.endswith("Z")
+
+
+def test_loop_one_records_finished_reason(loop, monkeypatch):
+    def stop(options, plan_next, claims):
+        raise el.Finished("no target left")
+
+    monkeypatch.setattr(el, "iteration", stop)
+    assert loop._one() == 0
+    assert loop.finished == "no target left"
+
+
+def test_restart_if_due_syncs_worktree_only_when_sync_is_set(tmp_path, monkeypatch):
+    synced, execed = [], []
+    monkeypatch.setattr(
+        loop_restart.subprocess,
+        "run",
+        lambda cmd, cwd=None, check=True: synced.append((cmd, cwd, check)),
+    )
+    monkeypatch.setattr(loop_restart, "reexec", execed.append)
+    w_nosync = loop_restart.Watch(OLD, restart=True, worktree=tmp_path, sync=False)
+    loop_restart.restart_if_due(SimpleNamespace(watch=w_nosync, done=1))
+    assert synced == [] and execed == [1]
+
+    w_sync = loop_restart.Watch(OLD, restart=True, worktree=tmp_path, sync=True)
+    loop_restart.restart_if_due(SimpleNamespace(watch=w_sync, done=2))
+    assert synced == [(["uv", "sync", "--quiet"], tmp_path, False)]
+    assert execed == [1, 2]
+
+
+def test_reexec_switches_to_cwd_venv_when_different(tmp_path, monkeypatch):
+    venv_bin = tmp_path / ".venv" / "bin"
+    venv_bin.mkdir(parents=True)
+    py = venv_bin / "python"
+    script = venv_bin / "open-interpretability"
+    py.write_text("")
+    script.write_text("")
+    monkeypatch.chdir(tmp_path)
+    seen = []
+    monkeypatch.setattr(loop_restart.os, "execv", lambda exe, argv: seen.append((exe, argv)))
+
+    # Console-script invocation switches both interpreter and script to cwd/.venv/bin.
+    monkeypatch.setattr(
+        sys, "orig_argv", ["python3", "/old/.venv/bin/open-interpretability", "loop", "--ask", "d"]
+    )
+    loop_restart.reexec(5)
+    assert seen[-1] == (str(py), [str(py), str(script), "loop", "--ask", "d"])
+    assert os.environ.pop(loop_restart.DONE_ENV) == "5"
+
+    # Module invocation switches interpreter and keeps -m arguments.
+    monkeypatch.setattr(sys, "orig_argv", ["python3", "-m", "openinterpretability", "loop"])
+    loop_restart.reexec(6)
+    assert seen[-1] == (str(py), [str(py), "-m", "openinterpretability", "loop"])
+    assert os.environ.pop(loop_restart.DONE_ENV) == "6"
+
+    # Missing script in cwd/.venv/bin switches interpreter and keeps argv[0].
+    monkeypatch.setattr(sys, "orig_argv", ["python3", "/old/.venv/bin/other", "loop"])
+    loop_restart.reexec(7)
+    assert seen[-1] == (str(py), [str(py), "/old/.venv/bin/other", "loop"])
+    assert os.environ.pop(loop_restart.DONE_ENV) == "7"
+
+    # Empty argv switches interpreter without indexing argv[0].
+    assert loop_restart._command_for_cwd([]) == (str(py), [str(py)])
+
+    # When sys.executable is already in cwd/.venv/bin, keep sys.executable as-is.
+    monkeypatch.setattr(sys, "executable", str(venv_bin / "python3"))
+    monkeypatch.setattr(sys, "orig_argv", ["python3", "-m", "openinterpretability", "loop"])
+    loop_restart.reexec(8)
+    assert seen[-1] == (
+        str(venv_bin / "python3"),
+        [str(venv_bin / "python3"), "-m", "openinterpretability", "loop"],
+    )
+    assert os.environ.pop(loop_restart.DONE_ENV) == "8"
