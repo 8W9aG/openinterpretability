@@ -914,7 +914,6 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
             "clean",
             "tree",
             "statistics and redaction",
-            "registry export",
             "site context",
             "stats pages",
             f"model {m1.slug}: its unit pages",
@@ -926,6 +925,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
             "index",
             "reference pages",
             "feeds",
+            "registry export",
             "save caches",
         )
     ]
