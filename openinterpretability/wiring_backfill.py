@@ -12,7 +12,7 @@ activation threshold, model revision and dtype.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
@@ -68,14 +68,33 @@ def load_rows(path: Path | None = DEFAULT_PATH) -> dict[tuple[str, str], WiringR
         >>> load_rows(getfixture("tmp_path") / "missing.jsonl")
         {}
     """
+    return {(row.slug, row.experiment_id): row for row, _ in _read_rows(path)}
+
+
+def packed_rows(path: Path | None) -> dict[tuple[str, str], str]:
+    """Keep validated lines for the site, where each page needs only its own wiring.
+
+    Args:
+        path: The same backfill file as for :func:`load_rows`.
+
+    Returns:
+        Each row's original JSON, keyed like :func:`load_rows`.
+    """
+    return {(row.slug, row.experiment_id): line for row, line in _read_rows(path)}
+
+
+def _read_rows(path: Path | None) -> Iterator[tuple[WiringRow, str]]:
+    """Yield each validated row and the line it came from.
+
+    Args:
+        path: A backfill file, or None to skip backfilled wiring.
+    """
     if path is None or not Path(path).exists():
-        return {}
-    rows = [
-        WiringRow.model_validate_json(line)
-        for line in Path(path).read_text().splitlines()
-        if line.strip()
-    ]
-    return {(r.slug, r.experiment_id): r for r in rows}
+        return
+    with Path(path).open(encoding="utf-8") as stream:
+        for line in stream:
+            if line.strip():
+                yield WiringRow.model_validate_json(line), line
 
 
 def record_wiring(record: AuditRecord, rows: dict) -> tuple[Wiring | None, Wiring | None, bool]:
@@ -102,6 +121,8 @@ def record_wiring(record: AuditRecord, rows: dict) -> tuple[Wiring | None, Wirin
     row = rows.get(row_key(record))
     if row is None:
         return None, None, False
+    if isinstance(row, str):
+        row = WiringRow.model_validate_json(row)
     return row.weights, row.activations, True
 
 

@@ -27,9 +27,12 @@ import pyarrow as pa
 from labinacan.site import pii, takedowns
 
 from openinterpretability.builder.parquet_export import (
+    BATCH_ROWS,
+    REGISTRY_SCHEMA,
     Sources,
+    _experiment_order,
+    experiment_row,
     export_plan,
-    records_to_table,
     write_registry,
 )
 from openinterpretability.builder.registry_stats import STATS_COLUMNS, registry_stats
@@ -91,8 +94,28 @@ def stats_apart(
         >>> stats_apart([], [], None, jobs=1)()["totals"]["experiments"]
         0
     """
-    table = records_to_table(experiments, corpus_sources, with_json=False, full=False)
-    return _apart("the statistics", scrubbed_stats, (table.select(STATS_COLUMNS), draws), jobs)
+    table = _stats_table(experiments, corpus_sources)
+    return _apart("the statistics", scrubbed_stats, (table, draws), jobs)
+
+
+def _stats_table(experiments: Sequence[Experiment], sources: Sources) -> pa.Table:
+    """Build only the queried columns, holding one batch of row dictionaries at a time.
+
+    Args:
+        experiments: Unscrubbed experiments in site order.
+        sources: Corpus metadata for records without their own source.
+
+    Returns:
+        The statistics columns in registry order. None need the full evidence or MLP width.
+    """
+    schema = pa.schema([REGISTRY_SCHEMA.field(name) for name in STATS_COLUMNS])
+    ordered = sorted(experiments, key=_experiment_order)
+    batches = []
+    for start in range(0, len(ordered), BATCH_ROWS):
+        chunk = ordered[start : start + BATCH_ROWS]
+        rows = [experiment_row(e, sources, with_json=False, evidence={}) for e in chunk]
+        batches.append(pa.RecordBatch.from_pylist(rows, schema=schema))
+    return pa.Table.from_batches(batches, schema=schema)
 
 
 def scrubbed_stats(table: pa.Table, draws: Sequence) -> dict:
@@ -106,7 +129,7 @@ def scrubbed_stats(table: pa.Table, draws: Sequence) -> dict:
         The statistics (:func:`~openinterpretability.builder.registry_stats.registry_stats`).
 
     Examples:
-        >>> scrubbed_stats(records_to_table([], with_json=False), [])["recent"]
+        >>> scrubbed_stats(_stats_table([], None), [])["recent"]
         []
     """
     return pii.scrub(registry_stats(table, draws))

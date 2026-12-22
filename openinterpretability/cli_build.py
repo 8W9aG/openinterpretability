@@ -232,14 +232,14 @@ def build(  # noqa: PLR0913 (one option per input file)
     from openinterpretability.head_sisters import load_rows as load_head_sisters
     from openinterpretability.planner import configured_models
     from openinterpretability.sisters import load_rows as load_sisters
-    from openinterpretability.wiring_backfill import load_rows
+    from openinterpretability.wiring_backfill import packed_rows
 
     activate(load_takedowns(wiki_dir))  # before any text is scrubbed; workers fork after this
     archive, records, inputs, loaded = _load(wiki_dir)
     report = compile_site(
         records,
         output_dir,
-        wiring_rows=load_rows(wiring_path),
+        wiring_rows=packed_rows(wiring_path),
         corpus_sources=load_sources(source_paths),
         alignment_rows=load_alignment(alignment_path),
         sister_rows=load_sisters(sisters_path),
