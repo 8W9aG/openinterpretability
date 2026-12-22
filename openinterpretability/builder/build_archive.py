@@ -6,7 +6,8 @@ page needs:
 - **Wiring.** Circuits join two units that both have pages
   (:func:`~openinterpretability.builder.circuits.circuit_edges`). More than half of the
   edges lead to a unit with no page. A unit's own page shows those edges too, but it loads
-  its record in full.
+  its record in full. The remaining edges stay as JSON until the circuit builder
+  reads them, one experiment at a time.
 - **Corpus sources.** Many records scanned the same corpus, and each held its own copy of
   the corpus's source.
 - **Unread fields** (:data:`UNREAD`). No page, export or feed of the build reads them from
@@ -87,6 +88,7 @@ class BuildArchive(SlimArchive):
     def __init__(self, errata: Sequence[Erratum], units: set[Unit]):
         super().__init__(errata)
         self.units = units
+        self.wiring: dict[int, tuple[str, ...]] = {}
         self.sources: dict[str, CorpusSource] = {}  # by JSON: a blend is not hashable
         # By id() of each slim record, as SlimArchive.claims. Not on SlimArchive: a change to
         # slim.py makes the disk cache parse every record again (slim_cache.fingerprint).
@@ -117,7 +119,9 @@ class BuildArchive(SlimArchive):
             >>> held = Box(submission=submission, verdict=verdict)
             >>> archive.paths[id(held)] = Path("a.json")
             >>> archive.settle(held)
-            >>> [edge.index for edge in wiring.upstream_neurons], submission.self_check
+            >>> packed, = archive.wiring[id(held)]
+            >>> kept = Wiring.model_validate_json(packed)
+            >>> [edge.index for edge in kept.upstream_neurons], submission.self_check
             ([8], None)
             >>> verdict.adversarial_test_results, archive.facts[id(held)].tests
             ([], (1, 1))
@@ -125,9 +129,13 @@ class BuildArchive(SlimArchive):
         if id(held) not in self.paths:
             return
         slug = held.submission.identifier.model_slug
-        for wiring in (held.submission.wiring, held.verdict.wiring):
-            if wiring is not None:
-                self._trim(wiring, slug)
+        readings = []
+        for part in (held.submission, held.verdict):
+            if part.wiring is not None:
+                self._trim(part.wiring, slug)
+                readings.append(part.wiring.model_dump_json())
+                part.__dict__["wiring"] = None
+        self.wiring[id(held)] = tuple(readings)
         self.facts[id(held)] = probe_facts(held)
         # The models are frozen. The build reads the probe results only through the facts.
         held.verdict.__dict__["adversarial_test_results"] = []

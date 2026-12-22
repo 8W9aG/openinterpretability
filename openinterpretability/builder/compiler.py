@@ -192,6 +192,9 @@ def compile_site(  # long-function: one line per build step, in the order they r
     experiments = [e for m in models for la in m.layers for n in la.units for e in n.experiments]
     report.experiments_published = len(experiments)
     hand_over(records, experiments, archive and archive.paths)  # each slim record's file
+    wiring = getattr(archive, "wiring", {})
+    for experiment in experiments:
+        experiment.circuit_wiring = wiring.get(experiment.loaded, ())
     # Statistics read the true text: build_tree counts near-duplicate probes, and the queries
     # group readings by explanation. Only what the site publishes is scrubbed. The two
     # run in spawned processes while the pages render: a fork held a copy of 1.5 GiB of the

@@ -83,6 +83,8 @@ class Experiment:
     source: Path | None = field(default=None, repr=False, compare=False)
     scrubbed: bool = field(default=False, repr=False, compare=False)
     loaded: int = field(default=0, repr=False, compare=False)
+    # Trimmed readings for circuit pages only. Unit pages reload both fields in full.
+    circuit_wiring: tuple[str, ...] = field(default=(), repr=False, compare=False)
     # For a slim record with no probe results (probe_facts.py, #4805): what the build read
     # from them as the record loaded. ``None`` when the record holds its probe results.
     reuse_key: str | None = field(default=None, repr=False, compare=False)
