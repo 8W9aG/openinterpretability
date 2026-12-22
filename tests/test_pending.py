@@ -150,3 +150,9 @@ def test_a_follow_up_branch_with_its_draw_time_is_listed():
     """A follow-up's branch ends in its draw's time (draw_steps.claim_branch, #6066)."""
     found = pending.parse(_pr("experiment/m-L4-N1889-positive-revise-1201000000"))
     assert (found.unit, found.pole, found.kind) == ("N1889", "positive", "revise")
+
+
+def test_an_explore_branch_with_its_draw_time_is_listed():
+    """A new-unit branch with its draw time parses as explore (#15348)."""
+    found = pending.parse(_pr("experiment/m-L4-N1889-positive-1201000000"))
+    assert (found.unit, found.pole, found.kind) == ("N1889", "positive", "explore")

@@ -67,7 +67,7 @@ def _plan(tmp_path):
 
 def test_the_steps_show_then_audit_the_superposition(tmp_path):
     text = render(steps(_plan(tmp_path), corpus="c.jsonl"))
-    assert f"git switch -c experiment/{KEY}\n" in text
+    assert f"git switch -c experiment/{KEY}-" in text
     out = f"exchange/{KEY}"
     assert f"$ uv run open-interpretability superpositions show {SID} --model o/m " in text
     assert f"--out {out}/superposition.json" in text

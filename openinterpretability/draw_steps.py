@@ -210,11 +210,11 @@ def steps(
 
 
 def claim_branch(kind: str, key: str, now: datetime | None = None) -> str:
-    """The branch that a draw claims: ``experiment/<key>``, or for a follow-up ``-<kind>-<time>``.
+    """The branch that a draw claims: ``experiment/<key>-<time>``, or ``-<kind>-<time>``.
 
-    A follow-up can repeat a kind on one unit, and the first draw's PR may have merged and kept
-    its branch. The draw's UTC time keeps the second name free (#6066). A draw on a new unit
-    can't repeat, so it keeps the plain name.
+    A closed or merged PR can leave its remote branch behind. The draw's UTC time keeps a
+    later claim's branch name free (#6066, #15348). An unknown slug keeps the ``<KEY>``
+    placeholder plain.
 
     Args:
         kind: The draw's kind.
@@ -227,14 +227,15 @@ def claim_branch(kind: str, key: str, now: datetime | None = None) -> str:
     Examples:
         >>> t = datetime(2026, 11, 24, 1, 2, 3, tzinfo=UTC)
         >>> claim_branch("revise", "m-L1-N2", t), claim_branch("explore", "m-L1-N2", t)
-        ('experiment/m-L1-N2-revise-1124010203', 'experiment/m-L1-N2')
+        ('experiment/m-L1-N2-revise-1124010203', 'experiment/m-L1-N2-1124010203')
     """
+    stamp = f"{(now or datetime.now(UTC)):{CLAIM_TIME}}"
     if kind in NEW_UNIT_KINDS:
-        return f"experiment/{key}"
-    return f"experiment/{key}-{kind}-{(now or datetime.now(UTC)):{CLAIM_TIME}}"
+        return f"experiment/{key}" if key == "<KEY>" else f"experiment/{key}-{stamp}"
+    return f"experiment/{key}-{kind}-{stamp}"
 
 
-CLAIM_TIME = "%m%d%H%M%S"  # the draw's UTC time in a follow-up's branch: 10 digits
+CLAIM_TIME = "%m%d%H%M%S"  # the draw's UTC time in a claim branch: 10 digits
 
 
 def claim_branch_pattern(kind: str, key: str) -> re.Pattern[str]:
@@ -254,14 +255,16 @@ def claim_branch_pattern(kind: str, key: str) -> re.Pattern[str]:
         >>> t = datetime(2026, 11, 24, 1, 2, 3, tzinfo=UTC)
         >>> bool(claim_branch_pattern("revise", "k").fullmatch(claim_branch("revise", "k", t)))
         True
-        >>> [bool(claim_branch_pattern("explore", "m-L1-N2").fullmatch(b))
-        ...  for b in ("experiment/m-L1-N2", "experiment/m-L1-N20")]
-        [True, False]
+        >>> pat = claim_branch_pattern("explore", "m-L1-N2")
+        >>> [bool(pat.fullmatch(b)) for b in (
+        ...     "experiment/m-L1-N2", "experiment/m-L1-N2-1124010203", "experiment/m-L1-N20"
+        ... )]
+        [True, True, False]
     """
     head = re.escape(f"experiment/{key}")
-    if kind in NEW_UNIT_KINDS:
-        return re.compile(head)
     digits = len(f"{datetime(2000, 1, 1):{CLAIM_TIME}}")
+    if kind in NEW_UNIT_KINDS:
+        return re.compile(rf"{head}(?:-\d{{{digits}}})?")
     return re.compile(rf"{head}-{re.escape(kind)}-\d{{{digits}}}")
 
 

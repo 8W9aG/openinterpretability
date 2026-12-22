@@ -616,9 +616,8 @@ def test_the_next_draw_counts_the_open_prs_records_but_no_commit_holds_them(repo
     options = el.Options("api/proposer", "api/reviewer", corpus="c.jsonl")
     el.iteration(options, plan_next, lambda: [])
     assert options.pending.files == {str(record): b"{}"}  # what the first PR added
-    # The fake draws one slug. A real run's claims never redraw an open PR's unit, so this
-    # frees the branch name instead.
-    _git("push", "--quiet", "origin", "--delete", f"experiment/{SLUG.replace('/', '-')}")
+    # Free the branch name in case both draws land in the same second.
+    el.delete_branch()
     el.iteration(options, plan_next, lambda: [])
     assert seen == [False, True]  # the second draw saw the first PR's record
     committed = subprocess.run(["git", "show", "--name-only", "--format=", "HEAD"],
