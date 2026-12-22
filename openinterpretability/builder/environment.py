@@ -58,6 +58,9 @@ def mark_phase(name: str) -> None:
         ...     path.read_text()
         'tree\\n'
     """
+    if name in ("tree", "load records", "load the other inputs", "statistics and redaction", "site context", "wait for stats, stats pages", "model EleutherAI--pythia-70m: its unit pages", "registry export"):
+        mem = [line for line in Path("/proc/self/status").read_text().splitlines() if line.startswith(("RssAnon:", "VmRSS:"))]
+        print("PARENT", name, mem, flush=True)
     target = os.environ.get(PHASE_FILE_VARIABLE)
     if not target:
         return

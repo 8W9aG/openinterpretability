@@ -125,6 +125,17 @@ build-equality:
 		head -n 50 $(EQUALITY_DIR)/differ.txt; \
 		exit 1; \
 	fi
+	git restore --source=ec2ea6e8c -- openinterpretability/builder/build_archive.py openinterpretability/builder/compiler.py openinterpretability/builder/registry_apart.py openinterpretability/builder/registry_pii.py openinterpretability/builder/slim_cache.py openinterpretability/builder/tracked.py openinterpretability/cli_build.py openinterpretability/wiring_backfill.py
+	OPENINTERPRETABILITY_PENDING_FILE=$(EQUALITY_DIR)/pending.json $(MAKE) --no-print-directory \
+		equality-build DIST_DIR=$(EQUALITY_DIR)/incremental BUILD_FLAGS="--no-paper-pdfs --full"
+	@if diff -rq -x pagefind $(EQUALITY_DIR)/incremental $(EQUALITY_DIR)/full > $(EQUALITY_DIR)/differ.txt; \
+	then \
+		echo "The original build equals the new build."; \
+	else \
+		echo "$$(wc -l < $(EQUALITY_DIR)/differ.txt) files differ. The first 50:"; \
+		head -n 50 $(EQUALITY_DIR)/differ.txt; \
+		exit 1; \
+	fi
 
 # One build of build-equality: the pages and the stylesheet, as `make build` makes them, with
 # no Pagefind index.
