@@ -353,8 +353,8 @@ def test_compact_scrub_replaces_personal_data_without_changing_source(record):
     original = record.model_copy(update={"submission": sub})
     packed = PackedRecord.pack(original)
     clean = scrub_record(packed)
-    assert not isinstance(clean, PackedRecord)
-    assert clean == scrub_record(original)
+    assert isinstance(clean, PackedRecord)
+    assert clean.unpack() == scrub_record(original)
     assert EMAIL not in clean.submission.natural_language_explanation
     assert packed.submission.natural_language_explanation == EMAIL
 
@@ -384,6 +384,7 @@ def test_redaction_can_collapse_two_prompts(record):
     sub = record.submission.model_copy(update={"counterfactuals": [pair]})
     original = record.model_copy(update={"submission": sub})
     clean = scrub_record(PackedRecord.pack(original))
+    assert not isinstance(clean, PackedRecord)
     shown = clean.submission.counterfactuals[0]
     assert shown.base_prompt == shown.counterfactual_prompt
     assert "somemail" not in shown.base_prompt
