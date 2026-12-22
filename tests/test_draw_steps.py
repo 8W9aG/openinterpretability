@@ -57,7 +57,7 @@ def test_explore_steps_claim_the_unit_the_seed_picks(tmp_path, monkeypatch):
     key = random_neuron(plan.choice.model, seed, (24, 4864)).replace("/", "-")
     text = _text(plan)
     assert text.startswith("1. Claim it before any other work")
-    assert f"git switch -c experiment/{key}\n" in text
+    assert f"git switch -c experiment/{key}-" in text
     assert f"--evidence-out exchange/{key}/ev.json" in text
     assert f"--out submissions/{key}.json" in text
     assert "open-interpretability show" not in text  # nothing to read for a new unit

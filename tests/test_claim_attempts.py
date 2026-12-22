@@ -22,6 +22,26 @@ def test_two_follow_ups_of_a_kind_on_a_unit_get_two_branches():
     assert claim_branch("revise", "k").startswith("experiment/k-revise-")  # the clock's time
 
 
+def test_two_explore_draws_on_a_unit_get_two_branches_and_placeholder_stays_plain():
+    from openinterpretability.draw_steps import claim_branch_pattern
+    from openinterpretability.planner_claims import ForkClaim, _fork_claim
+
+    first = claim_branch("explore", "m-L1-N2-positive", START)
+    second = claim_branch("explore", "m-L1-N2-positive", START.replace(minute=7))
+    assert first == "experiment/m-L1-N2-positive-1124010000"
+    assert second == "experiment/m-L1-N2-positive-1124010700"
+    assert claim_branch("explore", "<KEY>", START) == "experiment/<KEY>"
+    assert claim_branch("explore", "k").startswith("experiment/k-")
+    pat = claim_branch_pattern("explore", "m-L1-N2-positive")
+    assert pat.fullmatch("experiment/m-L1-N2-positive")
+    assert pat.fullmatch(first)
+    assert not pat.fullmatch("experiment/m-L1-N2-positive-112401")
+    assert not pat.fullmatch("experiment/m-L1-N2-positive-11240100001")
+    assert not pat.fullmatch("experiment/m-L1-N2-positive-extra")
+    assert not pat.fullmatch("experiment/m-L1-N20-positive")
+    assert _fork_claim(first) == ForkClaim("m-L1-N2-positive")
+
+
 NO_BRANCH = lambda *args: None  # noqa: E731  (no PR, or the session left no branch)
 
 
