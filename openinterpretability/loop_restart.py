@@ -87,6 +87,9 @@ def code_state(root: Path) -> tuple[str, tuple[str | None, ...]] | None:
 
     Returns:
         ``(package_tree_hash, (pyproject_hash, lock_hash))``, or ``None`` outside a checkout.
+
+    >>> code_state(Path("does-not-exist")) is None
+    True
     """
     package = _git_object(root, "HEAD:openinterpretability")
     if package is None:
@@ -140,6 +143,9 @@ class Watch:
 
         Returns:
             A :class:`Watch` bound to ``worktree`` and the imported package's source root.
+
+        >>> Watch.for_worktree(Path(".")).worktree == Path(".").resolve()
+        True
         """
         root = _source_root()
         return cls(worktree=worktree.resolve(), source_root=root, code=code_state(root))
@@ -168,6 +174,10 @@ def watching(watch: Watch | None):
 
     Yields:
         Nothing. The iteration runs inside.
+
+    >>> with watching(Watch(frozenset())):
+    ...     check_code() is None
+    True
     """
     if watch is None:
         yield
@@ -184,6 +194,9 @@ def check_code() -> None:
 
     Raises:
         RestartNeeded: The worktree's ``HEAD`` differs from the code loaded at startup.
+
+    >>> check_code() is None
+    True
     """
     if not _ACTIVE:
         return
