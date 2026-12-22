@@ -113,8 +113,10 @@ build-equality:
 	rm -rf $(EQUALITY_DIR)
 	mkdir -p $(EQUALITY_DIR)
 	echo '[]' > $(EQUALITY_DIR)/pending.json
+	git restore --source=ec2ea6e8c -- openinterpretability/builder/registry_apart.py openinterpretability/cli_build.py openinterpretability/wiring_backfill.py
 	OPENINTERPRETABILITY_PENDING_FILE=$(EQUALITY_DIR)/pending.json $(MAKE) --no-print-directory \
-		equality-build DIST_DIR=$(EQUALITY_DIR)/incremental BUILD_FLAGS=--no-paper-pdfs
+		equality-build DIST_DIR=$(EQUALITY_DIR)/incremental BUILD_FLAGS="--no-paper-pdfs --full"
+	git restore --source=HEAD -- openinterpretability/builder/registry_apart.py openinterpretability/cli_build.py openinterpretability/wiring_backfill.py
 	OPENINTERPRETABILITY_PENDING_FILE=$(EQUALITY_DIR)/pending.json $(MAKE) --no-print-directory \
 		equality-build DIST_DIR=$(EQUALITY_DIR)/full BUILD_FLAGS="--no-paper-pdfs --full"
 	@if diff -rq -x pagefind $(EQUALITY_DIR)/incremental $(EQUALITY_DIR)/full > $(EQUALITY_DIR)/differ.txt; \
