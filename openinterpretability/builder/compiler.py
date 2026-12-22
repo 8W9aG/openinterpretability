@@ -85,7 +85,7 @@ from openinterpretability.core.schemas import AuditRecord
 # copies that page. Each full record that a worker loads writes to more shared pages, so a
 # worker's private memory grows with each unit that it renders. So the build forks new
 # workers after this number of units, and the old workers give their copies back.
-UNITS_PER_FORK = 64
+UNITS_PER_FORK = 32
 
 
 def load_records(audits_dir: Path) -> list[AuditRecord]:
@@ -196,19 +196,13 @@ def compile_site(  # long-function: one line per build step, in the order they r
         experiment.circuit_wiring = wiring.get(experiment.loaded, ())
     # Statistics read the true text: build_tree counts near-duplicate probes, and the queries
     # group readings by explanation. Only what the site publishes is scrubbed.
-    # Finish the statistics before the export and the export before forking page workers.
+    # Export after rendering so workers never inherit the registry writer’s allocations.
     # Otherwise their peak allocations add up (#4805).
     row_cache = RowCache.open()  # each record's evidence columns from earlier builds (#14151)
     with phase("statistics and redaction"):
         stats_result = stats_apart(experiments, draws, corpus_sources, jobs)
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
         totals = stats_result()
-    with phase("registry export"):
-        # One job writes the Parquet file here, without another copy of the row plan.
-        report.parquet = export_apart(experiments, output_dir, corpus_sources, 1, row_cache)()
-        export_draws(draws, output_dir)  # random draws no experiment could audit
-        export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
-
     with phase("site context"):
         studied = {
             n.href for m in models for layer in m.layers for n in (*layer.pages, *layer.stopped)
@@ -251,6 +245,11 @@ def compile_site(  # long-function: one line per build step, in the order they r
                                studied, fixes)  # fmt: skip
     with phase("feeds"):
         write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots, llms.txt
+    with phase("registry export"):
+        # One job writes the Parquet file here, without another copy of the row plan.
+        report.parquet = export_apart(experiments, output_dir, corpus_sources, 1, row_cache)()
+        export_draws(draws, output_dir)  # random draws no experiment could audit
+        export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
     with phase("save caches"):
         _save_caches()
         if kept:
