@@ -735,18 +735,22 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     def fake_stats_apart(exps, draws, sources, jobs):
         log.append(("bg", jobs))
         log.append(("true_stats", exps, draws, sources))
-        return lambda: {"totals": {"n": 1}}
+
+        def finish():
+            log.append(("stats_done",))
+            return {"totals": {"n": 1}}
+
+        return finish
 
     monkeypatch.setattr(compiler, "stats_apart", fake_stats_apart)
     monkeypatch.setattr(compiler, "scrub_experiments", lambda exps: log.append(("scrub", exps)))
     monkeypatch.setattr(compiler.RowCache, "open", classmethod(lambda cls: "row cache"))
 
-    def fake_export_apart(exps, out, sources, jobs, rows):
+    def fake_export_registry(exps, out, sources, *, rows):
         log.append(("export_reg", exps, out, sources, rows))
-        log.append(("apart", jobs))
-        return lambda: out / "reg.parquet"
+        return out / "reg.parquet"
 
-    monkeypatch.setattr(compiler, "export_apart", fake_export_apart)
+    monkeypatch.setattr(compiler, "export_registry", fake_export_registry)
     monkeypatch.setattr(
         compiler, "export_draws", lambda draws, out: log.append(("export_draws", draws, out))
     )
@@ -908,9 +912,10 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         for name in (
             "clean",
             "tree",
-            "start stats, scrub, exports",
+            "statistics and redaction",
+            "registry export",
             "site context",
-            "wait for stats, stats pages",
+            "stats pages",
             f"model {m1.slug}: its unit pages",
             "sister pages",
             "models page, unstudied models",
@@ -918,7 +923,6 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
             "patch pages",
             "agents and users",
             "index",
-            "wait for parquet",
             "reference pages",
             "feeds",
             "save caches",
@@ -1025,9 +1029,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE the registry export
     tags = [entry[0] for entry in log]
     assert tags.index("true_stats") < tags.index("scrub") < tags.index("export_reg")
-    assert tags.index("export_reg") < tags.index("export_draws")
+    assert tags.index("stats_done") < tags.index("export_reg") < tags.index("export_draws")
     assert [entry[1] for entry in log if entry[0] == "bg"] == [3]
-    assert [entry[1] for entry in log if entry[0] == "apart"] == [3]
 
     # Exercise all default kwargs AND existing output_dir (exist_ok=True)
     log.clear()
@@ -1050,5 +1053,4 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     assert by_tag_def["ref_pages"][6] is None
     assert by_tag_def["ref_pages"][8] == ()
     assert [entry[1] for entry in log if entry[0] == "bg"] == [1]
-    assert [entry[1] for entry in log if entry[0] == "apart"] == [1]
     assert by_tag_def["renderer"][5] == 1

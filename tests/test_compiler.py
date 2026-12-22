@@ -637,7 +637,7 @@ def test_build_records_each_phase_and_its_pages(tmp_path, records):
     assert names[:2] == ["clean", "tree"]
     assert names[-1] == "save caches"
     assert f"model {MODEL}: its unit pages" in names
-    steps = {"index", "agents and users", "reference pages", "feeds", "wait for parquet"}
+    steps = {"index", "agents and users", "reference pages", "feeds", "registry export"}
     assert steps <= set(names)
     assert sum(p.pages for p in report.phases) == len(report.pages)
     phases = {p.name: p for p in report.phases}

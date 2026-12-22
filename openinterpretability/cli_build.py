@@ -66,6 +66,7 @@ def _load(wiki_dir: Path):
     mark_phase("load records")  # for the peak memory of each phase (scripts/capped.sh, #4805)
     start = perf_counter()
     archive = BuildArchive(load_errata(wiki_dir), archived_units(wiki_dir))
+    archive.compact = True
     pairs = load_archive_paths(wiki_dir, keep=archive)
     mark_phase("load the other inputs")
     # The slim records hold no probe results: the archive kept what they gave (#4805).

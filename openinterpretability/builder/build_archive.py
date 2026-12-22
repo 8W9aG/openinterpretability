@@ -31,6 +31,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from openinterpretability.builder.packed_record import PackedRecord
 from openinterpretability.builder.probe_facts import ProbeFacts, probe_facts
 from openinterpretability.builder.slim import SlimArchive
 from openinterpretability.builder.wiki import experiments_dir
@@ -93,6 +94,22 @@ class BuildArchive(SlimArchive):
         # By id() of each slim record, as SlimArchive.claims. Not on SlimArchive: a change to
         # slim.py makes the disk cache parse every record again (slim_cache.fingerprint).
         self.facts: dict[int, ProbeFacts] = {}
+
+    compact = False
+
+    def _retain(self, held: AuditRecord) -> AuditRecord | PackedRecord:
+        """Move the archive's keys to the packed record if this build packs its records.
+
+        Args:
+            held: A record after the disk cache has stored it.
+        """
+        self.settle(held)
+        if not self.compact or id(held) not in self.paths:
+            return held
+        packed = PackedRecord.pack(held)
+        for index in (self.paths, self.claims, self.wiring, self.facts):
+            index[id(packed)] = index.pop(id(held))
+        return packed
 
     def settle(self, held: AuditRecord) -> None:
         """Trim ``held`` in place, after the disk cache has kept it as it was.

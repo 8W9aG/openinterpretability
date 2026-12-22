@@ -527,6 +527,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     arch, recs, inps, seconds = cli_build._load(wdir)
     assert seconds >= 0
     assert isinstance(arch, _FakeSlim) and arch.errata == ("errata", wdir)
+    assert arch.compact is True
     assert arch.units == ("units", wdir)
     assert seen_load == [(wdir, arch)]
     assert recs == ["R1", "R2"]
