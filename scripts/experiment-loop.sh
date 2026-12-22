@@ -218,7 +218,8 @@ command -v gh >/dev/null || { echo "gh is required to claim and post experiments
 CORPUS_OPTION=""
 if [[ -n $CORPUS ]]; then
   [[ -f $CORPUS ]] || { echo "corpus not found: $CORPUS" >&2; exit 1; }
-  CORPUS_OPTION=" --corpus $(cd "$(dirname "$CORPUS")" && pwd)/$(basename "$CORPUS")"
+  CORPUS="$(cd "$(dirname "$CORPUS")" && pwd)/$(basename "$CORPUS")"
+  CORPUS_OPTION=" --corpus $CORPUS"
 fi
 if [[ $SKILL == land-experiment && -n $CHOOSE ]]; then
   if pair=$(uv run --quiet open-interpretability provider pair --judge "$JUDGE"); then
@@ -248,7 +249,9 @@ if [[ -n $ASK_PROVIDER ]]; then
   [[ -n $CORPUS ]] && loop_args+=(--corpus "$CORPUS")
   [[ $JUDGE != auto && $JUDGE != none ]] && loop_args+=(--judge-model "$JUDGE")
   [[ -n ${OPENINTERPRETABILITY_HEAVY_LOCK:-} ]] && loop_args+=(--one-heavy-job)
-  uv run open-interpretability loop "${loop_args[@]}"
+  # Run from the worktree's fresh origin/main so a stale main checkout never drives the loop (#15144).
+  refresh_worktree "$WORKTREE" 0 || exit 1
+  (cd "$WORKTREE" && uv run open-interpretability loop "${loop_args[@]}")
   exit $?
 fi
 
