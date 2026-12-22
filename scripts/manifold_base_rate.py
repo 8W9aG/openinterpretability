@@ -1,9 +1,9 @@
 """Measure how often the multi-dimensional feature check passes with no order to find (#8531).
 
-The check (``openinterpretability/harness/manifold.py``) scores weekdays and months as a
-circle, and number words as a line, over a pole and its 5 partners. Its null is 999 shuffled
-orders. This script measures the rate of p < 0.05 on sets of poles and of words that hold no
-order, or only a frequency trend:
+The check (``openinterpretability/harness/manifold.py``) scores a pole and its 5 partners. It
+scores weekdays and months as a circle, and number words as a line. Its null is 999 shuffled
+orders. This script measures the rate of p < 0.05 on poles and word sets with no order or only
+a frequency trend:
 
 * ``registry``: each unit with a stored check, with its stored partners, on the trained model.
 * ``random``: poles drawn at random, scanned here on ``corpus.jsonl``.
@@ -28,9 +28,9 @@ from __future__ import annotations
 import json
 import math
 import random
-import re
 import sys
-from collections import Counter, defaultdict
+import tempfile
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
@@ -45,90 +45,33 @@ from openinterpretability.core.schemas import ACTIVATION_THRESHOLD  # noqa: E402
 from openinterpretability.harness.manifold import FAMILIES, axes, peak_vector, scaled  # noqa: E402
 from openinterpretability.harness.specificity import CARRIERS  # noqa: E402
 from scripts.manifold_base_rate_math import (  # noqa: E402
+    NEAREST,
+    SETS,
     Scores,
+    candidates,
+    columns,
+    frequency_counts,
     matched_p,
     score_batch,
     without_frequency,
+    word_counts,
 )
+from scripts.manifold_base_rate_math import control_sets as _control_sets  # noqa: E402
+
+__all__ = ["NEAREST", "SETS", "candidates", "columns", "control_sets", "word_counts"]
 
 OUT = ROOT / "docs" / "analyses" / "manifold-base-rate.jsonl"
 CACHE = ROOT / ".cache" / "manifold-base-rate"  # the units, which ``score`` reads
 SEED = 8531
-SETS = 199  # control sets for each family
-NEAREST = 40  # words of the nearest frequency that a member's control is drawn from
-MIN_COUNT = 5  # occurrences that a control word needs
 RANDOM_POLES = 100  # random poles of the trained model
 INIT_SEEDS = (0, 1, 2)
 UNTRAINED_POLES = 40  # random poles for each seed of fresh weights
 WINDOW = 1024  # tokens of a scan's window, as in the stored scans
 SCORE_UNITS = 16  # poles whose control sets are scored at once
-FREQUENCY = ("NeelNanda/pile-10k", "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
-             "data/train-00000-of-00001-4746b8785c874cc7.parquet")  # fmt: skip
-# Words with an order of their own, which no control set may hold.
-ORDERED = frozenset((
-    "zero", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
-    "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
-    "ninety", "hundred", "thousand", "million", "billion", "trillion", "dozen", "first",
-    "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
-    "eleventh", "twelfth", "once", "twice", "half", "single", "double", "triple", "spring",
-    "summer", "autumn", "winter", "today", "tomorrow", "yesterday", "jan", "feb", "mar",
-    "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "mon", "tue", "tues",
-    "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
-))  # fmt: skip
 
 
-def word_counts(texts: Iterable[str]) -> Counter:
-    """Count the words of ``texts``, with their case.
-
-    Args:
-        texts: The documents.
-
-    Returns:
-        The count of each run of ASCII letters.
-
-    >>> word_counts(["One day, one way."])["one"]
-    1
-    """
-    counts: Counter = Counter()
-    for text in texts:
-        counts.update(re.findall(r"[A-Za-z]+", text))
-    return counts
-
-
-def candidates(word: str, counts: Counter, length) -> list[str]:
-    """List the control words of one member, nearest frequency first.
-
-    Args:
-        word: The family's member.
-        counts: The corpus count of each word.
-        length: Gives a word's number of tokens inside a sentence.
-
-    Returns:
-        The :data:`NEAREST` words with the member's case and number of tokens.
-
-    >>> found = candidates("two", Counter(two=50, cat=49, Dog=50, first=50, sun=9), len)
-    >>> found
-    ['cat']
-    """
-    members = {w.lower() for _, words in FAMILIES.values() for w in words}
-    target, tokens = math.log(max(counts[word], 1)), length(word)
-    near = sorted(
-        (abs(math.log(c) - target), w)
-        for w, c in counts.items()
-        if c >= MIN_COUNT and len(w) > 2 and w.istitle() == word.istitle()
-        and (w.istitle() or w.islower()) and w.lower() not in members | ORDERED
-    )  # fmt: skip
-    found: list[str] = []
-    for _, w in near:
-        if len(found) == NEAREST:
-            break
-        if length(w) == tokens:
-            found.append(w)
-    return found
-
-
-def control_sets(words: Sequence[str], counts: Counter, length, seed: int) -> list[list[str]]:
-    """Draw :data:`SETS` control sets for one family, with no word twice in a set.
+def control_sets(words: Sequence[str], counts, length, seed: int) -> list[list[str]]:
+    """Draw :data:`SETS` control sets for one family, respecting :data:`NEAREST`.
 
     Args:
         words: The family's members, in order.
@@ -139,25 +82,7 @@ def control_sets(words: Sequence[str], counts: Counter, length, seed: int) -> li
     Returns:
         The control sets, each in the order of the members that its words replace.
     """
-    rng = random.Random(seed)
-    pools = [candidates(w, counts, length) for w in words]
-    sets = []
-    for _ in range(SETS):
-        chosen: list[str] = []
-        for pool in pools:
-            chosen.append(rng.choice([w for w in pool if w not in chosen]))
-        sets.append(chosen)
-    return sets
-
-
-def _frequency_counts() -> Counter:
-    """Count the words of the pinned frequency corpus."""
-    import pyarrow.parquet as pq
-    from huggingface_hub import hf_hub_download
-
-    repo, revision, name = FREQUENCY
-    path = hf_hub_download(repo, name, repo_type="dataset", revision=revision)
-    return word_counts(pq.read_table(path, columns=["text"])["text"].to_pylist())
+    return _control_sets(words, counts, length, seed, nearest=NEAREST)
 
 
 def word_table(runner, words: Sequence[str]) -> dict[int, torch.Tensor]:
@@ -184,22 +109,6 @@ def word_table(runner, words: Sequence[str]) -> dict[int, torch.Tensor]:
                 both = torch.cat([x.clamp(min=0), (-x).clamp(min=0)], dim=1)
                 table[la][i] += (both.max(dim=0).values / len(CARRIERS)).cpu()
     return table
-
-
-def columns(poles: Sequence[Sequence], width: int) -> list[int]:
-    """Give each pole's column in :func:`word_table`.
-
-    Args:
-        poles: ``(neuron, sign)`` pairs.
-        width: The layer's MLP width.
-
-    Returns:
-        The columns.
-
-    >>> columns([(3, "positive"), (3, "negative")], 10)
-    [3, 13]
-    """
-    return [n + (width if sign == "negative" else 0) for n, sign in poles]
 
 
 def unit_row(group: str, seed, layer: int, poles, scales: torch.Tensor, peak: float, **more):
@@ -266,7 +175,7 @@ def registry_rows(runner, model: str, done: set) -> Iterable[dict]:
             break
 
 
-def random_rows(runner, texts, group: str, seed, n: int, done: set) -> Iterable[dict]:
+def random_rows(runner, texts, group: str, seed, n: int, done: set, cache=None) -> Iterable[dict]:
     """Scan ``n`` random poles and yield a row for each that has partners.
 
     Args:
@@ -276,6 +185,7 @@ def random_rows(runner, texts, group: str, seed, n: int, done: set) -> Iterable[
         seed: The seed of fresh weights, or None.
         n: How many poles to draw.
         done: The keys of the rows that are there already.
+        cache: Optional :class:`LayerCache` to avoid re-scanning the same layer.
 
     Yields:
         The rows. A pole that never fires, or has no partner, gives a row with no poles.
@@ -283,14 +193,18 @@ def random_rows(runner, texts, group: str, seed, n: int, done: set) -> Iterable[
     from openinterpretability.harness.scan import scan_neuron
 
     rng = random.Random(f"{SEED}-{group}-{seed}")
+    picks = []
     for _ in range(n):
         layer = rng.randrange(runner.n_layers)
         neuron = rng.randrange(runner.mlp_width(layer))
         pole = rng.choice(("positive", "negative"))
+        picks.append((layer, neuron, pole))
+    picks.sort(key=lambda t: t[0])
+    for layer, neuron, pole in picks:
         slug = f"L{layer}/N{neuron}-{pole}"
         if (group, seed, slug) in done:
             continue
-        scan = scan_neuron(runner, texts, layer, neuron, pole, window_tokens=WINDOW)
+        scan = scan_neuron(runner, texts, layer, neuron, pole, window_tokens=WINDOW, cache=cache)
         if not scan.correlated:  # read_manifold gives no check here either
             yield unit_row(group, seed, layer, [], torch.tensor([]), 0.0, unit=slug)
             continue
@@ -318,18 +232,41 @@ def _read(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
 
 
-def _fresh(model: str, tokenizer, seed: int):
-    """Give ``model`` with fresh weights on the GPU.
+def _model_device() -> str:
+    """Pick the fastest device for model forward passes."""
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def _score_device() -> str:
+    """Pick the device for batched float64/complex128 scoring."""
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _empty_cache() -> None:
+    """Release cached accelerator memory when an accelerator is in use."""
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    elif torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
+def _fresh(model: str, tokenizer, seed: int, device: str):
+    """Give ``model`` with fresh weights on ``device``.
 
     Args:
         model: The model's name.
         tokenizer: Its tokenizer.
         seed: The seed of the weights.
+        device: The target device.
     """
     from openinterpretability.cli import _resolve_revision
     from openinterpretability.harness.random_init import random_init_runner
 
-    return random_init_runner(model, tokenizer, seed, "cuda", _resolve_revision(model, None))
+    return random_init_runner(model, tokenizer, seed, device, _resolve_revision(model, None))
 
 
 def family_block(table: torch.Tensor, places: dict, rows: list[dict], cols, family: str,
@@ -448,6 +385,19 @@ def main() -> None:
     """Measure the base rate of the multi-dimensional feature check."""
 
 
+def _append(path: Path, rows: Iterable[dict]) -> None:
+    """Append JSONL rows to ``path``, flushing each line.
+
+    Args:
+        path: Output file path.
+        rows: Rows to append.
+    """
+    with path.open("a") as f:
+        for row in rows:
+            f.write(json.dumps(row) + "\n")
+            f.flush()
+
+
 @main.command()
 @click.argument("model")
 @click.option("--only", multiple=True, type=click.Choice(["registry", "random", "untrained"]))
@@ -462,37 +412,32 @@ def units(model: str, only: tuple[str, ...]) -> None:
 
     from openinterpretability.cli import _load_runner
     from openinterpretability.evidence import read_corpus
+    from openinterpretability.harness.layer_cache import LayerCache
 
     wanted = only or ("registry", "random", "untrained")
     path = _cache(model)
     path.parent.mkdir(parents=True, exist_ok=True)
     done = {(r["set"], r["seed"], r["unit"]) for r in _read(path)}
     texts = read_corpus(ROOT / "corpus.jsonl")[0]
-
-    def keep(rows: Iterable[dict]) -> None:
-        """Append each row as soon as it is there.
-
-        Args:
-            rows: The rows.
-        """
-        with path.open("a") as f:
-            for row in rows:
-                f.write(json.dumps(row) + "\n")
-                f.flush()
-
+    device = _model_device()
     if {"registry", "random"} & set(wanted):
-        runner = _load_runner(model, "cuda", "float32")
+        runner = _load_runner(model, device, "float32")
         if "registry" in wanted:
-            keep(registry_rows(runner, model, done))
+            _append(path, registry_rows(runner, model, done))
         if "random" in wanted:
-            keep(random_rows(runner, texts, "random", None, RANDOM_POLES, done))
+            _append(path, random_rows(runner, texts, "random", None, RANDOM_POLES, done,
+                                      cache=LayerCache.default()))  # fmt: skip
         del runner
-        torch.cuda.empty_cache()
+        _empty_cache()
     if "untrained" in wanted:
         tokenizer = AutoTokenizer.from_pretrained(model)
         for seed in INIT_SEEDS:
-            runner = _fresh(model, tokenizer, seed)
-            keep(random_rows(runner, texts, "untrained", seed, UNTRAINED_POLES, done))
+            runner = _fresh(model, tokenizer, seed, device)
+            with tempfile.TemporaryDirectory(prefix=f"manifold-br-s{seed}-") as tmp:
+                _append(path, random_rows(runner, texts, "untrained", seed, UNTRAINED_POLES, done,
+                                          cache=LayerCache(Path(tmp))))  # fmt: skip
+            del runner
+            _empty_cache()
 
 
 @main.command()
@@ -507,9 +452,10 @@ def score(model: str, out: Path) -> None:
     """
     from openinterpretability.cli import _load_runner
 
-    counts = _frequency_counts()
+    device, score_dev = _model_device(), _score_device()
+    counts = frequency_counts()
     rows = [r for r in _read(_cache(model)) if r["poles"]]
-    runner = _load_runner(model, "cuda", "float32")
+    runner = _load_runner(model, device, "float32")
     tokenizer = runner.tokenizer
 
     def length(word: str) -> int:
@@ -530,10 +476,11 @@ def score(model: str, out: Path) -> None:
         if not mine:
             continue
         if seed is not None:
+            # Release the previous weights before building a fresh-weight copy.
             runner = None
-            torch.cuda.empty_cache()
-            runner = _fresh(model, tokenizer, seed)
-        found += [{"model": model, **r} for r in score_units(runner, mine, sets, log_f, "cuda")]
+            _empty_cache()
+            runner = _fresh(model, tokenizer, seed, device)
+        found += [{"model": model, **r} for r in score_units(runner, mine, sets, log_f, score_dev)]
         click.echo(f"{model} seed {seed}: {len(mine)} units", err=True)
     kept = [r for r in _read(out) if r["model"] != model]
     lines = sorted(json.dumps(r) for r in kept + found)

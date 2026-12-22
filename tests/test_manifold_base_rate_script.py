@@ -143,3 +143,48 @@ def test_score_units_agrees_with_the_check_on_the_real_family():
         # A reversed family traces the same line or circle, so each control scores the same.
         assert found["matched_p"] == 1.0
     assert set(got["arc"]) == {"weekdays", "months"}
+
+
+def test_device_helpers_pick_available_backend(monkeypatch):
+    cleared = []
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: cleared.append("cuda"))
+    assert br._model_device() == "cuda"
+    assert br._score_device() == "cuda"
+    br._empty_cache()
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    monkeypatch.setattr(torch.mps, "empty_cache", lambda: cleared.append("mps"))
+    assert br._model_device() == "mps"
+    assert br._score_device() == "cpu"
+    br._empty_cache()
+
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    assert br._model_device() == "cpu"
+    assert br._score_device() == "cpu"
+    br._empty_cache()
+    assert cleared == ["cuda", "mps"]
+
+
+def test_random_rows_scans_in_layer_order_and_passes_cache(monkeypatch):
+    seen = []
+
+    def fake_scan(runner, texts, layer, neuron, pole, *, window_tokens, cache):
+        seen.append((layer, neuron, pole, cache))
+        if not seen or len(seen) == 1:
+            return SimpleNamespace(correlated=[], examples=[], first_token_floor=False)
+        corr = [SimpleNamespace(neuron_idx=0, pole="positive")]
+        ex = [SimpleNamespace(max_activation=2.0)]
+        return SimpleNamespace(correlated=corr, examples=ex, first_token_floor=False)
+
+    monkeypatch.setattr("openinterpretability.harness.scan.scan_neuron", fake_scan)
+    monkeypatch.setattr(br, "_scales", lambda r, la, poles, ex, skip: torch.ones(len(poles)))
+    runner = SimpleNamespace(n_layers=6, mlp_width=lambda layer: 10)
+    sentinel = object()
+    rows = list(br.random_rows(runner, ["hi"], "random", None, 8, set(), cache=sentinel))
+    assert len(rows) == 8
+    layers = [layer for layer, _, _, _ in seen]
+    assert layers == sorted(layers)
+    assert all(c is sentinel for _, _, _, c in seen)
+    assert rows[0]["poles"] == [] and rows[1]["poles"] != []

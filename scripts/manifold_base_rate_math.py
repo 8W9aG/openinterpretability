@@ -1,24 +1,44 @@
 """Batched scoring of the multi-dimensional feature check, for its base rate (#8531).
 
 ``openinterpretability.harness.manifold.family_manifold`` scores one family of one pole. The
-base rate needs millions of control sets, so :func:`score_batch` gives the same score and the
-same p-value for many row matrices at once. ``tests/test_manifold_base_rate_script.py`` checks
+base rate needs millions of control sets. :func:`score_batch` gives the same score and
+p-value for many row matrices at once. ``tests/test_manifold_base_rate_script.py`` checks
 that the two agree.
 """
 
 from __future__ import annotations
 
 import math
+import random
+import re
+from collections import Counter
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 import torch
 
 from openinterpretability.core.stats import rank_columns
-from openinterpretability.harness.manifold import SHOWN, SHUFFLES
+from openinterpretability.harness.manifold import FAMILIES, SHOWN, SHUFFLES
 
 # A component with less than this share of the variance is rounding noise, not a shape.
 NOISE_SHARE = 1e-9
 CHUNK = 4096  # matrices scored at once; it bounds the memory, not the result
+SETS = 199  # control sets for each family
+NEAREST = 40  # words of the nearest frequency that a member's control is drawn from
+MIN_COUNT = 5  # occurrences that a control word needs
+FREQUENCY = ("NeelNanda/pile-10k", "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+             "data/train-00000-of-00001-4746b8785c874cc7.parquet")  # fmt: skip
+# Words with an order of their own, which no control set may hold.
+ORDERED = frozenset((
+    "zero", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+    "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
+    "ninety", "hundred", "thousand", "million", "billion", "trillion", "dozen", "first",
+    "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+    "eleventh", "twelfth", "once", "twice", "half", "single", "double", "triple", "spring",
+    "summer", "autumn", "winter", "today", "tomorrow", "yesterday", "jan", "feb", "mar",
+    "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "mon", "tue", "tues",
+    "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
+))  # fmt: skip
 
 
 @dataclass
@@ -170,3 +190,105 @@ def matched_p(real: torch.Tensor, control: torch.Tensor) -> torch.Tensor:
     [0.5]
     """
     return (1 + (control >= real[:, None] - 1e-9).sum(1)) / (1 + control.shape[1])
+
+
+def word_counts(texts: Iterable[str]) -> Counter:
+    """Count the words of ``texts``, with their case.
+
+    Args:
+        texts: The documents.
+
+    Returns:
+        The count of each run of ASCII letters.
+
+    >>> word_counts(["One day, one way."])["one"]
+    1
+    """
+    counts: Counter = Counter()
+    for text in texts:
+        counts.update(re.findall(r"[A-Za-z]+", text))
+    return counts
+
+
+def candidates(word: str, counts: Counter, length, nearest: int = NEAREST) -> list[str]:
+    """List the control words of one member, nearest frequency first.
+
+    Args:
+        word: The family's member.
+        counts: The corpus count of each word.
+        length: Gives a word's number of tokens inside a sentence.
+        nearest: Maximum candidate pool size.
+
+    Returns:
+        Up to ``nearest`` words with the member's case and number of tokens.
+
+    >>> candidates("two", Counter(two=50, cat=49, Dog=50, first=50, sun=9), len)
+    ['cat']
+    """
+    members = {w.lower() for _, words in FAMILIES.values() for w in words}
+    target, tokens = math.log(max(counts[word], 1)), length(word)
+    near = sorted(
+        (abs(math.log(c) - target), w)
+        for w, c in counts.items()
+        if c >= MIN_COUNT and len(w) > 2 and w.istitle() == word.istitle()
+        and (w.istitle() or w.islower()) and w.lower() not in members | ORDERED
+    )  # fmt: skip
+    found: list[str] = []
+    for _, w in near:
+        if len(found) == nearest:
+            break
+        if length(w) == tokens:
+            found.append(w)
+    return found
+
+
+def control_sets(
+    words: Sequence[str], counts: Counter, length, seed: int, nearest: int = NEAREST
+) -> list[list[str]]:
+    """Draw :data:`SETS` control sets for one family, with no word twice in a set.
+
+    Args:
+        words: The family's members, in order.
+        counts: The corpus count of each word.
+        length: Gives a word's number of tokens inside a sentence.
+        seed: The seed of the draw.
+        nearest: Candidate pool size per member.
+
+    Returns:
+        The control sets, each in the order of the members that its words replace.
+    """
+    rng = random.Random(seed)
+    pools = [candidates(w, counts, length, nearest=nearest) for w in words]
+    sets = []
+    for _ in range(SETS):
+        chosen: list[str] = []
+        for pool in pools:
+            chosen.append(rng.choice([w for w in pool if w not in chosen]))
+        sets.append(chosen)
+    return sets
+
+
+def frequency_counts() -> Counter:
+    """Count the words of the pinned frequency corpus."""
+    import pyarrow.parquet as pq
+    from huggingface_hub import hf_hub_download
+
+    repo, revision, name = FREQUENCY
+    path = hf_hub_download(repo, name, repo_type="dataset", revision=revision)
+    return word_counts(pq.read_table(path, columns=["text"])["text"].to_pylist())
+
+
+def columns(poles: Sequence[Sequence], width: int) -> list[int]:
+    """Give each pole's column in :func:`word_table`.
+
+    Args:
+        poles: ``(neuron, sign)`` pairs.
+        width: The layer's MLP width.
+
+    Returns:
+        The columns.
+
+    >>> columns([(3, "positive"), (3, "negative")], 10)
+    [3, 13]
+    """
+    return [n + (width if sign == "negative" else 0) for n, sign in poles]

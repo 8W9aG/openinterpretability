@@ -1,7 +1,7 @@
 """Summarise the base rate of the multi-dimensional feature check (#8531).
 
-The rows come from ``scripts/manifold_base_rate.py``: one per unit, with each family's
-p-value, its frequency-matched p-value and the passes of its control sets. The tests share
+The rows come from ``scripts/manifold_base_rate.py``, one per unit. Each row holds every
+family's p-value, its frequency-matched p-value, and its control-set passes. The tests share
 partners inside a layer, so each interval resamples whole layers of a model.
 
     uv run python scripts/manifold_base_rate_stats.py            # writes the summary
@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import statistics
 import sys
 from collections import defaultdict
@@ -101,6 +102,7 @@ def family_summary(rows: Sequence[dict], family: str) -> dict:
         """
         return rate(rows, lambda r: r["families"][family][key] < SIGNIFICANT)
 
+    # Control sets are averaged per pole so layer-level resampling weights each unit once.
     return {
         "tests": len(rows),
         "p": passes("p"),
@@ -188,7 +190,12 @@ def main() -> None:
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     rows = [json.loads(line) for line in ROWS.read_text(encoding="utf-8").splitlines()]
-    text = json.dumps(summarise(rows), indent=1) + "\n"
+    raw = json.dumps(summarise(rows), indent=1) + "\n"
+    text = re.sub(
+        r"\[\n\s+([^\[\]{}]+?)\n\s+\]",
+        lambda m: "[" + " ".join(m.group(1).split()) + "]",
+        raw,
+    )
     if args.check:
         if OUT.read_text(encoding="utf-8") != text:
             sys.exit(f"{OUT} is stale: run scripts/manifold_base_rate_stats.py")
