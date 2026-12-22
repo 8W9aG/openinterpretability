@@ -703,7 +703,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    e1 = NS(href="e1.html")
+    e1 = NS(href="e1.html", loaded=17)
     u1 = UnitNode("org/m", 0, 1, "n1.html", experiments=[e1])
     st1 = NS(href="s1.html")
     l1 = LayerNode("org/m", 0, "l0.html", units=[u1], stopped=[st1])
@@ -862,7 +862,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(compiler.P_USEFUL, "save", lambda: log.append(("save_p_useful",)))
 
     out_dir = tmp_path / "nested" / "dist"
-    archive = NS(claims={"c": 1}, paths={"p": 2}, facts={"f": 3})
+    archive = NS(claims={"c": 1}, paths={"p": 2}, facts={"f": 3}, wiring={17: ("packed",)})
     patch_set = ("patch set", ["pa1"], ["fx1"], {"n1.html", "s1.html"}, {"layers": {"mf": 1}})
     report = compiler.compile_site(
         ["rec1", "rec2"],  # type: ignore[arg-type]
@@ -893,6 +893,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         archive=archive,  # type: ignore[arg-type]
     )
     assert out_dir.is_dir()
+    assert e1.circuit_wiring == ("packed",)
     assert report == compiler.BuildReport(
         output_dir=out_dir,
         records_loaded=2,

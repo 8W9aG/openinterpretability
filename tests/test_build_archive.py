@@ -9,6 +9,7 @@ import pytest
 from openinterpretability.builder import wiki
 from openinterpretability.builder.build_archive import UNREAD, BuildArchive, archived_units
 from openinterpretability.builder.circuits import circuit_edges
+from openinterpretability.builder.compiler import compile_site
 from openinterpretability.builder.probe_facts import probe_facts
 from openinterpretability.builder.slim import SlimArchive, full_record, hand_over
 from openinterpretability.builder.slim_cache import SLIM_CACHE_ENV
@@ -29,7 +30,7 @@ from tests.test_builder_slim_exact import editing
 
 
 def _edge(kind, layer, index):
-    return WiringEdge(kind=kind, layer=layer, index=index, weight=0.5)
+    return WiringEdge(kind=kind, layer=layer, index=index, weight=0.5, channels={"in": -0.5})
 
 
 def _wiring(method="weights", **kwargs):
@@ -91,8 +92,14 @@ def _edges(wiki_dir, archive):
     [model] = build_tree(records, [], None, archive.claims)
     experiments = [e for la in model.layers for u in la.units for e in u.experiments]
     hand_over(records, experiments, archive.paths)
+    for e in experiments:
+        e.circuit_wiring = getattr(archive, "wiring", {}).get(e.loaded, ())
     found = [
-        (c.source.href, c.target.href, [(r.method, r.weight) for r in c.readings])
+        (
+            c.source.href,
+            c.target.href,
+            [(r.method, r.weight, r.channels, r.backfilled) for r in c.readings],
+        )
         for c in circuit_edges(model, {})
     ]
     return found, experiments
@@ -110,8 +117,11 @@ def test_only_edges_to_archived_units_stay_in_every_list(wiki_dir):
     units = archived_units(wiki_dir)
     assert units == {("org--m", "mlp_neuron", 0, 7), ("org--m", "mlp_neuron", 1, 8)}
     for _ in range(2):  # parsed from the file, then read from the disk cache
-        for r in _load(wiki_dir, BuildArchive([], units)):
-            for w in (r.submission.wiring, r.verdict.wiring):
+        archive = BuildArchive([], units)
+        for r in _load(wiki_dir, archive):
+            assert r.submission.wiring is None and r.verdict.wiring is None
+            assert len(archive.wiring[id(r)]) == 2
+            for w in map(Wiring.model_validate_json, archive.wiring[id(r)]):
                 assert [e.index for e in w.upstream_neurons] == [8]
                 assert [e.index for e in w.downstream_neurons] == [8]
                 assert w.downstream_heads == []
@@ -121,9 +131,11 @@ def test_only_edges_to_archived_units_stay_in_every_list(wiki_dir):
 def test_an_edge_must_match_its_model_kind_layer_and_index(wiki_dir):
     units = {("org--m", "attn_head", 1, 8), ("org--m", "mlp_neuron", 0, 8),
              ("org--x", "mlp_neuron", 1, 8), ("org--m", "attn_head", 1, 3)}  # fmt: skip
-    for r in _load(wiki_dir, BuildArchive([], units)):
-        assert r.submission.wiring.upstream_neurons == []
-        assert [e.index for e in r.submission.wiring.downstream_heads] == [3]
+    archive = BuildArchive([], units)
+    for r in _load(wiki_dir, archive):
+        w = Wiring.model_validate_json(archive.wiring[id(r)][0])
+        assert w.upstream_neurons == []
+        assert [e.index for e in w.downstream_heads] == [3]
 
 
 def test_the_disk_cache_keeps_every_edge(wiki_dir):
@@ -278,3 +290,21 @@ def test_the_tree_and_the_planner_read_the_facts_as_the_probes(record, tmp_path,
 
     assert view(found) == view(expected)
     assert [status for status, *_ in view(found).values()] == [UNCONFIRMED]
+
+
+def test_packed_wiring_keeps_the_same_circuit_pages(wiki_dir, tmp_path):
+    pages = []
+    for folder, archive in (
+        ("plain", SlimArchive([])),
+        ("packed", BuildArchive([], archived_units(wiki_dir))),
+    ):
+        out = tmp_path / folder
+        compile_site(_load(wiki_dir, archive), out, archive=archive)
+        pages.append(
+            {
+                p.relative_to(out): p.read_bytes()
+                for p in out.rglob("*.html")
+                if "circuit" in str(p.relative_to(out))
+            }
+        )
+    assert pages[0] and pages[0] == pages[1]

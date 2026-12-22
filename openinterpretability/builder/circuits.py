@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, replace
 
 from openinterpretability.builder.hrefs import circuit_href, hub_href
 from openinterpretability.builder.tree import ModelNode, UnitNode, head_href, neuron_href
+from openinterpretability.core.wiring import Wiring
 from openinterpretability.wiring_backfill import record_wiring
 
 HREF = {"mlp_neuron": neuron_href, "attn_head": head_href}
@@ -152,8 +153,13 @@ def circuit_edges(model: ModelNode, rows: dict) -> list[CircuitEdge]:
     edges: dict[tuple[str, str], CircuitEdge] = {}
     for unit in units.values():
         for e in unit.experiments:
-            weights, activations, backfilled = record_wiring(e.record, rows)
-            for wiring in (weights, activations):
+            if e.circuit_wiring:
+                readings = map(Wiring.model_validate_json, e.circuit_wiring)
+                backfilled = False
+            else:
+                weights, activations, backfilled = record_wiring(e.record, rows)
+                readings = (weights, activations)
+            for wiring in readings:
                 if wiring is not None:
                     seen = Reading(unit, e, wiring.method, 0.0, {}, backfilled)
                     _add_edges(edges, units, model.slug, seen, wiring)
