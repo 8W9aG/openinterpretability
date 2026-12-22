@@ -345,7 +345,8 @@ def run_loop(  # long-function: one step per piece of the loop it sets up and te
     if not local:  # the marker that `scripts/experiment-loop.sh --stop` touches (#13536)
         loop.stop_marker = loop_stop_marker(worktree)
     if restart:
-        loop.watch, loop.done = loop_restart.Watch(), loop_restart.done_before()
+        loop.watch = loop_restart.Watch.for_worktree(worktree)
+        loop.done = loop_restart.done_before()
     if out is not None:
         out["loop"] = loop
     try:

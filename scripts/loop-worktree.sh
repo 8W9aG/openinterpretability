@@ -113,3 +113,11 @@ recover_worktree() {
     git -C "$1" clean --quiet -fd || true
   fi
 }
+
+# Fetch origin/main, recover worktree $1, detach it at origin/main and sync its venv (#15144).
+refresh_worktree() { # $1: worktree, $2: iteration label
+  git -C "$1" fetch --quiet origin main
+  recover_worktree "$1" "$2" || return 1
+  git -C "$1" switch --quiet --detach origin/main
+  (cd "$1" && uv sync --quiet) || true
+}

@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -102,13 +102,12 @@ def _loop_one(loop) -> int | None:
     Args:
         loop: Active ``Loop`` instance running the experiment loop.
     """
-    import contextlib
-
-    if (watch := getattr(loop, "watch", None)) is not None and watch.due():  # before any claim
+    watch = getattr(loop, "watch", None)
+    if watch is not None and watch.due():  # before any claim
         return 0
     from datetime import UTC, datetime
 
-    from openinterpretability import experiment_loop
+    from openinterpretability import experiment_loop, loop_restart
     from openinterpretability.loop_budget import costs_ledger, ledger_path
 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -121,11 +120,15 @@ def _loop_one(loop) -> int | None:
     try:
         with (
             open(log, "w") as out,
-            contextlib.redirect_stdout(out),
-            contextlib.redirect_stderr(out),
+            redirect_stdout(out),
+            redirect_stderr(out),
             costs_ledger(ledger),
+            loop_restart.watching(watch),
         ):
             result = experiment_loop.iteration(loop.options, loop.plan_next, loop.claims)
+    except loop_restart.RestartNeeded as exc:  # origin/main updated code before draw (#15144)
+        print(f"Restarting: {exc}.", flush=True)
+        return 0
     except experiment_loop.Finished as exc:  # a targeted run (explain --run) has no target left
         loop.finished = str(exc)
         print(f"RESULT: none finished: {exc}", flush=True)

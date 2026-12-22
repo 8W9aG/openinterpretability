@@ -55,9 +55,15 @@ def test_the_loop_runs_in_its_worktree_with_the_lock_and_the_runner_cache(loop_e
     assert f"Stopping: {loop_env.stop} exists." in result.output
     assert Path.cwd() == loop_env.worktree.resolve()
     assert os.environ[ENABLE_ENV] == "1" and runner_cache._runners == {}
-    assert loop_env.git.calls == [("rev-parse", "--path-format=absolute", "--git-common-dir"),
-                                  ("-C", str(loop_env.worktree.resolve()), "rev-parse",
-                                   "--absolute-git-dir")]  # fmt: skip
+    assert loop_env.git.calls[:2] == [
+        ("rev-parse", "--path-format=absolute", "--git-common-dir"),
+        ("-C", str(loop_env.worktree.resolve()), "rev-parse", "--absolute-git-dir"),
+    ]
+    assert [call[-1] for call in loop_env.git.calls[2:]] == [
+        "HEAD:openinterpretability",
+        "HEAD:pyproject.toml",
+        "HEAD:uv.lock",
+    ]
 
 
 def test_run_loop_hands_the_caller_its_loop(loop_env, tmp_path):
