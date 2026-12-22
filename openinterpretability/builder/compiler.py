@@ -47,12 +47,12 @@ from openinterpretability.builder.head_sister_view import head_sister_view
 from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
-from openinterpretability.builder.parquet_export import export_draws, export_registry
+from openinterpretability.builder.parquet_export import export_draws
 from openinterpretability.builder.patch_pages import PatchSet, layers_of, render_patches
 from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.pole_scans import pole_scans
 from openinterpretability.builder.recent import recent_experiments
-from openinterpretability.builder.registry_apart import stats_apart
+from openinterpretability.builder.registry_apart import export_apart, stats_apart
 from openinterpretability.builder.registry_pii import scrub_experiments
 from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
 from openinterpretability.builder.row_cache import RowCache
@@ -204,7 +204,8 @@ def compile_site(  # long-function: one line per build step, in the order they r
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
         totals = stats_result()
     with phase("registry export"):
-        report.parquet = export_registry(experiments, output_dir, corpus_sources, rows=row_cache)
+        # One job writes the Parquet file here, without another copy of the row plan.
+        report.parquet = export_apart(experiments, output_dir, corpus_sources, 1, row_cache)()
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 

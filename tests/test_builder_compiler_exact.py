@@ -746,11 +746,12 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(compiler, "scrub_experiments", lambda exps: log.append(("scrub", exps)))
     monkeypatch.setattr(compiler.RowCache, "open", classmethod(lambda cls: "row cache"))
 
-    def fake_export_registry(exps, out, sources, *, rows):
+    def fake_export_apart(exps, out, sources, jobs, rows):
+        assert jobs == 1
         log.append(("export_reg", exps, out, sources, rows))
-        return out / "reg.parquet"
+        return lambda: out / "reg.parquet"
 
-    monkeypatch.setattr(compiler, "export_registry", fake_export_registry)
+    monkeypatch.setattr(compiler, "export_apart", fake_export_apart)
     monkeypatch.setattr(
         compiler, "export_draws", lambda draws, out: log.append(("export_draws", draws, out))
     )
