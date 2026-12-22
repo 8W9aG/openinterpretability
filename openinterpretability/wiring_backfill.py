@@ -79,6 +79,13 @@ def packed_rows(path: Path | None) -> dict[tuple[str, str], str]:
 
     Returns:
         Each row's original JSON, keyed like :func:`load_rows`.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "backfill.jsonl"
+        >>> line = WiringRow(slug="m/L0/N1-positive", experiment_id="e1").model_dump_json()
+        >>> _ = path.write_text(line)
+        >>> packed_rows(path)[("m/L0/N1-positive", "e1")] == line
+        True
     """
     return {(row.slug, row.experiment_id): line for row, line in _read_rows(path)}
 
