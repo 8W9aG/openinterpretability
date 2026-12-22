@@ -41,6 +41,9 @@ class PackedRecord:
     def unpack(self) -> AuditRecord:
         """Read the record for the current step.
 
+        Returns:
+            The decoded slim record.
+
         Examples:
             >>> from pydantic import ValidationError
             >>> try:
