@@ -86,7 +86,7 @@ from openinterpretability.core.schemas import AuditRecord
 # worker's private memory grows with each unit that it renders. So the build forks new
 # workers after this number of units, and the old workers give their copies back. With 200
 # in place of 500, the peak of the deploy build fell from 3.9 to 3.6 GiB, with no more time.
-UNITS_PER_FORK = 200
+UNITS_PER_FORK = 64
 
 
 def load_records(audits_dir: Path) -> list[AuditRecord]:
@@ -196,17 +196,20 @@ def compile_site(  # long-function: one line per build step, in the order they r
     for experiment in experiments:
         experiment.circuit_wiring = wiring.get(experiment.loaded, ())
     # Statistics read the true text: build_tree counts near-duplicate probes, and the queries
-    # group readings by explanation. Only what the site publishes is scrubbed. The two
-    # run in spawned processes while the pages render: a fork held a copy of 1.5 GiB of the
-    # tree (registry_apart.py, #4805).
+    # group readings by explanation. Only what the site publishes is scrubbed.
+    # Finish the statistics before the export and the export before forking page workers.
+    # Otherwise their peak allocations add up (#4805).
     row_cache = RowCache.open()  # each record's evidence columns from earlier builds (#14151)
     with phase("start stats, scrub, exports"):
         stats_result = stats_apart(experiments, draws, corpus_sources, jobs)
         scrub_experiments(experiments)  # what the pages show: the record and its errata notes
-        parquet = export_apart(experiments, output_dir, corpus_sources, jobs, row_cache)
+        totals = stats_result()
+        parquet = export_apart(experiments, output_dir, corpus_sources, 1, row_cache)
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 
+    with phase("wait for parquet"):
+        report.parquet = parquet()
     with phase("site context"):
         studied = {
             n.href for m in models for layer in m.layers for n in (*layer.pages, *layer.stopped)
@@ -223,7 +226,7 @@ def compile_site(  # long-function: one line per build step, in the order they r
     kept = folder and UnitPageCache(folder, site_digest(render.env, common), read=not full)
     by_unit = stops_by_unit((*draws, *stops))
     with phase("wait for stats, stats pages"):
-        stats = stats_for_pages(render, stats_result(), explanations, fixes)  # model pages use it
+        stats = stats_for_pages(render, totals, explanations, fixes)  # model pages use it
     sisters = (sister_rows or {}, sister_lib.sister_tests(experiments), head_sister_rows or {})
     for model in models:
         with phase(f"model {model.slug}: its unit pages"):
@@ -244,8 +247,6 @@ def compile_site(  # long-function: one line per build step, in the order they r
     with phase("index"):
         count_pageless_neurons(stats["totals"], models)  # stopped ones, and superposition members
         _render_index(render, models, agents, stats, (*draws, *stops))
-    with phase("wait for parquet"):
-        report.parquet = parquet()
     with phase("reference pages"):
         render_reference_pages(render, papers_dir, report, paper_pdfs, explanations, posts_dir,
                                studied, fixes)  # fmt: skip

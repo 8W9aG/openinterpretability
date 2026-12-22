@@ -18,6 +18,7 @@ from typing import Any
 from labinacan.site import pii
 from labinacan.site.pii import REMOVED_TOKEN, redact_text, scrub, scrub_field
 
+from openinterpretability.builder.packed_record import PackedRecord
 from openinterpretability.core.cache_dirs import cache_root
 from openinterpretability.core.confounds import PII_DETECTOR
 from openinterpretability.core.schemas import AuditRecord
@@ -126,5 +127,7 @@ def scrub_record(record: AuditRecord) -> AuditRecord:
     Returns:
         Redacted copy of ``record`` with personal data removed from text and attribution tokens.
     """
+    if isinstance(record, PackedRecord):
+        return PackedRecord.pack(scrub_record(record.unpack()))
     scrubbed = scrub(record)
     return scrubbed.model_copy(update={"submission": _scrub_attribution(scrubbed.submission)})
