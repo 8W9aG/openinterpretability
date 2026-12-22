@@ -149,8 +149,17 @@ def full_record(e: Experiment) -> AuditRecord:
         return e.record
     from openinterpretability.builder.registry_pii import scrub_record
 
-    record, _ = apply_errata(AuditRecord.model_validate_json(e.source.read_bytes()), e.errata)
-    return scrub_record(record) if e.scrubbed else record
+    from openinterpretability.builder.compiler import _mark, _PROBE
+    mark = _mark if _PROBE["pid"] else lambda step: None
+    data = e.source.read_bytes()
+    mark("read")
+    record = AuditRecord.model_validate_json(data)
+    mark("validate")
+    record, _ = apply_errata(record, e.errata)
+    mark("errata")
+    result = scrub_record(record) if e.scrubbed else record
+    mark("scrub")
+    return result
 
 
 @contextmanager

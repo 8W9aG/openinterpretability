@@ -88,6 +88,42 @@ from openinterpretability.core.schemas import AuditRecord
 # in place of 500, the peak of the deploy build fell from 3.9 to 3.6 GiB, with no more time.
 UNITS_PER_FORK = 200
 
+import os as _os  # PROBE #4805, not for merge
+import sys as _sys
+import resource as _resource
+
+_PROBE = {"pid": None, "n": 0, "steps": {}, "last": 0, "first": 0}
+
+
+def _priv() -> int:
+    try:
+        with open("/proc/self/smaps_rollup") as f:
+            return sum(int(l.split()[1]) for l in f if l.startswith(("Private_Dirty", "Private_Clean")))
+    except OSError:
+        return 0
+
+
+def _mark(step: str) -> None:
+    if _PROBE["pid"] != _os.getpid():
+        now = _priv()
+        _PROBE.update(pid=_os.getpid(), n=0, steps={}, last=now, first=now)
+        print(f"PROBE {_os.getpid()} fork-start private={now // 1024} MiB", file=_sys.stderr, flush=True)
+    if _PROBE["n"] >= 3 and _PROBE["n"] != 49: return
+    faults = _resource.getrusage(_resource.RUSAGE_SELF).ru_minflt
+    if _PROBE["n"] == 0: print(f"FAULT {_os.getpid()} {step} {faults}", flush=True)
+    now = _priv()
+    _PROBE["steps"][step] = _PROBE["steps"].get(step, 0) + now - _PROBE["last"]
+    _PROBE["last"] = now
+
+
+def _unit_done(href: str) -> None:
+    _PROBE["n"] += 1
+    n = _PROBE["n"]
+    if n <= 3 or n % 50 == 0:
+        steps = " ".join(f"{k}={v // 1024}" for k, v in _PROBE["steps"].items())
+        grown = (_PROBE["last"] - _PROBE["first"]) // 1024
+        print(f"PROBE {_os.getpid()} units={n} {href} grown={grown} MiB private={_PROBE['last'] // 1024} MiB steps(MiB): {steps}", file=_sys.stderr, flush=True)
+
 
 def load_records(audits_dir: Path) -> list[AuditRecord]:
     """Load every ``*.json`` audit record under ``audits_dir`` (recursively).
@@ -344,11 +380,14 @@ def _render_unit_page(
               "alignment": alignment, "sister_rows": sister_rows, "tests": tests,
               "head_rows": head_rows, "named_by": named_by, "circuit_of": circuit_of,
               "stops": stops}  # fmt: skip
+    _mark("between")
     draw = partial(_draw_unit, render, neuron)
     if kept is None:
         draw(inputs)
     else:  # the cache records each lookup into the inputs (builder/page_cache.py)
         kept.render(neuron.href, neuron, inputs, render.output_dir, render.report, draw)
+    _mark("after_draw_or_cache")
+    _unit_done(neuron.href)
 
 
 def _draw_unit(render: Renderer, neuron, inputs) -> None:
@@ -363,12 +402,16 @@ def _draw_unit(render: Renderer, neuron, inputs) -> None:
     circuit_of, stops, named_by = inputs["circuit_of"], inputs["stops"], inputs["named_by"]
     sister_rows, tests, head_rows = inputs["sister_rows"], inputs["tests"], inputs["head_rows"]
     alignment = inputs["alignment"]
+    _mark("cache_lookup")
     with full_records(neuron.experiments):  # only this unit's evidence in memory (#4652)
+        _mark("full_records_load")
         circuit = circuit_of.get(neuron.href)
         for rank, e in enumerate(neuron.experiments, 1):
             view = _experiment_view(e, studied, rows, circuit)
+            _mark("view")
             unit = {"model": model, "layer": layer, "neuron": neuron}
             render(e.href, "experiment.html", **unit, v=view, rank=rank)
+            _mark("template")
         render(
             neuron.href,
             "superposition.html" if neuron.is_superposition else "neuron.html",  # #4006
@@ -383,6 +426,8 @@ def _draw_unit(render: Renderer, neuron, inputs) -> None:
             head_sisters=head_sister_view(model.slug, neuron, head_rows, studied),
             stops=stops.get(neuron.href, []),
         )
+        _mark("unit_page")
+    _mark("full_records_drop")
 
 
 def _render_model(
