@@ -1,5 +1,6 @@
 """The paired tests of scripts/random_change_stats.py, and the figure helpers they share (#5154)."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -56,6 +57,29 @@ def test_comparisons_count_the_flips_of_the_poles_that_reproduce():
     assert row["overlap_p"] == pytest.approx(5 / 6, abs=1e-3)
 
 
+def test_seed_comparisons_pair_the_same_seed_of_two_conditions():
+    rows = [
+        _pole("a", "dense", 0, False), _pole("b", "dense", 0, True), _pole("c", "dense", 0, True),
+        _pole("a", "low", 0, False), _pole("b", "low", 0, False), _pole("c", "low", 0, False),
+        _pole("a", "dense", 1, True), _pole("b", "dense", 1, True), _pole("c", "dense", 1, True),
+        _pole("a", "low", 2, False), _pole("b", "low", 2, True), _pole("c", "low", 2, True),
+    ]  # fmt: skip
+    (row,) = stats.seed_comparisons(rows, "m", pairs=(("dense", "low"),))
+    assert row["first"] == "dense" and row["second"] == "low" and row["seed"] == 0
+    assert row["reproduced"] == 3 and row["first_flips"] == 1 and row["second_flips"] == 3
+    assert row["only_first"] == 0 and row["only_second"] == 2 and row["both"] == 1
+    assert row["expected_both"] == 1.0 and row["mcnemar_p"] == 0.5
+    assert row["overlap_p"] == 1.0
+
+
+def test_the_low_rank_changes_pair_with_the_mlp_changes():
+    assert ("instruct_mlp", "random_mlp_rank8") in stats.PAIRS
+    assert ("instruct_mlp", "random_mlp_rank64") in stats.PAIRS
+    assert stats.SEED_PAIRS == (
+        ("random_mlp", "random_mlp_rank8"), ("random_mlp", "random_mlp_rank64")
+    )  # fmt: skip
+
+
 def test_activity_gives_the_medians_over_measured_poles():
     rows = {r["condition"]: r for r in stats.activity(ROWS, "m")}
     assert rows["random_all"]["median_pearson"] == 0.9  # of 0.5, 0.9 and 0.9
@@ -77,3 +101,35 @@ def test_the_figure_helpers_read_the_same_rows():
     summary = [{"table": "summary", "model": "m", "condition": "random_mlp", "seed": s}
                for s in (2, 0, 1)]  # fmt: skip
     assert [r["seed"] for r in figs.summaries(summary, "m", "random_mlp")] == [0, 1, 2]
+
+
+def _summary(condition, seed, keeps):
+    return {"table": "summary", "model": figs.GRID_MODEL, "condition": condition, "seed": seed,
+            "keeps": keeps, "reproduced_on_base": 10, "keep_share": keeps / 10,
+            "keep_ci95": [keeps / 10 - 0.1, min(1.0, keeps / 10 + 0.1)]}  # fmt: skip
+
+
+def test_a_low_rank_change_is_its_own_kind_only_when_asked():
+    assert figs.kind("random_mlp_rank8") == "random"
+    assert figs.kind("random_mlp_rank8", low_rank=True) == "low_rank"
+    assert figs.kind("random_mlp", low_rank=True) == "random"
+    assert figs.kind("instruct_mlp", low_rank=True) == "instruct"
+
+
+def test_the_low_rank_figure_reads_each_condition():
+    rows = [_summary("instruct_mlp", None, 9), _summary("random_mlp", 0, 8),
+            _summary("random_mlp", 1, 7), _summary("random_mlp_rank64", 0, 8),
+            _summary("random_mlp_rank8", 0, 6), _summary("random_mlp_rank8", 1, 9)]  # fmt: skip
+    svg = figs.low_rank(rows).render()
+    assert "9 keep under the instruct change, 7 to 8 under dense" in svg
+    assert "8 to 8 under rank 64 and 6 to 9 under rank 8" in svg
+    assert "low-rank random change" in svg
+
+
+def test_build_adds_figure_3_only_with_the_low_rank_rows():
+    paper = Path(__file__).parents[1] / "papers" / "random-change-keep"
+    read = lambda name: [json.loads(x) for x in (paper / name).read_text().splitlines() if x]  # noqa: E731
+    rows = read("results.jsonl")
+    assert set(figs.build(rows)) == {"keep.svg", "flips.svg"}
+    with_low_rank = figs.build(rows, read("results-low-rank.jsonl"))
+    assert set(with_low_rank) == {"keep.svg", "flips.svg", "low-rank.svg"}

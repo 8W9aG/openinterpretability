@@ -11,6 +11,9 @@ model's weights in place, and copies the weights back afterwards:
 * ``random_mlp``: Gaussian noise on each MLP matrix, with the Frobenius norm of its own Δ.
 * ``random_all``: Gaussian noise on each weight, with the Frobenius norm of its own Δ. This
   is the random floor of ``open-interpretability interference`` (#5230).
+* ``random_mlp_rank``: on each MLP matrix, a random change U Vᵀ of rank r (#6814). U and V
+  are Gaussian, and the change has the Frobenius norm of its own Δ. Its rows name the
+  rank, for example ``random_mlp_rank8``.
 
 Each random condition runs once for each seed. Each VERIFIED pole of the base model is then
 tested as ``scripts/base_instruct.py`` tests it (``interference.keep``). A pole keeps when
@@ -26,7 +29,6 @@ from __future__ import annotations
 import json
 import sys
 from collections import defaultdict
-from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -34,10 +36,23 @@ import click
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from random_delta_changes import (  # noqa: E402, F401  (the tests read them from here)
+    CONDITIONS,
+    MLP_MATRICES,
+    RANDOM,
+    change_for,
+    changed,
+    deltas,
+    is_mlp,
+    low_rank_like,
+    only_slugs,
+    runs,
+)
 
 from openinterpretability.harness.hooks import pole_strength  # noqa: E402
 from openinterpretability.harness.units import NeuronUnit, submission_unit  # noqa: E402
-from openinterpretability.interference.floors import _noise_like  # noqa: E402
 from openinterpretability.interference.keep import (  # noqa: E402
     GATES,
     SAMPLE_TOKENS,
@@ -49,83 +64,11 @@ from openinterpretability.interference.keep import (  # noqa: E402
     wilson,
 )
 
-# The names of the MLP matrices of a Qwen2 block end with these.
-MLP_MATRICES = ("mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight")
-CONDITIONS = ("instruct", "instruct_mlp", "random_mlp", "random_all")
-RANDOM = ("random_mlp", "random_all")
 # The GPU memory that one batched pass may fill with recorded MLP activations. The pass
 # records every layer that the records need. 1 GiB fits beside Qwen2.5-1.5B in float32 on
 # a 12 GB GPU. A pass of 4,096 tokens did not fit (#5154).
 PASS_BYTES = 2**30
 PASS_TOKENS = 4096  # the tokens in one pass, for a model whose MLP width is unknown
-
-
-def is_mlp(name: str) -> bool:
-    """True when the parameter ``name`` is one of a block's MLP matrices.
-
-    Args:
-        name: A parameter's name, as ``named_parameters`` gives it.
-    """
-    return name.endswith(MLP_MATRICES)
-
-
-def deltas(base_model, other_model) -> dict[str, torch.Tensor]:
-    """Each weight of ``other_model`` minus the same weight of ``base_model``, on the CPU.
-
-    Args:
-        base_model: The base model.
-        other_model: The model with the same parameter names, such as the instruct model.
-    """
-    theirs = dict(other_model.named_parameters())
-    return {
-        name: theirs[name].detach().float().cpu() - weight.detach().float().cpu()
-        for name, weight in base_model.named_parameters()
-    }
-
-
-def change_for(condition: str, delta: dict[str, torch.Tensor], seed: int = 0) -> dict:
-    """The change that ``condition`` adds to the base weights, keyed by parameter name.
-
-    Args:
-        condition: One of :data:`CONDITIONS`.
-        delta: Δ for each weight, from :func:`deltas`.
-        seed: The seed of the noise. Only the random conditions use it.
-
-    Returns:
-        ``{name: tensor}`` for each weight that the condition changes.
-
-    Raises:
-        ValueError: ``condition`` is not one of :data:`CONDITIONS`.
-    """
-    if condition not in CONDITIONS:
-        raise ValueError(f"unknown condition {condition}")
-    every_weight = condition in ("instruct", "random_all")
-    names = sorted(n for n in delta if every_weight or is_mlp(n))
-    if condition in ("instruct", "instruct_mlp"):
-        return {n: delta[n] for n in names}
-    generator = torch.Generator().manual_seed(seed)
-    return {n: _noise_like(delta[n], generator) for n in names}
-
-
-@contextmanager
-def changed(model, change: dict[str, torch.Tensor]):
-    """``model`` with ``change`` added to its weights. The weights are copied back afterwards.
-
-    Args:
-        model: The model to change in place.
-        change: The tensor to add to each named parameter, from :func:`change_for`.
-    """
-    params = dict(model.named_parameters())
-    saved = {n: params[n].detach().cpu().clone() for n in change}
-    with torch.no_grad():
-        for name, tensor in change.items():
-            params[name].add_(tensor.to(params[name].device, params[name].dtype))
-    try:
-        yield model
-    finally:
-        with torch.no_grad():
-            for name, weight in saved.items():
-                params[name].copy_(weight.to(params[name].device))
 
 
 def base_columns(runner, batches, records) -> dict[int, tuple[list[int], torch.Tensor]]:
@@ -454,7 +397,23 @@ def run_condition(runner, batches, records, base, on_base, change, fields) -> li
 @click.option("--condition", "names", multiple=True, type=click.Choice(CONDITIONS))
 @click.option("--mlp-seeds", default=5, show_default=True, help="Seeds of random_mlp.")
 @click.option("--all-seeds", default=3, show_default=True, help="Seeds of random_all.")
-def main(base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds) -> None:
+@click.option("--rank-seeds", default=3, show_default=True, help="Seeds of random_mlp_rank.")
+@click.option(
+    "--ranks",
+    multiple=True,
+    type=click.IntRange(min=1),
+    default=(8, 64),
+    show_default=True,
+    help="The ranks of random_mlp_rank.",
+)
+@click.option(
+    "--slugs-from",
+    type=click.Path(dir_okay=False, exists=True, path_type=Path),
+    help="Test only the poles with a base row in these results.",
+)
+def main(
+    base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds, rank_seeds, ranks, slugs_from
+) -> None:
     """Test each VERIFIED pole under each condition, and write the rows to ``--out``.
 
     Args:
@@ -465,10 +424,14 @@ def main(base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds) -> None:
         names: The conditions to run. With none, every condition runs.
         mlp_seeds: The number of seeds of ``random_mlp``.
         all_seeds: The number of seeds of ``random_all``.
+        rank_seeds: The number of seeds of ``random_mlp_rank`` for each rank.
+        ranks: The ranks of ``random_mlp_rank``.
+        slugs_from: An earlier run's results. Only its poles are tested.
     """
     from openinterpretability.cli import _load_runner
 
-    records = verified_records(wiki_dir, base_name)
+    records = only_slugs(verified_records(wiki_dir, base_name), slugs_from, base_name)
+    click.echo(f"{len(records)} VERIFIED poles", err=True)
     runner = _load_runner(base_name, device, "float32", None)
     other = _load_runner(f"{base_name}-Instruct", "cpu", "float32", None)
     delta = deltas(runner.model, other.model)
@@ -479,17 +442,21 @@ def main(base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds) -> None:
     on_base = {
         r.submission.identifier.slug: cached_readings(runner, r, cache, firsts) for r in records
     }
-    seeds = {"random_mlp": range(mlp_seeds), "random_all": range(all_seeds)}
+    seeds = {"random_mlp": range(mlp_seeds), "random_all": range(all_seeds),
+             "random_mlp_rank": range(rank_seeds)}  # fmt: skip
     lines = base_rows(records, on_base, base_name)
-    for name in names or CONDITIONS:
-        for seed in seeds.get(name, [None]):
-            fields = {"model": base_name, "condition": name, "seed": seed,
-                      "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
-            change = change_for(name, delta, seed or 0)
-            rows = run_condition(runner, batches, records, base, on_base, change, fields)
-            lines += rows
-            click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
-            out.write_text("".join(json.dumps(r) + "\n" for r in lines))
+    todo = runs(names or CONDITIONS, seeds, ranks)
+    for i, (name, label, seed, rank) in enumerate(todo, 1):
+        click.echo(f"run {i}/{len(todo)}: {label} seed {seed}", err=True)
+        fields = {"model": base_name, "condition": label, "seed": seed,
+                  "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
+        if rank is not None:
+            fields["rank"] = rank
+        change = change_for(name, delta, seed or 0, rank)
+        rows = run_condition(runner, batches, records, base, on_base, change, fields)
+        lines += rows
+        click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
+        out.write_text("".join(json.dumps(r) + "\n" for r in lines))
 
 
 if __name__ == "__main__":

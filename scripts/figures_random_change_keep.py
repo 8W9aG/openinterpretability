@@ -1,4 +1,8 @@
-"""The figures of papers/random-change-keep/README.md, from its results.jsonl (#5154)."""
+"""The figures of papers/random-change-keep/README.md, from its results (#5154, #6814).
+
+Figures 1 and 2 read results.jsonl. Figure 3 reads results-low-rank.jsonl, the run of the
+low-rank random changes. That run holds its own instruct and dense rows on the same poles.
+"""
 
 from figure_motion import counter
 from figure_svg import Figure, Panel
@@ -6,7 +10,16 @@ from figure_svg import Figure, Panel
 # One colour and one shape per kind of change through the paper: circles are the instruct
 # change, triangles the matched random change. The shape keeps them apart without colour.
 KINDS = (("instruct", "c1", "instruct change"), ("random", "c2", "random change, same norm"))
-COLOURS = {which: colour for which, colour, _ in KINDS}
+# Figure 3 adds the low-rank random change (#6814), as a square.
+LOW_RANK_KINDS = (
+    ("instruct", "c1", "instruct change"), ("random", "c2", "dense random change"),
+    ("low_rank", "c3", "low-rank random change"),
+)  # fmt: skip
+COLOURS = {which: colour for which, colour, _ in LOW_RANK_KINDS}
+# The rows of Figure 3, top to bottom: each change of the MLP weights and its label.
+LOW_RANK_ROWS = (("instruct_mlp", "instruct"), ("random_mlp", "random, dense"),
+                 ("random_mlp_rank64", "random, rank 64"),
+                 ("random_mlp_rank8", "random, rank 8"))  # fmt: skip
 # The rows of Figure 1, top to bottom: each condition and its label.
 ROWS = (("instruct", "instruct, all weights"), ("random_all", "random, all weights"),
         ("instruct_mlp", "instruct, MLP only"), ("random_mlp", "random, MLP only"))  # fmt: skip
@@ -17,21 +30,24 @@ CYCLE = "10s"
 COLUMNS = 38  # cells in each row of Figure 2
 
 
-def kind(condition: str) -> str:
-    """``instruct`` or ``random``: the kind of change that ``condition`` adds.
+def kind(condition: str, low_rank: bool = False) -> str:
+    """``instruct``, ``random`` or ``low_rank``: the kind of change that ``condition`` adds.
 
     Args:
         condition: A condition of ``scripts/random_delta_keep.py``.
+        low_rank: Give a low-rank random change its own kind. Figures 1 and 2 have none.
     """
+    if low_rank and condition.startswith("random_mlp_rank"):
+        return "low_rank"
     return "random" if condition.startswith("random") else "instruct"
 
 
 def _mark(fig: Figure, which: str, x: float, y: float, size: float, style: str) -> None:
-    """One mark in the kind's shape: a circle for instruct, a triangle for random.
+    """One mark in the kind's shape: circle (instruct), triangle (random), square (low rank).
 
     Args:
         fig: The figure.
-        which: ``instruct`` or ``random``.
+        which: ``instruct``, ``random`` or ``low_rank``.
         x: The mark's centre, in pixels.
         y: The mark's centre, in pixels.
         size: The mark's radius, in pixels.
@@ -39,20 +55,23 @@ def _mark(fig: Figure, which: str, x: float, y: float, size: float, style: str) 
     """
     if which == "instruct":
         fig.dot(x, y, size, style)
+    elif which == "low_rank":
+        fig.bar(x - size, y - size, 2 * size, 2 * size, style)
     else:
         h = size * 1.2
         fig.path([(x, y - h), (x + h, y + h * 0.8), (x - h, y + h * 0.8)], style, close=True)
 
 
-def _legend(fig: Figure, y: float) -> None:
+def _legend(fig: Figure, y: float, kinds=KINDS) -> None:
     """Each kind's shape and name, in one row.
 
     Args:
         fig: The figure.
         y: The row's baseline, in pixels.
+        kinds: The kinds to show, as ``(kind, colour, label)``.
     """
     x = 20.0
-    for which, colour, label in KINDS:
+    for which, colour, label in kinds:
         _mark(fig, which, x + 5, y - 4, 5, f"f{colour}")
         fig.text(x + 15, y, label)
         x += 30 + 6.4 * len(label)
@@ -78,6 +97,24 @@ def margin(readings: dict) -> float:
         readings: A pole's readings, with its specificity and sensitivity.
     """
     return min(readings[gate] - line for gate, line in GATES.items())
+
+
+def _seed_marks(fig: Figure, panel: Panel, got: list[dict], y: float, which: str) -> None:
+    """One mark and one interval for each seed's keep share, each seed on its own line.
+
+    Args:
+        fig: The figure.
+        panel: The panel that holds the row.
+        got: The summary rows of one condition, in seed order.
+        y: The row's centre, in pixels.
+        which: The kind of change, which gives the shape and the colour.
+    """
+    colour = COLOURS[which]
+    for j, r in enumerate(got):
+        dy = (j - (len(got) - 1) / 2) * 6  # each seed on its own line, in seed order
+        low, high = r["keep_ci95"]
+        fig.line(panel.x(low), y + dy, panel.x(high), y + dy, f"range s{colour} soft")
+        _mark(fig, which, panel.x(r["keep_share"]), y + dy, 3.6, f"f{colour} ring")
 
 
 def keep(rows: list[dict]) -> Figure:
@@ -112,14 +149,7 @@ def keep(rows: list[dict]) -> Figure:
             y = panel.y(len(ROWS) - i - 0.5)
             if slot == 0:
                 fig.text(panel.left - 14, y + 4, name, "small", "end")
-            which = kind(condition)
-            got = summaries(rows, model, condition)
-            for j, r in enumerate(got):
-                dy = (j - (len(got) - 1) / 2) * 6  # each seed on its own line, in seed order
-                low, high = r["keep_ci95"]
-                colour = COLOURS[which]
-                fig.line(panel.x(low), y + dy, panel.x(high), y + dy, f"range s{colour} soft")
-                _mark(fig, which, panel.x(r["keep_share"]), y + dy, 3.6, f"f{colour} ring")
+            _seed_marks(fig, panel, summaries(rows, model, condition), y, kind(condition))
     bottom = top + height + 50
     _legend(fig, bottom)
     fig.bottom = bottom
@@ -216,13 +246,66 @@ def flips(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+def low_rank(rows: list[dict]) -> Figure:
+    """The keep share of each change of the MLP weights, dense and low rank, on one model.
+
+    Args:
+        rows: The results of the low-rank run, results-low-rank.jsonl.
+
+    Returns:
+        The figure.
+    """
+    model = GRID_MODEL
+    first = summaries(rows, model, "instruct_mlp")[0]
+    n = first["reproduced_on_base"]
+
+    def span(condition: str) -> str:
+        """The lowest and the highest count that keeps under ``condition``, over its seeds.
+
+        Args:
+            condition: One condition of :data:`LOW_RANK_ROWS`.
+        """
+        keeps = [r["keeps"] for r in summaries(rows, model, condition)]
+        return f"{min(keeps)} to {max(keeps)}"
+
+    fig = Figure(
+        ["On Qwen2.5-0.5B, a low-rank random change of the instruct",
+         "change's size breaks as many explanations as a dense one"],
+        ["Each mark is the share of passing explanations that still pass their tests, with a",
+         "95% interval. Each change is to the MLP weights, with the instruct change's norm."],
+        f"One panel with four rows: the instruct change of the MLP weights, and random changes "
+        f"of the same norm in each MLP matrix, dense, of rank 64 and of rank 8. Of {n} "
+        f"explanations, {first['keeps']} keep under the instruct change, {span('random_mlp')} "
+        f"under dense random changes, {span('random_mlp_rank64')} under rank 64 and "
+        f"{span('random_mlp_rank8')} under rank 8.",
+    )  # fmt: skip
+    top, height = fig.body_top + 30, 150
+    panel = Panel(fig, (190, top, 540, height), (0.6, 1.0), (0, len(LOW_RANK_ROWS)))
+    panel.grid_x([0.6, 0.7, 0.8, 0.9, 1.0], 1)
+    panel.head("Qwen2.5-0.5B, MLP weights")
+    panel.x_title("share of explanations that keep")
+    for i, (condition, name) in enumerate(LOW_RANK_ROWS):
+        y = panel.y(len(LOW_RANK_ROWS) - i - 0.5)
+        fig.text(panel.left - 14, y + 4, name, "small", "end")
+        got = summaries(rows, model, condition)
+        _seed_marks(fig, panel, got, y, kind(condition, low_rank=True))
+    bottom = top + height + 50
+    _legend(fig, bottom, LOW_RANK_KINDS)
+    fig.bottom = bottom
+    return fig
+
+
+def build(rows: list[dict], low_rank_rows: list[dict] | None = None) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results.
+        low_rank_rows: The results of the low-rank run. With none, Figure 3 is left out.
 
     Returns:
         Each figure by its file name in ``media/``.
     """
-    return {"keep.svg": keep(rows), "flips.svg": flips(rows)}
+    out = {"keep.svg": keep(rows), "flips.svg": flips(rows)}
+    if low_rank_rows:
+        out["low-rank.svg"] = low_rank(low_rank_rows)
+    return out
