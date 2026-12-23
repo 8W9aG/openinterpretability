@@ -47,6 +47,11 @@ SONNET, OPUS = "external/claude-sonnet-5-5", "external/claude-opus-5-5"
 CONTRIBUTOR_SUFFIX = "-contributor"  # the external contributor's runs (no record has a field)
 MAINTAINER, CONTRIBUTOR = "maintainer", "external contributor"
 ORIGINAL, REREVIEW = "original", "rereview"
+# Part 2 of #8730: each record whose first re-review did not give VERIFIED gets a second
+# one. The same re-reviewer does it. Its files go in folders of their own.
+SECOND_EXCHANGE = DEFAULT_EXCHANGE_DIR / "probe-hardness-2"
+SECOND_PROBES = WORK / "probes-2"
+SECOND_RESULTS = WORK / "results-2"
 
 
 @click.group()
@@ -169,6 +174,20 @@ def load_sample() -> list[dict]:
     return [json.loads(line) for line in SAMPLE.open()]
 
 
+def second_sample() -> list[dict]:
+    """The sample's rows whose first re-review did not give VERIFIED (#8730 part 2).
+
+    A row counts when its first measured result exists and its new probes did not give
+    VERIFIED. The rows keep the sample's order.
+    """
+    rows = []
+    for row in load_sample():
+        path = RESULTS / f"{row['id']}.json"
+        if path.exists() and json.loads(path.read_text())[REREVIEW]["outcome"] != "VERIFIED":
+            rows.append(row)
+    return rows
+
+
 def load_record(row: dict):
     """A sample row's record, validated.
 
@@ -184,41 +203,56 @@ def load_record(row: dict):
 
 
 @cli.command()
-def prepare():
-    """Write one reviewer prompt per sampled record into exchange/probe-hardness/."""
+@click.option("--second", is_flag=True, help="Only the records that did not hold, in round 2.")
+def prepare(second):
+    """Write one reviewer prompt per sampled record into exchange/probe-hardness/.
+
+    Args:
+        second: Write the prompts of round 2 only, for the records that did not hold.
+    """
     from openinterpretability.cli_review import write_review_prompt
     from openinterpretability.core.schemas import MAX_PROBES
 
-    for row in load_sample():
-        prompt = EXCHANGE / f"{row['id']}.prompt.md"
+    exchange = SECOND_EXCHANGE if second else EXCHANGE
+    for row in second_sample() if second else load_sample():
+        prompt = exchange / f"{row['id']}.prompt.md"
         if not prompt.exists():
             write_review_prompt(load_record(row).submission, prompt, MAX_PROBES, False)
 
 
 @cli.command()
-def check():
+@click.option("--second", is_flag=True, help="Only the records that did not hold, in round 2.")
+def check(second):
     """Write the token check of each answered probe set that has none yet.
 
     The reviewer answers ``<id>.check.prompt.md`` by rewriting ``<id>.probes.json``, as in
     an experiment's review (``neuron-reviewer``, Method step 4).
+
+    Args:
+        second: Check the probe sets of round 2 only.
     """
     from reviewer_drift import valid_probes
 
     from openinterpretability.cli_review import write_token_check
 
-    for row in load_sample():
-        answer = EXCHANGE / f"{row['id']}.probes.json"
-        done = EXCHANGE / f"{row['id']}.check.prompt.md"
+    exchange = SECOND_EXCHANGE if second else EXCHANGE
+    for row in second_sample() if second else load_sample():
+        answer = exchange / f"{row['id']}.probes.json"
+        done = exchange / f"{row['id']}.check.prompt.md"
         if answer.exists() and not done.exists() and valid_probes(answer.read_text()):
             write_token_check(load_record(row).submission, answer)
 
 
 @cli.command()
-def measure():
+@click.option("--second", is_flag=True, help="Only the records that did not hold, in round 2.")
+def measure(second):
     """Measure each new probe set, and the record's own probes, under the current code.
 
     It first copies each valid answered probe set from the exchange into WORK, which is
     committed. A record with a result is skipped.
+
+    Args:
+        second: Measure the probe sets of round 2 only.
     """
     from null_calibration import review_probes
     from reviewer_drift import collect, valid_probes
@@ -227,12 +261,15 @@ def measure():
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import PROTOCOL_VERSION
 
-    PROBES.mkdir(parents=True, exist_ok=True)
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    collect(EXCHANGE, PROBES, valid_probes)
+    exchange = SECOND_EXCHANGE if second else EXCHANGE
+    probes_dir = SECOND_PROBES if second else PROBES
+    results_dir = SECOND_RESULTS if second else RESULTS
+    probes_dir.mkdir(parents=True, exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    collect(exchange, probes_dir, valid_probes)
     runners: dict[str, object] = {}
-    for row in load_sample():
-        answer, out = PROBES / f"{row['id']}.probes.json", RESULTS / f"{row['id']}.json"
+    for row in second_sample() if second else load_sample():
+        answer, out = probes_dir / f"{row['id']}.probes.json", results_dir / f"{row['id']}.json"
         if out.exists() or not answer.exists():
             continue
         record = load_record(row)
@@ -338,6 +375,64 @@ def report(out):
     click.echo(hold_table(rows, "contributor", "Contributor") + "\n")
     click.echo(hold_table(rows, "group", "Original reviewer") + "\n")
     click.echo(gate_table(rows))
+
+
+def second_rows() -> list[dict]:
+    """The round-2 rows that have a result, each with its round-1 ``first`` and ``second``.
+
+    ``first`` is the first re-review's measured result and ``second`` the second one's.
+    """
+    rows = []
+    for row in second_sample():
+        path = SECOND_RESULTS / f"{row['id']}.json"
+        if path.exists():
+            first = json.loads((RESULTS / f"{row['id']}.json").read_text())[REREVIEW]
+            rows.append(row | {"first": first, "second": json.loads(path.read_text())[REREVIEW]})
+    return rows
+
+
+def second_table(rows: list[dict]) -> str:
+    """The outcome of the second re-review of records whose first one did not hold.
+
+    Args:
+        rows: The rows of :func:`second_rows`.
+
+    Returns:
+        The Markdown table: each first outcome, the records, and how many of them gave
+        VERIFIED the second time, with the Wilson interval. A total row closes it.
+    """
+    from null_calibration import wilson
+
+    lines = ["| First re-review | Records | Second re-review VERIFIED | Mean balanced accuracy, "
+             "first → second |", "| --- | --- | --- | --- |"]  # fmt: skip
+    for name in [*sorted({r["first"]["outcome"] for r in rows}), None]:
+        part = [r for r in rows if name in (None, r["first"]["outcome"])]
+        flips = sum(r["second"]["outcome"] == "VERIFIED" for r in part)
+        ba_1 = sum(r["first"]["balanced_accuracy"] for r in part) / len(part)
+        ba_2 = sum(r["second"]["balanced_accuracy"] for r in part) / len(part)
+        label = f"`{name}`" if name else "**All**"
+        lines.append(f"| {label} | {len(part)} | {wilson(flips, len(part))} "
+                     f"| {ba_1:.3f} → {ba_2:.3f} |")  # fmt: skip
+    return "\n".join(lines)
+
+
+@cli.command("report-second")
+@click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def report_second(out):
+    """Write one row per twice re-reviewed record to ``--out`` and print the tables.
+
+    Args:
+        out: The JSONL file of the rows.
+    """
+    rows = second_rows()
+    if not rows:
+        raise click.ClickException("no record is measured in round 2 yet")
+    out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    click.echo(second_table(rows))
+    outcomes = sorted({r["second"]["outcome"] for r in rows})
+    for outcome in outcomes:
+        click.echo(f"- second re-review {outcome}: "
+                   f"{sum(r['second']['outcome'] == outcome for r in rows)}")  # fmt: skip
 
 
 if __name__ == "__main__":
