@@ -20,7 +20,16 @@ CONVERTED = frozenset(p.dataset for p in PRESETS.values() if p.revision == PARQU
 
 
 def _dataset_info(api, dataset: str, revision: str | None):
-    """Retry a lost conversion pin once when the caller checks the corpus hash."""
+    """Retry a lost conversion pin once when the caller checks the corpus hash.
+
+    Args:
+        api: Hub client that resolves the dataset commit.
+        dataset: Dataset repository name.
+        revision: Requested commit or branch, or None for the default branch.
+
+    Returns:
+        Dataset metadata with the resolved commit.
+    """
     from huggingface_hub.errors import RevisionNotFoundError
 
     try:
