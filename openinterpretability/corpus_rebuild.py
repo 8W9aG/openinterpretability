@@ -13,6 +13,7 @@ from pathlib import Path
 from openinterpretability.blends import build_blend
 from openinterpretability.core.schemas import COMMITTED_SOURCES, CorpusSource
 from openinterpretability.corpus import build_from_hub, load_sources, source_path
+from openinterpretability.corpus_helpers import VERIFYING_REBUILD
 
 COMMITTED_SIDECARS = tuple(Path(name) for name in COMMITTED_SOURCES)
 # A SHA-256 as the cache names its files: 64 lowercase hex digits, so no path can come of it.
@@ -58,7 +59,7 @@ def scanned_source(submission) -> CorpusSource:
 
 
 def rebuild(source: CorpusSource, out: Path) -> CorpusSource:
-    """Write the corpus that ``source`` describes to ``out``, at its pinned dataset commits.
+    """Write the corpus that ``source`` describes to ``out``, trying its pinned commits first.
 
     Raises ``ValueError``, and leaves no corpus, if the bytes differ. A scan's held-out
     windows must come from its own text, so a near match is not acceptable.
@@ -73,7 +74,11 @@ def rebuild(source: CorpusSource, out: Path) -> CorpusSource:
     Raises:
         ValueError: When the rebuilt corpus bytes do not match ``source.sha256``.
     """
-    built = _build(source, out)
+    token = VERIFYING_REBUILD.set(True)
+    try:
+        built = _build(source, out)
+    finally:
+        VERIFYING_REBUILD.reset(token)
     if built.sha256 != source.sha256:
         out.unlink()
         source_path(out).unlink()
