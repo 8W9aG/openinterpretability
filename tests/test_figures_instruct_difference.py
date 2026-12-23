@@ -77,5 +77,5 @@ def test_headline_counts_the_layers_and_takes_the_medians():
     assert got["into_instruct"]["layers"] == 2 and got["into_instruct"]["max_layer"] == 0
     assert got["into_instruct"]["other_below_zero"] == 2
     assert got["into_instruct"]["above_random"] == 1 and got["into_instruct"]["below_random"] == 1
-    assert got["into_base"]["median_all"] == fid.share({0: (3, 0)}, {0: (4, 0)}, [0], 0)
+    assert abs(got["into_base"]["median_all"] - 0.2) < 1e-9  # 1 - (3 * 3 + 3) / (3 * 4 + 3)
     assert got["median_base_kl"] == 5.0  # the base reference's mean over conversations 0 to 2
