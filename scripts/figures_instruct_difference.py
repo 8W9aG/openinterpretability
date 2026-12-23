@@ -3,6 +3,7 @@
 import functools
 import math
 import random
+import statistics
 
 from figure_svg import Figure, Panel
 
@@ -205,6 +206,48 @@ def _cell(row: dict) -> str:
     return f"{row['share'] * 100:+.2f} ({row['low'] * 100:+.2f} to {row['high'] * 100:+.2f})"
 
 
+def headline(rows: list[dict]) -> dict:
+    """The numbers that the paper's prose quotes, from the results.
+
+    Args:
+        rows: The results.
+
+    Returns:
+        By design: the median share of the passing poles, of the random poles, and of the whole
+        layer (``into_base`` only); the count of layers where the other-prompt share is below
+        zero, and where the passing poles' interval lies wholly above or below the random
+        poles' share; the largest passing share and its layer; the median KL with one layer at
+        its base (``into_instruct``) and the layers' count.
+    """
+    by = {(r["design"], r["layer"], r["condition"]): r for r in summary(rows)}
+    out: dict = {}
+    for design in DESIGNS:
+        layers = sorted({layer for d, layer, _ in by if d == design and layer is not None})
+        shares = {c: [by[(design, la, c)]["share"] for la in layers]
+                  for c in ("verified", "random", "other")}  # fmt: skip
+        got = {f"median_{c}": statistics.median(v) for c, v in shares.items()}
+        if design == "into_base":
+            got["median_all"] = statistics.median(by[(design, la, "all")]["share"] for la in layers)
+        verified = [by[(design, la, "verified")] for la in layers]
+        got["layers"] = len(layers)
+        got["other_below_zero"] = sum(v < 0 for v in shares["other"])
+        got["above_random"] = sum(
+            r["low"] > x for r, x in zip(verified, shares["random"], strict=True)
+        )
+        got["below_random"] = sum(
+            r["high"] < x for r, x in zip(verified, shares["random"], strict=True)
+        )
+        top = max(range(len(layers)), key=lambda k: shares["verified"][k])
+        got["max_verified"], got["max_layer"] = shares["verified"][top], layers[top]
+        out[design] = got
+    kl = _kl(rows, "into_instruct")
+    layers = sorted({layer for layer, _ in kl})
+    out["median_base_kl"] = statistics.median(
+        sum(v[0] for v in kl[(la, "base")].values()) / len(kl[(la, "base")]) for la in layers
+    )
+    return out
+
+
 def tables(rows: list[dict]) -> str:
     """The paper's two tables of shares, in markdown, from the results.
 
@@ -251,4 +294,6 @@ if __name__ == "__main__":  # pragma: no cover - prints the tables of a results 
     import sys
     from pathlib import Path
 
-    print(tables([json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines()]))
+    rows = [json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines()]
+    print(tables(rows))
+    print(json.dumps(headline(rows), indent=1))

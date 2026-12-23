@@ -50,3 +50,32 @@ def test_tables_give_a_row_for_each_layer_in_both_designs():
     assert second.splitlines()[2].startswith("| 4 | +18.18 (")
     assert second.splitlines()[2].endswith("| +36.36 (+30.77 to +44.44) |")
     assert len(second.splitlines()) == 3
+
+
+def test_headline_counts_the_layers_and_takes_the_medians():
+    rows = [{"table": "kl", "design": design, "layer": layer, "condition": name,
+             "conversation": c, "kl": (kl + c, kl + c)}
+            for design, ref, extra in (("into_instruct", "base", ()), ("into_base", "none", ("all",)))
+            for layer in (0, 1)
+            for c in range(3)
+            for name, kl in (("verified", 1.0 if layer == 0 else 4.0), ("random0", 2.0),
+                             ("other", 6.0), (ref, 4.0), *((e, 3.0) for e in extra))]  # fmt: skip
+    rows += [
+        {
+            "table": "kl",
+            "design": "into_base",
+            "layer": None,
+            "condition": "none",
+            "conversation": c,
+            "kl": (4.0 + c, 4.0 + c),
+        }
+        for c in range(3)
+    ]
+    rows = [r for r in rows if not (r["design"] == "into_base" and r["condition"] == "none"
+                                    and r["layer"] is not None)]  # fmt: skip
+    got = fid.headline(rows)
+    assert got["into_instruct"]["layers"] == 2 and got["into_instruct"]["max_layer"] == 0
+    assert got["into_instruct"]["other_below_zero"] == 2
+    assert got["into_instruct"]["above_random"] == 1 and got["into_instruct"]["below_random"] == 1
+    assert got["into_base"]["median_all"] == fid.share({0: (3, 0)}, {0: (4, 0)}, [0], 0)
+    assert got["median_base_kl"] == 5.0  # the base reference's mean over conversations 0 to 2
