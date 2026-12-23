@@ -14,3 +14,103 @@
 {"kind": "prompt", "arm": "positive_pole", "agent": "proposer", "calls": 40, "median_chars": 17876.5}
 {"kind": "prompt", "arm": "positive_pole", "agent": "reviewer", "calls": 40, "median_chars": 9391.5}
 {"kind": "layer", "latents": 24576, "neurons": 3072, "latent_live_share": 0.6557, "latent_audits": 16115, "latent_verified": 14907, "pole_audits": 3072, "pole_verified": 1536}
+{"kind": "qwen_share", "arm": "transcoder latents", "model": "Qwen2.5-0.5B", "verified": 37, "units": 40, "share": 0.925, "ci95": [0.8014, 0.9742], "note": "latents that fired"}
+{"kind": "qwen_share", "arm": "transcoder latents, dead draws counted", "model": "Qwen2.5-0.5B", "verified": 37, "units": 42, "share": 0.881, "ci95": [0.75, 0.9481], "note": "a dead draw counts as not VERIFIED"}
+{"kind": "qwen_share", "arm": "positive neuron poles", "model": "Qwen2.5-0.5B", "verified": 30, "units": 40, "share": 0.75, "ci95": [0.5981, 0.8581], "note": ""}
+{"kind": "qwen_test", "fisher_p_live": 0.06608949161680983, "fisher_p_dead_counted": 0.1583097668131601}
+{"kind": "explanation_scores", "arm": "latent", "model": "Qwen2.5-0.5B", "units": 40, "silent_units": 8, "median_active_windows": 6.5, "detection_units": 32, "detection_median": 0.5167, "detection_at_chance": 16, "fuzzing_units": 22, "fuzzing_median": 0.5, "fuzzing_at_chance": 14}
+{"kind": "explanation_scores", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "units": 40, "silent_units": 1, "median_active_windows": 94.5, "detection_units": 39, "detection_median": 0.54, "detection_at_chance": 9, "fuzzing_units": 33, "fuzzing_median": 0.55, "fuzzing_at_chance": 10}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L4/F2067", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L1/F3001", "verdict": "VERIFIED", "active_windows": 32, "detection": 0.8235294117647058, "fuzzing": 0.75}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L4/N4662+", "verdict": "VERIFIED", "active_windows": 2, "detection": 0.75, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L1/N750+", "verdict": "VERIFIED", "active_windows": 46, "detection": 0.66, "fuzzing": 0.7272727272727273}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L7/F4273", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L7/N4854+", "verdict": "VERIFIED", "active_windows": 207, "detection": 0.52, "fuzzing": 0.5384615384615384}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L7/F9938", "verdict": "VERIFIED", "active_windows": 101, "detection": 0.72, "fuzzing": 0.6538461538461539}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L7/N2484+", "verdict": "VERIFIED", "active_windows": 102, "detection": 0.56, "fuzzing": 0.6538461538461539}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L19/F8370", "verdict": "VERIFIED", "active_windows": 3, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L19/N2092+", "verdict": "VERIFIED", "active_windows": 297, "detection": 0.78, "fuzzing": 0.7692307692307692}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L18/N660+", "verdict": "VERIFIED", "active_windows": 45, "detection": 0.74, "fuzzing": 0.6}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L18/F2640", "verdict": "VERIFIED", "active_windows": 2, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L10/N1235+", "verdict": "VERIFIED", "active_windows": 153, "detection": 0.58, "fuzzing": 0.7099358974358975}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L10/F4943", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L7/N3034+", "verdict": "VERIFIED", "active_windows": 502, "detection": 0.54, "fuzzing": 0.5769230769230769}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L7/F12137", "verdict": "VERIFIED", "active_windows": 15, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L14/N3058+", "verdict": "VERIFIED", "active_windows": 65, "detection": 0.66, "fuzzing": 0.6121794871794872}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L14/F12232", "verdict": "VERIFIED", "active_windows": 38, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L18/N266+", "verdict": "VERIFIED", "active_windows": 175, "detection": 0.58, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L18/F1067", "verdict": "VERIFIED", "active_windows": 24, "detection": 0.7142857142857143, "fuzzing": 0.7}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L14/F15258", "verdict": "VERIFIED", "active_windows": 15, "detection": 0.6, "fuzzing": 0.6666666666666666}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L14/N4585+", "verdict": "VERIFIED", "active_windows": 13, "detection": 0.5625, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L15/F8814", "verdict": "VERIFIED", "active_windows": 29, "detection": 0.5333333333333333, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L15/N2203+", "verdict": "VERIFIED", "active_windows": 79, "detection": 0.5, "fuzzing": 0.5769230769230769}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L8/F9527", "verdict": "VERIFIED", "active_windows": 6, "detection": 0.5, "fuzzing": 0.0}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L8/N2381+", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L3/F8091", "verdict": "VERIFIED", "active_windows": 1671, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L3/N4318+", "verdict": "VERIFIED", "active_windows": 99, "detection": 0.6, "fuzzing": 0.6538461538461539}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L6/F381", "verdict": "VERIFIED", "active_windows": 96, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L11/F15375", "verdict": "VERIFIED", "active_windows": 4, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L16/F13571", "verdict": "VERIFIED", "active_windows": 26, "detection": 1.0, "fuzzing": 0.8333333333333333}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L5/F4024", "verdict": "VERIFIED", "active_windows": 4, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L6/N95+", "verdict": "NEEDS_REVISION", "active_windows": 71, "detection": 0.5, "fuzzing": 0.5384615384615384}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L11/N3843+", "verdict": "VERIFIED", "active_windows": 1359, "detection": 0.52, "fuzzing": 0.7099358974358975}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L16/N3392+", "verdict": "VERIFIED", "active_windows": 455, "detection": 0.62, "fuzzing": 0.6923076923076923}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L5/N1006+", "verdict": "VERIFIED", "active_windows": 1, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L21/F1417", "verdict": "VERIFIED", "active_windows": 16, "detection": 0.55, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L23/F4954", "verdict": "NEEDS_REVISION", "active_windows": 1, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L4/F7950", "verdict": "VERIFIED", "active_windows": 1, "detection": 1.0, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L21/N354+", "verdict": "VERIFIED", "active_windows": 34, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L23/N1238+", "verdict": "NEEDS_REVISION", "active_windows": 316, "detection": 0.52, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L5/N3424+", "verdict": "VERIFIED", "active_windows": 7, "detection": 0.6, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L4/N1987+", "verdict": "VERIFIED", "active_windows": 91, "detection": 0.52, "fuzzing": 0.5769230769230769}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L9/F2737", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L22/F12545", "verdict": "VERIFIED", "active_windows": 150, "detection": 0.8200000000000001, "fuzzing": 0.6923076923076923}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L12/F502", "verdict": "VERIFIED", "active_windows": 367, "detection": 0.56, "fuzzing": 0.5769230769230769}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L23/F6643", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L9/N684+", "verdict": "NEEDS_REVISION", "active_windows": 162, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L22/N3136+", "verdict": "NEEDS_REVISION", "active_windows": 205, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L12/N125+", "verdict": "NEEDS_REVISION", "active_windows": 362, "detection": 0.52, "fuzzing": 0.6923076923076923}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L23/N1660+", "verdict": "NEEDS_REVISION", "active_windows": 51, "detection": 0.72, "fuzzing": 0.7243589743589745}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L20/F15724", "verdict": "VERIFIED", "active_windows": 54, "detection": 0.54, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L3/F4287", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L17/F2494", "verdict": "NEEDS_REVISION", "active_windows": 2, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L17/F9476", "verdict": "VERIFIED", "active_windows": 22, "detection": 0.5416666666666666, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L20/N3931+", "verdict": "VERIFIED", "active_windows": 439, "detection": 0.52, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L3/N1071+", "verdict": "VERIFIED", "active_windows": 47, "detection": 0.54, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L17/N623+", "verdict": "NEEDS_REVISION", "active_windows": 98, "detection": 0.7, "fuzzing": 0.5384615384615384}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L17/N2369+", "verdict": "VERIFIED", "active_windows": 3, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L0/F15387", "verdict": "VERIFIED", "active_windows": 2, "detection": 1.0, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L2/F6999", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L18/F5480", "verdict": "VERIFIED", "active_windows": 0, "detection": null, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L16/F11700", "verdict": "VERIFIED", "active_windows": 231, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L0/N3846+", "verdict": "NEEDS_REVISION", "active_windows": 492, "detection": 0.54, "fuzzing": 0.5384615384615384}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L2/N1749+", "verdict": "VERIFIED", "active_windows": 84, "detection": 0.5800000000000001, "fuzzing": 0.766025641025641}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L18/N1370+", "verdict": "VERIFIED", "active_windows": 261, "detection": 0.52, "fuzzing": 0.6538461538461539}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L16/N2925+", "verdict": "VERIFIED", "active_windows": 5, "detection": 1.0, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L17/F10989", "verdict": "VERIFIED", "active_windows": 5, "detection": 0.6, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L21/F3001", "verdict": "VERIFIED", "active_windows": 7, "detection": 0.5, "fuzzing": 0.25}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L20/F13799", "verdict": "VERIFIED", "active_windows": 44, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L17/N2747+", "verdict": "REJECTED", "active_windows": 43, "detection": 0.5434782608695652, "fuzzing": 0.55}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L10/N478+", "verdict": "VERIFIED", "active_windows": 102, "detection": 0.6, "fuzzing": 0.5176282051282052}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L21/N750+", "verdict": "VERIFIED", "active_windows": 120, "detection": 0.5599999999999999, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L20/N3449+", "verdict": "NEEDS_REVISION", "active_windows": 2, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L6/F8508", "verdict": "VERIFIED", "active_windows": 6, "detection": 1.0, "fuzzing": 0.0}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L14/F1043", "verdict": "VERIFIED", "active_windows": 31, "detection": 0.5, "fuzzing": 0.5}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L12/F10886", "verdict": "REJECTED", "active_windows": 1, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "latent", "model": "Qwen2.5-0.5B", "unit": "L20/F3648", "verdict": "VERIFIED", "active_windows": 51, "detection": 0.72, "fuzzing": 0.6153846153846154}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L6/N2127+", "verdict": "VERIFIED", "active_windows": 3, "detection": 0.5, "fuzzing": null}
+{"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L14/N4747+", "verdict": "VERIFIED", "active_windows": 444, "detection": 0.52, "fuzzing": 0.5384615384615384}
+{"kind": "qwen_coverage", "arm": "latent", "model": "Qwen2.5-0.5B", "audited": 40, "verified": 37, "model_share_verified": 4.624e-05, "model_fve_verified": 4.718e-05, "model_share_audited": 4.624e-05, "median_unit_share_verified": 6e-08, "random_unit_share": 2.3472e-05}
+{"kind": "qwen_coverage", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "audited": 40, "verified": 30, "model_share_verified": 9.988e-05, "model_fve_verified": 0.00012016, "model_share_audited": 0.0001258, "median_unit_share_verified": 7.1435e-05, "random_unit_share": 9.39306e-05}
+{"kind": "qwen_unseen_coverage", "arm": "latent", "model": "Qwen2.5-0.5B", "audited": 40, "verified": 37, "model_share_verified": 3.582e-05, "model_fve_verified": 3.926e-05, "model_share_audited": 3.582e-05, "median_unit_share_verified": 5e-08, "random_unit_share": 2.29593e-05}
+{"kind": "qwen_unseen_coverage", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "audited": 40, "verified": 30, "model_share_verified": 9.647e-05, "model_fve_verified": 0.00011594, "model_share_audited": 0.00011983, "median_unit_share_verified": 6.9e-05, "random_unit_share": 9.64639e-05}
+{"kind": "coverage_ratio", "model": "GPT-2 small", "ratio": 10.51, "ci95": [4.22, 23.26], "resamples": 20000, "latents_under_1e-6": 3, "poles_under_1e-6": 1}
+{"kind": "coverage_ratio", "model": "Qwen2.5-0.5B", "ratio": 2.16, "ci95": [1.12, 5.36], "resamples": 20000, "latents_under_1e-6": 26, "poles_under_1e-6": 1}
+{"kind": "unseen_coverage_ratio", "model": "Qwen2.5-0.5B", "ratio": 2.69, "ci95": [1.29, 9.88], "resamples": 20000, "latents_under_1e-6": 28, "poles_under_1e-6": 1}
+{"kind": "qwen_prompt", "arm": "latent", "agent": "proposer", "calls": 40, "median_chars": 22526.5, "median_prompt_tokens": 991850.5, "median_cost_usd": 1.5014275000000001}
+{"kind": "qwen_prompt", "arm": "latent", "agent": "reviewer", "calls": 40, "median_chars": 12483.5, "median_prompt_tokens": 116038.5, "median_cost_usd": 0.19074999999999998}
+{"kind": "qwen_prompt", "arm": "positive_pole", "agent": "proposer", "calls": 40, "median_chars": 27327.0, "median_prompt_tokens": 819320.5, "median_cost_usd": 1.111712}
+{"kind": "qwen_prompt", "arm": "positive_pole", "agent": "reviewer", "calls": 40, "median_chars": 14616.5, "median_prompt_tokens": 143401.0, "median_cost_usd": 0.2098065}
+{"kind": "sharpness", "arm": "latent", "model": "Qwen2.5-0.5B", "verified": 37, "mean_balanced_accuracy_verified": 0.9199, "failed_gates": {"beats_confound_baseline": 3, "sensitivity": 3, "specificity": 1}}
+{"kind": "sharpness", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "verified": 30, "mean_balanced_accuracy_verified": 0.8785, "failed_gates": {"beats_confound_baseline": 5, "lookahead_consistent": 1, "sensitivity": 4, "specificity": 5}}
+{"kind": "qwen_layer", "latents": 16384, "neurons": 4864, "latent_live_share": 0.9524, "latent_audits": 15604, "latent_verified": 14434, "pole_audits": 4864, "pole_verified": 3648}
