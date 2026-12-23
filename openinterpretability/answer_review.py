@@ -421,12 +421,14 @@ def review(runner, means, claim: AnswerClaim, probes: AnswerProbes,
     Raises:
         ValueError: The claim or the probes fail a check before any measure.
     """
+    from openinterpretability import answer_separating
     from openinterpretability.answer_readings import read_all
 
     policy = policy or AnswerPolicy()
     problems = check_claim(runner.tokenizer, claim) + check_probes(
         runner.tokenizer, claim, probes, policy
     )
+    problems += answer_separating.check(runner.tokenizer, claim, probes)
     if problems:
         raise ValueError("; ".join(problems))
     seed = draw_seed() if seed is None else seed
@@ -434,6 +436,7 @@ def review(runner, means, claim: AnswerClaim, probes: AnswerProbes,
     token = answer_token(runner, claim.answer)
     readings, routed = read_all(runner, means, claim, probes, token, texts)
     measured = measured.model_copy(update={
+        "separating": answer_separating.read(runner, claim, probes),
         "readings": readings, "route_space": RouteSpace(**routed) if routed else None,
     })  # fmt: skip
     status, gates = decide(measured, policy)
