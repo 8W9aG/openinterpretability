@@ -12,13 +12,14 @@ specificity and sensitivity gates.
 from __future__ import annotations
 
 import json
-import math
 import sys
 from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 
 import torch
+
+from openinterpretability.core.stats import wilson as wilson_interval
 
 SAMPLE_TOKENS = 20_000
 WINDOW = 512
@@ -373,9 +374,5 @@ def wilson(k: int, n: int) -> list[float]:
         >>> wilson(0, 0)
         [0.0, 1.0]
     """
-    if n == 0:
-        return [0.0, 1.0]
-    z, p = 1.96, k / n
-    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
-    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    return [round(centre - half, 4), round(centre + half, 4)]
+    low, high = wilson_interval(k, n)
+    return [round(low, 4), round(high, 4)]

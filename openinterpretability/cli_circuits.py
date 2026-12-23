@@ -19,7 +19,7 @@ def circuits_group() -> None:
     \f
     Examples:
         >>> sorted(circuits_group.commands)
-        ['hubs', 'identify', 'propose', 'review']
+        ['check-task', 'hubs', 'identify', 'propose', 'review']
     """
 
 
@@ -201,6 +201,46 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
                          sorted(circuits[circuit_id]), size)  # fmt: skip
     out.write_text(hypothesis.model_dump_json(indent=1) + "\n")
     click.echo(f"{len(hypothesis.members)} members → {out}")
+
+
+@circuits_group.command(name="check-task")
+@click.option("--model", required=True, help="Hugging Face id, e.g. openai-community/gpt2.")
+@click.option(
+    "--task",
+    "task_file",
+    required=True,
+    type=click.Path(exists=True, path_type=Path),
+    help="A CircuitTask JSON: the behaviour and its clean and corrupted pairs.",
+)
+@click.option("--device", default="auto", show_default=True)
+def check_task_command(model: str, task_file: Path, device: str) -> None:
+    """Check a task's pairs on the model before a circuit draw runs (#4488).
+
+    Each pair needs prompts of one token count. The model's top token must be ``good`` after
+    the clean prompt and ``bad`` after the corrupted one. Exit 1 lists each fault.
+
+    Args:
+        model: Hugging Face model identifier.
+        task_file: Path to the ``CircuitTask`` JSON file.
+        device: Compute device for the model.
+
+    Raises:
+        click.ClickException: The task has a fault.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--model", "toy", "--task", str(getfixture("tmp_path") / "none.json")]
+        >>> "does not exist" in CliRunner().invoke(check_task_command, args).output
+        True
+    """
+    from openinterpretability.circuit_review import check_task
+    from openinterpretability.core.circuit_records import CircuitTask
+
+    task = CircuitTask.model_validate_json(task_file.read_bytes())
+    faults = check_task(_model_runner(model, device, None), task)
+    if faults:
+        raise click.ClickException("\n".join(faults))
+    click.echo(f"{len(task.pairs)} pairs ok")
 
 
 @circuits_group.command(name="review")

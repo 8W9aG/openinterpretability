@@ -2,7 +2,7 @@
 
 **Citation.** Michael Ivanitskiy (MATS and Colorado School of Mines), Nathan Hu (Stanford University) and Lee Sharkey (Goodfire). "Cyborg Language Models". Blog post, December 2026, no version or venue given. [Post](https://miv.name/clm-website/). [PDF](https://miv.name/clm-website/blogpost.pdf). [Code](https://github.com/mivanit/cyborg-language-models) (GPL-3.0). [Data](https://huggingface.co/datasets/mivanitskiy/clm-data-v1). MATS supported the work. Claude Opus 5 wrote one set of programs. Agents on Claude Opus 5.5, Sonnet 5.5 and Fable 5.1, and on GPT-6.1 Sol and GPT-6 Astra, wrote another. The authors state that "Claude did most of the legwork implementing things". This "CLM" is not the one in [*Context Language Models*](context-language-models.md).
 
-**Status.** Planned. #15129 would run programs as the simulator in our coverage test, with two of the post's nulls. #14538 and #8836 hold the token-list baselines.
+**Status.** Partial. #15129 ran explanation-derived programs as the coverage simulator with shuffled and random-token-set nulls ([`registry-coverage.md`](../analyses/registry-coverage.md)). #14538 and #8836 hold the token-list baselines.
 
 **Read.** On 2026-12-20. A model read the website, the code's README and the dataset card for us. Part of the website came back only as a summary. So we read the text of the PDF ourselves. That covers sections 1 to 6, appendices 7.1 to 7.3 and 7.6 to 7.12, and the contributions. We read only the start of 7.4, and we skipped the example programs in 7.5. We saw the captions and the tables, but not the figures. So we have no values for Figures 39 and 40, except those that the tables repeat. We did not run the code or open the data files.
 

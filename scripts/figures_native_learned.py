@@ -1,5 +1,7 @@
 """The figures of papers/native-vs-learned/README.md, from its results.jsonl."""
 
+import math
+
 from figure_motion import reveal
 from figure_svg import WIDTH, Figure, Panel, columns, number
 
@@ -21,51 +23,134 @@ LABELS = {
 ROW = 34  # pixels per arm
 CYCLE = "8s"  # the arms appear one after another, then the figure holds
 LABEL_ROOM = 280
+# The groups of Figure 1: the rows' kind and model, and the group's name.
+GROUPS = (
+    ("share", "GPT-2 small", "GPT-2 small"),
+    ("qwen_share", "Qwen2.5-0.5B", "Qwen2.5-0.5B, the same comparison"),
+    ("share", "Qwen2.5-0.5B", "Qwen2.5-0.5B, the rotation test"),
+)
+
+
+def _arm(fig: Figure, panel: Panel, y: float, arm: dict, shown: str) -> None:
+    """Draw one arm's label, interval, share and count.
+
+    Args:
+        fig: The figure to draw on.
+        panel: The panel that holds the arms.
+        y: Pixel height of the arm's row.
+        arm: The arm's share row.
+        shown: CSS class that reveals the arm.
+    """
+    colour = COLOURS[arm["arm"]]
+    lo, hi = arm["ci95"]
+    fig.line(panel.x(lo), y, panel.x(hi), y, f"line s{colour} {shown}")
+    fig.dot(panel.x(arm["share"]), y, 6, f"f{colour} ring {shown}")
+    fig.text(32, y + 4, LABELS[arm["arm"]])
+    fig.text(panel.x(hi) + 8, y + 4, f"{arm['verified']} of {arm['units']}", f"small {shown}")
 
 
 def shares(rows: list[dict]) -> Figure:
-    """Each arm's share VERIFIED, with its 95% interval, grouped by model.
+    """Each arm's share VERIFIED, with its 95% interval, grouped by experiment.
 
     Args:
-        rows: Paper result rows containing ``share`` entries.
+        rows: Paper result rows containing ``share`` and ``qwen_share`` entries.
     """
-    arms = [r for r in rows if r["kind"] == "share"]
+    groups = [
+        (name, [r for r in rows if r["kind"] == kind and r["model"] == model])
+        for kind, model, name in GROUPS
+    ]
+    count = sum(len(arms) for _, arms in groups)
+    said = [
+        f"{name}: " + ", ".join(f"{LABELS[a['arm']].lower()} {a['share']:.2f}" for a in arms)
+        for name, arms in groups
+    ]
     fig = Figure(
         [
             "Per unit audited, learned latents verify most often,",
             "and the native basis beats a random rotation of it",
         ],
         [
-            "Share that passed the review, with its 95% Wilson interval. One audit per unit, "
-            "one agent pair and one protocol in each model.",
+            "Share that passed the review, with its 95% Wilson interval.",
+            "One audit per unit, one set of agents and one protocol in each group.",
         ],
-        "Five dots with intervals. GPT-2 small: transcoder latents that fire 0.93, latents "
-        "with dead draws counted 0.61, positive neuron poles 0.50. Qwen2.5-0.5B: native "
-        "positive poles 0.60, the same layers rotated at random 0.03.",
+        f"{count} dots with intervals. {'. '.join(said)}.",
     )
     top = fig.body_top + 34
-    height = ROW * (len(arms) + 1)
-    panel = Panel(
-        fig, (LABEL_ROOM, top, WIDTH - LABEL_ROOM - 80, height), (0, 1), (len(arms) + 1, 0)
-    )
+    slots = count + 0.6 * len(groups)
+    panel = Panel(fig, (LABEL_ROOM, top, WIDTH - LABEL_ROOM - 80, ROW * slots), (0, 1), (slots, 0))
     panel.grid_x([0, 0.25, 0.5, 0.75, 1], 2)
-    panel.x_title("share VERIFIED")
-    model, slot = None, 0
-    for i, arm in enumerate(arms):
-        shown = f"arm{i}"
-        fig.motion += reveal(shown, 10 + 14 * i, CYCLE)
-        if arm["model"] != model:
-            model = arm["model"]
-            fig.text(20, panel.y(slot + 0.62), model, "head")
-            slot += 0.6
-        y = panel.y(slot + 0.5)
-        colour = COLOURS[arm["arm"]]
-        lo, hi = arm["ci95"]
-        fig.line(panel.x(lo), y, panel.x(hi), y, f"line s{colour} {shown}")
-        fig.dot(panel.x(arm["share"]), y, 6, f"f{colour} ring {shown}")
-        fig.text(32, y + 4, LABELS[arm["arm"]])
-        fig.text(panel.x(hi) + 8, y + 4, f"{arm['verified']} of {arm['units']}", f"small {shown}")
-        slot += 1
+    panel.x_title("share that passed the review")
+    slot, i = 0.0, 0
+    for name, arms in groups:
+        fig.text(20, panel.y(slot + 0.62), name, "head")
+        slot += 0.6
+        for arm in arms:
+            shown = f"arm{i}"
+            fig.motion += reveal(shown, 8 + 10 * i, CYCLE)
+            _arm(fig, panel, panel.y(slot + 0.5), arm, shown)
+            slot += 1
+            i += 1
+    return fig
+
+
+def _log_grid(fig: Figure, panel: Panel, ticks: tuple[int, ...]) -> None:
+    """Draw a vertical grid line and its label at each tick of a log10 axis.
+
+    Args:
+        fig: The figure to draw on.
+        panel: The panel whose x axis is a base-10 logarithm.
+        ticks: Values to mark.
+    """
+    for tick in ticks:
+        x = panel.x(math.log10(tick))
+        fig.line(x, panel.top, x, panel.top + panel.height, "grid")
+        fig.text(x, panel.top + panel.height + 15, f"{tick:,}", "small", "middle")
+
+
+def prediction(rows: list[dict]) -> Figure:
+    """Each Qwen unit's detection score, against how many held-out windows it fires in.
+
+    Args:
+        rows: Paper result rows containing ``unit_score`` entries.
+    """
+    units = [r for r in rows if r["kind"] == "unit_score"]
+    fired = [r for r in units if r["detection"] is not None]
+    fig = Figure(
+        [
+            "In both bases, most explanations that pass the review",
+            "barely find the unit's active text in new text",
+        ],
+        [
+            "One dot per unit of Qwen2.5-0.5B that fires on held-out text. Filled: passed the "
+            "review. Open: failed.",
+            "The detection score is a balanced accuracy, and marking texts at random gives 0.50.",
+        ],
+        "Two scatter plots of the detection score against the number of active held-out windows, "
+        "for transcoder latents and for positive neuron poles. In both, most dots lie between "
+        "0.5 and 0.6, whether or not the unit passed the review.",
+    )
+    panels = columns(fig, 2, 56, fig.body_top + 40, 240, (-0.1, 3.4), (0.4, 1.03), gap=40)
+    arms = (("latent", "Transcoder latents", "c1"), ("positive_pole", "Positive poles", "c2"))
+    for panel, (arm, name, colour) in zip(panels, arms, strict=True):
+        here = [r for r in fired if r["arm"] == arm]
+        silent = sum(r["arm"] == arm for r in units) - len(here)
+        panel.head(f"{name}: {len(here)} fire, {silent} silent")
+        panel.grid_y([0.4, 0.6, 0.8, 1.0], 1, labels=panel is panels[0])
+        _log_grid(fig, panel, (1, 10, 100, 1000))
+        panel.x_title("active windows of 4,000 (log scale)")
+        panel.horizontal(0.5, "dip")
+        fig.text(panel.left + panel.width - 4, panel.y(0.5) + 14, "chance", "small", "end")
+        for r in here:
+            cls = f"f{colour} ring" if r["verdict"] == "VERIFIED" else f"open s{colour}"
+            x = panel.x(math.log10(r["active_windows"]))
+            fig.dot(x, panel.y(r["detection"]), 5, cls)
+    bottom = panels[0].top + panels[0].height + 58
+    fig.legend(
+        bottom,
+        [("fc1", "latent, passed"), ("open sc1", "latent, failed"),
+         ("fc2", "pole, passed"), ("open sc2", "pole, failed")],
+    )  # fmt: skip
+    fig.bottom = bottom
     return fig
 
 
@@ -176,4 +261,5 @@ def build(rows: list[dict]) -> dict[str, Figure]:
         "shares.svg": shares(rows),
         "layer.svg": layer(rows),
         "coverage.svg": coverage(rows),
+        "prediction.svg": prediction(rows),
     }

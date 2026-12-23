@@ -17,6 +17,8 @@ VERIFIED explanations on source code, and compares the result with their scores 
     uv run python scripts/corpus_holdout.py emit --corpus exchange/corpus-holdout/github-code.jsonl
     uv run python scripts/corpus_holdout.py collect --judge claude-haiku-5-5
     uv run python scripts/corpus_holdout.py report
+
+Each of ``emit``, ``collect`` and ``report`` takes ``--genre code|maths|mixed`` (#8574).
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ PILOT_ROWS = Path("docs/analyses/rescore-pilot.jsonl")
 SAMPLE = Path("docs/analyses/corpus-holdout-sample.jsonl")
 ROWS = Path("docs/analyses/corpus-holdout.jsonl")
 REPORT = Path("docs/analyses/corpus-holdout.json")
+GENRES = ("code", "maths", "mixed")  # "code" keeps the files of #3206
 SIZE = 30
 BOOTSTRAP = 2000
 CHANCE_BAND = 0.55  # a balanced accuracy at or below this is near chance (0.5)
@@ -138,14 +141,33 @@ def kind_report(sample: list[dict], rows: dict[str, dict], home: dict, kind: str
     }  # fmt: skip
 
 
-def task_dir(record: str) -> Path:
-    """``exchange/corpus-holdout/<pole slug>/<experiment id>/``.
+def genre_files(genre: str) -> tuple[Path, Path, Path]:
+    """The work folder, the rows file and the report of one genre.
+
+    The code genre keeps the paths of the first run (#3206). Another genre adds its name.
+
+    Args:
+        genre: One of :data:`GENRES`.
+    """
+    if genre == "code":
+        return WORK, ROWS, REPORT
+    return WORK / genre, ROWS.with_name(f"corpus-holdout-{genre}.jsonl"), REPORT.with_name(
+        f"corpus-holdout-{genre}.json")  # fmt: skip
+
+
+def task_dir(record: str, genre: str = "code") -> Path:
+    """``exchange/corpus-holdout/[<genre>/]<pole slug>/<experiment id>/``.
 
     Args:
         record: The record's path, under ``wiki/experiments/``.
+        genre: One of :data:`GENRES`.
     """
     path = Path(record)
-    return WORK / path.relative_to("wiki/experiments").parent / path.stem
+    return genre_files(genre)[0] / path.relative_to("wiki/experiments").parent / path.stem
+
+
+genre_option = click.option("--genre", type=click.Choice(GENRES), default="code",
+                            show_default=True, help="The genre of the other corpus.")  # fmt: skip
 
 
 @click.group()
@@ -164,15 +186,17 @@ def sample() -> None:
 
 @main.command()
 @click.option("--corpus", type=click.Path(exists=True, path_type=Path), required=True)
-def emit(corpus: Path) -> None:
+@genre_option
+def emit(corpus: Path, genre: str) -> None:
     """Write each sampled record's task on ``corpus``, skipping those already written.
 
     Args:
         corpus: The other corpus, as JSON Lines.
+        genre: The corpus's genre.
     """
     chosen = read_jsonl(SAMPLE)
     for n, row in enumerate(chosen, 1):
-        out = task_dir(row["record"])
+        out = task_dir(row["record"], genre)
         if (out / "score.task.json").exists():
             continue
         out.mkdir(parents=True, exist_ok=True)
@@ -188,16 +212,18 @@ def emit(corpus: Path) -> None:
 @main.command()
 @click.option("--judge", required=True, help="The model that answered, e.g. claude-haiku-5-5.")
 @click.option("--corpus", type=click.Path(exists=True, path_type=Path), required=True)
-def collect(judge: str, corpus: Path) -> None:
+@genre_option
+def collect(judge: str, corpus: Path, genre: str) -> None:
     """Score every answered task, and write one row per record.
 
     Args:
         judge: The model that answered the prompts.
         corpus: The other corpus, as JSON Lines. Each row records its SHA-256.
+        genre: The corpus's genre.
     """
     rows = []
     for row in read_jsonl(SAMPLE):
-        out = task_dir(row["record"])
+        out = task_dir(row["record"], genre)
         task = out / "score.task.json"
         if not task.exists():
             continue
@@ -214,15 +240,22 @@ def collect(judge: str, corpus: Path) -> None:
         found = json.loads(scores.read_text()) if scores.exists() else None
         rows.append({**{key: row[key] for key in ("record", "slug", "model")},
                      "corpus_sha256": sha256(corpus), **summarise(found, task)})  # fmt: skip
-    ROWS.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
-    click.echo(f"Wrote {len(rows)} rows to {ROWS}", err=True)
+    rows_file = genre_files(genre)[1]
+    rows_file.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    click.echo(f"Wrote {len(rows)} rows to {rows_file}", err=True)
 
 
 @main.command()
-def report() -> None:
-    """Compare each record's score on the other corpus with its score at home."""
+@genre_option
+def report(genre: str) -> None:
+    """Compare each record's score on the other corpus with its score at home.
+
+    Args:
+        genre: The genre of the other corpus.
+    """
+    _, rows_file, report_file = genre_files(genre)
     sample_rows = read_jsonl(SAMPLE)
-    rows = {r["record"]: r for r in read_jsonl(ROWS)}
+    rows = {r["record"]: r for r in read_jsonl(rows_file)}
     home = home_scores(read_jsonl(PILOT_ROWS))
     result = {
         "sample": len(sample_rows), "rows": len(rows),
@@ -231,7 +264,7 @@ def report() -> None:
         "active_windows": sorted(r["active_windows"] or 0 for r in rows.values()),
         **{kind: kind_report(sample_rows, rows, home, kind) for kind in KINDS},
     }  # fmt: skip
-    REPORT.write_text(json.dumps(result, indent=1) + "\n")
+    report_file.write_text(json.dumps(result, indent=1) + "\n")
     for kind in KINDS:
         k = result[kind]
         if k["records"]:

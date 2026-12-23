@@ -104,6 +104,21 @@ def _draw_task(  # long-function: one ScoringTask with a field for each part of 
     )
 
 
+def _near_miss_texts(submission) -> list[str]:
+    """Return the mined near-miss texts shown to the proposer for ``submission`` (#15369).
+
+    Args:
+        submission: Submission holding optional ``near_misses``.
+
+    Returns:
+        Texts of all inactive and weak near misses, or an empty list when none exist.
+    """
+    mined = submission.near_misses
+    if mined is None:
+        return []
+    return [m.example.text for m in (*mined.inactive, *mined.weak)]
+
+
 def _sample(
     runner,
     texts,
@@ -156,6 +171,7 @@ def _sample(
                 threshold,
                 seed=seed,
                 exclude=[e.text for e in submission.top_examples],
+                exclude_windows=_near_miss_texts(submission),
                 window_tokens=window_tokens,
                 max_windows=cap,
                 quantiles=quantiles,

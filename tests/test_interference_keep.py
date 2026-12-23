@@ -151,3 +151,13 @@ def test_wilson_interval_bounds_and_zero_trials():
     assert lo == pytest.approx(0.1078, abs=1e-4)
     assert hi == pytest.approx(0.6032, abs=1e-4)
     assert 0 < lo < 0.3 < hi < 1
+
+
+def test_wilson_is_the_core_interval_rounded_to_four_places():
+    from openinterpretability.core.stats import wilson
+
+    for k, n in [(3, 10), (8, 10), (0, 255), (5, 5), (56, 249)]:
+        low, high = wilson(k, n)
+        assert keep.wilson(k, n) == [round(low, 4), round(high, 4)]
+    assert keep.wilson(8, 10) == [0.4902, 0.9433]
+    assert keep.wilson(0, 255) == [0.0, 0.0148]

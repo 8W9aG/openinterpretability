@@ -1,8 +1,8 @@
 # Which MLP neurons carry the base-to-instruct difference?
 
-Instruction tuning changes what a language model writes. We asked how much of that change runs through the neurons whose explanations passed our adversarial review. In Qwen2.5-0.5B and its instruct model, we patched each layer's passing poles from one model into the other on 128 chat conversations. Then we measured how close the output came to the instruct model's. Wholly at its base activation, one layer raises the KL from the instruct model by a median 0.0193 nats per response token, against 0.181 for the whole base model. Inside that one layer, the passing poles close a median 0.2% of the gap, and 1.2% at most, at layer 21. As many random poles close 0.14%. So the passing poles carry about their share by number, and not the change. Their instruct activations are nonetheless specific to the prompt. The same poles' activations from another conversation make the output worse at 18 of 24 layers. The explained neurons look like parts that instruction tuning keeps, not the parts that it changes.
+Instruction tuning changes what a language model writes. We asked how much of that change runs through the neurons whose explanations passed our adversarial review. In Qwen2.5-0.5B and its instruct model, we patched each layer's passing poles from one model into the other on 128 chat conversations. Then we measured how close the output came to the instruct model's. Wholly at its base activation, one layer raises the KL from the instruct model by a median 0.0193 nats per response token, against 0.181 for the whole base model. Inside that one layer, the passing poles close a median 0.2% of the gap, and 1.2% at most, at layer 21. As many random poles close 0.14%. So the passing poles carry about their share by number, and not the change. Their instruct activations are nonetheless specific to the prompt. The same poles' activations from another conversation make the output worse at 22 of 24 layers. The explained neurons look like parts that instruction tuning keeps, not the parts that it changes. Qwen2.5-1.5B gives the same answer, with a median 0.004%. On the chat template's tokens alone, the passing poles close a median of at most 0.24%, with one exception: 34 poles in layer 21 of the 0.5B model close 86%, whatever the prompt.
 
-**Status:** Preprint. Work left: #6606 (the same test on Qwen2.5-1.5B, and on the chat template's tokens alone)
+**Status:** Published 2026-12-23. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -86,40 +86,59 @@ A single layer at its base activation is a small part of the whole difference. T
 
 The passing poles close a median of 0.20% of their layer's gap, and random poles of the same number close 0.14%. A layer has $2 \times 4864 = 9728$ poles, and its passing poles are 10 to 25 of them, about 0.1% to 0.3%. So both close about their share by number. The passing poles' interval lies wholly above the random poles' interval at layers 0, 1, 2, 11, 21, 22 and 23, and wholly below it at layers 3, 9 and 13. The largest share is 1.17% at layer 21.
 
-The other-prompt control closes a negative share at 18 of 24 layers. Giving the passing poles another conversation's instruct activations makes the output further from the instruct model than leaving them at their base activation. So the poles' activations are specific to the prompt, in both models, and the base activation is close to the instruct one.
+The other-prompt control closes a negative share at 22 of 24 layers. Giving the passing poles another conversation's instruct activations makes the output further from the instruct model than leaving them at their base activation. So the poles' activations are specific to the prompt, in both models, and the base activation is close to the instruct one.
 
 ### Into the base model
 
 | Layer | Passing poles | Random poles | Other prompt | Whole layer |
 | ---: | --- | ---: | ---: | ---: |
-| 0 | +0.16 (+0.11 to +0.21) | +0.04 | -0.04 | +9.46 (+6.96 to +11.60) |
-| 1 | +0.01 (-0.02 to +0.05) | -0.02 | -0.05 | +10.33 (+7.38 to +13.38) |
-| 2 | -0.07 (-0.12 to -0.02) | -0.05 | -0.10 | +8.57 (+6.54 to +11.01) |
-| 3 | -0.01 (-0.12 to +0.08) | -0.05 | -0.12 | +4.14 (+2.54 to +5.97) |
-| 4 | +0.05 (-0.05 to +0.16) | +0.03 | -0.26 | +5.41 (+3.34 to +7.47) |
-| 5 | +0.01 (-0.09 to +0.11) | +0.19 | -0.36 | -3.47 (-5.15 to -1.77) |
-| 6 | +0.28 (+0.11 to +0.44) | +0.00 | +0.14 | +5.10 (+2.17 to +8.10) |
-| 7 | -0.06 (-0.12 to +0.00) | +0.06 | -0.40 | +0.12 (-1.99 to +2.05) |
-| 8 | +0.02 (-0.08 to +0.11) | -0.03 | -0.13 | -1.57 (-3.58 to +0.28) |
-| 9 | -0.14 (-0.31 to -0.02) | -0.05 | -0.16 | +0.66 (-2.38 to +3.78) |
-| 10 | -0.06 (-0.14 to +0.01) | +0.03 | -0.13 | -3.69 (-5.70 to -1.77) |
-| 11 | +0.07 (+0.00 to +0.13) | +0.11 | -0.07 | +0.05 (-2.14 to +2.85) |
-| 12 | +0.21 (+0.13 to +0.29) | +0.06 | +0.00 | -3.18 (-5.08 to -1.23) |
-| 13 | +0.12 (+0.02 to +0.22) | +0.04 | -0.07 | +6.84 (+5.33 to +8.48) |
-| 14 | -0.05 (-0.12 to +0.01) | +0.01 | +0.12 | -0.42 (-2.99 to +2.51) |
-| 15 | +0.09 (+0.01 to +0.16) | -0.06 | -0.03 | +11.01 (+7.93 to +13.79) |
-| 16 | +0.00 (-0.04 to +0.04) | +0.01 | -0.19 | +9.60 (+8.02 to +11.10) |
-| 17 | +0.04 (+0.01 to +0.06) | +0.00 | -0.07 | +8.45 (+7.20 to +9.56) |
-| 18 | +0.00 (-0.02 to +0.02) | +0.01 | -0.07 | +6.92 (+5.86 to +7.94) |
-| 19 | +0.02 (-0.01 to +0.05) | +0.05 | -0.08 | +13.05 (+11.33 to +15.09) |
-| 20 | -0.10 (-0.17 to -0.03) | +0.03 | -0.16 | +12.51 (+10.39 to +14.75) |
-| 21 | +0.05 (+0.01 to +0.11) | +0.01 | -0.32 | +1.77 (+0.88 to +2.82) |
-| 22 | +0.02 (+0.00 to +0.04) | +0.01 | -0.13 | +3.43 (+2.08 to +4.63) |
-| 23 | -0.01 (-0.07 to +0.03) | -0.11 | -0.14 | -33.89 (-45.18 to -23.93) |
+| 0 | +0.16 (+0.11 to +0.21) | +0.04 | -0.04 | +16.41 (+12.75 to +19.63) |
+| 1 | +0.01 (-0.02 to +0.05) | -0.02 | -0.05 | +15.45 (+11.55 to +19.55) |
+| 2 | -0.07 (-0.12 to -0.02) | -0.05 | -0.10 | +9.81 (+7.76 to +12.01) |
+| 3 | -0.01 (-0.12 to +0.08) | -0.05 | -0.12 | +9.93 (+6.74 to +12.95) |
+| 4 | +0.05 (-0.05 to +0.16) | +0.03 | -0.26 | +11.63 (+9.16 to +13.75) |
+| 5 | +0.01 (-0.09 to +0.11) | +0.19 | -0.36 | -13.06 (-16.10 to -9.85) |
+| 6 | +0.28 (+0.11 to +0.44) | +0.00 | +0.14 | +2.14 (-0.38 to +4.83) |
+| 7 | -0.06 (-0.12 to +0.00) | +0.06 | -0.40 | +3.69 (+0.31 to +7.39) |
+| 8 | +0.02 (-0.08 to +0.11) | -0.03 | -0.13 | -10.05 (-14.13 to -6.73) |
+| 9 | -0.14 (-0.31 to -0.02) | -0.05 | -0.16 | +0.76 (-3.01 to +4.03) |
+| 10 | -0.06 (-0.14 to +0.01) | +0.03 | -0.13 | -10.64 (-16.36 to -5.47) |
+| 11 | +0.07 (+0.00 to +0.13) | +0.11 | -0.07 | -2.36 (-5.48 to +0.91) |
+| 12 | +0.21 (+0.13 to +0.29) | +0.06 | +0.00 | -3.04 (-6.36 to -0.10) |
+| 13 | +0.12 (+0.02 to +0.22) | +0.04 | -0.07 | +11.11 (+8.54 to +13.65) |
+| 14 | -0.05 (-0.12 to +0.01) | +0.01 | +0.12 | +0.79 (-1.04 to +2.70) |
+| 15 | +0.09 (+0.01 to +0.16) | -0.06 | -0.03 | +18.36 (+15.53 to +20.82) |
+| 16 | +0.00 (-0.04 to +0.04) | +0.01 | -0.19 | +18.04 (+15.79 to +20.31) |
+| 17 | +0.04 (+0.01 to +0.06) | +0.00 | -0.07 | +13.34 (+11.65 to +14.91) |
+| 18 | +0.00 (-0.02 to +0.02) | +0.01 | -0.07 | +12.92 (+11.24 to +14.69) |
+| 19 | +0.02 (-0.01 to +0.05) | +0.05 | -0.08 | +23.42 (+19.30 to +28.01) |
+| 20 | -0.10 (-0.17 to -0.03) | +0.03 | -0.16 | +23.06 (+19.14 to +27.15) |
+| 21 | +0.05 (+0.01 to +0.11) | +0.01 | -0.32 | +5.12 (+3.39 to +6.99) |
+| 22 | +0.02 (+0.00 to +0.04) | +0.01 | -0.13 | +5.09 (+3.72 to +6.35) |
+| 23 | -0.01 (-0.07 to +0.03) | -0.11 | -0.14 | -65.96 (-83.36 to -50.88) |
 
 **Table 2.** Into the base model, by layer: the share of the base model's KL that each condition removes, in percent, with 95% intervals for the passing poles and the whole layer.
 
-With the base model downstream, the passing poles remove a median of 0.02% of the KL, and random poles 0.01%. Even the whole layer removes at most 13.1%, at layer 19. At four layers it makes the KL larger, and at layer 23 by 33.9%. The base model's later layers were not tuned to use the instruct model's activations, so this design measures less cleanly than the first one.
+With the base model downstream, the passing poles remove a median of 0.02% of the KL, and random poles 0.01%. Even the whole layer removes at most 23.4%, at layer 19, and a median 7.5%. At six layers it makes the KL larger, and at layer 23 by 66.0%. The base model's later layers were not tuned to use the instruct model's activations, so this design measures less cleanly than the first one.
+
+### The 1.5B pair, and the chat template's tokens
+
+Two tests remain from the first version (#6606). One repeats the test on Qwen2.5-1.5B and its instruct model. The other reads and patches only the chat template's tokens: the `<|im_start|>` and `<|im_end|>` tokens, the role word after `<|im_start|>`, and the newline after the role word and after `<|im_end|>`. Minder et al. (2025) find the chat difference there. Both use the pole sets of the day of the run, so the 0.5B poles are 492 here, not the 348 of Tables 1 and 2, and the 1.5B model has 129. We reran the 0.5B whole-conversation test on the 492 poles as well, so that the three runs compare with one another. The first two tables above keep their 348 poles.
+
+**Table 3.** The share of the layer's gap that the passing poles close, in percent, in each run. "Random" is the median over layers of the random poles' shares. Layers +/−: the layers where the passing poles' interval lies wholly above (+) or below (−) the random poles' interval.
+
+| Run | Poles | Into the instruct model: passing, median | Random, median | Largest passing | Other prompt below zero | Layers + / − | Into the base model: passing, median | Whole layer, median |
+| --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: |
+| 0.5B, whole conversation | 492 | 0.27 | 0.20 | 1.60 (layer 21) | 22 of 24 | 8 / 6 | 0.04 | 7.5 |
+| 1.5B, whole conversation | 129 | 0.004 | 0.014 | 1.29 (layer 25) | 21 of 28 | 7 / 10 | 0.002 | 12.3 |
+| 0.5B, template tokens | 492 | 0.24 | 0.24 | 86.3 (layer 21) | 11 of 24 | 12 / 11 | 0.05 | 7.1 |
+| 1.5B, template tokens | 129 | -0.06 | -0.01 | 3.80 (layer 11) | 18 of 28 | 12 / 13 | 0.004 | 4.6 |
+
+The per-layer tables are in `tables/`: `current-poles.md`, `1.5b.md`, `template.md` and `template-1.5b.md`. Each has Table 1's and Table 2's columns.
+
+**The 1.5B pair gives the first answer.** The base model's KL from the instruct model is 0.249 nats per response token, and one layer at base gives a median of 0.0158. The passing poles close a median of 0.004% of the layer's gap, random poles 0.014%, and the largest share is 1.29% at layer 25, with an interval from -0.05 to +2.93. The other-prompt control is negative at 21 of 28 layers. In the base model, a whole layer closes a median 12.3% of the KL, at most 22.6% (layer 0), and makes it larger at layers 11, 13, 14, 15 and 27 (by 95% at layer 27).
+
+**On the template's tokens, the gap is large and one layer holds it.** The KL at the template's positions is 4.34 nats for the 0.5B pair, and 0.43 for the 1.5B pair, against 0.18 and 0.25 over a whole response. So the models differ most at these tokens. The passing poles still close a median 0.24% in the 0.5B model, the same as random poles, and a median of -0.06% in the 1.5B model, where random poles close -0.01%. The exception is layer 21 of the 0.5B model. Its 34 passing poles close 86.3% of the layer's gap. The other-prompt control, with another conversation's activations at the same positions, closes 86.29%. So what these poles carry at the template's tokens does not depend on the prompt. It is likely a fixed value at fixed positions, such as the first token's activation, and not a reading of the chat. We have not checked that, and #6606's follow-up asks what these poles do. In the 1.5B model, the largest share is 3.80% at layer 11, and there the other-prompt control closes -0.55%, so those eight poles do carry prompt-specific information. Nothing in the 1.5B model comes near the 0.5B model's layer 21.
 
 ## Discussion
 
@@ -127,11 +146,15 @@ The passing poles of Qwen2.5-0.5B are not where instruction tuning changes its o
 
 The other-prompt control says that the agreement is real and not an accident of small activations. A pole's activation from the wrong conversation makes the output worse, so the activations carry information that the downstream layers use. That information is the same in both models.
 
-Minder et al. (2025) find the chat difference concentrated in a few crosscoder latents, many on the chat template's tokens. Our units are a fixed set of explained neurons, not latents chosen for being chat-specific. So the two results are not in conflict. They suggest that the change lives in directions or neurons that we have not explained, and the template's tokens are one place to look (#6606).
+Minder et al. (2025) find the chat difference concentrated in a few crosscoder latents, many on the chat template's tokens. Our units are a fixed set of explained neurons, not latents chosen for being chat-specific. So the two results are not in conflict. They suggest that the change lives in directions or neurons that we have not explained. The template's tokens are where the two models differ most, and there too the passing poles close about as much as random poles do, except for the 34 poles of layer 21 in the 0.5B model. Their share does not depend on the prompt, so they look like a constant that the instruct model sets at those positions, not a reading of the conversation.
+
+The 1.5B pair agrees with the 0.5B pair. A model three times the size, with fewer passing poles, gave a median of 0.004%.
 
 ## Limitations
 
-- **One pair of models.** Qwen2.5-0.5B only. The 1.5B pair has 74 passing poles and is not run here (#6606).
+- **Two pairs of models.** Qwen2.5-0.5B and 1.5B only, both from one family. The 1.5B pair has 129 passing poles, the 0.5B pair 492 (348 in Tables 1 and 2).
+- **Pole sets of different days.** The first two tables use the 348 poles of the first run. The addendum uses the poles that were passing on the day of each run. The VERIFIED records change over time, so a rerun gives other counts.
+- **The layer-21 effect is not explained.** We know that it does not depend on the prompt. We do not know what it is.
 - **One layer at a time.** Each condition patches one layer. Poles in several layers might carry more of the difference together than the sum of their layers.
 - **The poles are ours, not a sample.** Passing poles were drawn by the planner and kept by a review, so they may favour stable, easy-to-explain neurons.
 - **Five random draws.** The random null at each layer is the mean of five draws, so its own spread is coarse.
@@ -140,7 +163,7 @@ Minder et al. (2025) find the chat difference concentrated in a few crosscoder l
 
 ## Conclusion
 
-Patching Qwen2.5-0.5B's passing poles from one model into the other closes a share of the base-to-instruct gap about as large as their number, and as large as random poles of the same number close. The poles carry prompt-specific information that both models share. The explained neurons are what instruction tuning keeps, and its change lies elsewhere. Next, the same test on Qwen2.5-1.5B and on the chat template's tokens alone (#6606).
+Patching Qwen2.5-0.5B's passing poles from one model into the other closes a share of the base-to-instruct gap about as large as their number, and as large as random poles of the same number close. The poles carry prompt-specific information that both models share. The explained neurons are what instruction tuning keeps, and its change lies elsewhere. Qwen2.5-1.5B gives the same result, and so do the chat template's tokens alone, apart from one layer of the 0.5B model whose 34 poles close 86% of the gap there, whatever the prompt.
 
 ## References
 
@@ -158,5 +181,17 @@ Patching Qwen2.5-0.5B's passing poles from one model into the other closes a sha
 uv run python scripts/base_instruct_patch.py --out papers/instruct-difference/results.jsonl
 uv run python scripts/paper_figures.py
 ```
+
+The addendum's runs take `--device cuda`, `--positions all|template`, `--base` and `--instruct`:
+
+```bash
+uv run python scripts/base_instruct_patch.py --device cuda --out papers/instruct-difference/results-current-poles.jsonl
+uv run python scripts/base_instruct_patch.py --device cuda --positions template --out papers/instruct-difference/results-template.jsonl
+uv run python scripts/base_instruct_patch.py --device cuda --base Qwen/Qwen2.5-1.5B --instruct Qwen/Qwen2.5-1.5B-Instruct --out papers/instruct-difference/results-1.5b.jsonl
+uv run python scripts/base_instruct_patch.py --device cuda --positions template --base Qwen/Qwen2.5-1.5B --instruct Qwen/Qwen2.5-1.5B-Instruct --out papers/instruct-difference/results-template-1.5b.jsonl
+cd scripts && uv run python figures_instruct_difference.py ../papers/instruct-difference/results-1.5b.jsonl
+```
+
+The last command prints Tables 1 and 2 for a results file, and the numbers of Table 3. The runs were on an RTX 4070 Ti with 12 GB, in float32. The two models take turns on the device, and layers go in groups of seven, so a run writes its rows after each group and goes on from them if it stops. A 1.5B run takes about two hours. The whole-layer column of Table 2 and the `into_base` `all` rows of `results.jsonl` come from a rerun after a fix: the first version of `patch_poles` lost the positive pole of a neuron that has both poles, so the whole-layer patch was incomplete. The first version's 18 of 24 layers with a negative other-prompt control was a miscount of Table 1, which has 22.
 
 It downloads both models and UltraChat 200k's `test_sft` file. It ran on an M1 Max's GPU (MPS) in about two hours, on a busy machine. The conversation draw uses seed 0, the random poles seed $1000 l + d$ for layer $l$ and draw $d$, and the bootstrap seed 0.

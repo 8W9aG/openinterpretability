@@ -24,6 +24,7 @@ from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.examples import Histogram
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD
+from openinterpretability.core.stats import wilson
 
 # Bands align with issue #9213 (<1% and >=10%) and BROAD_SHARE (3%, proposer_line.py).
 BANDS: tuple[tuple[str, float, float], ...] = (
@@ -198,12 +199,8 @@ def wilson_interval(successes: int, total: int, z: float = WILSON_Z) -> tuple[fl
     """
     if total == 0:
         return (0.0, 0.0, 0.0)
-    rate = successes / total
-    z2 = z * z
-    denom = 1.0 + z2 / total
-    center = (rate + z2 / (2.0 * total)) / denom
-    half = z * math.sqrt((rate * (1.0 - rate) + z2 / (4.0 * total)) / total) / denom
-    return (rate, max(0.0, center - half), min(1.0, center + half))
+    low, high = wilson(successes, total, z)
+    return (successes / total, low, high)
 
 
 def band_name(active_share: float | None) -> str | None:

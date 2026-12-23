@@ -117,6 +117,34 @@ def test_a_windowed_top_example_holds_out_its_whole_document(toy_runner):
     assert sample.candidate_windows == 5 * 50
 
 
+def test_exclude_windows_drops_only_matching_windows(toy_runner):
+    from openinterpretability.harness.explanation_scores import _drop_excluded_windows, cut_windows
+
+    doc_windows = cut_windows(toy_runner, [CORPUS[0]], 8)
+    assert len(doc_windows) == 5
+    # Exact match, whitespace difference, boundary U+FFFD, and containment both ways.
+    spaced = doc_windows[0].replace(" ", "  \n")
+    excluded = [
+        f"  {spaced} ",
+        f"\ufffd{doc_windows[1]}\ufffd",
+        doc_windows[2][1:-1],  # candidate contains excluded
+        f"prefix {doc_windows[3]} suffix",  # excluded contains candidate
+        "   ",  # blank entries must not drop anything
+        "\ufffd\ufffd",
+    ]
+    sample = sample_heldout(
+        toy_runner, [CORPUS[0]], UNIT, 1e9, seed=0, exclude_windows=excluded, window_tokens=8
+    )
+    assert sample.candidate_windows == 1
+    assert [w.text for w in sample.detection] == [doc_windows[4]]
+    assert _drop_excluded_windows(["abc", ""], ["  ", "\ufffd"]) == ["abc", ""]
+    assert _drop_excluded_windows(["", "xyz"], ["abc"]) == ["", "xyz"]
+    with pytest.raises(ValueError, match="no held-out windows"):
+        sample_heldout(
+            toy_runner, [CORPUS[0]], UNIT, 1.0, seed=0, exclude_windows=doc_windows, window_tokens=8
+        )
+
+
 def test_sample_heldout_draws_evenly_from_each_quantile(toy_runner, monkeypatch):
     # Distinct peaks 0.00 … 0.99, first token only; the toy model's own peaks tie.
     def measure(runner, texts, ident):

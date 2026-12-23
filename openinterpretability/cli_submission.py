@@ -284,6 +284,7 @@ def write_submission(
         update={
             "contributor": contributor,
             "opposite_pole": evidence.opposite_pole,
+            "near_misses": evidence.near_misses,
             "claim": evidence.claim,
             "provenance": provenance,
             "supersedes": revises,

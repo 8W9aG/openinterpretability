@@ -237,16 +237,20 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
     Args:
         k: Number of successes.
-        n: Total number of trials, must be positive.
+        n: Total number of trials. Zero gives ``(0.0, 1.0)``, the interval with no information.
         z: Standard normal quantile for the desired confidence level.
 
     Returns:
-        Lower and upper bounds of the interval clamped to ``[0.0, 1.0]``.
+        Lower and upper bounds of the interval, unrounded and clamped to ``[0.0, 1.0]``.
 
     Examples:
         >>> tuple(round(x, 3) for x in wilson(5, 10))
         (0.237, 0.763)
+        >>> wilson(0, 0)
+        (0.0, 1.0)
     """
+    if n == 0:
+        return 0.0, 1.0
     p = k / n
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)

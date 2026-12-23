@@ -40,6 +40,8 @@ from pathlib import Path
 
 import click
 
+from openinterpretability.core.stats import wilson as wilson_interval
+
 # The recalls (besides the pole's own at the protocol's line) at which triggers are compared.
 RECALLS = (0.5, 0.8)
 RESAMPLES = 1000
@@ -90,13 +92,8 @@ def wilson(hits: int, n: int) -> tuple[float, float]:
         >>> [round(v, 3) for v in wilson(5, 10)]
         [0.237, 0.763]
     """
-    if n == 0:
-        return 0.0, 1.0
-    p = hits / n
-    centre = (p + Z95**2 / (2 * n)) / (1 + Z95**2 / n)
-    half = Z95 * math.sqrt(p * (1 - p) / n + Z95**2 / (4 * n * n)) / (1 + Z95**2 / n)
-    low = 0.0 if hits == 0 else max(0.0, centre - half)
-    return low, 1.0 if hits == n else min(1.0, centre + half)
+    low, high = wilson_interval(hits, n, Z95)
+    return (0.0 if hits == 0 else low), (1.0 if hits == n else high)
 
 
 def per_document(fires: list[bool], labels: list[bool], documents: list[int]) -> dict:
