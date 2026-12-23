@@ -137,20 +137,16 @@ def batched_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
             for kl in _pass_kl(runner, conv, patches[i : i + step])]  # fmt: skip
 
 
-def _pass_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
-    """Each patch's KL from the instruct model, from one batched pass with a row per patch.
+def _hook(patches: list, layer: int):
+    """The hook of one layer: each row of the batch with its own patch.
 
     Args:
-        runner: The model that runs downstream.
-        conv: The conversation: ``ids``, ``start`` and the instruct ``target`` logits, and
-            ``read``, the positions to read in template mode.
-        patches: For each row, a function from its activation ``[1, seq, width]`` to the
-            patched one, or None to leave it.
+        patches: For each row, a function, a dict from layer to function, or None.
+        layer: The layer.
 
     Returns:
-        Each row's mean KL over every response token, and over response tokens 2 to 10.
+        A function from the layer's activation ``[rows, seq, width]`` to the patched one.
     """
-    ids, start, end = conv["ids"], conv["start"], conv["ids"].shape[1]
 
     def intervene(act: torch.Tensor) -> torch.Tensor:
         """Each row of the batch with its own patch.
@@ -161,11 +157,35 @@ def _pass_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
         Returns:
             The patched activation.
         """
-        rows = [act[b : b + 1] if f is None else f(act[b : b + 1]) for b, f in enumerate(patches)]
+        rows = []
+        for b, f in enumerate(patches):
+            f = f.get(layer) if isinstance(f, dict) else f  # a dict patches many layers
+            rows.append(act[b : b + 1] if f is None else f(act[b : b + 1]))
         return torch.cat(rows)
 
+    return intervene
+
+
+def _pass_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
+    """Each patch's KL from the instruct model, from one batched pass with a row per patch.
+
+    Args:
+        runner: The model that runs downstream.
+        conv: The conversation: ``ids``, ``start`` and the instruct ``target`` logits, and
+            ``read``, the positions to read in template mode.
+        patches: For each row, a function from its activation ``[1, seq, width]`` to the
+            patched one, or None to leave it. A row may also be a dict from layer to such a
+            function, to patch several layers at once (#6693).
+
+    Returns:
+        Each row's mean KL over every response token, and over response tokens 2 to 10.
+    """
+    ids, start, end = conv["ids"], conv["start"], conv["ids"].shape[1]
+
+    layers = {conv["layer"]} if "layer" in conv else set()
+    layers |= {k for f in patches if isinstance(f, dict) for k in f}
     batch = ids.repeat(len(patches), 1)
-    logits = runner.run_with_interventions(batch, {conv["layer"]: intervene})
+    logits = runner.run_with_interventions(batch, {k: _hook(patches, k) for k in sorted(layers)})
     read = conv.get("read")
     if read is not None:  # template mode: the predictions at the template's positions
         target = conv["target"][read].to(logits.device)

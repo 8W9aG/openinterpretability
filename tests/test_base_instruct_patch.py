@@ -254,3 +254,21 @@ def test_a_conversations_partner_activations_are_cut_to_its_length():
     assert conv["target"] == "t0" and conv["start"] == 1 and conv["read"] == "r0"
     assert conv["inst"] is reads[0][1]
     assert conv["other"][4].tolist() == [0.0, 1.0, 2.0]  # the partner's, cut to 3
+
+
+def test_a_batched_pass_can_patch_several_layers_in_each_row():
+    seen = {}
+
+    def run(ids, interventions):
+        seen["layers"] = sorted(interventions)
+        act = torch.zeros(ids.shape[0], ids.shape[1], 2)
+        total = sum(f(act)[..., 0] for f in interventions.values())  # [rows, seq]
+        return total[..., None].repeat(1, 1, 3)
+
+    conv = {"ids": torch.zeros(1, 4, dtype=torch.long), "start": 2, "target": torch.zeros(4, 3)}
+    plus = lambda act: act + 1  # noqa: E731
+    both = {3: plus, 5: plus}
+    only = {5: plus}
+    found = bip.batched_kl(SimpleNamespace(run_with_interventions=run), conv, [None, both, only])
+    assert seen["layers"] == [3, 5]  # the layers of every row's dict, with no "layer" in conv
+    assert all(f[0] == 0.0 for f in found)  # the logits are uniform whatever the patch

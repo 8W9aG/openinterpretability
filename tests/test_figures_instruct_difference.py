@@ -129,3 +129,40 @@ def test_headline_counts_the_layers_and_takes_the_medians():
     assert got["into_instruct"]["above_random"] == 1 and got["into_instruct"]["below_random"] == 1
     assert abs(got["into_base"]["median_all"] - 0.2) < 1e-9  # 1 - (3 * 3 + 3) / (3 * 4 + 3)
     assert got["median_base_kl"] == 5.0  # the base reference's mean over conversations 0 to 2
+
+
+def _rows(design, layer, name, kls):
+    return [{"table": "kl", "design": design, "layer": layer, "condition": name,
+             "conversation": i, "kl": (k, k)} for i, k in enumerate(kls)]  # fmt: skip
+
+
+def test_joint_compares_the_joint_share_with_the_sum_of_the_layers():
+    single, joint = [], []
+    for layer in (0, 1):
+        single += _rows("into_base", layer, "verified", [0.9, 0.9]) + _rows(
+            "into_base", layer, "random0", [0.95, 0.95])  # fmt: skip
+        single += _rows("into_instruct", layer, "base", [2.0, 2.0])
+        single += _rows("into_instruct", layer, "verified", [1.8, 1.8])
+        single += _rows("into_instruct", layer, "random0", [1.9, 1.9])
+    single += _rows("into_base", None, "none", [1.0, 1.0])
+    joint = (_rows("into_base", None, "none", [1.0, 1.0])
+             + _rows("into_base", None, "verified", [0.8, 0.8])
+             + _rows("into_base", None, "random0", [0.9, 0.9])
+             + _rows("into_base", None, "other", [1.2, 1.2])
+             + _rows("into_instruct", None, "base", [4.0, 4.0])
+             + _rows("into_instruct", None, "verified", [3.0, 3.0])
+             + _rows("into_instruct", None, "random0", [3.5, 3.5])
+             + _rows("into_instruct", None, "other", [4.4, 4.4]))  # fmt: skip
+    out = {(r["design"], r["condition"]): r for r in fid.joint(joint, single)}
+    v = out[("into_base", "verified")]
+    assert abs(v["share"] - 0.2) < 1e-9 and v["low"] == v["high"] == v["share"]
+    assert abs(v["sum"] - 0.2) < 1e-9 and abs(v["joint_nats"] - 0.2) < 1e-9
+    assert abs(v["sum_nats"] - 0.2) < 1e-9  # two layers, each 1.0 - 0.9
+    assert abs(out[("into_base", "random")]["share"] - 0.1) < 1e-9
+    assert (
+        abs(out[("into_base", "other")]["share"] + 0.2) < 1e-9
+        and "sum" not in out[("into_base", "other")]
+    )
+    i = out[("into_instruct", "verified")]
+    assert abs(i["share"] - 0.25) < 1e-9 and abs(i["sum"] - 0.2) < 1e-9  # each layer: 0.1
+    assert abs(i["joint_nats"] - 1.0) < 1e-9 and abs(i["sum_nats"] - 0.4) < 1e-9
