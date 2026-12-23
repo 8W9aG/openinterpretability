@@ -5,6 +5,7 @@ See docs/benchmark.md. :mod:`openinterpretability.benchmark` holds the logic tha
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -318,6 +319,52 @@ def _row_writer(handle):
     return write
 
 
+def scorer_parts() -> dict:
+    """Return the parts of how the judge asks, which :func:`scorer_id` hashes.
+
+    The parts are the judge's system prompt and its detection prompt on a fixed sample.
+    They also hold the answer schema, the decode settings of a default judge and the
+    package version.
+
+    Returns:
+        A JSON-ready mapping from part name to value.
+
+    Examples:
+        >>> sorted(scorer_parts())[:2]
+        ['answer_schema', 'detection_prompt']
+    """
+    from openinterpretability import __version__
+    from openinterpretability.agents.judge import DetectionAnswer, ExplanationJudge, TaskWindow
+
+    judge = ExplanationJudge()
+    text = "TEXT"
+    window = TaskWindow(text=text, tokens=[text])
+    return {
+        "version": __version__,
+        "system_prompt": judge.system_prompt,
+        "detection_prompt": ExplanationJudge.detection_prompt("EXPLANATION", [window]),
+        "answer_schema": DetectionAnswer.model_json_schema(),
+        "temperature": judge.temperature,
+        "reasoning_effort": judge.reasoning_effort,
+        "max_retries": judge.max_retries,
+    }
+
+
+def scorer_id() -> str:
+    """Return one id for how the judge asks: its prompts, decode settings and package version.
+
+    Two summaries compare only when this id is the same, as for the judge model (#6985).
+
+    Returns:
+        The first 16 hex digits of the SHA-256 of :func:`scorer_parts`.
+
+    Examples:
+        >>> len(scorer_id())
+        16
+    """
+    return hashlib.sha256(json.dumps(scorer_parts(), sort_keys=True).encode()).hexdigest()[:16]
+
+
 def _write_summary(
     bench_dir: Path, out_path: Path, rows, units, meta: dict, split_units: int
 ) -> None:
@@ -337,6 +384,7 @@ def _write_summary(
 
     version = bench.read_manifest(bench_dir)["version"]
     summary = {"benchmark": version, **meta, **bench.summarize(rows, units, 0, split_units)}
+    summary["scorer_id"] = scorer_id()
     part = len(units) < split_units
     summary["random_sample"] = not part or meta["order"] == "shuffled"
     summary_path = out_path.with_name(out_path.name.removesuffix(".jsonl") + ".summary.json")
