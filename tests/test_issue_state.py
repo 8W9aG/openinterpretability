@@ -230,6 +230,8 @@ def _claims(monkeypatch, won=True, eligible=True):
     monkeypatch.setattr(issue_state, "take_over", lambda *a, **k: (False, "Claim by agent-other"))
     monkeypatch.setattr(issue_state, "pr_activity", lambda repo, n, login: [])
     monkeypatch.setattr(issue_state, "eligibility", lambda n: (eligible, "why"))
+    monkeypatch.setattr(issue_state, "closing_prs", lambda repo, n: [])
+    monkeypatch.setattr(issue_state, "gh_api", lambda path: {"state": "open"})
     monkeypatch.setattr(issue_state, "agent_id", lambda cwd=None: "agent-me")
     monkeypatch.setattr(issue_state, "set_state", lambda n, s: states.append((n, s)) or s)
     return keys, states
@@ -369,10 +371,20 @@ def test_closed_issues_are_refused_with_their_closing_prs(monkeypatch, capsys): 
     assert issue_state.eligibility("13200") == (False, "closed")
 
 
-def test_claim_refuses_a_closed_issue_without_changing_state(monkeypatch, capsys):  # #13265
+@pytest.mark.parametrize(
+    ("state", "closers", "reason"),
+    [
+        ("closed", [13251], "closed by #13251"),
+        ("closed", [], "closed"),
+        ("open", [7447, 7450], "open, but merged #7447, #7450 closes it"),
+    ],
+)
+def test_claim_refuses_a_done_issue_with_exit_3_and_no_state(
+    monkeypatch, capsys, state, closers, reason
+):  # #13265, #7458
     keys, states = [], []
     monkeypatch.setenv("LINEAR_API_KEY", "key")
-    _stub(monkeypatch, "8W9aG", state="closed", closers=[13251])
+    _stub(monkeypatch, "8W9aG", state=state, closers=closers)
     monkeypatch.setattr(
         issue_state, "claim", lambda key: keys.append(key) or (True, f"claim/{key}")
     )
@@ -380,8 +392,20 @@ def test_claim_refuses_a_closed_issue_without_changing_state(monkeypatch, capsys
     monkeypatch.setattr("sys.argv", ["issue_state.py", "--claim", "13200"])
     with pytest.raises(SystemExit) as exit_:
         issue_state.main()
-    assert exit_.value.code == 1 and keys == [] and states == []
-    assert "#13200: NOT eligible (closed by #13251)" in capsys.readouterr().out
+    assert exit_.value.code == claims.CLAIMED == 3 and keys == [] and states == []
+    assert f"#13200: done already ({reason}" in capsys.readouterr().out
+
+
+def test_an_open_issue_with_no_merged_closer_is_claimed(monkeypatch):  # #7458
+    keys, states = [], []
+    monkeypatch.setenv("LINEAR_API_KEY", "key")
+    _stub(monkeypatch, "8W9aG", state="open", closers=[])
+    assert issue_github.closed_by("open", []) is None
+    monkeypatch.setattr(issue_state, "claim", lambda key: keys.append(key) or (True, "c"))
+    monkeypatch.setattr(issue_state, "agent_id", lambda cwd=None: "agent-me")
+    monkeypatch.setattr(issue_state, "set_state", lambda n, s: states.append((n, s)) or s)
+    assert issue_state.claim_issue("7") == 0
+    assert keys == ["issue-7"] and states == [("7", "In Progress")]
 
 
 def test_closing_prs_and_issue_edits_parse_graphql(monkeypatch):  # #13265

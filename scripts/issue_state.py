@@ -42,7 +42,9 @@ pushes a new empty commit to the branch ``claim/issue-<number>``. GitHub refuses
 that is not a fast-forward, so when two agents claim one issue, only one push succeeds.
 The winner's issue moves to In Progress. The loser gets exit code 3 and the holder's name,
 and takes the next issue. A claim lapses after 24 hours with no progress update from its
-agent, and `--claim` then takes it over (``scripts/claim_expiry.py``, #9630).
+agent, and `--claim` then takes it over (``scripts/claim_expiry.py``, #9630). `--claim`
+also exits 3 for an issue that is closed, or that a merged pull request closes. It names
+the PRs (#7458).
 ``--reply <time>`` claims the resume of an answered issue: each
 reply has its own branch, so one agent resumes it. `--claim-release <tag>` claims the
 release that follows ``<tag>``, and names the issue for its progress updates. It lapses by the
@@ -80,7 +82,7 @@ from claims import (  # noqa: E402
     reply_key,
     unclaim,
 )
-from issue_github import closing_prs, issue_edits  # noqa: E402
+from issue_github import closed_by, closing_prs, issue_edits  # noqa: E402
 from labinacan.config import config  # noqa: E402  (claims points it at this repository)
 from release_claim import claim_release, finish_release, name_release  # noqa: E402
 from repo_config import automatic_workflows  # noqa: E402
@@ -328,15 +330,22 @@ def claim_issue(number: str, reply: str | None = None) -> int:
     """Claim issue ``number``, or the resume after ``reply``, and set it In Progress.
 
     When another claim holds the issue but has lapsed, this takes it over (#9630). A recent pull
-    request that names the issue keeps the claim from lapsing (#12477).
+    request that names the issue keeps the claim from lapsing (#12477). A done issue is refused
+    as if another agent held it, before the claim or the state changes (#7458).
 
     Args:
         number: The issue's number.
         reply: The time of the reply to resume after. None claims the issue.
 
     Returns:
-        The exit code: 0 when claimed, 1 when ineligible, 3 when another agent has it.
+        The exit code: 0 when claimed, 1 when ineligible, 3 when another agent has it or the
+        issue is done.
     """
+    issue = gh_api(f"repos/{REPO}/issues/{number}")
+    done = closed_by(issue.get("state", ""), closing_prs(REPO, number))
+    if done:
+        print(f"#{number}: done already ({done}). Take the next issue.")
+        return CLAIMED
     if not check([number], eligibility):
         print("Refused: work only on eligible issues (see the docstring).")
         return 1
