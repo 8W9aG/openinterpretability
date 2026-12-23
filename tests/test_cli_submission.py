@@ -158,10 +158,26 @@ def test_write_submission_reports_self_check_and_warnings(
         balanced_accuracy=0.0,
         drafts_considered=3,
     )
+    from openinterpretability.core.examples import ActivatingExample, NearMiss, NearMisses
+
     sub = submission.model_copy(update={"identifier": TOY, "output_effect": "drifts"})
     draft = _draft(self_checks=[SelfCheckDraft(text="fired near miss", predicted_active=False)])
     draft = draft.model_copy(update={"output_effect": "drifts"})
-    ev = SimpleNamespace(identifier=TOY, opposite_pole=None, claim="detector")
+    mined = NearMisses(
+        weak=[
+            NearMiss(
+                example=ActivatingExample(
+                    text="near miss text",
+                    tokens=["near miss text"],
+                    activations=[0.3],
+                    max_activation=0.3,
+                    max_token_index=0,
+                ),
+                similarity=0.8,
+            )
+        ]
+    )
+    ev = SimpleNamespace(identifier=TOY, opposite_pole=None, near_misses=mined, claim="detector")
 
     monkeypatch.setattr(cli_submission, "build_submission", lambda *_a: sub)
     monkeypatch.setattr(cli_submission, "readouts", lambda *_a: {"self_check": failing_check})
@@ -177,6 +193,7 @@ def test_write_submission_reports_self_check_and_warnings(
     assert "Warning: Self-check specificity 0.00 is below the review gate (0.8)." in captured.err
     saved = type(sub).model_validate_json(out.read_text())
     assert saved.self_check == failing_check
+    assert saved.near_misses == mined
 
     monkeypatch.setattr(cli_submission, "readouts", lambda *_a: {"self_check": None})
     write_submission(None, draft, None, ev, None, out)

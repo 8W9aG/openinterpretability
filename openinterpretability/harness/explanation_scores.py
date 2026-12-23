@@ -116,6 +116,67 @@ def measure_windows(
 DECOYS = "matched-shape"
 
 
+def _normalize_window(text: str) -> str:
+    """Collapse whitespace and strip boundary replacement characters from ``text``.
+
+    Args:
+        text: Raw window text to normalise.
+
+    Returns:
+        Normalised text for containment matching.
+    """
+    return " ".join(text.strip("\ufffd").split())
+
+
+def _drop_excluded_windows(candidates: Sequence[str], exclude_windows: Sequence[str]) -> list[str]:
+    """Return ``candidates`` without windows matching ``exclude_windows`` (#15369).
+
+    A candidate matches an excluded window when its normalised text contains, or is
+    contained in, the excluded window's normalised text.
+
+    Args:
+        candidates: Candidate held-out window texts cut from the corpus.
+        exclude_windows: Previously shown window texts (such as mined near misses) to drop.
+
+    Returns:
+        Candidate windows that do not match any excluded window.
+    """
+    excluded = [norm for text in exclude_windows if (norm := _normalize_window(text))]
+    if not excluded:
+        return list(candidates)
+    return [
+        window
+        for window in candidates
+        if not (
+            (norm := _normalize_window(window)) and any(ex in norm or norm in ex for ex in excluded)
+        )
+    ]
+
+
+def _cut_heldout(
+    runner: NeuronHookRunner,
+    texts: Sequence[str],
+    exclude: Sequence[str],
+    exclude_windows: Sequence[str],
+    window_tokens: int,
+) -> list[str]:
+    """Return candidate windows from ``texts``, leaving out excluded documents and windows.
+
+    Args:
+        runner: Hook runner holding the tokenizer.
+        texts: Corpus documents to cut into windows.
+        exclude: Substrings whose containing documents are dropped.
+        exclude_windows: Window texts dropped at the window level.
+        window_tokens: Number of tokens per cut window.
+
+    Returns:
+        Filtered candidate window texts.
+    """
+    # A top example may be a window of a longer document: leave out the whole document.
+    held_out = [t for t in texts if not any(e in t for e in exclude)]
+    return _drop_excluded_windows(cut_windows(runner, held_out, window_tokens), exclude_windows)
+
+
 def sample_heldout(
     runner: NeuronHookRunner,
     texts: Sequence[str],
@@ -124,6 +185,7 @@ def sample_heldout(
     *,
     seed: int,
     exclude: Sequence[str] = (),
+    exclude_windows: Sequence[str] = (),
     window_tokens: int = 32,
     max_windows: int = 4000,
     quantiles: int = 5,
@@ -153,6 +215,8 @@ def sample_heldout(
         threshold: Peak activation threshold separating active and inactive windows.
         seed: Random seed for shuffling candidates and drawing window samples.
         exclude: Substrings (such as top examples) whose containing documents are skipped.
+        exclude_windows: Window texts (such as mined near misses) dropped at the window
+            level on whitespace-normalised containment (#15369).
         window_tokens: Number of tokens per cut window.
         max_windows: Maximum number of shuffled candidate windows to measure.
         quantiles: Number of equal-count peak-activation bins for stratified sampling.
@@ -168,9 +232,7 @@ def sample_heldout(
         ValueError: Every text holds an ``exclude``.
     """
     rng = random.Random(seed)
-    # A top example may be a window of a longer document: leave out the whole document.
-    held_out = [t for t in texts if not any(e in t for e in exclude)]
-    candidates = cut_windows(runner, held_out, window_tokens)
+    candidates = _cut_heldout(runner, texts, exclude, exclude_windows, window_tokens)
     rng.shuffle(candidates)
     measured = measure_windows(runner, candidates[:max_windows], unit)
     active = sorted((w for w in measured if w.peak >= threshold), key=lambda w: w.peak)
