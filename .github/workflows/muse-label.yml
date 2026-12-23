@@ -30,18 +30,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          # pyproject.toml gives the labinacan pin and the project's config (#7097).
+          # pyproject.toml and uv.lock give the labinacan pin and the project's config (#7097).
           sparse-checkout: |
             scripts
             pyproject.toml
+            uv.lock
           sparse-checkout-cone-mode: false
-      # The scripts import labinacan, which comes from PyPI (#7097).
+      # The scripts import labinacan, from PyPI at the version and hashes of uv.lock (#7297).
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Remove the label from an issue that may not have it
         run: |
           set -euo pipefail
-          pin=$(python3 scripts/labinacan_pin.py)
-          if ! uv run --no-project --with "$pin" \
+          python3 scripts/labinacan_requirements.py > "$RUNNER_TEMP/requirements.txt"
+          if ! UV_REQUIRE_HASHES=1 uv run --no-project \
+              --with-requirements "$RUNNER_TEMP/requirements.txt" \
               python scripts/issue_state.py --muse-check "$NUMBER"; then
             gh issue edit "$NUMBER" --repo "$REPO" --remove-label muse
             note="**Muse label removed.** Only an issue that the maintainer opened,"

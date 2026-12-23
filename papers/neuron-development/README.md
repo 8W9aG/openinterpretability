@@ -1,8 +1,8 @@
 # When Pythia-70m's explained neurons form
 
-Explanations of single neurons are usually written for a finished model, but it is not known whether they describe the model for most of its training. We followed 86 neurons of Pythia-70m back through 20 public training checkpoints. Each one's explanation had passed an adversarial review. The training loss reaches within 1% of its final value by step 16,000. At that step, the neurons' activations correlate with their final form at a median of only 0.62, and they keep changing until the end of training. 38 of the 86 explanations hold without a break from step 16,000 or earlier, and 38 only from step 64,000 or later. Of the 13 explanations that hold at step 16,000 and fail later, 9 pass again before the final step. Late in training, checkpoints 8,000 steps apart show steady drift, not jumps. Two measures of formation are only weakly related. A second set of test prompts repeats most of their failures, but it rejects 5 of the 13 on the final model. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true. Over the whole of each layer, the deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant.
+Explanations of single neurons are usually written for a finished model, but it is not known whether they describe the model for most of its training. We followed 86 neurons of Pythia-70m back through 20 public training checkpoints. Each one's explanation had passed an adversarial review. The training loss reaches within 1% of its final value by step 16,000. At that step, the neurons' activations correlate with their final form at a median of only 0.62, and they keep changing until the end of training. 38 of the 86 explanations hold without a break from step 16,000 or earlier, and 38 only from step 64,000 or later. Of the 13 that hold at step 16,000 and fail later, 9 pass again. Late in training, checkpoints 8,000 steps apart show steady drift, not jumps. Two measures of formation are only weakly related. A second set of test prompts repeats most failures, but rejects 5 of the 13 on the final model. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true. Over the whole of each layer, the deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant. Checkpoints at steps 4,000, 16,000 and 64,000 learn new text equally fast, whatever their rank. The final one does not.
 
-**Status:** Preprint. Work left: #14878 (more PolyPythias seeds), #12508 (OLMo), #12509 (the local learning coefficient) and #6524 (whether the late checkpoints learn new data more slowly).
+**Status:** Preprint. Work left: #14878 (more PolyPythias seeds), #12508 (OLMo), #12509 (the local learning coefficient) and #15382 (other new text for the plasticity test).
 
 ## Introduction
 
@@ -18,6 +18,7 @@ The paper's contributions are these:
 - Evidence that the neurons keep changing long after the loss settles. Correlations between adjacent checkpoints show that this is movement, not only an effect of the measure. Checkpoints 8,000 steps apart show steady drift late in training, not jumps.
 - Evidence that the shape of a neuron's activations and the success of its explanation are two weakly related views of its formation.
 - A measurement of dormant poles and effective rank in every MLP layer at the same checkpoints. It tests whether pretraining shows the signs of lost plasticity that Dohare et al. (2024) report.
+- A test of plasticity itself: four checkpoints fine-tuned on the same new text, at five learning rates and five seeds, with the speed of each beside its rank.
 
 ## Related work
 
@@ -213,23 +214,65 @@ Figure 5 and Table 5 give the answer, which has three parts.
 - **A slow loss of rank late in training.** Layers 2 to 5 reach their highest rank near steps 2,000 to 4,000. They then lose rank until the end, after the loss has settled. Layer 5 falls from 1,281 at step 2,000 to 882, below its rank at initialisation. Layer 1 keeps its rank, and layer 0 barely moves.
 - **Few dormant poles by the sign rule, more at the line.** Late in training, at most 0.37% of a layer's poles are dormant by the sign rule, and none never fires. At the review's line, the dormant share rises in every layer after step 4,000, to 3.1% to 8.3% at the end. So the poles do not stop firing. Instead, more of them reach a quarter of their maximum on very few tokens, which is sparser firing.
 
-The rank on all 18,782 tokens shows the same shape at each step. So Pythia-70m shows the falling rank of Dohare et al., late and in its deeper layers. It does not show their dormant units, by their own rule. This does not show a loss of plasticity, which would need a test of how well the late checkpoints learn new data. It agrees with the late movement of the passing poles above.
+The rank on all 18,782 tokens shows the same shape at each step. So Pythia-70m shows the falling rank of Dohare et al., late and in its deeper layers. It does not show their dormant units, by their own rule. This does not show a loss of plasticity, which needs a test of how well the late checkpoints learn new data. It agrees with the late movement of the passing poles above. The next section runs that test.
+
+## Do the late checkpoints learn new text more slowly?
+
+A falling rank is a sign of lost plasticity, not a test of it. We tested it directly (#6524). We fine-tuned the checkpoints at steps 4,000, 16,000, 64,000 and 143,000 on the same new text, and compared how fast each one's loss fell. Step 4,000 is where layers 2 to 5 have their highest rank, and step 143,000 is where they have their lowest.
+
+**Setup.** The new text is 1,956 windows of 64 tokens, cut from the first 300 documents of the corpus. The held-out text is 300 windows from the last 200 documents, the documents that the rest of this paper reads. No window is in both. Each run trains every weight with AdamW for 120 updates of 16 windows, which is one pass over the new text. It reads the held-out loss every 10 updates. Each checkpoint runs at five learning rates, from $10^{-6}$ to $10^{-4}$, and with five seeds. A seed fixes the order of the windows, and every checkpoint sees the same order. We did not tune a rate for any one checkpoint, because a rate that suits one may not suit another. We report the *fall*, the share by which the held-out loss drops from the checkpoint's own starting loss.
+
+![Late checkpoints of Pythia-70m do not learn new text faster than the step-4,000 checkpoint, and the final one forgets](media/plasticity.svg)
+
+**Figure 6.** Late checkpoints of Pythia-70m do not learn new text faster than the step-4,000 checkpoint, and the final one forgets. Left: the fall in held-out loss while each checkpoint trains on the new text at a rate of $10^{-5}$, as the mean of five seeds. Right: the fall after 120 updates at each rate up to $3 \times 10^{-5}$. One line for each checkpoint. A fall below zero is a rise in loss.
+
+| Checkpoint | $10^{-6}$ | $3 \times 10^{-6}$ | $10^{-5}$ | $3 \times 10^{-5}$ | $10^{-4}$ | Effective rank L2 / L3 / L4 / L5 |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 4,000 | 0.27 (0.00) | 0.45 (0.00) | 0.54 (0.01) | 0.02 (0.02) | −3.44 (0.11) | 1,238 / 1,306 / 1,292 / 1,273 |
+| 16,000 | 0.29 (0.00) | 0.48 (0.01) | 0.57 (0.01) | 0.11 (0.02) | −3.01 (0.07) | 1,099 / 1,261 / 1,253 / 1,193 |
+| 64,000 | 0.28 (0.00) | 0.48 (0.01) | 0.49 (0.03) | −0.47 (0.03) | −5.66 (0.30) | 832 / 1,200 / 1,197 / 1,085 |
+| 143,000 | −0.00 (0.01) | −1.44 (0.03) | −6.55 (0.05) | −14.70 (0.20) | −40.60 (4.05) | 907 / 1,058 / 1,005 / 882 |
+
+**Table 6.** The fall in held-out loss (%) after 120 updates, as the mean over five seeds, with the standard deviation in brackets, at each learning rate, beside each checkpoint's effective rank. A negative fall is a rise in loss. `results.plasticity.jsonl` holds every curve.
+
+Figure 6 and Table 6 give the answer, which has three parts.
+
+- **Steps 4,000, 16,000 and 64,000 learn at one speed.** At each of the first three rates, their falls differ by under 0.05 points, which is as much as the spread between seeds allows (Table 6). At $10^{-5}$, the best of the five rates for all three, the fall after 120 updates is 0.54%, 0.57% and 0.49%. The effective rank of layer 2 differs by a third between steps 4,000 and 64,000, so rank does not predict speed here.
+- **The final checkpoint does not learn the text.** At the lowest rate it stays at its starting loss, with a fall of 0.00%. At every higher rate its loss rises, by 6.6% at $10^{-5}$, and it rises within the first 10 updates. At the same rates the other three checkpoints still fall, or rise by less.
+- **The higher rates damage every checkpoint.** At $10^{-4}$ all four lose, and the final one loses most. A fine-tune at too high a rate undoes pretraining, so only the lower rates test plasticity.
+
+The new text is close to the pretraining text, so the falls are small, at most 0.6%. Still, they are about 50 times the spread between seeds. So the checkpoints from step 4,000 to 64,000, whose rank falls by 33% in layer 2, learn equally fast. This agrees with the finding that the rank falls without the poles going dormant. It does not support a loss of plasticity before step 64,000. The final checkpoint differs, but one cause is that its weights are the end of a schedule that decays the learning rate to a small value. Adam, started from empty moment estimates and with no warmup, makes a larger step than the checkpoint was trained with.
+
+**A warmup does not restore it.** We repeated the runs of steps 4,000, 64,000 and 143,000 with a linear warmup: the rate rises from 0 to its value over the first 30 of the 120 updates (#15377). The seeds, the text and the rates are the same.
+
+| Checkpoint | Warmup | $10^{-6}$ | $3 \times 10^{-6}$ | $10^{-5}$ | $3 \times 10^{-5}$ |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,000 | none | 0.27 (0.00) | 0.45 (0.00) | 0.54 (0.01) | 0.02 (0.02) |
+| 4,000 | 30 updates | 0.25 (0.00) | 0.44 (0.01) | 0.54 (0.02) | 0.11 (0.01) |
+| 64,000 | none | 0.28 (0.00) | 0.48 (0.01) | 0.49 (0.03) | −0.47 (0.03) |
+| 64,000 | 30 updates | 0.26 (0.00) | 0.46 (0.01) | 0.51 (0.02) | −0.32 (0.04) |
+| 143,000 | none | −0.00 (0.01) | −1.44 (0.03) | −6.55 (0.05) | −14.70 (0.20) |
+| 143,000 | 30 updates | 0.04 (0.02) | −1.19 (0.02) | −5.75 (0.11) | −13.39 (0.32) |
+
+**Table 7.** The fall in held-out loss (%) after 120 updates, as in Table 6, with and without a warmup. `results.warmup.jsonl` holds the warmup curves.
+
+The warmup removes about 10% of the final checkpoint's rise in loss at $10^{-5}$ (from 6.55% to 5.75%) and 9% at $3 \times 10^{-5}$. It does not change the sign: the final checkpoint's loss still rises at every rate from $3 \times 10^{-6}$ up, and at $10^{-6}$ it gains 0.04%, against 0.27% to 0.28% for steps 4,000 and 64,000. The warmup lowers the early falls of the other two checkpoints a little too, because it spends the first updates at a smaller rate. So a start that is too abrupt explains little of the final checkpoint's behaviour. This test did not find the final checkpoint's weights able to learn the new text at these rates, which is what a lost capacity, or a minimum that is too sharp for any rate here, would look like. It cannot tell those two apart. It also used one warmup length and one new text.
 
 ## A second training run
 
-All the results above come from one training run. PolyPythias trained the same model nine more times, with other seeds (van der Wal et al., 2025). Seed 1 is the first of these. Its neurons are not the units of the original run, so we audited its own poles. We drew 18 positive poles at random, three in each layer, and gave each the same adversarial review as our set of tested explanations. 11 passed (Table 7). The other 7 need revision. The seed's records are in `seed1/`, apart from our set of tested explanations. Then we measured the 11 poles at the same 20 checkpoints, on the same 300 windows, with the same script.
+All the results above come from one training run. PolyPythias trained the same model nine more times, with other seeds (van der Wal et al., 2025). Seed 1 is the first of these. Its neurons are not the units of the original run, so we audited its own poles. We drew 18 positive poles at random, three in each layer, and gave each the same adversarial review as our set of tested explanations. 11 passed (Table 8). The other 7 need revision. The seed's records are in `seed1/`, apart from our set of tested explanations. Then we measured the 11 poles at the same 20 checkpoints, on the same 300 windows, with the same script.
 
-The poles take shape on about the original schedule (Figure 6, left, and Table 6). At step 16,000, the median correlation of seed 1's poles with their final form is 0.55, against 0.62 for the original run. At step 64,000 it is 0.78, against 0.80. The correlations between adjacent checkpoints are also close. From step 16,000 to step 128,000 their medians are 0.75 to 0.81 in seed 1, and 0.78 to 0.82 in the original run.
+The poles take shape on about the original schedule (Figure 7, left, and Table 7). At step 16,000, the median correlation of seed 1's poles with their final form is 0.55, against 0.62 for the original run. At step 64,000 it is 0.78, against 0.80. The correlations between adjacent checkpoints are also close. From step 16,000 to step 128,000 their medians are 0.75 to 0.81 in seed 1, and 0.78 to 0.82 in the original run.
 
-The explanations hold later (Figure 6, right). Only 1 of seed 1's 11 explanations holds without a break from step 16,000 or earlier, against 38 of the original run's 86 (Fisher's exact test, two-sided p = 0.046). 9 of the 11 hold only from step 64,000 or later, and 5 only from step 128,000. 6 of the 11 pass at step 16,000 itself, but 5 of these fail again at a later checkpoint.
+The explanations hold later (Figure 7, right). Only 1 of seed 1's 11 explanations holds without a break from step 16,000 or earlier, against 38 of the original run's 86 (Fisher's exact test, two-sided p = 0.046). 9 of the 11 hold only from step 64,000 or later, and 5 only from step 128,000. 6 of the 11 pass at step 16,000 itself, but 5 of these fail again at a later checkpoint.
 
 Seed 1's loss also settles later. On the same windows, its loss at step 16,000 is 3.63, 2.8% above its final 3.53. It comes within 1% of its final value only at step 64,000, where the original run's loss is within 1% from step 16,000. Measured from each run's own settled step, the two runs agree: 6 of seed 1's 11 explanations hold from step 64,000 or earlier, and 38 of the original run's 86 hold from step 16,000 or earlier. So the later explanations of seed 1 may follow its later loss, not a different order of formation. In both runs, many explanations hold only after the loss settles, and 5 of seed 1's hold only from step 128,000.
 
-With 11 poles, the median first step with $r \geq 0.8$ is coarse. Seed 1's median correlation is 0.78 at step 64,000, just under the level. So its median first step is 128,000, against 64,000 for the original run (Table 6), although the two curves are close.
+With 11 poles, the median first step with $r \geq 0.8$ is coarse. Seed 1's median correlation is 0.78 at step 64,000, just under the level. So its median first step is 128,000, against 64,000 for the original run (Table 7), although the two curves are close.
 
 ![In a second run of Pythia-70m, poles take shape on time but explanations hold later](media/seeds.svg)
 
-**Figure 6.** In a second run of Pythia-70m, poles take shape on time but explanations hold later. Left: the median correlation of each run's positive poles with their final form, by training step on a log scale. The solid line and its band (the middle half of the poles) are the original run's 85 positive poles. The dashed line with a ring at each checkpoint is the 11 poles of PolyPythias seed 1. Right: the share of each run's explanations that hold without a break from each step on. The vertical line marks step 16,000.
+**Figure 7.** In a second run of Pythia-70m, poles take shape on time but explanations hold later. Left: the median correlation of each run's positive poles with their final form, by training step on a log scale. The solid line and its band (the middle half of the poles) are the original run's 85 positive poles. The dashed line with a ring at each checkpoint is the 11 poles of PolyPythias seed 1. Right: the share of each run's explanations that hold without a break from each step on. The vertical line marks step 16,000.
 
 | | Original run | Seed 1 |
 | --- | ---: | ---: |
@@ -241,7 +284,7 @@ With 11 poles, the median first step with $r \geq 0.8$ is coarse. Seed 1's media
 | Hold from step 64,000 or later | 38 | 9 |
 | Loss at step 16,000 / at the end | 3.62 / 3.59 | 3.63 / 3.53 |
 
-**Table 6.** The original run and PolyPythias seed 1, measured the same way. `figures_development_seeds.py` prints these from `results.jsonl` and `results.seed1.jsonl`.
+**Table 7.** The original run and PolyPythias seed 1, measured the same way. `figures_development_seeds.py` prints these from `results.jsonl` and `results.seed1.jsonl`.
 
 | Pole of seed 1 | What it detects | $r$ at step 16,000 | First step with $r \geq 0.8$ | Holds from step |
 | --- | --- | ---: | ---: | ---: |
@@ -257,7 +300,7 @@ With 11 poles, the median first step with $r \geq 0.8$ is coarse. Seed 1's media
 | L4/N364+ | Split pieces of names, in formal or advisory writing | 0.68 | 64,000 | 64,000 |
 | L5/N952+ | Two or more parties that act as a set | 0.51 | 128,000 | 128,000 |
 
-**Table 7.** The 11 poles of seed 1 that passed review. The 7 that need revision are L1/N1169+, L2/N1651+, L3/N632+, L3/N1481+, L4/N1869+, L5/N681+ and L5/N762+.
+**Table 8.** The 11 poles of seed 1 that passed review. The 7 that need revision are L1/N1169+, L2/N1651+, L3/N632+, L3/N1481+, L4/N1869+, L5/N681+ and L5/N762+.
 
 ## Discussion
 
@@ -278,6 +321,7 @@ For a set of tested explanations, the result means that an explanation describes
 - **The explanations were written for the last checkpoint.** An earlier form of a pole may have a different good explanation. So the failure of the recorded one does not mean that the pole had no clean function.
 - **The scale is borrowed.** The threshold at each step scales the recorded maximum by the change in the window maximum. A pole whose top activations lie outside the 300 windows gets a less exact line.
 - **Dormancy is measured on one corpus sample.** The 18,782 tokens come from 200 documents. A pole that fires on under 1% of these tokens may fire more on other text. The effective rank is not centred, so a shift in a layer's mean activation also changes it.
+- **One learning rate for all checkpoints, and one warmup.** The plasticity test gives every checkpoint the same five rates and the same optimiser. A warmup of 30 updates does not remove the final checkpoint's rise in loss, but a longer one, or a smaller Adam step size, may. The new text is also close to the pretraining text, so the falls are small. The five seeds change only the order of the windows, so they do not measure the spread between pretraining runs.
 - **Unequal intervals.** In the main run, the adjacent correlations double their gap at each step, so they compare unequal intervals. Only the late run, from step 64,000 on, has equal intervals. Before step 64,000, and within each interval of 8,000 steps, the timing of changes is coarse.
 
 ## Conclusion
@@ -287,7 +331,7 @@ The 86 reviewed neurons of Pythia-70m keep changing for most of training, long a
 - The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles (#12508). Also on more PolyPythias runs of this model, and on more poles of seed 1, to test whether its later explanations follow its later loss (#14878).
 - The local learning coefficient at the same checkpoints, to test whether the late changes line up with a change in it, not in the loss (#12509).
 - More sets of test prompts for each explanation, to give each pass rate an interval. A second set already rejects 5 of the 13 explanations that we retested on the final model, and about half of the passing explanations across the four models ([`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md)).
-- A test of plasticity itself: train the late checkpoints on new data, and compare how fast they learn with the step-4,000 checkpoint, whose rank is highest.
+- A repeat of the plasticity test with other new text (#15382), and with the late checkpoints of PolyPythias runs (#14878), to tell a lost capacity to learn from a sharp minimum.
 
 ## References
 
@@ -313,6 +357,8 @@ The script downloads the 20 checkpoints from Hugging Face. It ran on an M1 Max i
 ```bash
 uv run python scripts/neuron_development.py --out papers/neuron-development/results.jsonl
 uv run python scripts/dormant_rank.py --out papers/neuron-development/results.dormant.jsonl
+uv run python scripts/late_plasticity.py --device cuda --out papers/neuron-development/results.plasticity.jsonl
+uv run python scripts/late_plasticity.py --device cuda --warmup 30 --step 4000 --step 64000 --step 143000 --out papers/neuron-development/results.warmup.jsonl
 uv run python scripts/paper_figures.py
 ```
 
@@ -345,5 +391,7 @@ uv run python scripts/figures_development_seeds.py
 ```
 
 `dormant_rank.py` reads every neuron of each layer, so it needs no registry. It took 15 minutes on the M1 Max's CPU, with the checkpoints already downloaded. The token sample for the effective rank uses seed 0.
+
+`late_plasticity.py` fine-tunes 4 checkpoints at 5 rates with 5 seeds, 100 runs in all. It took about 17 minutes on an RTX 4070 Ti, with the checkpoints already downloaded. The seeds are 0 to 4. The warmup run is 3 checkpoints at 5 rates with 5 seeds, 75 runs, and took 7 minutes.
 
 The poles that a run selects depend on the registry on the day it runs. The `selection` row of `results.jsonl` gives the date and the count.
