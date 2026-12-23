@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: Do dense language models separate encyclopedic memory from a compact reasoning core?
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2026-12-23'
+version: '1.0'
+url: https://open-interpretability.com/research/reasoning-core/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:d396c28b9c46de8ac3a7b7fe0c15b13f9adfe487bbe88a0b3ec69721d63dedc5
+  description: SHA-256 of the published text above its addenda, and of its results files

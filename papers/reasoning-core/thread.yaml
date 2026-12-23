@@ -1,0 +1,25 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Do dense language models separate encyclopedic memory from a compact reasoning core? We
+    tagged 1,107 explained MLP neuron poles across four models and ran weight, circuit, and
+    ablation tests. {link}
+  media: [accumulation]
+- section: Do encyclopedic and reasoning-core poles separate in weight space?
+  text: >-
+    Encyclopedic poles make up 61% to 76% of explained neurons. Reasoning-core poles project
+    less into the unembedding subspace in all four models (p <= 0.035), separating at pooled
+    5-fold CV AUC 0.671 linear and 0.705 quadratic.
+  media: [taxonomy]
+- section: Do reasoning prompts saturate onto a compact shared core?
+  text: >-
+    Bottom-up attribution refutes a compact monolithic core: 24 diverse reasoning prompts
+    recruit larger top-50 component unions (444 to 524 units) and lower pairwise Jaccard
+    overlap than 24 factual prompts (380 to 506 units) in all four models.
+- section: Does ablating one functional family spare the other capability?
+  text: >-
+    Ablating 95 to 137 explained poles shifts ARC-Easy and LAMBADA by under two points. At 5%
+    triage scale on Qwen2.5-0.5B, encyclopedic ablation raises entropy +1.03 nats while
+    reasoning-core ablation cuts it -0.94 nats. {link}
+  media: [ablation]

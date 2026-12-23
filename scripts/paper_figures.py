@@ -43,6 +43,7 @@ import figures_nf4_keep
 import figures_plasticity
 import figures_pruning_keep
 import figures_random_change_keep
+import figures_reasoning_core
 import figures_revise_baseline
 import figures_rome_keep
 import figures_rome_sequence
@@ -194,6 +195,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "patching-condition-null": figures_condition_null.build(_rows("patching-condition-null")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),
         "random-change-keep": figures_random_change_keep.build(_rows("random-change-keep")),
+        "reasoning-core": figures_reasoning_core.build(_rows("reasoning-core")),
         "rome-keep": figures_rome_keep.build(_rows("rome-keep")),
         "rome-sequence": figures_rome_sequence.build(_rows("rome-sequence")),
         "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
