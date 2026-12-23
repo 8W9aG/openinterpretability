@@ -11,6 +11,9 @@ model's weights in place, and copies the weights back afterwards:
 * ``random_mlp``: Gaussian noise on each MLP matrix, with the Frobenius norm of its own Δ.
 * ``random_all``: Gaussian noise on each weight, with the Frobenius norm of its own Δ. This
   is the random floor of ``open-interpretability interference`` (#5230).
+* ``random_mlp_rank``: on each MLP matrix, a random change of rank r, U Vᵀ with Gaussian U
+  and V, with the Frobenius norm of its own Δ (#6814). Its rows name the rank, for example
+  ``random_mlp_rank8``.
 
 Each random condition runs once for each seed. Each VERIFIED pole of the base model is then
 tested as ``scripts/base_instruct.py`` tests it (``interference.keep``). A pole keeps when
@@ -51,8 +54,8 @@ from openinterpretability.interference.keep import (  # noqa: E402
 
 # The names of the MLP matrices of a Qwen2 block end with these.
 MLP_MATRICES = ("mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight")
-CONDITIONS = ("instruct", "instruct_mlp", "random_mlp", "random_all")
-RANDOM = ("random_mlp", "random_all")
+CONDITIONS = ("instruct", "instruct_mlp", "random_mlp", "random_all", "random_mlp_rank")
+RANDOM = ("random_mlp", "random_all", "random_mlp_rank")
 # The GPU memory that one batched pass may fill with recorded MLP activations. The pass
 # records every layer that the records need. 1 GiB fits beside Qwen2.5-1.5B in float32 on
 # a 12 GB GPU. A pass of 4,096 tokens did not fit (#5154).
@@ -83,19 +86,46 @@ def deltas(base_model, other_model) -> dict[str, torch.Tensor]:
     }
 
 
-def change_for(condition: str, delta: dict[str, torch.Tensor], seed: int = 0) -> dict:
+def low_rank_like(tensor: torch.Tensor, rank: int, generator: torch.Generator) -> torch.Tensor:
+    """A random matrix U Vᵀ of rank ``rank``, with the shape and Frobenius norm of ``tensor``.
+
+    U is ``[rows, rank]`` and V is ``[columns, rank]``, both standard Gaussian. U is drawn
+    first, then V.
+
+    Args:
+        tensor: The 2-D tensor whose shape and Frobenius norm the change matches.
+        rank: The rank of U Vᵀ. It is at most the smaller side of ``tensor``.
+        generator: The random number generator, so that the draw repeats.
+
+    Raises:
+        ValueError: ``tensor`` is not 2-D, or ``rank`` is not from 1 to its smaller side.
+    """
+    if tensor.dim() != 2 or not 1 <= rank <= min(tensor.shape):
+        raise ValueError(f"rank {rank} does not fit a tensor of shape {tuple(tensor.shape)}")
+    rows, columns = tensor.shape
+    u = torch.randn(rows, rank, generator=generator, dtype=torch.float32)
+    v = torch.randn(columns, rank, generator=generator, dtype=torch.float32)
+    change = u @ v.T
+    return change * (float(tensor.float().norm()) / float(change.norm()))
+
+
+def change_for(
+    condition: str, delta: dict[str, torch.Tensor], seed: int = 0, rank: int | None = None
+) -> dict:
     """The change that ``condition`` adds to the base weights, keyed by parameter name.
 
     Args:
         condition: One of :data:`CONDITIONS`.
         delta: Δ for each weight, from :func:`deltas`.
         seed: The seed of the noise. Only the random conditions use it.
+        rank: The rank of each matrix's change. Only ``random_mlp_rank`` uses it.
 
     Returns:
         ``{name: tensor}`` for each weight that the condition changes.
 
     Raises:
-        ValueError: ``condition`` is not one of :data:`CONDITIONS`.
+        ValueError: ``condition`` is not one of :data:`CONDITIONS`, or
+            ``random_mlp_rank`` has no rank.
     """
     if condition not in CONDITIONS:
         raise ValueError(f"unknown condition {condition}")
@@ -104,7 +134,48 @@ def change_for(condition: str, delta: dict[str, torch.Tensor], seed: int = 0) ->
     if condition in ("instruct", "instruct_mlp"):
         return {n: delta[n] for n in names}
     generator = torch.Generator().manual_seed(seed)
+    if condition == "random_mlp_rank":
+        if rank is None:
+            raise ValueError("random_mlp_rank needs a rank")
+        return {n: low_rank_like(delta[n], rank, generator) for n in names}
     return {n: _noise_like(delta[n], generator) for n in names}
+
+
+def runs(names, seeds: dict[str, range], ranks) -> list[tuple[str, str, int | None, int | None]]:
+    """``(condition, label, seed, rank)`` for each run, in the order the runs go.
+
+    The label is the condition's name in the rows. It is the condition, except that
+    ``random_mlp_rank`` gets its rank added, for example ``random_mlp_rank8``.
+
+    Args:
+        names: The conditions to run, from :data:`CONDITIONS`.
+        seeds: The seeds of each random condition. A condition with no entry runs once.
+        ranks: The ranks of ``random_mlp_rank``.
+    """
+    out = []
+    for name in names:
+        for rank in ranks if name == "random_mlp_rank" else [None]:
+            label = f"{name}{rank}" if rank is not None else name
+            out += [(name, label, seed, rank) for seed in seeds.get(name, [None])]
+    return out
+
+
+def only_slugs(records, path: Path | None, model: str) -> list:
+    """The records whose pole has a ``base`` row of ``model`` in the results at ``path``.
+
+    A run with the poles of an earlier run can be paired with it pole by pole. The
+    registry grows, so a plain run selects more poles than the earlier one did.
+
+    Args:
+        records: The VERIFIED records.
+        path: An earlier run's JSONL results. With none, every record is kept.
+        model: The base model's name.
+    """
+    if path is None:
+        return list(records)
+    rows = (json.loads(line) for line in path.read_text().splitlines() if line.strip())
+    keep = {r["slug"] for r in rows if r["table"] == "base" and r["model"] == model}
+    return [r for r in records if r.submission.identifier.slug in keep]
 
 
 @contextmanager
@@ -454,7 +525,14 @@ def run_condition(runner, batches, records, base, on_base, change, fields) -> li
 @click.option("--condition", "names", multiple=True, type=click.Choice(CONDITIONS))
 @click.option("--mlp-seeds", default=5, show_default=True, help="Seeds of random_mlp.")
 @click.option("--all-seeds", default=3, show_default=True, help="Seeds of random_all.")
-def main(base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds) -> None:
+@click.option("--rank-seeds", default=3, show_default=True, help="Seeds of random_mlp_rank.")
+@click.option("--ranks", multiple=True, type=click.IntRange(min=1), default=(8, 64),
+              show_default=True, help="The ranks of random_mlp_rank.")
+@click.option("--slugs-from", type=click.Path(dir_okay=False, exists=True, path_type=Path),
+              help="Test only the poles with a base row in these results.")
+def main(
+    base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds, rank_seeds, ranks, slugs_from
+) -> None:
     """Test each VERIFIED pole under each condition, and write the rows to ``--out``.
 
     Args:
@@ -465,10 +543,14 @@ def main(base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds) -> None:
         names: The conditions to run. With none, every condition runs.
         mlp_seeds: The number of seeds of ``random_mlp``.
         all_seeds: The number of seeds of ``random_all``.
+        rank_seeds: The number of seeds of ``random_mlp_rank`` for each rank.
+        ranks: The ranks of ``random_mlp_rank``.
+        slugs_from: An earlier run's results. Only its poles are tested.
     """
     from openinterpretability.cli import _load_runner
 
-    records = verified_records(wiki_dir, base_name)
+    records = only_slugs(verified_records(wiki_dir, base_name), slugs_from, base_name)
+    click.echo(f"{len(records)} VERIFIED poles", err=True)
     runner = _load_runner(base_name, device, "float32", None)
     other = _load_runner(f"{base_name}-Instruct", "cpu", "float32", None)
     delta = deltas(runner.model, other.model)
@@ -479,17 +561,21 @@ def main(base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds) -> None:
     on_base = {
         r.submission.identifier.slug: cached_readings(runner, r, cache, firsts) for r in records
     }
-    seeds = {"random_mlp": range(mlp_seeds), "random_all": range(all_seeds)}
+    seeds = {"random_mlp": range(mlp_seeds), "random_all": range(all_seeds),
+             "random_mlp_rank": range(rank_seeds)}  # fmt: skip
     lines = base_rows(records, on_base, base_name)
-    for name in names or CONDITIONS:
-        for seed in seeds.get(name, [None]):
-            fields = {"model": base_name, "condition": name, "seed": seed,
-                      "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
-            change = change_for(name, delta, seed or 0)
-            rows = run_condition(runner, batches, records, base, on_base, change, fields)
-            lines += rows
-            click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
-            out.write_text("".join(json.dumps(r) + "\n" for r in lines))
+    todo = runs(names or CONDITIONS, seeds, ranks)
+    for i, (name, label, seed, rank) in enumerate(todo, 1):
+        click.echo(f"run {i}/{len(todo)}: {label} seed {seed}", err=True)
+        fields = {"model": base_name, "condition": label, "seed": seed,
+                  "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
+        if rank is not None:
+            fields["rank"] = rank
+        change = change_for(name, delta, seed or 0, rank)
+        rows = run_condition(runner, batches, records, base, on_base, change, fields)
+        lines += rows
+        click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
+        out.write_text("".join(json.dumps(r) + "\n" for r in lines))
 
 
 if __name__ == "__main__":

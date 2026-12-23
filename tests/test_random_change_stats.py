@@ -56,6 +56,29 @@ def test_comparisons_count_the_flips_of_the_poles_that_reproduce():
     assert row["overlap_p"] == pytest.approx(5 / 6, abs=1e-3)
 
 
+def test_seed_comparisons_pair_the_same_seed_of_two_conditions():
+    rows = [
+        _pole("a", "dense", 0, False), _pole("b", "dense", 0, True), _pole("c", "dense", 0, True),
+        _pole("a", "low", 0, False), _pole("b", "low", 0, False), _pole("c", "low", 0, False),
+        _pole("a", "dense", 1, True), _pole("b", "dense", 1, True), _pole("c", "dense", 1, True),
+        _pole("a", "low", 2, False), _pole("b", "low", 2, True), _pole("c", "low", 2, True),
+    ]  # fmt: skip
+    (row,) = stats.seed_comparisons(rows, "m", pairs=(("dense", "low"),))
+    assert row["first"] == "dense" and row["second"] == "low" and row["seed"] == 0
+    assert row["reproduced"] == 3 and row["first_flips"] == 1 and row["second_flips"] == 3
+    assert row["only_first"] == 0 and row["only_second"] == 2 and row["both"] == 1
+    assert row["expected_both"] == 1.0 and row["mcnemar_p"] == 0.5
+    assert row["overlap_p"] == 1.0
+
+
+def test_the_low_rank_changes_pair_with_the_mlp_changes():
+    assert ("instruct_mlp", "random_mlp_rank8") in stats.PAIRS
+    assert ("instruct_mlp", "random_mlp_rank64") in stats.PAIRS
+    assert stats.SEED_PAIRS == (
+        ("random_mlp", "random_mlp_rank8"), ("random_mlp", "random_mlp_rank64")
+    )  # fmt: skip
+
+
 def test_activity_gives_the_medians_over_measured_poles():
     rows = {r["condition"]: r for r in stats.activity(ROWS, "m")}
     assert rows["random_all"]["median_pearson"] == 0.9  # of 0.5, 0.9 and 0.9

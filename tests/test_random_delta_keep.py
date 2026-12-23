@@ -81,6 +81,89 @@ def test_an_unknown_condition_is_an_error():
         rdk.change_for("instruct_attention", {}, 0)
 
 
+@pytest.mark.parametrize("rank", [1, 2, 3])
+def test_a_low_rank_change_has_its_rank_and_the_delta_norm(rank):
+    delta = rdk.deltas(*_pair())
+    change = rdk.change_for("random_mlp_rank", delta, seed=2, rank=rank)
+    assert set(change) == {"mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight"}
+    for name, tensor in change.items():
+        assert tensor.shape == delta[name].shape
+        assert int(torch.linalg.matrix_rank(tensor)) == rank
+        assert float(tensor.norm()) == pytest.approx(float(delta[name].norm()), rel=1e-5)
+
+
+def test_a_low_rank_change_follows_its_seed():
+    delta = rdk.deltas(*_pair())
+    one = rdk.change_for("random_mlp_rank", delta, 3, rank=2)
+    again = rdk.change_for("random_mlp_rank", delta, 3, rank=2)
+    other = rdk.change_for("random_mlp_rank", delta, 4, rank=2)
+    name = "mlp.up_proj.weight"
+    assert torch.equal(one[name], again[name]) and not torch.equal(one[name], other[name])
+
+
+def test_low_rank_draws_u_then_v_from_the_generator():
+    tensor = torch.ones(4, 3)
+    generator = torch.Generator().manual_seed(7)
+    u = torch.randn(4, 2, generator=generator)
+    v = torch.randn(3, 2, generator=generator)
+    expected = u @ v.T
+    expected = expected * (float(tensor.norm()) / float(expected.norm()))
+    got = rdk.low_rank_like(tensor, 2, torch.Generator().manual_seed(7))
+    assert torch.allclose(got, expected)
+
+
+def test_a_low_rank_change_needs_a_rank():
+    with pytest.raises(ValueError, match="needs a rank"):
+        rdk.change_for("random_mlp_rank", rdk.deltas(*_pair()), 0)
+
+
+@pytest.mark.parametrize(("shape", "rank"), [((4, 3), 0), ((4, 3), 4), ((4,), 1)])
+def test_a_rank_that_does_not_fit_is_an_error(shape, rank):
+    with pytest.raises(ValueError, match="does not fit"):
+        rdk.low_rank_like(torch.ones(shape), rank, torch.Generator().manual_seed(0))
+
+
+def test_a_full_rank_fits():
+    got = rdk.low_rank_like(torch.ones(4, 3), 3, torch.Generator().manual_seed(0))
+    assert int(torch.linalg.matrix_rank(got)) == 3
+
+
+def test_runs_label_each_rank_and_seed():
+    seeds = {"random_mlp": range(2), "random_mlp_rank": range(2)}
+    got = rdk.runs(["instruct_mlp", "random_mlp", "random_mlp_rank"], seeds, (8, 64))
+    assert got == [
+        ("instruct_mlp", "instruct_mlp", None, None),
+        ("random_mlp", "random_mlp", 0, None), ("random_mlp", "random_mlp", 1, None),
+        ("random_mlp_rank", "random_mlp_rank8", 0, 8),
+        ("random_mlp_rank", "random_mlp_rank8", 1, 8),
+        ("random_mlp_rank", "random_mlp_rank64", 0, 64),
+        ("random_mlp_rank", "random_mlp_rank64", 1, 64),
+    ]  # fmt: skip
+
+
+class _SlugIdent:
+    def __init__(self, slug):
+        self.slug = slug
+
+
+class _SlugRecord:
+    def __init__(self, slug):
+        self.submission = type("S", (), {"identifier": _SlugIdent(slug)})()
+
+
+def test_only_slugs_keeps_the_poles_of_an_earlier_run(tmp_path):
+    path = tmp_path / "results.jsonl"
+    path.write_text(
+        '{"table": "base", "model": "m", "slug": "a"}\n\n'
+        '{"table": "base", "model": "other", "slug": "b"}\n'
+        '{"table": "pole", "model": "m", "slug": "c"}\n'
+    )
+    records = [_SlugRecord(s) for s in "abc"]
+    kept = rdk.only_slugs(records, path, "m")
+    assert [r.submission.identifier.slug for r in kept] == ["a"]
+    assert rdk.only_slugs(records, None, "m") == records
+
+
 def test_the_weights_come_back_exactly_after_a_change():
     base, other = _pair()
     before = {n: w.detach().clone() for n, w in base.named_parameters()}
