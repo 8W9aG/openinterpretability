@@ -133,7 +133,8 @@ class ExplanationScores(StrictModel):
     """Delphi-style scores of ``explanation`` on windows the proposer never saw.
 
     Windows are cut from corpus snippets outside the scan's top examples and measured on
-    their own, exactly as the judge reads them. Active windows (peak ≥ ``threshold``) are
+    their own, as the judge reads them. Since #15369, mined near misses (#9208) are also
+    excluded at the window level. Active windows (peak ≥ ``threshold``) are
     drawn evenly from ``quantiles`` bins of their peak strength, split at
     ``quantile_edges``, and matched with as many inactive ones.
     """
