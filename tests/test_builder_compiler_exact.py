@@ -924,8 +924,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
             "agents and users",
             "index",
             "reference pages",
-            "feeds",
             "registry export",
+            "feeds",
             "save caches",
         )
     ]

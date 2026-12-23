@@ -243,13 +243,13 @@ def compile_site(  # long-function: one line per build step, in the order they r
     with phase("reference pages"):
         render_reference_pages(render, papers_dir, report, paper_pdfs, explanations, posts_dir,
                                studied, fixes)  # fmt: skip
-    with phase("feeds"):
-        write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots, llms.txt
     with phase("registry export"):
         # One job writes the Parquet file here, without another copy of the row plan.
         report.parquet = export_apart(experiments, output_dir, corpus_sources, 1, row_cache)()
         export_draws(draws, output_dir)  # random draws no experiment could audit
         export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
+    with phase("feeds"):
+        write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots, llms.txt
     with phase("save caches"):
         _save_caches()
         if kept:
