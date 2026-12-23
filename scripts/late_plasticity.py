@@ -94,6 +94,25 @@ def batches(n: int, seed: int, size: int = BATCH, updates: int = UPDATES) -> lis
     return out
 
 
+def ramp(update: int, warmup: int) -> float:
+    """The share of the learning rate to use at ``update`` (counted from 1) under a linear warmup.
+
+    Args:
+        update: The update number, from 1.
+        warmup: The updates over which the rate rises from 0 to its full value. 0 means no warmup.
+
+    Returns:
+        ``update / warmup`` until the warmup ends, and 1.0 after it.
+
+    Examples:
+        >>> [ramp(u, 4) for u in (1, 2, 4, 5)]
+        [0.25, 0.5, 1.0, 1.0]
+        >>> ramp(1, 0)
+        1.0
+    """
+    return min(1.0, update / warmup) if warmup else 1.0
+
+
 def fall(curve: dict[int, float], update: int) -> float:
     """The fall in held-out loss from the start to ``update``, as a share of the start.
 
@@ -123,13 +142,13 @@ def summarise(rows: list[dict], ranks: dict[tuple[int, int], float]) -> list[dic
         of the fall to update ``u``, and ``fall_<u>_sd`` is its sample standard deviation.
     """
     out = []
-    for lr, step in sorted({(r["lr"], r["step"]) for r in rows}):
+    for lr, step, warmup in sorted({(r["lr"], r["step"], r.get("warmup", 0)) for r in rows}):
         curves: dict[int, dict[int, float]] = {}
         for r in rows:
-            if r["step"] == step and r["lr"] == lr:
+            if r["step"] == step and r["lr"] == lr and r.get("warmup", 0) == warmup:
                 curves.setdefault(r["seed"], {})[r["update"]] = r["loss"]
         row: dict = {
-            "table": "summary", "step": step, "lr": lr, "seeds": len(curves),
+            "table": "summary", "step": step, "lr": lr, "warmup": warmup, "seeds": len(curves),
             "loss_start": round(statistics.mean(c[0] for c in curves.values()), 4),
         }  # fmt: skip
         for u in SPEED_AT:
@@ -177,7 +196,13 @@ def held_out_loss(model, windows: torch.Tensor) -> float:
 
 
 def fine_tune(
-    step: int, seed: int, lr: float, train: torch.Tensor, held: torch.Tensor, device: str
+    step: int,
+    seed: int,
+    lr: float,
+    train: torch.Tensor,
+    held: torch.Tensor,
+    device: str,
+    warmup: int = 0,
 ) -> list[dict]:  # pragma: no cover - loads models
     """Fine-tune the checkpoint at ``step`` and read the held-out loss as it falls.
 
@@ -188,6 +213,7 @@ def fine_tune(
         train: The training windows, on ``device``.
         held: The held-out windows, on ``device``.
         device: Where the model runs.
+        warmup: The updates of a linear warmup of the learning rate. 0 means none.
 
     Returns:
         One row for update 0 and for each :data:`EVAL_EVERY` updates after it.
@@ -199,9 +225,11 @@ def fine_tune(
     ).to(device)
     model.train()
     optimiser = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.0)
-    rows = [{"table": "run", "step": step, "seed": seed, "lr": lr, "update": 0,
-             "loss": round(held_out_loss(model, held), 5)}]  # fmt: skip
+    rows = [{"table": "run", "step": step, "seed": seed, "lr": lr, "warmup": warmup,
+             "update": 0, "loss": round(held_out_loss(model, held), 5)}]  # fmt: skip
     for update, idx in enumerate(batches(train.shape[0], seed), start=1):
+        for group in optimiser.param_groups:
+            group["lr"] = lr * ramp(update, warmup)
         batch = train[idx]
         model(batch, labels=batch).loss.backward()
         optimiser.step()
@@ -214,6 +242,7 @@ def fine_tune(
                     "step": step,
                     "seed": seed,
                     "lr": lr,
+                    "warmup": warmup,
                     "update": update,
                     "loss": loss,
                 }
@@ -235,8 +264,9 @@ def fine_tune(
 @click.option("--step", "steps", multiple=True, type=int, help="Default: each of STEPS.")
 @click.option("--lr", "lrs", multiple=True, type=float, help="Default: each of LRS.")
 @click.option("--seed", "seeds", multiple=True, type=int, help="Default: each of SEEDS.")
+@click.option("--warmup", default=0, show_default=True, help="Updates of a linear warmup.")
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def main(corpus, ranks, device, steps, lrs, seeds, out):  # pragma: no cover - loads models
+def main(corpus, ranks, device, steps, lrs, seeds, warmup, out):  # pragma: no cover - loads models
     """Fine-tune each checkpoint on new text for each rate and seed, and write the loss curves.
 
     Args:
@@ -246,6 +276,7 @@ def main(corpus, ranks, device, steps, lrs, seeds, out):  # pragma: no cover - l
         steps: The checkpoints. Default: each of STEPS.
         lrs: The learning rates. Default: each of LRS.
         seeds: The seeds. Default: each of SEEDS.
+        warmup: The updates of a linear warmup of the learning rate. 0 means none.
         out: The JSONL file for the rows.
     """
     from transformers import AutoTokenizer
@@ -262,7 +293,7 @@ def main(corpus, ranks, device, steps, lrs, seeds, out):  # pragma: no cover - l
         for lr in lrs:
             for seed in seeds:
                 torch.manual_seed(seed)
-                rows += fine_tune(step, seed, lr, train, held, device)
+                rows += fine_tune(step, seed, lr, train, held, device, warmup)
                 click.echo(json.dumps(rows[-1]), err=True)
     rows += summarise(rows, read_ranks(ranks))
     out.parent.mkdir(parents=True, exist_ok=True)
