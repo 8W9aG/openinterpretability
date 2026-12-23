@@ -32,7 +32,15 @@ GROUPS = (
 
 
 def _arm(fig: Figure, panel: Panel, y: float, arm: dict, shown: str) -> None:
-    """Draw one arm's label, interval, share and count at height ``y``."""
+    """Draw one arm's label, interval, share and count.
+
+    Args:
+        fig: The figure to draw on.
+        panel: The panel that holds the arms.
+        y: Pixel height of the arm's row.
+        arm: The arm's share row.
+        shown: CSS class that reveals the arm.
+    """
     colour = COLOURS[arm["arm"]]
     lo, hi = arm["ci95"]
     fig.line(panel.x(lo), y, panel.x(hi), y, f"line s{colour} {shown}")
@@ -86,7 +94,13 @@ def shares(rows: list[dict]) -> Figure:
 
 
 def _log_grid(fig: Figure, panel: Panel, ticks: tuple[int, ...]) -> None:
-    """Draw a vertical grid line and its label at each tick of a log10 axis."""
+    """Draw a vertical grid line and its label at each tick of a log10 axis.
+
+    Args:
+        fig: The figure to draw on.
+        panel: The panel whose x axis is a base-10 logarithm.
+        ticks: Values to mark.
+    """
     for tick in ticks:
         x = panel.x(math.log10(tick))
         fig.line(x, panel.top, x, panel.top + panel.height, "grid")
@@ -127,8 +141,7 @@ def prediction(rows: list[dict]) -> Figure:
         panel.horizontal(0.5, "dip")
         fig.text(panel.left + panel.width - 4, panel.y(0.5) + 14, "chance", "small", "end")
         for r in here:
-            passed = r["verdict"] == "VERIFIED"
-            cls = f"f{colour} ring" if passed else f"open s{colour}"
+            cls = f"f{colour} ring" if r["verdict"] == "VERIFIED" else f"open s{colour}"
             x = panel.x(math.log10(r["active_windows"]))
             fig.dot(x, panel.y(r["detection"]), 5, cls)
     bottom = panels[0].top + panels[0].height + 58
