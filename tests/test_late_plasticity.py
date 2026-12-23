@@ -68,3 +68,18 @@ def test_read_ranks_reads_only_layer_rows(tmp_path):
         + "\n"
     )
     assert lp.read_ranks(path) == {(0, 2): 5.0}
+
+
+def test_a_warmup_rises_linearly_then_holds():
+    assert [lp.ramp(u, 4) for u in (1, 2, 4, 9)] == [0.25, 0.5, 1.0, 1.0]
+    assert lp.ramp(1, 0) == 1.0
+
+
+def test_the_summary_keeps_warmup_runs_apart():
+    rows = [
+        {"table": "run", "step": 1, "seed": 0, "lr": 1e-5, "warmup": w, "update": u, "loss": loss}
+        for w, ls in ((0, (4.0, 5.0, 6.0, 7.0)), (3, (4.0, 3.0, 2.0, 1.0)))
+        for u, loss in zip((0, 10, 40, 120), ls, strict=True)
+    ]
+    out = lp.summarise(rows, {})
+    assert [(r["warmup"], r["fall_120"]) for r in out] == [(0, -0.75), (3, 0.75)]
