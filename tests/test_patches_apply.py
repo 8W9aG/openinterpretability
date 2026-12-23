@@ -11,10 +11,12 @@ import torch
 from openinterpretability.patches import history
 from openinterpretability.patches.apply import (
     ZeroStartError,
+    _Context,
     applied,
     logits,
     zero_start_check,
 )
+from openinterpretability.patches.deltas import _raw_delta
 from openinterpretability.patches.export import bake
 from openinterpretability.patches.schema import Op, PatchError, ref
 from openinterpretability.patches.sizes import weight_sizes
@@ -651,6 +653,19 @@ def test_the_hooks_and_bake_refuse_each_bad_delta(delta, message):
 def test_each_weight_op_refuses_a_tensor_that_would_broadcast_or_fail(op, message):
     with pytest.raises(PatchError, match=message):
         _logits(_gpt2(), _raw(_weight_op(op[0], **op[1])))
+
+
+@pytest.mark.parametrize("op", [
+    ("replace", {"value": torch.ones(8, 32)}),
+    ("sparse_add", {"axis": "row", "index": [0, 1], "values": torch.ones(2, 32)}),
+    ("sparse_add", {"axis": "col", "index": [0, 1], "values": torch.ones(8, 2)}),
+])  # fmt: skip
+def test_a_weight_ops_change_is_on_the_device_of_the_weight(op):
+    # The meta device stands in for a GPU (#15125). It accepts a CPU tensor in an indexed
+    # assignment, so only tests/test_cuda_patches.py shows the fault of sparse_add.
+    ctx = _Context(_gpt2().to("meta"), {}, 1.0, None)
+    delta = _raw_delta(ctx, _weight_op(op[0], **op[1]), "blocks.0.mlp.W_out")
+    assert (delta.device.type, tuple(delta.shape)) == ("meta", (8, 32))
 
 
 def test_a_bias_edit_needs_one_value_for_each_output():
