@@ -248,6 +248,21 @@ def headline(rows: list[dict]) -> dict:
     return out
 
 
+def _pct(table: dict, design: str, layer: int, condition: str) -> str:
+    """A share in percent, without its interval.
+
+    Args:
+        table: The shares, by design, layer and condition.
+        design: ``into_instruct`` or ``into_base``.
+        layer: The layer.
+        condition: The condition, such as ``verified``.
+
+    Returns:
+        The share, signed, to two places.
+    """
+    return f"{table[(design, layer, condition)]['share'] * 100:+.2f}"
+
+
 def tables(rows: list[dict]) -> str:
     """The paper's two tables of shares, in markdown, from the results.
 
@@ -263,10 +278,6 @@ def tables(rows: list[dict]) -> str:
     kl = _kl(rows, "into_instruct")
     layers = sorted({layer for design, layer, _ in by if design == "into_instruct"})
 
-    def pct(table: dict, design: str, layer: int, condition: str) -> str:
-        """A share in percent, without its interval."""
-        return f"{table[(design, layer, condition)]['share'] * 100:+.2f}"
-
     head = ["Layer", "Passing poles", "KL with the layer at base", "Passing poles",
             "Random poles", "Other prompt", "Passing, tokens 2 to 10"]  # fmt: skip
     out = ["| " + " | ".join(head) + " |", "| ---: | ---: | ---: | --- | ---: | ---: | ---: |"]
@@ -275,15 +286,15 @@ def tables(rows: list[dict]) -> str:
         cells = [layer, setup["poles"][str(layer)],
                  f"{sum(v[0] for v in ref.values()) / len(ref):.4f}",
                  _cell(by[("into_instruct", layer, "verified")]),
-                 pct(by, "into_instruct", layer, "random"),
-                 pct(by, "into_instruct", layer, "other"),
-                 pct(early, "into_instruct", layer, "verified")]  # fmt: skip
+                 _pct(by, "into_instruct", layer, "random"),
+                 _pct(by, "into_instruct", layer, "other"),
+                 _pct(early, "into_instruct", layer, "verified")]  # fmt: skip
         out.append("| " + " | ".join(map(str, cells)) + " |")
     out += ["", "| Layer | Passing poles | Random poles | Other prompt | Whole layer |",
             "| ---: | --- | ---: | ---: | ---: |"]  # fmt: skip
     for layer in layers:
         cells = [layer, _cell(by[("into_base", layer, "verified")]),
-                 pct(by, "into_base", layer, "random"), pct(by, "into_base", layer, "other"),
+                 _pct(by, "into_base", layer, "random"), _pct(by, "into_base", layer, "other"),
                  _cell(by[("into_base", layer, "all")])]  # fmt: skip
         out.append("| " + " | ".join(map(str, cells)) + " |")
     return "\n".join(out)

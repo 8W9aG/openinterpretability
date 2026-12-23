@@ -14,9 +14,14 @@
 - section: Results
   text: >-
     The poles' activations are still specific to the prompt. Giving the passing poles another
-    conversation's instruct activations makes the output further from the instruct model at 18
+    conversation's instruct activations makes the output further from the instruct model at 22
     of 24 layers.
+- section: The 1.5B pair, and the chat template's tokens
+  text: >-
+    Qwen2.5-1.5B gives the same answer: the passing poles close a median 0.004% of a layer's
+    gap. On the chat template's tokens alone, the median is at most 0.24%. One layer is the
+    exception: 34 poles in Qwen2.5-0.5B's layer 21 close 86%, whatever the prompt.
 - section: Conclusion
   text: >-
-    In Qwen2.5-0.5B, the explained neurons look like parts that instruction tuning keeps, and
-    its change lies elsewhere. One pair of models, one layer at a time. {link}
+    In Qwen2.5-0.5B and 1.5B, the explained neurons look like parts that instruction tuning
+    keeps, and its change lies elsewhere. Two model pairs, one layer at a time. {link}
