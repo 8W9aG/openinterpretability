@@ -1,0 +1,28 @@
+{
+ "source": "media/taxonomy.svg",
+ "sha256": "e24f8cbea61f9e3d19a900490077d58840a1bdc24ccd96712d42ede834b6c037",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "ablation": {
+   "sha256": "89b73189cf47b109dea26401abe5208be07573be79692d3acf609f510b01c305",
+   "files": [
+    "social-ablation.png"
+   ]
+  },
+  "accumulation": {
+   "sha256": "7271a7969b70bc18ab4b397c1ca88a0f1c5f0111dd900018918b300d98aace5f",
+   "files": [
+    "social-accumulation.mp4",
+    "social-accumulation.png"
+   ]
+  },
+  "taxonomy": {
+   "sha256": "e24f8cbea61f9e3d19a900490077d58840a1bdc24ccd96712d42ede834b6c037",
+   "files": [
+    "social-taxonomy.png"
+   ]
+  }
+ }
+}
