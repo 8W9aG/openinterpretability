@@ -13,6 +13,7 @@ from openinterpretability.core.stats import (
     rank_columns,
     spearman,
     spearman_columns,
+    wilson,
 )
 
 
@@ -147,3 +148,29 @@ def test_spearman_columns_stays_within_minus_one_and_one():
     assert rho[1] >= -1.0
     assert rho[0] == pytest.approx(1.0)
     assert rho[1] == pytest.approx(-1.0)
+
+
+def test_wilson_total_failure_upper_bound_is_lambda_squared_over_n_plus_lambda_squared():
+    # Wilson (1927): at k = 0 the upper bound is z² / (n + z²); 0 of 255 gives 1.48%.
+    low, high = wilson(0, 255)
+    assert low == 0.0
+    assert high == pytest.approx(1.96**2 / (255 + 1.96**2))
+    assert round(100 * high, 2) == 1.48
+
+
+def test_wilson_with_no_trials_is_the_whole_unit_interval():
+    assert wilson(0, 0) == (0.0, 1.0)
+
+
+def test_wilson_is_clamped_at_both_ends():
+    assert wilson(5, 5)[1] == 1.0  # unclamped, the float sum is 1.0000000000000002
+    assert wilson(0, 10)[0] == 0.0
+
+
+@pytest.mark.parametrize(("k", "n"), [(0, 10), (3, 10), (8, 10), (10, 10), (56, 249)])
+def test_wilson_lower_torch_form_matches_the_scalar_helper(k, n):
+    from openinterpretability.harness.covariance import wilson_lower
+
+    assert float(wilson_lower(torch.tensor(float(k), dtype=torch.float64), n)) == pytest.approx(
+        wilson(k, n)[0]
+    )

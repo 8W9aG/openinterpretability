@@ -37,6 +37,7 @@ import click
 
 from openinterpretability.builder.learned_baseline import fisher_exact
 from openinterpretability.core import evidence
+from openinterpretability.interference.keep import wilson as keep_wilson
 
 TRANSCODER_ROWS = Path("docs/analyses/transcoder-baseline.jsonl")
 BASIS_ROWS = Path("docs/analyses/null-calibration-basis.jsonl")
@@ -62,10 +63,7 @@ def wilson(k: int, n: int) -> list[float]:
         k: Count of verified successes.
         n: Total number of trials.
     """
-    z, p = 1.96, k / n
-    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
-    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    return [round(centre - half, 4), round(centre + half, 4)]
+    return keep_wilson(k, n)
 
 
 def share_row(arm: str, model: str, verified: int, units: int, note: str = "") -> dict:

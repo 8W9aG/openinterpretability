@@ -17,6 +17,8 @@ from pathlib import Path
 
 import click
 
+from openinterpretability.core.stats import wilson as wilson_interval
+
 NEURON = "mlp_neuron_pole"
 Z = 1.959964  # the normal quantile for a two-sided 95% interval
 # The agreement circuit's second attempts: VERIFIED of the seven that ran 2026-11-22.
@@ -39,12 +41,7 @@ def wilson(k: int, n: int) -> tuple[float, float]:
     >>> wilson(0, 0)
     (0.0, 1.0)
     """
-    if n == 0:
-        return 0.0, 1.0
-    p = k / n
-    centre = (p + Z**2 / (2 * n)) / (1 + Z**2 / n)
-    half = Z * math.sqrt(p * (1 - p) / n + Z**2 / (4 * n**2)) / (1 + Z**2 / n)
-    return max(0.0, centre - half), min(1.0, centre + half)
+    return wilson_interval(k, n, Z)
 
 
 def binomial_tail(k: int, n: int, p: float) -> float:
