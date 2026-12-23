@@ -66,8 +66,27 @@ No other gate fails on either arm. Of the 27 records that do not hold, 25 end NE
 - **About two in three VERIFIED records hold.** 53 of 80 hold, 66% [55%, 76%]. Of the 73 records whose own probes still pass today, 48 hold, 66% [54%, 76%].
 - **That is below the noise of one reviewer.** With 30 probes, the same reviewer on the same prompt flips VERIFIED-or-not in about 10% of pairs, and in 18% with 20 probes (`verdict-stability.md`). A different reviewer flips about 34% of records. So most of the gap comes from which reviewer writes the probes, not from chance alone. The new probes fail the `specificity` gate on 16 records and `sensitivity` on 10. The own probes fail neither.
 - **No contributor or reviewer stands out.** The external contributor's records hold at 70% and the maintainer's at 65%. Each reviewer group holds at 55–70%, and the intervals overlap widely. With 20 records a group, a gap smaller than about 30 points can't be seen. `muse-spark-1.3` is lowest, at 55%.
-- **Seven records fail on their own probes today.** All seven fail `beats_confound_baseline` under today's code, all were reviewed by muse-spark-1.3, and five are the external contributor's. Their stored verdicts said VERIFIED, so today's confound baseline is stricter than the one that verified them, or it reads a different scan. That is a separate question from probe hardness: see the follow-up issue.
+- **Seven records fail on their own probes today, because of the probe-length baseline.** All seven fail `beats_confound_baseline` under today's code, all were reviewed by muse-spark-1.3, and five are the external contributor's. See *The seven own-probe failures* below.
 - **pythia-70m holds least.** 7 of its 15 records hold, against 28 of 35 on Qwen2.5-0.5B. The sample is small, and models and reviewer groups overlap, so this is a lead, not a finding.
+
+## The seven own-probe failures
+
+Issue #8730. The stored verdicts of `s05 s22 s23 s37 s41 s50 s51` are protocol 0.7 or 0.8. Protocol 0.9 added probe length to the confound baseline (#3525). To test whether that explains the failures, each record's own probes were measured again under today's code. The best baseline was read with and without the probe-length rules.
+
+| Id | Hypothesis balanced accuracy | Stored best baseline | Best baseline without length, today | Best baseline today |
+| --- | --- | --- | --- | --- |
+| s05 | 0.800 | never active, 0.700 | position, 0.700 | probe length ≥ 48 tokens, 1.000 |
+| s22 | 0.857 | token identity, 0.714 | token identity, 0.714 | probe length ≥ 42 tokens, 1.000 |
+| s23 | 0.709 | never active, 0.609 | token identity, 0.609 | probe length ≥ 12 tokens, 0.809 |
+| s37 | 0.774 | token identity, 0.724 | token identity, 0.724 | probe length ≥ 10 tokens, 0.797 |
+| s41 | 0.800 | never active, 0.700 | token identity, 0.700 | probe length ≥ 18 tokens, 0.900 |
+| s50 | 0.709 | never active, 0.609 | token identity, 0.609 | probe length ≥ 19 tokens, 0.809 |
+| s51 | 0.855 | never active, 0.555 | token identity, 0.555 | probe length ≥ 19 tokens, 0.955 |
+
+- **Cause: the stricter rule, not a different scan or a reproduction gap.** For all seven, the baseline without length equals the stored baseline, and the hypothesis's balanced accuracy is unchanged. A probe-length rule beats the hypothesis in every one. In `s05` and `s22` it separates the probes perfectly: the active probes are far longer than the inactive ones.
+- **No errata.** Each stored verdict follows from the rule of its own protocol. `protocol-mix.md` already counted such records among the 45 of 380 that protocol 0.9 would fail. They stay as they are, and a re-evaluation under protocol 0.9 or later will return NEEDS_REVISION for them.
+- **Why these seven.** Six of the seven are probe sets with 16 or 20 probes, where one length cut can split the groups. All were reviewed before the reviewer was asked for hard negatives and holdouts of similar length.
+- **Reproduce.** Measure `probes_from_verdict(record.verdict)` with `null_calibration.measure_probes`, then call `confound_baseline`, on each record of `data/probe-hardness/sample.jsonl`.
 
 ## Limits
 
