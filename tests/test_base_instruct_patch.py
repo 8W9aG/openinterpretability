@@ -90,8 +90,121 @@ def test_the_verified_poles_come_from_the_base_models_newest_records(tmp_path):
             json.dumps({"submission": {"identifier": ident}, "verdict": {"status": status}})
         )
 
-    write(f"{bip.SLUG}/L2/N5-positive", "VERIFIED", 2, 5, "positive")
-    write(f"{bip.SLUG}/L2/N1-negative", "VERIFIED", 2, 1, "negative")
-    write(f"{bip.SLUG}/L3/N4-positive", "REJECTED", 3, 4, "positive")
+    write("Qwen--Qwen2.5-0.5B/L2/N5-positive", "VERIFIED", 2, 5, "positive")
+    write("Qwen--Qwen2.5-0.5B/L2/N1-negative", "VERIFIED", 2, 1, "negative")
+    write("Qwen--Qwen2.5-0.5B/L3/N4-positive", "REJECTED", 3, 4, "positive")
     write("other--model/L2/N9-positive", "VERIFIED", 2, 9, "positive")
-    assert bip.verified_by_layer(tmp_path) == {2: [(1, "negative"), (5, "positive")]}
+    assert bip.verified_by_layer(tmp_path, "Qwen--Qwen2.5-0.5B") == {
+        2: [(1, "negative"), (5, "positive")]
+    }
+
+
+START, END = "<|im_start|>", "<|im_end|>"
+
+
+def test_the_template_positions_are_the_markers_roles_and_newlines():
+    tokens = [START, "system", "Ċ", "Be", "brief", END, "Ċ", START, "user", "Ċ", "Hi", END]
+    assert bip.template_positions(tokens) == [0, 1, 2, 5, 6, 7, 8, 9, 11]
+    assert bip.template_positions(["a", "b"]) == []
+    assert bip.template_positions([START]) == [0]  # the sequence ends inside the marker
+    assert bip.template_positions([END, "word"]) == [0]  # no newline after it: only the marker
+    assert bip.template_positions([END, "Ċ\u010a"]) == [0, 1]  # a token that starts with one
+
+
+def test_a_patch_at_positions_leaves_the_others_and_skips_those_past_the_source():
+    base = torch.tensor([[[1.0], [2.0], [3.0], [4.0]]])
+    src = torch.tensor([[10.0], [20.0], [30.0]])  # three positions of four
+    patch = bip.patch_poles([(0, "positive")], src, torch.tensor([1, 3]))
+    assert patch(base)[0, :, 0].tolist() == [1.0, 20.0, 3.0, 4.0]  # position 3 is past the source
+
+
+def test_the_layer_at_base_is_whole_or_only_at_the_positions():
+    act, base = torch.zeros(1, 3, 2), torch.ones(3, 2)
+    assert bip.layer_at_base(act, base, None)[0, :, 0].tolist() == [1.0, 1.0, 1.0]
+    out = bip.layer_at_base(act, base, torch.tensor([0, 2]))
+    assert out[0, :, 0].tolist() == [1.0, 0.0, 1.0]
+    assert act.sum() == 0  # the input is left as it was
+
+
+def test_the_read_mean_is_the_same_twice():
+    assert bip.read_means(torch.tensor([0.0, 2.0, 9.0, 4.0]), torch.tensor([1, 3])) == (3.0, 3.0)
+
+
+def test_layers_come_in_runs_in_order():
+    assert bip.groups([3, 5, 6, 9, 10], 2) == [[3, 5], [6, 9], [10]]
+    assert bip.groups([], 2) == []
+    assert bip.groups(list(range(8))) == [list(range(7)), [7]]
+
+
+def test_a_conversation_views_everything_or_the_template():
+    tok = SimpleNamespace(
+        convert_ids_to_tokens=lambda ids: [START, "user", "Ċ", "x", END][: len(ids)]
+    )
+    ids = torch.zeros(1, 5, dtype=torch.long)
+    assert bip.conversation_views(tok, ids, "all") == {"patch": None, "read": None}
+    view = bip.conversation_views(tok, ids, "template")
+    assert view["patch"].tolist() == view["read"].tolist() == [0, 1, 2, 4]
+
+
+def test_a_batched_pass_in_template_mode_reads_only_the_template_positions():
+    def run(ids, interventions):
+        logits = torch.zeros(ids.shape[0], ids.shape[1], 3)
+        logits[1, 2, 0] = 5.0  # the second row differs at position 2 only
+        return logits
+
+    conv = {"ids": torch.zeros(1, 4, dtype=torch.long), "start": 3, "layer": 0,
+            "target": torch.zeros(4, 3), "read": torch.tensor([0, 2])}  # fmt: skip
+    found = bip.batched_kl(SimpleNamespace(run_with_interventions=run), conv, [None, None])
+    assert found[0] == (0.0, 0.0)
+    assert found[1][0] > 0 and found[1][0] == found[1][1]
+    conv["read"] = torch.tensor([0, 1])  # positions where the rows agree
+    assert (
+        bip.batched_kl(SimpleNamespace(run_with_interventions=run), conv, [None, None])[1][0] == 0.0
+    )
+
+
+def _runner(width=3):
+    """A runner whose logits are its layer's activation, so a patch shows in the KL."""
+
+    def run(ids, interventions):
+        ((_, intervene),) = interventions.items()
+        return intervene(torch.zeros(ids.shape[0], ids.shape[1], width))
+
+    return SimpleNamespace(run_with_interventions=run)
+
+
+def _conv(**extra):
+    inst = {0: torch.tensor([[1.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 3.0], [1.0, 1.0, 1.0]])}
+    return {"ids": torch.zeros(1, 4, dtype=torch.long), "start": 2, "target": inst[0],
+            "inst": inst, "other": {0: inst[0].flip(0)},
+            "base_acts": {0: torch.zeros(4, 3)}} | extra  # fmt: skip
+
+
+def test_into_base_gives_the_base_alone_once_and_every_condition_a_row():
+    poles = {0: [(0, "positive")]}
+    rows = bip.into_base(_runner(), _conv(), poles)
+    names = [r["condition"] for r in rows]
+    assert names.count("none") == 1 and "verified" in names and "other" in names
+    assert next(r for r in rows if r["condition"] == "none")["layer"] is None
+    assert all(r["design"] == "into_base" for r in rows)
+    assert "none" not in [r["condition"] for r in bip.into_base(_runner(), _conv(), poles, False)]
+    whole = next(r for r in rows if r["condition"] == "all")
+    assert whole["kl"][0] < next(r for r in rows if r["condition"] == "none")["kl"][0]
+
+
+def test_into_instruct_patches_only_at_the_template_positions_in_template_mode():
+    poles = {0: [(0, "positive")]}
+    template = torch.tensor([0, 1])
+    rows = bip.into_instruct(_runner(), _conv(patch=template, read=template), poles)
+    by = {r["condition"]: r["kl"] for r in rows}
+    assert by["base"][0] > 0 and by["verified"][0] < by["base"][0]  # the pole keeps position 0
+    whole = {r["condition"]: r["kl"] for r in bip.into_instruct(_runner(), _conv(), poles)}
+    assert whole["base"] != by["base"]  # the whole layer at base is a different change
+
+
+def test_a_neuron_with_both_poles_takes_the_whole_source_activation():
+    # The negative pole's patch used to overwrite the positive pole's (#6606).
+    base = torch.tensor([[[1.0, -1.0], [2.0, -2.0]]])
+    src = torch.tensor([[-3.0, 3.0], [4.0, -4.0]])
+    out = bip.patch_poles([(0, "positive"), (0, "negative")], src)(base)
+    assert out[0, :, 0].tolist() == [-3.0, 4.0] and out[0, :, 1].tolist() == [-1.0, -2.0]

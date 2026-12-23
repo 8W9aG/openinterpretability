@@ -33,7 +33,8 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-BASE, INSTRUCT, SLUG = "Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct", "Qwen--Qwen2.5-0.5B"
+BASE, INSTRUCT = "Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct"
+LAYER_GROUP = 7  # layers read together: the float32 activations of 128 conversations fit in RAM
 DATASET, SPLIT_FILE = (
     "HuggingFaceH4/ultrachat_200k",
     "data/test_sft-00000-of-00001-f7dfac4afe5b93f4.parquet",
@@ -85,6 +86,53 @@ def response_means(kl: torch.Tensor, start: int, end: int) -> tuple[float, float
     return float(over.mean()), float(early.mean()) if early.numel() else float("nan")
 
 
+def template_positions(tokens: list[str]) -> list[int]:
+    """The positions of the chat template's own tokens in a conversation (#6606).
+
+    They are each ``<|im_start|>`` and ``<|im_end|>``, the role word after an ``<|im_start|>``,
+    and the newline after a role word or after an ``<|im_end|>``. Minder et al. (2025) find the
+    chat difference concentrated on such tokens.
+
+    Args:
+        tokens: The conversation's tokens, as the tokenizer spells them.
+
+    Returns:
+        The positions, in order.
+
+    Examples:
+        >>> start, end = "<|im_start|>", "<|im_end|>"
+        >>> template_positions([start, "user", "Ċ", "Hi", end, "Ċ", start, "assistant", "Ċ", "Yo"])
+        [0, 1, 2, 4, 5, 6, 7, 8]
+    """
+    found: set[int] = set()
+    for i, piece in enumerate(tokens):
+        if piece == "<|im_start|>":
+            found.update(range(i, min(i + 3, len(tokens))))  # the marker, the role, the newline
+        elif piece == "<|im_end|>":
+            found.add(i)
+            if i + 1 < len(tokens) and tokens[i + 1].startswith("Ċ"):
+                found.add(i + 1)
+    return sorted(found)
+
+
+def read_means(kl: torch.Tensor, read: torch.Tensor) -> tuple[float, float]:
+    """The mean KL over the predictions at ``read``, twice: the early part is not defined there.
+
+    Args:
+        kl: The KL at each position.
+        read: The positions to read.
+
+    Returns:
+        The mean, twice, so that a row has the same shape as one from :func:`response_means`.
+
+    Examples:
+        >>> read_means(torch.arange(10.0), torch.tensor([1, 3]))
+        (2.0, 2.0)
+    """
+    mean = float(kl[read].mean())
+    return mean, mean
+
+
 def random_poles(width: int, exclude: set[tuple[int, str]], count: int, seed: int) -> list:
     """``count`` poles of a layer drawn with ``seed``, none of them in ``exclude``.
 
@@ -107,16 +155,19 @@ def random_poles(width: int, exclude: set[tuple[int, str]], count: int, seed: in
     return random.Random(seed).sample(pool, min(count, len(pool)))
 
 
-def patch_poles(poles: list, source: torch.Tensor):
+def patch_poles(poles: list, source: torch.Tensor, positions: torch.Tensor | None = None):
     """An intervention that gives each pole of ``poles`` its activation in ``source``.
 
     A positive pole takes the source's positive part and keeps its own negative part, and a
     negative pole the reverse (``hooks.replace_pole``). Positions past the end of
-    ``source`` keep the base activation.
+    ``source`` keep the base activation. A neuron with both poles takes the whole source
+    activation. With ``positions``, only those positions are
+    patched (#6606).
 
     Args:
         poles: The ``(neuron, pole)`` pairs.
         source: The instruct activation of the layer, ``[seq, width]``.
+        positions: The positions to patch, or None for every position.
 
     Returns:
         The intervention, for ``hooks``'s ``interventions``.
@@ -126,6 +177,10 @@ def patch_poles(poles: list, source: torch.Tensor):
         >>> src = torch.tensor([[-3.0, 3.0], [4.0, -4.0]])
         >>> patch_poles([(0, "positive"), (1, "negative")], src)(base).tolist()
         [[[0.0, 0.0], [4.0, -4.0]]]
+        >>> patch_poles([(0, "positive"), (0, "negative")], src)(base).tolist()
+        [[[-3.0, -1.0], [4.0, -2.0]]]
+        >>> patch_poles([(0, "positive")], src, torch.tensor([1]))(base).tolist()
+        [[[1.0, -1.0], [4.0, -2.0]]]
     """
     by_pole = {p: torch.tensor(sorted({n for n, q in poles if q == p}), dtype=torch.long)
                for p in ("positive", "negative")}  # fmt: skip
@@ -141,14 +196,17 @@ def patch_poles(poles: list, source: torch.Tensor):
         """
         out = act.clone()
         n = min(act.shape[1], source.shape[0])
+        rows = torch.arange(n) if positions is None else positions[positions < n]
+        rows = rows.to(act.device)[:, None]
         for pole, index in by_pole.items():
             if not index.numel():
                 continue
-            here, src = act[0, :n, index], source[:n, index].to(act.device, act.dtype)
+            cols = index.to(act.device)[None, :]
+            here, src = out[0, rows, cols], source[rows.cpu(), cols.cpu()].to(act.device, act.dtype)
             if pole == "positive":
-                out[0, :n, index] = here.clamp(max=0) + src.clamp(min=0)
+                out[0, rows, cols] = here.clamp(max=0) + src.clamp(min=0)
             else:
-                out[0, :n, index] = here.clamp(min=0) + src.clamp(max=0)
+                out[0, rows, cols] = here.clamp(min=0) + src.clamp(max=0)
         return out
 
     return intervene
@@ -234,7 +292,8 @@ def batched_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
 
     Args:
         runner: The model that runs downstream.
-        conv: The conversation: ``ids``, ``start`` and the instruct ``target`` logits.
+        conv: The conversation: ``ids``, ``start`` and the instruct ``target`` logits, and
+            ``read``, the positions to read in template mode.
         patches: For each row, a function from its activation ``[1, seq, width]`` to the
             patched one, or None to leave it.
 
@@ -257,6 +316,12 @@ def batched_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
 
     batch = ids.repeat(len(patches), 1)
     logits = runner.run_with_interventions(batch, {conv["layer"]: intervene})
+    read = conv.get("read")
+    if read is not None:  # template mode: the predictions at the template's positions
+        target = conv["target"][read].to(logits.device)
+        read = read.to(logits.device)
+        return [read_means(kl_per_position(target, logits[b, read]), torch.arange(len(read)))
+                for b in range(len(patches))]  # fmt: skip
     # Only the response's predictions, and on the device: the full vocabulary is large.
     target = conv["target"][start - 1 : end - 1].to(logits.device)
     n = end - start + 1
@@ -264,7 +329,7 @@ def batched_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
             for b in range(len(patches))]  # fmt: skip
 
 
-def into_base(base, conv: dict, poles: dict) -> list:
+def into_base(base, conv: dict, poles: dict, reference: bool = True) -> list:
     """The issue's design: the chosen poles take the instruct activation in the base model.
 
     Args:
@@ -272,6 +337,8 @@ def into_base(base, conv: dict, poles: dict) -> list:
         conv: The conversation: ``ids``, ``start``, the instruct ``target`` logits, its
             instruct activations ``inst`` and another conversation's, ``other``.
         poles: The VERIFIED ``(neuron, pole)`` pairs of each layer.
+        reference: Whether to add the base model alone, ``none``. Once is enough when the
+            layers come in groups.
 
     Returns:
         Rows of ``layer``, ``condition`` and ``kl``: the mean over every response token, and
@@ -281,14 +348,40 @@ def into_base(base, conv: dict, poles: dict) -> list:
     for layer, verified in sorted(poles.items()):
         inst = conv["inst"][layer]
         named = conditions(verified, inst.shape[1], layer)
-        patches = {k: patch_poles(v, inst) for k, v in named.items()}
-        patches |= {"other": patch_poles(verified, conv["other"][layer])}
-        patches |= {"none": None} if not rows else {}  # the base model alone, once
+        at = conv.get("patch")
+        patches = {k: patch_poles(v, inst, at) for k, v in named.items()}
+        patches |= {"other": patch_poles(verified, conv["other"][layer], at)}
+        patches |= {"none": None} if reference and not rows else {}  # the base model alone, once
         found = batched_kl(base, conv | {"layer": layer}, list(patches.values()))
         for name, kl in zip(patches, found, strict=True):
-            at = None if name == "none" else layer
-            rows.append({"design": "into_base", "layer": at, "condition": name, "kl": kl})
+            where = None if name == "none" else layer
+            rows.append({"design": "into_base", "layer": where, "condition": name, "kl": kl})
     return rows
+
+
+def layer_at_base(act: torch.Tensor, at_base: torch.Tensor, positions: torch.Tensor | None):
+    """The instruct activation with the layer at its base activation, at ``positions``.
+
+    Args:
+        act: The instruct activation, ``[1, seq, width]``.
+        at_base: The base activation of the layer, ``[seq, width]``.
+        positions: The positions to put at base, or None for every position.
+
+    Returns:
+        The activation ``[1, seq, width]``.
+
+    Examples:
+        >>> act = torch.zeros(1, 3, 1)
+        >>> layer_at_base(act, torch.ones(3, 1), torch.tensor([1]))[0, :, 0].tolist()
+        [0.0, 1.0, 0.0]
+        >>> layer_at_base(act, torch.ones(3, 1), None)[0, :, 0].tolist()
+        [1.0, 1.0, 1.0]
+    """
+    if positions is None:
+        return at_base[None].to(act.device, act.dtype)
+    out = act.clone()
+    out[0, positions] = at_base[positions].to(act.device, act.dtype)
+    return out
 
 
 def into_instruct(instruct, conv: dict, poles: dict) -> list:
@@ -322,8 +415,9 @@ def into_instruct(instruct, conv: dict, poles: dict) -> list:
                 sources: The activation tensor to copy from for each condition.
                 at_base: The base activation of the layer, ``[seq, width]``.
             """
-            fn = patch_poles(chosen[name], sources[name])
-            return lambda act: fn(at_base[None].to(act.device, act.dtype))
+            at = conv.get("patch")
+            fn = patch_poles(chosen[name], sources[name], at)
+            return lambda act: fn(layer_at_base(act, at_base, at))
 
         found = batched_kl(instruct, conv | {"layer": layer}, [patch(k) for k in chosen])
         rows += [{"design": "into_instruct", "layer": layer, "condition": k, "kl": v}
@@ -352,11 +446,12 @@ def partner(lengths: list[int], i: int) -> int:
     )
 
 
-def verified_by_layer(wiki_dir: Path) -> dict[int, list]:
+def verified_by_layer(wiki_dir: Path, slug: str) -> dict[int, list]:
     """The base model's VERIFIED ``(neuron, pole)`` pairs, by layer.
 
     Args:
         wiki_dir: The wiki folder.
+        slug: The base model's folder name in the wiki, such as ``Qwen--Qwen2.5-0.5B``.
 
     Returns:
         The pairs of each layer.
@@ -364,45 +459,129 @@ def verified_by_layer(wiki_dir: Path) -> dict[int, list]:
     from conformal_line import newest_verified
 
     out: dict[int, list] = {}
-    for record in newest_verified(wiki_dir).get(SLUG, []):
+    for record in newest_verified(wiki_dir).get(slug, []):
         ident = record["submission"]["identifier"]
         out.setdefault(ident["layer"], []).append((ident["neuron_idx"], ident["pole"]))
     return {layer: sorted(set(pairs)) for layer, pairs in out.items()}
 
 
+def groups(layers: list[int], size: int = LAYER_GROUP) -> list[list[int]]:
+    """``layers`` in runs of at most ``size``, in order.
+
+    Args:
+        layers: The layers.
+        size: The most layers in a run.
+
+    Returns:
+        The runs.
+
+    Examples:
+        >>> groups([0, 1, 2, 3, 4], 2)
+        [[0, 1], [2, 3], [4]]
+    """
+    return [layers[i : i + size] for i in range(0, len(layers), size)]
+
+
+def conversation_views(tokenizer, ids: torch.Tensor, positions: str) -> dict:
+    """What a conversation patches and reads, for the ``positions`` mode.
+
+    Args:
+        tokenizer: The tokenizer.
+        ids: The conversation's token ids ``[1, seq]``.
+        positions: ``all`` for the whole conversation, or ``template`` for the chat
+            template's own tokens.
+
+    Returns:
+        ``patch`` and ``read``: the positions, or None for the default of the mode ``all``.
+    """
+    if positions == "all":
+        return {"patch": None, "read": None}
+    tokens = tokenizer.convert_ids_to_tokens(ids[0].tolist())
+    template = torch.tensor(template_positions(tokens), dtype=torch.long)
+    return {"patch": template, "read": template}
+
+
+def _load(name: str, device: str):  # pragma: no cover - loads a model
+    """Load a model in float32, once the last one's memory is free.
+
+    Args:
+        name: The model.
+        device: Where it runs.
+
+    Returns:
+        The runner.
+    """
+    from openinterpretability import runner_cache
+    from openinterpretability.cli import _load_runner
+
+    runner_cache.release_gpu_memory()
+    return _load_runner(name, device, "float32", None)
+
+
 @click.command()
 @click.option("--wiki-dir", type=click.Path(file_okay=False, path_type=Path), default=Path("wiki"))
+@click.option("--base", "base_name", default=BASE, show_default=True)
+@click.option("--instruct", "instruct_name", default=INSTRUCT, show_default=True)
+@click.option("--positions", type=click.Choice(["all", "template"]), default="all",
+              show_default=True, help="Patch and read the whole conversation, or only the chat "
+              "template's own tokens (#6606).")  # fmt: skip
 @click.option("--device", default="auto", show_default=True)
 @click.option("--conversations", default=CONVERSATIONS, show_default=True)
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def main(wiki_dir, device, conversations, out):  # pragma: no cover - loads two models
+def main(
+    wiki_dir, base_name, instruct_name, positions, device, conversations, out
+):  # pragma: no cover - loads two models
     """Patch the instruct model's poles into the base model, and read the KL that is left.
+
+    The two models take turns on the device, so that a pair of float32 models too big for it
+    together still runs. Layers go in groups, so that the activations fit in memory.
 
     Args:
         wiki_dir: The wiki folder.
-        device: Where both models run.
+        base_name: The base model.
+        instruct_name: Its instruct model.
+        positions: ``all`` or ``template``.
+        device: Where the models run.
         conversations: How many conversations.
         out: The JSONL file for the rows.
     """
-    from openinterpretability.cli import _load_runner
-
-    poles = verified_by_layer(wiki_dir)
-    base = _load_runner(BASE, device, "float32", None)
-    instruct = _load_runner(INSTRUCT, device, "float32", None)
+    poles = verified_by_layer(wiki_dir, base_name.replace("/", "--"))
+    instruct = _load(instruct_name, device)
     convs = [conversation(instruct, user) for user in load_prompts(conversations)]
-    layers = sorted(poles)
-    reads = [instruct_pass(instruct, ids, layers) for ids, _ in convs]
+    views = [conversation_views(instruct.tokenizer, ids, positions) for ids, _ in convs]
     lengths = [ids.shape[1] for ids, _ in convs]
-    rows = [{"table": "setup", "base": BASE, "instruct": INSTRUCT, "conversations": len(convs),
+    rows = [{"table": "setup", "base": base_name, "instruct": instruct_name,
+             "positions": positions, "conversations": len(convs),
              "poles": {str(k): len(v) for k, v in poles.items()}, "draws": DRAWS}]  # fmt: skip
-    for i, (ids, start) in enumerate(convs):
-        other = reads[partner(lengths, i)][1]
-        conv = {"ids": ids, "start": start, "target": reads[i][0], "inst": reads[i][1],
-                "other": {k: v[: ids.shape[1]] for k, v in other.items()},
-                "base_acts": instruct_pass(base, ids, layers)[1]}  # fmt: skip
-        found = into_base(base, conv, poles) + into_instruct(instruct, conv, poles)
-        rows += [r | {"table": "kl", "conversation": i} for r in found]
-        click.echo(f"conversation {i + 1} of {len(convs)}", err=True)
+    targets = []
+    for first, group in enumerate(groups(sorted(poles))):
+        here = {k: poles[k] for k in group}
+        if first:
+            instruct = _load(instruct_name, device)
+        reads = [instruct_pass(instruct, ids, group) for ids, _ in convs]
+        targets = targets or [logits for logits, _ in reads]
+        del instruct
+        base = _load(base_name, device)
+        base_acts = [instruct_pass(base, ids, group)[1] for ids, _ in convs]
+        found: list[list] = []
+        for i, (ids, start) in enumerate(convs):
+            other = reads[partner(lengths, i)][1]
+            kept = {k: v[: ids.shape[1]] for k, v in other.items()}
+            conv = {"ids": ids, "start": start, "target": targets[i], "inst": reads[i][1],
+                    "other": kept} | views[i]  # fmt: skip
+            found.append(into_base(base, conv, here, reference=not first))
+            click.echo(f"group {first + 1}, into base: conversation {i + 1}", err=True)
+        del base
+        instruct = _load(instruct_name, device)
+        for i, (ids, start) in enumerate(convs):
+            other = reads[partner(lengths, i)][1]
+            kept = {k: v[: ids.shape[1]] for k, v in other.items()}
+            conv = {"ids": ids, "start": start, "target": targets[i], "inst": reads[i][1],
+                    "other": kept, "base_acts": base_acts[i]} | views[i]  # fmt: skip
+            found[i] += into_instruct(instruct, conv, here)
+            click.echo(f"group {first + 1}, into instruct: conversation {i + 1}", err=True)
+        rows += [r | {"table": "kl", "conversation": i} for i, part in enumerate(found)
+                 for r in part]  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     click.echo(f"wrote {len(rows)} rows → {out}")
