@@ -1,12 +1,12 @@
 """Do corrupted prompts that separate a rival route change an answer verdict? (#15122).
 
-Each input is a VERIFIED answer record and a new probe set for its claim, written by a blind
-reviewer who was asked to name the strongest rival. The script measures the claim on the new
+Each input is a VERIFIED answer record and a new probe set for its claim. A blind reviewer,
+who was asked to name the strongest rival, wrote the set. The script measures the claim on the new
 probes under the current answer rule. It keeps the record's own seed for the random sets, so
 a gate changes only because of the prompts or the rule. It writes no registry record.
 
-It writes one ``verdict`` row per input, one ``patch`` row per corrupted prompt (the
-proposer's too), one ``separating`` row per separating prompt, and the ``probes`` row itself.
+Each input gives one ``verdict`` row and one ``probes`` row. Each corrupted prompt, the
+proposer's too, gives a ``patch`` row. Each separating prompt gives a ``separating`` row.
 
     uv run python scripts/separating_rivals.py --out docs/analyses/separating-rivals.jsonl \\
         --pair wiki/answers/<model>/<prompt>/<stamp>.json answer-1.probes.json

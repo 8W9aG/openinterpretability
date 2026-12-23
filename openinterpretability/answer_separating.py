@@ -1,8 +1,8 @@
 """Corrupted prompts that separate an answer claim's route from a named rival (#15122).
 
 A corrupted prompt can leave a rival route alive: the claim and the rival can predict the
-same new answer on it. The reviewer therefore names the strongest rival, and marks at least
-one corrupted prompt on which the two predict different answers
+same new answer on it. So the reviewer names the strongest rival. It marks at least one
+corrupted prompt on which the two predict different answers
 (:class:`~openinterpretability.core.answer_records.SeparatingPrompt`). It is the third
 criterion for a prompt pair in lecture 9 of CS 221M
 (``docs/literature/cs221m-mechanistic-interpretability.md``).

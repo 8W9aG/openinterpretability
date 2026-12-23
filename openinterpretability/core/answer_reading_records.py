@@ -28,9 +28,9 @@ class SeparatingPrompt(StrictModel):
 class SeparatingReading(StrictModel):
     """The route patched from one separating prompt: where both predicted answers go (#15122).
 
-    Reported, never gated. Each answer's log-probability is keyed by run: ``clean`` (the
-    claim's prompt), ``patched`` (the same prompt with the route's values from the separating
-    prompt) and ``corrupted`` (the separating prompt itself).
+    Reported, never gated. Each answer's log-probability is keyed by run. ``clean`` is the
+    claim's prompt. ``patched`` is the same prompt with the route's values from the separating
+    prompt. ``corrupted`` is the separating prompt itself.
     """
 
     top: str  # the model's top token on the separating prompt
