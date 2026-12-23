@@ -66,9 +66,14 @@ SPLIT_SEED = 5240
 COPY_GROUPS = ("new_first", "new_subject", "new_unit")  # the pool's wrong-copy groups
 SINGLE = "single"  # the pool's lone second clauses
 STRICT_QUANTILE = 0.1  # the strict check's cut: this quantile of the originals' own overlaps
+KL_WINDOWS = 64  # corpus windows of the KL measure
 ARMS = ("original", "checked", "strict", "unchecked")
-PAIRS_TESTED = (("checked", "unchecked"), ("strict", "unchecked"), ("checked", "original"),
-                ("unchecked", "original"))
+PAIRS_TESTED = (
+    ("checked", "unchecked"),
+    ("strict", "unchecked"),
+    ("checked", "original"),
+    ("unchecked", "original"),
+)
 
 
 def split_wordings(names: list[str], k: int = TEST_WORDINGS, seed: int = SPLIT_SEED) -> tuple:
@@ -262,7 +267,7 @@ def floor_cut(scores: list[float], quantile: float = STRICT_QUANTILE) -> float:
 
 def group_rows(groups: list[str], scores: list[float], flags: dict[str, list[bool]],
                drawn: dict[str, list[int]]) -> list[dict]:  # fmt: skip
-    """Per pool group: the candidates, their mean overlap, each check's pass share, each arm's share.
+    """Per pool group: the candidates, their mean overlap, and each check's and arm's share.
 
     Args:
         groups: Each candidate's group.
@@ -324,6 +329,99 @@ def arm_row(arm: str, hits: dict[str, list[bool]], broken: list[bool], kl: float
     return row
 
 
+def cached_fit(corr, head, fit: tuple, retain: torch.Tensor | None, windows: torch.Tensor,
+               steps: int, lam: float, mu: float, lr: float, stop: float | None,
+               replicate: int = 0) -> list[float]:  # fmt: skip  # long-function: one loop
+    """Fit a corrector after the last block on cached states, as ``arms.train`` does.
+
+    The corrector adds its term to the last block's output, so its inputs do not depend on
+    its weights. The states are read once, and each step runs only the corrector and the
+    head. The batches, the retain draws, the window draws, the loss and the stop rule are
+    those of ``arms.train`` with a gentle fit.
+
+    Args:
+        corr: The corrector: it has ``term(states)`` and ``parameters()``.
+        head: The model after the last block: final norm and unembedding, states → logits.
+        fit: The fit prompts' last states ``[n, hidden]``, right ids and copied ids.
+        retain: The retain prompts' last states, or None for no retain term.
+        windows: The corpus windows' states, ``[n, length, hidden]``.
+        steps: The most optimiser steps.
+        lam: The weight of the retain KL term.
+        mu: The weight of the corpus KL term.
+        lr: The learning rate.
+        stop: The stop rule's share of the fit prompts answered right, or None.
+        replicate: The replicate, which moves each random stream.
+
+    Returns:
+        The loss at each step.
+
+    Examples:
+        >>> class Corr:
+        ...     def __init__(self):
+        ...         self.w = torch.zeros(2, requires_grad=True)
+        ...     def term(self, x):
+        ...         return x * 0 + self.w
+        ...     def parameters(self):
+        ...         return [self.w]
+        >>> head = lambda x: x
+        >>> fit = (torch.tensor([[1.0, 0.0]]), torch.tensor([1]), torch.tensor([0]))
+        >>> wins = torch.zeros(20, 3, 2)
+        >>> losses = cached_fit(Corr(), head, fit, None, wins, 50, 0.1, 1.0, 0.1, 0.95)
+        >>> len(losses) < 50, losses[-1] < losses[0]
+        (True, True)
+    """
+    from openinterpretability.fix.arms import (
+        BATCH,
+        BETA,
+        CHECK_EVERY,
+        RETAIN_SEED,
+        WINDOW_SEED,
+        Gentle,
+    )
+    from openinterpretability.fix.arms import SEED as BATCH_SEED
+
+    gentle = Gentle(mu, windows)
+    states, right, copied = fit
+    with torch.no_grad():
+        base_retain = None if retain is None else torch.log_softmax(head(retain), -1)
+    opt = torch.optim.Adam(corr.parameters(), lr=lr)
+    rng, losses = random.Random(BATCH_SEED + replicate), []
+    pick = random.Random(RETAIN_SEED + replicate)
+    window_rng = random.Random(WINDOW_SEED + replicate)
+
+    def fixed(x: torch.Tensor) -> torch.Tensor:
+        """The logits with the corrector's term added to the states."""
+        return head(x + corr.term(x))
+
+    for step in range(steps):
+        k = rng.sample(range(len(states)), min(BATCH, len(states)))
+        logp = torch.log_softmax(fixed(states[k]), -1)
+        rows = torch.arange(len(k))
+        p_copied = logp[rows, copied[k]].exp().clamp(max=1 - 1e-6)
+        loss = -logp[rows, right[k]].mean() - BETA * torch.log1p(-p_copied).mean()
+        if base_retain is not None and lam:
+            r = pick.sample(range(len(retain)), min(gentle.retain_per_step, len(retain)))
+            fr = torch.log_softmax(fixed(retain[r]), -1)
+            loss = loss + lam * torch.sum(base_retain[r].exp() * (base_retain[r] - fr), -1).mean()
+        if mu:
+            w = windows[window_rng.sample(range(len(windows)), gentle.per_step)]
+            with torch.no_grad():
+                base = torch.log_softmax(head(w), -1)
+            loss = (
+                loss + mu * (base.exp() * (base - torch.log_softmax(fixed(w), -1))).sum(-1).mean()
+            )
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach()))
+        if stop is not None and (step + 1) % CHECK_EVERY == 0:
+            with torch.no_grad():
+                share = float((fixed(states).argmax(-1) == right).float().mean())
+            if share >= stop:
+                break
+    return losses
+
+
 def _route(model, tokenizer, prompt: str, right: str, wrong: str) -> list[str]:  # pragma: no cover
     """The prompt's route: the top neurons of the right − wrong logit margin.
 
@@ -342,9 +440,18 @@ def _route(model, tokenizer, prompt: str, right: str, wrong: str) -> list[str]: 
     from openinterpretability.fix.family import token
 
     acts: list = []
-    hooks = [layer.mlp.act.register_forward_hook(
-        lambda _m, _i, out, la=la: (out.retain_grad(), acts.append((la, out))) and None)
-        for la, layer in enumerate(model.gpt_neox.layers)]  # fmt: skip
+
+    def keep(la: int):
+        """A hook that keeps layer ``la``'s activations and their gradient."""
+
+        def hook(_module, _inputs, out):
+            out.retain_grad()
+            acts.append((la, out))
+
+        return hook
+
+    hooks = [layer.mlp.act.register_forward_hook(keep(la))
+             for la, layer in enumerate(model.gpt_neox.layers)]  # fmt: skip
     try:
         ids = torch.tensor([tokenizer.encode(prompt)])
         embeds = model.gpt_neox.embed_in(ids).detach().requires_grad_(True)
@@ -362,40 +469,40 @@ def _route(model, tokenizer, prompt: str, right: str, wrong: str) -> list[str]: 
     return [u for _, u in scored[:ROUTE_UNITS]]
 
 
-@torch.no_grad()
-def _kl(runner, corrector, windows: torch.Tensor) -> float:  # pragma: no cover
-    """The corrector's mean token KL on corpus windows. It needs a loaded model.
-
-    Args:
-        runner: The base model's runner.
-        corrector: The fitted corrector, not hooked in.
-        windows: The token windows.
-
-    Returns:
-        The mean KL(base ‖ fixed) per token.
-    """
-    total, n = 0.0, 0
-    for i in range(0, len(windows), 16):
-        w = windows[i : i + 16]
-        base = torch.log_softmax(runner.model(w).logits.float(), -1)
-        with corrector:
-            fixed = torch.log_softmax(runner.model(w).logits.float(), -1)
-        total += float((base.exp() * (base - fixed)).sum(-1).sum())
-        n += w.numel()
-    return total / n
-
-
 @click.command()
 @click.option("--out", type=click.Path(path_type=Path),
               default=Path("docs/analyses/route-checked-proxies.jsonl"))  # fmt: skip
 @click.option("--corpus", type=click.Path(path_type=Path), default=Path("corpus.jsonl"))
 @click.option("--steps", default=200, show_default=True, help="The corrector's most steps.")
-@click.option("--routes", "routes_path", type=click.Path(path_type=Path), default=None,
-              help="A cache of the routes: read when it exists, else written.")
-@click.option("--fits", "fits_path", type=click.Path(path_type=Path), default=None,
-              help="A cache of each fit's results: a new run skips the fits in it.")
-def main(out: Path, corpus: Path, steps: int, routes_path: Path | None,
-         fits_path: Path | None) -> None:  # fmt: skip  # long-function: one run; pragma: no cover
+@click.option(
+    "--routes",
+    "routes_path",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="A cache of the routes: read when it exists, else written.",
+)
+@click.option(
+    "--fits",
+    "fits_path",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="A cache of each fit's results: a new run skips the fits in it.",
+)
+@click.option(
+    "--states",
+    "states_path",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="A cache of the last block's states: read when it exists, else written.",
+)
+def main(  # long-function: one run; pragma: no cover
+    out: Path,
+    corpus: Path,
+    steps: int,
+    routes_path: Path | None,
+    fits_path: Path | None,
+    states_path: Path | None,
+) -> None:
     """Check the proxies' routes, fit the corrector on each fit set, and write the rows.
 
     Args:
@@ -404,11 +511,11 @@ def main(out: Path, corpus: Path, steps: int, routes_path: Path | None,
         steps: The corrector's most optimiser steps.
         routes_path: The routes' cache, or None for no cache.
         fits_path: The fits' cache, or None for no cache.
+        states_path: The last block's states' cache, or None for no cache.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.fix.arms import Gentle, train
-    from openinterpretability.fix.family import FAMILY, MODEL, Family, Item, read_family, top_tokens
-    from openinterpretability.fix.gated import Gate, GatedLayer
+    from openinterpretability.fix.family import FAMILY, MODEL, Item, read_family, token, top_tokens
+    from openinterpretability.fix.gated import Gate, GatedLayer, last_states, window_states
     from openinterpretability.fix.layer import LAYER_LR, STOP_SHARE
     from openinterpretability.fix.plan import LAMBDA
     from openinterpretability.fix.wordings import item, pair, read_wordings, train_windows, unseen
@@ -436,7 +543,8 @@ def main(out: Path, corpus: Path, steps: int, routes_path: Path | None,
         click.echo(f"read the routes from {routes_path}")
     with torch.enable_grad():
         orig_routes = cache.get("originals") or [
-            _route(model, tok, i.prompt, i.right, i.copied) for i in fam.train]
+            _route(model, tok, i.prompt, i.right, i.copied) for i in fam.train
+        ]
         routes = cache.get("pool") or []
         for n, (r, t) in enumerate(zip(pool[len(routes) :], tops[len(routes) :], strict=True), 1):
             routes.append(_route(model, tok, r["prompt"], r["right"], r["copied"] or t))
@@ -485,15 +593,51 @@ def main(out: Path, corpus: Path, steps: int, routes_path: Path | None,
     broken = {a: [] for a in ARMS}
     kls = {a: [] for a in ARMS}
     drawn = {"checked": [], "strict": [], "unchecked": []}
-    from openinterpretability.fix.family import token
 
-    def tops_right(its: list) -> torch.Tensor:
-        """Whether the hooked-in model's top token is each item's right unit."""
-        right = torch.tensor([token(tok, i.right) for i in its])
-        return torch.tensor(top_tokens(model, tok, [i.prompt for i in its])) == right
+    # The last block's states, read once: the corrector's inputs do not depend on its weights.
+    def head(x: torch.Tensor) -> torch.Tensor:
+        """The model after the last block: the final norm and the unembedding."""
+        return model.get_output_embeddings()(model.gpt_neox.final_layer_norm(x)).float()
 
-    base_right = {k: tops_right(its) for k, its in tests.items()}
-    base_right["right"] = tops_right(right_items)
+    def states(its: list) -> torch.Tensor:
+        """The last block's states at each item's last position."""
+        return last_states(model, tok, [i.prompt for i in its], hook)
+
+    def ids(its: list, field: str) -> torch.Tensor:
+        """Each item's token of ``field``: its right or its copied unit."""
+        return torch.tensor([token(tok, getattr(i, field)) for i in its])
+
+    t0 = time.monotonic()
+    if states_path and states_path.exists():
+        test_states, pool_states, retain_states, win_states = torch.load(states_path)
+    else:
+        test_states = {k: states(its) for k, its in tests.items()}
+        test_states["right"] = states(right_items)
+        pool_states, retain_states = states(items), states(fam.retain)
+        win_states = window_states(model, windows, hook, windows.numel())
+        win_states = win_states.reshape(len(windows), windows.shape[1], -1)
+        if states_path:
+            torch.save((test_states, pool_states, retain_states, win_states), states_path)
+    orig_states = test_states["originals"]
+    test_right = {k: ids(its, "right") for k, its in tests.items()}
+    test_right["right"] = ids(right_items, "right")
+    click.echo(f"states read in {time.monotonic() - t0:.0f}s; windows {tuple(win_states.shape)}")
+
+    @torch.no_grad()
+    def tops_right(fix, k: str) -> torch.Tensor:
+        """Whether the top token is the right unit, for each item of test set ``k``."""
+        x = test_states[k]
+        return head(x if fix is None else x + fix.term(x)).argmax(-1) == test_right[k]
+
+    @torch.no_grad()
+    def corpus_kl(fix) -> float:
+        """The fix's mean token KL(base ‖ fixed) on the first windows."""
+        x = win_states[:KL_WINDOWS]
+        base = torch.log_softmax(head(x), -1)
+        new = torch.log_softmax(head(x + fix.term(x)), -1)
+        return float((base.exp() * (base - new)).sum(-1).mean())
+
+    base_right = {k: tops_right(None, k) for k in test_states}
     cached = {}
     if fits_path and fits_path.exists():
         for line in fits_path.read_text(encoding="utf-8").splitlines():
@@ -503,11 +647,13 @@ def main(out: Path, corpus: Path, steps: int, routes_path: Path | None,
     for seed in SEEDS:
         sets = {"checked": draw(checked_idx, fit_n, seed),
                 "strict": draw(strict_idx, fit_n, seed + 50),
-                "unchecked": draw(list(range(len(pool))), fit_n, seed + 100)}
+                "unchecked": draw(list(range(len(pool))), fit_n, seed + 100)}  # fmt: skip
         for arm in ARMS:
-            fit = fam.train if arm == "original" else [items[i] for i in sets[arm]]
-            if arm != "original":
+            if arm == "original":
+                fit, fit_states = list(fam.train), orig_states
+            else:
                 drawn[arm] += sets[arm]
+                fit, fit_states = [items[i] for i in sets[arm]], pool_states[sets[arm]]
             if (arm, seed) in cached:
                 c = cached[(arm, seed)]
                 for k in tests:
@@ -517,31 +663,49 @@ def main(out: Path, corpus: Path, steps: int, routes_path: Path | None,
                 fits.append(c["row"])
                 click.echo(f"seed {seed} {arm}: read from {fits_path}")
                 continue
-            torch.manual_seed(mgf.SEED + seed)
             always = Gate(hook, torch.zeros(int(w_out.shape[0])), 1.0, 0.0)
-            corr = GatedLayer(graph, layer, int(w_out.shape[1]), int(w_out.shape[0]), always)
+            corr = GatedLayer(graph, layer, int(w_out.shape[1]), int(w_out.shape[0]), always,
+                              seed=mgf.SEED + seed)  # fmt: skip
             t0 = time.monotonic()
-            losses = train(runner, corr, Family(fit, [], fam.retain), LAMBDA, steps,
-                           gentle=Gentle(mgf.MU, windows), lr=LAYER_LR, stop=STOP_SHARE,
-                           replicate=seed)  # fmt: skip
-            new = {}
-            with corr:
-                for k, its in tests.items():
-                    new[k] = (~base_right[k] & tops_right(its)).tolist()
-                    hits[arm][k] += new[k]
-                gone = (base_right["right"] & ~tops_right(right_items)).tolist()
+            losses = cached_fit(corr, head, (fit_states, ids(fit, "right"), ids(fit, "copied")),
+                                retain_states, win_states, steps, LAMBDA, mgf.MU, LAYER_LR,
+                                STOP_SHARE, replicate=seed)  # fmt: skip
+            new = {k: (~base_right[k] & tops_right(corr, k)).tolist() for k in tests}
+            for k in tests:
+                hits[arm][k] += new[k]
+            gone = (base_right["right"] & ~tops_right(corr, "right")).tolist()
             broken[arm] += gone
-            kls[arm].append(_kl(runner, corr, windows[:64]))
-            fits.append({"table": "fit", "arm": arm, "seed": seed, "n": len(fit),
-                         "steps": len(losses), "loss": round(losses[-1], 4),
-                         "originals_fixed": round(sum(hits[arm]["originals"][-len(fam.train):])
-                                                  / len(fam.train), 4)})  # fmt: skip
+            kls[arm].append(corpus_kl(corr))
+            fits.append(
+                {
+                    "table": "fit",
+                    "arm": arm,
+                    "seed": seed,
+                    "n": len(fit),
+                    "steps": len(losses),
+                    "loss": round(losses[-1], 4),
+                    "originals_fixed": round(sum(new["originals"]) / len(fam.train), 4),
+                }
+            )
             if fits_path:
                 with fits_path.open("a", encoding="utf-8") as f:
-                    f.write(json.dumps({"arm": arm, "seed": seed, "hits": new, "broken": gone,
-                                        "kl": kls[arm][-1], "row": fits[-1]}) + "\n")
-            click.echo(f"seed {seed} {arm}: {len(fit)} prompts, {len(losses)} steps, "
-                       f"{time.monotonic() - t0:.0f}s; {json.dumps(fits[-1])}")
+                    f.write(
+                        json.dumps(
+                            {
+                                "arm": arm,
+                                "seed": seed,
+                                "hits": new,
+                                "broken": gone,
+                                "kl": kls[arm][-1],
+                                "row": fits[-1],
+                            }
+                        )
+                        + "\n"
+                    )
+            click.echo(
+                f"seed {seed} {arm}: {len(fit)} prompts, {len(losses)} steps, "
+                f"{time.monotonic() - t0:.0f}s; {json.dumps(fits[-1])}"
+            )
 
     result = [arm_row(a, hits[a], broken[a], sum(kls[a]) / len(kls[a]), len(SEEDS))
               for a in ARMS]  # fmt: skip
@@ -549,8 +713,17 @@ def main(out: Path, corpus: Path, steps: int, routes_path: Path | None,
     for a, b in PAIRS_TESTED:
         for k in tests:
             d, lo, hi = mgf.paired_difference(hits[a][k], hits[b][k])
-            diffs.append({"table": "difference", "a": a, "b": b, "set": k,
-                          "difference": round(d, 4), "low": round(lo, 4), "high": round(hi, 4)})
+            diffs.append(
+                {
+                    "table": "difference",
+                    "a": a,
+                    "b": b,
+                    "set": k,
+                    "difference": round(d, 4),
+                    "low": round(lo, 4),
+                    "high": round(hi, 4),
+                }
+            )
     flags = {"same_failure": same, "above_null": [s > cut for s in scores],
              "passed": passed, "passed_strict": strict}  # fmt: skip
     groups = group_rows([r["group"] for r in pool], scores, flags, drawn)
@@ -563,7 +736,8 @@ def main(out: Path, corpus: Path, steps: int, routes_path: Path | None,
             "overlap_mean_pool": round(sum(scores) / len(scores), 4),
             "overlap_mean_originals": round(sum(orig_scores) / len(orig_scores), 4),
             "fit_n": FIT_N, "seeds": list(SEEDS), "lambda": LAMBDA, "mu": mgf.MU,
-            "corpus_windows": 64, **{f"{k}_n": len(v) for k, v in tests.items()},
+            "corpus_windows": KL_WINDOWS, "fits": "cached states",
+            **{f"{k}_n": len(v) for k, v in tests.items()},
             "right_n": len(right_items), "bootstrap": mgf.BOOTSTRAP}  # fmt: skip
     all_rows = [meta, *groups, *fits, *result, *diffs]
     out.parent.mkdir(parents=True, exist_ok=True)
