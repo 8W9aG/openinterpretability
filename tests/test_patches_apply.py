@@ -643,6 +643,8 @@ def test_the_hooks_and_bake_refuse_each_bad_delta(delta, message):
      r"A has shape \(2, 31\), and the parameter needs \(2, 32\)"),
     (("lowrank_add", {"A": torch.ones(3, 32), "B": torch.ones(8, 2)}),
      r"A has shape \(3, 32\), and the parameter needs \(2, 32\)"),
+    (("lowrank_add", {"A": torch.ones(2, 32), "B": torch.ones(8)}),
+     r"B has shape \(8,\), and the parameter needs \(8, 8\)"),
     (("replace", {"value": torch.ones(1, 32)}), rf"value has shape \(1, 32\), {NEEDS}"),
     (("sparse_add", {"axis": "row", "index": [0, 1], "values": torch.ones(1, 32)}),
      r"values has shape \(1, 32\), and the parameter needs \(2, 32\)"),
