@@ -132,3 +132,61 @@ def test_coverage_takes_the_mean_over_the_models_own_layers():
     assert latent["model_share_verified"] == 0.01 and latent["model_fve_verified"] == 0.005
     assert nvl.coverage(rows)[0]["model_share_verified"] == 0.02
     assert nvl.coverage(rows)[0]["kind"] == "coverage"
+
+
+def _unit(arm, share, verified=True):
+    return {"kind": "unit", "arm": arm, "share": share, "verified": verified}
+
+
+def test_coverage_ratio_counts_only_the_units_that_passed():
+    rows = [_unit("latent", 0.1), _unit("latent", 0.1), _unit("latent", 0.0, verified=False),
+            _unit("positive_pole", 0.3), _unit("positive_pole", 0.3),
+            _unit("positive_pole", 0.9, verified=False)]  # fmt: skip
+    out = nvl.coverage_ratio(rows, "Qwen2.5-0.5B", resamples=400)
+    assert (out["kind"], out["model"], out["ratio"]) == ("coverage_ratio", "Qwen2.5-0.5B", 3.0)
+    low, high = out["ci95"]
+    assert low < 3.0 < high
+    assert (out["latents_under_1e-6"], out["poles_under_1e-6"]) == (1, 0)
+    assert out == nvl.coverage_ratio(rows, "Qwen2.5-0.5B", resamples=400)
+
+
+def test_coverage_ratio_is_infinite_when_a_resample_has_no_latent_that_writes():
+    rows = [_unit("latent", 0.1), _unit("latent", 0.0), _unit("positive_pole", 0.2)]
+    assert nvl.coverage_ratio(rows, "m", resamples=400)["ci95"][1] == float("inf")
+
+
+def test_sharpness_reads_the_units_that_passed_and_counts_each_failed_gate(tmp_path):
+    rows = []
+    for arm in nvl.ARMS:
+        for name, verdict, accuracy, gate in (
+            ("a", "VERIFIED", 0.9, True),
+            ("b", "VERIFIED", 0.8, True),
+            ("c", "REJECTED", 0.2, False),
+        ):
+            path = tmp_path / f"{arm}-{name}.json"
+            metrics = {"balanced_accuracy": accuracy, "gates": {"specificity": gate}}
+            path.write_text(json.dumps({"verdict": {"metrics": metrics}}))
+            rows.append(_draw(arm, verdict, record=str(path)))
+    rows.append(_draw("latent"))
+    latent, pole = nvl.sharpness(rows, "Qwen2.5-0.5B")
+    assert (latent["arm"], latent["verified"]) == ("latent", 2)
+    assert latent["mean_balanced_accuracy_verified"] == 0.85
+    assert latent["failed_gates"] == {"specificity": 1}
+    assert pole["arm"] == "positive_pole"
+
+
+def test_layer_budget_uses_the_models_own_widths():
+    rows = [_draw("latent", "VERIFIED"), _draw("latent"), _draw("positive_pole", "VERIFIED"),
+            _draw("positive_pole", "REJECTED")]  # fmt: skip
+    out = nvl.layer_budget(nvl.transcoder_shares(rows), 100, 10, "qwen_layer")
+    assert (out["kind"], out["latents"], out["neurons"]) == ("qwen_layer", 100, 10)
+    assert (out["latent_audits"], out["latent_verified"]) == (50, 50)
+    assert (out["pole_audits"], out["pole_verified"]) == (10, 5)
+
+
+def test_unseen_text_follows_the_scan_corpus_and_never_repeats_it(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    unseen = importlib.import_module("native_vs_learned_unseen_text")
+    assert unseen.corpus_texts(["a", "b"], ["cde"], 2) == ["a", "b", "cd"]
+    with pytest.raises(ValueError, match="scan corpus"):
+        unseen.corpus_texts(["ab"], ["abc"], 2)

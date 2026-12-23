@@ -2,20 +2,20 @@
 # numbers from the paper only. {link} is the paper's URL.
 - section: Introduction
   text: >-
-    Do a model's own neurons explain it as well as a learned dictionary does? On GPT-2 small,
+    Do a model's own neurons explain it as well as a learned dictionary does? On two models,
     we put random positive neuron poles and transcoder latents through one adversarial review,
-    with the same agents and one audit per unit. {link}
+    with one audit per unit. {link}
 - section: Per unit, how often does each basis verify?
   text: >-
-    Among latents that fire, 37 of 40 pass the review, against 20 of 40 positive poles. But 21
+    On GPT-2, 37 of 40 latents that fire pass the review, against 20 of 40 positive poles. But 21
     of the 61 latent draws never fired. Counting those as failures, latents pass 37 of 61, and
     the gap is no longer significant (p = 0.31).
   media: [shares]
 - section: Was the effort per audit equal?
   text: >-
-    The effort per audit was equal. The explanation writer's median prompt differs by about 3%
-    between the arms, and the test writer's by 14%. In both cases the poles' prompts are the
-    larger.
+    On GPT-2, the effort per audit was about equal. The explanation writer's median prompt
+    differs by about 3% between the arms, and the test writer's by 14%. In both cases the poles'
+    prompts are the larger.
 - section: What would a whole layer cost and give?
   text: >-
     Per layer, it turns over. A GPT-2 layer has 24,576 latents and 3,072 positive poles. By our
@@ -28,6 +28,17 @@
     0.055% of GPT-2's MLP output variance, and the 36 passing latents 0.0052%, about a tenth
     as much. A latent writes far less than a pole.
   media: [coverage]
+- section: Does the comparison hold on a second model?
+  text: >-
+    On Qwen2.5-0.5B the order holds, but the gap is smaller: 37 of 40 latents pass, against 30
+    of 40 poles (p = 0.066, not significant). The passing poles still explain about twice as
+    much of the MLP output.
+- section: Does the comparison hold on a second model?
+  text: >-
+    A pass is not a full account of a unit. On new Qwen2.5-0.5B text, most explanations that
+    pass barely find where their unit fires. 20 of 29 latents and 22 of 29 poles score 0.60 or
+    less at detection, where 0.50 is chance.
+  media: [prediction]
 - section: Is the native basis privileged?
   text: >-
     Is the native basis special? On Qwen2.5-0.5B, 18 of 30 native positive poles pass, against
@@ -35,6 +46,6 @@
     finds no basis better than the neurons.
 - section: Conclusion
   text: >-
-    Per unit, a learned dictionary explains better than the neurons. The neurons are still a
-    privileged basis. A dictionary splits them into narrower units, but those units explain a
-    reconstruction. {link}
+    A dictionary's units pass more often, clearly so only on GPT-2. The neurons' explanations
+    cover more of the model, on both. Which is better depends on whether you count explanations
+    or the share of the model explained. {link}

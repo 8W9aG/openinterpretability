@@ -12,9 +12,12 @@ It reads, and computes nothing that needs a model:
   measured again under today's protocol by ``scripts/native_vs_learned_reevaluate.py``.
 * ``docs/analyses/transcoder-baseline-coverage.jsonl``. It holds the share of each layer's
   MLP output that those units write, from ``scripts/native_vs_learned_coverage.py``.
-* ``docs/analyses/transcoder-baseline-qwen.jsonl``, the same two arms on Qwen2.5-0.5B
-  (#12943), and ``transcoder-baseline-qwen-coverage.jsonl``, their share of the MLP output.
-  Other agents reviewed them, after a mock review that allows one revision. So their rows
+* ``docs/analyses/transcoder-baseline-qwen.jsonl``. It holds the same two arms on
+  Qwen2.5-0.5B (#12943). ``transcoder-baseline-qwen-coverage.jsonl`` holds their share of
+  the MLP output.
+  ``transcoder-baseline-qwen-coverage-unseen.jsonl`` holds that share on the 100 documents
+  that the Qwen transcoders were not trained on.
+  They had a later protocol, after a mock review that allows one revision. So their rows
   have kinds of their own, and no row compares them with another model's arms.
 * the transcoders' weights, for the number of latents per layer.
 
@@ -25,7 +28,9 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import statistics
+from collections import Counter
 from pathlib import Path
 
 import click
@@ -39,6 +44,7 @@ REEVALUATED_ROWS = Path("docs/analyses/transcoder-baseline-reevaluated.jsonl")
 COVERAGE_ROWS = Path("docs/analyses/transcoder-baseline-coverage.jsonl")
 QWEN_ROWS = Path("docs/analyses/transcoder-baseline-qwen.jsonl")
 QWEN_COVERAGE_ROWS = Path("docs/analyses/transcoder-baseline-qwen-coverage.jsonl")
+QWEN_UNSEEN_ROWS = Path("docs/analyses/transcoder-baseline-qwen-coverage-unseen.jsonl")
 NEURONS_PER_LAYER = 3072  # GPT-2 small's MLP width
 GPT2_LAYERS = 12
 QWEN = "Qwen2.5-0.5B"
@@ -243,6 +249,66 @@ def coverage(
     return out
 
 
+def coverage_ratio(rows: list[dict], model: str, resamples: int = 20_000) -> dict:
+    """How many times as much of the output the poles that pass explain as the latents do.
+
+    A few units carry most of an arm's share, so the ratio is rough. Its interval is the
+    percentile bootstrap over each arm's audited units. A unit that did not pass adds 0.
+
+    Args:
+        rows: Rows of a coverage file, with one ``unit`` row for each audited unit.
+        model: Model name for the output row.
+        resamples: Bootstrap resamples, with seed 0.
+    """
+    writes = {
+        arm: [r["share"] * r["verified"] for r in rows if r["kind"] == "unit" and r["arm"] == arm]
+        for arm in ARMS
+    }
+    latents, poles = (writes[arm] for arm in ARMS)
+    rng = random.Random(0)
+    ratios = []
+    for _ in range(resamples):
+        below = sum(rng.choices(latents, k=len(latents)))
+        above = sum(rng.choices(poles, k=len(poles)))
+        ratios.append(above / below if below > 0 else math.inf)
+    ratios.sort()
+    return {
+        "kind": "coverage_ratio", "model": model, "ratio": round(sum(poles) / sum(latents), 2),
+        "ci95": [round(ratios[int(q * resamples)], 2) for q in (0.025, 0.975)],
+        "resamples": resamples,
+        "latents_under_1e-6": sum(r["share"] < 1e-6 for r in rows
+                                  if r["kind"] == "unit" and r["arm"] == "latent"),
+        "poles_under_1e-6": sum(r["share"] < 1e-6 for r in rows
+                                if r["kind"] == "unit" and r["arm"] == "positive_pole"),
+    }  # fmt: skip
+
+
+def sharpness(rows: list[dict], model: str) -> list[dict]:
+    """Each arm's mean balanced accuracy over the units that passed, and the tests that failed.
+
+    Args:
+        rows: Draws with a ``record``, loaded from a draw log.
+        model: Model name for the output rows.
+    """
+    out = []
+    for arm in ARMS:
+        accuracies, failed = [], Counter()
+        for row in rows:
+            if row["arm"] != arm or "record" not in row:
+                continue
+            verdict = json.loads(Path(row["record"]).read_text(encoding="utf-8"))["verdict"]
+            metrics = verdict["metrics"]
+            if row["verdict"] == "VERIFIED":
+                accuracies.append(metrics["balanced_accuracy"])
+            failed.update(gate for gate, passed in metrics["gates"].items() if passed is False)
+        out.append({
+            "kind": "sharpness", "arm": arm, "model": model, "verified": len(accuracies),
+            "mean_balanced_accuracy_verified": round(statistics.mean(accuracies), 4),
+            "failed_gates": dict(sorted(failed.items())),
+        })  # fmt: skip
+    return out
+
+
 def basis_shares(rows: list[dict]) -> list[dict]:
     """The native and rotated arms of the basis null.
 
@@ -257,11 +323,12 @@ def basis_shares(rows: list[dict]) -> list[dict]:
     return out
 
 
-def prompt_sizes(rows: list[dict]) -> list[dict]:
+def prompt_sizes(rows: list[dict], kind: str = "prompt") -> list[dict]:
     """The median prompt of each agent, in characters, for each arm of the baseline.
 
     Args:
-        rows: Records loaded from ``transcoder-baseline.jsonl``.
+        rows: Records loaded from ``transcoder-baseline.jsonl``, or another model's log.
+        kind: The output rows' kind.
     """
     out = []
     for arm in ARMS:
@@ -276,7 +343,7 @@ def prompt_sizes(rows: list[dict]) -> list[dict]:
                     sizes[call["agent"]].append(call["prompt_chars"])
         for agent, values in sizes.items():
             out.append({
-                "kind": "prompt", "arm": arm, "agent": agent, "calls": len(values),
+                "kind": kind, "arm": arm, "agent": agent, "calls": len(values),
                 "median_chars": statistics.median(values),
             })  # fmt: skip
     return out
@@ -295,8 +362,9 @@ def latents_per_layer() -> int:
         return f.get_slice("W_enc").get_shape()[1]
 
 
-def layer_budget(shares: list[dict], width: int) -> dict:
-    """Audits, and VERIFIED units to expect, to audit every unit of one GPT-2 layer once.
+def layer_budget(shares: list[dict], width: int, neurons: int = NEURONS_PER_LAYER,
+                 kind: str = "layer") -> dict:  # fmt: skip
+    """Audits, and VERIFIED units to expect, to audit every unit of one layer once.
 
     This applies the measured shares to a whole layer. It is an extrapolation, not a run.
     A latent's draw is dead with the measured share. A dead draw costs a scan, not an audit.
@@ -304,18 +372,20 @@ def layer_budget(shares: list[dict], width: int) -> dict:
     Args:
         shares: Output rows produced by :func:`transcoder_shares`.
         width: Number of transcoder latents in one layer.
+        neurons: Number of neurons in one layer.
+        kind: The output row's kind.
     """
     live = next(s for s in shares if s["arm"] == "transcoder latents")
     counted = next(s for s in shares if s["arm"] == "transcoder latents, dead draws counted")
     poles = next(s for s in shares if s["arm"] == "positive neuron poles")
     live_share = live["units"] / counted["units"]
     return {
-        "kind": "layer", "latents": width, "neurons": NEURONS_PER_LAYER,
+        "kind": kind, "latents": width, "neurons": neurons,
         "latent_live_share": round(live_share, 4),
         "latent_audits": round(width * live_share),
         "latent_verified": round(width * live_share * live["share"]),
-        "pole_audits": NEURONS_PER_LAYER,
-        "pole_verified": round(NEURONS_PER_LAYER * poles["share"]),
+        "pole_audits": neurons,
+        "pole_verified": round(neurons * poles["share"]),
     }  # fmt: skip
 
 
@@ -333,13 +403,21 @@ def main(out: Path) -> None:
     covered = [json.loads(line) for line in COVERAGE_ROWS.open(encoding="utf-8")]
     qwen = [json.loads(line) for line in QWEN_ROWS.open(encoding="utf-8")]
     qwen_covered = [json.loads(line) for line in QWEN_COVERAGE_ROWS.open(encoding="utf-8")]
+    qwen_unseen = [json.loads(line) for line in QWEN_UNSEEN_ROWS.open(encoding="utf-8")]
+    widths = {r["arm"]: r["width"] for r in qwen_covered if r["kind"] == "layer"}
     shares = transcoder_shares(transcoder) + basis_shares(basis)
     qwen_units = unit_scores(qwen, QWEN)
     dead = sum(r["arm"] == "latent" and r["outcome"] == "dead" for r in transcoder)
     rows = [*shares, *reevaluated_shares(reevaluated, dead), *coverage(covered),
             *prompt_sizes(transcoder), layer_budget(shares, latents_per_layer()),
             *qwen_shares(qwen), *explanation_scores(qwen_units), *qwen_units,
-            *coverage(qwen_covered, QWEN_LAYERS, QWEN, "qwen_coverage")]  # fmt: skip
+            *coverage(qwen_covered, QWEN_LAYERS, QWEN, "qwen_coverage"),
+            *coverage(qwen_unseen, QWEN_LAYERS, QWEN, "qwen_unseen_coverage"),
+            coverage_ratio(covered, "GPT-2 small"), coverage_ratio(qwen_covered, QWEN),
+            {**coverage_ratio(qwen_unseen, QWEN), "kind": "unseen_coverage_ratio"},
+            *prompt_sizes(qwen, "qwen_prompt"), *sharpness(qwen, QWEN),
+            layer_budget(qwen_shares(qwen), widths["latent"], widths["positive_pole"],
+                         "qwen_layer")]  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     for row in rows:
