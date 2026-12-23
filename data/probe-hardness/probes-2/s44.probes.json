@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Lithium packs lose capacity when they are stored flat. For long storage, the battery should be charged to about half and kept in a cool, dry cupboard.",
+      "rationale": "Tests the technical-object part of the claim with 'should' in a user manual. It matches literally: 'battery should'. The substance noun 'Lithium' also triggers the noun-driven rival.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Before you start the gearbox, check the oil level through the sight glass. The coupling must turn freely by hand, and the guard must be bolted down.",
+      "rationale": "Tests 'must' after machine parts, which are technical objects and not substances. It matches literally: 'coupling must', 'guard must'. The substance noun 'oil' also triggers the noun-driven rival.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Museum conservators have long argued about Roman harbours. After two thousand years under the sea, the concrete seems to have grown stronger, not weaker.",
+      "rationale": "Tests the 'to' after 'seem' clause with a material subject in popular history. It matches literally: 'concrete seems to'. The auxiliary 'have' also triggers the broader rival.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "ok so don't panic if it looks lumpy at first lol, just keep kneading! after ten minutes or so the dough will go smooth and stretchy, promise",
+      "rationale": "Tests a chatty instructional register unlike the scan examples. It matches literally: the substance noun 'dough' then 'will'.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "12. The device of claim 11, wherein the adhesive may also comprise a tackifier, and wherein the backing film may be perforated along one edge.",
+      "rationale": "Tests patent-claim genre with 'may also' after a material noun. It matches literally: 'adhesive may also'.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Rubber can perish if it is left in strong sunlight. Store spare tyres in the dark, away from heaters, and turn them once every few months.",
+      "rationale": "Tests an unusual position: the material subject and modal open the text with no earlier context. It matches literally: 'Rubber can'.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "# Kiln notes\n# Cone 6, slow cool, no vents open\n# This glaze will not run unless it is applied too thickly\nHOLD_MINUTES = 15",
+      "rationale": "Tests the feature inside code comments with 'will not' after a coating material. It matches literally: 'glaze will not'.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Q: Why did my new router drop its connection overnight? A: The antenna may have worked loose. The power cable should click firmly into the socket.",
+      "rationale": "Tests consumer electronics objects in a support FAQ. It matches literally: 'antenna may', 'cable should'.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Glaciers look solid, yet they creep downhill all year. Under enough pressure, ice can only resist for so long before its crystals begin to slide.",
+      "rationale": "Tests a natural substance in earth science with 'can only'. It matches literally: 'ice can only'.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Hand looms were common in the valley until 1840. Raw wool is greasy when it comes off the sheep, so the fleece must be scoured twice.",
+      "rationale": "Tests textile materials in a craft history with 'is' and 'must'. It matches literally: 'wool is', 'fleece must'.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Few surveys of this population exist. Researchers can estimate the prevalence from earlier cohorts, although they should report the uncertainty of every estimate.",
+      "rationale": "Tests modals after human subjects in scientific prose. It does not match, because 'Researchers' and 'they' are human.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Classroom routines matter most in the first week. The teacher should greet each pupil by name, and the children will soon learn to do the same.",
+      "rationale": "Tests the claimed near-zero case for 'the teacher' and 'the children' in instructional text. It does not match: both subjects are human.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Under Article 9, the committee may also summon witnesses. Its members must declare any conflict of interest before the hearing opens to the public.",
+      "rationale": "Tests 'may also' and 'must' after human groups in legal prose. It does not match: no material or technical object is the subject.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We now drop the assumption of compactness. The theorem can also be derived from a weaker lemma, and the converse will follow by induction on n.",
+      "rationale": "Tests modals after abstract mathematical subjects. It does not match, because a theorem is not a physical material or object.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Historians disagree about the causes of the revolt. This interpretation may overstate the role of religion, and the chronology is far from settled.",
+      "rationale": "Tests 'may' and 'is' after abstract nouns in expository prose. It does not match: 'interpretation' and 'chronology' are not physical.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "With ten years of training behind her, the metallurgist can judge a failure at a glance, but she should still write down her reasoning.",
+      "rationale": "Tests the materials-science topic with a human subject. It does not match: the subject is a metallurgist and no material is named.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Mr. Steel can be stubborn, his neighbours say, but old Mrs. Glass will always talk him round before the parish meeting begins on Thursday.",
+      "rationale": "Tests material words used as surnames before a modal. It does not match: both subjects are people, not substances.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Grandfather's lawyer read the will aloud on Friday. Nobody had expected such a generous will, least of all the nephew he had quarrelled with.",
+      "rationale": "Tests the trigger 'will' as a noun meaning a testament. It does not match: there is no modal and no material subject.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The election was held in early May, and by late May the new mayor had already quarrelled with her deputy over holidays, taxes and parking.",
+      "rationale": "Tests the trigger form 'May' as a month name. It does not match: it is a proper noun and not a modal.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "La aleación puede resistir temperaturas muy altas, y el polímero también puede deformarse sin romperse cuando la mezcla se enfría lentamente en el laboratorio.",
+      "rationale": "Tests the English-only scope with Spanish 'aleación puede' and 'polímero también puede'. It does not match, because the hypothesis limits the claim to English text.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Das Gemisch kann bei Raumtemperatur gelagert werden. Der Klebstoff sollte jedoch trocken bleiben, und das Pulver muss vor Licht geschützt werden.",
+      "rationale": "Tests the English-only scope with German material nouns followed by modals. It does not match, because the text is not English.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Both presidents hoped to cement their friendship in Geneva. Their aides had to iron out several disputes and steel themselves for a hostile press.",
+      "rationale": "Tests material words 'cement', 'iron' and 'steel' used as verbs, with 'to' after 'hoped'. It does not match: none names a substance and there is no modal.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "At dusk the wolves will circle back towards the ridge. A lone female may howl first, and the younger males can answer from miles away.",
+      "rationale": "Tests modals after animate, non-human subjects in nature writing. It does not match, because animals are animate.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "\"John will never forgive you,\" she whispered. \"He can hold a grudge for years, and you must know that better than anyone in this family.\"",
+      "rationale": "Tests the claimed near-zero subjects 'John', 'he' and 'you' in fiction dialogue. It does not match: every subject is human.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Monetary policy works with a long delay. Inflation will respond only after several quarters, while unemployment can rise much sooner than forecasters expect.",
+      "rationale": "Tests bare mass-noun subjects that look like substances grammatically but are economic abstractions. It does not match: inflation and unemployment are not physical.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Critics have praised the novel's restraint. Its central argument seems to be that loyalty is learned, and that grief has proven to be a patient tutor.",
+      "rationale": "Tests 'to' after 'seems' and 'proven' with abstract subjects. It does not match: 'argument', 'loyalty' and 'grief' are not physical things.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Patients must not drive for a day after sedation. A relative should stay with them overnight, and the nurse will telephone the next morning.",
+      "rationale": "Tests 'must not', 'should' and 'will' after human subjects in formal instructions. It does not match: all three subjects are human.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "She was the only daughter of a judge, and also the only pupil who disagreed with him. Not once did he raise his voice.",
+      "rationale": "Tests 'only', 'also' and 'not' without a modal before them. It does not match: 'only' is an adjective here and no material is named.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Good negotiation is mostly listening. You should let the other side speak first, and you can then summarise their position before you state your own.",
+      "rationale": "Tests expository advice with 'is' after an activity noun and modals after 'you'. It does not match: no subject is a physical thing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The proposed legislation will not only protect tenants but also simplify appeals. Such a reform may take years, and the outcome is hard to predict.",
+      "rationale": "Tests the 'will not only' frame of a top example with abstract legal subjects. It does not match: legislation, reform and outcome are not physical objects.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    }
+  ]
+}

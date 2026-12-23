@@ -136,3 +136,52 @@ def test_sample_report_and_load(tmp_path, monkeypatch):
     assert done.exit_code == 0, done.output
     assert "| `claude-sonnet-5-5` | 1 | 100.0% " in done.output
     assert [json.loads(line)["id"] for line in out.open()] == [sample[0]["id"]]
+
+
+def test_second_sample_keeps_the_records_that_did_not_hold(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(ph, "SAMPLE", work / "sample.jsonl")
+    monkeypatch.setattr(ph, "RESULTS", work / "results")
+    (work / "results").mkdir()
+    ids = ["s0", "s1", "s2"]
+    (work / "sample.jsonl").write_text("".join(json.dumps({"id": i}) + "\n" for i in ids))
+    for i, outcome in [("s0", "VERIFIED"), ("s1", "NEEDS_REVISION")]:  # s2 is not measured
+        (work / "results" / f"{i}.json").write_text(json.dumps({"rereview": {"outcome": outcome}}))
+    assert [r["id"] for r in ph.second_sample()] == ["s1"]
+
+
+def test_second_table_counts_records_that_hold_the_second_time():
+    def row(first, second):
+        return {"first": {"outcome": first, "balanced_accuracy": 0.5},
+                "second": {"outcome": second, "balanced_accuracy": 0.7}}  # fmt: skip
+
+    table = ph.second_table([row("REJECTED", "VERIFIED"), row("REJECTED", "REJECTED"),
+                             row("NEEDS_REVISION", "NEEDS_REVISION")])  # fmt: skip
+    lines = table.splitlines()
+    assert lines[2].startswith("| `NEEDS_REVISION` | 1 | 0.0%")
+    assert lines[3].startswith("| `REJECTED` | 2 | 50.0%")
+    assert lines[4].startswith("| **All** | 3 | 33.3%")
+
+
+def test_second_rows_and_report(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    for name in ("results", "results-2"):
+        (work / name).mkdir(parents=True)
+    monkeypatch.setattr(ph, "SAMPLE", work / "sample.jsonl")
+    monkeypatch.setattr(ph, "RESULTS", work / "results")
+    monkeypatch.setattr(ph, "SECOND_RESULTS", work / "results-2")
+    (work / "sample.jsonl").write_text("".join(json.dumps({"id": i}) + "\n" for i in ("a", "b")))
+    for i in ("a", "b"):
+        first = {"rereview": {"outcome": "REJECTED", "balanced_accuracy": 0.4}}
+        (work / "results" / f"{i}.json").write_text(json.dumps(first))
+    done = {"rereview": {"outcome": "VERIFIED", "balanced_accuracy": 0.9}}
+    (work / "results-2" / "a.json").write_text(json.dumps(done))  # b is not measured yet
+    assert [r["id"] for r in ph.second_rows()] == ["a"]
+    out = tmp_path / "out.jsonl"
+    result = CliRunner().invoke(ph.cli, ["report-second", "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    assert "| **All** | 1 | 100.0%" in result.output and "VERIFIED: 1" in result.output
+    (work / "results-2" / "a.json").unlink()
+    empty = CliRunner().invoke(ph.cli, ["report-second", "--out", str(out)])
+    assert empty.exit_code != 0 and "no record is measured" in empty.output
