@@ -202,7 +202,7 @@ def test_prompt_sizes_give_the_tokens_only_where_a_record_keeps_them(tmp_path):
 
     rows = [draw("latent", "a", prompt_tokens=100, cost_usd=1.0),
             draw("latent", "b", prompt_tokens=300, cost_usd=2.0),
-            draw("positive_pole", "c")]  # fmt: skip
+            draw("positive_pole", "c", prompt_tokens=None, cost_usd=None)]  # fmt: skip
     latent, _, pole, _ = nvl.prompt_sizes(rows, "qwen_prompt")
     assert (latent["kind"], latent["median_chars"]) == ("qwen_prompt", 10)
     assert (latent["median_prompt_tokens"], latent["median_cost_usd"]) == (200, 1.5)
