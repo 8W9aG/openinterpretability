@@ -39,6 +39,7 @@ import figures_lora_units
 import figures_native_clean
 import figures_native_learned
 import figures_nf4_keep
+import figures_plasticity
 import figures_pruning_keep
 import figures_random_change_keep
 import figures_revise_baseline
@@ -150,6 +151,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             **figures_development.build(_rows("neuron-development")),
             "dormant.svg": figures_dormant.figure(
                 _rows("neuron-development", "results.dormant.jsonl")
+            ),
+            "plasticity.svg": figures_plasticity.figure(
+                _rows("neuron-development", "results.plasticity.jsonl")
             ),
             "late.svg": figures_development_late.figure(
                 _rows("neuron-development", "results.late.jsonl")
