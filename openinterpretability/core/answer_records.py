@@ -38,6 +38,13 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from openinterpretability.core.answer_reading_records import (  # noqa: F401  (re-exported)
+    LayerView,
+    RouteReading,
+    RouteSpace,
+    SeparatingPrompt,
+    SeparatingReading,
+)
 from openinterpretability.core.answer_rules import (  # noqa: F401  (re-exported)
     CAUSAL_GATES,
     FALLBACK_CAUSAL_GATES,
@@ -133,6 +140,8 @@ class AnswerProbes(StrictModel):
     prompts: list[Counterfactual] = Field(min_length=10, max_length=30)
     # The reviewer's corrupted prompts (rule 1.1): the route must carry the answer from each.
     corrupted: list[str] = Field(default_factory=list, max_length=3)
+    # Which of them separate the claim's route from a named rival (#15122). Asked, not gated.
+    separating: list[SeparatingPrompt] = Field(default_factory=list, max_length=3)
     reviewer_agent_model: str
 
 
@@ -154,57 +163,6 @@ class AnswerPolicy(StrictModel):
     protocol_version: str = ANSWER_PROTOCOL_VERSION
 
 
-class LayerView(StrictModel):
-    """The last token through the layers: a lens row and a spectrum row per layer (#4917)."""
-
-    lens: list[dict[str, float]] = Field(default_factory=list)
-    spectrum: list[list[list[float]]] = Field(default_factory=list)  # [layer][token][direction]
-    space: list[list[list[float]]] = Field(default_factory=list)  # [layer][token][x, y, z]
-    route_place: list[list[list[float]]] = Field(default_factory=list)  # in the route's axes
-
-
-class RouteSpace(StrictModel):
-    """The 3D space in which an answer's route writes (#4934): its corpus cloud and units.
-
-    The axes are the 3 directions of most variance within the span of the route units'
-    write directions (``embedding_space.route_directions``), at each layer.
-    """
-
-    cloud: list[list[list[float]]]  # [layer][corpus point][x, y, z]
-    arrows: dict[str, list[list[float]]]  # unit → its write direction in 3D at each layer
-
-
-class RouteReading(StrictModel):
-    """The route on one prompt: what each unit does there, for the page's figures (#4917).
-
-    Reported, never gated: the maintainer decided on 2026-11-18 that these don't change a
-    verdict. Each unit is keyed by its label in the claim's route.
-    """
-
-    tokens: list[str]
-    top: str  # the model's top token after the prompt
-    answer_log_prob: float  # the claim's answer, at the prompt's last position
-    route_share: float | None  # the route's cut over the cut from ablating every unit
-    strength: dict[str, list[float]]  # unit → its strength at each token, 0 at the first
-    attribution: dict[str, float]  # unit → its first-order attribution to the answer's logit
-    edges: list[dict[str, Any]] = Field(default_factory=list)  # {source, target, weight}
-    # The answer's log-probability with the original prompt's route values patched in. A
-    # share of the gap would divide by almost 0 where the answer stays the same.
-    patched_log_prob: float | None = None
-    # Through the layers, the embedding first (answer_lens): the logit lens over the shared
-    # candidate tokens, and the residual stream on the shared principal directions.
-    lens: list[dict[str, float]] = Field(default_factory=list)
-    spectrum: list[list[list[float]]] = Field(default_factory=list)  # [layer][token][direction]
-    # Each token in the model's 3D embedding space, at each layer (embedding_space, #4929).
-    space: list[list[list[float]]] = Field(default_factory=list)  # [layer][token][x, y, z]
-    # The same in the route's axes: where the route's units write (#4934).
-    route_place: list[list[list[float]]] = Field(default_factory=list)
-    # The same with units switched off (mean-ablated). Every prompt has the whole route off.
-    # The original prompt also has each route unit off on its own, keyed by its label.
-    route_off: LayerView | None = None
-    unit_off: dict[str, LayerView] = Field(default_factory=dict)
-
-
 class AnswerMeasures(StrictModel):
     """What the review measured, in the answer's log-probability at its position."""
 
@@ -219,6 +177,8 @@ class AnswerMeasures(StrictModel):
     # Rule 1.1: each reviewer corrupted prompt → the route's patching share, and the nulls'.
     reviewer_patching: dict[str, float | None] = Field(default_factory=dict)
     reviewer_null_patching: dict[str, list[float | None]] = Field(default_factory=dict)
+    # Reported, never gated: each separating prompt → where the predicted answers go (#15122).
+    separating: dict[str, SeparatingReading] = Field(default_factory=dict)
     null_seed: int | None = None  # the matched random sets' seed, drawn at review (1.1)
     controls: dict[str, bool]  # proposer prompt → came out as predicted
     probes: dict[str, bool]  # reviewer prompt → came out as predicted

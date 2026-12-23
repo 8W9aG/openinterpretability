@@ -30,6 +30,7 @@ You are the **reviewer** of an answer experiment (`docs/PROTOCOL.md` §4, *Answe
    - Prompts where the answer is likely for a reason other than the route.
    - Don't repeat the proposer's prompts. Keep prompts distinct.
 3. Write 2–3 corrupted prompts (`corrupted`): the claim's prompt with its sources changed, so that the answer should change. Each must have the prompt's token count, so swap a source word for another word of the same form. Don't repeat the proposer's corrupted prompt. Choose ones that test the route, not ones that help it pass (answer rule 1.1).
+4. Make at least one corrupted prompt separate the claim from a rival (skill, item 13). Name the strongest rival route, another way to get the same answer. Change the sources so that the claim and the rival predict different answers. Choose a prompt on which you expect the model to give the claim's answer. List it in `separating` too, with `prompt`, `rival`, `claim_answer`, `rival_answer` and `why`. Each answer is one token, with its leading space, and `claim_answer` is not the original answer.
 
 ## Output
 
