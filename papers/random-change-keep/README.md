@@ -1,8 +1,8 @@
 # Tuning or size? A matched random change for neuron explanations under instruction tuning
 
-When a model is fine-tuned, some explanations of its neurons stop being true, and a keep test counts them. Instruction tuning keeps about four in five of the neuron explanations of Qwen2.5-0.5B that passed an adversarial review, but that share alone cannot say whether the tuning or merely the size of the change breaks the rest. We added to each base model a random Gaussian change with the instruct change's Frobenius norm in every weight matrix, with three seeds for all weights and five for the MLP weights alone. Then we ran each explanation's own test prompts again. On Qwen2.5-0.5B, the instruct change keeps 298 of 361 explanations, and the random changes keep 296 to 301 (paired McNemar $p \geq 0.79$). The two changes flip largely the same poles, which sit near one of the review's thresholds on the base model. On Qwen2.5-1.5B, the instruct change keeps 65 of 75, and the random changes keep 72 or 73 ($p$ = 0.02 to 0.04). There, the random changes barely move the activations, whereas on Qwen2.5-0.5B they move them more than the tuning does. A random change of the same norm is therefore not a change of the same effect. A keep share needs such a matched random change beside it before it is read as an effect of the tuning.
+When a model is fine-tuned, some explanations of its neurons stop being true. Instruction tuning keeps about four in five of the neuron explanations of Qwen2.5-0.5B that passed an adversarial review, but that share cannot say whether the tuning or the size of the change breaks the rest. We added to each base model a random Gaussian change with the instruct change's Frobenius norm in every weight matrix. Then we ran each explanation's own test prompts again. On Qwen2.5-0.5B, the instruct change keeps 298 of 361 explanations, and the random changes keep 296 to 301 (paired McNemar $p \geq 0.79$). The two changes flip largely the same poles, near a review threshold. On Qwen2.5-1.5B, the instruct change keeps 65 of 75, and the random changes keep 72 or 73 ($p$ = 0.02 to 0.04). There, the random changes barely move the activations, so a random change of the same norm is not a change of the same effect. On the MLP weights of Qwen2.5-0.5B, random changes of rank 8 or 64 keep 298 to 309 of 356 explanations, as many as dense ones (299 to 303) and the instruct change (307). A keep share needs such a matched random change beside it before it is read as an effect of the tuning.
 
-**Status:** Preprint. Work left: #6814 (a low-rank random change of the same norm), #6842 (a random change of the same effect on Qwen2.5-1.5B).
+**Status:** Preprint. Work left: #6842 (a random change of the same effect on Qwen2.5-1.5B).
 
 ## Introduction
 
@@ -16,6 +16,7 @@ The paper's contributions are these:
 
 - A matched random null for the keep test under instruction tuning, on two model sizes, with several seeds and Wilson intervals.
 - The same comparison on the MLP weights alone, where a pole's own weights sit.
+- A low-rank random null on the MLP weights of Qwen2.5-0.5B, of rank 8 and 64, of the kind a LoRA adapter makes.
 - An analysis of which poles flip, which shows that instruction tuning and random changes flip largely the same poles, and that those poles were near a gate on the base model.
 - The rows for each pole, condition and seed, so that other analyses can use the same outcomes.
 
@@ -27,7 +28,7 @@ The paper bears on research question 1, *Are native MLP neurons clean?*, and on 
 
 **Random baselines for weight changes.** Ilharco et al. (2023) edit models by adding or subtracting a task vector, the weight change of a fine-tune. As a control, they add a random vector scaled per layer to the task vector's norm. On GPT-2 Large, the random vector leaves the toxic share, the mean toxicity and the perplexity where they were, whereas the negated task vector lowers the toxic share from 4.8% to 0.8%. Our null is the same idea, scaled per weight matrix, and our measure is whether each passing explanation keeps.
 
-**The size of a fine-tune's change.** Biderman et al. (2024) find that full fine-tuning makes weight changes of a much higher rank than usual LoRA ranks, and that LoRA forgets less of the base model's skills. The Qwen2.5 instruct change is of the high-rank kind. Its rank for 90% of its variance is 668 to 701 of 896 in Qwen2.5-0.5B, and the top 5% of neurons hold 6.6% of its energy, against 5.3% after a random rotation ([`docs/analyses/base-instruct.md`](../../docs/analyses/base-instruct.md)). A dense random change is therefore a fair null for its direction. A low-rank random change, of the kind a LoRA adapter makes (Hu et al., 2022), is a different null, and #6814 holds it. Shuttleworth et al. (2025) find that LoRA adds new high-ranking singular vectors to a weight matrix, which they call intruder dimensions, and that full fine-tuning almost never does. A dense Gaussian change spreads its norm over all directions, so we expect it to add none either. That inference is ours, not theirs.
+**The size of a fine-tune's change.** Biderman et al. (2024) find that full fine-tuning makes weight changes of a much higher rank than usual LoRA ranks, and that LoRA forgets less of the base model's skills. The Qwen2.5 instruct change is of the high-rank kind. Its rank for 90% of its variance is 668 to 701 of 896 in Qwen2.5-0.5B, and the top 5% of neurons hold 6.6% of its energy, against 5.3% after a random rotation ([`docs/analyses/base-instruct.md`](../../docs/analyses/base-instruct.md)). A dense random change is therefore a fair null for its direction. A low-rank random change, of the kind a LoRA adapter makes (Hu et al., 2022), is a different null, and we test it too. Shuttleworth et al. (2025) find that LoRA adds new high-ranking singular vectors to a weight matrix, which they call intruder dimensions, and that full fine-tuning almost never does. A dense Gaussian change spreads its norm over all directions, so we expect it to add none either. That inference is ours, not theirs.
 
 **Keep tests in this repo.** The interference report compares a changed model with its base against a random floor of the same size ([`docs/analyses/interference.md`](../../docs/analyses/interference.md)). On Qwen2.5-1.5B, one random draw flipped 3 of 59 passing poles, and the instruct model flipped 9. That report used one seed and one model. Other work here asks what predicts which explanations keep under instruction tuning. Neither the diagonal Fisher of a neuron's weights ([`papers/fisher-keep/`](../fisher-keep/README.md)) nor the size of the instruct change in a pole's own weights predicts it beyond depth ([`docs/analyses/base-instruct.md`](../../docs/analyses/base-instruct.md)). And the passing poles carry little of the change in the instruct model's output ([`papers/instruct-difference/`](../instruct-difference/README.md)). Magnitude pruning of a neuron's own input weights keeps more explanations than random pruning of as many weights ([`papers/pruning-keep/`](../pruning-keep/README.md)). That test removes weights, whereas the present test adds a change to all of them.
 
@@ -46,6 +47,10 @@ $$
 \varepsilon_W = \lVert \Delta_W \rVert_F \, \frac{Z}{\lVert Z \rVert_F}, \qquad Z_{ij} \sim \mathcal{N}(0, 1).
 $$
 
+A fifth change is low rank, and is on the MLP weights of Qwen2.5-0.5B only:
+
+- *Random, MLP only, rank $r$*: on each of the three MLP matrices, $\Lambda_W = U V^\top$, rescaled so that its Frobenius norm is that of $\Delta_W$. Here $U$ has the rows of $W$ and $r$ columns, $V$ has the columns of $W$ and $r$ columns, and each entry of both is $\mathcal{N}(0, 1)$. We use $r = 8$ and $r = 64$, with 3 seeds each.
+
 Each random change has the norm of its instruct change in every matrix, so the two differ only in direction. We draw 3 seeds for the change on all weights and 5 for the change on the MLP weights. The change on all weights is the random floor of the interference report.
 
 **The keep test.** This is the test of the base-instruct analysis. Each pole's test prompts run on the base model and on the changed model. On the changed model, the line is the record's line times the ratio of the pole's maximum after the change to its maximum before. Both maxima come from the same 20,000 tokens of our scan corpus. So "fires" means the same share of the pole's own range on both models. An explanation *reproduces* when it passes both tests on the base model, and it *keeps* when it passes them on the changed model too. The keep share is over the poles that reproduce, and it has a 95% Wilson interval. A pole *flips* when it reproduces and does not keep.
@@ -58,7 +63,7 @@ Each random change has the norm of its instruct change in every matrix, so the t
 
 ## Does a random change of the same size break as many explanations?
 
-On Qwen2.5-0.5B, a random change of the same size breaks as many explanations as instruction tuning. The instruct change keeps 298 of the 361 explanations that reproduce, 82.6% (95% interval 78.3–86.1%). The three random changes of all weights keep 296, 301 and 300 (Figure 1, Table 1). On the same poles, the paired McNemar test finds no difference for any seed ($p$ = 0.79 to 0.90, Table 2 in Appendix B). The MLP weights alone give the same answer. The instruct change on the MLP weights keeps 312 explanations (86.4%), and the five random changes of the MLP weights keep 302 to 309 ($p$ = 0.25 to 0.79).
+On Qwen2.5-0.5B, a random change of the same size breaks as many explanations as instruction tuning. The instruct change keeps 298 of the 361 explanations that reproduce, 82.6% (95% interval 78.3–86.1%). The three random changes of all weights keep 296, 301 and 300 (Figure 1, Table 1). On the same poles, the paired McNemar test finds no difference for any seed ($p$ = 0.79 to 0.90, Table 3 in Appendix B). The MLP weights alone give the same answer. The instruct change on the MLP weights keeps 312 explanations (86.4%), and the five random changes of the MLP weights keep 302 to 309 ($p$ = 0.25 to 0.79).
 
 On Qwen2.5-1.5B, the random changes break far fewer. The instruct change keeps 65 of the 75 explanations that reproduce, 86.7% (77.2–92.6%). The three random changes of all weights keep 73, 73 and 72, from 96.0% to 97.3%. Instruction tuning flips 10 poles, and a random change of its size flips 2 or 3. The paired test gives $p$ = 0.022, 0.022 and 0.039 for the three seeds. On the MLP weights alone, the instruct change keeps 66 and the random changes keep 71 to 75, with $p$ from 0.0039 to 0.13.
 
@@ -95,11 +100,36 @@ Both kinds of change fail the same gates. On Qwen2.5-0.5B, 38 of the instruct ch
 
 On Qwen2.5-1.5B, the flips do not share a cause with the random changes. Instruction tuning flips 10 poles, 6 on sensitivity and 4 on specificity. The three random changes of all weights flip 4 poles in all, and only 2 of the 10 are among them. These flips also sit near a gate: 7 of the 10 lie in the quarter of poles nearest a gate, of 19 there. The random changes flip at most 1 pole in that quarter. So on Qwen2.5-1.5B, instruction tuning moves the fragile poles across a gate, whereas noise of its size does not move them far enough. With so few flips, the overlap of the two sets cannot be tested well.
 
+## Does a low-rank random change break more explanations?
+
+No. A low-rank random change of the MLP weights breaks about as many explanations of Qwen2.5-0.5B as a dense one, and as instruction tuning. A fine-tune's change is often close to low rank, and a LoRA adapter's is low rank by construction (Hu et al., 2022). A dense change spreads its norm over every direction of a matrix. A change of rank 8 puts the same norm into 8 directions, so each of them moves far. We tested both on the same poles in one run, with the instruct change of the MLP weights and 3 seeds of the dense change beside them.
+
+Four of the 362 poles no longer pass the adversarial review in our set of tested explanations, so this run tests 358, and 356 of them reproduce on the base model. On those poles, the instruct change of the MLP weights keeps 307 (86.2%, 95% interval 82.3–89.4%). The three dense random changes keep 299 to 303. The changes of rank 64 keep 302 to 309, and the changes of rank 8 keep 298 to 309 (Figure 3, Table 2). No low-rank change differs from the dense change of its seed (paired McNemar $p$ = 0.23 to 1.0), or from the instruct change ($p$ = 0.29 to 1.0, Table 4 in Appendix B). The low-rank changes also move each pole's activations as much as the dense ones, to a median correlation of 0.970 to 0.975 against 0.973 to 0.974.
+
+![On Qwen2.5-0.5B, a low-rank random change of the MLP weights keeps as many explanations as a dense one and as the instruct change.](media/low-rank.svg)
+
+**Figure 3.** On Qwen2.5-0.5B, a low-rank random change of the instruct change's size breaks as many explanations as a dense one. The share of the 356 passing explanations that still pass their test prompts under each change of the MLP weights, with 95% Wilson intervals. The circle is the instruct change, triangles are dense random changes, and squares are random changes of rank 64 and 8, one for each seed. Each random change has the instruct change's Frobenius norm in every MLP matrix.
+
+**Table 2.** The explanations of Qwen2.5-0.5B that keep under each change of the MLP weights, out of the 356 that reproduce in this run, with the median correlation of each pole's activations with its base activations. A random row gives the range over its 3 seeds.
+
+| Change | Rank | Keep | Share | Median $r$ |
+| --- | --- | --- | --- | --- |
+| instruct | full | 307 | 86.2% | 0.980 |
+| random | full | 299–303 | 84.0–85.1% | 0.973–0.974 |
+| random | 64 | 302–309 | 84.8–86.8% | 0.973–0.975 |
+| random | 8 | 298–309 | 83.7–86.8% | 0.970–0.976 |
+
+The low-rank changes flip the same kind of pole. Of the instruct change's 49 flips, a change of rank 8 shares 21 to 25, where independent flips would share 6.5 to 8.0, and a change of rank 64 shares 19 to 21. Their flips also sit near a gate. In the quarter of poles nearest a gate, a change of rank 8 flips 25 or 26 of 89 poles, and a change of rank 64 flips 18 to 24. In the furthest quarter, each flips 1 to 4.
+
+So on this model, a random change acts on the explanations through its norm, not through its rank. Our reading of why is this, and we did not test it. A neuron reads its input through one row of the gate and up matrices, and writes through one column of the down matrix. With Gaussian $U$ and $V$, the share of a matrix's norm that falls in each row or column is about the same at rank 8 as at full rank. So each neuron's own weights move about as far under either change, and only the directions that move differ.
+
 ## Discussion
 
 The matched random change answers the question differently for the two models, and the activations say why. On Qwen2.5-0.5B, the instruct change is large beside the weights, and a random change of the same norm disturbs the poles at least as much as the tuning does. It then flips as many explanations, and largely the same ones. So the 82.6% keep share of Qwen2.5-0.5B measures how far its explanations sit from a gate under a change of that size. It is not evidence that instruction tuning targets those neurons. On Qwen2.5-1.5B, the instruct change is small beside the weights, and noise of its size leaves the activations almost unchanged. Instruction tuning then flips about seven more explanations than size alone accounts for. So on Qwen2.5-1.5B the tuning's direction matters, and its flips are a real if small effect of the tuning.
 
 This agrees with Ilharco et al. (2023), whose random vector of a task vector's norm leaves GPT-2 Large's behaviour as it was, whereas the task vector itself changes it. Their scale is chosen on held-out data to protect a control score, so that change is small by selection. On CLIP ViT-L/14, the same kind of random vector is not inert: it lowers the mean target accuracy from 64.8 to 60.9, and ImageNet accuracy from 75.5 to 72.9. Meral et al. (2026) report another such case, in which random steering vectors of a learned vector's norm lower an image model's reward. Our Qwen2.5-1.5B pair is that case at the level of single explanations. Our Qwen2.5-0.5B pair shows the same failure of the control for explanations. When a change is large beside the weights, a random change of the same norm is not inert, and it can do as much damage to explanations as the structured change.
+
+The low-rank null gives the same answer on Qwen2.5-0.5B. A random change of rank 8 has each of its singular values far larger than those of a dense change of the same norm. Even so, it breaks no more explanations than the dense change. So a structured change that differs from noise in its rank alone would not be told apart by its keep share. On this model, the keep test separates changes by how far they move each neuron's own weights. Shuttleworth et al. (2025) find that LoRA adds intruder dimensions. Our random changes of rank 8 probably add such directions too, because their singular values are large. We did not measure this, but if they do, those directions flip no more explanations than a dense change.
 
 The result also bears on the low intrinsic dimension of fine-tuning (Aghajanyan et al., 2021, after Li et al., 2018). A fine-tune that needs few directions could still move every weight, and the instruct change of Qwen2.5 is high-rank and spread over almost every neuron ([`docs/analyses/base-instruct.md`](../../docs/analyses/base-instruct.md)). Per unit of norm, it moves the poles' activations more than noise does on Qwen2.5-1.5B, and less than noise does on Qwen2.5-0.5B. We do not know why the two pairs differ. One reading is that a change of a few percent of the weights reaches the poles mostly through its size, whatever its direction, whereas a change of about one percent reaches them only through the directions that the tuning chose.
 
@@ -110,7 +140,7 @@ A null matched on norm is one choice. A null matched on the activation change, o
 ## Limitations
 
 - **Two models of one family.** Both pairs are Qwen2.5, tuned by one recipe. Another family, or a narrow fine-tune, could make a change with more structure at the level of neurons.
-- **Dense Gaussian noise.** The null matches each matrix's norm, not its rank or its spectrum. A low-rank random change, as a LoRA adapter makes (Hu et al., 2022), is a different null, and #6814 holds it.
+- **Gaussian noise.** The nulls match each matrix's norm, and the low-rank nulls also fix its rank, but none matches the instruct change's spectrum. The low-rank nulls ran on the MLP weights of Qwen2.5-0.5B only, with 3 seeds of each rank.
 - **Few seeds.** The random changes have 3 or 5 seeds. Their keep shares agree to within a few poles, so more seeds would narrow the range a little, but would not move it far.
 - **A rescaled line.** The keep test rescales the line by the change in the pole's maximum. So it asks whether the pattern at the top of the pole's range survives, not whether its absolute size does.
 - **Plain text only.** The test prompts run as plain text, not inside the instruct model's chat template, which lowers the instruct keep share in the base-instruct analysis.
@@ -118,7 +148,7 @@ A null matched on norm is one choice. A null matched on the activation change, o
 
 ## Conclusion
 
-Instruction tuning does not break more passing explanations of Qwen2.5-0.5B than a random change of its size: 298 of 361 keep, against 296 to 301, and the two changes largely flip the same poles near a gate. It does break more on Qwen2.5-1.5B: 65 of 75 keep, against 72 to 73 under random changes of its size, which barely move the activations there. A keep share under a change therefore needs a matched random change beside it before it can be read as an effect of that change.
+Instruction tuning does not break more passing explanations of Qwen2.5-0.5B than a random change of its size: 298 of 361 keep, against 296 to 301, and the two changes largely flip the same poles near a gate. It does break more on Qwen2.5-1.5B: 65 of 75 keep, against 72 to 73 under random changes of its size, which barely move the activations there. A random change of rank 8 or 64 of the same norm keeps as many explanations of Qwen2.5-0.5B as a dense one. A keep share under a change therefore needs a matched random change beside it before it can be read as an effect of that change.
 
 ## References
 
@@ -142,7 +172,14 @@ Each run reads every VERIFIED pole of the base model from `wiki/`, with errata a
     uv run python scripts/random_delta_keep.py --base Qwen/Qwen2.5-1.5B --device cuda --out 1.5b.jsonl
     cat 0.5b.jsonl 1.5b.jsonl > papers/random-change-keep/results.jsonl
     uv run python scripts/random_change_stats.py papers/random-change-keep/results.jsonl
+    uv run python scripts/random_delta_keep.py --base Qwen/Qwen2.5-0.5B --device mps \
+        --slugs-from papers/random-change-keep/results.jsonl --condition instruct_mlp \
+        --condition random_mlp --mlp-seeds 3 --condition random_mlp_rank \
+        --out papers/random-change-keep/results-low-rank.jsonl
+    uv run python scripts/random_change_stats.py papers/random-change-keep/results-low-rank.jsonl
     uv run python scripts/paper_figures.py
+
+`results-low-rank.jsonl` holds the run of the low-rank changes (Figure 3, Tables 2 and 4). `--slugs-from` gives it the poles of `results.jsonl`, and it runs its own instruct and dense changes of the MLP weights beside the low-rank ones. A random change of rank $r$ draws $U$ and then $V$ for each matrix from the seeded generator, over the MLP matrices in the order of their names. The run took about 80 minutes on an Apple M-series GPU (MPS), on a busy machine. On the 356 poles that both runs share, its instruct and dense rows give the same outcome as the rows in `results.jsonl` for all but 0 to 2 poles.
 
 `results.jsonl` holds a `base` row for each pole, with its readings on the base model. It holds a `summary` row for each model, condition and seed, with the keep share, its interval, the poles that flip and the norm of the change. It also holds a `pole` row for each pole, condition and seed, with the readings on the changed model, whether the pole keeps, the scale ratio and the correlation. `scripts/random_change_stats.py` prints the paired tests, the overlaps and the flips by margin from these rows. The poles that a run selects depend on the registry on the day it runs.
 
@@ -150,7 +187,7 @@ The script reads each pole's probes in batches, and reads the first-token check 
 
 ### B. Paired tests for each seed
 
-**Table 2.** Each random change against the instruct change on the same weights, over the poles that reproduce. *Only instruct* and *only random* are the poles that flip under one change and not the other, and $p$ is the exact McNemar test. *Both* is the poles that flip under both, *expected* the overlap that independent flips would give, and the last column the one-sided hypergeometric test of the overlap.
+**Table 3.** Each random change against the instruct change on the same weights, over the poles that reproduce. *Only instruct* and *only random* are the poles that flip under one change and not the other, and $p$ is the exact McNemar test. *Both* is the poles that flip under both, *expected* the overlap that independent flips would give, and the last column the one-sided hypergeometric test of the overlap.
 
 | Model | Weights | Seed | Instruct flips | Random flips | Only instruct | Only random | McNemar $p$ | Both | Expected | Overlap $p$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -170,6 +207,23 @@ The script reads each pole's probes in batches, and reads the first-token check 
 | Qwen2.5-1.5B | MLP | 2 | 9 | 1 | 9 | 1 | 0.022 | 0 | 0.12 | 1.0 |
 | Qwen2.5-1.5B | MLP | 3 | 9 | 2 | 7 | 0 | 0.016 | 2 | 0.24 | 0.013 |
 | Qwen2.5-1.5B | MLP | 4 | 9 | 2 | 9 | 2 | 0.065 | 0 | 0.24 | 1.0 |
+
+**Table 4.** Each low-rank random change of Qwen2.5-0.5B's MLP weights against the instruct change of the MLP weights, and against the dense random change of the same seed, over the 356 poles that reproduce in `results-low-rank.jsonl`. The columns are as in Table 3. In this run, the instruct change flips 49 poles, and the dense changes flip 57, 55 and 53 for seeds 0, 1 and 2.
+
+| Rank | Seed | Flips | Against | Only other | Only low rank | McNemar $p$ | Both | Expected | Overlap $p$ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | 0 | 47 | instruct | 26 | 24 | 0.89 | 23 | 6.47 | $1.5 \times 10^{-10}$ |
+| 8 | 1 | 55 | instruct | 28 | 34 | 0.53 | 21 | 7.57 | $4.2 \times 10^{-7}$ |
+| 8 | 2 | 58 | instruct | 24 | 33 | 0.29 | 25 | 7.98 | $5.4 \times 10^{-10}$ |
+| 64 | 0 | 47 | instruct | 30 | 28 | 0.90 | 19 | 6.47 | $6.7 \times 10^{-7}$ |
+| 64 | 1 | 54 | instruct | 28 | 33 | 0.61 | 21 | 7.43 | $2.8 \times 10^{-7}$ |
+| 64 | 2 | 48 | instruct | 30 | 29 | 1.0 | 19 | 6.61 | $1.0 \times 10^{-6}$ |
+| 8 | 0 | 47 | dense | 33 | 23 | 0.23 | 24 | 7.53 | $9.0 \times 10^{-10}$ |
+| 8 | 1 | 55 | dense | 33 | 33 | 1.0 | 22 | 8.5 | $8.8 \times 10^{-7}$ |
+| 8 | 2 | 58 | dense | 26 | 31 | 0.60 | 27 | 8.63 | $7.5 \times 10^{-11}$ |
+| 64 | 0 | 47 | dense | 33 | 23 | 0.23 | 24 | 7.53 | $9.0 \times 10^{-10}$ |
+| 64 | 1 | 54 | dense | 26 | 25 | 1.0 | 29 | 8.34 | $2.2 \times 10^{-13}$ |
+| 64 | 2 | 48 | dense | 31 | 26 | 0.60 | 22 | 7.15 | $1.7 \times 10^{-8}$ |
 
 ### C. Who did the work
 

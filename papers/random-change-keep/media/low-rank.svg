@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 393" width="760" height="393" role="img">
+<title>One panel with four rows: the instruct change of the MLP weights, and random changes of the same norm in each MLP matrix, dense, of rank 64 and of rank 8. Of 356 explanations, 307 keep under the instruct change, 299 to 303 under dense random changes, 302 to 309 under rank 64 and 298 to 309 under rank 8.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="393" rx="10"/>
+<text x="20.0" y="30.0" class="title">On Qwen2.5-0.5B, a low-rank random change of the instruct</text>
+<text x="20.0" y="53.0" class="title">change&#x27;s size breaks as many explanations as a dense one</text>
+<text x="20.0" y="73.0" class="sub">Each mark is the share of passing explanations that still pass their tests, with a</text>
+<text x="20.0" y="91.0" class="sub">95% interval. Each change is to the MLP weights, with the instruct change&#x27;s norm.</text>
+<path class="grid" d="M190.0 145.0L190.0 295.0"/>
+<text x="190.0" y="310.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M325.0 145.0L325.0 295.0"/>
+<text x="325.0" y="310.0" class="small" text-anchor="middle">0.7</text>
+<path class="grid" d="M460.0 145.0L460.0 295.0"/>
+<text x="460.0" y="310.0" class="small" text-anchor="middle">0.8</text>
+<path class="grid" d="M595.0 145.0L595.0 295.0"/>
+<text x="595.0" y="310.0" class="small" text-anchor="middle">0.9</text>
+<path class="grid" d="M730.0 145.0L730.0 295.0"/>
+<text x="730.0" y="310.0" class="small" text-anchor="middle">1.0</text>
+<text x="190.0" y="137.0" class="head">Qwen2.5-0.5B, MLP weights</text>
+<text x="460.0" y="326.0" class="small" text-anchor="middle">share of explanations that keep</text>
+<text x="176.0" y="167.8" class="small" text-anchor="end">instruct</text>
+<path class="range sc1 soft" d="M490.6 163.8L587.3 163.8"/>
+<circle class="fc1 ring" cx="544.2" cy="163.8" r="3.6"/>
+<text x="176.0" y="205.2" class="small" text-anchor="end">random, dense</text>
+<path class="range sc2 soft" d="M457.6 195.2L560.3 195.2"/>
+<path class="fc2 ring" d="M513.9 190.9L518.2 198.7L509.5 198.7Z"/>
+<path class="range sc2 soft" d="M465.8 201.2L567.1 201.2"/>
+<path class="fc2 ring" d="M521.4 196.9L525.7 204.7L517.1 204.7Z"/>
+<path class="range sc2 soft" d="M474.0 207.2L573.8 207.2"/>
+<path class="fc2 ring" d="M529.0 202.9L533.3 210.7L524.7 210.7Z"/>
+<text x="176.0" y="242.8" class="small" text-anchor="end">random, rank 64</text>
+<path class="range sc3 soft" d="M499.0 232.8L593.9 232.8"/>
+<rect class="fc3 ring" x="548.2" y="229.2" width="7.2" height="7.2" rx="1.5"/>
+<path class="range sc3 soft" d="M469.9 238.8L570.4 238.8"/>
+<rect class="fc3 ring" x="521.6" y="235.2" width="7.2" height="7.2" rx="1.5"/>
+<path class="range sc3 soft" d="M494.8 244.8L590.7 244.8"/>
+<rect class="fc3 ring" x="544.4" y="241.2" width="7.2" height="7.2" rx="1.5"/>
+<text x="176.0" y="280.2" class="small" text-anchor="end">random, rank 8</text>
+<path class="range sc3 soft" d="M499.0 270.2L593.9 270.2"/>
+<rect class="fc3 ring" x="548.2" y="266.6" width="7.2" height="7.2" rx="1.5"/>
+<path class="range sc3 soft" d="M465.8 276.2L567.1 276.2"/>
+<rect class="fc3 ring" x="517.8" y="272.6" width="7.2" height="7.2" rx="1.5"/>
+<path class="range sc3 soft" d="M453.5 282.2L556.9 282.2"/>
+<rect class="fc3 ring" x="506.5" y="278.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="fc1" cx="25.0" cy="341.0" r="5"/>
+<text x="35.0" y="345.0">instruct change</text>
+<path class="fc2" d="M151.0 335.0L157.0 345.8L145.0 345.8Z"/>
+<text x="161.0" y="345.0">dense random change</text>
+<rect class="fc3" x="297.6" y="336.0" width="10.0" height="10.0" rx="1.5"/>
+<text x="312.6" y="345.0">low-rank random change</text>
+</svg>
