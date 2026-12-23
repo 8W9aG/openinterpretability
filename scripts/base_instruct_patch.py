@@ -523,6 +523,26 @@ def groups(layers: list[int], size: int = LAYER_GROUP) -> list[list[int]]:
     return [layers[i : i + size] for i in range(0, len(layers), size)]
 
 
+def finished(rows: list[dict]) -> tuple[set[int], bool]:
+    """The layers that the rows of an earlier, stopped run already cover (#6606).
+
+    Args:
+        rows: The rows that the run wrote.
+
+    Returns:
+        The layers with rows, and whether the base model alone has a row.
+
+    Examples:
+        >>> rows = [{"table": "setup"}, {"table": "kl", "layer": 3}]
+        >>> finished(rows + [{"table": "kl", "layer": None}])
+        ({3}, True)
+        >>> finished([])
+        (set(), False)
+    """
+    kl = [r for r in rows if r.get("table") == "kl"]
+    return {r["layer"] for r in kl if r["layer"] is not None}, any(r["layer"] is None for r in kl)
+
+
 def conversation_views(tokenizer, ids: torch.Tensor, positions: str) -> dict:
     """What a conversation patches and reads, for the ``positions`` mode.
 
@@ -591,17 +611,25 @@ def main(
     convs = [conversation(instruct, user) for user in load_prompts(conversations)]
     views = [conversation_views(instruct.tokenizer, ids, positions) for ids, _ in convs]
     lengths = [ids.shape[1] for ids, _ in convs]
-    rows = [{"table": "setup", "base": base_name, "instruct": instruct_name,
+    setup = {"table": "setup", "base": base_name, "instruct": instruct_name,
              "positions": positions, "conversations": len(convs),
-             "poles": {str(k): len(v) for k, v in poles.items()}, "draws": DRAWS}]  # fmt: skip
+             "poles": {str(k): len(v) for k, v in poles.items()}, "draws": DRAWS}  # fmt: skip
+    rows = [setup]
+    if out.exists():  # a stopped run: go on after the layers that it finished
+        before = [json.loads(line) for line in out.read_text().splitlines()]
+        if before and before[0] == setup:
+            rows = before
+    done, has_none = finished(rows)
     targets = []
-    for first, group in enumerate(groups(sorted(poles))):
+    for group in groups(sorted(poles)):
+        if group[0] in done:
+            continue
         here = {k: poles[k] for k in group}
-        if first:
+        if instruct is None:
             instruct = _load(instruct_name, device)
         reads = [instruct_pass(instruct, ids, group) for ids, _ in convs]
         targets = targets or [logits for logits, _ in reads]
-        del instruct
+        instruct = None
         base = _load(base_name, device)
         base_acts = [instruct_pass(base, ids, group)[1] for ids, _ in convs]
         found: list[list] = []
@@ -610,8 +638,9 @@ def main(
             kept = {k: v[: ids.shape[1]] for k, v in other.items()}
             conv = {"ids": ids, "start": start, "target": targets[i], "inst": reads[i][1],
                     "other": kept} | views[i]  # fmt: skip
-            found.append(into_base(base, conv, here, reference=not first))
-            click.echo(f"group {first + 1}, into base: conversation {i + 1}", err=True)
+            found.append(into_base(base, conv, here, reference=not has_none))
+            click.echo(f"group {group[0]}, into base: conversation {i + 1}", err=True)
+        has_none = True
         del base
         instruct = _load(instruct_name, device)
         for i, (ids, start) in enumerate(convs):
@@ -620,11 +649,11 @@ def main(
             conv = {"ids": ids, "start": start, "target": targets[i], "inst": reads[i][1],
                     "other": kept, "base_acts": base_acts[i]} | views[i]  # fmt: skip
             found[i] += into_instruct(instruct, conv, here)
-            click.echo(f"group {first + 1}, into instruct: conversation {i + 1}", err=True)
+            click.echo(f"group {group[0]}, into instruct: conversation {i + 1}", err=True)
         rows += [r | {"table": "kl", "conversation": i} for i, part in enumerate(found)
                  for r in part]  # fmt: skip
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("".join(json.dumps(r) + "\n" for r in rows))  # a stop loses one group
     click.echo(f"wrote {len(rows)} rows → {out}")
 
 

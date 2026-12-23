@@ -225,3 +225,9 @@ def test_rows_split_into_passes_that_fit_the_logits_budget(monkeypatch):
     monkeypatch.setattr(bip, "LOGITS_BYTES", 4 * 3 * 4 * 2)  # two rows a pass
     found = bip.batched_kl(SimpleNamespace(run_with_interventions=run), conv, [None] * 5)
     assert calls == [2, 2, 1] and len(found) == 5
+
+
+def test_finished_lists_the_layers_a_stopped_run_wrote():
+    rows = [{"table": "setup"}, {"table": "kl", "layer": 2}, {"table": "kl", "layer": None}]
+    assert bip.finished(rows) == ({2}, True)
+    assert bip.finished(rows[:2]) == ({2}, False)
