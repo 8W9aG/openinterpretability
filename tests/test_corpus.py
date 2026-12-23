@@ -857,6 +857,8 @@ def test_build_from_hub_pins_the_chat_templates_model(tmp_path, monkeypatch):
         "org/chat", out, files="data/*.parquet", text_column="messages", chat_template="org/m"
     )
     assert asked == [("org/m", None)]
+    rebuild(source, out)
+    assert asked[-1] == ("org/m", "m1")
     assert (source.chat_template, source.chat_template_revision) == ("org/m", "m1")
     assert json.loads(out.read_text())["text"] == "<user>hi</user>"
     assert "org/m's chat template" in str(source)
@@ -1025,3 +1027,37 @@ def test_missing_revisions_stop_after_eligible_attempts(dataset, revision, tmp_p
     if dataset == "allenai/c4" and revision == "lost":
         expected.append("refs/convert/parquet")
     assert calls == expected
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_hub_sampler_preserves_reader_and_metadata(first, monkeypatch):
+    from openinterpretability import corpus
+
+    def info(dataset, revision=None):
+        assert dataset == "org/data"
+        return SimpleNamespace(sha="pin", card_data=None)
+
+    monkeypatch.setattr("huggingface_hub.HfApi", lambda: SimpleNamespace(dataset_info=info))
+    monkeypatch.setattr(
+        "huggingface_hub.HfFileSystem", lambda: SimpleNamespace(glob=lambda path: [path])
+    )
+    monkeypatch.setattr(corpus, "first_documents", lambda *a, **kw: ["first"])
+    monkeypatch.setattr(corpus, "sample_documents", lambda *a, **kw: ["sample"])
+    options = dict(
+        files="*.parquet",
+        text_column="body",
+        revision="pin",
+        documents=1,
+        seed=4,
+        max_chars=20,
+        docs_per_row_group=2,
+        layout="wikitext",
+        first=first,
+    )
+    texts, labels, source = corpus._sample_hub("org/data", **options)
+    assert texts == (["first"] if first else ["sample"])
+    assert labels is None
+    assert source["lang_detector"] is None and source["code_detector"] is None
+    assert (source["text_column"], source["layout"], source["first"]) == ("body", "wikitext", first)
+    with pytest.raises(ValueError, match="lang_pattern or detect_lang"):
+        corpus._sample_hub("org/data", **options, lang_pattern="(en)", detect_lang=True)
