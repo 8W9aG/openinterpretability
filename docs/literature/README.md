@@ -115,6 +115,7 @@ Status marks how the work relates to this repo:
 
 | Page | Status | Why |
 | --- | --- | --- |
+| [Cale experiments on a Qwen4 reasoning core](cale-reasoning-core.md) (Shonu, 2026) | not applicable | Native channels gave the lowest output error at layer 15. This comparison does not test explanations of individual units. |
 | [Circuit overlap on the Penguins task](penguins-overlap.md) (Palamarchuk et al., 2026) | not applicable | Weighted recall tracks changes in penguin count better than changes in query type. The study compares tasks within one model. |
 | [Reconstruct What Matters](clearcut.md) (Hesse et al., 2026) | not applicable | Training for a specific output improves task accuracy even when full reconstruction suffers. Our GPT-2 comparison uses a fixed dictionary. |
 | [Adversarial Ablation as a Metric for Mechanistic Interpretability](adversarial-ablation.md) (asher, 2026) | planned | In two-layer weight-sparse models, circuits pruned under mean or zero ablation can be shortcuts, and pruning finds circuits for fake tasks too. Adversarial ablation of the unused nodes removes both failures. Prompt coverage here keeps a pruned set under mean ablation, so #14927 would test it under an adversary, with a fake-target null. |
