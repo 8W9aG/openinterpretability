@@ -15,7 +15,7 @@ The rows are in `reviewer-false-positives.jsonl`, written by `scripts/reviewer_f
 
 **Without the proposer's gates.** As in the null calibration, each rate is also given with every gate but `counterfactual_reproduction` and `lookahead_consistent`. The proposer measures those two before it submits. The rate without them is the one that applies to an honest proposer with a wrong hypothesis.
 
-**No leave-one-out.** The issue also asks what the registry loses when one reviewer is left out: the false hypotheses that only that reviewer's probes catch. That needs probes from several reviewers on the same false hypothesis. No stored data has them. The probe sets of the reviewer crossover and of the fresh-probe swaps were written to `exchange/`, which isn't kept. The maintainer chose to measure only what the stored data allows (issue #3200, option 1).
+**No leave-one-out.** The issue also asks what the registry loses when one reviewer is left out: the false hypotheses that only that reviewer's probes catch. That needs probes from several reviewers on the same false hypothesis. No stored data has them. The probe sets of the reviewer crossover and of the fresh-probe swaps were written to `exchange/`, which isn't kept. The maintainer chose to measure only what the stored data allows (issue #3200, option 1). New reviews give it in `reviewer-leave-one-out.md` (issue #8698).
 
 ## Results
 
@@ -64,7 +64,7 @@ The intervals are 95% Wilson intervals. The "failed" columns count the swaps tha
 
 - **On these nulls, the reviewer barely changes the false-positive rate.** The reviewers' rates differ by about a point on shuffled labels, and the difference follows their share of VERIFIED probe sets. On swapped units, every reviewer is at 0% with all gates and 1–2% without the proposer's.
 - **So the reviewer's effect on verdicts (`reviewer-crossover.md`) is likely in the partly right hypotheses, not in the plainly false ones.** A random swap or a random relabelling is easy to reject. The reviewers may differ on a hypothesis that is partly right about its unit. That is the test the issue's option 3 proposes: a swap to the most-correlated neuron of the layer, with several reviewers writing probes on each.
-- **The leave-one-out still needs new reviews.** A follow-up issue holds it.
+- **The leave-one-out is in `reviewer-leave-one-out.md`.** Three reviewers wrote probes for 40 swaps to the most-correlated neuron. Any one of them catches 93–95%, and the union catches all 40.
 
 ## Caveats
 
