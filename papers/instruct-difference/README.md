@@ -1,6 +1,6 @@
 # Which MLP neurons carry the base-to-instruct difference?
 
-Instruction tuning changes what a language model writes. We asked how much of that change runs through the neurons whose explanations passed our adversarial review. In Qwen2.5-0.5B and its instruct model, we patched each layer's passing poles from one model into the other on 128 chat conversations. Then we measured how close the output came to the instruct model's. Wholly at its base activation, one layer raises the KL from the instruct model by a median 0.0193 nats per response token, against 0.181 for the whole base model. Inside that one layer, the passing poles close a median 0.2% of the gap, and 1.2% at most, at layer 21. As many random poles close 0.14%. So the passing poles carry about their share by number, and not the change. Their instruct activations are nonetheless specific to the prompt. The same poles' activations from another conversation make the output worse at 18 of 24 layers. The explained neurons look like parts that instruction tuning keeps, not the parts that it changes.
+Instruction tuning changes what a language model writes. We asked how much of that change runs through the neurons whose explanations passed our adversarial review. In Qwen2.5-0.5B and its instruct model, we patched each layer's passing poles from one model into the other on 128 chat conversations. Then we measured how close the output came to the instruct model's. Wholly at its base activation, one layer raises the KL from the instruct model by a median 0.0193 nats per response token, against 0.181 for the whole base model. Inside that one layer, the passing poles close a median 0.2% of the gap, and 1.2% at most, at layer 21. As many random poles close 0.14%. So the passing poles carry about their share by number, and not the change. Their instruct activations are nonetheless specific to the prompt. The same poles' activations from another conversation make the output worse at 22 of 24 layers. The explained neurons look like parts that instruction tuning keeps, not the parts that it changes.
 
 **Status:** Preprint. Work left: #6606 (the same test on Qwen2.5-1.5B, and on the chat template's tokens alone)
 
@@ -86,40 +86,66 @@ A single layer at its base activation is a small part of the whole difference. T
 
 The passing poles close a median of 0.20% of their layer's gap, and random poles of the same number close 0.14%. A layer has $2 \times 4864 = 9728$ poles, and its passing poles are 10 to 25 of them, about 0.1% to 0.3%. So both close about their share by number. The passing poles' interval lies wholly above the random poles' interval at layers 0, 1, 2, 11, 21, 22 and 23, and wholly below it at layers 3, 9 and 13. The largest share is 1.17% at layer 21.
 
-The other-prompt control closes a negative share at 18 of 24 layers. Giving the passing poles another conversation's instruct activations makes the output further from the instruct model than leaving them at their base activation. So the poles' activations are specific to the prompt, in both models, and the base activation is close to the instruct one.
+The other-prompt control closes a negative share at 22 of 24 layers. Giving the passing poles another conversation's instruct activations makes the output further from the instruct model than leaving them at their base activation. So the poles' activations are specific to the prompt, in both models, and the base activation is close to the instruct one.
 
 ### Into the base model
 
 | Layer | Passing poles | Random poles | Other prompt | Whole layer |
 | ---: | --- | ---: | ---: | ---: |
-| 0 | +0.16 (+0.11 to +0.21) | +0.04 | -0.04 | +9.46 (+6.96 to +11.60) |
-| 1 | +0.01 (-0.02 to +0.05) | -0.02 | -0.05 | +10.33 (+7.38 to +13.38) |
-| 2 | -0.07 (-0.12 to -0.02) | -0.05 | -0.10 | +8.57 (+6.54 to +11.01) |
-| 3 | -0.01 (-0.12 to +0.08) | -0.05 | -0.12 | +4.14 (+2.54 to +5.97) |
-| 4 | +0.05 (-0.05 to +0.16) | +0.03 | -0.26 | +5.41 (+3.34 to +7.47) |
-| 5 | +0.01 (-0.09 to +0.11) | +0.19 | -0.36 | -3.47 (-5.15 to -1.77) |
-| 6 | +0.28 (+0.11 to +0.44) | +0.00 | +0.14 | +5.10 (+2.17 to +8.10) |
-| 7 | -0.06 (-0.12 to +0.00) | +0.06 | -0.40 | +0.12 (-1.99 to +2.05) |
-| 8 | +0.02 (-0.08 to +0.11) | -0.03 | -0.13 | -1.57 (-3.58 to +0.28) |
-| 9 | -0.14 (-0.31 to -0.02) | -0.05 | -0.16 | +0.66 (-2.38 to +3.78) |
-| 10 | -0.06 (-0.14 to +0.01) | +0.03 | -0.13 | -3.69 (-5.70 to -1.77) |
-| 11 | +0.07 (+0.00 to +0.13) | +0.11 | -0.07 | +0.05 (-2.14 to +2.85) |
-| 12 | +0.21 (+0.13 to +0.29) | +0.06 | +0.00 | -3.18 (-5.08 to -1.23) |
-| 13 | +0.12 (+0.02 to +0.22) | +0.04 | -0.07 | +6.84 (+5.33 to +8.48) |
-| 14 | -0.05 (-0.12 to +0.01) | +0.01 | +0.12 | -0.42 (-2.99 to +2.51) |
-| 15 | +0.09 (+0.01 to +0.16) | -0.06 | -0.03 | +11.01 (+7.93 to +13.79) |
-| 16 | +0.00 (-0.04 to +0.04) | +0.01 | -0.19 | +9.60 (+8.02 to +11.10) |
-| 17 | +0.04 (+0.01 to +0.06) | +0.00 | -0.07 | +8.45 (+7.20 to +9.56) |
-| 18 | +0.00 (-0.02 to +0.02) | +0.01 | -0.07 | +6.92 (+5.86 to +7.94) |
-| 19 | +0.02 (-0.01 to +0.05) | +0.05 | -0.08 | +13.05 (+11.33 to +15.09) |
-| 20 | -0.10 (-0.17 to -0.03) | +0.03 | -0.16 | +12.51 (+10.39 to +14.75) |
-| 21 | +0.05 (+0.01 to +0.11) | +0.01 | -0.32 | +1.77 (+0.88 to +2.82) |
-| 22 | +0.02 (+0.00 to +0.04) | +0.01 | -0.13 | +3.43 (+2.08 to +4.63) |
-| 23 | -0.01 (-0.07 to +0.03) | -0.11 | -0.14 | -33.89 (-45.18 to -23.93) |
+| 0 | +0.16 (+0.11 to +0.21) | +0.04 | -0.04 | +16.41 (+12.75 to +19.63) |
+| 1 | +0.01 (-0.02 to +0.05) | -0.02 | -0.05 | +15.45 (+11.55 to +19.55) |
+| 2 | -0.07 (-0.12 to -0.02) | -0.05 | -0.10 | +9.81 (+7.76 to +12.01) |
+| 3 | -0.01 (-0.12 to +0.08) | -0.05 | -0.12 | +9.93 (+6.74 to +12.95) |
+| 4 | +0.05 (-0.05 to +0.16) | +0.03 | -0.26 | +11.63 (+9.16 to +13.75) |
+| 5 | +0.01 (-0.09 to +0.11) | +0.19 | -0.36 | -13.06 (-16.10 to -9.85) |
+| 6 | +0.28 (+0.11 to +0.44) | +0.00 | +0.14 | +2.14 (-0.38 to +4.83) |
+| 7 | -0.06 (-0.12 to +0.00) | +0.06 | -0.40 | +3.69 (+0.31 to +7.39) |
+| 8 | +0.02 (-0.08 to +0.11) | -0.03 | -0.13 | -10.05 (-14.13 to -6.73) |
+| 9 | -0.14 (-0.31 to -0.02) | -0.05 | -0.16 | +0.76 (-3.01 to +4.03) |
+| 10 | -0.06 (-0.14 to +0.01) | +0.03 | -0.13 | -10.64 (-16.36 to -5.47) |
+| 11 | +0.07 (+0.00 to +0.13) | +0.11 | -0.07 | -2.36 (-5.48 to +0.91) |
+| 12 | +0.21 (+0.13 to +0.29) | +0.06 | +0.00 | -3.04 (-6.36 to -0.10) |
+| 13 | +0.12 (+0.02 to +0.22) | +0.04 | -0.07 | +11.11 (+8.54 to +13.65) |
+| 14 | -0.05 (-0.12 to +0.01) | +0.01 | +0.12 | +0.79 (-1.04 to +2.70) |
+| 15 | +0.09 (+0.01 to +0.16) | -0.06 | -0.03 | +18.36 (+15.53 to +20.82) |
+| 16 | +0.00 (-0.04 to +0.04) | +0.01 | -0.19 | +18.04 (+15.79 to +20.31) |
+| 17 | +0.04 (+0.01 to +0.06) | +0.00 | -0.07 | +13.34 (+11.65 to +14.91) |
+| 18 | +0.00 (-0.02 to +0.02) | +0.01 | -0.07 | +12.92 (+11.24 to +14.69) |
+| 19 | +0.02 (-0.01 to +0.05) | +0.05 | -0.08 | +23.42 (+19.30 to +28.01) |
+| 20 | -0.10 (-0.17 to -0.03) | +0.03 | -0.16 | +23.06 (+19.14 to +27.15) |
+| 21 | +0.05 (+0.01 to +0.11) | +0.01 | -0.32 | +5.12 (+3.39 to +6.99) |
+| 22 | +0.02 (+0.00 to +0.04) | +0.01 | -0.13 | +5.09 (+3.72 to +6.35) |
+| 23 | -0.01 (-0.07 to +0.03) | -0.11 | -0.14 | -65.96 (-83.36 to -50.88) |
+{
+ "into_instruct": {
+  "median_verified": 0.001981404781741636,
+  "median_random": 0.0014007862103763036,
+  "median_other": -0.009862831717792009,
+  "layers": 24,
+  "other_below_zero": 22,
+  "above_random": 7,
+  "below_random": 4,
+  "max_verified": 0.01167169585179273,
+  "max_layer": 21
+ },
+ "into_base": {
+  "median_verified": 0.00015639733626249264,
+  "median_random": 0.00010405884778100783,
+  "median_other": -0.0010689498689742116,
+  "median_all": 0.0746516651336519,
+  "layers": 24,
+  "other_below_zero": 21,
+  "above_random": 6,
+  "below_random": 4,
+  "max_verified": 0.0027793191071006085,
+  "max_layer": 6
+ },
+ "median_base_kl": 0.019276003797131125
+}
 
 **Table 2.** Into the base model, by layer: the share of the base model's KL that each condition removes, in percent, with 95% intervals for the passing poles and the whole layer.
 
-With the base model downstream, the passing poles remove a median of 0.02% of the KL, and random poles 0.01%. Even the whole layer removes at most 13.1%, at layer 19. At four layers it makes the KL larger, and at layer 23 by 33.9%. The base model's later layers were not tuned to use the instruct model's activations, so this design measures less cleanly than the first one.
+With the base model downstream, the passing poles remove a median of 0.02% of the KL, and random poles 0.01%. Even the whole layer removes at most 23.4%, at layer 19, and a median 7.5%. At six layers it makes the KL larger, and at layer 23 by 66.0%. The base model's later layers were not tuned to use the instruct model's activations, so this design measures less cleanly than the first one.
 
 ## Discussion
 
