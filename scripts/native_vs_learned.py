@@ -51,7 +51,7 @@ QWEN = "Qwen2.5-0.5B"
 QWEN_LAYERS = 24
 ARMS = ("latent", "positive_pole")
 AGENTS = ("proposer", "reviewer")
-SPENT = ("prompt_tokens", "cost_usd")  # an agent's whole session, where a record keeps it
+SPENT = {"prompt_tokens", "cost_usd"}  # an agent's whole session, where a record keeps it
 TESTS = ("detection", "fuzzing")  # the two explanation scores
 
 
@@ -337,7 +337,9 @@ def prompt_sizes(rows: list[dict], kind: str = "prompt") -> list[dict]:
     out = []
     for arm in ARMS:
         sizes: dict[str, list[int]] = {a: [] for a in AGENTS}
-        spent: dict[str, dict[str, list[float]]] = {a: {k: [] for k in SPENT} for a in AGENTS}
+        spent: dict[str, dict[str, list[float]]] = {
+            a: {k: [] for k in sorted(SPENT)} for a in AGENTS
+        }
         for row in rows:
             if row["arm"] != arm or "record" not in row:
                 continue
@@ -346,9 +348,8 @@ def prompt_sizes(rows: list[dict], kind: str = "prompt") -> list[dict]:
             for call in costs.get("llm_calls", []):
                 if call["agent"] in sizes and call.get("prompt_chars"):
                     sizes[call["agent"]].append(call["prompt_chars"])
-                    for key in SPENT:
-                        if call.get(key) is not None:
-                            spent[call["agent"]][key].append(call[key])
+                    for key in SPENT & call.keys():
+                        spent[call["agent"]][key].append(call[key])
         for agent, values in sizes.items():
             out.append({
                 "kind": kind, "arm": arm, "agent": agent, "calls": len(values),
