@@ -45,6 +45,7 @@ QWEN = "Qwen2.5-0.5B"
 QWEN_LAYERS = 24
 ARMS = ("latent", "positive_pole")
 AGENTS = ("proposer", "reviewer")
+TESTS = ("detection", "fuzzing")  # the two explanation scores
 
 
 def wilson(k: int, n: int) -> list[float]:
@@ -154,36 +155,53 @@ def qwen_shares(rows: list[dict]) -> list[dict]:
     ]
 
 
-def explanation_scores(rows: list[dict], model: str) -> list[dict]:
-    """How well each arm's explanations pick out the windows where their units fire.
+def unit_scores(rows: list[dict], model: str) -> list[dict]:
+    """Each audited unit's active held-out windows, and what its explanation scored on them.
 
     A unit with no active held-out window has nothing to detect. The judge can then score
-    1.0 by marking nothing, so such a unit counts in ``units`` but not in the medians.
+    1.0 by marking nothing, so such a unit gets no score. The same holds for fuzzing.
 
     Args:
         rows: Draws with a ``record``, loaded from a draw log.
         model: Model name for the output rows.
     """
     out = []
-    for arm in ARMS:
-        scores = []
-        for row in rows:
-            if row["arm"] == arm and "record" in row:
-                record = json.loads(Path(row["record"]).read_text(encoding="utf-8"))
-                # Only the verdict: the submission's evidence is another, larger download.
-                verdict = evidence.resolve({"verdict": record["verdict"]})["verdict"]
-                scores.append(verdict["explanation_scores"])
+    for row in rows:
+        if "record" not in row:
+            continue
+        record = json.loads(Path(row["record"]).read_text(encoding="utf-8"))
+        # Only the verdict: the submission's evidence is another, larger download.
+        verdict = evidence.resolve({"verdict": record["verdict"]})["verdict"]
+        scores = verdict["explanation_scores"]
         line = {
-            "kind": "explanation_scores", "arm": arm, "model": model, "units": len(scores),
+            "kind": "unit_score", "arm": row["arm"], "model": model, "unit": row["unit"],
+            "verdict": row["verdict"], "active_windows": scores["active_windows"],
+        }  # fmt: skip
+        for test in TESTS:
+            part = scores[test]
+            scored = part and part["true_positive_rate"] is not None
+            line[test] = part["balanced_accuracy"] if scored else None
+        out.append(line)
+    return out
+
+
+def explanation_scores(units: list[dict]) -> list[dict]:
+    """How well each arm's explanations pick out the windows where their units fire.
+
+    Args:
+        units: The output rows of :func:`unit_scores`.
+    """
+    out = []
+    for arm in ARMS:
+        scores = [u for u in units if u["arm"] == arm]
+        line = {
+            "kind": "explanation_scores", "arm": arm, "model": scores[0]["model"],
+            "units": len(scores),
             "silent_units": sum(s["active_windows"] == 0 for s in scores),
             "median_active_windows": statistics.median(s["active_windows"] for s in scores),
         }  # fmt: skip
-        for test in ("detection", "fuzzing"):
-            values = [
-                s[test]["balanced_accuracy"]
-                for s in scores
-                if s[test] and s[test]["true_positive_rate"] is not None
-            ]
+        for test in TESTS:
+            values = [s[test] for s in scores if s[test] is not None]
             line[f"{test}_units"] = len(values)
             line[f"{test}_median"] = round(statistics.median(values), 4) if values else None
             line[f"{test}_at_chance"] = sum(v <= 0.5 for v in values)
@@ -316,10 +334,11 @@ def main(out: Path) -> None:
     qwen = [json.loads(line) for line in QWEN_ROWS.open(encoding="utf-8")]
     qwen_covered = [json.loads(line) for line in QWEN_COVERAGE_ROWS.open(encoding="utf-8")]
     shares = transcoder_shares(transcoder) + basis_shares(basis)
+    qwen_units = unit_scores(qwen, QWEN)
     dead = sum(r["arm"] == "latent" and r["outcome"] == "dead" for r in transcoder)
     rows = [*shares, *reevaluated_shares(reevaluated, dead), *coverage(covered),
             *prompt_sizes(transcoder), layer_budget(shares, latents_per_layer()),
-            *qwen_shares(qwen), *explanation_scores(qwen, QWEN),
+            *qwen_shares(qwen), *explanation_scores(qwen_units), *qwen_units,
             *coverage(qwen_covered, QWEN_LAYERS, QWEN, "qwen_coverage")]  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")

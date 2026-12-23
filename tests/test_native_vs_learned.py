@@ -61,7 +61,7 @@ def scored(tmp_path):
     def write(arm, name, scores):
         path = tmp_path / f"{name}.json"
         path.write_text(json.dumps({"verdict": {"explanation_scores": scores}}))
-        return _draw(arm, "VERIFIED", record=str(path))
+        return _draw(arm, "VERIFIED", unit=name, record=str(path))
 
     return write
 
@@ -74,7 +74,7 @@ def test_a_unit_that_never_fires_does_not_raise_the_median_score(scored):
         scored("positive_pole", "d", _score(502, 0.54, 0.58)),
         _draw("latent"),
     ]
-    latent, pole = nvl.explanation_scores(rows, "Qwen2.5-0.5B")
+    latent, pole = nvl.explanation_scores(nvl.unit_scores(rows, "Qwen2.5-0.5B"))
     assert (latent["arm"], latent["units"], latent["silent_units"]) == ("latent", 3, 1)
     assert latent["median_active_windows"] == 24
     assert (latent["detection_units"], latent["detection_median"]) == (2, 0.6)
@@ -82,6 +82,16 @@ def test_a_unit_that_never_fires_does_not_raise_the_median_score(scored):
     assert (latent["detection_at_chance"], latent["fuzzing_at_chance"]) == (1, 1)
     assert (pole["arm"], pole["units"], pole["detection_median"]) == ("positive_pole", 1, 0.54)
     assert pole["model"] == "Qwen2.5-0.5B" and pole["detection_at_chance"] == 0
+
+
+def test_a_unit_that_never_fires_gets_no_score_and_a_dead_draw_gets_no_row(scored):
+    rows = [scored("latent", "a", _score(0, None, None)), _draw("latent"),
+            scored("positive_pole", "b", _score(9, 0.7, None))]  # fmt: skip
+    silent, fired = nvl.unit_scores(rows, "Qwen2.5-0.5B")
+    assert (silent["unit"], silent["active_windows"]) == ("a", 0)
+    assert silent["detection"] is None and silent["fuzzing"] is None
+    assert (fired["unit"], fired["verdict"], fired["model"]) == ("b", "VERIFIED", "Qwen2.5-0.5B")
+    assert (fired["kind"], fired["detection"], fired["fuzzing"]) == ("unit_score", 0.7, None)
 
 
 def test_scores_that_a_record_keeps_as_a_reference_are_loaded(scored, tmp_path, monkeypatch):
@@ -95,7 +105,7 @@ def test_scores_that_a_record_keeps_as_a_reference_are_loaded(scored, tmp_path, 
         assert evidence.is_ref(slim["verdict"]["explanation_scores"])
         path.write_text(json.dumps(slim))
         rows.append(row)
-    latent, _ = nvl.explanation_scores(rows, "Qwen2.5-0.5B")
+    latent, _ = nvl.explanation_scores(nvl.unit_scores(rows, "Qwen2.5-0.5B"))
     assert (latent["median_active_windows"], latent["fuzzing_median"]) == (38, 0.7)
 
 
@@ -104,7 +114,7 @@ def test_an_arm_where_no_unit_fires_has_no_median(scored):
         scored("latent", "a", _score(0, None, None)),
         scored("positive_pole", "b", _score(0, None, None)),
     ]
-    latent, _ = nvl.explanation_scores(rows, "Qwen2.5-0.5B")
+    latent, _ = nvl.explanation_scores(nvl.unit_scores(rows, "Qwen2.5-0.5B"))
     assert latent["detection_units"] == 0 and latent["detection_median"] is None
 
 
