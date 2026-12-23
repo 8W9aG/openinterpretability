@@ -37,6 +37,7 @@ import figures_gradient_routing
 import figures_granger
 import figures_instruct_difference
 import figures_key_genericity
+import figures_knowledge_split
 import figures_lora_units
 import figures_native_clean
 import figures_native_learned
@@ -176,7 +177,8 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         | figures_explanation_cost.build(_rows("explanation-guided-fixes"))
         | figures_fix_robustness.build(_rows("explanation-guided-fixes"))
         | figures_route_behaviour.build(_rows("explanation-guided-fixes"))
-        | figures_route_proxies.build(_rows("explanation-guided-fixes")),
+        | figures_route_proxies.build(_rows("explanation-guided-fixes"))
+        | figures_knowledge_split.build(_rows("explanation-guided-fixes")),
         "below-the-line": figures_below_line.build(_rows("below-the-line")),
         "fisher-keep": figures_fisher_keep.build(
             _rows("fisher-keep"),

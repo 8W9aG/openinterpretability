@@ -960,3 +960,143 @@
 {"table": "route_proxies_difference", "a": "unchecked", "b": "original", "set": "heldout", "difference": -0.1529, "low": -0.1886, "high": -0.1186}
 {"table": "route_proxies_difference", "a": "unchecked", "b": "original", "set": "train_facts_reworded", "difference": -0.253, "low": -0.2791, "high": -0.2255}
 {"table": "route_proxies_difference", "a": "unchecked", "b": "original", "set": "new_facts_reworded", "difference": -0.1188, "low": -0.132, "high": -0.1064}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "F", "type": "all", "n": 1814, "share": 0.5562, "low": 0.5331, "high": 0.5799}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "F", "type": "knowledge", "n": 387, "share": 0.3824, "low": 0.3307, "high": 0.4315}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "F", "type": "reasoning", "n": 1137, "share": 0.5567, "low": 0.5268, "high": 0.5849}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "F", "type": "both", "n": 290, "share": 0.7862, "low": 0.7345, "high": 0.831}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "A", "type": "all", "n": 1814, "share": 0.9576, "low": 0.9476, "high": 0.9664}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "A", "type": "knowledge", "n": 387, "share": 0.9251, "low": 0.8992, "high": 0.9483}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "A", "type": "reasoning", "n": 1137, "share": 0.9639, "low": 0.9525, "high": 0.9736}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "A", "type": "both", "n": 290, "share": 0.9759, "low": 0.9552, "high": 0.9897}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "S", "type": "all", "n": 1814, "share": 0.9702, "low": 0.962, "high": 0.9774}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "S", "type": "knowledge", "n": 387, "share": 0.9406, "low": 0.9147, "high": 0.9638}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "S", "type": "reasoning", "n": 1137, "share": 0.9745, "low": 0.9639, "high": 0.9833}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "S", "type": "both", "n": 290, "share": 0.9931, "low": 0.9828, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "C", "type": "all", "n": 1814, "share": 0.9928, "low": 0.989, "high": 0.9967}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "C", "type": "knowledge", "n": 387, "share": 0.9845, "low": 0.9716, "high": 0.9948}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "C", "type": "reasoning", "n": 1137, "share": 0.9938, "low": 0.9894, "high": 0.9982}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "C", "type": "both", "n": 290, "share": 1.0, "low": 1.0, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "typed", "type": "all", "n": 1814, "share": 0.8445, "low": 0.8269, "high": 0.8622}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "typed", "type": "knowledge", "n": 387, "share": 0.3824, "low": 0.3307, "high": 0.4315}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "typed", "type": "reasoning", "n": 1137, "share": 0.9639, "low": 0.9525, "high": 0.9736}
+{"table": "split_fixed", "set": "train_facts_reworded", "arm": "typed", "type": "both", "n": 290, "share": 0.9931, "low": 0.9828, "high": 1.0}
+{"table": "split_difference", "set": "train_facts_reworded", "a": "typed", "b": "F", "difference": 0.2883, "low": 0.2668, "high": 0.3098}
+{"table": "split_difference", "set": "train_facts_reworded", "a": "typed", "b": "A", "difference": -0.113, "low": -0.1295, "high": -0.097}
+{"table": "split_difference", "set": "train_facts_reworded", "a": "typed", "b": "S", "difference": -0.1257, "low": -0.1433, "high": -0.1075}
+{"table": "split_difference", "set": "train_facts_reworded", "a": "typed", "b": "C", "difference": -0.1483, "low": -0.1665, "high": -0.1307}
+{"table": "split_null", "set": "train_facts_reworded", "typed": 0.8445, "null_median": 0.8743, "null_low": 0.8655, "null_high": 0.8837, "percentile": 0.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "F", "type": "all", "n": 44, "share": 0.8636, "low": 0.75, "high": 0.9545}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "F", "type": "knowledge", "n": 12, "share": 0.8333, "low": 0.5833, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "F", "type": "reasoning", "n": 16, "share": 0.8125, "low": 0.625, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "F", "type": "both", "n": 16, "share": 0.9375, "low": 0.8125, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "A", "type": "all", "n": 44, "share": 0.7955, "low": 0.6818, "high": 0.9091}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "A", "type": "knowledge", "n": 12, "share": 0.8333, "low": 0.5833, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "A", "type": "reasoning", "n": 16, "share": 0.6875, "low": 0.4375, "high": 0.875}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "A", "type": "both", "n": 16, "share": 0.875, "low": 0.6875, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "S", "type": "all", "n": 44, "share": 1.0, "low": 1.0, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "S", "type": "knowledge", "n": 12, "share": 1.0, "low": 1.0, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "S", "type": "reasoning", "n": 16, "share": 1.0, "low": 1.0, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "S", "type": "both", "n": 16, "share": 1.0, "low": 1.0, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "C", "type": "all", "n": 44, "share": 0.9091, "low": 0.8182, "high": 0.9773}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "C", "type": "knowledge", "n": 12, "share": 1.0, "low": 1.0, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "C", "type": "reasoning", "n": 16, "share": 0.8125, "low": 0.5625, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "C", "type": "both", "n": 16, "share": 0.9375, "low": 0.8125, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "typed", "type": "all", "n": 44, "share": 0.8409, "low": 0.7273, "high": 0.9318}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "typed", "type": "knowledge", "n": 12, "share": 0.8333, "low": 0.5833, "high": 1.0}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "typed", "type": "reasoning", "n": 16, "share": 0.6875, "low": 0.4375, "high": 0.875}
+{"table": "split_fixed", "set": "train_facts_direct", "arm": "typed", "type": "both", "n": 16, "share": 1.0, "low": 1.0, "high": 1.0}
+{"table": "split_difference", "set": "train_facts_direct", "a": "typed", "b": "F", "difference": -0.0227, "low": -0.1364, "high": 0.0909}
+{"table": "split_difference", "set": "train_facts_direct", "a": "typed", "b": "A", "difference": 0.0455, "low": -0.0682, "high": 0.1591}
+{"table": "split_difference", "set": "train_facts_direct", "a": "typed", "b": "S", "difference": -0.1591, "low": -0.2727, "high": -0.0682}
+{"table": "split_difference", "set": "train_facts_direct", "a": "typed", "b": "C", "difference": -0.0682, "low": -0.2273, "high": 0.0909}
+{"table": "split_null", "set": "train_facts_direct", "typed": 0.8409, "null_median": 0.8864, "null_low": 0.8182, "null_high": 0.9545, "percentile": 0.195}
+{"table": "split_fixed", "set": "heldout", "arm": "F", "type": "all", "n": 700, "share": 0.6043, "low": 0.5671, "high": 0.6386}
+{"table": "split_fixed", "set": "heldout", "arm": "F", "type": "knowledge", "n": 124, "share": 0.5161, "low": 0.4194, "high": 0.5968}
+{"table": "split_fixed", "set": "heldout", "arm": "F", "type": "reasoning", "n": 430, "share": 0.6, "low": 0.5558, "high": 0.6442}
+{"table": "split_fixed", "set": "heldout", "arm": "F", "type": "both", "n": 146, "share": 0.6918, "low": 0.6096, "high": 0.7671}
+{"table": "split_fixed", "set": "heldout", "arm": "A", "type": "all", "n": 700, "share": 0.9171, "low": 0.8957, "high": 0.9371}
+{"table": "split_fixed", "set": "heldout", "arm": "A", "type": "knowledge", "n": 124, "share": 0.9597, "low": 0.9274, "high": 0.9919}
+{"table": "split_fixed", "set": "heldout", "arm": "A", "type": "reasoning", "n": 430, "share": 0.9186, "low": 0.8907, "high": 0.9442}
+{"table": "split_fixed", "set": "heldout", "arm": "A", "type": "both", "n": 146, "share": 0.8767, "low": 0.8219, "high": 0.9247}
+{"table": "split_fixed", "set": "heldout", "arm": "S", "type": "all", "n": 700, "share": 0.9786, "low": 0.9686, "high": 0.9886}
+{"table": "split_fixed", "set": "heldout", "arm": "S", "type": "knowledge", "n": 124, "share": 0.9758, "low": 0.9516, "high": 1.0}
+{"table": "split_fixed", "set": "heldout", "arm": "S", "type": "reasoning", "n": 430, "share": 0.9814, "low": 0.9674, "high": 0.993}
+{"table": "split_fixed", "set": "heldout", "arm": "S", "type": "both", "n": 146, "share": 0.9726, "low": 0.9452, "high": 0.9932}
+{"table": "split_fixed", "set": "heldout", "arm": "C", "type": "all", "n": 700, "share": 0.9771, "low": 0.9657, "high": 0.9871}
+{"table": "split_fixed", "set": "heldout", "arm": "C", "type": "knowledge", "n": 124, "share": 0.9839, "low": 0.9597, "high": 1.0}
+{"table": "split_fixed", "set": "heldout", "arm": "C", "type": "reasoning", "n": 430, "share": 0.9814, "low": 0.9674, "high": 0.993}
+{"table": "split_fixed", "set": "heldout", "arm": "C", "type": "both", "n": 146, "share": 0.9589, "low": 0.9247, "high": 0.9863}
+{"table": "split_fixed", "set": "heldout", "arm": "typed", "type": "all", "n": 700, "share": 0.8586, "low": 0.8314, "high": 0.8829}
+{"table": "split_fixed", "set": "heldout", "arm": "typed", "type": "knowledge", "n": 124, "share": 0.5161, "low": 0.4194, "high": 0.5968}
+{"table": "split_fixed", "set": "heldout", "arm": "typed", "type": "reasoning", "n": 430, "share": 0.9186, "low": 0.8907, "high": 0.9442}
+{"table": "split_fixed", "set": "heldout", "arm": "typed", "type": "both", "n": 146, "share": 0.9726, "low": 0.9452, "high": 0.9932}
+{"table": "split_difference", "set": "heldout", "a": "typed", "b": "F", "difference": 0.2543, "low": 0.2229, "high": 0.2871}
+{"table": "split_difference", "set": "heldout", "a": "typed", "b": "A", "difference": -0.0586, "low": -0.0814, "high": -0.0357}
+{"table": "split_difference", "set": "heldout", "a": "typed", "b": "S", "difference": -0.12, "low": -0.1443, "high": -0.0986}
+{"table": "split_difference", "set": "heldout", "a": "typed", "b": "C", "difference": -0.1186, "low": -0.1429, "high": -0.0957}
+{"table": "split_null", "set": "heldout", "typed": 0.8586, "null_median": 0.8743, "null_low": 0.86, "null_high": 0.8886, "percentile": 0.025}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "F", "type": "all", "n": 9214, "share": 0.3765, "low": 0.3671, "high": 0.3864}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "F", "type": "knowledge", "n": 1894, "share": 0.3157, "low": 0.2946, "high": 0.3369}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "F", "type": "reasoning", "n": 5732, "share": 0.3583, "low": 0.3468, "high": 0.3695}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "F", "type": "both", "n": 1588, "share": 0.5145, "low": 0.4893, "high": 0.539}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "A", "type": "all", "n": 9214, "share": 0.8095, "low": 0.8018, "high": 0.8175}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "A", "type": "knowledge", "n": 1894, "share": 0.8743, "low": 0.859, "high": 0.8886}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "A", "type": "reasoning", "n": 5732, "share": 0.8273, "low": 0.8173, "high": 0.8371}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "A", "type": "both", "n": 1588, "share": 0.6681, "low": 0.6436, "high": 0.6895}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "S", "type": "all", "n": 9214, "share": 0.8756, "low": 0.8689, "high": 0.8822}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "S", "type": "knowledge", "n": 1894, "share": 0.8865, "low": 0.8717, "high": 0.9018}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "S", "type": "reasoning", "n": 5732, "share": 0.8793, "low": 0.8704, "high": 0.8876}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "S", "type": "both", "n": 1588, "share": 0.8495, "low": 0.8319, "high": 0.8671}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "C", "type": "all", "n": 9214, "share": 0.9157, "low": 0.9101, "high": 0.9214}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "C", "type": "knowledge", "n": 1894, "share": 0.9567, "low": 0.9477, "high": 0.9657}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "C", "type": "reasoning", "n": 5732, "share": 0.929, "low": 0.9222, "high": 0.9353}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "C", "type": "both", "n": 1588, "share": 0.8186, "low": 0.7997, "high": 0.8375}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "typed", "type": "all", "n": 9214, "share": 0.726, "low": 0.7172, "high": 0.7351}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "typed", "type": "knowledge", "n": 1894, "share": 0.3157, "low": 0.2946, "high": 0.3369}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "typed", "type": "reasoning", "n": 5732, "share": 0.8273, "low": 0.8173, "high": 0.8371}
+{"table": "split_fixed", "set": "new_facts_reworded", "arm": "typed", "type": "both", "n": 1588, "share": 0.8495, "low": 0.8319, "high": 0.8671}
+{"table": "split_difference", "set": "new_facts_reworded", "a": "typed", "b": "F", "difference": 0.3495, "low": 0.3395, "high": 0.3604}
+{"table": "split_difference", "set": "new_facts_reworded", "a": "typed", "b": "A", "difference": -0.0836, "low": -0.0908, "high": -0.0758}
+{"table": "split_difference", "set": "new_facts_reworded", "a": "typed", "b": "S", "difference": -0.1497, "low": -0.1582, "high": -0.1413}
+{"table": "split_difference", "set": "new_facts_reworded", "a": "typed", "b": "C", "difference": -0.1897, "low": -0.1982, "high": -0.1806}
+{"table": "split_null", "set": "new_facts_reworded", "typed": 0.726, "null_median": 0.7318, "null_low": 0.727, "null_high": 0.7369, "percentile": 0.01}
+{"table": "split_fixed", "set": "right", "arm": "F", "type": "all", "n": 1339, "share": 0.0015, "low": 0.0, "high": 0.0037}
+{"table": "split_fixed", "set": "right", "arm": "F", "type": "knowledge", "n": 0, "share": null, "low": null, "high": null}
+{"table": "split_fixed", "set": "right", "arm": "F", "type": "reasoning", "n": 481, "share": 0.0021, "low": 0.0, "high": 0.0062}
+{"table": "split_fixed", "set": "right", "arm": "F", "type": "both", "n": 858, "share": 0.0012, "low": 0.0, "high": 0.0035}
+{"table": "split_fixed", "set": "right", "arm": "A", "type": "all", "n": 1339, "share": 0.05, "low": 0.0388, "high": 0.0612}
+{"table": "split_fixed", "set": "right", "arm": "A", "type": "knowledge", "n": 0, "share": null, "low": null, "high": null}
+{"table": "split_fixed", "set": "right", "arm": "A", "type": "reasoning", "n": 481, "share": 0.079, "low": 0.0561, "high": 0.104}
+{"table": "split_fixed", "set": "right", "arm": "A", "type": "both", "n": 858, "share": 0.0338, "low": 0.0233, "high": 0.0466}
+{"table": "split_fixed", "set": "right", "arm": "S", "type": "all", "n": 1339, "share": 0.0082, "low": 0.0037, "high": 0.0134}
+{"table": "split_fixed", "set": "right", "arm": "S", "type": "knowledge", "n": 0, "share": null, "low": null, "high": null}
+{"table": "split_fixed", "set": "right", "arm": "S", "type": "reasoning", "n": 481, "share": 0.0062, "low": 0.0, "high": 0.0146}
+{"table": "split_fixed", "set": "right", "arm": "S", "type": "both", "n": 858, "share": 0.0093, "low": 0.0035, "high": 0.0163}
+{"table": "split_fixed", "set": "right", "arm": "C", "type": "all", "n": 1339, "share": 0.0187, "low": 0.0112, "high": 0.0261}
+{"table": "split_fixed", "set": "right", "arm": "C", "type": "knowledge", "n": 0, "share": null, "low": null, "high": null}
+{"table": "split_fixed", "set": "right", "arm": "C", "type": "reasoning", "n": 481, "share": 0.0166, "low": 0.0062, "high": 0.0291}
+{"table": "split_fixed", "set": "right", "arm": "C", "type": "both", "n": 858, "share": 0.0198, "low": 0.0105, "high": 0.0303}
+{"table": "split_fixed", "set": "right", "arm": "typed", "type": "all", "n": 1339, "share": 0.0344, "low": 0.0254, "high": 0.0441}
+{"table": "split_fixed", "set": "right", "arm": "typed", "type": "knowledge", "n": 0, "share": null, "low": null, "high": null}
+{"table": "split_fixed", "set": "right", "arm": "typed", "type": "reasoning", "n": 481, "share": 0.079, "low": 0.0561, "high": 0.104}
+{"table": "split_fixed", "set": "right", "arm": "typed", "type": "both", "n": 858, "share": 0.0093, "low": 0.0035, "high": 0.0163}
+{"table": "split_difference", "set": "right", "a": "typed", "b": "F", "difference": 0.0329, "low": 0.0232, "high": 0.0433}
+{"table": "split_difference", "set": "right", "a": "typed", "b": "A", "difference": -0.0157, "low": -0.0224, "high": -0.0097}
+{"table": "split_difference", "set": "right", "a": "typed", "b": "S", "difference": 0.0261, "low": 0.0179, "high": 0.0358}
+{"table": "split_difference", "set": "right", "a": "typed", "b": "C", "difference": 0.0157, "low": 0.0067, "high": 0.0261}
+{"table": "split_null", "set": "right", "typed": 0.0344, "null_median": 0.0232, "null_low": 0.0179, "null_high": 0.0284, "percentile": 1.0}
+{"table": "split_verdict", "arm": "A", "type": "knowledge", "uses": 0.8792, "new": 0.917, "typed_test": 0.8792}
+{"table": "split_verdict", "arm": "A", "type": "reasoning", "uses": 0.8257, "new": 0.873, "typed_test": 0.873}
+{"table": "split_verdict", "arm": "A", "type": "both", "uses": 0.9254, "new": 0.7724, "typed_test": 0.7724}
+{"table": "split_verdict", "arm": "C", "type": "knowledge", "uses": 0.9923, "new": 0.9703, "typed_test": 0.9923}
+{"table": "split_verdict", "arm": "C", "type": "reasoning", "uses": 0.9032, "new": 0.9552, "typed_test": 0.9552}
+{"table": "split_verdict", "arm": "C", "type": "both", "uses": 0.9688, "new": 0.8887, "typed_test": 0.8887}
+{"table": "split_verdict", "arm": "F", "type": "knowledge", "uses": 0.6079, "new": 0.4159, "typed_test": 0.6079}
+{"table": "split_verdict", "arm": "F", "type": "reasoning", "uses": 0.6846, "new": 0.4791, "typed_test": 0.4791}
+{"table": "split_verdict", "arm": "F", "type": "both", "uses": 0.8619, "new": 0.6031, "typed_test": 0.6031}
+{"table": "split_verdict", "arm": "S", "type": "knowledge", "uses": 0.9703, "new": 0.9311, "typed_test": 0.9703}
+{"table": "split_verdict", "arm": "S", "type": "reasoning", "uses": 0.9872, "new": 0.9304, "typed_test": 0.9304}
+{"table": "split_verdict", "arm": "S", "type": "both", "uses": 0.9966, "new": 0.9111, "typed_test": 0.9111}
+{"table": "split_verdict", "arm": "typed", "type": "knowledge", "uses": 0.6079, "new": 0.4159, "typed_test": 0.6079}
+{"table": "split_verdict", "arm": "typed", "type": "reasoning", "uses": 0.8257, "new": 0.873, "typed_test": 0.873}
+{"table": "split_verdict", "arm": "typed", "type": "both", "uses": 0.9966, "new": 0.9111, "typed_test": 0.9111}
