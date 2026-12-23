@@ -1060,7 +1060,7 @@ def test_planner_effects_weighted_pole_and_effect_draw(tmp_path, monkeypatch):
 
 
 def test_explain_land_branch_pr_body_and_land_record(tmp_path, monkeypatch):
-    from openinterpretability import cli_loop, experiment_loop
+    from openinterpretability import experiment_loop
     from openinterpretability import explain_land as el
 
     class _FakeDT:
@@ -1116,14 +1116,18 @@ def test_explain_land_branch_pr_body_and_land_record(tmp_path, monkeypatch):
     rec.random_coverage = 0.25
     assert "against 25.0% for random units of the same count." in el.pr_body(rec)
 
-    # land_record: verify exact chdir, reset, git/gh commands, written JSON, check, say, land.
-    wt = tmp_path / "wt"
-    wt.mkdir()
+    # land_record: verify git/gh commands, written JSON, check, say, land (#4518).
+    from openinterpretability import git_fetch
+
+    wt = tmp_path
     monkeypatch.chdir(tmp_path)
     calls = []
-    monkeypatch.setattr(cli_loop, "loop_worktree", lambda: ("ok", wt))
-    monkeypatch.setattr(experiment_loop, "reset", lambda: calls.append(("reset",)))
-    monkeypatch.setattr(experiment_loop, "sh", lambda cmd: calls.append(("sh", cmd)))
+    monkeypatch.setattr(git_fetch, "fetch_main_or_raise", lambda *a: calls.append(("fetch",)))
+    monkeypatch.setattr(
+        experiment_loop,
+        "sh",
+        lambda cmd: calls.append(("sh", cmd)) or ("main" if "--abbrev-ref" in cmd else ""),
+    )
     monkeypatch.setattr(
         experiment_loop, "openinterpretability", lambda args: calls.append(("oi", args))
     )
@@ -1142,8 +1146,10 @@ def test_explain_land_branch_pr_body_and_land_record(tmp_path, monkeypatch):
     title = "Explanation: org/m · pid1"
     expected_path = str(el.DEFAULT_WIKI_DIR / "exp" / "r.json")
     expected_one = [
-        ("reset",),
-        ("sh", ["git", "switch", "--quiet", "-c", branch]),
+        ("sh", ["git", "status", "--porcelain", "--untracked-files=no"]),
+        ("sh", ["git", "rev-parse", "--abbrev-ref", "HEAD"]),
+        ("fetch",),
+        ("sh", ["git", "switch", "--quiet", "-c", branch, "origin/main"]),
         ("oi", ["check", "--base-ref", "origin/main"]),
         ("sh", ["git", "add", expected_path]),
         ("sh", ["git", "commit", "--quiet", "-m", title]),
@@ -1151,6 +1157,7 @@ def test_explain_land_branch_pr_body_and_land_record(tmp_path, monkeypatch):
         ("sh", ["gh", "pr", "create", "--title", title, "--body", el.pr_body(rec)]),
         ("say", "explanation PR: https://pr/99"),
         ("land", "https://pr/99"),
+        ("sh", ["git", "switch", "--quiet", "main"]),
     ]
     assert calls == expected_one * 2
 
