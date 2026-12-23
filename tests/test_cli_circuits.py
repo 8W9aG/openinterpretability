@@ -166,3 +166,29 @@ def test_review_archives_the_decided_record(tmp_path, tiny_runner):
     assert result.output == f"{record.verdict.status} ({gates}) → {path}\n"
     assert tiny_runner == [("Qwen/Qwen2.5-0.5B", "cpu", "float32", "abc")]
     assert json.loads(path.read_text())["hypothesis"]["circuit_id"] == "C1"
+
+
+def _check_args(tmp_path, pair):
+    task = tmp_path / "task.json"
+    task.write_text(cr.CircuitTask(name="t", description="d", pairs=[pair]).model_dump_json())
+    return ["circuits", "check-task", "--model", "Qwen/Qwen2.5-0.5B", "--task", str(task),
+            "--device", "cpu"]  # fmt: skip
+
+
+def test_check_task_says_how_many_pairs_are_ok(tmp_path, monkeypatch):
+    from tests.test_circuit_review import _Stub
+
+    monkeypatch.setattr(cli_module, "_load_runner", lambda *a: _Stub("ef"))
+    pair = cr.PromptPair(clean="abc", corrupted="abd", good="e", bad="f")
+    result = CliRunner().invoke(cli, _check_args(tmp_path, pair))
+    assert result.exit_code == 0 and result.output == "1 pairs ok\n"
+
+
+def test_check_task_exits_1_and_lists_the_faults(tmp_path, monkeypatch):
+    from tests.test_circuit_review import _Stub
+
+    monkeypatch.setattr(cli_module, "_load_runner", lambda *a: _Stub("gf"))
+    pair = cr.PromptPair(clean="abc", corrupted="abd", good="e", bad="f")
+    result = CliRunner().invoke(cli, _check_args(tmp_path, pair))
+    assert result.exit_code == 1
+    assert "pair 1: the model predicts 'g' after the clean prompt, not 'e'" in result.output

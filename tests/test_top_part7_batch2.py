@@ -658,7 +658,9 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
     assert cir_steps[0].note == (
         "Write ex/k/task.json, a CircuitTask (core/circuit_records.py): the behaviour the "
         "members carry, read from their records, and clean and corrupted prompt pairs of "
-        "equal token length. A stale circuit's history is above: its members changed since."
+        "equal token length. A stale circuit's history is above: its members changed since. "
+        "Then run `uv run open-interpretability circuits check-task --model m/a "
+        "--task ex/k/task.json`, and fix each pair that it names (#4488)."
     )
     assert cir_steps[1].title == "Propose the task hypothesis"
     assert cir_steps[2].title == "Review it on the reviewer's probes"

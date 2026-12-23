@@ -196,7 +196,9 @@ def _circuit(c, out: str) -> list[Step]:
         [f"uv run open-interpretability show {c.record.rsplit('/', 1)[0]}"] if c.record else [],
         f"Write {out}/task.json, a CircuitTask (core/circuit_records.py): the behaviour the "
         "members carry, read from their records, and clean and corrupted prompt pairs of "
-        "equal token length. A stale circuit's history is above: its members changed since.",
+        "equal token length. A stale circuit's history is above: its members changed since. "
+        f"Then run `uv run open-interpretability circuits check-task --model {c.model} "
+        f"--task {out}/task.json`, and fix each pair that it names (#4488).",
     )
     probes = (
         f"A reviewer of another model writes {out}/probes.json, a CircuitProbes: holdout "

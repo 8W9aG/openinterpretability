@@ -6,6 +6,8 @@
 * :func:`review` measures the hypothesis on the reviewer's holdouts and other tasks. It
   compares it with random member sets, and judges it with
   :func:`~openinterpretability.core.circuit_records.decide`.
+* :func:`check_task` tells an agent, before a draw runs, which pairs of a task the model
+  does not answer as the task says (#4488).
 """
 
 from __future__ import annotations
@@ -60,6 +62,55 @@ def pair_task(runner, pairs: list[PromptPair]) -> cm.PairTask:
     good = [tok.encode(p.good)[0] for p in pairs]
     bad = [tok.encode(p.bad)[0] for p in pairs]
     return cm.PairTask(clean, corrupted, good, bad)
+
+
+def check_task(runner, task: CircuitTask) -> list[str]:
+    """What is wrong with ``task`` on this model, one line for each fault (#4488).
+
+    A pair is right when both prompts have the same token count. The model's top token after
+    the clean prompt must be ``good``. After the corrupted prompt it must be ``bad``. The
+    metric is ``logit(good) - logit(bad)``. A pair that the model answers in another way does
+    not measure the behaviour that the task names.
+
+    Args:
+        runner: Model runner with a tokenizer and ``forward``.
+        task: The task to check.
+
+    Returns:
+        The faults, in pair order. An empty list means the task is sound.
+
+    Examples:
+        >>> import torch
+        >>> from types import SimpleNamespace
+        >>> tok = SimpleNamespace(encode=lambda s: [ord(c) for c in s],
+        ...                       decode=lambda ids: "".join(map(chr, ids)))
+        >>> def forward(enc):
+        ...     out = torch.zeros(1, enc["input_ids"].shape[1], 200)
+        ...     out[0, -1, ord("e")] = 1.0
+        ...     return out
+        >>> runner = SimpleNamespace(tokenizer=tok, forward=forward, device="cpu")
+        >>> pair = PromptPair(clean="ab", corrupted="cd", good="e", bad="f")
+        >>> check_task(runner, CircuitTask(name="t", description="d", pairs=[pair]))
+        ["pair 1: the model predicts 'e' after the corrupted prompt, not 'f'"]
+    """
+    import torch
+
+    tok = runner.tokenizer
+    faults = []
+    for number, pair in enumerate(task.pairs, 1):
+        clean, corrupted = tok.encode(pair.clean), tok.encode(pair.corrupted)
+        if len(clean) != len(corrupted):
+            faults.append(f"pair {number}: the prompts have {len(clean)} and {len(corrupted)} "
+                          "tokens, and must have the same count")  # fmt: skip
+            continue
+        for ids, text, label in ((clean, pair.good, "clean"), (corrupted, pair.bad, "corrupted")):
+            with torch.no_grad():
+                logits = runner.forward({"input_ids": torch.tensor([ids]).to(runner.device)})
+            top = int(logits[0, -1].argmax())
+            if top != tok.encode(text)[0]:
+                faults.append(f"pair {number}: the model predicts {tok.decode([top])!r} after "
+                              f"the {label} prompt, not {text!r}")  # fmt: skip
+    return faults
 
 
 def propose(
