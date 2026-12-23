@@ -190,3 +190,20 @@ def test_unseen_text_follows_the_scan_corpus_and_never_repeats_it(monkeypatch):
     assert unseen.corpus_texts(["a", "b"], ["cde"], 2) == ["a", "b", "cd"]
     with pytest.raises(ValueError, match="scan corpus"):
         unseen.corpus_texts(["ab"], ["abc"], 2)
+
+
+def test_prompt_sizes_give_the_tokens_only_where_a_record_keeps_them(tmp_path):
+    def draw(arm, name, **spent):
+        call = {"agent": "proposer", "prompt_chars": 10, **spent}
+        path = tmp_path / f"{name}.json"
+        costs = {"llm_calls": [call, {**call, "agent": "reviewer"}]}
+        path.write_text(json.dumps({"submission": {"provenance": {"costs": costs}}}))
+        return _draw(arm, "VERIFIED", record=str(path))
+
+    rows = [draw("latent", "a", prompt_tokens=100, cost_usd=1.0),
+            draw("latent", "b", prompt_tokens=300, cost_usd=2.0),
+            draw("positive_pole", "c")]  # fmt: skip
+    latent, _, pole, _ = nvl.prompt_sizes(rows, "qwen_prompt")
+    assert (latent["kind"], latent["median_chars"]) == ("qwen_prompt", 10)
+    assert (latent["median_prompt_tokens"], latent["median_cost_usd"]) == (200, 1.5)
+    assert "median_prompt_tokens" not in pole
