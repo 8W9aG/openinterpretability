@@ -34,6 +34,8 @@ from pathlib import Path
 
 import click
 
+from openinterpretability.core.stats import wilson as wilson_interval
+
 REVIEWER = "external/muse-spark-1.3"
 PROTOCOLS = ("0.10", "0.11")
 SEED = 10661
@@ -124,10 +126,7 @@ def wilson(k: int, n: int) -> tuple[float, float]:
     """
     if n == 0:
         return math.nan, math.nan
-    p, z2 = k / n, Z95**2
-    centre = (p + z2 / (2 * n)) / (1 + z2 / n)
-    half = Z95 * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
-    return centre - half, centre + half
+    return wilson_interval(k, n, Z95)
 
 
 def summary(rows: list[dict]) -> list[str]:
