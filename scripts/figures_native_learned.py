@@ -31,6 +31,16 @@ GROUPS = (
 )
 
 
+def _arm(fig: Figure, panel: Panel, y: float, arm: dict, shown: str) -> None:
+    """Draw one arm's label, interval, share and count at height ``y``."""
+    colour = COLOURS[arm["arm"]]
+    lo, hi = arm["ci95"]
+    fig.line(panel.x(lo), y, panel.x(hi), y, f"line s{colour} {shown}")
+    fig.dot(panel.x(arm["share"]), y, 6, f"f{colour} ring {shown}")
+    fig.text(32, y + 4, LABELS[arm["arm"]])
+    fig.text(panel.x(hi) + 8, y + 4, f"{arm['verified']} of {arm['units']}", f"small {shown}")
+
+
 def shares(rows: list[dict]) -> Figure:
     """Each arm's share VERIFIED, with its 95% interval, grouped by experiment.
 
@@ -69,18 +79,18 @@ def shares(rows: list[dict]) -> Figure:
         for arm in arms:
             shown = f"arm{i}"
             fig.motion += reveal(shown, 8 + 10 * i, CYCLE)
-            y = panel.y(slot + 0.5)
-            colour = COLOURS[arm["arm"]]
-            lo, hi = arm["ci95"]
-            fig.line(panel.x(lo), y, panel.x(hi), y, f"line s{colour} {shown}")
-            fig.dot(panel.x(arm["share"]), y, 6, f"f{colour} ring {shown}")
-            fig.text(32, y + 4, LABELS[arm["arm"]])
-            fig.text(
-                panel.x(hi) + 8, y + 4, f"{arm['verified']} of {arm['units']}", f"small {shown}"
-            )
+            _arm(fig, panel, panel.y(slot + 0.5), arm, shown)
             slot += 1
             i += 1
     return fig
+
+
+def _log_grid(fig: Figure, panel: Panel, ticks: tuple[int, ...]) -> None:
+    """Draw a vertical grid line and its label at each tick of a log10 axis."""
+    for tick in ticks:
+        x = panel.x(math.log10(tick))
+        fig.line(x, panel.top, x, panel.top + panel.height, "grid")
+        fig.text(x, panel.top + panel.height + 15, f"{tick:,}", "small", "middle")
 
 
 def prediction(rows: list[dict]) -> Figure:
@@ -105,7 +115,6 @@ def prediction(rows: list[dict]) -> Figure:
         "for transcoder latents and for positive neuron poles. In both, most dots lie between "
         "0.5 and 0.6, whether or not the unit passed the review.",
     )
-    ticks = (1, 10, 100, 1000)
     panels = columns(fig, 2, 56, fig.body_top + 40, 240, (-0.1, 3.4), (0.4, 1.03), gap=40)
     arms = (("latent", "Transcoder latents", "c1"), ("positive_pole", "Positive poles", "c2"))
     for panel, (arm, name, colour) in zip(panels, arms, strict=True):
@@ -113,10 +122,7 @@ def prediction(rows: list[dict]) -> Figure:
         silent = sum(r["arm"] == arm for r in units) - len(here)
         panel.head(f"{name}: {len(here)} fire, {silent} silent")
         panel.grid_y([0.4, 0.6, 0.8, 1.0], 1, labels=panel is panels[0])
-        for tick in ticks:
-            x = panel.x(math.log10(tick))
-            fig.line(x, panel.top, x, panel.top + panel.height, "grid")
-            fig.text(x, panel.top + panel.height + 15, f"{tick:,}", "small", "middle")
+        _log_grid(fig, panel, (1, 10, 100, 1000))
         panel.x_title("active windows of 4,000 (log scale)")
         panel.horizontal(0.5, "dip")
         fig.text(panel.left + panel.width - 4, panel.y(0.5) + 14, "chance", "small", "end")

@@ -1,6 +1,6 @@
 {
  "source": "media/shares.svg",
- "sha256": "797b5211cae5664f4a5d4b1f262c563cc17c262b69ff5a0bcab82b2337846ae3",
+ "sha256": "bbccf612f89f12dc876f2e95b1295c5d177d319dc1a35aad634fe0b1e6c5eca4",
  "files": [
   "social.mp4",
   "social.png"
@@ -25,7 +25,7 @@
    ]
   },
   "shares": {
-   "sha256": "797b5211cae5664f4a5d4b1f262c563cc17c262b69ff5a0bcab82b2337846ae3",
+   "sha256": "bbccf612f89f12dc876f2e95b1295c5d177d319dc1a35aad634fe0b1e6c5eca4",
    "files": [
     "social-shares.mp4",
     "social-shares.png"

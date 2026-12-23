@@ -2,7 +2,7 @@
 
 Do a model's own neurons explain it as well as a learned dictionary does? We put random neuron poles and random transcoder latents through one adversarial review, with one audit per unit. On GPT-2 small, 93% of the latents that fire pass, against 50% of the positive poles. On Qwen2.5-0.5B the order is the same, 93% against 75%, but the gap is not significant, and the agents used more tokens on the latents. The passing poles explain more of the MLP output's variance at 40 audits each: about ten times as much as the passing latents on GPT-2, and about twice as much on Qwen2.5-0.5B. A pass also has limits. On other parts of the scanned text, most explanations that pass on Qwen2.5-0.5B barely find their unit's active text, in both bases. On the same model, native poles beat a random rotation of themselves, 18 of 30 against 1 of 30. A decomposition of GPT-2's weights finds no basis better than the neurons. So the neurons are a privileged basis. A learned dictionary gives narrower units, which are easier to explain on GPT-2 but carry less of the model.
 
-**Status:** Preprint. Work left: #12943 (the dictionary comparison on Qwen2.5-0.5B).
+**Status:** Published 2026-12-23. Changes since are in the addenda at the end.
 
 ## Introduction
 

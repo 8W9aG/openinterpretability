@@ -43,7 +43,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <text x="580.0" y="497.2" class="small" text-anchor="middle">0.75</text>
 <path class="grid" d="M680.0 149.0L680.0 482.2"/>
 <text x="680.0" y="497.2" class="small" text-anchor="middle">1.00</text>
-<text x="480.0" y="513.2" class="small" text-anchor="middle">share VERIFIED</text>
+<text x="480.0" y="513.2" class="small" text-anchor="middle">share that passed the review</text>
 <text x="20.0" y="170.1" class="head">GPT-2 small</text>
 <path class="line sc1 arm0" d="M600.6 186.4L669.7 186.4"/>
 <circle class="fc1 ring arm0" cx="650.0" cy="186.4" r="6"/>
