@@ -956,3 +956,68 @@ def test_a_glob_language_needs_a_match_unless_there_is_no_pattern():
     with pytest.raises(ValueError, match="names no language under the pattern"):
         _glob_lang(r"^1\.(\w+)/", "other/x.parquet")
     assert _glob_lang(None, "other/x.parquet") is None
+
+
+@pytest.mark.parametrize("name", ["c4", "pile-uncopyrighted", "pes2o"])
+def test_rebuild_recovers_only_identical_conversion_bytes(name, tmp_path, shards, monkeypatch):
+    from huggingface_hub.errors import RevisionNotFoundError
+
+    dataset = PRESETS[name].dataset
+    calls = []
+    local = fsspec.filesystem("file")
+
+    def info(repo, revision):
+        calls.append((repo, revision))
+        if revision == "lost":
+            raise RevisionNotFoundError("missing pin")
+        return SimpleNamespace(
+            sha="new", card_data=SimpleNamespace(to_dict=lambda: {"license": "mit"})
+        )
+
+    def glob(pattern):
+        assert pattern == f"datasets/{dataset}@new/*.parquet"
+        return shards
+
+    monkeypatch.setattr("huggingface_hub.HfApi", lambda: SimpleNamespace(dataset_info=info))
+    monkeypatch.setattr(
+        "huggingface_hub.HfFileSystem", lambda: SimpleNamespace(glob=glob, open=local.open)
+    )
+    out = tmp_path / "sample.jsonl"
+    original = build_from_hub(dataset, out, files="*.parquet", documents=5)
+    lost = original.model_copy(update={"revision": "lost"})
+    calls.clear()
+    recovered = rebuild(lost, out)
+    assert calls == [(dataset, "lost"), (dataset, "refs/convert/parquet")]
+    assert recovered == original == read_corpus(out)[3]
+    with pytest.raises(ValueError, match="the rebuilt corpus has SHA-256"):
+        rebuild(lost.model_copy(update={"sha256": "0" * 64}), out)
+    assert not out.exists() and not source_path(out).exists()
+    with pytest.raises(RevisionNotFoundError, match="missing pin"):
+        build_from_hub(dataset, out, files="*.parquet", revision="lost")
+
+
+@pytest.mark.parametrize(
+    "dataset,revision",
+    [
+        ("org/a", "lost"),
+        ("allenai/c4", None),
+        ("allenai/c4", "refs/convert/parquet"),
+        ("allenai/c4", "lost"),
+    ],
+)
+def test_missing_revisions_stop_after_eligible_attempts(dataset, revision, tmp_path, monkeypatch):
+    from huggingface_hub.errors import RevisionNotFoundError
+
+    calls = []
+
+    def info(repo, revision):
+        calls.append(revision)
+        raise RevisionNotFoundError("missing pin")
+
+    monkeypatch.setattr("huggingface_hub.HfApi", lambda: SimpleNamespace(dataset_info=info))
+    with pytest.raises(RevisionNotFoundError, match="missing pin"):
+        rebuild(_source(dataset=dataset, revision=revision), tmp_path / "sample.jsonl")
+    expected = [revision]
+    if dataset == "allenai/c4" and revision == "lost":
+        expected.append("refs/convert/parquet")
+    assert calls == expected

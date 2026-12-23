@@ -4,9 +4,35 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from contextvars import ContextVar
 from functools import partial
 
-from openinterpretability.corpus_presets import FINEWEB2_LANGUAGES, UNSTATED_LICENSES
+from openinterpretability.corpus_presets import (
+    FINEWEB2_LANGUAGES,
+    PARQUET_REVISION,
+    PRESETS,
+    UNSTATED_LICENSES,
+)
+
+# Only rebuilds verify the final bytes, including all parts of a blend.
+VERIFYING_REBUILD = ContextVar("VERIFYING_REBUILD", default=False)
+CONVERTED = frozenset(p.dataset for p in PRESETS.values() if p.revision == PARQUET_REVISION)
+
+
+def _dataset_info(api, dataset: str, revision: str | None):
+    """Retry a lost conversion pin once when the caller checks the corpus hash."""
+    from huggingface_hub.errors import RevisionNotFoundError
+
+    try:
+        return api.dataset_info(dataset, revision=revision)
+    except RevisionNotFoundError:
+        if (
+            not VERIFYING_REBUILD.get()
+            or dataset not in CONVERTED
+            or revision in (None, PARQUET_REVISION)
+        ):
+            raise
+        return api.dataset_info(dataset, revision=PARQUET_REVISION)
 
 
 def _read_groups(
@@ -93,7 +119,7 @@ def _sample_hub(
     _check_options(layout, lang_pattern, detect_lang, code_language_column, detect_code)
     chat, chat_template_revision = corpus._chat(chat_template, chat_template_revision, layout)
     api = HfApi()
-    info = api.dataset_info(dataset, revision=revision)
+    info = _dataset_info(api, dataset, revision)
     license_ = corpus._license(api, dataset, info, revision)
     fs = HfFileSystem()
     code_languages: list[str | None] = []
