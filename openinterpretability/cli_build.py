@@ -66,6 +66,7 @@ def _load(wiki_dir: Path):
     mark_phase("load records")  # for the peak memory of each phase (scripts/capped.sh, #4805)
     start = perf_counter()
     archive = BuildArchive(load_errata(wiki_dir), archived_units(wiki_dir))
+    archive.compact = True
     pairs = load_archive_paths(wiki_dir, keep=archive)
     mark_phase("load the other inputs")
     # The slim records hold no probe results: the archive kept what they gave (#4805).
@@ -232,14 +233,14 @@ def build(  # noqa: PLR0913 (one option per input file)
     from openinterpretability.head_sisters import load_rows as load_head_sisters
     from openinterpretability.planner import configured_models
     from openinterpretability.sisters import load_rows as load_sisters
-    from openinterpretability.wiring_backfill import load_rows
+    from openinterpretability.wiring_backfill import packed_rows
 
     activate(load_takedowns(wiki_dir))  # before any text is scrubbed; workers fork after this
     archive, records, inputs, loaded = _load(wiki_dir)
     report = compile_site(
         records,
         output_dir,
-        wiring_rows=load_rows(wiring_path),
+        wiring_rows=packed_rows(wiring_path),
         corpus_sources=load_sources(source_paths),
         alignment_rows=load_alignment(alignment_path),
         sister_rows=load_sisters(sisters_path),

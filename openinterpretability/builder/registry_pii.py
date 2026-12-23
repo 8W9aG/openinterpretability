@@ -17,7 +17,9 @@ from typing import Any
 
 from labinacan.site import pii
 from labinacan.site.pii import REMOVED_TOKEN, redact_text, scrub, scrub_field
+from pydantic import ValidationError
 
+from openinterpretability.builder.packed_record import PackedRecord
 from openinterpretability.core.cache_dirs import cache_root
 from openinterpretability.core.confounds import PII_DETECTOR
 from openinterpretability.core.schemas import AuditRecord
@@ -126,5 +128,18 @@ def scrub_record(record: AuditRecord) -> AuditRecord:
     Returns:
         Redacted copy of ``record`` with personal data removed from text and attribution tokens.
     """
+    if isinstance(record, PackedRecord):
+        original = record.unpack()
+        clean = scrub_record(original)
+        if clean == original:
+            return record
+        packed = PackedRecord.pack(clean)
+        try:
+            packed.unpack()
+        except ValidationError:
+            # A valid display can fail submission checks, for example when redaction
+            # makes two distinct counterfactual prompts equal. Keep that view as is.
+            return clean
+        return packed
     scrubbed = scrub(record)
     return scrubbed.model_copy(update={"submission": _scrub_attribution(scrubbed.submission)})

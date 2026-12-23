@@ -202,10 +202,8 @@ def test_stats_apart_sends_the_process_only_what_the_queries_read(experiments, m
 
 def test_stats_apart_fills_the_window_from_the_corpus_sources(experiments, monkeypatch):
     seen = []
-    real = ra.records_to_table
-    monkeypatch.setattr(
-        ra, "records_to_table", lambda e, s, **kw: seen.append(s) or real(e, s, **kw)
-    )
+    real = ra._stats_table
+    monkeypatch.setattr(ra, "_stats_table", lambda e, s: seen.append(s) or real(e, s))
     sources = {}
     ra.stats_apart(experiments, [], sources, 1)
     assert seen[0] is sources
@@ -215,3 +213,13 @@ def test_failed_statistics_raise_with_their_name():
     wait = ra._apart("the statistics", ra.scrubbed_stats, (None, []), 2)  # None is not a table
     with pytest.raises(RuntimeError, match="the statistics failed:\n.*Traceback"):
         wait()
+
+
+@pytest.mark.parametrize("count", [0, 1, 4])
+def test_stats_batches_match_projected_registry(experiments, monkeypatch, count):
+    selected = list(reversed(experiments[:count]))
+    expected = pe.records_to_table(selected, with_json=False, full=False).select(STATS_COLUMNS)
+    monkeypatch.setattr(ra, "BATCH_ROWS", 3)
+    actual = ra._stats_table(selected, None)
+    assert actual.equals(expected)
+    assert [len(b) for b in actual.to_batches()] == {0: [], 1: [1], 4: [3, 1]}[count]

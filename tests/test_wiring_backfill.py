@@ -66,3 +66,32 @@ def test_releasing_memory_empties_only_the_caches_of_present_devices(monkeypatch
         monkeypatch.setattr(torch.cuda, "is_available", lambda c=cuda: c)
         wiring_backfill._release_cached_memory()
     assert emptied == ["mps", "cuda"]
+
+
+def test_site_keeps_wiring_lines_and_reads_the_last_match(tmp_path, record):
+    from tests.test_circuits import wiring
+
+    rec = at(record, 1, 5)
+    key = wiring_backfill.row_key(rec)
+    path = tmp_path / "backfill.jsonl"
+    assert wiring_backfill.packed_rows(None) == wiring_backfill.packed_rows(path) == {}
+    first = WiringRow(slug=key[0], experiment_id=key[1])
+    weights = wiring("weights", up=[("mlp_neuron", 0, 3, 0.4)])
+    latest = first.model_copy(update={"weights": weights})
+    line = latest.model_dump_json()
+    path.write_text(first.model_dump_json() + "\n  \n" + line)
+    packed = wiring_backfill.packed_rows(path)
+    assert packed == {key: line}
+    assert load_rows(path) == {key: latest}
+    assert wiring_backfill.record_wiring(rec, packed) == (weights, None, True)
+    assert wiring_backfill.record_wiring(at(record, 2, 5), packed) == (None, None, False)
+
+
+def test_site_rejects_invalid_backfill_before_render(tmp_path):
+    import pytest
+    from pydantic import ValidationError
+
+    path = tmp_path / "bad.jsonl"
+    path.write_text("{}")
+    with pytest.raises(ValidationError, match="slug"):
+        wiring_backfill.packed_rows(path)
