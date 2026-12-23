@@ -1,10 +1,11 @@
 """``explain --record``: land the explanation record as its own PR (#4475).
 
 The record is landed as an experiment is, with the experiment loop's code
-(:mod:`openinterpretability.experiment_loop`). In the loop's worktree, at a fresh
-``origin/main``, it goes on its own branch. ``open-interpretability check`` passes, and a
-ready PR is opened. :func:`~openinterpretability.experiment_loop.land` waits for the checks
-and merges it when the merge rules allow. They allow a PR that changes only ``wiki/``.
+(:mod:`openinterpretability.experiment_loop`). In the current checkout, on a branch from a
+fresh ``origin/main``, it goes on its own branch. The checkout returns to where it was.
+``open-interpretability check`` passes, and a ready PR is opened.
+:func:`~openinterpretability.experiment_loop.land` waits for the checks and merges it when the
+merge rules allow. They allow a PR that changes only ``wiki/``.
 
 A second explanation of the same prompt and model adds a newer file under the same prompt
 id. The site shows the newest record of each prompt, so its page is updated, not doubled.
@@ -12,7 +13,6 @@ id. The site shows the newest record of each prompt, so its page is updated, not
 
 from __future__ import annotations
 
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -92,21 +92,45 @@ def land_record(record: ExplanationRecord) -> tuple[str, bool]:
 
     Returns:
         Pair of ``(pr_url, merged)`` for the opened pull request.
+
+    Raises:
+        LoopError: If tracked files in the checkout are changed, or the fetch fails.
     """
-    from openinterpretability.cli_loop import loop_worktree
     from openinterpretability.experiment_loop import (
-        land,
-        openinterpretability,
-        pr_url,
-        reset,
-        say,
+        LoopError,
         sh,
     )
+    from openinterpretability.git_fetch import fetch_main_or_raise
 
-    os.chdir(loop_worktree()[1])
-    reset()
+    # Land from the current checkout, with no worktree (#4518). Tracked changes would
+    # go onto the branch, so a dirty tree stops here. The record's own file is untracked.
+    if sh(["git", "status", "--porcelain", "--untracked-files=no"]):
+        raise LoopError("the checkout has uncommitted changes: commit or stash them first")
+    start = sh(["git", "rev-parse", "--abbrev-ref", "HEAD"])
+    detached = ["--detach"] if start == "HEAD" else []  # no branch name to return to
+    if detached:
+        start = sh(["git", "rev-parse", "HEAD"])
+    fetch_main_or_raise(LoopError, "`git fetch origin` failed")
     branch = branch_name(record)
-    sh(["git", "switch", "--quiet", "-c", branch])
+    sh(["git", "switch", "--quiet", "-c", branch, "origin/main"])
+    try:
+        return _land_on_branch(record, branch)
+    finally:
+        sh(["git", "switch", "--quiet", *detached, start])
+
+
+def _land_on_branch(record: ExplanationRecord, branch: str) -> tuple[str, bool]:
+    """Write, check, commit, push and open the PR for ``record`` on the checked-out ``branch``.
+
+    Args:
+        record: Explanation record to write and land.
+        branch: Branch that is checked out.
+
+    Returns:
+        Pair of ``(pr_url, merged)`` for the opened pull request.
+    """
+    from openinterpretability.experiment_loop import land, openinterpretability, pr_url, say, sh
+
     path = record_path(DEFAULT_WIKI_DIR, record)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())

@@ -179,13 +179,18 @@ def test_explanation_write_local_signs_the_record(tmp_path, monkeypatch):
 
 
 def test_land_record_commits_the_signature_when_signed(tmp_path, monkeypatch):
-    from openinterpretability import cli_loop, experiment_loop, explain_land
+    from openinterpretability import experiment_loop, explain_land, git_fetch
 
-    monkeypatch.setattr(cli_loop, "loop_worktree", lambda: (None, tmp_path))
+    monkeypatch.setattr(git_fetch, "fetch_main_or_raise", lambda *a: None)
     commands = []
-    for name in ("reset", "openinterpretability", "land", "say"):
+    for name in ("openinterpretability", "land", "say"):
         monkeypatch.setattr(experiment_loop, name, lambda *a, **k: True)
-    monkeypatch.setattr(experiment_loop, "sh", lambda cmd, **k: commands.append(cmd))
+
+    def fake_sh(cmd, **k):
+        commands.append(cmd)
+        return "main" if "--abbrev-ref" in cmd else ""
+
+    monkeypatch.setattr(experiment_loop, "sh", fake_sh)
     monkeypatch.setattr(experiment_loop, "pr_url", lambda: "url")
     monkeypatch.setattr(explain_land, "sign_written", lambda p: "will")
     record = _explanation_record()

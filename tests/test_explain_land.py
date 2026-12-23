@@ -50,9 +50,38 @@ def test_the_record_lands_on_its_own_branch_without_waiting(repo, monkeypatch): 
     gh = repo.gh_log.read_text()
     assert "pr create --title Explanation: openai-community/gpt2" in gh
     assert "pr checks" not in gh and "pr merge" not in gh  # auto-merge.yml merges it (#5826)
-    files = subprocess.run(["git", "show", "--name-only", "--format=", "HEAD"], capture_output=True,
+    listed = ["git", "branch", "--list", "explanation/*", "--format=%(refname:short)"]
+    branch = subprocess.run(listed, capture_output=True, text=True, check=True).stdout.split()[0]
+    files = subprocess.run(["git", "show", "--name-only", "--format=", branch], capture_output=True,
                            text=True, check=True).stdout  # fmt: skip
     assert files.strip().startswith("wiki/explanations/openai-community--gpt2/")
+    # It landed from the checkout, which is back on its branch (#4518).
+    assert _head() == "main" and not (repo.tmp / "work-loop").exists()
+
+
+def _head() -> str:
+    return subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True,
+                          text=True, check=True).stdout.strip()  # fmt: skip
+
+
+def test_a_dirty_checkout_stops_the_landing_and_changes_nothing(repo, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(el, "openinterpretability", lambda args: None)
+    (repo.work / "wiki" / "README.md").write_text("changed\n")
+    said = "^the checkout has uncommitted changes: commit or stash them first$"
+    with pytest.raises(el.LoopError, match=said):
+        land_record(_landed())
+    assert _head() == "main" and not repo.gh_log.exists()
+
+
+def test_a_detached_checkout_returns_to_its_commit(repo, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(el, "openinterpretability", lambda args: None)
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                         check=True).stdout.strip()  # fmt: skip
+    subprocess.run(["git", "checkout", "--quiet", "--detach"], check=True)
+    land_record(_landed())
+    now = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                         check=True).stdout.strip()  # fmt: skip
+    assert _head() == "HEAD" and now == sha
 
 
 def test_no_land_writes_locally_and_a_second_run_updates_one_page(tmp_path):
@@ -99,3 +128,11 @@ def test_a_record_that_fails_to_land_is_kept_with_how_to_land_it(tmp_path, monke
     cli_explain._keep(record, tmp_path, land=True)
     assert not path.exists()  # landed: no untracked copy for a later pull to meet
     assert "(left open)" in capsys.readouterr().out
+
+
+def test_a_failed_fetch_stops_the_landing_with_its_reason(repo, monkeypatch):  # noqa: F811
+    missing = str(repo.tmp / "missing.git")
+    subprocess.run(["git", "remote", "set-url", "origin", missing], check=True)
+    with pytest.raises(el.LoopError, match="^`git fetch origin` failed"):
+        land_record(_landed())
+    assert _head() == "main"
