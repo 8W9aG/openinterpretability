@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-12-13'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/explanation-guided-fixes/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:b0d19815f04e098f6e05430fb7221342dcaebaaff5e746adf408bba8a85d5bc4
+  description: SHA-256 of the published text above its addenda, and of its results files
