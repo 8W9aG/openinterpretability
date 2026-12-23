@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from openinterpretability.patches.readers import on
 from openinterpretability.patches.schema import Op, PatchError
 
 if TYPE_CHECKING:
@@ -90,12 +91,12 @@ def _raw_delta(ctx: _Context, op: Op, target: str) -> torch.Tensor:
     if kind == "sparse_add":
         delta = torch.zeros_like(current)
         index = [int(i) for i in p["index"]]
-        values = ctx.load(p["values"])
+        values = on(ctx.load(p["values"]), current)
         if p["axis"] == "row" or current.dim() == 1:
             delta[index] = _shaped(values, (len(index), *shape[1:]), op, "values")
         else:
             delta[:, index] = _shaped(values, (shape[0], len(index)), op, "values")
         return delta
     if kind == "replace":
-        return _shaped(ctx.load(p["value"]), shape, op, "value") - current
+        return _shaped(on(ctx.load(p["value"]), current), shape, op, "value") - current
     return (float(p["factor"]) - 1.0) * current  # scale
