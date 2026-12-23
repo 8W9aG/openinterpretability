@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 798" width="760" height="798" role="img">
+<title>the 155 original questions: original questions 0.687, proxies, route above null 0.419, proxies, route as near as originals 0.319, proxies, no check 0.410; original facts, 7 held-out wordings: original questions 0.573, proxies, route above null 0.350, proxies, route as near as originals 0.272, proxies, no check 0.320; new facts, 7 held-out wordings: original questions 0.424, proxies, route above null 0.329, proxies, route as near as originals 0.288, proxies, no check 0.305; new facts, original wording: original questions 0.527, proxies, route above null 0.394, proxies, route as near as originals 0.368, proxies, no check 0.374</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="798" rx="10"/>
+<text x="20.0" y="30.0" class="title">Route-checked proxies fix 0.42 of the original questions, unchecked proxies 0.41</text>
+<text x="20.0" y="50.0" class="sub">One corrector after the last layer, fitted on each set. Two seeds are pooled; the bars are 95% bootstrap intervals.</text>
+<text x="20.0" y="68.0" class="sub">At the right: the share fixed, and the share of right copies that the fit breaks.</text>
+<text x="260.0" y="122.0" class="head">the 155 original questions</text>
+<path class="grid" d="M260.0 130.0L260.0 234.0"/>
+<text x="260.0" y="249.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M334.0 130.0L334.0 234.0"/>
+<text x="334.0" y="249.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M408.0 130.0L408.0 234.0"/>
+<text x="408.0" y="249.0" class="small" text-anchor="middle">0.4</text>
+<path class="grid" d="M482.0 130.0L482.0 234.0"/>
+<text x="482.0" y="249.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M556.0 130.0L556.0 234.0"/>
+<text x="556.0" y="249.0" class="small" text-anchor="middle">0.8</text>
+<path class="grid" d="M630.0 130.0L630.0 234.0"/>
+<text x="630.0" y="249.0" class="small" text-anchor="middle">1.0</text>
+<text x="20.0" y="147.0" class="small">original questions</text>
+<path class="line sneutral" d="M495.1 143.0L532.1 143.0"/>
+<path class="fc2 ring" d="M509.7 138.5L518.7 138.5L518.7 147.5L509.7 147.5Z"/>
+<text x="650.0" y="147.0" class="small">0.69 | broken 0.30</text>
+<text x="20.0" y="173.0" class="small">proxies, route above null</text>
+<path class="line sneutral" d="M394.9 169.0L435.5 169.0"/>
+<circle class="fc1 ring" cx="415.2" cy="169.0" r="5"/>
+<text x="650.0" y="173.0" class="small">0.42 | broken 0.50</text>
+<text x="20.0" y="199.0" class="small">proxies, route as near as originals</text>
+<path class="line sneutral" d="M359.0 195.0L398.5 195.0"/>
+<path class="fc1 ring" d="M378.2 188.8L384.4 195.0L378.2 201.2L371.9 195.0Z"/>
+<text x="650.0" y="199.0" class="small">0.32 | broken 0.66</text>
+<text x="20.0" y="225.0" class="small">proxies, no check</text>
+<path class="line sneutral" d="M392.5 221.0L433.0 221.0"/>
+<path class="open sneutral" d="M411.6 215.0L417.6 225.8L405.6 225.8Z"/>
+<text x="650.0" y="225.0" class="small">0.41 | broken 0.52</text>
+<text x="260.0" y="274.0" class="head">original facts, 7 held-out wordings</text>
+<path class="grid" d="M260.0 282.0L260.0 386.0"/>
+<text x="260.0" y="401.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M334.0 282.0L334.0 386.0"/>
+<text x="334.0" y="401.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M408.0 282.0L408.0 386.0"/>
+<text x="408.0" y="401.0" class="small" text-anchor="middle">0.4</text>
+<path class="grid" d="M482.0 282.0L482.0 386.0"/>
+<text x="482.0" y="401.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M556.0 282.0L556.0 386.0"/>
+<text x="556.0" y="401.0" class="small" text-anchor="middle">0.8</text>
+<path class="grid" d="M630.0 282.0L630.0 386.0"/>
+<text x="630.0" y="401.0" class="small" text-anchor="middle">1.0</text>
+<text x="20.0" y="299.0" class="small">original questions</text>
+<path class="line sneutral" d="M463.5 295.0L480.0 295.0"/>
+<path class="fc2 ring" d="M467.4 290.5L476.4 290.5L476.4 299.5L467.4 299.5Z"/>
+<text x="650.0" y="299.0" class="small">0.57 | broken 0.30</text>
+<text x="20.0" y="325.0" class="small">proxies, route above null</text>
+<path class="line sneutral" d="M381.4 321.0L397.2 321.0"/>
+<circle class="fc1 ring" cx="389.6" cy="321.0" r="5"/>
+<text x="650.0" y="325.0" class="small">0.35 | broken 0.50</text>
+<text x="20.0" y="351.0" class="small">proxies, route as near as originals</text>
+<path class="line sneutral" d="M353.6 347.0L367.3 347.0"/>
+<path class="fc1 ring" d="M360.5 340.8L366.7 347.0L360.5 353.2L354.2 347.0Z"/>
+<text x="650.0" y="351.0" class="small">0.27 | broken 0.66</text>
+<text x="20.0" y="377.0" class="small">proxies, no check</text>
+<path class="line sneutral" d="M370.9 373.0L386.2 373.0"/>
+<path class="open sneutral" d="M378.3 367.0L384.3 377.8L372.3 377.8Z"/>
+<text x="650.0" y="377.0" class="small">0.32 | broken 0.52</text>
+<text x="260.0" y="426.0" class="head">new facts, 7 held-out wordings</text>
+<path class="grid" d="M260.0 434.0L260.0 538.0"/>
+<text x="260.0" y="553.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M334.0 434.0L334.0 538.0"/>
+<text x="334.0" y="553.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M408.0 434.0L408.0 538.0"/>
+<text x="408.0" y="553.0" class="small" text-anchor="middle">0.4</text>
+<path class="grid" d="M482.0 434.0L482.0 538.0"/>
+<text x="482.0" y="553.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M556.0 434.0L556.0 538.0"/>
+<text x="556.0" y="553.0" class="small" text-anchor="middle">0.8</text>
+<path class="grid" d="M630.0 434.0L630.0 538.0"/>
+<text x="630.0" y="553.0" class="small" text-anchor="middle">1.0</text>
+<text x="20.0" y="451.0" class="small">original questions</text>
+<path class="line sneutral" d="M413.4 447.0L420.5 447.0"/>
+<path class="fc2 ring" d="M412.4 442.5L421.4 442.5L421.4 451.5L412.4 451.5Z"/>
+<text x="650.0" y="451.0" class="small">0.42 | broken 0.30</text>
+<text x="20.0" y="477.0" class="small">proxies, route above null</text>
+<path class="line sneutral" d="M378.3 473.0L384.8 473.0"/>
+<circle class="fc1 ring" cx="381.5" cy="473.0" r="5"/>
+<text x="650.0" y="477.0" class="small">0.33 | broken 0.50</text>
+<text x="20.0" y="503.0" class="small">proxies, route as near as originals</text>
+<path class="line sneutral" d="M363.2 499.0L369.9 499.0"/>
+<path class="fc1 ring" d="M366.5 492.8L372.7 499.0L366.5 505.2L360.2 499.0Z"/>
+<text x="650.0" y="503.0" class="small">0.29 | broken 0.66</text>
+<text x="20.0" y="529.0" class="small">proxies, no check</text>
+<path class="line sneutral" d="M369.5 525.0L376.3 525.0"/>
+<path class="open sneutral" d="M373.0 519.0L379.0 529.8L367.0 529.8Z"/>
+<text x="650.0" y="529.0" class="small">0.31 | broken 0.52</text>
+<text x="260.0" y="578.0" class="head">new facts, original wording</text>
+<path class="grid" d="M260.0 586.0L260.0 690.0"/>
+<text x="260.0" y="705.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M334.0 586.0L334.0 690.0"/>
+<text x="334.0" y="705.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M408.0 586.0L408.0 690.0"/>
+<text x="408.0" y="705.0" class="small" text-anchor="middle">0.4</text>
+<path class="grid" d="M482.0 586.0L482.0 690.0"/>
+<text x="482.0" y="705.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M556.0 586.0L556.0 690.0"/>
+<text x="556.0" y="705.0" class="small" text-anchor="middle">0.8</text>
+<path class="grid" d="M630.0 586.0L630.0 690.0"/>
+<text x="630.0" y="705.0" class="small" text-anchor="middle">1.0</text>
+<text x="20.0" y="603.0" class="small">original questions</text>
+<path class="line sneutral" d="M445.3 599.0L464.8 599.0"/>
+<path class="fc2 ring" d="M450.5 594.5L459.5 594.5L459.5 603.5L450.5 603.5Z"/>
+<text x="650.0" y="603.0" class="small">0.53 | broken 0.30</text>
+<text x="20.0" y="629.0" class="small">proxies, route above null</text>
+<path class="line sneutral" d="M396.1 625.0L415.7 625.0"/>
+<circle class="fc1 ring" cx="405.9" cy="625.0" r="5"/>
+<text x="650.0" y="629.0" class="small">0.39 | broken 0.50</text>
+<text x="20.0" y="655.0" class="small">proxies, route as near as originals</text>
+<path class="line sneutral" d="M387.4 651.0L405.9 651.0"/>
+<path class="fc1 ring" d="M396.1 644.8L402.4 651.0L396.1 657.2L389.9 651.0Z"/>
+<text x="650.0" y="655.0" class="small">0.37 | broken 0.66</text>
+<text x="20.0" y="681.0" class="small">proxies, no check</text>
+<path class="line sneutral" d="M389.8 677.0L408.3 677.0"/>
+<path class="open sneutral" d="M398.5 671.0L404.5 681.8L392.5 681.8Z"/>
+<text x="650.0" y="681.0" class="small">0.37 | broken 0.52</text>
+<text x="445.0" y="721.0" class="small" text-anchor="middle">share of wrong copies fixed</text>
+</svg>

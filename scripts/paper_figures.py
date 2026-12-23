@@ -50,6 +50,7 @@ import figures_rome_keep
 import figures_rome_sequence
 import figures_route_behaviour
 import figures_route_keep
+import figures_route_proxies
 import figures_sequential_seeds
 import figures_sequential_tuning
 import figures_size_specificity
@@ -174,7 +175,8 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         | figures_key_genericity.build(_rows("explanation-guided-fixes"))
         | figures_explanation_cost.build(_rows("explanation-guided-fixes"))
         | figures_fix_robustness.build(_rows("explanation-guided-fixes"))
-        | figures_route_behaviour.build(_rows("explanation-guided-fixes")),
+        | figures_route_behaviour.build(_rows("explanation-guided-fixes"))
+        | figures_route_proxies.build(_rows("explanation-guided-fixes")),
         "below-the-line": figures_below_line.build(_rows("below-the-line")),
         "fisher-keep": figures_fisher_keep.build(
             _rows("fisher-keep"),
