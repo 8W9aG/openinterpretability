@@ -49,8 +49,8 @@ import figures_revise_baseline
 import figures_rome_keep
 import figures_rome_sequence
 import figures_route_behaviour
-import figures_route_proxies
 import figures_route_keep
+import figures_route_proxies
 import figures_sequential_seeds
 import figures_sequential_tuning
 import figures_size_specificity
