@@ -91,3 +91,42 @@ The shares are weighted by each layer's loss rise, as above. Under mean ablation
 - **16 windows, one seed, GPT-2 only.** Pythia-70m and Qwen2.5-0.5B need 349 and 407 more answers.
 
 **What this means.** On GPT-2, the registry's explanations keep most of what the units keep, but almost all of that is in L0. In the deeper layers, the explanations keep a small part of the units' effect. This is the gap between "the unit matters" and "the explanation says why". It is the measure that a better explanation would raise.
+
+## Program-simulated activations (#15129)
+
+Run on 2026-12-23 for issue #15129, following Ivanitskiy, Hu and Sharkey (2026) ([`cyborg-language-models.md`](../literature/cyborg-language-models.md)). The judge run above mixes a wrong explanation with a judge that applies a good explanation badly. Here each VERIFIED GPT-2 pole gets a prefix-only Python function written from its explanation alone, with no activations.
+
+- **Method.** Subagents wrote one `predict(tokens) -> float` program for each of the 292 VERIFIED GPT-2 poles from its explanation alone. That set contains all 251 poles from the 2026-12-04 judge run plus 41 newer VERIFIED poles. Each program reads only the decoded token prefix up to the current token and returns a score in `[0, 1]`. Every program runs in an isolated child process with restricted stdlib imports, no network access (`sandbox-exec`) and a 10-second timeout (`openinterpretability/coverage_programs.py`). Its simulated activation is `score × max_activation` with the pole's sign.
+- **Nulls.** Two controls test whether the predicted token positions matter, each averaged over 5 draws. *Shuffled* permutes each pole's predicted scores independently inside every window. *Random token set* draws a random vocabulary subset whose fit-window frequency matches the program's firing rate, firing at the program's mean positive amplitude.
+- **Data.** The 292 programs are in `registry-coverage-programs/openai-community--gpt2/`. The layer rows are in `registry-coverage-programs.jsonl`, run with `scripts/coverage_program_sim.py` on `corpus.jsonl` (`seed=0`, `window_tokens=128`, `dtype=float32`).
+
+### Matched 251 poles on the same 16 windows (resample ablation)
+
+| Layers | Real activations | Judge (Haiku) | Program | Shuffled null | Random token set | Random poles |
+| --- | --- | --- | --- | --- | --- | --- |
+| All 12 | 6.23% | 5.42% | 5.20% | 1.64% | 2.22% | 0.16% |
+| L0 | 7.61% | 7.12% | 7.50% | 3.42% | 2.60% | 0.19% |
+| L1–L11 | 2.12% | 0.40% | −1.60% | −3.65% | 1.10% | 0.07% |
+
+On the 16-window mean-ablation rows (11 layers, excluding L6), programs recover 7.93% overall (9.99% on L0, −9.84% on L1–L11). The judge recovers 5.05%, shuffled −5.41% and random token sets −5.01%.
+
+### 64 windows (resample ablation)
+
+| Pole set | Layers | Real activations | Program | Shuffled null | Random token set | Random poles |
+| --- | --- | --- | --- | --- | --- | --- |
+| Matched 251 | All 12 | 6.01% | 5.27% | 2.47% | 2.22% | 0.17% |
+| Matched 251 | L0 | 7.75% | 7.55% | 4.16% | 2.94% | 0.18% |
+| Matched 251 | L1–L11 | 1.17% | −1.07% | −2.20% | 0.23% | 0.14% |
+| All 292 VERIFIED | All 12 | 6.35% | 5.39% | 2.41% | 2.49% | 0.29% |
+| All 292 VERIFIED | L0 | 7.95% | 7.74% | 4.21% | 3.32% | 0.31% |
+| All 292 VERIFIED | L1–L11 | 1.89% | −1.16% | −2.59% | 0.17% | 0.25% |
+
+On all 292 VERIFIED poles over 16 windows (resample), programs recover 5.25% overall (7.62% on L0, −1.76% on L1–L11). Real activations recover 6.47%, shuffled 1.48%, random token sets 2.15% and random poles 0.27%.
+
+- **None of the L1–L11 gap comes from a bad judge.** Removing the judge does not raise L1–L11 recovery. On the same 16 windows, L1–L11 drops from +0.40% (judge) to −1.60% (programs), against +2.12% for real activations. On 64 windows, L1–L11 stays negative at −1.07% (251 poles) and −1.16% (292 poles).
+- **On L0, programs close 77% of the small judge gap and beat both nulls.** L0 rises from 7.12% (judge) to 7.50% (programs), recovering 98.5% of the 7.61% real-activation share. Both nulls are less than half as large: 3.42% shuffled and 2.60% random token set on 16 windows, and 4.16% and 2.94% on 64 windows. L0 poles track lexical patterns that deterministic prefix code captures cleanly.
+- **Deeper programs over-fire and push layers off-distribution.** Across L1–L11, programs fire more often than the judge in every layer. Examples include 23.3% vs 4.7% in L2, 7.5% vs 1.3% in L10 and 3.7% vs 2.0% in L6. Rule-based approximations of semantic explanations fire on too many tokens, driving L4 (−15.4%) and L6 (−21.1%) strongly negative on 16 windows.
+- **Token alignment still beats shuffling in L1–L11, but loses to random token sets.** Programs beat shuffled firings on L1–L11 (−1.60% vs −3.65% on 16 windows, −1.07% vs −2.20% on 64 windows). So predicted positions carry signal at the same firing rate. Yet rate-matched random token sets (+1.10% on 16 windows, +0.23% on 64 windows) beat programs.
+- **The two nulls expose L10 as a position-insensitive effect.** Above, L10 looked like the lone deep-layer success (18.1% real, 14.1% judge). Programs recover 15.23% on 16 windows and 11.20% on 64 windows. Yet shuffled firings recover 12.02% and 10.96%, and random token sets recover 16.32% and 14.38%. L10's simulated gain comes mostly from shifting the layer's baseline activation, not from firing on the right tokens.
+
+**What this means.** Replacing the judge with deterministic prefix programs removes judge indexing error on L0 and recovers 98.5% of L0's unit coverage. In L1–L11, however, the judge is not the bottleneck. Deeper explanations are too coarse or semantic for prefix code to execute without over-firing. Even L10's apparent recovery does not beat a rate-matched random token set. Closing the L1–L11 gap needs better explanations and calibrated amplitudes, not just a deterministic simulator.
