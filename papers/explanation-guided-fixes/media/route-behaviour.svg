@@ -1,0 +1,371 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 433" width="760" height="433" role="img">
+<title>train wrong copies: 155 prompts, 139 routes broken, 155 answers changed; held-out wrong copies: 51 prompts, 34 routes broken, 51 answers changed; right copies (retain): 97 prompts, 41 routes broken, 0 answers changed; outside the family: 3 prompts, 0 routes broken, 1 answers changed</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="433" rx="10"/>
+<text x="20.0" y="30.0" class="title">The chosen fix breaks the routes of 41 of 97 right copies whose answer it keeps, and keeps</text>
+<text x="20.0" y="53.0" class="title">the routes of 33 wrong copies whose answer it changes</text>
+<text x="20.0" y="73.0" class="sub">Each mark is one explained prompt under the chosen fix: its KL divergence at the answer position (log scale).</text>
+<text x="20.0" y="91.0" class="sub">A filled triangle is a route that the interference report counts as broken, an open circle a route that it keeps.</text>
+<path class="grid" d="M170.0 135.0L170.0 319.0"/>
+<text x="170.0" y="334.0" class="small" text-anchor="middle">−3</text>
+<path class="grid" d="M246.0 135.0L246.0 319.0"/>
+<text x="246.0" y="334.0" class="small" text-anchor="middle">−2</text>
+<path class="grid" d="M322.0 135.0L322.0 319.0"/>
+<text x="322.0" y="334.0" class="small" text-anchor="middle">−1</text>
+<path class="grid" d="M398.0 135.0L398.0 319.0"/>
+<text x="398.0" y="334.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M474.0 135.0L474.0 319.0"/>
+<text x="474.0" y="334.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M550.0 135.0L550.0 319.0"/>
+<text x="550.0" y="334.0" class="small" text-anchor="middle">2</text>
+<text x="360.0" y="350.0" class="small" text-anchor="middle">log10 KL at the answer position (nats)</text>
+<text x="162.0" y="162.0" class="small" text-anchor="end">train wrong copies</text>
+<circle class="open sc2" cx="467.5" cy="146.0" r="3.5"/>
+<path class="fc1" d="M477.3 149.8L481.5 157.4L473.1 157.4Z"/>
+<path class="fc1" d="M475.6 157.8L479.8 165.4L471.4 165.4Z"/>
+<path class="fc1" d="M475.0 165.8L479.2 173.4L470.8 173.4Z"/>
+<path class="fc1" d="M487.8 141.8L492.0 149.4L483.6 149.4Z"/>
+<path class="fc1" d="M481.1 149.8L485.3 157.4L476.9 157.4Z"/>
+<circle class="open sc2" cx="461.6" cy="162.0" r="3.5"/>
+<path class="fc1" d="M486.2 165.8L490.4 173.4L482.0 173.4Z"/>
+<path class="fc1" d="M484.6 141.8L488.8 149.4L480.4 149.4Z"/>
+<path class="fc1" d="M491.2 149.8L495.4 157.4L487.0 157.4Z"/>
+<circle class="open sc2" cx="443.0" cy="162.0" r="3.5"/>
+<path class="fc1" d="M486.9 165.8L491.1 173.4L482.7 173.4Z"/>
+<circle class="open sc2" cx="465.2" cy="146.0" r="3.5"/>
+<path class="fc1" d="M472.6 149.8L476.8 157.4L468.4 157.4Z"/>
+<path class="fc1" d="M471.0 157.8L475.2 165.4L466.8 165.4Z"/>
+<path class="fc1" d="M478.8 165.8L483.0 173.4L474.6 173.4Z"/>
+<path class="fc1" d="M473.5 141.8L477.7 149.4L469.3 149.4Z"/>
+<circle class="open sc2" cx="464.1" cy="154.0" r="3.5"/>
+<path class="fc1" d="M470.7 157.8L474.9 165.4L466.5 165.4Z"/>
+<path class="fc1" d="M471.9 165.8L476.1 173.4L467.7 173.4Z"/>
+<path class="fc1" d="M472.4 141.8L476.6 149.4L468.2 149.4Z"/>
+<path class="fc1" d="M483.0 149.8L487.2 157.4L478.8 157.4Z"/>
+<path class="fc1" d="M475.6 157.8L479.8 165.4L471.4 165.4Z"/>
+<path class="fc1" d="M478.4 165.8L482.6 173.4L474.2 173.4Z"/>
+<path class="fc1" d="M475.7 141.8L479.9 149.4L471.5 149.4Z"/>
+<path class="fc1" d="M481.7 149.8L485.9 157.4L477.5 157.4Z"/>
+<path class="fc1" d="M483.3 157.8L487.5 165.4L479.1 165.4Z"/>
+<path class="fc1" d="M486.6 165.8L490.8 173.4L482.4 173.4Z"/>
+<path class="fc1" d="M476.0 141.8L480.2 149.4L471.8 149.4Z"/>
+<path class="fc1" d="M479.2 149.8L483.4 157.4L475.0 157.4Z"/>
+<path class="fc1" d="M486.5 157.8L490.7 165.4L482.3 165.4Z"/>
+<path class="fc1" d="M477.8 165.8L482.0 173.4L473.6 173.4Z"/>
+<path class="fc1" d="M491.1 141.8L495.3 149.4L486.9 149.4Z"/>
+<circle class="open sc2" cx="468.8" cy="154.0" r="3.5"/>
+<path class="fc1" d="M486.0 157.8L490.2 165.4L481.8 165.4Z"/>
+<circle class="open sc2" cx="462.3" cy="170.0" r="3.5"/>
+<path class="fc1" d="M476.5 141.8L480.7 149.4L472.3 149.4Z"/>
+<path class="fc1" d="M492.3 149.8L496.5 157.4L488.1 157.4Z"/>
+<path class="fc1" d="M467.0 157.8L471.2 165.4L462.8 165.4Z"/>
+<path class="fc1" d="M463.5 165.8L467.7 173.4L459.3 173.4Z"/>
+<circle class="open sc2" cx="465.5" cy="146.0" r="3.5"/>
+<path class="fc1" d="M485.6 149.8L489.8 157.4L481.4 157.4Z"/>
+<circle class="open sc2" cx="445.1" cy="162.0" r="3.5"/>
+<circle class="open sc2" cx="463.9" cy="170.0" r="3.5"/>
+<path class="fc1" d="M495.1 141.8L499.3 149.4L490.9 149.4Z"/>
+<path class="fc1" d="M474.8 149.8L479.0 157.4L470.6 157.4Z"/>
+<path class="fc1" d="M477.4 157.8L481.6 165.4L473.2 165.4Z"/>
+<path class="fc1" d="M481.8 165.8L486.0 173.4L477.6 173.4Z"/>
+<path class="fc1" d="M481.6 141.8L485.8 149.4L477.4 149.4Z"/>
+<path class="fc1" d="M469.7 149.8L473.9 157.4L465.5 157.4Z"/>
+<path class="fc1" d="M476.0 157.8L480.2 165.4L471.8 165.4Z"/>
+<path class="fc1" d="M482.0 165.8L486.2 173.4L477.8 173.4Z"/>
+<path class="fc1" d="M480.2 141.8L484.4 149.4L476.0 149.4Z"/>
+<path class="fc1" d="M482.1 149.8L486.3 157.4L477.9 157.4Z"/>
+<path class="fc1" d="M473.2 157.8L477.4 165.4L469.0 165.4Z"/>
+<path class="fc1" d="M471.2 165.8L475.4 173.4L467.0 173.4Z"/>
+<circle class="open sc2" cx="473.6" cy="146.0" r="3.5"/>
+<path class="fc1" d="M488.4 149.8L492.6 157.4L484.2 157.4Z"/>
+<path class="fc1" d="M479.3 157.8L483.5 165.4L475.1 165.4Z"/>
+<path class="fc1" d="M485.5 165.8L489.7 173.4L481.3 173.4Z"/>
+<path class="fc1" d="M470.5 141.8L474.7 149.4L466.3 149.4Z"/>
+<path class="fc1" d="M481.6 149.8L485.8 157.4L477.4 157.4Z"/>
+<path class="fc1" d="M485.1 157.8L489.3 165.4L480.9 165.4Z"/>
+<path class="fc1" d="M467.8 165.8L472.0 173.4L463.6 173.4Z"/>
+<path class="fc1" d="M469.7 141.8L473.9 149.4L465.5 149.4Z"/>
+<path class="fc1" d="M477.7 149.8L481.9 157.4L473.5 157.4Z"/>
+<path class="fc1" d="M472.6 157.8L476.8 165.4L468.4 165.4Z"/>
+<path class="fc1" d="M495.9 165.8L500.1 173.4L491.7 173.4Z"/>
+<path class="fc1" d="M476.8 141.8L481.0 149.4L472.6 149.4Z"/>
+<path class="fc1" d="M476.2 149.8L480.4 157.4L472.0 157.4Z"/>
+<path class="fc1" d="M483.4 157.8L487.6 165.4L479.2 165.4Z"/>
+<path class="fc1" d="M474.1 165.8L478.3 173.4L469.9 173.4Z"/>
+<path class="fc1" d="M472.8 141.8L477.0 149.4L468.6 149.4Z"/>
+<path class="fc1" d="M476.1 149.8L480.3 157.4L471.9 157.4Z"/>
+<path class="fc1" d="M473.9 157.8L478.1 165.4L469.7 165.4Z"/>
+<path class="fc1" d="M482.4 165.8L486.6 173.4L478.2 173.4Z"/>
+<path class="fc1" d="M477.4 141.8L481.6 149.4L473.2 149.4Z"/>
+<circle class="open sc2" cx="460.7" cy="154.0" r="3.5"/>
+<path class="fc1" d="M471.4 157.8L475.6 165.4L467.2 165.4Z"/>
+<path class="fc1" d="M482.4 165.8L486.6 173.4L478.2 173.4Z"/>
+<path class="fc1" d="M482.5 141.8L486.7 149.4L478.3 149.4Z"/>
+<path class="fc1" d="M478.2 149.8L482.4 157.4L474.0 157.4Z"/>
+<path class="fc1" d="M472.8 157.8L477.0 165.4L468.6 165.4Z"/>
+<path class="fc1" d="M477.7 165.8L481.9 173.4L473.5 173.4Z"/>
+<path class="fc1" d="M477.4 141.8L481.6 149.4L473.2 149.4Z"/>
+<path class="fc1" d="M475.1 149.8L479.3 157.4L470.9 157.4Z"/>
+<path class="fc1" d="M475.8 157.8L480.0 165.4L471.6 165.4Z"/>
+<path class="fc1" d="M476.7 165.8L480.9 173.4L472.5 173.4Z"/>
+<path class="fc1" d="M482.0 141.8L486.2 149.4L477.8 149.4Z"/>
+<path class="fc1" d="M474.0 149.8L478.2 157.4L469.8 157.4Z"/>
+<path class="fc1" d="M481.3 157.8L485.5 165.4L477.1 165.4Z"/>
+<path class="fc1" d="M479.7 165.8L483.9 173.4L475.5 173.4Z"/>
+<path class="fc1" d="M461.1 141.8L465.3 149.4L456.9 149.4Z"/>
+<path class="fc1" d="M483.8 149.8L488.0 157.4L479.6 157.4Z"/>
+<path class="fc1" d="M484.2 157.8L488.4 165.4L480.0 165.4Z"/>
+<path class="fc1" d="M477.2 165.8L481.4 173.4L473.0 173.4Z"/>
+<path class="fc1" d="M480.2 141.8L484.4 149.4L476.0 149.4Z"/>
+<path class="fc1" d="M482.6 149.8L486.8 157.4L478.4 157.4Z"/>
+<path class="fc1" d="M478.3 157.8L482.5 165.4L474.1 165.4Z"/>
+<path class="fc1" d="M483.7 165.8L487.9 173.4L479.5 173.4Z"/>
+<path class="fc1" d="M477.8 141.8L482.0 149.4L473.6 149.4Z"/>
+<path class="fc1" d="M482.1 149.8L486.3 157.4L477.9 157.4Z"/>
+<path class="fc1" d="M483.5 157.8L487.7 165.4L479.3 165.4Z"/>
+<path class="fc1" d="M472.8 165.8L477.0 173.4L468.6 173.4Z"/>
+<path class="fc1" d="M486.2 141.8L490.4 149.4L482.0 149.4Z"/>
+<path class="fc1" d="M469.0 149.8L473.2 157.4L464.8 157.4Z"/>
+<path class="fc1" d="M474.7 157.8L478.9 165.4L470.5 165.4Z"/>
+<path class="fc1" d="M483.6 165.8L487.8 173.4L479.4 173.4Z"/>
+<path class="fc1" d="M482.9 141.8L487.1 149.4L478.7 149.4Z"/>
+<circle class="open sc2" cx="471.3" cy="154.0" r="3.5"/>
+<path class="fc1" d="M488.4 157.8L492.6 165.4L484.2 165.4Z"/>
+<path class="fc1" d="M470.9 165.8L475.1 173.4L466.7 173.4Z"/>
+<path class="fc1" d="M478.4 141.8L482.6 149.4L474.2 149.4Z"/>
+<path class="fc1" d="M487.2 149.8L491.4 157.4L483.0 157.4Z"/>
+<path class="fc1" d="M477.6 157.8L481.8 165.4L473.4 165.4Z"/>
+<path class="fc1" d="M479.6 165.8L483.8 173.4L475.4 173.4Z"/>
+<path class="fc1" d="M483.2 141.8L487.4 149.4L479.0 149.4Z"/>
+<path class="fc1" d="M483.7 149.8L487.9 157.4L479.5 157.4Z"/>
+<path class="fc1" d="M493.6 157.8L497.8 165.4L489.4 165.4Z"/>
+<path class="fc1" d="M482.8 165.8L487.0 173.4L478.6 173.4Z"/>
+<path class="fc1" d="M481.7 141.8L485.9 149.4L477.5 149.4Z"/>
+<path class="fc1" d="M471.9 149.8L476.1 157.4L467.7 157.4Z"/>
+<path class="fc1" d="M483.6 157.8L487.8 165.4L479.4 165.4Z"/>
+<path class="fc1" d="M480.6 165.8L484.8 173.4L476.4 173.4Z"/>
+<path class="fc1" d="M468.5 141.8L472.7 149.4L464.3 149.4Z"/>
+<path class="fc1" d="M472.7 149.8L476.9 157.4L468.5 157.4Z"/>
+<path class="fc1" d="M482.2 157.8L486.4 165.4L478.0 165.4Z"/>
+<path class="fc1" d="M466.2 165.8L470.4 173.4L462.0 173.4Z"/>
+<path class="fc1" d="M476.7 141.8L480.9 149.4L472.5 149.4Z"/>
+<path class="fc1" d="M474.7 149.8L478.9 157.4L470.5 157.4Z"/>
+<circle class="open sc2" cx="461.0" cy="162.0" r="3.5"/>
+<path class="fc1" d="M479.2 165.8L483.4 173.4L475.0 173.4Z"/>
+<path class="fc1" d="M479.6 141.8L483.8 149.4L475.4 149.4Z"/>
+<path class="fc1" d="M477.1 149.8L481.3 157.4L472.9 157.4Z"/>
+<path class="fc1" d="M480.6 157.8L484.8 165.4L476.4 165.4Z"/>
+<path class="fc1" d="M486.3 165.8L490.5 173.4L482.1 173.4Z"/>
+<path class="fc1" d="M469.0 141.8L473.2 149.4L464.8 149.4Z"/>
+<path class="fc1" d="M472.3 149.8L476.5 157.4L468.1 157.4Z"/>
+<path class="fc1" d="M476.4 157.8L480.6 165.4L472.2 165.4Z"/>
+<path class="fc1" d="M474.6 165.8L478.8 173.4L470.4 173.4Z"/>
+<path class="fc1" d="M479.5 141.8L483.7 149.4L475.3 149.4Z"/>
+<path class="fc1" d="M475.7 149.8L479.9 157.4L471.5 157.4Z"/>
+<path class="fc1" d="M475.7 157.8L479.9 165.4L471.5 165.4Z"/>
+<path class="fc1" d="M479.6 165.8L483.8 173.4L475.4 173.4Z"/>
+<path class="fc1" d="M481.2 141.8L485.4 149.4L477.0 149.4Z"/>
+<circle class="open sc2" cx="466.5" cy="154.0" r="3.5"/>
+<path class="fc1" d="M480.6 157.8L484.8 165.4L476.4 165.4Z"/>
+<path class="fc1" d="M470.4 165.8L474.6 173.4L466.2 173.4Z"/>
+<path class="fc1" d="M489.2 141.8L493.4 149.4L485.0 149.4Z"/>
+<circle class="open sc2" cx="465.6" cy="154.0" r="3.5"/>
+<path class="fc1" d="M478.2 157.8L482.4 165.4L474.0 165.4Z"/>
+<path class="fc1" d="M479.9 165.8L484.1 173.4L475.7 173.4Z"/>
+<path class="fc1" d="M475.4 141.8L479.6 149.4L471.2 149.4Z"/>
+<path class="fc1" d="M478.0 149.8L482.2 157.4L473.8 157.4Z"/>
+<path class="fc1" d="M469.7 157.8L473.9 165.4L465.5 165.4Z"/>
+<text x="560.0" y="156.0" class="small">139 of 155 broken</text>
+<text x="560.0" y="170.0" class="small">155 answers changed</text>
+<text x="162.0" y="208.0" class="small" text-anchor="end">held-out wrong copies</text>
+<path class="fc1" d="M474.0 187.8L478.2 195.4L469.8 195.4Z"/>
+<path class="fc1" d="M494.9 195.8L499.1 203.4L490.7 203.4Z"/>
+<path class="fc1" d="M482.6 203.8L486.8 211.4L478.4 211.4Z"/>
+<path class="fc1" d="M471.6 211.8L475.8 219.4L467.4 219.4Z"/>
+<path class="fc1" d="M476.7 187.8L480.9 195.4L472.5 195.4Z"/>
+<path class="fc1" d="M484.0 195.8L488.2 203.4L479.8 203.4Z"/>
+<circle class="open sc2" cx="467.7" cy="208.0" r="3.5"/>
+<path class="fc1" d="M475.5 211.8L479.7 219.4L471.3 219.4Z"/>
+<path class="fc1" d="M481.1 187.8L485.3 195.4L476.9 195.4Z"/>
+<path class="fc1" d="M476.0 195.8L480.2 203.4L471.8 203.4Z"/>
+<circle class="open sc2" cx="454.2" cy="208.0" r="3.5"/>
+<path class="fc1" d="M475.5 211.8L479.7 219.4L471.3 219.4Z"/>
+<path class="fc1" d="M472.2 187.8L476.4 195.4L468.0 195.4Z"/>
+<circle class="open sc2" cx="474.6" cy="200.0" r="3.5"/>
+<path class="fc1" d="M474.2 203.8L478.4 211.4L470.0 211.4Z"/>
+<circle class="open sc2" cx="465.3" cy="216.0" r="3.5"/>
+<circle class="open sc2" cx="457.1" cy="192.0" r="3.5"/>
+<circle class="open sc2" cx="459.2" cy="200.0" r="3.5"/>
+<path class="fc1" d="M473.8 203.8L478.0 211.4L469.6 211.4Z"/>
+<path class="fc1" d="M461.7 211.8L465.9 219.4L457.5 219.4Z"/>
+<path class="fc1" d="M481.4 187.8L485.6 195.4L477.2 195.4Z"/>
+<path class="fc1" d="M480.8 195.8L485.0 203.4L476.6 203.4Z"/>
+<path class="fc1" d="M482.3 203.8L486.5 211.4L478.1 211.4Z"/>
+<circle class="open sc2" cx="472.2" cy="216.0" r="3.5"/>
+<circle class="open sc2" cx="465.8" cy="192.0" r="3.5"/>
+<circle class="open sc2" cx="430.7" cy="200.0" r="3.5"/>
+<path class="fc1" d="M475.8 203.8L480.0 211.4L471.6 211.4Z"/>
+<path class="fc1" d="M473.8 211.8L478.0 219.4L469.6 219.4Z"/>
+<circle class="open sc2" cx="464.1" cy="192.0" r="3.5"/>
+<circle class="open sc2" cx="455.7" cy="200.0" r="3.5"/>
+<path class="fc1" d="M481.6 203.8L485.8 211.4L477.4 211.4Z"/>
+<circle class="open sc2" cx="456.2" cy="216.0" r="3.5"/>
+<path class="fc1" d="M458.1 187.8L462.3 195.4L453.9 195.4Z"/>
+<circle class="open sc2" cx="465.2" cy="200.0" r="3.5"/>
+<path class="fc1" d="M475.6 203.8L479.8 211.4L471.4 211.4Z"/>
+<path class="fc1" d="M475.3 211.8L479.5 219.4L471.1 219.4Z"/>
+<path class="fc1" d="M466.1 187.8L470.3 195.4L461.9 195.4Z"/>
+<path class="fc1" d="M464.8 195.8L469.0 203.4L460.6 203.4Z"/>
+<circle class="open sc2" cx="459.7" cy="208.0" r="3.5"/>
+<circle class="open sc2" cx="460.6" cy="216.0" r="3.5"/>
+<path class="fc1" d="M479.3 187.8L483.5 195.4L475.1 195.4Z"/>
+<path class="fc1" d="M473.4 195.8L477.6 203.4L469.2 203.4Z"/>
+<path class="fc1" d="M478.9 203.8L483.1 211.4L474.7 211.4Z"/>
+<circle class="open sc2" cx="455.5" cy="216.0" r="3.5"/>
+<path class="fc1" d="M478.9 187.8L483.1 195.4L474.7 195.4Z"/>
+<circle class="open sc2" cx="409.2" cy="200.0" r="3.5"/>
+<path class="fc1" d="M474.3 203.8L478.5 211.4L470.1 211.4Z"/>
+<path class="fc1" d="M472.2 211.8L476.4 219.4L468.0 219.4Z"/>
+<path class="fc1" d="M472.5 187.8L476.7 195.4L468.3 195.4Z"/>
+<path class="fc1" d="M486.0 195.8L490.2 203.4L481.8 203.4Z"/>
+<path class="fc1" d="M472.5 203.8L476.7 211.4L468.3 211.4Z"/>
+<text x="560.0" y="202.0" class="small">34 of 51 broken</text>
+<text x="560.0" y="216.0" class="small">51 answers changed</text>
+<text x="162.0" y="254.0" class="small" text-anchor="end">right copies (retain)</text>
+<circle class="open sc2" cx="407.2" cy="238.0" r="3.5"/>
+<path class="fc1" d="M434.9 241.8L439.1 249.4L430.7 249.4Z"/>
+<path class="fc1" d="M422.8 249.8L427.0 257.4L418.6 257.4Z"/>
+<path class="fc1" d="M446.6 257.8L450.8 265.4L442.4 265.4Z"/>
+<circle class="open sc2" cx="416.4" cy="238.0" r="3.5"/>
+<path class="fc1" d="M456.5 241.8L460.7 249.4L452.3 249.4Z"/>
+<circle class="open sc2" cx="380.5" cy="254.0" r="3.5"/>
+<path class="fc1" d="M394.8 257.8L399.0 265.4L390.6 265.4Z"/>
+<circle class="open sc2" cx="387.5" cy="238.0" r="3.5"/>
+<circle class="open sc2" cx="432.7" cy="246.0" r="3.5"/>
+<path class="fc1" d="M441.0 249.8L445.2 257.4L436.8 257.4Z"/>
+<circle class="open sc2" cx="422.1" cy="262.0" r="3.5"/>
+<circle class="open sc2" cx="428.9" cy="238.0" r="3.5"/>
+<circle class="open sc2" cx="410.6" cy="246.0" r="3.5"/>
+<path class="fc1" d="M435.1 249.8L439.3 257.4L430.9 257.4Z"/>
+<path class="fc1" d="M404.1 257.8L408.3 265.4L399.9 265.4Z"/>
+<path class="fc1" d="M425.6 233.8L429.8 241.4L421.4 241.4Z"/>
+<circle class="open sc2" cx="416.1" cy="246.0" r="3.5"/>
+<path class="fc1" d="M434.1 249.8L438.3 257.4L429.9 257.4Z"/>
+<path class="fc1" d="M410.5 257.8L414.7 265.4L406.3 265.4Z"/>
+<circle class="open sc2" cx="427.3" cy="238.0" r="3.5"/>
+<circle class="open sc2" cx="390.8" cy="246.0" r="3.5"/>
+<circle class="open sc2" cx="385.7" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="394.6" cy="262.0" r="3.5"/>
+<path class="fc1" d="M386.0 233.8L390.2 241.4L381.8 241.4Z"/>
+<circle class="open sc2" cx="403.3" cy="246.0" r="3.5"/>
+<circle class="open sc2" cx="422.2" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="426.3" cy="262.0" r="3.5"/>
+<circle class="open sc2" cx="411.8" cy="238.0" r="3.5"/>
+<path class="fc1" d="M422.2 241.8L426.4 249.4L418.0 249.4Z"/>
+<path class="fc1" d="M424.0 249.8L428.2 257.4L419.8 257.4Z"/>
+<circle class="open sc2" cx="413.2" cy="262.0" r="3.5"/>
+<path class="fc1" d="M429.0 233.8L433.2 241.4L424.8 241.4Z"/>
+<path class="fc1" d="M445.2 241.8L449.4 249.4L441.0 249.4Z"/>
+<circle class="open sc2" cx="423.7" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="405.6" cy="262.0" r="3.5"/>
+<circle class="open sc2" cx="430.5" cy="238.0" r="3.5"/>
+<circle class="open sc2" cx="397.4" cy="246.0" r="3.5"/>
+<circle class="open sc2" cx="411.3" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="409.1" cy="262.0" r="3.5"/>
+<circle class="open sc2" cx="420.5" cy="238.0" r="3.5"/>
+<path class="fc1" d="M441.7 241.8L445.9 249.4L437.5 249.4Z"/>
+<circle class="open sc2" cx="426.8" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="393.5" cy="262.0" r="3.5"/>
+<path class="fc1" d="M397.3 233.8L401.5 241.4L393.1 241.4Z"/>
+<circle class="open sc2" cx="419.2" cy="246.0" r="3.5"/>
+<circle class="open sc2" cx="416.5" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="392.0" cy="262.0" r="3.5"/>
+<path class="fc1" d="M393.9 233.8L398.1 241.4L389.7 241.4Z"/>
+<circle class="open sc2" cx="406.5" cy="246.0" r="3.5"/>
+<path class="fc1" d="M441.9 249.8L446.1 257.4L437.7 257.4Z"/>
+<circle class="open sc2" cx="421.9" cy="262.0" r="3.5"/>
+<path class="fc1" d="M460.4 233.8L464.6 241.4L456.2 241.4Z"/>
+<path class="fc1" d="M441.0 241.8L445.2 249.4L436.8 249.4Z"/>
+<path class="fc1" d="M447.2 249.8L451.4 257.4L443.0 257.4Z"/>
+<circle class="open sc2" cx="459.1" cy="262.0" r="3.5"/>
+<circle class="open sc2" cx="409.4" cy="238.0" r="3.5"/>
+<circle class="open sc2" cx="415.3" cy="246.0" r="3.5"/>
+<path class="fc1" d="M437.7 249.8L441.9 257.4L433.5 257.4Z"/>
+<circle class="open sc2" cx="422.9" cy="262.0" r="3.5"/>
+<circle class="open sc2" cx="433.8" cy="238.0" r="3.5"/>
+<path class="fc1" d="M418.9 241.8L423.1 249.4L414.7 249.4Z"/>
+<circle class="open sc2" cx="392.0" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="400.6" cy="262.0" r="3.5"/>
+<path class="fc1" d="M428.2 233.8L432.4 241.4L424.0 241.4Z"/>
+<circle class="open sc2" cx="442.3" cy="246.0" r="3.5"/>
+<circle class="open sc2" cx="423.0" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="406.7" cy="262.0" r="3.5"/>
+<circle class="open sc2" cx="416.6" cy="238.0" r="3.5"/>
+<circle class="open sc2" cx="424.0" cy="246.0" r="3.5"/>
+<circle class="open sc2" cx="417.7" cy="254.0" r="3.5"/>
+<path class="fc1" d="M436.9 257.8L441.1 265.4L432.7 265.4Z"/>
+<circle class="open sc2" cx="441.3" cy="238.0" r="3.5"/>
+<circle class="open sc2" cx="386.0" cy="246.0" r="3.5"/>
+<circle class="open sc2" cx="388.5" cy="254.0" r="3.5"/>
+<circle class="open sc2" cx="421.0" cy="262.0" r="3.5"/>
+<circle class="open sc2" cx="408.3" cy="238.0" r="3.5"/>
+<circle class="open sc2" cx="411.2" cy="246.0" r="3.5"/>
+<path class="fc1" d="M434.5 249.8L438.7 257.4L430.3 257.4Z"/>
+<path class="fc1" d="M427.3 257.8L431.5 265.4L423.1 265.4Z"/>
+<path class="fc1" d="M427.4 233.8L431.6 241.4L423.2 241.4Z"/>
+<circle class="open sc2" cx="400.4" cy="246.0" r="3.5"/>
+<path class="fc1" d="M434.1 249.8L438.3 257.4L429.9 257.4Z"/>
+<path class="fc1" d="M394.1 257.8L398.3 265.4L389.9 265.4Z"/>
+<path class="fc1" d="M412.8 233.8L417.0 241.4L408.6 241.4Z"/>
+<path class="fc1" d="M444.3 241.8L448.5 249.4L440.1 249.4Z"/>
+<path class="fc1" d="M411.7 249.8L415.9 257.4L407.5 257.4Z"/>
+<path class="fc1" d="M459.9 257.8L464.1 265.4L455.7 265.4Z"/>
+<circle class="open sc2" cx="408.5" cy="238.0" r="3.5"/>
+<path class="fc1" d="M441.6 241.8L445.8 249.4L437.4 249.4Z"/>
+<path class="fc1" d="M434.4 249.8L438.6 257.4L430.2 257.4Z"/>
+<path class="fc1" d="M461.7 257.8L465.9 265.4L457.5 265.4Z"/>
+<circle class="open sc2" cx="407.7" cy="238.0" r="3.5"/>
+<path class="fc1" d="M398.4 241.8L402.6 249.4L394.2 249.4Z"/>
+<circle class="open sc2" cx="445.4" cy="254.0" r="3.5"/>
+<path class="fc1" d="M399.5 257.8L403.7 265.4L395.3 265.4Z"/>
+<circle class="open sc2" cx="384.6" cy="238.0" r="3.5"/>
+<text x="560.0" y="248.0" class="small">41 of 97 broken</text>
+<text x="560.0" y="262.0" class="small">0 answers changed</text>
+<text x="162.0" y="300.0" class="small" text-anchor="end">outside the family</text>
+<circle class="open sc2" cx="261.8" cy="284.0" r="3.5"/>
+<circle class="open sc2" cx="290.2" cy="292.0" r="3.5"/>
+<circle class="open sc2" cx="274.7" cy="300.0" r="3.5"/>
+<text x="560.0" y="294.0" class="small">0 of 3 broken</text>
+<text x="560.0" y="308.0" class="small">1 answer changed</text>
+<path class="fc1" d="M175.0 360.2L179.8 368.8L170.2 368.8Z"/>
+<text x="185.0" y="369.0" class="small">route broken</text>
+<circle class="open sc2" cx="300.0" cy="365.0" r="4"/>
+<text x="310.0" y="369.0" class="small">route kept</text>
+</svg>
