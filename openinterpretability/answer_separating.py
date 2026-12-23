@@ -87,6 +87,13 @@ def read(runner, claim: AnswerClaim, probes: AnswerProbes) -> dict[str, Separati
 
     Returns:
         Each separating prompt, and its reading.
+
+    Examples:
+        A probe set with no separating prompt needs no run of the model:
+
+        >>> from types import SimpleNamespace
+        >>> read(None, None, SimpleNamespace(separating=[]))
+        {}
     """
     from openinterpretability.answer_review import answer_token, patch_hooks
 
