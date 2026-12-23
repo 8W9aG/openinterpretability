@@ -124,7 +124,12 @@ def _commands(state: NeuronState) -> _Commands:
         f"--agent-model <model other than {record.submission.submitting_agent_model}>"
     )
     pole = f" --pole {ident.pole}" if ident.pole else ""
-    revise = [*setup, f"open-interpretability audit {target}{pole} --supersedes {path}"]
+    scan = f"open-interpretability audit {target}{pole}"
+    submit = (
+        "open-interpretability audit --evidence <evidence> --hypothesis <hypothesis> "
+        f"--agent-model <proposer model> --supersedes {path}"
+    )
+    revise = [*setup, scan, submit]
     return _Commands(path, target, review, revise)
 
 
