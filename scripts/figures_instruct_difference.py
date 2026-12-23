@@ -300,11 +300,88 @@ def tables(rows: list[dict]) -> str:
     return "\n".join(out)
 
 
+def _mean(kl: dict, convs: list[int]) -> float:
+    """The mean KL over every response token, pooled over ``convs``.
+
+    Args:
+        kl: A condition's KL by conversation.
+        convs: The conversations.
+
+    Returns:
+        The mean.
+
+    Examples:
+        >>> _mean({0: (1.0, 0), 1: (3.0, 0)}, [0, 1])
+        2.0
+    """
+    return sum(kl[c][0] for c in convs) / len(convs)
+
+
+def joint(joint_rows: list[dict], single_rows: list[dict]) -> list[dict]:
+    """The poles of every layer patched at once, against the sum of the layers one by one (#6693).
+
+    Args:
+        joint_rows: The joint run's rows: ``layer`` None, one row per condition.
+        single_rows: The single-layer run's rows, on the same poles and conversations.
+
+    Returns:
+        One row per design and condition: its joint ``share`` with a 95% interval, and for
+        ``verified`` and ``random`` the ``sum`` of the single-layer shares, and the KL that it
+        removes in nats, ``joint_nats``, against the ``sum_nats`` of the layers' reductions.
+        The reference of ``into_base`` is the same for every layer, so its sum is exact. The
+        reference of ``into_instruct`` is each layer's own, so the nats are the fair
+        comparison there.
+    """
+    single = summary(single_rows)
+    out = []
+    for design, reference in DESIGNS.items():
+        kl, one = _kl(joint_rows, design), _kl(single_rows, design)
+        ref = kl[(None, reference)]
+        convs = sorted(ref)
+        layers = sorted({la for la, _ in one if la is not None})
+        draws = sorted(c for _, c in kl if c.startswith("random"))
+        for name in ("verified", "random", "other"):
+            group = draws if name == "random" else [name]
+
+            def value(cs, group=group, kl=kl, ref=ref):
+                """The mean share of ``group`` over ``cs``.
+
+                Args:
+                    cs: The conversations.
+                    group: The conditions to average.
+                    kl: The joint KL by ``(None, condition)``.
+                    ref: The reference KL by conversation.
+                """
+                return sum(share(kl[(None, g)], ref, cs, 0) for g in group) / len(group)
+
+            boots = sorted(value(d) for d in _draws(tuple(convs)))
+            low, high = boots[int(0.025 * BOOT)], boots[int(0.975 * BOOT) - 1]
+            row = {"design": design, "condition": name, "share": value(convs),
+                   "low": low, "high": high}  # fmt: skip
+            if name != "other":
+                shares = {(r["layer"], r["condition"]): r["share"]
+                          for r in single if r["design"] == design}  # fmt: skip
+                row["sum"] = sum(shares[(la, name)] for la in layers)
+                row["joint_nats"] = _mean(ref, convs) - sum(_mean(kl[(None, g)], convs)
+                                                           for g in group) / len(group)  # fmt: skip
+                row["sum_nats"] = sum(
+                    _mean(one[(la if design == "into_instruct" else None, reference)], convs)
+                    - sum(_mean(one[(la, g)], convs) for g in group) / len(group)
+                    for la in layers
+                )
+            out.append(row)
+    return out
+
+
 if __name__ == "__main__":  # pragma: no cover - prints the tables of a results file
     import json
     import sys
     from pathlib import Path
 
     rows = [json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines()]
-    print(tables(rows))
-    print(json.dumps(headline(rows), indent=1))
+    if len(sys.argv) > 2:  # a second file: the joint run, for Table A1 (#6693)
+        both = [json.loads(line) for line in Path(sys.argv[2]).read_text().splitlines()]
+        print(json.dumps(joint(both, rows), indent=1))
+    else:
+        print(tables(rows))
+        print(json.dumps(headline(rows), indent=1))

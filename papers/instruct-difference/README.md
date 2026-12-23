@@ -195,3 +195,26 @@ cd scripts && uv run python figures_instruct_difference.py ../papers/instruct-di
 The last command prints Tables 1 and 2 for a results file, and the numbers of Table 3. The runs were on an RTX 4070 Ti with 12 GB, in float32. The two models take turns on the device, and layers go in groups of seven, so a run writes its rows after each group and goes on from them if it stops. A 1.5B run takes about two hours. The whole-layer column of Table 2 and the `into_base` `all` rows of `results.jsonl` come from a rerun after a fix: the first version of `patch_poles` lost the positive pole of a neuron that has both poles, so the whole-layer patch was incomplete. The first version's 18 of 24 layers with a negative other-prompt control was a miscount of Table 1, which has 22.
 
 It downloads both models and UltraChat 200k's `test_sft` file. It ran on an M1 Max's GPU (MPS) in about two hours, on a busy machine. The conversation draw uses seed 0, the random poles seed $1000 l + d$ for layer $l$ and draw $d$, and the bootstrap seed 0.
+
+## Addenda
+
+### 2026-12-23: all layers at once (#6693)
+
+The tests above patch one layer at a time. Poles in several layers might carry more together than the sum of their layers (#6693). So we patched the 492 passing poles of all 24 layers of Qwen2.5-0.5B at once, on the same 128 conversations, in both designs (`scripts/base_instruct_joint.py`, results in `addendum-joint.jsonl`). The random poles are the five draws of the single-layer run, layer by layer, so each random condition has as many poles in each layer as the passing poles. Into the instruct model, the reference is every layer at its base activation (mean KL 0.219 nats). Into the base model, the reference is the base model alone (0.181 nats). The sum column adds the 24 single-layer shares of the 492-pole run in Table 3's first row.
+
+**Table A1.** The share of the reference KL that each condition removes with the poles of all layers patched at once, in percent, with 95% intervals over conversations. "Sum of layers" adds the single-layer shares. Into the instruct model each layer's share has its own reference, the layer's gap, so the sum is not a share of the joint reference. The last two columns compare the KL that is removed, in nats, which has one scale.
+
+| Design | Condition | All at once | Sum of layers | Nats, all at once | Nats, sum of layers |
+| --- | --- | --- | ---: | ---: | ---: |
+| Into the instruct model | Passing poles | -1.04 [-1.61, -0.44] | 6.30 | -0.0023 | 0.0010 |
+| Into the instruct model | Random poles | 0.11 [0.01, 0.21] | 3.10 | 0.0003 | 0.0005 |
+| Into the instruct model | Other prompt | -14.81 [-17.81, -11.86] | | | |
+| Into the base model | Passing poles | 1.36 [0.79, 2.00] | 1.48 | 0.0025 | 0.0027 |
+| Into the base model | Random poles | 0.74 [0.35, 1.14] | 0.75 | 0.0013 | 0.0014 |
+| Into the base model | Other prompt | -14.18 [-19.66, -9.11] | | | |
+
+**Together, the passing poles carry no more than the sum of their layers.** Into the base model, the joint share is 1.36%, and the single-layer shares add to 1.48%. The same holds for random poles (0.74% against 0.75%). So the layers' effects add, and no pole needs another layer's pole to act. The passing poles close about twice what the random poles do, but at 1.4% of the base model's KL this is small, and their interval (0.79 to 2.00) overlaps the random poles' (0.35 to 1.14). Into the instruct model, the passing poles of all layers close no part of the gap. The KL is 1.04% higher than with every layer at its base activation (interval wholly below zero). One layer at a time, the layers add to a gain of 0.0010 nats. So patching all layers at once is not better than one at a time there, it is slightly worse. The sum of shares in that row (6.30%) is large only because each layer's gap is small, about a tenth of the whole. The nats are the fair comparison. The other-prompt control still harms the output with all layers patched (-14.8% and -14.2%), as it did layer by layer. So the poles' activations are specific to the prompt when many layers are patched at once.
+
+The Limitations above say that each condition patches one layer. This addendum tests all layers together, on the 0.5B pair and the whole conversation only. A subset of layers, and the 1.5B pair, are not tested.
+
+The addendum's run is `uv run python scripts/base_instruct_joint.py --device cuda --out papers/instruct-difference/addendum-joint.jsonl`, about 9 minutes. Table A1 is `cd scripts && uv run python figures_instruct_difference.py ../papers/instruct-difference/results-current-poles.jsonl ../papers/instruct-difference/addendum-joint.jsonl`.
