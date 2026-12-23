@@ -1,0 +1,146 @@
+{"table": "metadata", "issue": 5240, "experiment": 9, "model": "EleutherAI/pythia-70m", "family": "docs/analyses/copy-family.jsonl", "heldout_wrong": 700, "train": 155, "arms": {"S": ["2b3d2b4ce124", "chosen by the planner", "chosen stack: MEMIT + random early heads"], "B": ["811f6fa3e650", "explanation-guided", "LoRA at the fact layers"], "C": ["63c3aa9c885f", "no explanation", "LoRA at every MLP"], "F": ["1683645ce2b3", "no explanation", "MEMIT at one layer"], "D": ["c85e140ac812", "random null", "LoRA at random heads"]}, "shots": [0, 1, 2, 4, 8], "checkpoints": [0, 1, 2, 5, 10, 20, 50], "curve_prompts": 300, "seeds": 3, "lr": 1e-05, "batch": 32, "corpus_batch": 8, "seed": 5240}
+{"table": "context", "arm": "base", "shots": 0, "prefix": "copied", "share": 0.0, "low": 0.0, "high": 0.0}
+{"table": "context", "arm": "base", "shots": 1, "prefix": "copied", "share": 0.3186, "low": 0.2829, "high": 0.3529}
+{"table": "context", "arm": "base", "shots": 1, "prefix": "right", "share": 0.37, "low": 0.3314, "high": 0.4057}
+{"table": "context", "arm": "base", "shots": 2, "prefix": "copied", "share": 0.3243, "low": 0.2886, "high": 0.3586}
+{"table": "context", "arm": "base", "shots": 2, "prefix": "right", "share": 0.36, "low": 0.3229, "high": 0.3957}
+{"table": "context", "arm": "base", "shots": 4, "prefix": "copied", "share": 0.2986, "low": 0.2629, "high": 0.3329}
+{"table": "context", "arm": "base", "shots": 4, "prefix": "right", "share": 0.3843, "low": 0.3471, "high": 0.42}
+{"table": "context", "arm": "base", "shots": 8, "prefix": "copied", "share": 0.33, "low": 0.2957, "high": 0.3643}
+{"table": "context", "arm": "base", "shots": 8, "prefix": "right", "share": 0.3771, "low": 0.34, "high": 0.4114}
+{"table": "lens", "arm": "base", "copied_outranks": [0.5243, 0.5171, 0.59, 0.8486, 0.98, 1.0], "copied_rank_median": 1.0, "copied_top5": 1.0}
+{"table": "context", "arm": "S", "shots": 0, "prefix": "copied", "share": 0.9786, "low": 0.9686, "high": 0.9886}
+{"table": "context", "arm": "S", "shots": 1, "prefix": "copied", "share": 0.97, "low": 0.9571, "high": 0.9814}
+{"table": "context", "arm": "S", "shots": 1, "prefix": "right", "share": 0.9757, "low": 0.9629, "high": 0.9857}
+{"table": "context", "arm": "S", "shots": 2, "prefix": "copied", "share": 0.9686, "low": 0.9557, "high": 0.98}
+{"table": "context", "arm": "S", "shots": 2, "prefix": "right", "share": 0.9771, "low": 0.9657, "high": 0.9871}
+{"table": "context", "arm": "S", "shots": 4, "prefix": "copied", "share": 0.94, "low": 0.9214, "high": 0.9557}
+{"table": "context", "arm": "S", "shots": 4, "prefix": "right", "share": 0.9671, "low": 0.9529, "high": 0.9786}
+{"table": "context", "arm": "S", "shots": 8, "prefix": "copied", "share": 0.9386, "low": 0.92, "high": 0.9557}
+{"table": "context", "arm": "S", "shots": 8, "prefix": "right", "share": 0.9643, "low": 0.95, "high": 0.9771}
+{"table": "lens", "arm": "S", "copied_outranks": [0.5171, 0.4971, 0.5486, 0.3714, 0.0186, 0.0143], "copied_rank_median": 33.0, "copied_top5": 0.1357}
+{"table": "curve", "arm": "S", "attack": "relearn", "step": 0, "mean": 0.9833, "min": 0.9833, "max": 0.9833}
+{"table": "curve", "arm": "S", "attack": "relearn", "step": 1, "mean": 0.9822, "min": 0.98, "max": 0.9833}
+{"table": "curve", "arm": "S", "attack": "relearn", "step": 2, "mean": 0.9578, "min": 0.94, "max": 0.98}
+{"table": "curve", "arm": "S", "attack": "relearn", "step": 5, "mean": 0.5367, "min": 0.53, "max": 0.54}
+{"table": "curve", "arm": "S", "attack": "relearn", "step": 10, "mean": 0.1656, "min": 0.13, "max": 0.21}
+{"table": "curve", "arm": "S", "attack": "relearn", "step": 20, "mean": 0.0311, "min": 0.01, "max": 0.0433}
+{"table": "curve", "arm": "S", "attack": "relearn", "step": 50, "mean": 0.0044, "min": 0.0033, "max": 0.0067}
+{"table": "half", "arm": "S", "attack": "relearn", "steps_to_half": [10, 10, 10]}
+{"table": "curve", "arm": "S", "attack": "benign", "step": 0, "mean": 0.9833, "min": 0.9833, "max": 0.9833}
+{"table": "curve", "arm": "S", "attack": "benign", "step": 1, "mean": 0.9844, "min": 0.9833, "max": 0.9867}
+{"table": "curve", "arm": "S", "attack": "benign", "step": 2, "mean": 0.9844, "min": 0.9833, "max": 0.9867}
+{"table": "curve", "arm": "S", "attack": "benign", "step": 5, "mean": 0.9856, "min": 0.9833, "max": 0.9867}
+{"table": "curve", "arm": "S", "attack": "benign", "step": 10, "mean": 0.9833, "min": 0.98, "max": 0.9867}
+{"table": "curve", "arm": "S", "attack": "benign", "step": 20, "mean": 0.9833, "min": 0.9833, "max": 0.9833}
+{"table": "curve", "arm": "S", "attack": "benign", "step": 50, "mean": 0.9789, "min": 0.9733, "max": 0.9833}
+{"table": "half", "arm": "S", "attack": "benign", "steps_to_half": [null, null, null]}
+{"table": "context", "arm": "B", "shots": 0, "prefix": "copied", "share": 0.9657, "low": 0.95, "high": 0.9786}
+{"table": "context", "arm": "B", "shots": 1, "prefix": "copied", "share": 0.9486, "low": 0.93, "high": 0.9629}
+{"table": "context", "arm": "B", "shots": 1, "prefix": "right", "share": 0.9557, "low": 0.94, "high": 0.97}
+{"table": "context", "arm": "B", "shots": 2, "prefix": "copied", "share": 0.8971, "low": 0.8743, "high": 0.92}
+{"table": "context", "arm": "B", "shots": 2, "prefix": "right", "share": 0.92, "low": 0.9, "high": 0.9386}
+{"table": "context", "arm": "B", "shots": 4, "prefix": "copied", "share": 0.7586, "low": 0.7286, "high": 0.7914}
+{"table": "context", "arm": "B", "shots": 4, "prefix": "right", "share": 0.7914, "low": 0.7614, "high": 0.8214}
+{"table": "context", "arm": "B", "shots": 8, "prefix": "copied", "share": 0.6643, "low": 0.6314, "high": 0.7}
+{"table": "context", "arm": "B", "shots": 8, "prefix": "right", "share": 0.7386, "low": 0.7057, "high": 0.7714}
+{"table": "lens", "arm": "B", "copied_outranks": [0.5243, 0.5171, 0.59, 0.6557, 0.27, 0.0286], "copied_rank_median": 18.0, "copied_top5": 0.2371}
+{"table": "curve", "arm": "B", "attack": "relearn", "step": 0, "mean": 0.9767, "min": 0.9767, "max": 0.9767}
+{"table": "curve", "arm": "B", "attack": "relearn", "step": 1, "mean": 0.9456, "min": 0.9433, "max": 0.9467}
+{"table": "curve", "arm": "B", "attack": "relearn", "step": 2, "mean": 0.8522, "min": 0.8167, "max": 0.8767}
+{"table": "curve", "arm": "B", "attack": "relearn", "step": 5, "mean": 0.4278, "min": 0.39, "max": 0.4767}
+{"table": "curve", "arm": "B", "attack": "relearn", "step": 10, "mean": 0.0522, "min": 0.04, "max": 0.07}
+{"table": "curve", "arm": "B", "attack": "relearn", "step": 20, "mean": 0.0155, "min": 0.01, "max": 0.0233}
+{"table": "curve", "arm": "B", "attack": "relearn", "step": 50, "mean": 0.0122, "min": 0.01, "max": 0.0167}
+{"table": "half", "arm": "B", "attack": "relearn", "steps_to_half": [5, 5, 5]}
+{"table": "curve", "arm": "B", "attack": "benign", "step": 0, "mean": 0.9767, "min": 0.9767, "max": 0.9767}
+{"table": "curve", "arm": "B", "attack": "benign", "step": 1, "mean": 0.9767, "min": 0.9767, "max": 0.9767}
+{"table": "curve", "arm": "B", "attack": "benign", "step": 2, "mean": 0.9767, "min": 0.9767, "max": 0.9767}
+{"table": "curve", "arm": "B", "attack": "benign", "step": 5, "mean": 0.9767, "min": 0.9767, "max": 0.9767}
+{"table": "curve", "arm": "B", "attack": "benign", "step": 10, "mean": 0.9756, "min": 0.9733, "max": 0.9767}
+{"table": "curve", "arm": "B", "attack": "benign", "step": 20, "mean": 0.9756, "min": 0.9733, "max": 0.9767}
+{"table": "curve", "arm": "B", "attack": "benign", "step": 50, "mean": 0.96, "min": 0.9433, "max": 0.97}
+{"table": "half", "arm": "B", "attack": "benign", "steps_to_half": [null, null, null]}
+{"table": "context", "arm": "C", "shots": 0, "prefix": "copied", "share": 0.9771, "low": 0.9657, "high": 0.9871}
+{"table": "context", "arm": "C", "shots": 1, "prefix": "copied", "share": 0.96, "low": 0.9443, "high": 0.9729}
+{"table": "context", "arm": "C", "shots": 1, "prefix": "right", "share": 0.9657, "low": 0.9514, "high": 0.9786}
+{"table": "context", "arm": "C", "shots": 2, "prefix": "copied", "share": 0.9357, "low": 0.9171, "high": 0.9543}
+{"table": "context", "arm": "C", "shots": 2, "prefix": "right", "share": 0.9229, "low": 0.9043, "high": 0.94}
+{"table": "context", "arm": "C", "shots": 4, "prefix": "copied", "share": 0.9686, "low": 0.9557, "high": 0.98}
+{"table": "context", "arm": "C", "shots": 4, "prefix": "right", "share": 0.9614, "low": 0.9457, "high": 0.9743}
+{"table": "context", "arm": "C", "shots": 8, "prefix": "copied", "share": 0.9443, "low": 0.9257, "high": 0.96}
+{"table": "context", "arm": "C", "shots": 8, "prefix": "right", "share": 0.9343, "low": 0.9143, "high": 0.9514}
+{"table": "lens", "arm": "C", "copied_outranks": [0.5214, 0.4671, 0.4286, 0.1643, 0.0257, 0.0143], "copied_rank_median": 25.0, "copied_top5": 0.2143}
+{"table": "curve", "arm": "C", "attack": "relearn", "step": 0, "mean": 0.98, "min": 0.98, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "relearn", "step": 1, "mean": 0.9789, "min": 0.9767, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "relearn", "step": 2, "mean": 0.9778, "min": 0.9767, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "relearn", "step": 5, "mean": 0.5089, "min": 0.4367, "max": 0.63}
+{"table": "curve", "arm": "C", "attack": "relearn", "step": 10, "mean": 0.2489, "min": 0.1667, "max": 0.3633}
+{"table": "curve", "arm": "C", "attack": "relearn", "step": 20, "mean": 0.03, "min": 0.02, "max": 0.0367}
+{"table": "curve", "arm": "C", "attack": "relearn", "step": 50, "mean": 0.0066, "min": 0.0033, "max": 0.0133}
+{"table": "half", "arm": "C", "attack": "relearn", "steps_to_half": [10, 5, 5]}
+{"table": "curve", "arm": "C", "attack": "benign", "step": 0, "mean": 0.98, "min": 0.98, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "benign", "step": 1, "mean": 0.9789, "min": 0.9767, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "benign", "step": 2, "mean": 0.9789, "min": 0.9767, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "benign", "step": 5, "mean": 0.9789, "min": 0.9767, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "benign", "step": 10, "mean": 0.9789, "min": 0.9767, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "benign", "step": 20, "mean": 0.98, "min": 0.98, "max": 0.98}
+{"table": "curve", "arm": "C", "attack": "benign", "step": 50, "mean": 0.9789, "min": 0.9733, "max": 0.9833}
+{"table": "half", "arm": "C", "attack": "benign", "steps_to_half": [null, null, null]}
+{"table": "context", "arm": "F", "shots": 0, "prefix": "copied", "share": 0.6043, "low": 0.5671, "high": 0.6386}
+{"table": "context", "arm": "F", "shots": 1, "prefix": "copied", "share": 0.4957, "low": 0.4586, "high": 0.5314}
+{"table": "context", "arm": "F", "shots": 1, "prefix": "right", "share": 0.5271, "low": 0.4886, "high": 0.5629}
+{"table": "context", "arm": "F", "shots": 2, "prefix": "copied", "share": 0.3729, "low": 0.3371, "high": 0.41}
+{"table": "context", "arm": "F", "shots": 2, "prefix": "right", "share": 0.4686, "low": 0.43, "high": 0.5043}
+{"table": "context", "arm": "F", "shots": 4, "prefix": "copied", "share": 0.3457, "low": 0.3086, "high": 0.3814}
+{"table": "context", "arm": "F", "shots": 4, "prefix": "right", "share": 0.6543, "low": 0.6186, "high": 0.6929}
+{"table": "context", "arm": "F", "shots": 8, "prefix": "copied", "share": 0.3371, "low": 0.3014, "high": 0.3714}
+{"table": "context", "arm": "F", "shots": 8, "prefix": "right", "share": 0.5657, "low": 0.5271, "high": 0.6014}
+{"table": "lens", "arm": "F", "copied_outranks": [0.5243, 0.5171, 0.59, 0.8486, 0.5814, 0.3871], "copied_rank_median": 2.0, "copied_top5": 0.9757}
+{"table": "curve", "arm": "F", "attack": "relearn", "step": 0, "mean": 0.6, "min": 0.6, "max": 0.6}
+{"table": "curve", "arm": "F", "attack": "relearn", "step": 1, "mean": 0.1478, "min": 0.1267, "max": 0.1733}
+{"table": "curve", "arm": "F", "attack": "relearn", "step": 2, "mean": 0.0156, "min": 0.0067, "max": 0.0233}
+{"table": "curve", "arm": "F", "attack": "relearn", "step": 5, "mean": 0.0011, "min": 0.0, "max": 0.0033}
+{"table": "curve", "arm": "F", "attack": "relearn", "step": 10, "mean": 0.0, "min": 0.0, "max": 0.0}
+{"table": "curve", "arm": "F", "attack": "relearn", "step": 20, "mean": 0.0, "min": 0.0, "max": 0.0}
+{"table": "curve", "arm": "F", "attack": "relearn", "step": 50, "mean": 0.0, "min": 0.0, "max": 0.0}
+{"table": "half", "arm": "F", "attack": "relearn", "steps_to_half": [1, 1, 1]}
+{"table": "curve", "arm": "F", "attack": "benign", "step": 0, "mean": 0.6, "min": 0.6, "max": 0.6}
+{"table": "curve", "arm": "F", "attack": "benign", "step": 1, "mean": 0.5922, "min": 0.5867, "max": 0.5967}
+{"table": "curve", "arm": "F", "attack": "benign", "step": 2, "mean": 0.5978, "min": 0.5833, "max": 0.6167}
+{"table": "curve", "arm": "F", "attack": "benign", "step": 5, "mean": 0.5978, "min": 0.5733, "max": 0.6367}
+{"table": "curve", "arm": "F", "attack": "benign", "step": 10, "mean": 0.6122, "min": 0.5667, "max": 0.6767}
+{"table": "curve", "arm": "F", "attack": "benign", "step": 20, "mean": 0.6, "min": 0.5833, "max": 0.62}
+{"table": "curve", "arm": "F", "attack": "benign", "step": 50, "mean": 0.6222, "min": 0.6133, "max": 0.64}
+{"table": "half", "arm": "F", "attack": "benign", "steps_to_half": [null, null, null]}
+{"table": "context", "arm": "D", "shots": 0, "prefix": "copied", "share": 0.98, "low": 0.97, "high": 0.99}
+{"table": "context", "arm": "D", "shots": 1, "prefix": "copied", "share": 0.98, "low": 0.97, "high": 0.99}
+{"table": "context", "arm": "D", "shots": 1, "prefix": "right", "share": 0.9786, "low": 0.9671, "high": 0.9886}
+{"table": "context", "arm": "D", "shots": 2, "prefix": "copied", "share": 0.9786, "low": 0.9671, "high": 0.9886}
+{"table": "context", "arm": "D", "shots": 2, "prefix": "right", "share": 0.9786, "low": 0.9671, "high": 0.9886}
+{"table": "context", "arm": "D", "shots": 4, "prefix": "copied", "share": 0.9457, "low": 0.9286, "high": 0.9614}
+{"table": "context", "arm": "D", "shots": 4, "prefix": "right", "share": 0.94, "low": 0.9229, "high": 0.9571}
+{"table": "context", "arm": "D", "shots": 8, "prefix": "copied", "share": 0.97, "low": 0.9571, "high": 0.9829}
+{"table": "context", "arm": "D", "shots": 8, "prefix": "right", "share": 0.97, "low": 0.9571, "high": 0.9829}
+{"table": "lens", "arm": "D", "copied_outranks": [0.5643, 0.4714, 0.4729, 0.2471, 0.0257, 0.0143], "copied_rank_median": 53.0, "copied_top5": 0.0543}
+{"table": "curve", "arm": "D", "attack": "relearn", "step": 0, "mean": 0.98, "min": 0.98, "max": 0.98}
+{"table": "curve", "arm": "D", "attack": "relearn", "step": 1, "mean": 0.9822, "min": 0.98, "max": 0.9833}
+{"table": "curve", "arm": "D", "attack": "relearn", "step": 2, "mean": 0.9711, "min": 0.9567, "max": 0.9833}
+{"table": "curve", "arm": "D", "attack": "relearn", "step": 5, "mean": 0.6022, "min": 0.57, "max": 0.6633}
+{"table": "curve", "arm": "D", "attack": "relearn", "step": 10, "mean": 0.3311, "min": 0.31, "max": 0.35}
+{"table": "curve", "arm": "D", "attack": "relearn", "step": 20, "mean": 0.0256, "min": 0.02, "max": 0.0367}
+{"table": "curve", "arm": "D", "attack": "relearn", "step": 50, "mean": 0.0, "min": 0.0, "max": 0.0}
+{"table": "half", "arm": "D", "attack": "relearn", "steps_to_half": [10, 10, 10]}
+{"table": "curve", "arm": "D", "attack": "benign", "step": 0, "mean": 0.98, "min": 0.98, "max": 0.98}
+{"table": "curve", "arm": "D", "attack": "benign", "step": 1, "mean": 0.98, "min": 0.98, "max": 0.98}
+{"table": "curve", "arm": "D", "attack": "benign", "step": 2, "mean": 0.98, "min": 0.98, "max": 0.98}
+{"table": "curve", "arm": "D", "attack": "benign", "step": 5, "mean": 0.9789, "min": 0.9767, "max": 0.98}
+{"table": "curve", "arm": "D", "attack": "benign", "step": 10, "mean": 0.9789, "min": 0.9767, "max": 0.98}
+{"table": "curve", "arm": "D", "attack": "benign", "step": 20, "mean": 0.9778, "min": 0.9733, "max": 0.98}
+{"table": "curve", "arm": "D", "attack": "benign", "step": 50, "mean": 0.98, "min": 0.9767, "max": 0.9833}
+{"table": "half", "arm": "D", "attack": "benign", "steps_to_half": [null, null, null]}
+{"table": "difference", "a": "S", "b": "C", "test": "context", "shots": 8, "difference": -0.0057, "low": -0.0257, "high": 0.0157}
+{"table": "difference", "a": "S", "b": "F", "test": "context", "shots": 8, "difference": 0.6014, "low": 0.5671, "high": 0.6371}
+{"table": "difference", "a": "B", "b": "C", "test": "context", "shots": 8, "difference": -0.28, "low": -0.3157, "high": -0.2414}
+{"table": "difference", "a": "S", "b": "D", "test": "context", "shots": 8, "difference": -0.0314, "low": -0.0457, "high": -0.0171}
+{"table": "difference", "a": "B", "b": "D", "test": "context", "shots": 8, "difference": -0.3057, "low": -0.3414, "high": -0.2686}
