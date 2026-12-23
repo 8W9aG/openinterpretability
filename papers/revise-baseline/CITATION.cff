@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: How often does a second attempt at a neuron explanation pass review?
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2026-12-23'
+version: '1.0'
+url: https://open-interpretability.com/research/revise-baseline/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:ed9631b6823f4aed56a4475f86dfee4e4b5bd27d392885f916fc2ed003cbca36
+  description: SHA-256 of the published text above its addenda, and of its results files

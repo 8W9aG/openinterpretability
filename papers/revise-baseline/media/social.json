@@ -1,0 +1,17 @@
+{
+ "source": "media/rates.svg",
+ "sha256": "9f53711878b5cbf01287b3d8a260c5d5439c853701789f5d0bd3a786529f42c5",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "rates": {
+   "sha256": "9f53711878b5cbf01287b3d8a260c5d5439c853701789f5d0bd3a786529f42c5",
+   "files": [
+    "social-rates.mp4",
+    "social-rates.png"
+   ]
+  }
+ }
+}

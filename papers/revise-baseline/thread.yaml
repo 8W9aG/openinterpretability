@@ -1,0 +1,14 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    How often does a second attempt at a neuron explanation pass review? Across 3,192
+    follow-ups of failed attempts, 31.1% do. {link}
+  media: [rates]
+- section: How often does a follow-up pass?
+  text: >-
+    A first follow-up passes 33.5% of the time (571 of 1,707). Later ones pass 28.5%
+    (423 of 1,485).
+- section: How does the agreement circuit compare?
+  text: >-
+    A subject-verb agreement circuit's second attempts passed 6 of 7. Under the 38.4% rate of
+    its model, that has a chance of 1.5%. The sample is small. {link}

@@ -45,6 +45,7 @@ Every registry-wide claim inherits the noise of single verdicts.
 - **Update (2026-12-19).** A condition control for answer-route patching: the same route, patched from prompts where the claim says the answer stays. None of the 3 passing routes moved its answer by half as much as from the corrupted prompt (largest ratio 0.41). But the " sky" route on Pythia-70m carries 0.65–1.38 of a kept prompt's own difference, as much as the corrupted one's. So the ratio test has little power (`papers/patching-condition-null/`, #14907, follow-up #14921).
 - **Update (2026-12-21).** Published `papers/conformal-line/` with its gate-calibration analysis (#6551). Conformal risk control cannot choose both probe gates freely because it requires one scalar threshold. Learn then Test can choose both on a grid, but requires i.i.d. wrong explanations. At α = 0.05 and δ = 0.10, that needs 45 to 135 with zero false passes, and 285 to 387 at a 2% false-pass rate. Existing swapped-unit nulls cannot supply that distribution.
 - **Bears on it.** Rival hypotheses, reviewer drift, the human baseline, ground-truth models, held-out scoring (#3499, #3505).
+- **Update (2026-12-23).** A revise follow-up of a NEEDS_REVISION record is VERIFIED 31.1% of the time (994 of 3,192), 38.4% on Qwen2.5-0.5B. The agreement circuit's second attempts, 6 of 7, are well above that (`papers/revise-baseline`, #6399).
 
 ## 3. Do native neurons explain a model as well as learned dictionaries do? (#3188)
 
