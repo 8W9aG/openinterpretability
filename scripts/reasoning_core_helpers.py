@@ -44,8 +44,8 @@ def map_functional_family(coarse: str, fine: str = "", *, chunk_slot_as_core: bo
     """Map a codebook v0.1 category to ``encyclopedic``, ``reasoning_core``, or ``other``.
 
     Args:
-        coarse: Coarse codebook category (e.g. ``"concept"``, ``"syntax"``).
-        fine: Fine codebook category (e.g. ``"chunk.slot"``).
+        coarse: Coarse codebook category (e.g., ``"concept"``, ``"syntax"``).
+        fine: Fine codebook category (e.g., ``"chunk.slot"``).
         chunk_slot_as_core: When True, place ``chunk.slot`` in ``reasoning_core`` as a
             sensitivity check.
 
@@ -156,7 +156,7 @@ def compute_layer_weight_stats(  # long-function: computes four per-layer weight
             gain = torch.ones(w_u.shape[1])
         is_layernorm = hasattr(norm_mod, "bias") and norm_mod.bias is not None
         w_u_eff = (w_u - w_u.mean(0)) * gain if is_layernorm else w_u * gain
-        # Right singular vectors of effective unembedding via Gram matrix on CPU
+        # Right singular vectors of effective unembedding through Gram matrix on CPU
         gram = w_u_eff.T @ w_u_eff
         _, eigvecs = torch.linalg.eigh(gram)
         vh = eigvecs.flip(dims=[1]).T  # descending singular values, [d_model, d_model]
@@ -372,7 +372,7 @@ def fisher_exact_pvalue(a: int, b: int, c: int, d: int) -> float:
 def _fit_logistic(
     x_tr: np.ndarray, y_tr: np.ndarray, l2: float = 1.0, max_iter: int = 50
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Fit L2-regularized logistic regression via IRLS on standardized features.
+    """Fit L2-regularized logistic regression through IRLS on standardized features.
 
     Args:
         x_tr: Training feature matrix of shape ``[n, d]``.

@@ -19,7 +19,7 @@
     overlap than 24 factual prompts (380 to 506 units) in all four models.
 - section: Does ablating one functional family spare the other capability?
   text: >-
-    Norm-matched mean ablation of 95 to 137 explained poles shifts ARC-Easy and LAMBADA by
-    under two points, inside random controls. At 5% triage scale on Qwen2.5-0.5B, encyclopedic
-    ablation raises entropy +1.03 nats while reasoning-core ablation cuts it -0.94 nats. {link}
+    Ablating 95 to 137 explained poles shifts ARC-Easy and LAMBADA by under two points. At 5%
+    triage scale on Qwen2.5-0.5B, encyclopedic ablation raises entropy +1.03 nats while
+    reasoning-core ablation cuts it -0.94 nats. {link}
   media: [ablation]
