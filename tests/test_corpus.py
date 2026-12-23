@@ -969,7 +969,7 @@ def test_rebuild_recovers_only_identical_conversion_bytes(name, tmp_path, shards
     def info(repo, revision):
         calls.append((repo, revision))
         if revision == "lost":
-            raise RevisionNotFoundError("missing pin")
+            raise RevisionNotFoundError("missing pin", response=None)
         return SimpleNamespace(
             sha="new", card_data=SimpleNamespace(to_dict=lambda: {"license": "mit"})
         )
@@ -1012,7 +1012,7 @@ def test_missing_revisions_stop_after_eligible_attempts(dataset, revision, tmp_p
 
     def info(repo, revision):
         calls.append(revision)
-        raise RevisionNotFoundError("missing pin")
+        raise RevisionNotFoundError("missing pin", response=None)
 
     monkeypatch.setattr("huggingface_hub.HfApi", lambda: SimpleNamespace(dataset_info=info))
     with pytest.raises(RevisionNotFoundError, match="missing pin"):
