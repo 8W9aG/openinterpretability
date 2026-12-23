@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 BASE, INSTRUCT = "Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct"
+LOGITS_BYTES = 10**9  # of float32 logits in one pass: the 1.5B pair must fit beside its weights
 LAYER_GROUP = 7  # layers read together: the float32 activations of 128 conversations fit in RAM
 DATASET, SPLIT_FILE = (
     "HuggingFaceH4/ultrachat_200k",
@@ -288,6 +289,46 @@ def instruct_pass(instruct, ids: torch.Tensor, layers: list[int]) -> tuple:
 
 
 def batched_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
+    """Each patch's KL from the instruct model, in passes that keep the logits within a budget.
+
+    A long conversation times the vocabulary times a row for each patch would not fit in the
+    device's memory, so the rows go in as many passes as :data:`LOGITS_BYTES` needs (#6606).
+
+    Args:
+        runner: The model that runs downstream.
+        conv: The conversation, as for :func:`_pass_kl`.
+        patches: For each row, a function from its activation to the patched one, or None.
+
+    Returns:
+        Each row's KL, as for :func:`_pass_kl`.
+
+    Examples:
+        >>> rows_per_pass(100, 1000, 10**6)
+        2
+        >>> rows_per_pass(100, 1000, 10)
+        1
+    """
+    seq, vocab = conv["ids"].shape[1], conv["target"].shape[-1]
+    step = rows_per_pass(seq, vocab, LOGITS_BYTES)
+    return [kl for i in range(0, len(patches), step)
+            for kl in _pass_kl(runner, conv, patches[i : i + step])]  # fmt: skip
+
+
+def rows_per_pass(seq: int, vocab: int, budget: int) -> int:
+    """How many rows of ``seq`` float32 logits over ``vocab`` fit in ``budget`` bytes, at least 1.
+
+    Args:
+        seq: The conversation's tokens.
+        vocab: The vocabulary's size.
+        budget: The bytes.
+
+    Returns:
+        The rows.
+    """
+    return max(1, budget // (seq * vocab * 4))
+
+
+def _pass_kl(runner, conv: dict, patches: list) -> list[tuple[float, float]]:
     """Each patch's KL from the instruct model, from one batched pass with a row per patch.
 
     Args:

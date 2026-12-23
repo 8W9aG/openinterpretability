@@ -208,3 +208,20 @@ def test_a_neuron_with_both_poles_takes_the_whole_source_activation():
     src = torch.tensor([[-3.0, 3.0], [4.0, -4.0]])
     out = bip.patch_poles([(0, "positive"), (0, "negative")], src)(base)
     assert out[0, :, 0].tolist() == [-3.0, 4.0] and out[0, :, 1].tolist() == [-1.0, -2.0]
+
+
+def test_rows_split_into_passes_that_fit_the_logits_budget(monkeypatch):
+    assert bip.rows_per_pass(100, 1000, 10**6) == 2  # 400 kB a row
+    assert bip.rows_per_pass(10_000, 150_000, 10**9) == 1  # one row is over the budget: still one
+    calls = []
+
+    def run(ids, interventions):
+        calls.append(ids.shape[0])
+        ((_, intervene),) = interventions.items()
+        return intervene(torch.zeros(ids.shape[0], ids.shape[1], 3))
+
+    conv = {"ids": torch.zeros(1, 4, dtype=torch.long), "start": 2, "layer": 0,
+            "target": torch.zeros(4, 3)}  # fmt: skip
+    monkeypatch.setattr(bip, "LOGITS_BYTES", 4 * 3 * 4 * 2)  # two rows a pass
+    found = bip.batched_kl(SimpleNamespace(run_with_interventions=run), conv, [None] * 5)
+    assert calls == [2, 2, 1] and len(found) == 5

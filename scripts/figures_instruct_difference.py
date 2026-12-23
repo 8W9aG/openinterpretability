@@ -187,3 +187,68 @@ def build(rows: list[dict]) -> dict[str, Figure]:
         The figures.
     """
     return {"layers.svg": figure(rows)}
+
+
+def _cell(row: dict) -> str:
+    """A share in percent, with its interval.
+
+    Args:
+        row: A summary row.
+
+    Returns:
+        For example ``+0.60 (+0.37 to +0.90)``.
+
+    Examples:
+        >>> _cell({"share": 0.006, "low": 0.0037, "high": 0.009})
+        '+0.60 (+0.37 to +0.90)'
+    """
+    return f"{row['share'] * 100:+.2f} ({row['low'] * 100:+.2f} to {row['high'] * 100:+.2f})"
+
+
+def tables(rows: list[dict]) -> str:
+    """The paper's two tables of shares, in markdown, from the results.
+
+    Args:
+        rows: The results, with their ``setup`` row.
+
+    Returns:
+        The table into the instruct model, then the table into the base model.
+    """
+    setup = next(r for r in rows if r.get("table") == "setup")
+    by = {(r["design"], r["layer"], r["condition"]): r for r in summary(rows)}
+    early = {(r["design"], r["layer"], r["condition"]): r for r in summary(rows, 1)}
+    kl = _kl(rows, "into_instruct")
+    layers = sorted({layer for design, layer, _ in by if design == "into_instruct"})
+
+    def pct(table: dict, design: str, layer: int, condition: str) -> str:
+        """A share in percent, without its interval."""
+        return f"{table[(design, layer, condition)]['share'] * 100:+.2f}"
+
+    head = ["Layer", "Passing poles", "KL with the layer at base", "Passing poles",
+            "Random poles", "Other prompt", "Passing, tokens 2 to 10"]  # fmt: skip
+    out = ["| " + " | ".join(head) + " |", "| ---: | ---: | ---: | --- | ---: | ---: | ---: |"]
+    for layer in layers:
+        ref = kl[(layer, "base")]
+        cells = [layer, setup["poles"][str(layer)],
+                 f"{sum(v[0] for v in ref.values()) / len(ref):.4f}",
+                 _cell(by[("into_instruct", layer, "verified")]),
+                 pct(by, "into_instruct", layer, "random"),
+                 pct(by, "into_instruct", layer, "other"),
+                 pct(early, "into_instruct", layer, "verified")]  # fmt: skip
+        out.append("| " + " | ".join(map(str, cells)) + " |")
+    out += ["", "| Layer | Passing poles | Random poles | Other prompt | Whole layer |",
+            "| ---: | --- | ---: | ---: | ---: |"]  # fmt: skip
+    for layer in layers:
+        cells = [layer, _cell(by[("into_base", layer, "verified")]),
+                 pct(by, "into_base", layer, "random"), pct(by, "into_base", layer, "other"),
+                 _cell(by[("into_base", layer, "all")])]  # fmt: skip
+        out.append("| " + " | ".join(map(str, cells)) + " |")
+    return "\n".join(out)
+
+
+if __name__ == "__main__":  # pragma: no cover - prints the tables of a results file
+    import json
+    import sys
+    from pathlib import Path
+
+    print(tables([json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines()]))
