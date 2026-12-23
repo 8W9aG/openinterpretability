@@ -304,7 +304,8 @@ def resumable(states: dict, served: Counter, blocked: dict) -> tuple[str, list[d
     mentions = open_pr_mentions(issue_state.REPO, issue_state.MAINTAINER)
     free = lapsed_claims(states)
     held = [n for n in own_claims() if n not in free]
-    found = own_stalled(states, held, mentions, view, waits)
+    eligible = lambda n: issue_state.eligibility(str(n))[0]  # noqa: E731
+    found = own_stalled(states, held, mentions, view, waits, eligible)
     mine = unblocked([i for i in found if not for_muse(i)], blocked, open_blockers)
     if mine:
         return "own", mine
