@@ -89,8 +89,8 @@ jobs:
       x_outcome: ${{ steps.x.outcome }}
       x_error: ${{ steps.x_error.outputs.error }}
       x_posted: ${{ steps.posted.outcome == 'success' }}  # for x-links (#5840)
-    # A hung build or sync fails here, not at GitHub's 6-hour limit.
-    timeout-minutes: 60
+    # Allow for a 78-minute cold build (#4805), the paper PDFs and the sync.
+    timeout-minutes: 120
     environment: production
     env:
       # Read-only, for what the project's steps and the build download from Hugging Face.
