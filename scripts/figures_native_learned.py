@@ -61,7 +61,7 @@ def shares(rows: list[dict]) -> Figure:
     slots = count + 0.6 * len(groups)
     panel = Panel(fig, (LABEL_ROOM, top, WIDTH - LABEL_ROOM - 80, ROW * slots), (0, 1), (slots, 0))
     panel.grid_x([0, 0.25, 0.5, 0.75, 1], 2)
-    panel.x_title("share VERIFIED")
+    panel.x_title("share that passed the review")
     slot, i = 0.0, 0
     for name, arms in groups:
         fig.text(20, panel.y(slot + 0.62), name, "head")

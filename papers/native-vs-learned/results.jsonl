@@ -102,3 +102,15 @@
 {"kind": "unit_score", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "unit": "L14/N4747+", "verdict": "VERIFIED", "active_windows": 444, "detection": 0.52, "fuzzing": 0.5384615384615384}
 {"kind": "qwen_coverage", "arm": "latent", "model": "Qwen2.5-0.5B", "audited": 40, "verified": 37, "model_share_verified": 4.624e-05, "model_fve_verified": 4.718e-05, "model_share_audited": 4.624e-05, "median_unit_share_verified": 6e-08, "random_unit_share": 2.3472e-05}
 {"kind": "qwen_coverage", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "audited": 40, "verified": 30, "model_share_verified": 9.988e-05, "model_fve_verified": 0.00012016, "model_share_audited": 0.0001258, "median_unit_share_verified": 7.1435e-05, "random_unit_share": 9.39306e-05}
+{"kind": "qwen_unseen_coverage", "arm": "latent", "model": "Qwen2.5-0.5B", "audited": 40, "verified": 37, "model_share_verified": 3.582e-05, "model_fve_verified": 3.926e-05, "model_share_audited": 3.582e-05, "median_unit_share_verified": 5e-08, "random_unit_share": 2.29593e-05}
+{"kind": "qwen_unseen_coverage", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "audited": 40, "verified": 30, "model_share_verified": 9.647e-05, "model_fve_verified": 0.00011594, "model_share_audited": 0.00011983, "median_unit_share_verified": 6.9e-05, "random_unit_share": 9.64639e-05}
+{"kind": "coverage_ratio", "model": "GPT-2 small", "ratio": 10.51, "ci95": [4.22, 23.26], "resamples": 20000, "latents_under_1e-6": 3, "poles_under_1e-6": 1}
+{"kind": "coverage_ratio", "model": "Qwen2.5-0.5B", "ratio": 2.16, "ci95": [1.12, 5.36], "resamples": 20000, "latents_under_1e-6": 26, "poles_under_1e-6": 1}
+{"kind": "unseen_coverage_ratio", "model": "Qwen2.5-0.5B", "ratio": 2.69, "ci95": [1.29, 9.88], "resamples": 20000, "latents_under_1e-6": 28, "poles_under_1e-6": 1}
+{"kind": "qwen_prompt", "arm": "latent", "agent": "proposer", "calls": 40, "median_chars": 22526.5, "median_prompt_tokens": 991850.5, "median_cost_usd": 1.5014275000000001}
+{"kind": "qwen_prompt", "arm": "latent", "agent": "reviewer", "calls": 40, "median_chars": 12483.5, "median_prompt_tokens": 116038.5, "median_cost_usd": 0.19074999999999998}
+{"kind": "qwen_prompt", "arm": "positive_pole", "agent": "proposer", "calls": 40, "median_chars": 27327.0, "median_prompt_tokens": 819320.5, "median_cost_usd": 1.111712}
+{"kind": "qwen_prompt", "arm": "positive_pole", "agent": "reviewer", "calls": 40, "median_chars": 14616.5, "median_prompt_tokens": 143401.0, "median_cost_usd": 0.2098065}
+{"kind": "sharpness", "arm": "latent", "model": "Qwen2.5-0.5B", "verified": 37, "mean_balanced_accuracy_verified": 0.9199, "failed_gates": {"beats_confound_baseline": 3, "sensitivity": 3, "specificity": 1}}
+{"kind": "sharpness", "arm": "positive_pole", "model": "Qwen2.5-0.5B", "verified": 30, "mean_balanced_accuracy_verified": 0.8785, "failed_gates": {"beats_confound_baseline": 5, "lookahead_consistent": 1, "sensitivity": 4, "specificity": 5}}
+{"kind": "qwen_layer", "latents": 16384, "neurons": 4864, "latent_live_share": 0.9524, "latent_audits": 15604, "latent_verified": 14434, "pole_audits": 4864, "pole_verified": 3648}
