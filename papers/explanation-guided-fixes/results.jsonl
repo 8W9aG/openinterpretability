@@ -439,3 +439,10 @@
 {"table": "fixed_answer", "unit": "L4/H0", "before": 1, "after": 0, "edited": false}
 {"table": "fixed_answer", "unit": "L4/H6", "before": 1, "after": 0, "edited": false}
 {"table": "fixed_answer", "unit": "summary", "prompts": 50, "edited_heads": 13, "edited_share_before": 0.3, "edited_share_after": 0.592, "shared": 1.6, "coverage_before": 0.9331, "coverage_after": 0.8916, "coverage_after_min": 0.8018}
+{"table": "gate_fix", "gate": "open", "opens_wrong": 1.0, "fixed": 0.61, "fixed_low": 0.5729, "fixed_high": 0.6443, "opens_right": 1.0, "broken": 0.2371, "corpus_open": 1.0, "corpus_kl": 0.078077}
+{"table": "gate_fix", "gate": "text", "opens_wrong": 0.6414, "fixed": 0.39, "fixed_low": 0.3529, "fixed_high": 0.4257, "opens_right": 0.0309, "broken": 0.0, "corpus_open": 0.0, "corpus_kl": 0.0}
+{"table": "gate_fix", "gate": "mechanism", "opens_wrong": 0.1629, "fixed": 0.0857, "fixed_low": 0.0657, "fixed_high": 0.1071, "opens_right": 0.0206, "broken": 0.0, "corpus_open": null, "corpus_kl": null}
+{"table": "gate_fix", "gate": "attention_only", "opens_wrong": 0.07, "fixed": 0.0371, "fixed_low": 0.0243, "fixed_high": 0.0514, "opens_right": 0.0103, "broken": 0.0, "corpus_open": 0.3908, "corpus_kl": 0.030472}
+{"table": "gate_fix_null", "gate": "random", "directions": 200, "fixed_median": 0.0214, "fixed_95": 0.0814, "broken_median": 0.0, "broken_95": 0.0309, "corpus_open_median": 0.0421, "corpus_open_95": 0.0963, "corpus_kl_median": 0.001693, "corpus_kl_95": 0.011767}
+{"table": "gate_fix_difference", "a": "mechanism", "b": "text", "measure": "fixed", "difference": -0.3043, "low": -0.3429, "high": -0.2657}
+{"table": "gate_fix_difference", "a": "attention_only", "b": "text", "measure": "fixed", "difference": -0.3529, "low": -0.3914, "high": -0.3143}
