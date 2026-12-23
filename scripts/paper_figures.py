@@ -39,6 +39,7 @@ import figures_native_learned
 import figures_nf4_keep
 import figures_pruning_keep
 import figures_random_change_keep
+import figures_revise_baseline
 import figures_rome_keep
 import figures_rome_sequence
 import figures_route_keep
@@ -183,6 +184,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "random-change-keep": figures_random_change_keep.build(_rows("random-change-keep")),
         "rome-keep": figures_rome_keep.build(_rows("rome-keep")),
         "rome-sequence": figures_rome_sequence.build(_rows("rome-sequence")),
+        "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),
         "size-specificity": figures_size_specificity.build(_rows("size-specificity")),
         "spd-input-projections": figures_spd_input.build(_rows("spd-input-projections")),
