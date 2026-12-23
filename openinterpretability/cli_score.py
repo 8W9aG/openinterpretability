@@ -44,8 +44,9 @@ def _load_submission(path: Path):
 @click.option(
     "--corpus",
     type=click.Path(exists=True, path_type=Path),
-    help="Where held-out windows come from; the scan's top examples are left out. "
-    "Use the scan's corpus, so the windows are text the proposer could have seen but didn't.",
+    help="Where held-out windows come from; the scan's top examples and mined near misses "
+    "are left out. Use the scan's corpus, so the windows are text the proposer could have "
+    "seen but didn't.",
 )
 @click.option("--seed", type=int, help="Seed for drawing windows (recorded).")
 @click.option(

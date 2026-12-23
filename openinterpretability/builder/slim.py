@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 # The submission's fields that only a unit's pages and the Parquet export read, emptied.
 UNIT_PAGE_ONLY = {
     "top_examples": [],
+    "near_misses": None,
     "opposite_pole": None,
     "confounds": None,
     "input_attribution": None,

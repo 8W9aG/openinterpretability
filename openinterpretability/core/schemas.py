@@ -224,6 +224,11 @@ class NeuronAuditSubmission(StrictModel):
     # Evidence gathered by the harness. Optional so hand-written submissions validate.
     max_activation: float | None = Field(default=None, gt=0.0)
     top_examples: list[ActivatingExample] = Field(default_factory=list)
+    near_misses: NearMisses | None = Field(
+        default=None,
+        description="Mined near misses shown to the proposer (#9208), excluded from held-out "
+        "scoring windows (#15369). Reported, not gated.",
+    )
     activation_histogram: Histogram | None = None
     first_token_floor: bool | None = Field(
         default=None,

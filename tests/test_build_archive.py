@@ -308,3 +308,93 @@ def test_packed_wiring_keeps_the_same_circuit_pages(wiki_dir, tmp_path):
             }
         )
     assert pages[0] and pages[0] == pages[1]
+
+
+@pytest.mark.parametrize("warm", [False, True])
+def test_compact_records_keep_the_tree_and_archive_keys(wiki_dir, warm):
+    from openinterpretability.builder.packed_record import PackedRecord
+    from openinterpretability.builder.tracked import digest
+
+    units = archived_units(wiki_dir)
+    archive = BuildArchive([], units)
+    archive.compact = True
+    if warm:
+        _load(wiki_dir, SlimArchive([]))
+    records = _load(wiki_dir, archive)
+    plain = BuildArchive([], units)
+    expected = _load(wiki_dir, plain)
+    assert len(records) == 2
+    for index in (archive.paths, archive.claims, archive.wiring, archive.facts):
+        assert set(index) == {id(r) for r in records}
+    for packed, original in zip(records, expected, strict=True):
+        assert isinstance(packed, PackedRecord)
+        assert packed.unpack() == original
+        assert packed.submission.identifier == original.submission.identifier
+        assert digest(packed) == digest(original)
+        for name in ("paths", "claims", "wiring", "facts"):
+            assert getattr(archive, name)[id(packed)] == getattr(plain, name)[id(original)]
+    assert _tree(records, archive) == _tree(expected, plain)
+
+
+def test_compact_archive_keeps_edited_records_in_full(wiki_dir, record):
+    archive = BuildArchive([editing(_record(record, 7, 0))], set())
+    archive.compact = True
+    records = _load(wiki_dir, archive)
+    assert archive.paths == archive.facts == archive.wiring == archive.claims == {}
+    assert all(r.verdict.adversarial_test_results for r in records)
+
+
+def test_compact_scrub_replaces_personal_data_without_changing_source(record):
+    from openinterpretability.builder.packed_record import PackedRecord
+    from openinterpretability.builder.registry_pii import scrub_record
+    from tests.test_builder_slim_exact import EMAIL
+
+    sub = record.submission.model_copy(update={"natural_language_explanation": EMAIL})
+    original = record.model_copy(update={"submission": sub})
+    packed = PackedRecord.pack(original)
+    clean = scrub_record(packed)
+    assert isinstance(clean, PackedRecord)
+    assert clean.unpack() == scrub_record(original)
+    assert EMAIL not in clean.submission.natural_language_explanation
+    assert packed.submission.natural_language_explanation == EMAIL
+
+
+def test_compact_cache_evicts_old_readings(record):
+    from openinterpretability.builder.packed_record import PackedRecord
+
+    first = PackedRecord.pack(record)
+    decoded = first.unpack()
+    assert first.unpack() is decoded
+    for i in range(64):
+        verdict = record.verdict.model_copy(update={"notes": str(i)})
+        PackedRecord.pack(record.model_copy(update={"verdict": verdict})).unpack()
+    assert first.unpack() == decoded and first.unpack() is not decoded
+
+
+def test_redaction_can_collapse_two_prompts(record):
+    from openinterpretability.builder.packed_record import PackedRecord
+    from openinterpretability.builder.registry_pii import scrub_record
+
+    pair = record.submission.counterfactuals[0].model_copy(
+        update={
+            "base_prompt": "Call jane.doe@somemail.org",
+            "counterfactual_prompt": "Call john.doe@somemail.org",
+        }
+    )
+    sub = record.submission.model_copy(update={"counterfactuals": [pair]})
+    original = record.model_copy(update={"submission": sub})
+    clean = scrub_record(PackedRecord.pack(original))
+    assert not isinstance(clean, PackedRecord)
+    shown = clean.submission.counterfactuals[0]
+    assert shown.base_prompt == shown.counterfactual_prompt
+    assert "somemail" not in shown.base_prompt
+    assert clean == scrub_record(original)
+
+
+def test_no_redaction_keeps_the_packed_record(record, monkeypatch):
+    from openinterpretability.builder import registry_pii
+    from openinterpretability.builder.packed_record import PackedRecord
+
+    packed = PackedRecord.pack(record)
+    monkeypatch.setattr(registry_pii, "scrub", lambda value: value)
+    assert registry_pii.scrub_record(packed) is packed

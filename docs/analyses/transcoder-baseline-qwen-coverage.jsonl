@@ -1,0 +1,150 @@
+{"kind": "meta", "model": "Qwen/Qwen2.5-0.5B", "dictionary": "qwen2.5-0.5b-transcoders", "corpus_sha256": "c2a63f45c5fef10fde9039f03afb429f9e393d492dc4acbad95158bd624bafd5", "documents": [501, 1000], "windows": 1441, "window_tokens": 128, "dtype": "float32"}
+{"kind": "unit", "arm": "latent", "unit": "L0/F15387", "layer": 0, "verified": true, "share": 2.253e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L0/N3846+", "layer": 0, "verified": false, "share": 4.449e-05}
+{"kind": "layer", "arm": "latent", "layer": 0, "audited": 1, "verified": 1, "share_verified": 2.253e-05, "fve_verified": 3.293e-05, "share_audited": 2.253e-05, "basis_share": 0.41921347, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 0, "audited": 1, "verified": 0, "share_verified": 0.0, "fve_verified": 0.0, "share_audited": 4.449e-05, "basis_share": 0.50393232, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 0, "neurons_whole_share": 1.0, "latents_fve": 0.48557488}
+{"kind": "unit", "arm": "latent", "unit": "L1/F3001", "layer": 1, "verified": true, "share": 2.831e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L1/N750+", "layer": 1, "verified": true, "share": 7.491e-05}
+{"kind": "layer", "arm": "latent", "layer": 1, "audited": 1, "verified": 1, "share_verified": 2.831e-05, "fve_verified": 3.607e-05, "share_audited": 2.831e-05, "basis_share": 0.56889246, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 1, "audited": 1, "verified": 1, "share_verified": 7.491e-05, "fve_verified": 8.365e-05, "share_audited": 7.491e-05, "basis_share": 0.50030831, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 1, "neurons_whole_share": 1.0, "latents_fve": 0.53732974}
+{"kind": "unit", "arm": "latent", "unit": "L2/F6999", "layer": 2, "verified": true, "share": 4e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L2/N1749+", "layer": 2, "verified": true, "share": 2.278e-05}
+{"kind": "layer", "arm": "latent", "layer": 2, "audited": 1, "verified": 1, "share_verified": 4e-08, "fve_verified": 3e-08, "share_audited": 4e-08, "basis_share": 0.53841066, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 2, "audited": 1, "verified": 1, "share_verified": 2.278e-05, "fve_verified": 2.333e-05, "share_audited": 2.278e-05, "basis_share": 0.14190625, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 2, "neurons_whole_share": 1.0, "latents_fve": 0.69465939}
+{"kind": "unit", "arm": "latent", "unit": "L3/F8091", "layer": 3, "verified": true, "share": -4.23e-06}
+{"kind": "unit", "arm": "positive_pole", "unit": "L3/N4318+", "layer": 3, "verified": true, "share": 1.609e-05}
+{"kind": "unit", "arm": "latent", "unit": "L3/F4287", "layer": 3, "verified": true, "share": 7e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L3/N1071+", "layer": 3, "verified": true, "share": -1.3e-06}
+{"kind": "layer", "arm": "latent", "layer": 3, "audited": 2, "verified": 2, "share_verified": -4.17e-06, "fve_verified": -1.519e-05, "share_audited": -4.17e-06, "basis_share": 0.6652004, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 3, "audited": 2, "verified": 2, "share_verified": 1.479e-05, "fve_verified": -3.92e-06, "share_audited": 1.479e-05, "basis_share": 0.12198025, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 3, "neurons_whole_share": 1.0, "latents_fve": 0.78743524}
+{"kind": "unit", "arm": "latent", "unit": "L4/F2067", "layer": 4, "verified": true, "share": 1.371e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L4/N4662+", "layer": 4, "verified": true, "share": 0.00010668}
+{"kind": "unit", "arm": "latent", "unit": "L4/F7950", "layer": 4, "verified": true, "share": 2.333e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L4/N1987+", "layer": 4, "verified": true, "share": 2.805e-05}
+{"kind": "layer", "arm": "latent", "layer": 4, "audited": 2, "verified": 2, "share_verified": 3.704e-05, "fve_verified": 4.795e-05, "share_audited": 3.704e-05, "basis_share": 0.45661182, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 4, "audited": 2, "verified": 2, "share_verified": 0.00013473, "fve_verified": 0.00015, "share_audited": 0.00013473, "basis_share": 0.4905198, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 4, "neurons_whole_share": 1.0, "latents_fve": 0.37030165}
+{"kind": "unit", "arm": "latent", "unit": "L5/F4024", "layer": 5, "verified": true, "share": 7.5e-07}
+{"kind": "unit", "arm": "positive_pole", "unit": "L5/N1006+", "layer": 5, "verified": true, "share": 9.86e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L5/N3424+", "layer": 5, "verified": true, "share": 7.699e-05}
+{"kind": "layer", "arm": "latent", "layer": 5, "audited": 1, "verified": 1, "share_verified": 7.5e-07, "fve_verified": -7.7e-07, "share_audited": 7.5e-07, "basis_share": 0.32853615, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 5, "audited": 2, "verified": 2, "share_verified": 0.00017559, "fve_verified": 0.00023909, "share_audited": 0.00017559, "basis_share": 0.50351077, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 5, "neurons_whole_share": 1.0, "latents_fve": 0.23154541}
+{"kind": "unit", "arm": "latent", "unit": "L6/F381", "layer": 6, "verified": true, "share": -3.3e-07}
+{"kind": "unit", "arm": "positive_pole", "unit": "L6/N95+", "layer": 6, "verified": false, "share": 5.566e-05}
+{"kind": "unit", "arm": "latent", "unit": "L6/F8508", "layer": 6, "verified": true, "share": 0.00019181}
+{"kind": "unit", "arm": "positive_pole", "unit": "L6/N2127+", "layer": 6, "verified": true, "share": 0.00010833}
+{"kind": "layer", "arm": "latent", "layer": 6, "audited": 2, "verified": 2, "share_verified": 0.00019148, "fve_verified": 0.00026717, "share_audited": 0.00019148, "basis_share": 0.3364819, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 6, "audited": 2, "verified": 1, "share_verified": 0.00010833, "fve_verified": 0.00012707, "share_audited": 0.00016399, "basis_share": 0.49586894, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 6, "neurons_whole_share": 1.0, "latents_fve": 0.24179287}
+{"kind": "unit", "arm": "latent", "unit": "L7/F4273", "layer": 7, "verified": true, "share": 4.305e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L7/N4854+", "layer": 7, "verified": true, "share": 6.36e-05}
+{"kind": "unit", "arm": "latent", "unit": "L7/F9938", "layer": 7, "verified": true, "share": 0.00017812}
+{"kind": "unit", "arm": "positive_pole", "unit": "L7/N2484+", "layer": 7, "verified": true, "share": 8.71e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L7/N3034+", "layer": 7, "verified": true, "share": 5.989e-05}
+{"kind": "unit", "arm": "latent", "unit": "L7/F12137", "layer": 7, "verified": true, "share": -0.0}
+{"kind": "layer", "arm": "latent", "layer": 7, "audited": 3, "verified": 3, "share_verified": 0.00022117, "fve_verified": 0.00028258, "share_audited": 0.00022117, "basis_share": 0.28996907, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 7, "audited": 3, "verified": 3, "share_verified": 0.00021059, "fve_verified": 0.00027345, "share_audited": 0.00021059, "basis_share": 0.50654893, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 7, "neurons_whole_share": 1.0, "latents_fve": 0.2019462}
+{"kind": "unit", "arm": "latent", "unit": "L8/F9527", "layer": 8, "verified": true, "share": 1e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L8/N2381+", "layer": 8, "verified": true, "share": 0.00020365}
+{"kind": "layer", "arm": "latent", "layer": 8, "audited": 1, "verified": 1, "share_verified": 1e-08, "fve_verified": 1e-08, "share_audited": 1e-08, "basis_share": 0.21102953, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 8, "audited": 1, "verified": 1, "share_verified": 0.00020365, "fve_verified": 0.00028072, "share_audited": 0.00020365, "basis_share": 0.49555644, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 8, "neurons_whole_share": 1.0, "latents_fve": 0.12053723}
+{"kind": "unit", "arm": "latent", "unit": "L9/F2737", "layer": 9, "verified": true, "share": 0.0}
+{"kind": "unit", "arm": "positive_pole", "unit": "L9/N684+", "layer": 9, "verified": false, "share": 5.554e-05}
+{"kind": "layer", "arm": "latent", "layer": 9, "audited": 1, "verified": 1, "share_verified": 0.0, "fve_verified": -0.0, "share_audited": 0.0, "basis_share": 0.2271523, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 9, "audited": 1, "verified": 0, "share_verified": 0.0, "fve_verified": 0.0, "share_audited": 5.554e-05, "basis_share": 0.50171863, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 9, "neurons_whole_share": 1.0, "latents_fve": 0.15983228}
+{"kind": "unit", "arm": "positive_pole", "unit": "L10/N1235+", "layer": 10, "verified": true, "share": 7.674e-05}
+{"kind": "unit", "arm": "latent", "unit": "L10/F4943", "layer": 10, "verified": true, "share": 0.0}
+{"kind": "unit", "arm": "positive_pole", "unit": "L10/N478+", "layer": 10, "verified": true, "share": 7.825e-05}
+{"kind": "layer", "arm": "latent", "layer": 10, "audited": 1, "verified": 1, "share_verified": 0.0, "fve_verified": -0.0, "share_audited": 0.0, "basis_share": 0.22107003, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 10, "audited": 2, "verified": 2, "share_verified": 0.00015499, "fve_verified": 0.00018834, "share_audited": 0.00015499, "basis_share": 0.50044274, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 10, "neurons_whole_share": 1.0, "latents_fve": 0.13096223}
+{"kind": "unit", "arm": "latent", "unit": "L11/F15375", "layer": 11, "verified": true, "share": 1e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L11/N3843+", "layer": 11, "verified": true, "share": 4.196e-05}
+{"kind": "layer", "arm": "latent", "layer": 11, "audited": 1, "verified": 1, "share_verified": 1e-08, "fve_verified": -2e-08, "share_audited": 1e-08, "basis_share": 0.29807373, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 11, "audited": 1, "verified": 1, "share_verified": 4.196e-05, "fve_verified": 5.823e-05, "share_audited": 4.196e-05, "basis_share": 0.50145377, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 11, "neurons_whole_share": 1.0, "latents_fve": 0.20210668}
+{"kind": "unit", "arm": "latent", "unit": "L12/F502", "layer": 12, "verified": true, "share": 0.0001784}
+{"kind": "unit", "arm": "positive_pole", "unit": "L12/N125+", "layer": 12, "verified": false, "share": 0.00010506}
+{"kind": "unit", "arm": "latent", "unit": "L12/F10886", "layer": 12, "verified": false, "share": 0.0}
+{"kind": "layer", "arm": "latent", "layer": 12, "audited": 2, "verified": 1, "share_verified": 0.0001784, "fve_verified": 0.00019081, "share_audited": 0.0001784, "basis_share": 0.23796857, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 12, "audited": 1, "verified": 0, "share_verified": 0.0, "fve_verified": 0.0, "share_audited": 0.00010506, "basis_share": 0.49998734, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 12, "neurons_whole_share": 1.0, "latents_fve": 0.09143782}
+{"kind": "unit", "arm": "positive_pole", "unit": "L14/N3058+", "layer": 14, "verified": true, "share": 3.9e-05}
+{"kind": "unit", "arm": "latent", "unit": "L14/F12232", "layer": 14, "verified": true, "share": 4e-08}
+{"kind": "unit", "arm": "latent", "unit": "L14/F15258", "layer": 14, "verified": true, "share": 4.436e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L14/N4585+", "layer": 14, "verified": true, "share": 2.96e-05}
+{"kind": "unit", "arm": "latent", "unit": "L14/F1043", "layer": 14, "verified": true, "share": 4e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L14/N4747+", "layer": 14, "verified": true, "share": 6.898e-05}
+{"kind": "layer", "arm": "latent", "layer": 14, "audited": 3, "verified": 3, "share_verified": 4.445e-05, "fve_verified": 5.9e-05, "share_audited": 4.445e-05, "basis_share": 0.32417371, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 14, "audited": 3, "verified": 3, "share_verified": 0.00013759, "fve_verified": 0.00016352, "share_audited": 0.00013759, "basis_share": 0.50194365, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 14, "neurons_whole_share": 1.0, "latents_fve": 0.2100477}
+{"kind": "unit", "arm": "latent", "unit": "L15/F8814", "layer": 15, "verified": true, "share": -4e-07}
+{"kind": "unit", "arm": "positive_pole", "unit": "L15/N2203+", "layer": 15, "verified": true, "share": 3.895e-05}
+{"kind": "layer", "arm": "latent", "layer": 15, "audited": 1, "verified": 1, "share_verified": -4e-07, "fve_verified": -1.06e-06, "share_audited": -4e-07, "basis_share": 0.30210689, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 15, "audited": 1, "verified": 1, "share_verified": 3.895e-05, "fve_verified": 4.237e-05, "share_audited": 3.895e-05, "basis_share": 0.50782249, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 15, "neurons_whole_share": 1.0, "latents_fve": 0.15280378}
+{"kind": "unit", "arm": "latent", "unit": "L16/F13571", "layer": 16, "verified": true, "share": 0.0}
+{"kind": "unit", "arm": "positive_pole", "unit": "L16/N3392+", "layer": 16, "verified": true, "share": 9.573e-05}
+{"kind": "unit", "arm": "latent", "unit": "L16/F11700", "layer": 16, "verified": true, "share": 9.989e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L16/N2925+", "layer": 16, "verified": true, "share": 9.55e-05}
+{"kind": "layer", "arm": "latent", "layer": 16, "audited": 2, "verified": 2, "share_verified": 9.989e-05, "fve_verified": 7.956e-05, "share_audited": 9.989e-05, "basis_share": 0.48889922, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 16, "audited": 2, "verified": 2, "share_verified": 0.00019122, "fve_verified": 0.00023903, "share_audited": 0.00019122, "basis_share": 0.4839891, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 16, "neurons_whole_share": 1.0, "latents_fve": 0.39507697}
+{"kind": "unit", "arm": "latent", "unit": "L17/F2494", "layer": 17, "verified": false, "share": -1e-08}
+{"kind": "unit", "arm": "latent", "unit": "L17/F9476", "layer": 17, "verified": true, "share": -2.6e-07}
+{"kind": "unit", "arm": "positive_pole", "unit": "L17/N623+", "layer": 17, "verified": false, "share": 0.00011221}
+{"kind": "unit", "arm": "positive_pole", "unit": "L17/N2369+", "layer": 17, "verified": true, "share": 3.702e-05}
+{"kind": "unit", "arm": "latent", "unit": "L17/F10989", "layer": 17, "verified": true, "share": 6e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L17/N2747+", "layer": 17, "verified": false, "share": 0.00014476}
+{"kind": "layer", "arm": "latent", "layer": 17, "audited": 3, "verified": 2, "share_verified": -2.1e-07, "fve_verified": -8.1e-07, "share_audited": -2.2e-07, "basis_share": 0.48991249, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 17, "audited": 3, "verified": 1, "share_verified": 3.702e-05, "fve_verified": 4.976e-05, "share_audited": 0.000294, "basis_share": 0.49731733, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 17, "neurons_whole_share": 1.0, "latents_fve": 0.44801867}
+{"kind": "unit", "arm": "positive_pole", "unit": "L18/N660+", "layer": 18, "verified": true, "share": 0.00035914}
+{"kind": "unit", "arm": "latent", "unit": "L18/F2640", "layer": 18, "verified": true, "share": 9e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L18/N266+", "layer": 18, "verified": true, "share": 7.389e-05}
+{"kind": "unit", "arm": "latent", "unit": "L18/F1067", "layer": 18, "verified": true, "share": 2.62e-06}
+{"kind": "unit", "arm": "latent", "unit": "L18/F5480", "layer": 18, "verified": true, "share": 0.00017465}
+{"kind": "unit", "arm": "positive_pole", "unit": "L18/N1370+", "layer": 18, "verified": true, "share": 0.00012447}
+{"kind": "layer", "arm": "latent", "layer": 18, "audited": 3, "verified": 3, "share_verified": 0.00017736, "fve_verified": 0.00017174, "share_audited": 0.00017736, "basis_share": 0.44404454, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 18, "audited": 3, "verified": 3, "share_verified": 0.0005575, "fve_verified": 0.00065192, "share_audited": 0.0005575, "basis_share": 0.49391603, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 18, "neurons_whole_share": 1.0, "latents_fve": 0.39641674}
+{"kind": "unit", "arm": "latent", "unit": "L19/F8370", "layer": 19, "verified": true, "share": 2.2e-07}
+{"kind": "unit", "arm": "positive_pole", "unit": "L19/N2092+", "layer": 19, "verified": true, "share": 0.00018512}
+{"kind": "layer", "arm": "latent", "layer": 19, "audited": 1, "verified": 1, "share_verified": 2.2e-07, "fve_verified": 2.4e-07, "share_audited": 2.2e-07, "basis_share": 0.45466516, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 19, "audited": 1, "verified": 1, "share_verified": 0.00018512, "fve_verified": 0.00017763, "share_audited": 0.00018512, "basis_share": 0.496099, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 19, "neurons_whole_share": 1.0, "latents_fve": 0.39819056}
+{"kind": "unit", "arm": "latent", "unit": "L20/F15724", "layer": 20, "verified": true, "share": -4e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L20/N3931+", "layer": 20, "verified": true, "share": 6.846e-05}
+{"kind": "unit", "arm": "latent", "unit": "L20/F13799", "layer": 20, "verified": true, "share": -1.5e-07}
+{"kind": "unit", "arm": "positive_pole", "unit": "L20/N3449+", "layer": 20, "verified": false, "share": 4.877e-05}
+{"kind": "unit", "arm": "latent", "unit": "L20/F3648", "layer": 20, "verified": true, "share": 9.662e-05}
+{"kind": "layer", "arm": "latent", "layer": 20, "audited": 3, "verified": 3, "share_verified": 9.642e-05, "fve_verified": 0.00011071, "share_audited": 9.642e-05, "basis_share": 0.49327225, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 20, "audited": 2, "verified": 1, "share_verified": 6.846e-05, "fve_verified": 9.502e-05, "share_audited": 0.00011723, "basis_share": 0.49597953, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 20, "neurons_whole_share": 1.0, "latents_fve": 0.47368126}
+{"kind": "unit", "arm": "latent", "unit": "L21/F1417", "layer": 21, "verified": true, "share": -2e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L21/N354+", "layer": 21, "verified": true, "share": 1.782e-05}
+{"kind": "unit", "arm": "latent", "unit": "L21/F3001", "layer": 21, "verified": true, "share": 6e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L21/N750+", "layer": 21, "verified": true, "share": 2.106e-05}
+{"kind": "layer", "arm": "latent", "layer": 21, "audited": 2, "verified": 2, "share_verified": 5e-08, "fve_verified": -3e-08, "share_audited": 5e-08, "basis_share": 0.38739724, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 21, "audited": 2, "verified": 2, "share_verified": 3.888e-05, "fve_verified": 4.473e-05, "share_audited": 3.888e-05, "basis_share": 0.27394324, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 21, "neurons_whole_share": 1.0, "latents_fve": 0.45898484}
+{"kind": "unit", "arm": "latent", "unit": "L22/F12545", "layer": 22, "verified": true, "share": -1.627e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L22/N3136+", "layer": 22, "verified": false, "share": 2.835e-05}
+{"kind": "layer", "arm": "latent", "layer": 22, "audited": 1, "verified": 1, "share_verified": -1.627e-05, "fve_verified": -0.00016572, "share_audited": -1.627e-05, "basis_share": 0.33077179, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 22, "audited": 1, "verified": 0, "share_verified": 0.0, "fve_verified": 0.0, "share_audited": 2.835e-05, "basis_share": 0.53232954, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 22, "neurons_whole_share": 1.0, "latents_fve": 0.31993848}
+{"kind": "unit", "arm": "latent", "unit": "L23/F4954", "layer": 23, "verified": false, "share": -9e-08}
+{"kind": "unit", "arm": "positive_pole", "unit": "L23/N1238+", "layer": 23, "verified": false, "share": 6.5e-06}
+{"kind": "unit", "arm": "latent", "unit": "L23/F6643", "layer": 23, "verified": true, "share": 3.269e-05}
+{"kind": "unit", "arm": "positive_pole", "unit": "L23/N1660+", "layer": 23, "verified": false, "share": 2.083e-05}
+{"kind": "layer", "arm": "latent", "layer": 23, "audited": 2, "verified": 1, "share_verified": 3.269e-05, "fve_verified": 3.71e-05, "share_audited": 3.26e-05, "basis_share": 0.3311547, "width": 16384, "tokens": 183007}
+{"kind": "layer", "arm": "positive_pole", "layer": 23, "audited": 2, "verified": 0, "share_verified": 0.0, "fve_verified": 0.0, "share_audited": 2.734e-05, "basis_share": 0.46113007, "width": 4864, "tokens": 183007}
+{"kind": "check", "layer": 23, "neurons_whole_share": 1.0, "latents_fve": 0.38036734}

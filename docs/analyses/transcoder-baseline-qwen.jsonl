@@ -74,3 +74,9 @@
 {"arm": "positive_pole", "seed": 36, "unit": "L10/N478+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L10/N478-positive/20261223T055454Z.json", "run": "batch-10"}
 {"arm": "positive_pole", "seed": 37, "unit": "L21/N750+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L21/N750-positive/20261223T053735Z.json", "run": "batch-10"}
 {"arm": "positive_pole", "seed": 38, "unit": "L20/N3449+", "outcome": "live", "verdict": "NEEDS_REVISION", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L20/N3449-positive/20261223T054148Z.json", "run": "batch-10"}
+{"arm": "latent", "seed": 39, "unit": "L6/F8508", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L6/qwen2.5-0.5b-transcoders/F8508/20261223T055719Z.json", "run": "batch-11"}
+{"arm": "latent", "seed": 40, "unit": "L14/F1043", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L14/qwen2.5-0.5b-transcoders/F1043/20261223T062008Z.json", "run": "batch-11"}
+{"arm": "latent", "seed": 41, "unit": "L12/F10886", "outcome": "live", "verdict": "REJECTED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L12/qwen2.5-0.5b-transcoders/F10886/20261223T061747Z.json", "run": "batch-11"}
+{"arm": "latent", "seed": 42, "unit": "L20/F3648", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L20/qwen2.5-0.5b-transcoders/F3648/20261223T060852Z.json", "run": "batch-11"}
+{"arm": "positive_pole", "seed": 39, "unit": "L6/N2127+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L6/N2127-positive/20261223T055614Z.json", "run": "batch-11"}
+{"arm": "positive_pole", "seed": 40, "unit": "L14/N4747+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L14/N4747-positive/20261223T060744Z.json", "run": "batch-11"}

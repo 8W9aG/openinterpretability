@@ -527,6 +527,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     arch, recs, inps, seconds = cli_build._load(wdir)
     assert seconds >= 0
     assert isinstance(arch, _FakeSlim) and arch.errata == ("errata", wdir)
+    assert arch.compact is True
     assert arch.units == ("units", wdir)
     assert seen_load == [(wdir, arch)]
     assert recs == ["R1", "R2"]
@@ -551,7 +552,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
             call_order.append(("load", w)) or ("ARCH", ["R1"], {"draws": "D", "stops": "S"}, 2.25)
         ),
     )
-    monkeypatch.setattr(wiring_backfill, "load_rows", lambda p: ("wr", p))
+    monkeypatch.setattr(wiring_backfill, "packed_rows", lambda p: ("wr", p))
     monkeypatch.setattr(corpus, "load_sources", lambda ps: ("cs", list(ps)))
     monkeypatch.setattr(crossref, "load_rows", lambda p: ("al", p))
     monkeypatch.setattr(sisters, "load_rows", lambda p: ("si", p))

@@ -562,6 +562,7 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
         superposition_profile="sprof",
         manifold="manif",
         opposite_pole=opp,
+        near_misses=None,
         claim="inverse",
     )
     built_calls = []

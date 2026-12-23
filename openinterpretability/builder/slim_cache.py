@@ -218,7 +218,7 @@ class SlimDiskCache:
 
         held = self._read(path, stamp, keep, rows)
         if isinstance(keep, BuildArchive):
-            keep.settle(held)  # after the cache kept it: another build has other units (#4805)
+            return keep._retain(held)  # after the cache kept it (#4805)
         return held
 
     def _read(

@@ -91,6 +91,32 @@ def test_a_corpus_of_only_top_examples_has_no_held_out_windows(flow):  # noqa: F
     assert "no held-out windows: every corpus snippet is a top example" in result.output
 
 
+def test_score_excludes_mined_near_miss_windows_but_keeps_their_documents(flow, toy_runner):  # noqa: F811
+    from openinterpretability.agents.judge import ScoringTask
+    from openinterpretability.core.examples import ActivatingExample, NearMiss, NearMisses
+    from openinterpretability.harness.explanation_scores import cut_windows
+    from tests.test_explanation_scores import CORPUS
+
+    def _miss(text: str) -> NearMiss:
+        ex = ActivatingExample(
+            text=text, tokens=[text], activations=[0.5], max_activation=0.5, max_token_index=0
+        )
+        return NearMiss(example=ex, similarity=0.8)
+
+    windows = cut_windows(toy_runner, [CORPUS[0], CORPUS[1]], 8)
+    mined = NearMisses(inactive=[_miss(windows[0])], weak=[_miss(windows[5])])
+    sub = flow.sub.model_copy(update={"near_misses": mined})
+    (flow.path / "sub_nm.json").write_text(sub.model_dump_json())
+    (flow.path / "two.txt").write_text("\n".join([CORPUS[0], CORPUS[1]]))
+    run("score", "--audit-file", "sub_nm.json", "--corpus", "two.txt", "--seed", 0,
+        "--window-tokens", 8, "--quantiles", 2, "--per-quantile", 2,
+        "--emit-task", "nm.task.json")  # fmt: skip
+    task = ScoringTask.model_validate_json((flow.path / "nm.task.json").read_text())
+    assert task.candidate_windows == len(windows) - 2
+    seen = {w.text for w in (*task.detection, *task.fuzzing)}
+    assert windows[0] not in seen and windows[5] not in seen
+
+
 def test_a_judge_answer_naming_a_missing_text_is_refused(flow):  # noqa: F811
     run("score", "--audit-file", "sub.json", "--corpus", "corpus.txt", "--window-tokens", 8,
         "--quantiles", 2, "--per-quantile", 2, "--emit-task", "score.task.json")  # fmt: skip

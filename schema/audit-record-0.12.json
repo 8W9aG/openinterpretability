@@ -1498,7 +1498,7 @@
   },
   "ExplanationScores": {
    "additionalProperties": false,
-   "description": "Delphi-style scores of ``explanation`` on windows the proposer never saw.\n\nWindows are cut from corpus snippets outside the scan's top examples and measured on\ntheir own, exactly as the judge reads them. Active windows (peak \u2265 ``threshold``) are\ndrawn evenly from ``quantiles`` bins of their peak strength, split at\n``quantile_edges``, and matched with as many inactive ones.",
+   "description": "Delphi-style scores of ``explanation`` on windows the proposer never saw.\n\nWindows are cut from corpus snippets outside the scan's top examples and measured on\ntheir own, as the judge reads them. Since #15369, mined near misses (#9208) are also\nexcluded at the window level. Active windows (peak \u2265 ``threshold``) are\ndrawn evenly from ``quantiles`` bins of their peak strength, split at\n``quantile_edges``, and matched with as many inactive ones.",
    "properties": {
     "active_windows": {
      "description": "Of those, windows reaching the threshold.",
@@ -2754,6 +2754,47 @@
    "title": "ManifoldPole",
    "type": "object"
   },
+  "NearMiss": {
+   "additionalProperties": false,
+   "description": "A corpus window that is like a top example, measured on its own (#9208).\n\n``similarity`` is the cosine of the window with its nearest top example.",
+   "properties": {
+    "example": {
+     "$ref": "#/$defs/ActivatingExample"
+    },
+    "similarity": {
+     "title": "Similarity",
+     "type": "number"
+    }
+   },
+   "required": [
+    "example",
+    "similarity"
+   ],
+   "title": "NearMiss",
+   "type": "object"
+  },
+  "NearMisses": {
+   "additionalProperties": false,
+   "description": "Windows near the top examples on which the unit is not strong, most similar first.\n\n``inactive`` windows peak below the activation line. ``weak`` windows peak in the weak\nband, from the line to :data:`WEAK_BAND_TOP` \u00d7 the unit's max.",
+   "properties": {
+    "inactive": {
+     "items": {
+      "$ref": "#/$defs/NearMiss"
+     },
+     "title": "Inactive",
+     "type": "array"
+    },
+    "weak": {
+     "items": {
+      "$ref": "#/$defs/NearMiss"
+     },
+     "title": "Weak",
+     "type": "array"
+    }
+   },
+   "title": "NearMisses",
+   "type": "object"
+  },
   "NeuronAuditSubmission": {
    "additionalProperties": false,
    "description": "A hypothesis about one unit, frozen once submitted.\n\nThe unit is a neuron pole, an attention head (since protocol 0.6) or a dictionary\nfeature. The name predates heads and is kept for compatibility.",
@@ -2961,6 +3002,18 @@
      "minLength": 1,
      "title": "Natural Language Explanation",
      "type": "string"
+    },
+    "near_misses": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/NearMisses"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Mined near misses shown to the proposer (#9208), excluded from held-out scoring windows (#15369). Reported, not gated."
     },
     "opposite_pole": {
      "anyOf": [
