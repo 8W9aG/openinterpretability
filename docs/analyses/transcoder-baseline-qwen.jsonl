@@ -58,3 +58,11 @@
 {"arm": "positive_pole", "seed": 28, "unit": "L3/N1071+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L3/N1071-positive/20261223T022442Z.json", "run": "batch-8"}
 {"arm": "positive_pole", "seed": 29, "unit": "L17/N623+", "outcome": "live", "verdict": "NEEDS_REVISION", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L17/N623-positive/20261223T021335Z.json", "run": "batch-8"}
 {"arm": "positive_pole", "seed": 30, "unit": "L17/N2369+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L17/N2369-positive/20261223T020508Z.json", "run": "batch-8"}
+{"arm": "latent", "seed": 31, "unit": "L0/F15387", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L0/qwen2.5-0.5b-transcoders/F15387/20261223T024733Z.json", "run": "batch-9"}
+{"arm": "latent", "seed": 32, "unit": "L2/F6999", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L2/qwen2.5-0.5b-transcoders/F6999/20261223T024946Z.json", "run": "batch-9"}
+{"arm": "latent", "seed": 33, "unit": "L18/F5480", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L18/qwen2.5-0.5b-transcoders/F5480/20261223T031106Z.json", "run": "batch-9"}
+{"arm": "latent", "seed": 34, "unit": "L16/F11700", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L16/qwen2.5-0.5b-transcoders/F11700/20261223T051006Z.json", "run": "batch-9"}
+{"arm": "positive_pole", "seed": 31, "unit": "L0/N3846+", "outcome": "live", "verdict": "NEEDS_REVISION", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L0/N3846-positive/20261223T023645Z.json", "run": "batch-9"}
+{"arm": "positive_pole", "seed": 32, "unit": "L2/N1749+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L2/N1749-positive/20261223T025447Z.json", "run": "batch-9"}
+{"arm": "positive_pole", "seed": 33, "unit": "L18/N1370+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L18/N1370-positive/20261223T031208Z.json", "run": "batch-9"}
+{"arm": "positive_pole", "seed": 34, "unit": "L16/N2925+", "outcome": "live", "verdict": "VERIFIED", "record": "wiki/experiments/Qwen--Qwen2.5-0.5B/L16/N2925-positive/20261223T031451Z.json", "run": "batch-9"}
