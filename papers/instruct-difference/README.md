@@ -218,3 +218,30 @@ The tests above patch one layer at a time. Poles in several layers might carry m
 The Limitations above say that each condition patches one layer. This addendum tests all layers together, on the 0.5B pair and the whole conversation only. A subset of layers, and the 1.5B pair, are not tested.
 
 The addendum's run is `uv run python scripts/base_instruct_joint.py --device cuda --out papers/instruct-difference/addendum-joint.jsonl`, about 9 minutes. Table A1 is `cd scripts && uv run python figures_instruct_difference.py ../papers/instruct-difference/results-current-poles.jsonl ../papers/instruct-difference/addendum-joint.jsonl`.
+
+### 2026-12-24: layer 21 at the chat template's tokens (#15427)
+
+In Table 3's third row, patching the 34 passing poles of Qwen2.5-0.5B's layer 21 on the chat template's tokens closes 86.3% of the layer's base-to-instruct KL gap, and another conversation's activations close 86.29%. Issue #15427 asked whether this is a fixed value at fixed positions, such as an attention-sink token's activation, or something else. We tested the same 128 conversations and the same 34 passing poles of layer 21 in `scripts/base_instruct_layer21.py` (`addendum-layer21.jsonl`). We partitioned the chat template's positions into six disjoint token types: the opening `<|im_start|>` at position 0, later `<|im_start|>` tokens, role words, newlines after roles, `<|im_end|>`, and newlines after `<|im_end|>`. We patched with constants, one token type at a time, and one pole at a time.
+
+**Table A2.** Into the instruct model at layer 21 on the chat template's tokens: share of the layer's KL gap closed (percent, with 95% intervals over 128 conversations), mean KL over all template tokens, and mean KL at position 0 alone (nats). The reference is layer 21 at its base activation on all template tokens (mean KL 0.6691 nats, of which position 0 is 7.1487 nats and every later token type is 0.0056 to 0.1647 nats).
+
+| Condition | Share closed (%) | Mean KL (nats) | KL at position 0 (nats) |
+| --- | --- | ---: | ---: |
+| All 34 poles, all template tokens | +86.32 (+85.96 to +86.68) | 0.0916 | 0.0200 |
+| All 34 poles, other conversation | +86.29 (+85.93 to +86.66) | 0.0917 | 0.0200 |
+| All 34 poles, flat template mean | -904.65 (-910.65 to -899.09) | 6.7223 | 8.5249 |
+| All 34 poles, per-token-type mean | +86.25 (+85.90 to +86.61) | 0.0920 | 0.0200 |
+| All 34 poles, position 0 (`<|im_start|>`) only | +86.31 (+85.96 to +86.68) | 0.0916 | 0.0200 |
+| All 34 poles, constant at position 0 only | +86.31 (+85.96 to +86.68) | 0.0916 | 0.0200 |
+| All 34 poles, all template tokens except position 0 | +0.05 (+0.04 to +0.06) | 0.6688 | 7.1487 |
+| Neuron 567 negative pole alone, position 0 only | +86.33 (+85.97 to +86.69) | 0.0915 | 0.0188 |
+| Neuron 567 negative pole, constant at position 0 | +86.33 (+85.97 to +86.69) | 0.0915 | 0.0188 |
+| Other 33 poles, all template tokens | -0.04 (-0.05 to -0.03) | 0.6694 | 7.1561 |
+
+**One pole at position 0 accounts for the entire effect.** In our set of tested explanations, the negative pole of neuron 567 in layer 21 (`L21/N567-negative`) is already described as a sequence-initial residual-state unit that fires on the first token of any text regardless of token identity. Because every conversation opens with `<|im_start|>` at position 0, its activation there is a fixed constant. Its magnitude is 1,730.130 (standard deviation 0.0002) in the instruct model against 1,313.862 in the base model, a shift of +416.268. At every later template position, it is 0.0000. Patching that one pole at position 0 with the single scalar constant -1,730.130 closes 86.33% of the layer's KL gap, matching all 34 poles on all template tokens (+86.32%). Removing neuron 567 leaves the other 33 poles at -0.04% across all template tokens, and every single one of those 33 poles individually sits between -0.13% and +0.05%.
+
+**No later template token type carries the gap, and a flat constant across positions fails.** Patching all 34 poles at every template token except position 0 closes only +0.05%. Each later token type alone stays within 0.08 points of zero: later `<|im_start|>` +0.08%, role +0.02%, newline after role +0.03%, `<|im_end|>` -0.01%, and newline after `<|im_end|>` -0.08%. Replacing each pole with one flat mean across all template positions makes the KL ten times worse (-904.65%, 6.7223 nats), because it smears neuron 567's large position-0 magnitude onto every later template token where the neuron is silent. Replacing each pole with its mean per token type restores +86.25%.
+
+**Position 0 also drives the downstream template KL and the base-model outlier.** Restoring neuron 567 at position 0 cuts position-0 KL from 7.1487 to 0.0188 nats. It also lowers KL at later template tokens: later `<|im_start|>` falls from 0.1482 to 0.0784 nats, role from 0.1647 to 0.1050 nats, and newline after `<|im_end|>` from 0.1493 to 0.1142 nats. That pattern matches layers 22 and 23 attending to position 0 as an attention sink. Into the base model (reference KL 4.3421 nats), the same single pole at position 0 accounts for the entire -7.14% outlier in `tables/template.md`. Neuron 567 alone at position 0 gives -7.15% (-7.25 to -7.07), while the other 33 poles across all template tokens give +0.09% (+0.08 to +0.09). A second pole in the 34-pole set, neuron 3435 negative, also has a large position-0 magnitude (423.954 instruct against 425.402 base), but instruction tuning shifted it by only -1.448 and its individual share is -0.03%. Thus layer 21 is not a counterexample to the paper's main finding: the 86.3% share is a single sequence-initial constant shift on neuron 567 at position 0, not a chat-reading mechanism.
+
+The addendum's run is `uv run python scripts/base_instruct_layer21.py --device mps --out papers/instruct-difference/addendum-layer21.jsonl`, about 88 minutes on an M1 Max (MPS) on a busy machine.
