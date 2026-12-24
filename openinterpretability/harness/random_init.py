@@ -69,6 +69,22 @@ def keep_embedding(fresh: torch.nn.Module, trained: torch.nn.Module) -> list[str
     Raises:
         ValueError: The trained model lacks one of the embedding modules, or a weight's
             shape differs.
+
+    Examples:
+        >>> class Tiny(torch.nn.Module):
+        ...     def __init__(self):
+        ...         super().__init__()
+        ...         self.wte = torch.nn.Embedding(3, 2)
+        ...         self.mlp = torch.nn.Linear(2, 2)
+        ...     def get_output_embeddings(self):
+        ...         return None
+        >>> trained, fresh = Tiny(), Tiny()
+        >>> keep_embedding(fresh, trained)
+        ['wte']
+        >>> torch.equal(fresh.wte.weight, trained.wte.weight)
+        True
+        >>> torch.equal(fresh.mlp.weight, trained.mlp.weight)
+        False
     """
     trained_modules = dict(trained.named_modules())
     head = fresh.get_output_embeddings()
