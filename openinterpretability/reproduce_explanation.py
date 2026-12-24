@@ -15,7 +15,7 @@ record pins, and makes no LLM calls:
 3. Prompt coverage: clean, ablated and kept, the raw value, the random baseline from its
    stored seed, the coverage by kind, and the minimal set.
 4. The figures' data: the tokens, the logit, the net attribution, the edges, the reading,
-   the ablation table and the random draws.
+   the ablation table and the random draws. The answer's log-probabilities too.
 
 Numbers must agree within ``atol × scale + rtol × |recorded|``, as for experiments. The
 scale of an attribution is the largest top unit's |attribution|. The scale of a share or a
@@ -325,10 +325,26 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
         for side in ("before", "after"):
             report.number(f"{row['token']!r} {side} ablation", row[side], found.get(side),
                           SHARE_SCALE)  # fmt: skip
+    _logprobs(report, want, got)
     report.same("random draws", len(want.random_draws), len(got.random_draws))
     draws = zip(want.random_draws, got.random_draws, strict=False)  # pragma: no mutate, equivalent
     for i, (a, b) in enumerate(draws):
         report.number(f"random draw {i}", a, b, SHARE_SCALE, warn=True)  # (module docstring)
+
+
+def _logprobs(report, want, got) -> None:
+    """The answer's log-probability, with and without the explained units (#15497).
+
+    Args:
+        report: Report collecting mismatches and warnings.
+        want: The record's figure data.
+        got: The figure data measured again.
+    """
+    for name in ("answer_logprob", "answer_logprob_ablated"):
+        logprob = getattr(want, name)
+        if logprob is not None:  # None in records before #15497
+            report.number(name.replace("_", " "), logprob, getattr(got, name),
+                          max(1.0, abs(logprob)))  # fmt: skip
 
 
 def is_explanation(path: Path) -> bool:
