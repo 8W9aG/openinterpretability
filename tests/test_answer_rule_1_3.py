@@ -109,7 +109,7 @@ def test_the_prompts_state_the_rule():
     told = proposer_prompt("c.json", "m", "abcd", -1, "e", None, [], 1)
     assert "The reviewer names the strongest rival route" in told
     asked = reviewer_prompt("p.json", _claim())
-    assert "a claim can't be VERIFIED without one that the model follows" in asked
+    assert "No claim can be VERIFIED without one that the model\nfollows" in asked
 
 
 def test_the_measured_probe_sets_get_the_verdicts_that_the_analysis_reports():
