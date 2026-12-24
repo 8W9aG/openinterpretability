@@ -146,9 +146,8 @@ def test_a_superposition_record_offers_follow_ups(tmp_path, record):
     assert revise.commands[0] == (
         f"open-interpretability superpositions show {SID} --model o/m --out {definition}"
     )
-    assert revise.commands[1] == (
-        f"open-interpretability audit --superposition {definition} --supersedes {revise.record}"
-    )
+    assert revise.commands[1] == f"open-interpretability audit --superposition {definition}"
+    assert revise.commands[2].endswith(f"--supersedes {revise.record}")
     assert revise.audit == f"--superposition {definition}"
     assert not any("--neuron" in command for command in revise.commands)
 

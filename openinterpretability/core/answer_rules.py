@@ -1,8 +1,9 @@
-"""Decision rules and gate margins for answer experiments (#4778, #4892, #6034).
+"""Decision rules and gate margins for answer experiments (#4778, #4892, #6034, #15476).
 
 :func:`decide` judges :class:`~openinterpretability.core.answer_records.AnswerMeasures`
 against :class:`~openinterpretability.core.answer_records.AnswerPolicy`.
 :func:`baseline_rule` picks the ``"all_unit"`` or ``"route_cut"`` baseline under rule 1.2.
+:func:`gated_prompts` and :func:`separation` apply rule 1.3 to the separating prompts.
 :func:`margins` computes each gate's distance from its threshold for the site page.
 """
 
@@ -18,6 +19,7 @@ AnswerStatus = Literal["VERIFIED", "REJECTED", "NEEDS_REVISION"]
 AnswerBaseline = Literal["all_unit", "route_cut"]
 CAUSAL_GATES = ("necessity", "beats_null", "sufficiency", "patching", "patching_null")
 FALLBACK_CAUSAL_GATES = ("route_cut", "beats_null", "patching", "patching_null")
+BEFORE_SEPARATION = ("1.0", "1.1", "1.2")  # the rules with no `separation` gate (#15476)
 
 
 def _rate(results: dict[str, bool]) -> float:
@@ -60,11 +62,62 @@ def baseline_rule(measures: AnswerMeasures, policy: AnswerPolicy) -> AnswerBasel
     return "all_unit" if measures.all_cut >= policy.min_all_cut else "route_cut"
 
 
+def gated_prompts(measures: AnswerMeasures, policy: AnswerPolicy) -> list[str]:
+    """Return the reviewer's corrupted prompts that the patching gates read.
+
+    From rule 1.3, a separating prompt on which the model does not give the claim's answer
+    is left out. Such a prompt says little about the route, and its share can divide by a
+    gap near 0 (#15476).
+
+    Args:
+        measures: Measurements holding the reviewer's patching shares and the readings.
+        policy: Answer policy whose rule version decides if a prompt can be left out.
+
+    Returns:
+        The prompts, in the order of ``measures.reviewer_patching``.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> m = N(reviewer_patching={"a": 0.7, "b": 0.2}, separating={"b": N(given=False)})
+        >>> gated_prompts(m, N(protocol_version="1.3"))
+        ['a']
+        >>> gated_prompts(m, N(protocol_version="1.2"))
+        ['a', 'b']
+    """
+    prompts = list(measures.reviewer_patching)
+    if policy.protocol_version in BEFORE_SEPARATION:
+        return prompts
+    left_out = {c for c, reading in measures.separating.items() if not reading.given}
+    return [c for c in prompts if c not in left_out]
+
+
+def separation(measures: AnswerMeasures) -> float | None:
+    """Return how clearly the patched route follows the claim and not its rival, in nats.
+
+    Only a separating prompt on which the model gives the claim's answer counts. The value
+    is the best :attr:`SeparatingReading.lead` over those prompts (#15476).
+
+    Args:
+        measures: Measurements holding the reading of each separating prompt.
+
+    Returns:
+        The best lead, or None when the model follows no separating prompt.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> separation(N(separating={"a": N(given=True, lead=1.5), "b": N(given=False, lead=4.0)}))
+        1.5
+        >>> separation(N(separating={})) is None
+        True
+    """
+    return max((r.lead for r in measures.separating.values() if r.given), default=None)
+
+
 def decide(measures: AnswerMeasures, policy: AnswerPolicy) -> tuple[AnswerStatus, dict[str, bool]]:
     """Return the verdict status and per-gate booleans under ``policy``.
 
-    VERIFIED when every gate passes. NEEDS_REVISION when the causal gates pass and a
-    prompt gate fails. REJECTED otherwise.
+    VERIFIED when every gate passes. NEEDS_REVISION when the causal gates pass and
+    ``separation`` (rule 1.3) or a prompt gate fails. REJECTED otherwise.
 
     Args:
         measures: Causal and prompt measurements for one answer claim.
@@ -74,13 +127,19 @@ def decide(measures: AnswerMeasures, policy: AnswerPolicy) -> tuple[AnswerStatus
         Pair of ``(status, gates)``.
 
     Examples:
-        >>> from openinterpretability.core.answer_records import AnswerMeasures, AnswerPolicy
+        >>> from openinterpretability.core.answer_records import (
+        ...     AnswerMeasures, AnswerPolicy, SeparatingReading)
+        >>> followed = SeparatingReading(
+        ...     top="7", given=True, patched_top="7",
+        ...     claim_answer={"clean": -5.0, "patched": -2.0},
+        ...     rival_answer={"clean": -4.0, "patched": -4.5},
+        ... )
         >>> m = AnswerMeasures(
         ...     clean=-1.0, all_cut=4.0, route_cut=3.0, null_cuts=[0.1],
         ...     sufficiency=0.7, corrupted_gap=2.0, patching=0.8, null_patching=[0.0],
         ...     reviewer_patching={"a": 0.7, "b": 0.6},
         ...     reviewer_null_patching={"a": [0.0], "b": [0.0]},
-        ...     controls={"c": True}, probes={"p": True},
+        ...     separating={"b": followed}, controls={"c": True}, probes={"p": True},
         ... )
         >>> decide(m, AnswerPolicy())[0]
         'VERIFIED'
@@ -99,9 +158,11 @@ def decide(measures: AnswerMeasures, policy: AnswerPolicy) -> tuple[AnswerStatus
             "sufficiency": m.sufficiency is not None and m.sufficiency >= p.min_sufficiency,
         }
         causal = CAUSAL_GATES
+    gates |= {"patching": patching, "patching_null": patching_null}
+    if p.protocol_version not in BEFORE_SEPARATION:  # rule 1.3: the rival must lose (#15476)
+        lead = separation(m)
+        gates["separation"] = lead is not None and lead > p.min_separation
     gates |= {
-        "patching": patching,
-        "patching_null": patching_null,
         "controls": _rate(m.controls) >= p.min_controls,
         "probes": _rate(m.probes) >= p.min_probes,
     }
@@ -174,8 +235,9 @@ def _patching_gates(m: AnswerMeasures, p: AnswerPolicy) -> tuple[bool, bool]:
     if p.protocol_version != "1.0":  # rule 1.1: the reviewer's corrupted prompts too
         if len(m.reviewer_patching) < p.min_reviewer_corrupted:
             return False, False
-        route += list(m.reviewer_patching.values())
-        nulls += [m.reviewer_null_patching.get(c, []) for c in m.reviewer_patching]
+        gated = gated_prompts(m, p)
+        route += [m.reviewer_patching[c] for c in gated]
+        nulls += [m.reviewer_null_patching.get(c, []) for c in gated]
     levels = [null_level(n, p) for n in nulls]
     patching = all(s is not None and s >= p.min_patching for s in route)
     patching_null = all(v is not None and v <= p.max_null_patching for v in levels)
@@ -200,8 +262,9 @@ def margins(measures: AnswerMeasures, policy: AnswerPolicy) -> dict[str, dict[st
     """Return each gate's value, threshold line and margin for the page (#4892).
 
     The margin is positive on the passing side. It is reported, and changes no verdict.
-    For ``patching`` the value is the smallest share over the corrupted prompts. For
-    ``patching_null`` it is the largest null level over them.
+    For ``patching`` the value is the smallest share over the corrupted prompts that the
+    gate reads (:func:`gated_prompts`). For ``patching_null`` it is the largest null level
+    over them. For ``separation`` it is :func:`separation`.
 
     Args:
         measures: Causal and prompt measurements of an answer experiment.
@@ -224,8 +287,9 @@ def margins(measures: AnswerMeasures, policy: AnswerPolicy) -> dict[str, dict[st
     """
     m, p = measures, policy
     null_cut = sum(m.null_cuts) / len(m.null_cuts) if m.null_cuts else 0.0
-    shares = [m.patching, *m.reviewer_patching.values()]
-    nulls = [m.null_patching, *(m.reviewer_null_patching.get(c, []) for c in m.reviewer_patching)]
+    gated = gated_prompts(m, p)
+    shares = [m.patching, *(m.reviewer_patching[c] for c in gated)]
+    nulls = [m.null_patching, *(m.reviewer_null_patching.get(c, []) for c in gated)]
     levels = [null_level(n, p) for n in nulls]
     beats = (m.route_cut / null_cut if null_cut > 0 else None, p.null_factor, True)
     if baseline_rule(m, p) == "route_cut":  # rule 1.2: route_cut replaces necessity/sufficiency
@@ -242,6 +306,10 @@ def margins(measures: AnswerMeasures, policy: AnswerPolicy) -> dict[str, dict[st
     rows |= {
         "patching": (_extreme(shares, min), p.min_patching, True),
         "patching_null": (_extreme(levels, max), p.max_null_patching, False),
+    }
+    if p.protocol_version not in BEFORE_SEPARATION:
+        rows["separation"] = (separation(m), p.min_separation, True)
+    rows |= {
         "controls": (_rate(m.controls), p.min_controls, True),
         "probes": (_rate(m.probes), p.min_probes, True),
     }

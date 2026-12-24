@@ -19,7 +19,8 @@ def _separating(**kw) -> ar.AnswerProbes:
 
 def test_a_well_formed_entry_and_no_entry_have_no_problem():
     assert answer_separating.check(CHARS, _claim(), _separating()) == []
-    assert answer_separating.check(CHARS, _claim(), _probes()) == []
+    bare = _probes().model_copy(update={"separating": []})
+    assert answer_separating.check(CHARS, _claim(), bare) == []
 
 
 @pytest.mark.parametrize(
@@ -86,9 +87,10 @@ def test_given_compares_the_models_top_token_with_the_claims_answer(gpt2, monkey
         assert answer_separating.read(gpt2, _claim(), _separating())["aycd"].given is given
 
 
-def test_the_readings_change_no_verdict(gpt2, means):  # noqa: F811
-    policy = ar.AnswerPolicy(null_sets=2)
-    plain = answer_review.review(gpt2, means, _claim(), _probes(), policy, seed=3).verdict
+def test_the_readings_change_no_verdict_before_rule_1_3(gpt2, means):  # noqa: F811
+    policy = ar.AnswerPolicy(null_sets=2, protocol_version="1.2")
+    bare = _probes().model_copy(update={"separating": []})
+    plain = answer_review.review(gpt2, means, _claim(), bare, policy, seed=3).verdict
     marked = answer_review.review(gpt2, means, _claim(), _separating(), policy, seed=3).verdict
     assert plain.measures.separating == {} and marked.measures.separating
     assert (plain.status, plain.gates) == (marked.status, marked.gates)

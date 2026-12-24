@@ -105,7 +105,7 @@ def test_candidates_follow_verdicts(tmp_path, record):
     assert ("opposite_pole", "N3-negative") in kinds
     revise = next(c for c in plan.candidates if c.kind == "revise")
     assert "sensitivity" in revise.rationale
-    supersedes = revise.commands[0].split(" --pole positive --supersedes ")[1]
+    supersedes = revise.commands[1].split(" --supersedes ")[1]
     assert supersedes.endswith("N1-positive/20261001T120000Z.json")
 
 
@@ -201,7 +201,8 @@ def test_builtin_sample_records_are_rescanned_not_followed_up(
     rescan = next(c for c in plan.candidates if c.kind == "rescan")
     assert rescan.weight == BASE_WEIGHTS["rescan"]
     assert rescan.commands[0].startswith("open-interpretability audit --model ")
-    assert rescan.commands[0].endswith("N7-positive/20261001T120000Z.json")  # --supersedes it
+    assert "--supersedes" not in rescan.commands[0]
+    assert rescan.commands[1].endswith("N7-positive/20261001T120000Z.json")  # --supersedes it
     assert "--supersedes" not in rescan.audit
 
 
@@ -539,7 +540,8 @@ def test_short_context_models_are_scanned_in_windows(tmp_path, record):
     audits = [
         cmd for c in plan.candidates for cmd in c.commands if "open-interpretability audit" in cmd
     ]
-    assert audits and all("--window-tokens 256" in cmd for cmd in audits)
+    scans = [cmd for cmd in audits if "--evidence " not in cmd]
+    assert scans and all("--window-tokens 256" in cmd for cmd in scans)
 
 
 def test_stopped_scans_count_as_covered_and_only_proofs_as_verified():
