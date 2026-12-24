@@ -38,6 +38,7 @@ import figures_granger
 import figures_instruct_difference
 import figures_key_genericity
 import figures_knowledge_split
+import figures_lora_keep
 import figures_lora_units
 import figures_native_clean
 import figures_native_learned
@@ -192,6 +193,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             _rows("granger-development"), _rows("granger-development", "results.series.jsonl")
         ),
         "explanations-across-models": figures_transfer.build(_rows("explanations-across-models")),
+        "lora-keep": figures_lora_keep.build(_rows("lora-keep")),
         "lora-units": figures_lora_units.build(
             _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
         ),

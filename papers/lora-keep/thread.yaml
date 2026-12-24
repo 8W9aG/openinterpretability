@@ -1,0 +1,25 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Do neuron explanations survive a merged LoRA adapter? We trained rank-8 adapters on SST-2
+    for Qwen2.5-0.5B, on the attention, the MLP and all layers, and re-tested 475 reviewed
+    explanations. {link}
+  media: [keep]
+- section: Does an explanation keep after a merged adapter?
+  text: >-
+    Most do: 91.0% to 93.3% on all layers, 95.8% to 96.8% on the MLP and 96.0% to 96.8% on the
+    attention. A full fine-tune on the same task keeps 81.8%.
+- section: Is an adapter gentler than a random change of its size?
+  text: >-
+    No. A random low-rank change with the adapter's norm flips 4 to 14 poles, and the adapter
+    flips 15 to 43. The paired test gives p < 0.02 in seven of nine seeds.
+- section: Which poles flip?
+  text: >-
+    Mostly the poles near a review threshold: 80% or more of the flips of every arm lie in the
+    nearest half of the poles.
+  media: [flips]
+- section: Conclusion
+  text: >-
+    An adapter keeps more than a full fine-tune and fewer than noise of its size. The
+    adapter on all layers breaks the most. {link}
