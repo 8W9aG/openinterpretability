@@ -105,6 +105,20 @@ def test_train_stage_lowers_the_loss_and_freezes_the_model():
     assert not model.training and not any(p.requires_grad for p in model.parameters())
 
 
+def test_train_stage_calls_before_step_once_per_step_with_the_gradients_in_place():
+    model, calls = _toy(), []
+    first = next(model.parameters())
+
+    def before():
+        calls.append(first.grad is not None)
+        first.grad.zero_()  # a hook may change the gradients: this one freezes the weight
+
+    start = first.detach().clone()
+    tuning.train_stage(model, FakeTokenizer(), [("ab", "cd")] * 4, device="cpu", epochs=1,
+                       lr=1e-2, batch=1, accumulate=2, seed=0, before_step=before)  # fmt: skip
+    assert calls == [True, True] and torch.equal(first, start)
+
+
 def test_train_stage_uses_gradient_checkpointing_when_the_model_has_it(tiny_gpt2):
     losses = tuning.train_stage(tiny_gpt2, FakeTokenizer(), PAIRS, device="cpu", epochs=2,
                                 lr=1e-3, batch=1, accumulate=2, seed=0)  # fmt: skip
