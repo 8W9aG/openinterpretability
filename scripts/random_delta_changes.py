@@ -115,7 +115,11 @@ def spectrum_like(tensor: torch.Tensor, generator: torch.Generator) -> torch.Ten
 
 
 def change_for(
-    condition: str, delta: dict[str, torch.Tensor], seed: int = 0, rank: int | None = None
+    condition: str,
+    delta: dict[str, torch.Tensor],
+    seed: int = 0,
+    rank: int | None = None,
+    scale: float = 1.0,
 ) -> dict:
     """The change that ``condition`` adds to the base weights, keyed by parameter name.
 
@@ -124,6 +128,8 @@ def change_for(
         delta: Δ for each weight, from :func:`deltas`.
         seed: The seed of the noise. Only the random conditions use it.
         rank: The rank of each matrix's change. Only ``random_mlp_rank`` uses it.
+        scale: Multiplies a random change, so that its norm is ``scale`` times its Δ's (#6842).
+            An instruct condition ignores it.
 
     Returns:
         ``{name: tensor}`` for each weight that the condition changes.
@@ -142,10 +148,43 @@ def change_for(
     if condition == "random_mlp_rank":
         if rank is None:
             raise ValueError("random_mlp_rank needs a rank")
-        return {n: low_rank_like(delta[n], rank, generator) for n in names}
-    if condition == "random_mlp_spectrum":
-        return {n: spectrum_like(delta[n], generator) for n in names}
-    return {n: _noise_like(delta[n], generator) for n in names}
+        made = {n: low_rank_like(delta[n], rank, generator) for n in names}
+    elif condition == "random_mlp_spectrum":
+        made = {n: spectrum_like(delta[n], generator) for n in names}
+    else:
+        made = {n: _noise_like(delta[n], generator) for n in names}
+    return {n: t * scale for n, t in made.items()} if scale != 1.0 else made
+
+
+def scale_label(scale: float) -> str:
+    """The condition's name in the rows for ``random_all`` at ``scale`` times its Δ's norm.
+
+    Args:
+        scale: The factor of the change's norm, for example 4.5.
+    """
+    return f"random_all_x{scale:g}"
+
+
+def bisect_scale(measure, target: float, low: float, high: float, steps: int = 8) -> float:
+    """The factor in ``[low, high]`` at which ``measure`` gives ``target``, by bisection on its log.
+
+    ``measure`` must fall as the factor rises, as a correlation does. A factor outside the
+    range that ``measure`` brackets gives the nearer end.
+
+    Args:
+        measure: A function of the factor.
+        target: The value to match.
+        low: The smallest factor.
+        high: The largest factor.
+        steps: The halvings of the log range.
+    """
+    for _ in range(steps):
+        mid = (low * high) ** 0.5
+        if measure(mid) > target:
+            low = mid
+        else:
+            high = mid
+    return (low * high) ** 0.5
 
 
 def runs(names, seeds: dict[str, range], ranks) -> list[tuple[str, str, int | None, int | None]]:

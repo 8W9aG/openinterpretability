@@ -44,6 +44,7 @@ from random_delta_changes import (  # noqa: E402, F401  (the tests read them fro
     CONDITIONS,
     MLP_MATRICES,
     RANDOM,
+    bisect_scale,
     change_for,
     changed,
     deltas,
@@ -52,7 +53,13 @@ from random_delta_changes import (  # noqa: E402, F401  (the tests read them fro
     low_rank_like,
     only_slugs,
     runs,
+    scale_label,
     spectrum_like,
+)
+from random_delta_match import (  # noqa: E402, F401  (the tests read them from here)
+    base_columns,
+    calibration_row,
+    pole_stats,
 )
 
 from openinterpretability.harness.hooks import pole_strength  # noqa: E402
@@ -60,9 +67,6 @@ from openinterpretability.harness.units import NeuronUnit, submission_unit  # no
 from openinterpretability.interference.keep import (  # noqa: E402
     GATES,
     SAMPLE_TOKENS,
-    layer_columns,
-    pearson,
-    pole_max,
     sample_windows,
     verified_records,
     wilson,
@@ -73,50 +77,6 @@ from openinterpretability.interference.keep import (  # noqa: E402
 # a 12 GB GPU. A pass of 4,096 tokens did not fit (#5154).
 PASS_BYTES = 2**30
 PASS_TOKENS = 4096  # the tokens in one pass, for a model whose MLP width is unknown
-
-
-def base_columns(runner, batches, records) -> dict[int, tuple[list[int], torch.Tensor]]:
-    """``{layer: (neurons, columns)}``: the base activations of each layer's VERIFIED neurons.
-
-    Args:
-        runner: The base model.
-        batches: The corpus sample, from ``interference.keep.sample_windows``.
-        records: The VERIFIED records.
-    """
-    by_layer: dict[int, set[int]] = defaultdict(set)
-    for record in records:
-        ident = record.submission.identifier
-        by_layer[ident.layer].add(ident.neuron_idx)
-    out = {}
-    for layer, neurons in sorted(by_layer.items()):
-        ordered = sorted(neurons)
-        out[layer] = ordered, layer_columns(runner, batches, layer, ordered)
-    return out
-
-
-def pole_stats(runner, batches, records, base: dict) -> dict[str, dict]:
-    """``{slug: {"ratio", "pearson"}}`` of the runner as it is now, against ``base``.
-
-    Args:
-        runner: The model, as it is now.
-        batches: The corpus sample that ``base`` was read on.
-        records: The VERIFIED records.
-        base: The base model's columns, from :func:`base_columns`.
-    """
-    changed_cols = {
-        layer: layer_columns(runner, batches, layer, neurons)
-        for layer, (neurons, _) in base.items()
-    }
-    out = {}
-    for record in records:
-        ident = record.submission.identifier
-        neurons, a = base[ident.layer]
-        col = neurons.index(ident.neuron_idx)
-        b = changed_cols[ident.layer]
-        top = pole_max(a[:, col], ident.pole)
-        ratio = pole_max(b[:, col], ident.pole) / top if top > 0 else None
-        out[ident.slug] = {"ratio": ratio, "pearson": pearson(a[:, col], b[:, col])}
-    return out
 
 
 def probe_texts(record) -> list[str]:
@@ -393,6 +353,33 @@ def run_condition(runner, batches, records, base, on_base, change, fields) -> li
     return [summary(rows, **fields, change_norm=round(norm, 4)), *rows]
 
 
+def run_todo(todo, shared, delta, base_name, out, lines) -> None:
+    """Run each condition of ``todo``, and write ``lines`` and the rows to ``out`` after each.
+
+    Args:
+        todo: ``(condition, label, seed, rank[, scale])`` for each run, from ``runs``.
+        shared: ``(runner, batches, records, base, on_base)``, as :func:`run_condition` takes.
+        delta: Δ for each weight, from ``deltas``.
+        base_name: The base model's name.
+        out: The JSONL file to write.
+        lines: The rows so far. It grows with each run.
+    """
+    runner, batches, records, base, on_base = shared
+    for i, (name, label, seed, rank, *scale) in enumerate(todo, 1):
+        click.echo(f"run {i}/{len(todo)}: {label} seed {seed}", err=True)
+        fields = {"model": base_name, "condition": label, "seed": seed,
+                  "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
+        if rank is not None:
+            fields["rank"] = rank
+        if scale:
+            fields["scale"] = scale[0]
+        change = change_for(name, delta, seed or 0, rank, *scale)
+        rows = run_condition(runner, batches, records, base, on_base, change, fields)
+        lines += rows
+        click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
+        out.write_text("".join(json.dumps(r) + "\n" for r in lines))
+
+
 @click.command()
 @click.option("--base", "base_name", required=True, help="The base model, e.g. Qwen/Qwen2.5-0.5B.")
 @click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
@@ -417,6 +404,19 @@ def run_condition(runner, batches, records, base, on_base, change, fields) -> li
     help="The ranks of random_mlp_rank.",
 )
 @click.option(
+    "--scale",
+    "scales",
+    multiple=True,
+    type=click.FloatRange(min=0, min_open=True),
+    help="Also run random_all at this multiple of Δ's norm, for each seed (#6842).",
+)
+@click.option(
+    "--calibrate",
+    type=click.IntRange(min=1),
+    help="Seeds to find the factors of random_all that match the instruct change's median "
+    "Pearson r and token KL. Writes one calibration row, and runs no condition.",
+)
+@click.option(
     "--slugs-from",
     type=click.Path(dir_okay=False, exists=True, path_type=Path),
     help="Test only the poles with a base row in these results.",
@@ -432,6 +432,8 @@ def main(
     rank_seeds,
     spectrum_seeds,
     ranks,
+    scales,
+    calibrate,
     slugs_from,
 ) -> None:
     """Test each VERIFIED pole under each condition, and write the rows to ``--out``.
@@ -447,10 +449,13 @@ def main(
         rank_seeds: The number of seeds of ``random_mlp_rank`` for each rank.
         spectrum_seeds: The number of seeds of ``random_mlp_spectrum``.
         ranks: The ranks of ``random_mlp_rank``.
+        scales: Extra multiples of Δ's norm for ``random_all``.
+        calibrate: With a number of seeds, find the matching factors and write them.
         slugs_from: An earlier run's results. Only its poles are tested.
     """
     from openinterpretability.cli import _load_runner
 
+    # Load both models first, since every run needs the base model's readings and Δ.
     records = only_slugs(verified_records(wiki_dir, base_name), slugs_from, base_name)
     click.echo(f"{len(records)} VERIFIED poles", err=True)
     runner = _load_runner(base_name, device, "float32", None)
@@ -470,18 +475,16 @@ def main(
         "random_mlp_spectrum": range(spectrum_seeds),
     }
     lines = base_rows(records, on_base, base_name)
-    todo = runs(names or CONDITIONS, seeds, ranks)
-    for i, (name, label, seed, rank) in enumerate(todo, 1):
-        click.echo(f"run {i}/{len(todo)}: {label} seed {seed}", err=True)
-        fields = {"model": base_name, "condition": label, "seed": seed,
-                  "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
-        if rank is not None:
-            fields["rank"] = rank
-        change = change_for(name, delta, seed or 0, rank)
-        rows = run_condition(runner, batches, records, base, on_base, change, fields)
-        lines += rows
-        click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
-        out.write_text("".join(json.dumps(r) + "\n" for r in lines))
+    if calibrate:
+        row = calibration_row(runner, batches, records, base, delta, calibrate)
+        out.write_text(json.dumps({"model": base_name, **row}) + "\n")
+        click.echo(json.dumps(row), err=True)
+        return
+    todo = runs(names or (() if scales else CONDITIONS), seeds, ranks)
+    todo += [
+        ("random_all", scale_label(c), seed, None, c) for c in scales for seed in range(all_seeds)
+    ]
+    run_todo(todo, (runner, batches, records, base, on_base), delta, base_name, out, lines)
 
 
 if __name__ == "__main__":
