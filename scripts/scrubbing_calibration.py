@@ -35,8 +35,8 @@ MEASURES = ("same_over_different", "simulated_over_different", "same_not_below",
             "simulated_kl", "different_kl")  # fmt: skip
 BOOTSTRAP_DRAWS = 2000
 TINY = 1e-12  # keeps a ratio finite when the other-label KL is 0
-# ``CausalScrub`` rounds each KL to 6 decimals. From this other-label KL on, the rounding
-# changes a ratio by at most 1%, so the effect of the pole is measurable.
+# Before #15505, ``CausalScrub`` rounded each KL to 6 decimals. From this other-label KL on,
+# that rounding changed a ratio by at most 1%, so the effect of the pole was measurable.
 MEASURABLE = 1e-4
 
 
@@ -205,12 +205,13 @@ def measure(r: dict, name: str) -> float:
     return float(r[name])
 
 
-def separation(rows: Sequence[dict], name: str) -> float | None:
+def separation(rows: Sequence[dict], name: str, measure_fn=measure) -> float | None:
     """Find the AUROC of a measure for VERIFIED rows against REJECTED rows.
 
     Args:
         rows: Output rows with a scrubbing result.
         name: A name in ``MEASURES``.
+        measure_fn: Callable ``(row, name) -> float``; defaults to :func:`measure`.
 
     Returns:
         The chance that a VERIFIED row has the lower value. 0.5 is chance. ``None`` when
@@ -222,12 +223,12 @@ def separation(rows: Sequence[dict], name: str) -> float | None:
     1.0
     """
     # A lower value predicts VERIFIED, so the score is the negated measure.
-    scores = [-measure(r, name) for r in rows]
+    scores = [-measure_fn(r, name) for r in rows]
     return auroc(scores, [r["verdict"] == "VERIFIED" for r in rows])
 
 
 def bootstrap_ci(rows: Sequence[dict], name: str, draws: int = BOOTSTRAP_DRAWS,
-                 seed: int = 0) -> tuple[float, float] | None:  # fmt: skip
+                 seed: int = 0, measure_fn=measure) -> tuple[float, float] | None:  # fmt: skip
     """Find a 95% interval of the AUROC, with the poles resampled.
 
     One pole can have many records. Resampling the poles, not the records, keeps the
@@ -238,6 +239,7 @@ def bootstrap_ci(rows: Sequence[dict], name: str, draws: int = BOOTSTRAP_DRAWS,
         name: A name in ``MEASURES``.
         draws: The number of bootstrap samples.
         seed: The seed of the resampling.
+        measure_fn: Callable ``(row, name) -> float``; defaults to :func:`measure`.
 
     Returns:
         The 2.5th and 97.5th percentiles, or ``None`` when no sample has both groups.
@@ -256,7 +258,7 @@ def bootstrap_ci(rows: Sequence[dict], name: str, draws: int = BOOTSTRAP_DRAWS,
     values = []
     for _ in range(draws):
         sample = [r for p in rng.choices(poles, k=len(poles)) for r in by_pole[p]]
-        value = separation(sample, name)
+        value = separation(sample, name, measure_fn=measure_fn)
         if value is not None:
             values.append(value)
     if not values:

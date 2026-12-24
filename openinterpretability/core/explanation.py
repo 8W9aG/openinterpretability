@@ -112,7 +112,10 @@ class CausalScrub(StrictModel):
     diagnostic, not gated (docs/PROTOCOL.md §4).
     """
 
-    labeller: str = Field(description="Which judge's answers are the labels: 'detection'.")
+    labeller: str = Field(
+        description="Which labeller produced the simulated values: 'detection' or "
+        "'token_simulation'."
+    )
     targets: int = Field(gt=0, description="Windows scrubbed.")
     judged_active: int = Field(ge=0, description="Windows the judge labelled active.")
     judged_inactive: int = Field(ge=0, description="Windows the judge labelled inactive.")
