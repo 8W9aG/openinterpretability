@@ -31,6 +31,25 @@ from openinterpretability.harness.units import NeuronUnit, Unit
 
 # The rows of the batch that scrubs one target window, after the unpatched row 0.
 SOURCES = ("same", "different", "simulated")
+# Significant digits kept on each KL, so tiny KLs (< 1e-4) keep ratio precision (#15505).
+SIG_DIGITS = 6
+
+
+def _round_kl(value: float) -> float:
+    """Round a non-negative KL to :data:`SIG_DIGITS` significant digits.
+
+    Args:
+        value: A non-negative KL.
+
+    Returns:
+        ``value`` rounded to six significant digits.
+
+    >>> _round_kl(0.0)
+    0.0
+    >>> _round_kl(1.2345678e-5)
+    1.23457e-05
+    """
+    return float(f"{value:.{SIG_DIGITS}g}")
 
 
 def site(window: ScoredWindow, skip_first: bool) -> int | None:
@@ -88,12 +107,50 @@ def _signed(strength: float, pole: str) -> float:
     return strength if pole == "positive" else -strength
 
 
+def _simulated_values(
+    windows: Sequence[ScoredWindow],
+    judged: list[tuple[int, ScoredWindow, int]],
+    groups: dict[bool, list[tuple[int, ScoredWindow, int]]],
+    simulated: Sequence[Sequence[float]] | None,
+) -> tuple[str, dict[int, float]]:
+    """Find the simulated pole strength at each judged window's site.
+
+    Args:
+        windows: All detection windows passed to :func:`causal_scrub`.
+        judged: The ``(index, window, site)`` triples of judged windows.
+        groups: ``judged`` grouped by the judge's boolean answer.
+        simulated: Optional per-window, per-token predictions, or ``None`` for label means.
+
+    Returns:
+        ``(labeller, by_index)``, where ``by_index[i]`` is the simulated strength at window
+        ``i``'s site.
+
+    Raises:
+        ValueError: ``simulated`` does not match ``windows``, or a site is out of range.
+    """
+    if simulated is None:
+        mean = {
+            label: sum(w.activations[s] for _, w, s in group) / len(group)
+            for label, group in groups.items()
+        }
+        return "detection", {i: mean[bool(w.judged)] for i, w, _ in judged}
+    if len(simulated) != len(windows):
+        raise ValueError(f"simulated has {len(simulated)} windows; expected {len(windows)}")
+    by_index: dict[int, float] = {}
+    for i, _, at in judged:
+        if at >= len(simulated[i]):
+            raise ValueError(f"window {i} site {at} exceeds simulated length {len(simulated[i])}")
+        by_index[i] = max(0.0, float(simulated[i][at]))
+    return "token_simulation", by_index
+
+
 @torch.no_grad()
 def causal_scrub(
     runner: NeuronHookRunner,
     unit: Unit,
     windows: Sequence[ScoredWindow],
     seed: int,
+    simulated: Sequence[Sequence[float]] | None = None,
 ) -> CausalScrub | None:
     """Scrub the pole on each judged detection window.
 
@@ -102,6 +159,9 @@ def causal_scrub(
         unit: The unit. Only a :class:`NeuronUnit` can be scrubbed.
         windows: The detection windows, measured, with the judge's answers.
         seed: The seed that draws the same-label and other-label sources.
+        simulated: Optional per-window, per-token predicted pole strengths from a
+            token-level simulator (#15505). When given, ``simulated[i][at]`` replaces
+            the label mean at target window ``i`` and site ``at``.
 
     Returns:
         The mean KL of each source over the targets. ``None`` for a unit that is not an
@@ -113,22 +173,18 @@ def causal_scrub(
     judged, groups = _sites(windows, unit.skip_first)
     if not groups[True] or not groups[False]:
         return None
-    # The simulated value: what the explanation predicts for each label.
-    mean = {
-        label: sum(w.activations[s] for w, s in group) / len(group)
-        for label, group in groups.items()
-    }
+    labeller, sim_by_index = _simulated_values(windows, judged, groups, simulated)
     rng = random.Random(seed)  # the score's seed, so a rerun draws the same sources
     kls: dict[str, list[float]] = {name: [] for name in SOURCES}
-    for n, (window, at) in enumerate(judged):
+    for n, (i, window, at) in enumerate(judged):
         label = bool(window.judged)
-        same = [ws for m, ws in enumerate(judged) if m != n and bool(ws[0].judged) == label]
+        same = [ws for m, ws in enumerate(judged) if m != n and bool(ws[1].judged) == label]
         if not same:  # no other window of this label to take the value from
             continue
         values = {
             "same": _strength(rng.choice(same)),
             "different": _strength(rng.choice(groups[not label])),
-            "simulated": mean[label],
+            "simulated": sim_by_index[i],
         }
         for name, kl in _scrub_one(runner, unit, window.text, at, values).items():
             kls[name].append(kl)
@@ -136,45 +192,50 @@ def causal_scrub(
     if not targets:
         return None
     return CausalScrub(
-        labeller="detection",
+        labeller=labeller,
         targets=targets,
         judged_active=len(groups[True]),
         judged_inactive=len(groups[False]),
-        **{f"{name}_kl": round(sum(v) / targets, 6) for name, v in kls.items()},
+        **{f"{name}_kl": _round_kl(sum(v) / targets) for name, v in kls.items()},
     )
 
 
 def _sites(
     windows: Sequence[ScoredWindow], skip_first: bool
-) -> tuple[list[tuple[ScoredWindow, int]], dict[bool, list[tuple[ScoredWindow, int]]]]:
-    """Pair each judged window with its site, and group the pairs by label.
+) -> tuple[
+    list[tuple[int, ScoredWindow, int]],
+    dict[bool, list[tuple[int, ScoredWindow, int]]],
+]:
+    """Pair each judged window with its index and site, and group them by label.
 
     Args:
         windows: The detection windows, measured, with the judge's answers.
         skip_first: True for a unit with a first-token floor.
 
     Returns:
-        The (window, site) pairs, and the same pairs keyed by the judge's answer.
+        The (index, window, site) triples, and the same triples keyed by the judge's answer.
     """
     judged = [
-        (w, s) for w in windows if w.judged is not None and (s := site(w, skip_first)) is not None
+        (i, w, s)
+        for i, w in enumerate(windows)
+        if w.judged is not None and (s := site(w, skip_first)) is not None
     ]
-    groups: dict[bool, list[tuple[ScoredWindow, int]]] = {True: [], False: []}
-    for w, s in judged:
-        groups[bool(w.judged)].append((w, s))
+    groups: dict[bool, list[tuple[int, ScoredWindow, int]]] = {True: [], False: []}
+    for entry in judged:
+        groups[bool(entry[1].judged)].append(entry)
     return judged, groups
 
 
-def _strength(window_site: tuple[ScoredWindow, int]) -> float:
+def _strength(window_site: tuple[int, ScoredWindow, int]) -> float:
     """Find the pole strength of a window at its site.
 
     Args:
-        window_site: A (window, site) pair.
+        window_site: An (index, window, site) triple.
 
     Returns:
         The measured strength at the site.
     """
-    window, at = window_site
+    _, window, at = window_site
     return window.activations[at]
 
 

@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-25'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/random-change-keep/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:0684d4e53e361615438b4e6300da4470bd2163973f86dc0302e370af8999af03
+  description: SHA-256 of the published text above its addenda, and of its results files

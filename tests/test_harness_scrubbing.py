@@ -109,3 +109,45 @@ def test_the_score_summary_reports_the_scrubbing():
     assert line == (
         "Causal scrubbing KL (3 windows): same label 0.0100 · simulated 0.0200 · other label 0.5000"
     )
+
+
+def test_round_kl_keeps_six_significant_digits():
+    from openinterpretability.harness.scrubbing import _round_kl
+
+    assert _round_kl(0.0) == 0.0
+    assert _round_kl(1.2345678e-8) == 1.23457e-08
+    assert _round_kl(0.12345678) == 0.123457
+
+
+def test_token_level_simulated_values_replace_the_label_mean(toy_runner):
+    unit = _unit()
+    windows = _scrub_texts(toy_runner, unit)
+    # Exact real activations at every token give zero simulated KL; zero predictions give > 0.
+    exact = [list(w.activations) for w in windows]
+    scrub_exact = causal_scrub(toy_runner, unit, windows, seed=0, simulated=exact)
+    assert scrub_exact is not None and scrub_exact.labeller == "token_simulation"
+    assert scrub_exact.simulated_kl == pytest.approx(0.0, abs=1e-6)
+    assert scrub_exact.different_kl > 1e-6
+
+    # Negative predictions clamp to 0.0 (same effect as 0.0).
+    zeros = [[0.0] * len(w.tokens) for w in windows]
+    negatives = [[-5.0] * len(w.tokens) for w in windows]
+    scrub_zero = causal_scrub(toy_runner, unit, windows, seed=0, simulated=zeros)
+    scrub_neg = causal_scrub(toy_runner, unit, windows, seed=0, simulated=negatives)
+    assert scrub_zero is not None and scrub_neg is not None
+    assert scrub_zero.simulated_kl > 1e-6
+    assert scrub_zero.simulated_kl == scrub_neg.simulated_kl
+    # Same seed gives identical same_kl and different_kl across labellers.
+    base = causal_scrub(toy_runner, unit, windows, seed=0)
+    assert base is not None
+    assert (scrub_zero.same_kl, scrub_zero.different_kl) == (base.same_kl, base.different_kl)
+
+
+def test_token_level_simulated_values_validate_lengths(toy_runner):
+    unit = _unit()
+    windows = _scrub_texts(toy_runner, unit)
+    with pytest.raises(ValueError, match="expected 3"):
+        causal_scrub(toy_runner, unit, windows, seed=0, simulated=[[0.0]])
+    short = [[] for _ in windows]
+    with pytest.raises(ValueError, match="exceeds simulated length"):
+        causal_scrub(toy_runner, unit, windows, seed=0, simulated=short)
