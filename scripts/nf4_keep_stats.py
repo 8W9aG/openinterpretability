@@ -172,8 +172,8 @@ def arm(row: dict) -> str:
 def qlora_rows(rows: list[dict], reference: str = "nf4@float32") -> list[dict]:
     """For each model and each arm with no seed, its flips and drift beside ``reference``.
 
-    Each row gives the poles that reproduce, the arm's flips, the exact McNemar test of the
-    arm against ``reference`` on the same poles, and the overlap of the two arms' flips. It
+    Each row gives the poles that reproduce and the arm's flips. It gives the exact McNemar
+    test of the arm against ``reference`` on the same poles, and the overlap of their flips. It
     also gives the drift of the arm's probes, as :func:`drift_rows` does.
 
     Args:

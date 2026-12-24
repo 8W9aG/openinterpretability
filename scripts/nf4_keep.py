@@ -12,8 +12,8 @@ afterwards (``random_delta_keep.changed``):
   a scale per block set by its largest absolute value. There is no double quantization.
   Biases, norms, the embeddings and the output head stay as they are.
 * ``nf4_dq``: ``nf4`` with QLoRA's double quantization (#6878). The block scales of each
-  matrix are centred on their mean and rounded again, in blocks of 256, to the signed 8-bit
-  dynamic map of bitsandbytes, which is what QLoRA's code runs for its "8-bit floats".
+  matrix are centred on their mean. Then they are rounded again, in blocks of 256, to the
+  signed 8-bit dynamic map of bitsandbytes. QLoRA's code uses this map for its "8-bit floats".
 * ``none``: no change. With ``--dtype bfloat16`` it measures bfloat16 compute alone.
 * ``bf16``: the same weights rounded to bfloat16. The model still computes in float32.
 * ``random_nf4``: Gaussian noise with the Frobenius norm of NF4's error in each matrix, one
@@ -98,10 +98,10 @@ DTYPES = {"float32": torch.float32, "bfloat16": torch.bfloat16}
 def dynamic_map() -> torch.Tensor:
     """The 256 values of bitsandbytes' signed 8-bit dynamic map, sorted.
 
-    This is ``bitsandbytes.functional.create_dynamic_map(signed=True)``, which QLoRA's double
-    quantization rounds the block scales to. For each exponent ``i`` from 0 to 6, it holds the
-    ``2**i`` midpoints of ``linspace(0.1, 1, 2**i + 1)``, times ``10**(i - 6)``, with both
-    signs. Then it holds 0 and 1.
+    This is ``bitsandbytes.functional.create_dynamic_map(signed=True)``. QLoRA's double
+    quantization rounds the block scales to it. Take each exponent ``i`` from 0 to 6. The map holds
+    the ``2**i`` midpoints of ``linspace(0.1, 1, 2**i + 1)``, times ``10**(i - 6)``. It holds
+    each with both signs, and also 0 and 1.
 
     Returns:
         A float32 tensor of 256 sorted values in [-1, 1].
@@ -141,8 +141,8 @@ def round_blocks(values: torch.Tensor, levels: torch.Tensor, block: int):
 def double_quantized(scale: torch.Tensor, block: int = SCALE_BLOCK) -> torch.Tensor:
     """The block scales ``scale`` as QLoRA's double quantization stores them.
 
-    The scales are centred on their mean, rounded to :func:`dynamic_map` in blocks of
-    ``block``, and the mean is added back (``bitsandbytes.functional.quantize_4bit`` with
+    The scales are centred on their mean and rounded to :func:`dynamic_map` in blocks of
+    ``block``. Then the mean is added back (``bitsandbytes.functional.quantize_4bit`` with
     ``compress_statistics=True``).
 
     Args:
@@ -396,8 +396,13 @@ def differing(on_base: dict[str, dict], paper: dict[str, dict], tol: float = 1e-
 @click.option("--condition", "names", multiple=True, type=click.Choice(CONDITIONS))
 @click.option("--seeds", default=3, show_default=True, help="Seeds of random_nf4.")
 @click.option("--first-seed", default=0, show_default=True, help="The first seed of random_nf4.")
-@click.option("--dtype", default="float32", show_default=True, type=click.Choice(sorted(DTYPES)),
-              help="The compute dtype of each changed model. The base stays in float32.")
+@click.option(
+    "--dtype",
+    default="float32",
+    show_default=True,
+    type=click.Choice(sorted(DTYPES)),
+    help="The compute dtype of each changed model. The base stays in float32.",
+)
 @click.option("--poles-from", type=click.Path(dir_okay=False, path_type=Path),
               help="Test only the poles of this results file's base rows.")  # fmt: skip
 def main(base_name, wiki_dir, out, device, names, seeds, first_seed, dtype, poles_from) -> None:

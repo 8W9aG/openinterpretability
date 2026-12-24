@@ -260,8 +260,16 @@ def test_the_overlap_with_instruction_tuning_counts_the_poles_both_runs_read():
 
 def test_qlora_rows_compare_each_arm_with_nf4_in_float32_on_the_same_poles():
     def pole(slug, condition, keeps, dtype=None, base_passes=True, seed=None):
-        row = {"table": "pole", "model": "m", "slug": slug, "condition": condition,
-               "seed": seed, "keeps": keeps, "base_passes": base_passes, "drift": [0.02]}
+        row = {
+            "table": "pole",
+            "model": "m",
+            "slug": slug,
+            "condition": condition,
+            "seed": seed,
+            "keeps": keeps,
+            "base_passes": base_passes,
+            "drift": [0.02],
+        }
         return row if dtype is None else dict(row, dtype=dtype)  # fmt: skip
 
     rows = [
