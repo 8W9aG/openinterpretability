@@ -38,12 +38,16 @@ from __future__ import annotations
 import json
 import random
 import re
+import sys
 from pathlib import Path
 
 import click
 import torch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from openinterpretability.agreement import TEMPLATES, pairs
+from scripts.sva_registry import registry_rows
 
 SIZES = (10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
 # Cuts of the top neurons audited as targeted draws: 1–20 (#3656), 21–100 (#6011).
@@ -97,14 +101,20 @@ def activations(runner, ids: torch.Tensor) -> dict[int, torch.Tensor]:
     return cache
 
 
-def integrated_gradients(runner, task: Task, steps: int, batch: int) -> dict[int, torch.Tensor]:
+def integrated_gradients(
+    runner, task: Task, steps: int, batch: int, absolute: dict[int, torch.Tensor] | None = None
+) -> dict[int, torch.Tensor]:
     """``{layer: [d_mlp]}``: each neuron's attribution, summed over positions and prompts.
+
+    If ``absolute`` is given, it gets a second sum. There, each pair's score is made
+    absolute first, as in Equation 5 of AtP* (#8880).
 
     Args:
         runner: The model runner.
         task: Template pairs and metric to attribute.
         steps: Number of interpolation steps from corrupted to clean.
         batch: Number of prompt pairs per batch.
+        absolute: Optional ``{layer: [d_mlp]}`` of zeros that gets the per-pair absolute sums.
     """
     total = {layer: torch.zeros(runner.mlp_width(layer)) for layer in range(runner.n_layers)}
     for start in range(0, task.clean.shape[0], batch):
@@ -138,7 +148,10 @@ def integrated_gradients(runner, task: Task, steps: int, batch: int) -> dict[int
                     value = task.metric(runner.forward(corrupted_ids), part).sum()
                     (grad,) = torch.autograd.grad(value, held[0])
                 grads += grad / steps
-            total[layer] += (delta * grads).sum(dim=(0, 1)).float().cpu()
+            pair = (delta * grads).sum(dim=1)
+            total[layer] += pair.sum(dim=0).float().cpu()
+            if absolute is not None:
+                absolute[layer] += pair.abs().sum(dim=0).float().cpu()
     return total
 
 
@@ -234,37 +247,6 @@ def scores(runner, tasks, means, neurons: list[tuple[int, int]]) -> dict:
         "completeness": sum(complete) / len(complete),
         "per_template_faithfulness": [round(f, 4) for f in faithful],
     }
-
-
-def registry_rows(site_dir: Path, model: str) -> dict[tuple[int, int], list[dict]]:
-    """The model's neuron-pole experiments, by (layer, neuron).
-
-    Args:
-        site_dir: Built site directory containing ``data/registry.parquet``.
-        model: Model name to filter experiments by.
-    """
-    import duckdb
-
-    con = duckdb.connect()
-    data = site_dir / "data" / "registry.parquet"
-    con.execute(f"CREATE VIEW r AS SELECT * FROM read_parquet('{data}')")  # noqa: S608
-    rows = con.execute(
-        """SELECT slug, layer, neuron_idx, pole, status, unit_status, explanation
-           FROM r WHERE kind = 'mlp_neuron_pole' AND model_name = ? AND sister_of IS NULL""",
-        [model],
-    ).fetchall()
-    out: dict[tuple[int, int], list[dict]] = {}
-    for slug, layer, idx, pole, status, unit_status, explanation in rows:
-        out.setdefault((layer, idx), []).append(
-            {
-                "slug": slug,
-                "pole": pole,
-                "status": status,
-                "unit_status": unit_status,
-                "explanation": explanation,
-            }  # fmt: skip
-        )
-    return out
 
 
 @click.command()
