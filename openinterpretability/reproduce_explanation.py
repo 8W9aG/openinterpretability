@@ -15,7 +15,7 @@ record pins, and makes no LLM calls:
 3. Prompt coverage: clean, ablated and kept, the raw value, the random baseline from its
    stored seed, the coverage by kind, and the minimal set.
 4. The figures' data: the tokens, the logit, the net attribution, the edges, the reading,
-   the ablation table, the answer's log-probabilities and the random draws.
+   the ablation table and the random draws. The answer's log-probabilities too.
 
 Numbers must agree within ``atol × scale + rtol × |recorded|``, as for experiments. The
 scale of an attribution is the largest top unit's |attribution|. The scale of a share or a
