@@ -250,3 +250,118 @@ def test_quiet_drops_the_stage_lines_and_restores_the_setting(explain_args, monk
     import os
 
     assert os.environ[QUIET_ENV] == "0"
+
+
+def test_answer_tokenises_after_the_prompt_with_the_earlier_tokens_in_context(toy_runner):
+    from openinterpretability.cli_explain_helpers import answer_steps
+
+    tok = toy_runner.tokenizer
+    steps = answer_steps(tok, "ab", "cd")
+    ids = tok.encode("cd", add_special_tokens=False)
+    assert [t for _, t in steps] == ids
+    assert steps[0][0] == "ab"
+    assert steps[1][0] == "ab" + tok.decode(ids[:1])
+    # a leading space is part of the first answer token
+    (space,) = tok.encode(" ", add_special_tokens=False)[:1]
+    assert answer_steps(tok, "ab", " c")[0][1] == space
+    with pytest.raises(Exception, match="has no token"):
+        answer_steps(tok, "ab", "")
+
+
+def test_answer_runs_one_explanation_per_token_linked_as_one_group(explain_args, toy_runner):
+    result = _invoke(*explain_args, "--answer", "ef", "--json")
+    assert result.exit_code == 0, result.output
+    tokens = toy_runner.tokenizer.encode("ef", add_special_tokens=False)
+    outs, at, dec = [], 0, json.JSONDecoder()
+    while at < len(result.output):  # one JSON document per step
+        out, at = dec.raw_decode(result.output, at)
+        outs.append(out)
+        at += len(result.output[at:]) - len(result.output[at:].lstrip())
+    assert [o["token_id"] for o in outs] == tokens
+    assert outs[1]["prompt"].endswith(toy_runner.tokenizer.decode(tokens[:1]))
+
+
+def test_answer_refuses_token_and_position(explain_args):
+    for extra in (["--token", "e"], ["--position", "1"]):
+        result = _invoke(*explain_args, "--answer", "ef", *extra)
+        assert result.exit_code != 0 and "--answer can't go with" in result.output
+
+
+def test_answer_records_each_step_with_its_group(explain_args, tmp_path):
+    from openinterpretability.core.explanation_records import ExplanationRecord
+
+    result = _invoke(*explain_args, "--answer", "ef", "--record", "--no-land", "--quiet")
+    assert result.exit_code == 0, result.output
+    records = [ExplanationRecord.model_validate_json(p.read_text())
+               for p in sorted((tmp_path / "wiki" / "explanations").rglob("*.json"))]  # fmt: skip
+    groups = sorted((r.answer_group.step, r.answer_group.steps, r.answer_group.answer)
+                    for r in records)  # fmt: skip
+    assert groups == [(1, 2, "ef"), (2, 2, "ef")]
+
+
+def test_answer_loads_the_model_as_asked_and_prints_steps_to_stderr(explain_args, monkeypatch):
+    loads = []
+    real = cli_explain._load_runner
+    monkeypatch.setattr(cli_explain, "_load_runner", lambda *a: loads.append(a) or real(*a))
+    result = CliRunner().invoke(cli, [*map(str, explain_args), "--answer", "ef",
+                                                      "--json", "--device", "cpu"])  # fmt: skip
+    assert result.exit_code == 0, result.output
+    assert loads[0][0] == "toy" and loads[0][1] == "cpu" and len(loads[0]) == 3
+    assert "Step" not in result.stderr
+    quiet = CliRunner().invoke(cli, [*map(str, explain_args), "--answer", "ef"])
+    assert "Step 1 of 2" in quiet.stderr and "Step 1 of 2" not in quiet.stdout
+
+
+def test_answer_refuses_a_patch_and_prints_each_step(explain_args):
+    result = _invoke(*explain_args, "--answer", "ef", "--patch", "x")
+    assert result.exit_code != 0 and "--answer can't go with --patch" in result.output
+    result = _invoke(*explain_args, "--answer", "ef")
+    assert result.exit_code == 0, result.output
+    assert "Step 1 of 2" in result.output and "Step 2 of 2" in result.output
+
+
+def test_a_step_with_no_token_or_two_tokens_names_the_option(toy_runner):
+    import click
+
+    from openinterpretability.cli_explain_helpers import _answer, answer_steps
+
+    with pytest.raises(click.BadParameter) as none:
+        answer_steps(toy_runner.tokenizer, "ab", "")
+    assert none.value.param_hint == "--answer"
+    with pytest.raises(click.BadParameter) as two:
+        _answer(toy_runner, "ef")
+    assert two.value.param_hint == "--token"
+    assert _answer(toy_runner, 5) == 5
+
+
+def test_answer_steps_ask_for_no_special_tokens():
+    from openinterpretability.cli_explain_helpers import answer_steps
+
+    class Tok:
+        def encode(self, text, add_special_tokens=True):
+            return ([0] if add_special_tokens is not False else []) + [ord(c) for c in text]
+
+        def decode(self, ids):
+            return "".join(map(chr, ids))
+
+    assert answer_steps(Tok(), "P", "ab") == [("P", 97), ("Pa", 98)]
+
+
+def test_the_record_keeps_the_narration_sections_the_target_and_the_group(monkeypatch):
+    from openinterpretability import cli_explain_helpers as h
+    from openinterpretability.core.explanation_records import AnswerGroup
+
+    monkeypatch.setattr(h, "_explained_units", lambda *a: [])
+    result = SimpleNamespace(prompt="p", position=-1, token="t", verified_share=0.5)
+    planned = SimpleNamespace(blocked=0.0, experiments=[])
+    told = {"narrative": {"sections": [{"title": "T", "text": "x"}], "paragraph": "P"},
+            "narrator_model": "m", "citations_not_in_evidence": []}  # fmt: skip
+    group = AnswerGroup(prompt="p", answer="ab", step=2, steps=2)
+    marker = h.answer_group.set(group)
+    try:
+        record = h._record("toy", result, {}, planned, told, target=0.7)
+    finally:
+        h.answer_group.reset(marker)
+    assert record.narration.sections == [{"title": "T", "text": "x"}]
+    assert record.target == 0.7 and record.answer_group == group
+    assert h._record("toy", result, {}, planned, {}).answer_group is None
