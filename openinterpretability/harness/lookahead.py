@@ -179,8 +179,9 @@ def ablation_profile(
     ``ablation`` holds :meth:`NeuronHookRunner.run_with_interventions` keyword arguments
     (a unit's ``ablation()``). ``kl_divergence`` is KL(clean || ablated) averaged over
     non-padding positions. The unit is flagged as lookahead when two things are true.
-    That KL exceeds ``kl_threshold``. And the ``k`` tokens that lose the most probability
-    hold at least ``concentration_threshold`` of the total probability mass moved.
+    That KL is at least ``kl_threshold``. And the ``k`` tokens that lose the most
+    probability hold at least ``concentration_threshold`` of all the probability that the
+    ablation removes from tokens.
 
     Args:
         runner: Active model hook runner.
@@ -188,7 +189,8 @@ def ablation_profile(
         ablation: Keyword intervention mappings passed to ``run_with_interventions``.
         k: Number of top probability-losing tokens checked for concentration.
         kl_threshold: Minimum mean KL divergence required to flag a lookahead unit.
-        concentration_threshold: Minimum probability-shift share held by the top ``k`` tokens.
+        concentration_threshold: Minimum share of the probability lost that the top ``k``
+            tokens hold.
 
     Returns:
         :class:`LookaheadProfile` with lookahead flag, promoted tokens, and mean KL divergence.
@@ -205,9 +207,12 @@ def ablation_profile(
         (False, 0.0)
     """
     kl, prob_shift = next_token_shift(runner, prompts, ablation)
-    total_moved = prob_shift.abs().sum()
+    # Divide by the probability lost, not by the absolute sum. Each distribution sums to 1,
+    # so the probability lost equals the probability gained, and the absolute sum is twice
+    # the loss. With that sum the share could never be above 0.5 (protocol 0.13, #15528).
+    lost = prob_shift.clamp(min=0).sum()
     top = prob_shift.topk(min(k, prob_shift.numel()))
-    concentration = float(top.values.clamp(min=0).sum() / total_moved) if total_moved > 0 else 0.0
+    concentration = float(top.values.clamp(min=0).sum() / lost) if lost > 0 else 0.0
 
     tokenizer = runner.tokenizer
     tokens = [
