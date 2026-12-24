@@ -85,7 +85,7 @@ VerdictStatus = Literal["VERIFIED", "REJECTED", "NEEDS_REVISION"]
 SelectionMethod = Literal["random", "attribution", "steered", "manual"]
 ClaimKind = Literal["detector", "inverse"]  # inverse: when a default-on pole goes quiet (#4951)
 
-PROTOCOL_VERSION = "0.12"
+PROTOCOL_VERSION = "0.13"
 # From this protocol on, a hypothesis needs a confirmation review: a second probe set that
 # also passes (PROTOCOL.md §4, issue #10730). A probe set first measured under an earlier
 # protocol keeps its verdict, read as "passed one probe set".

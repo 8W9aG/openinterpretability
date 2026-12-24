@@ -24,6 +24,7 @@ from collections.abc import Set as AbstractSet
 from functools import partial
 from pathlib import Path
 
+from openinterpretability.builder.answer_steps import having, multi_token_answers
 from openinterpretability.builder.explanation_views import (  # noqa: F401  (re-exported)
     AnswerView,
     ExplanationView,
@@ -197,9 +198,11 @@ def render_explanations(
     if not prompts:
         return
     render(f"{EXPLANATIONS_WIKI}/index.html", "explanations.html", groups=by_model(prompts))
+    answers = multi_token_answers(prompts)  # each with its steps in order (#15497)
     for prompt in prompts:
         illustration = write_illustration(render, prompt)
-        render(prompt.href, "explanation_prompt.html", prompt=prompt, illustration=illustration)
+        render(prompt.href, "explanation_prompt.html", prompt=prompt, illustration=illustration,
+               step_answers=having(answers, prompt.explanations))  # fmt: skip
         old = render.output_dir / prompt.legacy_href
         write_redirect(old, f"../../{prompt.href}", render.report)
         for answer in prompt.answers:  # one page per answer experiment (#4909)
@@ -216,7 +219,7 @@ def render_explanations(
             drawn = write_figures(render, view)
             render(view.href, "explanation.html", view=view, prompt=prompt,
                    unit_href=partial(built_unit_href, pages=pages), figures=drawn,
-                   illustration=illustration)  # fmt: skip
+                   illustration=illustration, step_answers=having(answers, [view]))  # fmt: skip
 
 
 def write_illustration(render, prompt: PromptView) -> dict:
