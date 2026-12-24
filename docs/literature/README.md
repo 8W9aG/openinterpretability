@@ -2,11 +2,7 @@
 
 One page per paper or post. Each has its citation, a summary written from the source, and a separate discussion of how this repo can or can't use it. The issue *A literature review in docs/literature* sets the scope. Papers and posts waiting for a page are in [queue.md](queue.md). The `literature-review` skill (`.claude/skills/literature-review/SKILL.md`) gives the procedure and the form of a page.
 
-Status marks how the work relates to this repo:
-
-- **used**: code, a skill or the protocol depends on it.
-- **planned**: an open issue would use it.
-- **not applicable**: reviewed, and the repo has no use for it. The page says why.
+Status marks how the work relates to this repo. **Used**: code, a skill or the protocol depends on it. **Planned**: an open issue would use it. **Not applicable**: reviewed, and the repo has no use for it, and the page says why.
 
 ## Agents and context management
 
@@ -168,6 +164,8 @@ Status marks how the work relates to this repo:
 | [Plato's Key](platos-key.md) (Cheng, Liu, Yau and Ré, 2026) | used | One Procrustes rotation, fit in closed form, carries a fact's key between base models of eight families. It reaches a median 73% of the recipient's own swap. Few cross-family sisters may then hide concepts that no single neuron carries. #7349 tested this, and 64% of such pole and model pairs match a fitted direction. #7347 and #7348 review two works that it cites. |
 | [Transcoders Find Interpretable LLM Feature Circuits](transcoders.md) (Dunefsky, Chlenski and Nanda, 2024) | used | Wide sparse MLPs that stand in for an MLP, as interpretable as SAEs on one blind test. The learned-basis baseline audits its GPT-2 small latents against neuron poles. Our citations check out. |
 | [Transcoders Beat Sparse Autoencoders for Interpretability](transcoders-beat-saes.md) (Paulo, Shabalin and Belrose, 2025) | used | Skip transcoders add a linear path to a TopK transcoder and fit better than MLP-output SAEs, with higher autointerp scores. It has no neuron arm. Our Qwen2.5-0.5B transcoders use its skip path. |
+| [Compute Optimal Inference and Provable Amortisation Gap in Sparse Autoencoders](sae-amortisation-gap.md) (O'Neill, Gumran and Klindt, 2025) | planned | An SAE's one-step encoder can't recover sparse codes exactly. On GPT-2 a deeper encoder raised median autointerp F1 from about 0.6 to 0.83, with no null. Our latent arms read such encoders, so #15542 measures their stored probes with sparse codes on the frozen decoder. |
+| [Stop Probing, Start Coding](compositional-generalisation-sae.md) (Barin-Pacela, Joshi, Camacho, Lacoste-Julien and Klindt, 2026) | not applicable | On synthetic data with a compositional shift, probes and SAEs fail. Sparse coding on an SAE's frozen dictionary does not help, so the dictionary is the bottleneck. The repo does not probe codes. The result sets the prior for #15542. |
 | [Scaling and Evaluating Sparse Autoencoders](scaling-evaluating-saes.md) (Gao, Dupré la Tour, Tillman et al., 2024) | used | TopK and the AuxK loss keep dead latents to 7% at 16M latents. `train_transcoders.py` uses both. Its JumpReLU swap costs our transcoders under one point of fit. |
 | [Gemma Scope](gemma-scope.md) (Lieberum, Rajamanoharan, Conmy et al., 2024) | used | Open JumpReLU SAEs and one transcoder suite on Gemma 2. Three presets read them. Its transcoders fit worse than its MLP SAEs, and our fits on the scan corpus agree. |
 | [Llama Scope](llama-scope.md) (He, Shu, Ge et al., 2024) | used | 256 TopK SAEs and transcoders on Llama-3.1-8B, turned into JumpReLU at inference. Three presets read them. The text omits how the threshold scales, and #8878 checks our reading. |
