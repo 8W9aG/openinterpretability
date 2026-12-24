@@ -10,6 +10,7 @@ from torch import nn
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
 import random_delta_keep as rdk  # noqa: E402
+import random_delta_match as rdm  # noqa: E402
 
 
 class Block(nn.Module):
@@ -254,7 +255,7 @@ def test_run_condition_reads_each_pole_on_the_changed_model(monkeypatch):
         # The changed model doubles every activation, so each ratio is 2 where a pole has a peak.
         return columns[layer][:, : len(neurons)] * (2.0 if changed_by["on"] else 1.0)
 
-    monkeypatch.setattr(rdk, "layer_columns", fake_columns)
+    monkeypatch.setattr(rdm, "layer_columns", fake_columns)
     base = rdk.base_columns(runner, [], records)
     assert base[0][0] == [1, 2] and base[1][0] == [0]
     changed_by["on"] = True
@@ -449,3 +450,104 @@ def test_base_rows_give_each_pole_its_base_readings():
     assert [r["table"] for r in rows] == ["base", "base"]
     assert rows[1] == {"table": "base", "model": "m", "slug": "L4-N2-negative", "layer": 4,
                        "pole": "negative", "readings": {"passes": False}}  # fmt: skip
+
+
+def test_scale_multiplies_a_random_change_and_not_an_instruct_one():
+    delta = rdk.deltas(*_pair())
+    plain = rdk.change_for("random_all", delta, seed=2)
+    scaled = rdk.change_for("random_all", delta, seed=2, scale=3.0)
+    for name, tensor in plain.items():
+        assert torch.allclose(scaled[name], tensor * 3.0)
+        assert float(scaled[name].norm()) == pytest.approx(
+            3.0 * float(delta[name].norm()), rel=1e-4
+        )
+    instruct = rdk.change_for("instruct", delta, scale=3.0)
+    assert all(torch.equal(instruct[n], delta[n]) for n in instruct)
+
+
+def test_scale_label_names_the_factor():
+    assert rdk.scale_label(4.0) == "random_all_x4"
+    assert rdk.scale_label(2.5) == "random_all_x2.5"
+
+
+def test_bisect_scale_finds_the_factor_that_gives_the_target():
+    # A correlation that falls as the factor rises: 1 / (1 + c).
+    found = rdk.bisect_scale(lambda c: 1 / (1 + c), 0.2, 1.0, 64.0, steps=20)
+    assert found == pytest.approx(4.0, rel=1e-3)
+
+
+def test_bisect_scale_gives_the_nearer_end_when_the_target_is_out_of_range():
+    assert rdk.bisect_scale(lambda c: 1 / (1 + c), 0.99, 1.0, 64.0, steps=20) < 1.001
+    assert rdk.bisect_scale(lambda c: 1 / (1 + c), 0.001, 1.0, 64.0, steps=20) > 63.9
+
+
+def test_median_pearson_takes_the_middle_and_skips_missing():
+    stats = {"a": {"pearson": 0.9}, "b": {"pearson": 0.5}, "c": {"pearson": 0.7},
+             "d": {"pearson": None}}  # fmt: skip
+    assert rdm.median_pearson(stats) == 0.7
+    stats["e"] = {"pearson": 0.95}
+    assert rdm.median_pearson(stats) == pytest.approx(0.8)
+
+
+def test_kl_windows_are_single_rows_of_the_first_batches():
+    batches = [torch.arange(12).reshape(3, 4), torch.arange(12, 24).reshape(3, 4)]
+    rows = rdm.kl_windows(batches)
+    assert len(rows) == min(rdm.KL_WINDOWS, 6)
+    assert rows[0].shape == (1, 4)
+    assert torch.equal(rows[3], torch.tensor([[12, 13, 14, 15]]))
+
+
+class _Runner:
+    """A runner with one weight, whose distance from its start is the effect of a change."""
+
+    device = "cpu"
+
+    def __init__(self):
+        self.model = nn.Linear(4, 4, bias=False)
+        self.start = self.model.weight.detach().clone()
+
+    def distance(self) -> float:
+        return float((self.model.weight.detach() - self.start).norm())
+
+
+def test_calibration_row_finds_the_factors_that_match_the_instruct_change(monkeypatch):
+    import wrapper_prune
+
+    runner = _Runner()
+    target = torch.randn(4, 4)
+    delta = {"weight": target}
+
+    # The effect of a change is its distance from the base weight: r falls, the KL rises.
+    monkeypatch.setattr(
+        rdm, "pole_stats", lambda *_: {"p": {"pearson": 1 / (1 + runner.distance())}}
+    )
+    monkeypatch.setattr(wrapper_prune, "base_logprobs", lambda *_: [])
+    monkeypatch.setattr(wrapper_prune, "mean_kl", lambda *_: runner.distance())
+    row = rdm.calibration_row(runner, [torch.zeros(2, 3, dtype=torch.long)], [], {}, delta, 2)
+
+    assert row["table"] == "calibration"
+    assert row["target_token_kl"] == pytest.approx(float(target.norm()))
+    # Noise has Δ's norm, so a factor c gives the distance c * |Δ|, and the match is c = 1.
+    assert [s["seed"] for s in row["seeds"]] == [0, 1]
+    for found in row["seeds"]:
+        assert found["scale_r"] == pytest.approx(1.0, abs=0.05)
+        assert found["scale_kl"] == pytest.approx(1.0, abs=0.05)
+    assert torch.equal(runner.model.weight, runner.start)
+
+
+def test_run_todo_writes_the_rows_after_each_run(monkeypatch, tmp_path):
+    seen = []
+
+    def fake_run(_runner, _batches, _records, _base, _on_base, change, fields):
+        seen.append((fields["condition"], fields.get("scale"), float(change["weight"].norm())))
+        return [{"table": "summary", **fields}]
+
+    monkeypatch.setattr(rdk, "run_condition", fake_run)
+    delta = {"weight": torch.ones(2, 2)}
+    todo = [("random_all", "random_all", 0, None), ("random_all", "random_all_x2", 1, None, 2.0)]
+    out, lines = tmp_path / "out.jsonl", [{"table": "base"}]
+    rdk.run_todo(todo, (None, [], [], {}, {}), delta, "m", out, lines)
+    assert seen[0] == ("random_all", None, pytest.approx(2.0))
+    assert seen[1] == ("random_all_x2", 2.0, pytest.approx(4.0))
+    assert len(out.read_text().splitlines()) == 3
+    assert len(lines) == 3

@@ -31,9 +31,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from figures_random_change_keep import margin  # noqa: E402
 
 # Each instruct condition, and the random conditions matched to it. The low-rank (#6814)
-# and spectrum-matched (#15479) MLP changes are matched to instruct_mlp.
+# and spectrum-matched (#15479) MLP changes are matched to instruct_mlp. The scaled changes
+# of #6842 match the instruct change's effect.
 PAIRS = (
     ("instruct", "random_all"),
+    ("instruct", "random_all_x3.4"),  # matched on the median Pearson r (#6842)
+    ("instruct", "random_all_x2.2"),  # matched on the token KL (#6842)
     ("instruct_mlp", "random_mlp"),
     ("instruct_mlp", "random_mlp_rank8"),
     ("instruct_mlp", "random_mlp_rank64"),

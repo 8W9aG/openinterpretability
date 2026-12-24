@@ -1,0 +1,1 @@
+{"table": "calibration", "model": "Qwen/Qwen2.5-1.5B", "target_median_pearson": 0.9876, "target_token_kl": 0.038902271538972855, "seeds": [{"seed": 0, "scale_r": 3.4094316193161025, "scale_kl": 2.2348163031347386}, {"seed": 1, "scale_r": 3.4094316193161025, "scale_kl": 2.128509825768929}, {"seed": 2, "scale_r": 3.354490714035757, "scale_kl": 2.1633712299864305}]}
