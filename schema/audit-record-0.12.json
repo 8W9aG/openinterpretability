@@ -388,7 +388,7 @@
      "type": "integer"
     },
     "labeller": {
-     "description": "Which labeller produced the simulated values: 'detection' or 'token_simulation'.",
+     "description": "Which judge's answers are the labels: 'detection'.",
      "title": "Labeller",
      "type": "string"
     },
