@@ -14,6 +14,8 @@ model's weights in place, and copies the weights back afterwards:
 * ``random_mlp_rank``: on each MLP matrix, a random change U Vᵀ of rank r (#6814). U and V
   are Gaussian, and the change has the Frobenius norm of its own Δ. Its rows name the
   rank, for example ``random_mlp_rank8``.
+* ``random_mlp_spectrum``: on each MLP matrix, a random change U diag(s) Vᵀ (#15479). It keeps
+  the singular values s of its own Δ, with Haar-random orthonormal U and V.
 
 Each random condition runs once for each seed. Each VERIFIED pole of the base model is then
 tested as ``scripts/base_instruct.py`` tests it (``interference.keep``). A pole keeps when
@@ -45,10 +47,12 @@ from random_delta_changes import (  # noqa: E402, F401  (the tests read them fro
     change_for,
     changed,
     deltas,
+    haar_orthonormal,
     is_mlp,
     low_rank_like,
     only_slugs,
     runs,
+    spectrum_like,
 )
 
 from openinterpretability.harness.hooks import pole_strength  # noqa: E402
@@ -399,6 +403,12 @@ def run_condition(runner, batches, records, base, on_base, change, fields) -> li
 @click.option("--all-seeds", default=3, show_default=True, help="Seeds of random_all.")
 @click.option("--rank-seeds", default=3, show_default=True, help="Seeds of random_mlp_rank.")
 @click.option(
+    "--spectrum-seeds",
+    default=3,
+    show_default=True,
+    help="Seeds of random_mlp_spectrum.",
+)
+@click.option(
     "--ranks",
     multiple=True,
     type=click.IntRange(min=1),
@@ -412,7 +422,17 @@ def run_condition(runner, batches, records, base, on_base, change, fields) -> li
     help="Test only the poles with a base row in these results.",
 )
 def main(
-    base_name, wiki_dir, out, device, names, mlp_seeds, all_seeds, rank_seeds, ranks, slugs_from
+    base_name,
+    wiki_dir,
+    out,
+    device,
+    names,
+    mlp_seeds,
+    all_seeds,
+    rank_seeds,
+    spectrum_seeds,
+    ranks,
+    slugs_from,
 ) -> None:
     """Test each VERIFIED pole under each condition, and write the rows to ``--out``.
 
@@ -425,6 +445,7 @@ def main(
         mlp_seeds: The number of seeds of ``random_mlp``.
         all_seeds: The number of seeds of ``random_all``.
         rank_seeds: The number of seeds of ``random_mlp_rank`` for each rank.
+        spectrum_seeds: The number of seeds of ``random_mlp_spectrum``.
         ranks: The ranks of ``random_mlp_rank``.
         slugs_from: An earlier run's results. Only its poles are tested.
     """
@@ -442,8 +463,12 @@ def main(
     on_base = {
         r.submission.identifier.slug: cached_readings(runner, r, cache, firsts) for r in records
     }
-    seeds = {"random_mlp": range(mlp_seeds), "random_all": range(all_seeds),
-             "random_mlp_rank": range(rank_seeds)}  # fmt: skip
+    seeds = {
+        "random_mlp": range(mlp_seeds),
+        "random_all": range(all_seeds),
+        "random_mlp_rank": range(rank_seeds),
+        "random_mlp_spectrum": range(spectrum_seeds),
+    }
     lines = base_rows(records, on_base, base_name)
     todo = runs(names or CONDITIONS, seeds, ranks)
     for i, (name, label, seed, rank) in enumerate(todo, 1):

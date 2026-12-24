@@ -75,9 +75,12 @@ def test_seed_comparisons_pair_the_same_seed_of_two_conditions():
 def test_the_low_rank_changes_pair_with_the_mlp_changes():
     assert ("instruct_mlp", "random_mlp_rank8") in stats.PAIRS
     assert ("instruct_mlp", "random_mlp_rank64") in stats.PAIRS
+    assert ("instruct_mlp", "random_mlp_spectrum") in stats.PAIRS
     assert stats.SEED_PAIRS == (
-        ("random_mlp", "random_mlp_rank8"), ("random_mlp", "random_mlp_rank64")
-    )  # fmt: skip
+        ("random_mlp", "random_mlp_rank8"),
+        ("random_mlp", "random_mlp_rank64"),
+        ("random_mlp", "random_mlp_spectrum"),
+    )
 
 
 def test_activity_gives_the_medians_over_measured_poles():
@@ -112,18 +115,29 @@ def _summary(condition, seed, keeps):
 def test_a_low_rank_change_is_its_own_kind_only_when_asked():
     assert figs.kind("random_mlp_rank8") == "random"
     assert figs.kind("random_mlp_rank8", low_rank=True) == "low_rank"
+    assert figs.kind("random_mlp_spectrum") == "random"
+    assert figs.kind("random_mlp_spectrum", low_rank=True) == "spectrum"
     assert figs.kind("random_mlp", low_rank=True) == "random"
     assert figs.kind("instruct_mlp", low_rank=True) == "instruct"
 
 
 def test_the_low_rank_figure_reads_each_condition():
-    rows = [_summary("instruct_mlp", None, 9), _summary("random_mlp", 0, 8),
-            _summary("random_mlp", 1, 7), _summary("random_mlp_rank64", 0, 8),
-            _summary("random_mlp_rank8", 0, 6), _summary("random_mlp_rank8", 1, 9)]  # fmt: skip
+    rows = [
+        _summary("instruct_mlp", None, 9),
+        _summary("random_mlp", 0, 8),
+        _summary("random_mlp", 1, 7),
+        _summary("random_mlp_spectrum", 0, 8),
+        _summary("random_mlp_spectrum", 1, 9),
+        _summary("random_mlp_rank64", 0, 8),
+        _summary("random_mlp_rank8", 0, 6),
+        _summary("random_mlp_rank8", 1, 9),
+    ]
     svg = figs.low_rank(rows).render()
     assert "9 keep under the instruct change, 7 to 8 under dense" in svg
+    assert "8 to 9 under matched-spectrum changes" in svg
     assert "8 to 8 under rank 64 and 6 to 9 under rank 8" in svg
-    assert "low-rank random change" in svg
+    assert "matched spectrum" in svg
+    assert "low-rank random" in svg
 
 
 def test_build_adds_figure_3_only_with_the_low_rank_rows():
@@ -131,5 +145,33 @@ def test_build_adds_figure_3_only_with_the_low_rank_rows():
     read = lambda name: [json.loads(x) for x in (paper / name).read_text().splitlines() if x]  # noqa: E731
     rows = read("results.jsonl")
     assert set(figs.build(rows)) == {"keep.svg", "flips.svg"}
-    with_low_rank = figs.build(rows, read("results-low-rank.jsonl"))
+    mlp_rows = read("results-low-rank.jsonl") + read("results-spectrum.jsonl")
+    with_low_rank = figs.build(rows, mlp_rows)
     assert set(with_low_rank) == {"keep.svg", "flips.svg", "low-rank.svg"}
+
+
+def test_main_combines_multiple_results_files(tmp_path):
+    from click.testing import CliRunner
+
+    first = tmp_path / "a.jsonl"
+    second = tmp_path / "b.jsonl"
+    first.write_text(
+        "\n".join(
+            json.dumps(r) for r in [_base("a", 0.9, 0.9), _pole("a", "instruct_mlp", None, False)]
+        )
+        + "\n"
+    )
+    second.write_text(
+        "\n".join(
+            json.dumps(r)
+            for r in [_base("a", 0.9, 0.9), _pole("a", "random_mlp_spectrum", 0, True)]
+        )
+        + "\n"
+    )
+    res = CliRunner().invoke(stats.main, [str(first), str(second)])
+    assert res.exit_code == 0
+    out = [json.loads(line) for line in res.output.splitlines() if line]
+    comparisons = [r for r in out if r["table"] == "comparison"]
+    assert len(comparisons) == 1
+    assert comparisons[0]["random"] == "random_mlp_spectrum"
+    assert comparisons[0]["only_instruct"] == 1 and comparisons[0]["only_random"] == 0

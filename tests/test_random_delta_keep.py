@@ -128,6 +128,39 @@ def test_a_full_rank_fits():
     assert int(torch.linalg.matrix_rank(got)) == 3
 
 
+def test_a_spectrum_change_matches_singular_values_and_norm():
+    delta = rdk.deltas(*_pair())
+    change = rdk.change_for("random_mlp_spectrum", delta, seed=2)
+    assert set(change) == {"mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight"}
+    for name, tensor in change.items():
+        assert tensor.shape == delta[name].shape
+        assert not torch.equal(tensor, delta[name])
+        got_s = torch.linalg.svdvals(tensor)
+        want_s = torch.linalg.svdvals(delta[name].float())
+        assert torch.allclose(got_s, want_s, atol=1e-5, rtol=1e-5)
+        assert float(tensor.norm()) == pytest.approx(float(delta[name].norm()), rel=1e-5)
+
+
+def test_a_spectrum_change_follows_its_seed():
+    delta = rdk.deltas(*_pair())
+    one = rdk.change_for("random_mlp_spectrum", delta, 3)
+    again = rdk.change_for("random_mlp_spectrum", delta, 3)
+    other = rdk.change_for("random_mlp_spectrum", delta, 4)
+    name = "mlp.up_proj.weight"
+    assert torch.equal(one[name], again[name]) and not torch.equal(one[name], other[name])
+
+
+def test_haar_orthonormal_has_orthonormal_columns():
+    q = rdk.haar_orthonormal(6, 3, torch.Generator().manual_seed(5))
+    assert q.shape == (6, 3)
+    assert torch.allclose(q.T @ q, torch.eye(3), atol=1e-5)
+
+
+def test_spectrum_like_rejects_non_2d_tensors():
+    with pytest.raises(ValueError, match="2-D tensor"):
+        rdk.spectrum_like(torch.ones(4), torch.Generator().manual_seed(0))
+
+
 def test_runs_label_each_rank_and_seed():
     seeds = {"random_mlp": range(2), "random_mlp_rank": range(2)}
     got = rdk.runs(["instruct_mlp", "random_mlp", "random_mlp_rank"], seeds, (8, 64))

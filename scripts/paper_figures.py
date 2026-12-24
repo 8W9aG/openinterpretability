@@ -201,7 +201,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "patching-condition-null": figures_condition_null.build(_rows("patching-condition-null")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),
         "random-change-keep": figures_random_change_keep.build(
-            _rows("random-change-keep"), _rows("random-change-keep", "results-low-rank.jsonl")
+            _rows("random-change-keep"),
+            _rows("random-change-keep", "results-low-rank.jsonl")
+            + _rows("random-change-keep", "results-spectrum.jsonl"),
         ),
         "reasoning-core": figures_reasoning_core.build(_rows("reasoning-core")),
         "rome-keep": figures_rome_keep.build(_rows("rome-keep")),

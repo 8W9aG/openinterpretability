@@ -1,4 +1,4 @@
-"""The weight changes that scripts/random_delta_keep.py tests (#5154, #6814).
+"""The weight changes that scripts/random_delta_keep.py tests (#5154, #6814, #15479).
 
 Δ is a tuned model's weights minus its base model's. Each condition of
 :data:`CONDITIONS` adds a change made from Δ to the base model's weights.
@@ -16,8 +16,15 @@ from openinterpretability.interference.floors import _noise_like
 
 # The names of the MLP matrices of a Qwen2 block end with these.
 MLP_MATRICES = ("mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight")
-CONDITIONS = ("instruct", "instruct_mlp", "random_mlp", "random_all", "random_mlp_rank")
-RANDOM = ("random_mlp", "random_all", "random_mlp_rank")
+CONDITIONS = (
+    "instruct",
+    "instruct_mlp",
+    "random_mlp",
+    "random_all",
+    "random_mlp_rank",
+    "random_mlp_spectrum",
+)
+RANDOM = ("random_mlp", "random_all", "random_mlp_rank", "random_mlp_spectrum")
 
 
 def is_mlp(name: str) -> bool:
@@ -66,6 +73,47 @@ def low_rank_like(tensor: torch.Tensor, rank: int, generator: torch.Generator) -
     return change * (float(tensor.float().norm()) / float(change.norm()))
 
 
+def haar_orthonormal(rows: int, cols: int, generator: torch.Generator) -> torch.Tensor:
+    """A Haar-random matrix of shape ``(rows, cols)`` with orthonormal columns.
+
+    Draws a standard Gaussian matrix and takes its reduced QR factor. Each column is
+    multiplied by the sign of its diagonal entry in R so the draw is Haar-invariant.
+
+    Args:
+        rows: Number of rows. Must be at least ``cols``.
+        cols: Number of orthonormal columns.
+        generator: Random number generator, so that the draw repeats.
+    """
+    raw = torch.randn(rows, cols, generator=generator, dtype=torch.float32)
+    q, r = torch.linalg.qr(raw, mode="reduced")
+    diag = torch.diagonal(r)
+    signs = torch.where(diag >= 0, torch.ones_like(diag), -torch.ones_like(diag))
+    return q * signs
+
+
+def spectrum_like(tensor: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
+    """A random matrix with the singular values of ``tensor`` and Haar-random singular vectors.
+
+    Draws Haar-random orthonormal ``U`` then ``V`` of width ``min(rows, columns)``.
+    Returns ``U diag(s) Vᵀ``, which preserves the singular spectrum and Frobenius norm.
+
+    Args:
+        tensor: The 2-D tensor whose shape and singular values the change matches.
+        generator: Random number generator, so that the draw repeats.
+
+    Raises:
+        ValueError: ``tensor`` is not 2-D.
+    """
+    if tensor.dim() != 2:
+        raise ValueError(f"spectrum_like needs a 2-D tensor, got shape {tuple(tensor.shape)}")
+    rows, columns = tensor.shape
+    k = min(rows, columns)
+    singular_values = torch.linalg.svdvals(tensor.float())
+    u = haar_orthonormal(rows, k, generator)
+    v = haar_orthonormal(columns, k, generator)
+    return (u * singular_values) @ v.T
+
+
 def change_for(
     condition: str, delta: dict[str, torch.Tensor], seed: int = 0, rank: int | None = None
 ) -> dict:
@@ -95,6 +143,8 @@ def change_for(
         if rank is None:
             raise ValueError("random_mlp_rank needs a rank")
         return {n: low_rank_like(delta[n], rank, generator) for n in names}
+    if condition == "random_mlp_spectrum":
+        return {n: spectrum_like(delta[n], generator) for n in names}
     return {n: _noise_like(delta[n], generator) for n in names}
 
 

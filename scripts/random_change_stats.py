@@ -30,14 +30,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from figures_random_change_keep import margin  # noqa: E402
 
-# Each instruct condition, and the random conditions matched to it. The low-rank random
-# changes of the MLP weights (#6814) are matched to the instruct change of the MLP weights.
+# Each instruct condition, and the random conditions matched to it. The low-rank (#6814)
+# and spectrum-matched (#15479) MLP changes are matched to instruct_mlp.
 PAIRS = (
-    ("instruct", "random_all"), ("instruct_mlp", "random_mlp"),
-    ("instruct_mlp", "random_mlp_rank8"), ("instruct_mlp", "random_mlp_rank64"),
-)  # fmt: skip
-# Each dense random change, and the low-rank random changes compared with it seed by seed.
-SEED_PAIRS = (("random_mlp", "random_mlp_rank8"), ("random_mlp", "random_mlp_rank64"))
+    ("instruct", "random_all"),
+    ("instruct_mlp", "random_mlp"),
+    ("instruct_mlp", "random_mlp_rank8"),
+    ("instruct_mlp", "random_mlp_rank64"),
+    ("instruct_mlp", "random_mlp_spectrum"),
+)
+# Each dense random change, and the structured MLP random changes compared seed by seed.
+SEED_PAIRS = (
+    ("random_mlp", "random_mlp_rank8"),
+    ("random_mlp", "random_mlp_rank64"),
+    ("random_mlp", "random_mlp_spectrum"),
+)
 
 
 def mcnemar(only_a: int, only_b: int) -> float:
@@ -186,14 +193,16 @@ def by_margin(rows: list[dict], model: str) -> list[dict]:
 
 
 @click.command()
-@click.argument("results", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-def main(results: Path) -> None:
+@click.argument(
+    "results", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path)
+)
+def main(results: tuple[Path, ...]) -> None:
     """Print the paired tests of each model in ``RESULTS``, one JSON line each.
 
     Args:
-        results: The paper's results.jsonl.
+        results: One or more of the paper's JSONL results files.
     """
-    rows = [json.loads(line) for line in results.read_text().splitlines() if line]
+    rows = [json.loads(line) for path in results for line in path.read_text().splitlines() if line]
     for model in sorted({r["model"] for r in rows if r["table"] == "pole"}):
         found = comparisons(rows, model) + seed_comparisons(rows, model)
         for row in found + activity(rows, model) + by_margin(rows, model):
