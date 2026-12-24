@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import faulthandler
 import os
+import shutil
 import signal
 import tempfile
 from datetime import UTC, datetime
@@ -56,6 +57,9 @@ def pytest_configure(config):
         config.crash_log.flush()
         faulthandler.enable(file=config.crash_log, all_threads=True)
 
+
+# The evidence blobs of the records in tests/fixtures, in the store's layout (#15510).
+FIXTURE_EVIDENCE = Path(__file__).parent / "fixtures" / "evidence"
 
 # `make test` sets this, with TMPDIR at a fresh private folder (labinacan.mk, #7550). The
 # check needs that folder: a shared /tmp holds other processes' files.
@@ -591,13 +595,18 @@ def _scan_cache(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _whole_records(monkeypatch, tmp_path):
+def _whole_records(monkeypatch, tmp_path, tmp_path_factory):
     """Write whole records, and keep any evidence blob out of the developer's store.
 
     Slim records are the default (openinterpretability/core/evidence.py, issue #3254). Tests opt in.
+    The store starts with the blobs of the fixture records (``tests/fixtures/evidence``).
+    A test that loads a fixture then never downloads a blob (#15510).
     """
+    # Outside ``tmp_path``: a test that globs its own folder must not find the blobs.
+    store = tmp_path_factory.mktemp("evidence-store") / "store"
+    shutil.copytree(FIXTURE_EVIDENCE, store)
     monkeypatch.setenv("OPENINTERPRETABILITY_OFFLOAD_EVIDENCE", "0")
-    monkeypatch.setenv("OPENINTERPRETABILITY_EVIDENCE_DIR", str(tmp_path / "evidence-store"))
+    monkeypatch.setenv("OPENINTERPRETABILITY_EVIDENCE_DIR", str(store))
     monkeypatch.setenv("OPENINTERPRETABILITY_EVIDENCE_BRANCHES", "0")  # no git fetch (#4530)
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", str(tmp_path / "rotations"))  # #3646
     monkeypatch.setenv("OPENINTERPRETABILITY_SLIM_CACHE", "0")  # keep test rows out of ~/.cache

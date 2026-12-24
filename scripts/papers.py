@@ -47,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the paper_* modules 
 import paper_captions  # noqa: E402
 import paper_closing  # noqa: E402
 import paper_defined_terms  # noqa: E402
+import paper_numbers  # noqa: E402
 import paper_terms  # noqa: E402
 import paper_threads  # noqa: E402
 from labinacan.site.alphaxiv import ALPHAXIV, ALPHAXIV_URL, cited_alphaxiv  # noqa: E402
@@ -143,6 +144,24 @@ def check(papers: Path = PAPERS) -> list[str]:
     out = [f"{slug}: {p}" for date, slug in listed for p in problems(papers / slug, date)]
     slugs = [slug for _, slug in listed]
     return out + paper_terms.problems(papers, slugs) + paper_defined_terms.problems(papers, slugs)
+
+
+def number_findings(papers: Path = PAPERS) -> list[str]:
+    """The abstract numbers that a preprint's body never states, as ``<slug>: <finding>``.
+
+    This is a report, not a gate: a number that comes from ``results.jsonl`` may be right
+    although the body does not repeat it (#15507).
+
+    Args:
+        papers: Directory holding the papers and ``README.md``.
+    """
+    out = []
+    for _, slug in entries(papers):
+        text = (papers / slug / "README.md").read_text(encoding="utf-8")
+        status = paper_status(text)
+        if status is not None and status.preprint:  # a published paper is frozen
+            out += [f"{slug}: {p}" for p in paper_numbers.problems(text)]
+    return out
 
 
 def work_left(papers: Path = PAPERS) -> dict[str, tuple[int, ...]]:
@@ -350,6 +369,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     check_cmd.add_argument("--online", action="store_true",
                            help="Ask GitHub, and fail if a line names a closed issue.")  # fmt: skip
+    sub.add_parser("numbers", help="Report the abstract numbers that a body never states.")
     one = sub.add_parser("new", help="Give a paper its preprint status and citation file.")
     one.add_argument("slug")
     one.add_argument("--work", required=True, help='The issues still open, e.g. "#12 (x)".')
@@ -373,6 +393,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.command == "new":
         new(args.slug, args.work)
+    elif args.command == "numbers":
+        print("\n".join(number_findings()) or "Every abstract number is in its body.")
     elif args.command == "publish":
         publish(args.slug)
     elif args.command == "submit":
