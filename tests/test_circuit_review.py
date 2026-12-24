@@ -106,3 +106,21 @@ def test_check_task_names_a_pair_whose_targets_start_with_one_token():
 
 def test_the_top_token_is_the_models_answer_as_text():
     assert circuit_review.top_token(_Stub("g"), "abc") == "g"
+
+
+def test_a_contrast_check_reads_only_the_two_targets():
+    class Prefers(_Stub):
+        """The top token is always "t". Of "e" and "f", the model prefers the next answer."""
+
+        def forward(self, encoded):
+            out = super().forward(encoded)
+            out[0, -1, ord("t")] = 2.0
+            return out
+
+    pair = cr.PromptPair(clean="abc", corrupted="abd", good="e", bad="f")
+    assert circuit_review.pair_faults(Prefers("ef"), pair, contrast=True) == []
+    assert len(circuit_review.pair_faults(Prefers("ef"), pair)) == 2
+    assert circuit_review.pair_faults(Prefers("fg"), pair, contrast=True) == [
+        "the model does not prefer 'e' to 'f' after the clean prompt",
+        "the model does not prefer 'f' to 'e' after the corrupted prompt",
+    ]

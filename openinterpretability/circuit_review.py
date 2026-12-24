@@ -74,11 +74,11 @@ def top_token(runner, prompt: str) -> str:
     Returns:
         The token's text.
     """
-    return runner.tokenizer.decode([_top(runner, runner.tokenizer.encode(prompt))])
+    return runner.tokenizer.decode([int(_logits(runner, runner.tokenizer.encode(prompt)).argmax())])
 
 
-def _top(runner, ids: list[int]) -> int:
-    """The model's top next token after ``ids``.
+def _logits(runner, ids: list[int]):
+    """The model's next-token logits after ``ids``.
 
     Args:
         runner: Model runner with ``forward``.
@@ -87,17 +87,23 @@ def _top(runner, ids: list[int]) -> int:
     import torch
 
     with torch.no_grad():
-        logits = runner.forward({"input_ids": torch.tensor([ids]).to(runner.device)})
-    return int(logits[0, -1].argmax())
+        return runner.forward({"input_ids": torch.tensor([ids]).to(runner.device)})[0, -1]
 
 
-def pair_faults(runner, pair: PromptPair, length: int | None = None) -> list[str]:
+def pair_faults(
+    runner, pair: PromptPair, length: int | None = None, contrast: bool = False
+) -> list[str]:
     """What is wrong with one pair on this model (:func:`check_task`).
+
+    With ``contrast``, the model needs only to prefer the right one of the two targets after
+    each prompt, which is what the metric ``logit(good) - logit(bad)`` reads. After "The
+    capital of France is", GPT-2's top token is " the", and it prefers " Paris" to " Lima".
 
     Args:
         runner: Model runner with a tokenizer and ``forward``.
         pair: The pair to check.
         length: The token count that both prompts must have, or None for any.
+        contrast: Compare the two targets only, not every token.
 
     Returns:
         The faults. An empty list means that the pair is sound.
@@ -112,9 +118,15 @@ def pair_faults(runner, pair: PromptPair, length: int | None = None) -> list[str
     if tok.encode(pair.good)[0] == tok.encode(pair.bad)[0]:
         return [f"{pair.good!r} and {pair.bad!r} start with the same token"]
     faults = []
-    for ids, text, label in ((clean, pair.good, "clean"), (corrupted, pair.bad, "corrupted")):
-        top = _top(runner, ids)
-        if top != tok.encode(text)[0]:
+    for ids, text, other, label in ((clean, pair.good, pair.bad, "clean"),
+                                    (corrupted, pair.bad, pair.good, "corrupted")):  # fmt: skip
+        logits = _logits(runner, ids)
+        wanted, top = tok.encode(text)[0], int(logits.argmax())
+        if contrast:
+            if logits[wanted] <= logits[tok.encode(other)[0]]:
+                faults.append(f"the model does not prefer {text!r} to {other!r} after the "
+                              f"{label} prompt")  # fmt: skip
+        elif top != wanted:
             faults.append(f"the model predicts {tok.decode([top])!r} after the {label} prompt, "
                           f"not {text!r}")  # fmt: skip
     return faults

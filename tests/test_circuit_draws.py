@@ -167,7 +167,10 @@ def test_probes_add_up_over_drafts_without_the_proposers_prompts_or_task():
     second = client.prompts[1]
     assert "holdout 'the a' is one of the proposer's prompts" in second
     assert "negative task 't' is the claimed task" in second
-    assert "n4: pair 'no q': the model predicts 'Q' after the clean prompt, not 'x'" in second
+    assert "n4: pair 'no q': the model does not prefer 'x' to 'R' after the clean" in second
+    assert "after the corrupted prompt" not in second
+    counts = '{"n0": 4, "n1": 4, "n2": 4, "n3": 4, "n4": 3}'
+    assert f"sound pairs so far in each negative task: {counts}" in second
     assert "so far 3 holdouts of one token count (at least 6 needed), and 4 negative" in second
 
 
@@ -176,6 +179,17 @@ def test_too_few_probes_are_an_error():
     writer = ProbeWriter("b/r", client=Client(*drafts))
     with pytest.raises(write.NoSoundTask, match="after 5 drafts, so far 6 holdouts .* 0 negative"):
         write.write_probes(Model(), writer, hypothesis(), lambda s: None)
+
+
+def test_only_the_first_faults_go_back_and_the_counts_always_do(monkeypatch):
+    monkeypatch.setattr(write, "MAX_FAULTS", 1)
+    wrong = [pair(f"no {c}", "no z").model_copy(update={"corrupted": "x"}) for c in "ab"]
+    full = [negative(f"n{k}") for k in range(5)]
+    client = Client(ProbesDraft(holdouts=wrong, negative_tasks=full),
+                    ProbesDraft(holdouts=pairs("one ", 6), negative_tasks=[]))  # fmt: skip
+    write.write_probes(Model(), ProbeWriter("b/r", client=client), hypothesis(), lambda s: None)
+    assert "pair 'no a'" in client.prompts[1] and "pair 'no b'" not in client.prompts[1]
+    assert "so far 0 holdouts" in client.prompts[1]
 
 
 def test_no_pairs_have_no_common_length():

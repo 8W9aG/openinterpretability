@@ -88,6 +88,12 @@ than the proposer. Don't copy a proposer's prompt. All holdouts have one token c
 - `negative_tasks` are other behaviours that the claim says nothing about. Include some \
 that look like the task but need another mechanism. All prompts of one task have one token \
 count. Give each task its own name.
+- The model can be small, with no instruction training. Use behaviours that a small model \
+has: capitals of countries, opposites, subject and verb agreement, a repeated phrase, a \
+common idiom. End each prompt just before the target, with no space at its end. Don't put \
+the target in the prompt unless the task copies it.
+- The model must prefer `good` to `bad` after the clean prompt, and `bad` to `good` after \
+the corrupted one. Other tokens don't matter.
 
 {FENCE_RULE}"""
     role = "reviewer"

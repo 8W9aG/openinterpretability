@@ -1,13 +1,17 @@
 """Write a circuit's task and probes with API agents, checked on the model (issue #4488).
 
-An LLM can't count tokens or know the model's answers. So each draft is checked with the
-rules of ``circuits check-task`` (:func:`~openinterpretability.circuit_review.pair_faults`).
+An LLM can't count tokens or know the model's answers. So each draft is checked on the model
+(:func:`~openinterpretability.circuit_review.pair_faults`). The proposer's pairs follow the
+rules of ``circuits check-task``: each target is the model's top token. The reviewer's pairs
+need only the right preference between the two targets, which is what the metric reads.
 The sound pairs are kept, and the faults go into the next prompt, for :data:`ROUNDS` drafts
 at most. The checks run the intact model only. So the reviewer never sees a measure of the
 circuit before its probes are final.
 """
 
 from __future__ import annotations
+
+import json
 
 from openinterpretability.circuit_review import pair_faults, top_token
 from openinterpretability.core.circuit_records import (
@@ -24,6 +28,7 @@ ASKED_TASKS = 8  # negative tasks asked of the reviewer
 MIN_TASKS = 5  # with 5, one that fails still leaves the 0.80 that the specificity gate needs
 ASKED_TASK_PAIRS = 8
 MIN_TASK_PAIRS = 4
+MAX_FAULTS = 40  # faults in one prompt: more would bury the rest
 
 
 class NoSoundTask(ValueError):
@@ -100,14 +105,16 @@ def write_probes(runner, writer, hypothesis: CircuitHypothesis, say=print) -> Ci
         draft = writer.draft(hypothesis, wanted, faults)
         copied = [p for p in draft.holdouts if p.clean in seen]
         faults = [f"holdout {p.clean!r} is one of the proposer's prompts" for p in copied]
-        faults += _add(runner, holdouts, [p for p in draft.holdouts if p.clean not in seen])
+        new = [p for p in draft.holdouts if p.clean not in seen]
+        faults += _add(runner, holdouts, new, contrast=True)
         for task in draft.negative_tasks:
             # The proposer's task under the same name is not another behaviour.
             if task.name == hypothesis.task.name:
                 faults.append(f"negative task {task.name!r} is the claimed task")
                 continue
             kept = tasks.setdefault(task.name, task.model_copy(update={"pairs": []}))
-            faults += [f"{task.name}: {f}" for f in _add(runner, kept.pairs, task.pairs)]
+            found = _add(runner, kept.pairs, task.pairs, contrast=True)
+            faults += [f"{task.name}: {f}" for f in found]
         held = one_length(runner, holdouts)
         negatives = [t.model_copy(update={"pairs": p}) for t in tasks.values()
                      if len(p := one_length(runner, t.pairs)) >= MIN_TASK_PAIRS]  # fmt: skip
@@ -117,13 +124,19 @@ def write_probes(runner, writer, hypothesis: CircuitHypothesis, say=print) -> Ci
             return CircuitProbes(
                 holdouts=held, negative_tasks=negatives, reviewer_agent_model=writer.model
             )
+        counts = {t.name: len(one_length(runner, t.pairs)) for t in tasks.values()}
+        faults = faults[:MAX_FAULTS]
+        faults.append(f"sound pairs so far in each negative task: {json.dumps(counts)}. To add "
+                      "pairs to a task, use its name again")  # fmt: skip
         faults.append(f"so far {len(held)} holdouts of one token count (at least {MIN_PAIRS} "
                       f"needed), and {len(negatives)} negative tasks with {MIN_TASK_PAIRS} "
                       f"pairs of one token count (at least {MIN_TASKS} needed)")  # fmt: skip
     raise NoSoundTask(f"after {ROUNDS} drafts, {faults[-1]}")
 
 
-def _add(runner, kept: list[PromptPair], new, length: int | None = None) -> list[str]:
+def _add(
+    runner, kept: list[PromptPair], new, length: int | None = None, contrast: bool = False
+) -> list[str]:
     """Add each sound pair of ``new`` to ``kept``, and return the faults of the others.
 
     Args:
@@ -131,6 +144,7 @@ def _add(runner, kept: list[PromptPair], new, length: int | None = None) -> list
         kept: The sound pairs so far. This changes it.
         new: The draft's pairs.
         length: The token count that each prompt must have, or None for any.
+        contrast: Check only the preference between a pair's two targets.
 
     Returns:
         One line for each fault, which names its pair.
@@ -139,7 +153,7 @@ def _add(runner, kept: list[PromptPair], new, length: int | None = None) -> list
     for pair in new:
         if any(pair.clean == k.clean for k in kept):
             continue
-        found = pair_faults(runner, pair, length)
+        found = pair_faults(runner, pair, length, contrast)
         if not found:
             kept.append(pair)
         faults += [f"pair {pair.clean!r}: {f}" for f in found]
