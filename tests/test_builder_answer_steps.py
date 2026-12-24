@@ -135,6 +135,14 @@ def test_two_missing_steps_side_by_side_stay_missing():
     assert _views(answer)[:2] == [None, None]
 
 
+def test_a_later_step_is_filled_after_steps_that_cannot_be():
+    tokens = [" Ham", "burg", "er", "s"]
+    plain = [_view(k, group=False, tokens=tokens) for k in (1, 2, 4)]
+    (answer,) = _answers(_view(3, tokens=tokens), *plain)
+    assert [v is None for v in _views(answer)] == [True, True, False, False]
+    assert _views(answer)[3] is plain[2]
+
+
 def test_a_page_has_the_answers_that_it_explains_a_step_of():
     old, new, second, plain = _view(1, 2), _view(1, 5), _view(2), _view(3, group=False)
     answers = _answers(old, new, second, plain)
