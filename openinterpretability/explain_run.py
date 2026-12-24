@@ -87,6 +87,10 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     loop = out.get("loop")
     ran = _ran(loop, plan.before, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()
+    if code == 0 and not local:  # the answer experiment comes after the unit experiments (#4891)
+        from openinterpretability.explain_answers import run_answers
+
+        ran = run_answers(ran, pending, sessions, measure, ask, wiki_dir)
     return ran.model_copy(update={"shares": draws.shares}), code, pending
 
 
