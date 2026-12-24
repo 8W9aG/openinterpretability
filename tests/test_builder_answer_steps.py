@@ -166,9 +166,9 @@ def test_the_built_pages_show_the_steps_of_one_answer_together(tmp_path, record)
     assert f'{second.href}">2. burg</a>' in page  # its newest explanation
     text = _text(page)
     assert "Step 1 of 3 of the answer ␣Hamburger" in text
-    assert "1. ␣Ham 20% — 71% -0.693 This step" in text
-    assert "2. burg 96% — — — Trivial: probability over 0.95" in text
-    assert "3. — — — — — No explanation on the site yet" in text
+    assert "1. ␣Ham This step 20% — 71% -0.693" in text
+    assert "2. burg Trivial (over 95%) 96% — — —" in text
+    assert "3. — No explanation on the site yet — — — —" in text
     assert "Whole answer" not in text and "Largest share" not in text  # step 3 has no number
 
     for href in (prompts[1].href, older.href, second.href):
@@ -186,5 +186,5 @@ def test_the_whole_answer_has_its_total_and_its_largest_step(tmp_path, record):
     compile_site([record], tmp_path / "site", explanations=[PromptView([v]) for v in views])
     text = _text((tmp_path / "site" / views[2].href).read_text(encoding="utf-8"))
     assert text.count("Largest share") == 1
-    assert "1. ␣Ham 20% 69% 80% — Largest share 2. burg" in text
+    assert "1. ␣Ham Largest share 20% 69% 80% — 2. burg" in text
     assert "Whole answer 9.6% Total log-probability -2.343" in text

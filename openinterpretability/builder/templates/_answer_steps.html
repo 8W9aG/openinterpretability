@@ -7,23 +7,22 @@
   <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
     <table class="w-full text-left text-sm">
       <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
-        <tr><th class="px-3 py-2">Step</th><th class="px-3 py-2 text-right">Probability</th><th class="px-3 py-2 text-right">Share</th><th class="px-3 py-2 text-right">Coverage</th><th class="px-3 py-2 text-right">Ablation effect</th><th class="px-3 py-2">Notes</th></tr>
+        <tr><th class="px-3 py-2">Step</th><th class="px-3 py-2 text-right">Probability</th><th class="px-3 py-2 text-right">Share</th><th class="px-3 py-2 text-right">Coverage</th><th class="px-3 py-2 text-right">Ablation effect</th></tr>
       </thead>
       <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
         {% for s in whole.steps %}
         <tr class="align-top">
-          <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">{% if s.view %}<a class="text-brand-700 underline underline-offset-2 dark:text-brand-400{{ ' font-bold' if s.step == current }}" href="{{ root }}{{ s.view.href }}"{% if s.step == current %} aria-current="step"{% endif %}>{{ s.step }}. {{ s.view.record.answer | replace(" ", "␣") }}</a>{% else %}{{ s.step }}. —{% endif %}</td>
+          <td class="px-3 py-2 text-xs">{% if s.view %}<a class="text-brand-700 underline underline-offset-2 dark:text-brand-400 whitespace-nowrap font-mono{{ ' font-bold' if s.step == current }}" href="{{ root }}{{ s.view.href }}"{% if s.step == current %} aria-current="step"{% endif %}>{{ s.step }}. {{ s.view.record.answer | replace(" ", "␣") }}</a>{% else %}<span class="font-mono">{{ s.step }}. —</span>{% endif %}{% if s.step == current %}<div>This step</div>{% endif %}{% if s is sameas whole.largest %}<div><strong>Largest share</strong></div>{% endif %}{% if s.trivial %}<div>Trivial (over {{ s.trivial_over | pct_fine }})</div>{% endif %}{% if not s.view %}<div>No explanation on the site yet</div>{% endif %}</td>
           <td class="px-3 py-2 text-right font-mono tabular-nums">{{ s.probability | pct_fine }}</td>
           <td class="px-3 py-2 text-right font-mono tabular-nums">{{ whole.share(s) | pct_fine }}</td>
           <td class="px-3 py-2 text-right font-mono tabular-nums">{{ s.view.record.prompt_coverage | pct_fine if s.view else "—" }}</td>
           <td class="px-3 py-2 text-right font-mono tabular-nums">{{ '%+.3f' % s.effect if s.effect is not none else "—" }}</td>
-          <td class="px-3 py-2 text-xs">{% if s.step == current %}<div>This step</div>{% endif %}{% if s is sameas whole.largest %}<div><strong>Largest share</strong></div>{% endif %}{% if s.trivial %}<div>Trivial: probability over {{ '%.2f' % s.trivial_over }}</div>{% endif %}{% if not s.view %}<div>No explanation on the site yet</div>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
       {% if whole.logprob is not none %}
       <tfoot class="border-t border-slate-200 text-xs dark:border-slate-800">
-        <tr><th scope="row" class="px-3 py-2">Whole answer</th><td class="px-3 py-2 text-right font-mono tabular-nums">{{ whole.probability | pct_fine }}</td><td class="px-3 py-2" colspan="4">Total log-probability <span class="font-mono">{{ '%.3f' % whole.logprob }}</span></td></tr>
+        <tr><th scope="row" class="px-3 py-2">Whole answer</th><td class="px-3 py-2 text-right font-mono tabular-nums">{{ whole.probability | pct_fine }}</td><td class="px-3 py-2" colspan="3">Total log-probability <span class="font-mono">{{ '%.3f' % whole.logprob }}</span></td></tr>
       </tfoot>
       {% endif %}
     </table>
