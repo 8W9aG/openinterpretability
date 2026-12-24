@@ -17,6 +17,10 @@ results. :func:`decide` judges the measures against :class:`AnswerPolicy`:
   the reviewer writes 2–3 more (rule 1.1, #4892). On each, the 75th percentile of the
   matched random sets' |share| is at most 0.1. The review draws those sets' seed, so the
   proposer can't tune against them.
+- *Separation.* On a separating prompt, the claim and the strongest rival predict
+  different answers. Rule 1.3 (#15476) needs one on which the model gives the claim's. The
+  patched route must raise that answer, and more than the rival's. The patching gates
+  leave out a separating prompt on which the model does not give the claim's answer.
 - *Prompts.* Every proposer prompt, and 80% of the reviewer's prompts, come out as
   predicted.
 
@@ -52,16 +56,18 @@ from openinterpretability.core.answer_rules import (  # noqa: F401  (re-exported
     AnswerStatus,
     baseline_rule,
     decide,
+    gated_prompts,
     margins,
     null_level,
     quantile,
+    separation,
 )
 from openinterpretability.core.explanation_records import prompt_id
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.strict import StrictModel
 
 ENCODING = "utf-8"  # every record file is UTF-8 JSON
-ANSWER_PROTOCOL_VERSION = "1.2"  # 1.2: route-cut fallback when all_cut < min_all_cut (#6034)
+ANSWER_PROTOCOL_VERSION = "1.3"  # 1.3: a separating prompt the model follows (#15476)
 ANSWERS_WIKI = "answers"  # records live in wiki/answers/
 MAX_ATTEMPTS = 5  # answer claims on one prompt before the plan stops proposing more
 # L3/N7+ or L3/N7- (or −) for a neuron pole, L3/H2 for a head.
@@ -140,7 +146,7 @@ class AnswerProbes(StrictModel):
     prompts: list[Counterfactual] = Field(min_length=10, max_length=30)
     # The reviewer's corrupted prompts (rule 1.1): the route must carry the answer from each.
     corrupted: list[str] = Field(default_factory=list, max_length=3)
-    # Which of them separate the claim's route from a named rival (#15122). Asked, not gated.
+    # Which of them separate the claim's route from a named rival (#15122). Gated from 1.3.
     separating: list[SeparatingPrompt] = Field(default_factory=list, max_length=3)
     reviewer_agent_model: str
 
@@ -158,6 +164,7 @@ class AnswerPolicy(StrictModel):
     max_null_patching: float = 0.1  # matched random sets: the quantile of |share| (1.1)
     null_quantile: float = 0.75  # rule 1.1; rule 1.0 gated the mean
     min_reviewer_corrupted: int = 2  # rule 1.1: the reviewer's corrupted prompts
+    min_separation: float = 0.0  # rule 1.3: the lead over the rival must be above this, in nats
     min_controls: float = 1.0  # the proposer's counterfactuals that come out as predicted
     min_probes: float = 0.8  # the reviewer's prompts that come out as predicted
     protocol_version: str = ANSWER_PROTOCOL_VERSION
@@ -177,7 +184,7 @@ class AnswerMeasures(StrictModel):
     # Rule 1.1: each reviewer corrupted prompt → the route's patching share, and the nulls'.
     reviewer_patching: dict[str, float | None] = Field(default_factory=dict)
     reviewer_null_patching: dict[str, list[float | None]] = Field(default_factory=dict)
-    # Reported, never gated: each separating prompt → where the predicted answers go (#15122).
+    # Each separating prompt → where the predicted answers go (#15122). Gated from rule 1.3.
     separating: dict[str, SeparatingReading] = Field(default_factory=dict)
     null_seed: int | None = None  # the matched random sets' seed, drawn at review (1.1)
     controls: dict[str, bool]  # proposer prompt → came out as predicted

@@ -36,12 +36,27 @@ Run on 2026-12-24 for issue #15122, with `scripts/separating_rivals.py`. The row
 - **" days" fails on the new prompts, but not to the rival.** The route carries 0.42 of the gap from the separating prompt, and 0.35 from "A week has seven days and a year has a". The limit is 0.5. Yet after the patch from the separating prompt, the model's top token is " nights", as the claim predicts. The claim's copy survives this rival. The route is not complete enough for the gate, and the claim gets 6 of 23 prompts wrong.
 - **" ball" passes, and its rival stays.** The patch raises " kite" by 6.85 nats, but " kite" starts at −9.42. The top token stays " ball". The model also gives " ball" on the separating prompt itself. So the prompt can't show that the route follows the colour. The claim allows for this. It says that the first-listed object dominates when the cued object does not come first.
 
+## Under answer rule 1.3
+
+The maintainer chose both changes that this page names (#15476). Answer rule 1.3 leaves a separating prompt out of the patching gates when the model does not give the claim's answer on it. It also adds the gate `separation`: on a separating prompt that the model follows, the patch must raise the claim's answer more than the rival's. Table 3 judges the same stored measures under rule 1.3. No model ran again.
+
+| Claim | Prompt set | Rule 1.2 | Rule 1.3 | Failed gates under 1.3 |
+| --- | --- | --- | --- | --- |
+| " sky" | New reviewer | REJECTED | REJECTED | `patching_null` |
+| " days" | New reviewer | REJECTED | REJECTED | `patching`, `probes` |
+| " ball" | New reviewer | VERIFIED | NEEDS_REVISION | `separation` |
+| " ball" | Prompt of #15122 | REJECTED | NEEDS_REVISION | `separation` |
+
+**Table 3.** Each prompt set under both rules.
+
+The two sets for " ball" now give the same verdict for the same reason: the route carries the answer, and the rival is still open. The other two claims pass `separation`, and fail the gates that they failed before.
+
 ## Limits
 
 - **One reviewer for each claim.** Another reviewer can name another rival, and can write a prompt with another verdict. The two sets for " ball" show it.
 - **A small gap makes a share unstable.** On the two separating prompts of " ball", the answer's log-probability falls by only 0.65 and 0.39 nats. The share divides by that fall. The rejection with the prompt of #15122 rests on such a share, 0.46.
 - **The gates measure the original answer only.** They can reject a claim on a prompt where the model does not give the claim's answer. Such a prompt says little about the route. The new reading shows when that happens, but no gate uses it.
 
-## What this means for the rule
+## What this meant for the rule
 
-The reading adds information that the verdict lacks. It clears " sky" and " days" of their named rivals, and it shows that the pass of " ball" does not rule out its rival. A rule can use it in two ways. It can leave a separating prompt out of the gates when the model does not give the claim's answer there. It can also require the patched run to favour the claim's answer over the rival's. Either change needs a new `ANSWER_PROTOCOL_VERSION`, which is the maintainer's decision.
+The reading adds information that the verdict lacks. It clears " sky" and " days" of their named rivals, and it shows that the pass of " ball" does not rule out its rival. A rule can use it in two ways. It can leave a separating prompt out of the gates when the model does not give the claim's answer there. It can also require the patched run to favour the claim's answer over the rival's. Either change needs a new `ANSWER_PROTOCOL_VERSION`. The maintainer chose both, as rule 1.3.

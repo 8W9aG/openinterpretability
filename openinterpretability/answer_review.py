@@ -35,6 +35,7 @@ from openinterpretability.core.answer_records import (
     decide,
     parse_unit,
 )
+from openinterpretability.core.answer_rules import BEFORE_SEPARATION
 from openinterpretability.explain import mean_ablation
 from openinterpretability.explain_coverage import (
     DRAWS,
@@ -74,7 +75,7 @@ def answer_token(runner, answer: str) -> int:
 
 def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
                  policy: AnswerPolicy) -> list[str]:  # fmt: skip
-    """What is wrong with the reviewer's corrupted prompts under rule 1.1 (#4892).
+    """What is wrong with the reviewer's corrupted prompts (rules 1.1 and 1.3, #4892, #15476).
 
     Args:
         tokenizer: Model tokenizer used to compare prompt token counts.
@@ -89,7 +90,7 @@ def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
         >>> from types import SimpleNamespace
         >>> tokenizer = SimpleNamespace(encode=lambda text, add_special_tokens=True: text.split())
         >>> claim = SimpleNamespace(prompt="the sky is", corrupted="the sea is")
-        >>> probes = SimpleNamespace(corrupted=["the sun is", "the sun"])
+        >>> probes = SimpleNamespace(corrupted=["the sun is", "the sun"], separating=["the sun is"])
         >>> check_probes(tokenizer, claim, probes, AnswerPolicy())
         ["the reviewer's corrupted prompt 'the sun' is not 3 tokens"]
     """
@@ -105,6 +106,8 @@ def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
             problems.append(f"the reviewer's corrupted prompt {c!r} is not {clean} tokens")
         if c in (claim.prompt, claim.corrupted):
             problems.append(f"the reviewer's corrupted prompt {c!r} repeats the claim's")
+    if policy.protocol_version not in BEFORE_SEPARATION and not probes.separating:
+        problems.append("the reviewer marked no corrupted prompt in `separating`")
     return problems
 
 

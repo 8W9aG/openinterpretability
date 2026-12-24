@@ -121,8 +121,7 @@ def _quotes() -> list[tuple[str, str]]:
     return [
         (
             "docs/PROTOCOL.md",
-            f"less than {answer_policy.min_all_cut:g} nat (`min_all_cut`, rule "
-            f"{ANSWER_PROTOCOL_VERSION}",
+            f"less than {answer_policy.min_all_cut:g} nat (`min_all_cut`, rule 1.2",
         ),
         (
             "docs/PROTOCOL.md",
@@ -130,9 +129,11 @@ def _quotes() -> list[tuple[str, str]]:
         ),
         (
             f"{skills}/explain/SKILL.md",
-            f"(`all_cut` < {answer_policy.min_all_cut:g} nat), rule "
-            f"{ANSWER_PROTOCOL_VERSION} uses the `route_cut` fallback baseline",
+            f"(`all_cut` < {answer_policy.min_all_cut:g} nat), rule 1.2 "
+            "uses the `route_cut` fallback baseline",
         ),
+        ("docs/PROTOCOL.md", f"\n| {ANSWER_PROTOCOL_VERSION} | A new gate, `separation`"),
+        ("docs/PROTOCOL.md", f"| `separation` | > {answer_policy.min_separation:g} nats |"),
         ("docs/experiments.md", f"capped at {DEFAULT_GB:g} GB"),
         ("docs/experiments.md", f"up to {DEFAULT_SAMPLE_TOKENS:,} tokens"),
         ("docs/development.md", f"the {check_line_limit.MAX_LINES}-line limit"),

@@ -207,17 +207,16 @@ The proposer writes a **route**: the prompt tokens it reads, the units in order,
 | `sufficiency` | ≥ 0.5 | With only the route live, at least half the answer comes back. |
 | `patching` | ≥ 0.5 | The route's activations from each corrupted prompt move the answer by at least half the gap between the prompts. That is the proposer's prompt and each of the reviewer's. |
 | `patching_null` | ≤ 0.1 | On each corrupted prompt, the 75th percentile of the same random sets' \|share\| is at most a tenth. Rule 1.0 gated the mean, which let large sets hide behind negative ones. |
+| `separation` | > 0 nats | The reviewer's separating prompt rules out the strongest rival route (rule 1.3, below). |
 | `controls` | 1.0 | Every proposer prompt comes out as the claim predicts. |
 | `probes` | ≥ 0.8 | At least 80% of the reviewer's prompts come out as the claim predicts. |
 
-Every gate passes: **VERIFIED**. The causal gates pass and a prompt gate fails: **NEEDS_REVISION**. Then the route carries the answer, but the claim is too broad or too narrow. Otherwise **REJECTED**.
+Every gate passes: **VERIFIED**. The causal gates pass, and `separation` or a prompt gate fails: **NEEDS_REVISION**. Then the route carries the answer, but a rival is still open, or the claim is too broad or too narrow. Otherwise **REJECTED**.
 
 <!-- Defaults quote AnswerPolicy in core/answer_records.py. tests/test_single_source.py checks them. -->
-When ablating every unit cuts less than 1 nat (`min_all_cut`, rule 1.2, #6034), the units' effects cancel. The `route_cut` fallback then applies. One absolute gate (`route_cut` ≥ 0.5 nats, `min_route_cut`) replaces `necessity` and `sufficiency`. The other three causal gates and both prompt gates stay unchanged. `verdict.baseline` records `"all_unit"` or `"route_cut"`.
+When ablating every unit cuts less than 1 nat (`min_all_cut`, rule 1.2, #6034), the units' effects cancel. The `route_cut` fallback then applies. One absolute gate (`route_cut` ≥ 0.5 nats, `min_route_cut`) replaces `necessity` and `sufficiency`. The other three causal gates, `separation` and both prompt gates stay unchanged. `verdict.baseline` records `"all_unit"` or `"route_cut"`.
 
-A neuron pole is patched as its whole neuron, since the corrupted prompt can flip its sign. The review draws the random sets' seed after the claim is written, and the record keeps it. So the proposer can't tune against the sets that judge it. The page shows each gate's margin from its line, so a narrow pass is plain to see.
-
-The reviewer also names the strongest **rival** route (#15122). At least one of its corrupted prompts must separate the two: the claim and the rival predict different new answers there. The record keeps both predicted answers in `probes.separating`. `measures.separating` says if the model gives the claim's answer on that prompt, and how far the patched route moves each answer. These numbers are reported and never gated. A review without them still runs.
+A neuron pole is patched as its whole neuron, since the corrupted prompt can flip its sign. The review draws the random sets' seed after the claim is written, and the record keeps it. So the proposer can't tune against the sets that judge it. The page shows each gate's margin from its line, so a narrow pass is plain to see. The reviewer also names the strongest **rival** route (#15122). At least one of its corrupted prompts must separate the two: the claim and the rival predict different new answers there. The record keeps both predicted answers in `probes.separating`. `measures.separating` says if the model gives the claim's answer on that prompt, and how far the patched route moves each answer. Rule 1.3 uses these numbers in two ways (#15476). First, `separation` needs a separating prompt on which the model gives the claim's answer. There, the patched route must raise that answer, and raise it more than the rival's. The gate's value is the smaller of the rise and the lead over the rival, in nats (`min_separation`). Second, `patching` and `patching_null` leave out a separating prompt on which the model does not give the claim's answer. Such a prompt says little about the route. The review sends back a probe set with no separating prompt. Records under older rules keep these numbers as a report.
 
 Each record also holds **readings**, which are reported and never gated (#4917). They are the route on every prompt, and the last token through the layers on shared axes, with the route and each unit switched off. The answer experiment's page draws them as figures and a 3D explorer. `answers remeasure` gives an older record its readings, as a new record that names it.
 
@@ -465,6 +464,7 @@ Answer verdicts have their own version, `ANSWER_PROTOCOL_VERSION` in `core/answe
 | 1.0 | The first answer rule (*Answer experiments* in §4): seven gates, at most 5 attempts on one prompt. |
 | 1.1 | The reviewer writes 2–3 corrupted prompts, and `patching` must pass on each. `patching_null` gates the 75th percentile of \|share\| on each, not the mean. The review draws the random sets' seed (#4892). Records under 1.0 keep their verdicts. |
 | 1.2 | When ablating every unit cuts less than 1 nat (`min_all_cut`), the `route_cut` fallback replaces `necessity` and `sufficiency` with `route_cut` ≥ 0.5 nats (`min_route_cut`). `verdict.baseline` records `"all_unit"` or `"route_cut"`, and `explain` plans answer experiments on cancelling prompts again (#6034). Records under 1.0 and 1.1 keep their verdicts. |
+| 1.3 | A new gate, `separation`: on a separating prompt that the model follows, the patched route must raise the claim's answer more than the rival's. `patching` and `patching_null` leave out a separating prompt that the model does not follow (#15476). Records under older rules keep their verdicts. |
 
 ### The inverse rule
 
