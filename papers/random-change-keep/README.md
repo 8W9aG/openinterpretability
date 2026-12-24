@@ -1,6 +1,6 @@
 # Tuning or size? A matched random change for neuron explanations under instruction tuning
 
-When a model is fine-tuned, some explanations of its neurons stop being true. Instruction tuning keeps about four in five of the neuron explanations of Qwen2.5-0.5B that passed an adversarial review, but that share cannot say whether the tuning or the size of the change breaks the rest. We added to each base model a random Gaussian change with the instruct change's Frobenius norm in every weight matrix. Then we ran each explanation's own test prompts again. On Qwen2.5-0.5B, the instruct change keeps 298 of 361 explanations, and the random changes keep 296 to 301 (paired McNemar $p \geq 0.79$). The two changes flip largely the same poles, near a review threshold. On Qwen2.5-1.5B, the instruct change keeps 65 of 75, and the random changes keep 72 or 73 ($p$ = 0.02 to 0.04). There, the random changes barely move the activations, so a random change of the same norm is not a change of the same effect. On the MLP weights of Qwen2.5-0.5B, random changes of rank 8 or 64 keep 298 to 309 of 356 explanations, as many as dense ones (299 to 303) and the instruct change (307). A keep share needs such a matched random change beside it before it is read as an effect of the tuning.
+When a model is fine-tuned, some explanations of its neurons stop being true. Instruction tuning keeps about four in five of the neuron explanations of Qwen2.5-0.5B that passed an adversarial review, but that share cannot say whether the tuning or the size of the change breaks the rest. We added to each base model a random Gaussian change with the instruct change's Frobenius norm in every weight matrix. Then we ran each explanation's own test prompts again. On Qwen2.5-0.5B, the instruct change keeps 298 of 361 explanations, and the random changes keep 296 to 301 (paired McNemar $p \geq 0.79$). The two changes flip largely the same poles, near a review threshold. On Qwen2.5-1.5B, the instruct change keeps 65 of 75, and the random changes keep 72 or 73 ($p$ = 0.02 to 0.04). There, the random changes barely move the activations, so a random change of the same norm is not a change of the same effect. On the MLP weights of Qwen2.5-0.5B, random changes of rank 8 or 64 keep 298 to 309 of 356 explanations, and spectrum-matched random changes keep 307 to 310. Both match dense random changes (299 to 303) and the instruct change (307). A keep share needs such a matched random change beside it before it is read as an effect of the tuning.
 
 **Status:** Preprint. Work left: #6842 (a random change of the same effect on Qwen2.5-1.5B).
 
@@ -16,7 +16,7 @@ The paper's contributions are these:
 
 - A matched random null for the keep test under instruction tuning, on two model sizes, with several seeds and Wilson intervals.
 - The same comparison on the MLP weights alone, where a pole's own weights sit.
-- A low-rank random null on the MLP weights of Qwen2.5-0.5B, of rank 8 and 64, of the kind a LoRA adapter makes.
+- Low-rank (rank 8 and 64) and spectrum-matched random nulls on the MLP weights of Qwen2.5-0.5B.
 - An analysis of which poles flip, which shows that instruction tuning and random changes flip largely the same poles, and that those poles were near a gate on the base model.
 - The rows for each pole, condition and seed, so that other analyses can use the same outcomes.
 
@@ -47,9 +47,10 @@ $$
 \varepsilon_W = \lVert \Delta_W \rVert_F \, \frac{Z}{\lVert Z \rVert_F}, \qquad Z_{ij} \sim \mathcal{N}(0, 1).
 $$
 
-A fifth change is low rank, and is on the MLP weights of Qwen2.5-0.5B only:
+Two more structured random changes run on the MLP weights of Qwen2.5-0.5B only:
 
 - *Random, MLP only, rank $r$*: on each of the three MLP matrices, $\Lambda_W = U V^\top$, rescaled so that its Frobenius norm is that of $\Delta_W$. Here $U$ has the rows of $W$ and $r$ columns, $V$ has the columns of $W$ and $r$ columns, and each entry of both is $\mathcal{N}(0, 1)$. We use $r = 8$ and $r = 64$, with 3 seeds each.
+- *Random, MLP only, matched spectrum*: on each of the three MLP matrices, $\Sigma_W = U \operatorname{diag}(s) V^\top$, where $s$ holds the singular values of $\Delta_W$. Here $U$ and $V$ have Haar-random orthonormal columns of width $\min(\text{rows}, \text{cols})$, drawn by reduced QR decomposition of standard Gaussian matrices with positive $R$-diagonal sign correction. This keeps both the singular spectrum and the Frobenius norm of $\Delta_W$, with 3 seeds.
 
 Each random change has the norm of its instruct change in every matrix, so the two differ only in direction. We draw 3 seeds for the change on all weights and 5 for the change on the MLP weights. The change on all weights is the random floor of the interference report.
 
@@ -100,28 +101,29 @@ Both kinds of change fail the same gates. On Qwen2.5-0.5B, 38 of the instruct ch
 
 On Qwen2.5-1.5B, the flips do not share a cause with the random changes. Instruction tuning flips 10 poles, 6 on sensitivity and 4 on specificity. The three random changes of all weights flip 4 poles in all, and only 2 of the 10 are among them. These flips also sit near a gate: 7 of the 10 lie in the quarter of poles nearest a gate, of 19 there. The random changes flip at most 1 pole in that quarter. So on Qwen2.5-1.5B, instruction tuning moves the fragile poles across a gate, whereas noise of its size does not move them far enough. With so few flips, the overlap of the two sets cannot be tested well.
 
-## Does a low-rank random change break more explanations?
+## Does a low-rank or spectrum-matched random change break more explanations?
 
-No. A low-rank random change of the MLP weights breaks about as many explanations of Qwen2.5-0.5B as a dense one, and as instruction tuning. A fine-tune's change is often close to low rank, and a LoRA adapter's is low rank by construction (Hu et al., 2022). A dense change spreads its norm over every direction of a matrix. A change of rank 8 puts the same norm into 8 directions, so each of them moves far. We tested both on the same poles in one run, with the instruct change of the MLP weights and 3 seeds of the dense change beside them.
+No. Neither a low-rank random change nor a random change with the instruct change's exact singular-value spectrum breaks more explanations of Qwen2.5-0.5B than a dense one, or than instruction tuning. A fine-tune's change is often close to low rank, and a LoRA adapter's is low rank by construction (Hu et al., 2022). A dense change spreads its norm over every direction of a matrix, whereas a rank-8 change puts the same norm into 8 directions and a spectrum-matched change copies every singular value of $\Delta_W$ into Haar-random singular vectors. We tested all of these on the same poles, with the instruct change of the MLP weights and 3 seeds of the dense change beside them.
 
-Four of the 362 poles no longer pass the adversarial review in our set of tested explanations, so this run tests 358, and 356 of them reproduce on the base model. On those poles, the instruct change of the MLP weights keeps 307 (86.2%, 95% interval 82.3–89.4%). The three dense random changes keep 299 to 303. The changes of rank 64 keep 302 to 309, and the changes of rank 8 keep 298 to 309 (Figure 3, Table 2). No low-rank change differs from the dense change of its seed (paired McNemar $p$ = 0.23 to 1.0), or from the instruct change ($p$ = 0.29 to 1.0, Table 4 in Appendix B). The low-rank changes also move each pole's activations as much as the dense ones, to a median correlation of 0.970 to 0.975 against 0.973 to 0.974.
+Four of the 362 poles no longer pass the adversarial review in our set of tested explanations, so these runs test 358, and 356 of them reproduce on the base model. On those poles, the instruct change of the MLP weights keeps 307 (86.2%, 95% interval 82.3–89.4%). The three dense random changes keep 299 to 303. The three spectrum-matched random changes keep 310, 307 and 308 (86.2–87.1%). The changes of rank 64 keep 302 to 309, and the changes of rank 8 keep 298 to 309 (Figure 3, Table 2). None of these structured random changes differs from the dense change of its seed (paired McNemar $p$ = 0.17 to 1.0), or from the instruct change ($p$ = 0.29 to 1.0, Table 4 in Appendix B). For the spectrum-matched changes specifically, McNemar $p$ is 0.79 to 1.0 against the instruct change and 0.17 to 0.63 against the dense change. The structured random changes also move each pole's activations as much as the dense ones, to a median correlation of 0.974 for matched spectrum and 0.970 to 0.976 for low rank, against 0.973 to 0.974 for dense.
 
-![On Qwen2.5-0.5B, a low-rank random change of the MLP weights keeps as many explanations as a dense one and as the instruct change.](media/low-rank.svg)
+![On Qwen2.5-0.5B, low-rank and spectrum-matched random changes keep as many explanations as dense ones and the instruct change.](media/low-rank.svg)
 
-**Figure 3.** On Qwen2.5-0.5B, a low-rank random change of the instruct change's size breaks as many explanations as a dense one. The share of the 356 passing explanations that still pass their test prompts under each change of the MLP weights, with 95% Wilson intervals. The circle is the instruct change, triangles are dense random changes, and squares are random changes of rank 64 and 8, one for each seed. Each random change has the instruct change's Frobenius norm in every MLP matrix.
+**Figure 3.** On Qwen2.5-0.5B, low-rank and spectrum-matched random changes keep as many explanations as dense ones and the instruct change. The share of the 356 passing explanations that still pass their test prompts under each change of the MLP weights, with 95% Wilson intervals. The circle is the instruct change, triangles are dense random changes, diamonds are spectrum-matched random changes, and squares are random changes of rank 64 and 8, one for each seed. Each random change has the instruct change's Frobenius norm in every MLP matrix.
 
-**Table 2.** The explanations of Qwen2.5-0.5B that keep under each change of the MLP weights, out of the 356 that reproduce in this run, with the median correlation of each pole's activations with its base activations. A random row gives the range over its 3 seeds.
+**Table 2.** The explanations of Qwen2.5-0.5B that keep under each change of the MLP weights, out of the 356 that reproduce in these runs, with the median correlation of each pole's activations with its base activations. A random row gives the range over its 3 seeds.
 
-| Change | Rank | Keep | Share | Median $r$ |
+| Change | Structure | Keep | Share | Median $r$ |
 | --- | --- | --- | --- | --- |
 | instruct | full | 307 | 86.2% | 0.980 |
-| random | full | 299–303 | 84.0–85.1% | 0.973–0.974 |
-| random | 64 | 302–309 | 84.8–86.8% | 0.973–0.975 |
-| random | 8 | 298–309 | 83.7–86.8% | 0.970–0.976 |
+| random | dense | 299–303 | 84.0–85.1% | 0.973–0.974 |
+| random | matched spectrum | 307–310 | 86.2–87.1% | 0.974 |
+| random | rank 64 | 302–309 | 84.8–86.8% | 0.973–0.975 |
+| random | rank 8 | 298–309 | 83.7–86.8% | 0.970–0.976 |
 
-The low-rank changes flip the same kind of pole. Of the instruct change's 49 flips, a change of rank 8 shares 21 to 25, where independent flips would share 6.5 to 8.0, and a change of rank 64 shares 19 to 21. Their flips also sit near a gate. In the quarter of poles nearest a gate, a change of rank 8 flips 25 or 26 of 89 poles, and a change of rank 64 flips 18 to 24. In the furthest quarter, each flips 1 to 4.
+The structured random changes flip the same kind of pole. Of the instruct change's 49 flips, a spectrum-matched change shares 14 to 20 (expected 6.3 to 6.7), a rank-8 change shares 21 to 25 (expected 6.5 to 8.0), and a rank-64 change shares 19 to 21. Their flips also sit near a gate. In the quarter of poles nearest a gate, a spectrum-matched change flips 17 to 25 of 89 poles, a rank-8 change flips 25 or 26, and a rank-64 change flips 18 to 24. In the furthest quarter, each flips 1 to 4.
 
-So on this model, a random change acts on the explanations through its norm, not through its rank. Our reading of why is this, and we did not test it. A neuron reads its input through one row of the gate and up matrices, and writes through one column of the down matrix. With Gaussian $U$ and $V$, the share of a matrix's norm that falls in each row or column is about the same at rank 8 as at full rank. So each neuron's own weights move about as far under either change, and only the directions that move differ.
+So on this model, a random change acts on the explanations through its norm, not through its rank or its singular-value spectrum. Our reading of why is this, and we did not test it. A neuron reads its input through one row of the gate and up matrices, and writes through one column of the down matrix. Under Haar-random singular vectors or Gaussian $U$ and $V$, the share of a matrix's norm that falls in each row or column is about the same at any spectrum or rank. So each neuron's own weights move about as far under any of these changes, and only the directions that move differ.
 
 ## Discussion
 
@@ -129,7 +131,7 @@ The matched random change answers the question differently for the two models, a
 
 This agrees with Ilharco et al. (2023), whose random vector of a task vector's norm leaves GPT-2 Large's behaviour as it was, whereas the task vector itself changes it. Their scale is chosen on held-out data to protect a control score, so that change is small by selection. On CLIP ViT-L/14, the same kind of random vector is not inert: it lowers the mean target accuracy from 64.8 to 60.9, and ImageNet accuracy from 75.5 to 72.9. Meral et al. (2026) report another such case, in which random steering vectors of a learned vector's norm lower an image model's reward. Our Qwen2.5-1.5B pair is that case at the level of single explanations. Our Qwen2.5-0.5B pair shows the same failure of the control for explanations. When a change is large beside the weights, a random change of the same norm is not inert, and it can do as much damage to explanations as the structured change.
 
-The low-rank null gives the same answer on Qwen2.5-0.5B. A random change of rank 8 has each of its singular values far larger than those of a dense change of the same norm. Even so, it breaks no more explanations than the dense change. So a structured change that differs from noise in its rank alone would not be told apart by its keep share. On this model, the keep test separates changes by how far they move each neuron's own weights. Shuttleworth et al. (2025) find that LoRA adds intruder dimensions. Our random changes of rank 8 probably add such directions too, because their singular values are large. We did not measure this, but if they do, those directions flip no more explanations than a dense change.
+The low-rank and spectrum-matched nulls give the same answer on Qwen2.5-0.5B. A random change of rank 8 has each of its singular values far larger than those of a dense change of the same norm, and a spectrum-matched change reproduces every singular value of $\Delta_W$ with Haar-random singular vectors. Even so, neither breaks more explanations than the dense change or the instruct change. So on this model, the instruct change's singular-vector directions do not avoid the directions that the explanations read, and the keep test separates changes by how far they move each neuron's own weights. Shuttleworth et al. (2025) find that LoRA adds intruder dimensions. Our random changes of rank 8 probably add such directions too, because their singular values are large. We did not measure this, but if they do, those directions flip no more explanations than a dense change.
 
 The result also bears on the low intrinsic dimension of fine-tuning (Aghajanyan et al., 2021, after Li et al., 2018). A fine-tune that needs few directions could still move every weight, and the instruct change of Qwen2.5 is high-rank and spread over almost every neuron ([`docs/analyses/base-instruct.md`](../../docs/analyses/base-instruct.md)). Per unit of norm, it moves the poles' activations more than noise does on Qwen2.5-1.5B, and less than noise does on Qwen2.5-0.5B. We do not know why the two pairs differ. One reading is that a change of a few percent of the weights reaches the poles mostly through its size, whatever its direction, whereas a change of about one percent reaches them only through the directions that the tuning chose.
 
@@ -140,7 +142,7 @@ A null matched on norm is one choice. A null matched on the activation change, o
 ## Limitations
 
 - **Two models of one family.** Both pairs are Qwen2.5, tuned by one recipe. Another family, or a narrow fine-tune, could make a change with more structure at the level of neurons.
-- **Gaussian noise.** The nulls match each matrix's norm, and the low-rank nulls also fix its rank, but none matches the instruct change's spectrum. The low-rank nulls ran on the MLP weights of Qwen2.5-0.5B only, with 3 seeds of each rank.
+- **MLP-only structured nulls.** The low-rank and spectrum-matched nulls ran on the MLP weights of Qwen2.5-0.5B only, with 3 seeds each. On all weights and on Qwen2.5-1.5B, the nulls match only each matrix's Frobenius norm.
 - **Few seeds.** The random changes have 3 or 5 seeds. Their keep shares agree to within a few poles, so more seeds would narrow the range a little, but would not move it far.
 - **A rescaled line.** The keep test rescales the line by the change in the pole's maximum. So it asks whether the pattern at the top of the pole's range survives, not whether its absolute size does.
 - **Plain text only.** The test prompts run as plain text, not inside the instruct model's chat template, which lowers the instruct keep share in the base-instruct analysis.
@@ -148,7 +150,7 @@ A null matched on norm is one choice. A null matched on the activation change, o
 
 ## Conclusion
 
-Instruction tuning does not break more passing explanations of Qwen2.5-0.5B than a random change of its size: 298 of 361 keep, against 296 to 301, and the two changes largely flip the same poles near a gate. It does break more on Qwen2.5-1.5B: 65 of 75 keep, against 72 to 73 under random changes of its size, which barely move the activations there. A random change of rank 8 or 64 of the same norm keeps as many explanations of Qwen2.5-0.5B as a dense one. A keep share under a change therefore needs a matched random change beside it before it can be read as an effect of that change.
+Instruction tuning does not break more passing explanations of Qwen2.5-0.5B than a random change of its size: 298 of 361 keep, against 296 to 301, and the two changes largely flip the same poles near a gate. It does break more on Qwen2.5-1.5B: 65 of 75 keep, against 72 to 73 under random changes of its size, which barely move the activations there. On Qwen2.5-0.5B's MLP weights, a random change of rank 8 or 64, or with the instruct change's singular spectrum, keeps as many explanations as a dense one and as the instruct change. A keep share under a change therefore needs a matched random change beside it before it can be read as an effect of that change.
 
 ## References
 
@@ -176,10 +178,15 @@ Each run reads every VERIFIED pole of the base model from `wiki/`, with errata a
         --slugs-from papers/random-change-keep/results.jsonl --condition instruct_mlp \
         --condition random_mlp --mlp-seeds 3 --condition random_mlp_rank \
         --out papers/random-change-keep/results-low-rank.jsonl
-    uv run python scripts/random_change_stats.py papers/random-change-keep/results-low-rank.jsonl
+    uv run python scripts/random_delta_keep.py --base Qwen/Qwen2.5-0.5B --device mps \
+        --slugs-from papers/random-change-keep/results-low-rank.jsonl \
+        --condition random_mlp_spectrum --spectrum-seeds 3 \
+        --out papers/random-change-keep/results-spectrum.jsonl
+    uv run python scripts/random_change_stats.py papers/random-change-keep/results-low-rank.jsonl \
+        papers/random-change-keep/results-spectrum.jsonl
     uv run python scripts/paper_figures.py
 
-`results-low-rank.jsonl` holds the run of the low-rank changes (Figure 3, Tables 2 and 4). `--slugs-from` gives it the poles of `results.jsonl`, and it runs its own instruct and dense changes of the MLP weights beside the low-rank ones. A random change of rank $r$ draws $U$ and then $V$ for each matrix from the seeded generator, over the MLP matrices in the order of their names. The run took about 80 minutes on an Apple M-series GPU (MPS), on a busy machine. On the 356 poles that both runs share, its instruct and dense rows give the same outcome as the rows in `results.jsonl` for all but 0 to 2 poles.
+`results-low-rank.jsonl` and `results-spectrum.jsonl` hold the low-rank and spectrum-matched runs (Figure 3, Tables 2 and 4). `--slugs-from` gives both runs the same 358 poles (356 reproduced on the base model), and `results-low-rank.jsonl` holds the instruct and dense MLP changes beside them. A random change of rank $r$ draws $U$ and then $V$ for each matrix from the seeded generator, over the MLP matrices in the order of their names. A spectrum-matched change draws Haar-random $U$ and then $V$ by reduced QR decomposition with positive $R$-diagonal signs, and multiplies by the singular values of $\Delta_W$. The low-rank run took about 80 minutes and the spectrum run about 104 minutes on an Apple M-series GPU (MPS), on a busy machine. On the 356 poles that `results-low-rank.jsonl` and `results.jsonl` share, the instruct and dense rows give the same outcome for all but 0 to 2 poles.
 
 `results.jsonl` holds a `base` row for each pole, with its readings on the base model. It holds a `summary` row for each model, condition and seed, with the keep share, its interval, the poles that flip and the norm of the change. It also holds a `pole` row for each pole, condition and seed, with the readings on the changed model, whether the pole keeps, the scale ratio and the correlation. `scripts/random_change_stats.py` prints the paired tests, the overlaps and the flips by margin from these rows. The poles that a run selects depend on the registry on the day it runs.
 
@@ -208,22 +215,28 @@ The script reads each pole's probes in batches, and reads the first-token check 
 | Qwen2.5-1.5B | MLP | 3 | 9 | 2 | 7 | 0 | 0.016 | 2 | 0.24 | 0.013 |
 | Qwen2.5-1.5B | MLP | 4 | 9 | 2 | 9 | 2 | 0.065 | 0 | 0.24 | 1.0 |
 
-**Table 4.** Each low-rank random change of Qwen2.5-0.5B's MLP weights against the instruct change of the MLP weights, and against the dense random change of the same seed, over the 356 poles that reproduce in `results-low-rank.jsonl`. The columns are as in Table 3. In this run, the instruct change flips 49 poles, and the dense changes flip 57, 55 and 53 for seeds 0, 1 and 2.
+**Table 4.** Each low-rank and spectrum-matched random change of Qwen2.5-0.5B's MLP weights against the instruct change of the MLP weights, and against the dense random change of the same seed, over the 356 poles that reproduce in `results-low-rank.jsonl` and `results-spectrum.jsonl`. The columns are as in Table 3. In these runs, the instruct change flips 49 poles, and the dense changes flip 57, 55 and 53 for seeds 0, 1 and 2.
 
-| Rank | Seed | Flips | Against | Only other | Only low rank | McNemar $p$ | Both | Expected | Overlap $p$ |
+| Structure | Seed | Flips | Against | Only other | Only structured | McNemar $p$ | Both | Expected | Overlap $p$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 8 | 0 | 47 | instruct | 26 | 24 | 0.89 | 23 | 6.47 | $1.5 \times 10^{-10}$ |
-| 8 | 1 | 55 | instruct | 28 | 34 | 0.53 | 21 | 7.57 | $4.2 \times 10^{-7}$ |
-| 8 | 2 | 58 | instruct | 24 | 33 | 0.29 | 25 | 7.98 | $5.4 \times 10^{-10}$ |
-| 64 | 0 | 47 | instruct | 30 | 28 | 0.90 | 19 | 6.47 | $6.7 \times 10^{-7}$ |
-| 64 | 1 | 54 | instruct | 28 | 33 | 0.61 | 21 | 7.43 | $2.8 \times 10^{-7}$ |
-| 64 | 2 | 48 | instruct | 30 | 29 | 1.0 | 19 | 6.61 | $1.0 \times 10^{-6}$ |
-| 8 | 0 | 47 | dense | 33 | 23 | 0.23 | 24 | 7.53 | $9.0 \times 10^{-10}$ |
-| 8 | 1 | 55 | dense | 33 | 33 | 1.0 | 22 | 8.5 | $8.8 \times 10^{-7}$ |
-| 8 | 2 | 58 | dense | 26 | 31 | 0.60 | 27 | 8.63 | $7.5 \times 10^{-11}$ |
-| 64 | 0 | 47 | dense | 33 | 23 | 0.23 | 24 | 7.53 | $9.0 \times 10^{-10}$ |
-| 64 | 1 | 54 | dense | 26 | 25 | 1.0 | 29 | 8.34 | $2.2 \times 10^{-13}$ |
-| 64 | 2 | 48 | dense | 31 | 26 | 0.60 | 22 | 7.15 | $1.7 \times 10^{-8}$ |
+| spectrum | 0 | 46 | instruct | 31 | 28 | 0.79 | 18 | 6.33 | $2.7 \times 10^{-6}$ |
+| spectrum | 1 | 49 | instruct | 29 | 29 | 1.0 | 20 | 6.74 | $2.4 \times 10^{-7}$ |
+| spectrum | 2 | 48 | instruct | 35 | 34 | 1.0 | 14 | 6.61 | 0.0020 |
+| rank 8 | 0 | 47 | instruct | 26 | 24 | 0.89 | 23 | 6.47 | $1.5 \times 10^{-10}$ |
+| rank 8 | 1 | 55 | instruct | 28 | 34 | 0.53 | 21 | 7.57 | $4.2 \times 10^{-7}$ |
+| rank 8 | 2 | 58 | instruct | 24 | 33 | 0.29 | 25 | 7.98 | $5.4 \times 10^{-10}$ |
+| rank 64 | 0 | 47 | instruct | 30 | 28 | 0.90 | 19 | 6.47 | $6.7 \times 10^{-7}$ |
+| rank 64 | 1 | 54 | instruct | 28 | 33 | 0.61 | 21 | 7.43 | $2.8 \times 10^{-7}$ |
+| rank 64 | 2 | 48 | instruct | 30 | 29 | 1.0 | 19 | 6.61 | $1.0 \times 10^{-6}$ |
+| spectrum | 0 | 46 | dense | 32 | 21 | 0.17 | 25 | 7.37 | $5.0 \times 10^{-11}$ |
+| spectrum | 1 | 49 | dense | 32 | 26 | 0.51 | 23 | 7.57 | $8.9 \times 10^{-9}$ |
+| spectrum | 2 | 48 | dense | 36 | 31 | 0.63 | 17 | 7.15 | $1.0 \times 10^{-4}$ |
+| rank 8 | 0 | 47 | dense | 33 | 23 | 0.23 | 24 | 7.53 | $9.0 \times 10^{-10}$ |
+| rank 8 | 1 | 55 | dense | 33 | 33 | 1.0 | 22 | 8.5 | $8.8 \times 10^{-7}$ |
+| rank 8 | 2 | 58 | dense | 26 | 31 | 0.60 | 27 | 8.63 | $7.5 \times 10^{-11}$ |
+| rank 64 | 0 | 47 | dense | 33 | 23 | 0.23 | 24 | 7.53 | $9.0 \times 10^{-10}$ |
+| rank 64 | 1 | 54 | dense | 26 | 25 | 1.0 | 29 | 8.34 | $2.2 \times 10^{-13}$ |
+| rank 64 | 2 | 48 | dense | 31 | 26 | 0.60 | 22 | 7.15 | $1.7 \times 10^{-8}$ |
 
 ### C. Who did the work
 

@@ -1,7 +1,7 @@
-"""The figures of papers/random-change-keep/README.md, from its results (#5154, #6814).
+"""The figures of papers/random-change-keep/README.md, from its results (#5154, #6814, #15479).
 
-Figures 1 and 2 read results.jsonl. Figure 3 reads results-low-rank.jsonl, the run of the
-low-rank random changes. That run holds its own instruct and dense rows on the same poles.
+Figures 1 and 2 read results.jsonl. Figure 3 reads results-low-rank.jsonl and
+results-spectrum.jsonl, the low-rank and spectrum-matched runs on the same poles.
 """
 
 from figure_motion import counter
@@ -10,16 +10,22 @@ from figure_svg import Figure, Panel
 # One colour and one shape per kind of change through the paper: circles are the instruct
 # change, triangles the matched random change. The shape keeps them apart without colour.
 KINDS = (("instruct", "c1", "instruct change"), ("random", "c2", "random change, same norm"))
-# Figure 3 adds the low-rank random change (#6814), as a square.
+# Figure 3 adds the low-rank (#6814, square) and spectrum-matched (#15479, diamond) nulls.
 LOW_RANK_KINDS = (
-    ("instruct", "c1", "instruct change"), ("random", "c2", "dense random change"),
-    ("low_rank", "c3", "low-rank random change"),
-)  # fmt: skip
+    ("instruct", "c1", "instruct change"),
+    ("random", "c2", "dense random"),
+    ("spectrum", "c3", "matched spectrum"),
+    ("low_rank", "c3", "low-rank random"),
+)
 COLOURS = {which: colour for which, colour, _ in LOW_RANK_KINDS}
 # The rows of Figure 3, top to bottom: each change of the MLP weights and its label.
-LOW_RANK_ROWS = (("instruct_mlp", "instruct"), ("random_mlp", "random, dense"),
-                 ("random_mlp_rank64", "random, rank 64"),
-                 ("random_mlp_rank8", "random, rank 8"))  # fmt: skip
+LOW_RANK_ROWS = (
+    ("instruct_mlp", "instruct"),
+    ("random_mlp", "random, dense"),
+    ("random_mlp_spectrum", "random, spectrum"),
+    ("random_mlp_rank64", "random, rank 64"),
+    ("random_mlp_rank8", "random, rank 8"),
+)
 # The rows of Figure 1, top to bottom: each condition and its label.
 ROWS = (("instruct", "instruct, all weights"), ("random_all", "random, all weights"),
         ("instruct_mlp", "instruct, MLP only"), ("random_mlp", "random, MLP only"))  # fmt: skip
@@ -31,23 +37,25 @@ COLUMNS = 38  # cells in each row of Figure 2
 
 
 def kind(condition: str, low_rank: bool = False) -> str:
-    """``instruct``, ``random`` or ``low_rank``: the kind of change that ``condition`` adds.
+    """``instruct``, ``random``, ``low_rank`` or ``spectrum`` for ``condition``.
 
     Args:
         condition: A condition of ``scripts/random_delta_keep.py``.
-        low_rank: Give a low-rank random change its own kind. Figures 1 and 2 have none.
+        low_rank: Give low-rank and spectrum-matched changes their own kinds.
     """
     if low_rank and condition.startswith("random_mlp_rank"):
         return "low_rank"
+    if low_rank and condition == "random_mlp_spectrum":
+        return "spectrum"
     return "random" if condition.startswith("random") else "instruct"
 
 
 def _mark(fig: Figure, which: str, x: float, y: float, size: float, style: str) -> None:
-    """One mark in the kind's shape: circle (instruct), triangle (random), square (low rank).
+    """One mark in the kind's shape: circle, triangle, square or diamond.
 
     Args:
         fig: The figure.
-        which: ``instruct``, ``random`` or ``low_rank``.
+        which: ``instruct``, ``random``, ``low_rank`` or ``spectrum``.
         x: The mark's centre, in pixels.
         y: The mark's centre, in pixels.
         size: The mark's radius, in pixels.
@@ -57,6 +65,9 @@ def _mark(fig: Figure, which: str, x: float, y: float, size: float, style: str) 
         fig.dot(x, y, size, style)
     elif which == "low_rank":
         fig.bar(x - size, y - size, 2 * size, 2 * size, style)
+    elif which == "spectrum":
+        h = size * 1.25
+        fig.path([(x, y - h), (x + h, y), (x, y + h), (x - h, y)], style, close=True)
     else:
         h = size * 1.2
         fig.path([(x, y - h), (x + h, y + h * 0.8), (x - h, y + h * 0.8)], style, close=True)
@@ -269,17 +280,18 @@ def low_rank(rows: list[dict]) -> Figure:
         return f"{min(keeps)} to {max(keeps)}"
 
     fig = Figure(
-        ["On Qwen2.5-0.5B, a low-rank random change of the instruct",
-         "change's size breaks as many explanations as a dense one"],
+        ["On Qwen2.5-0.5B, low-rank and spectrum-matched random changes",
+         "keep as many explanations as dense ones and the instruct change"],
         ["Each mark is the share of passing explanations that still pass their tests, with a",
          "95% interval. Each change is to the MLP weights, with the instruct change's norm."],
-        f"One panel with four rows: the instruct change of the MLP weights, and random changes "
-        f"of the same norm in each MLP matrix, dense, of rank 64 and of rank 8. Of {n} "
-        f"explanations, {first['keeps']} keep under the instruct change, {span('random_mlp')} "
-        f"under dense random changes, {span('random_mlp_rank64')} under rank 64 and "
-        f"{span('random_mlp_rank8')} under rank 8.",
+        f"One panel with five rows: the instruct change of the MLP weights, and random changes "
+        f"of the same norm in each MLP matrix, dense, with the instruct singular spectrum, of "
+        f"rank 64 and of rank 8. Of {n} explanations, {first['keeps']} keep under the instruct "
+        f"change, {span('random_mlp')} under dense random changes, "
+        f"{span('random_mlp_spectrum')} under matched-spectrum changes, "
+        f"{span('random_mlp_rank64')} under rank 64 and {span('random_mlp_rank8')} under rank 8.",
     )  # fmt: skip
-    top, height = fig.body_top + 30, 150
+    top, height = fig.body_top + 30, 180
     panel = Panel(fig, (190, top, 540, height), (0.6, 1.0), (0, len(LOW_RANK_ROWS)))
     panel.grid_x([0.6, 0.7, 0.8, 0.9, 1.0], 1)
     panel.head("Qwen2.5-0.5B, MLP weights")
