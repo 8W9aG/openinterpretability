@@ -126,6 +126,45 @@ def test_run_plan_runs_the_answers_only_after_a_clean_loop(tmp_path, monkeypatch
     ask, plan = SimpleNamespace(model="toy"), Prepared([], 0.9, lambda: 0.9, [], 0.9)
     args = (None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path)
     assert run_plan(*args, prepared=plan, measure=("r", "m"))[0] == "answered"
-    assert len(calls) == 1 and calls[0][3] == ("r", "m") and calls[0][4] is ask
+    assert (
+        len(calls) == 1
+        and calls[0][2] == "S"
+        and calls[0][3] == ("r", "m")
+        and calls[0][4] is ask
+    )
     run_plan(*args, prepared=plan)  # the loop failed with code 1
     assert len(calls) == 1
+
+
+def test_run_plan_hands_everything_to_the_loop(tmp_path, monkeypatch, capsys) -> None:
+    from openinterpretability import explain_slots
+    from openinterpretability.explain_run import Prepared, run_plan
+    from openinterpretability.explanation_targets import Target
+
+    seen, pending = {}, PendingRecords({"wiki/a": b"x"})
+
+    def fake_loop(proposer, reviewer, draws, **kwargs):
+        seen.update(draws=draws, kwargs=kwargs)
+        kwargs["out"]["loop"] = SimpleNamespace(options=SimpleNamespace(pending=pending))
+        return 0
+
+    def fake_ran(loop, before, code, local):
+        seen["ran"] = (loop, before, code, local)
+        return SimpleNamespace(model_copy=lambda update: update)
+
+    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_loop)
+    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
+    monkeypatch.setattr("openinterpretability.explain_run._ran", fake_ran)
+    monkeypatch.setattr(explain_slots, "from_env", lambda: "slot")
+    monkeypatch.setattr(ea, "run_answers", lambda ran, *a: ran)
+    chosen = [Target("m/L1/N1", "m", 1, "", "L1/N1"), Target("m/L2/N2", "m", 2, "", "L2/N2")]
+    plan = Prepared(chosen, 0.9, SimpleNamespace(), [], 0.25)
+    ask = SimpleNamespace(model="m")
+    ran, code, kept = run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan,
+                               local=True)  # fmt: skip
+    assert "L1/N1, L2/N2" in capsys.readouterr().out
+    draws = seen["draws"]
+    assert (draws.reviewer, draws.max_attempts, draws.limit, draws.shared) == ("b/r", 3, 5, "slot")
+    assert seen["kwargs"]["local"] is True and "loop" in seen["kwargs"]["out"]
+    assert seen["ran"][1:] == (0.25, 0, True) and seen["ran"][0] is not None
+    assert kept is pending and code == 0 and "shares" in ran
