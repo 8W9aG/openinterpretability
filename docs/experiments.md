@@ -373,7 +373,7 @@ The models `open-interpretability next` explores (`[tool.openinterpretability] m
 | `Qwen/Qwen2.5-0.5B` | SwiGLU, `silu(gate(x)) * up(x)` | Unbounded: `up(x)` carries the sign | Whole documents |
 | `Qwen/Qwen2.5-1.5B` | SwiGLU, as Qwen2.5-0.5B: 28 layers × 8,960 neurons | Unbounded: `up(x)` carries the sign (about half of all values are negative in every layer) | Whole documents |
 | `Qwen/Qwen2.5-3B` | SwiGLU, as Qwen2.5-0.5B: 36 layers × 11,008 neurons | Unbounded: `up(x)` carries the sign | Whole documents |
-| `allenai/OLMo-2-0425-1B` | SwiGLU, 16 layers × 8,192 neurons | Unbounded. The SiLU gate multiplies a signed up projection. | Whole documents |
+| `allenai/OLMo-2-0425-1B` | SwiGLU, 16 layers × 8,192 neurons | Unbounded. The SiLU gate multiplies a signed up projection. | 1,024-token windows. OLMo 2 reads 4,096 positions. |
 | `openai-community/gpt2` | GELU, `gelu_new(c_fc(x))` | GELU's dip, at most 0.170 in every layer and reached at a pre-activation of about −0.75. 73–88% of tokens are below zero, and a strongly negative input reads as inactive | 128-token windows (`[tool.openinterpretability.window_tokens]`), matching its transcoders. GPT-2 itself reads 1,024 positions |
 | `EleutherAI/pythia-70m` | GELU, exact `gelu(dense_h_to_4h(x))`: 6 layers × 2,048 neurons | GELU's dip, as GPT-2's: at most about 0.17 | Whole documents. Pythia reads 2,048 positions |
 | `EleutherAI/pythia-160m` | GELU, as Pythia-70m: 12 layers × 3,072 neurons | GELU's dip, as GPT-2's: at most about 0.17 | 1,024-token windows (`[tool.openinterpretability.window_tokens]`). Pythia reads 2,048 positions |

@@ -244,6 +244,8 @@ models = [
 signed_models = ["meta-llama/Llama-3.1-8B-Instruct"]
 
 [tool.openinterpretability.window_tokens]
+# OLMo 2 reads 4,096 positions. Use the same scan windows as Pythia.
+"allenai/OLMo-2-0425-1B" = 1024
 # Scan window for models that read fewer positions than the corpus's longest documents.
 # GPT-2 reads 1,024, but its transcoders fit only 128 (harness/dictionaries.py), and the
 # learned-basis baseline compares latents with neuron poles scanned the same way.
