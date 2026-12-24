@@ -1,0 +1,7 @@
+# The files that each package folder may still hold (scripts/check_folder_size.py, #8481).
+# <files> <folder>. Lower a line when a folder loses files. Delete this file when it is empty.
+255 openinterpretability
+86 openinterpretability/builder
+83 openinterpretability/harness
+65 openinterpretability/builder/templates
+59 openinterpretability/core
