@@ -118,6 +118,7 @@ def test_run_plan_runs_the_answers_only_after_a_clean_loop(tmp_path, monkeypatch
     monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
     monkeypatch.setattr("openinterpretability.explain_run._ran", lambda *a: SimpleNamespace(
         model_copy=lambda update: "ran"))  # fmt: skip
+    monkeypatch.setattr("openinterpretability.explain_run._agents", lambda *a: ("p", "r", "S"))
     monkeypatch.setattr(
         ea,
         "run_answers",
@@ -127,10 +128,7 @@ def test_run_plan_runs_the_answers_only_after_a_clean_loop(tmp_path, monkeypatch
     args = (None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path)
     assert run_plan(*args, prepared=plan, measure=("r", "m"))[0] == "answered"
     assert (
-        len(calls) == 1
-        and calls[0][2] == "S"
-        and calls[0][3] == ("r", "m")
-        and calls[0][4] is ask
+        len(calls) == 1 and calls[0][2] == "S" and calls[0][3] == ("r", "m") and calls[0][4] is ask
     )
     run_plan(*args, prepared=plan)  # the loop failed with code 1
     assert len(calls) == 1
