@@ -18,8 +18,10 @@ from pathlib import Path
 
 import click
 
+from openinterpretability.capability.definitions import BENCHMARKS
 from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_model_options
 from openinterpretability.fix.frontier import FLOOR, choose, read_rows
+from openinterpretability.fix.leakage import guard_benchmark
 from openinterpretability.fix.stack import MAX_ARMS
 
 
@@ -136,9 +138,18 @@ def echo_summary(summary: dict) -> None:
     show_default=True,
     help="Seal the chosen patch and write a draft fix record in the registry (#13182).",
 )
+@click.option(
+    "--benchmark",
+    "benchmark_name",
+    default=None,
+    type=click.Choice(sorted(BENCHMARKS)),
+    help="The capability benchmark that the fix targets (#15498). The plan stops when a "
+    "prompt of the family file comes from the benchmark. The benchmark is for evaluation only.",
+)
 @wiki_dir_option()
-def plan_command(family, wordings, out, model_name, device, corpus, tokens, steps, ranks, rungs,
-                 replicates, report, floor, stack, max_arms, record,
+def plan_command(  # long-function: a click command; one linear run, one call a step
+        family, wordings, out, model_name, device, corpus, tokens, steps, ranks, rungs,
+                 replicates, report, floor, stack, max_arms, record, benchmark_name,
                  wiki_dir) -> None:  # pragma: no cover  # fmt: skip
     """Fit the ladder of fix techniques on a family, and choose a fix on the frontier.
 
@@ -167,11 +178,23 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
         stack: Stack later arms on the knee's leftovers after the ladder.
         max_arms: The most arms in one stack.
         record: Write a draft fix record, as ``fix record`` does.
+        benchmark_name: The target benchmark, or None.
         wiki_dir: The registry that the report reads, and that the record goes to.
+
+    Raises:
+        click.ClickException: A prompt of the family file comes from the target benchmark.
     """
     from openinterpretability.fix import plan as fp
     from openinterpretability.fix import stack as fs
 
+    if benchmark_name:
+        from openinterpretability.capability.run import read_items
+
+        benchmark = BENCHMARKS[benchmark_name]
+        try:
+            guard_benchmark(family, benchmark, [q.context for q in read_items(benchmark)], out)
+        except ValueError as error:
+            raise click.ClickException(str(error)) from error
     ctx, ladder, order = plan_context(family, wordings, out, model_name, device, corpus, tokens,
                                       steps, rungs)  # fmt: skip
     out.mkdir(parents=True, exist_ok=True)
