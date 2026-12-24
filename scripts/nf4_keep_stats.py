@@ -6,6 +6,10 @@ points, as ``docs/analyses/half-precision-reproduce.md`` does.
 
 ``paired`` compares NF4 with each seed of its matched random change, on the same poles.
 
+``qlora`` compares each condition of QLoRA's own path with NF4 in float32 compute, on the same
+poles (#6878). The conditions are double quantization and bfloat16 compute, and bfloat16
+compute with no rounding. It reads the paper's rows and the rows of ``--dtype`` runs.
+
 ``normality`` runs Appendix F's test of the QLoRA paper (Dettmers et al., 2023). It is a
 Shapiro-Wilk test of each VERIFIED pole's weights, on the base model, at the 5% level.
 The weights are its ``gate_proj`` and ``up_proj`` rows and its ``down_proj`` column. It
@@ -15,6 +19,8 @@ lose their explanation under NF4 more often, with Fisher's exact test. It needs 
     uv run python scripts/nf4_keep_stats.py drift papers/nf4-keep/results.jsonl
     uv run python scripts/nf4_keep_stats.py paired papers/nf4-keep/results.jsonl \\
         --instruct papers/random-change-keep/results.jsonl
+    uv run python scripts/nf4_keep_stats.py qlora papers/nf4-keep/results.jsonl \\
+        papers/nf4-keep/results-qlora.jsonl
     uv run --with scipy==1.16.3 python scripts/nf4_keep_stats.py normality \\
         papers/nf4-keep/results.jsonl --out normality.jsonl
 """
@@ -148,6 +154,65 @@ def keep_table(normal_rows: list[dict], kept: dict[str, bool], weight: str) -> d
     return {"weight": weight, **cells, "fisher_p": round(p, 4)}
 
 
+def arm(row: dict) -> str:
+    """The name of a row's condition and compute dtype, such as ``nf4_dq@bfloat16``.
+
+    A row with no ``dtype`` comes from a run before #6878, which computed in float32.
+
+    Args:
+        row: A ``pole`` row.
+
+    Examples:
+        >>> arm({"condition": "nf4"}), arm({"condition": "none", "dtype": "bfloat16"})
+        ('nf4@float32', 'none@bfloat16')
+    """
+    return f"{row['condition']}@{row.get('dtype') or 'float32'}"
+
+
+def qlora_rows(rows: list[dict], reference: str = "nf4@float32") -> list[dict]:
+    """For each model and each arm with no seed, its flips and drift beside ``reference``.
+
+    Each row gives the poles that reproduce and the arm's flips. It gives the exact McNemar
+    test of the arm against ``reference`` on the same poles, and the overlap of their flips. It
+    also gives the drift of the arm's probes, as :func:`drift_rows` does.
+
+    Args:
+        rows: The ``pole`` rows of both runs.
+        reference: The arm that each arm is compared with.
+
+    Returns:
+        One row for each model and arm, in order of model and arm.
+    """
+    from random_change_stats import mcnemar, overlap_p
+
+    poles = [r for r in rows if r.get("table") == "pole" and r["seed"] is None]
+    out = []
+    for model in sorted({r["model"] for r in poles}):
+        by_arm: dict[str, list[dict]] = {}
+        for r in poles:
+            if r["model"] == model:
+                by_arm.setdefault(arm(r), []).append(r)
+        if reference not in by_arm:
+            continue
+        base = {r["slug"] for r in by_arm[reference] if r["base_passes"]}
+        ref = {r["slug"] for r in by_arm[reference] if r["base_passes"] and not r["keeps"]}
+        for name, group in sorted(by_arm.items()):
+            reproduced = {r["slug"] for r in group if r["base_passes"]} & base
+            flips = {r["slug"] for r in group if r["slug"] in reproduced and not r["keeps"]}
+            a, b = flips, ref & reproduced
+            (drifted,) = drift_rows([dict(r, condition=name) for r in group]) or [{}]
+            out.append({
+                "table": "qlora", "model": model, "arm": name, "reproduced": len(reproduced),
+                "flips": len(a), "keeps": len(reproduced) - len(a),
+                "reference_flips": len(b), "only_arm": len(a - b), "only_reference": len(b - a),
+                "mcnemar_p": round(mcnemar(len(a - b), len(b - a)), 4), "both": len(a & b),
+                "overlap_p": float(f"{overlap_p(len(a & b), len(reproduced), len(a), len(b)):.3g}")
+                if reproduced else None,
+                **{k: drifted.get(k) for k in ("probes", "under", "q99", "q999", "largest")},
+            })  # fmt: skip
+    return out
+
+
 def _rows(path: Path) -> list[dict]:
     """The JSON rows of a JSONL file.
 
@@ -233,6 +298,19 @@ def paired(results: Path, instruct: Path | None) -> None:
             click.echo(json.dumps(row))
         if instruct:
             click.echo(json.dumps(instruct_overlap(rows, _rows(instruct), model)))
+
+
+@cli.command()
+@click.argument("paths", nargs=-1, required=True,
+                type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
+def qlora(paths: tuple[Path, ...]) -> None:
+    """Print each arm of QLoRA's path beside NF4 in float32 compute, one JSON line each.
+
+    Args:
+        paths: The rows of ``scripts/nf4_keep.py``: the paper's, then those of each run.
+    """
+    for row in qlora_rows([r for path in paths for r in _rows(path)]):
+        click.echo(json.dumps(row))
 
 
 @cli.command()

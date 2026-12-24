@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-26'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/nf4-keep/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:416b263ff2ebe92d76f8a0788450ad07eb0f3e18a9db6148a8f6394ffff32d0d
+  description: SHA-256 of the published text above its addenda, and of its results files
