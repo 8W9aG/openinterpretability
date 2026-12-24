@@ -28,12 +28,14 @@ include labinacan.mk
 
 # This project's checks inside `make lint`: the data files, the old package name, and the
 # record schema of the current protocol (schema/, #3291), and the stamp line of each registry
-# analysis (scripts/analyses_refresh.py, #3256).
+# analysis (scripts/analyses_refresh.py, #3256). The last check is the most files that one
+# package folder may hold, with its ratchet (scripts/check_folder_size.py, #8481).
 project-lint:
 	uv run python scripts/check_data_files.py
 	python3 scripts/check_old_name.py
 	uv run python -m openinterpretability.record_schema --check
 	uv run python scripts/analyses_refresh.py --check
+	python3 scripts/check_folder_size.py
 
 # What the deploy runs before its build (deploy.yml, `make deploy-prepare`, #6992). First it
 # publishes the evidence blobs that main's slim records need and the dataset lacks, from the
