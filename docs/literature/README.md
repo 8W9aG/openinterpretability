@@ -1,8 +1,6 @@
 # Literature review
 
-One page per paper or post. Each has its citation, a summary written from the source, and a separate discussion of how this repo can or can't use it. The issue *A literature review in docs/literature* sets the scope. Papers and posts waiting for a page are in [queue.md](queue.md). The `literature-review` skill (`.claude/skills/literature-review/SKILL.md`) gives the procedure and the form of a page.
-
-Status marks how the work relates to this repo. **Used**: code, a skill or the protocol depends on it. **Planned**: an open issue would use it. **Not applicable**: reviewed, and the repo has no use for it, and the page says why.
+One page per paper or post. Each has its citation, a summary written from the source, and a separate discussion of how this repo can or can't use it. The issue *A literature review in docs/literature* sets the scope. Papers and posts waiting for a page are in [queue.md](queue.md). The `literature-review` skill (`.claude/skills/literature-review/SKILL.md`) gives the procedure and the form of a page. Status marks how the work relates to this repo. **Used**: code, a skill or the protocol depends on it. **Planned**: an open issue would use it. **Not applicable**: reviewed, and the repo has no use for it, and the page says why.
 
 ## Agents and context management
 
@@ -109,6 +107,7 @@ Status marks how the work relates to this repo. **Used**: code, a skill or the p
 | [Probing Classifiers: Promises, Shortcomings, and Advances](probing-classifiers.md) (Belinkov, 2022) | used | The review behind `papers/default-on-poles`' random-feature null and its tests by intervention. A probe needs baselines and controls, and it shows what is decodable, not what the model uses. Both of our quotes match the source. |
 | [Eliciting Latent Predictions from Transformers with the Tuned Lens](tuned-lens.md) (Belrose, Ostrovsky, McKinney et al., 2023) | not applicable | A trained affine probe for each layer decodes hidden states with less bias than the logit lens. The repo reads a pole's output with the Jacobian lens, which needs no training and does not learn to predict the output. The paper's own Table 3 shows no gain over the logit lens for MLP output rows. |
 | [J++ Lens: Jacobian Filtering Enables More Faithful Workspace Lenses](jpp-lens.md) (Ayonrinde and Lindsey, 2026) | planned | One Jacobian per k-means cluster of activations lifts recall@10 from 35.7% (J-Lens) to 55.2% on Qwen3.6-27B. A pole's `w_out` has no activation to route by, so #13234 pilots a routed readout on pythia-70m. |
+| [Do Probing and Steering Favor the Same Directions?](probing-steering-directions.md) (Sadeghi and Becker, 2026) | planned | In three 8–12B models, probing is best near the discriminant end of one family of directions, and steering at 10τ–316τ, near the class-mean difference. Our probe comparison shows the two ends already. #15595 steers the family between them and places the pole's write on it. |
 | [GateWatch: Low-Overhead LLM Monitoring with Boolean Circuits](gatewatch.md) (Spanioli and David, 2026) | not applicable | Circuits of about 4 binarised SAE features on Gemma-2-9B come within 1.17 points of a probe on all 16K features. But they read all layers and tokens, and a linear probe on the same features scores the same. Our gates already compose thresholds with `and`, `or` and `not`, and their limit is their layer (#5233). |
 
 ## Neurons, circuits and dictionaries
