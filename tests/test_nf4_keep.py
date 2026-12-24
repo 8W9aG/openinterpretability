@@ -256,3 +256,36 @@ def test_the_overlap_with_instruction_tuning_counts_the_poles_both_runs_read():
     assert (got["poles"], got["nf4_flips"], got["instruct_flips"], got["both"]) == (4, 2, 2, 1)
     assert got["expected_both"] == 1.0
     assert stats.instruct_overlap([], theirs, "m")["expected_both"] is None
+
+
+def test_qlora_rows_compare_each_arm_with_nf4_in_float32_on_the_same_poles():
+    def pole(slug, condition, keeps, dtype=None, base_passes=True, seed=None):
+        row = {"table": "pole", "model": "m", "slug": slug, "condition": condition,
+               "seed": seed, "keeps": keeps, "base_passes": base_passes, "drift": [0.02]}
+        return row if dtype is None else dict(row, dtype=dtype)  # fmt: skip
+
+    rows = [
+        pole("a", "nf4", False), pole("b", "nf4", False), pole("c", "nf4", True),
+        pole("d", "nf4", True, base_passes=False),
+        pole("a", "nf4_dq", False, "bfloat16"), pole("b", "nf4_dq", True, "bfloat16"),
+        pole("c", "nf4_dq", False, "bfloat16"),
+        pole("d", "nf4_dq", False, "bfloat16", base_passes=False),
+        pole("a", "random_nf4", False, seed=0),  # a seeded arm is left out
+        {"table": "summary", "model": "m"},
+    ]  # fmt: skip
+    got = {r["arm"]: r for r in stats.qlora_rows(rows)}
+    assert set(got) == {"nf4@float32", "nf4_dq@bfloat16"}
+    same = got["nf4@float32"]
+    assert (same["flips"], same["only_arm"], same["only_reference"], same["mcnemar_p"]) == (
+        2, 0, 0, 1.0)  # fmt: skip
+    dq = got["nf4_dq@bfloat16"]
+    # d does not reproduce, so it is out; a flips in both, c only under nf4_dq, b only nf4.
+    assert (dq["reproduced"], dq["flips"], dq["keeps"]) == (3, 2, 1)
+    assert (dq["only_arm"], dq["only_reference"], dq["both"]) == (1, 1, 1)
+    assert dq["probes"] == 3 and dq["largest"] == 0.02
+
+
+def test_qlora_rows_skip_a_model_with_no_reference_arm():
+    row = {"table": "pole", "model": "m", "slug": "a", "condition": "none", "seed": None,
+           "keeps": True, "base_passes": True, "drift": [0.0], "dtype": "bfloat16"}  # fmt: skip
+    assert stats.qlora_rows([row]) == []
