@@ -126,18 +126,34 @@ def write_probes(runner, writer, hypothesis: CircuitHypothesis, say=print) -> Ci
             )
         # Ask only for what is missing, so that a draft is not spent on what is done.
         wanted["holdouts"] = 0 if len(held) >= MIN_PAIRS else ASKED_PAIRS
-        done = [t.name for t in negatives]
-        counts = {t.name: len(one_length(runner, t.pairs)) for t in tasks.values()
-                  if t.name not in done}  # fmt: skip
-        faults = faults[:MAX_FAULTS]
-        faults.append(f"finished negative tasks, which you must not write again: {json.dumps(done)}"
-                      f". Sound pairs in the others: {json.dumps(counts)}. Add pairs under the "
-                      "same name to a task that has some. Replace each task that has 0 with "
-                      "another, easier behaviour under a new name")  # fmt: skip
-        faults.append(f"so far {len(held)} holdouts of one token count (at least {MIN_PAIRS} "
-                      f"needed), and {len(negatives)} negative tasks with {MIN_TASK_PAIRS} "
-                      f"pairs of one token count (at least {MIN_TASKS} needed)")  # fmt: skip
+        faults = [*faults[:MAX_FAULTS], *_missing(runner, held, negatives, tasks)]
     raise NoSoundTask(f"after {ROUNDS} drafts, {faults[-1]}")
+
+
+def _missing(runner, held: list[PromptPair], negatives, tasks: dict) -> list[str]:
+    """What the drafts so far have, and what the next one must add.
+
+    Args:
+        runner: The model's runner.
+        held: The sound holdouts of one token count.
+        negatives: The negative tasks with enough sound pairs.
+        tasks: Every negative task so far, by name, with its sound pairs.
+
+    Returns:
+        Two lines for the reviewer. The last one gives the counts.
+    """
+    done = [t.name for t in negatives]
+    counts = {t.name: len(one_length(runner, t.pairs)) for t in tasks.values()
+              if t.name not in done}  # fmt: skip
+    return [
+        f"finished negative tasks, which you must not write again: {json.dumps(done)}. Sound "
+        f"pairs in the others: {json.dumps(counts)}. Add pairs under the same name to a task "
+        "that has some. Replace each task that has 0 with another, easier behaviour under a "
+        "new name",
+        f"so far {len(held)} holdouts of one token count (at least {MIN_PAIRS} needed), and "
+        f"{len(negatives)} negative tasks with {MIN_TASK_PAIRS} pairs of one token count (at "
+        f"least {MIN_TASKS} needed)",
+    ]
 
 
 def _add(

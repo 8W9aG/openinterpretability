@@ -95,9 +95,10 @@ def pair_faults(
 ) -> list[str]:
     """What is wrong with one pair on this model (:func:`check_task`).
 
-    With ``contrast``, the model needs only to prefer the right one of the two targets after
-    each prompt, which is what the metric ``logit(good) - logit(bad)`` reads. After "The
-    capital of France is", GPT-2's top token is " the", and it prefers " Paris" to " Lima".
+    With ``contrast``, the check compares only the two targets. The model must prefer the
+    right one after each prompt. The metric ``logit(good) - logit(bad)`` reads the same
+    preference. After "The capital of France is", GPT-2's top token is " the", and it prefers
+    " Paris" to " Lima".
 
     Args:
         runner: Model runner with a tokenizer and ``forward``.
