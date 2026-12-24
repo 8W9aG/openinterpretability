@@ -54,6 +54,7 @@ def _answer_view(status: str = "VERIFIED", rec_id: str = "a1", pages=None):
         null_patching=[0.1],
         reviewer_patching={"c1": 0.6, "c2": 0.55},
         reviewer_null_patching={"c1": [0.1, 0.2]},
+        separating={"c1": NS(given=False, lead=1.0)},
         controls=[],
         probes=[],
     )
@@ -100,6 +101,7 @@ def test_explanation_answer_and_prompt_views_exact_properties():
         "c1": ar.null_level([0.1, 0.2], a_ver1.record.verdict.policy),
         "c2": ar.null_level([], a_ver1.record.verdict.policy),
     }
+    assert a_ver1.gated_prompts == ["c2"]  # the model does not follow c1 (rule 1.3)
     assert a_ver1.route == [
         {"unit": "L3/N7+", "role": "source", "href": "models/Org--m/L3/N7.html"},
         {"unit": "L2/H4", "role": "", "href": "models/Org--m/L2/H4.html"},
