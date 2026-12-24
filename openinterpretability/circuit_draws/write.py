@@ -63,7 +63,7 @@ def write_task(runner, writer, prompt: str, members: str, say=print) -> tuple[Ci
         faults = []
         if first is None:
             twin = PromptPair(clean=prompt, corrupted=draft.corrupted, good=good, bad=draft.bad)
-            faults = [f"the corrupted twin: {f}" for f in pair_faults(runner, twin, length)]
+            faults = [f"the corrupted twin: {f}" for f in pair_faults(runner, twin)]
             if not faults:
                 first, pairs = draft, [twin]
                 given["task"] = {"name": draft.name, "description": draft.description,

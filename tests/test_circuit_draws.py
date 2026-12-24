@@ -147,6 +147,32 @@ def test_probes_keep_sound_pairs_of_one_length_and_name_the_reviewer():
     assert '"clean": "the a"' in prompt and '"explanation": "copies"' in prompt
 
 
+def test_probes_need_the_right_preference_and_not_the_top_token():
+    class Hedges(Model):
+        """The top token is always "~", over the token that :class:`Model` prefers."""
+
+        def forward(self, encoded):
+            out = super().forward(encoded)
+            out[0, -1, ord("~")] = 2.0
+            return out
+
+    draft = ProbesDraft(holdouts=pairs("one ", 6),
+                        negative_tasks=[negative(f"n{k}") for k in range(5)])  # fmt: skip
+    writer = ProbeWriter("b/r", client=Client(draft))
+    probes = write.write_probes(Hedges(), writer, hypothesis(), lambda s: None)
+    assert probes.holdouts == pairs("one ", 6) and len(probes.negative_tasks) == 5
+
+
+def test_the_faults_follow_the_task_as_a_fenced_part():
+    from openinterpretability.agents.circuit_writer import _faults
+    from openinterpretability.core.fence import fence
+
+    assert _faults(["a", "b"]) == (
+        "\n\nThe sound pairs of your earlier drafts are kept. These checks failed. Write new "
+        "pairs in their place:\n\n" + fence("a\nb")
+    )
+
+
 def test_probes_add_up_over_drafts_without_the_proposers_prompts_or_task():
     bad = pair("no q", "no r").model_copy(update={"good": "x"})
     broken = cr.CircuitTask(name="n4", description="d", pairs=[*pairs("no ", 3), bad])
