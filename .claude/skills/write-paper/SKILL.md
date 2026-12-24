@@ -29,6 +29,13 @@ List the paper in `papers/README.md`, with the date it is published before it: `
 A paper has the arc of the papers we review, in this order. `tests/test_papers.py` checks the fixed sections and their order.
 
 1. **Title and abstract.** A level 1 title, then one paragraph that can stand alone. It states the problem, the approach, the one or two numbers that carry the claim, and what they imply. Keep it to about 130–220 words. `scripts/papers.py check` fails a preprint whose abstract has more than 220 words, and it counts a `$…$` formula as one word (#6929). Other numbers go to the results sections, because the Research index shows the abstract alone. Don't start it with a citation or a path, and give it no heading.
+
+   **The abstract's moves (#15508).** The abstract makes its moves in this order: background, problem, approach, result, and what the result changes. The repo requires three of them:
+   - **The problem.** One sentence says what is unknown or wrong. The abstract opens on the field or on the problem, never on the rule of the paper's own method.
+   - **A marked result.** One sentence opens with "We found", "We show" or "We measure", and carries the numbers. A reader must find the result without reading the whole abstract.
+   - **What it changes.** The last sentence says what the result implies for the field or for later work.
+
+   The background sentence is optional. A paper that starts from its data can open on the problem. The coverage review checks the moves (*Before you finish*). No script checks them.
 2. **Introduction.** Motivate the question for the field, not for the project. Say what earlier work leaves open. Then give a bulleted list of the paper's contributions, and link the question to `docs/research-questions.md`.
 3. **Related work.** At least one paragraph that places the paper among the outside work it cites. Say where it agrees and where it differs. The reviews in `docs/literature/` are the first place to look.
 4. **Method.** Define each term and the notation once, then the setup: model, units, data and measures.
@@ -146,6 +153,7 @@ The maintainer decided on 2026-11-17 that every paper is either a **preprint** o
 - Each number in the prose matches `results.jsonl`, and the figures agree with the tables.
 - At least one figure moves (`paper-animation`), or the Method says why none does. Render a middle frame and the last frame, in light and dark, and look at them.
 - Run a coverage review. A fresh agent, which did not write the paper, reads it and lists each claim that rests on outside work. It checks each citation against the source's own text, with a verbatim quote, and against the work's review page in `docs/literature/`. A claim that the page contradicts is a finding. It finds a source for each claim that has none, and names reviewed work in `docs/literature/` that the paper should engage with. It also reads each caption's first sentence against its figure, and checks that the figure shows that finding. Fix each finding, and don't cite what the agent could not read.
+- The abstract makes the three required moves: the problem, a marked result and what it changes (*Structure*, item 1).
 - The status line names the work left, or the paper is published (*Status* above), and `uv run python scripts/papers.py check` passes.
 - Update the question that the paper bears on in `docs/research-questions.md`: its *So far* line, with the date.
 - Run `make lint` (it includes Vale) and `make test`.
