@@ -169,16 +169,19 @@ def test_probes_add_up_over_drafts_without_the_proposers_prompts_or_task():
     assert "negative task 't' is the claimed task" in second
     assert "n4: pair 'no q': the model does not prefer 'x' to 'R' after the clean" in second
     assert "after the corrupted prompt" not in second
-    counts = '{"n0": 4, "n1": 4, "n2": 4, "n3": 4, "n4": 3}'
-    assert f"sound pairs so far in each negative task: {counts}" in second
+    assert 'must not write again: ["n0", "n1", "n2", "n3"]' in second
+    assert 'Sound pairs in the others: {"n4": 3}' in second
+    assert '{"holdouts": 16, "negative_tasks": 8' in second  # 3 holdouts are too few
     assert "so far 3 holdouts of one token count (at least 6 needed), and 4 negative" in second
 
 
 def test_too_few_probes_are_an_error():
     drafts = [ProbesDraft(holdouts=pairs("one ", 6), negative_tasks=[]) for _ in range(5)]
-    writer = ProbeWriter("b/r", client=Client(*drafts))
+    client = Client(*drafts)
+    writer = ProbeWriter("b/r", client=client)
     with pytest.raises(write.NoSoundTask, match="after 5 drafts, so far 6 holdouts .* 0 negative"):
         write.write_probes(Model(), writer, hypothesis(), lambda s: None)
+    assert '{"holdouts": 0, "negative_tasks": 8' in client.prompts[1]  # the holdouts are done
 
 
 def test_only_the_first_faults_go_back_and_the_counts_always_do(monkeypatch):

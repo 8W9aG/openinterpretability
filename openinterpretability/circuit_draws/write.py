@@ -124,10 +124,16 @@ def write_probes(runner, writer, hypothesis: CircuitHypothesis, say=print) -> Ci
             return CircuitProbes(
                 holdouts=held, negative_tasks=negatives, reviewer_agent_model=writer.model
             )
-        counts = {t.name: len(one_length(runner, t.pairs)) for t in tasks.values()}
+        # Ask only for what is missing, so that a draft is not spent on what is done.
+        wanted["holdouts"] = 0 if len(held) >= MIN_PAIRS else ASKED_PAIRS
+        done = [t.name for t in negatives]
+        counts = {t.name: len(one_length(runner, t.pairs)) for t in tasks.values()
+                  if t.name not in done}  # fmt: skip
         faults = faults[:MAX_FAULTS]
-        faults.append(f"sound pairs so far in each negative task: {json.dumps(counts)}. To add "
-                      "pairs to a task, use its name again")  # fmt: skip
+        faults.append(f"finished negative tasks, which you must not write again: {json.dumps(done)}"
+                      f". Sound pairs in the others: {json.dumps(counts)}. Add pairs under the "
+                      "same name to a task that has some. Replace each task that has 0 with "
+                      "another, easier behaviour under a new name")  # fmt: skip
         faults.append(f"so far {len(held)} holdouts of one token count (at least {MIN_PAIRS} "
                       f"needed), and {len(negatives)} negative tasks with {MIN_TASK_PAIRS} "
                       f"pairs of one token count (at least {MIN_TASKS} needed)")  # fmt: skip
