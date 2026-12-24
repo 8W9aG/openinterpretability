@@ -9,6 +9,8 @@ need in the record (:class:`~openinterpretability.core.explanation_records.Expla
 - each of the top :data:`READ` units' strength at each token, for the reading figure;
 - the answer's top :data:`TOP_TOKENS` tokens, with the explained units in place and then
   mean-ablated, for the ablation figure;
+- the answer's own log-probability in the same two runs, for the steps of a multi-token
+  answer (#15497);
 - the superpositions, circuits and hubs that hold top units, for the groups figure.
 """
 
@@ -48,6 +50,7 @@ def figure_data(runner, means, result, coverage: dict, planned, groups=()):
              for u in result.poles]  # fmt: skip
     encoded = runner.encode(result.prompt)
     ids = encoded["input_ids"][0].tolist()
+    before, after = _answer_logits(runner, means, result, sorted(explained))
     return ExplanationFigures(
         tokens=[runner.tokenizer.decode([i]) for i in ids], logit=round(result.logit, 4),
         units=units,
@@ -55,7 +58,9 @@ def figure_data(runner, means, result, coverage: dict, planned, groups=()):
         coverage=coverage.get("coverage"),
         random_draws=[round(d, 4) for d in coverage.get("random_draws", [])],
         reading=_reading(runner, means, result, encoded),
-        ablation=_ablation(runner, means, result, sorted(explained)),
+        ablation=_ablation(runner, before, after),
+        answer_logprob=_logprob(before, result.token_id),
+        answer_logprob_ablated=_logprob(after, result.token_id),
         groups=_groups(result, groups),
     )  # fmt: skip
 
@@ -122,8 +127,8 @@ def head_strength(out: torch.Tensor, mean: torch.Tensor | None, cols: slice) -> 
     return (out - mean[cols].to(out)).norm(dim=-1)
 
 
-def _ablation(runner, means, result, explained: list) -> list[dict]:
-    """The answer's top tokens' probabilities, with the explained units, then mean-ablated.
+def _answer_logits(runner, means, result, explained: list) -> tuple[torch.Tensor, torch.Tensor]:
+    """The logits at the answer's position: the model's, then with ``explained`` mean-ablated.
 
     Args:
         runner: Model hook runner for forward passes.
@@ -133,11 +138,32 @@ def _ablation(runner, means, result, explained: list) -> list[dict]:
     """
     from openinterpretability.explain import logits_with, mean_ablation
 
-    before = torch.softmax(logits_with(runner, result.prompt, {}, result.position), -1)
-    after = before
-    if explained:
-        ablated = mean_ablation(explained, means, runner)
-        after = torch.softmax(logits_with(runner, result.prompt, ablated, result.position), -1)
+    before = logits_with(runner, result.prompt, {}, result.position)
+    if not explained:
+        return before, before
+    ablated = mean_ablation(explained, means, runner)
+    return before, logits_with(runner, result.prompt, ablated, result.position)
+
+
+def _logprob(logits: torch.Tensor, token_id: int) -> float:
+    """The log-probability of one token.
+
+    Args:
+        logits: The logits over the vocabulary.
+        token_id: The token's id.
+    """
+    return round(float(torch.log_softmax(logits, -1)[token_id]), 6)
+
+
+def _ablation(runner, before: torch.Tensor, after: torch.Tensor) -> list[dict]:
+    """The model's top tokens' probabilities, with the explained units, then mean-ablated.
+
+    Args:
+        runner: Model hook runner whose tokenizer names the tokens.
+        before: The model's logits at the answer's position.
+        after: The logits there with the explained units mean-ablated.
+    """
+    before, after = torch.softmax(before, -1), torch.softmax(after, -1)
     top = torch.topk(before, TOP_TOKENS).indices.tolist()
     return [{"token": runner.tokenizer.decode([i]), "before": round(float(before[i]), 4),
              "after": round(float(after[i]), 4)} for i in top]  # fmt: skip

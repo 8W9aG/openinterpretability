@@ -100,6 +100,8 @@ class ExplanationFigures(StrictModel):
     random_draws: list[float] = Field(default_factory=list)  # random units of the same count
     reading: dict[str, list[float]] = Field(default_factory=dict)  # label → strength per token
     ablation: list[dict[str, Any]] = Field(default_factory=list)  # {token, before, after}
+    answer_logprob: float | None = None  # the answer's; None in records before #15497
+    answer_logprob_ablated: float | None = None  # with the explained units mean-ablated
     groups: list[dict[str, Any]] = Field(default_factory=list)  # {name, kind, status, members}
 
 

@@ -17,6 +17,7 @@
 {% endcall %}
 {% include "_answer_token.html" %}
 {% include "_answer_verdict.html" %}
+{% include "_answer_steps.html" %}
 <p class="mt-2 text-xs text-slate-500">
   Written <time datetime="{{ r.written.isoformat() }}">{{ r.written.strftime("%Y-%m-%d %H:%M") }}</time> UTC with openinterpretability {{ r.package_version }}{% if r.narration %}, narrated by <span class="font-mono">{{ r.narration.narrator_model }}</span>{% endif %} ·
   <a class="underline" href="{{ repo_url }}/blob/main/{{ view.source }}">Source</a>
