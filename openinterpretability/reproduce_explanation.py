@@ -15,7 +15,7 @@ record pins, and makes no LLM calls:
 3. Prompt coverage: clean, ablated and kept, the raw value, the random baseline from its
    stored seed, the coverage by kind, and the minimal set.
 4. The figures' data: the tokens, the logit, the net attribution, the edges, the reading,
-   the ablation table and the random draws.
+   the ablation table, the answer's log-probabilities and the random draws.
 
 Numbers must agree within ``atol × scale + rtol × |recorded|``, as for experiments. The
 scale of an attribution is the largest top unit's |attribution|. The scale of a share or a
@@ -325,6 +325,11 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
         for side in ("before", "after"):
             report.number(f"{row['token']!r} {side} ablation", row[side], found.get(side),
                           SHARE_SCALE)  # fmt: skip
+    for name in ("answer_logprob", "answer_logprob_ablated"):
+        logprob = getattr(want, name)
+        if logprob is not None:  # None in records before #15497
+            report.number(name.replace("_", " "), logprob, getattr(got, name),
+                          max(1.0, abs(logprob)))  # fmt: skip
     report.same("random draws", len(want.random_draws), len(got.random_draws))
     draws = zip(want.random_draws, got.random_draws, strict=False)  # pragma: no mutate, equivalent
     for i, (a, b) in enumerate(draws):

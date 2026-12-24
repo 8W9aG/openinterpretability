@@ -1,0 +1,33 @@
+{# The steps of each multi-token answer that this page explains a step of (#15497). Each step links to its newest explanation, and the marks are words. #}
+{% from "_site_macros.html" import read_more %}
+{% for whole, current in step_answers %}
+<nav class="mt-6" aria-label="Steps of the answer {{ whole.answer | trim }}" data-pagefind-ignore>
+  <h2 class="mb-1 text-lg font-semibold">Step {{ current }} of {{ whole.steps | length }} of the answer <span class="font-mono">{{ whole.answer | replace(" ", "␣") }}</span></h2>
+  <p class="mb-2 text-sm text-slate-600 dark:text-slate-400">The model writes this answer one token at a time, and each token has its own explanation. Choose a step to read it.</p>
+  <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+        <tr><th class="px-3 py-2">Step</th><th class="px-3 py-2 text-right">Probability</th><th class="px-3 py-2 text-right">Share</th><th class="px-3 py-2 text-right">Coverage</th><th class="px-3 py-2 text-right">Ablation effect</th><th class="px-3 py-2">Notes</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+        {% for s in whole.steps %}
+        <tr class="align-top">
+          <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">{% if s.view %}<a class="text-brand-700 underline underline-offset-2 dark:text-brand-400{{ ' font-bold' if s.step == current }}" href="{{ root }}{{ s.view.href }}"{% if s.step == current %} aria-current="step"{% endif %}>{{ s.step }}. {{ s.view.record.answer | replace(" ", "␣") }}</a>{% else %}{{ s.step }}. —{% endif %}</td>
+          <td class="px-3 py-2 text-right font-mono tabular-nums">{{ s.probability | pct_fine }}</td>
+          <td class="px-3 py-2 text-right font-mono tabular-nums">{{ whole.share(s) | pct_fine }}</td>
+          <td class="px-3 py-2 text-right font-mono tabular-nums">{{ s.view.record.prompt_coverage | pct_fine if s.view else "—" }}</td>
+          <td class="px-3 py-2 text-right font-mono tabular-nums">{{ '%+.3f' % s.effect if s.effect is not none else "—" }}</td>
+          <td class="px-3 py-2 text-xs">{% if s.step == current %}<div>This step</div>{% endif %}{% if s is sameas whole.largest %}<div><strong>Largest share</strong></div>{% endif %}{% if s.trivial %}<div>Trivial: probability over {{ '%.2f' % s.trivial_over }}</div>{% endif %}{% if not s.view %}<div>No explanation on the site yet</div>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if whole.logprob is not none %}
+      <tfoot class="border-t border-slate-200 text-xs dark:border-slate-800">
+        <tr><th scope="row" class="px-3 py-2">Whole answer</th><td class="px-3 py-2 text-right font-mono tabular-nums">{{ whole.probability | pct_fine }}</td><td class="px-3 py-2" colspan="4">Total log-probability <span class="font-mono">{{ '%.3f' % whole.logprob }}</span></td></tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% call read_more("What the columns mean") %}<p>Each step's probability is read with the prompt and the earlier answer tokens in place. The share is the step's part of the whole answer's log-probability, so the largest share is where the model is least sure. The ablation effect is the change in the whole answer's log-probability when the step's explained units are mean-ablated while the model predicts that token.</p>{% endcall %}
+</nav>
+{% endfor %}

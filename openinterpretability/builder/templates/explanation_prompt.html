@@ -15,6 +15,7 @@
 <p class="mt-2 font-mono text-sm text-slate-700 dark:text-slate-300">{{ r.prompt }}</p>
 {% endcall %}
 {% include "_answer_verdict.html" %}
+{% include "_answer_steps.html" %}
 <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">This prompt is a sub-unit of <a class="underline" href="{{ root }}{{ prompt.model_href }}">{{ r.model_name }}</a>. Each explanation of it is an experiment, with its own page. A later one builds on an earlier one. An explanation that reaches the coverage asked for is reused, not run again.</p>
 
 {% if r.narration %}
