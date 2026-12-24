@@ -106,6 +106,13 @@ def pre_mlp_norm_paths(block: nn.Module) -> tuple[str, ...]:
 
     Args:
         block: Decoder layer whose MLP reads the residual stream.
+
+    Returns:
+        Paths in lookup order, or an empty tuple for a direct residual input.
+
+    Examples:
+        >>> pre_mlp_norm_paths(nn.Module()) == PRE_MLP_NORM_PATHS
+        True
     """
     if _try_path(block, "self_attn.config.model_type") == "olmo2":
         return ()

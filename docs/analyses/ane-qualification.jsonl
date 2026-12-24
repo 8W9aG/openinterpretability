@@ -25,3 +25,4 @@
 {"model": "Qwen/Qwen2.5-3B", "layer": 35, "passed": false, "reason": "its conversion failed (ConversionRejected: relative error inf is more than 0.03)"}
 {"model": "EleutherAI/pythia-160m", "passed": false, "reason": "its architecture, gpt_neox, is not in ARCHITECTURES (harness/ane/forward.py)"}
 {"model": "EleutherAI/pythia-410m", "passed": false, "reason": "its architecture, gpt_neox, is not in ARCHITECTURES (harness/ane/forward.py)"}
+{"model": "allenai/OLMo-2-0425-1B", "passed": false, "reason": "olmo2 is absent from ARCHITECTURES. ToLayer requires input_layernorm for the Qwen2 pass. Conversion failed at layers 8 and 15."}
