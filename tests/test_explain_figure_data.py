@@ -31,6 +31,31 @@ def test_a_heads_reading_is_its_outputs_distance_from_its_mean(gpt2, gpt2_means)
     assert data.coverage is None and data.random_draws == []
 
 
+def test_the_answers_log_probability_with_and_without_the_explained_units(
+    gpt2,  # noqa: F811
+    gpt2_means,  # noqa: F811
+):
+    """The answer can be outside the table's top tokens, so it has its own numbers (#15497)."""
+    token, planned = 3, SimpleNamespace(blocked_units=[])
+    result = ex.explain(gpt2, "tiny", PROMPT, gpt2_means, {}, token=token, top=5, edges=0)
+
+    def logprob(hooks):
+        logits = ex.logits_with(gpt2, PROMPT, hooks, result.position)
+        return float(torch.log_softmax(logits, -1)[token])
+
+    data = figure_data(gpt2, gpt2_means, result, {}, planned)
+    assert data.answer_logprob == pytest.approx(logprob({}), abs=1e-5)
+    assert data.answer_logprob_ablated == data.answer_logprob  # nothing is explained yet
+
+    result.order = [(u, a, s, i < 20) for i, (u, a, s, _) in enumerate(result.order)]
+    units = sorted(u for u, _, _, done in result.order if done)
+    data = figure_data(gpt2, gpt2_means, result, {}, planned)
+    ablated = logprob(ex.mean_ablation(units, gpt2_means, gpt2))
+    assert data.answer_logprob_ablated == pytest.approx(ablated, abs=1e-5)
+    assert data.answer_logprob_ablated != data.answer_logprob
+    assert data.answer_logprob == round(data.answer_logprob, 6)
+
+
 def _pole(layer, neuron, hub=None):
     return ex.PoleAttribution(layer, neuron, "positive", 1.0, 1.0, status="VERIFIED", hub=hub)
 
