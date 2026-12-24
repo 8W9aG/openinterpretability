@@ -34,6 +34,7 @@ MARKDOWN_PATTERNS = ("*.md",)
 
 EXEMPT = (
     "wiki/*",  # generated records and pages, validated by `open-interpretability check`
+    "tests/fixtures/evidence/*",  # blobs named by their hash: any change to the bytes renames them
     ".claude/skills/asd-ste100/*",  # vendored as is from danyuchn/asd-ste100-skill
 )
 
