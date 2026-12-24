@@ -260,6 +260,8 @@ The warmup removes about 10% of the final checkpoint's rise in loss at $10^{-5}$
 
 ## A second training run
 
+### Seed 1 pilot
+
 All the results above come from one training run. PolyPythias trained the same model nine more times, with other seeds (van der Wal et al., 2025). Seed 1 is the first of these. Its neurons are not the units of the original run, so we audited its own poles. We drew 18 positive poles at random, three in each layer, and gave each the same adversarial review as our set of tested explanations. 11 passed (Table 8). The other 7 need revision. The seed's records are in `seed1/`, apart from our set of tested explanations. Then we measured the 11 poles at the same 20 checkpoints, on the same 300 windows, with the same script.
 
 The poles take shape on about the original schedule (Figure 7, left, and Table 7). At step 16,000, the median correlation of seed 1's poles with their final form is 0.55, against 0.62 for the original run. At step 64,000 it is 0.78, against 0.80. The correlations between adjacent checkpoints are also close. From step 16,000 to step 128,000 their medians are 0.75 to 0.81 in seed 1, and 0.78 to 0.82 in the original run.
@@ -272,7 +274,7 @@ With 11 poles, the median first step with $r \geq 0.8$ is coarse. Seed 1's media
 
 ![In a second run of Pythia-70m, poles take shape on time but explanations hold later](media/seeds.svg)
 
-**Figure 7.** In a second run of Pythia-70m, poles take shape on time but explanations hold later. Left: the median correlation of each run's positive poles with their final form, by training step on a log scale. The solid line and its band (the middle half of the poles) are the original run's 85 positive poles. The dashed line with a ring at each checkpoint is the 11 poles of PolyPythias seed 1. Right: the share of each run's explanations that hold without a break from each step on. The vertical line marks step 16,000.
+**Figure 7.** In the pilot for a second run of Pythia-70m, poles take shape on time but explanations hold later. Left: the median correlation of each run's positive poles with their final form, by training step on a log scale. The solid line and its band (the middle half of the poles) are the original run's 85 positive poles. The dashed line with a ring at each checkpoint is the 11 poles of PolyPythias seed 1. Right: the share of each run's explanations that hold without a break from each step on. The vertical line marks step 16,000.
 
 | | Original run | Seed 1 |
 | --- | ---: | ---: |
@@ -300,7 +302,24 @@ With 11 poles, the median first step with $r \geq 0.8$ is coarse. Seed 1's media
 | L4/N364+ | Split pieces of names, in formal or advisory writing | 0.68 | 64,000 | 64,000 |
 | L5/N952+ | Two or more parties that act as a set | 0.51 | 128,000 | 128,000 |
 
-**Table 8.** The 11 poles of seed 1 that passed review. The 7 that need revision are L1/N1169+, L2/N1651+, L3/N632+, L3/N1481+, L4/N1869+, L5/N681+ and L5/N762+.
+**Table 8.** The 11 poles of seed 1 that passed the pilot review. The 7 that need revision are L1/N1169+, L2/N1651+, L3/N632+, L3/N1481+, L4/N1869+, L5/N681+ and L5/N762+.
+
+### Does the pilot result repeat?
+
+We drew another 72 positive poles of seed 1, 12 per layer. We planned 48 draws. After 20 of the first 43 reviews passed, we added a block of 24 draws to reach about 30 passes. We made this choice before we measured the new poles at earlier checkpoints. In all, 33 passed. We measured them with the 11 pilot poles. All 220 rows for the pilot poles agree exactly with the first measurement.
+
+| Sample | Reviewed | Passed | Hold from step 16,000 | Hold from step 32,000 | Hold from step 64,000 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Seed 1 pilot | 18 | 11 | 1 | 2 | 6 |
+| Seed 1 new draws | 72 | 33 | 11 | 17 | 22 |
+| Seed 1 combined | 90 | 44 | 12 | 19 | 28 |
+| Original run | — | 86 | 38 | 48 | 61 |
+
+**Table 9.** Each step counts explanations that hold at that checkpoint and every later one. The combined row includes the pilot once. The original run includes targeted draws.
+
+At step 16,000 the gap is smaller in the new sample than in the pilot. 11 of 33 explanations hold from that step, against 38 of 86 in the original run (two-sided Fisher's exact test, $p = 0.306$). The combined count is 12 of 44 ($p = 0.086$). The new sample gives little evidence for the large gap in the pilot.
+
+When we compare each run at the step where its loss settles, the difference changes direction. In seed 1, 22 of the 33 new explanations hold from step 64,000. In the original run, 38 of 86 hold from step 16,000 ($p = 0.040$). The combined count for seed 1 is 28 of 44 ($p = 0.042$). These tests share the original sample. We give the unadjusted values to describe the comparisons. Poles from one model share a training history, and a later checkpoint gives an explanation fewer chances to fail.
 
 ## Discussion
 
@@ -382,13 +401,17 @@ uv run python scripts/neuron_development.py --device cuda \
 
 Each second set came from `open-interpretability review --audit-file <record> --emit-prompt`, answered by `open-interpretability ask --provider muse --agent neuron-reviewer`, then one round of `review --check-probes`.
 
-The second training run reads PolyPythias seed 1's records from `seed1/`, apart from our set of tested explanations. Each of its 18 poles was drawn with `open-interpretability audit --model EleutherAI/pythia-70m-seed1 --layer <layer> --random --seed <seed> --pole positive`, with the seeds 5713001 to 5713018. Then it went through `review` with `--wiki-dir ''` and `--out` under `seed1/`. The measurement took about 40 minutes on the M1 Max's GPU:
+For the seed 1 pilot, use only the original 18 records in `seed1/`. The records are separate from our set of tested explanations. Each of its 18 poles was drawn with `open-interpretability audit --model EleutherAI/pythia-70m-seed1 --layer <layer> --random --seed <seed> --pole positive`, with the seeds 5713001 to 5713018. Then it went through `review` with `--wiki-dir ''` and `--out` under `seed1/`. The pilot measurement took about 40 minutes on the M1 Max's GPU:
 
 ```bash
 uv run python scripts/neuron_development.py --device mps --model EleutherAI/pythia-70m-seed1 \
   --wiki-dir papers/neuron-development/seed1 --out papers/neuron-development/results.seed1.jsonl
 uv run python scripts/figures_development_seeds.py
 ```
+
+For the full seed 1 sample, use all 90 records and change the output name to `results.seed1.expanded.jsonl`. To repeat only the pilot, select the 11 poles of Table 8 with one `--pole L<layer>/N<index>-positive` option per pole. The figure script reads the pilot file.
+
+For the new draws, use audit seeds 14878001 to 14878072 for seed 1. For each training seed $s$ from 2 to 9, start at $14878001 + 100(s - 1)$ and take 24 consecutive audit seeds. Cycle through layers 0 to 5 in order for each run. Replace `seed1` in the model, input directory and output file with the run's seed. Claude Opus 5.5 proposed explanations, Claude Sonnet 5.5 wrote the probes and separate Claude Haiku 5.5 sessions scored detection and fuzzing. We used no mock review. Codex ran the study and wrote the update.
 
 `dormant_rank.py` reads every neuron of each layer, so it needs no registry. It took 15 minutes on the M1 Max's CPU, with the checkpoints already downloaded. The token sample for the effective rank uses seed 0.
 
