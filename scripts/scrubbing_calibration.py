@@ -322,6 +322,7 @@ def summary(rows: Iterable[dict], draws: int = BOOTSTRAP_DRAWS) -> list[dict]:
         by_model[r["model"]].append(r)
     out = []
     for model, group in [*sorted(by_model.items()), ("all", rows)]:
+        # A row with no target has no KL, so it is counted but not measured.
         scrubbed = [r for r in group if r["targets"]]
         entry: dict = {"model": model, "records": len(group), "scrubbed": len(scrubbed)}
         for status in GROUPS:
@@ -329,6 +330,7 @@ def summary(rows: Iterable[dict], draws: int = BOOTSTRAP_DRAWS) -> list[dict]:
             key = status.lower()
             entry[f"{key}_n"] = len(mine)
             entry[f"{key}_poles"] = len({r["pole"] for r in mine})
+            # Rounding makes ties among tiny KLs, so the share is also given without them.
             untied = [r for r in mine if r["same_kl"] != r["different_kl"]]
             measurable = [r for r in mine if r["different_kl"] >= MEASURABLE]
             entry[f"{key}_ties"] = len(mine) - len(untied)
