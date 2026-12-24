@@ -10,7 +10,8 @@ criterion for a prompt pair in lecture 9 of CS 221M
 :func:`check` finds a badly formed entry before any measure. :func:`read` patches the route
 from each marked prompt, and records how far both predicted answers move. The reviewer can't
 run the model, so :func:`read` also records if the model gives the claim's answer on the
-prompt itself. These numbers are reported, never gated.
+prompt itself. Answer rule 1.3 gates these numbers
+(:func:`~openinterpretability.core.answer_rules.separation`, #15476).
 """
 
 from __future__ import annotations

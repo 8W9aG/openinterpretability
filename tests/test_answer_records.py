@@ -21,9 +21,20 @@ def _claim(**kw) -> ar.AnswerClaim:
     return ar.AnswerClaim(**(base | kw))
 
 
+def _reading(ours=3.0, theirs=-0.5, given=True) -> ar.SeparatingReading:
+    """A separating prompt's reading: how far the patch moves each predicted answer."""
+    return ar.SeparatingReading(
+        top="f" if given else "g", given=given, patched_top="f",
+        claim_answer={"clean": -5.0, "patched": -5.0 + ours, "corrupted": -1.0},
+        rival_answer={"clean": -4.0, "patched": -4.0 + theirs, "corrupted": -6.0},
+    )  # fmt: skip
+
+
 def _probes() -> ar.AnswerProbes:
+    rival = ar.SeparatingPrompt(prompt="aycd", rival="copies a", claim_answer="f",
+                                rival_answer="g")  # fmt: skip
     prompts = [ar.Counterfactual(prompt=f"q{i}", expect="changed") for i in range(10)]
-    return ar.AnswerProbes(prompts=prompts, corrupted=["aycd", "azcd"],
+    return ar.AnswerProbes(prompts=prompts, corrupted=["aycd", "azcd"], separating=[rival],
                            reviewer_agent_model="claude-sonnet-5-5")  # fmt: skip
 
 
@@ -34,6 +45,7 @@ def _measures(**kw) -> ar.AnswerMeasures:
         "controls": {"w": True, "x": True}, "probes": {f"q{i}": i < 9 for i in range(10)},
         "reviewer_patching": {"aycd": 0.7, "azcd": 0.6},
         "reviewer_null_patching": {"aycd": [0.0, 0.02], "azcd": [0.01, 0.0]}, "null_seed": 7,
+        "separating": {"aycd": _reading()},
     }  # fmt: skip
     return ar.AnswerMeasures(**(base | kw))
 

@@ -1,9 +1,10 @@
-"""The parts of an answer record that are reported, never gated (#4917, #4934, #15122).
+"""The readings in an answer record (#4917, #4934, #15122).
 
 :class:`RouteReading`, :class:`LayerView` and :class:`RouteSpace` hold the route on each
-prompt, for the page's figures. :class:`SeparatingPrompt` is the reviewer's corrupted prompt
-that tells the claim from a rival route, and :class:`SeparatingReading` is what the patch did
-there. :mod:`openinterpretability.core.answer_records` exports every name here.
+prompt, for the page's figures. They are reported, never gated. :class:`SeparatingPrompt` is
+the reviewer's corrupted prompt that tells the claim from a rival route.
+:class:`SeparatingReading` is what the patch did there. Answer rule 1.3 gates it (#15476).
+:mod:`openinterpretability.core.answer_records` exports every name here.
 """
 
 from __future__ import annotations
@@ -28,9 +29,9 @@ class SeparatingPrompt(StrictModel):
 class SeparatingReading(StrictModel):
     """The route patched from one separating prompt: where both predicted answers go (#15122).
 
-    Reported, never gated. Each answer's log-probability is keyed by run. ``clean`` is the
-    claim's prompt. ``patched`` is the same prompt with the route's values from the separating
-    prompt. ``corrupted`` is the separating prompt itself.
+    Gated from answer rule 1.3 (#15476). Each answer's log-probability is keyed by run.
+    ``clean`` is the claim's prompt. ``patched`` is the same prompt with the route's values
+    from the separating prompt. ``corrupted`` is the separating prompt itself.
     """
 
     top: str  # the model's top token on the separating prompt
@@ -49,6 +50,32 @@ class SeparatingReading(StrictModel):
             3.0
         """
         return self.claim_answer["patched"] - self.claim_answer["clean"]
+
+    @property
+    def rival_moved(self) -> float:
+        """How far the patch raises the rival's predicted answer, in nats.
+
+        Examples:
+            >>> runs = {"clean": -1.0, "patched": -3.0}
+            >>> SeparatingReading.model_construct(rival_answer=runs).rival_moved
+            -2.0
+        """
+        return self.rival_answer["patched"] - self.rival_answer["clean"]
+
+    @property
+    def lead(self) -> float:
+        """How clearly the patch favours the claim's answer over the rival's, in nats (#15476).
+
+        It is the smaller of two numbers: the rise of the claim's answer, and that rise
+        minus the rival's. So it is above 0 only when the claim's answer rises, and rises
+        more than the rival's.
+
+        Examples:
+            >>> ours, theirs = {"clean": -5.0, "patched": -2.0}, {"clean": -3.0, "patched": -1.0}
+            >>> SeparatingReading.model_construct(claim_answer=ours, rival_answer=theirs).lead
+            1.0
+        """
+        return min(self.moved, self.moved - self.rival_moved)
 
 
 class LayerView(StrictModel):
