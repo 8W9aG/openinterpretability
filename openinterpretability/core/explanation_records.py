@@ -21,9 +21,8 @@ from typing import Any
 
 from pydantic import Field
 
-from openinterpretability.core.corpora import CorpusSource
+from openinterpretability.core.explanation_inputs import ExplanationInputs
 from openinterpretability.core.identifiers import model_slug
-from openinterpretability.core.run_environment import RunEnvironment
 from openinterpretability.core.strict import StrictModel
 
 EXPLANATIONS_WIKI = "explanations"  # records live in wiki/explanations/
@@ -181,32 +180,6 @@ class ExplainRun(StrictModel):
     shares: list[float] = Field(default_factory=list)  # the share before each draw (#4479)
 
 
-class ExplanationInputs(StrictModel):
-    """What ``reproduce`` needs to measure the explanation again, with no registry (#4793).
-
-    The registry changes after a record is written. So the record keeps the unit sets as
-    they stood, and the means' corpus and budget, which the attribution is measured against.
-    """
-
-    environment: RunEnvironment  # the device, dtype and model revision it was measured with
-    token_id: int  # the answer's token id
-    means_corpus_sha256: str  # the corpus of the means (explain.unit_means)
-    means_corpus_source: CorpusSource | None = None  # how to build that corpus again
-    means_tokens: int  # the corpus tokens that the means read
-    means_window: int  # explain.WINDOW when it was written
-    means_version: int  # explain.MEANS_VERSION when it was written
-    top: int  # the top units listed (explain --top)
-    edges: int  # the top units whose incoming paths are traced (explain --edges)
-    explained: list[str]  # every explained unit's label, in attribution order
-    blocked: list[str] = Field(default_factory=list)  # every blocked unit's label
-    random_seed: int = 0  # the random baseline's seed (explain_coverage.prompt_coverage)
-    random_draws: int = 4  # and its number of draws
-    # Dtype of the attribution graph (explain.Graph). None in records before #9162, which ran
-    # in the runner's dtype.
-    attribution_dtype: str | None = None
-    registry_commit: str | None = None  # the commit checked out at writing (#13678), or None
-
-
 def prompt_id(model: str, position: int, prompt: str) -> str:
     """A prompt's id: the start of the SHA-256 of the model, position and prompt.
 
@@ -223,6 +196,20 @@ def prompt_id(model: str, position: int, prompt: str) -> str:
         '27299586e661'
     """
     return hashlib.sha256(f"{model}\n{position}\n{prompt}".encode()).hexdigest()[:12]
+
+
+class AnswerGroup(StrictModel):
+    """One step of a multi-token answer: the records of one answer share this (#4597).
+
+    Step ``step`` of ``steps`` explains the answer's token ``step`` at its own position, with
+    the earlier answer tokens in the prompt (teacher forcing). ``prompt`` is the shared
+    prompt, without any answer token.
+    """
+
+    prompt: str
+    answer: str = Field(description="The full answer, as typed.")
+    step: int = Field(ge=1, description="This record's token, counted from 1.")
+    steps: int = Field(ge=1, description="The answer's token count.")
 
 
 class ExplanationRecord(StrictModel):
@@ -248,6 +235,7 @@ class ExplanationRecord(StrictModel):
     previous: str | None = Field(  # the explanation of this prompt it builds on (#4503)
         default=None, pattern=STAMP, description="That record's id, its UTC stamp."
     )
+    answer_group: AnswerGroup | None = None  # set when it is one step of a multi-token answer
     reused: bool = False  # no experiments ran: ``previous`` reached the target (#4503)
     # None in records before #4793, which can't be reproduced.
     inputs: ExplanationInputs | None = None

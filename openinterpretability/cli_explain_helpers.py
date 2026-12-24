@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 import click
@@ -76,15 +77,50 @@ def _ask_to_spend(
     confirm(warning(experiments, attempts, narrate, estimate(wiki_dir, model)), yes)
 
 
-def _answer(runner, token: str | None) -> int | None:
+# The step of a multi-token answer that ``explain --answer`` is explaining, for its record.
+answer_group: ContextVar = ContextVar("answer_group", default=None)
+
+
+def answer_steps(tokenizer, prompt: str, answer: str) -> list[tuple[str, int]]:
+    """One step per answer token: the prompt with the earlier answer tokens, and its token id.
+
+    The model predicts answer token ``k`` at the last position of the prompt plus the first
+    ``k - 1`` answer tokens (teacher forcing). So each step is one ordinary explanation at
+    position -1 (#4597).
+
+    Args:
+        tokenizer: Tokenizer with ``encode`` and ``decode``.
+        prompt: The prompt, before any answer token.
+        answer: The answer text. A leading space is kept, as the model reads it.
+
+    Returns:
+        ``(prompt of the step, token id)`` for each answer token, in order.
+
+    Raises:
+        click.BadParameter: The answer has no token.
+
+    Examples:
+        >>> class Chars:  # one token per character
+        ...     encode = lambda self, text, add_special_tokens=False: [ord(c) for c in text]
+        ...     decode = lambda self, ids: "".join(map(chr, ids))
+        >>> answer_steps(Chars(), "Go", " ab")
+        [('Go', 32), ('Go ', 97), ('Go a', 98)]
+    """
+    ids = tokenizer.encode(answer, add_special_tokens=False)  # apart from the prompt's tokens
+    if not ids:
+        raise click.BadParameter(f"{answer!r} has no token", param_hint="--answer")
+    return [(prompt + tokenizer.decode(ids[:k]), ids[k]) for k in range(len(ids))]
+
+
+def _answer(runner, token: str | int | None) -> int | None:
     """The answer token's id, or None for the model's top token.
 
     Args:
         runner: Loaded model runner providing the tokenizer.
         token: Single-token answer string, or ``None`` for the model's top token.
     """
-    if token is None:
-        return None
+    if token is None or isinstance(token, int):
+        return token
     ids = runner.tokenizer.encode(token, add_special_tokens=False)
     if len(ids) != 1:
         raise click.BadParameter(f"{token!r} is {len(ids)} tokens, not one", param_hint="--token")
@@ -250,4 +286,5 @@ def _record(
         figures=figures,
         target=target,
         coverage_detail=ExplanationRecord.detail(coverage),
+        answer_group=answer_group.get(),
     )
