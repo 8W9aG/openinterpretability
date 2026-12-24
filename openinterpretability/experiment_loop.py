@@ -56,7 +56,7 @@ from openinterpretability.until_verified import decide, keep_going, next_turn
 OPENINTERPRETABILITY = ("uv", "run", "open-interpretability")
 
 
-AGENT_ONLY_KINDS = ("circuit",)  # draws whose steps need an agent to write a file
+AGENT_ONLY_KINDS = ("circuit",)  # draws that need an agent to write a file, without a prompt
 NO_PRIORITY = "no priority unit was free for an hour; the list may be done (#10581)"
 AGENT_ONLY_REDRAWS = 5  # draws before the loop gives up on finding one it can run
 NO_PR = "no pull requests found"  # gh's error when GitHub shows no PR for the branch
@@ -125,8 +125,9 @@ def draw(options: Options, plan_next, claims, lock=None):
     for _ in range(AGENT_ONLY_REDRAWS):
         plan = plan_next(DEFAULT_WIKI_DIR, epsilon=options.epsilon, claims=claims(), lock=lock)
         c = plan.choice
-        if c.kind in skipped_kinds(options, AGENT_ONLY_KINDS):  # --ask skips more (#9215)
-            continue  # its task is written by an agent, which this loop doesn't have (#4286)
+        # A circuit draw with a prompt has a task writer. One without has none (#4286, #4488).
+        if c.kind in skipped_kinds(options, AGENT_ONLY_KINDS) and c.prompt is None:
+            continue  # --ask skips more kinds (#9215)
         if c.kind not in REVIEW_KINDS or proposer_of(c.record) != options.reviewer:
             return plan
     raise LoopError(f"no draw that {options.reviewer} can run, in {AGENT_ONLY_REDRAWS} tries")

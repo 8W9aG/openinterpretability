@@ -87,3 +87,22 @@ def test_check_task_names_a_pair_of_unequal_length_and_goes_on():
         "pair 1: the prompts have 3 and 2 tokens, and must have the same count",
         "pair 2: the model predicts 'g' after the clean prompt, not 'e'",
     ]
+
+
+def test_check_task_names_a_pair_whose_length_differs_from_the_first():
+    first = cr.PromptPair(clean="abc", corrupted="abd", good="e", bad="f")
+    longer = cr.PromptPair(clean="abcd", corrupted="abce", good="e", bad="f")
+    assert circuit_review.check_task(_Stub("ef"), _task(first, longer)) == [
+        "pair 2: the prompts have 4 tokens, and every pair must have 3"
+    ]
+
+
+def test_check_task_names_a_pair_whose_targets_start_with_one_token():
+    pair = cr.PromptPair(clean="abc", corrupted="abd", good="ex", bad="ey")
+    assert circuit_review.check_task(_Stub(""), _task(pair)) == [
+        "pair 1: 'ex' and 'ey' start with the same token"
+    ]
+
+
+def test_the_top_token_is_the_models_answer_as_text():
+    assert circuit_review.top_token(_Stub("g"), "abc") == "g"

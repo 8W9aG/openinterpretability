@@ -86,9 +86,9 @@ from openinterpretability.patches.session import patched
 @click.option("--narrator-model", default=None, help="The narrator's model (agents' default).")
 @click.option(
     "--run", "run", default=None, type=click.IntRange(0), is_flag=False, flag_value=0,
-    help="Run the planned unit and superposition experiments through the experiment loop, by "
-    "coverage gain, until the explained share reaches --target or no work is left (#4473). "
-    "--run N stops after N experiments too. Without it, only list them.",
+    help="Run the planned unit, superposition and circuit experiments through the experiment "
+    "loop, by coverage gain, until the explained share reaches --target or no work is left "
+    "(#4473). --run N stops after N experiments too. Without it, only list them.",
 )  # fmt: skip
 @click.option("--proposer", default="", help="--run: the LiteLLM proposer model.")
 @click.option("--reviewer", default="", help="--run: the LiteLLM reviewer model.")

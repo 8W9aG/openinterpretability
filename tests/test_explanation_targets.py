@@ -165,10 +165,10 @@ def test_an_unstudied_superposition_gets_its_draw(registry, tmp_path, monkeypatc
     assert seen == {"definition": {"members": []}, "window": 64}
 
 
-def test_targets_order_and_circuit_notes():
+def test_targets_order_with_and_without_a_circuits_prompt():
     from openinterpretability.explain_groups import GroupDef
     from openinterpretability.explain_plan import PlannedExperiment
-    from openinterpretability.explanation_targets import by_gain, circuit_notes, targets
+    from openinterpretability.explanation_targets import by_gain, targets
 
     def planned(target, entity, gain, units=()):
         commands = ["open-interpretability audit x"]
@@ -183,10 +183,10 @@ def test_targets_order_and_circuit_notes():
     group = GroupDef("superposition", "L2/S0123456789ab", "m--x/L2/S0123456789ab", ((2, 1, 1.0),),
                      definition={"members": []})  # fmt: skip
     found = targets(ordered, "m/x", [group])
-    assert [t.label for t in found] == ["L2/S0123456789ab", "L1/N2+"]  # the circuit is not run
+    assert [t.label for t in found] == ["L2/S0123456789ab", "L1/N2+"]  # no prompt: left out
     assert found[0].definition == {"members": []} and found[0].layer == 2
-    (note,) = circuit_notes(ordered)
-    assert note.startswith("C4 (10.0%): its task needs a corrupted twin of this prompt")
+    circuit = targets(ordered, "m/x", [group], {"C4": "a b"})[0]
+    assert circuit == Target("m--x/circuits/C4", "m/x", -1, "", "C4", gain=0.2, prompt="a b")
 
 
 def test_the_meter_counts_verified_units_and_units_in_verified_groups(tmp_path, monkeypatch):
