@@ -20,6 +20,11 @@
   text: >-
     The first-order fits explain at most about half of the held-out variance. Pair terms
     among the 200 most correlated units explain no more of it.
+- section: Does a sparse Fourier fit find the interactions?
+  text: >-
+    With 16,128 masks, the number that SPEX needs for one explanation, a degree-1 fit explains
+    0.51 and 0.60 of the held-out variance on pythia-70m. Degree-2 terms among the 200 strongest
+    units add at most 0.015.
 - section: Does the keep probability matter?
   text: >-
     Masks that keep 80% or more of the units gave the worst sets on all three prompts. On
