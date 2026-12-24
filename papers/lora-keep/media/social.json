@@ -1,0 +1,22 @@
+{
+ "source": "media/keep.svg",
+ "sha256": "1afd0f0114f7465ae77146930929640e764d90f6a0878757154b7e54be694491",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "flips": {
+   "sha256": "38a3418e48dcafd7f7eac1d58da55c06f74ccedd750246e202c09983c60e3c88",
+   "files": [
+    "social-flips.mp4",
+    "social-flips.png"
+   ]
+  },
+  "keep": {
+   "sha256": "1afd0f0114f7465ae77146930929640e764d90f6a0878757154b7e54be694491",
+   "files": [
+    "social-keep.png"
+   ]
+  }
+ }
+}
