@@ -43,4 +43,11 @@ def test_report_puts_the_trained_arm_before_each_random_seed(tmp_path):
 
 def test_a_row_from_before_the_random_arm_sorts_as_trained():
     old = {"slug": "m/L1/N2-positive", "split": "source"}
-    assert pc.row_order(old) == ("m/L1/N2-positive", "source", False, 0)
+    assert pc.row_order(old) == ("m/L1/N2-positive", "source", False, 0, False)
+
+
+def test_the_kept_embedding_arm_sorts_after_its_seeds_fresh_arm():
+    base = {"slug": "m/L1/N2-positive", "split": "source", "random_init_seed": 0}
+    kept = {**base, "random_init_keep_embedding": True}
+    later = {**base, "random_init_seed": 1}
+    assert sorted([later, kept, base], key=pc.row_order) == [base, kept, later]

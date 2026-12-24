@@ -293,6 +293,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
         "test_source": "train.jsonl",
         "window_tokens": 32,
         "random_init_seed": None,
+        "random_init_keep_embedding": False,
         "slug": "m/L0/N1+",
         "extra": 1,
     }

@@ -216,15 +216,15 @@ def test_random_init_probes_a_fresh_copy_on_the_same_tokens(setup, monkeypatch):
     assert plain.exit_code == 0 and "random init" not in plain.output
     asked = []
 
-    def fresh(model_name, tokenizer, seed, device, revision):
-        asked.append((model_name, seed, device, revision))
+    def fresh(model_name, tokenizer, seed, device, revision, embedding_from=None):
+        asked.append((model_name, seed, device, revision, embedding_from))
         torch.manual_seed(seed + 100)
         return NeuronHookRunner(ToyModel().eval(), tokenizer)
 
     monkeypatch.setattr("openinterpretability.harness.random_init.random_init_runner", fresh)
     result = _run(record, train, fresh_out, "--random-init", "7")
     assert result.exit_code == 0, result.output
-    assert asked == [("toy", 7, torch.device("cpu"), "rev9")]
+    assert asked == [("toy", 7, torch.device("cpu"), "rev9", None)]
     assert " (random init 7): neuron BA" in result.output
     trained = ProbeComparison.model_validate_json(trained_out.read_text())
     report = ProbeComparison.model_validate_json(fresh_out.read_text())
@@ -234,3 +234,20 @@ def test_random_init_probes_a_fresh_copy_on_the_same_tokens(setup, monkeypatch):
         trained.test_positive,
     )
     assert report.neuron != trained.neuron
+    assert not report.random_init_keep_embedding
+
+    kept_out = tmp_path / "kept.json"
+    kept = _run(record, train, kept_out, "--random-init", "7", "--keep-embedding")
+    assert kept.exit_code == 0, kept.output
+    assert asked[-1][:4] == ("toy", 7, torch.device("cpu"), "rev9")
+    assert isinstance(asked[-1][4], ToyModel)  # the trained model gives the embedding
+    assert " (random init 7, trained embedding): neuron BA" in kept.output
+    report = ProbeComparison.model_validate_json(kept_out.read_text())
+    assert report.random_init_seed == 7 and report.random_init_keep_embedding
+
+
+def test_keep_embedding_needs_random_init(setup):
+    tmp_path, record, _ = setup
+    train = _labels(tmp_path / "train.jsonl")
+    result = _run(record, train, tmp_path / "r.json", "--keep-embedding")
+    assert result.exit_code == 2 and "--keep-embedding needs --random-init" in result.output

@@ -72,6 +72,12 @@ from openinterpretability.core.probing import (
     help="Probe a copy of the model with fresh weights from SEED (from_config), not the "
     "trained weights. Its scores are the floor that any rich feature map reaches (#3559).",
 )
+@click.option(
+    "--keep-embedding",
+    is_flag=True,
+    help="With --random-init: keep the trained embedding (token table, any learned "
+    "position table and the output head) and draw only the blocks fresh (#9025).",
+)
 @click.option("--out", required=True, type=click.Path(path_type=Path), help="Report JSON.")
 @with_model_options
 def probe_compare(
@@ -88,6 +94,7 @@ def probe_compare(
     intervene,
     n_random,
     random_init,
+    keep_embedding,
     out,
     device,
     dtype,
@@ -100,7 +107,8 @@ def probe_compare(
     Reported, not gated: it shows whether the concept lives in the neuron or is only
     partly carried by it. With --intervene, it also runs the manipulation and termination
     tests on the residual directions. With --random-init, every probe and the pole index
-    read a copy of the model with fresh weights, on the same tokens.
+    read a copy of the model with fresh weights, on the same tokens. With --keep-embedding
+    too, that copy keeps the trained embedding.
 
     \f
     Args:
@@ -117,6 +125,7 @@ def probe_compare(
         intervene: Run steering and projection interventions on residual directions.
         n_random: Number of random unit directions of each kind to test under ``--intervene``.
         random_init: Optional seed to probe a freshly initialized model copy.
+        keep_embedding: Keep the trained embedding in the fresh copy.
         out: Output path for the ``ProbeComparison`` JSON report.
         device: Device string for loading the model.
         dtype: Floating-point dtype name for loading the model.
@@ -132,7 +141,7 @@ def probe_compare(
     sub = AuditRecord.model_validate_json(record.read_text()).submission
     if sub.identifier.kind != "mlp_neuron_pole" or sub.max_activation is None:
         raise click.ClickException("probe-compare needs a neuron pole with a recorded scale.")
-    runner = _runner(sub, device, dtype, random_init)
+    runner = _runner(sub, device, dtype, random_init, keep_embedding)
     train_wins, test_wins = _split(runner, train_path, test_path, test_share, window_tokens, seed)
     try:
         scores = compare(
@@ -157,6 +166,7 @@ def probe_compare(
         test_source=(test_path or train_path).name,
         window_tokens=window_tokens,
         random_init_seed=random_init,
+        random_init_keep_embedding=keep_embedding,
         **scores,
     )
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -164,7 +174,7 @@ def probe_compare(
     _echo_summary(report, out)
 
 
-def _runner(sub, device: str, dtype: str, random_init: int | None):
+def _runner(sub, device: str, dtype: str, random_init: int | None, keep_embedding: bool):
     """The record's model at its revision, or a copy with fresh weights from ``random_init``.
 
     Args:
@@ -172,7 +182,13 @@ def _runner(sub, device: str, dtype: str, random_init: int | None):
         device: The device to load the model on.
         dtype: The dtype of the trained weights. Fresh weights are always float32.
         random_init: The seed of the fresh weights, or None for the trained weights.
+        keep_embedding: Keep the trained embedding in the fresh copy.
+
+    Raises:
+        click.UsageError: ``keep_embedding`` without ``random_init``.
     """
+    if keep_embedding and random_init is None:
+        raise click.UsageError("--keep-embedding needs --random-init.")
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.random_init import random_init_runner
 
@@ -181,7 +197,12 @@ def _runner(sub, device: str, dtype: str, random_init: int | None):
     if random_init is None:
         return runner
     return random_init_runner(
-        sub.identifier.model_name, runner.tokenizer, random_init, runner.device, revision
+        sub.identifier.model_name,
+        runner.tokenizer,
+        random_init,
+        runner.device,
+        revision,
+        embedding_from=runner.model if keep_embedding else None,
     )
 
 
@@ -213,7 +234,9 @@ def _echo_summary(report, out: Path) -> None:
     """
     n, dense = report.neuron, report.sites[0].logistic
     ci = n.balanced_accuracy_interval
-    arm = "" if report.random_init_seed is None else f" (random init {report.random_init_seed})"
+    arm = "" if report.random_init_seed is None else f" (random init {report.random_init_seed}"
+    if arm:
+        arm += ", trained embedding)" if report.random_init_keep_embedding else ")"
     click.echo(
         f"{report.slug}{arm}: neuron BA {n.balanced_accuracy:.3f} [{ci.low:.3f}, {ci.high:.3f}]"
         f" (line {n.balanced_accuracy_at_line:.3f}, rank {n.rank})"
