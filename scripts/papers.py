@@ -46,6 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the paper_* modules 
 
 import paper_captions  # noqa: E402
 import paper_closing  # noqa: E402
+import paper_defined_terms  # noqa: E402
 import paper_terms  # noqa: E402
 import paper_threads  # noqa: E402
 from labinacan.site.alphaxiv import ALPHAXIV, ALPHAXIV_URL, cited_alphaxiv  # noqa: E402
@@ -132,14 +133,16 @@ def problems(folder: Path, date: str) -> list[str]:
 def check(papers: Path = PAPERS) -> list[str]:
     """Every problem of every listed paper, each as ``<slug>: <problem>``.
 
-    The project's own terms in a preprint count too (``scripts/paper_terms.py``, #6851).
+    The project's own terms in a preprint count too (``scripts/paper_terms.py``, #6851). So
+    do the breaks of its defined-terms list (``scripts/paper_defined_terms.py``, #15506).
 
     Args:
         papers: Directory holding the papers and ``README.md``.
     """
     listed = entries(papers)
     out = [f"{slug}: {p}" for date, slug in listed for p in problems(papers / slug, date)]
-    return out + paper_terms.problems(papers, [slug for _, slug in listed])
+    slugs = [slug for _, slug in listed]
+    return out + paper_terms.problems(papers, slugs) + paper_defined_terms.problems(papers, slugs)
 
 
 def work_left(papers: Path = PAPERS) -> dict[str, tuple[int, ...]]:
