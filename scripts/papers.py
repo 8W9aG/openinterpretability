@@ -144,10 +144,10 @@ def check(papers: Path = PAPERS) -> list[str]:
 
 
 def number_findings(papers: Path = PAPERS) -> list[str]:
-    """The abstract numbers that a preprint's body never states, as ``<slug>: <finding>``.
+    """Abstract numbers missing from the body and keyed value conflicts (#15507, #15518).
 
-    This is a report, not a gate: a number that comes from ``results.jsonl`` may be right
-    although the body does not repeat it (#15507).
+    This is a report, not a gate: a number from ``results.jsonl`` or a shared table label
+    across two models may be right (#15507, #15518).
 
     Args:
         papers: Directory holding the papers and ``README.md``.
@@ -366,7 +366,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     check_cmd.add_argument("--online", action="store_true",
                            help="Ask GitHub, and fail if a line names a closed issue.")  # fmt: skip
-    sub.add_parser("numbers", help="Report the abstract numbers that a body never states.")
+    sub.add_parser("numbers", help="Report missing abstract numbers and keyed value conflicts.")
     one = sub.add_parser("new", help="Give a paper its preprint status and citation file.")
     one.add_argument("slug")
     one.add_argument("--work", required=True, help='The issues still open, e.g. "#12 (x)".')
@@ -391,7 +391,7 @@ def main() -> int:
     if args.command == "new":
         new(args.slug, args.work)
     elif args.command == "numbers":
-        print("\n".join(number_findings()) or "Every abstract number is in its body.")
+        print("\n".join(number_findings()) or "No number findings in preprints.")
     elif args.command == "publish":
         publish(args.slug)
     elif args.command == "submit":
