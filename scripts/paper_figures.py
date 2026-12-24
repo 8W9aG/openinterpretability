@@ -199,7 +199,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         ),
         "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
-        "nf4-keep": figures_nf4_keep.build(_rows("nf4-keep")),
+        "nf4-keep": figures_nf4_keep.build(
+            _rows("nf4-keep"), _rows("nf4-keep", "results-qlora.jsonl")
+        ),
         "patching-condition-null": figures_condition_null.build(_rows("patching-condition-null")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),
         "random-change-keep": figures_random_change_keep.build(
