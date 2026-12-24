@@ -20,7 +20,7 @@ lose their explanation under NF4 more often, with Fisher's exact test. It needs 
     uv run python scripts/nf4_keep_stats.py paired papers/nf4-keep/results.jsonl \\
         --instruct papers/random-change-keep/results.jsonl
     uv run python scripts/nf4_keep_stats.py qlora papers/nf4-keep/results.jsonl \\
-        papers/nf4-keep/qlora.jsonl
+        papers/nf4-keep/results-qlora.jsonl
     uv run --with scipy==1.16.3 python scripts/nf4_keep_stats.py normality \\
         papers/nf4-keep/results.jsonl --out normality.jsonl
 """
@@ -208,7 +208,7 @@ def qlora_rows(rows: list[dict], reference: str = "nf4@float32") -> list[dict]:
                 "mcnemar_p": round(mcnemar(len(a - b), len(b - a)), 4), "both": len(a & b),
                 "overlap_p": float(f"{overlap_p(len(a & b), len(reproduced), len(a), len(b)):.3g}")
                 if reproduced else None,
-                **{k: drifted.get(k) for k in ("probes", "under", "p99", "p999", "largest")},
+                **{k: drifted.get(k) for k in ("probes", "under", "q99", "q999", "largest")},
             })  # fmt: skip
     return out
 

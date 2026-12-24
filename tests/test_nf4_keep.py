@@ -290,7 +290,7 @@ def test_qlora_rows_compare_each_arm_with_nf4_in_float32_on_the_same_poles():
     # d does not reproduce, so it is out; a flips in both, c only under nf4_dq, b only nf4.
     assert (dq["reproduced"], dq["flips"], dq["keeps"]) == (3, 2, 1)
     assert (dq["only_arm"], dq["only_reference"], dq["both"]) == (1, 1, 1)
-    assert dq["probes"] == 3 and dq["largest"] == 0.02
+    assert dq["probes"] == 3 and dq["largest"] == dq["q99"] == 0.02
 
 
 def test_qlora_rows_skip_a_model_with_no_reference_arm():

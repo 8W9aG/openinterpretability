@@ -1,8 +1,8 @@
 # Do neuron explanations survive 4-bit NF4 rounding?
 
-QLoRA fine-tunes a language model on top of base weights stored in 4-bit NormalFloat (NF4), and it reports that this rounding costs little on benchmarks. Whether the rounding keeps what single neurons do is a separate question. We rounded every linear weight of Qwen2.5-0.5B and Qwen2.5-1.5B to NF4, with QLoRA's 16 values and a scale for each block of 64 weights. Then we re-tested each neuron explanation that had passed an adversarial review. On Qwen2.5-0.5B, 281 of 362 explanations keep (77.6%), and ten random changes with NF4's error norm in every matrix keep 277 to 299 (paired McNemar $p \geq 0.057$). On Qwen2.5-1.5B, 66 of 75 keep (88.0%), against 57 to 67 under the random changes, within their range. The median peak moves by 1.7% of the pole's scale on Qwen2.5-0.5B and 1.5% on Qwen2.5-1.5B. The 99% points are 33% and 21%, against 3.2% for bfloat16 in this repo's earlier test. The poles that NF4 flips are mostly those near one of the review's thresholds, and overlap with those that instruction tuning flips. Half or more of the poles have weights that fail QLoRA's normality test, but failing it does not reliably predict a lost explanation. NF4 is a change of about the size of instruction tuning, for explanations, and a QLoRA run starts from a model whose explanations have already moved.
+QLoRA fine-tunes a language model on top of base weights stored in 4-bit NormalFloat (NF4), and it reports that this rounding costs little on benchmarks. Whether the rounding keeps what single neurons do is a separate question. We rounded every linear weight of Qwen2.5-0.5B and Qwen2.5-1.5B to NF4, with QLoRA's 16 values and a scale for each block of 64 weights. Then we re-tested each neuron explanation that had passed an adversarial review. On Qwen2.5-0.5B, 281 of 362 explanations keep (77.6%), and ten random changes with NF4's error norm in every matrix keep 277 to 299 (paired McNemar $p \geq 0.057$). On Qwen2.5-1.5B, 66 of 75 keep (88.0%), against 57 to 67 under the random changes, within their range. The median peak moves by 1.7% of the pole's scale on Qwen2.5-0.5B and 1.5% on Qwen2.5-1.5B. The 99% points are 33% and 21%, against 3.2% for bfloat16 in this repo's earlier test. The poles that NF4 flips are mostly those near one of the review's thresholds, and overlap with those that instruction tuning flips. Half or more of the poles have weights that fail QLoRA's normality test, but failing it does not reliably predict a lost explanation. QLoRA's other two steps add little. Double quantization of the block scales and bfloat16 compute together keep 280 of 362 on Qwen2.5-0.5B and 64 of 75 on Qwen2.5-1.5B, against 281 and 66 for NF4 alone (McNemar $p \geq 0.50$), with the same drift. bfloat16 compute with no rounding keeps 356 of 362 and 74 of 75. NF4 is a change of about the size of instruction tuning, for explanations, and a QLoRA run starts from a model whose explanations have already moved.
 
-**Status:** Preprint. Work left: #6878 (QLoRA's bfloat16 compute and double quantization).
+**Status:** Published 2026-12-24. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -16,6 +16,7 @@ The paper's contributions are these:
 - A matched random null with NF4's own error norm in every matrix, and paired tests against it.
 - The drift of every test prompt's peak, on the same scale as this repo's earlier test of bfloat16.
 - QLoRA's own normality test applied to each pole's weights, and a test of whether it predicts which explanations break.
+- QLoRA's double quantization and bfloat16 compute, each alone and together, against NF4 alone and against bfloat16 compute with no rounding.
 
 The paper bears on research question 4, how far an explanation carries to a changed model ([research questions](../../docs/research-questions.md)).
 
@@ -25,7 +26,7 @@ The paper bears on research question 4, how far an explanation carries to a chan
 
 **Weight changes in this repo.** The paper on matched random changes adds to each Qwen2.5 base model a Gaussian change with the instruct change's norm in every matrix ([`papers/random-change-keep/`](../random-change-keep/README.md)). On Qwen2.5-0.5B, such a change breaks as many explanations as instruction tuning. On Qwen2.5-1.5B, it breaks fewer, because a change of that norm is small beside the larger model's weights. Instruction tuning keeps 298 of 361 explanations of Qwen2.5-0.5B and 65 of 75 of Qwen2.5-1.5B in that paper's run. The present paper applies the same test to a different change, a day later. Our set of tested explanations then holds one more passing pole of Qwen2.5-0.5B.
 
-**Precision in this repo.** An earlier analysis reproduced 24 float32 records in bfloat16 ([`docs/analyses/half-precision-reproduce.md`](../../docs/analyses/half-precision-reproduce.md)). Over 681 test-prompt activations of those records and of 2 bfloat16 records reproduced in float32, 99% moved by less than 3.2% of the pole's scale, and none by more than 6.0%. In 2 of the 24 records, a positive test prompt crossed its threshold. That run reproduced the records in bfloat16, which we read as rounding the activations as well as the weights. Here the model computes in float32, and only the weights are rounded.
+**Precision in this repo.** An earlier analysis reproduced 24 float32 records in bfloat16 ([`docs/analyses/half-precision-reproduce.md`](../../docs/analyses/half-precision-reproduce.md)). Over 681 test-prompt activations of those records and of 2 bfloat16 records reproduced in float32, 99% moved by less than 3.2% of the pole's scale, and none by more than 6.0%. In 2 of the 24 records, a positive test prompt crossed its threshold. That run reproduced the records in bfloat16, which we read as rounding the activations as well as the weights. Most of our runs compute in float32 and round only the weights. Our runs in bfloat16 compute round the activations too.
 
 ## Method
 
@@ -38,6 +39,8 @@ $$
 $$
 
 where $q$ maps a value in $[-1, 1]$ to the nearest of the 16 values in Appendix E of Dettmers et al. (2023). A block of zeros stays zero. We do not quantize the block scales a second time, as QLoRA's double quantization does. Biases, norms, the embeddings and the output head stay as they are. The model then computes in float32.
+
+**QLoRA's other two steps.** QLoRA also quantizes the block scales a second time, and computes in bfloat16 (Dettmers et al., 2023). *Double quantization* takes the scales $s$ of one matrix, subtracts their mean, and rounds them in blocks of 256 to the 256 values of the signed 8-bit dynamic map of the bitsandbytes library. Each block of 256 has its own scale, and the mean is added back. QLoRA's code calls this map 8-bit floats. Our map is the same as the library's, and our NF4 rounding gives the same weights as the library's on a test matrix of 512 by 1,024. The library's scales and ours are the same in 8,184 of its 8,192 blocks, and one level of the map apart in the other 8. *bfloat16 compute* rounds every parameter of the changed model to bfloat16 and runs it in bfloat16, as a model loaded in bfloat16 runs. The buffers, such as the rotary frequencies, stay in float32. The base readings stay in float32 for every change, so each change compares with the same base. The *no-rounding* change is bfloat16 compute alone, with the weights unchanged. We ran these five changes on Apple's MPS device: NF4 and NF4 with double quantization, each in float32 and in bfloat16 compute, and the no-rounding change. NF4 in float32 gives the same keeps and drift on MPS as on the GPU of the first runs, so the paired tests compare runs from one device.
 
 **The other changes.** *bfloat16 rounding* rounds the same weights to bfloat16. The *random change* adds to each of the same matrices Gaussian noise $\varepsilon_W$ with the Frobenius norm of NF4's own error in that matrix:
 
@@ -55,7 +58,7 @@ It uses ten seeds, 0 to 9. It matches NF4's size in each matrix, but not its for
 
 **Normality.** We apply Appendix F's Shapiro-Wilk test, at the 5% level, to three weight vectors of each pole's neuron: its row of the gate projection, its row of the up projection, and its column of the down projection. Fisher's exact test compares how often poles with and without a non-normal vector lose their explanation under NF4.
 
-**Motion.** Figure 2 steps through the four changes of all weights, one frame each, and marks the poles that flip in each. The frames show no state between two changes.
+**Motion.** Figures 1 and 3 do not move, because each compares states with no order between them. Figure 2 steps through the four changes of all weights, one frame each, and marks the poles that flip in each. The frames show no state between two changes.
 
 ## Does an explanation keep when the weights are rounded to NF4?
 
@@ -76,11 +79,11 @@ Most do. On Qwen2.5-0.5B, 281 of the 362 explanations that reproduce keep under 
 | Qwen2.5-1.5B | random, NF4's norm | 95.89 | 57–67 | 76.0–89.3% | 0.941–0.947 |
 | Qwen2.5-1.5B | bfloat16 | 0 | 75 of 75 | 100% | 1.000 |
 
-The bfloat16 rounding changes nothing. Both models are stored in bfloat16, so their float32 weights are already bfloat16 values, and rounding them again is exact. Its row is a check of the method, not a measurement. The bfloat16 comparison that the issue asked for therefore rests on the earlier analysis, which also rounded the activations.
+The bfloat16 rounding changes nothing. Both models are stored in bfloat16, so their float32 weights are already bfloat16 values, and rounding them again is exact. Its row is a check of the method, not a measurement. Table 4 measures bfloat16 compute itself.
 
 ## Is NF4 gentler than a random change of its size?
 
-Not clearly, on either model. On Qwen2.5-0.5B, NF4 flips 81 poles, and the ten random changes flip 63 to 85, with a mean of 74.1. Only one seed flips more than NF4, and no paired McNemar test reaches 0.05, although the smallest $p$ is 0.057 (Table 4 in Appendix B). On Qwen2.5-1.5B, NF4 flips 9 poles, and the random changes flip 8 to 18, with a mean of 14.6. NF4 flips fewer than nine of the ten seeds. With the first three seeds alone, all three pointed the same way, at $p$ = 0.092, 0.077 and 0.42. The seven later seeds give one paired $p$ below 0.05 (0.049, seed 7), which is about what ten uncorrected tests give by chance, and one seed (seed 9) that flips fewer poles than NF4. If NF4 and the ten draws were exchangeable, NF4 would rank second or better of eleven with probability 2/11, or 0.18. NF4 also moves the activations a little less than its random change on both models, to a median correlation of 0.947 against 0.932 to 0.937 on Qwen2.5-0.5B, and 0.954 against 0.941 to 0.947 on Qwen2.5-1.5B.
+Not clearly, on either model. On Qwen2.5-0.5B, NF4 flips 81 poles, and the ten random changes flip 63 to 85, with a mean of 74.1. Only one seed flips more than NF4, and no paired McNemar test reaches 0.05, although the smallest $p$ is 0.057 (Table 5 in Appendix B). On Qwen2.5-1.5B, NF4 flips 9 poles, and the random changes flip 8 to 18, with a mean of 14.6. NF4 flips fewer than nine of the ten seeds. With the first three seeds alone, all three pointed the same way, at $p$ = 0.092, 0.077 and 0.42. The seven later seeds give one paired $p$ below 0.05 (0.049, seed 7), which is about what ten uncorrected tests give by chance, and one seed (seed 9) that flips fewer poles than NF4. If NF4 and the ten draws were exchangeable, NF4 would rank second or better of eleven with probability 2/11, or 0.18. NF4 also moves the activations a little less than its random change on both models, to a median correlation of 0.947 against 0.932 to 0.937 on Qwen2.5-0.5B, and 0.954 against 0.941 to 0.947 on Qwen2.5-1.5B.
 
 If the difference on Qwen2.5-1.5B is real, a reason may lie in NF4's form. Its error in a block is bounded by the block's own scale, and a block with small weights gets a small error. The random change spreads the same norm evenly. So NF4 puts less error on the weights that are already small. Whether that is what spares the explanations of Qwen2.5-1.5B is a hypothesis that this paper does not test.
 
@@ -129,9 +132,36 @@ Failing the test barely predicts a lost explanation (Table 3). On Qwen2.5-0.5B, 
 | Qwen2.5-1.5B | down column | 6 / 32 | 3 / 43 | 0.16 |
 | Qwen2.5-1.5B | any | 6 / 41 | 3 / 34 | 0.50 |
 
+## Do QLoRA's double quantization and bfloat16 compute add to NF4's flips?
+
+Very little. On Qwen2.5-0.5B, NF4 alone keeps 281 of 362 explanations in float32 compute. Double quantization keeps 283, bfloat16 compute keeps 282, and the two together, QLoRA's whole path, keep 280 (Figure 3, Table 4). Each differs from NF4 alone by at most two poles in either direction, and no McNemar test comes near 0.05. On Qwen2.5-1.5B, NF4 alone keeps 66 of 75, double quantization 65, bfloat16 compute 64 and the whole path 64. Each of these flips all 9 poles that NF4 alone flips, and up to two more. The poles that flip are almost the same in every arm: on Qwen2.5-0.5B, the whole path and NF4 alone share 80 of their 82 and 81 flips.
+
+![QLoRA's double quantization and bfloat16 compute move the keep share little beside NF4's rounding.](media/qlora.svg)
+
+**Figure 3.** QLoRA's double quantization and bfloat16 compute move the keep share little beside NF4's rounding. The share of each model's passing explanations that still pass their test prompts under each step of QLoRA's path, with 95% Wilson intervals. The base readings are in float32 for every row. Circles are float32 compute and squares bfloat16 compute. The colour and the row's name give the rounding.
+
+Double quantization changes the weights by little. Its error adds 0.1% to NF4's error norm on Qwen2.5-0.5B, 36.42 against 36.38, and 0.07% on Qwen2.5-1.5B, 95.95 against 95.88. A scale rounded to the dynamic map moves by at most about 0.7% of its block's spread, and the weight keeps its NF4 level. The drift of the test prompts does not change either: the 99% point stays at 33.5% of the scale on Qwen2.5-0.5B, and moves from 21.4% to 21.5% on Qwen2.5-1.5B (Table 4).
+
+bfloat16 compute alone is a smaller change than NF4, but not zero. With the weights unchanged, it keeps 356 of 362 explanations of Qwen2.5-0.5B and 74 of 75 of Qwen2.5-1.5B. Its 99% drift point is 2.5% of the scale on Qwen2.5-0.5B and 2.0% on Qwen2.5-1.5B. That is close to the 3.2% of the earlier bfloat16 analysis, which measured other records. The six poles of Qwen2.5-0.5B that bfloat16 compute flips are not the poles that NF4 flips: only two flip under NF4 too. The one pole of Qwen2.5-1.5B that it flips does not flip under NF4. Once NF4 has rounded the weights, bfloat16 compute adds one flip and takes away two on Qwen2.5-0.5B, and adds two on Qwen2.5-1.5B.
+
+**Table 4.** The explanations that keep under each step of QLoRA's path, out of those that reproduce, beside NF4 alone in float32 compute. *Only arm* and *only NF4* are the poles that flip under one and not the other, and $p$ is the exact McNemar test. The drift columns are those of Table 2.
+
+| Model | Rounding | Compute | Keep | Only arm | Only NF4 | McNemar $p$ | Under 1% | 99% point | Largest |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen2.5-0.5B | none | bfloat16 | 356 of 362 | 4 | 79 | $<10^{-4}$ | 92.6% | 2.5% | 32.5% |
+| Qwen2.5-0.5B | NF4 | float32 | 281 of 362 | – | – | – | 37.4% | 33.5% | 154.8% |
+| Qwen2.5-0.5B | NF4 + double quant. | float32 | 283 of 362 | 0 | 2 | 0.50 | 37.4% | 33.5% | 156.6% |
+| Qwen2.5-0.5B | NF4 | bfloat16 | 282 of 362 | 1 | 2 | 1.00 | 37.1% | 32.6% | 167.0% |
+| Qwen2.5-0.5B | NF4 + double quant. | bfloat16 | 280 of 362 | 2 | 1 | 1.00 | 36.9% | 33.5% | 158.5% |
+| Qwen2.5-1.5B | none | bfloat16 | 74 of 75 | 1 | 9 | 0.021 | 93.2% | 2.0% | 15.8% |
+| Qwen2.5-1.5B | NF4 | float32 | 66 of 75 | – | – | – | 42.0% | 21.4% | 78.3% |
+| Qwen2.5-1.5B | NF4 + double quant. | float32 | 65 of 75 | 1 | 0 | 1.00 | 42.3% | 21.5% | 78.3% |
+| Qwen2.5-1.5B | NF4 | bfloat16 | 64 of 75 | 2 | 0 | 0.50 | 42.6% | 21.1% | 78.2% |
+| Qwen2.5-1.5B | NF4 + double quant. | bfloat16 | 64 of 75 | 2 | 0 | 0.50 | 42.5% | 21.4% | 78.1% |
+
 ## Discussion
 
-NF4 rounding is not a small change for explanations. It keeps about four in five explanations of Qwen2.5-0.5B and nine in ten of Qwen2.5-1.5B, which is about what instruction tuning keeps. At the 99% point, it moves the test prompts' peaks 6.7 to 10.5 times as far as bfloat16 does. A QLoRA run therefore starts from a model whose explanations have already moved by about as much as a full instruction tune moves them. Any test of what a QLoRA adapter does to explanations should compare the adapted model with the rounded base, not with the 16-bit base, or it will count the rounding's flips as the adapter's.
+NF4 rounding is not a small change for explanations. It keeps about four in five explanations of Qwen2.5-0.5B and nine in ten of Qwen2.5-1.5B, which is about what instruction tuning keeps. At the 99% point, it moves the test prompts' peaks 6.7 to 10.5 times as far as bfloat16 does. A QLoRA run therefore starts from a model whose explanations have already moved by about as much as a full instruction tune moves them. Almost all of that comes from the 4-bit rounding: QLoRA's double quantization and bfloat16 compute change the count by one or two poles. Any test of what a QLoRA adapter does to explanations should compare the adapted model with the rounded base, not with the 16-bit base, or it will count the rounding's flips as the adapter's.
 
 The flips say more about the poles than about the change. Under NF4, under a random change and under instruction tuning, the poles that flip are largely the same ones, and they sit near a gate on the base model. An explanation that barely passed its review is fragile under any change of this size. This agrees with the paper on random changes, which found the same overlap between instruction tuning and noise on Qwen2.5-0.5B. It suggests that a keep test should report the base margin of the poles it loses, because a loss near a gate is weak evidence that the change did something specific.
 
@@ -140,8 +170,9 @@ On Qwen2.5-1.5B, NF4 may be gentler than random noise of its size, but ten seeds
 ## Limitations
 
 - **Two models of one family.** Both are Qwen2.5, and both are stored in bfloat16. Another family could round differently.
-- **Rounding only, with float32 compute.** QLoRA computes in bfloat16 after it dequantizes, and it quantizes the block scales again. Here the model computes in float32 and has no double quantization. So this measures the rounding of the weights alone.
-- **bfloat16 was a check, not a measure.** The models' weights are already bfloat16, so rounding them to bfloat16 changed nothing. The comparison with bfloat16 rests on an earlier analysis, of fewer and different records, that also rounded the activations.
+- **A simulation of QLoRA, not the library.** We round the weights ourselves and add the error to the float32 weights. Our NF4 rounding gives the library's weights, and our double quantization gives the library's scales in all but 8 of 8,192 blocks of a test matrix. But we do not run the library's 4-bit matrix product.
+- **bfloat16 rounding of the weights was a check, not a measure.** The models' weights are already bfloat16, so rounding them to bfloat16 changed nothing. bfloat16 compute does change the readings, and Table 4 gives it.
+- **One run of each QLoRA step.** Double quantization and bfloat16 compute ran once each, with no random null of their own. Each differs from NF4 alone by at most two poles each way, so a null would not change the reading.
 - **Ten random seeds.** The null uses ten draws, so a rank test of NF4 against it cannot reach a $p$ below 1/11. On Qwen2.5-1.5B, a single draw can move the null's range: the tenth seed keeps 67 poles, where the other nine keep 57 to 61.
 - **A rescaled line.** The keep test rescales the line by the change in each pole's maximum. A rounding that shifts a pole's whole range does not count against it.
 - **Eight normality tests.** The one test below 0.05 is about what chance gives among eight. QLoRA's authors note that the test's $p$-value may not be accurate at large sample sizes, and the vectors here hold 896 to 8,960 weights.
@@ -149,7 +180,7 @@ On Qwen2.5-1.5B, NF4 may be gentler than random noise of its size, but ten seeds
 
 ## Conclusion
 
-Most passing explanations keep through NF4 rounding: 281 of 362 on Qwen2.5-0.5B and 66 of 75 on Qwen2.5-1.5B. That is about as many as instruction tuning keeps. The rounding moves the test prompts' readings much further than bfloat16 does, and the explanations it breaks are mostly the fragile ones near a gate, which other changes break too. On Qwen2.5-1.5B, NF4 keeps more explanations than 9 of 10 random changes of its size, which is not enough to call it gentler than noise. Its weights' normality does not tell which explanations break.
+Most passing explanations keep through NF4 rounding: 281 of 362 on Qwen2.5-0.5B and 66 of 75 on Qwen2.5-1.5B. That is about as many as instruction tuning keeps. The rounding moves the test prompts' readings much further than bfloat16 does, and the explanations it breaks are mostly the fragile ones near a gate, which other changes break too. On Qwen2.5-1.5B, NF4 keeps more explanations than 9 of 10 random changes of its size, which is not enough to call it gentler than noise. Its weights' normality does not tell which explanations break. QLoRA's double quantization and bfloat16 compute add almost nothing to NF4's flips, so the rounding is the step that moves the explanations.
 
 ## References
 
@@ -179,13 +210,24 @@ Each run reads every VERIFIED pole of the model from `wiki/`, with errata applie
     uv run python scripts/nf4_keep_stats.py paired papers/nf4-keep/results.jsonl \
         --instruct papers/random-change-keep/results.jsonl
     uv run python -c "import sys; sys.path.insert(0, 'scripts'); import json, random_change_stats as s; rows = [json.loads(l) for l in open('papers/nf4-keep/results.jsonl')]; [print(r) for m in ('Qwen/Qwen2.5-0.5B', 'Qwen/Qwen2.5-1.5B') for r in s.by_margin(rows, m) + s.activity(rows, m)]"
+    # QLoRA's other steps (#6878), on Apple's MPS device, on the same snapshot
+    for m in 0.5B 1.5B; do
+        uv run python scripts/nf4_keep.py --base Qwen/Qwen2.5-$m --device mps \
+            --wiki-dir snapshot/wiki --poles-from papers/nf4-keep/results.jsonl \
+            --condition nf4 --condition nf4_dq --out qlora-$m-float32.jsonl
+        uv run python scripts/nf4_keep.py --base Qwen/Qwen2.5-$m --device mps \
+            --wiki-dir snapshot/wiki --poles-from papers/nf4-keep/results.jsonl --dtype bfloat16 \
+            --condition none --condition nf4 --condition nf4_dq --out qlora-$m-bfloat16.jsonl
+    done
+    cat qlora-*.jsonl > papers/nf4-keep/results-qlora.jsonl  # keep one model's base rows once
+    uv run python scripts/nf4_keep_stats.py qlora papers/nf4-keep/results-qlora.jsonl
     uv run python scripts/paper_figures.py
 
-`results.jsonl` holds a `base` row for each pole, with its readings on the base model. It holds a `summary` row for each model, condition and seed, with the keep share, its interval, the poles that flip and the norm of the change. Each `pole` row gives a pole's readings under one condition and seed, whether it keeps, its scale ratio, its correlation and the drift of each probe. Each `normality` row gives the Shapiro-Wilk $p$-values of a pole's three weight vectors, and the `normality_keep` rows give Table 3. The poles that a run selects depend on the registry on the day it runs. Seeds 0 to 2 ran on 2026-11-25. Seeds 3 to 9 ran on 2026-11-27, on `wiki/` as it stood at the paper's commit, because three of the paper's poles had newer records by then. `--poles-from` keeps the paper's poles and reports any whose base readings differ, and none did. The `pole` and `summary` rows of seeds 3 to 9 follow the paper's other rows in `results.jsonl`.
+`results.jsonl` holds a `base` row for each pole, with its readings on the base model. It holds a `summary` row for each model, condition and seed, with the keep share, its interval, the poles that flip and the norm of the change. Each `pole` row gives a pole's readings under one condition and seed, whether it keeps, its scale ratio, its correlation and the drift of each probe. Each `normality` row gives the Shapiro-Wilk $p$-values of a pole's three weight vectors, and the `normality_keep` rows give Table 3. The poles that a run selects depend on the registry on the day it runs. Seeds 0 to 2 ran on 2026-11-25. Seeds 3 to 9 ran on 2026-11-27, on `wiki/` as it stood at the paper's commit, because three of the paper's poles had newer records by then. `--poles-from` keeps the paper's poles and reports any whose base readings differ, and none did. The `pole` and `summary` rows of seeds 3 to 9 follow the paper's other rows in `results.jsonl`. `results-qlora.jsonl` holds the runs of QLoRA's other steps, from 2026-12-24, with a `dtype` field on each row. Its `base` rows are the same as those of `results.jsonl`. On Qwen2.5-0.5B, one MPS condition took about 7 minutes, and on Qwen2.5-1.5B about 20, on a busy machine.
 
 ### B. Paired tests for each seed
 
-**Table 4.** NF4 against each random change on the same poles that reproduce. *Only NF4* and *only random* are the poles that flip under one change and not the other, and $p$ is the exact McNemar test. *Both* is the poles that flip under both, *expected* the overlap that independent flips would give, and the last column the one-sided hypergeometric test of the overlap.
+**Table 5.** NF4 against each random change on the same poles that reproduce. *Only NF4* and *only random* are the poles that flip under one change and not the other, and $p$ is the exact McNemar test. *Both* is the poles that flip under both, *expected* the overlap that independent flips would give, and the last column the one-sided hypergeometric test of the overlap.
 
 | Model | Seed | NF4 flips | Random flips | Only NF4 | Only random | McNemar $p$ | Both | Expected | Overlap $p$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
