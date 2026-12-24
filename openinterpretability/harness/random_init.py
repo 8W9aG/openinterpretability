@@ -85,6 +85,6 @@ def keep_embedding(fresh: torch.nn.Module, trained: torch.nn.Module) -> list[str
                 raise ValueError(
                     f"{name}: shape {tuple(source.weight.shape)} is not {tuple(target.shape)}"
                 )
-            target.copy_(source.weight.detach().to(target.device, target.dtype))
+            target.copy_(source.weight.detach())  # copy_ casts to the target's dtype and device
             copied.append(name)
     return copied
