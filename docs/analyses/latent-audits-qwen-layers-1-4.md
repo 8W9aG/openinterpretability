@@ -13,7 +13,7 @@ The question: `neuron-features-qwen.md` lists the transcoder latents that a VERI
 
 ## Result
 
-7 of the 8 latents are VERIFIED with their own explanation. L3 F4826 is NEEDS_REVISION: 15 of its 20 hard negatives fired, so its code-syntax explanation is too broad.
+7 of the 8 latents are VERIFIED with their own explanation. L3 F4826 is NEEDS_REVISION: 5 of its 20 hard negatives fired, and the gate allows 4. So its code-syntax explanation is too broad.
 
 | Latent | Verdict | Confidence | Listed pole (score) | Agrees | Fit with 1 / 2 / 3 poles |
 |---|---|---|---|---|---|
