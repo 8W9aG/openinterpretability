@@ -77,6 +77,11 @@ def test_each_condition_changes_only_the_linear_weights(condition):
         error = nk.nf4_round(weights[name]) - weights[name].detach()
         if condition == "nf4":
             assert torch.allclose(tensor, error)
+        elif condition == "nf4_dq":
+            double = nk.nf4_round(weights[name], double=True) - weights[name].detach()
+            assert torch.equal(tensor, double)
+        elif condition == "none":
+            assert torch.equal(tensor, torch.zeros_like(tensor))
         elif condition == "bf16":
             assert torch.equal(tensor, weights[name].detach().bfloat16().float() - weights[name])
         else:
@@ -92,6 +97,58 @@ def test_the_random_change_follows_its_seed_and_an_unknown_condition_is_an_error
     assert not torch.equal(one, nk.change_for(block, "random_nf4", 4)[name])
     with pytest.raises(ValueError, match="unknown condition"):
         nk.change_for(block, "nf8")
+
+
+def test_the_dynamic_map_has_256_sorted_values_with_zero_and_one():
+    levels = nk.dynamic_map()
+    assert levels.shape == (256,) and torch.equal(levels, levels.sort().values)
+    assert levels.unique().numel() == 256
+    assert levels[-1] == 1.0 and 0.0 in levels.tolist()
+    assert levels[0] == pytest.approx(-0.99296875)  # the largest midpoint of the last exponent
+    assert levels[levels > 0][0] == pytest.approx(0.55e-6)  # the smallest: 10**-6 * 0.55
+
+
+def test_double_quantization_keeps_the_mean_and_rounds_each_scale_near_itself():
+    scale = torch.linspace(0.01, 0.09, 300)  # two second-level blocks: 256 and 44
+    rounded = nk.double_quantized(scale)
+    assert rounded.shape == scale.shape
+    assert torch.allclose(rounded, scale, atol=0.04 * 0.01)  # within 1% of a block's spread
+    assert not torch.equal(rounded, scale)
+    # The scales all equal to their mean centre to zero, which the map holds exactly.
+    assert torch.allclose(nk.double_quantized(torch.full((5,), 0.3)), torch.full((5,), 0.3))
+
+
+def test_nf4_with_double_quantization_rounds_each_block_with_its_rounded_scale():
+    torch.manual_seed(0)
+    w = torch.randn(8, 64)
+    plain, double = nk.nf4_round(w), nk.nf4_round(w, double=True)
+    ratio = double.abs().amax(dim=1) / plain.abs().amax(dim=1)
+    scales = w.abs().amax(dim=1)
+    assert torch.allclose(ratio * scales, nk.double_quantized(scales.unsqueeze(1)).squeeze(1))
+    # Each weight keeps its NF4 level: only the scale of its block moves.
+    assert torch.equal(torch.sign(plain), torch.sign(double))
+
+
+def test_computing_casts_the_parameters_and_back_but_not_the_buffers():
+    block = Block()
+    block.register_buffer("freq", torch.tensor([1 / 3]))
+    weight = block.mlp.up_proj.weight
+    weight.data = weight.data.bfloat16().float()  # a value that bfloat16 holds
+    before = weight.detach().clone()
+    with nk.computing(block, "bfloat16"):
+        assert block.mlp.up_proj.weight.dtype == torch.bfloat16
+        assert block.freq.dtype == torch.float32
+    assert block.mlp.up_proj.weight.dtype == torch.float32
+    assert torch.equal(block.mlp.up_proj.weight, before)
+    with nk.computing(block, "float32"):
+        assert block.mlp.up_proj.weight.dtype == torch.float32
+
+
+def test_computing_casts_back_when_the_body_raises():
+    block = Block()
+    with pytest.raises(RuntimeError), nk.computing(block, "bfloat16"):
+        raise RuntimeError
+    assert all(p.dtype == torch.float32 for p in block.parameters())
 
 
 def test_a_peak_reads_the_pole_and_can_skip_the_first_token():
