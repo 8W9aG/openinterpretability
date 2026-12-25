@@ -34,8 +34,9 @@ SLUG_NEURON = re.compile(r"/L(\d+)/N(\d+)-")  # the layer and neuron in a pole's
 
 def variant_rows(rows: list[dict], unit: str = "write", loss: str = "base",
                  rank: str = "gradient") -> list[dict]:  # fmt: skip
-    """The rows of one variant. Rows with no ``unit``, ``loss`` or ``rank`` are ``write``,
-    ``base`` and ``gradient``.
+    """The rows of one variant.
+
+    Rows with no ``unit``, ``loss`` or ``rank`` are ``write``, ``base`` and ``gradient``.
 
     Args:
         rows: The rows of ``scripts/wrapper_prune.py``.
@@ -113,8 +114,7 @@ def pole_sets(rows: list[dict]) -> dict[tuple, dict[str, bool]]:
     return out
 
 
-def changes(rows: list[dict], unit: str = "write", loss: str = "base",
-            rank: str = "gradient") -> list[dict]:  # fmt: skip
+def changes(rows: list[dict], unit="write", loss="base", rank="gradient") -> list[dict]:
     """For each pruned condition, its recovered and lost poles, against the instruct model.
 
     Args:
@@ -141,9 +141,9 @@ def changes(rows: list[dict], unit: str = "write", loss: str = "base",
         if key[0] == "none":
             continue
         failed, kept, recovered, lost = counts(key)
-        row = {"table": "change", "unit": unit, "loss": loss, "rank": rank, "condition": key[0], "k": key[1],
-               "seed": key[2], "failed_on_instruct": len(failed), "recovered": len(recovered),
-               "kept_on_instruct": len(kept), "lost": len(lost),
+        row = {"table": "change", "unit": unit, "loss": loss, "rank": rank, "condition": key[0],
+               "k": key[1], "seed": key[2], "failed_on_instruct": len(failed),
+               "recovered": len(recovered), "kept_on_instruct": len(kept), "lost": len(lost),
                "held_kl": summaries[key]["held_kl"]}  # fmt: skip
         row |= {"switched_off": len(off(key))} if unit == "input" else {}
         if split:
@@ -169,8 +169,7 @@ def changes(rows: list[dict], unit: str = "write", loss: str = "base",
     return out
 
 
-def layers_of_top(rows: list[dict], unit: str = "write", loss: str = "base",
-                  rank: str = "gradient") -> list[dict]:  # fmt: skip
+def layers_of_top(rows: list[dict], unit="write", loss="base", rank="gradient") -> list[dict]:
     """For each K, how many of the top neurons sit in each layer, most first.
 
     Args:

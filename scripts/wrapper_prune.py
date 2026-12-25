@@ -252,8 +252,8 @@ def pruned_change(delta: dict, base_model, neurons: list[tuple[int, int]],
     return change
 
 
-def measured_drops(model, delta: dict, layer_scores: dict[int, torch.Tensor], windows,
-                   base_lp, device, unit: str, candidates: int) -> tuple[dict, list[dict]]:  # fmt: skip
+def measured_drops(model, delta: dict, layer_scores: dict[int, torch.Tensor], windows, base_lp,
+                   device, unit: str, candidates: int) -> tuple[dict, list[dict]]:  # fmt: skip
     """Prune each of the top ``candidates`` neurons alone, and read the drop in the KL.
 
     Args:
@@ -279,7 +279,8 @@ def measured_drops(model, delta: dict, layer_scores: dict[int, torch.Tensor], wi
         with changed(model, pruned_change(delta, model, [(layer, neuron)], unit)):
             drop = before - mean_kl(model, windows, base_lp, device)
         ranking[layer][neuron] = drop
-        rows.append({"layer": layer, "neuron": neuron, "score": round(float(layer_scores[layer][neuron]), 8),
+        score = round(float(layer_scores[layer][neuron]), 8)
+        rows.append({"layer": layer, "neuron": neuron, "score": score,
                      "drop": round(drop, 6), "kl_before": round(before, 6)})  # fmt: skip
     return ranking, rows
 
@@ -370,11 +371,12 @@ def prune_plan(layer_scores: dict[int, torch.Tensor], seeds: int) -> list[tuple]
 @click.option("--loss", type=click.Choice(LOSSES), default="base", show_default=True,
               help="Score on the corpus (base) or the failed poles' texts (failed).")  # fmt: skip
 @click.option("--rank", type=click.Choice(RANKS), default="gradient", show_default=True,
-              help="Order the neurons by the score, or by each prune's measured KL drop.")  # fmt: skip
+              help="Order the neurons by the score, or by each prune's measured drop.")  # fmt: skip
 @click.option("--candidates", default=CANDIDATES, show_default=True,
-              help="With --rank measured, the top neurons by score that are pruned alone.")  # fmt: skip
-def main(base_name, wiki_dir, out, device, seeds, unit, loss, rank, candidates) -> None:  # long-function: one run
-    # loads both models once, then runs every condition in order.
+              help="With --rank measured, the top neurons by score pruned alone.")  # fmt: skip
+def main(  # long-function: one run loads both models once, then runs every condition in order.
+    base_name, wiki_dir, out, device, seeds, unit, loss, rank, candidates
+) -> None:
     """Prune the top-scored neurons and random ones, and test each VERIFIED pole.
 
     Args:
