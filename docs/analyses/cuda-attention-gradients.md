@@ -67,6 +67,28 @@ Only these two fields changed in each record. The script signed the 343 signed r
 
 `wiring` hardly changed. In all 326 records, the strongest upstream and downstream neuron stayed the same. Upstream weights moved by 1.6% at most. The upstream reading takes the gradient at the unit's own layer input. In pythia-70m, attention and the MLP read the same residual stream in parallel, so that gradient does not go back through attention. The downstream readings use no gradient.
 
+## Gradient passes in `scripts/` (#8789)
+
+Every script that takes a gradient through a language model now runs the forward pass and the backward pass inside `exact_attention_grads`. `tests/test_script_attention_grads.py` fails when a script calls `.backward(` or `autograd.grad(` and neither names the helper nor sits on the test's exempt list with its reason.
+
+The table says which stored results come from a CUDA run, from the commands in each paper or analysis. A CUDA result with a gradient through attention may carry the kernel error. These scripts did not use the helper before, so the stored numbers keep any such error. This audit did not re-run any of them. #8789's follow-up issue holds the re-runs.
+
+| Script | Model | Stored results | Ran on CUDA | Depends on the error |
+| --- | --- | --- | --- | --- |
+| `traffic_map.py` | pythia-70m | `papers/traffic-map` | yes (`--device cuda`) | likely: gradients of the peak score through attention |
+| `rome_keep.py` | pythia-70m | `papers/rome-keep` | yes | likely: the edit's fit takes gradients through attention |
+| `wrapper_prune.py` | Qwen2.5-0.5B | `papers/wrapper-prune` | yes | possible: the Qwen gaps are small (see *Limits*) |
+| `lora_units.py` | Qwen2.5-0.5B | `papers/lora-units` | yes | possible: the Qwen gaps are small |
+| `late_plasticity.py` | pythia-70m checkpoints | `papers/neuron-development` | yes (RTX 4070 Ti) | likely: fine-tuning gradients |
+| `train_resting.py` (`train_resting_helpers.py`), `pretrained_push.py` | small GPT-2-style models, GPT-2, pythia-70m | `papers/why-neurons-rest` | many tables yes, some on MPS or CPU | not decided: needs a check of the training kernel for each table |
+| `ln_offset.py`, `ln_offset_helpers.py` | GPT-2 | `papers/why-neurons-rest` | default CPU | not shown |
+| `fix_robustness.py`, `route_checked_proxies.py` | pythia-70m | `docs/analyses/` pages | no (the pages say CPU) | no |
+| `arc_easy_eval_study.py` | pythia-70m | `docs/analyses/arc-easy-evaluation-fix.md` | the page records no device | not shown |
+| `sva_circuit.py` | pythia-70m | `docs/analyses/sva-circuit.md` | the page records no device | not shown |
+| `train_spd.py` | pythia-70m | `docs/analyses/spd-baseline.md` | the page records no device | not shown |
+
+Not changed, because no attention is in the graph: `copy_gate.py`, `verify_predictor.py`, `addition_skill_parts.py`, `toy_superposition.py`, `rotate_pursuit.py`, `proxy_checks.py`, `train_transcoders.py`, `resting_modules.py` and `train_spd_helpers.py`. They fit probes, heads, transcoders or weights on stored tensors.
+
 ## Limits
 
 - Two batches of short texts, and one loss. The fused kernels choose by shape, so other lengths could use another kernel. The two Qwen models' and GPT-2's gaps are small with and without a mask.

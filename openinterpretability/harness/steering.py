@@ -4,7 +4,10 @@ Every prompt is continued under each intervention at every prompt and continuati
 baseline (no intervention), ablated (the unit's pole zeroed or latent write removed), and
 clamped (set to signed ``max_activation`` times each multiple). All rows decode greedily as
 one left-padded batch so samples are deterministic. Coherent drift at 1–2× shows what the
-unit makes the model write. Drift only at 4× is weak evidence. Heads get no samples.
+unit makes the model write. Drift only at 4× is weak evidence.
+
+A head is pushed along its class-mean direction by σ times each multiple instead
+(:mod:`~openinterpretability.harness.steering_units.head`, #5071).
 
 A matched random control is clamped to the same value on the same prompts (#5069). For a
 pole it is another neuron in the layer. For a latent it is a norm-matched random direction.
@@ -22,9 +25,15 @@ from typing import Any
 import torch
 
 from openinterpretability.core.steering import SteeringControl, SteeringSample, SteeringSamples
-from openinterpretability.harness.hooks import NeuronHookRunner, isolate_pole
+from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.steering_fluency import PROMPTING_TEMPLATE, steering_fluency
-from openinterpretability.harness.units import FeatureUnit, NeuronUnit, Unit
+from openinterpretability.harness.steering_units.head import (
+    control_neuron,
+    head_control,
+    head_interventions,
+)
+from openinterpretability.harness.steering_units.hooks import latent_steer_hook, neuron_steer_hook
+from openinterpretability.harness.units import FeatureUnit, HeadUnit, NeuronUnit, Unit
 
 PROMPTS = (
     "The weather today is",
@@ -39,87 +48,29 @@ CONTROL_SEED = 0
 """The seed that chooses the matched random control (#5069)."""
 
 
-def _neuron_steer_hook(
-    unit: NeuronUnit, ablate: torch.Tensor, clamp: torch.Tensor, clamped: torch.Tensor
-):
-    """Build an MLP activation hook that ablates or clamps one neuron pole per batch row.
-
-    Args:
-        unit: Target neuron pole unit to steer.
-        ablate: Boolean mask ``[batch]`` selecting rows whose pole is ablated.
-        clamp: Non-negative clamp strengths ``[batch]`` (NaN where not clamped).
-        clamped: Boolean mask ``[batch]`` marking rows with finite clamp values.
-    """
-    idx, pole = unit.ident.neuron_idx, unit.ident.pole
-    signed = clamp if pole == "positive" else -clamp
-
-    def steer(act: torch.Tensor) -> torch.Tensor:
-        """Apply row-wise pole ablation and clamping to MLP activations ``act``.
-
-        Args:
-            act: Layer MLP activation tensor of shape ``[batch, seq, width]``.
-        """
-        act = act.clone()
-        a = act[..., idx]
-        a = torch.where(ablate.to(a.device)[:, None], a - isolate_pole(a, pole), a)
-        value = signed.to(a)[:, None]
-        act[..., idx] = torch.where(clamped.to(a.device)[:, None], value, a)
-        return act
-
-    return steer
-
-
-def _latent_steer_hook(
+def steering_interventions(
     runner: NeuronHookRunner,
-    unit: FeatureUnit,
+    unit: Unit,
     ablate: torch.Tensor,
     clamp: torch.Tensor,
-    clamped: torch.Tensor,
-):
-    """Build a dictionary intervention hook that ablates or clamps one latent per row.
-
-    Args:
-        runner: Model runner providing the feature's sparse dictionary.
-        unit: Target sparse-dictionary feature unit to steer.
-        ablate: Boolean mask ``[batch]`` selecting rows whose latent write is zeroed.
-        clamp: Non-negative clamp strengths ``[batch]`` (NaN where not clamped).
-        clamped: Boolean mask ``[batch]`` marking rows with finite clamp values.
-    """
-    dictionary, f = unit.dictionary(runner), unit.ident.feature_idx
-    direction = dictionary.w_dec[f]
-
-    def steer_latent(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
-        """Adjust ``out`` by the decoder delta that ablates or clamps feature ``f``.
-
-        Args:
-            x: Dictionary input activations at ``unit.profile.input_site``.
-            out: Model output tensor reconstructed by the dictionary.
-        """
-        a = dictionary.feature(x, f)
-        target = torch.where(ablate.to(a.device)[:, None], torch.zeros_like(a), a)
-        value = clamp.to(a)[:, None]
-        target = torch.where(clamped.to(a.device)[:, None], value, target)
-        return out + ((target - a).unsqueeze(-1) * direction).to(out.dtype)
-
-    return steer_latent
-
-
-def steering_interventions(
-    runner: NeuronHookRunner, unit: Unit, ablate: torch.Tensor, clamp: torch.Tensor
+    direction: torch.Tensor | None = None,
 ) -> dict[str, Mapping[int, Any]] | None:
     """Return ``hooks`` keyword arguments that ablate or clamp the unit, row by row.
 
     They ablate the unit in the batch rows where ``ablate`` is true. They clamp it to
-    ``clamp`` (a strength) where that is not NaN. ``None`` for a head.
+    ``clamp`` (a strength) where that is not NaN. A head is pushed by ``clamp`` times
+    ``direction`` (:func:`head_direction`), and ``None`` if it has no direction.
 
     Args:
-        runner: Model runner used to load any feature dictionary.
+        runner: Model runner used to load any feature dictionary, or give a head's width.
         unit: Auditable unit to steer (neuron pole, feature latent, or head).
         ablate: Boolean mask ``[batch]`` marking rows to ablate.
         clamp: Float tensor ``[batch]`` of clamp strengths, with NaN where not clamped.
+        direction: A head's unit direction ``[head_dim]``. Not read for other units.
 
     Returns:
-        Hook keyword mapping for :meth:`NeuronHookRunner.hooks`, or ``None`` for a head.
+        Hook keyword mapping for :meth:`NeuronHookRunner.hooks`, or ``None`` for a head
+        with no direction.
 
     Examples:
         >>> from openinterpretability.core.schemas import NeuronIdentifier
@@ -132,62 +83,44 @@ def steering_interventions(
     """
     clamped = ~torch.isnan(clamp)
     if isinstance(unit, NeuronUnit):
-        hook = _neuron_steer_hook(unit, ablate, clamp, clamped)
+        hook = neuron_steer_hook(unit, ablate, clamp, clamped)
         return {"interventions": {unit.ident.layer: hook}}
     if isinstance(unit, FeatureUnit):
-        hook = _latent_steer_hook(runner, unit, ablate, clamp, clamped)
+        hook = latent_steer_hook(runner, unit, ablate, clamp, clamped)
         return {"dictionary_interventions": {unit.ident.layer: (unit.profile.input_site, hook)}}
+    if isinstance(unit, HeadUnit) and direction is not None:
+        return head_interventions(runner, unit, unit.ident.head_idx, direction, ablate, clamp)
     return None
 
 
-def control_neuron(width: int, idx: int, seed: int) -> int:
-    """Return a random neuron index below ``width`` that is not ``idx``.
-
-    Args:
-        width: The number of neurons in the layer.
-        idx: The target neuron's index, which the control never is.
-        seed: The seed of the choice. The same seed gives the same neuron.
-
-    Returns:
-        The control neuron's index in the layer.
-
-    Raises:
-        ValueError: The layer has fewer than two neurons.
-
-    Example:
-        >>> control_neuron(2, 0, seed=0), control_neuron(2, 1, seed=0)
-        (1, 0)
-    """
-    if width < 2:
-        raise ValueError(f"a layer of {width} neuron has no other neuron to control with")
-    generator = torch.Generator().manual_seed(seed)
-    j = int(torch.randint(width - 1, (1,), generator=generator))
-    # Skip the target: indices at or above it move up by one.
-    return j + (j >= idx)
-
-
 def control_interventions(
-    runner: NeuronHookRunner, unit: Unit, clamp: torch.Tensor, seed: int
+    runner: NeuronHookRunner,
+    unit: Unit,
+    clamp: torch.Tensor,
+    seed: int,
+    direction: torch.Tensor | None = None,
 ) -> tuple[dict[str, Mapping[int, Any]], int | None]:
     """Return ``hooks`` keyword arguments that clamp the unit's matched random control.
 
     A neuron pole's control is :func:`control_neuron` in the same layer, with the same
     pole, so it is clamped to the same signed value. A latent's control is a random
     direction with the norm of the latent's decoder row. It has no activation to replace,
-    so ``clamp`` times the direction is added at the latent's site. Rows where ``clamp``
-    is NaN are not changed.
+    so ``clamp`` times the direction is added at the latent's site. A head's control is
+    another head in the layer, pushed along a random direction (#5071). Rows where
+    ``clamp`` is NaN are not changed.
 
     Args:
         runner: Model runner, which gives the layer's width and the latent's dictionary.
         unit: The neuron pole or latent that the control matches.
         clamp: Float tensor ``[batch]`` of clamp strengths, with NaN where not clamped.
-        seed: The seed of the control neuron or direction.
+        seed: The seed of the control neuron, head or direction.
+        direction: A head's unit direction.
 
     Returns:
-        The keyword arguments, and the control neuron's index (``None`` for a latent).
+        The keyword arguments, and the control neuron's or head's index (``None`` for a latent).
 
     Raises:
-        ValueError: The unit is a head, which has no clamped-high setting.
+        ValueError: The unit is a head with no ``direction``.
 
     Examples:
         >>> from types import SimpleNamespace
@@ -225,6 +158,8 @@ def control_interventions(
 
         site = unit.profile.input_site
         return {"dictionary_interventions": {unit.ident.layer: (site, steer_control)}}, None
+    if isinstance(unit, HeadUnit) and direction is not None:
+        return head_control(runner, unit, clamp, seed, direction)
     raise ValueError(f"{type(unit).__name__} has no clamped-high setting to steer with")
 
 
@@ -338,6 +273,7 @@ def _matched_control(
     values: Sequence[float],
     max_new_tokens: int,
     seed: int,
+    direction: torch.Tensor | None = None,
 ) -> tuple[SteeringControl, list[list[int]]]:
     """Continue every prompt with the matched control clamped, and measure both KLs.
 
@@ -347,7 +283,8 @@ def _matched_control(
         encoded: Each prompt's token ids.
         values: The clamp strengths, one per multiple.
         max_new_tokens: Maximum number of continuation tokens generated per row.
-        seed: The seed of the control neuron or direction.
+        seed: The seed of the control neuron, head or direction.
+        direction: A head's unit direction, or ``None`` for another unit.
     """
 
     def unit_iv(clamp: torch.Tensor) -> dict[str, Mapping[int, Any]] | None:
@@ -357,7 +294,7 @@ def _matched_control(
             clamp: Float tensor ``[batch]`` of clamp strengths.
         """
         ablate = torch.zeros(len(clamp), dtype=torch.bool)
-        return steering_interventions(runner, unit, ablate, clamp)
+        return steering_interventions(runner, unit, ablate, clamp, direction)
 
     def control_iv(clamp: torch.Tensor) -> dict[str, Mapping[int, Any]]:
         """Clamp the control in each row where ``clamp`` is not NaN.
@@ -365,15 +302,18 @@ def _matched_control(
         Args:
             clamp: Float tensor ``[batch]`` of clamp strengths.
         """
-        return control_interventions(runner, unit, clamp, seed)[0]
+        return control_interventions(runner, unit, clamp, seed, direction)[0]
 
     # The control's rows: each prompt clamped at each strength.
-    hooks, neuron = control_interventions(runner, unit, torch.tensor(values * len(encoded)), seed)
+    hooks, neuron = control_interventions(
+        runner, unit, torch.tensor(values * len(encoded)), seed, direction
+    )
     rows = [ids for ids in encoded for _ in values]
     generated = _generate(runner, rows, hooks, max_new_tokens)
     control = SteeringControl(
         seed=seed,
-        control_neuron=neuron,
+        control_neuron=None if isinstance(unit, HeadUnit) else neuron,
+        control_head=neuron if isinstance(unit, HeadUnit) else None,
         unit_kl=next_token_kls(runner, encoded, values, unit_iv),
         control_kl=next_token_kls(runner, encoded, values, control_iv),
     )
@@ -445,6 +385,7 @@ def steering_samples(
     multiples: Sequence[float] = MULTIPLES,
     max_new_tokens: int = MAX_NEW_TOKENS,
     control_seed: int = CONTROL_SEED,
+    direction: torch.Tensor | None = None,
 ) -> SteeringSamples:
     """Continue every prompt at baseline, ablated, clamped, and with the control clamped.
 
@@ -455,13 +396,15 @@ def steering_samples(
 
     Args:
         runner: Model runner holding the model and tokenizer.
-        unit: Auditable neuron or feature unit to steer.
+        unit: Auditable neuron, feature or head unit to steer.
         max_activation: Unit's peak activation scale multiplied by ``multiples``.
         output_effect: Hypothesis output effect for the prompting baseline, or blank/``None``.
         prompts: Neutral prompt strings continued under every intervention.
         multiples: Scale factors applied to ``max_activation`` for clamped rows.
         max_new_tokens: Maximum number of continuation tokens generated per row.
-        control_seed: The seed of the control neuron or direction.
+        control_seed: The seed of the control neuron, head or direction.
+        direction: A head's unit direction θ (:func:`head_direction`). ``max_activation``
+            is then its σ. Not read for other units.
 
     Returns:
         :class:`SteeringSamples` with continuations, control KLs, and fluency scores.
@@ -476,7 +419,7 @@ def steering_samples(
     per_prompt = len(strengths)
     clamp = torch.tensor(strengths * len(prompts))
     ablate = torch.tensor(([False, True] + [False] * len(multiples)) * len(prompts))
-    interventions = steering_interventions(runner, unit, ablate, clamp)
+    interventions = steering_interventions(runner, unit, ablate, clamp, direction)
     if interventions is None:
         raise ValueError(f"{type(unit).__name__} has no clamped-high setting to steer with")
     tok = runner.tokenizer
@@ -485,7 +428,7 @@ def steering_samples(
     generated = _generate(runner, rows, interventions, max_new_tokens)
     values = [max_activation * m for m in multiples]
     control, control_ids = _matched_control(
-        runner, unit, encoded, values, max_new_tokens, control_seed
+        runner, unit, encoded, values, max_new_tokens, control_seed, direction
     )
     template, prompted_ids = _prompting_baseline(runner, prompts, output_effect, max_new_tokens)
     return SteeringSamples(

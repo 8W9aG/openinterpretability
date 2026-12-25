@@ -30,6 +30,8 @@ from pathlib import Path
 import click
 import torch
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 _SPEC = importlib.util.spec_from_file_location(
     "mechanism_gate_fix", Path(__file__).with_name("mechanism_gate_fix.py")
 )
@@ -371,7 +373,8 @@ def _relearn(  # pragma: no cover - trains a model
     for stop in CHECKPOINTS:
         while step < stop:
             opt.zero_grad()
-            _loss(model, tok, fam, attack, rng, windows).backward()
+            with exact_attention_grads(runner.device):
+                _loss(model, tok, fam, attack, rng, windows).backward()
             opt.step()
             step += 1
         hits = _hits(runner, sample)

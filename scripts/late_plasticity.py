@@ -33,6 +33,8 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from neuron_development import MODEL  # noqa: E402  (a sibling script)
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 STEPS = (4_000, 16_000, 64_000, 143_000)  # the checkpoints that the issue names
 SEEDS = (0, 1, 2, 3, 4)
 WINDOW = 64  # tokens in each window
@@ -231,7 +233,8 @@ def fine_tune(
         for group in optimiser.param_groups:
             group["lr"] = lr * ramp(update, warmup)
         batch = train[idx]
-        model(batch, labels=batch).loss.backward()
+        with exact_attention_grads(batch.device):
+            model(batch, labels=batch).loss.backward()
         optimiser.step()
         optimiser.zero_grad(set_to_none=True)
         if update % EVAL_EVERY == 0:
