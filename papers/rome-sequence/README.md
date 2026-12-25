@@ -125,7 +125,7 @@ The edits also stop holding. Retention of the edited facts falls to 0.4 after 10
 
 ## Does the rate hold over orders and at another layer?
 
-The question is whether the rate of the first run is a property of ROME at that layer, or of one order of facts. It holds over orders (Figure 3 and Table 3). At layer 2, the three orders give rates of 0.24, 0.26 and 0.23, a mean of 0.24 with a 95% interval of 0.20 to 0.28 over orders. Their random nulls give 0.33, 0.35 and 0.32. Each order's fit has $R^2$ of 0.98 or more. After 100 edits, 4 to 7 of the 88 explanations keep.
+The question is whether the rate of the first run is a property of ROME at that layer, or of one order of facts. It holds over orders (Figure 3 and Table 2). At layer 2, the three orders give rates of 0.24, 0.26 and 0.23, a mean of 0.24 with a 95% interval of 0.20 to 0.28 over orders. Their random nulls give 0.33, 0.35 and 0.32. Each order's fit has $R^2$ of 0.98 or more. After 100 edits, 4 to 7 of the 88 explanations keep.
 
 At layer 3, 60 reviewed poles lie above the edit. The rate is 0.26 (0.17 to 0.35) for the edits and 0.42 (0.19 to 0.64) for the random nulls. The fits are worse, with $R^2$ from 0.88 to 0.91, and the edits are larger: a mean norm of about 41 after the first five edits, against 26 at layer 2. So the explanations above layer 3 fall faster per edit, from 60 to 18, 23 and 27 by 13 edits. Per unit of distance, the rate is close to layer 2's.
 
@@ -135,7 +135,7 @@ In each of the 9 sequences, the edits have a lower rate than their random null. 
 
 **Figure 3.** In every group, the edits fade the explanations above them more slowly than random edits of their size. AlphaEdit's rate is lower, and so is its null's. The fitted rate $h$ of each sequence of 100 edits, by editor and layer, at 12 shared checkpoints. Circles are the editor's sequences, and triangles their random nulls. Small marks are single orders of facts. Large marks are the means, with a 95% $t$ interval over the three orders.
 
-**Table 3.** The rate $h$ by editor and layer: the mean over three orders, with its 95% interval and the three values. The last columns are the mean weight distance and loss after 100 edits.
+**Table 2.** The rate $h$ by editor and layer: the mean over three orders, with its 95% interval and the three values. The last columns are the mean weight distance and loss after 100 edits.
 
 | Editor, layer | Sequence | Mean $h$ [95%] | Orders 5362, 5363, 5364 | Distance at 100 | Loss at 100 |
 | --- | --- | --- | --- | --- | --- |
@@ -217,7 +217,7 @@ Their `fact` rows also hold `written`, the share of the residual that each edit 
 
 ### B. Keeps by layer
 
-**Table 2.** The explanations that keep at each layer above the edit, under ROME and under random edits, at selected checkpoints.
+**Table 3.** The explanations that keep at each layer above the edit, under ROME and under random edits, at selected checkpoints.
 
 | Edits | Layer 3 (28) | Layer 4 (36) | Layer 5 (24) |
 | --- | --- | --- | --- |
