@@ -8,6 +8,7 @@ from openinterpretability.planner_heads import explore_audit
 
 # Positions each configured model reads (its config's n_positions or max_position_embeddings).
 CONTEXT = {
+    "allenai/OLMo-2-0425-1B": 4096,
     "Qwen/Qwen2.5-0.5B": 32768,
     "Qwen/Qwen2.5-1.5B": 131072,
     "Qwen/Qwen2.5-3B": 32768,

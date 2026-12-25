@@ -177,6 +177,7 @@ def test_model_check_probes_layout_ablation_final_read_and_check(monkeypatch):
             return x
 
     class FakeRunner:
+        layers = [torch.nn.Module(), torch.nn.Module()]
         n_layers = 2
         n_heads = 4
         layer_path = "blk"
