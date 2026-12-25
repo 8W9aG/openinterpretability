@@ -184,3 +184,57 @@ def test_the_command_reads_a_claim_and_its_sources(runner, tmp_path):
 def test_the_command_refuses_missing_or_bad_values(runner, args, message):
     result = _cli(*args)
     assert result.exit_code == 2 and message in result.output
+
+
+def test_the_hook_edits_the_mask_the_layer_gets_and_reads_positional_hidden_states():
+    from openinterpretability.knockout.mask import _hook
+
+    given = torch.zeros(1, 1, 3, 3)
+    given[..., 0, 1] = -5.0  # a mask the model built, which the hook must keep
+    _, kwargs = _hook(-1, [0])(None, (), {"hidden_states": torch.zeros(1, 3, 4),
+                                          "attention_mask": given})  # fmt: skip
+    assert torch.equal(kwargs["attention_mask"], blocked_mask(given, 3, -1, [0], given))
+    args, kwargs = _hook(1, [0])(None, (torch.zeros(1, 2, 4),), {"attention_mask": None})
+    assert args[0].shape == (1, 2, 4) and kwargs["attention_mask"].shape == (1, 1, 2, 2)
+
+
+def test_attention_module_strips_only_the_last_part_of_a_deep_path():
+    from torch import nn
+
+    attn = nn.ModuleDict({"o_proj": nn.Linear(4, 4)})
+    layer = nn.ModuleDict({"mlp": nn.ModuleDict({"down_proj": nn.Linear(8, 4)}),
+                           "block": nn.ModuleDict({"attn": attn})})  # fmt: skip
+    model = nn.ModuleDict({"layers": nn.ModuleList([layer])})
+    runner = NeuronHookRunner(model, attn_out_path="block.attn.o_proj")
+    assert attention_module(runner, 0) is attn
+
+
+def test_a_new_causal_mask_is_on_the_hidden_device():
+    out = blocked_mask(None, 3, -1, [0], torch.zeros(1, device="meta"))
+    assert out.device.type == "meta" and out.shape == (1, 1, 3, 3)
+
+
+def test_a_bool_mask_gets_false_at_the_blocked_edges():
+    mask = torch.ones(1, 1, 3, 3, dtype=torch.bool).tril()
+    out = blocked_mask(mask, 3, -1, [0, 2], torch.zeros(1))
+    assert out.dtype == torch.bool
+    assert out[0, 0].tolist() == [[True, False, False], [True, True, False], [False, True, False]]
+
+
+def test_a_known_clean_value_is_used_and_scan_runs_one_clean_pass(tiny_gpt2, monkeypatch):
+    from openinterpretability.explain_coverage import _log_prob
+
+    runner = NeuronHookRunner(tiny_gpt2.double(), FakeTokenizer())
+    clean = _log_prob(runner, "abcd", 7, -1)
+    cut = ak.knockout_cut(runner, "abcd", 7, -1, [0], [0])
+    assert ak.knockout_cut(runner, "abcd", 7, -1, [0], [0], clean=clean + 1.0) == pytest.approx(
+        cut + 1.0
+    )
+    calls = []
+    monkeypatch.setattr(ak, "_log_prob", lambda *a: calls.append(a) or _log_prob(*a))
+    ak.scan(runner, "abcd", 7, -1, [0], window=1)
+    assert len(calls) == runner.n_layers + 1
+
+
+def test_an_odd_window_has_as_many_layers_before_its_centre_as_after():
+    assert [(w.start, w.stop) for w in ak.windows(4, 3)] == [(0, 2), (0, 3), (1, 4), (2, 4)]
