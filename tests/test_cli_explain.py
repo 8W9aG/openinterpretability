@@ -16,6 +16,14 @@ from tests.test_explain import PROMPT, TEXTS
 
 
 @pytest.fixture
+def toy_runner(toy_runner, monkeypatch):
+    """The toy runner, whose decoded text encodes to the same ids, as ``--answer`` needs."""
+    monkeypatch.setattr(toy_runner.tokenizer, "decode",
+                        lambda ids: "".join(chr(104 + i) for i in ids))  # fmt: skip
+    return toy_runner
+
+
+@pytest.fixture
 def explain_args(toy_runner, tmp_path, monkeypatch):
     """The arguments of an `explain` of the toy model, with its corpus and an empty registry."""
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
@@ -345,6 +353,52 @@ def test_answer_steps_ask_for_no_special_tokens():
             return "".join(map(chr, ids))
 
     assert answer_steps(Tok(), "P", "ab") == [("P", 97), ("Pa", 98)]
+
+
+class _Joins:
+    """Reads " H" as one token, and splits "é" into two tokens that decode to "?" alone."""
+
+    vocab = {" H": 1, " ": 2, "H": 3, "a": 4, "é": (5, 6), "?": 7}
+
+    def encode(self, text, add_special_tokens=True):
+        ids = [] if add_special_tokens is False else [0]
+        while text:
+            piece = next(p for p in self.vocab if text.startswith(p))
+            token = self.vocab[piece]
+            ids += token if isinstance(token, tuple) else [token]
+            text = text[len(piece) :]
+        return ids
+
+    def decode(self, ids):
+        names = {t: p for p, t in self.vocab.items() if isinstance(t, int)}
+        return "".join(names.get(i, "?") for i in ids)
+
+
+@pytest.mark.parametrize(
+    ("prompt", "answer", "step"),
+    [("a ", "Ha", 2), ("a", "aé", 3)],
+    ids=["the text joins across the boundary", "a token holds a part of a character"],
+)
+def test_an_answer_whose_step_reads_other_tokens_is_refused(prompt, answer, step):
+    import click
+
+    from openinterpretability.cli_explain_helpers import answer_steps
+
+    with pytest.raises(click.BadParameter) as error:
+        answer_steps(_Joins(), prompt, answer)
+    assert error.value.param_hint == "--answer"
+    text = {2: "a H", 3: "aa?"}[step]
+    assert error.value.message == (
+        f"step {step} of {answer!r} can't be written as text: {text!r} gives other tokens than "
+        "the prompt and the earlier answer tokens. If the prompt ends in a space, move the "
+        "space to the start of the answer"
+    )
+
+
+def test_the_same_answer_with_its_space_gives_its_steps():
+    from openinterpretability.cli_explain_helpers import answer_steps
+
+    assert answer_steps(_Joins(), "a", " Ha") == [("a", 1), ("a H", 4)]
 
 
 def test_the_record_keeps_the_narration_sections_the_target_and_the_group(monkeypatch):
