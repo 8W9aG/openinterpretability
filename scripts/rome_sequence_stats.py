@@ -32,6 +32,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from random_delta_keep import wilson  # noqa: E402
 
 KINDS = ("rome", "random")
+# Two-sided 95% t quantiles by degrees of freedom, for the interval over orders.
+T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306}
+# The checkpoints at which every sequence is compared: those of the runs of #6987.
+SPARSE = (0, 1, 2, 3, 5, 8, 13, 20, 30, 50, 80, 100)
 
 
 def mcnemar(b: int, c: int) -> float:
@@ -82,16 +86,17 @@ def curve(checkpoints: list[dict]) -> list[dict]:
             for c in checkpoints]  # fmt: skip
 
 
-def paired(keeps: dict, counts: list[int]) -> list[dict]:
-    """ROME against random at each checkpoint, over the same poles.
+def paired(keeps: dict, counts: list[int], editor: str = "rome") -> list[dict]:
+    """The editor against random at each checkpoint, over the same poles.
 
     Args:
         keeps: From :func:`above`.
         counts: The checkpoints' edit counts.
+        editor: The editor's condition.
     """
     out = []
     for n in counts:
-        rome, rand = keeps[("rome", n)], keeps[("random", n)]
+        rome, rand = keeps[(editor, n)], keeps[("random", n)]
         b = sum(rome[s] and not rand[s] for s in rome)
         c = sum(rand[s] and not rome[s] for s in rome)
         out.append({"table": "paired", "edits": n, "rome_only": b, "random_only": c,
@@ -182,15 +187,16 @@ def layers(rows: list[dict], layer: int) -> list[dict]:
             for (k, n, lay), v in sorted(tally.items())]  # fmt: skip
 
 
-def returns(keeps: dict, counts: list[int]) -> list[dict]:
+def returns(keeps: dict, counts: list[int], kinds: tuple = KINDS) -> list[dict]:
     """For each sequence, the poles that flip at one checkpoint and pass at a later one.
 
     Args:
         keeps: From :func:`above`.
         counts: The checkpoints' edit counts, in order.
+        kinds: The conditions.
     """
     out = []
-    for kind in KINDS:
+    for kind in kinds:
         slugs = keeps[(kind, counts[0])]
         back = [s for s in slugs if any(
             not keeps[(kind, a)][s] and keeps[(kind, b)][s]
@@ -200,24 +206,154 @@ def returns(keeps: dict, counts: list[int]) -> list[dict]:
     return out
 
 
-@click.command()
-@click.argument("results", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-def main(results: Path) -> None:
-    """Print every table's rows as JSON lines.
+def editor_of(checkpoints: list[dict]) -> str:
+    """The editor of a run: the condition of its checkpoints that is not ``random``.
 
     Args:
-        results: The rows of ``scripts/rome_sequence.py``.
+        checkpoints: The ``checkpoint`` rows of one run.
+
+    Examples:
+        >>> editor_of([{"condition": "random"}, {"condition": "alphaedit"}])
+        'alphaedit'
     """
-    rows = [json.loads(line) for line in results.read_text().splitlines() if line]
-    checkpoints = [r for r in rows if r["table"] == "checkpoint"]
-    layer = checkpoints[0]["edit_layer"]
-    counts = sorted({c["edits"] for c in checkpoints})
-    keeps = above(rows, layer)
-    out = curve(checkpoints) + paired(keeps, counts)
-    for kind in KINDS:
-        mine = [c for c in checkpoints if c["condition"] == kind]
-        out += [*rate(mine), {**hazard(mine), "ci95": hazard_interval(keeps, mine)}]
-    out += layers(rows, layer) + returns(keeps, counts)
+    return next(c["condition"] for c in checkpoints if c["condition"] != "random")
+
+
+def spread(values: list[float]) -> dict:
+    """The mean of ``values`` with a 95% t interval, and their range.
+
+    Args:
+        values: One rate for each order of facts.
+
+    Examples:
+        >>> spread([0.2, 0.3, 0.4])["ci95"]
+        [0.0516, 0.5484]
+        >>> spread([0.25])["ci95"] is None
+        True
+    """
+    n, mean = len(values), sum(values) / len(values)
+    if n < 2:
+        return {"n": n, "mean": round(mean, 4), "ci95": None, "range": [min(values), max(values)]}
+    sd = math.sqrt(sum((v - mean) ** 2 for v in values) / (n - 1))
+    half = T95[n - 1] * sd / math.sqrt(n)
+    return {"n": n, "mean": round(mean, 4), "sd": round(sd, 4),
+            "ci95": [round(mean - half, 4), round(mean + half, 4)],
+            "range": [min(values), max(values)]}  # fmt: skip
+
+
+def sequences(runs: list[list[dict]]) -> list[dict]:
+    """The rate h of each sequence of each run, fitted at the :data:`SPARSE` checkpoints.
+
+    All sequences are fitted at the same edit counts, so that a run with more checkpoints
+    does not get a different fit from its extra points.
+
+    Args:
+        runs: The rows of each results file.
+
+    Returns:
+        One ``sequence`` row for each run and condition.
+    """
+    out = []
+    for rows in runs:
+        checkpoints = [r for r in rows if r["table"] == "checkpoint" and r["edits"] in SPARSE]
+        editor, layer = editor_of(checkpoints), checkpoints[0]["edit_layer"]
+        order = checkpoints[0].get("order_seed", 5362)
+        for kind in (editor, "random"):
+            mine = sorted((c for c in checkpoints if c["condition"] == kind),
+                          key=lambda c: c["edits"])  # fmt: skip
+            out.append({**hazard(mine), "table": "sequence", "editor": editor, "layer": layer,
+                        "order_seed": order, "kind": "edits" if kind == editor else "random",
+                        "keeps_at_100": mine[-1]["keeps_above"],
+                        "poles_above": mine[0]["poles_above"],
+                        "distance_at_100": mine[-1]["distance"],
+                        "loss_at_100": mine[-1]["loss"]})  # fmt: skip
+    return out
+
+
+def across(rows: list[dict]) -> list[dict]:
+    """The mean rate over orders, with its interval, for each editor, layer and kind.
+
+    Args:
+        rows: The ``sequence`` rows, from :func:`sequences`.
+    """
+    groups: dict[tuple, list[float]] = {}
+    for r in rows:
+        groups.setdefault((r["editor"], r["layer"], r["kind"]), []).append(r["h"])
+    return [{"table": "across", "editor": e, "layer": lay, "kind": k, **spread(v)}
+            for (e, lay, k), v in sorted(groups.items())]  # fmt: skip
+
+
+def cross_paired(first: list[dict], second: list[dict]) -> list[dict]:
+    """The edits of two runs at one layer against each other, at each shared checkpoint.
+
+    The poles are those above the layer that reproduce in both runs.
+
+    Args:
+        first: The rows of one run, for example AlphaEdit's.
+        second: The rows of another run at the same layer and order, for example ROME's.
+    """
+    sides = []
+    for rows in (first, second):
+        checkpoints = [r for r in rows if r["table"] == "checkpoint"]
+        editor, layer = editor_of(checkpoints), checkpoints[0]["edit_layer"]
+        sides.append((editor, {n: v for (k, n), v in above(rows, layer).items() if k == editor}))
+    (a_name, a), (b_name, b) = sides
+    out = []
+    for n in sorted(set(a) & set(b)):
+        slugs = set(a[n]) & set(b[n])
+        only_a = sum(a[n][s] and not b[n][s] for s in slugs)
+        only_b = sum(b[n][s] and not a[n][s] for s in slugs)
+        out.append({"table": "cross", "first": a_name, "second": b_name, "edits": n,
+                    "poles": len(slugs), "first_keeps": sum(a[n][s] for s in slugs),
+                    "second_keeps": sum(b[n][s] for s in slugs), "first_only": only_a,
+                    "second_only": only_b, "p": round(mcnemar(only_a, only_b), 6)})  # fmt: skip
+    return out
+
+
+def read(path: Path) -> list[dict]:
+    """The rows of one results file.
+
+    Args:
+        path: A results file of ``scripts/rome_sequence.py``.
+    """
+    return [json.loads(line) for line in path.read_text().splitlines() if line]
+
+
+@click.command()
+@click.argument("results", nargs=-1, required=True,
+                type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
+@click.option(
+    "--versus",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Another run at the same layer, to pair with the first run.",
+)
+def main(results: tuple[Path, ...], versus: Path | None) -> None:
+    """Print every table's rows as JSON lines.
+
+    With one results file, it prints the tables of that run. With several, it prints the
+    rate of each sequence and the mean over orders with its interval.
+
+    Args:
+        results: The rows of ``scripts/rome_sequence.py``, one file for each run.
+        versus: A run to pair with the first one, checkpoint by checkpoint, or None.
+    """
+    runs = [read(path) for path in results]
+    if len(runs) > 1:
+        rows = sequences(runs)
+        out = rows + across(rows)
+    else:
+        rows = runs[0]
+        checkpoints = [r for r in rows if r["table"] == "checkpoint"]
+        layer, editor = checkpoints[0]["edit_layer"], editor_of(checkpoints)
+        counts = sorted({c["edits"] for c in checkpoints})
+        keeps = above(rows, layer)
+        out = curve(checkpoints) + paired(keeps, counts, editor)
+        for kind in (editor, "random"):
+            mine = [c for c in checkpoints if c["condition"] == kind]
+            out += [*rate(mine), {**hazard(mine), "ci95": hazard_interval(keeps, mine)}]
+        out += layers(rows, layer) + returns(keeps, counts, (editor, "random"))
+    if versus is not None:
+        out += cross_paired(runs[0], read(versus))
     for row in out:
         click.echo(json.dumps(row))
 

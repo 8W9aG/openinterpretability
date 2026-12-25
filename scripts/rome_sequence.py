@@ -240,9 +240,9 @@ def alphaedit_update(weight, bias, proj, gram, key, value,
 
     Examples:
         >>> w, b = torch.zeros(2, 3), torch.zeros(2)
-        >>> lam, u = alphaedit_update(w, b, torch.eye(3), torch.zeros(3, 3),
-        ...                           torch.tensor([1.0, 0.0, 0.0]), torch.tensor([2.0, 0.0]), l2=1.0)
-        >>> (torch.outer(lam, u) @ torch.tensor([1.0, 0.0, 0.0])).tolist()  # half of r: λ = k₁ᵀk₁
+        >>> k, v = torch.tensor([1.0, 0.0, 0.0]), torch.tensor([2.0, 0.0])
+        >>> lam, u = alphaedit_update(w, b, torch.eye(3), torch.zeros(3, 3), k, v, l2=1.0)
+        >>> (torch.outer(lam, u) @ k).tolist()  # half of r, because λ = k₁ᵀk₁
         [1.0, 0.0]
     """
     resid = value - weight @ key - bias
@@ -251,8 +251,9 @@ def alphaedit_update(weight, bias, proj, gram, key, value,
     return resid, torch.linalg.solve(system, proj @ key)
 
 
-def fit_edits(model, tokenizer, facts, cov, ctx_windows, layer: int = LAYER, editor: str = "rome",
-              done: list | None = None, save=None, deadline: float | None = None) -> list:  # fmt: skip
+def fit_edits(model, tokenizer, facts, cov, ctx_windows, layer: int = LAYER,
+              editor: str = "rome", done: list | None = None, save=None,
+              deadline: float | None = None) -> list:  # fmt: skip
     """Fit each fact's edit in turn, each on the model as the earlier edits left it.
 
     Args:
@@ -277,7 +278,7 @@ def fit_edits(model, tokenizer, facts, cov, ctx_windows, layer: int = LAYER, edi
     for lam, u, _ in edits:
         delta += torch.outer(lam, u)
     proj = null_projector(cov) if editor == "alphaedit" else None
-    for fact in facts[len(edits):]:
+    for fact in facts[len(edits) :]:
         if deadline is not None and time.monotonic() > deadline:
             break
         with changed(model, {name: delta}):
@@ -391,6 +392,57 @@ def write_rows(path: Path, rows: list[dict]) -> None:
     tmp.replace(path)
 
 
+def fit_logged(model, tokenizer, facts, layer: int, editor: str, done: list, edits_cache,
+               deadline) -> list:  # pragma: no cover - loads the corpus  # fmt: skip
+    """Fit the edits with :func:`fit_edits`, keep them in ``edits_cache`` and log each one.
+
+    C is kept beside ``edits_cache``, so that a resumed run does not read the corpus again.
+
+    Args:
+        model: The base model.
+        tokenizer: Its tokenizer.
+        facts: The facts of the sequence.
+        layer: The edited layer.
+        editor: ``rome`` or ``alphaedit``.
+        done: The edits fitted before.
+        edits_cache: The ``.pt`` file of the edits, or None.
+        deadline: A ``time.monotonic()`` after which no new edit starts, or None.
+
+    Returns:
+        The edits, as :func:`fit_edits` returns them.
+    """
+    cov_cache = edits_cache.with_suffix(".cov.pt") if edits_cache else None
+    if cov_cache and cov_cache.exists():
+        cov = torch.load(cov_cache).to(next(model.parameters()).device)
+    else:
+        cov = second_moment(model, sample_windows(tokenizer, COV_TOKENS), layer)
+        if cov_cache:
+            torch.save(cov.cpu(), cov_cache)
+    started = time.monotonic()
+
+    def save(fitted: list) -> None:
+        """Keep the edits so far, and log the count with an estimate of the time left."""
+        if edits_cache:
+            torch.save(fitted, edits_cache)
+        new = len(fitted) - len(done)
+        left = (time.monotonic() - started) / new * (len(facts) - len(fitted))
+        click.echo(f"edit {len(fitted)}/{len(facts)}, about {left / 60:.1f} min of fits left",
+                   err=True)  # fmt: skip
+
+    return fit_edits(
+        model,
+        tokenizer,
+        facts,
+        cov,
+        sample_windows(tokenizer, COV_TOKENS)[-3:],
+        layer,
+        editor,
+        done,
+        save,
+        deadline,
+    )
+
+
 @click.command()
 @click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
@@ -404,8 +456,11 @@ def write_rows(path: Path, rows: list[dict]) -> None:
               help="The n-th random edit is drawn with this seed + n.")  # fmt: skip
 @click.option("--poles-from", type=click.Path(exists=True, dir_okay=False, path_type=Path),
               help="A results file whose base rows name the poles to test.")  # fmt: skip
-@click.option("--edits-cache", type=click.Path(dir_okay=False, path_type=Path),
-              help="A .pt file that keeps the fitted edits, so that a stopped run continues.")  # fmt: skip
+@click.option(
+    "--edits-cache",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="A .pt file that keeps the fitted edits, so a stopped run continues.",
+)
 @click.option("--minutes", type=float, help="Stop at a safe point after this many minutes.")
 @click.option("--sparse", is_flag=True, help="Test at the SPARSE checkpoints only.")
 def main(wiki_dir, out, device, n_edits, layer, editor, order_seed, null_seed, poles_from,
@@ -442,6 +497,13 @@ def main(wiki_dir, out, device, n_edits, layer, editor, order_seed, null_seed, p
     model, tokenizer = runner.model, runner.tokenizer
     for p in model.parameters():
         p.requires_grad_(False)
+    facts = make_facts(tokenizer, n_edits, order_seed)
+    done = torch.load(edits_cache) if edits_cache and edits_cache.exists() else []
+    edits = done if len(done) == len(facts) else fit_logged(
+        model, tokenizer, facts, layer, editor, done, edits_cache, deadline)  # fmt: skip
+    if len(edits) < len(facts):
+        click.echo(f"stopped after {len(edits)} of {len(facts)} edits: run again", err=True)
+        return
     batches = sample_windows(tokenizer)
     cache, firsts = probe_activations(runner, records), first_position_activations(runner, records)
     on_base = {r.submission.identifier.slug: cached_readings(runner, r, cache, firsts)
@@ -452,37 +514,21 @@ def main(wiki_dir, out, device, n_edits, layer, editor, order_seed, null_seed, p
            "base": base_columns(runner, batches, records),
            "state": {"on_base": on_base, "cache": cache, "firsts": firsts},
            "weight": down(model, layer).weight.detach().cpu().clone(), "layer": layer,
-           "fields": {"editor": editor, "order_seed": order_seed, "null_seed": null_seed}}  # fmt: skip
-    facts = make_facts(tokenizer, n_edits, order_seed)
-    done = torch.load(edits_cache) if edits_cache and edits_cache.exists() else []
-    cov = second_moment(model, sample_windows(tokenizer, COV_TOKENS), layer)
-    started = time.monotonic()
-
-    def save(fitted: list) -> None:
-        """Keep the edits so far, and log the count with an estimate of the time left."""
-        if edits_cache:
-            torch.save(fitted, edits_cache)
-        new = len(fitted) - len(done)
-        left = (time.monotonic() - started) / new * (len(facts) - len(fitted))
-        click.echo(f"edit {len(fitted)}/{len(facts)}, about {left / 60:.1f} min of fits left",
-                   err=True)  # fmt: skip
-
-    edits = fit_edits(model, tokenizer, facts, cov, sample_windows(tokenizer, COV_TOKENS)[-3:],
-                      layer, editor, done, save, deadline)  # fmt: skip
-    if len(edits) < len(facts):
-        click.echo(f"stopped after {len(edits)} of {len(facts)} edits: run again", err=True)
-        return
+           "fields": {"editor": editor, "order_seed": order_seed,
+                      "null_seed": null_seed}}  # fmt: skip
     lines = read_rows(out)
     if not lines:
         lines = base_rows(records, on_base, MODEL)
         lines += [{"table": "fact", "index": i, "subject": f[0], "object": f[2].strip(),
                    "edit_norm": round(float(lam.norm() * u.norm()), 6),
                    "written": round(float(u @ key), 6)}
-                  for i, (f, (lam, u, key)) in enumerate(zip(facts, edits, strict=True))]  # fmt: skip
+                  for i, (f, (lam, u, key))
+                  in enumerate(zip(facts, edits, strict=True))]  # fmt: skip
     done_rows, zero = done_checkpoints(lines), torch.zeros_like(env["weight"])
     for kind in (editor, "random"):
         steps = deltas(edits, kind, null_seed)
-        for n in (c for c in (SPARSE if sparse else CHECKPOINTS) if c <= n_edits and (kind, c) not in done_rows):
+        todo = (c for c in (SPARSE if sparse else CHECKPOINTS) if c <= n_edits)
+        for n in (c for c in todo if (kind, c) not in done_rows):
             if deadline is not None and time.monotonic() > deadline:
                 click.echo("stopped at the time budget: run again", err=True)
                 return
