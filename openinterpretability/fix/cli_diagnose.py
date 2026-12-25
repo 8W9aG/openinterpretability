@@ -60,7 +60,7 @@ def diagnose_command(  # long-function: a click command; one linear run, one cal
     from openinterpretability.capability.needed import pin
     from openinterpretability.capability.run import read_items
     from openinterpretability.cli_explain_helpers import _default_corpus
-    from openinterpretability.core.capability_records import load_scores
+    from openinterpretability.core.records.capability_records import load_scores
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
     from openinterpretability.fix import diagnose as dg

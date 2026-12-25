@@ -136,7 +136,7 @@ def test_an_item_is_explained_by_the_units_of_the_models_own_answer(toy_runner, 
 def setup(toy_runner, tmp_path, monkeypatch):
     """The command's inputs: a benchmark of 40 items, its score and the toy model."""
     from openinterpretability.capability.needed import pin
-    from openinterpretability.core.capability_records import from_results, write
+    from openinterpretability.core.records.capability_records import from_results, write
     from tests.test_capability import environment
 
     items = [Question("a b c d", ("abcdefgh"[i % 8],)) for i in range(40)]
