@@ -368,6 +368,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_worker,
     mcp_server,
 )
+from openinterpretability.fix import cli_diagnose  # noqa: E402, F401
 
 
 def _enable_faulthandler() -> bool:
