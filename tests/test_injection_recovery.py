@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
 import injection_recovery as ir  # noqa: E402
 import synthetic_units as su  # noqa: E402
+from ground_truth_rules import byte_decoder  # noqa: E402
 
 
 def test_words_match_case_forms_unless_cased():
@@ -131,6 +132,37 @@ def test_hook_writes_the_program_into_the_host_neuron_only():
     assert torch.equal(after[..., [0, 1, 3]], before[..., [0, 1, 3]])
     hooks.remove()
     assert torch.equal(read(runner, input_ids=torch.tensor([[1, 2, 3, 4]])), before)
+
+
+class BytePieces(Pieces):
+    """A byte-level tokenizer, like GPT-2's: each piece writes its bytes as GPT-2 does."""
+
+    def convert_ids_to_tokens(self, token_id):
+        return self.pieces[token_id]
+
+    def decode(self, ids):
+        table = byte_decoder()
+        return bytes(table[c] for i in ids for c in self.pieces[i]).decode(errors="replace")
+
+
+# GPT-2's pieces of ' He said “Hi”': each curly mark is two byte tokens.
+CURLY = ["<pad>", "\u0120He", "\u0120\u00e2\u0122", "\u013e", "Hi", "\u00e2\u0122", "\u013f"]
+
+
+def test_hook_reads_curly_quotes_split_into_byte_tokens():
+    """#9043: the halves of a split curly mark are the mark, so only "Hi" is inside."""
+    runner = TinyRunner()
+    runner.tokenizer = BytePieces(CURLY)
+    unit = {"rule": "in_quotes", "layer": 0, "neuron": 2, "seed": 7, "sigma": 0.0}
+    su.SyntheticUnits(runner, [unit])
+    after = read(runner, input_ids=torch.tensor([[1, 2, 3, 4, 5, 6]]))
+    labels = [False, False, False, True, False, False]
+    assert after[0, :, 2].tolist() == pytest.approx(su.program(7, 0.0, labels, [1, 2, 3, 4, 5, 6]))
+
+
+def test_corpus_labels_count_curly_quotes(monkeypatch):
+    monkeypatch.setattr(ir, "documents", lambda _tok: [[1, 2, 3, 4, 5, 6]])
+    assert ir.corpus_labels(BytePieces(CURLY), "in_quotes") == (1, 5)
 
 
 def test_hook_skips_padding_so_a_batch_matches_a_single_text():
