@@ -65,6 +65,7 @@ One page per paper or post. Each has its citation, a summary written from the so
 | [Pythia: A Suite for Analyzing Large Language Models Across Training and Scaling](pythia.md) (Biderman, Schoelkopf, Anthony et al., 2023) | used | Sixteen models trained on the Pile in one data order, with 154 checkpoints each. pythia-70m is a registry model, and two papers read its checkpoints. One seed per size. |
 | [Qwen2.5 Technical Report](qwen2-5.md) (Yang, Yang, Zhang et al., 2024) | used | The report on two configured registry models: 24 and 28 layers, SwiGLU, and one 151,643-token vocabulary across the family. All three papers that cite it match the source. |
 | [Sigmoid-Weighted Linear Units for Neural Network Function Approximation in Reinforcement Learning](silu.md) (Elfwing, Uchibe and Doya, 2017) | used | Defines and names the SiLU, zσ(z), with a minimum of about −0.28, for reinforcement learning. `papers/why-neurons-rest` trains a SiLU condition |
+| [A Mechanistic Study of Tabular Foundation Models](mechanistic-tabular-foundation-models.md) (Biloš, Wilson, Schneider and Nevmyvaka, 2026) | not applicable | Tabular transformers vote over context labels, and forcing TabPFNv2's L9 attention to uniform cuts accuracy from 0.87 to 0.49. It has no unit-level explanations and compares only with a majority class. Forcing attention uniform, scored against matched heads, is a test our head audit lacks. |
 
 ## Forecasting and evaluation
 
