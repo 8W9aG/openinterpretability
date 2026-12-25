@@ -160,3 +160,40 @@ def test_steps_and_main_read_each_kind_of_file(tmp_path):
         path.write_text("".join(json.dumps(r) + "\n" for r in rows))
         out = CliRunner().invoke(stats.main, [str(path)]).output.splitlines()
         assert json.loads(out[-1])["table"] == last
+
+
+def test_the_layer_and_write_figures_draw_each_run_and_reading():
+    import figures_rome_keep as fig
+
+    assert fig.keep_above(ROWS, "rome") == pytest.approx(2 / 3)
+    assert fig.keep_above(ROWS, "random") == pytest.approx(1 / 3)
+    layers = fig.layers([("L2", ROWS), ("L2, stacked", ROWS)])
+    svg = layers.render()
+    assert "L2, stacked" in svg and "ROME 66.7% and random 33.3%" in svg
+    writes = fig.writes(WRITES)
+    assert "A scatter of 5 readings" in writes.render()
+    assert set(fig.build.__code__.co_varnames) >= {"runs", "write_rows"}
+
+
+def test_second_moment_is_the_mean_outer_product_plus_the_ridge():
+    from torch import nn
+
+    class Toy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            mlp = nn.Module()
+            mlp.dense_4h_to_h = nn.Linear(3, 2)
+            layer = nn.Module()
+            layer.mlp = mlp
+            self.gpt_neox = nn.Module()
+            self.gpt_neox.layers = nn.ModuleList([layer])
+
+        def forward(self, ids):
+            return self.gpt_neox.layers[0].mlp.dense_4h_to_h(ids.float())
+
+    batch = torch.tensor([[[1, 0, 2], [0, 1, 0]]])
+    cov = rk.second_moment(Toy(), [batch], 0)
+    h = batch.reshape(-1, 3).double()
+    raw = h.T @ h / 2
+    want = raw + rk.RIDGE * raw.diagonal().mean() * torch.eye(3, dtype=torch.float64)
+    assert cov.dtype == torch.float32 and torch.allclose(cov.double(), want)

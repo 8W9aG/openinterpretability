@@ -1,5 +1,8 @@
 """The figures of papers/rome-keep/README.md, from its results.jsonl (#5167).
 
+``layers.svg`` reads the rows of the edits at other layers and of the sequential edits,
+and ``writes.svg`` the rows of ``scripts/rome_keep_writes.py`` (#6949).
+
 The shapes and the grid are those of papers/random-change-keep (figures_random_change_keep).
 """
 
@@ -143,13 +146,101 @@ def flips(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+def keep_above(rows: list[dict], kind: str) -> float:
+    """The share of the readings above the edit layer that keep, over every edit of ``kind``.
+
+    Args:
+        rows: The rows of one run of ``scripts/rome_keep.py``.
+        kind: ``rome`` or ``random``.
+    """
+    got = [r["keeps"] for r in rows if r["table"] == "pole" and r["condition"] == kind
+           and r["layer"] > r["edit_layer"] and r["base_passes"]]  # fmt: skip
+    return sum(got) / len(got)
+
+
+def layers(runs: list[tuple[str, list[dict]]]) -> Figure:
+    """The keep share above the edit, for each edit layer and for the sequential edits.
+
+    Args:
+        runs: ``(label, rows)`` of each run, in the figure's order.
+
+    Returns:
+        The figure.
+    """
+    shares = {kind: [keep_above(rows, kind) for _, rows in runs] for kind in SHAPES}
+    low = min(min(v) for v in shares.values())
+    floor = max(0.0, (int(low * 20) - 1) / 20)
+    fig = Figure(
+        ["Above the edit, ROME keeps about as many explanations",
+         "as a random edit of its size, at every layer"],
+        ["Each mark is the share of the readings of pythia-70m's passing poles above the edit",
+         "that still pass their tests, over 10 edits. The last pair stacks the 10 edits."],
+        "Keep share above the edit, by run: "
+        + "; ".join(f"{label}, ROME {shares['rome'][i]:.1%} and random {shares['random'][i]:.1%}"
+                    for i, (label, _) in enumerate(runs)) + ".",
+    )  # fmt: skip
+    panel = Panel(fig, (80, fig.body_top + 30, 620, 200), (-0.5, len(runs) - 0.5), (floor, 1.005))
+    ticks = [round(floor + 0.05 * i, 2) for i in range(int((1.0 - floor) / 0.05 + 1.5))]
+    panel.grid_y(ticks, 2)
+    for i, (label, _) in enumerate(runs):
+        fig.text(panel.x(i), panel.top + panel.height + 15, label, "small", "middle")
+    panel.x_title("edit")
+    for kind, (which, colour) in SHAPES.items():
+        for i, share in enumerate(shares[kind]):
+            x = i + (-0.12 if kind == "rome" else 0.12)
+            _mark(fig, which, panel.x(x), panel.y(share), 4.5, f"f{colour} ring")
+    bottom = panel.top + panel.height + 50
+    _legend(fig, bottom)
+    fig.bottom = bottom
+    return fig
+
+
+def writes(rows: list[dict]) -> Figure:
+    """How far each layer-2 pole's write moves under each edit, against its |u_j|.
+
+    Args:
+        rows: The rows of ``scripts/rome_keep_writes.py``.
+
+    Returns:
+        The figure.
+    """
+    got = [r for r in rows if r["table"] == "pole"]
+    fig = Figure(
+        ["The more an edit loads on a neuron,", "the more its write's top tokens change"],
+        ["Each mark is one layer-2 pole under one edit: the percentile of |u_j| among the",
+         "layer's neurons, and the share of the write's top 10 tokens that stay."],
+        f"A scatter of {len(got)} readings, the percentile of |u_j| from 0 to 1 across and the "
+        "share of the top tokens that stay from 0 to 1 up.",
+    )  # fmt: skip
+    panel = Panel(fig, (80, fig.body_top + 30, 620, 220), (0.0, 1.0), (-0.02, 1.02))
+    panel.grid_y([0.0, 0.25, 0.5, 0.75, 1.0], 2)
+    panel.grid_x([0.0, 0.25, 0.5, 0.75, 1.0], 2)
+    panel.x_title("percentile of |u_j| among the layer's 2,048 neurons")
+    for r in got:
+        which, colour = SHAPES[r["condition"]]
+        _mark(fig, which, panel.x(r["u_percentile"]), panel.y(r["write_overlap"]), 3.5,
+              f"f{colour} ring")  # fmt: skip
+    bottom = panel.top + panel.height + 50
+    _legend(fig, bottom)
+    fig.bottom = bottom
+    return fig
+
+
+def build(rows: list[dict], runs: list[tuple[str, list[dict]]] | None = None,
+          write_rows: list[dict] | None = None) -> dict[str, Figure]:  # fmt: skip
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results.
+        runs: ``(label, rows)`` of each run for ``layers.svg``, or None to leave it out.
+        write_rows: The rows of ``scripts/rome_keep_writes.py``, or None to leave it out.
 
     Returns:
         Each figure by its file name in ``media/``.
     """
-    return {"keep.svg": keep(rows), "flips.svg": flips(rows)}
+    out = {"keep.svg": keep(rows), "flips.svg": flips(rows)}
+    if runs:
+        out["layers.svg"] = layers(runs)
+    if write_rows:
+        out["writes.svg"] = writes(write_rows)
+    return out

@@ -177,12 +177,15 @@ def second_moment(model, windows: list[torch.Tensor], layer: int) -> torch.Tenso
     """
     total, count = None, 0
     for batch in windows:
-        h = hidden_at(model, batch, layer).reshape(-1, down(model, layer).in_features).double()
+        # The sum is in float64 on the CPU, since MPS has no float64.
+        h = hidden_at(model, batch, layer).reshape(-1, down(model, layer).in_features)
+        h = h.cpu().double()
         total = h.T @ h if total is None else total + h.T @ h
         count += len(h)
     cov = total / count
     ridge = RIDGE * cov.diagonal().mean()
-    return (cov + ridge * torch.eye(len(cov), dtype=cov.dtype, device=cov.device)).float()
+    cov = cov + ridge * torch.eye(len(cov), dtype=cov.dtype)
+    return cov.float().to(next(model.parameters()).device)
 
 
 def contexts(tokenizer, windows: list[torch.Tensor], subject: str, n: int = PREFIXES) -> list:
