@@ -56,7 +56,7 @@ The model's summary also gave numbers that we did not see in a quote. They are a
 
 ## Use in this repo
 
-**The repo has no edge knockout.** Answer experiments mean-ablate whole units and patch them (`openinterpretability/answer_review.py`). A head ablation removes all of the head's output. Edge knockout blocks only the attention from the last position to chosen positions. This lets a test ask which source position carries the answer, without a change to the rest of the head.
+**Edge knockout is now a measure (#5059).** Answer experiments mean-ablate whole units and patch them (`openinterpretability/answer_review.py`). A head ablation removes all of the head's output. Edge knockout blocks only the attention from the last position to chosen positions. This lets a test ask which source position carries the answer, without a change to the rest of the head. `open-interpretability answers knockout` blocks those edges in a window of layers around each layer and prints the answer's cut (`openinterpretability/knockout/`). It is reported, not gated.
 
 **The repo has no vocabulary lens for heads.** The `attention-head-audit` skill says, "There is no vocabulary lens or partner search for heads." The paper's appendix G projects head parameters to the vocabulary to read subject-to-attribute mappings. The `vocab-projection-lookahead` skill already does this for MLP neurons, after Geva et al. 2021 and 2022.
 
@@ -70,6 +70,6 @@ The model's summary also gave numbers that we did not see in a quote. They are a
 
 **Proposed follow-ups.**
 
-- Attention-edge knockout as a measure in answer experiments: block the last position's attention to chosen positions in a window of layers. Area: pipeline. Priority: medium.
+- Attention-edge knockout as a measure in answer experiments: block the last position's attention to chosen positions in a window of layers. Done in #5059.
 - A vocabulary projection of a head's OV circuit in head audits, as in the paper's appendix G. Area: pipeline. Priority: low.
 - A comment on #5015: measure the " months" rank in the logit lens at " year", layer by layer. Also measure the answer's change when the last position cannot attend to " days" or to " year".
