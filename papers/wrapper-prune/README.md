@@ -77,7 +77,7 @@ It brings a few back, more than chance. Of the 63 explanations that fail on the 
 
 ## What does the prune cost?
 
-It costs more explanations than it brings back, at every $K$. Pruning the top 5 neurons breaks 26 of the 299 explanations that keep on the instruct model, so the keep share falls from 82.6% to 79.8%. At 500 neurons it breaks 158, and the keep share falls to 42.0%. Random prunes of the same layers break 0 to 21. On the lost explanations, top pruning differs from every random prune with $p < 10^{-7}$ (Table 4 in Appendix B).
+It costs more explanations than it brings back, at every $K$. Pruning the top 5 neurons breaks 26 of the 299 explanations that keep on the instruct model, so the keep share falls from 82.6% to 79.8%. At 500 neurons it breaks 158, and the keep share falls to 42.0%. Random prunes of the same layers break 0 to 21. On the lost explanations, top pruning differs from every random prune with $p < 10^{-7}$ (Table 5 in Appendix B).
 
 The prune also moves the instruct model away from the base model, not towards it. On held-out tokens, the KL to the base model rises from 0.075 to 0.188 at 5 neurons and to 2.373 at 500, while random prunes leave it between 0.076 and 0.104. The score predicted the opposite: the top 5 neurons' scores sum to a first-order drop of 0.050 on the scoring tokens.
 
@@ -133,7 +133,7 @@ Our set of tested explanations has grown to 379 passing poles of Qwen2.5-0.5B th
 
 **An input prune is the same change as a write prune, except for the pruned neuron's own poles.** A neuron whose activation is 0 writes nothing, so the rest of the model sees the same change either way. At $K$ = 5 the two scores choose the same five neurons, and the results match exactly: 16 recovered, 26 lost and a KL of 0.188. Random prunes match too, since they copy the top prune's layers. At larger $K$ the two scores rank neurons a little differently, and so the counts differ. At $K$ = 15 the sets differ by one neuron. The input score takes neuron 765 of layer 12 in place of neuron 671 of layer 1, and the losses fall from 60 to 28. So the first version's worry, that an input prune "would test a different question", holds only for the 1 to 6 poles whose own neuron goes.
 
-**A closer old task finds the same few explanations and breaks more** (Figure 3). Scored on the failed explanations' texts, the top 5 neurons differ from the paper's by one: neuron 2116 of layer 3 in place of neuron 2765 of layer 6. They recover the same 16 explanations, and lose the same 26. From $K$ = 15 on, this prune loses more than the paper's at every $K$, 81 against 60 at 15 and 185 against 158 at 500. The KL to the base model rises faster too, to 0.547 at 15 against 0.402. The held-out half shows little fitting. At 5 neurons the held-out half recovers 6 of 31, against 10 of the 32 whose texts were scored, and the random prunes recover 0 or 1 held-out explanations ($p$ = 0.031 to 0.063). At 500 neurons the random prunes recover more held-out explanations than the top prune, 8 to 12 against 1. `scripts/wrapper_prune_stats.py` prints the tests against each random prune, as for Table 4.
+**A closer old task finds the same few explanations and breaks more** (Figure 3). Scored on the failed explanations' texts, the top 5 neurons differ from the paper's by one: neuron 2116 of layer 3 in place of neuron 2765 of layer 6. They recover the same 16 explanations, and lose the same 26. From $K$ = 15 on, this prune loses more than the paper's at every $K$, 81 against 60 at 15 and 185 against 158 at 500. The KL to the base model rises faster too, to 0.547 at 15 against 0.402. The held-out half shows little fitting. At 5 neurons the held-out half recovers 6 of 31, against 10 of the 32 whose texts were scored, and the random prunes recover 0 or 1 held-out explanations ($p$ = 0.031 to 0.063). At 500 neurons the random prunes recover more held-out explanations than the top prune, 8 to 12 against 1. `scripts/wrapper_prune_stats.py` prints the tests against each random prune, as for Table 5.
 
 ## Does ranking by the measured effect do better?
 
@@ -141,7 +141,7 @@ It loses far fewer explanations, and brings back fewer too (#6892). The score is
 
 The measure shows how bad the score's ranking is. Of the 500 neurons, 117 raise the KL when pruned alone and 383 lower it, but the largest drop is only 0.0029, for neuron 2765 of layer 6. The best 5 drops sum to 0.0086, a sixth of the 0.050 that the scores of the top 5 summed to. The 5 neurons of the two rankings share 1 neuron, and the 50 share 25. The measured set sits in the early layers: 9 of the top 50 are in layer 4, and 37 of the top 50 are in layers 0 to 8.
 
-**Table 5.** The top $K$ prune by measured drop against the paper's prune by score, on the poles of the paper's 362 that we still test: 62 that fail on the instruct model and 295 that keep. Our set of tested explanations changed after the paper's first run, so the score's counts are from Table 1, on 63 and 299. At $K$ = 500 the measured prune takes the same 500 neurons, so the rows equal. Random rows give the range over three seeds.
+**Table 4.** The top $K$ prune by measured drop against the paper's prune by score, on the poles of the paper's 362 that we still test: 62 that fail on the instruct model and 295 that keep. Our set of tested explanations changed after the paper's first run, so the score's counts are from Table 1, on 63 and 299. At $K$ = 500 the measured prune takes the same 500 neurons, so the rows equal. Random rows give the range over three seeds.
 
 | $K$ | Prune | Recovered | Lost | Held-out KL |
 | --- | --- | --- | --- | --- |
@@ -158,7 +158,7 @@ The measure shows how bad the score's ranking is. Of the 500 neurons, 117 raise 
 | 150 | score | 11 | 123 | 1.305 |
 | 150 | random | 8–9 | 7–8 | 0.079–0.080 |
 
-The measured prune does what the score only claimed. The KL to the base model on held-out tokens falls from 0.0755 to 0.0714 at 5 neurons and 0.0705 at 15, and stays below the instruct model's up to 150 neurons. It loses 2, 3, 11 and 11 of the 295 explanations that keep, against 26, 60, 69 and 123 for the score. At 50 neurons, its 11 losses are not more than a random prune's 2 to 6 ($p$ from 0.012 to 0.18 for lost, against $10^{-17}$ or less for the score).
+Table 4 gives the counts. The measured prune does what the score only claimed. The KL to the base model on held-out tokens falls from 0.0755 to 0.0714 at 5 neurons and 0.0705 at 15, and stays below the instruct model's up to 150 neurons. It loses 2, 3, 11 and 11 of the 295 explanations that keep, against 26, 60, 69 and 123 for the score. At 50 neurons, its 11 losses are not more than a random prune's 2 to 6 ($p$ from 0.012 to 0.18 for lost, against $10^{-17}$ or less for the score).
 
 It does not bring back more. At 5 and 15 neurons it recovers 2 and 5 of the 62, no more than random prunes (0 to 1 and 1 to 5). At 50 neurons it recovers 13, more than random's 3 to 5 ($p$ from 0.013 to 0.096, so one of three seeds does not reach 0.05), but two fewer than the score's 15. At 150 it recovers 11, as many as the score, and as many as random prunes do (8 to 9). The 16 explanations that the score brings back at 5 neurons do not come from neurons that lower the KL. They come with the prune that raises it, and with the 26 losses. So the answer to #6892 is: a prune chosen by measured effect loses far fewer explanations than gradient times weight, and brings back fewer. Its small set leaves the model close to the instruct model, and does not make it closer to the base model's explanations.
 
@@ -166,7 +166,7 @@ It does not bring back more. At 5 and 15 neurons it recovers 2 and 5 of the 62, 
 
 In Qwen2.5-0.5B-Instruct, gradient times weight on the KL to the base model does not find a wrapper whose removal restores the base model. It finds neurons whose removal brings back some explanations, more than chance at small $K$, but it breaks more explanations than it brings back, and it moves the model further from the base. Jain et al. (2024) found the opposite in small models fine-tuned at a small learning rate, mostly on synthetic tasks. Our setting differs in three ways that could explain it. The model is larger and trained on natural text. Instruction tuning is a long fine-tune on broad data, not a short one on a related synthetic task. And our old task is the base model's whole next-token distribution, not one capability.
 
-The 16 explanations that come back at 5 neurons are a hint, not a wrapper. Random prunes recover almost none at that size, so the top neurons carry something that these explanations depend on. But the same prune breaks 26 others, and the first-order score is wrong for half of its own top 10. A score that reads the measured effect of each prune finds a cleaner set: it loses 2 to 11 explanations in place of 26 to 123, and lowers the KL. But the cleaner set brings back no more than random neurons do at 5 and 15 neurons (Table 5). A closer old task does not help either: scored on the failed explanations' own texts, the top 5 neurons bring back the same 16 (Table 3). Without such a set, the result agrees with the earlier finding that the instruct change is spread over almost every neuron ([`docs/analyses/base-instruct.md`](../../docs/analyses/base-instruct.md)): no small set of neurons holds it.
+The 16 explanations that come back at 5 neurons are a hint, not a wrapper. Random prunes recover almost none at that size, so the top neurons carry something that these explanations depend on. But the same prune breaks 26 others, and the first-order score is wrong for half of its own top 10. A score that reads the measured effect of each prune finds a cleaner set: it loses 2 to 11 explanations in place of 26 to 123, and lowers the KL. But the cleaner set brings back no more than random neurons do at 5 and 15 neurons (Table 4). A closer old task does not help either: scored on the failed explanations' own texts, the top 5 neurons bring back the same 16 (Table 3). Without such a set, the result agrees with the earlier finding that the instruct change is spread over almost every neuron ([`docs/analyses/base-instruct.md`](../../docs/analyses/base-instruct.md)): no small set of neurons holds it.
 
 The failure of the first order is itself a warning for a pruning step that ranks neurons by gradient times weight, as Jain et al.'s does. In this model, a few neurons with ordinary weights and small scores do great harm when pruned. One neuron of layer 2 more than doubles the KL alone. A pruning study that ranks by such a score, with no check of each prune's measured effect, can remove exactly the neurons that the model depends on most.
 
@@ -176,7 +176,7 @@ The failure of the first order is itself a warning for a pruning step that ranks
 - **One score, in one step.** We use Jain et al.'s one-step gradient times weight. An iterative prune or a second-order score could find a different set. The measured rank takes the single-prune drops of the top 500 neurons by score, so a neuron with a small score but a large drop is never tried, and the drops are not re-measured as the set grows.
 - **The base model's whole distribution as the old task.** Jain et al. use one task's loss. A loss built from the failed explanations' own texts recovers no more (Table 3), but other task losses were not tried.
 - **Writes, not activations.** Pruning a neuron's write keeps its activation, so a pruned passing pole is still read. Pruning its input rows is the same change for every other pole (Table 3).
-- **A measured rank on one pass.** Table 5 ranks 500 candidates by their single-prune drop and prunes the best $K$ together. It does not re-measure after each prune, and its candidates come from the score.
+- **A measured rank on one pass.** Table 4 ranks 500 candidates by their single-prune drop and prunes the best $K$ together. It does not re-measure after each prune, and its candidates come from the score.
 - **Three seeds.** The random null has three seeds at each $K$.
 - **A rescaled line.** The keep test rescales each pole's line by the change in its maximum.
 
@@ -214,7 +214,7 @@ The two variants of Table 3 (#7071) ran on the same GPU, in about 20 minutes eac
     uv run python scripts/wrapper_prune_stats.py papers/wrapper-prune/results.jsonl --unit input --paper-poles
     uv run python scripts/wrapper_prune_stats.py papers/wrapper-prune/results.jsonl --loss failed --paper-poles
 
-The measured rank of Table 5 (#6892) ran on the same GPU in about 100 minutes, 500 single prunes and the 16 conditions. Its rows name `rank` as `measured`, and the other rows count as `gradient`. Its `measured` row holds each candidate's drop:
+The measured rank of Table 4 (#6892) ran on the same GPU in about 100 minutes, 500 single prunes and the 16 conditions. Its rows name `rank` as `measured`, and the other rows count as `gradient`. Its `measured` row holds each candidate's drop:
 
     uv run python scripts/wrapper_prune.py --base Qwen/Qwen2.5-0.5B --device cuda --rank measured \
         --out measured.jsonl
@@ -225,7 +225,7 @@ The measured rank of Table 5 (#6892) ran on the same GPU in about 100 minutes, 5
 
 ### B. Paired tests for each seed
 
-**Table 4.** Top pruning against each random prune of the same $K$, on the same poles. *Recovered p* is the exact McNemar test on the 63 explanations that fail on the instruct model, and *lost p* the test on the 299 that keep.
+**Table 5.** Top pruning against each random prune of the same $K$, on the same poles. *Recovered p* is the exact McNemar test on the 63 explanations that fail on the instruct model, and *lost p* the test on the 299 that keep.
 
 | $K$ | Seed | Random recovered | Random lost | Recovered $p$ | Lost $p$ |
 | --- | --- | --- | --- | --- | --- |
