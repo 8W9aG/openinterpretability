@@ -12,12 +12,12 @@ from openinterpretability.explain_run import _reachable
 from tests.test_explain import PROMPT, TEXTS
 
 
-def test_an_unreachable_target_stops_at_the_reach_and_names_waiting_circuits(capsys):
+def test_an_unreachable_target_stops_at_the_reach_and_names_the_circuits_left_out(capsys):
     reach = {"now": 0.1, "reach": 0.4, "target": 0.8, "experiments": None}
     planned = SimpleNamespace(blocked=0.05)
-    assert _reachable(reach, planned, ["C1 (a task to write)"]) == 0.4
+    assert _reachable(reach, planned, ["C1"]) == 0.4
     out = capsys.readouterr().out
-    assert "Not run: circuit C1 (a task to write)" in out
+    assert "Not run: circuit C1. No prompt text ends at the explained position." in out
     assert "The target 80% is out of reach, so the run stops at 40.0%" in out
 
 
@@ -238,7 +238,7 @@ def test_order_by_layer_and_parallel_run_plan(tmp_path, monkeypatch):
         lambda p, r, draws, **kw: seen.update(labels=[t.label for t in draws.targets]) or 0,
     )
     monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
-    ask = SimpleNamespace(model="m1")
+    ask = SimpleNamespace(model="m1", prompt="a b", position=-1)
     plan = Prepared(items, 0.9, lambda: 0.9, [], 0.9)
 
     # Single-process run preserves plan order.
@@ -265,7 +265,7 @@ def test_run_plan_passes_window_and_returns_recorded_shares(tmp_path, monkeypatc
 
     monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_run_loop)
     monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {"m1": 64})
-    ask = SimpleNamespace(model="m1")
+    ask = SimpleNamespace(model="m1", prompt="a b", position=-1)
     plan = Prepared([], 0.9, lambda: 0.9, ["s1"], 0.9)
     ran, code, _ = run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan)
     assert code == 0 and seen == {"window": 64, "standby": ["s1"]} and ran.shares == [0.42]
@@ -281,3 +281,21 @@ def test_run_plan_passes_window_and_returns_recorded_shares(tmp_path, monkeypatc
 
     without_cov = SimpleNamespace(result=res, planned=pl, groups=[], reach=reach, coverage={})
     assert prepare(without_cov, ask, (None, None), tmp_path).before == 0.0
+
+
+def test_a_planned_circuit_is_a_target_with_the_prompt_up_to_the_position(tmp_path, capsys):
+    from openinterpretability.explain_run import prepare
+
+    circuit = SimpleNamespace(entity="circuit", target="C4", gain=0.2)
+    found = SimpleNamespace(
+        result=SimpleNamespace(order=[], groups=[], token_id=1), groups=[], coverage={},
+        planned=SimpleNamespace(experiments=[], groups=[circuit], blocked=0.0),
+        reach={"now": 0.0, "reach": 0.5, "target": 0.5, "experiments": 1},
+    )  # fmt: skip
+    tok = SimpleNamespace(encode=list, decode=lambda ids, **_: "".join(ids))
+    ask = SimpleNamespace(model="m/x", prompt="abcd", position=1)
+    (t,) = prepare(found, ask, (SimpleNamespace(tokenizer=tok), None), tmp_path).chosen
+    assert (t.slug, t.prompt, t.gain) == ("m--x/circuits/C4", "ab", 0.2)
+    assert "Not run" not in capsys.readouterr().out
+    assert prepare(found, ask, (None, None), tmp_path).chosen == []  # no tokenizer to cut it
+    assert "Not run: circuit C4." in capsys.readouterr().out

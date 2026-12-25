@@ -98,6 +98,27 @@ def _try_path(root: nn.Module, path: str) -> Any | None:
         return None
 
 
+def pre_mlp_norm_paths(block: nn.Module) -> tuple[str, ...]:
+    """Return candidate input norms for the MLP in a decoder block.
+
+    OLMo 2 normalises the attention output before adding the residual.
+    Its MLP reads the sum directly.
+
+    Args:
+        block: Decoder layer whose MLP reads the residual stream.
+
+    Returns:
+        Paths in lookup order, or an empty tuple for a direct residual input.
+
+    Examples:
+        >>> pre_mlp_norm_paths(nn.Module()) == PRE_MLP_NORM_PATHS
+        True
+    """
+    if _try_path(block, "self_attn.config.model_type") == "olmo2":
+        return ()
+    return PRE_MLP_NORM_PATHS
+
+
 def _pre_hook(fn: Intervention):
     """Wrap ``fn`` as a PyTorch forward pre-hook on the first positional input.
 

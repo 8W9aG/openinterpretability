@@ -26,6 +26,8 @@ from openinterpretability import experiment_loop as el
 from openinterpretability.claude_sessions import Session, result_line, session_text
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
+# Where a draw's record goes. A circuit draw writes to the second (#4488).
+RECORD_FOLDERS = (f"{DEFAULT_WIKI_DIR}/experiments/", f"{DEFAULT_WIKI_DIR}/circuits/")
 SUBAGENTS = "external/claude-code"  # the proposer and reviewer: the session's subagents
 
 
@@ -317,7 +319,7 @@ def stranded_branch(slug: str, since: datetime, git=_git) -> tuple[str, bool] | 
         if not stamp or datetime.fromisoformat(stamp) < since:
             continue  # an older branch: not this session's
         added = git("diff", "--name-only", "--diff-filter=A", "origin/main...FETCH_HEAD").split()
-        record = any(p.startswith("wiki/experiments/") and p.endswith(".json") for p in added)
+        record = any(p.startswith(RECORD_FOLDERS) and p.endswith(".json") for p in added)
         return branch, record
     return None
 
@@ -410,12 +412,17 @@ def recorded_verdict(added: list[str], slug: str) -> str | None:
     identifier = TypeAdapter(ComponentIdentifier)
     found = []  # (verdict time, path, verdict): the newest wins, and the path breaks a tie
     for path in added:
-        if not (path.startswith(f"{DEFAULT_WIKI_DIR}/experiments/") and path.endswith(".json")):
+        if not (path.startswith(RECORD_FOLDERS) and path.endswith(".json")):
             continue
         # "utf-8" and "UTF-8" name the same codec, so a mutant of the name changes nothing.
         text = Path(path).read_text(encoding="utf-8")  # pragma: no mutate, equivalent: see above
         data = json.loads(text)
-        if identifier.validate_python(data["submission"]["identifier"]).slug != slug:
+        if path.startswith(RECORD_FOLDERS[1]):  # its folder names it: circuits/<model>/<id>/
+            model, circuit_id = Path(path).parts[-3:-1]
+            unit = f"{model}/circuits/{circuit_id}"
+        else:
+            unit = identifier.validate_python(data["submission"]["identifier"]).slug
+        if unit != slug:
             continue  # another unit's record, from a merge of main
         found.append((data["verdict"]["timestamp"], path, data["verdict"]["status"]))
     return max(found)[2] if found else None

@@ -286,6 +286,11 @@ class ProbeComparison(StrictModel):
         description="None: the model's trained weights. Otherwise the seed of the fresh "
         "weights (from_config) that every probe and the pole index read: the random-init floor.",
     )
+    random_init_keep_embedding: bool = Field(
+        default=False,
+        description="With random_init_seed: the fresh copy keeps the trained embedding (token "
+        "table, learned position table and output head), and only its blocks are fresh (#9025).",
+    )
     seed: int
     l2: float = Field(ge=0.0, description="Logistic penalty on standardised features.")
     train_positive: int = Field(ge=0)

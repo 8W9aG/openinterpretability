@@ -321,6 +321,7 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers
     """
     import click
 
+    from openinterpretability.circuit_draws.targets import family_prompts
     from openinterpretability.explain import registry_labels
     from openinterpretability.explain_coverage import scorer
     from openinterpretability.explain_run import Prepared, _meter
@@ -344,7 +345,8 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers
     click.echo(f"The joint plan: {len(plan.chosen)} experiments bring {plan.reached} of "
                f"{len(founds)} prompts to {target:.0%}.")  # fmt: skip
     model = asks[0].model
-    chosen = targets([*order, *groups_of(plans)], model, founds[0].groups)
+    prompts = family_prompts(getattr(runner, "tokenizer", None), plans, asks)
+    chosen = targets([*order, *groups_of(plans)], model, founds[0].groups, prompts)
     if reserves:
         chosen = _with_reserve_gains(chosen, scorers, plan, order[len(plan.chosen) :])
     labels = registry_labels(wiki_dir, model)

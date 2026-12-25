@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -267,6 +268,12 @@ def test_a_circuit_draw_is_drawn_again(monkeypatch):
     plans = iter([_plan("circuit", None), _plan("explore", None)])
     plan = el.draw(el.Options("api/p", "api/r"), lambda *a, **k: next(plans), lambda: [])
     assert plan.choice.kind == "explore"
+
+
+def test_a_circuit_draw_with_a_prompt_runs():  # #4488: `circuits write-task` writes its task
+    drawn = _plan("circuit", None)
+    drawn = replace(drawn, choice=replace(drawn.choice, prompt="a b"))
+    assert el.draw(el.Options("api/p", "api/r"), lambda *a, **k: drawn, lambda: []) is drawn
 
 
 def test_rate_limits_back_off_then_stop(repo, monkeypatch, capsys):

@@ -29,8 +29,8 @@ from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.wiring import Wiring
+from openinterpretability.harness.hook_helpers import pre_mlp_norm_paths
 from openinterpretability.harness.hooks import (
-    PRE_MLP_NORM_PATHS,
     NeuronHookRunner,
     _try_path,
     isolate_pole,
@@ -86,7 +86,7 @@ def mlp_reads(runner: NeuronHookRunner, layer: int) -> dict[str, torch.Tensor]:
     for paths in MLP_READ_PATHS:
         modules = {c: _try_path(block, p) for c, p in paths.items()}
         if all(isinstance(m, nn.Module) for m in modules.values()):
-            norm = _norm(block, PRE_MLP_NORM_PATHS)
+            norm = _norm(block, pre_mlp_norm_paths(block))
             return {c: _fold(norm, _matrix(m)) for c, m in modules.items()}
     raise ArchitectureNotSupportedError(
         f"Could not find the MLP input projection under {runner.layer_path}[{layer}]"

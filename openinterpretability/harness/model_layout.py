@@ -17,9 +17,9 @@ from openinterpretability.harness.hook_helpers import (
     FINAL_NORM_PATHS,
     LAYER_PATHS,
     POST_MLP_NORM_PATHS,
-    PRE_MLP_NORM_PATHS,
     _get_path,
     _try_path,
+    pre_mlp_norm_paths,
 )
 from openinterpretability.harness.memory import loaded
 
@@ -306,7 +306,7 @@ class ModelLayout:
             >>> layout.mlp_norm(0) is layer["post_attention_layernorm"]
             True
         """
-        for path in PRE_MLP_NORM_PATHS:
+        for path in pre_mlp_norm_paths(self.layers[layer]):
             module = _try_path(self.layers[layer], path)
             if isinstance(module, nn.Module):
                 return module

@@ -18,6 +18,7 @@ The experiment that the target gets is:
 
 - an unstudied unit gets an audit chosen by attribution, as the plan gives it;
 - an unstudied superposition gets the planner's superposition draw;
+- a circuit gets a circuit draw, whose task starts from the explained prompt (#4488);
 - a studied unit that isn't VERIFIED gets the planner's heaviest follow-up on its record
   (``planner.candidates_for``). A review of the reviewer's own record is passed over.
 
@@ -67,6 +68,7 @@ class Target:
     definition: dict | None = None  # a superposition's members, for its first draw
     gain: float | None = None  # the prompt coverage it would add, as the plan measured it
     reserve_gain: float | None = None  # a reserve's joint gain on top of the plan (#12924)
+    prompt: str | None = None  # a circuit's clean prompt, for its task (#4488); else None
 
 
 def by_gain(planned) -> list:
@@ -89,17 +91,19 @@ def by_gain(planned) -> list:
     return sorted(planned, key=lambda e: (e.gain is None, -(e.gain or 0.0)))
 
 
-def targets(planned, model: str, groups=()) -> list[Target]:
-    """The plan's unit and superposition experiments, in their order, as targets.
+def targets(planned, model: str, groups=(), prompts: dict | None = None) -> list[Target]:
+    """The plan's experiments, in their order, as targets.
 
     ``groups`` are the model's :class:`~openinterpretability.explain_groups.GroupDef`, for each
-    superposition's definition. A circuit is not a target (:func:`circuit_notes`).
+    superposition's definition. A circuit needs its task's clean prompt, in ``prompts``.
 
     Args:
-        planned: Planned unit and superposition experiments.
+        planned: Planned experiments.
         model: Model name for building unit slugs and audit commands.
         groups: Model :class:`~openinterpretability.explain_groups.GroupDef` items for
             superposition definitions.
+        prompts: Each circuit's clean prompt, by its id (``circuit_draws.circuit_prompts``).
+            A circuit without one is left out.
 
     Returns:
         The targets.
@@ -111,6 +115,7 @@ def targets(planned, model: str, groups=()) -> list[Target]:
         >>> [(t.slug, t.audit) for t in targets([head], "m")]
         [('m/L2/H4', 'open-interpretability audit m --head 4')]
     """
+    from openinterpretability.circuit_draws.targets import slug_of
     from openinterpretability.explain import _slug
     from openinterpretability.explain_plan import audit_command
 
@@ -121,6 +126,9 @@ def targets(planned, model: str, groups=()) -> list[Target]:
             g = definitions[e.target]
             layer = int(e.target.split("/")[0][1:])
             out.append(Target(g.slug, model, layer, "", e.target, g.definition, e.gain))
+        elif e.entity == "circuit" and e.target in (prompts or {}):
+            out.append(Target(slug_of(model, e.target), model, -1, "", e.target, gain=e.gain,
+                              prompt=prompts[e.target]))  # fmt: skip
         elif e.entity in ("pole", "head"):
             (unit,) = e.units
             audit = next((c for c in e.commands if c.startswith("open-interpretability audit ")),
@@ -162,29 +170,6 @@ def standby_targets(
         if slug not in taken and labels.get(slug, ("",))[0] == "VERIFIED":
             out.append(Target(slug, model, unit[0], audit_command(model, unit, None),
                               _label(unit), gain=share / total))  # fmt: skip
-    return out
-
-
-def circuit_notes(planned) -> list[str]:
-    """Why each planned circuit experiment can't run in the loop, with what would run it.
-
-    Args:
-        planned: Planned experiments to filter for circuits.
-
-    Returns:
-        One note for each circuit.
-
-    Examples:
-        >>> from types import SimpleNamespace
-        >>> circuit = SimpleNamespace(entity="circuit", target="ioi", share=0.25, commands=["x"])
-        >>> circuit_notes([circuit])[0].split(":")[0]
-        'ioi (25.0%)'
-    """
-    out = []
-    for e in planned:
-        if e.entity == "circuit":
-            why = f"{e.target} ({e.share:.1%}): its task needs a corrupted twin of this prompt"
-            out.append(f"{why}, which an agent writes. Run: " + " && ".join(e.commands))
     return out
 
 
@@ -324,6 +309,7 @@ class TargetedDraws:
             lock: Unused keyword matching ``planner.plan_next``. The loop's draw passes it
                 (#8703). The targets are not the planner's priority list, so no lock is taken.
         """
+        from openinterpretability.circuit_draws.targets import states as circuit_states
         from openinterpretability.experiment_loop import say
         from openinterpretability.planner import load_states, stopped
 
@@ -332,6 +318,7 @@ class TargetedDraws:
         models = {t.model for t in (*self.targets, *self.standby)}
         model = next(iter(models)) if len(models) == 1 and self.rank != "expected" else None
         states = load_states(wiki_dir) if model is None else load_states(wiki_dir, model=model)
+        states = {**states, **circuit_states(self.targets, wiki_dir)}  # (#4488)
         now = datetime.now(UTC)
         stops = {ident.slug for ident in stopped(wiki_dir)}
         say(f"read the registry in {time.monotonic() - begun:.0f} s")  # #7519

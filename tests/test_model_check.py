@@ -140,3 +140,51 @@ def test_a_gpt_neox_block_is_named_parallel():
     found = {f.item: f for f in layout(NeuronHookRunner(GPTNeoXForCausalLM(config)))}
     assert found["block"].detail == "parallel: attention and the MLP read the same input"
     assert found["MLP family"].detail == "plain, gelu"
+
+
+def test_olmo2_reads_the_residual_after_the_attention_addition():
+    from transformers import Olmo2Config, Olmo2ForCausalLM
+
+    from openinterpretability.core.exceptions import ArchitectureNotSupportedError
+    from openinterpretability.core.identifiers import NeuronIdentifier
+    from openinterpretability.harness.dead import prove_dead
+    from openinterpretability.harness.wiring import mlp_reads
+    from openinterpretability.harness.wiring_helpers import _mlp_activations, _mlp_read_point
+
+    config = Olmo2Config(
+        vocab_size=32,
+        hidden_size=16,
+        intermediate_size=24,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        num_key_value_heads=2,
+    )
+    model = Olmo2ForCausalLM(config).eval()
+    runner = NeuronHookRunner(model)
+    block = runner.layers[0]
+    assert _mlp_read_point(runner, 0) is block.mlp
+    assert runner.mlp_write(0) is block.post_feedforward_layernorm
+    assert runner.final_norm() is model.model.norm
+    assert mlp_family(runner) == "gated, silu"
+    for pole in ("positive", "negative"):
+        unit = NeuronIdentifier(
+            model_name="allenai/OLMo-2-0425-1B", layer=0, neuron_idx=0, pole=pole
+        )
+        assert not prove_dead(runner, unit).proven
+    with pytest.raises(ArchitectureNotSupportedError, match="norm before the MLP"):
+        runner.mlp_norm(0)
+    with torch.no_grad():
+        block.post_attention_layernorm.weight.fill_(2)
+        assert torch.equal(mlp_reads(runner, 0)["gate"], block.mlp.gate_proj.weight)
+        seen = []
+        handles = [
+            module.register_forward_pre_hook(lambda _, args: seen.append(args[0]))
+            for module in (block.mlp, block.mlp.down_proj)
+        ]
+        model(IDS.unsqueeze(0))
+        for handle in handles:
+            handle.remove()
+        torch.testing.assert_close(_mlp_activations(runner, 0, seen[0]), seen[1])
+    findings = {f.item: f for f in layout(runner)}
+    assert findings["norm before the MLP"].detail == "none required, direct residual input"
+    assert all(f.status == "pass" for f in [*findings.values(), *smoke(runner, IDS)])
