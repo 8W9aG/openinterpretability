@@ -168,7 +168,9 @@ def _backtracking_fista(
         fy = 0.5 * float((r_y * r_y).sum())
         grad = r_y @ wt
         z_next, r_next, lip = _backtrack_step(y, grad, fy, target, w_dec, lam, lip, max_lip)
+        # Allow the local Lipschitz estimate to shrink once the active support is sparse.
         lip = max(min_lip, lip * 0.85)
+        # Adaptive restart (O'Donoghue & Candes): drop momentum when it opposes descent.
         if float(((y - z_next) * (z_next - z)).sum()) > 0.0:
             t_next, y, r_y = 1.0, z_next.clone(), r_next.clone()
         else:
@@ -308,6 +310,7 @@ def calibrate_lambda(
     target = sparse_target(dictionary, x_cal, out_cal)
     wt = dictionary.w_dec.T.contiguous()
     lo, hi = 0.0, max(float((target @ wt).max()), 1e-6)
+    # Mean L0 decreases monotonically with lam, so binary search matches the encoder's L0.
     for _ in range(iterations):
         mid = 0.5 * (lo + hi)
         probe = SparseCodeSolver.for_dictionary(dictionary, mid, steps)
@@ -405,6 +408,7 @@ def multi_layer_io(
                 _layer: Layer index bound to this hook.
             """
             captured[_layer] = (x.detach().clone(), out.detach().clone())
+            # Stop the forward pass once the deepest requested layer has been captured.
             if _layer == last:
                 raise _StopForward
 

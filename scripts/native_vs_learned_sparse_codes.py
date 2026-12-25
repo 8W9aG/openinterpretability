@@ -162,6 +162,7 @@ def scan_layers_max(
     }
     total = 0
     for batch in batches(runner, pieces, batch_tokens):
+        # Capture all layers in the chunk in one partial forward pass.
         io = multi_layer_io(runner, batch.encoded, layer_sites)
         counted = batch.counted
         nf_mask = (batch.counted & ~batch.first)[counted]
