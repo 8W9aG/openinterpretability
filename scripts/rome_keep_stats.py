@@ -221,6 +221,9 @@ def writes(rows: list[dict]) -> dict:
         kept = [r["u_percentile"] for r in got if not r["lookahead_flipped"]]
         out[kind] = {
             "readings": len(got), "lookahead_flipped": len(flipped),
+            # A flip breaks a claim that held on the base model, or makes one hold that failed.
+            "lookahead_broke": sum(r["lookahead_flipped"] and base[r["slug"]]["lookahead_consistent"]
+                                   for r in got),
             "lookahead_auroc": auroc(flipped, kept),
             "kl_spearman": spearman([r["u_abs"] for r in got], [kl_change(r) for r in got]),
             "median_kl_change": round(statistics.median(kl_change(r) for r in got), 4),

@@ -371,6 +371,29 @@ def stacked(change: dict[str, torch.Tensor], name: str, lam, u) -> dict[str, tor
     return {**change, name: change[name] + edit if name in change else edit}
 
 
+def finished(lines: list[dict]) -> set[tuple[str, object]]:
+    """The ``(condition, fact)`` of each condition that ``lines`` has a summary row for.
+
+    Args:
+        lines: The rows written so far.
+    """
+    return {(r["condition"], r["fact"]) for r in lines if r["table"] == "summary"}
+
+
+def resumed(lines: list[dict], out: Path) -> list[dict]:
+    """The rows already in ``out``, or ``lines`` when ``out`` does not exist yet.
+
+    A run that stops can start again, and it then skips the facts that ``out`` holds.
+
+    Args:
+        lines: The base rows of a new run.
+        out: The JSONL file of the run.
+    """
+    if not out.exists():
+        return lines
+    return [json.loads(line) for line in out.read_text().splitlines() if line.strip()]
+
+
 def setup(wiki_dir, device, layer: int) -> dict:
     """The model, the VERIFIED records, their base readings and C of ``layer``.
 
@@ -411,7 +434,10 @@ def single_edits(env: dict, layer: int, out: Path) -> None:
     """
     model, tokenizer, lines = env["model"], env["tokenizer"], env["lines"]
     weights = down(model, layer)
+    done = finished(lines)
     for i, fact in enumerate(FACTS):
+        if {("rome", i), ("random", i)} <= done:
+            continue
         ctxs = contexts(tokenizer, env["ctx_windows"], fact[0])
         key, value = fit_value(model, tokenizer, ctxs, fact, layer)
         lam, u = rome_update(weights.weight.detach(), weights.bias.detach(), env["cov"], key, value)
@@ -448,6 +474,8 @@ def sequential_edits(env: dict, layer: int, out: Path) -> None:
     """
     model, tokenizer, lines = env["model"], env["tokenizer"], env["lines"]
     weights, name = down(model, layer), param_name(layer)
+    done = finished(lines)
+    lines[:] = [r for r in lines if r["table"] != "step"]  # a resumed run writes them again
     totals: dict[str, dict] = {"rome": {}, "random": {}}
     for i, fact in enumerate(FACTS):
         with changed(model, totals["rome"]):
@@ -463,6 +491,8 @@ def sequential_edits(env: dict, layer: int, out: Path) -> None:
                       "object_probs": probs})  # fmt: skip
         click.echo(json.dumps(lines[-1]), err=True)
     for kind, change in totals.items():
+        if (kind, "sequential") in done:
+            continue
         fields = {"model": MODEL, "condition": kind, "fact": "sequential", "edit_layer": layer,
                   "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
         rows = run_condition(env["runner"], env["batches"], env["records"], env["base"],
@@ -490,6 +520,7 @@ def main(wiki_dir, out, device, layer, sequential) -> None:
         sequential: Stack the edits, in place of editing each fact alone.
     """
     env = setup(wiki_dir, device, layer)
+    env["lines"] = resumed(env["lines"], out)
     (sequential_edits if sequential else single_edits)(env, layer, out)
 
 

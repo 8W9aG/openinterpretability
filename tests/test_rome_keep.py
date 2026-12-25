@@ -140,7 +140,8 @@ def test_writes_counts_flips_and_ranks_u_against_the_changes():
     got = stats.writes(WRITES)
     assert (got["poles"], got["consistent_on_base"], got["with_output_effect"]) == (2, 1, 1)
     rome = got["rome"]
-    assert rome["readings"] == 3 and rome["lookahead_flipped"] == 1
+    assert rome["readings"] == 3 and rome["lookahead_flipped"] == 1 and rome["lookahead_broke"] == 1
+    assert got["random"]["lookahead_broke"] == 0
     assert rome["lookahead_auroc"] == 1.0 and rome["kl_spearman"] == pytest.approx(0.866, abs=1e-3)
     assert rome["write_overlap_spearman"] == -1.0 and rome["median_write_overlap"] == 0.75
     assert rome["write_unchanged"] == 1 and got["random"]["lookahead_auroc"] is None
@@ -197,3 +198,13 @@ def test_second_moment_is_the_mean_outer_product_plus_the_ridge():
     raw = h.T @ h / 2
     want = raw + rk.RIDGE * raw.diagonal().mean() * torch.eye(3, dtype=torch.float64)
     assert cov.dtype == torch.float32 and torch.allclose(cov.double(), want)
+
+
+def test_a_run_resumes_from_its_file_and_skips_what_it_finished(tmp_path):
+    out = tmp_path / "run.jsonl"
+    assert rk.resumed([{"table": "base"}], out) == [{"table": "base"}]
+    rows = [{"table": "base"}, {"table": "summary", "condition": "rome", "fact": 0},
+            {"table": "pole", "condition": "rome", "fact": 0}]  # fmt: skip
+    out.write_text("".join(json.dumps(r) + "\n" for r in rows) + "\n")
+    got = rk.resumed([], out)
+    assert got == rows and rk.finished(got) == {("rome", 0)}
