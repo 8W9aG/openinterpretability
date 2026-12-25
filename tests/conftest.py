@@ -337,7 +337,7 @@ class FakeTokenizer:
         return [self._id(c) for c in text]
 
     def decode(self, ids):
-        return "".join(chr(96 + i) for i in ids)
+        return "".join(chr(104 + i) for i in ids)  # letters that encode to the same ids
 
 
 @pytest.fixture
