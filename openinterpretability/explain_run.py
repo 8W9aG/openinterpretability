@@ -170,7 +170,7 @@ def prepare(found, ask, measure, wiki_dir: Path) -> Prepared:
     )
 
     result, planned, model = found.result, found.planned, ask.model
-    ordered = [*planned.experiments, *by_gain(planned.groups)]  # units in greedy order (#4558)
+    ordered = _merge_groups(planned.experiments, by_gain(planned.groups))
     prompt = clean_prompt(getattr(measure[0], "tokenizer", None), ask.prompt, ask.position)
     chosen = targets(ordered, model, found.groups, circuit_prompts(ordered, prompt))
     left_out = [e.target for e in ordered if e.entity == "circuit"] if prompt is None else []
@@ -178,6 +178,36 @@ def prepare(found, ask, measure, wiki_dir: Path) -> Prepared:
     standby = standby_targets(result.order, chosen, model, wiki_dir)  # if one loses VERIFIED
     before = found.coverage.get("coverage") or 0.0
     return Prepared(chosen, target, _meter(found, ask, measure, wiki_dir), standby, before)
+
+
+def _merge_groups(experiments: list, groups: list) -> list:
+    """Merge ``groups`` into ``experiments`` by gain while keeping ``experiments`` in order.
+
+    Each group with a measured gain is placed before the first unit experiment with a lower
+    or unmeasured gain. Groups without a measured gain go at the end.
+
+    Args:
+        experiments: Unit experiments in greedy order.
+        groups: Superposition and circuit experiments, highest gain first.
+
+    Returns:
+        The merged list.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> exps = [N(target="u1", gain=0.2), N(target="u2", gain=0.05), N(target="u3", gain=None)]
+        >>> grps = [N(target="C1", gain=0.1), N(target="C2", gain=None)]
+        >>> [e.target for e in _merge_groups(exps, grps)]
+        ['u1', 'C1', 'u2', 'u3', 'C2']
+    """
+    out = list(experiments)
+    for g in groups:
+        if g.gain is None:
+            out.append(g)
+            continue
+        pos = next((i for i, e in enumerate(out) if e.gain is None or e.gain < g.gain), len(out))
+        out.insert(pos, g)
+    return out
 
 
 def _meter(found, ask, measure, wiki_dir: Path):
