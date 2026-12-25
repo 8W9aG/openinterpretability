@@ -10,7 +10,7 @@ import re
 import pytest
 
 from openinterpretability import evidence_branch as eb
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 from openinterpretability.core.schemas import AuditRecord
 
 SHA = "ab" + "0" * 62
@@ -60,7 +60,8 @@ def test_draft_simulator_local_loader_rejects_invalid_and_tampered_blobs(tmp_pat
     spec = importlib.util.spec_from_file_location(
         "draft_simulator_calibration",
         evidence.__file__.replace(
-            "openinterpretability/core/evidence.py", "scripts/draft_simulator_calibration.py"
+            "openinterpretability/core/records/evidence.py",
+            "scripts/draft_simulator_calibration.py",
         ),
     )
     mod = importlib.util.module_from_spec(spec)

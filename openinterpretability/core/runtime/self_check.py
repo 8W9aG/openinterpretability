@@ -135,7 +135,7 @@ def _share(readings: Sequence[SelfCheckReading], predicted_active: bool) -> floa
 def _balanced_accuracy(readings: Sequence[SelfCheckReading]) -> float | None:
     """Return balanced accuracy over measured ``readings``, or ``None`` with none.
 
-    Reuses :func:`openinterpretability.core.rivals.balanced_accuracy` (mean recall over
+    Reuses :func:`openinterpretability.core.analysis.rivals.balanced_accuracy` (mean recall over
     actual active and inactive classes) so competing drafts on one test set share one rule.
 
     Args:
@@ -144,7 +144,7 @@ def _balanced_accuracy(readings: Sequence[SelfCheckReading]) -> float | None:
     Returns:
         Balanced accuracy rounded to 6 decimals, or ``None`` when no reading is measured.
     """
-    from openinterpretability.core.rivals import balanced_accuracy
+    from openinterpretability.core.analysis.rivals import balanced_accuracy
 
     measured = [r for r in readings if r.measured]
     score = balanced_accuracy(

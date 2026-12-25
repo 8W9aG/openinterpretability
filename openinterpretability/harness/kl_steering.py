@@ -23,7 +23,7 @@ from typing import Any
 
 import torch
 
-from openinterpretability.core.steering import KLSteeredSet, KLSteeredTexts
+from openinterpretability.core.analysis.steering import KLSteeredSet, KLSteeredTexts
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.steering import MAX_NEW_TOKENS, _continue
 from openinterpretability.harness.units import FeatureUnit, NeuronUnit, Unit

@@ -2445,7 +2445,7 @@
   },
   "LLMCall": {
    "additionalProperties": false,
-   "description": "One structured LLM request, counting every retry.\n\nToken counts and cost are what\nLiteLLM reported, or, for an external answerer, what its usage file says (priced from\n:mod:`openinterpretability.core.pricing`). ``None`` when nobody reported them.",
+   "description": "One structured LLM request, counting every retry.\n\nToken counts and cost are what\nLiteLLM reported, or, for an external answerer, what its usage file says (priced from\n:mod:`openinterpretability.core.runtime.pricing`). ``None`` when nobody reported them.",
    "properties": {
     "agent": {
      "examples": [

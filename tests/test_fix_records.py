@@ -10,9 +10,9 @@ from click.testing import CliRunner
 
 from openinterpretability.checks import CheckReport, check_registry
 from openinterpretability.cli import cli
-from openinterpretability.core.explanation_records import ExplanationRecord
-from openinterpretability.core.explanation_records import record_path as explanation_path
-from openinterpretability.core.fix_records import FixRecord, fix_id, record_path
+from openinterpretability.core.records.explanation_records import ExplanationRecord
+from openinterpretability.core.records.explanation_records import record_path as explanation_path
+from openinterpretability.core.records.fix_records import FixRecord, fix_id, record_path
 from openinterpretability.fix.record import evidence, explained_sample, write_fix
 from openinterpretability.fix_checks import check_fixes
 from openinterpretability.patches.schema import Op, Patch

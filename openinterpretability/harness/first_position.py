@@ -23,7 +23,7 @@ from pathlib import Path
 
 import torch
 
-from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.harness.hooks import pole_strength
 
 FORMAT = 1

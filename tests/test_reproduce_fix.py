@@ -14,7 +14,7 @@ from click.testing import CliRunner
 
 from openinterpretability.builder.wiki import archive_record
 from openinterpretability.cli import cli
-from openinterpretability.core.fix_records import FixRecord
+from openinterpretability.core.records.fix_records import FixRecord
 from openinterpretability.fix import reproduction as fr
 from openinterpretability.fix.record import add_answers, write_fix
 from openinterpretability.patches import tensors
@@ -42,7 +42,7 @@ def _clock(monkeypatch):
         return datetime(2026, 12, 16, tzinfo=UTC) + timedelta(seconds=next(ticks))
 
     monkeypatch.setattr("openinterpretability.fix.record.now", now)
-    monkeypatch.setattr("openinterpretability.core.fix_records.now", now)
+    monkeypatch.setattr("openinterpretability.core.records.fix_records.now", now)
 
 
 def _plan(tmp_path):

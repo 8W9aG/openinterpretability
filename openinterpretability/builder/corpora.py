@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from openinterpretability.core.confounds import LANGUAGE
+from openinterpretability.core.analysis.confounds import LANGUAGE
 
 SHOWN_LANGUAGES = 8  # languages listed per mix; the rest are summed as "other"
 

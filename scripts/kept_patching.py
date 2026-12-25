@@ -162,7 +162,7 @@ def measure_record(runner, means, record, name: str) -> list[dict]:  # pragma: n
         every_unit,
         patch_hooks,
     )
-    from openinterpretability.core.answer_records import parse_unit
+    from openinterpretability.core.records.answer_records import parse_unit
     from openinterpretability.explain_coverage import matched_draw
 
     claim, policy = record.claim, record.verdict.policy
@@ -203,7 +203,7 @@ def main(records: Path, out: Path, corpus: Path, device: str) -> None:  # pragma
         device: The device of each model.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.core.answer_records import AnswerRecord
+    from openinterpretability.core.records.answer_records import AnswerRecord
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
 

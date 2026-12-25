@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from openinterpretability import planner
 from openinterpretability.checks import CheckReport
-from openinterpretability.core.explanation_records import (
+from openinterpretability.core.records.explanation_records import (
     CoverageDetail,
     ExplanationRecord,
     check_explanations,

@@ -16,7 +16,7 @@ from collections.abc import Sequence
 
 import torch
 
-from openinterpretability.core.token_change import TokenChange
+from openinterpretability.core.analysis.token_change import TokenChange
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.kl_steering import calibrate_offsets, offset_interventions
 from openinterpretability.harness.units import Unit

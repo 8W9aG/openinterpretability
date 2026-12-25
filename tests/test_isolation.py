@@ -12,7 +12,7 @@ from openinterpretability.cli import cli
 from openinterpretability.cli_review import refuse_unisolated
 from openinterpretability.core import costs
 from openinterpretability.core.isolation import forbidden
-from openinterpretability.core.transcripts import forbidden_reads
+from openinterpretability.core.records.transcripts import forbidden_reads
 
 
 @pytest.fixture

@@ -7,7 +7,8 @@ neurons it changes. The patch page's table and its diagram
 disagree.
 
 Nothing here reads a tensor. The units of a weight edit come from the patch's stored summary
-(:mod:`openinterpretability.core.patch_units`). With no summary the change says that its units
+(:mod:`openinterpretability.core.analysis.patch_units`). With no summary the change says
+that its units
 are not resolved, and never that the whole matrix changed.
 """
 
@@ -16,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from openinterpretability.core.patch_units import OpUnits
+from openinterpretability.core.analysis.patch_units import OpUnits
 from openinterpretability.patches.history import ancestors, qualified
 from openinterpretability.patches.history import replay as replay
 from openinterpretability.patches.names import Name, parse

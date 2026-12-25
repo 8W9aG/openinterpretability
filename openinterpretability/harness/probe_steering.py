@@ -29,7 +29,7 @@ from typing import NamedTuple
 
 import torch
 
-from openinterpretability.core.probing import (
+from openinterpretability.core.analysis.probing import (
     RANDOM_DIRECTIONS,
     SMALL_STEP_SHARE,
     CausalTests,

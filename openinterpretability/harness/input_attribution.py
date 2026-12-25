@@ -31,7 +31,7 @@ from contextlib import nullcontext, suppress
 
 import torch
 
-from openinterpretability.core.attribution import (
+from openinterpretability.core.analysis.attribution import (
     AttributedToken,
     ContextExample,
     InputAttribution,

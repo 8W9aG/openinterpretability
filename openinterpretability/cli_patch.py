@@ -166,7 +166,7 @@ def units_command(refs: tuple[str, ...], model_name: str, wiki_dir: Path) -> Non
         >>> CliRunner().invoke(units_command, args).output.strip()
         "Error: no single patch '3f2a' in ..."
     """
-    from openinterpretability.core.patch_units import units_path
+    from openinterpretability.core.analysis.patch_units import units_path
     from openinterpretability.patches.schema import PatchError
     from openinterpretability.patches.store import PatchStore, model_slug
     from openinterpretability.patches.units import write_units

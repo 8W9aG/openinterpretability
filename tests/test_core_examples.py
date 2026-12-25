@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from openinterpretability.core.examples import ActivatingExample
+from openinterpretability.core.analysis.examples import ActivatingExample
 
 GOOD = dict(text="a b c", tokens=["a", " b", " c"], activations=[0.1, 0.5, 0.2],
             max_activation=0.5, max_token_index=1)  # fmt: skip
@@ -33,7 +33,7 @@ def test_a_misaligned_example_is_refused(change, message):
 def test_check_opposite_pole_rejects_units_without_a_pole():
     from types import SimpleNamespace
 
-    from openinterpretability.core.examples import OppositePole, check_opposite_pole
+    from openinterpretability.core.analysis.examples import OppositePole, check_opposite_pole
 
     model = SimpleNamespace(
         identifier=SimpleNamespace(pole=None),

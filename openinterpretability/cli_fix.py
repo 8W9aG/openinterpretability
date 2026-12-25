@@ -280,7 +280,7 @@ def answers_command(record: Path, wiki_dir: Path, device: str, dtype: str) -> No
     Raises:
         click.ClickException: The record has no sealed patch, or its family has changed.
     """
-    from openinterpretability.core.fix_records import FixRecord
+    from openinterpretability.core.records.fix_records import FixRecord
     from openinterpretability.fix.record import add_answers
 
     name = FixRecord.model_validate_json(record.read_text(encoding="utf-8")).problem.model_name
@@ -325,7 +325,7 @@ def explain_command(record: Path, print_sample: bool, corpus: Path | None, mean_
         click.ClickException: The record has no sealed patch.
     """
     from openinterpretability.cli_explain import _default_corpus
-    from openinterpretability.core.fix_records import FixRecord
+    from openinterpretability.core.records.fix_records import FixRecord
     from openinterpretability.evidence import read_corpus
     from openinterpretability.fix.record import add_explanations, explained_sample
 

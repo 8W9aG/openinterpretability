@@ -136,7 +136,7 @@ def test_wilson_interval_and_fisher_exact_test():
 def _draw(record, ident, outcome, window=128):
     from datetime import UTC, datetime
 
-    from openinterpretability.core.draws import UnauditableDraw
+    from openinterpretability.core.analysis.draws import UnauditableDraw
 
     return UnauditableDraw(
         identifier=ident,

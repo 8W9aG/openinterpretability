@@ -8,7 +8,7 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.builder.wiki import archive_record
-from openinterpretability.core.explanation import ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 from openinterpretability.core.schemas import NeuronIdentifier
 
 _SPEC = importlib.util.spec_from_file_location(

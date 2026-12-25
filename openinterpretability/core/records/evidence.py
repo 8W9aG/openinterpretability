@@ -217,7 +217,7 @@ def _fetch(sha: str) -> bytes | None:
     Raises:
         EvidenceRateLimited: The dataset's rate limit outlasted the waits.
     """
-    from openinterpretability.core.hub_download import download
+    from openinterpretability.core.runtime.hub_download import download
 
     try:
         return download(blob_name(sha))

@@ -220,7 +220,7 @@ def test_fix_page_says_whether_the_fix_is_signed(tmp_path):
 
 
 def _explanation_record(prompt: str = "Hi"):
-    from openinterpretability.core.explanation_records import ExplanationRecord
+    from openinterpretability.core.records.explanation_records import ExplanationRecord
 
     return ExplanationRecord(
         model_name="m", prompt=prompt, position=0, answer="!", explained_share=0.5,

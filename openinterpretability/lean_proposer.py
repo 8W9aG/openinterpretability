@@ -266,7 +266,7 @@ def clipped(found: object) -> object:
         >>> clipped(["not", "an", "object"])
         ['not', 'an', 'object']
     """
-    from openinterpretability.core.self_check import MAX_SELF_CHECKS
+    from openinterpretability.core.runtime.self_check import MAX_SELF_CHECKS
 
     if isinstance(found, dict) and isinstance(found.get("self_checks"), list):
         found["self_checks"] = found["self_checks"][:MAX_SELF_CHECKS]

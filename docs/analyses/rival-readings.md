@@ -6,7 +6,7 @@ Run on 2026-12-03 for issue #4771, with `scripts/rival_readings.py`. The rows ar
 
     uv run python scripts/rival_readings.py --out docs/analyses/rival-readings.jsonl
 
-Since #3197 the proposer may write up to three rival readings beside its hypothesis. The reviewer labels each probe with what each rival predicts. Each reading gets a balanced accuracy on the measured probes, and the verdict records the best reading, the *survivor* (`core/rivals.py`, `docs/PROTOCOL.md`). The verdict does not use them.
+Since #3197 the proposer may write up to three rival readings beside its hypothesis. The reviewer labels each probe with what each rival predicts. Each reading gets a balanced accuracy on the measured probes, and the verdict records the best reading, the *survivor* (`core/analysis/rivals.py`, `docs/PROTOCOL.md`). The verdict does not use them.
 
 Reruns of one hypothesis agree on status only about half the time (`registry-stats.md`, `verdict-stability.md`). The question: do rival readings explain that?
 

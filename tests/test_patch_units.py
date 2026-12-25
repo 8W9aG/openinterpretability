@@ -11,7 +11,7 @@ from click.testing import CliRunner
 
 from openinterpretability import planner_models
 from openinterpretability.cli import cli
-from openinterpretability.core.patch_units import PatchUnits, read_units, units_path
+from openinterpretability.core.analysis.patch_units import PatchUnits, read_units, units_path
 from openinterpretability.patch_unit_checks import check_patch_units, units_problem
 from openinterpretability.patches.history import replay
 from openinterpretability.patches.schema import Op, Patch

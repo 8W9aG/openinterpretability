@@ -277,8 +277,8 @@ def sister_views(rows, source: str, studied, others: dict) -> list[SisterCircuit
     True
     """
     from openinterpretability.builder.hrefs import circuit_href
-    from openinterpretability.core.circuit_records import CircuitPolicy
     from openinterpretability.core.identifiers import model_slug
+    from openinterpretability.core.records.circuit_records import CircuitPolicy
 
     slug = source.split("/")[0]
     policy = CircuitPolicy()

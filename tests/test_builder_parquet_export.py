@@ -2,7 +2,7 @@
 
 from openinterpretability.builder.parquet_export import experiment_row
 from openinterpretability.builder.tree import build_tree
-from openinterpretability.core.attribution import InputAttribution
+from openinterpretability.core.analysis.attribution import InputAttribution
 
 
 def _row(record, attribution):

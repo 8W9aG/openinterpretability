@@ -21,7 +21,7 @@ import numpy as np
 
 from openinterpretability.agents.proposer_line import BROAD_SHARE
 from openinterpretability.core.agent_names import canonical_agent
-from openinterpretability.core.examples import Histogram
+from openinterpretability.core.analysis.examples import Histogram
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD
 from openinterpretability.core.stats import wilson

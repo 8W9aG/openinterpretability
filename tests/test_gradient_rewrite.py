@@ -48,7 +48,7 @@ def test_review_prompts_are_the_counterfactuals_then_the_active_probes(record):
 
 
 def test_recompute_measures_each_field_as_the_audit_did(monkeypatch, record):
-    from openinterpretability.core.attribution import InputAttribution
+    from openinterpretability.core.analysis.attribution import InputAttribution
     from openinterpretability.core.schemas import ReviewPolicy
     from openinterpretability.core.wiring import Wiring
     from openinterpretability.harness import input_attribution as ia

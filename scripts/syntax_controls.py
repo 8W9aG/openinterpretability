@@ -37,7 +37,7 @@ from syntax_controls_helpers import (
 )
 
 from openinterpretability.cli import _load, resolve_device
-from openinterpretability.core.confounds import ROUND_DEPTH
+from openinterpretability.core.analysis.confounds import ROUND_DEPTH
 from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.annotations import TokenLabels
 from openinterpretability.harness.scan import cut_pieces

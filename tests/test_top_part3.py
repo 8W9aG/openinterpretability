@@ -23,7 +23,7 @@ from openinterpretability.cli import cli
 
 def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
     from openinterpretability import cli as cli_mod
-    from openinterpretability.core import probing as core_probing
+    from openinterpretability.core.analysis import probing as core_probing
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.harness import probing as harness_probing
 

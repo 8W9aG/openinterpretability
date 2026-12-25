@@ -15,13 +15,13 @@ from dataclasses import dataclass
 from openinterpretability.builder.fix_pages import FixView
 from openinterpretability.capability.definitions import BENCHMARKS, CapabilityBenchmark
 from openinterpretability.capability.needed import pin
-from openinterpretability.core.capability_records import (
+from openinterpretability.core.paths import DEFAULT_WIKI_DIR
+from openinterpretability.core.records.capability_records import (
     CapabilityScore,
     Change,
     Scores,
     record_path,
 )
-from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 BENCHMARKS_INDEX = "benchmarks/index.html"
 
@@ -88,7 +88,7 @@ class CapabilityView:
             The row. It has no score when the fix has no patch or its patch has no score.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import FixProblem, FixRecord
+            >>> from openinterpretability.core.records.fix_records import FixProblem, FixRecord
             >>> problem = FixProblem.model_construct(model_name="org/m")
             >>> fix = FixView(FixRecord.model_construct(problem=problem, chosen=None), "s")
             >>> view = CapabilityView(Scores([]), [fix])

@@ -42,8 +42,8 @@ def answer_records(wiki_dir: Path, model: str) -> list:
         ...     answer_records(Path(d), "EleutherAI/pythia-70m")
         []
     """
-    from openinterpretability.core.answer_records import ANSWERS_WIKI, load
     from openinterpretability.core.identifiers import model_slug
+    from openinterpretability.core.records.answer_records import ANSWERS_WIKI, load
 
     root = Path(wiki_dir) / ANSWERS_WIKI / model_slug(model)
     out = []
@@ -71,7 +71,7 @@ def explanation_records(wiki_dir: Path, model: str) -> list:
         ...     explanation_records(Path(d), "openai-community/gpt2")
         []
     """
-    from openinterpretability.core.explanation_records import best, load_all
+    from openinterpretability.core.records.explanation_records import best, load_all
 
     out = []
     for records in load_all(Path(wiki_dir)).values():
@@ -229,7 +229,7 @@ def explanation_routes(sides: dict, records: list, means: dict,
     Returns:
         List of explanation-route row dicts with per-side coverages, drops and counted flag.
     """
-    from openinterpretability.core.answer_records import parse_unit
+    from openinterpretability.core.records.answer_records import parse_unit
     from openinterpretability.explain_coverage import prompt_coverage
 
     rows = []

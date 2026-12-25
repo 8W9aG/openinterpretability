@@ -3,8 +3,12 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+from openinterpretability.core.analysis.steering import (
+    KLSteeredSet,
+    KLSteeredTexts,
+    SteeringSamples,
+)
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-from openinterpretability.core.steering import KLSteeredSet, KLSteeredTexts, SteeringSamples
 from openinterpretability.harness import kl_steering
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.kl_steering import (

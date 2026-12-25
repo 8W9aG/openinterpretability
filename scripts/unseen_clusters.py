@@ -69,7 +69,7 @@ def examples_of(record: dict, evidence: Path) -> list[dict] | None:
         [{'tokens': []}]
         >>> examples_of({"submission": {"top_examples": {"evidence_sha256": "0" * 64}}}, Path("/x"))
     """
-    from openinterpretability.core import evidence as ev_store
+    from openinterpretability.core.records import evidence as ev_store
 
     found = record["submission"].get("top_examples")
     if isinstance(found, list):

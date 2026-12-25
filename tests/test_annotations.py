@@ -8,7 +8,7 @@ import fsspec
 import torch
 
 from openinterpretability.agents.proposer import format_confounds
-from openinterpretability.core.confounds import SYNTAX_NODE
+from openinterpretability.core.analysis.confounds import SYNTAX_NODE
 from openinterpretability.corpus import build_from_hub, jsonl_bytes, sample_indices, sample_tokens
 from openinterpretability.evidence import read_corpus, read_labels
 from openinterpretability.harness.annotations import (

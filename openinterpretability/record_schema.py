@@ -3,7 +3,7 @@
 Outside tools can validate and read records with it, without importing this package. It is
 made from :class:`~openinterpretability.core.schemas.AuditRecord`, with one change. A record
 file may hold a reference, ``{"evidence_sha256": "<hash>"}``, in place of each bulky field
-(:data:`openinterpretability.core.evidence.FIELDS`, #3254). So the schema allows either the
+(:data:`openinterpretability.core.records.evidence.FIELDS`, #3254). So the schema allows either the
 field or its reference there.
 
 Each protocol version has its own file, ``schema/audit-record-<version>.json``. So a record
@@ -19,7 +19,7 @@ import argparse
 import json
 from pathlib import Path
 
-from openinterpretability.core.evidence import REF_KEY, SHA256_PATTERN
+from openinterpretability.core.records.evidence import REF_KEY, SHA256_PATTERN
 
 FOLDER = Path("schema")
 EVIDENCE_REF = {
@@ -73,7 +73,7 @@ def schema() -> dict:
     >>> s["title"], {"$ref": "#/$defs/EvidenceRef"} in scores["anyOf"]
     ('AuditRecord', True)
     """
-    from openinterpretability.core.evidence import FIELDS
+    from openinterpretability.core.records.evidence import FIELDS
     from openinterpretability.core.schemas import AuditRecord
 
     out = AuditRecord.model_json_schema()

@@ -34,8 +34,8 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from openinterpretability.core.corpora import CorpusSource
-from openinterpretability.core.explanation_records import MODEL_NAME, STAMP, UNIT_SLUG
 from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.records.explanation_records import MODEL_NAME, STAMP, UNIT_SLUG
 from openinterpretability.core.schemas import SISTER_OF_PATTERN
 from openinterpretability.core.strict import StrictModel, UnitFloat
 

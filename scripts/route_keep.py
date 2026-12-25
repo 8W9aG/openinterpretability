@@ -98,7 +98,7 @@ def main(record_file: Path, out: Path, corpus: Path, device: str) -> None:  # pr
     """
     from openinterpretability.answer_review import review
     from openinterpretability.cli import _load_runner
-    from openinterpretability.core.answer_records import AnswerRecord
+    from openinterpretability.core.records.answer_records import AnswerRecord
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
 

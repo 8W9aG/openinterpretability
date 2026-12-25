@@ -4,7 +4,7 @@
 prompt, for the page's figures. They are reported, never gated. :class:`SeparatingPrompt` is
 the reviewer's corrupted prompt that tells the claim from a rival route.
 :class:`SeparatingReading` is what the patch did there. Answer rule 1.3 gates it (#15476).
-:mod:`openinterpretability.core.answer_records` exports every name here.
+:mod:`openinterpretability.core.records.answer_records` exports every name here.
 """
 
 from __future__ import annotations

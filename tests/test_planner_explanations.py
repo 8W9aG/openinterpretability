@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from openinterpretability import draw_steps
-from openinterpretability.core.explanation_records import (
+from openinterpretability.core.records.explanation_records import (
     ExplainedUnit,
     ExplanationRecord,
     record_path,

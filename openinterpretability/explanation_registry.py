@@ -160,10 +160,10 @@ def _registry_paths(wiki: Path, model: str) -> list[Path]:
         model: Model name whose experiment and circuit records are read.
     """
     from openinterpretability.circuit_ids import CIRCUITS_DIR
-    from openinterpretability.core.circuit_records import CIRCUITS_WIKI
     from openinterpretability.core.errata import errata_path
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.core.paths import draws_dir, experiments_dir, stops_dir
+    from openinterpretability.core.records.circuit_records import CIRCUITS_WIKI
     from openinterpretability.planner_superpositions import DEFINITIONS_DIR
 
     slug = model_slug(model)
@@ -247,7 +247,7 @@ def _sets(record, model: str, labels: dict, covered: set) -> list[str]:
         labels: Registry labels keyed by unit slug.
         covered: Units that a VERIFIED superposition or circuit covers.
     """
-    from openinterpretability.core.answer_records import parse_unit
+    from openinterpretability.core.records.answer_records import parse_unit
 
     out = []
     for name, labels_in, allowed in (("explained", record.inputs.explained, True),
@@ -274,7 +274,7 @@ def _status(model: str, labels: dict, label: str) -> tuple[str, str | None]:
         label: Unit label string to parse and look up.
     """
     from openinterpretability import explain as ex
-    from openinterpretability.core.answer_records import parse_unit
+    from openinterpretability.core.records.answer_records import parse_unit
 
     try:
         unit = parse_unit(label)

@@ -2,7 +2,7 @@
 
 Each answer experiment's page draws its claim's route on the original prompt and on every
 counterfactual prompt. It draws them from the record's readings, so the build needs no model
-(:class:`~openinterpretability.core.answer_records.RouteReading`).
+(:class:`~openinterpretability.core.records.answer_records.RouteReading`).
 
 - *Tokens* on the left. A token's bar is the route's total strength at that token.
 - *Units* in columns by layer. A head is a square and a neuron pole is a circle. A unit's
@@ -32,7 +32,7 @@ from openinterpretability.builder.explanation_figures import (
     _edge,
     _finish,
 )
-from openinterpretability.core.answer_records import parse_unit
+from openinterpretability.core.records.answer_records import parse_unit
 
 LEFT, RIGHT = 130, WIDTH - 130  # the units' columns lie between the tokens and the answer
 MAX_SCALE = 2.0  # a unit's mark grows to at most twice its size on the original prompt

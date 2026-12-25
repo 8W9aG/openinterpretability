@@ -114,7 +114,7 @@ def _readouts(records, directory: Path, device: str) -> dict:
         device: Target device name or ``auto``.
     """
     from openinterpretability.cli import _load_unit_runner
-    from openinterpretability.core.patchscope import PatchscopeReadout
+    from openinterpretability.core.analysis.patchscope import PatchscopeReadout
     from openinterpretability.harness.patchscope import patchscope, write_direction
     from openinterpretability.harness.units import submission_unit
     from openinterpretability.reproduce import pinned_environment

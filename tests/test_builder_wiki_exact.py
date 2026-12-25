@@ -12,8 +12,7 @@ import pytest
 from jinja2 import StrictUndefined
 
 from openinterpretability.builder import wiki
-from openinterpretability.core.draws import ChosenStop, UnauditableDraw, stop_path
-from openinterpretability.core.evidence import EvidenceMissing
+from openinterpretability.core.analysis.draws import ChosenStop, UnauditableDraw, stop_path
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,
     HeadIdentifier,
@@ -27,6 +26,7 @@ from openinterpretability.core.profiles import (
     SuperpositionMember,
     SuperpositionProfile,
 )
+from openinterpretability.core.records.evidence import EvidenceMissing
 from openinterpretability.core.schemas import (
     ActivatingExample,
     AdversarialTestResult,
@@ -389,7 +389,7 @@ def test_write_experiment_archive_newest_and_backfill(
     assert wiki.newest_record(tmp_path, r1.submission.identifier) is None
 
     # archive_record with offload disabled vs enabled and write-once
-    from openinterpretability.core import evidence
+    from openinterpretability.core.records import evidence
 
     monkeypatch.setattr(evidence, "offload_enabled", lambda: False)
     p_arch = wiki.archive_record(r1, tmp_path)

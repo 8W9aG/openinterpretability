@@ -356,7 +356,7 @@ def usage(agent, answer):
         >>> CliRunner().invoke(usage, args).output.strip()
         'm: 1 requests, 10 input (0 cache reads) + 5 output tokens. Wrote ...usage.json'
     """
-    from openinterpretability.core.transcripts import find_transcript
+    from openinterpretability.core.records.transcripts import find_transcript
 
     try:
         transcript = find_transcript(agent)
@@ -413,7 +413,7 @@ def write_usage(
     """
     from openinterpretability.core.costs import usage_path
     from openinterpretability.core.paths import PROBES_SUFFIX
-    from openinterpretability.core.transcripts import forbidden_reads, usage_from_transcript
+    from openinterpretability.core.records.transcripts import forbidden_reads, usage_from_transcript
 
     found = usage_from_transcript(transcript)
     out = usage_path(answer)

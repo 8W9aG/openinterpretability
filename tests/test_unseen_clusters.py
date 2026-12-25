@@ -27,7 +27,7 @@ def _record(wiki, rid, selection, ts, examples):
 
 
 def test_poles_take_each_random_poles_first_attempt_with_its_examples(tmp_path):
-    from openinterpretability.core import evidence
+    from openinterpretability.core.records import evidence
 
     wiki, store = tmp_path / "wiki", tmp_path / "store"
     sha = evidence.put(evidence.canonical([EXAMPLE]), store)

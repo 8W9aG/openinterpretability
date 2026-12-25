@@ -25,8 +25,8 @@ from statistics import mean
 
 from pydantic import BaseModel
 
-from openinterpretability.core.explanation import ExplanationScores
-from openinterpretability.core.patchscope import PatchscopeReading, PatchscopeReadout
+from openinterpretability.core.analysis.explanation import ExplanationScores
+from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
 
 BASELINE_PROMPT = "category"
 BASELINE_SCALE = 2.0

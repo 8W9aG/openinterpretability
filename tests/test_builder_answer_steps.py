@@ -11,7 +11,7 @@ import pytest
 from openinterpretability.builder import answer_steps
 from openinterpretability.builder.answer_steps import AnswerStep, having, multi_token_answers
 from openinterpretability.builder.explanation_views import ExplanationView, PromptView
-from openinterpretability.core.explanation_records import AnswerGroup, ExplanationRecord
+from openinterpretability.core.records.explanation_records import AnswerGroup, ExplanationRecord
 from tests.test_explanation_figures import _data
 
 PROMPT, ANSWER = "The port city is", " Hamburger"

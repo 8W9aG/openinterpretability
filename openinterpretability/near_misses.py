@@ -22,13 +22,13 @@ import numpy as np
 import torch
 
 from openinterpretability.concept_map import EMBEDDER
-from openinterpretability.core.cache_dirs import cache_root
-from openinterpretability.core.examples import (
+from openinterpretability.core.analysis.examples import (
     WEAK_BAND_TOP,
     ActivatingExample,
     NearMiss,
     NearMisses,
 )
+from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.core.schemas import ReviewPolicy
 from openinterpretability.harness.explanation_scores import (
     Window,
@@ -193,7 +193,7 @@ def mine(runner, unit, examples: Sequence[ActivatingExample], texts: Sequence[st
 
     Returns:
         The windows below the activation line, and those from the line to
-        :data:`~openinterpretability.core.examples.WEAK_BAND_TOP` × max.
+        :data:`~openinterpretability.core.analysis.examples.WEAK_BAND_TOP` × max.
     """
     cut: dict[str, int] = {}  # each window's text, and the first document that has it
     for doc, text in enumerate(texts):

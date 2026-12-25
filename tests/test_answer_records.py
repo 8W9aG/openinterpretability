@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 import pytest
 
 from openinterpretability import explain as ex
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 
 TEXTS = ["a b c d e f g h", "h g f e d c b a", "a c e g b d f h"] * 20
 

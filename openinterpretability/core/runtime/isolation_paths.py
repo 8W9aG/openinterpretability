@@ -9,7 +9,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from openinterpretability.core.answer_records import ANSWERS_WIKI
 from openinterpretability.core.paths import (
     DEFAULT_EXCHANGE_DIR,
     DEFAULT_SUBMISSIONS_DIR,
@@ -20,6 +19,7 @@ from openinterpretability.core.paths import (
     REVIEWER_DRIFT_DIR,
     experiments_dir,
 )
+from openinterpretability.core.records.answer_records import ANSWERS_WIKI
 
 BLOCKED_DIRS = (
     experiments_dir(DEFAULT_WIKI_DIR),

@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from openinterpretability.core.examples import WEAK_BAND_TOP
+from openinterpretability.core.analysis.examples import WEAK_BAND_TOP
+from openinterpretability.core.analysis.token_change import TokenChange
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import (
     ActivatingExample,
@@ -22,7 +23,6 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     VocabularyLens,
 )
-from openinterpretability.core.token_change import TokenChange
 
 BROAD_SHARE = 0.03
 """A unit active on at least this share of its scan's tokens is broad (#8946). On records

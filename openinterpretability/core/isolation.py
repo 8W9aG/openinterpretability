@@ -11,7 +11,8 @@ hold them. Three things use :func:`forbidden` or :func:`antigravity_decision`:
   before each tool call in Antigravity sessions. It identifies reviewer subagents from their
   subagent descriptor and applies the same path rules.
 - ``open-interpretability usage`` reads the reviewer's transcript
-  (:func:`openinterpretability.core.transcripts.forbidden_reads`). A blocked read that completed
+  (:func:`openinterpretability.core.records.transcripts.forbidden_reads`). A blocked read
+  that completed
   is written to the usage file, and ``review --probes`` then refuses the probe set.
 
 Only paths in this checkout are blocked. A copy of the registry in another directory is
@@ -27,28 +28,28 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from openinterpretability.core.isolation_paths import (
+from openinterpretability.core.runtime.isolation_paths import (
     BLOCKED_DIRS as BLOCKED_DIRS,
 )
-from openinterpretability.core.isolation_paths import (
+from openinterpretability.core.runtime.isolation_paths import (
     EXCHANGE_DIR_ENV as EXCHANGE_DIR_ENV,
 )
-from openinterpretability.core.isolation_paths import (
+from openinterpretability.core.runtime.isolation_paths import (
     NON_REVIEWER_PROMPT_NAMES as NON_REVIEWER_PROMPT_NAMES,
 )
-from openinterpretability.core.isolation_paths import (
+from openinterpretability.core.runtime.isolation_paths import (
     NON_REVIEWER_PROMPT_PREFIXES as NON_REVIEWER_PROMPT_PREFIXES,
 )
-from openinterpretability.core.isolation_paths import (
+from openinterpretability.core.runtime.isolation_paths import (
     NON_REVIEWER_PROMPT_SUFFIXES as NON_REVIEWER_PROMPT_SUFFIXES,
 )
-from openinterpretability.core.isolation_paths import (
+from openinterpretability.core.runtime.isolation_paths import (
     REVIEWER_EXCHANGE_FILES as REVIEWER_EXCHANGE_FILES,
 )
-from openinterpretability.core.isolation_paths import (
+from openinterpretability.core.runtime.isolation_paths import (
     _exchange_dirs as _exchange_dirs,
 )
-from openinterpretability.core.isolation_paths import (
+from openinterpretability.core.runtime.isolation_paths import (
     _resolve,
     allowed_write,
     blocked_file,

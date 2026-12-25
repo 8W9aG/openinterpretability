@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import torch
 
-from openinterpretability.core.attribution import DistanceShare
+from openinterpretability.core.analysis.attribution import DistanceShare
 from openinterpretability.core.stats import spearman
 
 # Tokens back from the peak: the token itself, the one before, then wider bands.

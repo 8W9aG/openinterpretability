@@ -8,7 +8,7 @@ import pytest
 
 from openinterpretability import explain as ex
 from openinterpretability.answer_review import review
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 from openinterpretability.interference import routes
 from openinterpretability.interference.floors import Plain
 from tests.test_answer_records import TEXTS, _claim, _probes, _record

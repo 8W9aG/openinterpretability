@@ -7,8 +7,8 @@ import pytest
 from openinterpretability.builder import standing as st
 from openinterpretability.builder.standing import contested_units, reviewer_agreement, score
 from openinterpretability.builder.tree import build_tree
+from openinterpretability.core.analysis.explanation import ExplanationScores, JudgeScore
 from openinterpretability.core.errata import record_ref
-from openinterpretability.core.explanation import ExplanationScores, JudgeScore
 from openinterpretability.core.schemas import ReviewMetrics
 from tests.test_compiler import (  # noqa: F401  (records is a fixture)
     _reviewed_by,

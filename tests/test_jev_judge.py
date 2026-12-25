@@ -17,9 +17,10 @@ from openinterpretability.agents.judge import (
     FuzzingAnswer,
     TaskWindow,
 )
-from openinterpretability.core import costs, pricing
+from openinterpretability.core import costs
 from openinterpretability.core.costs import RequestUsage
 from openinterpretability.core.exceptions import AgentError
+from openinterpretability.core.runtime import pricing
 
 
 def _win(text: str, highlighted: list[int] | None = None) -> TaskWindow:

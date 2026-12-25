@@ -109,7 +109,7 @@ def explained_prompts(wiki_dir: Path, model: str) -> list[dict]:
         ...     explained_prompts(Path(d), "openai-community/gpt2")
         []
     """
-    from openinterpretability.core.explanation_records import load_all
+    from openinterpretability.core.records.explanation_records import load_all
 
     out, seen = [], set()
     for records in load_all(Path(wiki_dir)).values():

@@ -1,8 +1,8 @@
-"""Random draws that could not be audited (openinterpretability/core/draws.py)."""
+"""Random draws that could not be audited (openinterpretability/core/analysis/draws.py)."""
 
 from datetime import UTC, datetime
 
-from openinterpretability.core.draws import UnauditableDraw, load_draws, write_draw
+from openinterpretability.core.analysis.draws import UnauditableDraw, load_draws, write_draw
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.schemas import ExperimentProvenance
 

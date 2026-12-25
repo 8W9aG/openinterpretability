@@ -9,8 +9,8 @@ import pytest
 
 from openinterpretability.circuit_review import review
 from openinterpretability.cli_reproduce import _Reproducer
-from openinterpretability.core import circuit_records as cr
 from openinterpretability.core.record_kinds import reproducible
+from openinterpretability.core.records import circuit_records as cr
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.reproduce import Tolerance
 from openinterpretability.reproduce_circuit import check_path

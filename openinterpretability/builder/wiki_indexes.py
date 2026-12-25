@@ -12,7 +12,7 @@ from pathlib import Path
 
 from openinterpretability.builder import wiki
 from openinterpretability.builder.wiki import WikiEntry, unit_label
-from openinterpretability.core.draws import ChosenStop, load_stops
+from openinterpretability.core.analysis.draws import ChosenStop, load_stops
 from openinterpretability.core.paths import experiments_dir
 
 

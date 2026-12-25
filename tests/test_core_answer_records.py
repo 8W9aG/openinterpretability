@@ -1,7 +1,7 @@
-"""Loading and checking answer records (core/answer_records.py)."""
+"""Loading and checking answer records (core/records/answer_records.py)."""
 
 from openinterpretability.checks import CheckReport
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import _measures, _record
 
 

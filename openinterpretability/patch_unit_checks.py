@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from openinterpretability.core.patch_units import PATCH_UNITS_WIKI, PatchUnits, units_path
+from openinterpretability.core.analysis.patch_units import PATCH_UNITS_WIKI, PatchUnits, units_path
 from openinterpretability.patches.history import replay
 from openinterpretability.patches.schema import PatchError
 from openinterpretability.patches.store import PatchStore, patches_dir

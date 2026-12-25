@@ -38,7 +38,7 @@ def check(wiki_dir, base_ref):
     import subprocess
 
     from openinterpretability.checks import check_registry
-    from openinterpretability.core.evidence import EvidenceRateLimited
+    from openinterpretability.core.records.evidence import EvidenceRateLimited
 
     try:
         report = check_registry(wiki_dir, base_ref=base_ref)

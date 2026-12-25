@@ -479,7 +479,7 @@ def test_validate_answer_schemas_and_missing_file(tmp_path, capsys):
     from openinterpretability.agents.proposer import HypothesisDraft
     from openinterpretability.agents.reviewer import ProbeSet
     from openinterpretability.cli_ask import _answer_schema, _extract_json, validate_answer
-    from openinterpretability.core.answer_records import AnswerClaim, AnswerProbes
+    from openinterpretability.core.records.answer_records import AnswerClaim, AnswerProbes
 
     assert _extract_json("123") is None
     assert _extract_json(' {"a": 1}') == '{"a": 1}'

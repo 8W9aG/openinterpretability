@@ -186,10 +186,10 @@ openinterpretability/cli_steering_effect.py::steering_effect  a Click command th
 openinterpretability/cli_head_program.py::head_program  a Click command that loads a model; tests/test_head_program.py runs it on a tiny GPT-2
 openinterpretability/core/legacy_names.py::cache_base  reads $XDG_CACHE_HOME and host ~/.cache; tests/test_legacy_names.py checks every branch with monkeypatch
 openinterpretability/core/legacy_names.py::signing_key  reads host ~/.ssh; tests/test_legacy_names.py checks every branch with monkeypatch
-openinterpretability/core/cache_dirs.py::build_cache  reads $OPENINTERPRETABILITY_BUILD_CACHE and host ~/.cache; tests/test_builder_disk_memo.py checks it with monkeypatch
-openinterpretability/core/cache_dirs.py::cache_root  reads os.environ and host ~/.cache; tests/test_builder_disk_memo.py exercises it through build_cache
-openinterpretability/core/evidence.py::offload_enabled  reads $OPENINTERPRETABILITY_OFFLOAD_EVIDENCE; tests/test_evidence.py checks it with monkeypatch
-openinterpretability/core/evidence.py::store_dir  reads $OPENINTERPRETABILITY_EVIDENCE_DIR and host ~/.cache; tests/test_evidence.py checks it with monkeypatch
+openinterpretability/core/runtime/cache_dirs.py::build_cache  reads $OPENINTERPRETABILITY_BUILD_CACHE and host ~/.cache; tests/test_builder_disk_memo.py checks it with monkeypatch
+openinterpretability/core/runtime/cache_dirs.py::cache_root  reads os.environ and host ~/.cache; tests/test_builder_disk_memo.py exercises it through build_cache
+openinterpretability/core/records/evidence.py::offload_enabled  reads $OPENINTERPRETABILITY_OFFLOAD_EVIDENCE; tests/test_evidence.py checks it with monkeypatch
+openinterpretability/core/records/evidence.py::store_dir  reads $OPENINTERPRETABILITY_EVIDENCE_DIR and host ~/.cache; tests/test_evidence.py checks it with monkeypatch
 openinterpretability/core/heavy_lock.py::enabled  reads $OPENINTERPRETABILITY_HEAVY_LOCK; tests/test_heavy_lock.py checks every branch with monkeypatch
 openinterpretability/core/heavy_lock.py::lock_file  reads $OPENINTERPRETABILITY_HEAVY_LOCK_FILE and host ~/.cache; tests/test_heavy_lock.py checks it with monkeypatch
 openinterpretability/core/heavy_lock.py::hold_for_process  acquires a process-wide flock and mutates module state; tests/test_heavy_lock.py tests it with monkeypatch
@@ -200,7 +200,7 @@ openinterpretability/core/pause.py::read  reads and removes the host pause file;
 openinterpretability/core/pause.py::origin  reads host user, PID, cwd and $OPENINTERPRETABILITY_AGENT; tests/test_pause.py tests it with monkeypatch
 openinterpretability/core/pause.py::start  writes the host pause file; tests/test_pause.py tests it with monkeypatch
 openinterpretability/core/pause.py::stop  removes the host pause file; tests/test_pause.py tests it with monkeypatch
-openinterpretability/core/transcripts.py::claude_dir  reads $CLAUDE_CONFIG_DIR and host ~/.claude; tests/test_core_transcripts.py checks it with monkeypatch
+openinterpretability/core/records/transcripts.py::claude_dir  reads $CLAUDE_CONFIG_DIR and host ~/.claude; tests/test_core_transcripts.py checks it with monkeypatch
 openinterpretability/interference/behaviour.py::token_kl  needs a model runner; tests/test_interference_behaviour.py runs it on a toy model
 openinterpretability/interference/behaviour.py::gated_kl  needs a model runner and gated patch; tests/test_interference.py runs it on a toy model
 openinterpretability/interference/behaviour.py::answer_probabilities  needs a model runner and tokenizer; tests/test_interference_behaviour.py runs it on a toy model
