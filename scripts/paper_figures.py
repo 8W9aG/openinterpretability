@@ -44,6 +44,7 @@ import figures_native_clean
 import figures_native_learned
 import figures_nf4_keep
 import figures_plasticity
+import figures_protected_tuning
 import figures_pruning_keep
 import figures_random_change_keep
 import figures_reasoning_core
@@ -194,6 +195,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         ),
         "explanations-across-models": figures_transfer.build(_rows("explanations-across-models")),
         "lora-keep": figures_lora_keep.build(_rows("lora-keep")),
+        "protected-tuning": figures_protected_tuning.build(_rows("protected-tuning")),
         "lora-units": figures_lora_units.build(
             _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
         ),

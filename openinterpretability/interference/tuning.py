@@ -204,9 +204,20 @@ def response_loss(model, ids, attention, mask, device) -> tuple[torch.Tensor, in
     return -logp.gather(-1, targets.unsqueeze(-1)).sum(), len(targets)
 
 
-def train_stage(model, tokenizer, pairs: list[tuple[str, str]], *, device: str, epochs: int,
-                lr: float, batch: int, accumulate: int, seed: int,
-                progress: Callable[[str], None] = lambda _: None) -> list[float]:  # fmt: skip
+def train_stage(  # long-function: one ordered training loop
+    model,
+    tokenizer,
+    pairs: list[tuple[str, str]],
+    *,
+    device: str,
+    epochs: int,
+    lr: float,
+    batch: int,
+    accumulate: int,
+    seed: int,
+    progress: Callable[[str], None] = lambda _: None,
+    before_step: Callable[[], None] = lambda: None,
+) -> list[float]:
     """Train every weight of ``model`` on ``pairs``, with AdamW at a constant ``lr``.
 
     Each optimiser step takes ``batch * accumulate`` pairs. The loss is the mean over the
@@ -223,6 +234,8 @@ def train_stage(model, tokenizer, pairs: list[tuple[str, str]], *, device: str, 
         accumulate: The forward passes of one optimiser step.
         seed: The seed of the order of the pairs.
         progress: Called with a line every 50 steps.
+        before_step: Called after the gradients are summed and before each optimiser step.
+            It may change ``model``'s gradients, for example to project some of them away.
 
     Returns:
         The loss of each optimiser step.
@@ -255,6 +268,7 @@ def train_stage(model, tokenizer, pairs: list[tuple[str, str]], *, device: str, 
                     loss, _ = response_loss(model, ids, attention, mask, device)
                     (loss / max(tokens, 1)).backward()
                 total += float(loss.detach())
+            before_step()
             optimiser.step()
             optimiser.zero_grad(set_to_none=True)
             losses.append(total / max(tokens, 1))
