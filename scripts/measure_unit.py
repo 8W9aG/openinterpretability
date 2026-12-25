@@ -14,8 +14,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-# Each blinded study keeps its units under exchange/<study>/ (p3202 and p3794: the
-# untrained null, p3201 and p3593: ground-truth calibration, p3565: injection recovery).
+# Each blinded study keeps its units under exchange/<study>/.
+# p3202 and p3794 are the untrained null. p3201 and p3593 are ground-truth calibration.
+# p3565 and p9045 are injection recovery, parts A and B.
 # The directory picks the study's runner.
 STUDIES = {
     "p3201": "ground_truth",
@@ -23,6 +24,7 @@ STUDIES = {
     "p3565": "injection_recovery",
     "p3593": "ground_truth",
     "p3794": "untrained_null",
+    "p9045": "injection_planted",
 }
 
 if __name__ == "__main__":
