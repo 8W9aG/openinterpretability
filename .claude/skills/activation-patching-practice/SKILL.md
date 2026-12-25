@@ -50,7 +50,7 @@ Gating on a new metric is a protocol change: bump `PROTOCOL_VERSION` and update 
 
 ## Self-repair
 
-`freeze_downstream=True` pins later *MLP outputs*, but attention heads and the final norm can still compensate (Rushing & Nanda). Report both frozen and unfrozen effects. A large gap is itself evidence that something downstream reads this neuron.
+`freeze_downstream=True` pins later *MLP outputs*, but attention heads and the final norm can still compensate (Rushing & Nanda). Report both frozen and unfrozen effects. A large gap is evidence that later MLPs couple to this neuron, not that they run a reactive self-repair. On a dose ladder out to λ = 2 (`docs/analyses/dose-ladder.md`), the frozen/unfrozen gap grows linearly with dose (held-out R² ≈ 1) and appears at the same relative size on matched null units, matching Ahmad et al.'s fixed-coupling counterweight picture.
 
 ## Sufficient but not necessary
 

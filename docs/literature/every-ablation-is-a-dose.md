@@ -4,7 +4,7 @@
 
 **Mismatches.** The abstract on the arXiv page and the abstract in the HTML differ in their wording. Section 9 calls the usual ablations "unpicked" points, and the abstract calls them "uncalibrated". The caption of Table 6 says "top-44" and "bottom-44", but the table lists 4 of each. The caption of Table 12 says that the null row L36.n1119 "never supports the verdict", but its clean values are positive. Section 4's "from → to" values for the counterweights are at a dose of λ = −7. That is outside the window |λ| ≤ 1 where the paper certifies its law, and the text does not give the dose.
 
-**Status.** Planned. #15672 would run a dose ladder on our pole patches. It would test if the effect is linear, and if the frozen/unfrozen gap behaves like a counterweight. No code depends on the paper now.
+**Status.** Tested in [`docs/analyses/dose-ladder.md`](../analyses/dose-ladder.md) (#15672), and noted in `.agents/skills/activation-patching-practice/SKILL.md`. No protocol gate depends on the paper.
 
 **Read.** On 2026-12-26 a model (Claude Opus 5.5) read the source for this page's author, through a web-fetch subagent. It read the abstract page and the HTML of version 1. Sections 1 to 10, the reproducibility statement and Appendices A to F came back in the source's own text, up to part of Table 13. The rest of Table 13 and Appendices G to P did not come back, and nor did the references. The subagent saw the figure captions but not the figures. So no number here comes from a plot.
 
