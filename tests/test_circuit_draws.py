@@ -173,6 +173,18 @@ def test_the_faults_follow_the_task_as_a_fenced_part():
     )
 
 
+def test_the_reviewer_is_told_what_is_done_and_what_is_missing():
+    done, some, none = negative("done"), negative("some", 2), negative("none")
+    tasks = {t.name: t for t in (done, some, none.model_copy(update={"pairs": []}))}
+    assert write._missing(Model(), pairs("one ", 3), [done], tasks) == [
+        'finished negative tasks, which you must not write again: ["done"]. Sound pairs in the '
+        'others: {"some": 2, "none": 0}. Add pairs under the same name to a task that has some. '
+        "Replace each task that has 0 with another, easier behaviour under a new name",
+        "so far 3 holdouts of one token count (at least 6 needed), and 1 negative tasks with 4 "
+        "pairs of one token count (at least 5 needed)",
+    ]
+
+
 def test_probes_add_up_over_drafts_without_the_proposers_prompts_or_task():
     bad = pair("no q", "no r").model_copy(update={"good": "x"})
     broken = cr.CircuitTask(name="n4", description="d", pairs=[*pairs("no ", 3), bad])
