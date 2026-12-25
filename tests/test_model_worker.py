@@ -777,7 +777,10 @@ def test_shared_worker_starts_one_worker_and_stops_it(monkeypatch, short_dir, ca
         started.append(_serve(path, idle_minutes=5))
         return proc
 
-    with mw.shared_worker(log, path, popen, sleep=lambda s: None) as env:
+    # A real sleep: the socket file exists at bind(), a moment before listen(), so the
+    # first ping can be refused. A sleep that does not wait would use up all the pings
+    # at once under load (#15604).
+    with mw.shared_worker(log, path, popen) as env:
         assert env == {mw.WORKER_ENV: str(path), mw.SHARED_ENV: "1"}
         assert mw.ping(str(path))
     argv, child_env, out, err = started[0]

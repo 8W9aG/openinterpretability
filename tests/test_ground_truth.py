@@ -15,7 +15,14 @@ from ground_truth_gate import (  # noqa: E402
     gate_stable,
     passes,
 )
-from ground_truth_rules import CONTEXT_RULES, label, word_ids  # noqa: E402
+from ground_truth_rules import (  # noqa: E402
+    CONTEXT_RULES,
+    byte_decoder,
+    label,
+    token_bytes,
+    token_texts,
+    word_ids,
+)
 
 
 class Pieces:
@@ -69,6 +76,49 @@ def test_in_quotes_marks_only_the_tokens_between_the_marks():
         True,
         False,
     ]
+
+
+def test_in_quotes_follows_curly_marks_that_gpt2_splits_into_byte_tokens():
+    """#9043: each curly mark is two byte tokens, and neither decodes to the mark."""
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained("openai-community/gpt2")
+    ids = tok.encode("He said \u201cGo now\u201d and left.")
+    assert [tok.decode([i]) for i in ids][2:4] == [" \ufffd", "\ufffd"]
+    assert token_texts(tok, ids) == [
+        "He", " said", " \u201c", "\u201c", "Go", " now", "\u201d", "\u201d", " and", " left", ".",
+    ]  # fmt: skip
+    assert label("in_quotes", tok, ids) == [False] * 4 + [True, True] + [False] * 5
+
+
+def test_byte_decoder_maps_every_byte_once():
+    table = byte_decoder()
+    assert sorted(table.values()) == list(range(256))
+    assert table["!"] == ord("!") and table["\u0120"] == ord(" ")
+
+
+class Unsplit(Pieces):
+    """A tokenizer whose pieces are not byte-level: one has a character outside GPT-2's map."""
+
+    def convert_ids_to_tokens(self, token_id):
+        return ["", "\u2581a", "\ufffd"][token_id]
+
+
+def test_token_bytes_fall_back_to_the_decode_without_a_byte_level_piece():
+    tok = Unsplit(["x", " a", "\ufffd"])
+    assert token_bytes(tok, 0) == b"x"
+    assert token_bytes(tok, 1) == b" a"
+    assert token_texts(tok, [1, 2]) == [" a", "\ufffd"]
+
+
+def test_token_texts_keep_the_decodes_given_when_none_is_split():
+    tok = Pieces(["?", " a"])
+    assert token_texts(tok, [1], ["given"]) == ["given"]
+
+
+def test_token_texts_keep_an_empty_token_empty():
+    tok = Pieces(["", "\ufffd"])
+    assert token_texts(tok, [0, 1]) == ["", "\ufffd"]
 
 
 def test_line_start_is_the_token_after_a_newline():
