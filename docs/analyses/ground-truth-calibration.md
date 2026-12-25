@@ -157,6 +157,7 @@ So, for these three plants, the pipeline recovered roles that need context. It a
 - **Token detectors are the easy case.** A layer-0 token detector shows its rule in its top examples. In the first study the plants that need context failed the gate. The second study (#3593) recovered three that need one step of context, but none that needs a longer span.
 - **Plants are cleaner than trained neurons.** A plant fires on one rule with almost no off-rule activity. Trained neurons are noisier, so their explanations are harder to recover.
 - **One proposer and one reviewer per unit.** Verdict stability (`verdict-stability.md`) shows that repeated reviews of one submission disagree on the status in a third of pairs.
+- **"Inside quotes" followed straight quotes only.** Its label rule looked for `“` and `”` in each decoded token. GPT-2 splits each curly mark into two byte tokens, and neither decodes to the mark, so the rule never saw one. #9043 changed the rule to see curly marks. On the corpus, the new rule labels 12,056 tokens against the 8,491 in the screen's table. The plant's gate (0.59 and 0.50) and the screen's AUROCs come from the old rule and were not run again. The plant failed the gate and the rule failed the screen, so no audit used it. The rule text that a judge would see says only "double quotation marks".
 - **One judge.** The judge's *partial* for the union is a judgement call. The page reports the explanation in full, so a reader can judge it again.
 
 ## Reproduce

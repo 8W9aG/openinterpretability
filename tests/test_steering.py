@@ -1,14 +1,17 @@
 import pytest
 import torch
 
+from openinterpretability.core.analysis.examples import ActivatingExample
 from openinterpretability.core.analysis.steering import (
     SteeringControl,
     SteeringSample,
     SteeringSamples,
 )
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
+from openinterpretability.harness import steering
 from openinterpretability.harness.hooks import NeuronHookRunner, isolate_pole
 from openinterpretability.harness.steering import steering_interventions, steering_samples
+from openinterpretability.harness.steering_units import head as head_steering
 from openinterpretability.harness.units import HeadUnit, NeuronUnit
 from tests.conftest import N_LAYERS, FakeTokenizer
 from tests.site_pages import unit_pages
@@ -22,6 +25,7 @@ def unit(pole, layer=1, idx=4):
 
 def test_samples_cover_every_prompt_and_multiple(toy_runner):
     samples = steering_samples(toy_runner, unit("positive"), 1.5, prompts=PROMPTS)
+    assert samples.control.control_head is None and samples.control.control_neuron is not None
     assert [s.prompt for s in samples.samples] == list(PROMPTS)
     assert samples.multiples == [1.0, 2.0, 4.0] and samples.clamp_unit == 1.5
     assert all(len(s.clamped) == 3 and s.baseline for s in samples.samples)
@@ -76,12 +80,108 @@ def test_rows_are_baseline_ablated_then_clamped_at_every_position(toy_runner, po
         torch.testing.assert_close(steered[row][:, others], clean[row][:, others])
 
 
-def test_heads_have_no_clamped_setting(toy_runner):
+def test_a_head_without_a_direction_has_no_clamped_setting(toy_runner):
     head = HeadUnit(HeadIdentifier(model_name="toy", layer=1, head_idx=0), (0.0,))
     none = steering_interventions(toy_runner, head, torch.tensor([False]), torch.tensor([1.0]))
     assert none is None
     with pytest.raises(ValueError, match="clamped-high"):
         steering_samples(toy_runner, head, 1.0, prompts=PROMPTS)
+
+
+@pytest.fixture
+def head_runner(tiny_gpt2):
+    tiny_gpt2.set_attn_implementation("eager")
+    return NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+
+
+def head_unit(head_runner, layer=1, idx=0):
+    width = head_runner.head_dim(layer)
+    return HeadUnit(HeadIdentifier(model_name="toy", layer=layer, head_idx=idx), (0.0,) * width)
+
+
+def example(text, peak):
+    n = len(text)
+    return ActivatingExample(
+        text=text,
+        tokens=list(text),
+        activations=[0.0] * n,
+        max_activation=1.0,
+        max_token_index=peak,
+    )
+
+
+def test_a_head_direction_points_at_the_peak_tokens_and_sigma_spreads_along_it(head_runner):
+    head = head_unit(head_runner)
+    examples = [example("abcd", 1), example("hello", 2)]
+    theta, sigma = head_steering.head_direction(head_runner, head, examples)
+    assert theta.norm().item() == pytest.approx(1.0, abs=1e-5) and sigma > 0
+    z = [head_runner.head_outputs(e.text, 1)[0, :, 0, :].float() for e in examples]
+    peak = torch.stack([z[0][1], z[1][2]]).mean(0)
+    assert torch.allclose(theta, peak / peak.norm(), atol=1e-5)
+    along = torch.cat(z) @ theta
+    assert sigma == pytest.approx(along.std(unbiased=False).item(), rel=1e-4)
+
+
+def test_a_head_direction_needs_examples_and_a_peak_off_the_mean(head_runner):
+    head = head_unit(head_runner)
+    with pytest.raises(ValueError, match="needs top examples"):
+        head_steering.head_direction(head_runner, head, [])
+    z = head_runner.head_outputs("abcd", 1)[0, :, 0, :]
+    at_mean = HeadUnit(head.ident, tuple(z[1].tolist()))
+    with pytest.raises(ValueError, match="equals its mean output"):
+        head_steering.head_direction(head_runner, at_mean, [example("abcd", 1)])
+
+
+def test_a_head_direction_needs_the_projections_to_vary(head_runner):
+    head = head_unit(head_runner)
+    # One token: the peak is the only token, so the projection has no spread.
+    with pytest.raises(ValueError, match="does not vary"):
+        head_steering.head_direction(head_runner, head, [example("a", 0)])
+
+
+def test_a_head_is_pushed_along_its_direction_and_ablated_to_its_mean(head_runner):
+    head = head_unit(head_runner)
+    width = head_runner.head_dim(1)
+    theta = torch.zeros(width)
+    theta[0] = 1.0
+    ablate = torch.tensor([False, True, False])
+    clamp = torch.tensor([float("nan"), float("nan"), 2.0])
+    hooks = steering_interventions(head_runner, head, ablate, clamp, theta)
+    z = torch.randn(3, 2, head_runner.n_heads * width)
+    out = hooks["head_interventions"][1](z)
+    assert torch.equal(out[0], z[0])
+    assert torch.equal(out[1, :, :width], torch.zeros(2, width))
+    assert torch.equal(out[1, :, width:], z[1, :, width:])
+    expected = z[2, :, :width] + 2.0 * theta
+    assert torch.allclose(out[2, :, :width], expected)
+    assert torch.equal(out[2, :, width:], z[2, :, width:])
+
+
+def test_a_head_control_is_another_head_with_a_random_direction(head_runner):
+    head = head_unit(head_runner)
+    width = head_runner.head_dim(1)
+    theta = torch.ones(width) / width**0.5
+    clamp = torch.tensor([2.0, float("nan")])
+    hooks, j = steering.control_interventions(head_runner, head, clamp, 0, theta)
+    assert j != 0 and 0 <= j < head_runner.n_heads
+    z = torch.zeros(2, 1, head_runner.n_heads * width)
+    out = hooks["head_interventions"][1](z)
+    span = slice(j * width, (j + 1) * width)
+    assert out[0, 0, span].norm().item() == pytest.approx(2.0, rel=1e-5)
+    assert not torch.allclose(out[0, 0, span], 2.0 * theta)
+    assert torch.count_nonzero(out[0]) == width and not out[1].any()
+    again, k = steering.control_interventions(head_runner, head, clamp, 0, theta)
+    assert k == j and torch.equal(again["head_interventions"][1](z), out)
+
+
+def test_samples_for_a_head_record_its_control_head(head_runner):
+    head = head_unit(head_runner)
+    theta, sigma = head_steering.head_direction(head_runner, head, [example("abcd", 1)])
+    samples = steering_samples(head_runner, head, sigma, prompts=PROMPTS, direction=theta)
+    assert samples.clamp_unit == sigma and samples.multiples == [1.0, 2.0, 4.0]
+    assert samples.control.control_head is not None and samples.control.control_neuron is None
+    assert all(len(s.clamped) == 3 and len(s.control) == 3 for s in samples.samples)
+    assert len(samples.control.unit_kl) == 3 and any(kl > 0 for kl in samples.control.unit_kl)
 
 
 def test_one_clamped_text_per_multiple():

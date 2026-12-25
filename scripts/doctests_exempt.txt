@@ -437,3 +437,6 @@ openinterpretability/builder/wiki.py::stop_page  needs a whole stop; tests/test_
 openinterpretability/builder/wiki.py::stop_label  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
 openinterpretability/planner_steered.py::entry_features  reads and writes a layer-cache entry on disk; tests/test_planner_steered.py builds one
 openinterpretability/planner_steered.py::steered_draw  reads pyproject.toml, the weights and the layer cache; tests/test_planner_steered.py builds all three
+openinterpretability/interference/protect.py::activation_protection  needs a causal LM; tests/test_interference_protect.py runs it on a tiny model
+openinterpretability/interference/protect.py::mlp_input  needs a causal LM; tests/test_interference_protect.py runs it on a tiny model
+openinterpretability/interference/protect.py::output_protection  needs a causal LM; tests/test_interference_protect.py runs it on a tiny model

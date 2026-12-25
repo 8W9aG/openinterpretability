@@ -88,6 +88,10 @@ def answer_steps(tokenizer, prompt: str, answer: str) -> list[tuple[str, int]]:
     ``k - 1`` answer tokens (teacher forcing). So each step is one ordinary explanation at
     position -1 (#4597).
 
+    A step's prompt is text, as its record keeps it, and the model tokenizes it again. That
+    text must give the prompt's tokens and then the earlier answer tokens. If it does not,
+    the step would explain another input than its record says, so the answer is refused.
+
     Args:
         tokenizer: Tokenizer with ``encode`` and ``decode``.
         prompt: The prompt, before any answer token.
@@ -97,7 +101,7 @@ def answer_steps(tokenizer, prompt: str, answer: str) -> list[tuple[str, int]]:
         ``(prompt of the step, token id)`` for each answer token, in order.
 
     Raises:
-        click.BadParameter: The answer has no token.
+        click.BadParameter: The answer has no token, or the text of a step gives other tokens.
 
     Examples:
         >>> class Chars:  # one token per character
@@ -109,7 +113,17 @@ def answer_steps(tokenizer, prompt: str, answer: str) -> list[tuple[str, int]]:
     ids = tokenizer.encode(answer, add_special_tokens=False)  # apart from the prompt's tokens
     if not ids:
         raise click.BadParameter(f"{answer!r} has no token", param_hint="--answer")
-    return [(prompt + tokenizer.decode(ids[:k]), ids[k]) for k in range(len(ids))]
+    steps = [(prompt + tokenizer.decode(ids[:k]), ids[k]) for k in range(len(ids))]
+    before = tokenizer.encode(prompt, add_special_tokens=False)
+    for k, (text, _) in enumerate(steps):
+        if tokenizer.encode(text, add_special_tokens=False) != before + ids[:k]:
+            raise click.BadParameter(
+                f"step {k + 1} of {answer!r} can't be written as text: {text!r} gives other "
+                "tokens than the prompt and the earlier answer tokens. If the prompt ends in "
+                "a space, move the space to the start of the answer",
+                param_hint="--answer",
+            )
+    return steps
 
 
 def _answer(runner, token: str | int | None) -> int | None:

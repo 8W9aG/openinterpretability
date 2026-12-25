@@ -326,3 +326,31 @@ def test_paper_poles_only_drops_the_poles_that_the_paper_never_tested():
     ]
     got = stats.paper_poles_only(rows)
     assert [r.get("slug") for r in got] == ["a", "a", None]
+
+
+def test_measured_drops_prune_each_candidate_alone_and_leave_the_rest_unranked():
+    torch.manual_seed(0)
+    base, instruct = _Tiny(), _Tiny()
+    delta = {n: (dict(instruct.named_parameters())[n] - p).detach()
+             for n, p in base.named_parameters()}  # fmt: skip
+    windows = [torch.tensor([[0, 1, 2, 3]]), torch.tensor([[4, 2, 1, 0]])]
+    lp = wp.base_logprobs(base, windows, "cpu")
+    with wp.changed(base, delta):
+        layer_scores = wp.scores(base, windows, lp, "cpu")
+    ranking, rows = wp.measured_drops(base, delta, layer_scores, windows, lp, "cpu", "write", 3)
+    assert len(rows) == 3 and rows[0]["kl_before"] == rows[1]["kl_before"]
+    for row in rows:
+        with wp.changed(base, wp.pruned_change(delta, base, [(row["layer"], row["neuron"])])):
+            alone = wp.mean_kl(base, windows, lp, "cpu")
+        assert row["drop"] == pytest.approx(row["kl_before"] - alone, abs=1e-5)
+        assert float(ranking[row["layer"]][row["neuron"]]) == pytest.approx(row["drop"], abs=1e-5)
+    unranked = sum(int((r == wp.NOT_A_CANDIDATE).sum()) for r in ranking.values())
+    assert unranked == sum(len(r) for r in ranking.values()) - 3
+    best = max(rows, key=lambda r: r["drop"])
+    assert wp.top_neurons(ranking, 1) == [(best["layer"], best["neuron"])]
+
+
+def test_the_stats_keep_a_measured_rank_apart_from_the_gradient_rows():
+    rows = [{"table": "summary"}, {"table": "summary", "rank": "measured"}]
+    assert stats.variant_rows(rows) == rows[:1]
+    assert stats.variant_rows(rows, rank="measured") == rows[1:]

@@ -371,6 +371,7 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
     import openinterpretability.harness.patchscope as ps_mod
     import openinterpretability.harness.specificity as spec_mod
     import openinterpretability.harness.steering as steer_mod
+    import openinterpretability.harness.steering_units.head as head_mod
     import openinterpretability.harness.units as units_mod
     import openinterpretability.harness.wiring as wiring_mod
     import openinterpretability.prior_art as pa_mod
@@ -415,7 +416,17 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
     assert capsys.readouterr().err == "Looking up prior art on Neuronpedia…\n"
 
     monkeypatch.setattr(units_mod, "submission_unit", lambda _s: units_mod.HeadUnit(0, 0))
-    assert cli_submission.read_steering(runner, sub) is None
+    assert cli_submission.read_steering(runner, sub.model_copy(update={"top_examples": []})) is None
+    head = units_mod.HeadUnit(0, 0)
+    monkeypatch.setattr(
+        head_mod, "head_direction", lambda r, u, ex: ("THETA", 0.5) if r is runner else None
+    )
+    monkeypatch.setattr(
+        steer_mod,
+        "steering_samples",
+        lambda r, u, m, *, output_effect, direction: (u, m, output_effect, direction),
+    )
+    assert cli_submission.read_steering(runner, sub) == (head, 0.5, None, "THETA")
     monkeypatch.setattr(units_mod, "submission_unit", lambda s: ("UNIT", s))
     assert (
         cli_submission.read_steering(runner, sub.model_copy(update={"max_activation": 0.0})) is None
@@ -442,6 +453,7 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
         {"kl_calibrated": ("KL", runner, ("UNIT", sub), 2.5)},
     )
     assert capsys.readouterr().err == (
+        "Continuing neutral prompts with the head pushed and ablated…\n"
         "Continuing neutral prompts with the unit clamped and ablated…\n"
     )
     assert stages[-1] == "steering"

@@ -4596,8 +4596,22 @@
   },
   "SteeringControl": {
    "additionalProperties": false,
-   "description": "A matched random control for the clamp, and the next-token KL of each (#5069).\n\nA neuron pole's control is a random other neuron in its layer, clamped to the same\nsigned value. A latent's control is a random direction with the norm of its decoder\nrow, added at its site times the same value. Each KL is KL(baseline \u2016 clamped) of the\nnext token after the last prompt token, averaged over the prompts. So a reader can\ntell the unit's drift from what any clamp of that size does. Reported, not gated.",
+   "description": "A matched random control for the clamp, and the next-token KL of each (#5069).\n\nA neuron pole's control is a random other neuron in its layer, clamped to the same\nsigned value. A head's control is a random other head, pushed the same distance (\u03c3 units)\nalong a random direction. A latent's control is a random direction with the norm of its decoder\nrow, added at its site times the same value. Each KL is KL(baseline \u2016 clamped) of the\nnext token after the last prompt token, averaged over the prompts. So a reader can\ntell the unit's drift from what any clamp of that size does. Reported, not gated.",
    "properties": {
+    "control_head": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The control head's index in the unit's layer. Set only for a head, whose control is a random other head pushed along a random direction (#5071).",
+     "title": "Control Head"
+    },
     "control_kl": {
      "description": "The mean next-token KL with the control clamped, one per `multiples`.",
      "items": {
@@ -4794,7 +4808,7 @@
    "description": "Every prompt's continuations, with the unit clamped high or ablated.",
    "properties": {
     "clamp_unit": {
-     "description": "The strength one multiple stands for: the unit's top activation in the scan (`max_activation`). A neuron pole is clamped to that signed value.",
+     "description": "The strength one multiple stands for: the unit's top activation in the scan (`max_activation`). A neuron pole is clamped to that signed value. For a head it is \u03c3, the std of the head's output along its class-mean direction (#5071).",
      "exclusiveMinimum": 0.0,
      "title": "Clamp Unit",
      "type": "number"

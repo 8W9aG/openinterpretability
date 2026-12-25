@@ -50,6 +50,7 @@ from syntax_followups import counts_for
 from syntax_probes import ROUND_DEPTH_POLES, _rounded, ablate_poles
 
 from openinterpretability.cli import _load, resolve_device
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.harness.hooks import pole_strength
 
 __all__ = [
@@ -304,7 +305,11 @@ def attribution_of(runner, found, ablated_runs) -> tuple[torch.Tensor, list[torc
             return store["act"]
 
         hooks = patch(a, "head", layer, head, width)
-        with torch.enable_grad(), runner.hooks(interventions={TARGET_LAYER: keep}, **hooks):
+        with (
+            torch.enable_grad(),
+            runner.hooks(interventions={TARGET_LAYER: keep}, **hooks),
+            exact_attention_grads(runner.device),
+        ):
             probs = runner.forward(runner.encode(ids.unsqueeze(0)))[0, -1].float().softmax(-1)
             mask = (counts_for(runner, len(probs)) > 0).to(probs.device)
             p = probs[mask].sum().clamp(1e-12, 1 - 1e-12)

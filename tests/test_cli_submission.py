@@ -42,9 +42,10 @@ def head_submission(submission):
     return type(submission).model_validate(data)
 
 
-def test_a_head_has_no_patchscope_and_no_steering(toy_runner, head_submission):
+def test_a_head_has_no_patchscope_and_no_steering_without_top_examples(toy_runner, head_submission):
     assert read_patchscope(toy_runner, head_submission) is None
-    assert read_steering(toy_runner, head_submission) is None
+    bare = head_submission.model_copy(update={"top_examples": []})
+    assert read_steering(toy_runner, bare) is None
 
 
 def test_a_pole_without_a_tokenizer_has_no_patchscope(toy_model, submission):

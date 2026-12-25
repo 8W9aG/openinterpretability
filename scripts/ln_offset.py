@@ -62,6 +62,7 @@ from ln_offset_helpers import (  # noqa: E402, F401
 )
 
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS  # noqa: E402
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 
 SIZES = (0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0)
 SLOPE_DIRECTIONS = ("mean", "mlp", "random")
@@ -144,7 +145,9 @@ def sweep(model, name: str, ids: torch.Tensor, out: Path, means: dict, spread: f
             click.echo(f"  {kind} {direction} done", err=True)
 
 
-def slopes(model, name: str, ids: torch.Tensor, means: dict, spread: float) -> list[dict]:
+def slopes(  # long-function: one pass
+    model, name: str, ids: torch.Tensor, means: dict, spread: float
+) -> list[dict]:
     """d(loss)/dε and d(entropy)/dε at ε = 0, for an offset ε × spread along each direction.
 
     Args:
@@ -167,13 +170,15 @@ def slopes(model, name: str, ids: torch.Tensor, means: dict, spread: float) -> l
             count = 0
             for batch in ids.split(BATCH):
                 batch = batch.to(device)
-                model.transformer.ln_f = Offset(norm, kind, unit * eps)  # a new graph each batch
-                logp = model(batch).logits[:, :-1].float().log_softmax(-1)
-                target = batch[:, 1:]
-                loss = -logp.gather(-1, target.unsqueeze(-1)).sum()
-                entropy = -(logp.exp() * logp).sum()
-                g_loss = torch.autograd.grad(loss, eps, retain_graph=True)[0]
-                g_entropy = torch.autograd.grad(entropy, eps)[0]
+                with exact_attention_grads(device):
+                    # A new graph each batch.
+                    model.transformer.ln_f = Offset(norm, kind, unit * eps)
+                    logp = model(batch).logits[:, :-1].float().log_softmax(-1)
+                    target = batch[:, 1:]
+                    loss = -logp.gather(-1, target.unsqueeze(-1)).sum()
+                    entropy = -(logp.exp() * logp).sum()
+                    g_loss = torch.autograd.grad(loss, eps, retain_graph=True)[0]
+                    g_entropy = torch.autograd.grad(entropy, eps)[0]
                 d_loss, d_entropy = d_loss + float(g_loss), d_entropy + float(g_entropy)
                 count += target.numel()
             model.transformer.ln_f = norm

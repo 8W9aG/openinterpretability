@@ -36,6 +36,7 @@ from resting_modules import (
 )
 
 from openinterpretability.cli_evidence import read_corpus
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 
 PILE_GLOB = "datasets--NeelNanda--pile-10k/snapshots/*/data/*.parquet"
 
@@ -254,8 +255,9 @@ def accumulate(model, batch: torch.Tensor, micro_batch: int = 0, recorder=None) 
     if recorder:
         recorder.start_parts()
     for part in batch.split(micro_batch or len(batch)):
-        loss = model(part, labels=part).loss * (len(part) / len(batch))
-        loss.backward()
+        with exact_attention_grads(part.device):
+            loss = model(part, labels=part).loss * (len(part) / len(batch))
+            loss.backward()
         total += loss.detach()
         if recorder:
             recorder.add_part(len(part) / len(batch))

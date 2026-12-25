@@ -40,6 +40,7 @@ from openinterpretability.core.legacy_names import cache_base  # noqa: E402
 sys.path.insert(0, str(Path(__file__).parent))
 
 from ground_truth import documents, unstudied  # noqa: E402
+from ground_truth_rules import token_texts  # noqa: E402
 from synthetic_units import RULE_OF, RULES, SyntheticUnits  # noqa: E402
 from untrained_null import MODEL, load_plan, pending  # noqa: E402
 
@@ -85,7 +86,7 @@ def corpus_labels(tokenizer, rule: str) -> tuple[int, int]:
     texts_of = functools.cache(lambda i: tokenizer.decode([i]))
     hits = total = 0
     for ids in documents(tokenizer):
-        labels = RULE_OF[rule]([texts_of(i) for i in ids])[1:]
+        labels = RULE_OF[rule](token_texts(tokenizer, ids, [texts_of(i) for i in ids]))[1:]
         hits, total = hits + sum(labels), total + len(labels)
     return hits, total
 

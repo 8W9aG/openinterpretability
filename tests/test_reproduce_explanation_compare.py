@@ -13,6 +13,7 @@ from openinterpretability.core.records.explanation_records import (
     CoverageDetail,
     ExplanationFigures,
     ExplanationRecord,
+    FigureUnit,
 )
 from openinterpretability.reproduce import Tolerance
 from openinterpretability.reproduce_explanation import ExplanationReport, _coverage, _figures
@@ -66,8 +67,13 @@ WANT = ExplanationFigures(
 GOT = WANT.model_copy(update={"edges": WANT.edges[:1]})
 
 
-def _figures_again(monkeypatch, got: ExplanationFigures) -> tuple[ExplanationReport, list]:
-    """Run ``_figures`` with ``figure_data`` giving ``got``; also return its ``blocked``."""
+def _figures_again(monkeypatch, got: ExplanationFigures, want=None, poles=(),
+                   top=2) -> tuple[ExplanationReport, list]:  # fmt: skip
+    """Run ``_figures`` with ``figure_data`` giving ``got``; also return its ``blocked``.
+
+    ``poles`` are the top units measured again, as ``(label, attribution)`` in rank order.
+    The record traces edges into its first 2 units, of its first ``top``.
+    """
     seen = []
 
     def figure_data(runner, means, result, coverage, blocked, groups):
@@ -75,9 +81,11 @@ def _figures_again(monkeypatch, got: ExplanationFigures) -> tuple[ExplanationRep
         return got
 
     monkeypatch.setattr("openinterpretability.explain_figure_data.figure_data", figure_data)
-    record = SimpleNamespace(figures=WANT, inputs=SimpleNamespace(blocked=["L0/N1+"]), units=[])
+    inputs = SimpleNamespace(blocked=["L0/N1+"], top=top, edges=2)
+    record = SimpleNamespace(figures=want or WANT, inputs=inputs, units=[])
     report = ExplanationReport(None, record, Tolerance())
-    _figures(report, record, None, None, None, None, None)
+    result = SimpleNamespace(poles=[SimpleNamespace(label=k, attribution=a) for k, a in poles])
+    _figures(report, record, None, None, result, None, None)
     return report, seen
 
 
@@ -124,3 +132,43 @@ def test_a_record_without_the_answers_log_probability_skips_it(monkeypatch):
     monkeypatch.setitem(globals(), "WANT", old)
     report, _ = _figures_again(monkeypatch, GOT)
     assert (report.mismatches, report.warnings) == ([], [])
+
+
+def _unit(label: str, attribution: float) -> FigureUnit:
+    return FigureUnit(label=label, layer=0, kind="head", attribution=attribution,
+                      status="unstudied", explained=False, blocked=False)  # fmt: skip
+
+
+# The case of #8776: L2/H0 was the last of the top units, 0.0001 ahead of L1/H1. Measured
+# again, L1/H1 is 0.001 ahead, so L2/H0 has no edges and no reading.
+TIE = WANT.model_copy(update={
+    "units": [_unit("L1/N2+", 1.0), _unit("L2/H0", -0.318)],
+    "edges": [*GOT.edges, {"source": "L2/H0", "target": "L1/N2+", "weight": 0.2}],
+    "reading": {**GOT.reading, "L2/H0": [0.3, 0.4]},
+})  # fmt: skip
+
+
+@pytest.mark.parametrize(("again", "mismatches", "warnings"), [
+    (-0.3187, [], ["edge L2/H0 → L1/N2+", "L2/H0 reading"]),
+    # A gap past the tolerance is not a tie: the figure data must agree.
+    (-0.5, ["edge L2/H0 → L1/N2+", "L2/H0 reading"], []),
+])  # fmt: skip
+def test_a_unit_that_leaves_the_top_at_a_near_tie_is_a_warning(monkeypatch, again, mismatches,
+                                                               warnings):  # fmt: skip
+    monkeypatch.setattr("openinterpretability.explain_figure_data.READ", 2)
+    poles = [("L1/N2+", 1.0), ("L1/H1", again)]
+    report, _ = _figures_again(monkeypatch, GOT, TIE, poles)
+    assert (_labels(report.mismatches), _labels(report.warnings)) == (mismatches, warnings)
+
+
+def test_a_tie_at_the_edges_cut_off_alone_is_a_warning(monkeypatch):
+    """With ``top`` 3, L2/H0 is still a top unit, but it is no longer an edge target."""
+    want = TIE.model_copy(update={
+        "units": [*TIE.units, _unit("L1/H1", -0.3)],
+        "edges": [*GOT.edges, {"source": "L1/N2+", "target": "L2/H0", "weight": 0.2}],
+        "reading": GOT.reading,
+    })  # fmt: skip
+    poles = [("L1/N2+", 1.0), ("L1/H1", -0.3187), ("L2/H0", -0.318)]
+    monkeypatch.setattr("openinterpretability.explain_figure_data.READ", 8)
+    report, _ = _figures_again(monkeypatch, GOT, want, poles, top=3)
+    assert (_labels(report.mismatches), _labels(report.warnings)) == ([], ["edge L1/N2+ → L2/H0"])

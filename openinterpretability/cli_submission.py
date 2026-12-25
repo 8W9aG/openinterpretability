@@ -69,7 +69,9 @@ def read_steering(runner, submission):
 
     It also records texts steered to fixed next-token KLs, for the output score (#3211).
     The prompting baseline uses the submission's output effect (#5070). It runs after
-    the proposer answers. ``None`` for a head, which has no "high" to clamp to.
+    the proposer answers. A head has no "high" to clamp to, so it is pushed along its
+    class-mean direction by multiples of σ instead (#5071). It gets no KL-calibrated texts.
+    ``None`` for a head with no top examples.
 
     Args:
         runner: Loaded model hook runner.
@@ -81,11 +83,22 @@ def read_steering(runner, submission):
     from openinterpretability.core import costs
     from openinterpretability.harness.kl_steering import kl_steered_texts
     from openinterpretability.harness.steering import steering_samples
+    from openinterpretability.harness.steering_units.head import head_direction
     from openinterpretability.harness.units import HeadUnit, submission_unit
 
     unit = submission_unit(submission)
-    if isinstance(unit, HeadUnit) or not submission.max_activation or runner.tokenizer is None:
+    if not submission.max_activation or runner.tokenizer is None:
         return None
+    # A head has no max_activation to clamp to: ITI's σ along θ comes from the top examples.
+    if isinstance(unit, HeadUnit):
+        if not submission.top_examples:
+            return None
+        click.echo("Continuing neutral prompts with the head pushed and ablated…", err=True)
+        theta, sigma = head_direction(runner, unit, submission.top_examples)
+        with costs.stage("steering"):
+            return steering_samples(
+                runner, unit, sigma, output_effect=submission.output_effect, direction=theta
+            )
     click.echo("Continuing neutral prompts with the unit clamped and ablated…", err=True)
     with costs.stage("steering"):
         samples = steering_samples(
