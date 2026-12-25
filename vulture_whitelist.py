@@ -332,6 +332,8 @@ record_command  # a click command of 'open-interpretability fix' (cli_fix.py, #1
 answers_command  # a click command of 'open-interpretability fix' (cli_fix.py, #13533)
 explain_command  # a click command of 'open-interpretability fix' (cli_fix.py, #13533)
 evaluate_command  # a click command of 'open-interpretability fix' (cli_fix_evaluate.py, #5238)
+diagnose_command  # a click command of 'open-interpretability fix' (fix/cli_diagnose.py, #15498)
+_.right_rank  # Diagnosis, written to diagnosis.jsonl by asdict (fix/diagnose.py, #15498)
 export_command  # a click command of 'open-interpretability patch' (cli_patch.py, #13182)
 load_patched  # a public helper for users of a fix's patch (patches/export.py, #13182)
 _.patch_source  # used by the template fix.html (builder/fix_pages.py, #13182)
