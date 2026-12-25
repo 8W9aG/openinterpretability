@@ -1,8 +1,8 @@
 # How do neuron explanations fail as ROME edits pile up at one layer?
 
-Model editors such as ROME insert one fact with one small change, but a useful editor must make many edits in turn, and sequential edits are known to end in collapse. We asked what happens inside the model on the way: which explanations of single neurons stop being true, and whether they fail gradually or all at once. We made 100 ROME edits of unrelated facts in turn at layer 2 of pythia-70m. After 0 to 100 edits, we ran the adversarial test prompts of all 180 neuron explanations that had passed the review again, and we compared the sequence with random rank-one edits of the same norms. All 92 explanations at or below the edited layer kept at every step, as the edit's form requires. Above it, the 88 explanations faded steadily with the edited layer's weight distance from its start. Their number fits $88 \, e^{-0.24 d}$ with $R^2$ = 0.98, so the risk of each explanation failing is about constant per unit of distance, with no threshold. The random edits erased them faster, at a rate of 0.34. So in this small model, the explanations above an edit fail in step with the accumulated weight change, and a sequence of ROME edits is gentler on them than random changes of its size.
+Model editors such as ROME insert one fact with one small change, but sequential edits are known to end in collapse. We asked which explanations of single neurons stop being true on the way, and whether they fail gradually or all at once. We made 100 ROME edits in turn at layer 2 of pythia-70m, and after 0 to 100 edits we ran the test prompts of all 180 explanations that had passed the adversarial review again. All 92 explanations at or below the edited layer kept, as the edit's form requires. Above it, the 88 explanations faded steadily with the layer's weight distance $d$, as $88 \, e^{-0.24 d}$ with $R^2$ = 0.98, with no threshold. We repeated the sequence with three orders of facts, at layers 2 and 3, and with AlphaEdit. Over orders, ROME's rate is 0.24 (95% interval 0.20 to 0.28) at layer 2 and 0.26 at layer 3. In all 9 sequences, the edits fade the explanations more slowly than random rank-one edits of the same norms. AlphaEdit's rate is lower, 0.17, but its edits are about twice as large, and per edit it keeps no more explanations than ROME. So in this small model, the explanations above an edit fail in step with the accumulated weight change.
 
-**Status:** Preprint. Work left: #6987 (MEMIT and AlphaEdit, other layers, seeds and orders).
+**Status:** Preprint. Work left: #15703 (MEMIT, why later edits grow, the flips that return, and the full set of explanations).
 
 ## Introduction
 
@@ -16,6 +16,8 @@ Our earlier paper made 10 single ROME edits to pythia-70m, each on the base mode
 - A matched null: a sequence of random rank-one edits, each with the norm of the corresponding ROME edit.
 - A test of the shape of the decline: whether explanations fail gradually, at a jump in weight change, or not at all.
 - A record of how the edits themselves change along the sequence, with the loss and the recall of the edited facts.
+- The rate over three orders of facts, with an interval over orders, at layers 2 and 3 (#6987).
+- A second editor, AlphaEdit (Fang et al., 2025), at layer 2 over the same three orders, against ROME and against its own random null.
 
 The question belongs to research question 4 of `docs/research-questions.md`, which asks when an explanation carries across a change of the model.
 
@@ -54,6 +56,22 @@ K(d) = N \, e^{-h d} ,
 $$
 
 by least squares on the log scale through the base point, where $K$ is the number of explanations above the layer that keep and $N$ = 88. A constant $h$ means that each explanation's risk of failing is the same for each unit of distance, at any point in the sequence. A threshold would show as a poor fit, with a step that no constant rate explains. The interval on $h$ comes from 2,000 bootstrap draws of the poles.
+
+**Other orders, a second layer and AlphaEdit.** For #6987 we ran 8 more sequences, each with its own random null:
+
+- ROME at layer 2 with order seeds 5363 and 5364, beside the first run with seed 5362.
+- ROME at layer 3 with order seeds 5362, 5363 and 5364.
+- AlphaEdit at layer 2 with order seeds 5362, 5363 and 5364.
+
+The order seed sets the cities' order and their new countries, and the null's seed is the same. These runs test the same 180 poles as the first run, on an Apple GPU, so they test 12 checkpoints: 0, 1, 2, 3, 5, 8, 13, 20, 30, 50, 80 and 100 edits. To compare runs, we fit every rate at these 12 checkpoints only. A random sequence that reaches 0 keeps loses that checkpoint from its fit, on the log scale. The interval over orders is a $t$ interval with 2 degrees of freedom. Two poles read differently on the base model on the Apple GPU than in the first run, L0 N1625-negative and L3 N1350-positive. Each run's keep test uses its own base readings.
+
+**AlphaEdit.** AlphaEdit projects each update onto the null space of the keys that it must keep (Fang et al., 2025). We follow its single-layer form. The projector $P$ keeps the eigendirections of $C$ with an eigenvalue below $10^{-2}$, which is 773 of 2,048 directions at layer 2. The $n$-th update is $\Delta W = r u^\top$, with
+
+$$
+u = \left( P (K_p K_p^\top + k^* k^{*\top}) + \lambda I \right)^{-1} P k^* ,
+$$
+
+where $r = v^* - W k^* - b$ is the residual at the new key, $K_p$ holds the keys of the earlier edits, and $\lambda$ = 0.1. So each update is rank one, like ROME's. With $\lambda$ = 1, an update wrote only about 75% of $r$ at its key, and the first edits failed. With 0.1 it writes at least 94% of $r$, and 97% on average. $k^*$ and $v^*$ come from the same fit as ROME's.
 
 **Figures.** Figure 1 moves: it adds the checkpoints in order of edits, so that a reader sees the decline unfold.
 
@@ -105,26 +123,62 @@ This accounts for the shape in the number of edits. One of the steepest falls in
 
 The edits also stop holding. Retention of the edited facts falls to 0.4 after 10 edits, 0.17 after 30 and 0.09 after 100. The latest edit is the top prediction at 12 of the 18 checkpoints after the base. It fails at 2, 4, 6, 40, 50 and 60 edits. That is the forgetting of earlier edits that Gupta et al. (2024) describe, here alongside the loss of the model's own explained structure.
 
+## Does the rate hold over orders and at another layer?
+
+The question is whether the rate of the first run is a property of ROME at that layer, or of one order of facts. It holds over orders (Figure 3 and Table 3). At layer 2, the three orders give rates of 0.24, 0.26 and 0.23, a mean of 0.24 with a 95% interval of 0.20 to 0.28 over orders. Their random nulls give 0.33, 0.35 and 0.32. Each order's fit has $R^2$ of 0.98 or more. After 100 edits, 4 to 7 of the 88 explanations keep.
+
+At layer 3, 60 reviewed poles lie above the edit. The rate is 0.26 (0.17 to 0.35) for the edits and 0.42 (0.19 to 0.64) for the random nulls. The fits are worse, with $R^2$ from 0.88 to 0.91, and the edits are larger: a mean norm of about 41 after the first five edits, against 26 at layer 2. So the explanations above layer 3 fall faster per edit, from 60 to 18, 23 and 27 by 13 edits. Per unit of distance, the rate is close to layer 2's.
+
+In each of the 9 sequences, the edits have a lower rate than their random null. The chance of that under no difference is $2^{-9}$, about 0.002. Per order, the edits' rate is 0.69 to 0.77 of the null's, except one order at layer 3, where it is 0.46.
+
+![Every sequence of edits fades the explanations above it more slowly than random edits of its size.](media/rates.svg)
+
+**Figure 3.** In every group, the edits fade the explanations above them more slowly than random edits of their size. AlphaEdit's rate is lower, and so is its null's. The fitted rate $h$ of each sequence of 100 edits, by editor and layer, at 12 shared checkpoints. Circles are the editor's sequences, and triangles their random nulls. Small marks are single orders of facts. Large marks are the means, with a 95% $t$ interval over the three orders.
+
+**Table 3.** The rate $h$ by editor and layer: the mean over three orders, with its 95% interval and the three values. The last columns are the mean weight distance and loss after 100 edits.
+
+| Editor, layer | Sequence | Mean $h$ [95%] | Orders 5362, 5363, 5364 | Distance at 100 | Loss at 100 |
+| --- | --- | --- | --- | --- | --- |
+| ROME, 2 | edits | 0.24 [0.20, 0.28] | 0.24, 0.26, 0.23 | 11.7 | 11.5 |
+| ROME, 2 | random | 0.33 [0.30, 0.36] | 0.33, 0.35, 0.32 | 11.8 | 14.5 |
+| ROME, 3 | edits | 0.26 [0.17, 0.35] | 0.30, 0.24, 0.24 | 13.7 | 11.2 |
+| ROME, 3 | random | 0.42 [0.19, 0.64] | 0.41, 0.51, 0.33 | 15.4 | 24.1 |
+| AlphaEdit, 2 | edits | 0.17 [0.16, 0.18] | 0.16, 0.17, 0.17 | 21.0 | 13.0 |
+| AlphaEdit, 2 | random | 0.23 [0.19, 0.27] | 0.21, 0.23, 0.24 | 21.1 | 19.7 |
+
+## Is AlphaEdit gentler than ROME?
+
+AlphaEdit is designed for sequences: it keeps each update away from the keys of earlier edits and of the corpus (Fang et al., 2025). The question is whether that slows the loss of explanations. Per unit of distance it does: AlphaEdit's rate is 0.17 over three orders, below ROME's 0.24, and the intervals do not overlap. But this does not make AlphaEdit gentler per edit, for two reasons.
+
+First, AlphaEdit's edits are about twice as large as ROME's. The projection removes most of the directions that the layer's inputs use, so the update must be larger to write the same residual. The mean norm is 9 to 11 for the first five edits and 45 to 46 after them, against 6 to 9 and 24 to 27 for ROME. After 100 edits the distance is 21, against 12 for ROME.
+
+Second, the rate itself falls with the scale of the distance. The random null of AlphaEdit's norms has a rate of 0.23, against 0.33 for the null of ROME's norms. The edits' rate is about 0.73 of the null's for both editors. So the decline is not exactly exponential in the distance, and a lower rate over a longer distance does not mean fewer failures.
+
+Counted by edits, the two editors keep about as many explanations. We paired AlphaEdit and ROME over the same 88 poles for each order, at the 11 checkpoints after the base, which gives 33 exact McNemar tests. 5 of them reach $p$ < 0.05. AlphaEdit keeps more at 13 edits in two orders, 63 against 50 and 65 against 51 ($p$ = 0.019 and 0.007), and at 20 edits in the third, 55 against 43 ($p$ = 0.029). ROME keeps more at 8 edits in one order and at 50 edits in another ($p$ = 0.039 each). With 33 tests, about 2 would reach 0.05 by chance, and the significant gaps point both ways. After 100 edits, AlphaEdit keeps 3 to 4 explanations and ROME 4 to 7. The loss after 100 edits is 12.7 to 13.2 under AlphaEdit and 10.5 to 12.8 under ROME. The retention of the edited facts is low under both, 0.05 to 0.14 for AlphaEdit and 0 to 0.24 for ROME.
+
+So at one layer of this small model, AlphaEdit's null-space projection does not save the explanations above the edit. It moves the damage into directions that the corpus rarely uses, but it needs larger edits to do so, and the explanations above fail at about the same rate per edit.
+
 ## Discussion
 
 In this small model, the explanations above a sequence of ROME edits fail in step with the edited layer's weight distance, with about the same risk for each unit of distance. That is the gradual phase of Gupta et al. (2024), but we see no separate catastrophic phase in the explanations. The model as a whole does degrade badly: by 100 edits its loss is almost four times the base model's. One reading is that pythia-70m has no gradual phase to speak of, because each edit is already about a fifth of the layer's norm. In Gupta et al.'s Table 2, a single disabling ROME edit made first lies about 400 times further from the original weights than a normal one, by our ratio of their numbers. Every edit here is large, so the model may be in the regime of their collapse from the first few edits.
 
-The comparison with random edits shows that the direction of the change matters at a fixed size. ROME's edits are built to change one fact's output, with $u = C^{-1} k^*$. Our reading, not a result of Meng et al. (2022), is that this weights the hidden directions by how rarely they occur, and so keeps each edit away from the directions that the layer's typical inputs use (`docs/literature/locating-editing-factual-associations.md`). A random rank-one edit has no such constraint. That ROME is gentler on the explanations, and on the loss, is consistent with this design, although we did not test the mechanism. Hu et al. (2025) give a related account: in their analysis, a sequential edit disturbs other facts by the overlap of their keys, which is small but not zero in real models. That would give a steady loss with each edit, as we see, rather than a threshold. AlphaEdit projects each update onto the null space of preserved keys to cancel that overlap (Fang et al., 2025). Whether it slows the decline of explanations is a question for #6987.
+The comparison with random edits shows that the direction of the change matters at a fixed size. ROME's edits are built to change one fact's output, with $u = C^{-1} k^*$. Our reading, not a result of Meng et al. (2022), is that this weights the hidden directions by how rarely they occur, and so keeps each edit away from the directions that the layer's typical inputs use (`docs/literature/locating-editing-factual-associations.md`). A random rank-one edit has no such constraint. That ROME is gentler on the explanations, and on the loss, is consistent with this design, although we did not test the mechanism. Hu et al. (2025) give a related account: in their analysis, a sequential edit disturbs other facts by the overlap of their keys, which is small but not zero in real models. That would give a steady loss with each edit, as we see, rather than a threshold. AlphaEdit projects each update onto the null space of preserved keys to cancel that overlap (Fang et al., 2025). At one layer of pythia-70m, that does not slow the decline per edit, because the projected edits must be about twice as large. Fang et al. edit several layers of larger models, where the null space is larger relative to each edit. The same comparison there may come out differently.
 
 The result also bears on the repo's plan for fixes (#5220). A fix is one change, or a few, so the single-edit result of `papers/rome-keep/` is the closer guide. But if fixes accumulate on one model, as the patch format allows (#5229), the explanations above them will fade with the weight change at the fixed sites. The interference report (#5230) should then be read against the accumulated change, not against each fix alone.
 
 ## Limitations
 
-- **One model, one layer, one order.** Every result is on pythia-70m, at layer 2, with one order of 100 facts and one random sequence. #6987 holds other layers, orders and draws.
-- **The rate's interval is over poles, not over sequences.** The bootstrap resamples poles. It does not show how much another order of facts would change the rate.
+- **One model, two layers, three orders.** Every result is on pythia-70m, at layer 2 or 3, with three orders of 100 facts. An interval from three orders is wide, and at layer 3 the null's interval spans 0.19 to 0.64.
+- **The first 180 explanations only.** Our set of tested explanations now holds 1,035 poles of pythia-70m. Every run here tests the 180 of the first run, so that the runs compare. #15703 holds a run on all of them.
+- **Two platforms.** The first run used a CUDA GPU and 19 checkpoints. The other 8 used an Apple GPU and 12. Two poles read differently on the base model between the two.
 - **Large edits from the start.** Each edit is about a fifth of the layer's norm or more. A larger model, where single edits are small, may show the two phases that Gupta et al. report.
-- **ROME only.** MEMIT, which is designed for batches of many edits (Meng et al., 2023), and AlphaEdit, which is designed for sequences (Fang et al., 2025), are not tested here. #6987 holds them.
+- **No MEMIT, and AlphaEdit at one layer.** MEMIT, which spreads each edit over several layers (Meng et al., 2023), is not tested here, and AlphaEdit is tested in its single-layer form. #15703 holds MEMIT.
 - **Flips cross gates both ways.** 40 explanations flip and come back. The keep count at one checkpoint is therefore noisier than a monotone decline would suggest.
 - **The edited facts are of one form.** All edits change a city's country. Other relations may give other edit norms.
 
 ## Conclusion
 
-As ROME edits pile up at one layer of pythia-70m, the explanations above the layer that passed the review fade steadily, about as $88 \, e^{-0.24 d}$ in the layer's weight distance, with no threshold. Random edits of the same norms erase them faster. The apparent speed-up over the first edits comes from the edits growing larger, not from a tipping point in the explanations.
+As ROME edits pile up at one layer of pythia-70m, the explanations above the layer that passed the review fade steadily, about as $88 \, e^{-0.24 d}$ in the layer's weight distance, with no threshold. Random edits of the same norms erase them faster, in all three orders and at layer 3 too. AlphaEdit has a lower rate per unit of distance, but its edits are twice as large, and per edit it keeps no more explanations than ROME. The apparent speed-up over the first edits comes from the edits growing larger, not from a tipping point in the explanations.
 
 ## References
 
@@ -147,6 +201,19 @@ The run reads every VERIFIED pole of pythia-70m from `wiki/`, with errata applie
     uv run python scripts/paper_figures.py
 
 `results.jsonl` holds a `base` row for each pole, with its readings on the base model, and a `fact` row for each edit, with its city, its new country and the norm of its ROME edit. It holds a `checkpoint` row for each sequence and checkpoint, with the keeps above and below the layer, the weight distance, the loss and the retention. It holds a `pole` row for each pole, sequence and checkpoint, with its readings on the edited model.
+
+The 8 runs of #6987 ran on an Apple GPU, each in 20 to 60 minutes depending on the machine's load. Each run is named by its editor, layer and order seed, here AlphaEdit at layer 2 with seed 5363. A run stops at the time that `--minutes` gives and goes on from its files when it runs again, and `--edits-cache` keeps the fitted edits, $C$ and the context windows between calls:
+
+    uv run python scripts/rome_sequence.py --device mps --editor alphaedit --layer 2 \
+      --order-seed 5363 --null-seed 5363 --sparse \
+      --poles-from papers/rome-sequence/results.jsonl \
+      --out papers/rome-sequence/results-alphaedit-L2-s5363.jsonl \
+      --edits-cache /tmp/alphaedit-L2-s5363.pt --minutes 8
+    uv run python scripts/rome_sequence_stats.py papers/rome-sequence/results*.jsonl
+    uv run python scripts/rome_sequence_stats.py papers/rome-sequence/results-alphaedit-L2-s5363.jsonl \
+      --versus papers/rome-sequence/results-rome-L2-s5363.jsonl
+
+Their `fact` rows also hold `written`, the share of the residual that each edit writes at its key.
 
 ### B. Keeps by layer
 

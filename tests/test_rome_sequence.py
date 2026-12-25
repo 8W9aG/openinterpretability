@@ -284,3 +284,33 @@ def test_main_prints_one_run_and_many(tmp_path):
     many = CliRunner().invoke(st.main, [*paths, "--versus", paths[1]])
     assert many.exit_code == 0 and '"table": "across"' in many.output
     assert '"table": "cross"' in many.output
+
+
+def test_fact_rows_give_the_norm_and_the_written_share():
+    facts = [("Paris", " is located in the country of", " Spain")]
+    edits = [(torch.tensor([3.0, 4.0]), torch.tensor([0.5, 0.0]), torch.tensor([1.5, 2.0]))]
+    rome, alpha = rs.fact_rows(facts, edits, "rome")[0], rs.fact_rows(facts, edits, "alphaedit")[0]
+    assert (rome["object"], rome["edit_norm"], rome["written"]) == ("Spain", 2.5, 1.0)
+    assert alpha["written"] == 0.75
+
+
+def test_run_checkpoints_skips_done_rows_writes_and_stops_at_the_deadline(monkeypatch, tmp_path):
+    seen = []
+
+    def checkpoint(env, kind, n, delta, facts):
+        seen.append((kind, n, float(delta.sum())))
+        return [{"table": "checkpoint", "condition": kind, "edits": n, "keeps_above": 1,
+                 "keeps_below": 2, "distance": 0.0, "retention": 0.0, "loss": 3.0}]  # fmt: skip
+
+    monkeypatch.setattr(rs, "checkpoint", checkpoint)
+    edits = [(torch.tensor([1.0]), torch.tensor([2.0]), torch.zeros(1))] * 2
+    env = {"weight": torch.zeros(1, 1), "fields": {"editor": "rome", "null_seed": 1}}
+    out = tmp_path / "r.jsonl"
+    lines = [{"table": "checkpoint", "condition": "rome", "edits": 0}]
+    assert not rs.run_checkpoints(env, edits, [], lines, out, [0, 1, 2], deadline=0.0)
+    assert seen == [] and not out.exists()
+    assert rs.run_checkpoints(env, edits, [], lines, out, [0, 1, 2], deadline=None)
+    assert [(k, n) for k, n, _ in seen] == [("rome", 1), ("rome", 2), ("random", 0),
+                                           ("random", 1), ("random", 2)]  # fmt: skip
+    assert seen[1][2] == 4.0 and seen[2][2] == 0.0  # two ROME edits of 2, and no change at 0
+    assert len(rs.read_rows(out)) == 6

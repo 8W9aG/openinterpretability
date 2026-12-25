@@ -8,12 +8,12 @@ random rank-one updates, the n-th with the norm of the n-th ROME edit.
 
 At the base and after each count of edits in :data:`CHECKPOINTS`, a ``checkpoint`` row gives:
 
-* the keep test of every VERIFIED pole, with ``random_delta_keep``'s batched readings.
-* the edited layer's normalised weight distance ‖W_n − W_0‖ / ‖W_0‖.
+* the keep test of every VERIFIED pole, and the layer's distance ‖W_n − W_0‖ / ‖W_0‖.
 * the share of the edits so far whose new object is the top prediction (retention).
 * the language-model loss on the corpus sample.
 
-A ``pole`` row for each pole and checkpoint gives its readings::
+A ``pole`` row for each pole and checkpoint gives its readings. ``--editor alphaedit`` makes
+the edits with AlphaEdit instead (``alphaedit``, #6987)::
 
     uv run python scripts/rome_sequence.py --device cuda --out papers/rome-sequence/results.jsonl
 """
@@ -32,6 +32,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from alphaedit import alphaedit_update, null_projector  # noqa: E402
 from nf4_keep import run_condition  # noqa: E402
 from random_delta_keep import (  # noqa: E402
     base_columns,
@@ -52,6 +53,12 @@ from rome_keep import (  # noqa: E402
     random_rank_one,
     rome_update,
     second_moment,
+)
+from rome_sequence_rows import (  # noqa: E402
+    done_checkpoints,
+    fact_rows,
+    read_rows,
+    write_rows,
 )
 
 from openinterpretability.interference.keep import (  # noqa: E402
@@ -188,67 +195,6 @@ def distance(delta: torch.Tensor, weight: torch.Tensor) -> float:
 
 
 EDITORS = ("rome", "alphaedit")
-# AlphaEdit's null space: the eigendirections of C below this eigenvalue, the authors' default.
-NULL_THRESHOLD = 1e-2
-# AlphaEdit's ridge λ on the update (the authors' L2 hyperparameter). With λ = 1 a lone edit
-# at layer 2 wrote only about 75% of its residual at k* (k*ᵀPk* ≈ 3), and the first edits failed.
-ALPHA_L2 = 0.1
-
-
-def null_projector(cov: torch.Tensor, threshold: float = NULL_THRESHOLD) -> torch.Tensor:
-    """AlphaEdit's P: the projector onto the eigendirections of C below ``threshold``.
-
-    Fang et al. (2025) project each update onto the null space of the preserved keys K₀,
-    so that ΔK₀ ≈ 0. Here C stands for K₀K₀ᵀ / n, as in the authors' code.
-
-    Args:
-        cov: The second moment C of the hidden activations, ``[hidden, hidden]``.
-        threshold: The largest eigenvalue that counts as null.
-
-    Returns:
-        P, ``[hidden, hidden]``, on the device of ``cov``.
-
-    Examples:
-        >>> p = null_projector(torch.diag(torch.tensor([1.0, 0.001, 0.0])))
-        >>> p.diagonal().tolist()
-        [0.0, 1.0, 1.0]
-    """
-    values, vectors = torch.linalg.eigh(cov.cpu().double())
-    kept = vectors[:, values < threshold]
-    return (kept @ kept.T).float().to(cov.device)
-
-
-def alphaedit_update(weight, bias, proj, gram, key, value,
-                     l2: float = ALPHA_L2) -> tuple[torch.Tensor, torch.Tensor]:  # fmt: skip
-    """AlphaEdit's update for one fact, as a rank-one ``(Λ, u)``.
-
-    The authors' code solves ``(P(K_pK_pᵀ + k₁k₁ᵀ) + λI) X = P k₁ rᵀ`` and adds ``Xᵀ``,
-    where r = v* − Wk₁ − b and K_p holds the keys of the earlier edits. With one key, X is
-    ``(A⁻¹Pk₁) rᵀ``, so the update is ``r uᵀ`` with ``u = A⁻¹Pk₁``.
-
-    Args:
-        weight: The output matrix W, ``[d_model, hidden]``, as the earlier edits left it.
-        bias: Its bias b, ``[d_model]``.
-        proj: P, from :func:`null_projector`.
-        gram: K_pK_pᵀ of the earlier edits' keys, ``[hidden, hidden]``.
-        key: k₁, ``[hidden]``.
-        value: v*, ``[d_model]``.
-        l2: λ.
-
-    Returns:
-        Λ = r, ``[d_model]``, and u, ``[hidden]``.
-
-    Examples:
-        >>> w, b = torch.zeros(2, 3), torch.zeros(2)
-        >>> k, v = torch.tensor([1.0, 0.0, 0.0]), torch.tensor([2.0, 0.0])
-        >>> lam, u = alphaedit_update(w, b, torch.eye(3), torch.zeros(3, 3), k, v, l2=1.0)
-        >>> (torch.outer(lam, u) @ k).tolist()  # half of r, because λ = k₁ᵀk₁
-        [1.0, 0.0]
-    """
-    resid = value - weight @ key - bias
-    system = proj @ (gram + torch.outer(key, key))
-    system = system + l2 * torch.eye(len(key), dtype=key.dtype, device=key.device)
-    return resid, torch.linalg.solve(system, proj @ key)
 
 
 def fit_edits(model, tokenizer, facts, cov, ctx_windows, layer: int = LAYER,
@@ -274,6 +220,7 @@ def fit_edits(model, tokenizer, facts, cov, ctx_windows, layer: int = LAYER,
     """
     block, name = down(model, layer), param_name(layer)
     edits = list(done or [])
+    # Sum the earlier edits, so a resumed run fits on the model that a whole run would see.
     delta = torch.zeros_like(block.weight, device="cpu")
     for lam, u, _ in edits:
         delta += torch.outer(lam, u)
@@ -288,6 +235,7 @@ def fit_edits(model, tokenizer, facts, cov, ctx_windows, layer: int = LAYER,
             if editor == "rome":
                 lam, u = rome_update(weight, bias, cov, key, value)
             else:
+                # AlphaEdit keeps the outputs of the earlier edits' keys through K_pK_pᵀ.
                 keys = torch.stack([k for _, _, k in edits]).to(key.device) if edits else None
                 gram = keys.T @ keys if keys is not None else torch.zeros_like(cov)
                 lam, u = alphaedit_update(weight, bias, proj, gram, key, value)
@@ -355,48 +303,12 @@ def checkpoint(env: dict, kind: str, n: int, delta, facts) -> list[dict]:
     return [summary, *poles]
 
 
-def read_rows(path: Path) -> list[dict]:
-    """The rows already in ``path``, or none when it does not exist.
-
-    Args:
-        path: A results file of this script.
-    """
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
-
-
-def done_checkpoints(rows: list[dict]) -> set[tuple[str, int]]:
-    """The ``(condition, edits)`` of each checkpoint row, which a resumed run skips.
-
-    Args:
-        rows: The rows already written.
-
-    Examples:
-        >>> done_checkpoints([{"table": "checkpoint", "condition": "rome", "edits": 3},
-        ...                   {"table": "pole", "condition": "rome", "edits": 4}])
-        {('rome', 3)}
-    """
-    return {(r["condition"], r["edits"]) for r in rows if r["table"] == "checkpoint"}
-
-
-def write_rows(path: Path, rows: list[dict]) -> None:
-    """Write ``rows`` to ``path`` through a temporary file, so a stop never leaves half a file.
-
-    Args:
-        path: The results file.
-        rows: Every row of the run so far.
-    """
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
-    tmp.replace(path)
-
-
 def fit_logged(model, tokenizer, facts, layer: int, editor: str, done: list, edits_cache,
                deadline) -> list:  # pragma: no cover - loads the corpus  # fmt: skip
     """Fit the edits with :func:`fit_edits`, keep them in ``edits_cache`` and log each one.
 
-    C is kept beside ``edits_cache``, so that a resumed run does not read the corpus again.
+    C and the context windows are kept beside ``edits_cache``, so that a resumed run does not
+    read the corpus again.
 
     Args:
         model: The base model.
@@ -412,16 +324,25 @@ def fit_logged(model, tokenizer, facts, layer: int, editor: str, done: list, edi
         The edits, as :func:`fit_edits` returns them.
     """
     cov_cache = edits_cache.with_suffix(".cov.pt") if edits_cache else None
-    if cov_cache and cov_cache.exists():
-        cov = torch.load(cov_cache).to(next(model.parameters()).device)
+    cached = torch.load(cov_cache) if cov_cache and cov_cache.exists() else None
+    if isinstance(cached, dict):
+        cov, ctx = cached["cov"], cached["ctx"]
     else:
-        cov = second_moment(model, sample_windows(tokenizer, COV_TOKENS), layer)
+        windows = sample_windows(tokenizer, COV_TOKENS)
+        ctx = windows[-3:]
+        # An older cache holds only C, as a bare tensor.
+        cov = cached if cached is not None else second_moment(model, windows, layer).cpu()
         if cov_cache:
-            torch.save(cov.cpu(), cov_cache)
+            torch.save({"cov": cov.cpu(), "ctx": ctx}, cov_cache)
+    cov = cov.to(next(model.parameters()).device)
     started = time.monotonic()
 
     def save(fitted: list) -> None:
-        """Keep the edits so far, and log the count with an estimate of the time left."""
+        """Keep the edits so far, and log the count with an estimate of the time left.
+
+        Args:
+            fitted: Every edit so far, the earlier runs' among them.
+        """
         if edits_cache:
             torch.save(fitted, edits_cache)
         new = len(fitted) - len(done)
@@ -434,13 +355,74 @@ def fit_logged(model, tokenizer, facts, layer: int, editor: str, done: list, edi
         tokenizer,
         facts,
         cov,
-        sample_windows(tokenizer, COV_TOKENS)[-3:],
+        ctx,
         layer,
         editor,
         done,
         save,
         deadline,
     )
+
+
+def make_env(runner, records, layer: int, paper, poles_from) -> dict:  # pragma: no cover
+    """Read every pole on the base model, and gather what :func:`checkpoint` needs.
+
+    Args:
+        runner: The loaded model's runner.
+        records: The VERIFIED records to test.
+        layer: The edited layer.
+        paper: The poles of ``poles_from``, from ``nf4_keep.paper_poles``, or None.
+        poles_from: The results file that named the poles, or None.
+
+    Returns:
+        The ``env`` of :func:`checkpoint`, with no ``fields`` yet.
+    """
+    from nf4_keep import differing
+
+    batches = sample_windows(runner.tokenizer)
+    cache, firsts = probe_activations(runner, records), first_position_activations(runner, records)
+    on_base = {r.submission.identifier.slug: cached_readings(runner, r, cache, firsts)
+               for r in records}  # fmt: skip
+    if paper is not None and (moved := differing(on_base, paper)):
+        click.echo(f"{len(moved)} poles read differently from {poles_from}: {moved}", err=True)
+    return {"runner": runner, "batches": batches, "records": records,
+            "base": base_columns(runner, batches, records),
+            "state": {"on_base": on_base, "cache": cache, "firsts": firsts},
+            "weight": down(runner.model, layer).weight.detach().cpu().clone(),
+            "layer": layer}  # fmt: skip
+
+
+def run_checkpoints(env: dict, edits: list, facts: list, lines: list[dict], out: Path,
+                    todo: list[int], deadline: float | None) -> bool:  # fmt: skip
+    """Test the edits and their random null at each checkpoint in ``todo`` not yet in ``lines``.
+
+    The rows go into ``lines``, and ``out`` is written again after each checkpoint.
+
+    Args:
+        env: From :func:`make_env`, with ``fields``.
+        edits: The fitted edits.
+        facts: The facts of the sequence.
+        lines: The rows so far. New rows are added to it.
+        out: The results file.
+        todo: The edit counts to test.
+        deadline: A ``time.monotonic()`` after which no new checkpoint starts, or None.
+
+    Returns:
+        True when every checkpoint is done, False when the deadline stopped the run.
+    """
+    done, zero = done_checkpoints(lines), torch.zeros_like(env["weight"])
+    fields = env["fields"]
+    for kind in (fields["editor"], "random"):
+        steps = deltas(edits, kind, fields["null_seed"])
+        for n in (c for c in todo if (kind, c) not in done):
+            if deadline is not None and time.monotonic() > deadline:
+                return False
+            rows = checkpoint(env, kind, n, steps[n - 1] if n else zero, facts)
+            lines += rows
+            click.echo(json.dumps({k: rows[0][k] for k in ("condition", "edits", "keeps_above",
+                       "keeps_below", "distance", "retention", "loss")}), err=True)  # fmt: skip
+            write_rows(out, lines)
+    return True
 
 
 @click.command()
@@ -484,7 +466,7 @@ def main(wiki_dir, out, device, n_edits, layer, editor, order_seed, null_seed, p
         minutes: The time budget, or None.
         sparse: Test at :data:`SPARSE`, not at :data:`CHECKPOINTS`.
     """
-    from nf4_keep import differing, paper_poles
+    from nf4_keep import paper_poles
 
     from openinterpretability.cli import _load_runner
 
@@ -495,8 +477,7 @@ def main(wiki_dir, out, device, n_edits, layer, editor, order_seed, null_seed, p
         records = [r for r in records if r.submission.identifier.slug in paper]
     runner = _load_runner(MODEL, device, "float32", None)
     model, tokenizer = runner.model, runner.tokenizer
-    for p in model.parameters():
-        p.requires_grad_(False)
+    model.requires_grad_(False)
     facts = make_facts(tokenizer, n_edits, order_seed)
     done = torch.load(edits_cache) if edits_cache and edits_cache.exists() else []
     edits = done if len(done) == len(facts) else fit_logged(
@@ -504,39 +485,14 @@ def main(wiki_dir, out, device, n_edits, layer, editor, order_seed, null_seed, p
     if len(edits) < len(facts):
         click.echo(f"stopped after {len(edits)} of {len(facts)} edits: run again", err=True)
         return
-    batches = sample_windows(tokenizer)
-    cache, firsts = probe_activations(runner, records), first_position_activations(runner, records)
-    on_base = {r.submission.identifier.slug: cached_readings(runner, r, cache, firsts)
-               for r in records}  # fmt: skip
-    if paper is not None and (moved := differing(on_base, paper)):
-        click.echo(f"{len(moved)} poles read differently from {poles_from}: {moved}", err=True)
-    env = {"runner": runner, "batches": batches, "records": records,
-           "base": base_columns(runner, batches, records),
-           "state": {"on_base": on_base, "cache": cache, "firsts": firsts},
-           "weight": down(model, layer).weight.detach().cpu().clone(), "layer": layer,
-           "fields": {"editor": editor, "order_seed": order_seed,
-                      "null_seed": null_seed}}  # fmt: skip
-    lines = read_rows(out)
-    if not lines:
-        lines = base_rows(records, on_base, MODEL)
-        lines += [{"table": "fact", "index": i, "subject": f[0], "object": f[2].strip(),
-                   "edit_norm": round(float(lam.norm() * u.norm()), 6),
-                   "written": round(float(u @ key), 6)}
-                  for i, (f, (lam, u, key))
-                  in enumerate(zip(facts, edits, strict=True))]  # fmt: skip
-    done_rows, zero = done_checkpoints(lines), torch.zeros_like(env["weight"])
-    for kind in (editor, "random"):
-        steps = deltas(edits, kind, null_seed)
-        todo = (c for c in (SPARSE if sparse else CHECKPOINTS) if c <= n_edits)
-        for n in (c for c in todo if (kind, c) not in done_rows):
-            if deadline is not None and time.monotonic() > deadline:
-                click.echo("stopped at the time budget: run again", err=True)
-                return
-            rows = checkpoint(env, kind, n, steps[n - 1] if n else zero, facts)
-            lines += rows
-            click.echo(json.dumps({k: rows[0][k] for k in ("condition", "edits", "keeps_above",
-                       "keeps_below", "distance", "retention", "loss")}), err=True)  # fmt: skip
-            write_rows(out, lines)
+    env = make_env(runner, records, layer, paper, poles_from)
+    env["fields"] = {"editor": editor, "order_seed": order_seed, "null_seed": null_seed}
+    lines = read_rows(out) or (base_rows(records, env["state"]["on_base"], MODEL)
+                               + fact_rows(facts, edits, editor))  # fmt: skip
+    todo = [c for c in (SPARSE if sparse else CHECKPOINTS) if c <= n_edits]
+    if not run_checkpoints(env, edits, facts, lines, out, todo, deadline):
+        click.echo("stopped at the time budget: run again", err=True)
+        return
     click.echo("done", err=True)
 
 

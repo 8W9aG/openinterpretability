@@ -244,8 +244,8 @@ def spread(values: list[float]) -> dict:
 def sequences(runs: list[list[dict]]) -> list[dict]:
     """The rate h of each sequence of each run, fitted at the :data:`SPARSE` checkpoints.
 
-    All sequences are fitted at the same edit counts, so that a run with more checkpoints
-    does not get a different fit from its extra points.
+    All sequences are fitted at the same edit counts. So a run with more checkpoints does
+    not get a different fit from its extra points.
 
     Args:
         runs: The rows of each results file.
