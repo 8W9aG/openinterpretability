@@ -99,6 +99,19 @@ def summarise(poles: list[list[float]]) -> dict:
     }
 
 
+def split(shares: list[float]) -> tuple[list[float], list[float]]:
+    """Return the background and the active mass on each cell of GRID.
+
+    Args:
+        shares: The output of ``pole_shares`` for one pole.
+
+    Returns:
+        The mass below THRESHOLD (zero above it), and the mass at or above it (zero below).
+    """
+    cut = GRID.index(THRESHOLD)
+    return shares[:cut] + [0.0] * (len(shares) - cut), [0.0] * cut + shares[cut:]
+
+
 def interval(poles: list[list[float]], rng: random.Random) -> list[float]:
     """Return a 95% bootstrap interval, over poles, of the median active strength.
 
@@ -131,6 +144,28 @@ def load(root: Path) -> dict[str, list[list[float]]]:
         if shares is not None:
             by_model[path.relative_to(root / "wiki/experiments").parts[0]].append(shares)
     return by_model
+
+
+def model_poles(root: Path, model: str) -> dict[str, list[float]]:
+    """Read the shares of every pole of one model that has an active and a background part.
+
+    Args:
+        root: The repo root.
+        model: The model's folder in ``wiki/experiments``.
+
+    Returns:
+        The record's path, relative to ``wiki/experiments``, and its shares.
+    """
+    out = {}
+    for path in sorted((root / "wiki/experiments" / model).glob("**/*.json")):
+        submission = json.loads(path.read_text()).get("submission", {})
+        histogram = submission.get("activation_histogram")
+        if submission.get("first_token_floor") or not histogram:
+            continue
+        shares = pole_shares(histogram)
+        if shares is not None and all(sum(part) > 0 for part in split(shares)):
+            out[str(path.relative_to(root / "wiki/experiments"))] = shares
+    return out
 
 
 def main() -> None:

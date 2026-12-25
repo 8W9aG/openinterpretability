@@ -69,6 +69,26 @@ def test_program_is_deterministic_causal_and_bounded():
     assert su.JITTER[0] <= clean[1] / su.STRENGTH <= su.JITTER[1]
 
 
+def test_program_with_a_pole_draws_from_its_active_and_background_parts():
+    import real_pole_strengths as rps
+
+    shares = [0.0] * (len(rps.GRID) - 1)
+    shares[0], shares[-1] = 0.5, 0.5  # background in 0-1/30, active in 29/30-1
+    labels, ids = [False, True] * 20, list(range(40))
+    values = su.program(1, 0.5, labels, ids, shares)
+    assert values == su.program(1, 0.5, labels, ids, shares)
+    assert all(0 <= v <= 1 / 30 for v in values[0::2])
+    assert all(29 / 30 <= v <= 1 for v in values[1::2])
+
+
+def test_draw_poles_gives_synthetic_units_a_pole_and_leaves_real_ones():
+    units = [{"kind": "lexical"}, {"kind": "real"}, {"kind": "contextual"}]
+    ir.draw_poles(units, {"a.json": [1.0], "b.json": [2.0]}, random.Random(0))
+    assert "pole" not in units[1]
+    for unit in (units[0], units[2]):
+        assert unit["pole"] == {"a.json": [1.0], "b.json": [2.0]}[unit["pole_source"]]
+
+
 def test_uniforms_depend_on_each_input():
     base = su.uniforms(1, 2, (3, 4))
     assert all(0 <= u < 1 for u in base)
