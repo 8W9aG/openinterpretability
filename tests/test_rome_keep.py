@@ -1,5 +1,6 @@
 """The helpers of scripts/rome_keep.py and scripts/rome_keep_stats.py (#5167)."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -102,3 +103,60 @@ def test_margins_and_loadings():
     assert sum(got["quarter_sizes"]) == 3 and sum(got["random"]) == 2
     loads = stats.u_loadings(ROWS)
     assert loads["rome"]["above_half"] == 1 and loads["random"]["mean"] == 0.4
+
+
+def test_stacked_adds_each_rank_one_edit_to_the_named_weight():
+    lam, u = torch.tensor([1.0, 2.0]), torch.tensor([3.0, 0.0, 1.0])
+    one = rk.stacked({}, "w", lam, u)
+    two = rk.stacked(one, "w", lam, u)
+    assert torch.equal(one["w"], torch.outer(lam, u))
+    assert torch.equal(two["w"], 2 * torch.outer(lam, u)) and torch.equal(one["w"], two["w"] / 2)
+    assert set(rk.stacked(one, "v", lam, u)) == {"w", "v"}
+
+
+def test_ranks_and_spearman():
+    assert stats.ranks([3.0, 1.0, 1.0, 2.0]) == [3.0, 0.5, 0.5, 2.0]
+    assert stats.spearman([1, 2, 3], [10, 20, 30]) == 1.0
+    assert stats.spearman([1, 2, 3], [3, 2, 1]) == -1.0
+    assert stats.spearman([1, 1, 1], [1, 2, 3]) is None and stats.spearman([1], [2]) is None
+
+
+def _write(slug, kind, fact, u_abs, flipped, kl_ratio, overlap):
+    return {"table": "pole", "condition": kind, "fact": fact, "slug": slug, "u_abs": u_abs,
+            "u_percentile": u_abs / 10, "lookahead_flipped": flipped, "kl_ratio": kl_ratio,
+            "write_overlap": overlap}  # fmt: skip
+
+
+WRITES = [
+    {"table": "base", "slug": "a", "lookahead_consistent": True, "output_effect": "x"},
+    {"table": "base", "slug": "b", "lookahead_consistent": False, "output_effect": None},
+    _write("a", "rome", 0, 9.0, True, 4.0, 0.5), _write("b", "rome", 0, 1.0, False, 1.0, 1.0),
+    _write("a", "rome", 1, 2.0, False, None, 1.0), _write("b", "random", 0, 1.0, False, 1.0, 0.9),
+    _write("a", "random", 0, 3.0, False, 1.0, 1.0),
+]  # fmt: skip
+
+
+def test_writes_counts_flips_and_ranks_u_against_the_changes():
+    got = stats.writes(WRITES)
+    assert (got["poles"], got["consistent_on_base"], got["with_output_effect"]) == (2, 1, 1)
+    rome = got["rome"]
+    assert rome["readings"] == 3 and rome["lookahead_flipped"] == 1
+    assert rome["lookahead_auroc"] == 1.0 and rome["kl_spearman"] == pytest.approx(0.866, abs=1e-3)
+    assert rome["write_overlap_spearman"] == -1.0 and rome["median_write_overlap"] == 0.75
+    assert rome["write_unchanged"] == 1 and got["random"]["lookahead_auroc"] is None
+    assert stats.kl_change({"kl_ratio": None}) == 0.0
+
+
+def test_steps_and_main_read_each_kind_of_file(tmp_path):
+    from click.testing import CliRunner
+
+    seq = [{"table": "step", "edits": 1, "object_probs": [0.9]},
+           {"table": "step", "edits": 2, "object_probs": [0.2, 0.8]},
+           *[r | {"fact": "sequential"} for r in ROWS if r["table"] in ("pole", "base")]]  # fmt: skip
+    assert stats.steps(seq) == {"table": "steps", "edits": 2, "object_probs": [0.2, 0.8],
+                                "above_half": 1}  # fmt: skip
+    for i, (rows, last) in enumerate(((seq, "steps"), (WRITES, "writes"), (ROWS, "u_loading"))):
+        path = tmp_path / f"{i}.jsonl"
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        out = CliRunner().invoke(stats.main, [str(path)]).output.splitlines()
+        assert json.loads(out[-1])["table"] == last

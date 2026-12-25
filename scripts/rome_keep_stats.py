@@ -13,12 +13,19 @@ It prints one JSON line for each of these:
 * ``u_loading``: for each fact, the median percentile of |u_j| of the edit layer's
   VERIFIED neurons among all its neurons.
 
+For the rows of ``rome_keep.py --sequential`` (#6949), it prints ``check``, ``flips`` and
+``margin``, and a ``steps`` line with the new object's probability of each fact after the
+last edit. For the rows of ``scripts/rome_keep_writes.py``, it prints ``writes``: for each
+kind of edit, how often a pole's lookahead verdict changed, and how |u_j| ranks with the
+change in the ablation's KL and in the write's top tokens.
+
     uv run python scripts/rome_keep_stats.py papers/rome-keep/results.jsonl
 """
 
 from __future__ import annotations
 
 import json
+import math
 import random
 import statistics
 import sys
@@ -155,6 +162,88 @@ def u_loadings(rows: list[dict]) -> dict:
     return out
 
 
+def ranks(values: list[float]) -> list[float]:
+    """The rank of each value, from 0, with ties given their mean rank.
+
+    Args:
+        values: The values.
+    """
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    out = [0.0] * len(values)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            out[order[k]] = (i + j) / 2
+        i = j + 1
+    return out
+
+
+def spearman(xs: list[float], ys: list[float]) -> float | None:
+    """Spearman's rank correlation of ``xs`` and ``ys``, or None when either is constant.
+
+    Args:
+        xs: The first values.
+        ys: The second values, in the same order.
+    """
+    rx, ry = ranks(xs), ranks(ys)
+    if len(xs) < 2 or len(set(rx)) < 2 or len(set(ry)) < 2:
+        return None
+    return round(statistics.correlation(rx, ry), 4)
+
+
+def kl_change(row: dict) -> float:
+    """How far the ablation's KL moved, as the absolute log of its ratio to the base KL.
+
+    Args:
+        row: A pole row of ``scripts/rome_keep_writes.py``.
+    """
+    ratio = row["kl_ratio"]
+    return abs(math.log(ratio)) if ratio else 0.0
+
+
+def writes(rows: list[dict]) -> dict:
+    """For each kind of edit: the lookahead verdicts that changed, and |u_j| against the changes.
+
+    Args:
+        rows: The rows of ``scripts/rome_keep_writes.py``.
+    """
+    base = {r["slug"]: r for r in rows if r["table"] == "base"}
+    out = {"table": "writes", "poles": len(base),
+           "consistent_on_base": sum(r["lookahead_consistent"] for r in base.values()),
+           "with_output_effect": sum(bool(r["output_effect"]) for r in base.values())}  # fmt: skip
+    for kind in ("rome", "random"):
+        got = [r for r in rows if r["table"] == "pole" and r["condition"] == kind]
+        effect = [r for r in got if base[r["slug"]]["output_effect"]]
+        flipped = [r["u_percentile"] for r in got if r["lookahead_flipped"]]
+        kept = [r["u_percentile"] for r in got if not r["lookahead_flipped"]]
+        out[kind] = {
+            "readings": len(got), "lookahead_flipped": len(flipped),
+            "lookahead_auroc": auroc(flipped, kept),
+            "kl_spearman": spearman([r["u_abs"] for r in got], [kl_change(r) for r in got]),
+            "median_kl_change": round(statistics.median(kl_change(r) for r in got), 4),
+            "write_overlap_spearman": spearman([r["u_abs"] for r in effect],
+                                               [r["write_overlap"] for r in effect]),
+            "median_write_overlap": round(statistics.median(r["write_overlap"] for r in effect), 4)
+            if effect else None,
+            "write_unchanged": sum(r["write_overlap"] == 1.0 for r in effect),
+        }  # fmt: skip
+    return out
+
+
+def steps(rows: list[dict]) -> dict:
+    """The new object's probability of each fact after the last of the sequential edits.
+
+    Args:
+        rows: The rows of ``rome_keep.py --sequential``.
+    """
+    last = max((r for r in rows if r["table"] == "step"), key=lambda r: r["edits"])
+    return {"table": "steps", "edits": last["edits"], "object_probs": last["object_probs"],
+            "above_half": sum(p > 0.5 for p in last["object_probs"])}  # fmt: skip
+
+
 @click.command()
 @click.argument("results", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 def main(results: Path) -> None:
@@ -164,8 +253,14 @@ def main(results: Path) -> None:
         results: The rows of ``scripts/rome_keep.py``.
     """
     rows = [json.loads(line) for line in results.read_text().splitlines() if line]
-    for row in (check(rows), flips(rows), alignment_test(rows, "rome"),
-                alignment_test(rows, "random"), margins(rows), u_loadings(rows)):  # fmt: skip
+    if any("u_abs" in r for r in rows):
+        out = [writes(rows)]
+    elif any(r["table"] == "step" for r in rows):
+        out = [check(rows), flips(rows), margins(rows), steps(rows)]
+    else:
+        out = [check(rows), flips(rows), alignment_test(rows, "rome"),
+               alignment_test(rows, "random"), margins(rows), u_loadings(rows)]  # fmt: skip
+    for row in out:
         click.echo(json.dumps(row))
 
 
