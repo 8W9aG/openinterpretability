@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -67,7 +68,8 @@ def test_explore_steps_claim_the_unit_the_seed_picks(tmp_path, monkeypatch):
 def test_explore_steps_without_the_models_config(tmp_path, monkeypatch):
     monkeypatch.setattr(draw_steps, "model_dims", lambda model: None)
     text = _text(plan_next(tmp_path / "wiki", seed=1, now=NOW))
-    assert "experiment/<KEY>" in text and "`Unit:` line" in text
+    assert re.search(r"experiment/<KEY>-\d{10}\b", text) and "`Unit:` line" in text
+    assert "Keep the time" in text  # the slug replaces <KEY>, not the time (#5206)
 
 
 def test_revise_steps_read_the_history_and_supersede(tmp_path, record):

@@ -213,8 +213,8 @@ def claim_branch(kind: str, key: str, now: datetime | None = None) -> str:
     """The branch that a draw claims: ``experiment/<key>-<time>``, or ``-<kind>-<time>``.
 
     A closed or merged PR can leave its remote branch behind. The draw's UTC time keeps a
-    later claim's branch name free (#6066, #15348). An unknown slug keeps the ``<KEY>``
-    placeholder plain.
+    later claim's branch name free (#6066, #15348). An unknown slug keeps the time too, so
+    the branch keeps it when the agent puts the slug in place of ``<KEY>`` (#5206).
 
     Args:
         kind: The draw's kind.
@@ -231,7 +231,7 @@ def claim_branch(kind: str, key: str, now: datetime | None = None) -> str:
     """
     stamp = f"{(now or datetime.now(UTC)):{CLAIM_TIME}}"
     if kind in NEW_UNIT_KINDS:
-        return f"experiment/{key}" if key == "<KEY>" else f"experiment/{key}-{stamp}"
+        return f"experiment/{key}-{stamp}"
     return f"experiment/{key}-{kind}-{stamp}"
 
 

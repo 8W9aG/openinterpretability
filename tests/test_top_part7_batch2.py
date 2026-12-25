@@ -575,7 +575,8 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
     assert st_cl.commands[3] == "git push -u origin HEAD"
     assert st_cl.note == (
         "The unit isn't known until the scan starts (the model's config isn't cached): start "
-        "the scan (a later step), then claim with the slug its `Unit:` line names, '/' → '-'."
+        "the scan (a later step), then claim with the slug its `Unit:` line names, '/' → '-', "
+        "in place of `<KEY>`. Keep the time at the end of the branch name (#5206)."
     )
 
     # _corpus: REVIEW_KINDS and fresh SCAN_KINDS exact titles & notes.

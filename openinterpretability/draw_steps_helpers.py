@@ -115,7 +115,8 @@ def _claim(c: Candidate, key: str, seed: int, known: bool, ledger: str | None = 
         if known
         else (
             "The unit isn't known until the scan starts (the model's config isn't cached): start "
-            "the scan (a later step), then claim with the slug its `Unit:` line names, '/' → '-'."
+            "the scan (a later step), then claim with the slug its `Unit:` line names, '/' → '-', "
+            "in place of `<KEY>`. Keep the time at the end of the branch name (#5206)."
         )
     )
     return Step("Claim it before any other work", commands, note)
