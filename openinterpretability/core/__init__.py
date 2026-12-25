@@ -2,9 +2,11 @@
 
 import sys
 import warnings
+from collections.abc import Sequence
 from importlib import import_module
 from importlib.abc import Loader, MetaPathFinder
 from importlib.machinery import ModuleSpec
+from types import ModuleType
 
 from openinterpretability.core.exceptions import (
     AgentError,
@@ -107,7 +109,9 @@ _MOVED = {
 class _MovedModules(MetaPathFinder, Loader):
     """Resolve old imports lazily, sharing state with the canonical module."""
 
-    def find_spec(self, fullname, _path, _target=None):
+    def find_spec(
+        self, fullname: str, _path: Sequence[str] | None, _target: ModuleType | None = None
+    ) -> ModuleSpec | None:
         """Handle only imports listed in the migration table.
 
         Args:
@@ -122,7 +126,7 @@ class _MovedModules(MetaPathFinder, Loader):
             return ModuleSpec(fullname, self)
         return None
 
-    def exec_module(self, module):
+    def exec_module(self, module: ModuleType) -> None:
         """Replace the temporary module with the canonical module.
 
         Args:
