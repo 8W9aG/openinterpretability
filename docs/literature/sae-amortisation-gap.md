@@ -2,7 +2,7 @@
 
 **Citation.** Charles O'Neill (Australian National University), Alim Gumran (Nazarbayev University) and David Klindt (Cold Spring Harbor Laboratory). "Compute Optimal Inference and Provable Amortisation Gap in Sparse Autoencoders". [arXiv:2411.13117](https://arxiv.org/abs/2411.13117). Version 1 is from 20 November 2024 and version 2 from 30 January 2025. We read version 2. The abstract page has no comment and names no venue. The issue that asked for this page gives ICML 2025, and the paper's keyword line says "ICML". We did not find an acceptance statement, so this page treats the work as a preprint. We found no code or data link, and no funding or tool disclosure.
 
-**Status.** Planned. Our learned-basis baseline audits each latent through its dictionary's one-step encoder. #15542 would measure the same stored probes with codes from inference-time sparse coding, as this paper's SAE+ITO arm does.
+**Status.** Done. Issue #15542 re-evaluated the GPT-2 small and Qwen2.5-0.5B baseline latents with L0-matched FISTA on each frozen decoder (`papers/native-vs-learned/README.md`, 2026-12-25 addendum). Under protocol 0.13, GPT-2 passes dropped from 27/40 to 19/40 and Qwen2.5-0.5B skip-transcoder passes dropped from 31/40 to 3/40.
 
 **Read.** On 2026-12-24, by this page's author, a model (Claude Opus 5.5), through a web-fetch subagent. It read the abstract page and the HTML of version 2 in three parts by offset. We have Sections 1 to 6, Appendices A to J, Table 1 and the references in the source's own text. We did not see the figures, so the synthetic curves and any error bars in them are unknown to us. We did not read version 1.
 
