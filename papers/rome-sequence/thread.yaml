@@ -24,6 +24,17 @@
     The edits grow: a mean norm of 6.2 over the first five, then 26.3. The loss rises from
     3.45 to 12.78. The apparent speed-up is the edits getting larger.
   media: [edits]
+- section: Does the rate hold over orders and at another layer?
+  text: >-
+    Over three orders of facts, the rate is 0.24 (95% interval 0.20 to 0.28) at layer 2 and
+    0.26 at layer 3. In all 9 sequences, the edits fade the explanations more slowly than
+    their random null.
+  media: [rates]
+- section: Is AlphaEdit gentler than ROME?
+  text: >-
+    AlphaEdit's rate per unit of distance is lower, 0.17. But its edits are about twice as
+    large, and per edit it keeps no more explanations than ROME: 3 to 4 against 4 to 7
+    after 100 edits.
 - section: Conclusion
   text: >-
     In this small model, explanations above an edit fail in step with the accumulated weight

@@ -164,19 +164,23 @@ def hidden_at(model, ids: torch.Tensor, layer: int) -> torch.Tensor:
 def second_moment(model, windows: list[torch.Tensor], layer: int) -> torch.Tensor:
     """C: the uncentred second moment of the hidden activations, with a small ridge.
 
+    The sum is in float64 on the CPU, because MPS has no float64. C is returned in float32
+    on the model's device.
+
     Args:
         model: The model.
         windows: Batches of token ids.
         layer: The layer.
     """
-    total, count = None, 0
+    total, count, device = None, 0, next(model.parameters()).device
     for batch in windows:
-        h = hidden_at(model, batch, layer).reshape(-1, down(model, layer).in_features).double()
+        h = hidden_at(model, batch, layer).reshape(-1, down(model, layer).in_features)
+        h = h.cpu().double()
         total = h.T @ h if total is None else total + h.T @ h
         count += len(h)
     cov = total / count
     ridge = RIDGE * cov.diagonal().mean()
-    return (cov + ridge * torch.eye(len(cov), dtype=cov.dtype, device=cov.device)).float()
+    return (cov + ridge * torch.eye(len(cov), dtype=cov.dtype)).float().to(device)
 
 
 def contexts(tokenizer, windows: list[torch.Tensor], subject: str, n: int = PREFIXES) -> list:

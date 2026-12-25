@@ -1,7 +1,7 @@
-"""The figures of papers/rome-sequence/README.md, from its results.jsonl (#5362).
+"""The figures of the paper ``papers/rome-sequence``, from its results files (#5362, #6987).
 
-A ROME sequence is a circle in the first colour, and the random sequence a triangle in the
-second, as in papers/rome-keep (figures_rome_keep).
+A sequence of edits is a circle in the first colour. Its random null is a triangle in the
+second, as in ``figures_rome_keep``.
 """
 
 import math
@@ -9,22 +9,24 @@ import math
 from figure_motion import reveal
 from figure_svg import Figure, Panel
 from figures_random_change_keep import _mark
-from rome_sequence_stats import hazard
+from rome_sequence_stats import across, hazard, sequences
 
 CYCLE = "10s"
 SHAPES = {"rome": ("instruct", "c1"), "random": ("random", "c2")}
 LABELS = (("rome", "ROME edits, in turn"), ("random", "random rank-one edits, same norms"))
+EDITOR_LABELS = (("rome", "the editor's edits, in turn"), LABELS[1])
 
 
-def _legend(fig: Figure, y: float) -> None:
+def _legend(fig: Figure, y: float, labels: tuple = LABELS) -> None:
     """Each sequence's shape and name, in one row.
 
     Args:
         fig: The figure.
         y: The row's baseline, in pixels.
+        labels: Each sequence's key in :data:`SHAPES` and its name.
     """
     x = 20.0
-    for name, label in LABELS:
+    for name, label in labels:
         which, colour = SHAPES[name]
         _mark(fig, which, x + 5, y - 4, 5, f"f{colour}")
         fig.text(x + 15, y, label, "small")
@@ -135,13 +137,67 @@ def edits(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+GROUPS = (("rome", 2, "ROME, layer 2"), ("rome", 3, "ROME, layer 3"),
+          ("alphaedit", 2, "AlphaEdit, layer 2"))  # fmt: skip
+
+
+def rates(runs: list[list[dict]]) -> Figure:
+    """The rate h of each sequence, by editor and layer, with the mean over orders.
+
+    Args:
+        runs: The rows of each results file, one file for each editor, layer and order.
+
+    Returns:
+        The figure. Each order is one small mark. The large mark is the mean, with its 95%
+        t interval over orders.
+    """
+    seqs = sequences(runs)
+    means = {(r["editor"], r["layer"], r["kind"]): r for r in across(seqs)}
+    high = max(max(r["h"] for r in seqs), max(m["ci95"][1] for m in means.values()))
+    n = len({(r["editor"], r["layer"], r["order_seed"]) for r in seqs})
+    fig = Figure(
+        ["In every group, the edits fade the explanations above them more slowly than",
+         "random edits of their size. AlphaEdit's rate is lower, and so is its null's"],
+        [f"The fitted rate h of K = N·exp(−h·distance) for each of {n} sequences of 100 edits, "
+         "by editor and layer.",
+         "Small marks are single orders of facts; large marks the mean, with a 95% interval "
+         "over orders."],
+        "; ".join(f"{label}: h {means[(e, lay, 'edits')]['mean']:.2f} for the edits and "
+                  f"{means[(e, lay, 'random')]['mean']:.2f} for random edits"
+                  for e, lay, label in GROUPS if (e, lay, "edits") in means) + ".",
+    )  # fmt: skip
+    panel = Panel(fig, (80, fig.body_top + 30, 600, 220), (0, len(GROUPS)), (0, high * 1.1))
+    panel.grid_y([t / 10 for t in range(int(high * 11) + 1)], 1)
+    for g, (editor, layer, label) in enumerate(GROUPS):
+        fig.text(panel.x(g + 0.5), panel.top + panel.height + 18, label, "small", "middle")
+        for side, kind, name in ((-0.15, "edits", "rome"), (0.15, "random", "random")):
+            mean = means.get((editor, layer, kind))
+            if mean is None:
+                continue
+            which, colour = SHAPES[name]
+            x = panel.x(g + 0.5 + side)
+            fig.line(x, panel.y(mean["ci95"][0]), x, panel.y(mean["ci95"][1]), f"line s{colour}")
+            _mark(fig, which, x, panel.y(mean["mean"]), 5.5, f"f{colour} ring")
+            for r in seqs:
+                if (r["editor"], r["layer"], r["kind"]) == (editor, layer, kind):
+                    _mark(fig, which, x + 12, panel.y(r["h"]), 2.5, f"f{colour}")
+    fig.text(panel.left - 50, panel.top - 10, "rate h per unit of distance", "small")
+    _legend(fig, panel.top + panel.height + 58, EDITOR_LABELS)
+    return fig
+
+
+def build(rows: list[dict], runs: list[list[dict]] | None = None) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
-        rows: The paper's results.
+        rows: The paper's results, the ROME sequence at layer 2 with seed 5362.
+        runs: The rows of every sequence's results file, ``rows`` among them. With none,
+            the figure of the rates is left out.
 
     Returns:
         Each figure by its file name in ``media/``.
     """
-    return {"decay.svg": decay(rows), "edits.svg": edits(rows)}
+    out = {"decay.svg": decay(rows), "edits.svg": edits(rows)}
+    if runs:
+        out["rates.svg"] = rates(runs)
+    return out
