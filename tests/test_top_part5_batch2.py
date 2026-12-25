@@ -418,7 +418,9 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
     monkeypatch.setattr(units_mod, "submission_unit", lambda _s: units_mod.HeadUnit(0, 0))
     assert cli_submission.read_steering(runner, sub.model_copy(update={"top_examples": []})) is None
     head = units_mod.HeadUnit(0, 0)
-    monkeypatch.setattr(head_mod, "head_direction", lambda r, u, ex: ("THETA", 0.5) if r is runner else None)
+    monkeypatch.setattr(
+        head_mod, "head_direction", lambda r, u, ex: ("THETA", 0.5) if r is runner else None
+    )
     monkeypatch.setattr(
         steer_mod,
         "steering_samples",
