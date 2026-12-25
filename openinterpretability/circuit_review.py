@@ -73,6 +73,17 @@ def top_token(runner, prompt: str) -> str:
 
     Returns:
         The token's text.
+
+    Examples:
+        >>> import torch
+        >>> from types import SimpleNamespace as N
+        >>> tok = N(encode=lambda s: [ord(c) for c in s], decode=lambda ids: "".join(map(chr, ids)))
+        >>> def forward(enc):  # it repeats the last character in upper case
+        ...     ids = enc["input_ids"]
+        ...     return torch.eye(200)[None, [ord(chr(int(ids[0, -1])).upper())]]
+        >>> runner = N(tokenizer=tok, forward=forward, device="cpu")
+        >>> top_token(runner, "the a")
+        'A'
     """
     return runner.tokenizer.decode([int(_logits(runner, runner.tokenizer.encode(prompt)).argmax())])
 
@@ -108,6 +119,19 @@ def pair_faults(
 
     Returns:
         The faults. An empty list means that the pair is sound.
+
+    Examples:
+        >>> import torch
+        >>> from types import SimpleNamespace as N
+        >>> tok = N(encode=lambda s: [ord(c) for c in s], decode=lambda ids: "".join(map(chr, ids)))
+        >>> def forward(enc):  # it repeats the last character in upper case
+        ...     ids = enc["input_ids"]
+        ...     return torch.eye(200)[None, [ord(chr(int(ids[0, -1])).upper())]]
+        >>> runner = N(tokenizer=tok, forward=forward, device="cpu")
+        >>> pair_faults(runner, PromptPair(clean="a", corrupted="b", good="A", bad="B"))
+        []
+        >>> pair_faults(runner, PromptPair(clean="a", corrupted="bc", good="A", bad="C"))
+        ['the prompts have 1 and 2 tokens, and must have the same count']
     """
     tok = runner.tokenizer
     clean, corrupted = tok.encode(pair.clean), tok.encode(pair.corrupted)

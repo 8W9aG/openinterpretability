@@ -66,6 +66,13 @@ Every prompt of the task must have the token count that you are given.
 
         Returns:
             The draft.
+
+        Examples:
+            >>> from types import SimpleNamespace as N
+            >>> create = lambda **call: call["response_model"].__name__  # noqa: E731
+            >>> client = N(chat=N(completions=N(create=create)))
+            >>> TaskWriter("a/p", client=client).draft({"clean": "a"}, "", [])
+            'TaskDraft'
         """
         task = (
             "Write the task for this prompt.\n\n"
@@ -108,6 +115,18 @@ the corrupted one. Other tokens don't matter.
 
         Returns:
             The draft.
+
+        Examples:
+            >>> from types import SimpleNamespace as N
+            >>> create = lambda **call: call["response_model"].__name__  # noqa: E731
+            >>> client = N(chat=N(completions=N(create=create)))
+            >>> pair = PromptPair(clean="a", corrupted="b", good="A", bad="B")
+            >>> task = CircuitTask(name="t", description="d", pairs=[pair])
+            >>> claim = CircuitHypothesis(model_name="m", circuit_id="C1", task=task,
+            ...                           members=["L0/N1"], explanation="e",
+            ...                           submitting_agent_model="a/p")
+            >>> ProbeWriter("b/r", client=client).draft(claim, {"holdouts": 1}, [])
+            'ProbesDraft'
         """
         claim = {"task": hypothesis.task.model_dump(), "explanation": hypothesis.explanation}
         task = (

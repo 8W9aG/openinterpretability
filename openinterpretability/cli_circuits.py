@@ -283,6 +283,15 @@ def write_task_command(model, circuit_id, prompt, agent_model, circuits_dir, wik
     Raises:
         click.UsageError: ``circuit_id`` is not a current circuit of ``model``.
         click.ClickException: No draft gave a sound task.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--model", "toy", "--circuit", "C4", "--prompt", "a", "--agent-model", "a/p",
+        ...         "--circuits-dir", str(tmp), "--explanation-out", str(tmp / "e.txt"),
+        ...         "--out", str(tmp / "task.json")]
+        >>> CliRunner().invoke(write_task_command, args).output.splitlines()[-1]
+        'Error: C4 is not a current circuit of toy'
     """
     from openinterpretability import circuit_ids
     from openinterpretability.agents.circuit_writer import TaskWriter
@@ -322,6 +331,13 @@ def write_probes_command(hypothesis_file, agent_model, device, out):
 
     Raises:
         click.ClickException: The drafts left too few sound probes.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--hypothesis", str(getfixture("tmp_path") / "none.json"),
+        ...         "--agent-model", "b/r", "--out", "probes.json"]
+        >>> "does not exist" in CliRunner().invoke(write_probes_command, args).output
+        True
     """
     from openinterpretability.agents.circuit_writer import ProbeWriter
     from openinterpretability.circuit_draws.write import NoSoundTask, write_probes

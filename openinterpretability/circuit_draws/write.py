@@ -53,6 +53,22 @@ def write_task(runner, writer, prompt: str, members: str, say=print) -> tuple[Ci
 
     Raises:
         NoSoundTask: No draft gave a sound twin and :data:`MIN_PAIRS` pairs.
+
+    Examples:
+        >>> import torch
+        >>> from types import SimpleNamespace as N
+        >>> tok = N(encode=lambda s: [ord(c) for c in s], decode=lambda ids: "".join(map(chr, ids)))
+        >>> def forward(enc):  # it repeats the last character in upper case
+        ...     ids = enc["input_ids"]
+        ...     return torch.eye(200)[None, [ord(chr(int(ids[0, -1])).upper())]]
+        >>> runner = N(tokenizer=tok, forward=forward, device="cpu")
+        >>> pairs = [PromptPair(clean=c, corrupted="z", good=c.upper(), bad="Z") for c in "bcdef"]
+        >>> draft = N(name="t", description="d", explanation="e", corrupted="z", bad="Z",
+        ...           pairs=pairs)
+        >>> task, words = write_task(runner, N(draft=lambda *a: draft), "a", "")
+        draft 1/5: 6 sound pairs, 0 faults
+        >>> task.pairs[0].good, words
+        ('A', 'e')
     """
     length = len(runner.tokenizer.encode(prompt))
     good = top_token(runner, prompt)
@@ -94,6 +110,22 @@ def write_probes(runner, writer, hypothesis: CircuitHypothesis, say=print) -> Ci
 
     Raises:
         NoSoundTask: The drafts left too few holdouts or negative tasks.
+
+    Examples:
+        >>> import torch
+        >>> from types import SimpleNamespace as N
+        >>> tok = N(encode=lambda s: [ord(c) for c in s], decode=lambda ids: "".join(map(chr, ids)))
+        >>> def forward(enc):  # it repeats the last character in upper case
+        ...     ids = enc["input_ids"]
+        ...     return torch.eye(200)[None, [ord(chr(int(ids[0, -1])).upper())]]
+        >>> runner = N(tokenizer=tok, forward=forward, device="cpu")
+        >>> pairs = [PromptPair(clean=c, corrupted="z", good=c.upper(), bad="Z") for c in "bcdefg"]
+        >>> tasks = [CircuitTask(name=f"n{k}", description="d", pairs=pairs) for k in range(5)]
+        >>> writer = N(model="b/r", draft=lambda *a: N(holdouts=pairs, negative_tasks=tasks))
+        >>> claim = N(task=N(name="t", pairs=[]))
+        >>> write_probes(runner, writer, claim).reviewer_agent_model
+        draft 1/5: 6 sound holdouts, 5 negative tasks, 0 faults
+        'b/r'
     """
     wanted = {"holdouts": ASKED_PAIRS, "negative_tasks": ASKED_TASKS,
               "pairs_per_negative_task": ASKED_TASK_PAIRS}  # fmt: skip

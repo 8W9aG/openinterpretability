@@ -171,6 +171,13 @@ def candidate(t, state):
 
     Returns:
         The planner's ``Candidate``.
+
+    Examples:
+        >>> from openinterpretability.explanation_targets import Target
+        >>> t = Target("toy--m/circuits/C4", "toy/m", -1, "", "C4", prompt="a b")
+        >>> c = candidate(t, None)
+        >>> c.kind, c.prompt, c.record
+        ('circuit', 'a b', None)
     """
     from openinterpretability.planner import SKILLS, Candidate, claim_key
     from openinterpretability.planner_circuits import commands
