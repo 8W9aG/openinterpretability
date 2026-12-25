@@ -80,11 +80,11 @@ def test_steering_samples_head_error_ablate_mask_and_encode_kwargs(toy_model, mo
     seen = {}
     real_iv = steering.steering_interventions
 
-    def spy_iv(r, unit, ablate, clamp):
+    def spy_iv(r, unit, ablate, clamp, direction=None):
         # The first call builds the samples' own rows; later calls are the control's KLs.
         seen.setdefault("runner", r)
         seen.setdefault("ablate", ablate.tolist())
-        return real_iv(r, unit, ablate, clamp)
+        return real_iv(r, unit, ablate, clamp, direction)
 
     class SpyTokenizer(FakeTokenizer):
         def __init__(self):
@@ -167,6 +167,8 @@ def test_a_latent_control_adds_a_random_direction_with_the_decoder_norm():
     assert added.norm().item() == pytest.approx(5.0, rel=1e-2)
     assert torch.allclose(steered[1].float(), 2 * added.expand(2, 4), atol=1e-2)
     assert torch.allclose(steered[2, 1].float(), added)
+    direction = torch.randn(4, generator=torch.Generator().manual_seed(0))
+    assert torch.allclose(added, direction * (5.0 / direction.norm()), atol=1e-2)
     again, _ = steering.control_interventions(None, unit, clamp, seed=0)
     assert torch.equal(again["dictionary_interventions"][2][1](None, out), steered)
 

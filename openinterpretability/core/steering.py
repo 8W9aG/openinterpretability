@@ -109,7 +109,8 @@ class SteeringControl(StrictModel):
     """A matched random control for the clamp, and the next-token KL of each (#5069).
 
     A neuron pole's control is a random other neuron in its layer, clamped to the same
-    signed value. A latent's control is a random direction with the norm of its decoder
+    signed value. A head's control is a random other head, pushed the same distance (σ units)
+    along a random direction. A latent's control is a random direction with the norm of its decoder
     row, added at its site times the same value. Each KL is KL(baseline ‖ clamped) of the
     next token after the last prompt token, averaged over the prompts. So a reader can
     tell the unit's drift from what any clamp of that size does. Reported, not gated.
@@ -121,6 +122,12 @@ class SteeringControl(StrictModel):
         ge=0,
         description="The control neuron's index in the unit's layer. None for a latent, "
         "whose control is a random direction.",
+    )
+    control_head: int | None = Field(
+        default=None,
+        ge=0,
+        description="The control head's index in the unit's layer. Set only for a head, "
+        "whose control is a random other head pushed along a random direction (#5071).",
     )
     unit_kl: list[float] = Field(
         description="The mean next-token KL with the unit clamped, one per `multiples`."
@@ -253,7 +260,8 @@ class SteeringSamples(StrictModel):
     clamp_unit: float = Field(
         gt=0.0,
         description="The strength one multiple stands for: the unit's top activation in the "
-        "scan (`max_activation`). A neuron pole is clamped to that signed value.",
+        "scan (`max_activation`). A neuron pole is clamped to that signed value. "
+        "For a head it is σ, the std of the head's output along its class-mean direction (#5071).",
     )
     multiples: list[float] = Field(min_length=1)
     max_new_tokens: int = Field(gt=0)
