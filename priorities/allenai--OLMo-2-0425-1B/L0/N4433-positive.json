@@ -1,0 +1,12 @@
+{
+  "model": "allenai/OLMo-2-0425-1B",
+  "slug": "allenai--OLMo-2-0425-1B/L0/N4433-positive",
+  "layer": 0,
+  "index": 4433,
+  "pole": "positive",
+  "rank": 10,
+  "gain": null,
+  "issue": 12508,
+  "note": "Neuron development (#12508). Three random positive poles per layer, seed 12508.",
+  "selection": "random"
+}
