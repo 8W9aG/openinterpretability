@@ -69,3 +69,17 @@ def test_load_skips_first_token_floor_and_missing_histograms(tmp_path):
     for name, record in records.items():
         (folder / name).write_text(json.dumps(record))
     assert {m: len(p) for m, p in rps.load(tmp_path).items()} == {"m--x": 1}
+
+
+def test_split_and_model_poles_keep_only_poles_with_both_parts(tmp_path):
+    shares = rps.pole_shares(histogram({0: 90, 20: 10}))
+    background, active = rps.split(shares)
+    assert sum(background) == pytest.approx(0.9)
+    assert sum(active) == pytest.approx(0.1)
+    folder = tmp_path / "wiki/experiments/m/L0"
+    folder.mkdir(parents=True)
+    for name, counts in (("both", {0: 90, 20: 10}), ("flat", {0: 5}), ("floor", {0: 9, 20: 1})):
+        record = {"submission": {"activation_histogram": histogram(counts)}}
+        record["submission"]["first_token_floor"] = name == "floor"
+        (folder / f"{name}.json").write_text(json.dumps(record))
+    assert list(rps.model_poles(tmp_path, "m")) == ["m/L0/both.json"]
