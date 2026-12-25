@@ -22,7 +22,7 @@ def test_two_follow_ups_of_a_kind_on_a_unit_get_two_branches():
     assert claim_branch("revise", "k").startswith("experiment/k-revise-")  # the clock's time
 
 
-def test_two_explore_draws_on_a_unit_get_two_branches_and_placeholder_stays_plain():
+def test_two_explore_draws_on_a_unit_get_two_branches_and_placeholder_is_timed():
     from openinterpretability.draw_steps import claim_branch_pattern
     from openinterpretability.planner_claims import ForkClaim, _fork_claim
 
@@ -30,7 +30,7 @@ def test_two_explore_draws_on_a_unit_get_two_branches_and_placeholder_stays_plai
     second = claim_branch("explore", "m-L1-N2-positive", START.replace(minute=7))
     assert first == "experiment/m-L1-N2-positive-1124010000"
     assert second == "experiment/m-L1-N2-positive-1124010700"
-    assert claim_branch("explore", "<KEY>", START) == "experiment/<KEY>"
+    assert claim_branch("explore", "<KEY>", START) == "experiment/<KEY>-1124010000"  # #5206
     assert claim_branch("explore", "k").startswith("experiment/k-")
     pat = claim_branch_pattern("explore", "m-L1-N2-positive")
     assert pat.fullmatch("experiment/m-L1-N2-positive")
