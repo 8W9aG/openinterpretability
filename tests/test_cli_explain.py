@@ -16,6 +16,14 @@ from tests.test_explain import PROMPT, TEXTS
 
 
 @pytest.fixture
+def toy_runner(toy_runner, monkeypatch):
+    """The toy runner, whose decoded text encodes to the same ids, as ``--answer`` needs."""
+    monkeypatch.setattr(toy_runner.tokenizer, "decode",
+                        lambda ids: "".join(chr(104 + i) for i in ids))  # fmt: skip
+    return toy_runner
+
+
+@pytest.fixture
 def explain_args(toy_runner, tmp_path, monkeypatch):
     """The arguments of an `explain` of the toy model, with its corpus and an empty registry."""
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
