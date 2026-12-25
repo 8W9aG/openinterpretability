@@ -27,6 +27,8 @@ from pathlib import Path
 import click
 import torch
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 MODEL = "Qwen/Qwen2.5-0.5B"
@@ -174,7 +176,8 @@ def fit_adapters(model, adapters: dict, batches: list[torch.Tensor]) -> None:  #
     order = random.Random(SEED)
     for _ in range(EPOCHS):
         for step, i in enumerate(order.sample(range(len(batches)), len(batches))):
-            (model(batches[i], labels=batches[i]).loss / ACCUM).backward()
+            with exact_attention_grads(batches[i].device):
+                (model(batches[i], labels=batches[i]).loss / ACCUM).backward()
             if (step + 1) % ACCUM == 0:
                 optimiser.step()
                 optimiser.zero_grad()

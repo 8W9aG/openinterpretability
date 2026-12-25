@@ -47,6 +47,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from openinterpretability.agreement import TEMPLATES, pairs
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from scripts.sva_registry import registry_rows
 
 SIZES = (10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
@@ -101,9 +102,9 @@ def activations(runner, ids: torch.Tensor) -> dict[int, torch.Tensor]:
     return cache
 
 
-def integrated_gradients(
+def integrated_gradients(  # long-function: one pass
     runner, task: Task, steps: int, batch: int, absolute: dict[int, torch.Tensor] | None = None
-) -> dict[int, torch.Tensor]:
+) -> dict[int, torch.Tensor]:  # long-function: one integral
     """``{layer: [d_mlp]}``: each neuron's attribution, summed over positions and prompts.
 
     If ``absolute`` is given, it gets a second sum. There, each pair's score is made
@@ -144,7 +145,11 @@ def integrated_gradients(
                     held.append(x)
                     return x
 
-                with torch.enable_grad(), runner.hooks({layer: patch}):
+                with (
+                    torch.enable_grad(),
+                    runner.hooks({layer: patch}),
+                    exact_attention_grads(delta.device),
+                ):
                     value = task.metric(runner.forward(corrupted_ids), part).sum()
                     (grad,) = torch.autograd.grad(value, held[0])
                 grads += grad / steps
