@@ -710,7 +710,7 @@ def test_corpus_sampling_hub_options_chat_globs_and_license(tmp_path, monkeypatc
 def test_cli_evidence_record_draw_and_check_dictionary(tmp_path, monkeypatch, capsys):
     import openinterpretability.builder.wiki as wiki_mod
     import openinterpretability.cli as cli_mod
-    import openinterpretability.core.draws as draws_mod
+    import openinterpretability.core.analysis.draws as draws_mod
     import openinterpretability.harness.dictionaries as dict_mod
 
     # record_draw: both random_pick=True and False write to stderr (not stdout).

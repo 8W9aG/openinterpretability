@@ -32,7 +32,7 @@ class _Texts:
         taggers run only on a corpus that records programming languages.
         """
         from openinterpretability import names, syntax, toxicity
-        from openinterpretability.core.confounds import (
+        from openinterpretability.core.analysis.confounds import (
             HATE_SPEECH,
             NAMES,
             PART_OF_SPEECH,

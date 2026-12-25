@@ -67,7 +67,7 @@ def test_cli_evidence_store_added_forwards_args(tmp_path, monkeypatch):
 
 
 def test_planner_superpositions_continue_pyproject_and_stopped(tmp_path, monkeypatch):
-    from openinterpretability.core import draws
+    from openinterpretability.core.analysis import draws
 
     # _stopped does not call load_stops when wiki_dir does not exist.
     called_stops = []
@@ -333,7 +333,7 @@ def test_planner_explanations_all_paths(tmp_path, monkeypatch):
     assert planner_explanations.load_prompts(tmp_path) == [{"prompt": "p1"}, {"prompt": "p2"}]
 
     # explanation_slug default position=-1 matches prompt_id(model, -1, prompt) exactly.
-    from openinterpretability.core.explanation_records import prompt_id
+    from openinterpretability.core.records.explanation_records import prompt_id
 
     assert planner_explanations.explanation_slug("org/m", "hi") == (
         f"org--m/explanations/{prompt_id('org/m', -1, 'hi')}"

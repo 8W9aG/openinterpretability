@@ -125,7 +125,7 @@ def states(targets, wiki_dir: Path) -> dict[str, CircuitState]:
         >>> states([N(prompt="a", slug="toy--m/circuits/C4")], getfixture("tmp_path"))
         {}
     """
-    from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
+    from openinterpretability.core.records.circuit_records import CIRCUITS_WIKI, CircuitRecord
 
     out = {}
     for t in targets:

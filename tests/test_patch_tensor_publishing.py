@@ -13,7 +13,7 @@ from click.testing import CliRunner
 
 from openinterpretability import evidence_branch as eb
 from openinterpretability.cli import cli
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 from openinterpretability.patches import tensors
 
 GIT = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]

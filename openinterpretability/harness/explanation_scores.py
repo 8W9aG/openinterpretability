@@ -15,7 +15,7 @@ from dataclasses import replace
 
 import torch
 
-from openinterpretability.core.explanation import (
+from openinterpretability.core.analysis.explanation import (
     ControlScore,
     ExplanationScores,
     ScoredWindow,

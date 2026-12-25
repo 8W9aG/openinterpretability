@@ -86,7 +86,7 @@ def test_patch_explains_the_patched_model_and_loads_it_once(
 
 def test_an_explanation_at_the_target_only_gains_the_new_level(explain_args, tmp_path, monkeypatch):
     from openinterpretability.agents.narrator import Narrative, Narrator
-    from openinterpretability.core.explanation_records import CoverageDetail, load_all
+    from openinterpretability.core.records.explanation_records import CoverageDetail, load_all
     from tests.test_explain_reuse import INPUTS
     from tests.test_explanation_records import _record, _write
 
@@ -296,7 +296,7 @@ def test_answer_refuses_token_and_position(explain_args):
 
 
 def test_answer_records_each_step_with_its_group(explain_args, tmp_path):
-    from openinterpretability.core.explanation_records import ExplanationRecord
+    from openinterpretability.core.records.explanation_records import ExplanationRecord
 
     result = _invoke(*explain_args, "--answer", "ef", "--record", "--no-land", "--quiet")
     assert result.exit_code == 0, result.output
@@ -403,7 +403,7 @@ def test_the_same_answer_with_its_space_gives_its_steps():
 
 def test_the_record_keeps_the_narration_sections_the_target_and_the_group(monkeypatch):
     from openinterpretability import cli_explain_helpers as h
-    from openinterpretability.core.explanation_records import AnswerGroup
+    from openinterpretability.core.records.explanation_records import AnswerGroup
 
     monkeypatch.setattr(h, "_explained_units", lambda *a: [])
     result = SimpleNamespace(prompt="p", position=-1, token="t", verified_share=0.5)

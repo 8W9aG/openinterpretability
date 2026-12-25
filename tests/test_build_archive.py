@@ -14,7 +14,7 @@ from openinterpretability.builder.probe_facts import probe_facts
 from openinterpretability.builder.slim import SlimArchive, full_record, hand_over
 from openinterpretability.builder.slim_cache import SLIM_CACHE_ENV
 from openinterpretability.builder.tree import build_tree
-from openinterpretability.core.claim_tests import AdversarialTestResult
+from openinterpretability.core.analysis.claim_tests import AdversarialTestResult
 from openinterpretability.core.corpora import CorpusSource
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.schemas import (

@@ -97,7 +97,7 @@ Each patch has a page too (`patches/<model>/<patch id>.html`), and `patches/inde
 A weight op names a whole matrix, such as `blocks.4.mlp.W_out`. Only its tensors say which heads or neurons it changes. The site build does not download tensors. So `patch seal` and `fix record` write a summary to `wiki/patch-units/<model>/<id>.json`, which holds the units of each weight op that the patch applies (`patches/units.py`, #15079).
 
 - **Size.** The size of a unit's change is the norm of the change to its own weights, with the op's `scale`. The gate is not part of it.
-- **Which units are listed.** A head is listed when its weights change at all. An edit of a whole matrix moves every neuron a little. So a neuron is listed when its change is at least half of the largest change of the same op (`NEURON_SHARE` in `core/patch_units.py`). The summary also counts every unit that changes at all.
+- **Which units are listed.** A head is listed when its weights change at all. An edit of a whole matrix moves every neuron a little. So a neuron is listed when its change is at least half of the largest change of the same op (`NEURON_SHARE` in `core/analysis/patch_units.py`). The summary also counts every unit that changes at all.
 - **What is not resolved.** The change that a `replace` or `scale` op makes depends on the base model's weights, which sealing a patch does not load. The page then says "units not resolved". It says the same for a patch with no summary.
 - **An edited unit is not a footprint unit.** The footprint counts the units whose activations move on ordinary text, wherever the edit is.
 

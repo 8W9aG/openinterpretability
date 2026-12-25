@@ -21,8 +21,8 @@ from typing import Any
 
 from pydantic import Field
 
-from openinterpretability.core.explanation_inputs import ExplanationInputs
 from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.records.explanation_inputs import ExplanationInputs
 from openinterpretability.core.strict import StrictModel
 
 EXPLANATIONS_WIKI = "explanations"  # records live in wiki/explanations/

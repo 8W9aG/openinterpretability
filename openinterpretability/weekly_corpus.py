@@ -15,9 +15,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from openinterpretability.blends import DEFAULT_DATASET, build_blend
-from openinterpretability.core.cache_dirs import cache_root
 from openinterpretability.core.corpora import CorpusSource
 from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
+from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.corpus import load_source, source_path
 
 ENV = "OPENINTERPRETABILITY_WEEKLY_CORPORA"  # shared weekly corpus folder, or "off"

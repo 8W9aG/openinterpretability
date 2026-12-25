@@ -9,13 +9,13 @@ from openinterpretability.agents.proposer import (
     HypothesisDraft,
     ProposerAgent,
 )
+from openinterpretability.core.analysis.steering import OUTPUT_EFFECT_KINDS, require_output_effect
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,
     HeadIdentifier,
     NeuronIdentifier,
 )
 from openinterpretability.core.schemas import NeuronAuditSubmission
-from openinterpretability.core.steering import OUTPUT_EFFECT_KINDS, require_output_effect
 
 POLE = NeuronIdentifier(model_name="toy", layer=1, neuron_idx=2, pole="positive")
 HEAD = HeadIdentifier(model_name="toy", layer=1, head_idx=0)

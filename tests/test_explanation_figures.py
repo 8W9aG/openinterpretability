@@ -5,7 +5,11 @@ from types import SimpleNamespace
 
 from openinterpretability import explain as ex
 from openinterpretability.builder import explanation_figures as ef
-from openinterpretability.core.explanation_records import ExplainRun, ExplanationFigures, FigureUnit
+from openinterpretability.core.records.explanation_records import (
+    ExplainRun,
+    ExplanationFigures,
+    FigureUnit,
+)
 from openinterpretability.explain_figure_data import READ, TOP_TOKENS, figure_data
 from tests.test_explain import PROMPT, means  # noqa: F401  (a fixture)
 

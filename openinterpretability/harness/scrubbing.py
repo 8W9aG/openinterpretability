@@ -25,7 +25,7 @@ from collections.abc import Sequence
 
 import torch
 
-from openinterpretability.core.explanation import CausalScrub, ScoredWindow
+from openinterpretability.core.analysis.explanation import CausalScrub, ScoredWindow
 from openinterpretability.harness.hooks import NeuronHookRunner, replace_pole
 from openinterpretability.harness.units import NeuronUnit, Unit
 

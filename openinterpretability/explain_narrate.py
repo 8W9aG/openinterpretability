@@ -137,7 +137,7 @@ def caution(coverage: dict, explained_share: float) -> bool:
         >>> caution({"coverage": 0.2, "random": 0.1}, 0.5)
         True
     """
-    from openinterpretability.core.explanation_records import CAUTION_MARGIN, CAUTION_SHARE
+    from openinterpretability.core.records.explanation_records import CAUTION_MARGIN, CAUTION_SHARE
 
     share, base = coverage.get("coverage"), coverage.get("random")
     if share is None:

@@ -7,7 +7,11 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability.core.explanation import CausalScrub, ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.explanation import (
+    CausalScrub,
+    ExplanationScores,
+    ScoredWindow,
+)
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.explanation_scores import label_windows, measure_windows
 from openinterpretability.harness.scrubbing import causal_scrub, downstream_kl, site

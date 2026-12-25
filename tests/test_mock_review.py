@@ -90,8 +90,8 @@ def _write_probes(path, probes):
 
 
 def test_draft_submission_preserves_claim_and_rejects_unedited_pairs():
+    from openinterpretability.core.analysis.manifold import ManifoldCheck, ManifoldPole
     from openinterpretability.core.identifiers import HeadIdentifier
-    from openinterpretability.core.manifold import ManifoldCheck, ManifoldPole
     from openinterpretability.core.profiles import HeadProfile
 
     manifold = ManifoldCheck(

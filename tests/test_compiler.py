@@ -762,7 +762,7 @@ def test_vocabulary_lens_rendered(tmp_path, record):
 
 def test_input_attribution_rendered(tmp_path, record):
     from openinterpretability.builder.wiki import write_experiment_page
-    from openinterpretability.core.attribution import (
+    from openinterpretability.core.analysis.attribution import (
         AttributedToken,
         ContextExample,
         DistanceShare,
@@ -866,7 +866,7 @@ def test_home_lists_most_recent_experiments_newest_first(tmp_path, records):
 
 
 def test_explanation_scores_rendered_mistakes_first(tmp_path, record):
-    from openinterpretability.core.explanation import ExplanationScores, ScoredWindow
+    from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
     from openinterpretability.harness.explanation_scores import finalize_scores
 
     def window(text, acts, label, judged, marks=()):
@@ -1400,7 +1400,7 @@ def test_repo_papers_are_all_listed_on_the_index():
 def _stop(*, layer=3, idx=117, pole="negative", outcome="default_on", share=0.55):
     from datetime import UTC, datetime
 
-    from openinterpretability.core.draws import ChosenStop
+    from openinterpretability.core.analysis.draws import ChosenStop
     from openinterpretability.core.identifiers import NeuronIdentifier
     from openinterpretability.core.schemas import ExperimentProvenance
 
@@ -1443,7 +1443,7 @@ def test_unit_page_without_a_stop_lists_none(tmp_path, record):
 
 
 def test_a_neuron_whose_scans_all_stopped_has_a_page(tmp_path, record):
-    from openinterpretability.core.draws import UnauditableDraw
+    from openinterpretability.core.analysis.draws import UnauditableDraw
 
     studied = experiment(record, idx=117, status="VERIFIED", counts=(10, 0, 5, 0))
     chosen = _stop_on_model(studied, idx=9, pole="positive", outcome="dead", share=None)
@@ -1512,7 +1512,7 @@ def test_a_stop_on_a_neuron_with_an_experiment_is_not_counted_twice(tmp_path, re
 
 
 def test_a_random_draw_on_a_dead_neuron_counts_as_studied(tmp_path, record):
-    from openinterpretability.core.draws import UnauditableDraw
+    from openinterpretability.core.analysis.draws import UnauditableDraw
 
     studied = experiment(record, idx=117, status="VERIFIED", counts=(10, 0, 5, 0))
     stop = _stop_on_model(studied, idx=40, layer=5, pole="positive", outcome="dead", share=None)

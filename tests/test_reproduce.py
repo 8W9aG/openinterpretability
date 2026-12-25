@@ -773,7 +773,7 @@ def test_a_record_without_a_corpus_sample_skips_the_sample_check(record, toy_run
 
 
 def test_an_edited_explanation_score_window_is_a_warning(record, toy_runner):
-    from openinterpretability.core.explanation import ExplanationScores
+    from openinterpretability.core.analysis.explanation import ExplanationScores
     from openinterpretability.harness.explanation_scores import (
         label_windows,
         remeasure,

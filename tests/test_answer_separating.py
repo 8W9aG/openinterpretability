@@ -6,7 +6,7 @@ import pytest
 
 from openinterpretability import answer_review, answer_separating
 from openinterpretability.answer_prompts import reviewer_prompt
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import _claim, _probes, gpt2, means  # noqa: F401
 
 CHARS = SimpleNamespace(encode=lambda text, add_special_tokens=True: list(text))

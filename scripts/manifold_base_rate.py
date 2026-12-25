@@ -40,7 +40,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from openinterpretability.core.manifold import MIN_ACTIVE, MIN_ROUNDNESS, SIGNIFICANT  # noqa: E402
+from openinterpretability.core.analysis.manifold import MIN_ACTIVE, MIN_ROUNDNESS, SIGNIFICANT  # noqa: E402
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD  # noqa: E402
 from openinterpretability.harness.manifold import FAMILIES, axes, peak_vector, scaled  # noqa: E402
 from openinterpretability.harness.specificity import CARRIERS  # noqa: E402

@@ -30,9 +30,9 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
     from openinterpretability.builder.patch_views import load_patches
     from openinterpretability.circuit_sisters import DEFAULT_PATH as SISTER_CIRCUITS_PATH
     from openinterpretability.concept_map import MAPS_DIR
-    from openinterpretability.core.capability_records import load_scores
-    from openinterpretability.core.draws import load_draws, load_stops
+    from openinterpretability.core.analysis.draws import load_draws, load_stops
     from openinterpretability.core.errata import load_errata
+    from openinterpretability.core.records.capability_records import load_scores
 
     return {
         "draws": load_draws(wiki_dir),  # random draws no experiment could audit

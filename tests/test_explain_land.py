@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 import pytest
 
 from openinterpretability import experiment_loop as el
-from openinterpretability.core.explanation_records import ExplainRun
+from openinterpretability.core.records.explanation_records import ExplainRun
 from openinterpretability.explain_land import branch_name, land_record, pr_body, write_local
 from tests.test_experiment_loop import URL, repo  # noqa: F401  (a fixture)
 from tests.test_explanation_records import _record
@@ -112,7 +112,7 @@ def test_a_record_that_fails_to_land_is_kept_with_how_to_land_it(tmp_path, monke
     import click
 
     from openinterpretability import cli_explain, explain_land
-    from openinterpretability.core.explanation_records import record_path
+    from openinterpretability.core.records.explanation_records import record_path
     from openinterpretability.experiment_loop import LoopError
 
     def fail(record):

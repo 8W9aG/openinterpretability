@@ -37,7 +37,7 @@ from openinterpretability.builder.wiki import (
     unit_label,
 )
 from openinterpretability.builder.wiki_indexes import index_texts
-from openinterpretability.core.draws import load_stops, stop_path
+from openinterpretability.core.analysis.draws import load_stops, stop_path
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 

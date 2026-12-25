@@ -273,7 +273,7 @@ def _ran(loop, before: float, code: int, local: bool = False):
         code: Exit code from ``run_loop``.
         local: ``--local`` flag that keeps the checkout without resetting.
     """
-    from openinterpretability.core.explanation_records import ExplainRun
+    from openinterpretability.core.records.explanation_records import ExplainRun
     from openinterpretability.experiment_loop import reset
 
     if loop is not None and not local:

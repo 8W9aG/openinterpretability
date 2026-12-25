@@ -61,7 +61,7 @@ def _load_or_skip(path: Path, skip: bool):
     Raises:
         NothingToJudge: The submission has nothing to judge, and ``skip`` is False.
     """
-    from openinterpretability.core.steering import NO_CONCEPT_RATE
+    from openinterpretability.core.analysis.steering import NO_CONCEPT_RATE
 
     try:
         return _load(path)
@@ -82,7 +82,7 @@ def _write(path: Path, submission, rate) -> None:
     Args:
         path: The submission file.
         submission: The submission.
-        rate: The :class:`~openinterpretability.core.steering.SteeringConceptRate`.
+        rate: The :class:`~openinterpretability.core.analysis.steering.SteeringConceptRate`.
     """
     steering = submission.steering.model_copy(update={"concept_rate": rate})
     updated = submission.model_copy(update={"steering": steering})

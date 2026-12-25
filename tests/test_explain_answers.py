@@ -70,7 +70,7 @@ def test_session_landing_nothing_stops(tmp_path, monkeypatch) -> None:
 
 
 def test_attempts_are_bounded(tmp_path, monkeypatch) -> None:
-    from openinterpretability.core.answer_records import MAX_ATTEMPTS
+    from openinterpretability.core.records.answer_records import MAX_ATTEMPTS
 
     session = FakeSession(["p1 REJECTED u open"] * (MAX_ATTEMPTS + 2))
     (landed, _), _, _ = _runs(tmp_path, session, lambda: _step(9), monkeypatch)

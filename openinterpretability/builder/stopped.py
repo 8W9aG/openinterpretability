@@ -1,6 +1,7 @@
 """Neurons that only stopped scans cover: studied, but with no experiment.
 
-A scan stops on a neuron pole that is dead or default-on (:mod:`openinterpretability.core.draws`).
+A scan stops on a neuron pole that is dead or default-on
+(:mod:`openinterpretability.core.analysis.draws`).
 The neuron still counts as studied, in the site's counts and maps. When the weights prove
 the pole dead, it also counts as verified (:func:`explore_focus`). It has a page, which
 lists its stops as its experiments list theirs (#3297).
@@ -50,7 +51,8 @@ def add_stopped(models: Sequence[ModelNode], stops: Sequence) -> None:
     """File each neuron that only stopped scans cover under its model and layer.
 
     ``stops`` are the random draws and the stops of chosen units
-    (:mod:`openinterpretability.core.draws`). A neuron with an experiment on either pole is already
+    (:mod:`openinterpretability.core.analysis.draws`). A neuron with an experiment on either
+    pole is already
     a unit, so it is left out. So is a model with no experiment: its width is unknown.
 
     Args:

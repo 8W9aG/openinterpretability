@@ -42,7 +42,7 @@ from pathlib import Path
 
 import torch
 
-from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.harness.ane import convert
 
 FORMAT = 3  # 2: chunks of layers; 3: shape tables as inputs, one calibration sample

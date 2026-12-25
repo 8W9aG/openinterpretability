@@ -5,7 +5,7 @@ import torch
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.core.probing import ProbeComparison
+from openinterpretability.core.analysis.probing import ProbeComparison
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.probing import (
     Window,
@@ -133,7 +133,7 @@ def test_probe_compare_writes_a_report(tmp_path, monkeypatch, toy_model, submiss
 
 
 def test_a_concept_source_names_its_dataset_commit_label_and_counts():
-    from openinterpretability.core.probing import ConceptSource
+    from openinterpretability.core.analysis.probing import ConceptSource
 
     source = ConceptSource(
         preset="conll2003-ner",

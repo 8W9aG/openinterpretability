@@ -15,14 +15,14 @@ from __future__ import annotations
 
 import json
 
-from openinterpretability.core.answer_records import (
+from openinterpretability.core.fence import FENCE_RULE, fence
+from openinterpretability.core.records.answer_records import (
     MAX_ATTEMPTS,
     AnswerClaim,
     AnswerPolicy,
     AnswerRecord,
 )
-from openinterpretability.core.explanation_records import ExplanationRecord
-from openinterpretability.core.fence import FENCE_RULE, fence
+from openinterpretability.core.records.explanation_records import ExplanationRecord
 
 
 def _pct(value: float | None) -> str:

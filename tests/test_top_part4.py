@@ -21,8 +21,8 @@ def test_cli_circuits_all_commands_and_options(tmp_path, monkeypatch):
     from openinterpretability.builder import circuits as b_circuits
     from openinterpretability.builder import tree as b_tree
     from openinterpretability.builder import wiki as b_wiki
-    from openinterpretability.core import circuit_records as cr
     from openinterpretability.core import errata as errata_mod
+    from openinterpretability.core.records import circuit_records as cr
 
     assert cli_circuits.circuits_group.name == "circuits"
 
@@ -414,7 +414,9 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     from openinterpretability.builder import (
         wiki as b_wiki,
     )
-    from openinterpretability.core import capability_records, draws, errata, project
+    from openinterpretability.core import errata, project
+    from openinterpretability.core.analysis import draws
+    from openinterpretability.core.records import capability_records
 
     # Option metadata checks on cli_build.build.
     assert cli_build.build.name == "build"

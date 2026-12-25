@@ -31,14 +31,14 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from openinterpretability.core.circuit_records import (
+from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.records.circuit_records import (
     CIRCUITS_WIKI,
     CircuitPolicy,
     CircuitRecord,
     PromptPair,
     null_threshold,
 )
-from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.strict import StrictModel
 
 DEFAULT_PATH = Path("docs/analyses/sister-circuits.jsonl")

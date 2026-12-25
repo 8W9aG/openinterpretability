@@ -193,7 +193,7 @@ def propose_command(model, circuit_id, task_file, explanation, explanation_file,
     """
     from openinterpretability import circuit_ids
     from openinterpretability.circuit_review import propose
-    from openinterpretability.core.circuit_records import CircuitTask
+    from openinterpretability.core.records.circuit_records import CircuitTask
 
     if (explanation is None) == (explanation_file is None):
         raise click.UsageError("give one of --explanation and --explanation-file")
@@ -242,7 +242,7 @@ def check_task_command(model: str, task_file: Path, device: str) -> None:
         True
     """
     from openinterpretability.circuit_review import check_task
-    from openinterpretability.core.circuit_records import CircuitTask
+    from openinterpretability.core.records.circuit_records import CircuitTask
 
     task = CircuitTask.model_validate_json(task_file.read_bytes())
     faults = check_task(_model_runner(model, device, None), task)
@@ -341,7 +341,7 @@ def write_probes_command(hypothesis_file, agent_model, device, out):
     """
     from openinterpretability.agents.circuit_writer import ProbeWriter
     from openinterpretability.circuit_draws.write import NoSoundTask, write_probes
-    from openinterpretability.core.circuit_records import CircuitHypothesis
+    from openinterpretability.core.records.circuit_records import CircuitHypothesis
 
     hypothesis = CircuitHypothesis.model_validate_json(hypothesis_file.read_bytes())
     runner = _model_runner(hypothesis.model_name, device, hypothesis.model_revision)
@@ -380,7 +380,7 @@ def review_command(hypothesis_file, probes_file, wiki_dir, device):
         device: Compute device for the model runner.
     """
     from openinterpretability.circuit_review import review
-    from openinterpretability.core.circuit_records import (
+    from openinterpretability.core.records.circuit_records import (
         CircuitHypothesis,
         CircuitPolicy,
         CircuitProbes,

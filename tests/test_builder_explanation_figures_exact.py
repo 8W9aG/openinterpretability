@@ -5,7 +5,11 @@ so a changed number or string fails.
 """
 
 from openinterpretability.builder import explanation_figures as ef
-from openinterpretability.core.explanation_records import ExplainRun, ExplanationFigures, FigureUnit
+from openinterpretability.core.records.explanation_records import (
+    ExplainRun,
+    ExplanationFigures,
+    FigureUnit,
+)
 
 
 def _split_svg(svg: str) -> tuple[str, str, str]:

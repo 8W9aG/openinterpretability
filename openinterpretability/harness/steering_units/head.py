@@ -12,7 +12,7 @@ from typing import Any
 
 import torch
 
-from openinterpretability.core.examples import ActivatingExample
+from openinterpretability.core.analysis.examples import ActivatingExample
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.units import HeadUnit
 

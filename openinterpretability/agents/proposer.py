@@ -38,10 +38,18 @@ from openinterpretability.agents.proposer_profiles import (  # noqa: F401  (re-e
     format_head_profile,
     format_superposition_profile,
 )
-from openinterpretability.core.attribution import InputAttribution
+from openinterpretability.core.analysis.attribution import InputAttribution
+from openinterpretability.core.analysis.manifold import format_for_proposer as format_manifold
+from openinterpretability.core.analysis.rivals import MAX_RIVALS
+from openinterpretability.core.analysis.steering import OUTPUT_EFFECT_HELP
+from openinterpretability.core.analysis.token_change import TokenChange
 from openinterpretability.core.fence import FENCE_RULE, fence
-from openinterpretability.core.manifold import format_for_proposer as format_manifold
-from openinterpretability.core.rivals import MAX_RIVALS
+from openinterpretability.core.runtime.self_check import (
+    DRAFTS_CONSIDERED_HELP,
+    MAX_SELF_CHECKS,
+    SELF_CHECKS_HELP,
+    SelfCheckDraft,
+)
 from openinterpretability.core.schemas import (
     ActivatingExample,
     ComponentIdentifier,
@@ -57,14 +65,6 @@ from openinterpretability.core.schemas import (
     NeuronAuditSubmission,
     VocabularyLens,
 )
-from openinterpretability.core.self_check import (
-    DRAFTS_CONSIDERED_HELP,
-    MAX_SELF_CHECKS,
-    SELF_CHECKS_HELP,
-    SelfCheckDraft,
-)
-from openinterpretability.core.steering import OUTPUT_EFFECT_HELP
-from openinterpretability.core.token_change import TokenChange
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.lookahead import ablation_profile
 from openinterpretability.harness.units import Unit, max_strength, unit_of

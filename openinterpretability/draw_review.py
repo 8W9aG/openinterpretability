@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from openinterpretability.agents import token_check
-from openinterpretability.core.steering import NO_CONCEPT_RATE
+from openinterpretability.core.analysis.steering import NO_CONCEPT_RATE
 
 
 @dataclass(frozen=True)

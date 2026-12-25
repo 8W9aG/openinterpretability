@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "native_vs_learned.py"
 spec = importlib.util.spec_from_file_location("native_vs_learned", SCRIPT)

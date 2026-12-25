@@ -473,7 +473,7 @@ def test_answer_files_need_a_recorded_model(flow, args, message):
 
 def test_a_random_draw_the_scan_stops_on_is_recorded(flow):
     from openinterpretability.checks import check_registry
-    from openinterpretability.core.draws import load_draws
+    from openinterpretability.core.analysis.draws import load_draws
 
     # The toy pole is active on most tokens: default-on.
     args = ["audit", "--model", "toy", "--layer", "1", "--neuron", "7", "--pole", "positive",
@@ -498,7 +498,7 @@ def test_a_random_draw_the_scan_stops_on_is_recorded(flow):
 def test_a_chosen_unit_the_scan_stops_on_gets_a_stop_record_and_page(flow, record):
     from openinterpretability.builder.wiki import experiment_id, write_experiment_page
     from openinterpretability.checks import check_registry
-    from openinterpretability.core.draws import load_draws, load_stops
+    from openinterpretability.core.analysis.draws import load_draws, load_stops
     from openinterpretability.core.identifiers import NeuronIdentifier
 
     wiki = flow.path / "wiki"
@@ -614,7 +614,7 @@ def test_the_evidence_holds_the_scans_weak_band_sample_and_the_prompt_shows_it(f
 
 def test_the_evidence_holds_the_near_misses_and_the_prompt_shows_them(flow, monkeypatch):
     from openinterpretability import near_misses
-    from openinterpretability.core.examples import NearMiss, NearMisses
+    from openinterpretability.core.analysis.examples import NearMiss, NearMisses
     from openinterpretability.core.schemas import ActivatingExample
 
     example = ActivatingExample(text="dog", tokens=["d", "og"], activations=[0.0, 0.1],

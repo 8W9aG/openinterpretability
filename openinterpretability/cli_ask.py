@@ -24,8 +24,8 @@ _SESSION_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 _AGENT_SCHEMAS: dict[str, tuple[str, str]] = {
     "neuron-reviewer": ("openinterpretability.agents.reviewer", "ProbeSet"),
     "neuron-proposer": ("openinterpretability.agents.proposer", "HypothesisDraft"),
-    "answer-proposer": ("openinterpretability.core.answer_records", "AnswerClaim"),
-    "answer-reviewer": ("openinterpretability.core.answer_records", "AnswerProbes"),
+    "answer-proposer": ("openinterpretability.core.records.answer_records", "AnswerClaim"),
+    "answer-reviewer": ("openinterpretability.core.records.answer_records", "AnswerProbes"),
     "explanation-narrator": ("openinterpretability.agents.narrator", "Narrative"),
 }
 _JUDGE_SCHEMAS: dict[str, tuple[str, str]] = {
@@ -302,7 +302,7 @@ def record_usage(result: Path, agent: str | None = None, prompt: Path | None = N
         prompt: The prompt file, when available.
     """
     from openinterpretability.cli_costs import write_usage
-    from openinterpretability.core.transcripts import claude_dir
+    from openinterpretability.core.records.transcripts import claude_dir
 
     answer = _session_answer(result, agent=agent, prompt=prompt)
     sid = _session_id(result)

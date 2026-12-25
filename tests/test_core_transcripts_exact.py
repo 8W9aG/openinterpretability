@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from openinterpretability.core.corpora import CorpusSource
-from openinterpretability.core.transcripts import (
+from openinterpretability.core.records.transcripts import (
     claude_dir,
     find_transcript,
     forbidden_reads,

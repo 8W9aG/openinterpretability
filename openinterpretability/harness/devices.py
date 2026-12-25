@@ -41,7 +41,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
-from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.harness.device_helpers import (  # noqa: F401 - re-exported
     BATCH_SCALE_ENV,
     DEFAULT_START_SECONDS,

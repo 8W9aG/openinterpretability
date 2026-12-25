@@ -59,7 +59,7 @@ The authors credit the post-LN design of OPT-350M for its odd results, and they 
 
 ## Use in this repo
 
-**The repo proves deadness from the weights.** The paper leaves open whether a dead neuron can ever fire. `openinterpretability/harness/dead.py` answers that for a pole. It bounds the pre-activation over the ball that the norm allows. When the bound stays on one side of zero, no input can fire the pole, and the draw is `proven_dead` (`openinterpretability/core/draws.py`).
+**The repo proves deadness from the weights.** The paper leaves open whether a dead neuron can ever fire. `openinterpretability/harness/dead.py` answers that for a pole. It bounds the pre-activation over the ball that the norm allows. When the bound stays on one side of zero, no input can fire the pole, and the draw is `proven_dead` (`openinterpretability/core/analysis/draws.py`).
 
 **Dead native poles are rare here, as the activation predicts.** The registry's models use GELU or SwiGLU, not ReLU. Among the random draws that the scan stopped on (`wiki/draws/`), 3 MLP poles are dead: GPT-2 L0/N1527+, L0/N2042+ and L1/N2367+. None is proven dead. In contrast, 943 negative poles of GPT-2 and pythia-70m are default-on. All three dead poles are in the first two layers, which agrees with the paper's "first half is sparse". Three poles cannot test the claim.
 

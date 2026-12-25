@@ -13,8 +13,8 @@ from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, Ta
 from openinterpretability.agents.reviewer import AdversarialProbe, ProbeSet, ReviewerAgent
 from openinterpretability.cli import cli
 from openinterpretability.core import costs
+from openinterpretability.core.analysis.explanation import ExplanationScores
 from openinterpretability.core.costs import LLMCall
-from openinterpretability.core.explanation import ExplanationScores
 from openinterpretability.planner import Candidate, Plan
 
 

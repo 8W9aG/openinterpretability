@@ -42,7 +42,7 @@ def _read_claim(path: Path):
     Args:
         path: Path to the JSON claim file.
     """
-    from openinterpretability.core.answer_records import AnswerClaim
+    from openinterpretability.core.records.answer_records import AnswerClaim
 
     return AnswerClaim.model_validate_json(path.read_text(encoding="utf-8"))
 
@@ -79,13 +79,13 @@ def propose_prompt_command(prompt, model_name, position, answer, out_dir, wiki_d
         'attempt 1: ...proposer-1.prompt.md (the claim goes to ...claim-1.json)'
     """
     from openinterpretability.answer_prompts import proposer_prompt
-    from openinterpretability.core.answer_records import (
+    from openinterpretability.core.records.answer_records import (
         MAX_ATTEMPTS,
         load,
         next_attempt,
         working_dir,
     )
-    from openinterpretability.core.explanation_records import prompt_id, prompt_records
+    from openinterpretability.core.records.explanation_records import prompt_id, prompt_records
 
     found = prompt_records(Path(wiki_dir), model_name, prompt, position)
     newest = max(found, key=lambda r: r.written, default=None)
@@ -148,7 +148,7 @@ def review_prompt_command(claim_file: Path, out: Path | None) -> None:
 
     Examples:
         >>> from click.testing import CliRunner
-        >>> from openinterpretability.core.answer_records import AnswerClaim, Counterfactual
+        >>> from openinterpretability.core.records.answer_records import AnswerClaim, Counterfactual
         >>> tmp = getfixture("tmp_path")
         >>> claim = AnswerClaim(
         ...     model_name="gpt2", prompt="The sky is", answer=" blue", sources=[" sky"],
@@ -207,7 +207,7 @@ def review_command(claim_file, probes_file, corpus, mean_tokens, seed, patch_ref
         click.UsageError: The claim is not the next attempt, or the review can't measure it.
     """
     from openinterpretability.answer_review import review
-    from openinterpretability.core.answer_records import (
+    from openinterpretability.core.records.answer_records import (
         AnswerProbes,
         load,
         next_attempt,
@@ -264,7 +264,7 @@ def remeasure_command(record_file, corpus, mean_tokens, wiki_dir, device, dtype)
         dtype: Weight precision mode such as ``float32`` or ``auto``.
     """
     from openinterpretability.answer_review import review
-    from openinterpretability.core.answer_records import AnswerRecord, record_path
+    from openinterpretability.core.records.answer_records import AnswerRecord, record_path
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
 

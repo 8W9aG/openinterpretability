@@ -20,7 +20,7 @@ def test_the_task_step_names_the_check_command_with_the_model_and_the_task_file(
     assert task.title == "Write the circuit's task"
     assert task.commands == ["uv run open-interpretability show wiki/circuits/m/C1"]
     assert task.note == (
-        "Write ex/k/task.json, a CircuitTask (core/circuit_records.py): the behaviour the "
+        "Write ex/k/task.json, a CircuitTask (core/records/circuit_records.py): the behaviour the "
         "members carry, read from their records, and clean and corrupted prompt pairs of "
         "equal token length. A stale circuit's history is above: its members changed since. "
         "Then run `uv run open-interpretability circuits check-task --model m/a "

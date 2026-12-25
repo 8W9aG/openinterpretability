@@ -18,9 +18,9 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from openinterpretability.core.evidence import forget_branches
 from openinterpretability.core.legacy_names import cache_base
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
+from openinterpretability.core.records.evidence import forget_branches
 from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, steps  # noqa: F401
 from openinterpretability.experiment_loop_helpers import (
     _CONSOLE,

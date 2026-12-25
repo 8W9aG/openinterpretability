@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability.core.explanation_records import (
+from openinterpretability.core.records.explanation_records import (
     CoverageDetail,
     ExplanationFigures,
     ExplanationRecord,

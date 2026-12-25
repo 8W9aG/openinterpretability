@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
 import separating_rivals as sr  # noqa: E402
 
-from openinterpretability.core import answer_records as ar  # noqa: E402
+from openinterpretability.core.records import answer_records as ar  # noqa: E402
 from tests.test_answer_records import _claim, _measures  # noqa: E402
 from tests.test_answer_separating import _separating  # noqa: E402
 

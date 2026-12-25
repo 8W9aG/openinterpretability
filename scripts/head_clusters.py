@@ -23,8 +23,8 @@ from pathlib import Path
 
 import torch
 
-from openinterpretability.core.evidence import resolved_text
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
+from openinterpretability.core.records.evidence import resolved_text
 from openinterpretability.core.schemas import AuditRecord
 
 VERIFIED = "VERIFIED"

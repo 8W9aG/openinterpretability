@@ -323,7 +323,7 @@ def _circuit(g, status, states, model, window, slugs, now):  # noqa: ARG001
 
 def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
                 coverage: dict, dependence: dict | None = None) -> dict:  # fmt: skip
-    """The answer experiment that the plan lists last (#4778, ``core/answer_records.py``).
+    """The answer experiment that the plan lists last (#4778, ``core/records/answer_records.py``).
 
     Units say what each part of the model does. An answer claim says how they make this
     answer. So it is planned once some units are explained, which gives a minimal set. The
@@ -351,7 +351,7 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         >>> step["status"], step["commands"]
         ('unstudied', [])
     """
-    from openinterpretability.core.answer_records import (
+    from openinterpretability.core.records.answer_records import (
         MAX_ATTEMPTS,
         AnswerPolicy,
         load,
@@ -359,7 +359,7 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         summary,
         working_dir,
     )
-    from openinterpretability.core.explanation_records import prompt_id
+    from openinterpretability.core.records.explanation_records import prompt_id
 
     pid = prompt_id(model, position, prompt)
     records = load(wiki_dir, model, pid)

@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability.core import costs, pricing
+from openinterpretability.core import costs
+from openinterpretability.core.runtime import pricing
 
 
 def test_usage_with_each_request_is_priced_request_by_request():

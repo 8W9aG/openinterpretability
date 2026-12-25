@@ -22,8 +22,8 @@ from collections.abc import Mapping, Sequence
 
 import torch
 
+from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.core.patchscope import PatchscopeReading, PatchscopeReadout
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.units import FeatureUnit, NeuronUnit, Unit
 

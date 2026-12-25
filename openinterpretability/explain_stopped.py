@@ -32,7 +32,7 @@ def outcomes(wiki_dir: Path) -> dict[str, str]:
         >>> outcomes(getfixture("tmp_path"))
         {}
     """
-    from openinterpretability.core.draws import load_draws, load_stops
+    from openinterpretability.core.analysis.draws import load_draws, load_stops
 
     out = {}
     for d in sorted((*load_draws(wiki_dir), *load_stops(wiki_dir)), key=lambda d: d.timestamp):
@@ -58,7 +58,7 @@ def rank(runner, prompt: str, means, token: int, position: int, order, planned, 
     Returns:
         List of ``{target, unit, reason, share, gain}`` dictionaries, highest gain first.
     """
-    from openinterpretability.core.answer_records import parse_unit
+    from openinterpretability.core.records.answer_records import parse_unit
     from openinterpretability.explain import _slug
     from openinterpretability.explain_coverage import _log_prob, _share, keep_hooks
 

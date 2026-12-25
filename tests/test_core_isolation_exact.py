@@ -10,7 +10,7 @@ import sys
 import pytest
 
 from openinterpretability.core import isolation
-from openinterpretability.core.circuit_records import (
+from openinterpretability.core.records.circuit_records import (
     CircuitMeasures,
     CircuitPolicy,
     decide,

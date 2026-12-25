@@ -17,7 +17,7 @@ from openinterpretability.agents.circuit_writer import (
 from openinterpretability.circuit_draws import targets as ct
 from openinterpretability.circuit_draws import write
 from openinterpretability.cli import cli
-from openinterpretability.core import circuit_records as cr
+from openinterpretability.core.records import circuit_records as cr
 from openinterpretability.experiment_loop import Finished
 from openinterpretability.explanation_targets import Target, TargetedDraws
 from tests.test_explanation_targets import B, registry  # noqa: F401 (a fixture)

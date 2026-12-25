@@ -6,7 +6,7 @@ import pytest
 
 import openinterpretability.cli  # noqa: F401  (cli_evidence imports it first)
 import openinterpretability.cli_score_helpers as helpers
-from openinterpretability.core.explanation import ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 from openinterpretability.harness.explanation_scores import Window, remeasure, sample_heldout
 from openinterpretability.harness.rule_baseline import _best_cut
 

@@ -401,7 +401,7 @@ def test_explain_reuse_href(monkeypatch):
 
     # look_first: writes=False returns Reuse("run"); target=None passes TARGET.
     from openinterpretability import explain_plan
-    from openinterpretability.core import explanation_records as er
+    from openinterpretability.core.records import explanation_records as er
 
     assert explain_reuse.look_first(Path("w"), "m", "p", 0, None, "short", False) == (
         explain_reuse.Reuse("run")
@@ -507,7 +507,7 @@ def test_cli_query_plain_control_chars_and_none():
 
 def test_circuit_review_default_seed_max_members_and_utc(monkeypatch):
     from openinterpretability import circuit_review
-    from openinterpretability.core.circuit_records import (
+    from openinterpretability.core.records.circuit_records import (
         CircuitHypothesis,
         CircuitPolicy,
         CircuitProbes,

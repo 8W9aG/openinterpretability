@@ -6,7 +6,7 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.core.probing import (
+from openinterpretability.core.analysis.probing import (
     RANDOM_DIRECTIONS,
     SMALL_STEP_SHARE,
     ProbeComparison,
