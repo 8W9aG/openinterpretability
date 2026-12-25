@@ -108,11 +108,26 @@ class _MovedModules(MetaPathFinder, Loader):
     """Resolve old imports lazily, sharing state with the canonical module."""
 
     def find_spec(self, fullname, _path, _target=None):
+        """Handle only imports listed in the migration table.
+
+        Args:
+            fullname: Fully qualified module name.
+            _path: Parent search path, unused for exact names.
+            _target: Reload target, unused for aliases.
+
+        Returns:
+            A spec for a moved module, or None to leave other imports alone.
+        """
         if fullname in _MOVED:
             return ModuleSpec(fullname, self)
         return None
 
     def exec_module(self, module):
+        """Replace the temporary module with the canonical module.
+
+        Args:
+            module: Placeholder created by the import system for the old path.
+        """
         name = module.__name__
         destination = f"{__name__}.{_MOVED[name]}"
         warnings.warn(
