@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import random
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -225,3 +226,41 @@ def test_tune_and_measure_stage_on_a_toy_model(monkeypatch):
     assert measured["arc_items"] == 1 and set(measured["task_loss"]) == {"t"}
     cols = script.columns(runner, [torch.tensor([[1, 2, 3]])], {1: [SimpleNamespace(neuron_idx=2)]})
     assert cols[1][0] == [2] and cols[1][1].shape == (2, 1)
+
+
+def test_train_stage_is_repeatable_per_seed_and_reads_each_step_as_one_token_mean():
+    pairs = [("ab", "cdef"), ("ba", "fedc"), ("ac", "dfbe")] * 4
+
+    def run(seed, lr=1e-2):
+        model = _toy()
+        return model, tuning.train_stage(model, FakeTokenizer(), pairs, device="cpu", epochs=1,
+                                         lr=lr, batch=1, accumulate=1, seed=seed)  # fmt: skip
+
+    assert run(0)[1] == run(0)[1] and run(0)[1] != run(1)[1]
+    start = next(_toy().parameters()).detach().clone()
+    model, _ = run(0, lr=0.0)
+    assert torch.equal(next(model.parameters()), start)
+    first = tuning.heldout_loss(_toy(), FakeTokenizer(), [pairs[0]], "cpu")
+    order = random.Random(0)
+    index = list(range(len(pairs)))
+    order.shuffle(index)
+    want = tuning.heldout_loss(_toy(), FakeTokenizer(), [pairs[index[0]]], "cpu")
+    assert run(0)[1][0] == pytest.approx(want, rel=1e-4) and first > 0
+
+
+def test_train_stage_loss_does_not_depend_on_how_a_step_splits_into_micro_batches():
+    pairs = [("ab", "cd"), ("ba", "dc"), ("ac", "bd"), ("ca", "db")] * 2
+
+    def first_loss(batch, accumulate):
+        return tuning.train_stage(_toy(), FakeTokenizer(), pairs, device="cpu", epochs=1, lr=0.0,
+                                  batch=batch, accumulate=accumulate, seed=0)[0]  # fmt: skip
+
+    assert first_loss(2, 2) == pytest.approx(first_loss(1, 4), rel=1e-4)
+
+
+def test_train_stage_reports_the_last_loss_of_the_epoch():
+    lines, pairs = [], [("ab", "cd"), ("ba", "dc"), ("ac", "bd"), ("ca", "db"), ("bc", "ad")] * 10
+    losses = tuning.train_stage(_toy(), FakeTokenizer(), pairs, device="cpu", epochs=1, lr=0.05,
+                                batch=1, accumulate=1, seed=0, progress=lines.append)  # fmt: skip
+    assert abs(losses[-1] - losses[-2]) > 0.002
+    assert lines == [f"epoch 1, step 50: loss {losses[-1]:.3f}"]

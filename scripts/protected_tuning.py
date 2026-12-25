@@ -5,13 +5,13 @@ from the same weights. Each run is one *arm* and one seed:
 
 - ``plain``: the stage as it is.
 - ``projected``: before each step, the gradient of each VERIFIED pole's gate and up input
-  rows loses its component along that pole's activation gradients (``protect.py``).
+  rows loses one part. That part lies along the pole's activation gradients (``protect.py``).
 - ``projected_half``: the same for one half of the poles, fixed by a hash of the slug. The
   other half is the held-out set of the keep share.
 - ``random``: the same projection for as many random neurons from the same layers, each
   with the contexts of the pole that it stands in for.
-- ``output``: the projection of the same rows off the gradient of the model's own output
-  on a sample of the poles' contexts (Orthogonal Gradient Descent).
+- ``output``: the projection of the same rows off the model's own output gradient. It
+  uses a sample of the poles' contexts (Orthogonal Gradient Descent).
 
 After each run it writes the stage's measures and one ``pole`` row for each VERIFIED pole.
 It skips a (seed, arm) pair that the results file already holds.
@@ -28,14 +28,13 @@ import time
 from pathlib import Path
 
 import click
-import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sequential_tuning import (  # noqa: E402
-    BATCH,
     ACCUMULATE,
+    BATCH,
     EPOCHS,
     LR,
     _free,
@@ -72,6 +71,8 @@ from openinterpretability.interference.tuning import (  # noqa: E402
 BASE = "Qwen/Qwen2.5-0.5B"
 ARMS = ("plain", "projected", "projected_half", "random", "output")
 RANK = 8  # directions kept for each protected row
+MAX_TOKENS = 8  # tokens read from one context of a pole
+WINDOW = 50  # steps in the trailing mean of the training loss
 OUTPUT_TEXTS = 128  # contexts for the output gradients
 TASK = TASKS[0]  # SST-2
 
@@ -105,12 +106,12 @@ def build_protections(model, tokenizer, records: list, device: str, width: int) 
         ``{arm: Protection}`` for ``projected``, ``projected_half``, ``random`` and ``output``.
     """
     everyone = pole_specs(records)
+    half = pole_specs(records, in_half)
+    random_poles = matched_random(everyone, width, 0)
     out = {
-        "projected": activation_protection(model, tokenizer, everyone, RANK, device),
-        "projected_half": activation_protection(model, tokenizer,
-                                                pole_specs(records, in_half), RANK, device),
-        "random": activation_protection(model, tokenizer, matched_random(everyone, width, 0),
-                                        RANK, device),
+        arm: activation_protection(model, tokenizer, poles, RANK, device, MAX_TOKENS)
+        for arm, poles in (("projected", everyone), ("projected_half", half),
+                           ("random", random_poles))
     }  # fmt: skip
     rows: dict[tuple[int, str], list[int]] = {}
     for layer, neuron, _, _ in everyone:
@@ -122,7 +123,9 @@ def build_protections(model, tokenizer, records: list, device: str, width: int) 
     return out
 
 
-def run_arm(runner, saved: dict, arm: str, seed: int, protection, run: dict) -> tuple[dict, list[float], list[dict]]:
+def run_arm(
+    runner, saved: dict, arm: str, seed: int, protection, run: dict
+) -> tuple[dict, list[float], list[dict]]:
     """Restore the base weights, train the SST-2 stage under ``arm``, and measure it.
 
     Args:
@@ -149,7 +152,7 @@ def run_arm(runner, saved: dict, arm: str, seed: int, protection, run: dict) -> 
     _free(device)
     row = {"table": "stage", "arm": arm, "seed": seed, "task": TASK.name,
            "protected_rows": protection.count if protection else 0,
-           "train_loss_last": round(trailing_mean(losses), 4), "steps": len(losses),
+           "train_loss_last": round(trailing_mean(losses, WINDOW), 4), "steps": len(losses),
            **measure_stage(runner, {TASK.name: pairs}, run["arc"], device)}  # fmt: skip
     now = columns(runner, run["batches"], run["layers"])
     poles = pole_rows(runner, run["records"], run["base"], now, arm, 1, started)
@@ -176,10 +179,13 @@ def mcnemar(rows: list[dict], a: str, b: str, seed: int | None, slugs: set[str])
     keys = {(s, x) for _, s, x in at}
     only_a = sum(at[(a, s, x)] and not at[(b, s, x)] for s, x in keys)
     only_b = sum(at[(b, s, x)] and not at[(a, s, x)] for s, x in keys)
-    return {"only_a": only_a, "only_b": only_b, "p": float(f"{binomial_p(only_a, only_a + only_b):.3g}")}
+    p = binomial_p(only_a, only_a + only_b)
+    return {"only_a": only_a, "only_b": only_b, "p": float(f"{p:.3g}")}
 
 
-def analysis(rows: list[dict], losses: dict, reproduced: set[str], half: set[str]) -> list[dict]:
+def analysis(  # long-function: one ordered pass over the arms
+    rows: list[dict], losses: dict, reproduced: set[str], half: set[str]
+) -> list[dict]:
     """The ``keep`` and ``compare`` rows of the paper.
 
     Args:
@@ -201,21 +207,44 @@ def analysis(rows: list[dict], losses: dict, reproduced: set[str], half: set[str
             for name, slugs in sets.items():
                 got = [r for r in rows if r["arm"] == arm and r["seed"] == seed
                        and r["slug"] in slugs]  # fmt: skip
-                out.append({"table": "keep", "arm": arm, "seed": seed, "poles": name,
-                            "n": len(got), "keeps": sum(r["keeps"] for r in got)})
+                out.append(
+                    {
+                        "table": "keep",
+                        "arm": arm,
+                        "seed": seed,
+                        "poles": name,
+                        "n": len(got),
+                        "keeps": sum(r["keeps"] for r in got),
+                    }
+                )
     for a in ("projected", "projected_half"):
         for b in ARMS:
             if b == a:
                 continue
             for name, slugs in sets.items():
                 for seed in (*seeds, None):
-                    out.append({"table": "compare", "a": a, "b": b, "poles": name,
-                                "seed": seed, **mcnemar(rows, a, b, seed, slugs)})
+                    out.append(
+                        {
+                            "table": "compare",
+                            "a": a,
+                            "b": b,
+                            "poles": name,
+                            "seed": seed,
+                            **mcnemar(rows, a, b, seed, slugs),
+                        }
+                    )
     for seed in seeds:
-        target = trailing_mean(losses[f"plain/{seed}"])
+        target = trailing_mean(losses[f"plain/{seed}"], WINDOW)
         for arm in ARMS:
-            out.append({"table": "speed", "arm": arm, "seed": seed, "target": round(target, 4),
-                        "steps": steps_to_target(losses[f"{arm}/{seed}"], target)})
+            out.append(
+                {
+                    "table": "speed",
+                    "arm": arm,
+                    "seed": seed,
+                    "target": round(target, 4),
+                    "steps": steps_to_target(losses[f"{arm}/{seed}"], target, WINDOW),
+                }
+            )
     return out
 
 
@@ -239,8 +268,16 @@ def write(path: Path, rows: list[dict]) -> None:
 @click.option("--seeds", default="0,1,2", show_default=True)
 @click.option("--limit", type=int, default=None, help="Read only the first N poles: a timing test.")
 @click.option("--arc-limit", type=int, default=None)
-def main(wiki_dir: Path, out: Path, device: str, corpus: str, count: int, seeds: str,
-         limit: int | None, arc_limit: int | None) -> None:  # fmt: skip
+def main(  # long-function: one ordered run
+    wiki_dir: Path,
+    out: Path,
+    device: str,
+    corpus: str,
+    count: int,
+    seeds: str,
+    limit: int | None,
+    arc_limit: int | None,
+) -> None:
     """Run every arm for every seed, and write the rows and their analysis.
 
     Args:
@@ -267,8 +304,10 @@ def main(wiki_dir: Path, out: Path, device: str, corpus: str, count: int, seeds:
     saved = {k: v.detach().cpu().clone() for k, v in runner.model.state_dict().items()}
     width = runner.model.config.intermediate_size
     protections = build_protections(runner.model, runner.tokenizer, records, device, width)
-    progress("protections built: " + ", ".join(f"{a} {p.count} rows"
-                                                for a, p in protections.items()), started)
+    progress(
+        "protections built: " + ", ".join(f"{a} {p.count} rows" for a, p in protections.items()),
+        started,
+    )
     rows = [json.loads(line) for line in out.read_text().splitlines()] if out.exists() else []
     stages = [r for r in rows if r["table"] == "stage"]
     losses = {r["key"]: r["losses"] for r in rows if r["table"] == "losses"}

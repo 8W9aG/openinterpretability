@@ -204,10 +204,20 @@ def response_loss(model, ids, attention, mask, device) -> tuple[torch.Tensor, in
     return -logp.gather(-1, targets.unsqueeze(-1)).sum(), len(targets)
 
 
-def train_stage(model, tokenizer, pairs: list[tuple[str, str]], *, device: str, epochs: int,
-                lr: float, batch: int, accumulate: int, seed: int,
-                progress: Callable[[str], None] = lambda _: None,
-                before_step: Callable[[], None] = lambda: None) -> list[float]:  # fmt: skip
+def train_stage(  # long-function: one ordered training loop
+    model,
+    tokenizer,
+    pairs: list[tuple[str, str]],
+    *,
+    device: str,
+    epochs: int,
+    lr: float,
+    batch: int,
+    accumulate: int,
+    seed: int,
+    progress: Callable[[str], None] = lambda _: None,
+    before_step: Callable[[], None] = lambda: None,
+) -> list[float]:
     """Train every weight of ``model`` on ``pairs``, with AdamW at a constant ``lr``.
 
     Each optimiser step takes ``batch * accumulate`` pairs. The loss is the mean over the

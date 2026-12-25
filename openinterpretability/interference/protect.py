@@ -3,10 +3,10 @@
 A neuron pole's activation is ``silu(g) * u``, with ``g = gate_row . x`` and
 ``u = up_row . x``, where ``x`` is the MLP's normalised input. So the pole's activation
 gradient with respect to its own two input rows is known in closed form. This module takes
-those gradients on a pole's contexts, keeps a low-rank orthonormal basis of them, and
-removes the basis from the same rows' update gradient before each optimiser step. That is
-the projection of Orthogonal Gradient Descent, with a pole's activation gradients in place
-of stored output gradients. It guards only the pole's own two input rows. It leaves
+those gradients on a pole's contexts and keeps a low-rank orthonormal basis of them. Before
+each optimiser step, it removes the basis from the same rows' update gradient. That is
+the projection of Orthogonal Gradient Descent. Here a pole's activation gradients replace
+the stored output gradients. It guards only the pole's own two input rows. It leaves
 earlier layers' weights alone.
 """
 
@@ -25,6 +25,9 @@ def pole_sign(pole: str) -> float:
 
     Args:
         pole: ``"positive"`` or ``"negative"``.
+
+    Returns:
+        The sign, as a float.
 
     Examples:
         >>> pole_sign("negative")
@@ -51,7 +54,8 @@ def row_gradients(x: torch.Tensor, gate_row: torch.Tensor, up_row: torch.Tensor,
 
     Examples:
         >>> x = torch.tensor([[1.0, 0.0]])
-        >>> s, dg, du = row_gradients(x, torch.tensor([0.0, 0.0]), torch.tensor([2.0, 0.0]), "positive")
+        >>> gate, up = torch.tensor([0.0, 0.0]), torch.tensor([2.0, 0.0])
+        >>> s, dg, du = row_gradients(x, gate, up, "positive")
         >>> float(s), du.tolist()
         (0.0, [[0.0, 0.0]])
         >>> dg.tolist()
@@ -65,12 +69,13 @@ def row_gradients(x: torch.Tensor, gate_row: torch.Tensor, up_row: torch.Tensor,
     return (sign * act, (sign * d_silu * u)[:, None] * x, (sign * g * sig)[:, None] * x)
 
 
-def orthonormal_basis(vectors: torch.Tensor, rank: int) -> torch.Tensor:
+def orthonormal_basis(vectors: torch.Tensor, rank: int, tol: float = 1e-4) -> torch.Tensor:
     """The top ``rank`` right singular vectors of ``vectors``, zero rows padding the rest.
 
     Args:
         vectors: ``[n, hidden]``.
         rank: How many directions to keep.
+        tol: A direction is dropped when its singular value is at most ``tol`` times the first.
 
     Returns:
         ``[rank, hidden]``. A direction beyond the rank of ``vectors`` is a zero row.
@@ -84,8 +89,11 @@ def orthonormal_basis(vectors: torch.Tensor, rank: int) -> torch.Tensor:
     keep = vectors[vectors.abs().sum(1) > 0].float()
     if keep.shape[0] == 0:
         return out
-    _, s, vh = torch.linalg.svd(keep, full_matrices=False)
-    k = min(rank, int((s > s[0] * 1e-4).sum()))
+    _, s, vh = torch.linalg.svd(
+        keep,
+        full_matrices=False,  # pragma: no mutate, equivalent: same rows
+    )
+    k = min(rank, int((s > s[0] * tol).sum()))
     out[:k] = vh[:k]
     return out
 
@@ -102,7 +110,14 @@ class Protection:
 
     @property
     def count(self) -> int:
-        """The protected rows, over both matrices."""
+        """The protected rows, over both matrices.
+
+        Examples:
+            >>> p = Protection()
+            >>> p.add(0, "gate_proj", [3], [torch.eye(2, 4)])
+            >>> p.count
+            1
+        """
         return sum(len(n) for n, _ in self.rows.values())
 
     def add(self, layer: int, matrix: str, neurons: Sequence[int],
@@ -114,8 +129,14 @@ class Protection:
             matrix: ``"gate_proj"`` or ``"up_proj"``.
             neurons: The neurons whose rows are protected.
             bases: One ``[rank, hidden]`` basis for each neuron.
+
+        Examples:
+            >>> p = Protection()
+            >>> p.add(1, "up_proj", [0, 2], [torch.eye(1, 3), torch.eye(1, 3)])
+            >>> p.rows[(1, "up_proj")][1].shape
+            torch.Size([2, 1, 3])
         """
-        self.rows[(layer, matrix)] = (torch.tensor(list(neurons), dtype=torch.long),
+        self.rows[(layer, matrix)] = (torch.tensor(list(neurons)),
                                       torch.stack(list(bases)))  # fmt: skip
 
     @torch.no_grad()
@@ -124,6 +145,16 @@ class Protection:
 
         Args:
             layers: The model's list of transformer layers, each with an ``mlp``.
+
+        Examples:
+            >>> from types import SimpleNamespace as N
+            >>> w = torch.nn.Parameter(torch.zeros(2, 3))
+            >>> w.grad = torch.tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+            >>> p = Protection()
+            >>> p.add(0, "gate_proj", [0], [torch.tensor([[1.0, 0.0, 0.0]])])
+            >>> p.project([N(mlp=N(gate_proj=N(weight=w)))])
+            >>> w.grad.tolist()
+            [[0.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
         """
         for (layer, matrix), (neurons, basis) in self.rows.items():
             weight = getattr(layers[layer].mlp, matrix).weight
@@ -137,7 +168,7 @@ class Protection:
 
 
 def activation_protection(model, tokenizer, poles: Sequence[tuple[int, int, str, Sequence[str]]],
-                          rank: int, device: str, max_tokens: int = 8,
+                          rank: int, device: str, max_tokens: int,
                           floor: float = 0.25) -> Protection:  # fmt: skip
     """The protection of ``poles`` from their own activation gradients on their contexts.
 
@@ -159,12 +190,13 @@ def activation_protection(model, tokenizer, poles: Sequence[tuple[int, int, str,
     layers = model.model.layers
     per_layer: dict[int, dict[str, tuple[list[int], list[torch.Tensor]]]] = {}
     for layer, neuron, pole, contexts in poles:
-        gate = getattr(layers[layer].mlp, "gate_proj").weight[neuron].detach().float()
-        up = getattr(layers[layer].mlp, "up_proj").weight[neuron].detach().float()
+        gate = layers[layer].mlp.gate_proj.weight[neuron].detach().float()
+        up = layers[layer].mlp.up_proj.weight[neuron].detach().float()
         gate_g, up_g = [], []
         for text in contexts:
             x = mlp_input(model, tokenizer, text, layer, device)
             strength, dg, du = row_gradients(x, gate, up, pole)
+            # Keep only the tokens where the pole fires near its peak: the others carry no signal.
             top = float(strength.max())
             if top <= 0:
                 continue
@@ -173,7 +205,7 @@ def activation_protection(model, tokenizer, poles: Sequence[tuple[int, int, str,
             gate_g.append(dg[pick].cpu())
             up_g.append(du[pick].cpu())
         slot = per_layer.setdefault(layer, {m: ([], []) for m in MATRICES})
-        for matrix, grads in zip(MATRICES, (gate_g, up_g), strict=True):
+        for matrix, grads in ((MATRICES[0], gate_g), (MATRICES[1], up_g)):
             slot[matrix][0].append(neuron)
             vectors = torch.cat(grads) if grads else torch.zeros(0, gate.shape[0])
             slot[matrix][1].append(orthonormal_basis(vectors, rank))
@@ -188,6 +220,28 @@ class _Stop(Exception):
     """Raised by a hook to end the forward pass after the layer that was read."""
 
 
+def encode(tokenizer, text: str, device: str) -> torch.Tensor:
+    """The token ids of ``text``, cut to 256 tokens, as a ``[1, tokens]`` tensor on ``device``.
+
+    Args:
+        tokenizer: The model's tokenizer.
+        text: The text.
+        device: The device of the model.
+
+    Returns:
+        The ids.
+
+    Examples:
+        >>> class Tok:
+        ...     def __call__(self, text, return_tensors, truncation, max_length):
+        ...         return {"input_ids": torch.tensor([[len(text)]])}
+        >>> encode(Tok(), "abc", "cpu").tolist()
+        [[3]]
+    """
+    kwargs = {"return_tensors": "pt", "truncation": True, "max_length": 256}
+    return tokenizer(text, **kwargs)["input_ids"].to(device)
+
+
 @torch.no_grad()
 def mlp_input(model, tokenizer, text: str, layer: int, device: str) -> torch.Tensor:
     """``[tokens, hidden]``: the input of ``layer``'s MLP for ``text``, in float32.
@@ -198,26 +252,41 @@ def mlp_input(model, tokenizer, text: str, layer: int, device: str) -> torch.Ten
         text: The text.
         layer: The layer.
         device: The device of the model.
+
+    Returns:
+        The MLP input at each token.
     """
     seen: list[torch.Tensor] = []
 
     def grab(_module, args):
+        """Store the MLP's input, then stop the forward pass.
+
+        Args:
+            _module: The MLP that the hook is on (unused).
+            args: The positional inputs of the MLP.
+        """
         seen.append(args[0][0].detach().float())
         raise _Stop
 
     handle = model.model.layers[layer].mlp.register_forward_pre_hook(grab)
-    ids = tokenizer(text, return_tensors="pt", truncation=True, max_length=256)["input_ids"]
+    ids = encode(tokenizer, text, device)
     try:
-        model(input_ids=ids.to(device))
+        model(input_ids=ids)
     except _Stop:
-        pass
+        pass  # the hook ends the pass at this layer, so the later layers do not run
     finally:
         handle.remove()
     return seen[0]
 
 
-def output_protection(model, tokenizer, texts: Sequence[str], rows: dict[tuple[int, str], list[int]],
-                      rank: int, device: str) -> Protection:  # fmt: skip
+def output_protection(
+    model,
+    tokenizer,
+    texts: Sequence[str],
+    rows: dict[tuple[int, str], list[int]],
+    rank: int,
+    device: str,
+) -> Protection:
     """The protection of ``rows`` from the gradient of the model's own output (OGD).
 
     For each text, the log-probability of the model's top next token at the last position
@@ -241,10 +310,9 @@ def output_protection(model, tokenizer, texts: Sequence[str], rows: dict[tuple[i
     for w in weights.values():
         w.requires_grad_(True)
     stacks: dict[tuple[int, str], list[torch.Tensor]] = {key: [] for key in rows}
-    idx = {key: torch.tensor(n, dtype=torch.long, device=device) for key, n in rows.items()}
+    idx = {key: torch.tensor(n) for key, n in rows.items()}
     for text in texts:
-        ids = tokenizer(text, return_tensors="pt", truncation=True,
-                        max_length=256)["input_ids"].to(device)  # fmt: skip
+        ids = encode(tokenizer, text, device)
         logits = model(input_ids=ids).logits[0, -1].float()
         torch.log_softmax(logits, -1).max().backward()
         for key, w in weights.items():
@@ -265,6 +333,17 @@ def contexts(record, limit: int = 20) -> list[str]:
     Args:
         record: A VERIFIED experiment record.
         limit: The most texts to return.
+
+    Returns:
+        The texts, at most ``limit``.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> tests = [N(kind="positive_holdout", prompt="p"), N(kind="hard_negative", prompt="n")]
+        >>> record = N(submission=N(top_examples=[N(text="t")]),
+        ...            verdict=N(adversarial_test_results=tests))
+        >>> contexts(record)
+        ['t', 'p']
     """
     texts = [e.text for e in record.submission.top_examples]
     texts += [r.prompt for r in record.verdict.adversarial_test_results
@@ -277,6 +356,9 @@ def in_half(slug: str) -> bool:
 
     Args:
         slug: The pole's slug.
+
+    Returns:
+        True for the protected half.
 
     Examples:
         >>> in_half("a") != in_half("b") or in_half("a") == in_half("a")
@@ -312,15 +394,14 @@ def matched_random(poles: Sequence[tuple[int, int, str, Sequence[str]]], width: 
     taken = {(layer, neuron) for layer, neuron, _, _ in poles}
     out = []
     for layer, _, pole, texts in poles:
-        neuron = rng.randrange(width)
-        while (layer, neuron) in taken:
-            neuron = rng.randrange(width)
+        free = [n for n in range(width) if (layer, n) not in taken]
+        neuron = rng.choice(free)
         taken.add((layer, neuron))
         out.append((layer, neuron, pole, texts))
     return out
 
 
-def steps_to_target(losses: Sequence[float], target: float, window: int = 50) -> int | None:
+def steps_to_target(losses: Sequence[float], target: float, window: int) -> int | None:
     """The first step at which the trailing mean of ``losses`` is at most ``target``.
 
     Args:
@@ -343,12 +424,15 @@ def steps_to_target(losses: Sequence[float], target: float, window: int = 50) ->
     return None
 
 
-def trailing_mean(losses: Sequence[float], window: int = 50) -> float:
+def trailing_mean(losses: Sequence[float], window: int) -> float:
     """The mean of the last ``window`` losses.
 
     Args:
         losses: The loss of each optimiser step.
         window: The steps in the mean.
+
+    Returns:
+        The mean.
 
     Examples:
         >>> trailing_mean([9.0, 1.0, 3.0], 2)
