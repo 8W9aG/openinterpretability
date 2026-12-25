@@ -113,7 +113,7 @@ With no id, the command writes each summary that is missing for the model.
 
 - `patch log`, `patch show` and `patch diff` read the history.
 - `patch branch NAME REF` moves a branch, and `--create` makes one. Each base model's `main` branch only moves to a patch whose verdict is `fixed`, so `main` is the accepted set of fixes.
-- `patch merge` makes a merge. It is refused while two sides edit the same parameters, unless `--resolution additive` is given. It is also refused while ops that are not additive share a hook point, unless `--order` sets their order. Units in both sides' footprints don't block it, but the merge's message lists them. A merge always needs its own evidence.
+- `patch merge` makes a merge. It is refused while two sides edit the same parameters, unless `--resolution additive` or `--resolution mean` is given. `additive` sums the parents' changes. `mean` averages them from the common ancestor, as a model soup does. Replay multiplies the `scale` of each op that only some parents hold by the share of parents that hold it. An op that every parent holds keeps its scale (#5298). It is also refused while ops that are not additive share a hook point, unless `--order` sets their order. Units in both sides' footprints don't block it, but the merge's message lists them. A merge always needs its own evidence.
 - `patch revert` makes a patch that drops chosen ops. `patch rebase` copies patches onto a new parent or base revision. Both need their evidence run again.
 
 Some operation types are in the registry but not built yet, and `apply` refuses them by name: #5298 lists them.
