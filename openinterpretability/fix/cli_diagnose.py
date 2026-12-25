@@ -54,6 +54,12 @@ def diagnose_command(  # long-function: a click command; one linear run, one cal
     Raises:
         click.ClickException: The registry has no score of the model on the benchmark, or no wrong
             item can be explained.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--benchmark", "other", "--out", str(getfixture("tmp_path"))]
+        >>> "'other' is not 'lambada-openai'" in CliRunner().invoke(diagnose_command, args).output
+        True
     """
     from labinacan.progress import Progress
 
