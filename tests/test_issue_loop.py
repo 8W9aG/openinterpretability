@@ -279,3 +279,37 @@ def test_stop_marks_the_loops_worktree_and_exits(tmp_path):
 def test_the_loop_clears_a_stale_stop_and_prints_how_to_stop():
     assert 'rm -f "$(own_stop_marker)"' in SCRIPT
     assert 'echo "To stop after the current session: press Ctrl+C, or run $STOP_HINT"' in SCRIPT
+
+
+def _stamper(body: str, stdin: str = "") -> subprocess.CompletedProcess:
+    """Source the loop's ``scripts/loop-stamp.sh`` (#8850), then run ``body``."""
+    part = (ROOT / "scripts" / "loop-stamp.sh").read_text()
+    return subprocess.run(["/bin/bash", "-c", part + "\n" + body], cwd=ROOT, input=stdin,
+                          capture_output=True, text=True, timeout=60)  # fmt: skip
+
+
+def test_the_loop_stamps_each_of_its_lines_once():
+    from tests.conftest import STAMP
+
+    lines = "[1] starting\n2026-12-03T14:05:12Z | from the session\n  indented\nno newline"
+    out = _stamper("stamp_lines", lines).stdout.splitlines()
+    assert len(out) == 4 and all(STAMP.match(line) for line in out)
+    assert out[0].endswith("Z [1] starting") and out[2].endswith("Z   indented")
+    assert out[1] == "2026-12-03T14:05:12Z | from the session"  # its own stamp, not a second
+    assert out[3].endswith("Z no newline")  # a last line with no newline is kept
+
+
+def test_the_loop_finds_the_last_result_in_a_stamped_log(tmp_path):
+    log = tmp_path / "s.log"
+    log.write_text("2026-12-03T14:05:12Z RESULT: none a\n2026-12-03T14:05:13Z x\n"
+                   "2026-12-03T14:05:14Z RESULT: none b\nRESULT: unstamped\n")  # fmt: skip
+    found = _stamper(f'set -euo pipefail; echo "[$(last_result {log})]"')
+    assert found.stdout == "[RESULT: none b]\n"  # the last stamped one, with no stamp
+    log.write_text("2026-12-03T14:05:12Z no result\n")
+    assert _stamper(f'set -euo pipefail; echo "[$(last_result {log})]"').stdout == "[]\n"
+
+
+def test_the_loop_sends_all_its_output_through_the_stamper():
+    assert "exec > >(trap '' INT; stamp_lines) 2> >(trap '' INT; stamp_lines >&2)" in SCRIPT
+    assert SCRIPT.count('| stamp_lines >>"$log"') == 2  # what it appends to the log, too
+    assert 'result=$(last_result "$log")' in SCRIPT

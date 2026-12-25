@@ -14,6 +14,7 @@ from openinterpretability import codex_sessions as codex
 from openinterpretability.claude_sessions import SESSION_RULES, follow
 from openinterpretability.cli import cli
 from openinterpretability.core.isolation import REVIEWER_AGENTS
+from tests.conftest import unstamped
 
 ROOT = Path(__file__).resolve().parents[1]
 # The checkout itself, also from mutation testing's copy (mutants/), which has no .codex.
@@ -77,14 +78,17 @@ def test_a_codex_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_
             "--log", "err.log", "--ledger", "costs.jsonl"]  # fmt: skip
     out = CliRunner().invoke(cli, args, input="Run one experiment.")
     assert out.exit_code == 0, session_message(out, tmp_path)
-    assert out.output.splitlines() == [
+    assert unstamped(out.output.splitlines()) == [
         "session started",
         "shell: make check",
         "subagent: neuron-proposer: ev.prompt.md",
         "edit: a.json",
         "| All done.",
-        "turn: RESULT: none tested",
-        "done: RESULT: none tested",
+        "| RESULT: none tested",  # every line of the message (#8850)
+        "turn: All done.",
+        "  RESULT: none tested",
+        "done: All done.",
+        "  RESULT: none tested",
     ]
     seen = json.loads((tmp_path / "seen.json").read_text())
     assert seen["args"] == ["exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "-"]
@@ -127,7 +131,7 @@ def test_a_failed_turn_and_a_stream_error_make_an_error_result(tmp_path):
         {"type": "turn.failed", "error": {"message": "Quota exceeded."}},
     ]
     follow([json.dumps(e) for e in events], tmp_path / "s.json", said.append, "gpt-x")
-    assert said == ["session started", "error: retrying", "turn: Quota exceeded.",
+    assert unstamped(said) == ["session started", "error: retrying", "turn: Quota exceeded.",
                     "done: error"]  # fmt: skip
     final = json.loads((tmp_path / "s.json").read_text())
     assert final["is_error"] is True and final["num_turns"] == 1 and final["result"] == ""

@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -17,8 +18,22 @@ from openinterpretability.claude_sessions import (
 from openinterpretability.cli import cli
 from openinterpretability.explain_backend import narrator
 from openinterpretability.model_worker import WORKER_ENV, default_socket
+from tests.conftest import unstamped
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def clock(*times: int):
+    """A clock that gives 14:05:00 UTC plus each of ``times`` seconds in turn, then the last."""
+    seconds = list(times)
+
+    def now() -> datetime:
+        second = seconds.pop(0) if len(seconds) > 1 else seconds[0]
+        return datetime(2026, 12, 3, 14, 5, second, tzinfo=UTC)
+
+    return now
+
+
 FAKE = """#!{python}
 import json, os, sys
 open(os.environ["CLAUDE_LOG"], "w").write(json.dumps({{
@@ -133,29 +148,34 @@ def test_a_watched_session_prints_each_step_and_keeps_the_result(tmp_path, monke
             "--ledger", "costs.jsonl"]  # fmt: skip
     result = CliRunner().invoke(cli, args, input="Run one experiment.\n")  # (rstrip)
     assert result.exit_code == 0
-    assert result.output.splitlines() == [
+    assert unstamped(result.output.splitlines()) == [
         "session started",
         "| Planning the draw.",
         "Bash: uv run open-interpretability next",
         "    Read: ev.prompt.md",
-        "turn: RESULT: none tested",
-        "done: RESULT: none tested",
+        "turn: work",
+        "  RESULT: none tested",
+        "done: work",
+        "  RESULT: none tested",
     ]
     final = json.loads((tmp_path / "out.json").read_text())
     assert final["num_turns"] == 3 and final["modelUsage"]["m"]["outputTokens"] == 5
     assert len((tmp_path / "out.events.jsonl").read_text().splitlines()) == 5
     assert "out.events.jsonl" in os.listdir(tmp_path)  # this exact name, on any filesystem
-    assert (tmp_path / "err.log").read_text() == "to stderr\n"
+    assert unstamped((tmp_path / "err.log").read_text().splitlines()) == ["to stderr"]
 
 
-def test_event_lines_cut_long_lines_and_skip_odd_blocks():
-    from openinterpretability.claude_sessions import WIDTH, event_lines
+def test_event_lines_cut_nothing_and_skip_odd_blocks():
+    from openinterpretability.claude_sessions import event_lines
 
     long = {"type": "tool_use", "name": "Bash", "input": {"command": "x" * 500}}
     (line,) = event_lines({"type": "assistant", "message": {"content": [long, "odd"]}})
-    assert len(line) == WIDTH and line.endswith("…")
+    assert line == "Bash: " + "x" * 500  # no width cut (#8850)
     odd = {"type": "tool_use", "name": "Mystery", "input": {"n": 1, "why": "a\nb"}}
-    assert event_lines({"type": "assistant", "message": {"content": [odd]}}) == ["Mystery: a b"]
+    assert event_lines({"type": "assistant", "message": {"content": [odd]}}) == [
+        "Mystery: a",
+        "  b",
+    ]
     none = {"type": "tool_use", "name": "X", "input": "not a dict"}
     assert event_lines({"type": "assistant", "message": {"content": [none]}}) == ["X: "]
     empty = {"type": "text", "text": "  "}
@@ -164,6 +184,50 @@ def test_event_lines_cut_long_lines_and_skip_odd_blocks():
     assert event_lines({"type": "result", "subtype": "error_max_turns"}) == [
         "turn: error_max_turns"
     ]
+
+
+def test_a_long_multi_line_text_and_command_come_through_whole_with_the_indent():
+    from openinterpretability.claude_sessions import event_lines
+
+    text = "First " + "y" * 300 + "\n\nThird line\n"
+    command = "cat <<'EOF' > plan.md\n  indented  body\nEOF"
+    content = [{"type": "text", "text": text},
+               {"type": "tool_use", "name": "Bash", "input": {"command": command}}]  # fmt: skip
+    driver = event_lines({"type": "assistant", "message": {"content": content}})
+    assert driver == ["| First " + "y" * 300, "| ", "| Third line",
+                      "Bash: cat <<'EOF' > plan.md", "    indented  body", "  EOF"]  # fmt: skip
+    sub = event_lines({"type": "assistant", "parent_tool_use_id": "t",
+                       "message": {"content": content}})  # fmt: skip
+    assert sub == ["    " + line for line in driver]  # the subagent indent on every line
+    result = {"type": "result", "result": "Did it.\nRESULT: none x"}
+    assert event_lines(result) == ["turn: Did it.", "  RESULT: none x"]
+
+
+def test_each_echoed_line_has_the_time_its_event_was_read(tmp_path):
+    from openinterpretability.claude_sessions import follow
+
+    said = []
+    text = {"type": "assistant", "message": {"content": [{"type": "text", "text": "a\nb"}]}}
+    events = [json.dumps({"type": "system", "subtype": "init"}), json.dumps(text),
+              json.dumps({"type": "result", "result": "RESULT: none x"})]  # fmt: skip
+    follow(events, tmp_path / "s.json", said.append, now=clock(1, 2, 3, 4))
+    assert said == [
+        "2026-12-03T14:05:01Z session started",
+        "2026-12-03T14:05:02Z | a",  # both lines of one event: the time it was read
+        "2026-12-03T14:05:02Z | b",
+        "2026-12-03T14:05:03Z turn: RESULT: none x",
+        "2026-12-03T14:05:04Z done: RESULT: none x",
+    ]
+
+
+def test_copy_stamped_stamps_each_line_and_flushes(tmp_path):
+    from openinterpretability.claude_sessions import copy_stamped
+
+    out = tmp_path / "err.log"
+    with open(out, "w") as dest:
+        copy_stamped(["one\n", "two"], dest, clock(7, 8))
+        # Read while the file is still open: each line is flushed as it is copied.
+        assert out.read_text() == "2026-12-03T14:05:07Z one\n2026-12-03T14:05:08Z two\n"
 
 
 def test_a_streamed_command_asks_for_every_event():
@@ -181,7 +245,7 @@ def test_follow_keeps_each_event_on_its_own_line(tmp_path):
     follow(lines, tmp_path / "s.json", said.append)
     events = (tmp_path / "s.events.jsonl").read_text()
     assert events == '{"type": "system", "subtype": "init"}\n[1]\n{"type": "result"}\n'
-    assert said == ["session started", "turn: ", "done: "]
+    assert unstamped(said) == ["session started", "turn: ", "done: "]
     assert event_lines({"type": "system", "subtype": "other"}) == []
     assert event_lines({"subtype": "init"}) == []
 
@@ -194,12 +258,14 @@ def test_only_the_last_result_is_the_end_of_the_session(tmp_path):
              '{"type": "result", "result": "still waiting", "num_turns": null}',
              '{"type": "result", "result": "work\\nRESULT: none x", "num_turns": 3}']  # fmt: skip
     follow(waits, tmp_path / "s.json", said.append)
-    assert said == ["turn: waiting on the judges", "turn: still waiting",
-                    "turn: RESULT: none x", "done: RESULT: none x"]  # fmt: skip
+    assert unstamped(said) == ["turn: waiting on the judges", "turn: still waiting",
+                               "turn: work", "  RESULT: none x",
+                               "done: work", "  RESULT: none x"]  # fmt: skip
     final = json.loads((tmp_path / "s.json").read_text())
     assert final["num_turns"] == 56 and final["result"] == "work\nRESULT: none x"
     follow(["not json"], tmp_path / "e.json", said.append)
-    assert (tmp_path / "e.json").read_text() == "" and said[-1] == "done: RESULT: none x"
+    assert (tmp_path / "e.json").read_text() == "" and said[-1].endswith(" RESULT: none x")
+    assert len(said) == 6  # a stream with no result echoes no done line
 
 
 def test_a_session_has_no_turn_limit_unless_one_is_given():

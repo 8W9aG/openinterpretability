@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import os
 
+from openinterpretability.core.runtime.session_lines import block
+
 AGY_ENV = "AGY_BIN"
 PRODUCT = "antigravity-loop"  # agent_product of the records an Antigravity loop makes
 
@@ -85,14 +87,14 @@ def lines(event: dict, texts: dict[int, str]) -> list[str]:
     """The terminal lines for one Antigravity event, as for a Claude Code session.
 
     Antigravity streams a step's text in pieces (``text_delta``). ``texts`` gathers them
-    by step, and the first line prints when the step is done.
+    by step, and the whole text prints when the step is done. Nothing is cut (#8850).
 
     Args:
         event: One Antigravity event.
         texts: The text of each step so far, by ``step_index``; updated in place.
 
     Returns:
-        Zero or more lines, before cutting to width.
+        Zero or more lines.
 
     Examples:
         >>> t = {}
@@ -103,17 +105,17 @@ def lines(event: dict, texts: dict[int, str]) -> list[str]:
         []
         >>> done = {"step_index": 1, "state": "DONE", "text_delta": "ning.\\nMore"}
         >>> lines({"event": "step_update", "step_update": done}, t)
-        ['| Planning.']
+        ['| Planning.', '| More']
         >>> call = {"step_index": 2, "tool_info": {"name": "run_command",
-        ...         "parameters": {"CommandLine": "make check"}}}
+        ...         "parameters": {"CommandLine": "make  check"}}}
         >>> lines({"event": "step_update", "step_update": call}, t)
-        ['run_command: make check']
+        ['run_command: make  check']
     """
     kind = event.get("event")
     if kind == "init":
         return ["session started"]
     if kind == "result":
-        return ["turn: " + outcome(event.get("result") or {})]
+        return block("turn: ", outcome(event.get("result") or {}), "  ")
     if kind != "step_update":
         return []
     step = event.get("step_update") or {}
@@ -122,33 +124,33 @@ def lines(event: dict, texts: dict[int, str]) -> list[str]:
     if tool := step.get("tool_info"):
         parameters = tool.get("parameters") or {}
         first = next((v for v in parameters.values() if isinstance(v, str)), "")
-        out.append(f"{tool.get('name')}: {' '.join(first.split())}")
+        out += block(f"{tool.get('name')}: ", first, "  ")
     for agent in (step.get("subagent_info") or {}).get("subagents") or []:
         out.append(f"subagent: {agent.get('type_name')} ({agent.get('role', '')})")
-    # A step's text arrives in pieces: print its first line once, when the step is done.
+    # A step's text arrives in pieces: print all of it once, when the step is done (#8850).
     texts[index] = texts.get(index, "") + str(step.get("text_delta") or "")
     if step.get("state") == "DONE" and (text := texts.pop(index, "").strip()):
-        out.append(f"| {text.splitlines()[0]}")
+        out += block("| ", text, "| ")
     return out
 
 
 def outcome(result: dict) -> str:
-    """An Antigravity result's last line of text, else its error, else its status.
+    """An Antigravity result's whole text, else its error, else its status.
 
     Args:
         result: The ``result`` event's payload.
 
     Returns:
-        The line.
+        The text, which can have more than one line.
 
     Examples:
         >>> outcome({"response": "a\\nb"}), outcome({"error": "quota"})
-        ('b', 'quota')
+        ('a\\nb', 'quota')
         >>> outcome({"status": "ERROR"})
         'ERROR'
     """
-    text = str(result.get("response") or result.get("error") or "").strip().splitlines()
-    return text[-1] if text else str(result.get("status", ""))
+    text = str(result.get("response") or result.get("error") or "").strip()
+    return text or str(result.get("status", ""))
 
 
 def claude_result(result: dict, model: str) -> dict:

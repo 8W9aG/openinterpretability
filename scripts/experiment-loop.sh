@@ -102,14 +102,6 @@ merged issue). Set CLAUDE_BIN if `claude` is not on PATH.
 EOF
 }
 
-# This loop's own stop marker, in its worktree's git folder, so `git status` stays clean.
-# `open-interpretability loop` (--ask) reads the same name: experiment_loop_helpers.STOP_MARKER.
-own_stop_marker() {
-  local dir
-  dir=$(git -C "$WORKTREE" rev-parse --absolute-git-dir 2>/dev/null) || return 0
-  echo "$dir/loop-stop"
-}
-
 REPO=$(git rev-parse --show-toplevel)
 # lock_file, take_worktree, holds_lock, check_lock and recover_worktree.
 # shellcheck source=scripts/loop-worktree.sh
@@ -120,6 +112,9 @@ source "$REPO/scripts/loop-idle.sh"
 # check_harness: the checks and settings of each --harness (#8430, #9621).
 # shellcheck source=scripts/loop-harness.sh
 source "$REPO/scripts/loop-harness.sh"
+# STAMPED and stamp_lines: a UTC time first on each line that the loop prints (#8850).
+# shellcheck source=scripts/loop-stamp.sh
+source "$REPO/scripts/loop-stamp.sh"
 PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
@@ -207,6 +202,7 @@ STEP_MODELS=""
 STEP_MODELS+=" --judge $JUDGE"
 
 check_harness
+exec > >(trap '' INT; stamp_lines) 2> >(trap '' INT; stamp_lines >&2)
 export CLAUDE_BIN # read by `open-interpretability claude-session`, which launches each session
 # A provider's profile sets the environment and the model, so `--model` is passed once.
 if [[ -n $PROVIDER && -z $DRIVER_GIVEN ]]; then
@@ -447,7 +443,7 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   log="$stem.log" ledger="$stem.costs.jsonl" session="$stem.json"
   LEDGERS+=("$ledger")
   SESSIONS+=("$session")
-  echo "[$i] $(date -u +%FT%TZ) starting; log: $log"
+  echo "[$i] starting; log: $log"
 
   # Every experiment starts from the latest registry, detached so no branch is reused.
   git -C "$WORKTREE" fetch --quiet origin main
@@ -475,11 +471,11 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   wait_for_session "$SESSION"
   SESSION=""
   # Record the model that really drove the session, not the name Claude Code saw.
-  echo "driver: provider=${PROVIDER:-anthropic} model=${DRIVER:-claude default}" >>"$log"
+  echo "driver: provider=${PROVIDER:-anthropic} model=${DRIVER:-claude default}" | stamp_lines >>"$log"
   if [[ -n $PROVIDER && -s $session ]]; then # an aborted session writes no result
     (cd "$WORKTREE" && uv run --quiet open-interpretability provider annotate "$PROVIDER" "$session") || true
   fi
-  session_result "$session" >>"$log"
+  session_result "$session" | stamp_lines >>"$log"
   report "$i" "$ledger" "$session"
   if [[ -s $session ]]; then
     (cd "$WORKTREE" && uv run --quiet open-interpretability loop-tokens "$session" | sed "s/^/[$i] /") || true
@@ -488,7 +484,7 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
     echo "[$i] claude exited with an error (usage limit?); stopping. See $log" >&2
     exit 1
   fi
-  result=$(grep -E '^RESULT:' "$log" | tail -n 1) || result=""
+  result=$(last_result "$log")
   echo "[$i] ${result:-done (no RESULT line)}"
   IDLE=$(next_idle "$result" "$IDLE")
   [[ -n $BUDGET || -n $DAILY_BUDGET ]] && (cd "$WORKTREE" && uv run --quiet open-interpretability costs --usd \

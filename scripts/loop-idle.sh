@@ -1,7 +1,14 @@
 # shellcheck shell=bash
 # The wait between sessions of scripts/experiment-loop.sh, which sources this file (#10218).
-# It reads IDLE_WAIT, IDLE_CAP and STOP_SOON, and calls the loop's stop_requested and
-# own_stop_marker.
+# It reads IDLE_WAIT, IDLE_CAP, STOP_SOON and WORKTREE, and calls the loop's stop_requested.
+
+# This loop's own stop marker, in its worktree's git folder, so `git status` stays clean.
+# `open-interpretability loop` (--ask) reads the same name: experiment_loop_helpers.STOP_MARKER.
+own_stop_marker() {
+  local dir
+  dir=$(git -C "$WORKTREE" rev-parse --absolute-git-dir 2>/dev/null) || return 0
+  echo "$dir/loop-stop"
+}
 
 # The wait in seconds after a session whose RESULT line is $1, when the wait before it was $2.
 # A session with nothing to do (RESULT: none) makes the loop wait, longer each time, so an
