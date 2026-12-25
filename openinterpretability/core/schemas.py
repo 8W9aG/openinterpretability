@@ -216,7 +216,7 @@ class NeuronAuditSubmission(StrictModel):
     counterfactuals: list[CounterfactualPair] = Field(min_length=1)
     lookahead: LookaheadProfile
     claim: ClaimKind = "detector"  # an inverse claim swaps the review's sides (inverse_claims.py)
-    # Other readings that fit the top examples, scored beside it (core/rivals.py, #3197).
+    # Other readings that fit the top examples, scored beside it (core/analysis/rivals.py, #3197).
     rival_explanations: list[str] = Field(default_factory=list, max_length=MAX_RIVALS)
     output_effect: OutputEffect = None
     submitting_agent_model: str = Field(min_length=1)
@@ -386,7 +386,7 @@ class VerificationVerdict(StrictModel):
         description="A neuron pole's top connections by attribution on the review's prompts "
         "where it fired (reported, not gated).",
     )
-    rivals: RivalComparison | None = None  # reported, not gated (core/rivals.py, #3197)
+    rivals: RivalComparison | None = None  # reported, not gated (core/analysis/rivals.py, #3197)
     inverse_rule_version: str | None = None  # an inverse claim's rule (inverse_claims.py)
     notes: str = ""
 

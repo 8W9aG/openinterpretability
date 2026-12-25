@@ -46,7 +46,7 @@
 
 ## Use in this repo
 
-**The repo's citation matches the source.** `docs/PROTOCOL.md` §4 and `core/manifold.py` say that Engels et al. found weekdays, months and years on circles in GPT-2's layer 7, in clusters of SAE features. The source says the same. They also say that the first component is often an intensity direction, which matches the paper's "cone". The check takes the better of planes 1–2 and 2–3 for this reason. The paper scores pairs up to 4–5, so the check is narrower, and it pays for its choice in the shuffled p-value.
+**The repo's citation matches the source.** `docs/PROTOCOL.md` §4 and `core/analysis/manifold.py` say that Engels et al. found weekdays, months and years on circles in GPT-2's layer 7, in clusters of SAE features. The source says the same. They also say that the first component is often an intensity direction, which matches the paper's "cone". The check takes the better of planes 1–2 and 2–3 for this reason. The paper scores pairs up to 4–5, so the check is narrower, and it pays for its choice in the shuffled p-value.
 
 **The repo asks the paper's question of neurons, with a null that the paper lacks.** The check runs PCA on the audited pole and its 5 top partner poles over weekdays, months and number words. It scores a circle or a line against 999 shuffled orders. The paper's clusters come from SAE geometry. The repo's partners come from co-activation lift. On 2026-12-03, `wiki/` held 2,060 checks. A family had p < 0.05 in 1,472 of 6,180 tests (24%): numbers 777, months 417 and weekdays 278. 142 also passed the other filters (at least 2 active members, and roundness for a circle). The proposer saw those 142.
 

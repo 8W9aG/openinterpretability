@@ -1,4 +1,4 @@
-"""Explanation records and their pages (core/explanation_records.py, #3744 part B)."""
+"""Explanation records and their pages (core/records/explanation_records.py, #3744 part B)."""
 
 import re
 from datetime import UTC, datetime

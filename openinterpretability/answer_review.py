@@ -1,4 +1,4 @@
-"""Measure and decide an answer claim (issue #4778, ``core/answer_records.py``).
+"""Measure and decide an answer claim (issue #4778, ``core/records/answer_records.py``).
 
 :func:`review` runs the claim's route on the model. It mean-ablates the route, keeps only
 the route live, and patches the route from the corrupted prompt. It does the same for

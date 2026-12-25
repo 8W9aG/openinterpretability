@@ -337,7 +337,7 @@ def find_in_branches(
 def upload(
     shas: Sequence[str], root: Path | None = None, api=None, tensors: Sequence[str] = ()
 ) -> int:
-    """Upload the blobs to the evidence dataset (``core.evidence.EVIDENCE_REPO``); return how many.
+    """Upload blobs to the dataset (``core.records.evidence.EVIDENCE_REPO``). Return the count.
 
     The dataset is created, public, only if it doesn't exist yet. So a token with write
     access to that one dataset is enough once it exists.

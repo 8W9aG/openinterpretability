@@ -73,7 +73,7 @@ def _verdict_of_record(kind: str, key: str, files) -> tuple[str, str]:
     from openinterpretability.core.records.explanation_records import EXPLANATIONS_WIKI
     from openinterpretability.core.schemas import AuditRecord
 
-    if kind == "circuit":  # a circuit draw writes a circuit record (core/circuit_records.py)
+    if kind == "circuit":  # a circuit draw writes a record (core/records/circuit_records.py)
         from openinterpretability.core.records.circuit_records import CIRCUITS_WIKI, CircuitRecord
 
         found = [p for p in files(DEFAULT_WIKI_DIR / CIRCUITS_WIKI) if p.suffix == ".json"]

@@ -1,4 +1,4 @@
-"""Loading and checking answer records (core/answer_records.py)."""
+"""Loading and checking answer records (core/records/answer_records.py)."""
 
 from openinterpretability.checks import CheckReport
 from openinterpretability.core.records import answer_records as ar

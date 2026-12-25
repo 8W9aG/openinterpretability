@@ -656,7 +656,7 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
     cir_steps = draw_steps._run(c_cir, "k", "ex/k", "c.jsonl", None, None)
     assert cir_steps[0].commands == ["uv run open-interpretability show wiki/circuits/m/C1"]
     assert cir_steps[0].note == (
-        "Write ex/k/task.json, a CircuitTask (core/circuit_records.py): the behaviour the "
+        "Write ex/k/task.json, a CircuitTask (core/records/circuit_records.py): the behaviour the "
         "members carry, read from their records, and clean and corrupted prompt pairs of "
         "equal token length. A stale circuit's history is above: its members changed since. "
         "Then run `uv run open-interpretability circuits check-task --model m/a "

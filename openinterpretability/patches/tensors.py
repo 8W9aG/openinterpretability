@@ -1,7 +1,7 @@
 """The tensors that patch operations hold, in a content-addressed store (issue #5229).
 
 A parameter that holds a tensor is written as ``{"tensor_sha256": "<hash>"}``. The blob is
-the tensor's safetensors bytes, kept beside the record evidence (``core/evidence.py``) under
+the tensor's safetensors bytes, kept beside the record evidence (``core/records/evidence.py``) under
 ``tensors/<sha[:2]>/<sha>.safetensors``. Reading checks the hash, so a signed record vouches
 for its tensors as it does for its evidence. A small list of numbers may stay inline.
 

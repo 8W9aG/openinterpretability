@@ -240,7 +240,7 @@ def _record(
     figures=None,
     target: float | None = None,
 ):
-    """The explanation record (core/explanation_records.py), as the registry stands.
+    """The explanation record (core/records/explanation_records.py), as the registry stands.
 
     Args:
         model: Hugging Face model repository name.

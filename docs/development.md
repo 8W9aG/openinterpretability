@@ -148,7 +148,7 @@ A step that can run for minutes reports its progress, so a slow run doesn't look
 
 | Path | Purpose |
 | --- | --- |
-| `openinterpretability/core/schemas.py` | Strict Pydantic v2 models: `NeuronIdentifier` / `HeadIdentifier` / `FeatureIdentifier` (in `core/identifiers.py`), `HeadProfile` / `DictionaryProfile` (in `core/profiles.py`), `CounterfactualPair` / `LookaheadProfile` (in `core/claim_tests.py`), `CausalMetrics`, `NeuronAuditSubmission`, `VerificationVerdict`, `AuditRecord` |
+| `openinterpretability/core/schemas.py` | Strict Pydantic v2 models: `NeuronIdentifier` / `HeadIdentifier` / `FeatureIdentifier` (in `core/identifiers.py`), `HeadProfile` / `DictionaryProfile` (in `core/profiles.py`), `CounterfactualPair` / `LookaheadProfile` (in `core/analysis/claim_tests.py`), `CausalMetrics`, `NeuronAuditSubmission`, `VerificationVerdict`, `AuditRecord` |
 | `openinterpretability/harness/hooks.py` | `NeuronHookRunner`: forward hooks on the MLP down-projection input (the neuron basis) for Llama/Qwen/Mistral/GPT-2/NeoX/OPT/Phi, pole isolation and corpus scanning |
 | `openinterpretability/harness/scan.py` | The audit's corpus scan: windows, top examples, partners and confounds in one pass, over chunks of whole-layer activations |
 | `openinterpretability/harness/layer_cache.py` | On-disk cache of those chunks per model, layer and corpus sample, which later scans and `open-interpretability activations` replay |
