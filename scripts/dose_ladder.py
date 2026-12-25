@@ -353,11 +353,11 @@ def cli() -> None:
     """Dose ladder for pole patches (#15672)."""
 
 
-@cli.command("sample")
+@cli.command()
 @click.option("--wiki-dir", type=click.Path(path_type=Path), default=DEFAULT_WIKI_DIR)
 @click.option("--out", type=click.Path(path_type=Path), default=SAMPLE)
 @click.option("--seed", type=int, default=SEED)
-def sample_cmd(wiki_dir: Path, out: Path, seed: int) -> None:
+def sample(wiki_dir: Path, out: Path, seed: int) -> None:
     """Draw the fixed sample of verified non-final poles and save it to JSONL.
 
     Args:
@@ -371,13 +371,13 @@ def sample_cmd(wiki_dir: Path, out: Path, seed: int) -> None:
     click.echo(f"Wrote {len(rows)} poles to {out}")
 
 
-@cli.command("run")
+@cli.command()
 @click.option("--sample", "sample_path", type=click.Path(path_type=Path), default=SAMPLE)
 @click.option("--out", type=click.Path(path_type=Path), default=ROWS)
 @click.option("--null-units", type=int, default=NULL_UNITS)
 @click.option("--batch-size", type=int, default=32)
 @click.option("--device", default="cpu")
-def run_cmd(sample_path: Path, out: Path, null_units: int, batch_size: int, device: str) -> None:
+def run(sample_path: Path, out: Path, null_units: int, batch_size: int, device: str) -> None:
     """Run the dose ladder on every sampled pole and write per-pole JSONL rows.
 
     Args:
@@ -410,10 +410,10 @@ def run_cmd(sample_path: Path, out: Path, null_units: int, batch_size: int, devi
             )
 
 
-@cli.command("report")
+@cli.command()
 @click.option("--rows", "rows_path", type=click.Path(path_type=Path), default=ROWS)
 @click.option("--out", type=click.Path(path_type=Path), default=REPORT)
-def report_cmd(rows_path: Path, out: Path) -> None:
+def report(rows_path: Path, out: Path) -> None:
     """Summarise measured dose-ladder rows to compact JSON.
 
     Args:
