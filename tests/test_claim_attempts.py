@@ -22,6 +22,18 @@ def test_two_follow_ups_of_a_kind_on_a_unit_get_two_branches():
     assert claim_branch("revise", "k").startswith("experiment/k-revise-")  # the clock's time
 
 
+def test_a_claim_with_no_ledger_commits_empty_on_a_timed_placeholder_branch():
+    from openinterpretability.draw_steps_helpers import _claim
+
+    c = SimpleNamespace(kind="explore", locked=False)
+    step = _claim(c, "<KEY>", 7, known=False)
+    assert step.commands[0].startswith("git switch -c experiment/<KEY>-")  # #5206
+    assert step.commands[1:3] == [
+        'git commit --allow-empty -m "Claim <KEY>"',
+        "git push -u origin HEAD",
+    ]
+
+
 def test_two_explore_draws_on_a_unit_get_two_branches_and_placeholder_is_timed():
     from openinterpretability.draw_steps import claim_branch_pattern
     from openinterpretability.planner_claims import ForkClaim, _fork_claim
