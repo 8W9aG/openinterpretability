@@ -1,7 +1,8 @@
 """Fail if any source file or function exceeds its line limit.
 
 Files: at most 500 lines. Tests, configuration, lockfiles, vendored code, the
-changelog, papers and generated data (audit records and wiki pages) are exempt.
+changelog, the literature index, papers and generated data (audit records and
+wiki pages) are exempt.
 
 Functions: at most 40 lines: the signature as one line, plus the body.
 Decorators, the parameter list and the docstring do not count, so long Click
@@ -44,6 +45,7 @@ EXEMPT = (
     "scripts/*_baseline.txt",  # generated ratchet lists, one function to a line, that only shrink
     ".claude/skills/asd-ste100/*",  # vendored as is from danyuchn/asd-ste100-skill
     "CHANGELOG.md",  # one file that grows with each release, not code
+    "docs/literature/README.md",  # the literature index, one row for each review (#15596)
     "uv.lock",
     "*.toml",
     "*.yml",
