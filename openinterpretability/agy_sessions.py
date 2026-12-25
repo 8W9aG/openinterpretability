@@ -83,6 +83,28 @@ def is_agy(event: dict) -> bool:
     return "event" in event and "type" not in event
 
 
+def _tool_lines(tool: dict | None) -> list[str]:
+    """The lines for a step's tool call: its name and its first text argument, whole.
+
+    Args:
+        tool: The step's ``tool_info``, or None when the step calls no tool.
+
+    Returns:
+        No lines when there is no tool call, else the name and the argument's lines.
+
+    Examples:
+        >>> _tool_lines(None)
+        []
+        >>> _tool_lines({"name": "wait", "parameters": {"Seconds": 5}})
+        ['wait: ']
+    """
+    if not tool:
+        return []
+    parameters = tool.get("parameters") or {}
+    first = next((v for v in parameters.values() if isinstance(v, str)), "")
+    return block(f"{tool.get('name')}: ", first, "  ")
+
+
 def lines(event: dict, texts: dict[int, str]) -> list[str]:
     """The terminal lines for one Antigravity event, as for a Claude Code session.
 
@@ -120,16 +142,12 @@ def lines(event: dict, texts: dict[int, str]) -> list[str]:
         return []
     step = event.get("step_update") or {}
     index = step.get("step_index", -1)
-    out = []
-    if tool := step.get("tool_info"):
-        parameters = tool.get("parameters") or {}
-        first = next((v for v in parameters.values() if isinstance(v, str)), "")
-        out += block(f"{tool.get('name')}: ", first, "  ")
+    out = _tool_lines(step.get("tool_info"))
     for agent in (step.get("subagent_info") or {}).get("subagents") or []:
         out.append(f"subagent: {agent.get('type_name')} ({agent.get('role', '')})")
     # A step's text arrives in pieces: print all of it once, when the step is done (#8850).
     texts[index] = texts.get(index, "") + str(step.get("text_delta") or "")
-    if step.get("state") == "DONE" and (text := texts.pop(index, "").strip()):
+    if step.get("state") == "DONE" and (text := texts.pop(index).strip()):
         out += block("| ", text, "| ")
     return out
 

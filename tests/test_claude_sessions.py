@@ -230,6 +230,14 @@ def test_copy_stamped_stamps_each_line_and_flushes(tmp_path):
         assert out.read_text() == "2026-12-03T14:05:07Z one\n2026-12-03T14:05:08Z two\n"
 
 
+def test_the_default_clock_reads_the_time_in_utc():
+    from openinterpretability.core.runtime.session_lines import utc_now
+
+    before = datetime.now(UTC)
+    now = utc_now()
+    assert now.utcoffset().total_seconds() == 0 and before <= now <= datetime.now(UTC)
+
+
 def test_a_streamed_command_asks_for_every_event():
     from openinterpretability.claude_sessions import Session
 

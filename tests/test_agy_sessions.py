@@ -316,6 +316,24 @@ def test_interleaved_steps_keep_their_own_text():
     ]
 
 
+def test_a_tool_call_with_no_text_argument_prints_its_name_alone():
+    call = {"tool_info": {"name": "wait", "parameters": {"Seconds": 5}}}
+    assert agy.lines({"event": "step_update", "step_update": call}, {}) == ["wait: "]
+
+
+def test_a_multi_line_tool_argument_keeps_an_indent_on_each_later_line():
+    call = {"tool_info": {"name": "run_command", "parameters": {"CommandLine": "a\nb"}}}
+    assert agy.lines({"event": "step_update", "step_update": call}, {}) == [
+        "run_command: a", "  b"]  # fmt: skip
+
+
+def test_a_done_step_prints_its_tool_call_and_then_its_text():
+    step = {"state": "DONE", "text_delta": "ran it",
+            "tool_info": {"name": "run_command", "parameters": {"CommandLine": "ls"}}}  # fmt: skip
+    assert agy.lines({"event": "step_update", "step_update": step}, {}) == [
+        "run_command: ls", "| ran it"]  # fmt: skip
+
+
 def test_missing_fields_read_as_zero_or_empty():
     out = agy.claude_result({}, "")
     assert out["type"] == "result" and out["result"] == "" and out["num_turns"] == 0

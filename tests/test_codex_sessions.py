@@ -156,6 +156,8 @@ def test_turns_add_up_and_unknown_items_print_nothing():
     assert codex.item_lines({"type": "collab_tool_call", "tool": "wait"}, True) == []
     assert codex.item_lines({"type": "mcp_tool_call", "server": "s", "tool": "t"}, True) == ["s.t"]
     assert codex.item_lines({"type": "web_search", "query": "q"}, True) == ["web_search: q"]
+    two = {"type": "web_search", "query": "q\nr"}
+    assert codex.item_lines(two, True) == ["web_search: q", "  r"]
     assert codex.item_lines({"type": "file_change", "changes": ["bad"]}, False) == ["edit: "]
     usage = codex.Stream(usage={"cached_input_tokens": 3}).claude_result("")
     assert usage["modelUsage"]["codex"]["inputTokens"] == 0  # never below zero
