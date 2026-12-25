@@ -40,7 +40,7 @@ def store_root(root: Path | None = None) -> Path:
         >>> store_root(Path("blobs")).as_posix()
         'blobs'
     """
-    from openinterpretability.core.evidence import store_dir
+    from openinterpretability.core.records.evidence import store_dir
 
     return Path(root) if root is not None else store_dir() / PREFIX
 
@@ -71,7 +71,7 @@ def blob_name(sha: str) -> str:
         >>> blob_name("a" * 64).startswith("tensors/aa/aaa")
         True
     """
-    from openinterpretability.core.evidence import valid_sha256
+    from openinterpretability.core.records.evidence import valid_sha256
 
     if not valid_sha256(sha):
         raise ValueError(f"invalid {KEY}: {sha!r}")
@@ -114,8 +114,8 @@ def _remote(sha: str) -> bytes | None:
     Returns:
         The bytes, or None when neither place has them. The caller checks the hash.
     """
-    from openinterpretability.core import evidence
-    from openinterpretability.core.hub_download import download
+    from openinterpretability.core.records import evidence
+    from openinterpretability.core.runtime.hub_download import download
 
     try:
         return download(blob_name(sha))

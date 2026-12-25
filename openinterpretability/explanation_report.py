@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from openinterpretability.core.explanation_records import ExplanationRecord
+from openinterpretability.core.records.explanation_records import ExplanationRecord
 from openinterpretability.reproduce import Tolerance
 
 

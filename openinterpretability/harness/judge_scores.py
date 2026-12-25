@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from openinterpretability.core.explanation import JudgeScore, ScoredWindow
+from openinterpretability.core.analysis.explanation import JudgeScore, ScoredWindow
 from openinterpretability.harness.importance_sampling import weighted_specificity
 
 

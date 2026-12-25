@@ -17,7 +17,7 @@ from openinterpretability import capability_checks, cli_capability
 from openinterpretability.capability import needed, run
 from openinterpretability.capability.definitions import ARC_EASY, BENCHMARKS, LAMBADA, Question
 from openinterpretability.capability_checks import check_capability, pin_problem
-from openinterpretability.core.capability_records import (
+from openinterpretability.core.records.capability_records import (
     BASE,
     Scores,
     change,
@@ -26,7 +26,7 @@ from openinterpretability.core.capability_records import (
     record_path,
     write,
 )
-from openinterpretability.core.run_environment import RunEnvironment
+from openinterpretability.core.runtime.run_environment import RunEnvironment
 from openinterpretability.core.stats import paired_difference, wilson
 from tests.conftest import VOCAB, FakeTokenizer
 from tests.test_builder_fix_pages import MODEL, PATCH, _record
@@ -334,7 +334,7 @@ def only_lambada(monkeypatch):
 
 
 def _fix(wiki, when, **changes):
-    from openinterpretability.core import fix_records
+    from openinterpretability.core.records import fix_records
 
     record = _record(when).model_copy(update=changes)
     path = fix_records.record_path(wiki, record)

@@ -353,7 +353,7 @@ def scan_provenance(runner, request: ScanRequest, seed, corpus: _Texts, tokens_s
         The :class:`~openinterpretability.core.schemas.ExperimentProvenance`.
     """
     from openinterpretability import __version__, names, syntax, toxicity
-    from openinterpretability.core.confounds import PII_DETECTOR, PROGRAMMING_LANGUAGE
+    from openinterpretability.core.analysis.confounds import PII_DETECTOR, PROGRAMMING_LANGUAGE
     from openinterpretability.core.schemas import ExperimentProvenance
     from openinterpretability.harness.environment import run_environment
 

@@ -6,7 +6,7 @@ the chosen fit's draft. It seals that draft into ``wiki/patches/``, with its int
 summary as evidence. It looks up the best explanation of each train prompt
 (#5220 §9.6). It takes each train prompt's answers before and after the fix from the
 summary (#13533). Then it writes a signed fix record in ``draft`` status
-(:mod:`openinterpretability.core.fix_records`).
+(:mod:`openinterpretability.core.records.fix_records`).
 
 ``open-interpretability fix answers`` calls :func:`add_answers`. It measures the answers
 for a record that was written before #13533, and writes them as a new version.
@@ -23,8 +23,9 @@ import json
 import random
 from pathlib import Path
 
-from openinterpretability.core.explanation_records import best, load_all
-from openinterpretability.core.fix_records import (
+from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.records.explanation_records import best, load_all
+from openinterpretability.core.records.fix_records import (
     ChosenFix,
     Failure,
     FixPlan,
@@ -36,7 +37,6 @@ from openinterpretability.core.fix_records import (
     now,
     record_path,
 )
-from openinterpretability.core.identifiers import model_slug
 from openinterpretability.fix.family import Family, read_family
 from openinterpretability.patches.schema import ENCODING, Patch, PatchError
 from openinterpretability.patches.store import PatchStore
@@ -77,7 +77,7 @@ def evidence(wiki_dir: Path, model_name: str, prompts: list[str],
     """Each prompt, with its answers, its best explanation record and that record's coverage.
 
     The explanation of a prompt at any position counts. The best is the one with the
-    highest prompt coverage (:func:`~openinterpretability.core.explanation_records.best`).
+    highest prompt coverage (:func:`~openinterpretability.core.records.explanation_records.best`).
 
     Args:
         wiki_dir: Root wiki directory that holds ``explanations/``.

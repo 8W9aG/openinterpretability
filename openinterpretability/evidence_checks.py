@@ -47,7 +47,7 @@ def draw(ident, outcome, share, provenance):
     """
     from datetime import UTC, datetime
 
-    from openinterpretability.core.draws import UnauditableDraw
+    from openinterpretability.core.analysis.draws import UnauditableDraw
 
     share = None if share is None else round(share, 6)
     return UnauditableDraw(

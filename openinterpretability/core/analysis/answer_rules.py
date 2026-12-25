@@ -1,7 +1,7 @@
 """Decision rules and gate margins for answer experiments (#4778, #4892, #6034, #15476).
 
-:func:`decide` judges :class:`~openinterpretability.core.answer_records.AnswerMeasures`
-against :class:`~openinterpretability.core.answer_records.AnswerPolicy`.
+:func:`decide` judges :class:`~openinterpretability.core.records.answer_records.AnswerMeasures`
+against :class:`~openinterpretability.core.records.answer_records.AnswerPolicy`.
 :func:`baseline_rule` picks the ``"all_unit"`` or ``"route_cut"`` baseline under rule 1.2.
 :func:`gated_prompts` and :func:`separation` apply rule 1.3 to the separating prompts.
 :func:`margins` computes each gate's distance from its threshold for the site page.
@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
-    from openinterpretability.core.answer_records import AnswerMeasures, AnswerPolicy
+    from openinterpretability.core.records.answer_records import AnswerMeasures, AnswerPolicy
 
 AnswerStatus = Literal["VERIFIED", "REJECTED", "NEEDS_REVISION"]
 AnswerBaseline = Literal["all_unit", "route_cut"]
@@ -48,7 +48,8 @@ def baseline_rule(measures: AnswerMeasures, policy: AnswerPolicy) -> AnswerBasel
         ``"route_cut"`` under the rule 1.2 fallback, or ``"all_unit"`` otherwise.
 
     Examples:
-        >>> from openinterpretability.core.answer_records import AnswerMeasures, AnswerPolicy
+        >>> from openinterpretability.core.records.answer_records import AnswerMeasures
+        >>> from openinterpretability.core.records.answer_records import AnswerPolicy
         >>> m = AnswerMeasures(
         ...     clean=-1.0, all_cut=-0.1, route_cut=1.5, null_cuts=[0.0],
         ...     sufficiency=-2.0, corrupted_gap=2.0, patching=0.8, null_patching=[0.0],
@@ -127,7 +128,7 @@ def decide(measures: AnswerMeasures, policy: AnswerPolicy) -> tuple[AnswerStatus
         Pair of ``(status, gates)``.
 
     Examples:
-        >>> from openinterpretability.core.answer_records import (
+        >>> from openinterpretability.core.records.answer_records import (
         ...     AnswerMeasures, AnswerPolicy, SeparatingReading)
         >>> followed = SeparatingReading(
         ...     top="7", given=True, patched_top="7",
@@ -208,7 +209,7 @@ def null_level(shares: list[float | None], policy: AnswerPolicy) -> float | None
         Aggregated null patching share, or None when ``shares`` holds no numbers.
 
     Examples:
-        >>> from openinterpretability.core.answer_records import AnswerPolicy
+        >>> from openinterpretability.core.records.answer_records import AnswerPolicy
         >>> null_level([-0.2, 0.0, 0.2], AnswerPolicy())
         0.2
     """
@@ -274,7 +275,8 @@ def margins(measures: AnswerMeasures, policy: AnswerPolicy) -> dict[str, dict[st
         Mapping from gate name to ``{value, line, above, margin}``.
 
     Examples:
-        >>> from openinterpretability.core.answer_records import AnswerMeasures, AnswerPolicy
+        >>> from openinterpretability.core.records.answer_records import AnswerMeasures
+        >>> from openinterpretability.core.records.answer_records import AnswerPolicy
         >>> m = AnswerMeasures(
         ...     clean=-1.0, all_cut=-0.1, route_cut=1.5, null_cuts=[0.1],
         ...     sufficiency=-2.0, corrupted_gap=2.0, patching=0.8, null_patching=[0.0],

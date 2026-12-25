@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from openinterpretability.builder.wiki import _read_front_matter, archive_path
-from openinterpretability.core.evidence import EvidenceMissing, EvidenceRateLimited
 from openinterpretability.core.paths import PRIORITIES_DIR, experiments_dir
+from openinterpretability.core.records.evidence import EvidenceMissing, EvidenceRateLimited
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.page_checks import front_matter_problems
 from openinterpretability.verdict_regression import verdict_drift
@@ -132,7 +132,7 @@ def _check_draws(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = 
         report: Report that collects failed checks.
         scope: Paths to check, or None to check every draw file.
     """
-    from openinterpretability.core.draws import UnauditableDraw, draw_files, draw_path
+    from openinterpretability.core.analysis.draws import UnauditableDraw, draw_files, draw_path
 
     for path in _chosen(draw_files(wiki_dir), scope):
         report.draws += 1
@@ -155,7 +155,7 @@ def _check_ledger(wiki_dir: Path, report: CheckReport, scope: set[Path] | None =
         report: Report that collects failed checks.
         scope: Paths to check, or None to check every ledger file.
     """
-    from openinterpretability.core.ledger import DrawEntry, ledger_files, ledger_path
+    from openinterpretability.core.records.ledger import DrawEntry, ledger_files, ledger_path
 
     for path in _chosen(ledger_files(wiki_dir), scope):
         report.ledger += 1
@@ -176,7 +176,7 @@ def _check_stops(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = 
         report: Report that collects failed checks.
         scope: Paths to check, or None to check every stop file.
     """
-    from openinterpretability.core.draws import ChosenStop, stop_files, stop_path
+    from openinterpretability.core.analysis.draws import ChosenStop, stop_files, stop_path
 
     for path in _chosen(stop_files(wiki_dir), scope):
         report.stops += 1

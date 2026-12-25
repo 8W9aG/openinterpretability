@@ -24,9 +24,9 @@ from pathlib import Path
 
 from labinacan.site import github
 
-from openinterpretability.core.cache_dirs import cache_root
 from openinterpretability.core.contributors import contributor_problem
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
+from openinterpretability.core.runtime.cache_dirs import cache_root
 
 CACHE_ENV = "OPENINTERPRETABILITY_PR_AUTHORS_CACHE"
 PR_NUMBER = re.compile(r"^Merge pull request #(\d+) |\(#(\d+)\)$")

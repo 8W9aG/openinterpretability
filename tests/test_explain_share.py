@@ -9,7 +9,7 @@ from click.testing import CliRunner
 from openinterpretability import cli_loop
 from openinterpretability import experiment_loop as el
 from openinterpretability.cli import cli
-from openinterpretability.core.explanation_records import ExplainRun, ExplanationRecord
+from openinterpretability.core.records.explanation_records import ExplainRun, ExplanationRecord
 from openinterpretability.explain_share import _share_body, _shared, landed_since, share
 from tests.test_explanation_records import _record
 

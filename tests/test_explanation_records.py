@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from openinterpretability.builder.compiler import compile_site
 from openinterpretability.builder.explanation_pages import load_views, unit_href
-from openinterpretability.core.explanation_records import (
+from openinterpretability.core.records.explanation_records import (
     ExplainedUnit,
     ExplanationRecord,
     Narration,
@@ -103,7 +103,7 @@ def test_records_only_hold_strict_names_and_slugs():
 def test_an_invalid_record_is_skipped_and_the_check_rejects_it(tmp_path, monkeypatch, capsys):
     from openinterpretability import planner
     from openinterpretability.checks import CheckReport
-    from openinterpretability.core.explanation_records import check_explanations
+    from openinterpretability.core.records.explanation_records import check_explanations
 
     wiki = tmp_path / "wiki"
     good = _write(wiki, _record(datetime(2026, 11, 17, tzinfo=UTC)))
@@ -188,7 +188,7 @@ def test_the_index_groups_prompts_by_model_with_a_count_and_the_best_coverage(tm
 
 
 def test_levels_ids_and_the_best_explanation():
-    from openinterpretability.core.explanation_records import best
+    from openinterpretability.core.records.explanation_records import best
 
     when = datetime(2026, 11, 17, 5, 6, 7, tzinfo=UTC)
     rec = _record(when)

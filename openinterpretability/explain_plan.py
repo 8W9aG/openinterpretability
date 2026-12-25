@@ -351,7 +351,7 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         >>> step["status"], step["commands"]
         ('unstudied', [])
     """
-    from openinterpretability.core.answer_records import (
+    from openinterpretability.core.records.answer_records import (
         MAX_ATTEMPTS,
         AnswerPolicy,
         load,
@@ -359,7 +359,7 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         summary,
         working_dir,
     )
-    from openinterpretability.core.explanation_records import prompt_id
+    from openinterpretability.core.records.explanation_records import prompt_id
 
     pid = prompt_id(model, position, prompt)
     records = load(wiki_dir, model, pid)

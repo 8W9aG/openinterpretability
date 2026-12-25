@@ -190,8 +190,8 @@ def publish(wiki_dir: Path, remote: str) -> None:
         >>> CliRunner().invoke(publish, args).output.splitlines()[-1]
         "Error: 1 blobs are on no evidence branch: ['a1']"
     """
-    from openinterpretability.core.evidence import EVIDENCE_REPO
     from openinterpretability.core.paths import experiments_dir
+    from openinterpretability.core.records.evidence import EVIDENCE_REPO
     from openinterpretability.evidence_branch import fetch_branches, publish_missing
     from openinterpretability.patches.store import patches_dir
 

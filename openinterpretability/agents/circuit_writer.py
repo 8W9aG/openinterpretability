@@ -11,8 +11,12 @@ import json
 from pydantic import BaseModel, Field
 
 from openinterpretability.agents.base import LLMAgent
-from openinterpretability.core.circuit_records import CircuitHypothesis, CircuitTask, PromptPair
 from openinterpretability.core.fence import FENCE_RULE, fence
+from openinterpretability.core.records.circuit_records import (
+    CircuitHypothesis,
+    CircuitTask,
+    PromptPair,
+)
 
 _PAIRS = """A pair is a clean prompt and a corrupted prompt. They differ only in the words \
 that decide the answer. `good` is the model's next token after the clean prompt, and `bad` is \

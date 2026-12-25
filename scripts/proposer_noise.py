@@ -257,7 +257,7 @@ def scores(probes: list[dict]) -> dict:
         probes: The unit's measured probes, each with ``source`` (the proposal whose reviewer
             wrote it), ``active``, ``expected_active`` and ``rival_expected_active``.
     """
-    from openinterpretability.core.rivals import balanced_accuracy
+    from openinterpretability.core.analysis.rivals import balanced_accuracy
 
     out = {}
     for target in range(PROPOSALS):

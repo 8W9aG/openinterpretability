@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from openinterpretability.agents.judge import answered
 from openinterpretability.agents.steering_judge import EffectAnswer
-from openinterpretability.core.steering import SteeringConceptRate, SteeringSamples
+from openinterpretability.core.analysis.steering import SteeringConceptRate, SteeringSamples
 
 BASELINE, ABLATED, CLAMPED, CONTROL, PROMPTED = (
     "baseline",
@@ -82,7 +82,7 @@ def effect_task(slug: str, effect: str, samples: SteeringSamples, seed: int) -> 
         The task. Its texts are in shuffled order, and each holds its conditions.
 
     Example:
-        >>> from openinterpretability.core.steering import SteeringSample as S
+        >>> from openinterpretability.core.analysis.steering import SteeringSample as S
         >>> s = SteeringSamples(clamp_unit=1.0, multiples=[1.0], max_new_tokens=2,
         ...     samples=[S(prompt="The", baseline=" a", ablated=" a", clamped=[" b"])])
         >>> t = effect_task("u", "Writes b.", s, seed=0)

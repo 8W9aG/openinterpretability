@@ -18,14 +18,14 @@ from openinterpretability import (
     hubs,
     planner_states,
 )
-from openinterpretability.core.answer_records import AnswerClaim, Counterfactual
 from openinterpretability.core.fence import FENCE_RULE
 from openinterpretability.core.identifiers import HubIdentifier
+from openinterpretability.core.records.answer_records import AnswerClaim, Counterfactual
 from openinterpretability.harness.layer_cache import LayerCache
 
 
 def test_planner_states_studied_unions_states_and_stops(tmp_path, monkeypatch):
-    import openinterpretability.core.draws as draws_mod
+    import openinterpretability.core.analysis.draws as draws_mod
 
     stop = SimpleNamespace(identifier=SimpleNamespace(slug="m/L0/N2+"))
     monkeypatch.setattr(draws_mod, "load_draws", lambda _p: [stop])

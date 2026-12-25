@@ -1,5 +1,5 @@
 from openinterpretability.builder.heat import Attended, token_heat
-from openinterpretability.core.examples import ActivatingExample
+from openinterpretability.core.analysis.examples import ActivatingExample
 
 
 def _example(n: int, peak: int, attends_to=(), attention_weights=()) -> ActivatingExample:

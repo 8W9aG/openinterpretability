@@ -29,7 +29,8 @@ ALIASES: dict[str, str] = {
 # Model families whose sessions report their version inconsistently. canonical_agent maps
 # every name that starts with the key to the value. Muse Spark sessions have recorded
 # muse-spark, muse-spark-3, muse-spark-1-3-contributor and others. "-contributor" is the
-# Muse Spark pricing tier (openinterpretability.core.pricing.FAMILIES), not part of the model's
+# Muse Spark pricing tier (openinterpretability.core.runtime.pricing.FAMILIES), not part of
+# the model's
 # name. Every run so far was 1.3 at the Contributor tier.
 FAMILY_ALIASES: dict[str, str] = {
     "muse-spark": "muse-spark-1.3",

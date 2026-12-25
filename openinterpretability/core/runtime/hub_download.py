@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from openinterpretability.core.evidence import EVIDENCE_REPO, EvidenceRateLimited
+from openinterpretability.core.records.evidence import EVIDENCE_REPO, EvidenceRateLimited
 
 TOO_MANY_REQUESTS = 429
 RATE_LIMIT_WAIT = 60.0  # seconds between two tries of a download that got HTTP 429

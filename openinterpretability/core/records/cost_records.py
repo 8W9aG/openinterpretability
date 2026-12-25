@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import Field
 
-from openinterpretability.core import pricing
+from openinterpretability.core.runtime import pricing
 from openinterpretability.core.strict import StrictModel
 
 
@@ -41,7 +41,7 @@ class LLMCall(StrictModel):
 
     Token counts and cost are what
     LiteLLM reported, or, for an external answerer, what its usage file says (priced from
-    :mod:`openinterpretability.core.pricing`). ``None`` when nobody reported them.
+    :mod:`openinterpretability.core.runtime.pricing`). ``None`` when nobody reported them.
     """
 
     agent: str = Field(min_length=1, examples=["proposer", "reviewer", "judge"])

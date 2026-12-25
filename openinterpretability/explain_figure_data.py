@@ -1,7 +1,8 @@
 """The measured data of an explanation page's figures, taken when the record is written (#4479).
 
 The site draws the figures at build time with no model, so ``explain`` stores what they
-need in the record (:class:`~openinterpretability.core.explanation_records.ExplanationFigures`):
+need in the record
+(:class:`~openinterpretability.core.records.explanation_records.ExplanationFigures`):
 
 - the prompt's tokens, the top units with their signed attribution, and the traced edges;
 - the sum of every unit's signed attribution, for the waterfall's last bar;
@@ -36,10 +37,10 @@ def figure_data(runner, means, result, coverage: dict, planned, groups=()):
         groups: Superposition and circuit definitions for the model.
 
     Returns:
-        Measured :class:`~openinterpretability.core.explanation_records.ExplanationFigures`
+        Measured :class:`~openinterpretability.core.records.explanation_records.ExplanationFigures`
         for the prompt.
     """
-    from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+    from openinterpretability.core.records.explanation_records import ExplanationFigures, FigureUnit
     from openinterpretability.explain import HEAD
 
     blocked = {b["target"] for b in planned.blocked_units}

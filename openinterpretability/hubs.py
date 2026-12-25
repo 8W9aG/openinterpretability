@@ -216,7 +216,7 @@ def norm_row(runner, ident: HubIdentifier, date: str) -> NormRow:
 
 
 def explain_notes(model: str, states: dict, folder: Path = HUBS_DIR) -> dict:
-    r"""A :class:`~openinterpretability.core.explanation_records.HubNote` per hub center.
+    r"""A :class:`~openinterpretability.core.records.explanation_records.HubNote` per hub center.
 
     It is keyed by the center's slug (``<model>/L5/H1``, or ``<model>/L3/N7`` for both
     poles). The hubs are those in ``data/hubs/<model>.jsonl``, which ``open-interpretability
@@ -230,7 +230,7 @@ def explain_notes(model: str, states: dict, folder: Path = HUBS_DIR) -> dict:
 
     Returns:
         Map from center or pole slug to its
-        :class:`~openinterpretability.core.explanation_records.HubNote`.
+        :class:`~openinterpretability.core.records.explanation_records.HubNote`.
 
     Examples:
         >>> tmp = getfixture("tmp_path")
@@ -243,7 +243,7 @@ def explain_notes(model: str, states: dict, folder: Path = HUBS_DIR) -> dict:
         ['gpt2/L1/H2']
     """
     from openinterpretability.builder.hrefs import hub_href
-    from openinterpretability.core.explanation_records import HubNote
+    from openinterpretability.core.records.explanation_records import HubNote
 
     notes = {}
     for slug, row in load_norms(path_for(model, folder)).items():

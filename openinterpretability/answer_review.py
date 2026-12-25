@@ -23,7 +23,8 @@ from openinterpretability.answer_review_helpers import (
     _patch_neurons_hook,
     _sites,
 )
-from openinterpretability.core.answer_records import (
+from openinterpretability.core.analysis.answer_rules import BEFORE_SEPARATION
+from openinterpretability.core.records.answer_records import (
     AnswerClaim,
     AnswerMeasures,
     AnswerPolicy,
@@ -35,7 +36,6 @@ from openinterpretability.core.answer_records import (
     decide,
     parse_unit,
 )
-from openinterpretability.core.answer_rules import BEFORE_SEPARATION
 from openinterpretability.explain import mean_ablation
 from openinterpretability.explain_coverage import (
     DRAWS,

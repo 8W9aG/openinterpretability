@@ -10,7 +10,7 @@ from click.testing import CliRunner
 from openinterpretability import circuit_sisters as cs
 from openinterpretability import cli as cli_module
 from openinterpretability.cli import cli
-from openinterpretability.core import circuit_records as cr
+from openinterpretability.core.records import circuit_records as cr
 from openinterpretability.harness import circuit_measures as cm
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.head_sisters import HeadSisterMatch, HeadSisterRow

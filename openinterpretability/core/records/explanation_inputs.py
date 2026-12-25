@@ -1,6 +1,6 @@
 """What ``reproduce`` needs to measure an explanation again (issue #4793).
 
-Split from :mod:`openinterpretability.core.explanation_records`, which re-exports it.
+Split from :mod:`openinterpretability.core.records.explanation_records`, which re-exports it.
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from openinterpretability.core.corpora import CorpusSource
-from openinterpretability.core.run_environment import RunEnvironment
+from openinterpretability.core.runtime.run_environment import RunEnvironment
 from openinterpretability.core.strict import StrictModel
 
 

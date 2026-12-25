@@ -1,7 +1,7 @@
 """Broad units (#4545): VERIFIED, but active on at least half their held-out windows."""
 
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.core.explanation import (
+from openinterpretability.core.analysis.explanation import (
     BROAD_SHARE,
     ExplanationScores,
     held_out_active_share,

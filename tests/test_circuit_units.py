@@ -15,7 +15,7 @@ from openinterpretability.builder.circuit_units import (
 )
 from openinterpretability.builder.compiler import compile_site
 from openinterpretability.circuit_ids import load_events
-from openinterpretability.core.circuit_records import CircuitRecord
+from openinterpretability.core.records.circuit_records import CircuitRecord
 from openinterpretability.hubs import NormRow
 from tests.test_circuits import MODEL, at, wiring
 

@@ -19,8 +19,8 @@ from openinterpretability.cli_submission import (
     read_wiring,
     write_submission,
 )
+from openinterpretability.core.runtime.self_check import SelfCheck, SelfCheckReading
 from openinterpretability.core.schemas import ActivatingExample, NeuronIdentifier
-from openinterpretability.core.self_check import SelfCheck, SelfCheckReading
 from tests.test_heads import PROFILE
 
 TOY = NeuronIdentifier(model_name="toy", layer=1, neuron_idx=2, pole="positive")
@@ -158,7 +158,7 @@ def test_write_submission_reports_self_check_and_warnings(
         balanced_accuracy=0.0,
         drafts_considered=3,
     )
-    from openinterpretability.core.examples import ActivatingExample, NearMiss, NearMisses
+    from openinterpretability.core.analysis.examples import ActivatingExample, NearMiss, NearMisses
 
     sub = submission.model_copy(update={"identifier": TOY, "output_effect": "drifts"})
     draft = _draft(self_checks=[SelfCheckDraft(text="fired near miss", predicted_active=False)])

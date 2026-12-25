@@ -45,7 +45,7 @@ from __future__ import annotations
 from math import copysign
 from pathlib import Path
 
-from openinterpretability.core.explanation_records import ExplanationRecord
+from openinterpretability.core.records.explanation_records import ExplanationRecord
 from openinterpretability.explanation_report import (  # noqa: F401  (re-exported)
     ExplanationReport,
 )
@@ -362,7 +362,7 @@ def is_explanation(path: Path) -> bool:
         >>> is_explanation(Path("README.md"))
         False
     """
-    from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
+    from openinterpretability.core.records.explanation_records import EXPLANATIONS_WIKI
 
     return EXPLANATIONS_WIKI in Path(path).parts[-4:-3]
 
@@ -433,9 +433,9 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
         mean_tokens: Token budget used to compute unit means.
 
     Returns:
-        The :class:`~openinterpretability.core.explanation_records.ExplanationInputs`.
+        The :class:`~openinterpretability.core.records.explanation_records.ExplanationInputs`.
     """
-    from openinterpretability.core.explanation_records import ExplanationInputs
+    from openinterpretability.core.records.explanation_records import ExplanationInputs
     from openinterpretability.explain import MEANS_VERSION, WINDOW
     from openinterpretability.explain_coverage import DRAWS, SEED
     from openinterpretability.harness.environment import run_environment

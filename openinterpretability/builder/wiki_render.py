@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from openinterpretability.builder.gate_advice import GATE_ADVICE
-from openinterpretability.core.draws import ChosenStop
+from openinterpretability.core.analysis.draws import ChosenStop
 from openinterpretability.core.schemas import ActivatingExample, AuditRecord
 
 if TYPE_CHECKING:

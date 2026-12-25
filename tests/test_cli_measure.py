@@ -404,7 +404,7 @@ def test_measure_pair_option_text_and_json(tmp_path, loaded):
 
 
 def test_echo_hypothesis_check_uses_given_policy(capsys):
-    from openinterpretability.core.self_check import SelfCheck, SelfCheckReading
+    from openinterpretability.core.runtime.self_check import SelfCheck, SelfCheckReading
 
     ev = _evidence(4.0, floor=False)
     check = SelfCheck(

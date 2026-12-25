@@ -8,7 +8,7 @@ probe's words in the token check, and flags poles that it alone explains (issue 
 
 from __future__ import annotations
 
-from openinterpretability.core.confounds import (
+from openinterpretability.core.analysis.confounds import (
     LANGUAGE,
     PART_OF_SPEECH,
     SYNTAX_NODE,

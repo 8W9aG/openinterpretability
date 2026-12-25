@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord
+from openinterpretability.core.records.fix_records import FIXES_WIKI, FixRecord
 
 FIX_DTYPE = "float32"  # fix plans measure in float32 (fix.plan)
 NO_BLOCK = "it was written before fix records kept a reproduction block (#13621)"
@@ -76,7 +76,7 @@ def answer_mismatches(record: FixRecord, answers: list[dict]) -> list[str]:
         One line per difference. A prompt with no recorded answers is not compared.
 
     Examples:
-        >>> from openinterpretability.core.fix_records import PromptEvidence
+        >>> from openinterpretability.core.records.fix_records import PromptEvidence
         >>> rec = FixRecord.model_construct(evidence=[
         ...     PromptEvidence(prompt="q"), PromptEvidence(prompt="p", before=" a", after=" b")])
         >>> answer_mismatches(rec, [{"prompt": "p", "before": " a", "after": " c"}])
@@ -104,7 +104,7 @@ def block_mismatches(block, found) -> list[str]:
     """Each measure of ``found`` that differs from the reproduction block ``block``.
 
     Args:
-        block: The record's :class:`~openinterpretability.core.fix_records.FixReproduction`.
+        block: The record's :class:`~openinterpretability.core.records.fix_records.FixReproduction`.
         found: :func:`openinterpretability.fix.reproduction.measure`'s result.
 
     Returns:
@@ -150,7 +150,7 @@ def unsampled_flips(record: FixRecord) -> list[str]:
         One line per problem.
 
     Examples:
-        >>> from openinterpretability.core.fix_records import ChosenFix, FixReproduction
+        >>> from openinterpretability.core.records.fix_records import ChosenFix, FixReproduction
         >>> from openinterpretability.fix.reproduction import KEEP_SEED, KEEP_SIZE
         >>> block = FixReproduction.model_construct(keeps=[], keep_seed=KEEP_SEED,
         ...                                         keep_size=KEEP_SIZE, keep_pool=0)

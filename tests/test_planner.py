@@ -227,7 +227,7 @@ def test_opposite_pole_skipped_when_studied(tmp_path, record):
 def test_opposite_pole_skipped_when_a_scan_stopped_on_it(tmp_path, record, chosen):
     # A stop record (a chosen unit) or a draw record (a random one) has no experiment (#7454).
     from openinterpretability.builder.wiki import write_stop_page
-    from openinterpretability.core.draws import UnauditableDraw, write_draw
+    from openinterpretability.core.analysis.draws import UnauditableDraw, write_draw
 
     rec = _record(record, status="VERIFIED", idx=5, gates={})
     wiki = _registry(tmp_path, rec)

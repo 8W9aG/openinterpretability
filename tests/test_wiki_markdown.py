@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from openinterpretability.builder.wiki import write_experiment_page, write_stop_page
-from openinterpretability.core.draws import UnauditableDraw
+from openinterpretability.core.analysis.draws import UnauditableDraw
 from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance
 
 _SPEC = importlib.util.spec_from_file_location(

@@ -16,7 +16,7 @@ from openinterpretability.agents.judge import (
     answered,
 )
 from openinterpretability.cli import cli
-from openinterpretability.core.explanation import ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
 from openinterpretability.harness.explanation_scores import (
     Window,

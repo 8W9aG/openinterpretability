@@ -172,7 +172,7 @@ def read_self_check(runner, submission, draft):
         draft: Proposer draft holding ``self_checks``.
 
     Returns:
-        A :class:`~openinterpretability.core.self_check.SelfCheck`, or ``None``.
+        A :class:`~openinterpretability.core.runtime.self_check.SelfCheck`, or ``None``.
 
     Examples:
         >>> from types import SimpleNamespace
@@ -180,7 +180,7 @@ def read_self_check(runner, submission, draft):
         True
     """
     from openinterpretability.core import costs
-    from openinterpretability.core.self_check import measure_self_checks
+    from openinterpretability.core.runtime.self_check import measure_self_checks
     from openinterpretability.harness.units import submission_unit
 
     if not draft.self_checks or not submission.max_activation or runner.tokenizer is None:
@@ -222,10 +222,10 @@ def _report_self_check(check) -> None:
     """Print the self-check shares and any gate or missing-check warnings.
 
     Args:
-        check: The submission's :class:`~openinterpretability.core.self_check.SelfCheck`,
+        check: The submission's :class:`~openinterpretability.core.runtime.self_check.SelfCheck`,
             or ``None``.
     """
-    from openinterpretability.core.self_check import (
+    from openinterpretability.core.runtime.self_check import (
         format_self_check_summary,
         self_check_warnings,
     )
@@ -367,7 +367,7 @@ def refuse_without_effect(ident, draft, sister) -> None:
         Traceback (most recent call last):
         click.exceptions.UsageError: ...
     """
-    from openinterpretability.core.steering import require_output_effect
+    from openinterpretability.core.analysis.steering import require_output_effect
 
     if sister is None:
         try:

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from openinterpretability.checks import CheckReport
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import (  # noqa: F401
     _claim,
     _measures,
@@ -184,7 +184,7 @@ def test_review_records_baseline_on_the_verdict(gpt2, means):  # noqa: F811
 
 def test_answer_step_boundary_and_proposer_prompt_mention_fallback(tmp_path):
     from openinterpretability.answer_prompts import proposer_prompt
-    from openinterpretability.core.explanation_records import prompt_id
+    from openinterpretability.core.records.explanation_records import prompt_id
     from openinterpretability.explain_plan import answer_step
 
     args = (tmp_path, "EleutherAI/pythia-70m", "abcd", -1, "e", {"minimal_units": [(0, 1, "head")]})

@@ -8,7 +8,7 @@ from types import SimpleNamespace as NS
 
 from openinterpretability import embedding_space as es
 from openinterpretability.builder import explanation_pages as ep
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 
 
 def _exp_record(
@@ -161,7 +161,7 @@ def test_unit_href_built_unit_href_and_by_model():
 
 def test_view_tracks_status_changes_stopped_skips_and_broad_units(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "openinterpretability.core.explanation.is_broad",
+        "openinterpretability.core.analysis.explanation.is_broad",
         lambda verdict: verdict.is_broad_flag,
     )
     wiki_dir = tmp_path / "wiki"
@@ -247,13 +247,15 @@ def test_load_views_sorts_links_previous_scrubs_and_loads_answers(tmp_path, monk
 
     fake_ans = NS(id="a1", claim=NS(model_name="Org/m", prompt_id="p1"))
     monkeypatch.setattr(
-        "openinterpretability.core.explanation_records.load_all",
+        "openinterpretability.core.records.explanation_records.load_all",
         lambda w: {"p2": [(p2, r_other)], "p1": [(p1a, r1), (p1b, r2)]},
     )
     monkeypatch.setattr("openinterpretability.planner.load_states", fake_load_states)
     monkeypatch.setattr("labinacan.site.pii.scrub", fake_scrub)
-    monkeypatch.setattr("openinterpretability.core.answer_records.load_paths", fake_load_answers)
-    monkeypatch.setattr("openinterpretability.core.explanation.is_broad", lambda v: False)
+    monkeypatch.setattr(
+        "openinterpretability.core.records.answer_records.load_paths", fake_load_answers
+    )
+    monkeypatch.setattr("openinterpretability.core.analysis.explanation.is_broad", lambda v: False)
 
     prompts = ep.load_views(wiki_dir)
     assert loaded_states_with == [wiki_dir]

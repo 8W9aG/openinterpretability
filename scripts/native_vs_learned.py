@@ -36,7 +36,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.builder.learned_baseline import fisher_exact
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 from openinterpretability.interference.keep import wilson as keep_wilson
 
 TRANSCODER_ROWS = Path("docs/analyses/transcoder-baseline.jsonl")

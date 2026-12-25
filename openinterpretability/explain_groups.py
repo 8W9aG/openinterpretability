@@ -135,8 +135,8 @@ def circuit_labels(wiki_dir: Path, model: str) -> dict[str, tuple[str, str | Non
         >>> circuit_labels(getfixture("tmp_path"), "demo/model")
         {}
     """
-    from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
     from openinterpretability.core.identifiers import model_slug
+    from openinterpretability.core.records.circuit_records import CIRCUITS_WIKI, CircuitRecord
 
     out: dict[str, tuple[str, str | None]] = {}
     root = wiki_dir / CIRCUITS_WIKI / model_slug(model)

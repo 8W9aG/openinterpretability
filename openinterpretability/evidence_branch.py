@@ -1,6 +1,7 @@
 """Carry a pull request's evidence blobs to the dataset without them entering ``main`` (#3254).
 
-A slim record (:mod:`openinterpretability.core.evidence`) refers to blobs by hash. The pull request
+A slim record (:mod:`openinterpretability.core.records.evidence`) refers to blobs by hash.
+The pull request
 that adds it must not carry the blobs itself, or the squash merge would put them into
 ``main``'s history. So :func:`push` commits the blobs as one commit with no parent, and
 pushes it to its own branch, ``evidence/<branch>``. The pull request's CI reads that branch
@@ -24,7 +25,7 @@ import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 
 BRANCH_PREFIX = "evidence/"
 

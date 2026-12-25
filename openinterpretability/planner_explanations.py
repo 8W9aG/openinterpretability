@@ -1,7 +1,7 @@
 """``explanation`` draws, and the unit draws that recorded explanations ask for (issue #3744).
 
 An explanation draw explains one answer and records it
-(:mod:`openinterpretability.core.explanation_records`). Its prompt comes from
+(:mod:`openinterpretability.core.records.explanation_records`). Its prompt comes from
 ``data/explanation-prompts.jsonl``, a small committed list of classic prompts, paired
 with each configured model:
 
@@ -77,8 +77,8 @@ def explanation_slug(model: str, prompt: str, position: int = -1) -> str:
         >>> explanation_slug("toy/m", "Hello").startswith("toy--m/explanations/")
         True
     """
-    from openinterpretability.core.explanation_records import prompt_id
     from openinterpretability.core.identifiers import model_slug
+    from openinterpretability.core.records.explanation_records import prompt_id
 
     return f"{model_slug(model)}/explanations/{prompt_id(model, position, prompt)}"
 

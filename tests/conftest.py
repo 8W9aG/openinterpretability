@@ -372,7 +372,7 @@ def _no_rate_limit_wait(monkeypatch):
 
     The tests of the wait set their own patience and a fake sleep.
     """
-    monkeypatch.setattr("openinterpretability.core.hub_download.PATIENCE", 0.0)
+    monkeypatch.setattr("openinterpretability.core.runtime.hub_download.PATIENCE", 0.0)
 
 
 @pytest.fixture(autouse=True)
@@ -598,7 +598,8 @@ def _scan_cache(tmp_path_factory, monkeypatch):
 def _whole_records(monkeypatch, tmp_path, tmp_path_factory):
     """Write whole records, and keep any evidence blob out of the developer's store.
 
-    Slim records are the default (openinterpretability/core/evidence.py, issue #3254). Tests opt in.
+    Slim records are the default (openinterpretability/core/records/evidence.py, issue
+    #3254). Tests opt in.
     The store starts with the blobs of the fixture records (``tests/fixtures/evidence``).
     A test that loads a fixture then never downloads a blob (#15510).
     """

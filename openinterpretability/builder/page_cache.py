@@ -42,7 +42,7 @@ from jinja2 import Environment, meta
 from labinacan.site.takedowns import active_hashes
 
 from openinterpretability.builder.tracked import Tracked, changed, digest
-from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.core.runtime.cache_dirs import cache_root
 
 CACHE_ENV = "OPENINTERPRETABILITY_PAGE_CACHE"
 CACHE_NAME = "unit-pages-v1"

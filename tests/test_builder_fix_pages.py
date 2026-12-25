@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from openinterpretability.builder.compiler import compile_site
 from openinterpretability.builder.fix_pages import FixView, frontier_chart, load_fixes
-from openinterpretability.core.fix_records import (
+from openinterpretability.core.records.fix_records import (
     ChosenFix,
     Failure,
     FixPlan,

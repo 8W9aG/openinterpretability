@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from functools import cache
 from importlib.metadata import version
 
-from openinterpretability.core.confounds import (
+from openinterpretability.core.analysis.confounds import (
     BRACKET_DEPTH,
     INDENT_DEPTH,
     ROUND_DEPTH,

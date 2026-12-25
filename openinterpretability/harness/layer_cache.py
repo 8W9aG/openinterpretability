@@ -36,7 +36,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.layer_cache_entry import _BITS, Entry
 from openinterpretability.harness.scan import Chunk, Piece

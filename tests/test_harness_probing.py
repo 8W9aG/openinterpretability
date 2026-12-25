@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from openinterpretability.core.probing import ProbeScore, SiteProbes, SparsePoint
+from openinterpretability.core.analysis.probing import ProbeScore, SiteProbes, SparsePoint
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.probe_scores import (

@@ -26,8 +26,8 @@ from openinterpretability.planner import Candidate, Plan
 def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
     tmp_path, record, monkeypatch, capsys
 ):
-    import openinterpretability.core.ledger as ledger_mod
     import openinterpretability.core.pause as pause_mod
+    import openinterpretability.core.records.ledger as ledger_mod
     import openinterpretability.draw_steps as ds_mod
     import openinterpretability.harness.layer_cache as lc_mod
     import openinterpretability.until_verified as uv_mod

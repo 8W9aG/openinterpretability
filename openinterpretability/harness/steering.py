@@ -1,15 +1,12 @@
 """Steering samples: continue neutral prompts with a unit clamped high or ablated.
 
-Every prompt is continued under each intervention at every prompt and continuation token:
-baseline (no intervention), ablated (the unit's pole zeroed or latent write removed), and
-clamped (set to signed ``max_activation`` times each multiple). All rows decode greedily as
-one left-padded batch so samples are deterministic. Coherent drift at 1–2× shows what the
-unit makes the model write. Drift only at 4× is weak evidence. Heads get no samples.
+At each token, decode the baseline, ablate the unit and clamp it to signed multiples of
+``max_activation``. Greedy decoding uses one left-padded batch. Coherent drift at 1–2×
+is stronger evidence than drift only at 4×. Heads get no samples.
 
-A matched random control is clamped to the same value on the same prompts (#5069). For a
-pole it is another neuron in the layer. For a latent it is a norm-matched random direction.
-Next-token KL is recorded for both at each multiple. With an output effect, a prompting
-baseline asks for it in a prefix. Every continuation gets a fluency score
+Compare next-token KL with a matched control on the same prompts (#5069). Use another
+neuron in the layer for a pole and a norm-matched random direction for a latent. For an
+output effect, also prompt for it in a prefix. Score each continuation for fluency
 (:mod:`~openinterpretability.harness.steering_fluency`, #5070).
 """
 
@@ -21,7 +18,11 @@ from typing import Any
 
 import torch
 
-from openinterpretability.core.steering import SteeringControl, SteeringSample, SteeringSamples
+from openinterpretability.core.analysis.steering import (
+    SteeringControl,
+    SteeringSample,
+    SteeringSamples,
+)
 from openinterpretability.harness.hooks import NeuronHookRunner, isolate_pole
 from openinterpretability.harness.steering_fluency import PROMPTING_TEMPLATE, steering_fluency
 from openinterpretability.harness.units import FeatureUnit, NeuronUnit, Unit

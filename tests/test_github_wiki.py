@@ -12,7 +12,7 @@ from openinterpretability.builder.wiki import (
     write_experiment_page,
     write_stop_page,
 )
-from openinterpretability.core.draws import UnauditableDraw
+from openinterpretability.core.analysis.draws import UnauditableDraw
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.schemas import ExperimentProvenance
 

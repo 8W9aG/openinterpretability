@@ -12,39 +12,45 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from openinterpretability.core import evidence
 from openinterpretability.core.agent_names import same_agent
-from openinterpretability.core.attribution import InputAttribution
-from openinterpretability.core.causal import (  # noqa: F401  (re-exported)
+from openinterpretability.core.analysis.attribution import InputAttribution
+from openinterpretability.core.analysis.causal import (  # noqa: F401  (re-exported)
     CausalMetrics,
     CausalPairEffect,
     CausalTarget,
     PatchEffect,
 )
-from openinterpretability.core.claim_tests import (  # noqa: F401  (re-exported)
+from openinterpretability.core.analysis.claim_tests import (  # noqa: F401  (re-exported)
     AdversarialTestResult,
     CounterfactualPair,
     LookaheadProfile,
     ProbeKind,
     ReviewMetrics,
 )
-from openinterpretability.core.confounds import (  # noqa: F401  (re-exported)
+from openinterpretability.core.analysis.confounds import (  # noqa: F401  (re-exported)
     ConfoundProfile,
     LabelConfound,
     LabelStat,
     TokenStat,
 )
-from openinterpretability.core.contributors import CONTRIBUTOR_PATTERN
-from openinterpretability.core.corpora import CorpusSample, CorpusSource  # noqa: F401  (re-exported)
-from openinterpretability.core.costs import ExperimentCosts
-from openinterpretability.core.examples import (  # noqa: F401  (re-exported)
+from openinterpretability.core.analysis.examples import (  # noqa: F401  (re-exported)
     ActivatingExample,
     Histogram,
     NearMisses,
     OppositePole,
     check_opposite_pole,
 )
-from openinterpretability.core.explanation import ExplanationScores
+from openinterpretability.core.analysis.explanation import ExplanationScores
+from openinterpretability.core.analysis.manifold import ManifoldCheck
+from openinterpretability.core.analysis.patchscope import PatchscopeReadout
+from openinterpretability.core.analysis.rivals import MAX_RIVALS, RivalComparison
+from openinterpretability.core.analysis.specificity import WordnetSpecificity, WordStrength  # noqa: F401
+from openinterpretability.core.analysis.steering import OutputEffect, SteeringSamples
+from openinterpretability.core.analysis.token_change import TokenChange
+from openinterpretability.core.analysis.vocabulary_lens import VocabularyLens
+from openinterpretability.core.contributors import CONTRIBUTOR_PATTERN
+from openinterpretability.core.corpora import CorpusSample, CorpusSource  # noqa: F401  (re-exported)
+from openinterpretability.core.costs import ExperimentCosts
 from openinterpretability.core.identifiers import (  # noqa: F401  (re-exported)
     ComponentIdentifier,
     FeatureIdentifier,
@@ -53,12 +59,10 @@ from openinterpretability.core.identifiers import (  # noqa: F401  (re-exported)
     Pole,
     SuperpositionIdentifier,
 )
-from openinterpretability.core.manifold import ManifoldCheck
 from openinterpretability.core.partners import (  # noqa: F401  (re-exported)
     CorrelatedNeuron,
     JointAblation,
 )
-from openinterpretability.core.patchscope import PatchscopeReadout
 from openinterpretability.core.prior_art import PriorArtField
 from openinterpretability.core.profiles import (  # noqa: F401  (re-exported)
     DictionaryProfile,
@@ -67,18 +71,14 @@ from openinterpretability.core.profiles import (  # noqa: F401  (re-exported)
     SuperpositionProfile,
     require_unit_profile,
 )
-from openinterpretability.core.rivals import MAX_RIVALS, RivalComparison
-from openinterpretability.core.run_environment import RunEnvironment  # noqa: F401  (re-exported)
-from openinterpretability.core.self_check import (  # noqa: F401  (re-exported)
+from openinterpretability.core.records import evidence
+from openinterpretability.core.runtime.run_environment import RunEnvironment  # noqa: F401  (re-exported)
+from openinterpretability.core.runtime.self_check import (  # noqa: F401  (re-exported)
     SelfCheck,
     SelfCheckField,
     SelfCheckReading,
 )
-from openinterpretability.core.specificity import WordnetSpecificity, WordStrength  # noqa: F401
-from openinterpretability.core.steering import OutputEffect, SteeringSamples
 from openinterpretability.core.strict import StrictModel, UnitFloat
-from openinterpretability.core.token_change import TokenChange
-from openinterpretability.core.vocabulary_lens import VocabularyLens
 from openinterpretability.core.wiring import Wiring, WiringEdge  # noqa: F401  (re-exported)
 
 VerdictStatus = Literal["VERIFIED", "REJECTED", "NEEDS_REVISION"]

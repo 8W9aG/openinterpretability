@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 
 from openinterpretability.circuit_review import pair_faults, top_token
-from openinterpretability.core.circuit_records import (
+from openinterpretability.core.records.circuit_records import (
     CircuitHypothesis,
     CircuitProbes,
     CircuitTask,

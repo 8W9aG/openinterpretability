@@ -104,7 +104,7 @@ def test_plan_next_draws_a_superposition(tmp_path):
 def test_a_definition_whose_scan_stopped_is_not_drawn_again(tmp_path):
     from datetime import UTC, datetime
 
-    from openinterpretability.core.draws import ChosenStop, stop_path
+    from openinterpretability.core.analysis.draws import ChosenStop, stop_path
     from openinterpretability.core.schemas import ExperimentProvenance, SuperpositionIdentifier
 
     root = _root(tmp_path)

@@ -3,8 +3,8 @@
 import pytest
 
 from openinterpretability.agents.reviewer import evaluate_submission, probes_from_verdict
+from openinterpretability.core.analysis.rivals import balanced_accuracy, compare, rival_prompt
 from openinterpretability.core.fence import fence
-from openinterpretability.core.rivals import balanced_accuracy, compare, rival_prompt
 from openinterpretability.core.schemas import AuditRecord
 from tests.test_agents import SMALL, _probes, _submission
 from tests.test_reproduce import draft, ident  # noqa: F401  (fixtures)

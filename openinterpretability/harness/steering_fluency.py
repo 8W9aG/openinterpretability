@@ -12,7 +12,7 @@ from collections.abc import Sequence
 
 import torch
 
-from openinterpretability.core.steering import SteeringFluency
+from openinterpretability.core.analysis.steering import SteeringFluency
 from openinterpretability.harness.hooks import NeuronHookRunner
 
 PROMPTING_TEMPLATE = "Write text that does this: {effect}\n\n{prompt}"

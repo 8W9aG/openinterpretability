@@ -197,7 +197,7 @@ def _explained_units(model: str, result) -> list:
         model: Hugging Face model repository name.
         result: Attribution result containing top poles and groups.
     """
-    from openinterpretability.core.explanation_records import ExplainedUnit
+    from openinterpretability.core.records.explanation_records import ExplainedUnit
     from openinterpretability.explain import HEAD, _slug
 
     total = result.total or 1.0  # Guard against zero total attribution when computing shares.
@@ -255,7 +255,7 @@ def _record(
     from datetime import UTC, datetime
 
     from openinterpretability import __version__
-    from openinterpretability.core.explanation_records import ExplanationRecord, Narration
+    from openinterpretability.core.records.explanation_records import ExplanationRecord, Narration
 
     units = _explained_units(model, result)
     narration = None

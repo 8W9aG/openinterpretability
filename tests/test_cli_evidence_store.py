@@ -11,7 +11,7 @@ from click.testing import CliRunner
 
 from openinterpretability import evidence_branch as eb
 from openinterpretability.cli import cli
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 
 
 @pytest.fixture

@@ -6,7 +6,7 @@ from collections.abc import Iterable, Sequence
 
 import torch
 
-from openinterpretability.core.probing import ProbeScore, SiteProbes, SparsePoint
+from openinterpretability.core.analysis.probing import ProbeScore, SiteProbes, SparsePoint
 from openinterpretability.core.stats import rank_columns
 from openinterpretability.harness.probe_scores import Draws, recall_at_fpr, with_intervals
 

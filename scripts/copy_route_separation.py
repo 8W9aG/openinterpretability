@@ -131,7 +131,7 @@ def parse(label: str) -> tuple[int, int, str]:
     Args:
         label: Unit label such as ``L3/N7+`` or ``L4/H0``.
     """
-    from openinterpretability.core.answer_records import parse_unit
+    from openinterpretability.core.records.answer_records import parse_unit
 
     return parse_unit(label)
 

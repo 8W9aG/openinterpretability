@@ -13,9 +13,9 @@ import click
 import pytest
 
 from openinterpretability import cli_loop, cli_submission, planner_claims, show
-from openinterpretability.core.examples import ActivatingExample, OppositePole
+from openinterpretability.core.analysis.examples import ActivatingExample, OppositePole
+from openinterpretability.core.analysis.explanation import ExplanationScores, JudgeScore
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.core.explanation import ExplanationScores, JudgeScore
 from openinterpretability.core.paths import DEFAULT_SUBMISSIONS_DIR
 from openinterpretability.core.schemas import (
     AdversarialTestResult,

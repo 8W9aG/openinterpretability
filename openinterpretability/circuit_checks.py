@@ -1,6 +1,7 @@
 """Checks of circuit records in ``wiki/circuits/`` (issue #4284), run by ``check_registry``.
 
-Each record must validate as a :class:`~openinterpretability.core.circuit_records.CircuitRecord`.
+Each record must validate as a
+:class:`~openinterpretability.core.records.circuit_records.CircuitRecord`.
 It must sit at the path that its model, circuit id and timestamp give. Under the current
 circuit rule version, its status and gates must be what :func:`decide` gives from its
 stored measures. Write-once applies to it as to every archived record.
@@ -12,7 +13,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from openinterpretability.core.circuit_records import (
+from openinterpretability.core.records.circuit_records import (
     CIRCUIT_PROTOCOL_VERSION,
     CIRCUITS_WIKI,
     CircuitRecord,

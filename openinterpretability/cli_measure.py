@@ -104,7 +104,7 @@ def measure_hypothesis(runner, evidence, draft, policy):
         policy: Review policy giving the active line and gate thresholds.
 
     Returns:
-        The measured :class:`~openinterpretability.core.self_check.SelfCheck`.
+        The measured :class:`~openinterpretability.core.runtime.self_check.SelfCheck`.
 
     Raises:
         click.ClickException: ``draft`` has no ``self_checks`` or ``evidence`` has no
@@ -121,7 +121,7 @@ def measure_hypothesis(runner, evidence, draft, policy):
         ...
         click.exceptions.ClickException: The hypothesis draft has no self_checks.
     """
-    from openinterpretability.core.self_check import measure_self_checks
+    from openinterpretability.core.runtime.self_check import measure_self_checks
     from openinterpretability.harness.units import submission_unit
 
     if not draft.self_checks:
@@ -221,14 +221,14 @@ def _hypothesis_payload(evidence, check, policy, pairs: dict | None) -> dict:
 
     Args:
         evidence: Scan evidence naming the unit and floor flag.
-        check: Measured :class:`~openinterpretability.core.self_check.SelfCheck`.
+        check: Measured :class:`~openinterpretability.core.runtime.self_check.SelfCheck`.
         policy: Review policy supplying gate thresholds.
         pairs: Measured counterfactual pair report, or ``None``.
 
     Returns:
         JSON-serializable dictionary combining self-check and optional pair results.
     """
-    from openinterpretability.core.self_check import self_check_warnings
+    from openinterpretability.core.runtime.self_check import self_check_warnings
     from openinterpretability.measure_pairs import pair_check_warnings
 
     warnings = list(self_check_warnings(check, policy))
@@ -263,13 +263,13 @@ def _echo_hypothesis_check(
 
     Args:
         evidence: Scan evidence naming the unit and floor flag.
-        check: Measured :class:`~openinterpretability.core.self_check.SelfCheck`.
+        check: Measured :class:`~openinterpretability.core.runtime.self_check.SelfCheck`.
         policy: Review policy supplying gate thresholds.
         as_json: Print one JSON object when ``True``, otherwise text lines.
         pairs: Measured counterfactual pair report from
             :func:`~openinterpretability.measure_pairs.measure_pairs`, or ``None``.
     """
-    from openinterpretability.core.self_check import format_self_check_report
+    from openinterpretability.core.runtime.self_check import format_self_check_report
     from openinterpretability.measure_pairs import format_pair_lines
 
     if as_json:
@@ -304,7 +304,7 @@ def _run_hypothesis_mode(
         dtype: The dtype to load the model in.
     """
     from openinterpretability.agents.proposer import HypothesisDraft
-    from openinterpretability.core.self_check import measure_self_checks
+    from openinterpretability.core.runtime.self_check import measure_self_checks
     from openinterpretability.harness.units import submission_unit
     from openinterpretability.measure_pairs import measure_pairs
 

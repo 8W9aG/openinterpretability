@@ -103,7 +103,7 @@ def test_next_steps_prints_the_rule_and_records_the_mode(tmp_path, monkeypatch):
     from click.testing import CliRunner
 
     from openinterpretability.cli import cli
-    from openinterpretability.core.ledger import load_ledger
+    from openinterpretability.core.records.ledger import load_ledger
 
     wiki = tmp_path / "wiki"
     args = ["next", "--wiki-dir", str(wiki), "--seed", "3", "--no-claims", "--model", "gpt2"]

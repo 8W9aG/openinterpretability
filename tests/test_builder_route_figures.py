@@ -4,7 +4,7 @@ import re
 from types import SimpleNamespace
 
 from openinterpretability.builder.route_figures import route_figure
-from openinterpretability.core.answer_records import RouteReading
+from openinterpretability.core.records.answer_records import RouteReading
 
 
 def test_a_traced_edge_between_units_is_drawn_and_a_weak_one_is_left_out():
