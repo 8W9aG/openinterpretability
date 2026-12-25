@@ -1,0 +1,1 @@
+- **LoRA units: a sparse version of each audited direction.** `scripts/lora_units.py sparse` writes the 20 audited adapter directions again. It keeps the top 32 entries of `|lora_A|` and sets the rest to zero, for the sparse audits of part 3 of #7022.
