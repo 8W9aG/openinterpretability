@@ -146,6 +146,23 @@ def design(rng: random.Random) -> list[dict]:  # long-function: nested slot docs
     return units
 
 
+def draw_poles(units: list[dict], poles: dict[str, list[float]], rng: random.Random) -> None:
+    """Give each synthetic unit the strengths of one real pole, drawn at random (#9046).
+
+    The draw uses its own generator, so the design of the units does not change.
+
+    Args:
+        units: The units of ``design``. The synthetic ones get ``pole`` and ``pole_source``.
+        poles: The shares of each real pole, by record path (``model_poles``).
+        rng: The random generator for the draw.
+    """
+    sources = sorted(poles)
+    for unit in units:
+        if unit["kind"] != "real":
+            unit["pole_source"] = rng.choice(sources)
+            unit["pole"] = poles[unit["pole_source"]]
+
+
 @click.group()
 def cli() -> None:
     """Injection-recovery tests (docs/analyses/injection-recovery.md)."""
@@ -154,17 +171,29 @@ def cli() -> None:
 @cli.command()
 @click.option("--out", default=DEFAULT_PLAN, type=click.Path(dir_okay=False, path_type=Path))
 @click.option("--work-dir", default="exchange/p3565", type=click.Path(path_type=Path))
-def plan(out, work_dir):
+@click.option(
+    "--real-strengths",
+    is_flag=True,
+    help="Draw each unit's strengths from one real GPT-2 pole, not from jitter and noise (#9046).",
+)
+def plan(out, work_dir, real_strengths):
     """Fix the design: each unit's rule, noise, host neuron and blind name.
 
     Args:
         out: The plan file to write.
         work_dir: The folder for the units' files.
+        real_strengths: Give each synthetic unit a real pole's strengths.
     """
     from transformers import AutoTokenizer
 
     rng = random.Random(SEED)
     units = design(rng)
+    # The draw comes after the design and has its own generator. A plan with real
+    # strengths therefore has the same rules and slots as one without.
+    if real_strengths:
+        from real_pole_strengths import ROOT, model_poles
+
+        draw_poles(units, model_poles(ROOT, "openai-community--gpt2"), random.Random(SEED + 9046))
     tokenizer = AutoTokenizer.from_pretrained(MODEL)
     for unit in units:
         if unit["kind"] != "real":
