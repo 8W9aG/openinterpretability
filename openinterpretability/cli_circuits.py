@@ -19,7 +19,7 @@ def circuits_group() -> None:
     \f
     Examples:
         >>> sorted(circuits_group.commands)
-        ['check-task', 'hubs', 'identify', 'propose', 'review']
+        ['check-task', 'hubs', 'identify', 'propose', 'review', 'write-probes', 'write-task']
     """
 
 
@@ -149,7 +149,9 @@ def _model_runner(model: str, device: str, revision: str | None):
 @click.option("--circuit", "circuit_id", required=True, help="Its id in data/circuits, e.g. C4.")
 @click.option("--task", "task_file", required=True, type=click.Path(exists=True, path_type=Path),
               help="A CircuitTask JSON: name, description and prompt pairs.")  # fmt: skip
-@click.option("--explanation", required=True, help="What the members compute together.")
+@click.option("--explanation", default=None, help="What the members compute together.")
+@click.option("--explanation-file", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+              help="A file with that text, in place of --explanation.")  # fmt: skip
 @click.option("--agent-model", required=True, help="The model that wrote the hypothesis.")
 @click.option(
     "--size", default=100, show_default=True, help="Members after growing by attribution."
@@ -158,8 +160,8 @@ def _model_runner(model: str, device: str, revision: str | None):
               default=Path("data/circuits"), show_default=True)  # fmt: skip
 @click.option("--device", default="auto", show_default=True)
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
-def propose_command(model, circuit_id, task_file, explanation, agent_model, size, circuits_dir,
-                    device, out):  # fmt: skip
+def propose_command(model, circuit_id, task_file, explanation, explanation_file, agent_model,
+                    size, circuits_dir, device, out):  # fmt: skip
     """Write a task hypothesis: the circuit's cluster grown by attribution on the task.
 
     \f
@@ -168,6 +170,7 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
         circuit_id: Circuit identifier from ``data/circuits``.
         task_file: Path to the ``CircuitTask`` JSON input file.
         explanation: Description of what the circuit members compute together.
+        explanation_file: Path to a file with that description, or None.
         agent_model: Name of the model that wrote the hypothesis.
         size: Target member count after growing by attribution.
         circuits_dir: Directory holding per-model circuit JSONL files.
@@ -175,7 +178,8 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
         out: Output path for the ``CircuitHypothesis`` JSON file.
 
     Raises:
-        click.UsageError: ``circuit_id`` is not a current circuit of ``model``.
+        click.UsageError: ``circuit_id`` is not a current circuit of ``model``, or the options
+            give no explanation or two.
 
     Examples:
         >>> from click.testing import CliRunner
@@ -191,6 +195,10 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
     from openinterpretability.circuit_review import propose
     from openinterpretability.core.circuit_records import CircuitTask
 
+    if (explanation is None) == (explanation_file is None):
+        raise click.UsageError("give one of --explanation and --explanation-file")
+    if explanation_file is not None:
+        explanation = explanation_file.read_text(encoding="utf-8").strip()
     circuits, _ = circuit_ids.load(circuit_ids.path_for(model.replace("/", "--"), circuits_dir))
     if circuit_id not in circuits:
         raise click.UsageError(f"{circuit_id} is not a current circuit of {model}")
@@ -241,6 +249,110 @@ def check_task_command(model: str, task_file: Path, device: str) -> None:
     if faults:
         raise click.ClickException("\n".join(faults))
     click.echo(f"{len(task.pairs)} pairs ok")
+
+
+@circuits_group.command(name="write-task")
+@click.option("--model", required=True, help="Hugging Face id, e.g. openai-community/gpt2.")
+@click.option("--circuit", "circuit_id", required=True, help="Its id in data/circuits, e.g. C4.")
+@click.option("--prompt", required=True, help="The first pair's clean prompt.")
+@click.option("--agent-model", required=True, help="The LiteLLM model that writes the task.")
+@click.option("--circuits-dir", type=click.Path(file_okay=False, path_type=Path),
+              default=Path("data/circuits"), show_default=True)  # fmt: skip
+@click.option(
+    "--wiki-dir", type=click.Path(file_okay=False, path_type=Path), default=DEFAULT_WIKI_DIR
+)
+@click.option("--device", default="auto", show_default=True)
+@click.option("--explanation-out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def write_task_command(model, circuit_id, prompt, agent_model, circuits_dir, wiki_dir, device,
+                       explanation_out, out):  # fmt: skip
+    """Have an API model write a circuit's task from one prompt, checked on the model (#4488).
+
+    \f
+    Args:
+        model: Hugging Face model identifier.
+        circuit_id: Circuit identifier from ``data/circuits``.
+        prompt: The clean prompt of the task's first pair.
+        agent_model: LiteLLM model that writes the task.
+        circuits_dir: Directory holding per-model circuit JSONL files.
+        wiki_dir: The registry, for the members' explanations.
+        device: Compute device for the model runner.
+        explanation_out: Output path for what the members compute together.
+        out: Output path for the ``CircuitTask`` JSON file.
+
+    Raises:
+        click.UsageError: ``circuit_id`` is not a current circuit of ``model``.
+        click.ClickException: No draft gave a sound task.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> tmp = getfixture("tmp_path")
+        >>> args = ["--model", "toy", "--circuit", "C4", "--prompt", "a", "--agent-model", "a/p",
+        ...         "--circuits-dir", str(tmp), "--explanation-out", str(tmp / "e.txt"),
+        ...         "--out", str(tmp / "task.json")]
+        >>> CliRunner().invoke(write_task_command, args).output.splitlines()[-1]
+        'Error: C4 is not a current circuit of toy'
+    """
+    from openinterpretability import circuit_ids
+    from openinterpretability.agents.circuit_writer import TaskWriter
+    from openinterpretability.circuit_draws.write import NoSoundTask, member_notes, write_task
+    from openinterpretability.explain import registry_labels
+
+    circuits, _ = circuit_ids.load(circuit_ids.path_for(model.replace("/", "--"), circuits_dir))
+    if circuit_id not in circuits:
+        raise click.UsageError(f"{circuit_id} is not a current circuit of {model}")
+    notes = member_notes(circuits[circuit_id], registry_labels(wiki_dir, model), model)
+    runner = _model_runner(model, device, None)
+    try:
+        task, words = write_task(runner, TaskWriter(agent_model), prompt, notes, click.echo)
+    except NoSoundTask as exc:
+        raise click.ClickException(str(exc)) from exc
+    for path, text in ((out, task.model_dump_json(indent=1)), (explanation_out, words)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + "\n", encoding="utf-8")
+    click.echo(f"{len(task.pairs)} pairs → {out}")
+
+
+@circuits_group.command(name="write-probes")
+@click.option("--hypothesis", "hypothesis_file", required=True,
+              type=click.Path(exists=True, path_type=Path))  # fmt: skip
+@click.option("--agent-model", required=True, help="The LiteLLM model that reviews.")
+@click.option("--device", default="auto", show_default=True)
+@click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def write_probes_command(hypothesis_file, agent_model, device, out):
+    """Have an API model write a circuit review's holdouts and negative tasks (#4488).
+
+    \f
+    Args:
+        hypothesis_file: Path to the ``CircuitHypothesis`` JSON input file.
+        agent_model: LiteLLM model that writes the probes.
+        device: Compute device for the model runner.
+        out: Output path for the ``CircuitProbes`` JSON file.
+
+    Raises:
+        click.ClickException: The drafts left too few sound probes.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> args = ["--hypothesis", str(getfixture("tmp_path") / "none.json"),
+        ...         "--agent-model", "b/r", "--out", "probes.json"]
+        >>> "does not exist" in CliRunner().invoke(write_probes_command, args).output
+        True
+    """
+    from openinterpretability.agents.circuit_writer import ProbeWriter
+    from openinterpretability.circuit_draws.write import NoSoundTask, write_probes
+    from openinterpretability.core.circuit_records import CircuitHypothesis
+
+    hypothesis = CircuitHypothesis.model_validate_json(hypothesis_file.read_bytes())
+    runner = _model_runner(hypothesis.model_name, device, hypothesis.model_revision)
+    try:
+        probes = write_probes(runner, ProbeWriter(agent_model), hypothesis, click.echo)
+    except NoSoundTask as exc:
+        raise click.ClickException(str(exc)) from exc
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(probes.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    click.echo(f"{len(probes.holdouts)} holdouts and {len(probes.negative_tasks)} negative "
+               f"tasks → {out}")  # fmt: skip
 
 
 @circuits_group.command(name="review")

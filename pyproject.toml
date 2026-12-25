@@ -383,7 +383,7 @@ ignore-private = false
 ignore-semiprivate = false
 ignore-module = false
 ignore-regex = [
-    "^(DetectionAnswer|FuzzingAnswer|Section|Narrative|ReportedNarrative|CounterfactualDraft|HypothesisDraft|AdversarialProbe|ProbeSet|SelfCheckDraft)$",
+    "^(DetectionAnswer|FuzzingAnswer|Section|Narrative|ReportedNarrative|CounterfactualDraft|HypothesisDraft|AdversarialProbe|ProbeSet|SelfCheckDraft|TaskDraft|ProbesDraft)$",
 ]
 
 [tool.mutmut]

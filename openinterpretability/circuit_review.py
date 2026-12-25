@@ -64,13 +64,107 @@ def pair_task(runner, pairs: list[PromptPair]) -> cm.PairTask:
     return cm.PairTask(clean, corrupted, good, bad)
 
 
+def top_token(runner, prompt: str) -> str:
+    """The model's top next token after ``prompt``, as text.
+
+    Args:
+        runner: Model runner with a tokenizer and ``forward``.
+        prompt: The prompt.
+
+    Returns:
+        The token's text.
+
+    Examples:
+        >>> import torch
+        >>> from types import SimpleNamespace as N
+        >>> tok = N(encode=lambda s: [ord(c) for c in s], decode=lambda ids: "".join(map(chr, ids)))
+        >>> def forward(enc):  # it repeats the last character in upper case
+        ...     ids = enc["input_ids"]
+        ...     return torch.eye(200)[None, [ord(chr(int(ids[0, -1])).upper())]]
+        >>> runner = N(tokenizer=tok, forward=forward, device="cpu")
+        >>> top_token(runner, "the a")
+        'A'
+    """
+    return runner.tokenizer.decode([int(_logits(runner, runner.tokenizer.encode(prompt)).argmax())])
+
+
+def _logits(runner, ids: list[int]):
+    """The model's next-token logits after ``ids``.
+
+    Args:
+        runner: Model runner with ``forward``.
+        ids: The prompt's token ids.
+    """
+    import torch
+
+    with torch.no_grad():
+        return runner.forward({"input_ids": torch.tensor([ids]).to(runner.device)})[0, -1]
+
+
+def pair_faults(
+    runner, pair: PromptPair, length: int | None = None, contrast: bool = False
+) -> list[str]:
+    """What is wrong with one pair on this model (:func:`check_task`).
+
+    With ``contrast``, the check compares only the two targets. The model must prefer the
+    right one after each prompt. The metric ``logit(good) - logit(bad)`` reads the same
+    preference. After "The capital of France is", GPT-2's top token is " the", and it prefers
+    " Paris" to " Lima".
+
+    Args:
+        runner: Model runner with a tokenizer and ``forward``.
+        pair: The pair to check.
+        length: The token count that both prompts must have, or None for any.
+        contrast: Compare the two targets only, not every token.
+
+    Returns:
+        The faults. An empty list means that the pair is sound.
+
+    Examples:
+        >>> import torch
+        >>> from types import SimpleNamespace as N
+        >>> tok = N(encode=lambda s: [ord(c) for c in s], decode=lambda ids: "".join(map(chr, ids)))
+        >>> def forward(enc):  # it repeats the last character in upper case
+        ...     ids = enc["input_ids"]
+        ...     return torch.eye(200)[None, [ord(chr(int(ids[0, -1])).upper())]]
+        >>> runner = N(tokenizer=tok, forward=forward, device="cpu")
+        >>> pair_faults(runner, PromptPair(clean="a", corrupted="b", good="A", bad="B"))
+        []
+        >>> pair_faults(runner, PromptPair(clean="a", corrupted="bc", good="A", bad="C"))
+        ['the prompts have 1 and 2 tokens, and must have the same count']
+    """
+    tok = runner.tokenizer
+    clean, corrupted = tok.encode(pair.clean), tok.encode(pair.corrupted)
+    if len(clean) != len(corrupted):
+        return [f"the prompts have {len(clean)} and {len(corrupted)} tokens, and must have the "
+                "same count"]  # fmt: skip
+    if length is not None and len(clean) != length:
+        return [f"the prompts have {len(clean)} tokens, and every pair must have {length}"]
+    if tok.encode(pair.good)[0] == tok.encode(pair.bad)[0]:
+        return [f"{pair.good!r} and {pair.bad!r} start with the same token"]
+    faults = []
+    for ids, text, other, label in ((clean, pair.good, pair.bad, "clean"),
+                                    (corrupted, pair.bad, pair.good, "corrupted")):  # fmt: skip
+        logits = _logits(runner, ids)
+        wanted, top = tok.encode(text)[0], int(logits.argmax())
+        if contrast:
+            if logits[wanted] <= logits[tok.encode(other)[0]]:
+                faults.append(f"the model does not prefer {text!r} to {other!r} after the "
+                              f"{label} prompt")  # fmt: skip
+        elif top != wanted:
+            faults.append(f"the model predicts {tok.decode([top])!r} after the {label} prompt, "
+                          f"not {text!r}")  # fmt: skip
+    return faults
+
+
 def check_task(runner, task: CircuitTask) -> list[str]:
     """What is wrong with ``task`` on this model, one line for each fault (#4488).
 
-    A pair is right when both prompts have the same token count. The model's top token after
-    the clean prompt must be ``good``. After the corrupted prompt it must be ``bad``. The
-    metric is ``logit(good) - logit(bad)``. A pair that the model answers in another way does
-    not measure the behaviour that the task names.
+    Every prompt must have the token count of the first one, because the measures stack the
+    pairs. The two targets must differ. The model's top token after the clean prompt must be
+    ``good``. After the corrupted prompt it must be ``bad``. The metric is
+    ``logit(good) - logit(bad)``. A pair that the model answers in another way does not
+    measure the behaviour that the task names.
 
     Args:
         runner: Model runner with a tokenizer and ``forward``.
@@ -93,24 +187,9 @@ def check_task(runner, task: CircuitTask) -> list[str]:
         >>> check_task(runner, CircuitTask(name="t", description="d", pairs=[pair]))
         ["pair 1: the model predicts 'e' after the corrupted prompt, not 'f'"]
     """
-    import torch
-
-    tok = runner.tokenizer
-    faults = []
-    for number, pair in enumerate(task.pairs, 1):
-        clean, corrupted = tok.encode(pair.clean), tok.encode(pair.corrupted)
-        if len(clean) != len(corrupted):
-            faults.append(f"pair {number}: the prompts have {len(clean)} and {len(corrupted)} "
-                          "tokens, and must have the same count")  # fmt: skip
-            continue
-        for ids, text, label in ((clean, pair.good, "clean"), (corrupted, pair.bad, "corrupted")):
-            with torch.no_grad():
-                logits = runner.forward({"input_ids": torch.tensor([ids]).to(runner.device)})
-            top = int(logits[0, -1].argmax())
-            if top != tok.encode(text)[0]:
-                faults.append(f"pair {number}: the model predicts {tok.decode([top])!r} after "
-                              f"the {label} prompt, not {text!r}")  # fmt: skip
-    return faults
+    length = len(runner.tokenizer.encode(task.pairs[0].clean))
+    return [f"pair {number}: {fault}" for number, pair in enumerate(task.pairs, 1)
+            for fault in pair_faults(runner, pair, length)]  # fmt: skip
 
 
 def propose(

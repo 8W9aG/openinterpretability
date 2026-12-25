@@ -485,6 +485,18 @@ def test_records_of_the_same_time_are_told_apart_by_path(tmp_path, monkeypatch):
     assert ls.recorded_verdict([first, second], UNIT) == "VERIFIED"
 
 
+def test_a_circuit_record_gives_the_verdict_and_is_a_stranded_record(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # #4488
+    path = "wiki/circuits/toy--m/C4/20261224T000000Z.json"
+    Path(path).parent.mkdir(parents=True)
+    verdict = {"timestamp": "2026-12-24T00:00:00Z", "status": "REJECTED"}
+    Path(path).write_text(json.dumps({"verdict": verdict}))
+    assert ls.recorded_verdict([path], "toy--m/circuits/C4") == "REJECTED"
+    assert ls.recorded_verdict([path], "toy--m/circuits/C5") is None
+    git, _ = _git({BRANCH: "2026-11-24T01:02:00+00:00"}, {BRANCH: path})
+    assert ls.stranded_branch("m/L1/N2-positive", START, git) == (BRANCH, True)
+
+
 def test_no_line_but_a_landed_pr_takes_the_records_verdict(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     options = _kept(_record(tmp_path, "a.json", "NEEDS_REVISION"))

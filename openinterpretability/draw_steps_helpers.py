@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import shlex
+
 from openinterpretability.ask_mock_review import mock_step
 from openinterpretability.draw_review import ASKED_PROPOSER, NO_OTHERS, Others, Step
 from openinterpretability.mock_review import (
@@ -150,7 +153,7 @@ def _run(c, key, out, corpus, proposer, reviewer, others: Others = NO_OTHERS) ->
     if c.kind == "explanation":
         return [_explain(c, corpus, proposer)]
     if c.kind == "circuit":
-        return _circuit(c, out)
+        return _circuit(c, out, proposer, reviewer)
     if c.kind == "reevaluate":
         command = f"uv run open-interpretability reevaluate --record {c.record}"
         return [Step("Re-evaluate (no LLM calls)", [command])]
@@ -183,20 +186,31 @@ def _explain(c, corpus: str, proposer: str | None) -> Step:
     return Step("Explain the answer, narrate it and record it", [command], note)
 
 
-def _circuit(c, out: str) -> list[Step]:
+def _circuit(c, out: str, proposer=None, reviewer=None) -> list[Step]:
     """A circuit draw: write the task, propose the hypothesis, then review it (#4286).
 
     Args:
         c: Planner candidate holding circuit propose and review commands.
         out: Exchange directory path where task and probe JSON files go.
+        proposer: API proposer model name, or ``None`` for an external agent.
+        reviewer: API reviewer model name, or ``None`` for an external agent.
     """
+    if c.prompt is not None and proposer and reviewer:
+        return _api_circuit(c, out, proposer, reviewer)
     propose, review = c.commands
+    first = (
+        ""
+        if c.prompt is None
+        else "The first pair's clean prompt is this text, exactly, as a JSON string: "
+        f"{json.dumps(c.prompt, ensure_ascii=False)}. Its `good` is the model's top token. "
+    )
     task = Step(
         "Write the circuit's task",
         [f"uv run open-interpretability show {c.record.rsplit('/', 1)[0]}"] if c.record else [],
         f"Write {out}/task.json, a CircuitTask (core/circuit_records.py): the behaviour the "
         "members carry, read from their records, and clean and corrupted prompt pairs of "
         "equal token length. A stale circuit's history is above: its members changed since. "
+        f"{first}"
         f"Then run `uv run open-interpretability circuits check-task --model {c.model} "
         f"--task {out}/task.json`, and fix each pair that it names (#4488).",
     )
@@ -206,6 +220,43 @@ def _circuit(c, out: str) -> list[Step]:
     )
     return [task, Step("Propose the task hypothesis", [f"uv run {propose}"]),
             Step("Review it on the reviewer's probes", [f"uv run {review}"], probes)]  # fmt: skip
+
+
+def _api_circuit(c, out: str, proposer: str, reviewer: str) -> list[Step]:
+    """A circuit draw whose task and probes are written by API models (#4488).
+
+    Args:
+        c: Planner candidate with the circuit's slug and the task's clean prompt.
+        out: Exchange directory path for the draw's files.
+        proposer: API model that writes the task.
+        reviewer: API model that writes the probes.
+    """
+    run = "uv run open-interpretability circuits"
+    unit = f"--model {c.model} --circuit {c.slug.rsplit('/', 1)[1]}"
+    task, words = f"{out}/task.json", f"{out}/explanation.txt"
+    hypothesis, probes = f"{out}/hypothesis.json", f"{out}/probes.json"
+    prompt = shlex.quote(f"--prompt={c.prompt}")  # "=" keeps a prompt that starts with "-"
+    return [
+        Step(
+            "Write the circuit's task",
+            [f"{run} write-task {unit} {prompt} --agent-model {proposer} "
+             f"--explanation-out {words} --out {task}"],
+        ),
+        Step(
+            "Propose the task hypothesis",
+            [f"{run} propose {unit} --task {task} --explanation-file {words} "
+             f"--agent-model {proposer} --out {hypothesis}"],
+        ),
+        Step(
+            "Write the reviewer's probes",
+            [f"{run} write-probes --hypothesis {hypothesis} --agent-model {reviewer} "
+             f"--out {probes}"],
+        ),
+        Step(
+            "Review it on the reviewer's probes",
+            [f"{run} review --hypothesis {hypothesis} --probes {probes}"],
+        ),
+    ]  # fmt: skip
 
 
 def _definition(c) -> list[Step]:
