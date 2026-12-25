@@ -6,6 +6,9 @@ rules are #3201's plants. The context rules are #3593's, whose layers a screen c
 
 from __future__ import annotations
 
+import codecs
+import functools
+
 MONTHS = "January February March April May June July August September October November December"
 WEEKDAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday"
 COLOURS = "red blue green yellow black white orange purple pink brown grey gray"
@@ -62,6 +65,80 @@ def word_ids(tokenizer, words: str) -> set[int]:
     return ids
 
 
+@functools.cache
+def byte_decoder() -> dict[str, int]:
+    """The map from each character of a byte-level BPE vocabulary to the byte it stands for.
+
+    GPT-2 and the tokenizers that copy it write each byte of a token as one printable
+    character. A printable byte stands for itself. Each other byte, in order, stands for
+    the character 256 + n, where n counts the bytes before it that are not printable. This
+    is GPT-2's ``bytes_to_unicode``, which ``transformers`` moves between versions.
+    """
+    printable = [*range(ord("!"), ord("~") + 1), *range(ord("¡"), ord("¬") + 1)]
+    printable += range(ord("®"), ord("ÿ") + 1)
+    table, extra = {}, 0
+    for byte in range(256):
+        if byte in printable:
+            table[chr(byte)] = byte
+        else:
+            table[chr(256 + extra)] = byte
+            extra += 1
+    return table
+
+
+def token_bytes(tokenizer, token_id: int) -> bytes:
+    """The bytes of one token.
+
+    A byte-level BPE token can hold part of a character, which no decode of the token alone
+    shows. A tokenizer with no byte-level vocabulary gives the UTF-8 of its decoded text.
+
+    Args:
+        tokenizer: The tokenizer of the token.
+        token_id: The token id.
+    """
+    piece = getattr(tokenizer, "convert_ids_to_tokens", None)
+    piece = piece(token_id) if piece else None
+    table = byte_decoder()
+    if isinstance(piece, str) and piece and all(c in table for c in piece):
+        return bytes(table[c] for c in piece)
+    return tokenizer.decode([token_id]).encode("utf-8")
+
+
+def token_texts(tokenizer, ids: list[int], decoded: list[str] | None = None) -> list[str]:
+    """The text of each token, with each character that the token holds a byte of.
+
+    GPT-2 splits a curly quotation mark into two byte tokens, and each decodes alone to
+    U+FFFD (#9043). Here, each of the two texts holds the mark. A token that holds only
+    whole characters keeps its own decode. When no token decodes to U+FFFD, the texts are
+    the decodes.
+
+    Args:
+        tokenizer: Tokenizer used to decode the token ids.
+        ids: The token ids of one text.
+        decoded: Each token's own decode, when the caller has it already.
+    """
+    texts = decoded if decoded is not None else [tokenizer.decode([i]) for i in ids]
+    if not any("\ufffd" in t for t in texts):
+        return list(texts)
+    chunks = [token_bytes(tokenizer, i) for i in ids]
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    chars: list[str] = []
+    out = []
+    for chunk in chunks:
+        # The index of the character that each byte of this token belongs to. A byte that
+        # continues a character gets that character's index, before the character is out.
+        owners = []
+        for byte in chunk:
+            owners.append(len(chars))
+            chars.extend(decoder.decode(bytes([byte])))
+        out.append(owners)
+    chars.extend(decoder.decode(b"", final=True))
+    return [
+        "".join(chars[owners[0] : owners[-1] + 1]) if owners else text
+        for owners, text in zip(out, texts, strict=True)
+    ]
+
+
 def label(rule: str, tokenizer, ids: list[int]) -> list[bool]:
     """Whether each position of ``ids`` matches ``rule``.
 
@@ -72,7 +149,7 @@ def label(rule: str, tokenizer, ids: list[int]) -> list[bool]:
         tokenizer: Tokenizer used to decode token ids into text.
         ids: Token ids for one document.
     """
-    texts = [tokenizer.decode([i]) for i in ids]
+    texts = token_texts(tokenizer, ids)
     sets = {
         "months": MONTHS,
         "months_deep": MONTHS,

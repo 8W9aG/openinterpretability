@@ -18,7 +18,15 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ground_truth_rules import COLOURS, MONTHS, NUMBERS, WEEKDAYS, after_title, in_quotes  # noqa: E402
+from ground_truth_rules import (  # noqa: E402
+    COLOURS,
+    MONTHS,
+    NUMBERS,
+    WEEKDAYS,
+    after_title,
+    in_quotes,
+    token_texts,
+)
 
 STRENGTH = 1.0  # s: the value of an active token before its jitter
 JITTER = (0.5, 1.5)  # the range of the factor on an active token's strength
@@ -311,7 +319,9 @@ class SyntheticUnits:
                 else torch.ones(ids.shape[1], dtype=torch.bool)
             )
             row_ids = ids[row].cpu()[keep].tolist()
-            texts = [self.token_text(i) for i in row_ids]
+            texts = token_texts(
+                self.runner.tokenizer, row_ids, [self.token_text(i) for i in row_ids]
+            )
             labels = RULE_OF[unit["rule"]](texts)
             out[row, keep] = torch.tensor(
                 program(unit["seed"], unit["sigma"], labels, row_ids), dtype=torch.float32
