@@ -13,11 +13,11 @@ def _session(worker=False):
     return SimpleNamespace(config=config, exitstatus=pytest.ExitCode.OK)
 
 
-def _summary(session):
-    """The lines that the terminal summary adds for ``session``."""
+def _summary(session, failed=()):
+    """The lines that the terminal summary adds for ``session``, with its ``failed`` reports."""
     lines = []
     reporter = SimpleNamespace(section=lambda title, **_: lines.append(title),
-                               write_line=lines.append)  # fmt: skip
+                               write_line=lines.append, stats={"failed": [*failed]})  # fmt: skip
     conftest.pytest_terminal_summary(reporter, session.config)
     return lines
 
@@ -92,3 +92,26 @@ def test_a_test_on_apple_hardware_gets_time_and_runs_alone():
         "xdist_group": (conftest.ACCELERATOR_GROUP,),
     }
     assert conftest.CHILD_SECONDS < conftest.CHILD_TEST_SECONDS
+
+
+@pytest.mark.parametrize(
+    ("log", "want"),
+    [
+        ("-- t.py::a\nTimeout (0:02:55)!\nThread 0x1\n", "pytest-timeout ended gw3"),
+        # Only the test's last start counts: an earlier run timed out, and this one did not.
+        ("-- t.py::a\nTimeout (0:02:55)!\n== worker gw3, pid 2\n-- t.py::a\n", "no timeout"),
+        ("-- t.py::b\nTimeout (0:02:55)!\n", "no timeout"),  # another test's dump
+        (None, "no timeout"),  # the worker left no log
+    ],
+)
+def test_the_summary_says_why_a_worker_ended(tmp_path, monkeypatch, log, want):
+    monkeypatch.setattr(conftest, "CRASH_LOGS", tmp_path)
+    path = tmp_path / "faulthandler-gw3.log"
+    if log is not None:
+        path.write_text(log)
+    crash = "worker 'gw3' crashed while running 't.py::a'"
+    reports = [SimpleNamespace(nodeid="t.py::a", longrepr=crash),
+               SimpleNamespace(nodeid="t.py::c", longrepr="assert 1 == 2")]  # fmt: skip
+    title, line = _summary(_session(), reports)
+    assert title == "xdist workers that ended"
+    assert line.startswith("t.py::a: ") and want in line and line.endswith(str(path))

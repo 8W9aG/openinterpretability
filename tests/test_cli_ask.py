@@ -126,19 +126,33 @@ def test_ask_refuses_an_unknown_provider(tmp_path):
     assert out.exit_code == 2 and "unknown provider" in out.output
 
 
-ANSWERS = """#!{python}
-import os, pathlib
-pathlib.Path("ex/review.probes.json").write_text(os.environ["ANSWER_TEXT"])
-print('{{"session_id": "s-1", "result": "done\\\\nRESULT: ex/review.probes.json"}}')
-"""
+def _session_here(monkeypatch, answer, text):
+    """Run each session in this process: it writes ``text`` to ``answer`` and names that file.
+
+    A real session starts ``uv run open-interpretability provider exec``, which imports the
+    CLI again. On a loaded machine, tests with two or three sessions reached the timeout, and
+    pytest-timeout ended the xdist worker (#15395). The first test in this file runs the real
+    command.
+
+    Returns:
+        The list that gets each session's command line.
+    """
+    from openinterpretability.claude_sessions import Session
+
+    commands = []
+
+    def run(self, prompt, cwd, result, log, ledger, echo=None):
+        commands.append(self.command({}))
+        (cwd / answer).write_text(text)
+        result.write_text(json.dumps({"session_id": "s-1", "result": f"done\nRESULT: {answer}"}))
+        return 0
+
+    monkeypatch.setattr(Session, "run", run)
+    return commands
 
 
 def _asked(tmp_path, monkeypatch, transcript: bool, answer_text: str = VALID_PROBES):
-    claude = tmp_path / "claude"
-    claude.write_text(ANSWERS.format(python=sys.executable))
-    claude.chmod(0o755)
-    monkeypatch.setenv("CLAUDE_BIN", str(claude))
-    monkeypatch.setenv("ANSWER_TEXT", answer_text)
+    _session_here(monkeypatch, "ex/review.probes.json", answer_text)
     monkeypatch.setenv("ZAI_API_KEY", "k")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.chdir(tmp_path)
@@ -241,40 +255,26 @@ def test_a_reviewers_blocked_read_is_recorded(tmp_path, monkeypatch, capsys):
 
 
 def test_ask_selects_narrow_tool_profiles_by_agent(tmp_path, monkeypatch):
-    claude = tmp_path / "claude"
-    claude.write_text(FAKE.format(python=sys.executable))
-    claude.chmod(0o755)
-    monkeypatch.setenv("CLAUDE_BIN", str(claude))
-    monkeypatch.setenv("SEEN", str(tmp_path / "seen.json"))
-    monkeypatch.setenv("WRITE_ANSWER", "ex/review.probes.json")
-    monkeypatch.setenv("ANSWER_TEXT", VALID_PROBES)
     monkeypatch.setenv("ZAI_API_KEY", "k")
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "ex").mkdir(exist_ok=True)
+    (tmp_path / "ex").mkdir()
     (tmp_path / "ex" / "p.prompt.md").write_text("prompt")
 
-    monkeypatch.setenv("WRITE_ANSWER", "ex/p.probes.json")
-    monkeypatch.setenv("ANSWER_TEXT", VALID_PROBES)
-    out = CliRunner().invoke(
-        cli, ["ask", "--provider", "zai", "--agent", "neuron-reviewer", "ex/p.prompt.md"]
-    )
-    assert out.exit_code == 0, out.output
-    args = json.loads((tmp_path / "seen.json").read_text())["args"]
-    disallowed = args[args.index("--disallowedTools") + 1 : args.index("--allowedTools")]
-    assert "Bash" in disallowed and "Edit" in disallowed
+    def tools(agent, answer, text):
+        """The tools that ``agent``'s one session denies, and those that it allows."""
+        commands = _session_here(monkeypatch, answer, text)
+        args = ["ask", "--provider", "zai", "--agent", agent, "ex/p.prompt.md"]
+        out = CliRunner().invoke(cli, args)
+        assert out.exit_code == 0, out.output
+        [command] = commands
+        denied, allowed = command.index("--disallowedTools"), command.index("--allowedTools")
+        return command[denied + 1 : allowed], command[allowed + 1 :]
 
-    monkeypatch.setenv("WRITE_ANSWER", "ex/p.hypothesis.json")
-    monkeypatch.setenv("ANSWER_TEXT", VALID_DRAFT)
-    monkeypatch.setenv("RESULT_PATH", "ex/p.hypothesis.json")
-    out2 = CliRunner().invoke(
-        cli, ["ask", "--provider", "zai", "--agent", "neuron-proposer", "ex/p.prompt.md"]
-    )
-    assert out2.exit_code == 0, out2.output
-    args2 = json.loads((tmp_path / "seen.json").read_text())["args"]
-    disallowed2 = args2[args2.index("--disallowedTools") + 1 : args2.index("--allowedTools")]
-    allowed2 = args2[args2.index("--allowedTools") + 1 :]
-    assert "Bash(git:*)" in disallowed2 and "Edit" in disallowed2
-    assert "Bash(uv run open-interpretability:*)" in allowed2
+    denied, _ = tools("neuron-reviewer", "ex/p.probes.json", VALID_PROBES)
+    assert "Bash" in denied and "Edit" in denied
+    denied, allowed = tools("neuron-proposer", "ex/p.hypothesis.json", VALID_DRAFT)
+    assert "Bash(git:*)" in denied and "Edit" in denied
+    assert "Bash(uv run open-interpretability:*)" in allowed
 
 
 def test_record_usage_confines_answer_and_validates_session_id(tmp_path, monkeypatch, capsys):
