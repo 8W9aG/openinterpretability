@@ -39,6 +39,7 @@ from random_delta_keep import (  # noqa: E402
     run_condition,
 )
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.interference.keep import (  # noqa: E402
     SAMPLE_TOKENS,
     sample_windows,
@@ -233,12 +234,13 @@ def fit_value(model, tokenizer, ctxs, fact, layer: int) -> tuple[torch.Tensor, t
         )
     optimizer = torch.optim.Adam([delta], lr=V_LR)
     for _ in range(V_STEPS):
-        loss = KL_WEIGHT * _essence_kl(model, essence_ids, essence_pos, delta, base_logp, layer)
-        for ids, pos in prompts:
-            logits = _with_delta(model, ids, pos, delta, layer)
-            loss = loss - torch.log_softmax(logits[0, -1], -1)[target] / len(prompts)
-        optimizer.zero_grad()
-        loss.backward()
+        with exact_attention_grads(device):
+            loss = KL_WEIGHT * _essence_kl(model, essence_ids, essence_pos, delta, base_logp, layer)
+            for ids, pos in prompts:
+                logits = _with_delta(model, ids, pos, delta, layer)
+                loss = loss - torch.log_softmax(logits[0, -1], -1)[target] / len(prompts)
+            optimizer.zero_grad()
+            loss.backward()
         optimizer.step()
         with torch.no_grad():  # δ stays within a multiple of the output's norm
             limit = CLAMP * base_out.norm()

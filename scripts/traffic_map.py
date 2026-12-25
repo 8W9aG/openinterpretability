@@ -45,6 +45,7 @@ from random_delta_keep import (  # noqa: E402
 )
 
 from openinterpretability.core.schemas import ReviewPolicy  # noqa: E402
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.harness.hooks import pole_strength  # noqa: E402
 from openinterpretability.interference.keep import (  # noqa: E402
     SAMPLE_TOKENS,
@@ -159,14 +160,15 @@ def traffic(model, tokenizer, records, firsts, use: dict[str, float]) -> dict:
         policy = record.verdict.policy or ReviewPolicy()
         unit, scale = settle_cached(record, None, policy, firsts)
         ids_list = [tokenizer(t)["input_ids"] for t in probe_texts(record)]
-        score = peak_score(model, ids_list, ident.layer, ident.neuron_idx, ident.pole,
-                           unit.skip_first)  # fmt: skip
-        # A pole at layer 0 reads only the embeddings, so no site's write reaches it.
-        if score is None or not score.requires_grad:
-            continue
-        for w in weights.values():
-            w.grad = None
-        (score / scale).backward()
+        with exact_attention_grads(next(model.parameters()).device):
+            score = peak_score(model, ids_list, ident.layer, ident.neuron_idx, ident.pole,
+                               unit.skip_first)  # fmt: skip
+            # A pole at layer 0 reads only the embeddings, so no site's write reaches it.
+            if score is None or not score.requires_grad:
+                continue
+            for w in weights.values():
+                w.grad = None
+            (score / scale).backward()
         for key, w in weights.items():
             if w.grad is None:  # a layer at or above the pole's: its writes don't reach it
                 continue
@@ -203,7 +205,8 @@ def loss_fisher(model, batches: list[torch.Tensor]) -> dict:
         ids = batch.to(next(model.parameters()).device)
         for w in weights.values():
             w.grad = None
-        model(ids, labels=ids).loss.backward()
+        with exact_attention_grads(ids.device):
+            model(ids, labels=ids).loss.backward()
         for key, w in weights.items():
             total[key] += w.grad.detach() ** 2
     for w in weights.values():

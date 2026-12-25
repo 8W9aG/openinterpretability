@@ -58,6 +58,7 @@ from random_delta_keep import (  # noqa: E402
     run_condition,
 )
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.interference.keep import (  # noqa: E402
     SAMPLE_TOKENS,
     sample_windows,
@@ -173,8 +174,9 @@ def scores(model, windows, base_lp, device, unit: str = "write") -> dict[int, to
     try:
         for ids, lp in zip(windows, base_lp, strict=True):
             # The mean over windows, so that each window counts once.
-            loss = token_kl(lp.to(device), model(ids.to(device)).logits[0]) / len(windows)
-            loss.backward()
+            with exact_attention_grads(torch.device(device)):
+                loss = token_kl(lp.to(device), model(ids.to(device)).logits[0]) / len(windows)
+                loss.backward()
         # Zeroing a weight changes the KL by about -(gradient × weight). A down column is
         # dimension 1 of down_proj, and an input row is dimension 0 of gate_proj and up_proj.
         dim = 0 if unit == "write" else 1

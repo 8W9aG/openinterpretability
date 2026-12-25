@@ -86,6 +86,8 @@ from train_spd_helpers import (
 )
 from train_transcoders import PILE, VALIDATION_DOCS
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 __all__ = [
     "MATRICES",
     "PATHS",
@@ -128,9 +130,10 @@ def train(dec: Decomposer, cfg: Settings, rows, valid: torch.Tensor) -> None:
     for step in range(first, cfg.steps):
         for group in opt.param_groups:
             group["lr"] = lr_at(cfg, step)
-        parts = losses(dec, cfg, next(data), step)
-        opt.zero_grad(set_to_none=True)
-        sum(coeff * parts[name] for name, coeff in coeffs.items()).backward()
+        with exact_attention_grads(dec.runner.device):
+            parts = losses(dec, cfg, next(data), step)
+            opt.zero_grad(set_to_none=True)
+            sum(coeff * parts[name] for name, coeff in coeffs.items()).backward()
         torch.nn.utils.clip_grad_norm_(components, cfg.grad_clip)
         parts["gate_grad"] = torch.nn.utils.clip_grad_norm_(gates, cfg.gate_grad_clip)
         opt.step()
