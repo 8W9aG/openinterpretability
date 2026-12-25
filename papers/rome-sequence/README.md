@@ -150,7 +150,7 @@ In each of the 9 sequences, the edits have a lower rate than their random null. 
 
 AlphaEdit is designed for sequences: it keeps each update away from the keys of earlier edits and of the corpus (Fang et al., 2025). The question is whether that slows the loss of explanations. Per unit of distance it does: AlphaEdit's rate is 0.17 over three orders, below ROME's 0.24, and the intervals do not overlap. But this does not make AlphaEdit gentler per edit, for two reasons.
 
-First, AlphaEdit's edits are about twice as large as ROME's. The projection removes most of the directions that the layer's inputs use, so the update must be larger to write the same residual. The mean norm is 9 to 11 for the first five edits and 45 to 46 after them, against 6 to 9 and 24 to 27 for ROME. After 100 edits the distance is 21, against 12 for ROME.
+First, AlphaEdit's edits are about twice as large as ROME's. The projection takes out most of the directions that the layer's inputs use, so the update must be larger to write the same residual. The mean norm is 9 to 11 for the first five edits and 45 to 46 after them, against 6 to 9 and 24 to 27 for ROME. After 100 edits the distance is 21, against 12 for ROME.
 
 Second, the rate itself falls with the scale of the distance. The random null of AlphaEdit's norms has a rate of 0.23, against 0.33 for the null of ROME's norms. The edits' rate is about 0.73 of the null's for both editors. So the decline is not exactly exponential in the distance, and a lower rate over a longer distance does not mean fewer failures.
 
