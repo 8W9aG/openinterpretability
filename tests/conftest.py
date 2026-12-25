@@ -124,8 +124,39 @@ def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 (pytest's hook si
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
+# How xdist reports a test whose worker process ended (``DSession.handle_crashitem``).
+WORKER_CRASH = re.compile(r"worker '(\w+)' crashed while running ")
+
+
+def crash_hint(test: str, report: str, logs: Path) -> str | None:
+    """Say why a worker ended, from the stack dump that it left (#15395).
+
+    pytest-timeout ends a worker with ``os._exit``, and xdist calls that a crash. So a slow
+    test looked like a memory fault.
+
+    Args:
+        test: The failed test's node ID.
+        report: The text of its report.
+        logs: The folder of the workers' crash logs.
+
+    Returns:
+        One line that names the log, or None when the report is not a worker crash.
+    """
+    found = WORKER_CRASH.search(report)
+    if found is None:
+        return None
+    worker = found[1]
+    log = logs / f"faulthandler-{worker}.log"
+    text = log.read_text(errors="replace") if log.is_file() else ""
+    # The log keeps earlier runs, so read only what follows the test's last start.
+    _, started, dump = text.rpartition(f"-- {test}\n")
+    if started and dump.startswith("Timeout ("):
+        return f"{test}: pytest-timeout ended {worker}, it did not crash. Stacks: {log}"
+    return f"{test}: {worker} ended with no timeout. Look for a stack in {log}"
+
+
 def pytest_terminal_summary(terminalreporter, config):
-    """Name the entries that failed the run, near its last line (#9983).
+    """Name the entries that failed the run, near its last line (#9983), and explain crashes.
 
     The last line counts only tests, so it says "passed" when a leftover fails the run.
     pytest calls this after :func:`pytest_sessionfinish`.
@@ -134,6 +165,12 @@ def pytest_terminal_summary(terminalreporter, config):
         terminalreporter: pytest's reporter, which writes the summary.
         config: The session's config, with ``temp_left`` when the tests left entries.
     """
+    failed = terminalreporter.stats.get("failed", [])
+    hints = [h for r in failed if (h := crash_hint(r.nodeid, str(r.longrepr), CRASH_LOGS))]
+    if hints:
+        terminalreporter.section("xdist workers that ended", red=True)
+        for hint in hints:
+            terminalreporter.write_line(hint)
     left = getattr(config, "temp_left", None)
     if left:
         terminalreporter.section("files left in the temporary folder", red=True)

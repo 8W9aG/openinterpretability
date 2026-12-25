@@ -88,9 +88,11 @@ def test_the_plan_leaves_each_slim_records_evidence_to_the_export(experiments):
 def test_export_apart_writes_what_export_registry_writes(experiments, tmp_path, jobs, cached):
     expected = pe.export_registry(experiments, tmp_path / "in-build")
     rows = RowCache(tmp_path / "rows") if cached else None
-    for run in range(2 if cached else 1):  # a cold cache, then a warm one
+    # A cold cache, then a warm one. The cold export runs in this process. Each spawned export
+    # imports torch again, and two of them reached the timeout on a loaded machine (#15395).
+    for run, workers in enumerate([1, jobs] if cached else [jobs]):
         site = tmp_path / f"apart{run}"
-        path = ra.export_apart(experiments, site, None, jobs, rows)()
+        path = ra.export_apart(experiments, site, None, workers, rows)()
         assert path == site / "data" / "registry.parquet"
         assert _files(site) == _files(expected.parent.parent)
     manifest = json.loads((site / "data" / "manifest.json").read_text())
