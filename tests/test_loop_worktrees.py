@@ -6,10 +6,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import STAMP
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
 FUNCTIONS = (ROOT / "scripts" / "loop-worktree.sh").read_text()
-SOURCED = ("loop-worktree.sh", "loop-idle.sh", "loop-harness.sh")  # the loop script sources these
+# The loop script sources these.
+SOURCED = ("loop-worktree.sh", "loop-idle.sh", "loop-harness.sh", "loop-stamp.sh")
 
 
 def _bash(body: str, cwd: Path) -> subprocess.CompletedProcess:
@@ -78,6 +81,7 @@ def _start_loop(main: Path, *args: str) -> subprocess.Popen:
 def _worktree_line(loop: subprocess.Popen) -> str:
     """The worktree that ``loop`` prints once it holds it. Empty if it stopped first."""
     for line in loop.stdout:
+        line = STAMP.sub("", line)  # the loop stamps each line with the time (#8850)
         if line.startswith("Worktree: "):
             return line.removeprefix("Worktree: ").strip()
     return ""

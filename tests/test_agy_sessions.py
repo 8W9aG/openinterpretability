@@ -12,6 +12,7 @@ from openinterpretability import agy_sessions as agy
 from openinterpretability import claude_sessions as sessions
 from openinterpretability.claude_sessions import SESSION_RULES, Session
 from openinterpretability.cli import cli
+from tests.conftest import unstamped
 
 ROOT = Path(__file__).resolve().parents[1]
 # The checkout itself, also from mutation testing's copy (mutants/), which has no .agents.
@@ -78,13 +79,16 @@ def test_an_agy_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_p
             "--log", "err.log", "--ledger", "costs.jsonl"]  # fmt: skip
     out = CliRunner().invoke(cli, args, input="Run one experiment.")
     assert out.exit_code == 0, session_message(out, tmp_path)
-    assert out.output.splitlines() == [
+    assert unstamped(out.output.splitlines()) == [
         "session started",
         "run_command: make check",
         "subagent: neuron-proposer (proposer)",
         "| All done.",
-        "turn: RESULT: none tested",
-        "done: RESULT: none tested",
+        "| RESULT: none tested",  # every line of the message (#8850)
+        "turn: All done.",
+        "  RESULT: none tested",
+        "done: All done.",
+        "  RESULT: none tested",
     ]
     seen = json.loads((tmp_path / "seen.json").read_text())
     assert seen["args"][:2] == ["-p", f"Run one experiment.\n\n{SESSION_RULES}\n"]
@@ -109,7 +113,7 @@ def test_an_agy_session_that_exits_before_reading_its_prompt_keeps_its_result(
             "--ledger", "c.jsonl"]  # fmt: skip
     out = CliRunner().invoke(cli, args, input="x" * 100_000)
     assert out.exit_code == 0, session_message(out, tmp_path)
-    assert out.output.splitlines()[-1] == "done: RESULT: none tested"
+    assert unstamped(out.output.splitlines())[-1] == "  RESULT: none tested"
     assert json.loads((tmp_path / "out.json").read_text())["num_turns"] == 6
 
 
@@ -174,7 +178,9 @@ def test_a_failed_agy_exits_with_its_code_and_the_message_shows_its_stderr(tmp_p
             "--log", "err.log", "--ledger", "c.jsonl"]  # fmt: skip
     out = CliRunner().invoke(cli, args, input="x")
     assert out.exit_code == 1
-    assert "err.log:\nagy broke" in session_message(out, tmp_path)
+    assert unstamped(session_message(out, tmp_path).split("err.log:\n")[1].splitlines()) == [
+        "agy broke"
+    ]
     assert "(no err.log)" in session_message(out, tmp_path / "elsewhere")
 
 
@@ -310,6 +316,24 @@ def test_interleaved_steps_keep_their_own_text():
     ]
 
 
+def test_a_tool_call_with_no_text_argument_prints_its_name_alone():
+    call = {"tool_info": {"name": "wait", "parameters": {"Seconds": 5}}}
+    assert agy.lines({"event": "step_update", "step_update": call}, {}) == ["wait: "]
+
+
+def test_a_multi_line_tool_argument_keeps_an_indent_on_each_later_line():
+    call = {"tool_info": {"name": "run_command", "parameters": {"CommandLine": "a\nb"}}}
+    assert agy.lines({"event": "step_update", "step_update": call}, {}) == [
+        "run_command: a", "  b"]  # fmt: skip
+
+
+def test_a_done_step_prints_its_tool_call_and_then_its_text():
+    step = {"state": "DONE", "text_delta": "ran it",
+            "tool_info": {"name": "run_command", "parameters": {"CommandLine": "ls"}}}  # fmt: skip
+    assert agy.lines({"event": "step_update", "step_update": step}, {}) == [
+        "run_command: ls", "| ran it"]  # fmt: skip
+
+
 def test_missing_fields_read_as_zero_or_empty():
     out = agy.claude_result({}, "")
     assert out["type"] == "result" and out["result"] == "" and out["num_turns"] == 0
@@ -325,7 +349,7 @@ def test_a_bad_line_does_not_stop_the_stream(tmp_path):
     said = []
     result = '{"event": "result", "result": {"status": "SUCCESS", "response": "ok"}}'
     follow(["not json", result], tmp_path / "s.json", said.append, "m")
-    assert said == ["turn: ok", "done: ok"]
+    assert unstamped(said) == ["turn: ok", "done: ok"]
     assert json.loads((tmp_path / "s.json").read_text())["modelUsage"] == {
         "m": {"inputTokens": 0, "outputTokens": 0, "cacheReadInputTokens": 0,
               "cacheCreationInputTokens": 0}

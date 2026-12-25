@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import faulthandler
 import os
+import re
 import shutil
 import signal
 import tempfile
@@ -31,6 +32,16 @@ from openinterpretability.core.schemas import (
 # torch's optimizers create a CUDA context even for tensors on the CPU. (Adam.step asks for
 # the current stream.) So each xdist worker took GPU memory. When other jobs had filled the
 # GPU, tests failed with "CUDA error: out of memory". This runs before any test calls CUDA.
+# A loop line's UTC stamp (openinterpretability/core/runtime/session_lines.py, TIME_FORMAT; #8850).
+STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ ")
+
+
+def unstamped(lines: list[str]) -> list[str]:
+    """``lines`` with the stamp of each removed. Each line must have one stamp."""
+    assert all(STAMP.match(line) for line in lines), lines
+    return [STAMP.sub("", line) for line in lines]
+
+
 TEST_GPU_ENV = "OPENINTERPRETABILITY_TEST_GPU"
 if not os.environ.get(TEST_GPU_ENV):
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
