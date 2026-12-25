@@ -1,8 +1,8 @@
 """Dose ladder for pole patches: linearity and the frozen/unfrozen gap (#15672).
 
-Patches VERIFIED non-final MLP neuron poles along ``clean + λ·(corrupted − clean)`` for
-``λ ∈ {0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0}`` under three modes (unfrozen, MLP-frozen, and
-direct effect), together with the 32 matched comparison units per scored minimal pair.
+Patches VERIFIED non-final MLP poles along ``clean + λ·(corrupted − clean)`` for
+``λ ∈ {0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0}``. Runs unfrozen, MLP-frozen, and direct
+modes on each pole and its 32 matched comparison units.
 
     uv run python scripts/dose_ladder.py sample
     uv run python scripts/dose_ladder.py run
