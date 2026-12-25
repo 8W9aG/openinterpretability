@@ -88,9 +88,9 @@ def answer_steps(tokenizer, prompt: str, answer: str) -> list[tuple[str, int]]:
     ``k - 1`` answer tokens (teacher forcing). So each step is one ordinary explanation at
     position -1 (#4597).
 
-    A step's prompt is text, as its record keeps it, and the model tokenizes it again. An
-    answer is refused when that text gives other tokens than the prompt's and the earlier
-    answer tokens, because the step would then explain another input than its record says.
+    A step's prompt is text, as its record keeps it, and the model tokenizes it again. That
+    text must give the prompt's tokens and then the earlier answer tokens. If it does not,
+    the step would explain another input than its record says, so the answer is refused.
 
     Args:
         tokenizer: Tokenizer with ``encode`` and ``decode``.
