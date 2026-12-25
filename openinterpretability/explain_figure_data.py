@@ -1,7 +1,6 @@
 """The measured data of an explanation page's figures, taken when the record is written (#4479).
 
-The site draws the figures at build time with no model, so ``explain`` stores what they
-need in the record
+The site draws figures without a model. The ``explain`` command stores the data in the record
 (:class:`~openinterpretability.core.records.explanation_records.ExplanationFigures`):
 
 - the prompt's tokens, the top units with their signed attribution, and the traced edges;

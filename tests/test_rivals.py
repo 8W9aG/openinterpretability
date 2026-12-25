@@ -38,7 +38,7 @@ def test_the_reviewer_is_asked_for_rival_labels_only_when_there_are_rivals():
     assert rival_prompt([], 30) == ""
     listed = "1. Fires on any vowel.\n2. Fires on any consonant."
     expected = (
-        "Rival readings of the same unit, scored on your probes "
+        "Rival readings of the same unit, scored beside the hypothesis on your probes "
         f"(reported, not gated):\n{fence(listed)}\n"
         "For every probe, also give rival_expected_active: what each rival predicts, in this "
         "order. Write at least 6 probes where a rival and the hypothesis predict "
