@@ -9,6 +9,9 @@ The steps of one attempt, each run by a Claude Code agent or by hand:
    ``answer-reviewer`` agent writes the probes.
 4. ``answers review`` measures the claim, decides it and writes the record to
    ``wiki/answers/``.
+
+``answers knockout`` is a measure outside the steps (#5059). It blocks the attention from
+the answer's position to each source, in a window of layers, and prints the answer's cut.
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ def answers_group() -> None:
     \f
     Examples:
         >>> sorted(answers_group.commands)
-        ['check', 'propose-prompt', 'remeasure', 'review', 'review-prompt', 'space']
+        ['check', 'knockout', 'propose-prompt', 'remeasure', 'review', 'review-prompt', 'space']
     """
 
 
@@ -318,3 +321,81 @@ def space_command(model_name, corpus, points, seed, device, dtype):
     es.save(space, path, model_name, {"points": points, "seed": seed, "window": es.WINDOW,
                                       "corpus": str(corpus), "corpus_sha256": digest})  # fmt: skip
     click.echo(f"{space['cloud'].shape[1]} points × {space['cloud'].shape[0]} layers → {path}")
+
+
+@answers_group.command(name="knockout")
+@click.option("--claim", "claim_file", type=click.Path(exists=True, path_type=Path),
+              default=None, help="Take the model, prompt, answer, position and sources from "
+              "a claim.")  # fmt: skip
+@click.option("--model", "model_name", default=None, help="Hugging Face id, with no claim.")
+@click.option("--prompt", default=None, help="The prompt, with no claim.")
+@click.option("--answer", default=None, help="The answer token, with no claim.")
+@click.option("--position", type=int, default=None, help="The answer's position. Default: -1.")
+@click.option(
+    "--source",
+    "sources",
+    multiple=True,
+    help="A source token, such as ' year'. Repeat it. Default: the claim's sources.",
+)
+@click.option("--window", default=9, show_default=True,
+              help="Layers in each window: the paper's 9 for GPT-2.")  # fmt: skip
+@with_model_options
+def knockout_command(claim_file, model_name, prompt, answer, position, sources, window, device,
+                     dtype):  # fmt: skip
+    """Block the answer position's attention to each source by layer window (#5059).
+
+    The method is from Geva et al. (2023, §5). For each source, it prints the answer's cut
+    in each window, by centre layer. Then it prints the window with the largest cut.
+    Every position of the prompt whose token is the source is blocked.
+
+    \f
+    Args:
+        claim_file: Optional claim JSON that names the model, prompt, answer and sources.
+        model_name: Hugging Face model ID, used when there is no claim.
+        prompt: Prompt text, used when there is no claim.
+        answer: Answer token text, used when there is no claim.
+        position: Token position of the answer, or None for the claim's or -1.
+        sources: Source token texts, or empty for the claim's sources.
+        window: Number of layers in each window.
+        device: Target device name or ``auto``.
+        dtype: Weight precision mode such as ``float32`` or ``auto``.
+
+    Raises:
+        click.UsageError: A value is missing, or a source is not in the prompt.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> result = CliRunner().invoke(knockout_command, ["--model", "gpt2"])
+        >>> result.exit_code, "pass --claim" in result.output
+        (2, True)
+    """
+    from openinterpretability.answer_review import answer_token
+    from openinterpretability.knockout.measure import scan, source_positions, windows
+
+    revision = None
+    # A claim gives every value. An explicit --position or --source replaces the claim's.
+    if claim_file is not None:
+        c = _read_claim(claim_file)
+        model_name, prompt, answer, revision = c.model_name, c.prompt, c.answer, c.model_revision
+        position = c.position if position is None else position
+        sources = sources or tuple(c.sources)
+    if not (model_name and prompt and answer and sources):
+        raise click.UsageError("pass --claim, or --model, --prompt, --answer and --source")
+    position = -1 if position is None else position
+    # Check the window before the model loads, which takes the most time.
+    try:
+        windows(1, window)
+    except ValueError as error:
+        raise click.UsageError(str(error)) from error
+    runner = _load_runner(model_name, device, dtype, revision)
+    # The answer and each source must be tokens of this model's tokenizer.
+    try:
+        token = answer_token(runner, answer)
+        found = {s: source_positions(runner, prompt, s) for s in sources}
+    except ValueError as error:
+        raise click.UsageError(str(error)) from error
+    for source, keys in found.items():
+        cuts = scan(runner, prompt, token, position, keys, window)
+        top = max(range(len(cuts)), key=lambda i: cuts[i])
+        line = " ".join(f"L{i}:{cut:+.3f}" for i, cut in enumerate(cuts))
+        click.echo(f"{source!r} at {keys}: {line} (largest: L{top}, {cuts[top]:+.3f})")
