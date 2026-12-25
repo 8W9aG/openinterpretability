@@ -79,21 +79,25 @@ def install(runner, plants: list[dict], weights: dict) -> None:
         fc.bias.data[p["neuron"]] = b.to(fc.bias)
 
 
-def unstudied(layer: int, rng: random.Random) -> int:
-    """A random GPT-2 neuron of ``layer`` with no experiment in the registry.
+def unstudied(
+    layer: int, rng: random.Random, model: str = "openai-community/gpt2", width: int = 3072
+) -> int:
+    """A random neuron of ``layer`` of ``model`` with no experiment in the registry.
 
     Args:
         layer: Zero-based layer index to sample from.
         rng: Random number generator for sampling a neuron index.
+        model: The model's name. The default is GPT-2 small.
+        width: The number of neurons in one layer. The default is that of GPT-2 small.
 
     Returns:
         Neuron index not yet present in the registry for ``layer``.
     """
-    studied = Path("wiki/experiments/openai-community--gpt2") / f"L{layer}"
+    studied = Path("wiki/experiments") / model.replace("/", "--") / f"L{layer}"
     taken = (
         {int(d.name[1:].split("-")[0]) for d in studied.glob("N*")} if studied.exists() else set()
     )
-    while (n := rng.randrange(3072)) in taken:
+    while (n := rng.randrange(width)) in taken:
         pass
     return n
 

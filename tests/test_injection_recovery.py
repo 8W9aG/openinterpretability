@@ -220,7 +220,7 @@ def test_hook_refuses_a_down_projection_before_the_model_hook():
 
 
 def test_design_balances_noise_and_gives_unique_slots(monkeypatch):
-    monkeypatch.setattr(ir, "unstudied", lambda _layer, rng: rng.randrange(3))
+    monkeypatch.setattr(ir, "unstudied", lambda _layer, rng, *_: rng.randrange(3))
     units = ir.design(random.Random(0))
     synthetic = [u for u in units if u["kind"] != "real"]
     assert len(synthetic) == len(ir.RULES)
@@ -331,3 +331,58 @@ def test_report_and_summary_read_the_plan(tmp_path):
     table = json.loads(summary.output)
     assert table["all"]["units"] == 2 and table["all"]["verified"] == 1
     assert table["real_draws"] == {"NEEDS_REVISION": 1}
+
+
+def test_plan_model_defaults_to_gpt2_for_an_old_plan():
+    assert ir.plan_model({"units": []}) == ir.MODEL
+    assert ir.plan_model({"model": "EleutherAI/pythia-70m"}) == "EleutherAI/pythia-70m"
+
+
+def test_model_shape_reads_the_config_and_falls_back_to_four_times_hidden(monkeypatch):
+    import types
+
+    import transformers
+
+    configs = {
+        "a": types.SimpleNamespace(num_hidden_layers=6, intermediate_size=2048, hidden_size=512),
+        "b": types.SimpleNamespace(num_hidden_layers=12, hidden_size=768),
+    }
+    monkeypatch.setattr(transformers.AutoConfig, "from_pretrained", lambda name: configs[name])
+    assert ir.model_shape("a") == (6, 2048)
+    assert ir.model_shape("b") == (12, 3072)
+
+
+def test_design_takes_layers_and_width_from_the_model(monkeypatch):
+    seen = []
+
+    def pick(layer, rng, model, width):
+        seen.append((model, width))
+        return rng.randrange(width)
+
+    monkeypatch.setattr(ir, "unstudied", pick)
+    units = ir.design(random.Random(0), "m", 3, 50)
+    assert {u["layer"] for u in units} <= {0, 1, 2}
+    assert all(u["neuron"] < 50 for u in units)
+    assert set(seen) == {("m", 50)}
+
+
+def test_unstudied_skips_the_models_studied_neurons(tmp_path, monkeypatch):
+    import ground_truth_helpers as gh
+
+    (tmp_path / "wiki/experiments/org--m/L1/N0-positive").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    assert {gh.unstudied(1, random.Random(i), "org/m", 2) for i in range(20)} == {1}
+
+
+def test_plan_refuses_real_strengths_of_a_model_without_poles(tmp_path, monkeypatch):
+    import real_pole_strengths as rps
+    from click.testing import CliRunner
+
+    monkeypatch.setattr(ir, "model_shape", lambda _m: (4, 16))
+    monkeypatch.setattr(ir, "unstudied", lambda _l, rng, *_: rng.randrange(16))
+    monkeypatch.setattr(rps, "model_poles", lambda _root, _m: {})
+    result = CliRunner().invoke(
+        ir.cli, ["plan", "--real-strengths", "--model", "x/y", "--out", str(tmp_path / "p.json")]
+    )
+    assert result.exit_code == 2
+    assert "x/y has no real pole" in result.output

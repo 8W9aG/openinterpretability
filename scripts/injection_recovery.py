@@ -41,19 +41,47 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from ground_truth import documents, unstudied  # noqa: E402
 from ground_truth_rules import token_texts  # noqa: E402
+from injection_tables import NOISE, completeness, tables  # noqa: E402, F401
 from synthetic_units import RULE_OF, RULES, SyntheticUnits  # noqa: E402
 from untrained_null import MODEL, load_plan, pending  # noqa: E402
 
 PLAN_DIR = cache_base() / "p3565"
 DEFAULT_PLAN = PLAN_DIR / "plan.json"
 SEED = 3565
-NOISE = {"clean": 0.03, "noisy": 0.12}  # σ of the half-normal background on every token
 REAL_DRAWS = 4  # real GPT-2 neurons mixed in for blinding; not part of the completeness
+
+
+def plan_model(plan: dict) -> str:
+    """The model of a plan. A plan from before #15660 has none, so it is GPT-2 small.
+
+    Args:
+        plan: The plan, as ``load_plan`` reads it.
+
+    Returns:
+        The model's name.
+    """
+    return plan.get("model", MODEL)
+
+
+def model_shape(model: str) -> tuple[int, int]:
+    """The number of layers of a model, and the number of neurons in one layer.
+
+    Args:
+        model: The model's name.
+
+    Returns:
+        The layer count and the width of the MLP's hidden layer.
+    """
+    from transformers import AutoConfig
+
+    config = AutoConfig.from_pretrained(model)
+    layers = config.num_hidden_layers
+    return layers, getattr(config, "intermediate_size", None) or 4 * config.hidden_size
 
 
 @functools.cache
 def injected_runner(plan_file: Path = DEFAULT_PLAN, device: str = "auto"):
-    """GPT-2 small with every synthetic unit of ``plan_file`` installed over its host.
+    """The plan's model with every synthetic unit of ``plan_file`` installed over its host.
 
     Args:
         plan_file: The plan file.
@@ -64,8 +92,9 @@ def injected_runner(plan_file: Path = DEFAULT_PLAN, device: str = "auto"):
     """
     from openinterpretability.cli import _load_runner
 
-    run = _load_runner(MODEL, device, "float32")
-    synthetic = [u for u in load_plan(plan_file)["units"] if u["kind"] != "real"]
+    plan = load_plan(plan_file)
+    run = _load_runner(plan_model(plan), device, "float32")
+    synthetic = [u for u in plan["units"] if u["kind"] != "real"]
     SyntheticUnits(run, synthetic)
     return run
 
@@ -77,7 +106,7 @@ def corpus_labels(tokenizer, rule: str) -> tuple[int, int]:
     """The rule's labelled tokens and all tokens in the corpus, first tokens left out.
 
     Args:
-        tokenizer: The GPT-2 tokenizer.
+        tokenizer: The model's tokenizer.
         rule: The rule's name in ``RULE_OF``.
 
     Returns:
@@ -91,7 +120,9 @@ def corpus_labels(tokenizer, rule: str) -> tuple[int, int]:
     return hits, total
 
 
-def design(rng: random.Random) -> list[dict]:  # long-function: nested slot docstring
+def design(  # long-function: nested slot docstring
+    rng: random.Random, model: str = MODEL, layers: int = 12, width: int = 3072
+) -> list[dict]:
     """The synthetic units and the real draws, with noise balanced within each kind.
 
     Within a kind, the units alternate clean and noisy in a shuffled order. The kind's
@@ -100,6 +131,9 @@ def design(rng: random.Random) -> list[dict]:  # long-function: nested slot docs
 
     Args:
         rng: The random generator, seeded with ``SEED``.
+        model: The model that hosts the units. The default is GPT-2 small.
+        layers: The model's layer count.
+        width: The number of neurons in one layer.
 
     Returns:
         One dict for each unit, synthetic units first.
@@ -118,7 +152,9 @@ def design(rng: random.Random) -> list[dict]:  # long-function: nested slot docs
 
     def slot() -> tuple[int, int]:
         """Pick an unstudied (layer, neuron) pair not already in ``taken``."""
-        while (pick := (layer := rng.randrange(12), unstudied(layer, rng))) in taken:
+        while (
+            pick := (layer := rng.randrange(layers), unstudied(layer, rng, model, width))
+        ) in taken:
             pass
         taken.add(pick)
         return pick
@@ -174,27 +210,35 @@ def cli() -> None:
 @click.option(
     "--real-strengths",
     is_flag=True,
-    help="Draw each unit's strengths from one real GPT-2 pole, not from jitter and noise (#9046).",
+    help="Draw each unit's strengths from one real pole, not jitter and noise (#9046).",
 )
-def plan(out, work_dir, real_strengths):
+@click.option("--model", default=MODEL, show_default=True, help="The model that hosts the units.")
+def plan(out, work_dir, real_strengths, model):
     """Fix the design: each unit's rule, noise, host neuron and blind name.
 
     Args:
         out: The plan file to write.
         work_dir: The folder for the units' files.
         real_strengths: Give each synthetic unit a real pole's strengths.
+        model: The model that hosts the units. Later steps read it from the plan.
+
+    Raises:
+        click.UsageError: ``--real-strengths`` and the model has no real pole in the registry.
     """
     from transformers import AutoTokenizer
 
     rng = random.Random(SEED)
-    units = design(rng)
+    units = design(rng, model, *model_shape(model))
     # The draw comes after the design and has its own generator. A plan with real
     # strengths therefore has the same rules and slots as one without.
     if real_strengths:
         from real_pole_strengths import ROOT, model_poles
 
-        draw_poles(units, model_poles(ROOT, "openai-community--gpt2"), random.Random(SEED + 9046))
-    tokenizer = AutoTokenizer.from_pretrained(MODEL)
+        poles = model_poles(ROOT, model.replace("/", "--"))
+        if not poles:
+            raise click.UsageError(f"{model} has no real pole with an activation histogram")
+        draw_poles(units, poles, random.Random(SEED + 9046))
+    tokenizer = AutoTokenizer.from_pretrained(model)
     for unit in units:
         if unit["kind"] != "real":
             hits, total = corpus_labels(tokenizer, unit["rule"])
@@ -204,7 +248,9 @@ def plan(out, work_dir, real_strengths):
     for i, unit in enumerate(units):
         unit["name"], unit["dir"] = f"u{i:02d}", str(work_dir / f"u{i:02d}")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"seed": SEED, "noise": NOISE, "units": units}, indent=2))
+    out.write_text(
+        json.dumps({"seed": SEED, "model": model, "noise": NOISE, "units": units}, indent=2)
+    )
     click.echo(f"Wrote {len(units)} units to {out}")
 
 
@@ -225,19 +271,20 @@ def scan(plan_file, names):
     from openinterpretability.cli_evidence import write_evidence
     from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
 
-    for unit in pending(load_plan(plan_file), names, "", ("ev.json", "outcome.json")):
+    plan = load_plan(plan_file)
+    for unit in pending(plan, names, "", ("ev.json", "outcome.json")):
         out = Path(unit["dir"])
         out.mkdir(parents=True, exist_ok=True)
         # The same request as the untrained null's (#3202), so the evidence looks the same.
         request = ScanRequest(
-            model_name=MODEL,
+            model_name=plan_model(plan),
             layer=unit["layer"],
             neuron=unit["neuron"],
             pole="positive",
             corpus=CORPUS,
             max_tokens=MAX_TOKENS,
             dtype="float32",
-            window_tokens=window(),
+            window_tokens=window(plan_model(plan)),
         )
         try:
             evidence = scan_evidence(injected_runner(plan_file), request)
@@ -392,73 +439,6 @@ def report(plan_file):
     """
     for unit in load_plan(plan_file)["units"]:
         click.echo(json.dumps(unit_row(unit)))
-
-
-def completeness(rows: list[dict]) -> dict:
-    """VERIFIED, and VERIFIED with a matching explanation, as counts with Wilson intervals.
-
-    Args:
-        rows: The units' rows.
-
-    Returns:
-        The counts and their intervals.
-    """
-    from null_calibration import wilson
-
-    n = len(rows)
-    verified = sum(r["outcome"] == "VERIFIED" for r in rows)
-    recovered = sum(r["outcome"] == "VERIFIED" and r.get("rating") == "match" for r in rows)
-    return {
-        "units": n,
-        "verified": verified,
-        "verified_interval": wilson(verified, n),
-        "verified_match": recovered,
-        "verified_match_interval": wilson(recovered, n),
-    }
-
-
-def tables(rows: list[dict]) -> dict:
-    """Completeness overall, by kind, by noise, by condition count and by sparsity half.
-
-    Args:
-        rows: Every unit's row, real draws included.
-
-    Returns:
-        The completeness of each group, the P2 Fisher p, the real draws' outcomes and
-        the judge's ratings.
-    """
-    from untrained_null import fisher_one_sided
-
-    synthetic = [r for r in rows if r["kind"] != "real"]
-    median = sorted(r["sparsity"] for r in synthetic)[len(synthetic) // 2]
-    groups = {
-        "all": synthetic,
-        **{f"kind={k}": [r for r in synthetic if r["kind"] == k] for k in
-           dict.fromkeys(r["kind"] for r in synthetic)},
-        **{f"noise={k}": [r for r in synthetic if r["noise"] == k] for k in NOISE},
-        "conditions=1": [r for r in synthetic if r["conditions"] == 1],
-        "conditions>=2 (and)": [
-            r for r in synthetic if r["conditions"] >= 2 and r["kind"] == "conjunctive"
-        ],
-        "conditions=3": [r for r in synthetic if r["conditions"] == 3],
-        "sparser half": [r for r in synthetic if r["sparsity"] < median],
-        "denser half": [r for r in synthetic if r["sparsity"] >= median],
-    }  # fmt: skip
-    table = {name: completeness(group) for name, group in groups.items()}
-    sparse, dense = table["sparser half"], table["denser half"]
-    table["p2_fisher_p_denser_more"] = fisher_one_sided(
-        dense["verified"],
-        dense["units"] - dense["verified"],
-        sparse["verified"],
-        sparse["units"] - sparse["verified"],
-    )
-    real = [r for r in rows if r["kind"] == "real"]
-    table["real_draws"] = {o: sum(r["outcome"] == o for r in real) for o in
-                           sorted({r["outcome"] for r in real})}  # fmt: skip
-    table["ratings"] = {
-        k: sum(r.get("rating") == k for r in synthetic) for k in ("match", "partial", "miss")
-    }
-    return table
 
 
 @cli.command()
