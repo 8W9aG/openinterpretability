@@ -32,15 +32,19 @@ from random_change_stats import mcnemar  # noqa: E402
 SLUG_NEURON = re.compile(r"/L(\d+)/N(\d+)-")  # the layer and neuron in a pole's slug
 
 
-def variant_rows(rows: list[dict], unit: str = "write", loss: str = "base") -> list[dict]:
-    """The rows of one variant. Rows with no ``unit`` or ``loss`` are ``write`` and ``base``.
+def variant_rows(rows: list[dict], unit: str = "write", loss: str = "base",
+                 rank: str = "gradient") -> list[dict]:  # fmt: skip
+    """The rows of one variant. Rows with no ``unit``, ``loss`` or ``rank`` are ``write``,
+    ``base`` and ``gradient``.
 
     Args:
         rows: The rows of ``scripts/wrapper_prune.py``.
         unit: What the prune zeroed.
         loss: The old task of the score.
+        rank: What ordered the neurons.
     """
-    return [r for r in rows if r.get("unit", "write") == unit and r.get("loss", "base") == loss]
+    return [r for r in rows if r.get("unit", "write") == unit and r.get("loss", "base") == loss
+            and r.get("rank", "gradient") == rank]  # fmt: skip
 
 
 def neuron_of(slug: str) -> tuple[int, int]:
@@ -109,20 +113,22 @@ def pole_sets(rows: list[dict]) -> dict[tuple, dict[str, bool]]:
     return out
 
 
-def changes(rows: list[dict], unit: str = "write", loss: str = "base") -> list[dict]:
+def changes(rows: list[dict], unit: str = "write", loss: str = "base",
+            rank: str = "gradient") -> list[dict]:  # fmt: skip
     """For each pruned condition, its recovered and lost poles, against the instruct model.
 
     Args:
         rows: The rows of ``scripts/wrapper_prune.py``.
         unit: The variant's prune. With ``input``, a pruned neuron's own poles are left out.
         loss: The variant's old task. With ``failed``, each half of the split is counted too.
+        rank: The variant's ordering of the neurons.
 
     Returns:
         One row for each condition. A random row also gives its McNemar tests against the top
         prune of the same K. ``recovered_p`` is on the failed poles, and ``lost_p`` on the kept.
         With the failed loss, ``held_recovered_p`` is on the held-out half.
     """
-    rows = variant_rows(rows, unit, loss)
+    rows = variant_rows(rows, unit, loss, rank)
     sets = pole_sets(rows)
     none = sets["none", 0, None]
     summaries = {(r["condition"], r["k"], r["seed"]): r for r in rows if r["table"] == "summary"}
@@ -135,7 +141,7 @@ def changes(rows: list[dict], unit: str = "write", loss: str = "base") -> list[d
         if key[0] == "none":
             continue
         failed, kept, recovered, lost = counts(key)
-        row = {"table": "change", "unit": unit, "loss": loss, "condition": key[0], "k": key[1],
+        row = {"table": "change", "unit": unit, "loss": loss, "rank": rank, "condition": key[0], "k": key[1],
                "seed": key[2], "failed_on_instruct": len(failed), "recovered": len(recovered),
                "kept_on_instruct": len(kept), "lost": len(lost),
                "held_kl": summaries[key]["held_kl"]}  # fmt: skip
@@ -163,15 +169,17 @@ def changes(rows: list[dict], unit: str = "write", loss: str = "base") -> list[d
     return out
 
 
-def layers_of_top(rows: list[dict], unit: str = "write", loss: str = "base") -> list[dict]:
+def layers_of_top(rows: list[dict], unit: str = "write", loss: str = "base",
+                  rank: str = "gradient") -> list[dict]:  # fmt: skip
     """For each K, how many of the top neurons sit in each layer, most first.
 
     Args:
         rows: The rows of ``scripts/wrapper_prune.py``.
         unit: The variant's prune.
         loss: The variant's old task.
+        rank: The variant's ordering of the neurons.
     """
-    rows = variant_rows(rows, unit, loss)
+    rows = variant_rows(rows, unit, loss, rank)
     return [
         {"table": "top_layers", "k": r["k"],
          "layers": Counter(layer for layer, _ in r["neurons"]).most_common()}
@@ -183,19 +191,22 @@ def layers_of_top(rows: list[dict], unit: str = "write", loss: str = "base") -> 
 @click.argument("results", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--unit", type=click.Choice(("write", "input")), default="write", show_default=True)
 @click.option("--loss", type=click.Choice(("base", "failed")), default="base", show_default=True)
+@click.option("--rank", type=click.Choice(("gradient", "measured")), default="gradient",
+              show_default=True)  # fmt: skip
 @click.option("--paper-poles", is_flag=True, help="Count only the poles of the paper's own run.")
-def main(results: Path, unit: str, loss: str, paper_poles: bool) -> None:
+def main(results: Path, unit: str, loss: str, rank: str, paper_poles: bool) -> None:
     """Print the recovered and lost poles of each condition, and the layers of the top neurons.
 
     Args:
         results: The rows of ``scripts/wrapper_prune.py``.
         unit: The variant's prune.
         loss: The variant's old task.
+        rank: The variant's ordering of the neurons.
         paper_poles: Count only the poles that the paper's own run tested.
     """
     rows = [json.loads(line) for line in results.read_text().splitlines() if line]
     rows = paper_poles_only(rows) if paper_poles else rows
-    for row in changes(rows, unit, loss) + layers_of_top(rows, unit, loss):
+    for row in changes(rows, unit, loss, rank) + layers_of_top(rows, unit, loss, rank):
         click.echo(json.dumps(row))
 
 

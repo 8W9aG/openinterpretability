@@ -28,6 +28,10 @@ Two variants change one part each (#7071):
 
     uv run python scripts/wrapper_prune.py --base Qwen/Qwen2.5-0.5B --device cuda \\
         --out papers/wrapper-prune/results.jsonl
+
+``--rank measured`` ranks the neurons by each prune's measured effect (#6892). It takes the top
+``--candidates`` neurons by score, prunes each alone, and reads the drop in the KL on the scoring
+tokens. The top K by that drop are the pruned set.
 """
 
 from __future__ import annotations
@@ -64,6 +68,9 @@ KS = (5, 15, 50, 150, 500)  # the neurons pruned
 DOWN = "mlp.down_proj.weight"
 INPUTS = ("mlp.gate_proj.weight", "mlp.up_proj.weight")  # a neuron's input rows
 UNITS = ("write", "input")  # what a prune zeroes: the down column, or the input rows
+RANKS = ("gradient", "measured")  # what orders the neurons: the score, or each prune's KL drop
+CANDIDATES = 500  # the neurons by score that a measured rank prunes alone
+NOT_A_CANDIDATE = -1e9  # the measured drop of a neuron that was never pruned alone
 LOSSES = ("base", "failed")  # the old task: the corpus sample, or the failed poles' texts
 SPLIT_SEED = 0  # the draw of the failed poles whose texts the score reads
 
@@ -245,6 +252,38 @@ def pruned_change(delta: dict, base_model, neurons: list[tuple[int, int]],
     return change
 
 
+def measured_drops(model, delta: dict, layer_scores: dict[int, torch.Tensor], windows,
+                   base_lp, device, unit: str, candidates: int) -> tuple[dict, list[dict]]:  # fmt: skip
+    """Prune each of the top ``candidates`` neurons alone, and read the drop in the KL.
+
+    Args:
+        model: The base model. It holds the instruct weights only inside ``changed``.
+        delta: Δ for each weight, from ``random_delta_keep.deltas``.
+        layer_scores: Each layer's gradient × weight scores, from :func:`scores`.
+        windows: Rows of token ids that the score read.
+        base_lp: The base model's log-probabilities for the same rows.
+        device: The model's device.
+        unit: ``write`` or ``input``, as for :func:`pruned_change`.
+        candidates: How many neurons, best score first.
+
+    Returns:
+        ``(ranking, rows)``. ``ranking`` has the shape of ``layer_scores``: the measured drop for
+        a candidate, and ``NOT_A_CANDIDATE`` for every other neuron. ``rows`` hold, for each
+        candidate, its layer, neuron, score and measured drop.
+    """
+    ranking = {layer: torch.full_like(row, NOT_A_CANDIDATE) for layer, row in layer_scores.items()}
+    with changed(model, delta):
+        before = mean_kl(model, windows, base_lp, device)
+    rows = []
+    for layer, neuron in top_neurons(layer_scores, candidates):
+        with changed(model, pruned_change(delta, model, [(layer, neuron)], unit)):
+            drop = before - mean_kl(model, windows, base_lp, device)
+        ranking[layer][neuron] = drop
+        rows.append({"layer": layer, "neuron": neuron, "score": round(float(layer_scores[layer][neuron]), 8),
+                     "drop": round(drop, 6), "kl_before": round(before, 6)})  # fmt: skip
+    return ranking, rows
+
+
 def split_failed(slugs: list[str], seed: int = SPLIT_SEED) -> tuple[list[str], list[str]]:
     """The failed poles in two halves: those whose texts the score reads, and the held-out rest.
 
@@ -330,7 +369,11 @@ def prune_plan(layer_scores: dict[int, torch.Tensor], seeds: int) -> list[tuple]
               help="Prune the down column (write) or the input rows (input).")  # fmt: skip
 @click.option("--loss", type=click.Choice(LOSSES), default="base", show_default=True,
               help="Score on the corpus (base) or the failed poles' texts (failed).")  # fmt: skip
-def main(base_name, wiki_dir, out, device, seeds, unit, loss) -> None:  # long-function: one run
+@click.option("--rank", type=click.Choice(RANKS), default="gradient", show_default=True,
+              help="Order the neurons by the score, or by each prune's measured KL drop.")  # fmt: skip
+@click.option("--candidates", default=CANDIDATES, show_default=True,
+              help="With --rank measured, the top neurons by score that are pruned alone.")  # fmt: skip
+def main(base_name, wiki_dir, out, device, seeds, unit, loss, rank, candidates) -> None:  # long-function: one run
     # loads both models once, then runs every condition in order.
     """Prune the top-scored neurons and random ones, and test each VERIFIED pole.
 
@@ -342,6 +385,8 @@ def main(base_name, wiki_dir, out, device, seeds, unit, loss) -> None:  # long-f
         seeds: The number of seeds of the random prune.
         unit: What a prune zeroes, one of ``UNITS``.
         loss: The old task of the score, one of ``LOSSES``.
+        rank: What orders the neurons, one of ``RANKS``.
+        candidates: The neurons that a measured rank prunes alone.
     """
     from openinterpretability.cli import _load_runner
 
@@ -360,7 +405,8 @@ def main(base_name, wiki_dir, out, device, seeds, unit, loss) -> None:  # long-f
                for r in records}  # fmt: skip
     lines = base_rows(records, on_base, base_name)
     held_lp = base_logprobs(runner.model, held_windows, device)
-    variant = {"unit": unit, "loss": loss}
+    # A gradient rank adds no field, so that the rows of the earlier runs keep their meaning.
+    variant = {"unit": unit, "loss": loss} | ({"rank": rank} if rank != "gradient" else {})
 
     def condition_rows(condition, k, seed, neurons):
         """The summary row and the pole rows of one prune, with its held-out KL.
@@ -391,6 +437,10 @@ def main(base_name, wiki_dir, out, device, seeds, unit, loss) -> None:  # long-f
     lines.append({"table": "scores", "model": base_name, **variant,
                   "scores": {str(k): [round(float(x), 8) for x in v]
                              for k, v in layer_scores.items()}})  # fmt: skip
+    if rank == "measured":
+        layer_scores, drops = measured_drops(runner.model, delta, layer_scores, score_windows,
+                                             score_lp, device, unit, candidates)  # fmt: skip
+        lines.append({"table": "measured", "model": base_name, **variant, "candidates": drops})
     for condition, k, seed, neurons in prune_plan(layer_scores, seeds)[1:]:
         rows = condition_rows(condition, k, seed, neurons)
         lines += rows
