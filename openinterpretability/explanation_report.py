@@ -77,3 +77,42 @@ class ExplanationReport:
         if recorded != reproduced:
             message = f"{what}: recorded {recorded!r}, reproduced {reproduced!r}"
             (self.warnings if warn else self.mismatches).append(message)
+
+
+def near_ties(report, want, result, n: int, scale: float) -> set[str]:
+    """The record's units that left the first ``n`` at a near-tie with the cut-off (#8776).
+
+    Such a unit is in the record's first ``n`` figure units, but not in the first ``n``
+    measured again. Its recorded |attribution| is within tolerance of the |attribution| of
+    the ``n``-th unit measured again. Two units so close can change places on another
+    machine, so the figure data that only the first ``n`` get is a warning for them.
+
+    Args:
+        report: Report that holds the tolerance.
+        want: The record's figure data, with its units in rank order.
+        result: Newly measured explanation result, with its poles in rank order.
+        n: The cut-off: ``top``, ``edges`` or the reading figure's unit count.
+        scale: The scale of an attribution (``reproduce_explanation._scale``).
+
+    Returns:
+        The labels of those units.
+
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> from openinterpretability.reproduce import Tolerance
+        >>> report = NS(tolerance=Tolerance())
+        >>> want = NS(units=[NS(label="A", attribution=1.0), NS(label="B", attribution=-0.318)])
+        >>> again = NS(poles=[NS(label="A", attribution=1.0), NS(label="C", attribution=-0.3187)])
+        >>> near_ties(report, want, again, 2, 1.0)
+        {'B'}
+        >>> far = NS(poles=[NS(label="A", attribution=1.0), NS(label="C", attribution=-0.5)])
+        >>> near_ties(report, want, far, 2, 1.0)
+        set()
+    """
+    if n < 1 or len(result.poles) < n:
+        return set()
+    cut = abs(result.poles[n - 1].attribution)
+    kept = {u.label for u in result.poles[:n]}
+    close = report.tolerance.close
+    return {u.label for u in want.units[:n]
+            if u.label not in kept and close(abs(u.attribution), cut, scale)}  # fmt: skip
