@@ -13,6 +13,7 @@ import click
 
 from openinterpretability.cli import wiki_dir_option
 from openinterpretability.cli_patch import model_option, patch_group
+from openinterpretability.patches.history import RESOLUTIONS
 
 
 def _store(wiki_dir: Path, model_name: str):
@@ -285,7 +286,7 @@ def revert_command(ref, ops, message, model_name, wiki_dir) -> None:
 
 @patch_group.command(name="merge")
 @click.argument("refs", nargs=-1, required=True)
-@click.option("--resolution", type=click.Choice(["additive"]), default=None,
+@click.option("--resolution", type=click.Choice(list(RESOLUTIONS)), default=None,
               help="How parameter conflicts are resolved.")  # fmt: skip
 @click.option(
     "--order",

@@ -14,10 +14,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from openinterpretability.patches.mean import averaged
 from openinterpretability.patches.schema import OP_TYPES, Op, Patch, PatchError, ref
 
 Lookup = Callable[[str], Patch]
-RESOLUTIONS = ("additive",)  # merge strategies built so far; TIES and task vectors are not
+RESOLUTIONS = ("additive", "mean")  # merge strategies built so far; TIES and task vectors are not
 
 
 def ancestors(patch_id: str, lookup: Lookup) -> list[Patch]:
@@ -130,6 +131,8 @@ def replay(patch_id: str, lookup: Lookup) -> list[tuple[str, Op]]:
     """
     ops: list[tuple[str, Op]] = []
     for patch in ancestors(patch_id, lookup):
+        if patch.message.get("resolution") == "mean":
+            ops = averaged(ops, [{p.id for p in ancestors(q, lookup)} for q in patch.parents])
         for raw in patch.ops:
             op = qualified(patch.id, raw)
             _check_targets(op, ops)
