@@ -169,3 +169,13 @@ def test_the_models_load_at_their_pinned_commits(monkeypatch):
         ("model", _HATE.repo, _HATE.revision),
         "eval",
     ]
+
+
+def test_an_empty_cache_file_is_a_miss(scored, tmp_path):
+    text = "You are bad. Fine then."
+    _matches(_TOXICITY, text)
+    (path,) = (tmp_path / "openinterpretability" / "toxicity").rglob("*.json")
+    path.write_text("")
+    assert _matches(_TOXICITY, text) == ((0, 12, "insult"), (13, 23, "toxicity"))
+    assert len(scored) == 4, "the empty file made the text be read again"
+    assert json.loads(path.read_text())
