@@ -30,7 +30,7 @@ from openinterpretability.core.runtime.session_lines import block, copy_stamped,
 from openinterpretability.explain_backend import claude_bin
 from openinterpretability.model_worker import WORKER_ENV, default_socket
 
-DRIVER = "claude-haiku-5-5"  # lands as reliably as larger drivers at a fraction of the cost
+DRIVER = ""  # claude's own default model; --driver or a provider names another
 MAX_TURNS = 0  # no turn limit: a capped session stops mid-work and wastes its turns
 # Tools the session may use without asking. Nothing outside the repository's workflow.
 ALLOWED_TOOLS = (

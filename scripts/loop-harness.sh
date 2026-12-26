@@ -8,6 +8,18 @@ codex_trusted() {
   uv run --quiet python -c 'import sys; from pathlib import Path; from openinterpretability.codex_sessions import trusted; sys.exit(not trusted(Path(sys.argv[1])))' "$1"
 }
 
+# Print the harness to use when no option names one: agy, then codex when it trusts the folder
+# $1, then claude (check_harness reports a missing CLAUDE_BIN). The one place of this order (#15752).
+auto_harness() {
+  if command -v "${AGY_BIN:-agy}" >/dev/null; then
+    echo agy
+  elif command -v "${CODEX_BIN:-codex}" >/dev/null && codex_trusted "$1"; then
+    echo codex
+  else
+    echo claude
+  fi
+}
+
 # Check that the harness's CLI exists and that the options suit it. Exit 1 when the CLI is
 # missing, and 2 for an option that it can't take.
 check_harness() {
@@ -42,4 +54,16 @@ check_harness() {
       export OPENINTERPRETABILITY_AGENT_PRODUCT=codex-loop ;; # marks every record (#9621)
     *) echo "unknown --harness: $HARNESS (claude, agy or codex)" >&2; exit 2 ;;
   esac
+}
+
+# Fill PROPOSER with the first default proposer's LiteLLM model, and HARNESS with the first
+# installed of agy, codex, claude, when no option names them. A provider is Claude Code's.
+default_agents() {
+  if [[ -z $PROPOSER ]]; then
+    PROPOSER=$(uv run --quiet python -c 'from openinterpretability.default_agents import default_model; print(default_model())') ||
+      echo "warning: no default proposer model; pass --proposer" >&2
+  fi
+  if [[ -z $HARNESS ]]; then
+    if [[ -n $PROVIDER ]]; then HARNESS=claude; else HARNESS=$(auto_harness "$REPO"); fi
+  fi
 }

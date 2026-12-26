@@ -160,7 +160,8 @@ def _script(*args: str, pair: str = "deepseek zai", **env: str) -> tuple[str, st
     """
     head = SCRIPT[: SCRIPT.index("# Hold a worktree while this loop runs")]
     stub = (
-        'gh() { :; }\nuv() { [[ "$*" == *"provider pair --judge "* ]] || return 0\n'
+        'gh() { :; }\nuv() { [[ "$*" == *default_model* ]] && { echo p/m; return; }\n'
+        '  [[ "$*" == *"provider pair --judge "* ]] || return 0\n'
         f'  echo "asked: $*" >&2; [[ -n "{pair}" ]] && echo "{pair}"; }}\n'
     )
     clean = {k: v for k, v in os.environ.items() if k != "OPENINTERPRETABILITY_AGENT_MODEL"}
@@ -182,7 +183,7 @@ def test_the_script_uses_the_same_pair():
 
 def test_the_script_keeps_the_claude_session_when_there_is_no_pair():
     chosen, err = _script(pair="")
-    assert chosen == "|" and "a Claude session (claude-haiku-5-5) drives" in err
+    assert chosen == "|" and "a agy session drives each experiment" in err  # AGY_BIN is set
 
 
 @pytest.mark.parametrize("args, chosen", [
@@ -206,3 +207,16 @@ def test_an_option_that_names_an_agent_or_needs_a_session_wins_in_the_script(arg
 def test_the_agent_model_variable_names_an_agent_in_the_script():
     out, err = _script(OPENINTERPRETABILITY_AGENT_MODEL="a/m")
     assert out == "|" and "asked:" not in err
+
+
+def test_no_default_model_is_a_claude_model():
+    """Every agent default derives from the default pair, and none names Claude (#15752)."""
+    from openinterpretability import claude_sessions
+    from openinterpretability.agents.base import DEFAULT_MODEL
+
+    assert da.default_model() == "deepseek/deepseek-flash"
+    assert da.default_external() == "external/" + da._model("zai")
+    for name in (da.default_model(), da.default_external()):
+        assert "claude" not in name
+    assert "claude" not in DEFAULT_MODEL or os.environ.get("OPENINTERPRETABILITY_AGENT_MODEL")
+    assert claude_sessions.DRIVER == ""  # claude's own default
