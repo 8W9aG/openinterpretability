@@ -19,10 +19,11 @@ from openinterpretability.core import costs
 from openinterpretability.core.agent_names import EXTERNAL_PREFIX, spelling_problem
 from openinterpretability.core.exceptions import AgentError
 from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
+from openinterpretability.default_agents import default_model
 
 T = TypeVar("T", bound=BaseModel)
 
-DEFAULT_MODEL = os.environ.get("OPENINTERPRETABILITY_AGENT_MODEL", "anthropic/claude-opus-5-5")
+DEFAULT_MODEL = os.environ.get("OPENINTERPRETABILITY_AGENT_MODEL") or default_model()
 MODEL_ALIASES_ENV = "OPENINTERPRETABILITY_MODEL_ALIASES"
 REASONING_EFFORT_ENV = "OPENINTERPRETABILITY_REASONING_EFFORT"
 # DeepSeek's direct API defaults to unbounded thinking (100–370 s and 17k–43k completion tokens

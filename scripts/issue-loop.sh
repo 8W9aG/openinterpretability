@@ -11,11 +11,5 @@ done
 
 # shellcheck source=scripts/loop-harness.sh
 source "$scripts/loop-harness.sh"
-if command -v "${AGY_BIN:-agy}" >/dev/null; then
-  harness=agy
-elif command -v "${CODEX_BIN:-codex}" >/dev/null && codex_trusted "$(git rev-parse --show-toplevel)"; then
-  harness=codex
-else
-  harness=claude # check_harness reports a missing CLAUDE_BIN
-fi
+harness=$(auto_harness "$(git rev-parse --show-toplevel)")
 exec "$scripts/experiment-loop.sh" --skill next-issue --harness "$harness" "$@"

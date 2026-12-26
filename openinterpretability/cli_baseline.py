@@ -38,6 +38,7 @@ from openinterpretability.cli_baseline_helpers import (
 from openinterpretability.cli_baseline_helpers import (
     _write_report as _write_report,
 )
+from openinterpretability.default_agents import default_external
 
 
 @cli.command("patchscope-baseline")
@@ -51,7 +52,7 @@ from openinterpretability.cli_baseline_helpers import (
 )
 @click.option(
     "--judge-model",
-    default="external/claude-haiku-5-5",
+    default=default_external(),
     show_default=True,
     callback=recorded_model_option,
     help="Write judge prompts for the experiments this judge scored, and record their "
@@ -201,7 +202,7 @@ def paired_row(
 )
 @click.option(
     "--judge-model",
-    default="external/claude-haiku-5-5",
+    default=default_external(),
     show_default=True,
     callback=recorded_model_option,
     help="Write judge prompts for the experiments this judge scored, and record their "

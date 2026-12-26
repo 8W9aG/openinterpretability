@@ -32,6 +32,32 @@ PROPOSERS = ("deepseek", "zai")
 REVIEWERS = ("zai", "deepseek")
 
 
+def default_model() -> str:
+    """The LiteLLM model of the first default proposer: the default of every agent option.
+
+    Returns:
+        The ``litellm_model`` of ``PROPOSERS[0]``, for example ``deepseek/deepseek-flash``.
+
+    Examples:
+        >>> default_model()
+        'deepseek/deepseek-flash'
+    """
+    return providers.load(PROPOSERS[0]).litellm_model
+
+
+def default_external() -> str:
+    """The ``external/<model>`` name of the first default reviewer, for judge options.
+
+    Returns:
+        ``external/`` and the canonical name of ``REVIEWERS[0]``'s model.
+
+    Examples:
+        >>> default_external().startswith("external/")
+        True
+    """
+    return f"external/{_model(REVIEWERS[0])}"
+
+
 @dataclass(frozen=True)
 class Pair:
     """The provider profiles of the two agents, and why they were chosen."""

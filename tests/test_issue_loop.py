@@ -27,20 +27,20 @@ def _options(*args: str) -> subprocess.CompletedProcess:
     The script takes a worktree after this part, so a live loop on this machine cannot
     change the result (#8471).
     """
-    head = SCRIPT[: SCRIPT.index("\ncheck_harness\n")]
+    head = "uv() { echo p/m; }\n" + SCRIPT[: SCRIPT.index("\ncheck_harness\n")]
     body = head + 'echo "$SKILL|$DRIVER|$TOOLS|${WORKTREE:-$BASE_WORKTREE}"\n'
     return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
                           capture_output=True, text=True, timeout=60)  # fmt: skip
 
 
-def test_the_issue_skill_picks_sonnet_the_issue_tools_and_its_own_worktree():
+def test_the_issue_skill_uses_the_models_own_default_the_issue_tools_and_its_own_worktree():
     skill, driver, tools, worktree = _options("--skill", "next-issue").stdout.strip().split("|")
-    assert (skill, driver, tools) == ("next-issue", "claude-sonnet-5-5", "issue")
+    assert (skill, driver, tools) == ("next-issue", "", "issue")
     assert worktree.endswith("-issue-loop")
     out = _options("--skill", "next-issue", "--driver", "claude-opus-5-5", "--worktree", "/w")
     assert out.stdout.strip() == "next-issue|claude-opus-5-5|issue|/w"  # a given driver wins
     skill, driver, tools, worktree = _options().stdout.strip().split("|")
-    assert (skill, driver, tools) == ("land-experiment", "claude-haiku-5-5", "experiment")
+    assert (skill, driver, tools) == ("land-experiment", "", "experiment")
     assert worktree.endswith("-loop") and not worktree.endswith("-issue-loop")
 
 
@@ -266,14 +266,17 @@ def _stub_uv(tmp_path: Path) -> Path:
     """
     zai = CliRunner().invoke(cli, ["provider", "model", "zai"]).output.strip()
     stub = tmp_path / "uv"
-    stub.write_text(f'#!/bin/bash\n[[ "$*" == *"provider model zai" ]] && echo "{zai}"\n')
+    stub.write_text(
+        '#!/bin/bash\n[[ "$*" == *default_model* ]] && echo p/m\n'
+        f'[[ "$*" == *"provider model zai" ]] && echo "{zai}"\nexit 0\n'
+    )
     stub.chmod(0o755)
     return tmp_path
 
 
 def test_the_loop_passes_the_judge_and_a_reviewing_provider_to_next(tmp_path):
-    plain = _head(show="$STEP_MODELS|$REVIEWER").stdout.strip()
-    assert plain.endswith(" --judge auto|anthropic/claude-opus-5-5") or "--judge auto" in plain
+    plain = _head(show="$STEP_MODELS|$REVIEWER", path=str(_stub_uv(tmp_path))).stdout.strip()
+    assert plain == "--proposer p/m --reviewer p/m --judge auto|p/m"
     out = _head("--proposer", "external/deepseek-flash", "--reviewer-provider", "zai",
                 "--judge", "none", show="$STEP_MODELS|$REVIEWER",
                 path=str(_stub_uv(tmp_path))).stdout.strip()  # fmt: skip

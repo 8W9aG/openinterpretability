@@ -339,7 +339,7 @@ def _make_scored_record(record, *, ident=None, with_fuzz=True, with_emb=True, wi
     scores = ExplanationScores(
         slug=(ident or record.submission.identifier).slug,
         explanation="agent exp",
-        judge_model="external/claude-haiku-5-5",
+        judge_model="external/glm-5.3-flash",
         seed=42,
         threshold=0.5,
         window_tokens=16,
@@ -398,7 +398,7 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
     pb_p = {p.name: p for p in cli_baseline.patchscope_baseline.params}
     assert pb_p["work_dir"].default == "exchange/patchscope-baseline"
     assert pb_p["work_dir"].show_default is True and pb_p["work_dir"].type.type is Path
-    assert pb_p["judge_model"].default == "external/claude-haiku-5-5"
+    assert pb_p["judge_model"].default == "external/glm-5.3-flash"
     assert pb_p["judge_model"].show_default is True
     assert pb_p["out"].default == "docs/analyses/patchscope-baseline"
     assert pb_p["out"].show_default is True and pb_p["out"].type.type is Path
@@ -406,7 +406,7 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
     nb_p = {p.name: p for p in cli_baseline.neuronpedia_baseline.params}
     assert nb_p["work_dir"].default == "exchange/neuronpedia-baseline"
     assert nb_p["work_dir"].show_default is True and nb_p["work_dir"].type.type is Path
-    assert nb_p["judge_model"].default == "external/claude-haiku-5-5"
+    assert nb_p["judge_model"].default == "external/glm-5.3-flash"
     assert nb_p["judge_model"].show_default is True
     assert nb_p["out"].default == "docs/analyses/neuronpedia-baseline"
     assert nb_p["out"].show_default is True and nb_p["out"].type.type is Path
@@ -499,7 +499,7 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
     assert rf1["selection"] == "random" and rf1["dev"] is True
     assert rf1["reading"] == "rd" and rf1["agent_explanation"] == "agent exp"
     assert rf1["baseline_explanation"] == "be"
-    assert rf1["judge_model"] == "external/claude-haiku-5-5"
+    assert rf1["judge_model"] == "external/glm-5.3-flash"
     assert rf1["baseline"] == dict.fromkeys(METRICS)
     assert cli_baseline._row_fields(rec_nofuz, "rd", None, False)["selection"] is None
 
@@ -548,7 +548,7 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
     fuz_file.write_text(FuzzingAnswer(correct=[1]).model_dump_json())
 
     none_row, none_wait = cli_baseline.paired_row(
-        rec_full, None, "rd", tmp_path, "external/claude-haiku-5-5", dev=False
+        rec_full, None, "rd", tmp_path, "external/glm-5.3-flash", dev=False
     )
     assert isinstance(none_row, BaselineRow) and none_wait is False
     assert none_row.baseline_explanation is None
@@ -566,7 +566,7 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
     )
     monkeypatch.setattr(cli_baseline, "_judged", lambda *_a: None)
     r_wait, is_wait = cli_baseline.paired_row(
-        rec_full, "be", "rd", tmp_path, "external/claude-haiku-5-5", dev=True
+        rec_full, "be", "rd", tmp_path, "external/glm-5.3-flash", dev=True
     )
     assert is_wait is True
     assert r_wait.baseline_explanation == "be"
@@ -590,7 +590,7 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
 
     monkeypatch.setattr(cli_baseline, "_judged", spy_judged)
     r_done, is_wait2 = cli_baseline.paired_row(
-        rec_full, "be", "rd", tmp_path, "external/claude-haiku-5-5", dev=False
+        rec_full, "be", "rd", tmp_path, "external/glm-5.3-flash", dev=False
     )
     assert is_wait2 is False
     expected_tp = (
@@ -600,9 +600,9 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
         / f"exp-{rec_full.submission.identifier.neuron_idx}.task.json"
     )
     assert seen_j_path == [(rec_full, "be", expected_tp)]
-    assert r_done.baseline_judge_model == "external/claude-haiku-5-5"
+    assert r_done.baseline_judge_model == "external/glm-5.3-flash"
     assert r_done.detection_answer == [1] and r_done.fuzzing_answer == [1]
-    assert rescore_calls[0][2]["judge_model"] == "external/claude-haiku-5-5"
+    assert rescore_calls[0][2]["judge_model"] == "external/glm-5.3-flash"
 
     emb_calls.clear()
     rescore_calls.clear()
@@ -825,7 +825,7 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
     assert nb_ok.exit_code == 0, nb_ok.output
     assert "1 experiments on latents Neuronpedia hosts.\n" in nb_ok.stderr
     assert nb_pr[0] == (
-        (feat_rec, "np exp", "RD:gpt", tmp_path / "nw", "external/claude-haiku-5-5"),
+        (feat_rec, "np exp", "RD:gpt", tmp_path / "nw", "external/glm-5.3-flash"),
         {"dev": False},
     )
     assert rep_calls[0][1]["report"]([r_done]) == "NP:1:https://np/d/1/5"
