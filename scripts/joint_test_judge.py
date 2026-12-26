@@ -128,6 +128,7 @@ def _checked_sim_answer(windows: Sequence[dict[str, Any]]):
         Callable validating a JSON string into :class:`SimAnswer`.
     """
     lengths = [len(w["tokens"]) for w in windows]
+    # Precompute each window's token count so out-of-range predictions fail fast.
 
     def check(raw: str) -> SimAnswer:
         """Validate raw JSON text and check text and token bounds.
@@ -203,6 +204,7 @@ def _score_bundle_jobs(
         TaskWindow,
     )
 
+    # Detection and fuzzing run as separate calls so fuzzing marks never leak into detection.
     jobs: list[tuple[str, str, Any, Path]] = []
     det_out = unit_dir / f"{prefix}.detection.json"
     if not det_out.exists() and bundle["detection"]:
@@ -245,9 +247,11 @@ def _unit_judge_jobs(unit: dict[str, Any], unit_dir: Path) -> list[tuple[str, st
     from openinterpretability.agents.steering_judge import EffectAnswer, SteeringJudge
     from openinterpretability.steering_effect import SteeringEffectTask, judge_texts
 
+    # Skip any task with an existing answer file so interrupted runs resume cleanly.
     exp = unit["explanation"]
     own = json.loads((unit_dir / "own.windows.json").read_text(encoding="utf-8"))
     sis = json.loads((unit_dir / "sister.windows.json").read_text(encoding="utf-8"))
+    # Detection and fuzzing run as separate calls so fuzzing marks never leak into detection.
     jobs: list[tuple[str, str, Any, Path]] = []
     sim_out = unit_dir / "sim.json"
     if not sim_out.exists() and own.get("simulation"):
@@ -301,6 +305,7 @@ def run_judges(
     from openinterpretability import providers
     from openinterpretability.ask_direct import DirectError
 
+    # Log API errors per task so one failed call never aborts the rest of the batch.
     provider = providers.load(provider_name)
     all_jobs = [job for u in manifest for job in _unit_judge_jobs(u, work_dir / u["unit_id"])]
     if not all_jobs:

@@ -2,7 +2,7 @@
 
 Reproduce end to end:
 
-    uv run python scripts/joint_test_table.py run --work-dir exchange/p15706 --device auto
+    uv run python scripts/joint_test_table.py run --work-dir WORK_DIR --device auto
 """
 
 from __future__ import annotations
@@ -112,6 +112,7 @@ def _assemble_row(
         Validated :class:`JointTestRow`.
     """
     uid = u["unit_id"]
+    # Combine all four independent test results into one schema-validated row per unit.
     own = json.loads((udir / "own.windows.json").read_text(encoding="utf-8"))
     sis_bundle = json.loads((udir / "sister.windows.json").read_text(encoding="utf-8"))
     own_sc = score_window_set(
@@ -216,6 +217,7 @@ def _format_summary_json(summary: dict[str, Any]) -> str:
         Formatted JSON string ending with a newline.
     """
     lines = ["{"]
+    # Render leaf dicts on single lines so the summary JSON stays compact and readable.
     items = list(summary.items())
     for i, (k, v) in enumerate(items):
         comma = "," if i + 1 < len(items) else ""

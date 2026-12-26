@@ -192,38 +192,34 @@ def test_coverage(rows: list[JointTestRow]) -> dict[str, dict[str, float | int]]
         Mapping from test metric name to count and fraction of rows with a value.
     """
     n = len(rows)
+    # Count non-null results per metric so collect can verify the 90% coverage floor.
     checks = {
         "probe_verdict": [r.probe.verdict is not None for r in rows],
         "simulation_window_ba": [
-            r.simulation is not None and r.simulation.window_balanced_accuracy is not None
-            for r in rows
+            bool(r.simulation and r.simulation.window_balanced_accuracy is not None) for r in rows
         ],
         "simulation_pearson": [
-            r.simulation is not None and r.simulation.pearson is not None for r in rows
+            bool(r.simulation and r.simulation.pearson is not None) for r in rows
         ],
         "own_detection_ba": [
-            r.own_score is not None and r.own_score.detection_ba is not None for r in rows
+            bool(r.own_score and r.own_score.detection_ba is not None) for r in rows
         ],
-        "own_fuzzing_ba": [
-            r.own_score is not None and r.own_score.fuzzing_ba is not None for r in rows
-        ],
+        "own_fuzzing_ba": [bool(r.own_score and r.own_score.fuzzing_ba is not None) for r in rows],
         "own_embedding_auroc": [
-            r.own_score is not None and r.own_score.embedding_auroc is not None for r in rows
+            bool(r.own_score and r.own_score.embedding_auroc is not None) for r in rows
         ],
         "steering_concept_rate": [
-            r.steering is not None and r.steering.best_clamped_rate is not None for r in rows
+            bool(r.steering and r.steering.best_clamped_rate is not None) for r in rows
         ],
         "sister_search": [r.sister_transfer is not None for r in rows],
         "transfer_detection_ba": [
-            r.sister_transfer is not None and r.sister_transfer.detection_ba is not None
-            for r in rows
+            bool(r.sister_transfer and r.sister_transfer.detection_ba is not None) for r in rows
         ],
         "transfer_fuzzing_ba": [
-            r.sister_transfer is not None and r.sister_transfer.fuzzing_ba is not None for r in rows
+            bool(r.sister_transfer and r.sister_transfer.fuzzing_ba is not None) for r in rows
         ],
         "transfer_embedding_auroc": [
-            r.sister_transfer is not None and r.sister_transfer.embedding_auroc is not None
-            for r in rows
+            bool(r.sister_transfer and r.sister_transfer.embedding_auroc is not None) for r in rows
         ],
     }
     return {
@@ -243,6 +239,7 @@ def _metric_value(row: JointTestRow, name: str) -> float | None:
         Numeric metric value, or ``None``.
     """
     mapping: dict[str, float | None] = {
+        # Map each summary metric name to its scalar field across nested test results.
         "probe_verified": float(row.probe.verified),
         "probe_ba": row.probe.balanced_accuracy,
         "sim_pearson": row.simulation.pearson if row.simulation else None,
@@ -347,6 +344,7 @@ def summarise_table(rows: list[JointTestRow]) -> dict:
         Summary dictionary ready for ``docs/analyses/joint-test-table.json``.
     """
     strata = {
+        # Split by arm, layer half, and verdict to match the Hui and Walter LCA populations.
         "all": rows,
         "trained": [r for r in rows if r.arm == "trained"],
         "untrained": [r for r in rows if r.arm == "untrained"],

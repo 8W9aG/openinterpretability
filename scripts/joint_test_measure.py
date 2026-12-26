@@ -81,6 +81,7 @@ def _batched_window_strengths(
         Tuple of ``(per-window token lists, {pole: per-window strength lists})``.
     """
     layers = sorted({layer for layer, _, _ in poles})
+    # Capture only layers needed by target poles so one forward pass serves every unit.
     by_layer: dict[int, list[tuple[int, int, str]]] = {}
     for pole in poles:
         by_layer.setdefault(pole[0], []).append(pole)
@@ -125,6 +126,7 @@ def infer_peak_and_floor(
         Tuple of ``(max_activation, first_token_floor, top doc indices to exclude)``.
     """
     if stored_peak is not None and stored_floor is not None:
+        # Reuse stored scan peaks and floors for registry records when both are present.
         return float(stored_peak), bool(stored_floor), set()
     peak_all = max((max(row, default=0.0) for row in acts), default=0.0)
     peak_no0 = max((max(row[1:], default=0.0) for row in acts), default=0.0)
@@ -276,6 +278,7 @@ def build_window_samples(
     """
     from openinterpretability.harness.heldout_windows import Window, placed
 
+    # Hold out top-example documents so every sampled window is unseen text.
     rng, threshold, start = random.Random(seed), ACTIVE_FRACTION * peak, int(skip_first)
     measured = [
         Window(text=w, tokens=t, activations=a, start=start)
@@ -336,6 +339,7 @@ def _measure_group(
         device: Torch device name or ``"auto"``.
     """
     pending = [r for r in requests if not Path(r["out_file"]).exists()]
+    # Load each model once so all units sharing weights reuse one 4,000-window pass.
     if not pending:
         return
     click.echo(f"Measuring {len(pending)} units on {model_key_str}…", err=True)
@@ -392,6 +396,7 @@ def run_measure_windows(
         corpus_path: Corpus JSONL path.
     """
     texts = corpus_texts(corpus_path)
+    # Group own and sister requests by model key so each model loads only once.
     by_model: dict[str, list[dict[str, Any]]] = {}
     for idx, u in enumerate(manifest):
         uid = u["unit_id"]
@@ -438,6 +443,7 @@ def _steer_one(runner: Any, idx: int, u: dict[str, Any], unit_dir: Path) -> None
     from openinterpretability.harness.units import NeuronUnit
     from openinterpretability.steering_effect import effect_task
 
+    # Pass the explanation text uniformly so trained and untrained arms share one protocol.
     own = json.loads((unit_dir / "own.windows.json").read_text(encoding="utf-8"))
     ident = NeuronIdentifier(
         model_name=u["model"], layer=u["layer"], neuron_idx=u["neuron"], pole=u["pole"]

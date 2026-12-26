@@ -29,7 +29,7 @@ Each unit gets four tests on `corpus.jsonl`. DeepSeek Flash (`deepseek-flash`, `
 ## Reproduce
 
 ```bash
-uv run python scripts/joint_test_table.py run --work-dir exchange/p15706 --device auto
+uv run python scripts/joint_test_table.py run --work-dir WORK_DIR --device auto
 ```
 
 Individual stages (`sample`, `sisters`, `measure`, `judge`, `collect`, `schema`) are resumable under `--work-dir`.

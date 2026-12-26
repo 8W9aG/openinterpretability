@@ -69,6 +69,7 @@ def _load_untrained_null_units() -> tuple[list[dict[str, Any]], set[tuple[int, i
         Tuple of ``(unit entries, set of (layer, neuron) pairs)``.
     """
     units: list[dict[str, Any]] = []
+    # Keep both arms of each untrained-null run with their original random-init seeds.
     pairs: set[tuple[int, int]] = set()
     for path, seed, source in UNTRAINED_RUN_FILES:
         for row in read_jsonl(path):
@@ -123,6 +124,7 @@ def _registry_entry(
         Manifest entry dictionary.
     """
     sub = data["submission"]
+    # Collect stored top-example snippets so scoring holds out their source documents.
     ver = data["verdict"]
     metrics = ver.get("metrics") or {}
     top_examples = sub.get("top_examples") or []
@@ -168,6 +170,7 @@ def _scan_registry_candidates(
         Dictionary with ``"early"`` and ``"late"`` candidate lists.
     """
     latest: dict[tuple[int, int], tuple[str, dict[str, Any], Path]] = {}
+    # Keep only the newest non-sister positive pole record outside the untrained-null pairs.
     for path in sorted(wiki_gpt2.rglob("*.json")):
         if path.as_posix().removeprefix("wiki/experiments/") in set_aside:
             continue
@@ -296,6 +299,7 @@ def _format_job_results(job: Any, items: Sequence[dict[str, Any]]) -> dict[str, 
         Dictionary mapping ``unit_id`` to sister metadata.
     """
     out: dict[str, dict[str, Any]] = {}
+    # A pole counts as a sister only when it is mutual and beats the rotated reference.
     dst_raw = job.other[0]
     sister_model, sister_seed = (
         (dst_raw.split("#init=", 1)[0], int(dst_raw.split("#init=", 1)[1]))
@@ -377,6 +381,7 @@ def run_sisters(
     """
     from openinterpretability.harness.sister_passes import search
 
+    # Skip units already saved in out_path so interrupted sister searches resume cleanly.
     results: dict[str, dict[str, Any]] = (
         json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
     )

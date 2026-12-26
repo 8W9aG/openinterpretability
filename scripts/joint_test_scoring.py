@@ -86,6 +86,7 @@ def score_simulation(bundle: dict[str, Any], answer_path: Path) -> SimulationRes
     """
     from openinterpretability.harness.explanation_scores import auroc
 
+    # Skip token position 0 when first_token_floor is set so attention sinks never skew r.
     windows = bundle.get("simulation") or []
     if not windows or not answer_path.exists():
         return None
@@ -143,6 +144,7 @@ def _score_one_task(
     from openinterpretability.harness.heldout_windows import Window
     from openinterpretability.harness.judge_scores import judge_score
 
+    # Parse either detection or fuzzing indices and score with the package's judge_score.
     if not raw_windows or not ans_path.exists():
         return None
     if fuzzing:
@@ -212,6 +214,7 @@ def score_steering_unit(unit_dir: Path) -> SteeringResult | None:
     from openinterpretability.agents.steering_judge import EffectAnswer
     from openinterpretability.steering_effect import SteeringEffectTask, concept_rate
 
+    # Pair best clamped rate against the control rate at the same clamp multiple.
     paths = [unit_dir / f for f in ("steering.task.json", "steering.meta.json", "steering.json")]
     if not all(p.exists() for p in paths):
         return None
@@ -290,6 +293,7 @@ def compute_embeddings(
     """
     from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL, embed
 
+    # Reuse cached embedding AUROCs under work_dir so re-collecting skips re-encoding.
     cache_path = work_dir / "embeddings.json"
     if embed_fn is None and cache_path.exists():
         raw = json.loads(cache_path.read_text(encoding="utf-8"))
