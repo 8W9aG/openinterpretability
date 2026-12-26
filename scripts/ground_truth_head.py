@@ -15,6 +15,8 @@ import contextlib
 
 import torch
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 HEAD_DIM = 64
 
 
@@ -144,8 +146,7 @@ def fit_head(
     attn = model.transformer.h[layer].attn
     start = head_slices(model, layer, head)
     cols = _columns(attn.c_attn.weight.shape[0], head)
-    sizes = [len(ids) - 1 for ids in docs]
-    offsets = torch.tensor([0, *sizes]).cumsum(0)
+    offsets = torch.tensor([0, *(len(ids) - 1 for ids in docs)]).cumsum(0)
     in_fit = [bool(fit[offsets[d]]) for d in range(len(docs))]
     w = torch.zeros(attn.c_attn.weight.shape[0], device=device, requires_grad=True)
     b = torch.zeros((), device=device, requires_grad=True)
@@ -163,10 +164,12 @@ def fit_head(
             for d in torch.randperm(len(order), generator=gen).tolist():
                 doc = order[d]
                 y = labels[offsets[doc] : offsets[doc + 1]].float().to(device)
-                x = probe_inputs(model, docs[doc], layer + 1, grad=True)
-                loss = torch.nn.functional.binary_cross_entropy_with_logits(x @ w + b, y)
-                opt.zero_grad()
-                loss.backward()
+                # The fused CUDA kernels give wrong gradients through attention (#8774).
+                with exact_attention_grads(device):
+                    x = probe_inputs(model, docs[doc], layer + 1, grad=True)
+                    loss = torch.nn.functional.binary_cross_entropy_with_logits(x @ w + b, y)
+                    opt.zero_grad()
+                    loss.backward()
                 for p, m in zip(train, masks, strict=True):
                     p.grad *= m
                 opt.step()
