@@ -13,6 +13,7 @@ from ground_truth_gate import (  # noqa: E402
     context_specs,
     gate_scores,
     gate_stable,
+    line_fit,
     passes,
 )
 from ground_truth_rules import (  # noqa: E402
@@ -257,3 +258,21 @@ def test_gate_stable_with_no_passing_plant_installs_none():
     plants = [{"rule": "a"}]
     assert gate_stable(plants, lambda installed, plant: BAD) == []
     assert plants[0]["installed"] is False
+
+
+def _gelu(x):
+    return float(torch.nn.functional.gelu(torch.tensor(x, dtype=torch.float64), approximate="tanh"))
+
+
+def test_line_fit_puts_the_decision_point_at_the_line_and_keeps_the_median():
+    gain, offset = line_fit(median=2.0, peak=7.0, target=4.0)
+    assert abs(gain * 2.0 + offset - 4.0) < 1e-9
+    at_threshold = _gelu(offset)
+    peak = _gelu(gain * 7.0 + offset)
+    assert abs(at_threshold - 0.25 * peak) < 1e-9
+    assert 0 < gain < 4.0 / 2.0
+
+
+def test_line_fit_follows_the_line_argument():
+    gain, offset = line_fit(median=1.0, peak=3.5, target=4.0, line=0.5)
+    assert abs(_gelu(offset) - 0.5 * _gelu(gain * 3.5 + offset)) < 1e-9
