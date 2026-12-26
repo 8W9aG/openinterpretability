@@ -119,7 +119,19 @@ With no id, the command writes each summary that is missing for the model.
 
 - `patch log`, `patch show` and `patch diff` read the history.
 - `patch branch NAME REF` moves a branch, and `--create` makes one. Each base model's `main` branch only moves to a patch whose verdict is `fixed`, so `main` is the accepted set of fixes.
-- `patch merge` makes a merge. It is refused while two sides edit the same parameters, unless `--resolution additive` or `--resolution mean` is given. `additive` sums the parents' changes. `mean` averages them from the common ancestor, as a model soup does. Replay multiplies the `scale` of each op that only some parents hold by the share of parents that hold it. An op that every parent holds keeps its scale (#5298). It is also refused while ops that are not additive share a hook point, unless `--order` sets their order. Units in both sides' footprints don't block it, but the merge's message lists them. A merge always needs its own evidence.
+- `patch merge` makes a merge. While two sides edit the same parameters, it needs a `--resolution` (#5298):
+
+  | Resolution | What the merge does |
+  | --- | --- |
+  | `additive` | Sums the parents' changes. |
+  | `mean` | Averages the changes from the common ancestor, as a model soup does ([`literature/model-soups.md`](literature/model-soups.md)). |
+  | `weighted` | Gives each parent its own factor, with one `--weight` for each. `0.4 0.4` is a scaled sum. `1 -1` takes the second parent's change away. `1 -1 1` is an analogy ([`literature/task-arithmetic.md`](literature/task-arithmetic.md)). |
+  | `ties` | Elects a sign for each weight and averages the changes that agree ([`literature/ties-merging.md`](literature/ties-merging.md)). `--keep` first trims each parent to that share of the entries that it changes. `--scale` multiplies the result. |
+
+  For `mean` and `weighted`, replay multiplies the `scale` of each op that only some parents hold. An op that every parent holds keeps its scale. `ties` loads the base model. The merge patch drops the parents' weight ops and holds the result as `dense_add` ops. It refuses a gated weight op, whose change depends on the input.
+
+  A merge also needs `--order` while ops that are not additive share a hook point. A merge always needs its own evidence.
+- Two overlaps don't block a merge, but its message lists them. One is a unit in both sides' footprints. The other is a pair of gates that open together. `--gate-corpus corpus.jsonl` runs the merge on sample texts to find these pairs. It reports a pair when the gates open together at more than 10% of the rarer gate's open positions.
 - `patch revert` makes a patch that drops chosen ops. `patch rebase` copies patches onto a new parent or base revision. Both need their evidence run again.
 
 `read_adapter` and `write_adapter` are in the registry but not built, and `apply` refuses them by name. A `compiled` op holds its own adapters (#13748).

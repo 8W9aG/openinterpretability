@@ -8,7 +8,7 @@
 - **The task count.** Section 6 says T5-Large merges seven tasks, but Appendix C.5 samples subsets "of the 8 tasks".
 - **RegMean in Table 3.** Its row repeats the Averaging row in every column.
 
-**Status.** Planned. #5298 names TIES as a merge rule for the patch format, beside the task-vector rules of [`task-arithmetic.md`](task-arithmetic.md). No code, skill or protocol here depends on it. The fix campaign (#5220) is the maintainer's, so this page reports evidence and records questions only.
+**Status.** Used. `patch merge --resolution ties` applies this rule to patches (`openinterpretability/patches/ties.py`, #5298). Its `--keep` counts only the entries that a patch changes, and by default it trims nothing. No fix uses it yet. The fix campaign (#5220) is the maintainer's, so this page reports evidence and records questions only.
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the abstract page and the HTML of version 2 for this page's author, a model (Claude Opus 5.5). It read the source's own text in three chunks by offset: Sections 1 to 8, the acknowledgements, Appendices A to C, and the references. We didn't see any figure as an image. So Figures 4, 6, 9 and 10 appear here only as the text describes them. We didn't read version 1, the PDF or the code.
 
