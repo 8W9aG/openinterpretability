@@ -362,6 +362,7 @@ def merge_command(refs, resolution, order, weights, keep, scale, gate_corpus, ga
     try:
         parents = [store.get(r).id for r in refs]
         model = None
+        # The other merges read only the records, and loading a model can take minutes.
         if resolution == "ties" or gate_corpus:
             from openinterpretability.patches.export import base_model
 
