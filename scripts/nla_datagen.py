@@ -2,15 +2,16 @@
 
 The NLA paper is by Fraser-Taliente, Kantamneni, Ong and others (2026). It trains an
 activation verbalizer (AV) and an activation reconstructor (AR). Both learn from
-explanations that a Claude model writes for text prefixes. This script ports the data
+explanations that a language model writes for text prefixes. This script ports the data
 steps of the paper's code, stages 0 to 2 of ``nla/datagen``. The code is at
 https://github.com/kitft/natural_language_autoencoders, under Apache-2.0.
 
 1. ``sample`` takes documents from the paper's corpus (``openbmb/Ultra-FineWeb``, en). It
    picks up to 10 positions in each document with the paper's rule. Then it decodes the
    text up to each position. Documents go to the AV set or the AR set, never to both.
-2. ``explain`` asks a Claude model for an explanation of each prefix, with the paper's
-   prompt. It caps each set at the approved number of calls. It logs the tokens and cost.
+2. ``explain`` asks a language model for an explanation of each prefix, with the paper's
+   prompt. It defaults to the repository's default non-Claude provider. It caps each set
+   at the approved number of calls and logs the tokens and cost.
 
 An explanation depends only on the text, so the rows hold no activations. Training reads
 the residual from the model when it needs it.
@@ -24,6 +25,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import random
 import re
 import time
@@ -31,6 +33,9 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 import click
+
+from openinterpretability.agents.base import DEFAULT_REASONING_EFFORT, REASONING_EFFORT_ENV
+from openinterpretability.default_agents import default_model
 
 ROOT = Path(__file__).parents[1]
 WORK = ROOT / "exchange" / "nla" / "qwen2.5-0.5b"
@@ -44,7 +49,7 @@ POSITIONS_PER_DOC = 10  # the paper's stage0.positions_per_doc
 MIN_POSITION = 50  # the paper's _MIN_POSITION: enough left context
 MAX_LENGTH = 2048  # the paper's extractor max_length
 CALL_CAP = 20_000  # calls per set that the maintainer approved on #8917 (option 1)
-MODEL = "anthropic/claude-sonnet-5-6"
+MODEL = default_model()  # single source of truth for the default non-Claude model (#15754)
 MAX_TOKENS = 450  # the paper has 300; Sonnet 5.6 ran past it on 15 of 100 calls (#8917)
 TEMPERATURE = 1.0  # the paper's stage2 temperature
 MIN_FEATURES = 2  # the paper's _MIN_FEATURES
@@ -281,6 +286,69 @@ def sample(docs: int, start: int, out: Path) -> None:
         click.echo(f"wrote {len(split_rows)} positions to {path}")
 
 
+def completion_kwargs(model: str) -> dict[str, object]:
+    """Return the LiteLLM call options for ``model``.
+
+    DeepSeek defaults to unbounded thinking unless ``reasoning_effort`` is set (#8208).
+    Set ``$OPENINTERPRETABILITY_REASONING_EFFORT`` to override, or to ``default`` to omit it.
+
+    Args:
+        model: The LiteLLM model name.
+
+    Returns:
+        Keyword arguments for ``litellm.acompletion``.
+
+    >>> completion_kwargs("deepseek/deepseek-flash")["reasoning_effort"]
+    'none'
+    >>> "reasoning_effort" in completion_kwargs("gemini/gemini-3.8-flash")
+    False
+    """
+    kwargs: dict[str, object] = {
+        "max_tokens": MAX_TOKENS,
+        "temperature": TEMPERATURE,
+        "num_retries": 4,
+    }
+    provider = model.split("/", 1)[0]
+    effort = os.environ.get(REASONING_EFFORT_ENV, "").strip() or DEFAULT_REASONING_EFFORT.get(
+        provider
+    )
+    if effort and effort != "default":
+        kwargs["reasoning_effort"] = effort
+    return kwargs
+
+
+def ensure_api_key(model: str) -> str | None:
+    """Load the API key for ``model`` into the process environment when missing.
+
+    Known profiles read from the environment, ``.env`` and the keychain through
+    :mod:`openinterpretability.providers`. Other ``provider/model`` names fall back to
+    ``<PROVIDER>_API_KEY`` in ``.env``.
+
+    Args:
+        model: The LiteLLM model name.
+
+    Returns:
+        The populated environment variable name, or None when no key exists.
+
+    >>> ensure_api_key("bare-model") is None
+    True
+    """
+    if "/" not in model:
+        return None
+    from openinterpretability import providers
+
+    prefix = model.split("/", 1)[0]
+    profile = providers.profiles().get(prefix)
+    key_env = profile.key_env if profile is not None else f"{prefix.upper()}_API_KEY"
+    if os.environ.get(key_env, "").strip():
+        return key_env
+    value = providers.key(profile) if profile is not None else providers.dotenv_value(key_env)
+    if value:
+        os.environ[key_env] = value
+        return key_env
+    return None
+
+
 async def _ask(model: str, row: dict, gate: asyncio.Semaphore) -> tuple[dict, str | None, dict]:
     """One call for one prefix.
 
@@ -299,8 +367,8 @@ async def _ask(model: str, row: dict, gate: asyncio.Semaphore) -> tuple[dict, st
             response = await litellm.acompletion(
                 model=model,
                 messages=[{"role": "user", "content": INSTRUCTION.format(text=row["text"])}],
-                max_tokens=MAX_TOKENS, temperature=TEMPERATURE, num_retries=4,
-            )  # fmt: skip
+                **completion_kwargs(model),
+            )
         except Exception as exc:  # noqa: BLE001  LiteLLM raises many provider-specific types
             return row, None, {"error": type(exc).__name__}
     try:
@@ -381,17 +449,21 @@ def explain(split: str, max_calls: int, model: str, concurrency: int, out: Path)
         model: The LiteLLM model name.
         concurrency: The most calls in flight.
         out: The folder with the set's positions file.
+
+    Raises:
+        click.ClickException: The selected provider requires an API key that is absent.
     """
-    import os
-
-    from openinterpretability.providers import dotenv_value
-
-    if not os.environ.get("ANTHROPIC_API_KEY") and (value := dotenv_value("ANTHROPIC_API_KEY")):
-        os.environ["ANTHROPIC_API_KEY"] = value
+    key_env = ensure_api_key(model)
     path = out / f"{split}.explained.jsonl"
     rows = todo(read_jsonl(out / f"{split}.positions.jsonl"), read_jsonl(path), max_calls)
     click.echo(f"{split}: {len(rows)} calls with {model}")
     if rows:
+        if key_env is None and "/" in model:
+            from openinterpretability import providers
+
+            profile = providers.profiles().get(model.split("/", 1)[0])
+            if profile is not None and profile.key_required:
+                raise click.ClickException(f"no API key for {profile.name}: set ${profile.key_env}")
         asyncio.run(_explain(rows, path, model, concurrency))
 
 

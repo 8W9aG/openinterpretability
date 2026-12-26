@@ -89,17 +89,69 @@ def test_progress_gives_the_eta(monkeypatch):
     assert nla.progress(0, 3, 120.0, 0.0).endswith("ETA 0.0 min")
 
 
+def test_default_model_comes_from_non_claude_default():
+    from openinterpretability.default_agents import default_model
+
+    assert default_model() == nla.MODEL
+    assert not nla.MODEL.startswith("anthropic/")
+
+
+def test_completion_kwargs_sets_reasoning_effort_for_deepseek_and_respects_override(monkeypatch):
+    monkeypatch.delenv(nla.REASONING_EFFORT_ENV, raising=False)
+    ds = nla.completion_kwargs("deepseek/deepseek-flash")
+    assert ds["reasoning_effort"] == "none"
+    assert ds["max_tokens"] == nla.MAX_TOKENS
+    assert ds["temperature"] == nla.TEMPERATURE
+    assert "reasoning_effort" not in nla.completion_kwargs("gemini/gemini-3.8-flash")
+    monkeypatch.setenv(nla.REASONING_EFFORT_ENV, "low")
+    assert nla.completion_kwargs("gemini/gemini-3.8-flash")["reasoning_effort"] == "low"
+    monkeypatch.setenv(nla.REASONING_EFFORT_ENV, "default")
+    assert "reasoning_effort" not in nla.completion_kwargs("deepseek/deepseek-flash")
+
+
+def test_ensure_api_key_resolves_profile_and_fallback_providers(monkeypatch):
+    import openinterpretability.providers as providers
+
+    assert nla.ensure_api_key("bare-model") is None
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env")
+    assert nla.ensure_api_key("deepseek/deepseek-flash") == "DEEPSEEK_API_KEY"
+
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.setattr(providers, "key", lambda profile: "sk-profile")
+    assert nla.ensure_api_key("deepseek/deepseek-flash") == "DEEPSEEK_API_KEY"
+    assert os.environ.pop("DEEPSEEK_API_KEY") == "sk-profile"
+
+    monkeypatch.setattr(providers, "key", lambda profile: None)
+    assert nla.ensure_api_key("deepseek/deepseek-flash") is None
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-env")
+    assert nla.ensure_api_key("openai/gpt-4o-mini") == "OPENAI_API_KEY"
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(providers, "dotenv_value", lambda name: "sk-openai-dotenv")
+    assert nla.ensure_api_key("openai/gpt-4o-mini") == "OPENAI_API_KEY"
+    assert os.environ.pop("OPENAI_API_KEY") == "sk-openai-dotenv"
+
+    monkeypatch.setattr(providers, "dotenv_value", lambda name: None)
+    assert nla.ensure_api_key("openai/gpt-4o-mini") is None
+
+
 def test_explain_appends_kept_dropped_and_skips_failed_calls(tmp_path, monkeypatch):
     _write(tmp_path / "av.positions.jsonl", _positions(4))
     calls = _fake_litellm(monkeypatch, [_REPLY, "<analysis>\nopen", RuntimeError("down"), _REPLY])
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv(nla.REASONING_EFFORT_ENV, raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
     done = CliRunner().invoke(nla.cli, ["explain", "--split", "av", "--max-calls", "4",
                                         "--concurrency", "1", "--out", str(tmp_path)])  # fmt: skip
     assert done.exit_code == 0, done.output
     assert "4/4 calls, $0.03" in done.output and "kept 2, failed 1" in done.output
     rows = nla.read_jsonl(tmp_path / "av.explained.jsonl")
     assert len(rows) == 3 and sum(r["explanation"] is None for r in rows) == 1
+    assert {c["model"] for c in calls} == {nla.MODEL}
     assert {c["max_tokens"] for c in calls} == {nla.MAX_TOKENS}
+    assert {c["reasoning_effort"] for c in calls} == {"none"}
     prompts = [c["messages"][0]["content"] for c in calls]
     assert all(any(f"<begin_text>prefix {i}<end_text>" in p for p in prompts) for i in range(4))
     # The rerun asks only about the failed call.
@@ -116,24 +168,62 @@ def test_explain_with_nothing_left_makes_no_call(tmp_path, monkeypatch):
     _write(tmp_path / "ar.positions.jsonl", rows)
     _write(tmp_path / "ar.explained.jsonl", rows)
     calls = _fake_litellm(monkeypatch, [])
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
     done = CliRunner().invoke(
         nla.cli, ["explain", "--split", "ar", "--max-calls", "5", "--out", str(tmp_path)]
     )
     assert done.exit_code == 0 and "ar: 0 calls" in done.output and calls == []
 
 
-def test_explain_reads_the_key_from_dotenv(tmp_path, monkeypatch):
+def test_explain_reads_the_selected_provider_key_from_dotenv(tmp_path, monkeypatch):
     import openinterpretability.providers as providers
 
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.setattr(providers, "dotenv_value", lambda name: "sk-dotenv")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(providers, "key", lambda profile: "sk-gemini-dotenv")
     _write(tmp_path / "av.positions.jsonl", [])
+    done = CliRunner().invoke(
+        nla.cli,
+        ["explain", "--split", "av", "--max-calls", "1", "--model", "gemini/gemini-3.8-flash",
+         "--out", str(tmp_path)],
+    )  # fmt: skip
+    assert done.exit_code == 0
+    assert os.environ.pop("GEMINI_API_KEY") == "sk-gemini-dotenv"
+
+
+def test_explain_fails_fast_when_selected_provider_key_is_missing(tmp_path, monkeypatch):
+    import openinterpretability.providers as providers
+
+    _write(tmp_path / "av.positions.jsonl", _positions(1))
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.setattr(providers, "key", lambda profile: None)
+    calls = _fake_litellm(monkeypatch, [_REPLY])
     done = CliRunner().invoke(
         nla.cli, ["explain", "--split", "av", "--max-calls", "1", "--out", str(tmp_path)]
     )
-    assert done.exit_code == 0
-    assert os.environ.pop("ANTHROPIC_API_KEY") == "sk-dotenv"
+    assert done.exit_code != 0
+    assert "no API key for deepseek: set $DEEPSEEK_API_KEY" in done.output
+    assert calls == []
+
+
+def test_explain_allows_keyless_or_unprofiled_model(tmp_path, monkeypatch):
+    import openinterpretability.providers as providers
+
+    _write(tmp_path / "av.positions.jsonl", _positions(1))
+    monkeypatch.delenv("OLLAMA_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(providers, "dotenv_value", lambda name: None)
+    monkeypatch.setattr(providers, "key", lambda profile: None)
+    for model in ("ollama/llama3", "bare-model", "anthropic/claude-haiku-5-5"):
+        (tmp_path / "av.explained.jsonl").unlink(missing_ok=True)
+        calls = _fake_litellm(monkeypatch, [_REPLY])
+        done = CliRunner().invoke(
+            nla.cli,
+            ["explain", "--split", "av", "--max-calls", "1", "--model", model,
+             "--out", str(tmp_path)],
+        )  # fmt: skip
+        assert done.exit_code == 0, done.output
+        assert len(calls) == 1 and calls[0]["model"] == model
 
 
 class _Tokenizer:
