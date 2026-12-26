@@ -11,7 +11,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ground_truth_gate import gate_scores, passes  # noqa: E402
+from ground_truth_gate import gate_scores, line_fit, passes  # noqa: E402
 from ground_truth_rules import label  # noqa: E402
 from untrained_null import CORPUS  # noqa: E402
 
@@ -102,7 +102,9 @@ def unstudied(
     return n
 
 
-def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, specs: list):
+def fit_plants(
+    run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, specs: list, line: bool = False
+):
     """Fit each plant's probe on the ``fit`` tokens. Return the plants and their weights.
 
     ``specs`` holds one ``(rule, layer, description)`` per plant, as ``PLANTS`` does.
@@ -114,6 +116,9 @@ def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, s
         fit: Boolean mask selecting tokens from the fit split.
         rng: Random number generator for picking unstudied neurons.
         specs: List of ``(rule, layer, description)`` tuples to plant.
+        line: Whether to put the probe's decision point at the gate's line (#9080), with
+            ``line_fit``. By default the plant is only scaled so that its median positive
+            reads ``TARGET_LOGIT``.
 
     Returns:
         Tuple of plant metadata dicts and rule-to-``(weight, bias)`` dict.
@@ -124,8 +129,13 @@ def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, s
     for rule, layer, description in specs:
         y, x = labels[rule], mlp_inputs(run, docs, layer)
         w, b = fit_logistic(x[fit], y[fit])
-        gain = TARGET_LOGIT / float((x[fit][y[fit]] @ w + b).median())
-        weights[rule] = (w * gain, b * gain)
+        z = x[fit] @ w + b
+        median = float(z[y[fit]].median())
+        if line:
+            gain, offset = line_fit(median, float(z.max()), TARGET_LOGIT)
+        else:
+            gain, offset = TARGET_LOGIT / median, 0.0
+        weights[rule] = (w * gain, b * gain + offset)
         neuron = unstudied(layer, rng)
         plants.append({"rule": rule, "layer": layer, "neuron": neuron, "description": description})
         click.echo(f"fitted {rule} at L{layer}: {int(y.sum())} labelled tokens")

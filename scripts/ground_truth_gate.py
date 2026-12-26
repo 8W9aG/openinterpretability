@@ -34,6 +34,49 @@ def gate_scores(act: torch.Tensor, y: torch.Tensor, test: torch.Tensor, scale: f
     }
 
 
+def line_fit(median: float, peak: float, target: float, line: float = LINE) -> tuple[float, float]:
+    """The gain and offset that put the probe's decision point at the gate's line (#9080).
+
+    The plant's pre-activation is ``gain * z + offset``, where ``z`` is the probe's logit.
+    The median positive stays at ``target``. The decision point (``z = 0``) then reads
+    ``line`` times the plant's maximum, which is the activation at ``z = peak``.
+
+    Args:
+        median: The probe's median logit on the labelled fit tokens. It is above 0.
+        peak: The probe's highest logit on the fit tokens. It is above ``median``.
+        target: The pre-activation that the median positive gets.
+        line: The share of the maximum at which the gate reads a token as fired.
+
+    Returns:
+        Tuple of the gain and the offset.
+    """
+
+    def gelu(x: float) -> float:
+        """GELU (tanh form) of ``x``, as the plant's activation function.
+
+        Args:
+            x: The pre-activation.
+        """
+        return float(
+            torch.nn.functional.gelu(torch.tensor(x, dtype=torch.float64), approximate="tanh")
+        )
+
+    def gap(gain: float) -> float:
+        """Activation at the decision point, less ``line`` times the maximum.
+
+        Args:
+            gain: The trial gain of the probe's logit.
+        """
+        return gelu(target - gain * median) - line * gelu(target + gain * (peak - median))
+
+    low, high = 0.0, target / median  # gap > 0 at the start and < 0 at the end
+    for _ in range(100):
+        mid = (low + high) / 2
+        low, high = (mid, high) if gap(mid) > 0 else (low, mid)
+    gain = (low + high) / 2
+    return gain, target - gain * median
+
+
 def gate_stable(plants: list[dict], score) -> list[dict]:
     """Gate each plant alone, then gate the passing plants together until none fails.
 

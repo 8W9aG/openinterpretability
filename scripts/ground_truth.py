@@ -133,16 +133,25 @@ def screen(out):
     help="The context study's screen.json, which chooses each rule's layer.",
 )
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), help="Default: per study.")
-def plant(study, screen_file, out):
+@click.option(
+    "--line-at-threshold",
+    is_flag=True,
+    help="Scale each plant so that the gate's line falls at the probe's decision point "
+    "(#9080). Needs --out, so that it does not overwrite the recorded plan.",
+)
+def plant(study, screen_file, out, line_at_threshold):
     """Fit each plant on even documents, install them all, and gate them on odd documents.
 
     Args:
         study: Study name selecting token or context rules and seed.
         screen_file: Path to ``screen.json`` for the context study, or ``None``.
         out: Output path for ``plan.json``, or ``None`` for the study default.
+        line_at_threshold: Whether to fit each plant with ``line_fit``.
     """
     from openinterpretability.cli import _load_runner
 
+    if line_at_threshold and out is None:
+        raise click.UsageError("--line-at-threshold needs --out")
     name, seed = STUDIES[study]
     if study == "context":
         if screen_file is None:
@@ -155,7 +164,7 @@ def plant(study, screen_file, out):
     rng = random.Random(seed)
     run = _load_runner(MODEL, "auto", "float32")
     docs, fit, labels = split_labels(run, [r for r, _, _ in specs])
-    plants, weights = fit_plants(run, docs, labels, fit, rng, specs)
+    plants, weights = fit_plants(run, docs, labels, fit, rng, specs, line=line_at_threshold)
     if study in ISOLATED:
         gate_stable(plants, model_score(run, docs, labels, ~fit, weights))
     else:
