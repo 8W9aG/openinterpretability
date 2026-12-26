@@ -11,5 +11,9 @@ done
 
 # shellcheck source=scripts/loop-harness.sh
 source "$scripts/loop-harness.sh"
-harness=$(auto_harness "$(git rev-parse --show-toplevel)")
+if discounted_dsh; then
+  harness=dsh
+else
+  harness=$(auto_harness "$(git rev-parse --show-toplevel)")
+fi
 exec "$scripts/experiment-loop.sh" --skill next-issue --harness "$harness" "$@"

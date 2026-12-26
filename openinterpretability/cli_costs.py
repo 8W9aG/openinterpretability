@@ -86,7 +86,9 @@ def reported_usd(entries: list[dict], sessions: list[dict]) -> tuple[float, int]
     priced = [c["cost_usd"] for c in calls if c.get("cost_usd") is not None]
     priced += [s["total_cost_usd"] for s in sessions if s.get("total_cost_usd") is not None]
     unpriced = sum(c.get("cost_usd") is None for c in calls)
-    unpriced += sum(s.get("total_cost_usd") is None for s in sessions)
+    unpriced += sum(
+        s.get("total_cost_usd") is None and "ledger_cost_usd" not in s for s in sessions
+    )
     return sum(priced), unpriced
 
 
