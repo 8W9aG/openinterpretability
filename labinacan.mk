@@ -25,7 +25,7 @@ ifndef PACKAGES
 $(error Set PACKAGES before including labinacan.mk)
 endif
 
-.PHONY: install packages cache-dir deploy-prepare test coverage mutation vulture typecheck lint markdown shell vale ste format build css search-index serve clean
+.PHONY: install packages cache-dir deploy-prepare test coverage mutation vulture typecheck lint lint-changed markdown shell vale ste format build css search-index serve clean
 
 WIKI_DIR ?= wiki
 DIST_DIR ?= dist
@@ -131,6 +131,40 @@ lint:
 	$(MAKE) shell
 	$(MAKE) vale
 	$(MAKE) ste
+
+# A faster `make lint` for a branch (#13789): the per-file steps run on the files that
+# changed against BASE (`make lint-changed BASE=origin/main`), and a step with no changed
+# file in its scope says so and is skipped. The steps that compare files with each other
+# always run whole: vulture, mypy, the consistency checks, and the link check of Markdown.
+# CI and `make lint` still run everything. Deleted files are left out, new files are in.
+CHANGED = $(shell { git diff --name-only --diff-filter=d $$(git merge-base $(BASE) HEAD); \
+	git ls-files --others --exclude-standard; } | sort -u)
+changed_py = $(filter %.py,$(CHANGED))
+changed_sh = $(filter %.sh,$(CHANGED))
+changed_md = $(filter %.md,$(CHANGED))
+# run_changed <step name>,<files>,<command>: runs the command on the files, or skips it.
+run_changed = $(if $(2),$(3) $(2),@echo "skipped $(1): no changed file in its scope")
+lint-changed:
+	$(if $(BASE),,$(error Set BASE, for example make lint-changed BASE=origin/main))
+	$(call run_changed,ruff check,$(changed_py),uv run ruff check)
+	$(call run_changed,ruff format,$(changed_py),uv run ruff format --check)
+	uv run python scripts/check_line_limit.py
+	uv run python scripts/check_step_comments.py
+	uv run python scripts/check_body_comments.py
+	uv run python scripts/check_docstring_args.py
+	uv run python scripts/check_docstring_sections.py
+	$(if $(PROJECT_LINT),$(MAKE) --no-print-directory $(PROJECT_LINT))
+	uv run python scripts/exchange.py check
+	python3 scripts/changelog.py check
+	uv run python scripts/papers.py check
+	python3 scripts/ifttt_lint.py
+	$(call run_changed,interrogate,$(filter-out tests/%,$(changed_py)),uv run interrogate)
+	$(MAKE) vulture
+	$(MAKE) typecheck
+	uv run python scripts/check_markdown.py --changed $(changed_md)
+	$(call run_changed,shell,$(changed_sh),$(SHELLCHECK))
+	$(call run_changed,vale,$(filter-out tests/fixtures/vale/%,$(changed_py)),vale)
+	$(call run_changed,ste,$(filter $(STE_PATHS),$(changed_md)),python3 scripts/ste_prose.py)
 
 # Style and relative links of hand-written Markdown; see scripts/check_markdown.py.
 markdown:
