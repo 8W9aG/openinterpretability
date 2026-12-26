@@ -74,14 +74,25 @@ def test_the_route_score_is_the_norm_of_the_coverages_gradient(runner, means):
 def _map_rows():
     site = {"table": "site", "kind": "mlp", "layer": 2, "index": 7, "weight_norm": 0.4}
     head = {"table": "site", "kind": "head", "layer": 1, "index": 3, "weight_norm": 3.0}
-    test = {"table": "test", "site_layer": 2, "index": 7, "kind": "mlp", "draw": "top", "norm": 1.0}
-    return [site, head, test,
-            {**test, "site_layer": 1, "index": 3, "kind": "head", "draw": "head"}]  # fmt: skip
+    test = {
+        "table": "test",
+        "site_layer": 2,
+        "index": 7,
+        "kind": "mlp",
+        "draw": "top",
+        "norm": 1.0,
+        "seed": 108,
+    }
+    other = {**test, "site_layer": 1, "index": 3, "kind": "head", "draw": "head", "seed": 60}
+    return [site, head, test, other]
 
 
 def test_the_absolute_plan_repeats_the_papers_changes():
     got = tr.plan(_map_rows(), "absolute", draws=3)
-    assert [(c["norm"], c["seed"]) for c in got] == [(1.0, 5231), (1.0, 5232)]
+    assert [(c["norm"], c["seed"]) for c in got] == [
+        (1.0, 5231 + 108),
+        (1.0, 5231 + 60),
+    ]  # the recorded seeds
 
 
 def test_the_relative_plan_uses_each_sites_norm_and_covers_the_sites_first():
@@ -118,3 +129,20 @@ def test_massive_rows_count_the_entries_by_position():
     assert (row["entries"], row["at_first_token"], row["texts_with_one"]) == (1, 1, 1)
     assert row["dims"] == [2] and row["top_first"][0]["dim"] == 2
     assert row["largest_later"] == pytest.approx(0.1)
+
+
+def test_pole_records_reads_only_the_named_folders(tmp_path, monkeypatch):
+    for slug in ("m/L0/N1-positive", "m/L0/N2-positive"):
+        folder = tmp_path / "experiments" / slug
+        folder.mkdir(parents=True)
+        (folder / "a.json").write_text("{}")
+    (tmp_path / "errata.jsonl").write_text("erratum")
+    seen = []
+
+    def fake(wiki, model):
+        seen.append((sorted(str(f.relative_to(wiki)) for f in wiki.rglob("*.json*")), model))
+        return ["record"]
+
+    monkeypatch.setattr(tr, "verified_records", fake)
+    assert tr.pole_records(tmp_path, {"m/L0/N2-positive"}) == ["record"]
+    assert seen == [(["errata.jsonl", "experiments/m/L0/N2-positive/a.json"], tr.tm.MODEL)]

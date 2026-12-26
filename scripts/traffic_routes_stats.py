@@ -160,7 +160,9 @@ def tables(sites: list[dict], size: str) -> list[dict]:
         for predictor in SCORES:
             rows.append(ts.correlation(even, predictor, measure))
             rows.append(ts.within_layer(even, predictor, measure))
-            if predictor != "traffic":
+            # A measure or a predictor that never varies has no ρ, so no difference either.
+            varies = all(len({s[k] for s in even}) > 1 for k in (measure, predictor, "traffic"))
+            if predictor != "traffic" and varies:
                 rows.append(ts.difference(even, predictor, measure))
         if size == "relative":
             rows.append({"table": "repeatability", "measure": measure,

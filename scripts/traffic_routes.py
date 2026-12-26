@@ -28,8 +28,10 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import statistics
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -251,9 +253,27 @@ def plan(rows: list[dict], size: str, draws: int) -> list[dict]:
                 "size": size, "noise_draw": draw, "draw": t["draw"], "kind": t["kind"],
                 "layer": t["site_layer"], "index": t["index"], "site": site,
                 "norm": site["weight_norm"] if relative else t["norm"],
-                "seed": SEED + 1000 * draw + i if relative else tm.SEED + i,
+                "seed": SEED + 1000 * draw + i if relative else tm.SEED + t["seed"],
             })  # fmt: skip
     return out
+
+
+def pole_records(wiki_dir: Path, slugs: set[str]) -> list:
+    """The standing VERIFIED records of the poles ``slugs``, from their own folders only.
+
+    A pole's standing depends on its own records and the errata. So this reads a copy of
+    those folders, not the whole registry, which holds over 11,000 records.
+
+    Args:
+        wiki_dir: The registry.
+        slugs: The poles to read.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        for slug in slugs:
+            shutil.copytree(wiki_dir / "experiments" / slug, Path(tmp) / "experiments" / slug)
+        for name in wiki_dir.glob("errata.jsonl*"):
+            shutil.copy(name, tmp)
+        return verified_records(Path(tmp), tm.MODEL)
 
 
 class Poles:
@@ -271,9 +291,8 @@ class Poles:
             click.ClickException: A pole of the paper no longer stands VERIFIED.
         """
         slugs = {r["slug"] for r in rows if r["table"] == "base"}
-        self.records = [r for r in verified_records(wiki_dir, tm.MODEL)
-                        if r.submission.identifier.slug in slugs]  # fmt: skip
-        if len(self.records) != len(slugs):
+        self.records = pole_records(wiki_dir, slugs)
+        if {r.submission.identifier.slug for r in self.records} != slugs:
             raise click.ClickException(f"{len(self.records)} records for {len(slugs)} poles")
         self.runner, self.batches = runner, sample_windows(runner.tokenizer)
         self.base = tm.base_columns(runner, self.batches, self.records)
@@ -386,6 +405,7 @@ def test(
     runner = _load_runner(tm.MODEL, device, "float32", None)
     routes = Routes(runner, wiki_dir, corpus)
     keep = Poles(runner, wiki_dir, rows) if poles else None
+    click.echo(f"{len(todo)} changes to make", err=True)
     start = time.monotonic()
     for i, spec in enumerate(todo):
         site = spec.pop("site")
