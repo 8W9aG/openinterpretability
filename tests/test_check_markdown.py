@@ -106,3 +106,19 @@ def test_emphasis_findings_inside_latex_are_dropped(tmp_path):
     assert check_markdown.in_maths(inside)
     assert not check_markdown.in_maths(outside)
     assert not check_markdown.in_maths(other)  # only the emphasis rules are excused
+
+
+def test_changed_flag_styles_only_the_changed_files_but_checks_every_link(
+    tmp_path, monkeypatch, capsys
+):
+    old = _write(tmp_path / "old.md", "# Old\n\n[bad](gone.md)\n")
+    new = _write(tmp_path / "new.md", "# New\n")
+    seen = []
+    monkeypatch.setattr(check_markdown, "REPO", tmp_path)
+    monkeypatch.setattr(check_markdown, "markdown_files", lambda: [old, new])
+    monkeypatch.setattr(check_markdown, "style_problems", lambda files: seen.append(files) or [])
+    assert check_markdown.main(["--changed", "new.md"]) == 1
+    assert seen == [[new]]
+    assert "old.md" in capsys.readouterr().out
+    assert check_markdown.main(["--changed"]) == 1
+    assert seen[-1] == []
