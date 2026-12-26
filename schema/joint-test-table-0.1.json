@@ -1,0 +1,746 @@
+{
+ "$defs": {
+  "HeldOutScoreResult": {
+   "additionalProperties": false,
+   "description": "Held-out detection, fuzzing, and embedding scores on one pole.",
+   "properties": {
+    "active_windows": {
+     "title": "Active Windows",
+     "type": "integer"
+    },
+    "candidate_windows": {
+     "title": "Candidate Windows",
+     "type": "integer"
+    },
+    "detection_ba": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Detection Ba"
+    },
+    "detection_specificity": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Detection Specificity"
+    },
+    "detection_tpr": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Detection Tpr"
+    },
+    "embedding_auroc": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Embedding Auroc"
+    },
+    "fuzzing_ba": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fuzzing Ba"
+    },
+    "fuzzing_specificity": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fuzzing Specificity"
+    },
+    "fuzzing_tpr": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fuzzing Tpr"
+    },
+    "judge_model": {
+     "title": "Judge Model",
+     "type": "string"
+    }
+   },
+   "required": [
+    "active_windows",
+    "candidate_windows",
+    "judge_model"
+   ],
+   "title": "HeldOutScoreResult",
+   "type": "object"
+  },
+  "ProbeResult": {
+   "additionalProperties": false,
+   "description": "Stored probe-review verdict and metrics for one unit.",
+   "properties": {
+    "balanced_accuracy": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Balanced Accuracy"
+    },
+    "sensitivity": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sensitivity"
+    },
+    "specificity": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Specificity"
+    },
+    "standing": {
+     "description": "Canonical standing in the registry or study outcome.",
+     "title": "Standing",
+     "type": "string"
+    },
+    "verdict": {
+     "enum": [
+      "VERIFIED",
+      "NEEDS_REVISION",
+      "REJECTED"
+     ],
+     "title": "Verdict",
+     "type": "string"
+    },
+    "verified": {
+     "title": "Verified",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "verdict",
+    "standing",
+    "verified"
+   ],
+   "title": "ProbeResult",
+   "type": "object"
+  },
+  "SimulationResult": {
+   "additionalProperties": false,
+   "description": "Per-token simulation score on balanced held-out windows.",
+   "properties": {
+    "judge_model": {
+     "title": "Judge Model",
+     "type": "string"
+    },
+    "n_active_windows": {
+     "title": "N Active Windows",
+     "type": "integer"
+    },
+    "n_predicted_tokens": {
+     "title": "N Predicted Tokens",
+     "type": "integer"
+    },
+    "n_windows": {
+     "title": "N Windows",
+     "type": "integer"
+    },
+    "pearson": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Per-token Pearson r across all non-skipped tokens.",
+     "title": "Pearson"
+    },
+    "spearman": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Window-peak Spearman rho across all simulation windows.",
+     "title": "Spearman"
+    },
+    "window_auroc": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Window Auroc"
+    },
+    "window_balanced_accuracy": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Window Balanced Accuracy"
+    }
+   },
+   "required": [
+    "n_windows",
+    "n_active_windows",
+    "n_predicted_tokens",
+    "judge_model"
+   ],
+   "title": "SimulationResult",
+   "type": "object"
+  },
+  "SisterTransferResult": {
+   "additionalProperties": false,
+   "description": "Sister-search match statistics and held-out explanation transfer scores.",
+   "properties": {
+    "above_rotated": {
+     "title": "Above Rotated",
+     "type": "boolean"
+    },
+    "active_windows": {
+     "title": "Active Windows",
+     "type": "integer"
+    },
+    "back_pearson": {
+     "title": "Back Pearson",
+     "type": "number"
+    },
+    "candidate_windows": {
+     "title": "Candidate Windows",
+     "type": "integer"
+    },
+    "detection_ba": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Detection Ba"
+    },
+    "detection_specificity": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Detection Specificity"
+    },
+    "detection_tpr": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Detection Tpr"
+    },
+    "embedding_auroc": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Embedding Auroc"
+    },
+    "fuzzing_ba": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fuzzing Ba"
+    },
+    "is_mutual": {
+     "title": "Is Mutual",
+     "type": "boolean"
+    },
+    "is_sister": {
+     "title": "Is Sister",
+     "type": "boolean"
+    },
+    "judge_model": {
+     "title": "Judge Model",
+     "type": "string"
+    },
+    "pearson": {
+     "title": "Pearson",
+     "type": "number"
+    },
+    "rotated_ref": {
+     "title": "Rotated Ref",
+     "type": "number"
+    },
+    "sister_init_seed": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sister Init Seed"
+    },
+    "sister_layer": {
+     "title": "Sister Layer",
+     "type": "integer"
+    },
+    "sister_model": {
+     "title": "Sister Model",
+     "type": "string"
+    },
+    "sister_neuron": {
+     "title": "Sister Neuron",
+     "type": "integer"
+    },
+    "sister_pole": {
+     "enum": [
+      "positive",
+      "negative"
+     ],
+     "title": "Sister Pole",
+     "type": "string"
+    }
+   },
+   "required": [
+    "sister_model",
+    "sister_layer",
+    "sister_neuron",
+    "sister_pole",
+    "pearson",
+    "back_pearson",
+    "rotated_ref",
+    "above_rotated",
+    "is_mutual",
+    "is_sister",
+    "active_windows",
+    "candidate_windows",
+    "judge_model"
+   ],
+   "title": "SisterTransferResult",
+   "type": "object"
+  },
+  "SteeringResult": {
+   "additionalProperties": false,
+   "description": "Blinded steering concept rate, KL divergence, and fluency readings.",
+   "properties": {
+    "ablated_rate": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Ablated Rate"
+    },
+    "baseline_rate": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Baseline Rate"
+    },
+    "best_clamped_rate": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Best Clamped Rate"
+    },
+    "clamped_rates": {
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Clamped Rates",
+     "type": "array"
+    },
+    "control_kl": {
+     "items": {
+      "type": "number"
+     },
+     "title": "Control Kl",
+     "type": "array"
+    },
+    "control_rates": {
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Control Rates",
+     "type": "array"
+    },
+    "fluency_baseline": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fluency Baseline"
+    },
+    "fluency_clamped": {
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Fluency Clamped",
+     "type": "array"
+    },
+    "fluency_control": {
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Fluency Control",
+     "type": "array"
+    },
+    "judge_model": {
+     "title": "Judge Model",
+     "type": "string"
+    },
+    "lift_over_baseline": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lift Over Baseline"
+    },
+    "lift_over_control": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lift Over Control"
+    },
+    "n_texts": {
+     "title": "N Texts",
+     "type": "integer"
+    },
+    "prompted_rate": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Prompted Rate"
+    },
+    "unit_kl": {
+     "items": {
+      "type": "number"
+     },
+     "title": "Unit Kl",
+     "type": "array"
+    }
+   },
+   "required": [
+    "clamped_rates",
+    "control_rates",
+    "unit_kl",
+    "control_kl",
+    "fluency_clamped",
+    "fluency_control",
+    "n_texts",
+    "judge_model"
+   ],
+   "title": "SteeringResult",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "description": "One unit's row in ``docs/analyses/joint-test-table.jsonl`` (#15706).",
+ "properties": {
+  "arm": {
+   "enum": [
+    "trained",
+    "untrained"
+   ],
+   "title": "Arm",
+   "type": "string"
+  },
+  "explanation": {
+   "title": "Explanation",
+   "type": "string"
+  },
+  "first_token_floor": {
+   "title": "First Token Floor",
+   "type": "boolean"
+  },
+  "init_seed": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "Random-init weight seed for the untrained arm, else null.",
+   "title": "Init Seed"
+  },
+  "layer": {
+   "title": "Layer",
+   "type": "integer"
+  },
+  "layer_half": {
+   "enum": [
+    "early",
+    "late"
+   ],
+   "title": "Layer Half",
+   "type": "string"
+  },
+  "max_activation": {
+   "title": "Max Activation",
+   "type": "number"
+  },
+  "model": {
+   "title": "Model",
+   "type": "string"
+  },
+  "neuron": {
+   "title": "Neuron",
+   "type": "integer"
+  },
+  "own_score": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/HeldOutScoreResult"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "pole": {
+   "enum": [
+    "positive",
+    "negative"
+   ],
+   "title": "Pole",
+   "type": "string"
+  },
+  "probe": {
+   "$ref": "#/$defs/ProbeResult"
+  },
+  "record_path": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Record Path"
+  },
+  "schema_version": {
+   "default": "0.1",
+   "title": "Schema Version",
+   "type": "string"
+  },
+  "simulation": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/SimulationResult"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "sister_transfer": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/SisterTransferResult"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "source": {
+   "description": "Sample source: untrained-null run or gpt2-registry.",
+   "title": "Source",
+   "type": "string"
+  },
+  "steering": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/SteeringResult"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "unit_id": {
+   "description": "Opaque blinded unit identifier, j000 through j199.",
+   "title": "Unit Id",
+   "type": "string"
+  }
+ },
+ "required": [
+  "unit_id",
+  "arm",
+  "source",
+  "model",
+  "layer",
+  "layer_half",
+  "neuron",
+  "pole",
+  "explanation",
+  "max_activation",
+  "first_token_floor",
+  "probe"
+ ],
+ "title": "JointTestRow",
+ "type": "object"
+}
