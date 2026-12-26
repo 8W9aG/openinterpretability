@@ -23,6 +23,11 @@ DEPLOY_PREPARE := project-deploy-prepare
 
 include labinacan.mk
 
+install: install-dsh
+.PHONY: install-dsh
+install-dsh:
+	@scripts/install-dsh.sh || echo "Optional dsh installation failed. Other harnesses remain available." >&2
+
 .PHONY: project-lint project-deploy-prepare perf check check-all stats maps analyses sample-run loop \
 	build-equality equality-build
 

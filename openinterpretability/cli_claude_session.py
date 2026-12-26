@@ -25,11 +25,11 @@ from openinterpretability.cli import cli
 )
 @click.option(
     "--harness",
-    type=click.Choice(["claude", "agy", "codex"]),
+    type=click.Choice(["claude", "agy", "codex", "dsh"]),
     default="claude",
     show_default=True,
     help="The CLI that runs the session: Claude Code, Google's Antigravity (agy, #8430) "
-    "or OpenAI's Codex CLI (codex, #9621).",
+    "DeepSeek (dsh) or OpenAI's Codex CLI (codex, #9621).",
 )
 @click.option(
     "--watch/--no-watch",
@@ -61,6 +61,8 @@ def _claude_session(driver, max_turns, provider, tools, harness, watch, result, 
     prompt = click.get_text_stream("stdin").read()
     if harness != "claude" and provider:
         raise click.UsageError(f"--provider sets Claude Code's API; {harness} has its own models.")
+    if harness == "dsh" and driver == DRIVER:
+        driver = "deepseek-flash"
     session = Session(driver, max_turns, provider, tools, stream=watch, harness=harness)
     echo = (lambda line: click.echo(line)) if watch else None
     raise SystemExit(session.run(prompt, Path.cwd(), result, log, ledger, echo))

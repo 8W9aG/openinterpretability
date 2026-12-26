@@ -224,6 +224,7 @@ PRICES: dict[str, list[tuple[date, Price]]] = {
     ],
     "claude-haiku-4-5": [(ALWAYS, anthropic(1.0, 5.0, 0.10))],
     # DeepSeek-V4.1-Flash. Older requests were billed at earlier prices, which aren't listed.
+    "deepseek-v4-pro": [(date(2026, 12, 26), Price(0.66, 1.98, 0.022, peak=deepseek_peak))],
     "deepseek-flash": [(date(2026, 9, 10), Price(0.15, 0.60, 0.003, peak=deepseek_peak))],
     "gemini-3.8-flash": [
         (ALWAYS, Price(0.75, 3.75, 0.075)),

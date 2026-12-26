@@ -26,7 +26,9 @@ on the pair that `open-interpretability provider pair` chooses from the API keys
 turn the choice off. With no key or no judge model, a Claude session drives, with the
 defaults below.
 
-  --harness NAME       claude (experiment default), agy or codex. agy is
+  --harness NAME       claude, agy, codex or dsh ($DSH_BIN). dsh uses deepseek-flash,
+                       full access and an independent reviewer. With a reviewer,
+                       experiments prefer discounted dsh, then agy, trusted codex and claude. agy is
                        Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
                        .agents/agents and .agents/hooks.json, approves every tool call,
                        and marks its records agent_product=antigravity-loop. codex is
@@ -36,7 +38,7 @@ defaults below.
                        external/ model that the session answers: give --reviewer <a LiteLLM
                        model> or --reviewer-provider (docs/providers.md, #9621)
   --skill NAME         land-experiment (default) or next-issue: what each session does.
-                       scripts/issue-loop.sh uses --skill next-issue. It tries agy,
+                       scripts/issue-loop.sh uses --skill next-issue. It tries discounted dsh, agy,
                        then codex if it trusts the repo, then claude. Set --harness,
                        --provider or --driver to skip this selection.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
@@ -121,7 +123,7 @@ PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
 SKILL=land-experiment
-HARNESS=claude
+HARNESS=claude FIXED="" PROPOSER_GIVEN=${OPENINTERPRETABILITY_AGENT_MODEL:-}
 CORPUS=""
 MAX=0
 EPSILON=0.7
@@ -154,11 +156,11 @@ done
 while [[ $# -gt 0 ]]; do
   case $1 in
     --skill) SKILL=$2; shift 2 ;;
-    --harness) HARNESS=$2; shift 2 ;;
-    --proposer) PROPOSER=$2; shift 2 ;;
+    --harness) HARNESS=$2; FIXED=1; shift 2 ;;
+    --proposer) PROPOSER=$2; PROPOSER_GIVEN=1; shift 2 ;;
     --reviewer) REVIEWER=$2; shift 2 ;;
-    --driver) DRIVER=$2; DRIVER_GIVEN=1; shift 2 ;;
-    --provider) PROVIDER=$2; shift 2 ;;
+    --driver) DRIVER=$2; DRIVER_GIVEN=1; FIXED=1; shift 2 ;;
+    --provider) PROVIDER=$2; FIXED=1; shift 2 ;;
     --corpus) CORPUS=$2; shift 2 ;;
     --max) MAX=$2; shift 2 ;;
     --epsilon) EPSILON=$2; shift 2 ;;
@@ -196,9 +198,10 @@ fi
 if [[ -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
   REVIEWER="external/$(uv run --quiet open-interpretability provider model "$REVIEWER_PROVIDER")"
 fi
+select_experiment_harness
 # `next --steps` writes the subagent flow for external/ models, one command for API models.
 STEP_MODELS=""
-[[ $PROPOSER != external/* ]] && STEP_MODELS+=" --proposer $PROPOSER"
+[[ $PROPOSER != external/* && ( $HARNESS != dsh || -n $PROPOSER_GIVEN ) ]] && STEP_MODELS+=" --proposer $PROPOSER"
 [[ $REVIEWER != external/* ]] && STEP_MODELS+=" --reviewer $REVIEWER"
 [[ -n $REVIEWER_PROVIDER ]] && STEP_MODELS+=" --reviewer-provider $REVIEWER_PROVIDER"
 STEP_MODELS+=" --judge $JUDGE"
