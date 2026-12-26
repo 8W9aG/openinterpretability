@@ -19,6 +19,7 @@ the weight.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 import torch
@@ -56,7 +57,11 @@ def rerouted(mask: torch.Tensor | None, chosen: torch.Tensor, factor: torch.Tens
     n = chosen.shape[-1]
     low = torch.finfo(like.dtype).min
     if mask is None:
-        mask = torch.ones(1, 1, n, n, dtype=torch.bool, device=like.device).tril()
+        everywhere = {
+            "dtype": torch.bool,
+            "device": like.device,
+        }  # pragma: no mutate, equivalent: CPU
+        mask = torch.ones(1, 1, n, n, **everywhere).tril()
     if mask.dtype == torch.bool:
         mask = torch.zeros_like(mask, dtype=like.dtype).masked_fill(~mask, low)
     visible = mask > low / 2
@@ -65,15 +70,16 @@ def rerouted(mask: torch.Tensor | None, chosen: torch.Tensor, factor: torch.Tens
     return torch.where(chosen & visible & elsewhere, (mask + term).clamp(min=low), mask)
 
 
-def _positions(where: list[int], n: int, device: torch.device) -> torch.Tensor:
+def _positions(where: Iterable[int], n: int, like: torch.Tensor) -> torch.Tensor:
     """A bool tensor of length ``n`` that is True at the positions ``where``.
 
     Args:
         where: Positions. A negative one counts from the end, and one past the end is ignored.
         n: The number of positions.
-        device: The device of the result.
+        like: A tensor on the device of the result.
     """
-    found = torch.zeros(n, dtype=torch.bool, device=device)
+    kind = {"dtype": torch.bool, "device": like.device}  # pragma: no mutate, equivalent: CPU
+    found = torch.zeros(n, **kind)
     found[[int(p) for p in where if -n <= int(p) < n]] = True
     return found
 
@@ -86,13 +92,14 @@ def _chosen(p: dict, tokens: torch.Tensor, heads: int) -> torch.Tensor:
         tokens: The input token ids, ``[batch, positions]``.
         heads: The number of heads of the layer.
     """
-    n, device = tokens.shape[-1], tokens.device
+    n = tokens.shape[1]
     if "keys" in p:
-        keys = _positions(p["keys"], n, device).expand_as(tokens)
+        keys = _positions(p["keys"], n, tokens).expand_as(tokens)
     else:
-        keys = torch.isin(tokens, torch.as_tensor(p["key_tokens"], device=device))
-    queries = _positions(p.get("queries", range(n)), n, device)
-    of_head = _positions(p.get("heads", range(heads)), heads, device)
+        wanted = torch.tensor(p["key_tokens"])
+        keys = torch.isin(tokens, wanted.to(tokens.device))  # pragma: no mutate, equivalent: CPU
+    queries = _positions(p.get("queries", range(n)), n, tokens)
+    of_head = _positions(p.get("heads", range(heads)), heads, tokens)
     return keys[:, None, None, :] & queries[None, None, :, None] & of_head[None, :, None, None]
 
 

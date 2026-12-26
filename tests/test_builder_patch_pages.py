@@ -293,6 +293,18 @@ def test_each_operation_has_a_kind_and_words(op, kind, what, layer):
         assert change.layer == layer
 
 
+def test_a_reroute_of_two_layers_names_both():
+    targets = ["blocks.0.attn.hook_pattern", "blocks.1.attn.hook_pattern"]
+    change = describe("a:e", history("e", "reroute", *targets, keys=[0]), Scope())
+    assert change.where == "blocks.0.attn.hook_pattern, blocks.1.attn.hook_pattern"
+
+
+def test_a_gate_that_reads_no_hook_point_is_at_its_target():
+    function = {"kind": "token_match", "tokens": [1]}
+    change = describe("a:g", history("g", "gate", RESID, function=function), Scope())
+    assert (change.layer, change.part, change.where) == (1, "hook_resid_post", "")
+
+
 def test_a_clamp_marks_a_neuron_only_in_an_mlp():
     inside = describe("a:e", history("e", "clamp", "blocks.0.mlp.hook_post", index=4, value=0),
                       Scope())  # fmt: skip

@@ -90,12 +90,12 @@ def test_a_gated_reroute_acts_only_at_the_queries_where_the_gate_is_open(neox):
 
 
 def test_padding_stays_hidden(neox):
-    padded = torch.tensor([[1, 1, 1, 1, 0, 0]])
-    model = neox
-    model.set_attn_implementation("eager")
-    with torch.no_grad(), applied(model, [("p:r", _op(PATTERNS[0], keys=[0]))]):
-        got = model(input_ids=IDS, attention_mask=padded, output_attentions=True).attentions[0]
-    assert (got[..., :4, 4:] == 0).all() and (got[0, :, 1:4, 0] == 0).all()
+    padded = torch.tensor([[0, 0, 1, 1, 1, 1]])  # on the left, where a causal mask shows it
+    neox.set_attn_implementation("eager")
+    with torch.no_grad(), applied(neox, [("p:r", _op(PATTERNS[0], keys=[2]))]):
+        got = neox(input_ids=IDS, attention_mask=padded, output_attentions=True).attentions[0]
+    assert (got[..., 2:, :2] == 0).all() and (got[0, :, 3:, 2] == 0).all()
+    assert (got[0, :, 2, 2] == 1).all()  # the first real token reads only itself
 
 
 def test_a_bool_mask_and_no_mask_give_the_same_result():
