@@ -20,14 +20,42 @@ from openinterpretability.core.agent_names import canonical_agent
 # Groq is not here. A test on 2026-12-09 ran its GPT-OSS 120B on 19 scans, and DeepSeek also
 # had scores for 17 of those units. GPT-OSS passed the gates on none of the 17. DeepSeek
 # passed on 4. Add Groq only after a test shows otherwise.
-# Claude Haiku took Muse's place on 2026-12-14, before Meta deprecated Muse (#13183). The
-# maintainer chose it: it costs about Muse's price and is another family from DeepSeek.
-PROPOSERS = ("deepseek", "haiku")
+# Claude Haiku took Muse's place on 2026-12-14 (#13183), and left on 2026-12-26 (#15751):
+# Claude Code and the Anthropic API stopped working on ML research projects, so a Claude
+# model in the default pair stalls the loop. Z.ai's GLM is another family from DeepSeek, and
+# it drives Claude Code through an Anthropic-compatible endpoint. No Claude profile is here.
+PROPOSERS = ("deepseek", "zai")
 
 # The reviewer is the first of these profiles that has a key and another model than the
-# proposer's. Evidence: the same records, with Muse as the reviewer. Haiku is first because
-# it is the independent reviewer of the best proposer. DeepSeek reviews when Haiku proposes.
-REVIEWERS = ("haiku", "deepseek")
+# proposer's. Z.ai is first because it is an independent reviewer of the best proposer.
+# DeepSeek reviews when Z.ai proposes.
+REVIEWERS = ("zai", "deepseek")
+
+
+def default_model() -> str:
+    """The LiteLLM model of the first default proposer: the default of every agent option.
+
+    Returns:
+        The ``litellm_model`` of ``PROPOSERS[0]``, for example ``deepseek/deepseek-flash``.
+
+    Examples:
+        >>> default_model()
+        'deepseek/deepseek-flash'
+    """
+    return providers.load(PROPOSERS[0]).litellm_model
+
+
+def default_external() -> str:
+    """The ``external/<model>`` name of the first default reviewer, for judge options.
+
+    Returns:
+        ``external/`` and the canonical name of ``REVIEWERS[0]``'s model.
+
+    Examples:
+        >>> default_external().startswith("external/")
+        True
+    """
+    return f"external/{_model(REVIEWERS[0])}"
 
 
 @dataclass(frozen=True)
@@ -83,9 +111,9 @@ def choose(has_key: Callable[[str], bool] | None = None) -> Pair:
     Examples:
         >>> pair = choose(lambda name: True)
         >>> pair.proposer, pair.reviewer
-        ('deepseek', 'haiku')
-        >>> choose(lambda name: name == "haiku").reviewer
-        'haiku'
+        ('deepseek', 'zai')
+        >>> choose(lambda name: name == "zai").reviewer
+        'zai'
     """
     has_key = has_key or _has_key
     proposer = next((name for name in PROPOSERS if has_key(name)), None)

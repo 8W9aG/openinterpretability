@@ -2,24 +2,30 @@
 # numbers from the paper only. {link} is the paper's URL.
 - section: Introduction
   text: >-
-    Which neuron explanations survive a ROME edit? We inserted 10 unrelated facts into
-    pythia-70m at layer 2, one at a time, and re-tested each of 176 reviewed
-    explanations. {link}
+    Which neuron explanations survive a ROME edit? We edited 10 unrelated facts in pythia-70m
+    across layers 1 to 4 and stacked sequentially at layer 2, testing up to 1,034 passing
+    explanations beside matched random edits. {link}
   media: [keep]
 - section: Do the edits work, and do the poles below them stay as they were?
   text: >-
     A ROME edit changes no input weight, so no pole at or below its layer can change. None
-    did: 1,780 readings, all as before. Nine of the ten edits inserted their fact.
-- section: Does a ROME edit break more explanations than a random edit of its size?
-  text: >-
-    Above the edit, ROME flipped 25 of 870 readings. Random rank-one edits of the same norm
-    flipped 40.
-  media: [flips]
+    did: 54,422 readings across layers 1 to 4 and stacked edits, all unchanged.
 - section: Which poles flip?
   text: >-
-    The poles that flip sat near a review threshold, and under ROME their input weights face the
-    edit's write: AUROC 0.67, p = 0.0009 under a within-layer shuffle.
+    The poles that flip sit near a review threshold and align with the edit's write vector,
+    reaching AUROC 0.70 one layer above the edit.
+  media: [flips]
+- section: Do the results hold at other layers and under sequential edits?
+  text: >-
+    Above the edit, ROME keeps more explanations than a matched random edit at every layer
+    (95.7% vs 94.4% at L1; 91.2% vs 83.1% at L4) and under 10 stacked edits (77.3% vs 61.3%).
+  media: [layers]
+- section: Does the edit's loading predict changes in a pole's write claims?
+  text: >-
+    At the edited layer, |u_j| leaves activations intact but strongly predicts write overlap of a
+    neuron's top 10 promoted vocabulary tokens (Spearman rho = -0.73).
+  media: [writes]
 - section: Conclusion
   text: >-
-    A ROME edit of one fact breaks no more explanations than a random change of its size. The
-    few it breaks sat near a gate. {link}
+    Single ROME edits preserve most activation explanations, but stacking 10 edits erodes
+    downstream explanations and high |u_j| rewrites edit-layer outputs. {link}

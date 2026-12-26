@@ -18,7 +18,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/experiment-loop.sh [options]
 
-With no agent option, discounted dsh can drive the default DeepSeek pair. Otherwise run --ask
+Discounted dsh can drive the default DeepSeek pair. Otherwise run --ask and --reviewer-provider
 on the pair that `open-interpretability provider pair` chooses from the API keys it finds
 (docs/providers.md). The options --proposer, --reviewer, --provider, --reviewer-provider and
 --ask name an agent, and so does $OPENINTERPRETABILITY_AGENT_MODEL. The options --driver,
@@ -26,9 +26,8 @@ on the pair that `open-interpretability provider pair` chooses from the API keys
 turn the choice off. With no key or no judge model, a Claude session drives, with the
 defaults below.
 
-  --harness NAME       claude, agy, codex or dsh ($DSH_BIN). dsh uses deepseek-flash,
-                       full access and an independent reviewer. With a reviewer,
-                       experiments prefer discounted dsh, then agy, trusted codex and claude. agy is
+  --harness NAME       Prefer discounted dsh ($DSH_BIN, full access, independent reviewer),
+                       then agy, trusted codex and claude. dsh uses deepseek-flash. agy is
                        Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
                        .agents/agents and .agents/hooks.json, approves every tool call,
                        and marks its records agent_product=antigravity-loop. codex is
@@ -42,12 +41,11 @@ defaults below.
                        then codex if it trusts the repo, then claude. Set --harness,
                        --provider or --driver to skip this selection.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
-                       (default: $OPENINTERPRETABILITY_AGENT_MODEL, else anthropic/claude-opus-5-5)
+                       (default: $OPENINTERPRETABILITY_AGENT_MODEL, else the first default proposer's model)
   --reviewer MODEL     LiteLLM model or external/<name> for `open-interpretability verify`
                        (default: same as the proposer; records are then not independent)
   --driver MODEL       Model for the selected CLI. agy and codex use their own defaults.
-                       Claude uses claude-haiku-5-5 for experiments and claude-sonnet-5-5
-                       for next-issue. Give '' for Claude's own default.
+                       Claude uses its own default model.
   --provider NAME      Drive each session with another provider's model: deepseek, zai,
                        haiku, gemini, grok or anthropic (`open-interpretability provider list`;
                        docs/providers.md). The driver defaults to the profile's model.
@@ -119,11 +117,11 @@ source "$REPO/scripts/loop-harness.sh"
 # STAMPED and stamp_lines: a UTC time first on each line that the loop prints (#8850).
 # shellcheck source=scripts/loop-stamp.sh
 source "$REPO/scripts/loop-stamp.sh"
-PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
+PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-}
 REVIEWER=""
-DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
+DRIVER="" # Claude's own default model; --driver or --provider names another
 SKILL=land-experiment
-HARNESS=claude FIXED="" PROPOSER_GIVEN=${OPENINTERPRETABILITY_AGENT_MODEL:-}
+HARNESS="" FIXED="" PROPOSER_GIVEN=${OPENINTERPRETABILITY_AGENT_MODEL:-}
 CORPUS=""
 MAX=0
 EPSILON=0.7
@@ -159,7 +157,7 @@ while [[ $# -gt 0 ]]; do
     --harness) HARNESS=$2; FIXED=1; shift 2 ;;
     --proposer) PROPOSER=$2; PROPOSER_GIVEN=1; shift 2 ;;
     --reviewer) REVIEWER=$2; shift 2 ;;
-    --driver) DRIVER=$2; DRIVER_GIVEN=1; FIXED=1; shift 2 ;;
+    --driver) DRIVER=$2; FIXED=1; DRIVER_GIVEN=1; shift 2 ;;
     --provider) PROVIDER=$2; FIXED=1; shift 2 ;;
     --corpus) CORPUS=$2; shift 2 ;;
     --max) MAX=$2; shift 2 ;;
@@ -179,11 +177,11 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+default_agents # the proposer and the harness that no option names (#15752)
 REVIEWER=${REVIEWER:-$PROPOSER}
 case $SKILL in
   land-experiment) TOOLS=experiment; SUFFIX=loop ;;
-  next-issue) TOOLS=issue; SUFFIX=issue-loop
-    [[ -z $DRIVER_GIVEN ]] && DRIVER=claude-sonnet-5-5 ;; # issue work writes code and papers
+  next-issue) TOOLS=issue; SUFFIX=issue-loop ;;
   *) echo "unknown --skill: $SKILL (land-experiment or next-issue)" >&2; exit 2 ;;
 esac
 BASE_WORKTREE="$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX"
@@ -227,7 +225,7 @@ if [[ $SKILL == land-experiment && -n $CHOOSE ]]; then
   if pair=$(uv run --quiet open-interpretability provider pair --judge "$JUDGE"); then
     read -r ASK_PROVIDER REVIEWER_PROVIDER <<<"$pair"
   else
-    echo "No default pair, so a Claude session ($DRIVER) drives each experiment." >&2
+    echo "No default pair, so a $HARNESS session drives each experiment." >&2
   fi
 fi
 if [[ $SKILL == land-experiment && -z $ASK_PROVIDER && $REVIEWER == "$PROPOSER" ]]; then
@@ -486,6 +484,8 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   if [[ -s $session ]]; then
     (cd "$WORKTREE" && uv run --quiet open-interpretability loop-tokens "$session" | sed "s/^/[$i] /") || true
   fi
+  # A refusal or an authentication error repeats on a retry: use the next harness (#15753).
+  if fall_back "$i" "$session" "$log"; then IDLE=0; continue; fi
   if [[ $status -ne 0 ]]; then
     echo "[$i] claude exited with an error (usage limit?); stopping. See $log" >&2
     exit 1

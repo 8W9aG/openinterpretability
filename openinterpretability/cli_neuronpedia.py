@@ -12,6 +12,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, recorded_model_option, wiki_dir_option, with_model_options
+from openinterpretability.default_agents import default_external
 
 N_PROBES = 20
 
@@ -27,7 +28,7 @@ N_PROBES = 20
 )
 @click.option(
     "--reviewer-model",
-    default="external/claude-sonnet-5-5",
+    default=default_external(),
     show_default=True,
     callback=recorded_model_option,
     help="The model that wrote the probe sets under --work-dir.",

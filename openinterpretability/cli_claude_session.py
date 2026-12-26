@@ -66,3 +66,40 @@ def _claude_session(driver, max_turns, provider, tools, harness, watch, result, 
     session = Session(driver, max_turns, provider, tools, stream=watch, harness=harness)
     echo = (lambda line: click.echo(line)) if watch else None
     raise SystemExit(session.run(prompt, Path.cwd(), result, log, ledger, echo))
+
+
+@cli.command(name="session-failure")
+@click.argument("result", type=click.Path(path_type=Path))
+@click.argument("log", type=click.Path(path_type=Path))
+@click.option("--harness", required=True, help="The harness that ran the session.")
+@click.option("--driver", default="", help="Its model.")
+@click.option("--log-dir", type=click.Path(path_type=Path), required=True, help="logs/loop.")
+def _session_failure(result, log, harness, driver, log_dir):
+    """Check a finished session for a refusal or an authentication error (#15753).
+
+    On a failure it appends a line to LOG_DIR/failures.jsonl and prints `<kind> <next
+    harness>`, with `none` when no harness is left. It prints nothing and exits 0 when the
+    session did not fail so. It exits 3 on a failure.
+
+    \f
+    Args:
+        result: The session's JSON result.
+        log: Its stderr log.
+        harness: The harness that ran it.
+        driver: Its model.
+        log_dir: The loop's log folder.
+    """
+    import os
+    import shutil
+
+    from openinterpretability.core.runtime import session_failures as sf
+
+    found = sf.classify(result, log)
+    if found is None:
+        return
+    kind, detail = found
+    sf.record(log_dir, kind, detail, harness, driver)
+    bins = {name: os.environ.get(f"{name.upper()}_BIN", name) for name in sf.HARNESS_ORDER}
+    installed = [name for name in sf.HARNESS_ORDER if shutil.which(bins[name])]
+    click.echo(f"{kind} {sf.next_harness(harness, installed) or 'none'}")
+    raise SystemExit(3)

@@ -1,0 +1,214 @@
+"""The AR and the AV of the NLA pilot: their forward passes, loss and loading (#8917)."""
+
+from __future__ import annotations
+
+import random
+
+from nla_pilot_lib import (
+    LAYER,
+    MAX_EXPLANATION_TOKENS,
+    MICRO,
+    PILOT,
+    PLACEHOLDER,
+    PROMPT_HEAD,
+    PROMPT_TAIL,
+    add_lora,
+    load_model,
+)
+
+
+def batches(items: list, size: int, seed: int):
+    """Batches.
+
+    Args:
+        items: The items.
+        size: The batch size.
+        seed: The random seed.
+    """
+    order = list(range(len(items)))
+    random.Random(seed).shuffle(order)
+    for i in range(0, len(order), size):
+        yield order[i : i + size]
+
+
+def ar_forward(tok, model, head, texts: list[str]):
+    """Ar forward.
+
+    Args:
+        tok: The tokenizer.
+        model: The model.
+        head: The linear head of the AR.
+        texts: The texts.
+    """
+    import torch
+
+    tok.padding_side = "right"
+    batch = tok(
+        texts, return_tensors="pt", padding=True, truncation=True, max_length=MAX_EXPLANATION_TOKENS
+    ).to("cuda")
+    with torch.autocast("cuda", dtype=torch.bfloat16):
+        hidden = model.model(**batch).last_hidden_state
+    last = batch["attention_mask"].sum(1) - 1
+    return head(hidden[torch.arange(len(texts)), last].float())
+
+
+def ar_predict(tok, model, head, texts: list[str]):
+    """Ar predict.
+
+    Args:
+        tok: The tokenizer.
+        model: The model.
+        head: The linear head of the AR.
+        texts: The texts.
+    """
+    import torch
+
+    model.eval()
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(texts), 32):
+            out.append(ar_forward(tok, model, head, texts[i : i + 32]).cpu())
+    return torch.cat(out)
+
+
+def av_inputs(tok, model, vectors, explanations: list[str] | None):
+    """Build the AV's input embeddings, with the vector at the placeholder token.
+
+    Args:
+        tok: The tokenizer.
+        model: The model.
+        vectors: Tensor of vectors, one row each.
+        explanations: The explanations, or None to leave the reply empty.
+    """
+    import torch
+    # Only the placeholder embedding holds the vector, so all rows share one prompt.
+
+    head = tok(PROMPT_HEAD)["input_ids"]
+    mid = tok(PLACEHOLDER)["input_ids"]
+    tail = tok(PROMPT_TAIL)["input_ids"]
+    prompt = head + mid + tail
+    slot = len(head)
+    emb = model.get_input_embeddings()
+    scale = emb.weight.norm(dim=-1).mean().item()
+    seqs, labels = [], []
+    for i in range(len(vectors)):
+        ids = list(prompt)
+        lab = [-100] * len(prompt)
+        if explanations is not None:
+            body = tok(explanations[i])["input_ids"][:MAX_EXPLANATION_TOKENS] + [tok.eos_token_id]
+            ids += body
+            lab += body
+        seqs.append(ids)
+        labels.append(lab)
+    width = max(len(s) for s in seqs)
+    pad = tok.pad_token_id
+    ids = torch.tensor([s + [pad] * (width - len(s)) for s in seqs]).cuda()
+    mask = torch.tensor([[1] * len(s) + [0] * (width - len(s)) for s in seqs]).cuda()
+    lab = torch.tensor([x + [-100] * (width - len(x)) for x in labels]).cuda()
+    embeds = emb(ids)
+    unit = torch.nn.functional.normalize(vectors.float().cuda(), dim=-1) * scale
+    embeds[:, slot] = unit
+    return embeds, mask, lab, len(prompt)
+
+
+def av_loss(tok, model, vectors, texts: list[str]):
+    """Av loss.
+
+    Args:
+        tok: The tokenizer.
+        model: The model.
+        vectors: Tensor of vectors, one row each.
+        texts: The texts.
+    """
+    import torch
+
+    embeds, mask, lab, _ = av_inputs(tok, model, vectors, texts)
+    with torch.autocast("cuda", dtype=torch.bfloat16):
+        hidden = model.model(inputs_embeds=embeds, attention_mask=mask).last_hidden_state
+        keep = lab[:, 1:] != -100  # only the explanation positions need the large vocabulary
+        logits = model.lm_head(hidden[:, :-1][keep])
+    return torch.nn.functional.cross_entropy(logits.float(), lab[:, 1:][keep])
+
+
+def av_eval_loss(tok, model, vectors, texts: list[str]) -> float:
+    """Av eval loss.
+
+    Args:
+        tok: The tokenizer.
+        model: The model.
+        vectors: Tensor of vectors, one row each.
+        texts: The texts.
+    """
+    import torch
+
+    model.eval()
+    total, count = 0.0, 0
+    with torch.no_grad():
+        for i in range(0, len(texts), MICRO):
+            n = len(texts[i : i + MICRO])
+            total += av_loss(tok, model, vectors[i : i + MICRO], texts[i : i + MICRO]).item() * n
+            count += n
+    return total / count
+
+
+def verbalize(tok, model, vectors, max_new: int = 120) -> list[str]:
+    """Write the AV's reading of each vector, with greedy decoding.
+
+    Args:
+        tok: The tokenizer.
+        model: The trained AV.
+        vectors: Tensor ``[n, d_model]``.
+        max_new: The most new tokens.
+
+    Returns:
+        One reading for each vector.
+    """
+    import torch
+
+    model.eval()
+    tok.padding_side = "left"
+    readings = []
+    with torch.no_grad():
+        for i in range(0, len(vectors), MICRO):
+            embeds, mask, _, _ = av_inputs(tok, model, vectors[i : i + MICRO], None)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                out = model.generate(
+                    inputs_embeds=embeds,
+                    attention_mask=mask,
+                    max_new_tokens=max_new,
+                    do_sample=False,
+                    pad_token_id=tok.pad_token_id,
+                )
+            readings += tok.batch_decode(out, skip_special_tokens=True)
+    return [r.strip() for r in readings]
+
+
+def load_ar(fraction: float):
+    """Load the AR trained on ``fraction``, with its tokenizer and head.
+
+    Args:
+        fraction: The share of the training documents to use, from 0 to 1.
+    """
+    import torch
+
+    tok, model = load_model(LAYER)
+    head = torch.nn.Linear(model.config.hidden_size, model.config.hidden_size).cuda()
+    state = torch.load(PILOT / f"ar.{fraction}.pt")
+    add_lora(model)
+    model.load_state_dict(state["lora"], strict=False)
+    head.load_state_dict(state["head"])
+    return tok, model, head
+
+
+def load_av(fraction: float):
+    """Load the AV trained on ``fraction``, with its tokenizer.
+
+    Args:
+        fraction: The share of the training documents to use, from 0 to 1.
+    """
+    import torch
+
+    tok, model = load_model()
+    add_lora(model)
+    model.load_state_dict(torch.load(PILOT / f"av.{fraction}.pt"), strict=False)
+    return tok, model

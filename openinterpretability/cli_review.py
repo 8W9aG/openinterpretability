@@ -20,6 +20,7 @@ from openinterpretability.cli_review_checks import (
     refuse_unisolated,
     warn_self_review,
     warn_unequal_lengths,
+    warn_unwritable_answer,
 )
 from openinterpretability.cli_review_context import (
     aligned_latents_text,
@@ -280,6 +281,7 @@ def write_review_prompt(
     emit_prompt.parent.mkdir(parents=True, exist_ok=True)
     emit_prompt.write_text(ReviewerAgent.render_prompt(ProbeSet, task, answer))
     click.echo(f"Reviewer prompt: {emit_prompt} (answer in {answer})")
+    warn_unwritable_answer(answer)
 
 
 def write_token_check(submission, check_probes: Path):

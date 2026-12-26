@@ -13,11 +13,7 @@ done
 source "$scripts/loop-harness.sh"
 if discounted_dsh; then
   harness=dsh
-elif command -v "${AGY_BIN:-agy}" >/dev/null; then
-  harness=agy
-elif command -v "${CODEX_BIN:-codex}" >/dev/null && codex_trusted "$(git rev-parse --show-toplevel)"; then
-  harness=codex
 else
-  harness=claude # check_harness reports a missing CLAUDE_BIN
+  harness=$(auto_harness "$(git rev-parse --show-toplevel)")
 fi
 exec "$scripts/experiment-loop.sh" --skill next-issue --harness "$harness" "$@"
