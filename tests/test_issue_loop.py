@@ -53,22 +53,40 @@ def _wrapper_args(tmp_path: Path, *args: str) -> list[str]:
     """Run scripts/issue-loop.sh with a stub loop, and return what it passes on."""
     wrapper = tmp_path / "issue-loop.sh"
     wrapper.write_text((ROOT / "scripts" / "issue-loop.sh").read_text())
+    (tmp_path / "loop-harness.sh").write_text((ROOT / "scripts/loop-harness.sh").read_text())
     (tmp_path / "experiment-loop.sh").write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
     (tmp_path / "experiment-loop.sh").chmod(0o755)
     out = subprocess.run(["/bin/bash", str(wrapper), *args], capture_output=True, text=True)
     return out.stdout.splitlines()
 
 
-def test_the_issue_loop_script_is_the_loop_with_the_issue_skill_and_opus(tmp_path):
+def test_issue_loop_prefers_agy_then_trusted_codex_then_claude(tmp_path, monkeypatch):
     assert (ROOT / "scripts" / "issue-loop.sh").stat().st_mode & 0o111
-    passed = _wrapper_args(tmp_path, "--max", "2")
-    assert passed == ["--skill", "next-issue", "--driver", "claude-opus-5-5", "--max", "2"]
-    driver = _options(*passed).stdout.strip().split("|")[1]
-    assert driver == "claude-opus-5-5"  # the issue loop drives with Opus 5.5 (#8511)
-    chosen = _wrapper_args(tmp_path, "--driver", "claude-haiku-5-5")
-    assert _options(*chosen).stdout.strip().split("|")[1] == "claude-haiku-5-5"  # a given one wins
-    for option in ("--provider", "--harness"):  # these choose their own model
-        assert _wrapper_args(tmp_path, option, "x") == ["--skill", "next-issue", option, "x"]
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    monkeypatch.setenv("AGY_BIN", "/bin/bash")
+    monkeypatch.setenv("CODEX_BIN", "/bin/bash")
+    uv = tmp_path / "uv"
+    uv.write_text('#!/bin/bash\n[[ "$*" == *codex_sessions* && "$TRUST" == yes ]]\n')
+    uv.chmod(0o755)
+    monkeypatch.setenv("TRUST", "yes")
+    base = ["--skill", "next-issue", "--harness"]
+    assert _wrapper_args(tmp_path, "--max", "2") == [*base, "agy", "--max", "2"]
+    monkeypatch.setenv("AGY_BIN", str(tmp_path / "missing"))
+    assert _wrapper_args(tmp_path) == [*base, "codex"]
+    monkeypatch.setenv("TRUST", "no")
+    assert _wrapper_args(tmp_path) == [*base, "claude"]
+    monkeypatch.setenv("TRUST", "yes")
+    monkeypatch.setenv("CODEX_BIN", str(tmp_path / "missing"))
+    assert _wrapper_args(tmp_path) == [*base, "claude"]
+
+
+def test_issue_loop_skips_selection_for_explicit_options_help_and_stop(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGY_BIN", "/bin/bash")
+    for option in ("--driver", "--provider", "--harness"):
+        args = ["--max", "2", option, "x"]
+        assert _wrapper_args(tmp_path, *args) == ["--skill", "next-issue", *args]
+    for option in ("--help", "-h", "--stop"):
+        assert _wrapper_args(tmp_path, option) == ["--skill", "next-issue", option]
 
 
 def test_the_issue_prompt_asks_for_one_issue_one_blocking_ci_wait_and_a_result_line():
