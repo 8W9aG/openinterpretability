@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 443" width="760" height="443" role="img">
+<title>Keep share above the edit, by run: L1, ROME 95.7% and random 94.4%; L2, ROME 95.3% and random 91.6%; L3, ROME 92.5% and random 86.6%; L4, ROME 91.2% and random 83.1%; L2, stacked, ROME 77.3% and random 61.3%.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="443" rx="10"/>
+<text x="20.0" y="30.0" class="title">Above the edit, ROME keeps more explanations than a random edit,</text>
+<text x="20.0" y="53.0" class="title">and the gap grows at later layers and under stacked edits</text>
+<text x="20.0" y="73.0" class="sub">Each mark is the share of the readings of pythia-70m&#x27;s passing poles above the edit</text>
+<text x="20.0" y="91.0" class="sub">that still pass their tests, over 10 edits. The last pair stacks the 10 edits.</text>
+<path class="grid" d="M80.0 345.0L700.0 345.0"/>
+<text x="73.0" y="349.0" class="small" text-anchor="end">0.55</text>
+<path class="grid" d="M80.0 323.0L700.0 323.0"/>
+<text x="73.0" y="327.0" class="small" text-anchor="end">0.60</text>
+<path class="grid" d="M80.0 301.0L700.0 301.0"/>
+<text x="73.0" y="305.0" class="small" text-anchor="end">0.65</text>
+<path class="grid" d="M80.0 279.1L700.0 279.1"/>
+<text x="73.0" y="283.1" class="small" text-anchor="end">0.70</text>
+<path class="grid" d="M80.0 257.1L700.0 257.1"/>
+<text x="73.0" y="261.1" class="small" text-anchor="end">0.75</text>
+<path class="grid" d="M80.0 235.1L700.0 235.1"/>
+<text x="73.0" y="239.1" class="small" text-anchor="end">0.80</text>
+<path class="grid" d="M80.0 213.1L700.0 213.1"/>
+<text x="73.0" y="217.1" class="small" text-anchor="end">0.85</text>
+<path class="grid" d="M80.0 191.2L700.0 191.2"/>
+<text x="73.0" y="195.2" class="small" text-anchor="end">0.90</text>
+<path class="grid" d="M80.0 169.2L700.0 169.2"/>
+<text x="73.0" y="173.2" class="small" text-anchor="end">0.95</text>
+<path class="grid" d="M80.0 147.2L700.0 147.2"/>
+<text x="73.0" y="151.2" class="small" text-anchor="end">1.00</text>
+<text x="142.0" y="360.0" class="small" text-anchor="middle">L1</text>
+<text x="266.0" y="360.0" class="small" text-anchor="middle">L2</text>
+<text x="390.0" y="360.0" class="small" text-anchor="middle">L3</text>
+<text x="514.0" y="360.0" class="small" text-anchor="middle">L4</text>
+<text x="638.0" y="360.0" class="small" text-anchor="middle">L2, stacked</text>
+<text x="390.0" y="376.0" class="small" text-anchor="middle">edit</text>
+<circle class="fc1 ring" cx="127.1" cy="166.2" r="4.5"/>
+<circle class="fc1 ring" cx="251.1" cy="168.0" r="4.5"/>
+<circle class="fc1 ring" cx="375.1" cy="180.0" r="4.5"/>
+<circle class="fc1 ring" cx="499.1" cy="185.7" r="4.5"/>
+<circle class="fc1 ring" cx="623.1" cy="246.9" r="4.5"/>
+<path class="fc2 ring" d="M156.9 166.4L162.3 176.1L151.5 176.1Z"/>
+<path class="fc2 ring" d="M280.9 178.9L286.3 188.6L275.5 188.6Z"/>
+<path class="fc2 ring" d="M404.9 200.8L410.3 210.5L399.5 210.5Z"/>
+<path class="fc2 ring" d="M528.9 216.1L534.3 225.8L523.5 225.8Z"/>
+<path class="fc2 ring" d="M652.9 311.7L658.3 321.5L647.5 321.5Z"/>
+<circle class="fc1" cx="25.0" cy="391.0" r="5"/>
+<text x="35.0" y="395.0">ROME edit</text>
+<path class="fc2" d="M112.6 385.0L118.6 395.8L106.6 395.8Z"/>
+<text x="122.6" y="395.0">random rank-one edit, same norm</text>
+</svg>

@@ -13,11 +13,12 @@ two claims about the write of each VERIFIED pole of the edit layer:
   ``output_token_projection``, and gives the top tokens on the base model and after each
   edit.
 
-Each ``pole`` row gives |u_j| of the edit and its percentile among the layer's neurons, so
-that the stats can test |u_j| against each change. The random rank-one edits of
-``rome_keep.py`` give the null.
+Each ``pole`` row gives |u_j| and its percentile among the layer's neurons. The stats
+script tests |u_j| against each change. The random rank-one edits of ``rome_keep.py`` give
+the null.
 
-    uv run python scripts/rome_keep_writes.py --device mps --out papers/rome-keep/writes.jsonl
+    uv run python scripts/rome_keep_writes.py --device cpu \\
+        --out papers/rome-keep/results-writes.jsonl
 """
 
 from __future__ import annotations
@@ -158,8 +159,9 @@ def main(wiki_dir, out, device) -> None:
                 for r in records:
                     ident = r.submission.identifier
                     after = write_reading(runner, r)
+                    u_abs = round(float(b[ident.neuron_idx].abs()), 6)
                     lines.append({"table": "pole", "model": MODEL, "condition": kind, "fact": i,
-                                  "slug": ident.slug, "u_abs": round(float(b[ident.neuron_idx].abs()), 6),
+                                  "slug": ident.slug, "u_abs": u_abs,
                                   "u_percentile": percentile(b.cpu(), ident.neuron_idx),
                                   **after, **compare(base[ident.slug], after)})  # fmt: skip
             click.echo(f"fact {i + 1}/{len(FACTS)} {kind}: done", err=True)

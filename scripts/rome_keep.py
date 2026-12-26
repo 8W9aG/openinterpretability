@@ -19,14 +19,15 @@ on the VERIFIED neurons of the edit layer.
 one after another, each fitted on the model with the earlier edits. It then tests each pole
 once, beside a stack of random rank-one changes with the same norms.
 
-    uv run python scripts/rome_keep.py --device mps --layer 3 --out papers/rome-keep/layer3.jsonl
-    uv run python scripts/rome_keep.py --device mps --sequential --out papers/rome-keep/sequential.jsonl
+    uv run python scripts/rome_keep.py --device mps --layer 3 \\
+        --out papers/rome-keep/results-layer3.jsonl
+    uv run python scripts/rome_keep.py --device mps --sequential \\
+        --out papers/rome-keep/results-sequential.jsonl
 """
 
 from __future__ import annotations
 
 import json
-import statistics
 import sys
 from pathlib import Path
 
@@ -44,6 +45,15 @@ from random_delta_keep import (  # noqa: E402
     first_position_activations,
     probe_activations,
     run_condition,
+)
+from rome_keep_ops import (  # noqa: E402, F401  (re-exported for scripts and tests)
+    alignment,
+    finished,
+    random_rank_one,
+    resumed,
+    rome_update,
+    stacked,
+    u_loading,
 )
 
 from openinterpretability.harness.attention_kernels import exact_attention_grads
@@ -91,52 +101,6 @@ def param_name(layer: int) -> str:
         layer: The layer.
     """
     return f"gpt_neox.layers.{layer}.mlp.dense_4h_to_h.weight"
-
-
-def rome_update(weight, bias, cov, key, value) -> tuple[torch.Tensor, torch.Tensor]:
-    """ROME's rank-one update: ``(Λ, u)`` such that ``(W + Λuᵀ)k* + b = v*``.
-
-    Args:
-        weight: The output matrix W, ``[d_model, hidden]``.
-        bias: Its bias b, ``[d_model]``.
-        cov: The second moment C of the hidden activations, ``[hidden, hidden]``.
-        key: k*, ``[hidden]``.
-        value: v*, ``[d_model]``.
-
-    Returns:
-        Λ, ``[d_model]``, and u = C⁻¹k*, ``[hidden]``.
-    """
-    u = torch.linalg.solve(cov, key)
-    lam = (value - weight @ key - bias) / (u @ key)
-    return lam, u
-
-
-def random_rank_one(lam, u, seed: int) -> tuple[torch.Tensor, torch.Tensor]:
-    """Gaussian Λ′ and u′ with the norms of ``lam`` and ``u``, so ``‖Λ′u′ᵀ‖ = ‖Λuᵀ‖``.
-
-    Args:
-        lam: Λ of the edit.
-        u: u of the edit.
-        seed: The seed of the draw.
-    """
-    generator = torch.Generator().manual_seed(seed)
-    a = torch.randn(lam.shape, generator=generator, dtype=torch.float64)
-    b = torch.randn(u.shape, generator=generator, dtype=torch.float64)
-    lam_norm, u_norm = float(lam.norm()), float(u.norm())
-    return ((a / a.norm() * lam_norm).to(lam.dtype).to(lam.device),
-            (b / b.norm() * u_norm).to(u.dtype).to(u.device))  # fmt: skip
-
-
-def alignment(w_in, gain, lam) -> float:
-    """|cos| of a neuron's input weights with Λ as its layer norm scales it.
-
-    Args:
-        w_in: The neuron's input weights, ``[d_model]``.
-        gain: The gain of the layer norm that feeds the MLP, ``[d_model]``.
-        lam: Λ, the direction that the edit adds to the residual stream.
-    """
-    scaled = gain * lam
-    return float((w_in @ scaled).abs() / (w_in.norm() * scaled.norm()).clamp_min(1e-30))
 
 
 def hidden_at(model, ids: torch.Tensor, layer: int) -> torch.Tensor:
@@ -322,23 +286,6 @@ def object_prob(model, tokenizer, fact) -> float:
     return float(probs[tokenizer(obj)["input_ids"][0]])
 
 
-def u_loading(u: torch.Tensor, neurons: list[int]) -> dict:
-    """How u loads on ``neurons``: the percentile of each one's |u_j| among all the layer's.
-
-    Args:
-        u: u of the edit, ``[hidden]``.
-        neurons: The VERIFIED neurons of the edit layer.
-
-    Returns:
-        The median percentile, 0.5 for neurons that load as a random set would, and the
-        percentiles themselves.
-    """
-    ranks = u.abs().argsort().argsort().float() / (len(u) - 1)
-    got = [round(float(ranks[n]), 4) for n in neurons]
-    return {"median_percentile": round(statistics.median(got), 4) if got else None,
-            "percentiles": got}  # fmt: skip
-
-
 def with_alignment(rows: list[dict], model, records, lam, edit_layer: int = LAYER) -> list[dict]:
     """``rows`` with each pole above the edit layer given its alignment with ``lam``.
 
@@ -357,45 +304,6 @@ def with_alignment(rows: list[dict], model, records, lam, edit_layer: int = LAYE
             gain = layer.post_attention_layernorm.weight.detach()
             row["alignment"] = round(alignment(w_in, gain, lam.to(w_in.device)), 6)
     return rows
-
-
-def stacked(change: dict[str, torch.Tensor], name: str, lam, u) -> dict[str, torch.Tensor]:
-    """``change`` with the rank-one change ``Λuᵀ`` added to the weight ``name``.
-
-    Args:
-        change: The changes so far, by parameter name. It is not changed.
-        name: The parameter that the new edit changes.
-        lam: Λ of the new edit.
-        u: u of the new edit.
-
-    Returns:
-        A new mapping with the sum of the old change and the new edit.
-    """
-    edit = torch.outer(lam, u).cpu()
-    return {**change, name: change[name] + edit if name in change else edit}
-
-
-def finished(lines: list[dict]) -> set[tuple[str, object]]:
-    """The ``(condition, fact)`` of each condition that ``lines`` has a summary row for.
-
-    Args:
-        lines: The rows written so far.
-    """
-    return {(r["condition"], r["fact"]) for r in lines if r["table"] == "summary"}
-
-
-def resumed(lines: list[dict], out: Path) -> list[dict]:
-    """The rows already in ``out``, or ``lines`` when ``out`` does not exist yet.
-
-    A run that stops can start again, and it then skips the facts that ``out`` holds.
-
-    Args:
-        lines: The base rows of a new run.
-        out: The JSONL file of the run.
-    """
-    if not out.exists():
-        return lines
-    return [json.loads(line) for line in out.read_text().splitlines() if line.strip()]
 
 
 def setup(wiki_dir, device, layer: int) -> dict:
@@ -511,8 +419,11 @@ def sequential_edits(env: dict, layer: int, out: Path) -> None:
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 @click.option("--device", default="cpu", show_default=True)
 @click.option("--layer", default=LAYER, show_default=True, help="The layer to edit.")
-@click.option("--sequential", is_flag=True,
-              help="Apply the edits one after another, and test once after the last.")
+@click.option(
+    "--sequential",
+    is_flag=True,
+    help="Apply the edits one after another, and test once after the last.",
+)
 def main(wiki_dir, out, device, layer, sequential) -> None:
     """Edit each fact with ROME and with a random rank-one change, and test each pole.
 

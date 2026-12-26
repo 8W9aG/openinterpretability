@@ -1,7 +1,7 @@
 """The figures of papers/rome-keep/README.md, from its results.jsonl (#5167).
 
-``layers.svg`` reads the rows of the edits at other layers and of the sequential edits,
-and ``writes.svg`` the rows of ``scripts/rome_keep_writes.py`` (#6949).
+``layers.svg`` reads the multi-layer and sequential runs. ``writes.svg`` reads the rows of
+``scripts/rome_keep_writes.py`` (#6949).
 
 The shapes and the grid are those of papers/random-change-keep (figures_random_change_keep).
 """
@@ -116,8 +116,8 @@ def flips(rows: list[dict]) -> Figure:
     low = sum(layer_of[s] <= 2 for s in order)
     fig = Figure(
         ["Each edit flips a few poles above layer 2,", "and none at or below it"],
-        [f"Each cell is one of pythia-70m's {len(order)} passing poles, by layer, nearest a gate "
-         "first within each.",
+        [f"Each cell is one of pythia-70m's {len(order)} passing poles, by layer, nearest a "
+         "review threshold first within each.",
          f"The first {low} cells are layers 0 to 2. Circles flip under ROME, triangles under the "
          "random edit."],
         f"A grid of {len(order)} cells, in rows of {COLUMNS}. The frames step through 10 facts. "
@@ -171,8 +171,8 @@ def layers(runs: list[tuple[str, list[dict]]]) -> Figure:
     low = min(min(v) for v in shares.values())
     floor = max(0.0, (int(low * 20) - 1) / 20)
     fig = Figure(
-        ["Above the edit, ROME keeps about as many explanations",
-         "as a random edit of its size, at every layer"],
+        ["Above the edit, ROME keeps more explanations than a random edit,",
+         "and the gap grows at later layers and under stacked edits"],
         ["Each mark is the share of the readings of pythia-70m's passing poles above the edit",
          "that still pass their tests, over 10 edits. The last pair stacks the 10 edits."],
         "Keep share above the edit, by run: "

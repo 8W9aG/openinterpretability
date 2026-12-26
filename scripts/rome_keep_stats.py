@@ -13,11 +13,10 @@ It prints one JSON line for each of these:
 * ``u_loading``: for each fact, the median percentile of |u_j| of the edit layer's
   VERIFIED neurons among all its neurons.
 
-For the rows of ``rome_keep.py --sequential`` (#6949), it prints ``check``, ``flips`` and
-``margin``, and a ``steps`` line with the new object's probability of each fact after the
-last edit. For the rows of ``scripts/rome_keep_writes.py``, it prints ``writes``: for each
-kind of edit, how often a pole's lookahead verdict changed, and how |u_j| ranks with the
-change in the ablation's KL and in the write's top tokens.
+For ``rome_keep.py --sequential`` (#6949), it prints ``check``, ``flips``, ``margin`` and
+``steps``. ``steps`` gives each fact's new object probability after the last edit. For
+``scripts/rome_keep_writes.py``, it prints ``writes``. That row gives lookahead verdict
+changes and Spearman correlations of |u_j| with ablation KL change and write overlap.
 
     uv run python scripts/rome_keep_stats.py papers/rome-keep/results.jsonl
 """
@@ -228,8 +227,9 @@ def writes(rows: list[dict]) -> dict:
         out[kind] = {
             "readings": len(got), "lookahead_flipped": len(flipped),
             # A flip breaks a claim that held on the base model, or makes one hold that failed.
-            "lookahead_broke": sum(r["lookahead_flipped"] and base[r["slug"]]["lookahead_consistent"]
-                                   for r in got),
+            "lookahead_broke": sum(
+                r["lookahead_flipped"] and base[r["slug"]]["lookahead_consistent"] for r in got
+            ),
             "lookahead_auroc": auroc(flipped, kept),
             "kl_spearman": spearman([r["u_abs"] for r in got], [kl_change(r) for r in got]),
             "median_kl_change": round(statistics.median(kl_change(r) for r in got), 4),

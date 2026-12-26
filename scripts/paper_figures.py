@@ -214,10 +214,14 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "reasoning-core": figures_reasoning_core.build(_rows("reasoning-core")),
         "rome-keep": figures_rome_keep.build(
             _rows("rome-keep"),
-            [("L1", _rows("rome-keep", "layer1.jsonl")), ("L2", _rows("rome-keep", "layer2.jsonl")),
-             ("L3", _rows("rome-keep", "layer3.jsonl")), ("L4", _rows("rome-keep", "layer4.jsonl")),
-             ("L2, stacked", _rows("rome-keep", "sequential.jsonl"))],
-            _rows("rome-keep", "writes.jsonl"),
+            [
+                ("L1", _rows("rome-keep", "results-layer1.jsonl")),
+                ("L2", _rows("rome-keep", "results-layer2.jsonl")),
+                ("L3", _rows("rome-keep", "results-layer3.jsonl")),
+                ("L4", _rows("rome-keep", "results-layer4.jsonl")),
+                ("L2, stacked", _rows("rome-keep", "results-sequential.jsonl")),
+            ],
+            _rows("rome-keep", "results-writes.jsonl"),
         ),
         "rome-sequence": figures_rome_sequence.build(
             _rows("rome-sequence"),

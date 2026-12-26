@@ -1,0 +1,61 @@
+# Defined terms of papers/rome-keep/README.md (#6949, #15506).
+
+[[term]]
+name = 'activation threshold'
+pattern = '\bactivation thresholds?\b'
+definition = "A pole fires on a prompt when its peak strength reaches its *activation threshold*, a quarter of the largest activation recorded on its scan."
+rivals = ['\bthe line\b', '\brecord.s line\b']
+
+[[term]]
+name = 'review threshold'
+pattern = '\breview thresholds?\b'
+definition = "We call 0.80 and 0.60 the *review thresholds*."
+rivals = ['\bgates?\b', '\breview cutoffs?\b']
+
+[[term]]
+name = 'scale ratio'
+pattern = '\bscale ratios?\b'
+definition = "On the edited model, we multiply the pole's activation threshold by its *scale ratio*, the ratio of its maximum activation after the edit to its maximum before over 20,000 corpus tokens."
+rivals = []
+
+[[term]]
+name = 'edit success'
+pattern = '\bedit success\b'
+definition = "We define *edit success* as the count of facts whose post-edit probability exceeds 0.5."
+rivals = []
+
+[[term]]
+name = 'alignment'
+pattern = '\balignments?\b'
+definition = 'For a pole above the edit layer, its *alignment* is the absolute cosine of its input weights with $\gamma \odot \Lambda$, where $\gamma$ is the gain of the layer norm that feeds its MLP.'
+rivals = ['\balign AUROCs?\b']
+
+[[term]]
+name = 'margin'
+pattern = '\bmargins?\b'
+definition = "A pole's *margin* is the smaller of its base specificity minus 0.80 and its base sensitivity minus 0.60, measuring how far its base scores sit above the nearer review threshold."
+rivals = ['\bbase readings\b']
+
+[[term]]
+name = 'lookahead test'
+pattern = '\blookahead test\b'
+definition = "On the explanation's counterfactual base prompts, the *lookahead test* flags a pole when two conditions hold over non-padding positions."
+rivals = ['\bablation test\b']
+
+[[term]]
+name = 'ablation KL change'
+pattern = '\bablation KL changes?\b'
+definition = 'We record whether the verdict changes in either direction, whether a base-consistent claim breaks, and the *ablation KL change*, $|\log(\mathrm{KL}_{\text{after}} / \mathrm{KL}_{\text{base}})|$.'
+rivals = ['\babsolute log ratios?\b', '\babsolute log changes?\b', '\bshifts? in ablation KL\b', '\bMedian KL change\b']
+
+[[term]]
+name = 'output-effect claim'
+pattern = '\boutput-effect claims?\b'
+definition = "Second, 70 of the 114 poles carry an *output-effect claim* describing what the pole promotes when steered."
+rivals = ['\boutput claims?\b', '\boutput-projection write claims?\b', '\bsteering claims?\b']
+
+[[term]]
+name = 'write overlap'
+pattern = '\bwrite overlaps?\b'
+definition = "We define *write overlap* as the share of the base write's top 10 promoted tokens that remain in the top 10 after the edit."
+rivals = []

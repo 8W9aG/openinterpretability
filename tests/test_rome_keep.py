@@ -94,8 +94,12 @@ def test_flips_count_by_kind_and_fact():
 
 def test_alignment_auroc_and_its_shuffle_null():
     assert stats.auroc([0.9], [0.1, 0.2]) == 1.0 and stats.auroc([], [0.1]) is None
+    assert stats.auroc([0.5, 0.2], [0.5, 0.1]) == pytest.approx(0.625)
     got = stats.alignment_test(ROWS, "rome", shuffles=200)
     assert got["auroc"] == 1.0 and 0 < got["p"] <= 1
+    no_flips = [_pole("a", "rome", 0, 3, True, 0.9), _pole("b", "rome", 0, 3, True, 0.1)]
+    none_got = stats.alignment_test(no_flips, "rome", shuffles=10)
+    assert none_got["auroc"] is None and none_got["p"] == pytest.approx(1 / 11, abs=1e-4)
 
 
 def test_margins_and_loadings():
@@ -151,9 +155,11 @@ def test_writes_counts_flips_and_ranks_u_against_the_changes():
 def test_steps_and_main_read_each_kind_of_file(tmp_path):
     from click.testing import CliRunner
 
-    seq = [{"table": "step", "edits": 1, "object_probs": [0.9]},
-           {"table": "step", "edits": 2, "object_probs": [0.2, 0.8]},
-           *[r | {"fact": "sequential"} for r in ROWS if r["table"] in ("pole", "base")]]  # fmt: skip
+    seq = [
+        {"table": "step", "edits": 1, "object_probs": [0.9]},
+        {"table": "step", "edits": 2, "object_probs": [0.2, 0.8]},
+        *[r | {"fact": "sequential"} for r in ROWS if r["table"] in ("pole", "base")],
+    ]
     assert stats.steps(seq) == {"table": "steps", "edits": 2, "object_probs": [0.2, 0.8],
                                 "above_half": 1}  # fmt: skip
     for i, (rows, last) in enumerate(((seq, "steps"), (WRITES, "writes"), (ROWS, "u_loading"))):
