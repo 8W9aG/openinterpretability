@@ -441,3 +441,4 @@ openinterpretability/interference/protect.py::activation_protection  needs a cau
 openinterpretability/interference/protect.py::mlp_input  needs a causal LM; tests/test_interference_protect.py runs it on a tiny model
 openinterpretability/interference/protect.py::output_protection  needs a causal LM; tests/test_interference_protect.py runs it on a tiny model
 openinterpretability/fix/diagnose.py::diagnose_item  needs a model runner and backward passes; tests/test_fix_diagnose.py runs it on a toy model
+openinterpretability/fix/benchmark/proxies.py::effect_vector  needs a model runner; tests/test_fix_proxies.py runs it on a toy model
