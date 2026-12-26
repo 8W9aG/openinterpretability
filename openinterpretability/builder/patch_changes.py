@@ -33,9 +33,12 @@ _PARTS = {
     "add_head": "an attention head",
     "add_layer": "an MLP layer",
     "table": "a memory table",
+    "datastore": "a datastore of next tokens",
     "compiled": "a compiled module",
     "steer": "a steering vector",
 }
+# The ops that edit what flows between the parts.
+_FLOW = {"reft": "edits the state in a subspace", "reroute": "weakens attention edges"}
 _ADDING = ("memory", "compiled")  # the families whose every op adds a part
 
 
@@ -189,6 +192,8 @@ def describe(op_ref: str, op: Op, scope: Scope) -> Change:
         return _one_unit(base, op, scope)
     if op.type == "add_module":
         return replace(base, kind=ADDED, what=f"a small {op.params['module'].get('kind')} module")
+    if op.type in _FLOW:
+        return replace(base, kind=EDITED, what=_FLOW[op.type])
     if op.type in _PARTS or family in _ADDING:
         return replace(base, kind=ADDED, what=_PARTS.get(op.type, op.type.replace("_", " ")))
     return base

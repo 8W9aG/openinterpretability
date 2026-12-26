@@ -16,7 +16,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-REGISTRY_VERSION = 2  # 2: compiled is built (#13748)
+# 2: compiled is built (#13748). 3: reroute, datastore and reft are built (#5298).
+REGISTRY_VERSION = 3
 VERDICTS = ("fixed", "not fixed")  # evidence["verdict"], #5220 §9.1
 # The text encoding of every patch file, whatever the machine's locale (#6491).
 ENCODING = "utf-8"
@@ -47,12 +48,12 @@ OP_TYPES: dict[str, OpType] = {
     "add_layer": OpType("structural", ("W1", "W2"), additive=True),
     "add_module": OpType("structural", ("module",), additive=True),
     "prune": OpType("structural", ("unit", "index")),
-    "reroute": OpType("structural", (), built=False),
+    "reroute": OpType("structural"),
     # Gates, which other operations name by op_id.
     "gate": OpType("gate", ("function",)),
     # Memories.
     "table": OpType("memory", ("keys", "values", "radius"), additive=True),
-    "datastore": OpType("memory", (), additive=True, built=False),
+    "datastore": OpType("memory", ("keys", "values", "k", "temperature", "input")),
     # Compiled modules and their adapters.
     # A compiled op holds its read and write adapters, so the two adapter ops aren't built.
     "compiled": OpType("compiled", ("read", "table", "write"), additive=True),
@@ -61,7 +62,7 @@ OP_TYPES: dict[str, OpType] = {
     # Activation interventions.
     "steer": OpType("activation", ("vector",), additive=True),
     "clamp": OpType("activation", ("index", "value")),
-    "reft": OpType("activation", (), additive=True, built=False),
+    "reft": OpType("activation", ("R", "W", "b")),  # it reads its target, so order matters
     # History: they change earlier operations, addressed as "<patch-id>:<op-id>".
     "set": OpType("history", ("params",)),
     "drop": OpType("history"),

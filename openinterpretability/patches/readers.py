@@ -1,6 +1,7 @@
-"""Ops that read hook points and add a term at their target: ``add_head``, ``table``, ``compiled``.
+"""Ops that read hook points and add a term at their target.
 
-``add_head`` and ``table`` came with #13278, and ``compiled`` with #13748.
+``add_head`` and ``table`` came with #13278, ``compiled`` with #13748, and ``datastore`` and
+``reft`` with #5298.
 
 :mod:`openinterpretability.patches.apply` installs them. Each one reads the residual
 states at its ``input`` hook point, or, for ``compiled``, at each point in its ``inputs``
@@ -17,7 +18,7 @@ import torch
 from torch import nn
 
 from openinterpretability.patches.graph import PassStack
-from openinterpretability.patches.schema import Op
+from openinterpretability.patches.schema import Op, PatchError
 
 if TYPE_CHECKING:
     from openinterpretability.patches.apply import _Context
@@ -111,18 +112,22 @@ def add_head(ctx: _Context, ref: str, op: Op) -> None:
 
 
 def memory(ctx: _Context, ref: str, op: Op) -> None:
-    """Install a ``table`` op: a key → value memory beside the model (GRACE's codebook).
+    """Install a memory op: a ``datastore`` (:func:`datastore`), or a ``table``.
 
-    ``params``: ``keys`` ``[n, d]``, ``values`` ``[n, d_model]``, ``radius`` (a cosine) and
-    ``input`` (the hook point that the keys match, by default the target). At each
-    position the nearest key by cosine is found. When its cosine is above ``radius``, that
-    key's value is added at the target, times the op's factor.
+    A ``table`` is a key → value memory beside the model (GRACE's codebook). Its ``params``:
+    ``keys`` ``[n, d]``, ``values`` ``[n, d_model]``, ``radius`` (a cosine) and ``input``
+    (the hook point that the keys match, by default the target). At each position the
+    nearest key by cosine is found. When its cosine is above ``radius``, that key's value is
+    added at the target, times the op's factor.
 
     Args:
         ctx: Shared hook context for the active patch chain.
         ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
-        op: The ``table`` operation.
+        op: The ``table`` or ``datastore`` operation.
     """
+    if op.type == "datastore":
+        datastore(ctx, ref, op)
+        return
     p = op.params
     keys = nn.functional.normalize(ctx.load(p["keys"]), dim=-1)
     values, radius = ctx.load(p["values"]), float(p["radius"])
@@ -135,6 +140,132 @@ def memory(ctx: _Context, ref: str, op: Op) -> None:
         """
         best, index = (nn.functional.normalize(x, dim=-1) @ on(keys, x).t()).max(dim=-1)
         return on(values, x)[index] * (best > radius).unsqueeze(-1).float()
+
+    _install(ctx, ref, op, term)
+
+
+def neighbour_logprobs(x: torch.Tensor, keys: torch.Tensor, tokens: torch.Tensor, k: int,
+                       temperature: float, vocabulary: int) -> torch.Tensor:  # fmt: skip
+    """The log-probabilities of the next token from the ``k`` keys nearest to each state.
+
+    Each key votes for its stored token. Its vote is a softmax, over the ``k`` keys, of the
+    negative squared L2 distance divided by ``temperature`` (kNN-LM,
+    ``docs/literature/knn-lm.md``).
+
+    Args:
+        x: The states, ``[batch, positions, d]``.
+        keys: The stored states, ``[n, d]``.
+        tokens: The stored next token of each key, ``[n]``.
+        k: How many keys vote. All vote when there are fewer.
+        temperature: The softmax temperature.
+        vocabulary: The number of tokens.
+
+    Returns:
+        Log-probabilities, ``[batch, positions, vocabulary]``: ``-inf`` for a token with no vote.
+
+    Examples:
+        >>> keys, tokens = torch.tensor([[0.0], [1.0], [9.0]]), torch.tensor([2, 2, 0])
+        >>> neighbour_logprobs(torch.zeros(1, 1, 1), keys, tokens, 2, 1.0, 3).exp().tolist()
+        [[[0.0, 0.0, 1.0]]]
+    """
+    distances = torch.cdist(x.flatten(0, 1), keys).square()
+    near, index = distances.topk(min(k, len(keys)), largest=False)
+    votes = (-near / temperature).softmax(dim=-1)
+    p = votes.new_zeros(len(votes), vocabulary).scatter_add_(1, tokens[index], votes)
+    return p.log().unflatten(0, x.shape[:2])
+
+
+def datastore(ctx: _Context, ref: str, op: Op) -> None:
+    """Install a ``datastore`` op: kNN-LM's retrieval, mixed into the output (#5298).
+
+    ``params``: ``keys`` ``[n, d]``, ``values`` (the next token of each key), ``k``,
+    ``temperature`` and ``input`` (the hook point that the keys match). The target is
+    ``hook_logits``. The next token's probability becomes ``(1 - f)·p_model + f·p_neighbours``,
+    where ``f`` is the op's factor, held in [0, 1]. So kNN-LM's λ is the op's ``scale``. The
+    new logits differ from the model's by the change of the log-probability, so ``f`` = 0
+    keeps them.
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: The ``datastore`` operation.
+
+    Raises:
+        PatchError: The target is not ``hook_logits``.
+
+    Examples:
+        >>> import torch
+        >>> from transformers import GPT2Config, GPT2LMHeadModel
+        >>> from openinterpretability.patches.apply import applied, logits
+        >>> config = GPT2Config(n_layer=1, n_embd=4, n_head=1, vocab_size=8)
+        >>> model, ids = GPT2LMHeadModel(config).eval(), torch.tensor([[1, 2, 3]])
+        >>> op = Op(op_id="d", type="datastore", targets=["hook_logits"],
+        ...         params={"keys": [[0.0] * 4], "values": [5], "k": 1, "temperature": 1.0,
+        ...                 "input": "blocks.0.hook_resid_post"})
+        >>> with applied(model, [("p:d", op)]):
+        ...     logits(model, ids).argmax(-1).tolist()
+        [[5, 5, 5]]
+    """
+    if op.targets != ["hook_logits"]:
+        raise PatchError(f"datastore op {op.op_id!r} targets hook_logits, not {op.targets}")
+    p = op.params
+    keys, tokens = ctx.load(p["keys"]), ctx.load(p["values"]).long()
+    k, temperature = int(p["k"]), float(p["temperature"])
+    seen = PassStack()  # per thread (#10165)
+    ctx.at(p["input"], seen.push)
+
+    def mix(out: torch.Tensor) -> torch.Tensor:
+        """Mix the neighbours' distribution into the logits ``out``.
+
+        Args:
+            out: The model's logits.
+        """
+        x = seen.pop().float()
+        near = neighbour_logprobs(x, on(keys, x), on(tokens, x), k, temperature, out.shape[-1])
+        own = out.float().log_softmax(dim=-1)
+        f = ctx.factor(op, ref, own).clamp(0.0, 1.0)
+        mixed = torch.logaddexp(torch.log1p(-f) + own, f.log() + near)
+        return out + (mixed - own).to(out.dtype)
+
+    ctx.at("hook_logits", mix)
+
+
+def reft(ctx: _Context, ref: str, op: Op) -> None:
+    """Install a ``reft`` op: LoReFT, an edit of the state in a low-rank subspace (#5298).
+
+    ``params``: ``R`` and ``W`` (``[r, d]``) and ``b`` (``[r]``). At the target, the state
+    ``h`` becomes ``h + Rᵀ(W·h + b - R·h)``, times the op's factor. In LoReFT, the rows of
+    ``R`` are orthonormal. Then the edit sets the state's part in their span to ``W·h + b``.
+    With ``W = R`` and ``b = 0``, it is the identity.
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: The ``reft`` operation.
+
+    Examples:
+        >>> import torch
+        >>> from transformers import GPT2Config, GPT2LMHeadModel
+        >>> from openinterpretability.patches.apply import applied, logits
+        >>> config = GPT2Config(n_layer=1, n_embd=4, n_head=1, vocab_size=8)
+        >>> model, ids = GPT2LMHeadModel(config).eval(), torch.tensor([[1, 2, 3]])
+        >>> row = [[1.0, 0.0, 0.0, 0.0]]
+        >>> op = Op(op_id="t", type="reft", targets=["blocks.0.hook_resid_post"],
+        ...         params={"R": row, "W": row, "b": [0.0]})
+        >>> with applied(model, [("p:t", op)]):  # W = R and b = 0: the identity
+        ...     same = logits(model, ids)
+        >>> torch.equal(same, logits(model, ids))
+        True
+    """
+    r, w, b = (ctx.load(op.params[name]) for name in ("R", "W", "b"))
+
+    def term(h: torch.Tensor) -> torch.Tensor:
+        """The change of the state ``h``.
+
+        Args:
+            h: The states at the target.
+        """
+        return (h @ on(w - r, h).t() + on(b, h)) @ on(r, h)
 
     _install(ctx, ref, op, term)
 

@@ -278,6 +278,12 @@ def test_the_layer_count_comes_from_the_summary_or_the_models_config():
     (history("e", "clamp", RESID, index=4, value=0), EDITED, "holds unit 4 at 0", 1),
     (history("e", "add_module", RESID, module={"kind": "mlp"}), ADDED, "a small mlp module", 1),
     (history("e", "table", RESID, keys="k", values="v", radius=1), ADDED, "a memory table", 1),
+    (history("e", "datastore", "hook_logits", keys="k", values="v", k=1, temperature=1,
+             input=RESID),
+     ADDED, "a datastore of next tokens", None),
+    (history("e", "reft", RESID, R="r", W="w", b="b"), EDITED, "edits the state in a subspace", 1),
+    (history("e", "reroute", "blocks.1.attn.hook_pattern", keys=[0]), EDITED,
+     "weakens attention edges", 1),
     (gate(kind="token_match", tokens=[1]), GATE, "gate: token match", 1),
 ])  # fmt: skip
 def test_each_operation_has_a_kind_and_words(op, kind, what, layer):
