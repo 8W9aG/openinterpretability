@@ -25,6 +25,12 @@ A patch applies through forward hooks, so the model's weights are never written 
 
 A weight edit must have the shape of the parameter that it edits, and only finite values. Applying or exporting a patch that breaks this rule stops with an error that names the op (#15110).
 
+Three op types read or change more than one place in the model (#5298):
+
+- **`reft`** edits the state at one hook point inside a low-rank subspace (LoReFT). `R` and `W` have one row for each dimension of the subspace, and `b` has one value for each. The state `h` becomes `h + Rᵀ(W·h + b − R·h)`.
+- **`datastore`** is kNN-LM's retrieval ([`literature/knn-lm.md`](literature/knn-lm.md)). It finds the `k` stored `keys` nearest to the state at `input`. Their stored next tokens (`values`) vote, and the vote is mixed into the output at `hook_logits`. The op's `scale` is the weight λ of the vote. A gate can keep it silent on other text.
+- **`reroute`** weakens attention edges at `blocks.<i>.attn.hook_pattern`. `keys` (positions) or `key_tokens` choose what is read. `queries` and `heads` can limit where. At `scale` 1 the edges are cut, and the softmax gives their weight to the query's other edges. A model that generates with this op needs `use_cache=False`.
+
 ## The workflow
 
 1. Write a **draft**: the record's JSON with no `id`, whose parents are already in the store.
@@ -116,4 +122,4 @@ With no id, the command writes each summary that is missing for the model.
 - `patch merge` makes a merge. It is refused while two sides edit the same parameters, unless `--resolution additive` or `--resolution mean` is given. `additive` sums the parents' changes. `mean` averages them from the common ancestor, as a model soup does. Replay multiplies the `scale` of each op that only some parents hold by the share of parents that hold it. An op that every parent holds keeps its scale (#5298). It is also refused while ops that are not additive share a hook point, unless `--order` sets their order. Units in both sides' footprints don't block it, but the merge's message lists them. A merge always needs its own evidence.
 - `patch revert` makes a patch that drops chosen ops. `patch rebase` copies patches onto a new parent or base revision. Both need their evidence run again.
 
-Some operation types are in the registry but not built yet, and `apply` refuses them by name: #5298 lists them.
+`read_adapter` and `write_adapter` are in the registry but not built, and `apply` refuses them by name. A `compiled` op holds its own adapters (#13748).

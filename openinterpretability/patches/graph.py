@@ -6,6 +6,7 @@ format covers every architecture, and a patch stays valid if a model's code rena
 Hook points (``[head=h]`` or ``[index=j]`` may follow, to pick one head or unit):
 
 - ``hook_tokens``: the input token ids (read only).
+- ``hook_logits``: the output logits, ``[batch, positions, vocabulary]``.
 - ``blocks.<i>.hook_resid_pre`` and ``blocks.<i>.hook_resid_post``: the residual stream
   before and after block ``i``.
 - ``blocks.<i>.mlp.hook_in``: the MLP's input. ``blocks.<i>.mlp.hook_post``: its neuron
@@ -283,6 +284,8 @@ def hook_point(graph: Graph, name: str, fn: Hook):
     n = parse(name)
     if n.part == "hook_tokens":
         return on_input(_get(graph.model, graph.paths["embed"]), fn)
+    if n.part == "hook_logits":
+        return on_output(graph.model.get_output_embeddings(), fn)
     table = {
         "hook_resid_pre": lambda: on_input(graph.layers[n.layer], fn),
         "hook_resid_post": lambda: on_output(graph.layers[n.layer], fn),

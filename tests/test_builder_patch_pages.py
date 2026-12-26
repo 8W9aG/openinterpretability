@@ -278,6 +278,12 @@ def test_the_layer_count_comes_from_the_summary_or_the_models_config():
     (history("e", "clamp", RESID, index=4, value=0), EDITED, "holds unit 4 at 0", 1),
     (history("e", "add_module", RESID, module={"kind": "mlp"}), ADDED, "a small mlp module", 1),
     (history("e", "table", RESID, keys="k", values="v", radius=1), ADDED, "a memory table", 1),
+    (history("e", "datastore", "hook_logits", keys="k", values="v", k=1, temperature=1,
+             input=RESID),
+     ADDED, "a datastore of next tokens", None),
+    (history("e", "reft", RESID, R="r", W="w", b="b"), EDITED, "edits the state in a subspace", 1),
+    (history("e", "reroute", "blocks.1.attn.hook_pattern", keys=[0]), EDITED,
+     "weakens attention edges", 1),
     (gate(kind="token_match", tokens=[1]), GATE, "gate: token match", 1),
 ])  # fmt: skip
 def test_each_operation_has_a_kind_and_words(op, kind, what, layer):
@@ -285,6 +291,18 @@ def test_each_operation_has_a_kind_and_words(op, kind, what, layer):
     assert (change.kind, change.what) == (kind, what)
     if layer is not None:
         assert change.layer == layer
+
+
+def test_a_reroute_of_two_layers_names_both():
+    targets = ["blocks.0.attn.hook_pattern", "blocks.1.attn.hook_pattern"]
+    change = describe("a:e", history("e", "reroute", *targets, keys=[0]), Scope())
+    assert change.where == "blocks.0.attn.hook_pattern, blocks.1.attn.hook_pattern"
+
+
+def test_a_gate_that_reads_no_hook_point_is_at_its_target():
+    function = {"kind": "token_match", "tokens": [1]}
+    change = describe("a:g", history("g", "gate", RESID, function=function), Scope())
+    assert (change.layer, change.part, change.where) == (1, "hook_resid_post", "")
 
 
 def test_a_clamp_marks_a_neuron_only_in_an_mlp():

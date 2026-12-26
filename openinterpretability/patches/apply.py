@@ -19,6 +19,7 @@ import torch
 from torch import nn
 
 from openinterpretability.patches import tensors
+from openinterpretability.patches.attention import reroute
 from openinterpretability.patches.deltas import weight_delta
 from openinterpretability.patches.gates import Gates, inputs_of
 from openinterpretability.patches.graph import (
@@ -28,7 +29,7 @@ from openinterpretability.patches.graph import (
     parameter_hook,
     parse,
 )
-from openinterpretability.patches.readers import add_head, compiled, memory, on
+from openinterpretability.patches.readers import add_head, compiled, memory, on, reft
 from openinterpretability.patches.schema import OP_TYPES, Op, PatchError
 
 FLOAT32_NOISE = 1e-4  # largest |Δ logit| that the zero-start check calls equal (#4749)
@@ -252,8 +253,8 @@ def _structural(ctx: _Context, ref: str, op: Op) -> None:
     Args:
         ctx: Shared hook context for the active patch chain.
         ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
-        op: Structural operation (``add_neurons``, ``add_layer``, ``add_module``, ``add_head``
-            or ``prune``).
+        op: Structural operation (``add_neurons``, ``add_layer``, ``add_module``, ``add_head``,
+            ``reroute`` or ``prune``).
     """
     if op.type == "add_neurons":
         return _add_neurons(ctx, ref, op)
@@ -264,6 +265,8 @@ def _structural(ctx: _Context, ref: str, op: Op) -> None:
         return _residual(ctx, ref, op, op.params["module"])
     if op.type == "add_head":
         return add_head(ctx, ref, op)
+    if op.type == "reroute":
+        return reroute(ctx, ref, op)
     return _prune(ctx, ref, op)
 
 
@@ -314,7 +317,7 @@ def _prune(ctx: _Context, ref: str, op: Op) -> None:
 
 
 def _activation(ctx: _Context, ref: str, op: Op) -> None:
-    """Install one activation-family operation (``clamp`` or ``steer``).
+    """Install one activation-family operation (``clamp``, ``reft`` or ``steer``).
 
     Args:
         ctx: Shared hook context for the active patch chain.
@@ -324,6 +327,8 @@ def _activation(ctx: _Context, ref: str, op: Op) -> None:
     (target,) = op.targets
     if op.type == "clamp":
         return _set_unit(ctx, ref, op, target, int(op.params["index"]), op.params["value"])
+    if op.type == "reft":
+        return reft(ctx, ref, op)
     vector = ctx.load(op.params["vector"])  # steer
 
     def add(x: torch.Tensor) -> torch.Tensor:
