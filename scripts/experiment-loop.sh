@@ -481,6 +481,8 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   if [[ -s $session ]]; then
     (cd "$WORKTREE" && uv run --quiet open-interpretability loop-tokens "$session" | sed "s/^/[$i] /") || true
   fi
+  # A refusal or an authentication error repeats on a retry: use the next harness (#15753).
+  if fall_back "$i" "$session" "$log"; then IDLE=0; continue; fi
   if [[ $status -ne 0 ]]; then
     echo "[$i] claude exited with an error (usage limit?); stopping. See $log" >&2
     exit 1
