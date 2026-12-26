@@ -185,6 +185,18 @@ def test_collect_keeps_the_study_and_the_newest_record_of_each_unit(tmp_path):
     assert units[1]["seed"] == 5170 and units[0]["failed"] == []
 
 
+def test_a_sparse_profile_is_the_sparse_arm_and_never_the_adapter_arm():
+    def record(source):
+        profile = {"method": "rank-one-lora", "source": source}
+        return {"submission": {"superposition_profile": profile}}
+
+    assert ls.arm_of(record("down_proj lora_A; all but the top 32 entries set to zero")) == "sparse"
+    assert ls.arm_of(record("down_proj lora_A of the rank-1 LoRA")) == "adapter"
+    assert ls.arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora"}}}) == (
+        "adapter"
+    )
+
+
 def test_unit_row_lists_the_failed_gates():
     record = _record(5, "NEEDS_REVISION", {"specificity": False, "sensitivity": True, "a": False})
     row = ls.unit_row(record, "native", "x.json")
@@ -220,9 +232,19 @@ def test_test_rows_compare_the_arms():
     assert rows["active_share"]["difference"] == pytest.approx(0.046)
 
 
+def test_test_rows_name_the_pair_and_compare_the_second_arm_as_given():
+    units = _units() + [{**u, "arm": "sparse", "specificity": 0.5} for u in _units()
+                        if u["arm"] == "adapter"]  # fmt: skip
+    rows = ls.test_rows(units, ("sparse", "adapter"))
+    assert {tuple(r["pair"]) for r in rows} == {("sparse", "adapter")}
+    assert {r["measure"]: r["difference"] for r in rows if "difference" in r}[
+        "specificity"
+    ] == pytest.approx(0.3)
+
+
 def test_gate_rows_count_each_arms_failures():
     assert ls.gate_rows(_units()) == [
-        {"table": "gate", "gate": "specificity", "adapter": 3, "native": 0}
+        {"table": "gate", "gate": "specificity", "adapter": 3, "native": 0, "sparse": 0}
     ]
 
 
