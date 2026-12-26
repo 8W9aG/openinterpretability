@@ -31,8 +31,12 @@ def _gates(tip: str, common: set[str], lookup: Lookup) -> set[str]:
         common: The ids of the patches that both sides hold.
         lookup: Callback that loads a patch record by id.
     """
-    return {op.gate for r, op in replay(tip, lookup)
-            if op.gate is not None and r.partition(":")[0] not in common}  # fmt: skip
+    found = set()
+    for r, op in replay(tip, lookup):
+        owner = r.partition(":")[0]  # pragma: no mutate, equivalent: one colon in a ref
+        if op.gate is not None and owner not in common:
+            found.add(op.gate)
+    return found
 
 
 def gate_pairs(parents: Sequence[str], lookup: Lookup) -> list[tuple[str, str]]:

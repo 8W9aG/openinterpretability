@@ -1,8 +1,11 @@
 """Merge rules that rescale the parents' changes: ``mean`` and ``weighted`` (issue #5298).
 
 ``mean`` is a model soup. ``weighted`` is task arithmetic (``docs/literature/task-arithmetic.md``),
-with one factor for each parent: ``0.4, 0.4`` is a scaled sum, ``1, -1`` takes the second
-parent's change away, and ``1, -1, 1`` is the analogy A - B + C.
+with one factor for each parent:
+
+- ``0.4, 0.4`` is a scaled sum.
+- ``1, -1`` takes the second parent's change away.
+- ``1, -1, 1`` is the analogy A - B + C.
 """
 
 from __future__ import annotations
