@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
-# Work issues back to back, one fresh headless Claude Code session each (#8393).
-# This is scripts/experiment-loop.sh with --skill next-issue: the same --max,
-# --max-turns, budget, stop-file and logs/loop/ options. Usage: scripts/issue-loop.sh --help
-# The driver defaults to Claude Opus 5.5 (#8511). A later --driver replaces it. With
-# --provider or --harness, no default is passed, so those options choose their own model.
+# Work one issue per session. All other options come from experiment-loop.sh.
 set -euo pipefail
-default=(--driver claude-opus-5-5)
+scripts=$(dirname "$0")
 for arg in "$@"; do
-  case $arg in --provider | --harness) default=() ;; esac
+  case $arg in
+    --provider | --harness | --driver | -h | --help | --stop)
+      exec "$scripts/experiment-loop.sh" --skill next-issue "$@" ;;
+  esac
 done
-exec "$(dirname "$0")/experiment-loop.sh" --skill next-issue ${default[@]+"${default[@]}"} "$@"
+
+# shellcheck source=scripts/loop-harness.sh
+source "$scripts/loop-harness.sh"
+if command -v "${AGY_BIN:-agy}" >/dev/null; then
+  harness=agy
+elif command -v "${CODEX_BIN:-codex}" >/dev/null && codex_trusted "$(git rev-parse --show-toplevel)"; then
+  harness=codex
+else
+  harness=claude # check_harness reports a missing CLAUDE_BIN
+fi
+exec "$scripts/experiment-loop.sh" --skill next-issue --harness "$harness" "$@"

@@ -4,6 +4,10 @@
 # sets DRIVER and OPENINTERPRETABILITY_AGENT_PRODUCT.
 # shellcheck disable=SC2034 # DRIVER is read by the script that sources this file
 
+codex_trusted() {
+  uv run --quiet python -c 'import sys; from pathlib import Path; from openinterpretability.codex_sessions import trusted; sys.exit(not trusted(Path(sys.argv[1])))' "$1"
+}
+
 # Check that the harness's CLI exists and that the options suit it. Exit 1 when the CLI is
 # missing, and 2 for an option that it can't take.
 check_harness() {
@@ -30,7 +34,7 @@ check_harness() {
       fi
       # Codex ignores .codex/agents in a folder that it does not trust. Trust is a lasting
       # change to the user's own Codex config, so the user makes it, not this script.
-      if ! uv run --quiet python -c 'import sys; from pathlib import Path; from openinterpretability.codex_sessions import trusted; sys.exit(not trusted(Path(sys.argv[1])))' "$REPO"; then
+      if ! codex_trusted "$REPO"; then
         echo "codex does not trust $REPO, so it would ignore .codex/agents. Run this there once:" \
           "codex exec --trust \"Reply OK.\" (docs/providers.md)" >&2
         exit 1

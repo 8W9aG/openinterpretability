@@ -26,7 +26,7 @@ on the pair that `open-interpretability provider pair` chooses from the API keys
 turn the choice off. With no key or no judge model, a Claude session drives, with the
 defaults below.
 
-  --harness NAME       claude (default), agy or codex: the CLI that runs each session. agy is
+  --harness NAME       claude (experiment default), agy or codex. agy is
                        Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
                        .agents/agents and .agents/hooks.json, approves every tool call,
                        and marks its records agent_product=antigravity-loop. codex is
@@ -36,14 +36,16 @@ defaults below.
                        external/ model that the session answers: give --reviewer <a LiteLLM
                        model> or --reviewer-provider (docs/providers.md, #9621)
   --skill NAME         land-experiment (default) or next-issue: what each session does.
-                       scripts/issue-loop.sh is this script with --skill next-issue.
+                       scripts/issue-loop.sh uses --skill next-issue. It tries agy,
+                       then codex if it trusts the repo, then claude. Set --harness,
+                       --provider or --driver to skip this selection.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
                        (default: $OPENINTERPRETABILITY_AGENT_MODEL, else anthropic/claude-opus-5-5)
   --reviewer MODEL     LiteLLM model or external/<name> for `open-interpretability verify`
                        (default: same as the proposer; records are then not independent)
-  --driver MODEL       Claude model that drives each session (default: claude-haiku-5-5,
-                       claude-sonnet-5-5 for next-issue; '' for claude's own; see
-                       docs/analyses/driver-model-pilot.md)
+  --driver MODEL       Model for the selected CLI. agy and codex use their own defaults.
+                       Claude uses claude-haiku-5-5 for experiments and claude-sonnet-5-5
+                       for next-issue. Give '' for Claude's own default.
   --provider NAME      Drive each session with another provider's model: deepseek, zai,
                        haiku, gemini, grok or anthropic (`open-interpretability provider list`;
                        docs/providers.md). The driver defaults to the profile's model.
