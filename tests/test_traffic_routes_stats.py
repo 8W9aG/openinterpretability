@@ -81,3 +81,4 @@ def test_the_command_prints_each_table(tmp_path, monkeypatch):
         best = next(r for r in rows if r["table"] == "correlation" and r["predictor"] == "route"
                     and r["measure"] == "route_drift")  # fmt: skip
         assert best["rho"] == 1.0
+        assert any(r.get("of") == "route_unweighted" for r in rows)

@@ -164,6 +164,11 @@ def tables(sites: list[dict], size: str) -> list[dict]:
             varies = all(len({s[k] for s in even}) > 1 for k in (measure, predictor, "traffic"))
             if predictor != "traffic" and varies:
                 rows.append(ts.difference(even, predictor, measure))
+        # ts.difference compares with "traffic", so the route score takes that name here.
+        swapped = [{**s, "traffic": s["route_unweighted"]} for s in even]
+        if len({s[measure] for s in even}) > 1:
+            rows.append({**ts.difference(swapped, "loss_fisher", measure),
+                         "of": "route_unweighted"})  # fmt: skip
         if size == "relative":
             rows.append({"table": "repeatability", "measure": measure,
                          "rho": repeatability(even, measure)})  # fmt: skip

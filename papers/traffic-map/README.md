@@ -126,6 +126,26 @@ Over the 20 edits, the norm score correlates with the flips at $\rho$ = 0.48 (95
 
 At the level of one pole, the first-order move $|\Lambda^\top G_p u|$ tells the flipped poles from the others with an AUROC of 0.65 over the 1,740 pole readings of the 20 edits. It is 0.60 for ROME and 0.65 for the random edits. The pole's layer gives 0.48, so the score does not only repeat depth. This is a modest signal. The 65 flips are few, and one pole flips in several edits.
 
+## Does the map also predict which routes break?
+
+A fix must also keep the *routes*, the recorded explanations of how the model produces one answer. Each route lists the neurons and heads that bring one prompt's answer back. Its *coverage* is the share of the answer's log-probability that returns when only those units keep their real values, and all others are set to their corpus means. We took the best recorded explanation of each of 306 prompts. On the base model, 305 of them have a coverage of at least 80%, the target for this model. The *route score* of a site is the pole score with coverage in place of a pole's reading: $\sum_r \lVert \partial C_r / \partial \theta_s \rVert$, where $C_r$ is the coverage of route $r$. The gradient holds the corpus means fixed. A weighted form multiplies each term by the share of sample tokens that are the route's answer. For 173 of the 306 routes that share is zero, so the weighted form rests on the other 133.
+
+We then made the same changes of norm 1 again at the same 118 sites, and measured every route on each changed model, with that model's own corpus means (`scripts/traffic_routes.py`). *Route drift* is the mean of $|C_r \text{ after} - C_r \text{ before}|$ over the routes. A route *drops* when its coverage falls from at least 80% to below it.
+
+**Table 4.** Spearman's $\rho$ of each predictor with the routes' measures, over the 108 sites of the even draw, with a bootstrap 95% interval. The last column ranks within each kind and layer. Every shuffle $p$ is below 0.01.
+
+| Predictor | $\rho$ with route drift | $\rho$ with drops | Route drift, within layer |
+| --- | --- | --- | --- |
+| Route score | 0.79 [0.68, 0.87] | 0.38 [0.18, 0.53] | 0.64 |
+| Route score, weighted by answer | 0.78 [0.66, 0.85] | 0.36 [0.16, 0.51] | 0.53 |
+| Traffic (poles) | 0.65 [0.50, 0.77] | 0.38 [0.18, 0.53] | 0.29 |
+| Poles above the site (depth) | 0.39 [0.21, 0.55] | 0.36 [0.21, 0.48] | flat |
+| Diagonal Fisher of the loss | 0.68 [0.53, 0.79] | 0.33 [0.10, 0.49] | 0.26 |
+
+The route score predicts route drift better than the pole traffic does, by 0.14 (0.04 to 0.25), and better than the loss Fisher, by 0.11 (0.06 to 0.19). Depth explains much less here than it does for the poles. A route ends at the logits, so a site of any layer can move it, and the layer-5 sites, which reach no pole, do move routes. On the median route instead of the mean, the lead over the Fisher is 0.03, and its interval includes zero ($-$0.02 to 0.09).
+
+Drops are rare in the even draw: 17 over its 108 sites, at most 4 at one site. The correlations with drops are therefore weak for every predictor. The high end is different. The 10 sites of most pole traffic drop 148 routes between them, and L2/N181 alone drops 82 of 305. It ranks first of all 12,336 sites by the route score as well as by the pole traffic. A change at that one neuron breaks more than a quarter of the recorded routes.
+
 ## The known cases
 
 **The copy heads.** Our copy failure (#4781) runs through heads L3/H3, L4/H0 and L4/H7, which serve both the wrong copies and the right ones (`docs/literature/fixing-models.md`). The issue expected them to score high. Among all 48 heads, they rank 29th, 32nd and 37th by traffic, because every head of layers 0 to 2 reaches more poles. Within their own layers they rank 5th, 1st and 5th of 8. The change of norm 1 flips 2 explanations at L3/H3 and none at the other two. The map therefore does not single them out. That is consistent with the explanations, because our explanations are of MLP neurons, and only 24 poles lie above layer 4. A copy route is a route, not a pole, and the map does not yet weigh routes.
