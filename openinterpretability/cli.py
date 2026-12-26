@@ -369,6 +369,7 @@ from openinterpretability import (  # noqa: E402, F401
     mcp_server,
 )
 from openinterpretability.fix import cli_diagnose  # noqa: E402, F401
+from openinterpretability.fix.benchmark import cli_proxies  # noqa: E402, F401
 
 
 def _enable_faulthandler() -> bool:
