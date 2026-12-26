@@ -9,7 +9,7 @@ from click.testing import CliRunner
 from openinterpretability.patches import history
 from openinterpretability.patches.apply import applied, logits
 from openinterpretability.patches.gate_overlap import gate_overlaps, gate_pairs
-from openinterpretability.patches.mean import parent_weights
+from openinterpretability.patches.mean import parent_weights, rescaled
 from openinterpretability.patches.schema import Op, PatchError, ref
 from openinterpretability.patches.store import PatchStore
 from openinterpretability.patches.tensors import load, put_tensor
@@ -75,6 +75,11 @@ def test_a_weighted_merge_needs_one_finite_factor_for_each_parent(weights):
     message = {"resolution": "weighted"} | ({"weights": weights} if weights else {})
     with pytest.raises(PatchError, match="^a weighted merge of 2 parents needs 2 finite weights$"):
         parent_weights(message, 2)
+
+
+def test_rescaling_never_leaves_a_parent_without_a_weight():
+    with pytest.raises(ValueError, match="shorter"):
+        rescaled([("a:d", dense("d"))], [{"a"}, {"b"}], [0.5])
 
 
 @pytest.mark.parametrize(("kind", "params", "target"), [
