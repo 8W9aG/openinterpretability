@@ -277,7 +277,7 @@ def test_the_loop_picks_codex_and_marks_its_records(tmp_path):
     assert run("--harness", "codex", "--provider", "zai").returncode == 2
     openai = run("--harness", "codex", "--reviewer", "openai/gpt-y")
     assert openai.returncode == 0 and "warning: Codex proposes" in openai.stderr
-    assert "unknown --harness: x (claude, agy or codex)" in run("--harness", "x").stderr
+    assert "unknown --harness: x (claude, agy, codex or dsh)" in run("--harness", "x").stderr
     distrusted = run("--harness", "codex", "--skill", "next-issue",
                      environ={**env, "CODEX_HOME": str(tmp_path / "none")})  # fmt: skip
     assert distrusted.returncode == 1 and "codex exec --trust" in distrusted.stderr

@@ -70,11 +70,27 @@ uv run open-interpretability loop --provider deepseek --reviewer anthropic/claud
 
 `scripts/issue-loop.sh` selects the first available CLI in this order (#15749).
 
-1. Antigravity (Gemini), from `AGY_BIN` or `agy`.
-2. Codex (ChatGPT), from `CODEX_BIN` or `codex`, if Codex already trusts the repository.
-3. Claude Code, from `CLAUDE_BIN` or `claude`.
+1. DeepSeek (dsh), during off-peak hours with a key.
+2. Antigravity (Gemini), from `AGY_BIN` or `agy`.
+3. Codex (ChatGPT), from `CODEX_BIN` or `codex`, if Codex already trusts the repository.
+4. Claude Code, from `CLAUDE_BIN` or `claude`.
 
 The loop checks installation and Codex trust at startup. It does not switch CLIs after a session fails. AGY and Codex use their own default models. Pass `--harness`, `--provider` or `--driver` to skip selection. A driver alone uses Claude Code. To select a Codex model, give both `--harness codex` and `--driver <model>`.
+
+## DeepSeek Harness
+
+Run `make install` with npm on the path. It installs [dsh](https://github.com/deepseek-ai/deepseek-harness) and Node 24 under `.venv/dsh` if dsh is missing. Use `INSTALL_DSH=0 make install` to skip it. Set `DSH_BIN` to select another binary.
+
+The loop checks `DEEPSEEK_API_KEY` in the environment, the worktree's `.env`, the main checkout's `.env`, then the macOS keychain. It checks [DeepSeek prices](https://api-docs.deepseek.com/quick_start/pricing/) at startup. Peak hours are 01:00–04:00 and 06:00–10:00 UTC on weekdays. The price table treats Chinese public holidays on weekdays as ordinary weekdays.
+
+```bash
+scripts/issue-loop.sh --harness dsh
+scripts/experiment-loop.sh --harness dsh --reviewer openai/gpt-5
+```
+
+During the discount, dsh can propose for the default DeepSeek pair and keep its independent reviewer. You can also supply a reviewer. With one, it uses the same CLI order as the issue loop. A dsh experiment needs a different model family through `--reviewer` or `--reviewer-provider`. The session cannot review its own proposals.
+
+Use only a trusted checkout. The headless session has full access and runs tools without confirmation. It marks records with `dsh-loop`. The default model is `deepseek-flash`. Use `--driver deepseek-v4-pro` with `--harness dsh` to select Pro. Each step uses the rate at its start. The driver charge goes in `.costs.jsonl` once. A missing usage sample leaves the charge unknown.
 
 ## Antigravity
 

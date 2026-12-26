@@ -11,7 +11,9 @@ done
 
 # shellcheck source=scripts/loop-harness.sh
 source "$scripts/loop-harness.sh"
-if command -v "${AGY_BIN:-agy}" >/dev/null; then
+if discounted_dsh; then
+  harness=dsh
+elif command -v "${AGY_BIN:-agy}" >/dev/null; then
   harness=agy
 elif command -v "${CODEX_BIN:-codex}" >/dev/null && codex_trusted "$(git rev-parse --show-toplevel)"; then
   harness=codex

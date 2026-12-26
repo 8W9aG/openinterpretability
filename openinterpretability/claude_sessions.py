@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from openinterpretability.agents import dsh_sessions
 from openinterpretability.agy_sessions import PRODUCT as AGY_PRODUCT
 from openinterpretability.codex_sessions import PRODUCT as CODEX_PRODUCT
 from openinterpretability.core.agent_names import PRODUCT_ENV
@@ -147,6 +148,8 @@ class Session:
             >>> Session("", 5, harness="codex").command({})[:3]
             ['codex', 'exec', '--json']
         """
+        if self.harness == "dsh":
+            return dsh_sessions.command(self.driver, env)
         if self.harness == "agy":
             from openinterpretability import agy_sessions
 
@@ -187,7 +190,7 @@ class Session:
         if self.tools == "experiment" and self.rules:
             prompt = f"{prompt.rstrip()}\n\n{SESSION_RULES}\n"
         env = session_env(os.environ, ledger, cwd)
-        products = {"agy": AGY_PRODUCT, "codex": CODEX_PRODUCT}
+        products = {"dsh": "dsh-loop", "agy": AGY_PRODUCT, "codex": CODEX_PRODUCT}
         if self.harness in products:  # these always stream, so their result is translated
             env[PRODUCT_ENV] = products[self.harness]  # always: it marks their records (#8430)
         if not self.stream and self.harness == "claude":
@@ -212,7 +215,12 @@ class Session:
             quiet = echo is None or not self.stream
             # follow() ignores what echo returns, so a mutant that returns 0 is the same.
             ignore = lambda _line: None  # noqa: E731  # pragma: no mutate, equivalent
-            follow(proc.stdout, result, ignore if quiet else echo, self.driver)
+            if self.harness == "dsh":
+                dsh_sessions.follow(
+                    proc.stdout, result, ledger, ignore if quiet else echo, self.driver
+                )
+            else:
+                follow(proc.stdout, result, ignore if quiet else echo, self.driver)
             code = proc.wait()
             copier.join()
             return code

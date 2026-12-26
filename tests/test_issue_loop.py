@@ -331,3 +331,17 @@ def test_the_loop_sends_all_its_output_through_the_stamper():
     assert "exec > >(trap '' INT; stamp_lines) 2> >(trap '' INT; stamp_lines >&2)" in SCRIPT
     assert SCRIPT.count('| stamp_lines >>"$log"') == 2  # what it appends to the log, too
     assert 'result=$(last_result "$log")' in SCRIPT
+
+
+def test_issue_loop_discount_overrides_agy_only_when_available(tmp_path, monkeypatch):
+    monkeypatch.setenv("DSH_BIN", "/bin/bash")
+    monkeypatch.setenv("AGY_BIN", "/bin/bash")
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    uv = tmp_path / "uv"
+    uv.write_text('#!/bin/bash\n[[ "$*" == *dsh_sessions* && "$DISCOUNT" == yes ]]\n')
+    uv.chmod(0o755)
+    monkeypatch.setenv("DISCOUNT", "yes")
+    assert _wrapper_args(tmp_path) == ["--skill", "next-issue", "--harness", "dsh"]
+    assert _wrapper_args(tmp_path, "--driver", "x") == ["--skill", "next-issue", "--driver", "x"]
+    monkeypatch.setenv("DISCOUNT", "no")
+    assert _wrapper_args(tmp_path)[-1] == "agy"
