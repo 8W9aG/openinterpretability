@@ -6,6 +6,10 @@ The study has two arms of 20 units each, audited by the same agents and the same
   Their records carry the method ``rank-one-lora``.
 * ``native``: random native poles of the same model, drawn with seeds 5166 to 5185.
 
+A third arm, ``sparse``, holds the same 20 adapter directions with all but the top 32 entries
+of ``|lora_A|`` set to zero (#7022). The two main arms keep the tests of #5166. The ``sparse``
+arm is compared with the adapter arm and with the native arm.
+
 It writes these rows to ``results.jsonl``:
 
 * ``unit``: one per audited unit, with its verdict, its metrics and the gates it failed.
@@ -38,6 +42,9 @@ from openinterpretability.builder.learned_baseline import fisher_exact, wilson  
 MODEL_DIR = "Qwen--Qwen2.5-0.5B"
 SEEDS = range(5166, 5186)  # the seeds of the native arm's random draws
 ARMS = ("adapter", "native")
+SPARSE = "sparse"  # the arm of the adapter directions cut to their top entries (#7022)
+SPARSE_MARK = "all but the top"  # in the profile source of a sparse unit, from lora_units.py
+PAIRS = (("adapter", "native"), ("adapter", SPARSE), (SPARSE, "native"))
 METRICS = ("specificity", "sensitivity", "balanced_accuracy", "active_share")
 STATUSES = ("VERIFIED", "NEEDS_REVISION", "REJECTED")
 PERMUTATIONS = 20_000
@@ -55,12 +62,17 @@ def arm_of(record: dict) -> str | None:
         'adapter'
         >>> arm_of({"submission": {"provenance": {"selection": "random", "seed": 5170}}})
         'native'
+        >>> source = "all but the top 32 entries of |lora_A| set to zero"
+        >>> arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora",
+        ...                                                  "source": source}}})
+        'sparse'
         >>> arm_of({"submission": {"provenance": {"selection": "random", "seed": 7}}}) is None
         True
     """
     submission = record["submission"]
-    if (submission.get("superposition_profile") or {}).get("method") == "rank-one-lora":
-        return "adapter"
+    profile = submission.get("superposition_profile") or {}
+    if profile.get("method") == "rank-one-lora":
+        return SPARSE if SPARSE_MARK in profile.get("source", "") else "adapter"
     provenance = submission.get("provenance") or {}
     if provenance.get("selection") == "random" and provenance.get("seed") in SEEDS:
         return "native"
@@ -169,21 +181,25 @@ def permutation_p(a: list[float], b: list[float], n: int = PERMUTATIONS, seed: i
     return round((extreme + 1) / (n + 1), 6)  # the floor is 1/(n+1), so keep 6 places
 
 
-def test_rows(units: list[dict]) -> list[dict]:
-    """The ``test`` rows: adapters against natives, on the VERIFIED share and two metrics.
+def test_rows(units: list[dict], pair: tuple[str, str] = ARMS) -> list[dict]:
+    """The ``test`` rows of two arms, on the VERIFIED share and two metrics.
+
+    The difference is the first arm's mean minus the second arm's.
 
     Args:
-        units: The ``unit`` rows of both arms.
+        units: The ``unit`` rows.
+        pair: The two arms to compare.
     """
-    by = {arm: [u for u in units if u["arm"] == arm] for arm in ARMS}
-    k = {arm: sum(u["status"] == "VERIFIED" for u in by[arm]) for arm in ARMS}
-    n = {arm: len(by[arm]) for arm in ARMS}
-    fisher = fisher_exact(k["adapter"], n["adapter"], k["native"], n["native"])
-    rows = [{"table": "test", "test": "fisher_exact", "measure": "verified_share",
-             "p": round(fisher, 6)}]  # fmt: skip
+    by = {arm: [u for u in units if u["arm"] == arm] for arm in pair}
+    k = {arm: sum(u["status"] == "VERIFIED" for u in by[arm]) for arm in pair}
+    first, second = pair
+    fisher = fisher_exact(k[first], len(by[first]), k[second], len(by[second]))
+    rows = [{"table": "test", "pair": list(pair), "test": "fisher_exact",
+             "measure": "verified_share", "p": round(fisher, 6)}]  # fmt: skip
     for metric in ("specificity", "active_share"):
-        a, b = ([u[metric] for u in by[arm] if u[metric] is not None] for arm in ARMS)
-        rows.append({"table": "test", "test": "permutation", "measure": metric,
+        a, b = ([u[metric] for u in by[arm] if u[metric] is not None] for arm in pair)
+        rows.append({"table": "test", "pair": list(pair), "test": "permutation",
+                     "measure": metric,
                      "difference": round(statistics.fmean(a) - statistics.fmean(b), 4),
                      "p": permutation_p(a, b)})  # fmt: skip
     return rows
@@ -198,11 +214,12 @@ def gate_rows(units: list[dict]) -> list[dict]:
     Examples:
         >>> gate_rows([{"arm": "adapter", "failed": ["specificity"]},
         ...            {"arm": "native", "failed": []}])
-        [{'table': 'gate', 'gate': 'specificity', 'adapter': 1, 'native': 0}]
+        [{'table': 'gate', 'gate': 'specificity', 'adapter': 1, 'native': 0, 'sparse': 0}]
     """
     gates = sorted({g for u in units for g in u["failed"]})
     return [{"table": "gate", "gate": g,
-             **{arm: sum(g in u["failed"] for u in units if u["arm"] == arm) for arm in ARMS}}
+             **{arm: sum(g in u["failed"] for u in units if u["arm"] == arm)
+                for arm in (*ARMS, SPARSE)}}
             for g in gates]  # fmt: skip
 
 
@@ -264,7 +281,8 @@ def main(wiki: Path, out: Path) -> None:  # pragma: no cover - reads the registr
     """
     units = collect(wiki)
     loadings = [json.loads(line) for line in (out.parent / "results.units.jsonl").open()]
-    rows = units + [arm_row(units, arm) for arm in ARMS] + test_rows(units) + gate_rows(units)
+    rows = units + [arm_row(units, arm) for arm in (*ARMS, SPARSE)]
+    rows += [row for pair in PAIRS for row in test_rows(units, pair)] + gate_rows(units)
     rows.append(loading_row(loadings))
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     for row in rows:
