@@ -60,6 +60,32 @@ def massive_entries(hidden: torch.Tensor, over: float = OVER, ratio: float = RAT
     return [tuple(i) for i in found.nonzero().tolist()]
 
 
+def _mlp_hook(got: dict, layer: int, zero: tuple[int, ...]):
+    """The pre-hook that sets ``zero`` and keeps the activations of ``layer``.
+
+    Args:
+        got: Where the activations go, under ``mlp``.
+        layer: The hooked layer.
+        zero: The neurons of :data:`LAYER` to set to zero at the first token.
+    """
+
+    def hook(_m, args):
+        """Zero the neurons at the first token, and record the activations.
+
+        Args:
+            _m: The module. Not read.
+            args: The module's inputs. The first is the activations.
+        """
+        act = args[0]
+        if zero and layer == LAYER:
+            act = act.clone()
+            act[:, 0, list(zero)] = 0.0
+        got["mlp"][layer] = act[0]
+        return (act, *args[1:])
+
+    return hook
+
+
 def forward(model, ids: torch.Tensor, zero: tuple[int, ...] = ()):
     """One text's block outputs, each layer's MLP and head activations, and its loss.
 
@@ -71,32 +97,9 @@ def forward(model, ids: torch.Tensor, zero: tuple[int, ...] = ()):
     got: dict = {"out": {}, "mlp": {}, "head": {}}
     hooks = []
 
-    def mlp_hook(layer):
-        """The pre-hook that sets ``zero`` and keeps the activations of ``layer``.
-
-        Args:
-            layer: The hooked layer.
-        """
-
-        def hook(_m, args):
-            """Zero the neurons at the first token, and record the activations.
-
-            Args:
-                _m: The module. Not read.
-                args: The module's inputs. The first is the activations.
-            """
-            act = args[0]
-            if zero and layer == LAYER:
-                act = act.clone()
-                act[:, 0, list(zero)] = 0.0
-            got["mlp"][layer] = act[0]
-            return (act, *args[1:])
-
-        return hook
-
     for layer, block in enumerate(model.gpt_neox.layers):
         hooks += [
-            block.mlp.dense_4h_to_h.register_forward_pre_hook(mlp_hook(layer)),
+            block.mlp.dense_4h_to_h.register_forward_pre_hook(_mlp_hook(got, layer, zero)),
             block.attention.dense.register_forward_pre_hook(
                 lambda _m, args, la=layer: got["head"].__setitem__(la, args[0][0])),
             block.register_forward_hook(

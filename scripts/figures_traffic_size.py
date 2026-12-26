@@ -44,7 +44,7 @@ def sizes(map_rows: list[dict], score_rows: list[dict], tests: dict[str, list[di
         ["At equal relative size, a change to an attention head breaks",
          "far more explanations than a change to a neuron"],
         ["Each mark is one site of pythia-70m. Up: the explanations, of 176, that flip when",
-         "Gaussian noise is added to the site. On the right, it is the mean over the site's draws."],
+         "Gaussian noise is added to the site. On the right: the mean of its draws."],
         "Two scatters of the same sites, flips against traffic times the norm of the change. "
         f"With norm 1, heads flip {mean['absolute']['head']:.1f} on average and evenly drawn "
         f"neurons {mean['absolute']['decile']:.1f}. With each site's own norm, heads flip "
