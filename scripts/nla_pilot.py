@@ -85,11 +85,11 @@ def train_ar(fraction: float) -> None:
     """
     import torch
 
-    rows = take_fraction(read_rows()["ar"], fraction)
-    keep = {r["doc_id"] for r in rows}
     all_rows = read_rows()["ar"]
-    target = torch.load(PILOT / "ar.acts.pt")
-    target = torch.stack([target[i] for i, r in enumerate(all_rows) if r["doc_id"] in keep])
+    rows = take_fraction(all_rows, fraction)
+    keep = {r["doc_id"] for r in rows}
+    acts = torch.load(PILOT / "ar.acts.pt")
+    target = torch.stack([acts[i] for i, r in enumerate(all_rows) if r["doc_id"] in keep])
     target = torch.nn.functional.normalize(target, dim=-1)
     tok, model = load_model(LAYER)
     head = torch.nn.Linear(model.config.hidden_size, model.config.hidden_size).cuda()
@@ -113,10 +113,7 @@ def train_ar(fraction: float) -> None:
             step += 1
             if step % 50 == 0:
                 click.echo(f"epoch {epoch} step {step} loss {loss.item():.4f}")
-    torch.save(
-        {"lora": lora_state(model), "head": head.state_dict()},
-        PILOT / f"ar.{fraction}.pt",
-    )
+    torch.save({"lora": lora_state(model), "head": head.state_dict()}, PILOT / f"ar.{fraction}.pt")
     held = read_rows()["held"]
     pred = ar_predict(tok, model, head, [r["explanation"] for r in held])
     true = torch.nn.functional.normalize(torch.load(PILOT / "held.acts.pt"), dim=-1)
