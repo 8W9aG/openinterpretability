@@ -166,7 +166,8 @@ def _script(*args: str, pair: str = "deepseek haiku", **env: str) -> tuple[str, 
     body = stub + head + 'echo "$ASK_PROVIDER|$REVIEWER_PROVIDER"\n'
     done = subprocess.run(
         ["/bin/bash", "-c", body, "loop", *args],
-        cwd=ROOT, env={**clean, "CLAUDE_BIN": "true", "AGY_BIN": "true", **env},
+        cwd=ROOT,
+        env={**clean, "CLAUDE_BIN": "true", "AGY_BIN": "true", "DSH_BIN": "/missing", **env},
         capture_output=True, text=True, timeout=60,
     )  # fmt: skip
     assert done.returncode == 0, done.stderr

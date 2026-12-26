@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from openinterpretability import dsh_sessions
+from openinterpretability.agents import dsh_sessions
 from openinterpretability.agy_sessions import PRODUCT as AGY_PRODUCT
 from openinterpretability.codex_sessions import PRODUCT as CODEX_PRODUCT
 from openinterpretability.core.agent_names import PRODUCT_ENV

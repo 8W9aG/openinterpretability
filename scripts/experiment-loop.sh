@@ -18,7 +18,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/experiment-loop.sh [options]
 
-With no option that names an agent, experiments run as with --ask and --reviewer-provider,
+With no agent option, discounted dsh can drive the default DeepSeek pair. Otherwise run --ask
 on the pair that `open-interpretability provider pair` chooses from the API keys it finds
 (docs/providers.md). The options --proposer, --reviewer, --provider, --reviewer-provider and
 --ask name an agent, and so does $OPENINTERPRETABILITY_AGENT_MODEL. The options --driver,
@@ -195,7 +195,8 @@ if [[ -n $STOP ]]; then
   echo "The loop in $WORKTREE stops once its current session ends."
   exit 0
 fi
-if [[ -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
+choose_discounted_pair
+if [[ -z $ASK_PROVIDER && -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
   REVIEWER="external/$(uv run --quiet open-interpretability provider model "$REVIEWER_PROVIDER")"
 fi
 select_experiment_harness

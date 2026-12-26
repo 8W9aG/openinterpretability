@@ -53,7 +53,7 @@ def command(model: str, env: dict[str, str]) -> list[str]:
     env["DEEPSEEK_API_KEY"] = key
     if model not in (DEFAULT, "deepseek-v4-pro"):
         raise ValueError(f"Unsupported dsh model: {model}")
-    patch = Path(__file__).with_name("data") / f"{model}.yml"
+    patch = Path(__file__).parents[1] / "data" / f"{model}.yml"
     return [
         env.get("DSH_BIN") or "dsh",
         "headless",

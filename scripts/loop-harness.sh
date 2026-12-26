@@ -11,13 +11,27 @@ fi
 
 discounted_dsh() {
   command -v "${DSH_BIN:-dsh}" >/dev/null &&
-    uv run --quiet python -c 'import sys; from openinterpretability.dsh_sessions import available, utc_now; sys.exit(not available(utc_now()))'
+    uv run --quiet python -c 'import sys; from openinterpretability.agents.dsh_sessions import available, utc_now; sys.exit(not available(utc_now()))'
 }
 
 independent_reviewer() {
   [[ -n $REVIEWER && $REVIEWER != "$PROPOSER" ]] &&
     [[ $REVIEWER != external/* || -n $REVIEWER_PROVIDER ]] &&
     ! printf '%s\n' "$REVIEWER" "$REVIEWER_PROVIDER" | grep -Eiq 'deepseek|(^|/)dsh($|/)'
+}
+
+# Keep the default pair's reviewer. Only replace a DeepSeek proposer.
+choose_discounted_pair() {
+  [[ $SKILL == land-experiment && -n $CHOOSE ]] && discounted_dsh || return 0
+  local pair
+  pair=$(uv run --quiet open-interpretability provider pair --judge "$JUDGE") || return 0
+  read -r ASK_PROVIDER REVIEWER_PROVIDER <<<"$pair"
+  CHOOSE=""
+  if [[ $ASK_PROVIDER == deepseek && -n $REVIEWER_PROVIDER && $REVIEWER_PROVIDER != deepseek ]]; then
+    HARNESS=dsh
+    FIXED=1
+    ASK_PROVIDER=""
+  fi
 }
 
 select_experiment_harness() {

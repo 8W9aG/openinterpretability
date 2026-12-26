@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import dsh_sessions as dsh
 from openinterpretability import providers
+from openinterpretability.agents import dsh_sessions as dsh
 from openinterpretability.cli import cli
 from openinterpretability.cli_costs import read_ledger, reported_usd
 from openinterpretability.loop_tokens import read_session
@@ -130,7 +130,10 @@ def test_review_and_selection(tmp_path):
     )
     uv = tmp_path / "uv"
     uv.write_text(
-        '#!/bin/bash\nif [[ "$*" == *"provider model"* ]]; then echo "$5"; else exit "$PEAK"; fi\n'
+        '#!/bin/bash\ncase "$*" in\n'
+        '  *"provider pair"*) echo "deepseek haiku";;\n'
+        '  *"provider model"*) echo "$6";;\n'
+        '  *) exit "$PEAK";;\nesac\n'
     )
     uv.chmod(0o755)
 
@@ -146,6 +149,7 @@ def test_review_and_selection(tmp_path):
             ["bash", "-c", script, "loop", *args], cwd=ROOT, env=env, text=True, capture_output=True
         )
 
+    assert run().stdout.strip() == "dsh|deepseek-flash|external/deepseek-flash|dsh-loop"
     explicit = ["--harness", "dsh"]
     for args in (
         [],

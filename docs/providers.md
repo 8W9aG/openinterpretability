@@ -88,7 +88,7 @@ scripts/issue-loop.sh --harness dsh
 scripts/experiment-loop.sh --harness dsh --reviewer openai/gpt-5
 ```
 
-The experiment loop keeps its provider pair unless you supply an independent reviewer. With one, it uses the same CLI order as the issue loop. A dsh experiment needs a different model family through `--reviewer` or `--reviewer-provider`. The session cannot review its own proposals.
+During the discount, dsh can propose for the default DeepSeek pair and keep its independent reviewer. You can also supply a reviewer. With one, it uses the same CLI order as the issue loop. A dsh experiment needs a different model family through `--reviewer` or `--reviewer-provider`. The session cannot review its own proposals.
 
 Use only a trusted checkout. The headless session has full access and runs tools without confirmation. It marks records with `dsh-loop`. The default model is `deepseek-flash`. Use `--driver deepseek-v4-pro` with `--harness dsh` to select Pro. Each step uses the rate at its start. The driver charge goes in `.costs.jsonl` once. A missing usage sample leaves the charge unknown.
 
