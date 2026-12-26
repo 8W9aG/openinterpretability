@@ -13,7 +13,7 @@ uv run open-interpretability provider list     # each profile, its model, and wh
 | Profile | Driver model | How Claude Code reaches it | Key |
 | --- | --- | --- | --- |
 | `anthropic` | `claude-haiku-5-5` | directly | `ANTHROPIC_API_KEY`, or Claude Code's own login |
-| `haiku` | `claude-haiku-5-5` | directly, in a Claude Code session. The default reviewer (#13183) | `ANTHROPIC_API_KEY`, or Claude Code's own login |
+| `haiku` | `claude-haiku-5-5` | directly, in a Claude Code session. Not in the default pair since #15751 | `ANTHROPIC_API_KEY`, or Claude Code's own login |
 | `sonnet` | `claude-sonnet-5-5` | directly, at `https://api.anthropic.com`, so plain calls work too | `ANTHROPIC_API_KEY` |
 | `deepseek` | `deepseek-flash[1m]` | DeepSeek's Anthropic-compatible API | `DEEPSEEK_API_KEY` |
 | `zai` | `glm-5.3-flash[1m]` | Z.ai's Anthropic-compatible API | `ZAI_API_KEY` |
@@ -39,8 +39,8 @@ uv run open-interpretability loop            # prints the pair and why, then run
 uv run open-interpretability provider pair   # prints the pair only
 ```
 
-- **Proposer:** the first profile of `PROPOSERS` that has a key, DeepSeek then Haiku. It also mock-reviews each draft.
-- **Reviewer:** the first profile of `REVIEWERS` that has a key and another model than the proposer's, Haiku then DeepSeek. Haiku took Muse's place before Meta deprecated Muse (#13183).
+- **Proposer:** the first profile of `PROPOSERS` that has a key, DeepSeek then Z.ai. It also mock-reviews each draft.
+- **Reviewer:** the first profile of `REVIEWERS` that has a key and another model than the proposer's, Z.ai then DeepSeek. Haiku took Muse's place before Meta deprecated Muse (#13183). It left the pair in #15751, when Claude Code and the Anthropic API stopped working on ML research projects.
 - **Judge:** Jev, when a TypeSafe key is found. Otherwise give `--judge-model`.
 
 Both lists are in `openinterpretability/default_agents.py`, with the evidence for their order. A profile with `key_required = false`, such as `haiku`, counts as having a key, because Claude Code then uses its own login. It has no endpoint of its own, so its reviews run in a Claude Code session, not with a direct call. With one key, that provider does both, and the loop says that the review is not independent. With no key, the loop stops and names the variables to set. An option always wins: `--ask`, `--provider`, or `--proposer` and `--reviewer` turn the choice off. `--batch` can't run this pair, so it still needs its models named.
@@ -50,8 +50,8 @@ Both lists are in `openinterpretability/default_agents.py`, with the evidence fo
 ## Drive a loop
 
 ```bash
-scripts/experiment-loop.sh --provider deepseek --proposer external/deepseek-flash --reviewer-provider haiku
-scripts/experiment-loop.sh --provider haiku --proposer external/claude-haiku-5-5 --reviewer-provider deepseek
+scripts/experiment-loop.sh --provider deepseek --proposer external/deepseek-flash --reviewer-provider zai
+scripts/experiment-loop.sh --provider zai --proposer external/glm-5.3-flash --reviewer-provider deepseek
 ```
 
 `--provider` sets the driver to the profile's model, so the script passes `--model` once. `--driver` still overrides it. Under a provider, every subagent of the session runs on that provider's model, whatever name the agent file gives. So `external/claude-…` there would be answered by the provider's model and recorded as Claude.
