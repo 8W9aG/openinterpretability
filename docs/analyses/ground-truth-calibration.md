@@ -177,6 +177,32 @@ The other first-study plants stay above the gate (months L0, weekdays, colours, 
 - **The line trades precision for recall.** A dense plant gains recall. A sparse plant with many weak positives loses precision, because the lower line admits the tail of the negatives. Months at L11 passed before and fails now, at precision 0.72. So the line at the decision point is not better for every plant. It is better for plants whose maximum is far above their median.
 - **Counts.** The first study keeps 6 of 12 plants (7 before), and the context study 4 of 5 (3 before). The set that passes changes. Auditing the new passes (`has_prev`, and the first study's line plant) is a follow-up.
 
+## A fitted head and a neuron for long-span rules (issue #9081)
+
+Run on 2026-12-26 with `scripts/ground_truth.py head-plant`. The screen's AUROCs are in `ground-truth-calibration-head.json`. Reported, not gated, and no plant was audited.
+
+The context study could not plant "inside quotes" or "inside brackets". No layer holds them linearly on the MLP input (best AUROC 0.90 and 0.94). This study rewrites one attention head as well as one neuron. The head copies context and the neuron reads it, as in ALTA ([alta.md](../literature/alta.md)).
+
+**Method.** Changes from the context study:
+
+- **Plant.** One head of GPT-2 small at layer L, and a probe on the MLP input of layer L + 1. The head's query, key, value and output slices (`scripts/ground_truth_head.py`) are fitted by gradient descent (Adam, learning rate 0.002, 4 passes over the even documents, binary cross-entropy). The probe is fitted at the same time. The rest of the model is frozen, and the head that was there is overwritten.
+- **Fitted, not compiled.** ALTA compiles a program into weights. A head for "inside quotes" needs the parity of the quote marks so far, which one attention step does not compute. A fit finds whatever the head can do.
+- **Rules.** "Inside quotes" (the #9043 rule) and "inside brackets" (`in_parens`).
+- **Screen, before any plant.** For each rule and each head layer in 1, 3, 5, 7 and 9, one fit with a random head. The probe is scored by AUROC on the odd documents. The floor is the context study's: 0.99. The gate is unchanged.
+- **Seed** 9081. CPU, float32.
+
+**Result: no rule reached the floor, so no plant was installed.**
+
+| Rule | MLP input alone (best layer) | Head at L1 | L3 | L5 | L7 | L9 |
+| --- | --- | --- | --- | --- | --- | --- |
+| inside quotes | 0.900 | 0.898 | 0.914 | 0.937 | 0.902 | 0.912 |
+| inside brackets | 0.938 | 0.929 | 0.969 | 0.960 | 0.974 | 0.946 |
+
+- **A head helps a little.** The best fit lifts quotes from 0.900 to 0.937, and brackets from 0.938 to 0.974. Neither reaches 0.99.
+- **Quotes stay the harder rule.** The rule needs the parity of the quote marks so far, which a head that averages over earlier tokens does not read. Brackets need only the depth, which a head that looks back for the nearest opening bracket can carry.
+- **Not a bound.** Each cell is one fit of one random head, with 4 passes. A longer fit, a better head choice, two heads or an MLP in between could reach the floor. This result says only that one fitted head does not, in this budget.
+- **No audit.** With no plant past the screen, the question of whether the pipeline recovers a long-span role is still open. #15841 carries it on.
+
 ## Limits
 
 - **Seven units.** Every interval is wide. The study shows whether the pipeline can recover a planted token detector. It does not give a rate to quote for the registry.
@@ -209,5 +235,11 @@ uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/
 ```
 
 To fit the plants with the line at the decision point (#9080), add `--line-at-threshold --out <plan>` to `plant`.
+
+For the head study (#9081):
+
+```bash
+CUDA_VISIBLE_DEVICES= uv run python scripts/ground_truth.py head-plant --out ~/.cache/openinterpretability/p9081/plan.json --epochs 4 --device cpu
+```
 
 The judge's ratings are in each unit's `judgement.json`. The neurons, the plants and the gate's verdicts come from seed 3201, and from seed 3593 for the context study. A rerun on Apple's GPU gave the same plan, except that one dropped plant's gate numbers moved by about 0.0003. The agents' answers are not reproducible.
