@@ -14,12 +14,20 @@ gives the alignment of Λ with the pole's input weights. Each edit's row gives h
 on the VERIFIED neurons of the edit layer.
 
     uv run python scripts/rome_keep.py --device cuda --out papers/rome-keep/results.jsonl
+
+``--layer`` edits another layer (#6949). ``--sequential`` applies the edits of all the facts
+one after another, each fitted on the model with the earlier edits. It then tests each pole
+once, beside a stack of random rank-one changes with the same norms.
+
+    uv run python scripts/rome_keep.py --device mps --layer 3 \\
+        --out papers/rome-keep/results-layer3.jsonl
+    uv run python scripts/rome_keep.py --device mps --sequential \\
+        --out papers/rome-keep/results-sequential.jsonl
 """
 
 from __future__ import annotations
 
 import json
-import statistics
 import sys
 from pathlib import Path
 
@@ -37,6 +45,15 @@ from random_delta_keep import (  # noqa: E402
     first_position_activations,
     probe_activations,
     run_condition,
+)
+from rome_keep_ops import (  # noqa: E402, F401  (re-exported for scripts and tests)
+    alignment,
+    finished,
+    random_rank_one,
+    resumed,
+    rome_update,
+    stacked,
+    u_loading,
 )
 
 from openinterpretability.harness.attention_kernels import exact_attention_grads
@@ -86,52 +103,6 @@ def param_name(layer: int) -> str:
     return f"gpt_neox.layers.{layer}.mlp.dense_4h_to_h.weight"
 
 
-def rome_update(weight, bias, cov, key, value) -> tuple[torch.Tensor, torch.Tensor]:
-    """ROME's rank-one update: ``(Λ, u)`` such that ``(W + Λuᵀ)k* + b = v*``.
-
-    Args:
-        weight: The output matrix W, ``[d_model, hidden]``.
-        bias: Its bias b, ``[d_model]``.
-        cov: The second moment C of the hidden activations, ``[hidden, hidden]``.
-        key: k*, ``[hidden]``.
-        value: v*, ``[d_model]``.
-
-    Returns:
-        Λ, ``[d_model]``, and u = C⁻¹k*, ``[hidden]``.
-    """
-    u = torch.linalg.solve(cov, key)
-    lam = (value - weight @ key - bias) / (u @ key)
-    return lam, u
-
-
-def random_rank_one(lam, u, seed: int) -> tuple[torch.Tensor, torch.Tensor]:
-    """Gaussian Λ′ and u′ with the norms of ``lam`` and ``u``, so ``‖Λ′u′ᵀ‖ = ‖Λuᵀ‖``.
-
-    Args:
-        lam: Λ of the edit.
-        u: u of the edit.
-        seed: The seed of the draw.
-    """
-    generator = torch.Generator().manual_seed(seed)
-    a = torch.randn(lam.shape, generator=generator, dtype=torch.float64)
-    b = torch.randn(u.shape, generator=generator, dtype=torch.float64)
-    lam_norm, u_norm = float(lam.norm()), float(u.norm())
-    return ((a / a.norm() * lam_norm).to(lam.dtype).to(lam.device),
-            (b / b.norm() * u_norm).to(u.dtype).to(u.device))  # fmt: skip
-
-
-def alignment(w_in, gain, lam) -> float:
-    """|cos| of a neuron's input weights with Λ as its layer norm scales it.
-
-    Args:
-        w_in: The neuron's input weights, ``[d_model]``.
-        gain: The gain of the layer norm that feeds the MLP, ``[d_model]``.
-        lam: Λ, the direction that the edit adds to the residual stream.
-    """
-    scaled = gain * lam
-    return float((w_in @ scaled).abs() / (w_in.norm() * scaled.norm()).clamp_min(1e-30))
-
-
 def hidden_at(model, ids: torch.Tensor, layer: int) -> torch.Tensor:
     """The hidden activations that ``layer``'s output projection reads, ``[batch, seq, hidden]``.
 
@@ -174,6 +145,7 @@ def second_moment(model, windows: list[torch.Tensor], layer: int) -> torch.Tenso
     """
     total, count, device = None, 0, next(model.parameters()).device
     for batch in windows:
+        # The sum is in float64 on the CPU, since MPS has no float64.
         h = hidden_at(model, batch, layer).reshape(-1, down(model, layer).in_features)
         h = h.cpu().double()
         total = h.T @ h if total is None else total + h.T @ h
@@ -314,24 +286,7 @@ def object_prob(model, tokenizer, fact) -> float:
     return float(probs[tokenizer(obj)["input_ids"][0]])
 
 
-def u_loading(u: torch.Tensor, neurons: list[int]) -> dict:
-    """How u loads on ``neurons``: the percentile of each one's |u_j| among all the layer's.
-
-    Args:
-        u: u of the edit, ``[hidden]``.
-        neurons: The VERIFIED neurons of the edit layer.
-
-    Returns:
-        The median percentile, 0.5 for neurons that load as a random set would, and the
-        percentiles themselves.
-    """
-    ranks = u.abs().argsort().argsort().float() / (len(u) - 1)
-    got = [round(float(ranks[n]), 4) for n in neurons]
-    return {"median_percentile": round(statistics.median(got), 4) if got else None,
-            "percentiles": got}  # fmt: skip
-
-
-def with_alignment(rows: list[dict], model, records, lam) -> list[dict]:
+def with_alignment(rows: list[dict], model, records, lam, edit_layer: int = LAYER) -> list[dict]:
     """``rows`` with each pole above the edit layer given its alignment with ``lam``.
 
     Args:
@@ -339,10 +294,11 @@ def with_alignment(rows: list[dict], model, records, lam) -> list[dict]:
         model: The model, whose input weights the edit leaves as they are.
         records: The VERIFIED records, in the rows' order.
         lam: Λ of the condition.
+        edit_layer: The edited layer.
     """
     for row, record in zip(rows, records, strict=True):
         ident = record.submission.identifier
-        if ident.layer > LAYER:
+        if ident.layer > edit_layer:
             layer = model.gpt_neox.layers[ident.layer]
             w_in = layer.mlp.dense_h_to_4h.weight[ident.neuron_idx].detach()
             gain = layer.post_attention_layernorm.weight.detach()
@@ -350,17 +306,13 @@ def with_alignment(rows: list[dict], model, records, lam) -> list[dict]:
     return rows
 
 
-@click.command()
-@click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
-@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-@click.option("--device", default="cpu", show_default=True)
-def main(wiki_dir, out, device) -> None:
-    """Edit each fact in turn with ROME and with a random rank-one change, and test each pole.
+def setup(wiki_dir, device, layer: int) -> dict:
+    """The model, the VERIFIED records, their base readings and C of ``layer``.
 
     Args:
         wiki_dir: The registry that holds the VERIFIED records.
-        out: The JSONL file to write. It is written again after each condition.
         device: The device of the model.
+        layer: The layer to edit.
     """
     from openinterpretability.cli import _load_runner
 
@@ -374,31 +326,117 @@ def main(wiki_dir, out, device) -> None:
     cache, firsts = probe_activations(runner, records), first_position_activations(runner, records)
     on_base = {r.submission.identifier.slug: cached_readings(runner, r, cache, firsts)
                for r in records}  # fmt: skip
-    lines = base_rows(records, on_base, MODEL)
-    cov = second_moment(model, sample_windows(tokenizer, COV_TOKENS), LAYER)
-    ctx_windows = sample_windows(tokenizer, COV_TOKENS)[-3:]  # prefixes from the end of C's sample
     verified = sorted({r.submission.identifier.neuron_idx for r in records
-                       if r.submission.identifier.layer == LAYER})  # fmt: skip
-    layer = down(model, LAYER)
+                       if r.submission.identifier.layer == layer})  # fmt: skip
+    return {"runner": runner, "model": model, "tokenizer": tokenizer, "records": records,
+            "batches": batches, "base": base, "on_base": on_base, "verified": verified,
+            "lines": base_rows(records, on_base, MODEL),
+            "cov": second_moment(model, sample_windows(tokenizer, COV_TOKENS), layer),
+            # prefixes from the end of C's sample
+            "ctx_windows": sample_windows(tokenizer, COV_TOKENS)[-3:]}  # fmt: skip
+
+
+def single_edits(env: dict, layer: int, out: Path) -> None:
+    """Edit each fact alone, with ROME and with a random rank-one change, and test each pole.
+
+    Args:
+        env: The run's state, from :func:`setup`. Its ``lines`` gets the new rows.
+        layer: The layer to edit.
+        out: The JSONL file to write. It is written again after each condition.
+    """
+    model, tokenizer, lines = env["model"], env["tokenizer"], env["lines"]
+    weights = down(model, layer)
+    done = finished(lines)
     for i, fact in enumerate(FACTS):
-        key, value = fit_value(model, tokenizer, contexts(tokenizer, ctx_windows, fact[0]), fact,
-                               LAYER)  # fmt: skip
-        lam, u = rome_update(layer.weight.detach(), layer.bias.detach(), cov, key, value)
+        if {("rome", i), ("random", i)} <= done:
+            continue
+        ctxs = contexts(tokenizer, env["ctx_windows"], fact[0])
+        key, value = fit_value(model, tokenizer, ctxs, fact, layer)
+        lam, u = rome_update(weights.weight.detach(), weights.bias.detach(), env["cov"], key, value)
         for kind, (a, b) in (("rome", (lam, u)), ("random", random_rank_one(lam, u, i))):
-            change = {param_name(LAYER): torch.outer(a, b).cpu()}
-            fields = {"model": MODEL, "condition": kind, "fact": i, "edit_layer": LAYER,
+            change = stacked({}, param_name(layer), a, b)
+            fields = {"model": MODEL, "condition": kind, "fact": i, "edit_layer": layer,
                       "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
             before = object_prob(model, tokenizer, fact)
-            rows = run_condition(runner, batches, records, base, on_base, change, fields)
+            rows = run_condition(env["runner"], env["batches"], env["records"], env["base"],
+                                 env["on_base"], change, fields)  # fmt: skip
             with changed(model, change):
                 after = object_prob(model, tokenizer, fact)
             rows[0] |= {"object_prob_before": round(before, 6),
                         "object_prob_after": round(after, 6),
-                        "u_loading": u_loading(b.cpu(), verified)}  # fmt: skip
-            lines += [rows[0], *with_alignment(rows[1:], model, records, a)]
+                        "u_loading": u_loading(b.cpu(), env["verified"])}  # fmt: skip
+            lines += [rows[0], *with_alignment(rows[1:], model, env["records"], a, layer)]
             click.echo(json.dumps({k: v for k, v in rows[0].items()
                                    if k not in ("flipped", "u_loading")}), err=True)  # fmt: skip
             out.write_text("".join(json.dumps(r) + "\n" for r in lines))
+
+
+def sequential_edits(env: dict, layer: int, out: Path) -> None:
+    """Apply the edits of all the facts one after another, then test each pole once.
+
+    Each ROME edit is fitted on the model with the earlier edits, against the base model's
+    C, as sequential ROME does. The random sequence stacks, for each fact, a random rank-one
+    change with the norms of that fact's ROME edit. After each ROME edit, a ``step`` row
+    gives the new object's probability of each fact so far.
+
+    Args:
+        env: The run's state, from :func:`setup`. Its ``lines`` gets the new rows.
+        layer: The layer to edit.
+        out: The JSONL file to write.
+    """
+    model, tokenizer, lines = env["model"], env["tokenizer"], env["lines"]
+    weights, name = down(model, layer), param_name(layer)
+    done = finished(lines)
+    lines[:] = [r for r in lines if r["table"] != "step"]  # a resumed run writes them again
+    totals: dict[str, dict] = {"rome": {}, "random": {}}
+    for i, fact in enumerate(FACTS):
+        with changed(model, totals["rome"]):
+            ctxs = contexts(tokenizer, env["ctx_windows"], fact[0])
+            key, value = fit_value(model, tokenizer, ctxs, fact, layer)
+            lam, u = rome_update(weights.weight.detach(), weights.bias.detach(), env["cov"],
+                                 key, value)  # fmt: skip
+        totals["rome"] = stacked(totals["rome"], name, lam, u)
+        totals["random"] = stacked(totals["random"], name, *random_rank_one(lam, u, i))
+        with changed(model, totals["rome"]):
+            probs = [round(object_prob(model, tokenizer, f), 6) for f in FACTS[: i + 1]]
+        lines.append({"table": "step", "model": MODEL, "edit_layer": layer, "edits": i + 1,
+                      "object_probs": probs})  # fmt: skip
+        click.echo(json.dumps(lines[-1]), err=True)
+    for kind, change in totals.items():
+        if (kind, "sequential") in done:
+            continue
+        fields = {"model": MODEL, "condition": kind, "fact": "sequential", "edit_layer": layer,
+                  "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
+        rows = run_condition(env["runner"], env["batches"], env["records"], env["base"],
+                             env["on_base"], change, fields)  # fmt: skip
+        lines += rows
+        click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
+        out.write_text("".join(json.dumps(r) + "\n" for r in lines))
+
+
+@click.command()
+@click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
+@click.option("--device", default="cpu", show_default=True)
+@click.option("--layer", default=LAYER, show_default=True, help="The layer to edit.")
+@click.option(
+    "--sequential",
+    is_flag=True,
+    help="Apply the edits one after another, and test once after the last.",
+)
+def main(wiki_dir, out, device, layer, sequential) -> None:
+    """Edit each fact with ROME and with a random rank-one change, and test each pole.
+
+    Args:
+        wiki_dir: The registry that holds the VERIFIED records.
+        out: The JSONL file to write.
+        device: The device of the model.
+        layer: The layer to edit.
+        sequential: Stack the edits, in place of editing each fact alone.
+    """
+    env = setup(wiki_dir, device, layer)
+    env["lines"] = resumed(env["lines"], out)
+    (sequential_edits if sequential else single_edits)(env, layer, out)
 
 
 if __name__ == "__main__":
