@@ -78,7 +78,7 @@ def test_a_weighted_merge_needs_one_finite_factor_for_each_parent(weights):
 
 
 def test_rescaling_never_leaves_a_parent_without_a_weight():
-    with pytest.raises(ValueError, match="shorter"):
+    with pytest.raises(ValueError, match="argument 2 is longer"):
         rescaled([("a:d", dense("d"))], [{"a"}, {"b"}], [0.5])
 
 
