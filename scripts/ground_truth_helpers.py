@@ -12,6 +12,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).parent))
 
 from ground_truth_gate import gate_scores, line_fit, passes  # noqa: E402
+from ground_truth_head import set_head  # noqa: E402
 from ground_truth_rules import label  # noqa: E402
 from untrained_null import CORPUS  # noqa: E402
 
@@ -77,6 +78,8 @@ def install(runner, plants: list[dict], weights: dict) -> None:
         w, b = weights[p["rule"]]
         fc.weight.data[:, p["neuron"]] = w.to(fc.weight)
         fc.bias.data[p["neuron"]] = b.to(fc.bias)
+        if head := p.get("head"):  # a plant of a head and a neuron (#9081)
+            set_head(runner.model, head["layer"], head["index"], weights[f"{p['rule']}:head"])
 
 
 def unstudied(

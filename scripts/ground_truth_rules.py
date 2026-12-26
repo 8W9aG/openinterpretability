@@ -47,6 +47,9 @@ CONTEXT_RULES = [
     ("sentence_start", "the first token of a sentence, right after '.', '!' or '?'"),
 ]
 
+# The head study's rules (#9081): no layer holds them linearly on the MLP input.
+HEAD_RULES = [r for r in CONTEXT_RULES if r[0] in ("in_quotes", "in_parens")]
+
 
 def word_ids(tokenizer, words: str) -> set[int]:
     """The single-token ids of each word, with and without a leading space, either case.
