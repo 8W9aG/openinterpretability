@@ -63,6 +63,7 @@ import figures_template_tuning
 import figures_token_set
 import figures_toy_superposition
 import figures_traffic_map
+import figures_traffic_size
 import figures_transfer
 import figures_unseen_types
 import figures_verdict
@@ -250,7 +251,17 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "toy-superposition-finders": figures_toy_superposition.build(
             _rows("toy-superposition-finders")
         ),
-        "traffic-map": figures_traffic_map.build(_rows("traffic-map")),
+        "traffic-map": {
+            **figures_traffic_map.build(_rows("traffic-map")),
+            "sizes.svg": figures_traffic_size.sizes(
+                _rows("traffic-map"),
+                _rows("traffic-map", "results.routes.jsonl"),
+                {
+                    size: _rows("traffic-map", f"results.{size}.jsonl")
+                    for size in ("absolute", "relative")
+                },
+            ),
+        },
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
         "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),
         "wrapper-prune": figures_wrapper_prune.build(_rows("wrapper-prune")),

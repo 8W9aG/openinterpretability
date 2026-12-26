@@ -9,6 +9,7 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
+import figures_traffic_size  # noqa: E402
 import traffic_routes_stats as rs  # noqa: E402
 import traffic_stats as ts  # noqa: E402
 
@@ -82,3 +83,15 @@ def test_the_command_prints_each_table(tmp_path, monkeypatch):
                     and r["measure"] == "route_drift")  # fmt: skip
         assert best["rho"] == 1.0
         assert any(r.get("of") == "route_unweighted" for r in rows)
+
+
+def test_the_size_figure_states_each_kinds_mean_flips():
+    heads = [{**r, "kind": "head", "draw": "head"} for r in _tests("relative")]
+    maps = _map_rows() + [{**r, "kind": "head", "draw": "head"} for r in _map_rows()]
+    scores = _scores() + [{**r, "kind": "head"} for r in _scores() if r["table"] == "route_site"]
+    absolute = _tests() + [{**r, "kind": "head", "draw": "head"} for r in _tests()]
+    relative = [{**r, "flips": 1} for r in _tests("relative")] + heads
+    fig = figures_traffic_size.sizes(maps, scores, {"absolute": absolute, "relative": relative})
+    assert "With norm 1, heads flip 2.5 on average and evenly drawn neurons 2.5" in fig.alt
+    assert "With each site's own norm, heads flip 7.0 and neurons 1.0" in fig.alt
+    assert fig.render().count("<svg") == 1
