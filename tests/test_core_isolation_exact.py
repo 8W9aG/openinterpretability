@@ -23,6 +23,13 @@ MESSAGE = (
     "built site hold probe activations. Read only your prompt and the skills."
 )
 
+WRITE_MESSAGE = (
+    "Reviewer isolation (docs/PROTOCOL.md §2): {hit} is blocked. A reviewer can "
+    "write only .probes.json files in exchange/ or $OPENINTERPRETABILITY_EXCHANGE_DIR. "
+    "If your prompt names another path, stop and report it: the caller must write the "
+    "prompt again in that directory."
+)
+
 
 def _hook(monkeypatch, capsys, event: dict) -> str:
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(event)))
@@ -87,11 +94,29 @@ def test_the_hook_takes_the_root_from_the_project_directory(tmp_path, monkeypatc
 def test_the_hook_falls_back_to_the_working_directory_as_root(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
     path = str(tmp_path / "logs" / "a.log")
-    event = {"cwd": str(tmp_path), "tool_name": "Write", "tool_input": {"file_path": path}}
+    event = {"cwd": str(tmp_path), "tool_name": "Read", "tool_input": {"file_path": path}}
     out = _hook(monkeypatch, capsys, event)
     assert json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] == (
         MESSAGE.format(hit=path)
     )
+
+
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+@pytest.mark.parametrize("path", ["/scratch/sp/L20-neg/review.probes.json", "logs/a.log"])
+def test_a_denied_write_says_where_a_reviewer_can_write(tmp_path, monkeypatch, capsys, tool, path):
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    event = {"cwd": str(tmp_path), "tool_name": tool, "tool_input": {"file_path": path}}
+    out = _hook(monkeypatch, capsys, event)
+    reason = json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
+    assert reason == WRITE_MESSAGE.format(hit=path)
+    for name, args, expected in (
+        ("write_file", {"Path": path}, WRITE_MESSAGE),
+        ("read_file", {"Path": "logs/a.log"}, MESSAGE),
+    ):
+        denied = isolation._agy_check_file(
+            name, args, str(tmp_path), [isolation._resolve(tmp_path, ".")], write=name[0] == "w"
+        )
+        assert denied == {"decision": "deny", "reason": expected.format(hit=args["Path"])}
 
 
 def test_the_hook_allows_an_event_with_no_tool_name(tmp_path, monkeypatch, capsys):
