@@ -4,13 +4,13 @@ Explanations are sub-units of a model. A prompt is a page,
 ``models/<model>/explanations/<prompt id>.html``. Each explanation of it is an experiment,
 with its own page at ``…/<prompt id>/<UTC stamp>.html``. The prompt's page lists them in a
 table, newest first. ``open-interpretability build`` loads every explanation record
-(:mod:`openinterpretability.core.explanation_records`) and the registry's current statuses.
+(:mod:`openinterpretability.core.records.explanation_records`) and the registry's current statuses.
 An explanation is stale when a unit it cites has a different status now. For example, a
 unit that was unstudied when it was written can have a VERIFIED record now. Its page says
 which units changed, so a reader knows that a newer explanation would say more.
 
 Each page leads with the newest answer claim's verdict (#4778,
-:mod:`openinterpretability.core.answer_records`). The answer is understood only when a claim
+:mod:`openinterpretability.core.records.answer_records`). The answer is understood only when a claim
 about how the model produces it is VERIFIED. Then the page shows the paragraph, the long
 form, and the mechanism with a link to each unit's page. ``explanations/index.html`` lists
 the prompts by model. The pages that were at ``explanations/<model>/<prompt id>.html``
@@ -30,7 +30,7 @@ from openinterpretability.builder.explanation_views import (  # noqa: F401  (re-
     ExplanationView,
     PromptView,
 )
-from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
+from openinterpretability.core.records.explanation_records import EXPLANATIONS_WIKI
 
 # A pole or head slug, matched in full (the same grammar as explanation_records.UNIT_SLUG).
 UNIT_PAGE = re.compile(
@@ -97,8 +97,8 @@ def load_views(wiki_dir: Path, states: dict | None = None) -> list[PromptView]:
     """
     from labinacan.site.pii import scrub
 
-    from openinterpretability.core.answer_records import load_paths as load_answers
-    from openinterpretability.core.explanation_records import load_all
+    from openinterpretability.core.records.answer_records import load_paths as load_answers
+    from openinterpretability.core.records.explanation_records import load_all
     from openinterpretability.planner import load_states
 
     found = load_all(wiki_dir)
@@ -130,7 +130,7 @@ def _view(path: Path, record, states: dict, wiki_dir: Path) -> ExplanationView:
         states: Current registry unit states keyed by unit slug.
         wiki_dir: Path to ``wiki/`` used to compute the repository-relative source path.
     """
-    from openinterpretability.core.explanation import is_broad
+    from openinterpretability.core.analysis.explanation import is_broad
 
     changed, broad = [], set()
     for u in record.units:

@@ -1,0 +1,223 @@
+{
+ "tokens": [
+  {
+   "rule": "months",
+   "layer": 0,
+   "gate": {
+    "precision": 0.9251336898395722,
+    "recall": 1.0,
+    "active_share": 0.0016208579763770103,
+    "positives": 356
+   },
+   "passed": true
+  },
+  {
+   "rule": "weekdays",
+   "layer": 1,
+   "gate": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "active_share": 0.00022535992320626974,
+    "positives": 82
+   },
+   "passed": true
+  },
+  {
+   "rule": "colours",
+   "layer": 2,
+   "gate": {
+    "precision": 0.9591836734693877,
+    "recall": 1.0,
+    "active_share": 0.0008494335925206542,
+    "positives": 182
+   },
+   "passed": true
+  },
+  {
+   "rule": "numbers",
+   "layer": 3,
+   "gate": {
+    "precision": 0.9619883040935673,
+    "recall": 1.0,
+    "active_share": 0.0029643496964126825,
+    "positives": 674
+   },
+   "passed": true
+  },
+  {
+   "rule": "animals",
+   "layer": 4,
+   "gate": {
+    "precision": 0.5121951219512195,
+    "recall": 0.875,
+    "active_share": 0.000355375261278823,
+    "positives": 52
+   },
+   "passed": false
+  },
+  {
+   "rule": "brackets",
+   "layer": 5,
+   "gate": {
+    "precision": 0.9663299663299664,
+    "recall": 1.0,
+    "active_share": 0.0051486073061823845,
+    "positives": 1178
+   },
+   "passed": true
+  },
+  {
+   "rule": "after_title",
+   "layer": 6,
+   "gate": {
+    "precision": 0.38461538461538464,
+    "recall": 0.6818181818181818,
+    "active_share": 0.0003380398848094046,
+    "positives": 54
+   },
+   "passed": false
+  },
+  {
+   "rule": "in_quotes",
+   "layer": 7,
+   "gate": {
+    "precision": 0.3464021708617947,
+    "recall": 0.7851537645811241,
+    "active_share": 0.09263160079717636,
+    "positives": 12056
+   },
+   "passed": false
+  },
+  {
+   "rule": "line_start",
+   "layer": 8,
+   "gate": {
+    "precision": 0.9052950075642965,
+    "recall": 0.958974358974359,
+    "active_share": 0.028646713122725487,
+    "positives": 5829
+   },
+   "passed": true
+  },
+  {
+   "rule": "weekdays_or_drinks",
+   "layer": 9,
+   "gate": {
+    "precision": 0.6268656716417911,
+    "recall": 0.9545454545454546,
+    "active_share": 0.0005807352135889232,
+    "positives": 127
+   },
+   "passed": false
+  },
+  {
+   "rule": "colours_or_body",
+   "layer": 10,
+   "gate": {
+    "precision": 0.5662983425414365,
+    "recall": 0.8913043478260869,
+    "active_share": 0.0031377035193145275,
+    "positives": 408
+   },
+   "passed": false
+  },
+  {
+   "rule": "months_deep",
+   "layer": 11,
+   "gate": {
+    "precision": 0.7196652719665272,
+    "recall": 0.9942196531791907,
+    "active_share": 0.00207157782278955,
+    "positives": 356
+   },
+   "passed": false
+  }
+ ],
+ "context": [
+  {
+   "rule": "after_title",
+   "layer": 4,
+   "gate": {
+    "precision": 0.43243243243243246,
+    "recall": 0.7272727272727273,
+    "active_share": 0.0003207045083399862,
+    "positives": 54
+   },
+   "passed": false,
+   "gate_alone": {
+    "precision": 0.43243243243243246,
+    "recall": 0.7272727272727273,
+    "active_share": 0.0003207045083399862,
+    "positives": 54
+   }
+  },
+  {
+   "rule": "line_start",
+   "layer": 3,
+   "gate": {
+    "precision": 0.9522769806612601,
+    "recall": 0.978525641025641,
+    "active_share": 0.027788612991571426,
+    "positives": 5829
+   },
+   "passed": true,
+   "gate_alone": {
+    "precision": 0.9686311787072244,
+    "recall": 0.9798076923076923,
+    "active_share": 0.02735522761940956,
+    "positives": 5829
+   }
+  },
+  {
+   "rule": "after_the",
+   "layer": 4,
+   "gate": {
+    "precision": 0.983323749281196,
+    "recall": 0.9982486865148862,
+    "active_share": 0.030146224424242973,
+    "positives": 6680
+   },
+   "passed": true,
+   "gate_alone": {
+    "precision": 0.9844649021864211,
+    "recall": 0.9988324576765908,
+    "active_share": 0.03012888878583908,
+    "positives": 6680
+   }
+  },
+  {
+   "rule": "has_prev",
+   "layer": 1,
+   "gate": {
+    "precision": 0.9838131644964759,
+    "recall": 0.9867749037698265,
+    "active_share": 0.5804578065872192,
+    "positives": 130991
+   },
+   "passed": true,
+   "gate_alone": {
+    "precision": 0.9838131644964759,
+    "recall": 0.9867749037698265,
+    "active_share": 0.5804578065872192,
+    "positives": 130991
+   }
+  },
+  {
+   "rule": "sentence_start",
+   "layer": 4,
+   "gate": {
+    "precision": 0.8751210067763795,
+    "recall": 0.9847494553376906,
+    "active_share": 0.026861170306801796,
+    "positives": 5663
+   },
+   "passed": true,
+   "gate_alone": {
+    "precision": 0.8830789217278338,
+    "recall": 0.9872912127814089,
+    "active_share": 0.02668781578540802,
+    "positives": 5663
+   }
+  }
+ ]
+}

@@ -14,6 +14,7 @@ from openinterpretability import cli_loop_helpers as clh
 from openinterpretability import default_agents as da
 from openinterpretability import providers
 from openinterpretability.cli import cli
+from tests.conftest import STAMP
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
@@ -169,7 +170,7 @@ def _script(*args: str, pair: str = "deepseek haiku", **env: str) -> tuple[str, 
         capture_output=True, text=True, timeout=60,
     )  # fmt: skip
     assert done.returncode == 0, done.stderr
-    return done.stdout.strip(), done.stderr
+    return STAMP.sub("", done.stdout.strip()), done.stderr  # the loop stamps each line (#8850)
 
 
 def test_the_script_uses_the_same_pair():

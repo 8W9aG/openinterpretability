@@ -299,3 +299,24 @@ def test_a_planned_circuit_is_a_target_with_the_prompt_up_to_the_position(tmp_pa
     assert "Not run" not in capsys.readouterr().out
     assert prepare(found, ask, (None, None), tmp_path).chosen == []  # no tokenizer to cut it
     assert "Not run: circuit C4." in capsys.readouterr().out
+
+
+def test_prepare_interleaves_planned_groups_by_gain_preserving_unit_order(tmp_path):
+    from openinterpretability.explain_run import prepare
+
+    u1 = SimpleNamespace(entity="head", target="L0/H1", units=[(0, 1, "head")], gain=0.2,
+                         commands=["open-interpretability audit m --head 1"])  # fmt: skip
+    u2 = SimpleNamespace(entity="head", target="L0/H2", units=[(0, 2, "head")], gain=0.05,
+                         commands=["open-interpretability audit m --head 2"])  # fmt: skip
+    u3 = SimpleNamespace(entity="head", target="L0/H3", units=[(0, 3, "head")], gain=None,
+                         commands=["open-interpretability audit m --head 3"])  # fmt: skip
+    c_high = SimpleNamespace(entity="circuit", target="C1", gain=0.1)
+    c_none = SimpleNamespace(entity="circuit", target="C2", gain=None)
+    found = SimpleNamespace(
+        result=SimpleNamespace(order=[], groups=[], token_id=1), groups=[], coverage={},
+        planned=SimpleNamespace(experiments=[u1, u2, u3], groups=[c_none, c_high], blocked=0.0),
+        reach={"now": 0.0, "reach": 0.5, "target": 0.5, "experiments": 1},
+    )  # fmt: skip
+    ask = SimpleNamespace(model="m/x", prompt="a b", position=-1)
+    labels = [t.label for t in prepare(found, ask, (None, None), tmp_path).chosen]
+    assert labels == ["L0/H1", "C1", "L0/H2", "L0/H3", "C2"]

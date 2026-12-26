@@ -350,7 +350,7 @@ def _explain_steps(answer: str, args: dict) -> None:
         args: The arguments of ``explain_command``, which each step calls again with its
             own prompt, token and group.
     """
-    from openinterpretability.core.explanation_records import AnswerGroup
+    from openinterpretability.core.records.explanation_records import AnswerGroup
 
     if args["token"] is not None or args["position"] != -1:
         raise click.UsageError("--answer can't go with --token or --position")

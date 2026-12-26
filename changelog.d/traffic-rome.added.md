@@ -1,0 +1,1 @@
+- **ROME edits scored by the traffic map.** `papers/traffic-map/` scores 10 ROME edits and 10 random rank-one edits of pythia-70m's layer 2 by their norm and by their first-order alignment with the explanations' gradients. The alignment correlates with the flips at ρ = 0.56 (0.17 to 0.82) (`scripts/traffic_rome.py`, `scripts/traffic_rome_stats.py`, #6963).

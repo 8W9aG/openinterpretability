@@ -25,7 +25,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from openinterpretability.core.confounds import LANGUAGE, PROGRAMMING_LANGUAGE, SOURCE
+from openinterpretability.core.analysis.confounds import LANGUAGE, PROGRAMMING_LANGUAGE, SOURCE
 from openinterpretability.core.schemas import CorpusSample, CorpusSource
 from openinterpretability.corpus_cache import read_row_group, row_groups  # noqa: F401
 from openinterpretability.corpus_helpers import (  # noqa: F401

@@ -20,7 +20,7 @@ from openinterpretability.concepts import (
     locate_words,
     sample_concept,
 )
-from openinterpretability.core.probing import ConceptSource
+from openinterpretability.core.analysis.probing import ConceptSource
 from openinterpretability.harness.annotations import Span
 from openinterpretability.harness.probing import read_labels
 

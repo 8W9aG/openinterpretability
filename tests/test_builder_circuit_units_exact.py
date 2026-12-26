@@ -21,7 +21,7 @@ from openinterpretability.builder.circuit_units import (
     task_standing,
     tasks_of,
 )
-from openinterpretability.core.circuit_records import CircuitRecord
+from openinterpretability.core.records.circuit_records import CircuitRecord
 from openinterpretability.hubs import NormRow
 
 REAL = Path(__file__).parents[1] / "wiki/circuits/openai-community--gpt2/C4/20261116T232532Z.json"

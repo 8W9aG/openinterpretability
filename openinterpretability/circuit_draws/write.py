@@ -1,12 +1,11 @@
 """Write a circuit's task and probes with API agents, checked on the model (issue #4488).
 
 An LLM can't count tokens or know the model's answers. So each draft is checked on the model
-(:func:`~openinterpretability.circuit_review.pair_faults`). The proposer's pairs follow the
-rules of ``circuits check-task``: each target is the model's top token. The reviewer's pairs
-need only the right preference between the two targets, which is what the metric reads.
-The sound pairs are kept, and the faults go into the next prompt, for :data:`ROUNDS` drafts
-at most. The checks run the intact model only. So the reviewer never sees a measure of the
-circuit before its probes are final.
+(:func:`~openinterpretability.circuit_review.pair_faults`). Both the proposer's and the
+reviewer's pairs need the right preference between the two targets. That preference is what
+the metric ``logit(good) - logit(bad)`` reads. The sound pairs are kept, and the faults go
+into the next prompt, for :data:`ROUNDS` drafts at most. The checks run the intact model
+only. So the reviewer never sees a measure of the circuit before its probes are final.
 """
 
 from __future__ import annotations
@@ -14,7 +13,7 @@ from __future__ import annotations
 import json
 
 from openinterpretability.circuit_review import pair_faults, top_token
-from openinterpretability.core.circuit_records import (
+from openinterpretability.core.records.circuit_records import (
     CircuitHypothesis,
     CircuitProbes,
     CircuitTask,
@@ -33,6 +32,63 @@ MAX_FAULTS = 40  # faults in one prompt: more would bury the rest
 
 class NoSoundTask(ValueError):
     """The agent's drafts left too few pairs that the model answers as they say."""
+
+
+def _token_pieces(runner, text: str) -> list[str]:
+    """Decode each token id of ``text`` so an agent sees the exact BPE split.
+
+    Args:
+        runner: The model's runner.
+        text: Prompt text to split into decoded tokens.
+
+    Returns:
+        List of decoded token strings, one per token id.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> tok = N(encode=lambda s: [ord(c) for c in s], decode=lambda ids: "".join(map(chr, ids)))
+        >>> _token_pieces(N(tokenizer=tok), "ab")
+        ['a', 'b']
+    """
+    return [runner.tokenizer.decode([i]) for i in runner.tokenizer.encode(text)]
+
+
+def _pair_faults_with_pieces(runner, pair: PromptPair, length: int | None = None) -> list[str]:
+    """Check one pair and append exact token pieces when its token count is wrong.
+
+    Args:
+        runner: The model's runner.
+        pair: The pair to check.
+        length: Required token count, or None for any matching pair count.
+
+    Returns:
+        Fault strings for the pair, empty when sound.
+    """
+    found = pair_faults(runner, pair, length, contrast=True)
+    if found and "tokens" in found[0]:
+        clean_p = _token_pieces(runner, pair.clean)
+        corr_p = _token_pieces(runner, pair.corrupted)
+        return [f"{found[0]} (clean={clean_p}, corrupted={corr_p})", *found[1:]]
+    return found
+
+
+def _task_note(has_twin: bool, total: int, length: int) -> str:
+    """Trusted retry instructions for ``TaskWriter`` outside the untrusted fence.
+
+    Args:
+        has_twin: Whether a valid corrupted twin has been accepted.
+        total: Sound pairs collected so far.
+        length: Required token count per prompt.
+
+    Returns:
+        Progress and next-draft instruction text.
+    """
+    need = max(0, MIN_PAIRS - total)
+    prefix = "" if has_twin else "You still need a valid corrupted twin of the given prompt. "
+    return (
+        f"{prefix}So far {total}/{MIN_PAIRS} sound pairs of {length} tokens; "
+        f"write at least {need} more."
+    )
 
 
 def write_task(runner, writer, prompt: str, members: str, say=print) -> tuple[CircuitTask, str]:
@@ -70,28 +126,41 @@ def write_task(runner, writer, prompt: str, members: str, say=print) -> tuple[Ci
         >>> task.pairs[0].good, words
         ('A', 'e')
     """
-    length = len(runner.tokenizer.encode(prompt))
+    pieces = _token_pieces(runner, prompt)
+    length = len(pieces)
     good = top_token(runner, prompt)
-    given = {"clean": prompt, "good": good, "tokens": length, "pairs": ASKED_PAIRS}
-    first, pairs, faults = None, [], []
+    given = {
+        "clean": prompt,
+        "good": good,
+        "tokens": length,
+        "token_pieces": pieces,
+        "pairs": ASKED_PAIRS,
+    }
+    first, twin_pair, extra, faults, note = None, None, [], [], ""
     for number in range(1, ROUNDS + 1):
-        draft = writer.draft(given, members, faults)
+        draft = writer.draft(given, members, faults, note)
         faults = []
         if first is None:
             twin = PromptPair(clean=prompt, corrupted=draft.corrupted, good=good, bad=draft.bad)
-            faults = [f"the corrupted twin: {f}" for f in pair_faults(runner, twin)]
+            faults = [f"the corrupted twin: {f}" for f in _pair_faults_with_pieces(runner, twin)]
             if not faults:
-                first, pairs = draft, [twin]
+                first, twin_pair = draft, twin
                 given["task"] = {"name": draft.name, "description": draft.description,
                                  "twin": draft.corrupted}  # fmt: skip
-        if first is not None:
-            faults += _add(runner, pairs, draft.pairs, length)
-        say(f"draft {number}/{ROUNDS}: {len(pairs)} sound pairs, {len(faults)} faults")
-        if len(pairs) >= MIN_PAIRS:
-            task = CircuitTask(name=first.name, description=first.description, pairs=pairs)
+        # Keep sound extra pairs from every draft, even before the twin succeeds.
+        faults += _add(runner, extra, draft.pairs, length)
+        total = (1 if twin_pair is not None else 0) + len(extra)
+        say(f"draft {number}/{ROUNDS}: {total} sound pairs, {len(faults)} faults")
+        if first is not None and total >= MIN_PAIRS:
+            task = CircuitTask(
+                name=first.name, description=first.description, pairs=[twin_pair, *extra]
+            )
             return task, first.explanation
+        faults = faults[:MAX_FAULTS]
+        note = _task_note(first is not None, total, length)
+    total = (1 if twin_pair is not None else 0) + len(extra)
     raise NoSoundTask(
-        f"{len(pairs)} sound pairs after {ROUNDS} drafts, and a task needs {MIN_PAIRS}: "
+        f"{total} sound pairs after {ROUNDS} drafts, and a task needs {MIN_PAIRS}: "
         + "; ".join(faults[:3])
     )
 
@@ -133,19 +202,20 @@ def write_probes(runner, writer, hypothesis: CircuitHypothesis, say=print) -> Ci
     holdouts: list[PromptPair] = []
     tasks: dict[str, CircuitTask] = {}
     faults: list[str] = []
+    note = ""
     for number in range(1, ROUNDS + 1):
-        draft = writer.draft(hypothesis, wanted, faults)
+        draft = writer.draft(hypothesis, wanted, faults, note)
         copied = [p for p in draft.holdouts if p.clean in seen]
         faults = [f"holdout {p.clean!r} is one of the proposer's prompts" for p in copied]
         new = [p for p in draft.holdouts if p.clean not in seen]
-        faults += _add(runner, holdouts, new, contrast=True)
+        faults += _add(runner, holdouts, new)
         for task in draft.negative_tasks:
             # The proposer's task under the same name is not another behaviour.
             if task.name == hypothesis.task.name:
                 faults.append(f"negative task {task.name!r} is the claimed task")
                 continue
             kept = tasks.setdefault(task.name, task.model_copy(update={"pairs": []}))
-            found = _add(runner, kept.pairs, task.pairs, contrast=True)
+            found = _add(runner, kept.pairs, task.pairs)
             faults += [f"{task.name}: {f}" for f in found]
         held = one_length(runner, holdouts)
         negatives = [t.model_copy(update={"pairs": p}) for t in tasks.values()
@@ -158,8 +228,13 @@ def write_probes(runner, writer, hypothesis: CircuitHypothesis, say=print) -> Ci
             )
         # Ask only for what is missing, so that a draft is not spent on what is done.
         wanted["holdouts"] = 0 if len(held) >= MIN_PAIRS else ASKED_PAIRS
-        faults = [*faults[:MAX_FAULTS], *_missing(runner, held, negatives, tasks)]
-    raise NoSoundTask(f"after {ROUNDS} drafts, {faults[-1]}")
+        wanted["negative_tasks"] = (
+            max(4, MIN_TASKS - len(negatives) + 3) if len(negatives) < MIN_TASKS else 0
+        )
+        summary = _missing(runner, held, negatives, tasks)
+        faults = faults[:MAX_FAULTS]
+        note = "\n".join(summary)
+    raise NoSoundTask(f"after {ROUNDS} drafts, {summary[-1]}")
 
 
 def _missing(runner, held: list[PromptPair], negatives, tasks: dict) -> list[str]:
@@ -172,25 +247,48 @@ def _missing(runner, held: list[PromptPair], negatives, tasks: dict) -> list[str
         tasks: Every negative task so far, by name, with its sound pairs.
 
     Returns:
-        Two lines for the reviewer. The last one gives the counts.
+        Progress lines for the reviewer. The last one gives the counts.
     """
     done = [t.name for t in negatives]
-    counts = {t.name: len(one_length(runner, t.pairs)) for t in tasks.values()
-              if t.name not in done}  # fmt: skip
+    counts: dict[str, str] = {}
+    # Show each unfinished task's dominant token count and pieces so retries match its length.
+    for t in tasks.values():
+        if t.name in done:
+            continue
+        best = one_length(runner, t.pairs)
+        if best:
+            pieces = _token_pieces(runner, best[0].clean)
+            counts[t.name] = (
+                f"{len(best)}/{MIN_TASK_PAIRS} pairs at {len(pieces)} tokens (e.g. {pieces})"
+            )
+        else:
+            counts[t.name] = "0"
+    holdout_note = (
+        "Holdouts are done; return an empty list for holdouts."
+        if len(held) >= MIN_PAIRS
+        else (
+            f"Holdouts need {MIN_PAIRS - len(held)} more pairs of "
+            f"{len(runner.tokenizer.encode(held[0].clean))} tokens "
+            f"(e.g. {_token_pieces(runner, held[0].clean)})."
+            if held
+            else f"Holdouts need {MIN_PAIRS} pairs of one token count."
+        )
+    )
     return [
-        f"finished negative tasks, which you must not write again: {json.dumps(done)}. Sound "
-        f"pairs in the others: {json.dumps(counts)}. Add pairs under the same name to a task "
-        "that has some. Replace each task that has 0 with another, easier behaviour under a "
-        "new name",
+        holdout_note,
+        f"Finished negative tasks (do not repeat): {json.dumps(done)}. "
+        f"Unfinished negative tasks: {json.dumps(counts)}. For each unfinished task, write "
+        f"{ASKED_TASK_PAIRS} new pairs matching its listed token count (not just the minimum "
+        "missing), AND also write fresh simple tasks (days of week, months, counting, "
+        "opposites, capitals, pronouns, verb tense, singular/plural) with "
+        f"{ASKED_TASK_PAIRS} pairs each. Return non-empty entries for what is still missing.",
         f"so far {len(held)} holdouts of one token count (at least {MIN_PAIRS} needed), and "
         f"{len(negatives)} negative tasks with {MIN_TASK_PAIRS} pairs of one token count (at "
         f"least {MIN_TASKS} needed)",
     ]
 
 
-def _add(
-    runner, kept: list[PromptPair], new, length: int | None = None, contrast: bool = False
-) -> list[str]:
+def _add(runner, kept: list[PromptPair], new, length: int | None = None) -> list[str]:
     """Add each sound pair of ``new`` to ``kept``, and return the faults of the others.
 
     Args:
@@ -198,7 +296,6 @@ def _add(
         kept: The sound pairs so far. This changes it.
         new: The draft's pairs.
         length: The token count that each prompt must have, or None for any.
-        contrast: Check only the preference between a pair's two targets.
 
     Returns:
         One line for each fault, which names its pair.
@@ -206,8 +303,9 @@ def _add(
     faults = []
     for pair in new:
         if any(pair.clean == k.clean for k in kept):
+            faults.append(f"pair {pair.clean!r}: duplicate of an earlier sound pair")
             continue
-        found = pair_faults(runner, pair, length, contrast)
+        found = _pair_faults_with_pieces(runner, pair, length)
         if not found:
             kept.append(pair)
         faults += [f"pair {pair.clean!r}: {f}" for f in found]

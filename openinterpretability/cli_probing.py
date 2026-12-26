@@ -1,7 +1,7 @@
 """``open-interpretability probe-compare``: a verified pole against linear probes for its concept.
 
 See :mod:`openinterpretability.harness.probing` for the probes and
-:mod:`openinterpretability.core.probing` for what is reported.
+:mod:`openinterpretability.core.analysis.probing` for what is reported.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, with_model_options
-from openinterpretability.core.probing import (
+from openinterpretability.core.analysis.probing import (
     BOOTSTRAP_RESAMPLES,
     RANDOM_DIRECTIONS,
     THIN_POSITIVES,
@@ -134,7 +134,7 @@ def probe_compare(
         click.ClickException: The record is no neuron pole with a recorded scale, or the
             labelled data has too few examples.
     """
-    from openinterpretability.core.probing import ProbeComparison
+    from openinterpretability.core.analysis.probing import ProbeComparison
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.harness.probing import compare
 

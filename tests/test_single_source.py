@@ -20,8 +20,9 @@ from openinterpretability.agents.jev import (
 from openinterpretability.agents.reviewer import ProbeSet
 from openinterpretability.agents.token_check import SKIPPED
 from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
-from openinterpretability.core.answer_records import ANSWER_PROTOCOL_VERSION, AnswerPolicy
-from openinterpretability.core.rivals import MAX_RIVALS
+from openinterpretability.core.analysis.rivals import MAX_RIVALS
+from openinterpretability.core.records.answer_records import ANSWER_PROTOCOL_VERSION, AnswerPolicy
+from openinterpretability.core.runtime.self_check import MAX_DRAFTS, MAX_SELF_CHECKS, MIN_DRAFTS
 from openinterpretability.core.schemas import (
     ACTIVATION_THRESHOLD,
     PROTOCOL_VERSION,
@@ -29,7 +30,6 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     VerdictStatus,
 )
-from openinterpretability.core.self_check import MAX_DRAFTS, MAX_SELF_CHECKS, MIN_DRAFTS
 from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.layer_cache import DEFAULT_GB
 from openinterpretability.mock_review import MAX_MOCK_REVIEW_ROUNDS, MOCK_REVIEWER_MODEL

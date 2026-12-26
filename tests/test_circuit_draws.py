@@ -17,7 +17,7 @@ from openinterpretability.agents.circuit_writer import (
 from openinterpretability.circuit_draws import targets as ct
 from openinterpretability.circuit_draws import write
 from openinterpretability.cli import cli
-from openinterpretability.core import circuit_records as cr
+from openinterpretability.core.records import circuit_records as cr
 from openinterpretability.experiment_loop import Finished
 from openinterpretability.explanation_targets import Target, TargetedDraws
 from tests.test_explanation_targets import B, registry  # noqa: F401 (a fixture)
@@ -56,11 +56,12 @@ class Client:
     """An instructor client that gives the drafts in order and keeps each prompt."""
 
     def __init__(self, *drafts):
-        self.drafts, self.prompts = list(drafts), []
+        self.drafts, self.prompts, self.models = list(drafts), [], []
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
 
-    def create(self, *, messages, **_):
+    def create(self, *, messages, response_model=None, **_):
         self.prompts.append(messages[-1]["content"])
+        self.models.append(response_model)
         return self.drafts.pop(0)
 
 
@@ -92,29 +93,48 @@ def test_a_sound_draft_gives_the_task_with_the_explained_prompt_first():
     assert (task.name, task.description, words) == ("t", "d-t", "e-t")
     assert said == ["draft 1/5: 6 sound pairs, 0 faults"]
     (prompt,) = client.prompts
+    assert client.models == [TaskDraft]
+    assert prompt.startswith("Write the task for this prompt.\n\n")
+    assert prompt.splitlines()[-1].startswith("</data-")
     assert '"clean": "the a"' in prompt and '"good": "A"' in prompt and '"tokens": 5' in prompt
     assert '"pairs": 16' in prompt and "L0/N1 (VERIFIED): x" in prompt
     assert "These checks failed" not in prompt
+
+    # Non-ASCII text stays readable (ensure_ascii=False) in the fenced prompt.
+    u_client = Client(task_draft(more=pairs("one ", 5)))
+    TaskWriter("a/p", client=u_client).draft({"clean": "café"}, "", [])
+    assert '"clean": "café"' in u_client.prompts[0]
 
 
 def test_faults_go_back_and_the_first_sound_twins_words_stay():
     wrong = pair("two q", "two r").model_copy(update={"bad": "x"})
     client = Client(
-        task_draft(corrupted="the bb", more=pairs("one ", 5), name="lost"),
+        task_draft(corrupted="the bb", more=pairs("one ", 2), name="lost"),
         task_draft(name="kept", more=[*pairs("one ", 2), wrong, pair("long a", "long b")]),
         # The twin of a later draft is not read, and a pair that is there is not added twice.
         task_draft(corrupted="bad twin", name="late", more=pairs("one ", 5)),
     )
+    said = []
     task, words = write.write_task(
-        Model(), TaskWriter("a/p", client=client), "the a", "", lambda line: None
+        Model(), TaskWriter("a/p", client=client), "the a", "", said.append
     )
     assert (task.name, words) == ("kept", "e-kept")
     assert task.pairs == [pair("the a", "the b"), *pairs("one ", 5)]
-    _, second, third = client.prompts
+    assert said[0] == "draft 1/5: 2 sound pairs, 1 faults"
+    first, second, third = client.prompts
+    assert '"token_pieces": [\n  "t",\n  "h",\n  "e",\n  " ",\n  "a"\n ]' in first
     assert "the corrupted twin: the prompts have 5 and 6 tokens" in second
+    assert "corrupted=['t', 'h', 'e', ' ', 'b', 'b']" in second
+    assert second.endswith(
+        "\n\nYou still need a valid corrupted twin of the given prompt. "
+        "So far 2/6 sound pairs of 5 tokens; write at least 4 more."
+    )
     assert '"twin"' not in second and '"twin": "the b"' in third
-    assert "pair 'two q': the model predicts 'R' after the corrupted prompt, not 'x'" in third
+    assert '"description": "d-kept"' in third
+    assert third.endswith("\n\nSo far 3/6 sound pairs of 5 tokens; write at least 3 more.")
+    assert "pair 'two q': the model does not prefer 'x' to 'Q' after the corrupted prompt" in third
     assert "pair 'long a': the prompts have 6 tokens, and every pair must have 5" in third
+    assert "pair 'one a': duplicate of an earlier sound pair" in third
     assert "corrupted twin:" not in third
 
 
@@ -124,8 +144,38 @@ def test_a_task_with_too_few_sound_pairs_is_an_error_that_says_why():
         write.write_task(Model(), TaskWriter("a/p", client=client), "the a", "", lambda s: None)
     assert str(err.value) == (
         "0 sound pairs after 5 drafts, and a task needs 6: the corrupted twin: the prompts have "
-        "5 and 6 tokens, and must have the same count"
+        "5 and 6 tokens, and must have the same count (clean=['t', 'h', 'e', ' ', 'a'], "
+        "corrupted=['t', 'h', 'e', ' ', 'b', 'b'])"
     )
+    partial = Client(
+        task_draft(corrupted="the bb", more=pairs("one ", 2)),
+        *[
+            task_draft(corrupted="the bb", more=[pair("long a", "long b")])
+            for _ in range(write.ROUNDS - 1)
+        ],
+    )
+    with pytest.raises(
+        write.NoSoundTask, match=r"^2 sound pairs after 5 drafts.*same count.*; pair 'long a':"
+    ):
+        write.write_task(Model(), TaskWriter("a/p", client=partial), "the a", "", lambda s: None)
+    with_twin = Client(
+        task_draft(more=pairs("one ", 2)),
+        *[task_draft(more=[]) for _ in range(write.ROUNDS - 1)],
+    )
+    with pytest.raises(write.NoSoundTask, match=r"^3 sound pairs after 5 drafts"):
+        write.write_task(Model(), TaskWriter("a/p", client=with_twin), "the a", "", lambda s: None)
+
+
+def test_task_keeps_sound_pairs_from_early_draft_before_twin_succeeds():
+    client = Client(
+        task_draft(corrupted="the bb", more=pairs("one ", 5), name="lost"),
+        task_draft(name="kept", more=[]),
+    )
+    task, words = write.write_task(
+        Model(), TaskWriter("a/p", client=client), "the a", "", lambda s: None
+    )
+    assert (task.name, words) == ("kept", "e-kept")
+    assert task.pairs == [pair("the a", "the b"), *pairs("one ", 5)]
 
 
 # --- the probes
@@ -133,16 +183,31 @@ def test_a_task_with_too_few_sound_pairs_is_an_error_that_says_why():
 
 def test_probes_keep_sound_pairs_of_one_length_and_name_the_reviewer():
     odd = pair("longer a", "longer b")
-    client = Client(ProbesDraft(holdouts=[odd, *pairs("one ", 6)],
-                                negative_tasks=[negative(f"n{k}") for k in range(5)]))  # fmt: skip
+    mixed = cr.CircuitTask(name="n0", description="d", pairs=[odd, *pairs("no ", 4)])
+    client = Client(
+        ProbesDraft(
+            holdouts=[odd, *pairs("one ", 6)],
+            negative_tasks=[mixed, *(negative(f"n{k}") for k in range(1, 5))],
+        )
+    )
     said = []
+    seen_faults = []
     writer = ProbeWriter("b/r", client=client)
+    orig_draft = writer.draft
+
+    def capture(hyp, wanted, faults, note=""):
+        seen_faults.append(faults)
+        return orig_draft(hyp, wanted, faults, note)
+
+    writer.draft = capture
     probes = write.write_probes(Model(), writer, hypothesis(), said.append)
+    assert seen_faults == [[]]
     assert probes.holdouts == pairs("one ", 6) and probes.reviewer_agent_model == "b/r"
     assert [t.name for t in probes.negative_tasks] == ["n0", "n1", "n2", "n3", "n4"]
     assert all(t.pairs == pairs("no ", 4) for t in probes.negative_tasks)
     assert said == ["draft 1/5: 6 sound holdouts, 5 negative tasks, 0 faults"]
     (prompt,) = client.prompts
+    assert prompt.splitlines()[-1].startswith("</data-")
     assert '{"holdouts": 16, "negative_tasks": 8, "pairs_per_negative_task": 8}' in prompt
     assert '"clean": "the a"' in prompt and '"explanation": "copies"' in prompt
 
@@ -176,13 +241,22 @@ def test_the_faults_follow_the_task_as_a_fenced_part():
 def test_the_reviewer_is_told_what_is_done_and_what_is_missing():
     done, some, none = negative("done"), negative("some", 2), negative("none")
     tasks = {t.name: t for t in (done, some, none.model_copy(update={"pairs": []}))}
-    assert write._missing(Model(), pairs("one ", 3), [done], tasks) == [
-        'finished negative tasks, which you must not write again: ["done"]. Sound pairs in the '
-        'others: {"some": 2, "none": 0}. Add pairs under the same name to a task that has some. '
-        "Replace each task that has 0 with another, easier behaviour under a new name",
+    lines = write._missing(Model(), pairs("one ", 3), [done], tasks)
+    assert lines[0] == "Holdouts need 3 more pairs of 5 tokens (e.g. ['o', 'n', 'e', ' ', 'a'])."
+    assert 'Finished negative tasks (do not repeat): ["done"].' in lines[1]
+    assert "\"some\": \"2/4 pairs at 4 tokens (e.g. ['n', 'o', ' ', 'a'])\"" in lines[1]
+    assert '"none": "0"' in lines[1]
+    assert "opposites, capitals, pronouns, verb tense, singular/plural" in lines[1]
+    assert lines[2] == (
         "so far 3 holdouts of one token count (at least 6 needed), and 1 negative tasks with 4 "
-        "pairs of one token count (at least 5 needed)",
-    ]
+        "pairs of one token count (at least 5 needed)"
+    )
+    assert write._missing(Model(), [], [done], tasks)[0] == (
+        "Holdouts need 6 pairs of one token count."
+    )
+    assert write._missing(Model(), pairs("one ", 6), [done], tasks)[0] == (
+        "Holdouts are done; return an empty list for holdouts."
+    )
 
 
 def test_probes_add_up_over_drafts_without_the_proposers_prompts_or_task():
@@ -207,10 +281,12 @@ def test_probes_add_up_over_drafts_without_the_proposers_prompts_or_task():
     assert "negative task 't' is the claimed task" in second
     assert "n4: pair 'no q': the model does not prefer 'x' to 'R' after the clean" in second
     assert "after the corrupted prompt" not in second
-    assert 'must not write again: ["n0", "n1", "n2", "n3"]' in second
-    assert 'Sound pairs in the others: {"n4": 3}' in second
-    assert '{"holdouts": 16, "negative_tasks": 8' in second  # 3 holdouts are too few
+    assert 'Finished negative tasks (do not repeat): ["n0", "n1", "n2", "n3"]' in second
+    assert '"n4": "3/4 pairs at 4 tokens' in second
+    assert '{"holdouts": 16, "negative_tasks": 4' in second
     assert "so far 3 holdouts of one token count (at least 6 needed), and 4 negative" in second
+    # Retry progress instructions stay outside the untrusted fence so reviewers obey them.
+    assert second.rindex("</data-") < second.index("Finished negative tasks")
 
 
 def test_too_few_probes_are_an_error():
@@ -230,6 +306,7 @@ def test_only_the_first_faults_go_back_and_the_counts_always_do(monkeypatch):
                     ProbesDraft(holdouts=pairs("one ", 6), negative_tasks=[]))  # fmt: skip
     write.write_probes(Model(), ProbeWriter("b/r", client=client), hypothesis(), lambda s: None)
     assert "pair 'no a'" in client.prompts[1] and "pair 'no b'" not in client.prompts[1]
+    assert '{"holdouts": 16, "negative_tasks": 0' in client.prompts[1]
     assert "so far 0 holdouts" in client.prompts[1]
 
 

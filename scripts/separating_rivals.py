@@ -49,7 +49,7 @@ def rows(name: str, source: str, claim, probes, measures, policy) -> list[dict]:
         measures: The claim's measures on ``probes``, with ``separating``.
         policy: The answer rule that decides.
     """
-    from openinterpretability.core.answer_records import decide, null_level
+    from openinterpretability.core.records.answer_records import decide, null_level
 
     status, gates = decide(measures, policy)
     head = {"record": name, "probe_set": source}
@@ -93,7 +93,11 @@ def main(pairs, out: Path, corpus: Path, device: str) -> None:  # pragma: no cov
     """
     from openinterpretability import answer_review, answer_separating
     from openinterpretability.cli import _load_runner
-    from openinterpretability.core.answer_records import AnswerPolicy, AnswerProbes, AnswerRecord
+    from openinterpretability.core.records.answer_records import (
+        AnswerPolicy,
+        AnswerProbes,
+        AnswerRecord,
+    )
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
 

@@ -22,7 +22,7 @@ from openinterpretability.blends import (
 )
 from openinterpretability.cli import cli
 from openinterpretability.cli_evidence import read_corpus
-from openinterpretability.core.confounds import PROGRAMMING_LANGUAGE
+from openinterpretability.core.analysis.confounds import PROGRAMMING_LANGUAGE
 from openinterpretability.core.corpora import CorpusSource
 from openinterpretability.corpus import (
     FINEWEB2_LANGUAGES,

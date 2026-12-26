@@ -177,7 +177,7 @@ def rewrite_all(
     Returns:
         The records it rewrote, in the order it rewrote them.
     """
-    from openinterpretability.core.evidence import resolved_text
+    from openinterpretability.core.records.evidence import resolved_text
     from openinterpretability.signing import signature_path
 
     todo = [(p, f) for p, f in sorted(listed.items()) if p not in done and f]

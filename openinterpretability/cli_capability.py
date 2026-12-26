@@ -54,8 +54,8 @@ def run_command(benchmark_name, model_name, patch_ref, wiki_dir, device, dtype) 
     """
     from openinterpretability.capability.needed import pin
     from openinterpretability.capability.run import read_items, score_items
-    from openinterpretability.core.capability_records import from_results, write
-    from openinterpretability.core.fix_records import now
+    from openinterpretability.core.records.capability_records import from_results, write
+    from openinterpretability.core.records.fix_records import now
     from openinterpretability.harness.environment import run_environment
     from openinterpretability.patches.schema import PatchError
     from openinterpretability.patches.session import patched, resolve
@@ -97,7 +97,7 @@ def missing_command(wiki_dir: Path) -> None:
         True
     """
     from openinterpretability.capability.needed import command, fixed_patches, missing
-    from openinterpretability.core.capability_records import load_scores
+    from openinterpretability.core.records.capability_records import load_scores
     from openinterpretability.planner import configured_models
 
     for lacking in missing(load_scores(wiki_dir), configured_models(), fixed_patches(wiki_dir)):

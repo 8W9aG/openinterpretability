@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import torch
 
-from openinterpretability.core.answer_records import (
+from openinterpretability.core.records.answer_records import (
     AnswerClaim,
     LayerView,
     RouteReading,

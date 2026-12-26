@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from openinterpretability.core.explanation_records import ExplanationRecord
+from openinterpretability.core.records.explanation_records import ExplanationRecord
 
 NUMBER = re.compile(r"(?<![\w.])[-+−]?\d+\.\d+%?|(?<![\w.])\d+%")
 

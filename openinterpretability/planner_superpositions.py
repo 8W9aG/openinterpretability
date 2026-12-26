@@ -162,7 +162,7 @@ def _stopped(wiki_dir: Path) -> set[str]:
     Args:
         wiki_dir: Registry directory that holds ``stops/`` records.
     """
-    from openinterpretability.core.draws import load_stops
+    from openinterpretability.core.analysis.draws import load_stops
 
     return {s.identifier.slug for s in load_stops(wiki_dir)} if wiki_dir.is_dir() else set()
 

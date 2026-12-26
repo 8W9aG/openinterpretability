@@ -13,7 +13,7 @@ import torch
 from click.testing import CliRunner
 
 from openinterpretability import near_misses
-from openinterpretability.core.examples import ActivatingExample, NearMiss, NearMisses
+from openinterpretability.core.analysis.examples import ActivatingExample, NearMiss, NearMisses
 
 spec = importlib.util.spec_from_file_location(
     "near_miss_report", Path(__file__).parents[1] / "scripts" / "near_miss_report.py"

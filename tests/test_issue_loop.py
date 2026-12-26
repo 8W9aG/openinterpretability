@@ -53,22 +53,40 @@ def _wrapper_args(tmp_path: Path, *args: str) -> list[str]:
     """Run scripts/issue-loop.sh with a stub loop, and return what it passes on."""
     wrapper = tmp_path / "issue-loop.sh"
     wrapper.write_text((ROOT / "scripts" / "issue-loop.sh").read_text())
+    (tmp_path / "loop-harness.sh").write_text((ROOT / "scripts/loop-harness.sh").read_text())
     (tmp_path / "experiment-loop.sh").write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
     (tmp_path / "experiment-loop.sh").chmod(0o755)
     out = subprocess.run(["/bin/bash", str(wrapper), *args], capture_output=True, text=True)
     return out.stdout.splitlines()
 
 
-def test_the_issue_loop_script_is_the_loop_with_the_issue_skill_and_opus(tmp_path):
+def test_issue_loop_prefers_agy_then_trusted_codex_then_claude(tmp_path, monkeypatch):
     assert (ROOT / "scripts" / "issue-loop.sh").stat().st_mode & 0o111
-    passed = _wrapper_args(tmp_path, "--max", "2")
-    assert passed == ["--skill", "next-issue", "--driver", "claude-opus-5-5", "--max", "2"]
-    driver = _options(*passed).stdout.strip().split("|")[1]
-    assert driver == "claude-opus-5-5"  # the issue loop drives with Opus 5.5 (#8511)
-    chosen = _wrapper_args(tmp_path, "--driver", "claude-haiku-5-5")
-    assert _options(*chosen).stdout.strip().split("|")[1] == "claude-haiku-5-5"  # a given one wins
-    for option in ("--provider", "--harness"):  # these choose their own model
-        assert _wrapper_args(tmp_path, option, "x") == ["--skill", "next-issue", option, "x"]
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    monkeypatch.setenv("AGY_BIN", "/bin/bash")
+    monkeypatch.setenv("CODEX_BIN", "/bin/bash")
+    uv = tmp_path / "uv"
+    uv.write_text('#!/bin/bash\n[[ "$*" == *codex_sessions* && "$TRUST" == yes ]]\n')
+    uv.chmod(0o755)
+    monkeypatch.setenv("TRUST", "yes")
+    base = ["--skill", "next-issue", "--harness"]
+    assert _wrapper_args(tmp_path, "--max", "2") == [*base, "agy", "--max", "2"]
+    monkeypatch.setenv("AGY_BIN", str(tmp_path / "missing"))
+    assert _wrapper_args(tmp_path) == [*base, "codex"]
+    monkeypatch.setenv("TRUST", "no")
+    assert _wrapper_args(tmp_path) == [*base, "claude"]
+    monkeypatch.setenv("TRUST", "yes")
+    monkeypatch.setenv("CODEX_BIN", str(tmp_path / "missing"))
+    assert _wrapper_args(tmp_path) == [*base, "claude"]
+
+
+def test_issue_loop_skips_selection_for_explicit_options_help_and_stop(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGY_BIN", "/bin/bash")
+    for option in ("--driver", "--provider", "--harness"):
+        args = ["--max", "2", option, "x"]
+        assert _wrapper_args(tmp_path, *args) == ["--skill", "next-issue", *args]
+    for option in ("--help", "-h", "--stop"):
+        assert _wrapper_args(tmp_path, option) == ["--skill", "next-issue", option]
 
 
 def test_the_issue_prompt_asks_for_one_issue_one_blocking_ci_wait_and_a_result_line():
@@ -279,3 +297,37 @@ def test_stop_marks_the_loops_worktree_and_exits(tmp_path):
 def test_the_loop_clears_a_stale_stop_and_prints_how_to_stop():
     assert 'rm -f "$(own_stop_marker)"' in SCRIPT
     assert 'echo "To stop after the current session: press Ctrl+C, or run $STOP_HINT"' in SCRIPT
+
+
+def _stamper(body: str, stdin: str = "") -> subprocess.CompletedProcess:
+    """Source the loop's ``scripts/loop-stamp.sh`` (#8850), then run ``body``."""
+    part = (ROOT / "scripts" / "loop-stamp.sh").read_text()
+    return subprocess.run(["/bin/bash", "-c", part + "\n" + body], cwd=ROOT, input=stdin,
+                          capture_output=True, text=True, timeout=60)  # fmt: skip
+
+
+def test_the_loop_stamps_each_of_its_lines_once():
+    from tests.conftest import STAMP
+
+    lines = "[1] starting\n2026-12-03T14:05:12Z | from the session\n  indented\nno newline"
+    out = _stamper("stamp_lines", lines).stdout.splitlines()
+    assert len(out) == 4 and all(STAMP.match(line) for line in out)
+    assert out[0].endswith("Z [1] starting") and out[2].endswith("Z   indented")
+    assert out[1] == "2026-12-03T14:05:12Z | from the session"  # its own stamp, not a second
+    assert out[3].endswith("Z no newline")  # a last line with no newline is kept
+
+
+def test_the_loop_finds_the_last_result_in_a_stamped_log(tmp_path):
+    log = tmp_path / "s.log"
+    log.write_text("2026-12-03T14:05:12Z RESULT: none a\n2026-12-03T14:05:13Z x\n"
+                   "2026-12-03T14:05:14Z RESULT: none b\nRESULT: unstamped\n")  # fmt: skip
+    found = _stamper(f'set -euo pipefail; echo "[$(last_result {log})]"')
+    assert found.stdout == "[RESULT: none b]\n"  # the last stamped one, with no stamp
+    log.write_text("2026-12-03T14:05:12Z no result\n")
+    assert _stamper(f'set -euo pipefail; echo "[$(last_result {log})]"').stdout == "[]\n"
+
+
+def test_the_loop_sends_all_its_output_through_the_stamper():
+    assert "exec > >(trap '' INT; stamp_lines) 2> >(trap '' INT; stamp_lines >&2)" in SCRIPT
+    assert SCRIPT.count('| stamp_lines >>"$log"') == 2  # what it appends to the log, too
+    assert 'result=$(last_result "$log")' in SCRIPT

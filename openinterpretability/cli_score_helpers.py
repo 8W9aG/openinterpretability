@@ -263,7 +263,7 @@ def _score_task(task, runner, detection, fuzzing, judge_model, embedding_model, 
         controls: Scored control-task results to record.
     """
     from openinterpretability.core import costs
-    from openinterpretability.core.explanation import ExplanationScores
+    from openinterpretability.core.analysis.explanation import ExplanationScores
     from openinterpretability.harness.explanation_scores import embedding_similarities
     from openinterpretability.harness.units import submission_unit
 
@@ -387,7 +387,7 @@ def _unmeasured(windows, answers, similarities, probabilities):
         similarities: Cosine similarities aligned with ``windows``, or ``None`` entries.
         probabilities: Judge probabilities aligned with ``windows``, or ``None`` entries.
     """
-    from openinterpretability.core.explanation import ScoredWindow
+    from openinterpretability.core.analysis.explanation import ScoredWindow
 
     return [
         ScoredWindow(

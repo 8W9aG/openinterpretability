@@ -73,11 +73,11 @@ from openinterpretability.builder.tree import (
     circuits_href,
     false_discovery,
 )
-from openinterpretability.core.capability_records import Scores
-from openinterpretability.core.draws import ChosenStop
+from openinterpretability.core.analysis.draws import ChosenStop
 from openinterpretability.core.errata import Erratum
 from openinterpretability.core.exceptions import RegistryError
 from openinterpretability.core.project import project_links
+from openinterpretability.core.records.capability_records import Scores
 from openinterpretability.core.schemas import AuditRecord
 
 # The number of unit pages that one set of forked page workers renders (#4805). A worker

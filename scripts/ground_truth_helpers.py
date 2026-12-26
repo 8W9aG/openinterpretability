@@ -11,7 +11,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ground_truth_gate import gate_scores, passes  # noqa: E402
+from ground_truth_gate import gate_scores, line_fit, passes  # noqa: E402
 from ground_truth_rules import label  # noqa: E402
 from untrained_null import CORPUS  # noqa: E402
 
@@ -79,26 +79,32 @@ def install(runner, plants: list[dict], weights: dict) -> None:
         fc.bias.data[p["neuron"]] = b.to(fc.bias)
 
 
-def unstudied(layer: int, rng: random.Random) -> int:
-    """A random GPT-2 neuron of ``layer`` with no experiment in the registry.
+def unstudied(
+    layer: int, rng: random.Random, model: str = "openai-community/gpt2", width: int = 3072
+) -> int:
+    """A random neuron of ``layer`` of ``model`` with no experiment in the registry.
 
     Args:
         layer: Zero-based layer index to sample from.
         rng: Random number generator for sampling a neuron index.
+        model: The model's name. The default is GPT-2 small.
+        width: The number of neurons in one layer. The default is that of GPT-2 small.
 
     Returns:
         Neuron index not yet present in the registry for ``layer``.
     """
-    studied = Path("wiki/experiments/openai-community--gpt2") / f"L{layer}"
+    studied = Path("wiki/experiments") / model.replace("/", "--") / f"L{layer}"
     taken = (
         {int(d.name[1:].split("-")[0]) for d in studied.glob("N*")} if studied.exists() else set()
     )
-    while (n := rng.randrange(3072)) in taken:
+    while (n := rng.randrange(width)) in taken:
         pass
     return n
 
 
-def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, specs: list):
+def fit_plants(
+    run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, specs: list, line: bool = False
+):
     """Fit each plant's probe on the ``fit`` tokens. Return the plants and their weights.
 
     ``specs`` holds one ``(rule, layer, description)`` per plant, as ``PLANTS`` does.
@@ -110,6 +116,9 @@ def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, s
         fit: Boolean mask selecting tokens from the fit split.
         rng: Random number generator for picking unstudied neurons.
         specs: List of ``(rule, layer, description)`` tuples to plant.
+        line: Whether to put the probe's decision point at the gate's line (#9080), with
+            ``line_fit``. By default the plant is only scaled so that its median positive
+            reads ``TARGET_LOGIT``.
 
     Returns:
         Tuple of plant metadata dicts and rule-to-``(weight, bias)`` dict.
@@ -120,8 +129,13 @@ def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, s
     for rule, layer, description in specs:
         y, x = labels[rule], mlp_inputs(run, docs, layer)
         w, b = fit_logistic(x[fit], y[fit])
-        gain = TARGET_LOGIT / float((x[fit][y[fit]] @ w + b).median())
-        weights[rule] = (w * gain, b * gain)
+        z = x[fit] @ w + b
+        median = float(z[y[fit]].median())
+        if line:
+            gain, offset = line_fit(median, float(z.max()), TARGET_LOGIT)
+        else:
+            gain, offset = TARGET_LOGIT / median, 0.0
+        weights[rule] = (w * gain, b * gain + offset)
         neuron = unstudied(layer, rng)
         plants.append({"rule": rule, "layer": layer, "neuron": neuron, "description": description})
         click.echo(f"fitted {rule} at L{layer}: {int(y.sum())} labelled tokens")

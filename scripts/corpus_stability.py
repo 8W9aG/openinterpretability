@@ -266,7 +266,7 @@ def judge(sample: Path, scans: Path, corpus: Path, out: Path, sample_seed: int |
     """
     from transformers import AutoTokenizer
 
-    from openinterpretability.core.examples import Histogram
+    from openinterpretability.core.analysis.examples import Histogram
     from openinterpretability.core.schemas import AuditRecord, ConfoundProfile
     from openinterpretability.evidence import read_corpus
 
@@ -328,7 +328,7 @@ def _pooled_statistics(sub, files: dict[int, Path]) -> tuple:
         sub: The record's submission, which holds the stored scan's statistics (seed 0).
         files: The scan evidence file of each rescan, by its sample seed.
     """
-    from openinterpretability.core.examples import Histogram
+    from openinterpretability.core.analysis.examples import Histogram
     from openinterpretability.core.schemas import ConfoundProfile
 
     scans = {seed: json.loads(f.read_text()) for seed, f in files.items()}

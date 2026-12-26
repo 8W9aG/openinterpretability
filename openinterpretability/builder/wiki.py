@@ -51,7 +51,7 @@ from openinterpretability.builder.wiki_text import (  # noqa: F401  (re-exported
     neuron_dir,
     unit_label,
 )
-from openinterpretability.core.draws import ChosenStop, UnauditableDraw, stop_path
+from openinterpretability.core.analysis.draws import ChosenStop, UnauditableDraw, stop_path
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
 
@@ -282,7 +282,7 @@ def archive_record(record: AuditRecord, wiki_dir: Path) -> Path:
 
     The record is slim unless ``OPENINTERPRETABILITY_OFFLOAD_EVIDENCE=0``: its bulky evidence goes
     to the evidence store, and the file holds references
-    (:mod:`openinterpretability.core.evidence`).
+    (:mod:`openinterpretability.core.records.evidence`).
 
     Args:
         record: Completed audit record to write if not already present.
@@ -304,7 +304,7 @@ def archive_record(record: AuditRecord, wiki_dir: Path) -> Path:
         >>> archive_record(record, getfixture("tmp_path")).read_text()
         '{}\n'
     """
-    from openinterpretability.core import evidence
+    from openinterpretability.core.records import evidence
 
     path = archive_path(wiki_dir, record)
     if not path.exists():
@@ -374,8 +374,8 @@ def load_archive_paths(
     import sys
 
     from openinterpretability.builder.slim_cache import SlimDiskCache
-    from openinterpretability.core.evidence import EvidenceMissing
     from openinterpretability.core.identifiers import model_slug
+    from openinterpretability.core.records.evidence import EvidenceMissing
 
     root = experiments_dir(wiki_dir)
     if model is not None:

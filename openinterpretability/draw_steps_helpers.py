@@ -115,7 +115,8 @@ def _claim(c: Candidate, key: str, seed: int, known: bool, ledger: str | None = 
         if known
         else (
             "The unit isn't known until the scan starts (the model's config isn't cached): start "
-            "the scan (a later step), then claim with the slug its `Unit:` line names, '/' → '-'."
+            "the scan (a later step), then claim with the slug its `Unit:` line names, '/' → '-', "
+            "in place of `<KEY>`. Keep the time at the end of the branch name (#5206)."
         )
     )
     return Step("Claim it before any other work", commands, note)
@@ -207,8 +208,8 @@ def _circuit(c, out: str, proposer=None, reviewer=None) -> list[Step]:
     task = Step(
         "Write the circuit's task",
         [f"uv run open-interpretability show {c.record.rsplit('/', 1)[0]}"] if c.record else [],
-        f"Write {out}/task.json, a CircuitTask (core/circuit_records.py): the behaviour the "
-        "members carry, read from their records, and clean and corrupted prompt pairs of "
+        f"Write {out}/task.json, a CircuitTask (core/records/circuit_records.py): the behaviour "
+        "the members carry, read from their records, and clean and corrupted prompt pairs of "
         "equal token length. A stale circuit's history is above: its members changed since. "
         f"{first}"
         f"Then run `uv run open-interpretability circuits check-task --model {c.model} "

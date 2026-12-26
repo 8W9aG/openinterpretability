@@ -17,13 +17,16 @@ import contextlib
 import json
 import os
 import subprocess
+import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from openinterpretability.agy_sessions import PRODUCT as AGY_PRODUCT
 from openinterpretability.codex_sessions import PRODUCT as CODEX_PRODUCT
 from openinterpretability.core.agent_names import PRODUCT_ENV
+from openinterpretability.core.runtime.session_lines import block, copy_stamped, stamp, utc_now
 from openinterpretability.explain_backend import claude_bin
 from openinterpretability.model_worker import WORKER_ENV, default_socket
 
@@ -194,8 +197,11 @@ class Session:
             return done.returncode
         with open(log, "a") as err:
             proc = subprocess.Popen(self.command(env, prompt), stdin=subprocess.PIPE,
-                                    stdout=subprocess.PIPE, stderr=err, text=True, cwd=cwd,
-                                    env=env)  # fmt: skip
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                    cwd=cwd, env=env)  # fmt: skip
+            # The session's stderr goes to the log with a time on each line (#8850).
+            copier = threading.Thread(target=copy_stamped, args=(proc.stderr, err), daemon=True)
+            copier.start()
             # The child can exit before it reads the prompt: agy takes it as an argument, and
             # any session can stop early. Then the pipe is broken, and click would exit 1
             # with no message on EPIPE (#14188). So the session's own exit code is returned.
@@ -207,32 +213,42 @@ class Session:
             # follow() ignores what echo returns, so a mutant that returns 0 is the same.
             ignore = lambda _line: None  # noqa: E731  # pragma: no mutate, equivalent
             follow(proc.stdout, result, ignore if quiet else echo, self.driver)
-            return proc.wait()
+            code = proc.wait()
+            copier.join()
+            return code
 
 
-def follow(
-    lines: Iterable[str], result: Path, echo: Callable[[str], None], model: str = ""
+def follow(  # long-function: one stream reader for the three harnesses
+    lines: Iterable[str],
+    result: Path,
+    echo: Callable[[str], None],
+    model: str = "",
+    now: Callable[[], datetime] = utc_now,
 ) -> None:
     """Read a ``stream-json`` session: echo each step, keep the events and the result.
 
     Every event goes to ``<result stem>.events.jsonl``. The last ``result`` event goes to
     ``result``, with the fields that ``--output-format json`` writes, so ``costs`` and
     ``loop-tokens`` read it as before (#8420). Its ``num_turns`` is the sum over every
-    ``result`` event (#8621).
+    ``result`` event (#8621). Each echoed line starts with the UTC time at which its event
+    was read (#8850).
 
     Args:
         lines: The session's stdout, one JSON event per line.
         result: Where the result event goes.
         echo: Called with each line that :func:`event_lines` makes.
         model: The driver, for an Antigravity or Codex result's ``modelUsage`` (#8430).
+        now: The clock; injected in tests.
 
     Examples:
         >>> folder = Path(getfixture("tmp_path"))
         >>> said = []
         >>> follow(['{"type": "result", "result": "RESULT: none x"}', "not json"],
-        ...        folder / "s.json", said.append)
-        >>> said, json.loads((folder / "s.json").read_text())["result"]
-        (['turn: RESULT: none x', 'done: RESULT: none x'], 'RESULT: none x')
+        ...        folder / "s.json", said.append, now=lambda: datetime(2026, 12, 3, 14, 5))
+        >>> said[0]
+        '2026-12-03T14:05:00Z turn: RESULT: none x'
+        >>> said[1], json.loads((folder / "s.json").read_text())["result"]
+        ('2026-12-03T14:05:00Z done: RESULT: none x', 'RESULT: none x')
         >>> len((folder / "s.events.jsonl").read_text().splitlines())
         2
     """
@@ -253,17 +269,19 @@ def follow(
                 continue
             if not isinstance(event, dict):
                 continue
+            at = now()  # the time this event was read, for each of its lines
+            said = lambda line, at=at: echo(stamp(line, lambda: at))  # noqa: E731
             if codex_sessions.is_codex(event):  # Codex's events, read as Claude Code's (#9621)
-                final = codex.feed(event, lambda line: echo(_cut(line)), model)
+                final = codex.feed(event, said, model)
                 continue
             if agy.is_agy(event):  # Antigravity's events, read as Claude Code's (#8430)
                 for line in agy.lines(event, texts):
-                    echo(_cut(line))
+                    said(line)
                 if event.get("event") == "result":
                     final = agy.claude_result(event.get("result") or {}, model)
                 continue
             for line in event_lines(event):
-                echo(line)
+                said(line)
             if event.get("type") == "result":
                 turns += event.get("num_turns") or 0
                 final = {**event, "num_turns": turns}
@@ -272,23 +290,23 @@ def follow(
     # modelUsage adds up over the session. But its num_turns counts only its own turn.
     # So the result keeps the sum of num_turns over every result event (#8621).
     if final:
-        echo(_cut("done: " + _outcome(final)))
+        for line in block("done: ", _outcome(final), "  "):
+            echo(stamp(line, now))
     result.write_text(json.dumps(final) if final else "")
-
-
-WIDTH = 160  # characters of one echoed line
 
 
 def event_lines(event: dict) -> list[str]:
     """The terminal lines for one ``stream-json`` event: text, tool calls and the end.
 
-    A subagent's lines are indented, so the reader can tell them from the driver's.
+    Nothing is cut (#8850): an agent's text comes through with every line, and a tool call
+    with its whole argument. A subagent's lines are indented, every line of a block, so the
+    reader can tell them from the driver's.
 
     Args:
         event: One event.
 
     Returns:
-        Zero or more lines, each at most :data:`WIDTH` characters.
+        Zero or more lines.
 
     Examples:
         >>> call = {"type": "tool_use", "name": "Bash", "input": {"command": "make test"}}
@@ -296,7 +314,7 @@ def event_lines(event: dict) -> list[str]:
         ['Bash: make test']
         >>> event_lines({"type": "assistant", "parent_tool_use_id": "t1",
         ...              "message": {"content": [{"type": "text", "text": "Hi\\nthere"}]}})
-        ['    | Hi']
+        ['    | Hi', '    | there']
         >>> event_lines({"type": "user"}), event_lines({"type": "system", "subtype": "init"})
         ([], ['session started'])
     """
@@ -304,18 +322,19 @@ def event_lines(event: dict) -> list[str]:
     if kind == "system" and event.get("subtype") == "init":
         return ["session started"]
     if kind == "result":
-        return [_cut("turn: " + _outcome(event))]
+        return block("turn: ", _outcome(event), "  ")
     if kind != "assistant":
         return []
     indent = "    " if event.get("parent_tool_use_id") else ""
     out = []
-    for block in (event.get("message") or {}).get("content") or []:
-        if not isinstance(block, dict):
+    for block_ in (event.get("message") or {}).get("content") or []:
+        if not isinstance(block_, dict):
             continue
-        if block.get("type") == "text" and (text := str(block.get("text", "")).strip()):
-            out.append(_cut(f"{indent}| {text.splitlines()[0]}"))
-        elif block.get("type") == "tool_use":
-            out.append(_cut(f"{indent}{block.get('name')}: {call_argument(block.get('input'))}"))
+        if block_.get("type") == "text" and (text := str(block_.get("text", "")).strip()):
+            out += block(f"{indent}| ", text, f"{indent}| ")
+        elif block_.get("type") == "tool_use":
+            head = f"{indent}{block_.get('name')}: "
+            out += block(head, full_argument(block_.get("input")), f"{indent}  ")
     return out
 
 
@@ -325,8 +344,33 @@ ARGUMENTS = {"Bash": "command", "Read": "file_path", "Edit": "file_path", "Write
              "WebFetch": "url", "WebSearch": "query"}  # fmt: skip
 
 
+def full_argument(arguments) -> str:
+    """The first known or string argument of a tool call, whole, with its lines.
+
+    Args:
+        arguments: The call's ``input``.
+
+    Returns:
+        The argument, or "" when there is none.
+
+    Examples:
+        >>> full_argument({"command": "cat <<EOF\\na  b\\nEOF"})
+        'cat <<EOF\\na  b\\nEOF'
+        >>> full_argument({"n": 1, "x": "y"}), full_argument(None)
+        ('y', '')
+    """
+    if not isinstance(arguments, dict):
+        return ""
+    for name in ARGUMENTS.values():
+        if isinstance(arguments.get(name), str):
+            return arguments[name]
+    return next((v for v in arguments.values() if isinstance(v, str)), "")
+
+
 def call_argument(arguments) -> str:
-    """The first known or string argument of a tool call, on one line.
+    """:func:`full_argument` on one line, with its runs of white space made one space.
+
+    ``trajectories.py`` stores and matches commands in this form.
 
     Args:
         arguments: The call's ``input``.
@@ -340,38 +384,20 @@ def call_argument(arguments) -> str:
         >>> call_argument(None)
         ''
     """
-    if not isinstance(arguments, dict):
-        return ""
-    for name in ARGUMENTS.values():
-        if isinstance(arguments.get(name), str):
-            return " ".join(arguments[name].split())
-    text = next((v for v in arguments.values() if isinstance(v, str)), "")
-    return " ".join(text.split())
+    return " ".join(full_argument(arguments).split())
 
 
 def _outcome(event: dict) -> str:
-    """A result event's last line of text, or its subtype when it has no text.
+    """A result event's whole text, or its subtype when it has no text.
 
     Args:
         event: A ``result`` event.
 
     Returns:
-        The line.
+        The text, which can have more than one line.
     """
-    text = str(event.get("result", "")).strip().splitlines()
-    return text[-1] if text else str(event.get("subtype", ""))
-
-
-def _cut(line: str) -> str:
-    """``line`` cut to :data:`WIDTH` characters, with an ellipsis when cut.
-
-    Args:
-        line: The line.
-
-    Returns:
-        The line.
-    """
-    return line if len(line) <= WIDTH else line[: WIDTH - 1] + "…"
+    text = str(event.get("result", "")).strip()
+    return text or str(event.get("subtype", ""))
 
 
 def session_env(

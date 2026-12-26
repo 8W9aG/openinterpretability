@@ -6,7 +6,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from openinterpretability.builder.draws_export import DRAW_COLUMNS, export_draws
-from openinterpretability.core.draws import UnauditableDraw
+from openinterpretability.core.analysis.draws import UnauditableDraw
 from openinterpretability.core.identifiers import FeatureIdentifier, NeuronIdentifier
 from openinterpretability.core.schemas import ExperimentProvenance
 

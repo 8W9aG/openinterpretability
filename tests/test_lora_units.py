@@ -260,3 +260,18 @@ def test_training_record_gives_the_steps_losses_and_cosines():
     assert (got["held_out_loss_before"], got["held_out_loss_after"]) == (1.23457, 1.0)
     assert got["cos_to_init"] == {p: 1.0 for p in lu.PROJS}
     assert got["model"] == lu.MODEL and got["table"] == "training"
+
+
+def test_top_k_keeps_the_largest_magnitudes_with_their_sign():
+    got = lu.top_k(torch.tensor([0.1, -3.0, 0.2, 2.0, -0.05]), 2)
+    assert got.tolist() == [0.0, -3.0, 0.0, 2.0, 0.0]
+
+
+def test_top_k_keeps_everything_when_k_exceeds_the_length():
+    direction = torch.tensor([1.0, -2.0])
+    assert lu.top_k(direction, 10).tolist() == [1.0, -2.0]
+
+
+def test_a_sparse_unit_has_at_most_k_members():
+    unit = lu.superposition(3, lu.top_k(torch.arange(100.0) - 50, 32), 1)
+    assert len(unit["members"]) == 32

@@ -20,7 +20,7 @@ from prevalence_f1 import (  # noqa: E402
     summary,
 )
 
-from openinterpretability.core.explanation import JudgeScore, ScoredWindow  # noqa: E402
+from openinterpretability.core.analysis.explanation import JudgeScore, ScoredWindow  # noqa: E402
 from openinterpretability.core.schemas import ReviewPolicy  # noqa: E402
 
 
@@ -170,7 +170,7 @@ def test_analyse_keeps_the_newest_score_per_unit_and_splits_by_group():
 def test_load_reads_scored_records_and_counts_those_with_no_f1(tmp_path, record):
     from prevalence_f1 import load
 
-    from openinterpretability.core.explanation import ExplanationScores
+    from openinterpretability.core.analysis.explanation import ExplanationScores
     from openinterpretability.core.paths import experiments_dir
     from openinterpretability.harness.explanation_scores import judge_score
 

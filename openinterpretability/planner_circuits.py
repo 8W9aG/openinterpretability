@@ -2,7 +2,7 @@
 
 A circuit is a cluster of a model's wiring graph. Its id survives as the registry grows
 (``data/circuits/<model>.jsonl``, :mod:`openinterpretability.circuit_ids`). An experiment
-on it tests a task hypothesis (:mod:`openinterpretability.core.circuit_records`). Its
+on it tests a task hypothesis (:mod:`openinterpretability.core.records.circuit_records`). Its
 record keeps the circuit's members as they were (``cluster_members``).
 
 - A circuit with **no experiment** gets a draw of weight :data:`CIRCUIT_WEIGHT`.
@@ -42,7 +42,7 @@ def newest_record(wiki_dir: Path, model_slug: str, circuit_id: str):
         >>> newest_record(getfixture("tmp_path"), "toy--model", "C0") is None
         True
     """
-    from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
+    from openinterpretability.core.records.circuit_records import CIRCUITS_WIKI, CircuitRecord
 
     folder = wiki_dir / CIRCUITS_WIKI / model_slug / circuit_id
     newest = max(folder.glob("*.json"), default=None)

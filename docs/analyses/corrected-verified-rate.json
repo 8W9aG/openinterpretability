@@ -1,0 +1,96 @@
+{
+ "draws": 100000,
+ "seed": 9046,
+ "models": {
+  "EleutherAI/pythia-70m": {
+   "random_arm": {
+    "verified": 193,
+    "finished": 887
+   },
+   "observed": 0.2176,
+   "observed_interval": {
+    "median": 0.2177,
+    "low": 0.1915,
+    "high": 0.2457
+   },
+   "completeness": {
+    "verified": 12,
+    "units": 16,
+    "rate": 0.75,
+    "interval": {
+     "median": 0.7446,
+     "low": 0.5091,
+     "high": 0.9089
+    }
+   },
+   "corrected": {
+    "median": 0.2933,
+    "low": 0.2296,
+    "high": 0.4351
+   },
+   "share_above_one": 0.0
+  },
+  "Qwen/Qwen2.5-0.5B": {
+   "random_arm": {
+    "verified": 26,
+    "finished": 67
+   },
+   "observed": 0.3881,
+   "observed_interval": {
+    "median": 0.3886,
+    "low": 0.2784,
+    "high": 0.5071
+   },
+   "completeness": {
+    "verified": 16,
+    "units": 16,
+    "rate": 1.0,
+    "interval": {
+     "median": 0.9862,
+     "low": 0.8559,
+     "high": 1.0
+    }
+   },
+   "corrected": {
+    "median": 0.3999,
+    "low": 0.2849,
+    "high": 0.5326
+   },
+   "share_above_one": 0.0
+  },
+  "openai-community/gpt2": {
+   "random_arm": {
+    "verified": 20,
+    "finished": 59
+   },
+   "observed": 0.339,
+   "observed_interval": {
+    "median": 0.3397,
+    "low": 0.2282,
+    "high": 0.4655
+   },
+   "completeness": {
+    "verified": 16,
+    "units": 16,
+    "rate": 1.0,
+    "interval": {
+     "median": 0.9861,
+     "low": 0.856,
+     "high": 1.0
+    }
+   },
+   "corrected": {
+    "median": 0.3498,
+    "low": 0.2338,
+    "high": 0.4879
+   },
+   "share_above_one": 0.0
+  }
+ },
+ "no_completeness": {
+  "Qwen/Qwen2.5-1.5B": {
+   "verified": 47,
+   "finished": 152
+  }
+ }
+}

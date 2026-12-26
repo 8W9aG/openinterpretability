@@ -151,6 +151,32 @@ So, for these three plants, the pipeline recovered roles that need context. It a
 - **Three units.** The intervals are wide. There is still no rate to quote.
 - **Shallow context only.** Each audited rule needs one step back: the previous token. No rule that needs a longer span passed the screen ("inside quotes", "inside brackets") or the gate (`has_prev`, after a title). Planting the attention head that copies the context together with the neuron, as ALTA does ([alta.md](../literature/alta.md)), is the next step.
 
+## The line at the probe's decision point (issue #9080)
+
+Run on 2026-12-26 with `scripts/ground_truth.py plant --line-at-threshold`. The gate numbers are in `ground-truth-calibration-line.json`. Reported, not gated, and no plant was audited.
+
+The `has_prev` plant failed the gate at recall 0.57, although its AUROC is 0.99. The first study scaled each plant so that its median positive read 4.0. That ties the gate's line (0.25 × the maximum) to the heaviest tail, so the line fell above many positives.
+
+**Change.** Each plant now gets a gain and an offset (`ground_truth_gate.line_fit`). The median positive still reads 4.0 before the GELU. The probe's decision point (logit 0) reads exactly 0.25 × the plant's maximum on the fit documents. So the gate's line falls where the probe separates its classes. The gate, its thresholds and the protocol are unchanged.
+
+| Plant | Layer | Before (precision / recall) | After (precision / recall) | Gate after |
+| --- | --- | --- | --- | --- |
+| `has_prev` (context study) | 1 | 1.00 / 0.57 | 0.98 / 0.99 | pass |
+| after a title (context study) | 4 | 0.87 / 0.59 | 0.43 / 0.73 | drop |
+| start of a line (context study) | 3 | 1.00 / 0.84 | 0.95 / 0.98 | pass |
+| after "the" (context study) | 4 | 1.00 / 0.98 | 0.98 / 1.00 | pass |
+| `sentence_start` (context study) | 4 | 0.96 / 0.89 | 0.88 / 0.98 | pass |
+| animals | 4 | 0.86 / 0.79 | 0.51 / 0.88 | drop |
+| start of a line (first study) | 8 | 1.00 / 0.70 | 0.91 / 0.96 | pass |
+| colours or body parts | 10 | 0.94 / 0.65 | 0.57 / 0.89 | drop |
+| months, L11 | 11 | 0.88 / 0.86 | 0.72 / 0.99 | drop |
+
+The other first-study plants stay above the gate (months L0, weekdays, colours, numbers, brackets) or below it (after a title, inside quotes, weekdays or drinks).
+
+- **`has_prev` passes.** It is the dense plant that the issue asked about. Its recall rose from 0.57 to 0.99 at a precision of 0.98.
+- **The line trades precision for recall.** A dense plant gains recall. A sparse plant with many weak positives loses precision, because the lower line admits the tail of the negatives. Months at L11 passed before and fails now, at precision 0.72. So the line at the decision point is not better for every plant. It is better for plants whose maximum is far above their median.
+- **Counts.** The first study keeps 6 of 12 plants (7 before), and the context study 4 of 5 (3 before). The set that passes changes. Auditing the new passes (`has_prev`, and the first study's line plant) is a follow-up.
+
 ## Limits
 
 - **Seven units.** Every interval is wide. The study shows whether the pipeline can recover a planted token detector. It does not give a rate to quote for the registry.
@@ -181,5 +207,7 @@ uv run python scripts/ground_truth.py plant --study context --screen ~/.cache/op
 uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/p3593/plan.json
 # then submit, the token check (open-interpretability review --check-probes), measure, report and summary, each with --plan
 ```
+
+To fit the plants with the line at the decision point (#9080), add `--line-at-threshold --out <plan>` to `plant`.
 
 The judge's ratings are in each unit's `judgement.json`. The neurons, the plants and the gate's verdicts come from seed 3201, and from seed 3593 for the context study. A rerun on Apple's GPU gave the same plan, except that one dropped plant's gate numbers moved by about 0.0003. The agents' answers are not reproducible.

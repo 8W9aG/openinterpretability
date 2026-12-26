@@ -6,8 +6,8 @@ from click.testing import CliRunner
 
 from openinterpretability.builder.wiki import archive_path, write_experiment_page
 from openinterpretability.cli import cli, quiet_libraries
-from openinterpretability.core.examples import OppositePole
-from openinterpretability.core.explanation import ExplanationScores, JudgeScore
+from openinterpretability.core.analysis.examples import OppositePole
+from openinterpretability.core.analysis.explanation import ExplanationScores, JudgeScore
 from openinterpretability.core.fence import fence
 from openinterpretability.core.partners import CorrelatedNeuron
 from openinterpretability.core.schemas import (

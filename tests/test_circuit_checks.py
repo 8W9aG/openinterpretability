@@ -2,7 +2,7 @@
 
 from openinterpretability.checks import CheckReport
 from openinterpretability.circuit_checks import check_circuits
-from openinterpretability.core import circuit_records as cr
+from openinterpretability.core.records import circuit_records as cr
 from tests.test_circuit_records import _record, _write
 
 

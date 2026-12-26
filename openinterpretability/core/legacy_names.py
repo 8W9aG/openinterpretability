@@ -15,7 +15,7 @@ lists. This module reads the old names as a fallback:
 - *The signing key and keychain items.* The new name first, then the old one.
 
 The record field ``openinterp_version`` and the signing namespace ``openinterp-record``
-keep the old name in ``core/run_environment.py`` and ``signing.py``. About 6,100 signed
+keep the old name in ``core/runtime/run_environment.py`` and ``signing.py``. About 6,100 signed
 records carry them, and their signatures cover them.
 """
 

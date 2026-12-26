@@ -10,9 +10,9 @@ import torch
 
 from openinterpretability import cli, cli_evidence, near_misses  # cli first: an import cycle
 from openinterpretability.agents.proposer import ProposerAgent
-from openinterpretability.core.examples import ActivatingExample
+from openinterpretability.core.analysis.examples import ActivatingExample
+from openinterpretability.core.analysis.token_change import TokenChange
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier, ScanEvidence
-from openinterpretability.core.token_change import TokenChange
 from openinterpretability.evidence import ScanRequest
 from openinterpretability.evidence_lenses import with_token_change
 from openinterpretability.harness import token_change as tc

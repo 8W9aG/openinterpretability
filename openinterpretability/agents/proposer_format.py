@@ -7,8 +7,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from openinterpretability.core.attribution import InputAttribution
-from openinterpretability.core.confounds import MATCH_LABEL_SETS, NO_MATCH, NOT_SHOWN_TO_PROPOSER
+from openinterpretability.core.analysis.attribution import InputAttribution
+from openinterpretability.core.analysis.confounds import (
+    MATCH_LABEL_SETS,
+    NO_MATCH,
+    NOT_SHOWN_TO_PROPOSER,
+)
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import ActivatingExample, ConfoundProfile
 

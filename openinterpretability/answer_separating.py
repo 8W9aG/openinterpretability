@@ -3,7 +3,7 @@
 A corrupted prompt can leave a rival route alive: the claim and the rival can predict the
 same new answer on it. So the reviewer names the strongest rival. It marks at least one
 corrupted prompt on which the two predict different answers
-(:class:`~openinterpretability.core.answer_records.SeparatingPrompt`). It is the third
+(:class:`~openinterpretability.core.records.answer_records.SeparatingPrompt`). It is the third
 criterion for a prompt pair in lecture 9 of CS 221M
 (``docs/literature/cs221m-mechanistic-interpretability.md``).
 
@@ -11,14 +11,14 @@ criterion for a prompt pair in lecture 9 of CS 221M
 from each marked prompt, and records how far both predicted answers move. The reviewer can't
 run the model, so :func:`read` also records if the model gives the claim's answer on the
 prompt itself. Answer rule 1.3 gates these numbers
-(:func:`~openinterpretability.core.answer_rules.separation`, #15476).
+(:func:`~openinterpretability.core.analysis.answer_rules.separation`, #15476).
 """
 
 from __future__ import annotations
 
 import torch
 
-from openinterpretability.core.answer_records import (
+from openinterpretability.core.records.answer_records import (
     AnswerClaim,
     AnswerProbes,
     SeparatingReading,

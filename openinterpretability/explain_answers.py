@@ -101,7 +101,7 @@ def run_attempts(step: dict, again: Callable[[], dict], sessions, pending: Pendi
         ([], 'a claim is VERIFIED')
     """
     from openinterpretability.claude_sessions import result_line, session_text
-    from openinterpretability.core.answer_records import MAX_ATTEMPTS
+    from openinterpretability.core.records.answer_records import MAX_ATTEMPTS
 
     keep = keep or (lambda records: records.keep())
     landed: list[str] = []
@@ -134,7 +134,8 @@ def run_answers(ran, pending: PendingRecords, sessions, measure: tuple, ask,
     lists the step. The caller analyses the answer again after this, with ``pending``.
 
     Args:
-        ran: The run's summary (:class:`~openinterpretability.core.explanation_records.ExplainRun`).
+        ran: The run's summary
+            (:class:`~openinterpretability.core.records.explanation_records.ExplainRun`).
         pending: The open PRs' records. Each attempt's PR adds its files.
         sessions: The :class:`~openinterpretability.loop_sessions.SessionRun`, or None.
         measure: ``(runner, means)`` of the model, or ``(None, None)``.

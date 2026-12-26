@@ -2,7 +2,7 @@ from openinterpretability.builder.experiment import Experiment
 from openinterpretability.builder.significance import significance
 from openinterpretability.builder.slim import SlimArchive, full_record, slim
 from openinterpretability.builder.wiki import experiment_id
-from openinterpretability.core.explanation import ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 
 WINDOW = ScoredWindow(text="ab", tokens=["a", "b"], activations=[0.1, 0.9], label=True)
 
@@ -19,7 +19,7 @@ def scored(record):
 
 
 def test_slim_empties_the_scored_windows_but_keeps_the_scores(record):
-    from openinterpretability.core.examples import NearMisses
+    from openinterpretability.core.analysis.examples import NearMisses
 
     sub = record.submission.model_copy(update={"near_misses": NearMisses()})
     held = slim(scored(record.model_copy(update={"submission": sub})))

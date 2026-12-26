@@ -66,6 +66,16 @@ Each experiment's log ends with a `driver:` line that names the provider and its
 uv run open-interpretability loop --provider deepseek --reviewer anthropic/claude-sonnet-5-5
 ```
 
+## Issue loop
+
+`scripts/issue-loop.sh` selects the first available CLI in this order (#15749).
+
+1. Antigravity (Gemini), from `AGY_BIN` or `agy`.
+2. Codex (ChatGPT), from `CODEX_BIN` or `codex`, if Codex already trusts the repository.
+3. Claude Code, from `CLAUDE_BIN` or `claude`.
+
+The loop checks installation and Codex trust at startup. It does not switch CLIs after a session fails. AGY and Codex use their own default models. Pass `--harness`, `--provider` or `--driver` to skip selection. A driver alone uses Claude Code. To select a Codex model, give both `--harness codex` and `--driver <model>`.
+
 ## Antigravity
 
 `--harness agy` runs each loop session with Google's Antigravity CLI in place of Claude Code (#8430):

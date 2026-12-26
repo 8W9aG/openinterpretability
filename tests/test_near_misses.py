@@ -10,7 +10,7 @@ import torch
 
 from openinterpretability import near_misses
 from openinterpretability.concept_map import EMBEDDER
-from openinterpretability.core.examples import (
+from openinterpretability.core.analysis.examples import (
     WEAK_BAND_TOP,
     ActivatingExample,
     NearMiss,

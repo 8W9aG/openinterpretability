@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from openinterpretability import circuit_review
 from openinterpretability.circuit_review import propose, review
-from openinterpretability.core import circuit_records as cr
+from openinterpretability.core.records import circuit_records as cr
 from openinterpretability.harness.hooks import NeuronHookRunner
 from tests.conftest import FakeTokenizer
 

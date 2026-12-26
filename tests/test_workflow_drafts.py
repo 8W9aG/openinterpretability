@@ -80,3 +80,13 @@ def test_ci_reproduce_splits_by_model_and_keeps_required_gate():
     assert "always()" in agg["if"]
     assert "!github.event.pull_request.draft" in agg["if"]
     assert "needs.reproduce-model.result" in str(agg["steps"])
+
+
+def test_deploy_prunes_old_deploy_caches_with_a_write_token_in_its_own_job():
+    # Every deploy saves a 2.7 GB cache. Without a prune they fill the 10 GB limit (#8955).
+    jobs = _load("deploy.yml")["jobs"]
+    prune = jobs["prune-cache"]
+    assert prune["needs"] == "deploy"
+    assert prune["permissions"] == {"actions": "write"}
+    assert "deploy-cache-" in str(prune["steps"])
+    assert "actions" not in jobs["deploy"].get("permissions", {})

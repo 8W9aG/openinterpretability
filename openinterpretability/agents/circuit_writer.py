@@ -11,8 +11,12 @@ import json
 from pydantic import BaseModel, Field
 
 from openinterpretability.agents.base import LLMAgent
-from openinterpretability.core.circuit_records import CircuitHypothesis, CircuitTask, PromptPair
 from openinterpretability.core.fence import FENCE_RULE, fence
+from openinterpretability.core.records.circuit_records import (
+    CircuitHypothesis,
+    CircuitTask,
+    PromptPair,
+)
 
 _PAIRS = """A pair is a clean prompt and a corrupted prompt. They differ only in the words \
 that decide the answer. `good` is the model's next token after the clean prompt, and `bad` is \
@@ -48,21 +52,26 @@ behaviour, and prompt pairs that measure it.
 
 {_PAIRS}
 
-You get one clean prompt and the model's answer to it. Decide which part of the prompt \
-carries that answer. Write its corrupted twin, which changes only that part, so that the \
-model gives another answer. Then write more pairs of the same behaviour with other words. \
-Every prompt of the task must have the token count that you are given.
+You get one clean prompt, its exact `token_pieces` and the model's answer to it. Decide \
+which part of the prompt carries that answer. Write its corrupted twin, which changes only \
+that part, so that the model prefers another answer. Then write more pairs of the same \
+behaviour with other words. Every prompt of the task must have the token count that you are \
+given; swap tokens one-for-one using `token_pieces` to keep the count exact (replace a \
+multi-token word with a phrase of the same token count). The model must \
+prefer `good` to `bad` after the clean prompt, and `bad` to `good` after the corrupted one. \
+Other tokens don't matter.
 
 {FENCE_RULE}"""
     role = "proposer"
 
-    def draft(self, given: dict, members: str, faults: list[str]) -> TaskDraft:
+    def draft(self, given: dict, members: str, faults: list[str], note: str = "") -> TaskDraft:
         """One draft of the task.
 
         Args:
             given: The clean prompt, its answer, the token count and the pairs to write.
             members: What the registry says of the circuit's members.
             faults: What was wrong with the last draft.
+            note: Trusted progress and retry instructions kept outside the untrusted fence.
 
         Returns:
             The draft.
@@ -74,12 +83,15 @@ Every prompt of the task must have the token count that you are given.
             >>> TaskWriter("a/p", client=client).draft({"clean": "a"}, "", [])
             'TaskDraft'
         """
+        body = json.dumps(
+            given, indent=1, ensure_ascii=False
+        )  # pragma: no mutate, equivalent: None is falsy  # noqa: E501
         task = (
             "Write the task for this prompt.\n\n"
-            f"{fence(json.dumps(given, indent=1, ensure_ascii=False))}\n\n"
+            f"{fence(body)}\n\n"
             f"The circuit's members:\n\n{fence(members)}"
         )
-        return self.structured(TaskDraft, task + _faults(faults))
+        return self.structured(TaskDraft, task + _faults(faults) + _note(note))
 
 
 class ProbeWriter(LLMAgent):
@@ -105,13 +117,16 @@ the corrupted one. Other tokens don't matter.
 {FENCE_RULE}"""
     role = "reviewer"
 
-    def draft(self, hypothesis: CircuitHypothesis, wanted: dict, faults: list[str]) -> ProbesDraft:
+    def draft(
+        self, hypothesis: CircuitHypothesis, wanted: dict, faults: list[str], note: str = ""
+    ) -> ProbesDraft:
         """One draft of the probes.
 
         Args:
             hypothesis: The claim under review.
             wanted: How many holdouts, tasks and pairs to write.
             faults: What was wrong with the last draft, from the intact model only.
+            note: Trusted progress and retry instructions kept outside the untrusted fence.
 
         Returns:
             The draft.
@@ -133,7 +148,23 @@ the corrupted one. Other tokens don't matter.
             f"Write the probes: {json.dumps(wanted)}.\n\nThe claim:\n\n"
             f"{fence(json.dumps(claim, indent=1, ensure_ascii=False))}"
         )
-        return self.structured(ProbesDraft, task + _faults(faults))
+        return self.structured(ProbesDraft, task + _faults(faults) + _note(note))
+
+
+def _note(note: str) -> str:
+    """Trusted retry instructions appended outside the untrusted fence.
+
+    Args:
+        note: Progress summary and next-draft instructions, or "".
+
+    Returns:
+        The text with leading blank line, or "" for none.
+
+    Examples:
+        >>> _note(""), _note("add 2 more")
+        ('', '\\n\\nadd 2 more')
+    """
+    return f"\n\n{note}" if note else ""
 
 
 def _faults(faults: list[str]) -> str:

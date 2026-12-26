@@ -9,7 +9,7 @@ from click.testing import CliRunner
 from openinterpretability.agents.judge import DetectionAnswer, ExplanationJudge, FuzzingAnswer
 from openinterpretability.cli import cli
 from openinterpretability.cli_score import _threshold, load_scores
-from openinterpretability.core.explanation import ExplanationScores
+from openinterpretability.core.analysis.explanation import ExplanationScores
 from tests.test_explanation_scores import flow, run, toy_record  # noqa: F401  (fixtures)
 from tests.test_reproduce import draft  # noqa: F401  (fixture)
 
@@ -93,7 +93,7 @@ def test_a_corpus_of_only_top_examples_has_no_held_out_windows(flow):  # noqa: F
 
 def test_score_excludes_mined_near_miss_windows_but_keeps_their_documents(flow, toy_runner):  # noqa: F811
     from openinterpretability.agents.judge import ScoringTask
-    from openinterpretability.core.examples import ActivatingExample, NearMiss, NearMisses
+    from openinterpretability.core.analysis.examples import ActivatingExample, NearMiss, NearMisses
     from openinterpretability.harness.explanation_scores import cut_windows
     from tests.test_explanation_scores import CORPUS
 

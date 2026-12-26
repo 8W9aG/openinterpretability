@@ -1,9 +1,13 @@
 import pytest
 import torch
 
-from openinterpretability.core.examples import ActivatingExample
+from openinterpretability.core.analysis.examples import ActivatingExample
+from openinterpretability.core.analysis.steering import (
+    SteeringControl,
+    SteeringSample,
+    SteeringSamples,
+)
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-from openinterpretability.core.steering import SteeringControl, SteeringSample, SteeringSamples
 from openinterpretability.harness import steering
 from openinterpretability.harness.hooks import NeuronHookRunner, isolate_pole
 from openinterpretability.harness.steering import steering_interventions, steering_samples
@@ -295,7 +299,7 @@ def fluency_samples(fluency):
 
 
 def test_one_fluency_per_multiple_and_none_is_positive():
-    from openinterpretability.core.steering import SteeringFluency
+    from openinterpretability.core.analysis.steering import SteeringFluency
 
     ok = {"baseline": -1.0, "ablated": None, "clamped": [-2.0, None], "control": [0.0, -3.0]}
     assert fluency_samples(ok).fluency == SteeringFluency(**ok)

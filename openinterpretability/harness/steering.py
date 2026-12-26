@@ -24,7 +24,11 @@ from typing import Any
 
 import torch
 
-from openinterpretability.core.steering import SteeringControl, SteeringSample, SteeringSamples
+from openinterpretability.core.analysis.steering import (
+    SteeringControl,
+    SteeringSample,
+    SteeringSamples,
+)
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.steering_fluency import PROMPTING_TEMPLATE, steering_fluency
 from openinterpretability.harness.steering_units.head import (

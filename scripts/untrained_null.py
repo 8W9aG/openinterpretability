@@ -82,11 +82,15 @@ def runner(arm: str, device: str = "auto", seed: int = INIT_SEED):
     return random_init_runner(MODEL, trained.tokenizer, seed, trained.device)
 
 
-def window() -> int | None:
-    """The scan window that pyproject.toml configures for GPT-2, as the registry's audits use."""
+def window(model: str = MODEL) -> int | None:
+    """The scan window that pyproject.toml configures for ``model``, as the registry's audits use.
+
+    Args:
+        model: The model's name. The default is GPT-2 small.
+    """
     from openinterpretability.planner import configured_windows
 
-    return configured_windows().get(MODEL)
+    return configured_windows().get(model)
 
 
 def load_plan(path: Path) -> dict:

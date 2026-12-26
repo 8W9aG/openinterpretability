@@ -5,7 +5,7 @@
   members that carry the task.
 * :func:`review` measures the hypothesis on the reviewer's holdouts and other tasks. It
   compares it with random member sets, and judges it with
-  :func:`~openinterpretability.core.circuit_records.decide`.
+  :func:`~openinterpretability.core.records.circuit_records.decide`.
 * :func:`check_task` tells an agent, before a draw runs, which pairs of a task the model
   does not answer as the task says (#4488).
 """
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from openinterpretability.core.circuit_records import (
+from openinterpretability.core.records.circuit_records import (
     CircuitHypothesis,
     CircuitMeasures,
     CircuitPolicy,

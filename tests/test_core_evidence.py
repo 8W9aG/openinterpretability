@@ -6,7 +6,7 @@ The dataset download and git are replaced by stand-ins, so no network is used.
 import huggingface_hub
 
 from openinterpretability import evidence_branch as eb
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 
 
 def test_putting_a_stored_blob_again_keeps_the_one_copy(tmp_path):

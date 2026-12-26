@@ -14,8 +14,12 @@ from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer
 from openinterpretability.baseline import METRICS, BaselineRow
 from openinterpretability.blends import DEFAULT_DATASET
 from openinterpretability.cli import cli
-from openinterpretability.core.explanation import ExplanationScores, JudgeScore, ScoredWindow
-from openinterpretability.core.patchscope import PatchscopeReading, PatchscopeReadout
+from openinterpretability.core.analysis.explanation import (
+    ExplanationScores,
+    JudgeScore,
+    ScoredWindow,
+)
+from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
 from openinterpretability.core.profiles import (
     DictionaryProfile,
     HeadProfile,
