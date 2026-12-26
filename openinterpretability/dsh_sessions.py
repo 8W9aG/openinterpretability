@@ -39,6 +39,9 @@ def command(model: str, env: dict[str, str]) -> list[str]:
     Returns:
         Arguments for dsh. The task comes from stdin.
 
+    Raises:
+        ValueError: The key is missing or the model is unknown.
+
     Examples:
         >>> getfixture("monkeypatch").setenv("DEEPSEEK_API_KEY", "test")
         >>> command(DEFAULT, {})[:2]
@@ -87,6 +90,7 @@ def follow(
     started = at = now()
     steps = 0
     answer = ""
+    # A step can cross a price boundary before dsh reports its tokens.
     for event in _events(lines, result):
         kind = event.get("type")
         if kind == "status" and event.get("phase") == "step_start":
@@ -155,6 +159,7 @@ def _save(
     """
     total = ExternalUsage.of(requests)
     call = dict(agent="driver", model=model, **total.call_fields(model))
+    # A retry without a sample leaves the cost of the whole step unknown.
     if not steps or steps != len(requests):
         call = dict(agent="driver", model=model, cost_usd=None)
     entry = dict(command="dsh", seconds=seconds, llm_calls=[call])
