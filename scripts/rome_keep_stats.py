@@ -48,10 +48,11 @@ def auroc(positives: list[float], negatives: list[float]) -> float | None:
         positives: The scores of the flips.
         negatives: The scores of the poles that keep.
     """
-    if not positives or not negatives:
+    p, n = len(positives), len(negatives)
+    if not p or not n:
         return None
-    wins = sum((p > n) + 0.5 * (p == n) for p in positives for n in negatives)
-    return wins / (len(positives) * len(negatives))
+    scored = ranks([*positives, *negatives])
+    return (sum(scored[:p]) - p * (p - 1) / 2) / (p * n)
 
 
 def above(rows: list[dict], kind: str) -> list[dict]:
@@ -76,20 +77,25 @@ def alignment_test(rows: list[dict], kind: str, shuffles: int = SHUFFLES) -> dic
     got = above(rows, kind)
     observed = auroc([r["alignment"] for r in got if not r["keeps"]],
                      [r["alignment"] for r in got if r["keeps"]])  # fmt: skip
-    groups: dict[tuple, list[dict]] = {}
-    for r in got:
-        groups.setdefault((r["fact"], r["layer"]), []).append(r)
+    scored = ranks([r["alignment"] for r in got])
+    groups: dict[tuple, list[tuple[bool, float]]] = {}
+    for r, rank in zip(got, scored, strict=True):
+        groups.setdefault((r["fact"], r["layer"]), []).append((r["keeps"], rank))
+    flips_n = sum(not r["keeps"] for r in got)
+    keeps_n = len(got) - flips_n
     rng, at_least = random.Random(SEED), 0
-    for _ in range(shuffles):
-        pos, neg = [], []
-        # Each group keeps its number of flips, so depth and the edit's size carry over.
-        for members in groups.values():
-            outcomes = [m["keeps"] for m in members]
-            rng.shuffle(outcomes)
-            for m, keeps in zip(members, outcomes, strict=True):
-                (neg if keeps else pos).append(m["alignment"])
-        null = auroc(pos, neg)
-        at_least += null is not None and observed is not None and null >= observed
+    if observed is not None:
+        offset, denom = flips_n * (flips_n - 1) / 2, flips_n * keeps_n
+        for _ in range(shuffles):
+            rank_sum = 0.0
+            # Each group keeps its number of flips, so depth and the edit's size carry over.
+            for members in groups.values():
+                outcomes = [keeps for keeps, _ in members]
+                rng.shuffle(outcomes)
+                for (_, rank), keeps in zip(members, outcomes, strict=True):
+                    if not keeps:
+                        rank_sum += rank
+            at_least += (rank_sum - offset) / denom >= observed
     return {"table": "alignment", "condition": kind, "auroc": observed and round(observed, 4),
             "p": round((at_least + 1) / (shuffles + 1), 4), "shuffles": shuffles}  # fmt: skip
 
