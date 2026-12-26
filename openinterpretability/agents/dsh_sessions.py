@@ -85,6 +85,14 @@ def follow(
         echo: Display a timestamped line.
         model: Selected model.
         now: Clock for events.
+
+    Examples:
+        >>> folder = getfixture("tmp_path")
+        >>> result = folder / "run.json"
+        >>> lines = ['{"type":"session"}', '{"type":"final","text":"Done"}']
+        >>> follow(lines, result, folder / "costs.jsonl", list().append, DEFAULT)
+        >>> json.loads(result.read_text())["result"]
+        'Done'
     """
     requests = []
     started = at = now()
