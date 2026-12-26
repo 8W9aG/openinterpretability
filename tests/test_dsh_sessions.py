@@ -100,9 +100,11 @@ def test_prices_cross_boundary(tmp_path, model, usd):
         '{"type":"status","phase":"step_start"}',
         '{"type":"status","phase":"step_end","usage":{"inputTokens":1000000,"outputTokens":1000000,"cacheReadTokens":1000000}}',
     ]
-    lines = ["bad", "[]", *steps, *steps]
-    times = iter([PEAK, PEAK, OFF, OFF])
-    dsh.follow(lines, result, ledger, print, model, lambda: next(times))
+    lines = ["bad", "[]", *steps, *steps, '{"type":"final","text":"Done"}']
+    shown = []
+    times = iter([PEAK, PEAK, OFF, OFF, OFF])
+    dsh.follow(lines, result, ledger, shown.append, model, lambda: next(times))
+    assert shown == ["2026-12-28T04:00:00Z Done"]
     assert result.with_suffix(".events.jsonl").read_text().splitlines() == lines
     data = json.loads(result.read_text())
     assert data["duration_ms"] == 10800000 and data["num_turns"] == 2
@@ -111,7 +113,13 @@ def test_prices_cross_boundary(tmp_path, model, usd):
     )
     assert read_session(result).total == 6000000
     entries = read_ledger([ledger])
-    assert entries[0]["llm_calls"][0]["prompt_tokens"] == 4000000
+    assert entries[0]["command"] == "dsh" and entries[0]["seconds"] == 10800
+    call = entries[0]["llm_calls"][0]
+    assert (call["agent"], call["model"], call["prompt_tokens"]) == ("driver", model, 4000000)
+    assert data["ledger_cost_usd"] == usd and data["harness"] == "dsh"
+    assert data["modelUsage"] == {
+        model: dict(inputTokens=2000000, outputTokens=2000000, cacheReadInputTokens=2000000)
+    }
     assert reported_usd(entries, [data]) == (usd, 0)
 
 
@@ -120,7 +128,9 @@ def test_missing_usage_is_unknown(tmp_path, lines):
     result = tmp_path / "r.json"
     ledger = tmp_path / "ledger"
     dsh.follow(lines, result, ledger, print, dsh.DEFAULT)
-    assert reported_usd(read_ledger([ledger]), [json.loads(result.read_text())]) == (0, 1)
+    entries = read_ledger([ledger])
+    assert entries[0]["llm_calls"] == [dict(agent="driver", model=dsh.DEFAULT, cost_usd=None)]
+    assert reported_usd(entries, [json.loads(result.read_text())]) == (0, 1)
 
 
 def test_review_and_selection(tmp_path):
