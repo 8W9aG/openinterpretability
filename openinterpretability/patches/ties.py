@@ -91,6 +91,13 @@ def ties_ops(model: nn.Module, parents: Sequence[str], lookup: Lookup, keep: flo
     Raises:
         PatchError: ``keep`` is not a share, or a parent has a gated weight op, whose change
             depends on the input.
+
+    Examples:
+        >>> from transformers import GPT2Config, GPT2LMHeadModel
+        >>> model = GPT2LMHeadModel(GPT2Config(n_layer=1, n_embd=4, n_head=1, vocab_size=8))
+        >>> a, b = (Patch(base="m@r", message={"n": n}).sealed() for n in (1, 2))
+        >>> ties_ops(model, [a.id, b.id], {a.id: a, b.id: b}.__getitem__)
+        []
     """
     if not 0 < keep <= 1:
         raise PatchError(f"keep must be above 0 and at most 1, not {keep:g}")
@@ -105,8 +112,8 @@ def ties_ops(model: nn.Module, parents: Sequence[str], lookup: Lookup, keep: flo
             tip: The patch to replay.
             find: Callback that loads a patch record by id.
         """
-        return [(r, op) for r, op in replay(tip, find)
-                if r.partition(":")[0] not in shared and OP_TYPES[op.type].family == "weight"]  # fmt: skip
+        weight = [(r, op) for r, op in replay(tip, find) if OP_TYPES[op.type].family == "weight"]
+        return [(r, op) for r, op in weight if r.partition(":")[0] not in shared]
 
     sides = []
     for parent in parents:

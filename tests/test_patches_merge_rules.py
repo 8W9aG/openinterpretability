@@ -342,8 +342,11 @@ def test_the_command_records_the_gate_check(merge_cli, tmp_path, monkeypatch):
         def encode(self, text):
             return [int(t) for t in text.split()]
 
-    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained",
-                        lambda name, revision: loaded.append((name, revision)) or Tokenizer())  # fmt: skip
+    def from_pretrained(name, revision):
+        loaded.append((name, revision))
+        return Tokenizer()
+
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", from_pretrained)
     texts = ["3 7 11", "", " ".join(["7"] * 200), "7 7 7 7"]
     monkeypatch.setattr(evidence, "read_corpus", lambda path: (texts, None))
     corpus = tmp_path / "corpus.jsonl"

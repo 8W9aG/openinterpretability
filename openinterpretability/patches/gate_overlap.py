@@ -79,6 +79,12 @@ def gate_overlaps(model: nn.Module, merged: Patch, lookup: Lookup, texts: Sequen
         One dict for each reported pair: ``gates`` (the two refs), ``open`` (the open
         positions of each), ``together`` (the positions where both open) and ``positions``
         (all the positions that ran).
+
+    Examples:
+        >>> a, b = (Patch(base="m@r", message={"n": n}).sealed() for n in (1, 2))
+        >>> merged = Patch(base="m@r", parents=[a.id, b.id]).sealed()
+        >>> gate_overlaps(nn.Identity(), merged, {a.id: a, b.id: b}.__getitem__, [])  # no gates
+        []
     """
     pairs = gate_pairs(merged.parents, lookup)
     if not pairs:

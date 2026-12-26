@@ -334,6 +334,7 @@ def merge_command(refs, resolution, order, weights, keep, scale, gate_corpus, ga
 
     Raises:
         click.ClickException: ``refs`` can't be merged.
+        click.UsageError: A setting belongs to another resolution.
 
     Examples:
         >>> from click.testing import CliRunner
@@ -403,8 +404,8 @@ def _gate_checked(model, patch, lookup, corpus: Path, texts: int):
     found = gate_overlaps(model, patch, lookup, sample)
     for pair in found:
         a, b = pair["gates"]
-        click.echo(f"gates open together: {a[:12]}{a[64:]} and {b[:12]}{b[64:]}, at "
-                   f"{pair['together']} positions of {pair['open'][0]} and {pair['open'][1]}")  # fmt: skip
+        counts = f"{pair['together']} positions of {pair['open'][0]} and {pair['open'][1]}"
+        click.echo(f"gates open together: {a[:12]}{a[64:]} and {b[:12]}{b[64:]}, at {counts}")
     check = {"texts": len(sample), "threshold": OVERLAP, "overlaps": found}
     return patch.model_copy(update={"message": {**patch.message, "gate_check": check}}).sealed()
 
