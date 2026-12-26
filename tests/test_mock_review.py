@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import click
@@ -143,6 +144,34 @@ def test_load_draft_submission_reads_files_from_disk(tmp_path):
     assert sub.identifier == IDENT
 
 
+def test_an_answer_path_that_the_reviewer_hook_denies_gives_a_warning(
+    tmp_path, monkeypatch, capsys
+):
+    from openinterpretability.cli_review_checks import warn_unwritable_answer
+
+    root, scratch = tmp_path / "repo", tmp_path / "sp"
+    root.mkdir()
+    monkeypatch.chdir(root)
+    monkeypatch.delenv("OPENINTERPRETABILITY_EXCHANGE_DIR", raising=False)
+    warn_unwritable_answer(Path("exchange/k/review.probes.json"))
+    warn_unwritable_answer(root / "exchange" / "k" / "review.probes.json")
+    assert capsys.readouterr() == ("", "")
+
+    answer = scratch / "L20-neg" / "review.probes.json"
+    warn_unwritable_answer(answer)
+    assert capsys.readouterr() == (
+        "",
+        f"warning: a reviewer subagent cannot write {answer}. Its isolation hook allows probe "
+        "sets only in exchange/ or $OPENINTERPRETABILITY_EXCHANGE_DIR (docs/PROTOCOL.md §2). "
+        "Write the prompt again with a path there, for example --emit-prompt "
+        "exchange/<key>/review.prompt.md.\n",
+    )
+
+    monkeypatch.setenv("OPENINTERPRETABILITY_EXCHANGE_DIR", str(scratch))
+    warn_unwritable_answer(answer)
+    assert capsys.readouterr() == ("", "")
+
+
 def test_review_emit_prompt_from_evidence_and_hypothesis(tmp_path):
     ev_path = tmp_path / "ev.json"
     hyp_path = tmp_path / "ev.hypothesis.json"
@@ -167,6 +196,8 @@ def test_review_emit_prompt_from_evidence_and_hypothesis(tmp_path):
     )
     assert result.exit_code == 0, result.output
     assert f"Reviewer prompt: {prompt_path}" in result.output
+    answer = prompt_path.with_name("round-1.probes.json")
+    assert f"warning: a reviewer subagent cannot write {answer}." in result.stderr
     assert prompt_path.is_file()
     prompt_text = prompt_path.read_text(encoding="utf-8")
     assert "Fires on z." in prompt_text
