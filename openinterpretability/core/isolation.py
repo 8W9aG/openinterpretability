@@ -28,6 +28,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR, PROBES_SUFFIX
 from openinterpretability.core.runtime.isolation_paths import (
     BLOCKED_DIRS as BLOCKED_DIRS,
 )
@@ -134,6 +135,23 @@ def _blocked_reason(hit: str) -> str:
         f"Reviewer isolation (docs/PROTOCOL.md §2): {hit} is blocked. Records, "
         "submissions, exchange files other than prompts and probe sets, logs and the "
         "built site hold probe activations. Read only your prompt and the skills."
+    )
+
+
+def _write_reason(target: str) -> str:
+    """Return the denial message for a write, which says where a reviewer can write.
+
+    Args:
+        target: The path from the write or edit call.
+
+    Returns:
+        The reason string shown to the reviewer.
+    """
+    return (
+        f"Reviewer isolation (docs/PROTOCOL.md §2): {target} is blocked. A reviewer can "
+        f"write only {PROBES_SUFFIX} files in {DEFAULT_EXCHANGE_DIR}/ or "
+        f"${EXCHANGE_DIR_ENV}. If your prompt names another path, stop and report it: "
+        "the caller must write the prompt again in that directory."
     )
 
 
@@ -266,9 +284,9 @@ def _agy_check_file(
     for target in paths:
         resolved = _resolve(target, cwd)
         if any(blocked_file(resolved, root) for root in roots):
-            return _agy_deny(_blocked_reason(target))
+            return _agy_deny(_write_reason(target) if write else _blocked_reason(target))
         if write and not any(allowed_write(resolved, root) for root in roots):
-            return _agy_deny(_blocked_reason(target))
+            return _agy_deny(_write_reason(target))
     return {"decision": "allow"}
 
 
@@ -372,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         _deny(f"The reviewer isolation check failed ({exc!r}), so the call is denied.")
         return 0
     if hit is not None:
-        _deny(_blocked_reason(hit))
+        _deny(_write_reason(hit) if tool in ("Write", "Edit") else _blocked_reason(hit))
     return 0
 
 
