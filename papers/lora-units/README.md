@@ -1,8 +1,8 @@
 # Are rank-1 LoRA directions as explainable as native neurons?
 
-A rank-1 LoRA adds one learned direction to each matrix that it adapts, and Ward et al. (2025) read each such direction as a unit with one value per token. They report that these units are about as often monosemantic as MLP neurons, by a model's rating of their top examples. We asked whether the same units survive an adversarial audit as often as native neurons do. We trained a rank-1 LoRA on every MLP projection of Qwen2.5-0.5B, on reasoning trajectories. We audited 20 of its `down_proj` directions beside 20 random native neurons of the same model, with the same agents and the same review. The explanations of 1 of 20 adapter directions passed the review, against 12 of 20 for native neurons (Fisher's exact test, $p$ = $4.3 \times 10^{-4}$). The adapter directions failed on specificity: they are dense, and they were active on about 17 times as many tokens as the natives. The adapters also put no extra weight on the neurons whose explanations passed the review in earlier work. So in this model, a learned rank-1 direction is a dense mixture that a short explanation does not capture. We did not repeat the rating of Ward et al. (2025), but the audit suggests that a rating of top examples alone can overstate how clean such a direction is.
+A rank-1 LoRA adds one learned direction to each matrix that it adapts, and Ward et al. (2025) read each such direction as a unit with one value per token. They report that these units are about as often monosemantic as MLP neurons, by a model's rating of their top examples. We asked whether the same units survive an adversarial audit as often as native neurons do. We trained a rank-1 LoRA on every MLP projection of Qwen2.5-0.5B, on reasoning trajectories. We audited 20 of its `down_proj` directions beside 20 random native neurons of the same model, with the same agents and the same review. The explanations of 1 of 20 adapter directions passed the review, against 12 of 20 for native neurons (Fisher's exact test, $p$ = $4.3 \times 10^{-4}$). The adapter directions failed on specificity: they are dense, and they were active on about 17 times as many tokens as the natives. Cut to their 32 largest entries, the same directions passed 16 of 20. The adapters also put no extra weight on the neurons whose explanations passed the review in earlier work. So in this model, density explains most of the gap. We did not repeat the rating of Ward et al. (2025), but a rating of top examples alone may overstate how clean such a direction is.
 
-**Status:** Preprint. Work left: #7022 (the gate_proj and up_proj adapters, more seeds and sparse directions).
+**Status:** Preprint. Work left: #7022 (the gate_proj and up_proj adapters, and more seeds). The sparse directions are done.
 
 ## Introduction
 
@@ -108,7 +108,23 @@ A pole that fails its hard negatives may simply be active on much of the text. T
 
 The adapter poles are active on a mean of 6.4% of the scan's tokens, against 0.39% for the native poles, about 17 times as many. The permutation test of the difference gives $p$ below $10^{-4}$, the floor of 20,000 relabellings. The ranges barely overlap: the least active adapter pole is active on 2.3% of tokens, and only 1 of the 20 native poles is active on more. No adapter pole reached the default-on limit of half the tokens, so the review audited all of them as detectors. A unit that is active on several percent of all text is hard to explain with one short rule, which fits the specificity failures above.
 
-The density follows from the direction itself. The direction weights all 4,864 hidden neurons, so its projection mixes the contributions of many neurons, and it crosses a quarter of its maximum on more tokens than a single neuron does. Nothing requires a rank-1 adapter to be dense in this way, and #7022 will audit the same directions with all but their largest weights set to zero.
+The density follows from the direction itself. The direction weights all 4,864 hidden neurons, so its projection mixes the contributions of many neurons, and it crosses a quarter of its maximum on more tokens than a single neuron does. Nothing requires a rank-1 adapter to be dense in this way, and the next section audits the same directions with all but their largest weights set to zero.
+
+## Does density alone explain the failures?
+
+To test this, we kept the 20 audited directions and set all but the 32 largest entries of $\lvert a \rvert$ to zero, keeping the signs. We rescaled nothing, since the unit's threshold is set on its own scan. Each sparse unit then has 32 members, and the audit tool reads it as a superposition unit, as before. The audit was the same: one scan, one explanation, one review per unit, with the same models. This is the *sparse arm*. We compare it with the two earlier arms with the same tests as above (Table 3).
+
+**Table 3.** The verdicts and mean metrics of the three arms. The sparse arm holds the adapter arm's 20 directions, cut to their top 32 entries.
+
+| Arm | Units | Passed | Passed some tests | Failed | Share passed | Specificity | Active share |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| Rank-1 LoRA `down_proj` poles | 20 | 1 | 14 | 5 | 0.05 (0.01–0.24) | 0.43 | 6.4% |
+| The same poles, top 32 entries | 20 | 16 | 4 | 0 | 0.80 (0.58–0.92) | 0.86 | 0.80% |
+| Random native poles | 20 | 12 | 7 | 1 | 0.60 (0.39–0.78) | 0.93 | 0.39% |
+
+The explanations of 16 of 20 sparse units passed, against 1 of 20 dense ones (Fisher's exact test, $p$ = $2 \times 10^{-6}$). Mean specificity rose from 0.43 to 0.86 and the active share fell from 6.4% to 0.80%, both with a permutation $p$ below $10^{-4}$. No sparse unit failed the test against the confound baseline, which 17 dense ones failed. The sparse arm is not clearly different from the native arm in its share that passed ($p$ = 0.30). Its mean specificity is lower by 0.07 ($p$ = 0.04) and its active share is higher by 0.4 points ($p$ = 0.08). 4 sparse units failed the specificity test, against 2 natives, and 1 failed lookahead consistency.
+
+So density explains most of the failures: cutting each direction to 32 of 4,864 weights makes its explanations pass about as often as those of native neurons. Two cautions apply. First, the sparse units are not the adapter's own directions. The cut direction is no longer the one that training found, and we did not measure how much of the adapter's effect it keeps. The result says that a sparse direction of this kind is explainable, not that the adapter is. Second, the detection and fuzzing scores, which another part of the audit computes, were near chance for most sparse units (0.46 to 0.58 for 7 of the 10 audited last). Many of these units are active on few held-out windows. Those scores do not enter the verdict. They are a warning that the pass rate rests on the hard negatives and the held-out positives, which are the model-written test prompts.
 
 ## Do the adapters favour the explained neurons?
 
@@ -132,6 +148,7 @@ The result bears on how learned units should be judged. Ward et al. (2025) compa
 
 ## Limitations
 
+- **The sparse arm is a different unit.** The cut keeps 32 entries of the learned direction and drops the rest, so it changes the direction. The test shows what density does to explainability, not what the adapter computes.
 - **One adapter.** We trained one LoRA, with one seed, for 2 epochs. Other seeds, longer training or another learning rate could give sparser directions.
 - **One small model.** Qwen2.5-0.5B is far smaller than the 32B model of Ward et al. (2025). The finding may not hold at their scale.
 - **Only the `down_proj` adapters.** The `gate_proj` and `up_proj` adapters read the residual stream before the MLP, which our superposition unit does not read. We did not audit them (#7022).
@@ -141,7 +158,7 @@ The result bears on how learned units should be judged. Ward et al. (2025) compa
 
 ## Conclusion
 
-Rank-1 LoRA directions are far less explainable than native neurons under an adversarial audit. On Qwen2.5-0.5B, the explanations of 1 of 20 adapter poles passed the review, against 12 of 20 native poles, with the same agents and the same review. The adapter directions fail because they are dense: they fire on about 17 times as many tokens as a native neuron, and so they fire on the hard negatives. They also put no extra weight on the explained neurons. This suggests that a rating of a unit's top examples alone can overstate how clean a learned rank-1 direction is. Three further studies would sharpen this answer: the `gate_proj` and `up_proj` adapters, more seeds and longer training, and an audit of the same directions made sparse (#7022).
+Rank-1 LoRA directions are far less explainable than native neurons under an adversarial audit. On Qwen2.5-0.5B, the explanations of 1 of 20 adapter poles passed the review, against 12 of 20 native poles, with the same agents and the same review. The adapter directions fail because they are dense: they fire on about 17 times as many tokens as a native neuron, and so they fire on the hard negatives. They also put no extra weight on the explained neurons. This suggests that a rating of a unit's top examples alone can overstate how clean a learned rank-1 direction is. An audit of the same directions cut to their top 32 entries passed 16 of 20, close to the natives' 12 of 20, so density explains most of the gap. Two further studies would sharpen this answer: the `gate_proj` and `up_proj` adapters, and more seeds and longer training (#7022).
 
 ## References
 
@@ -167,6 +184,7 @@ Train the adapter on one GPU, write its units and loadings, audit each unit, the
 ```bash
 uv run --with datasets==4.4.1 python scripts/lora_units.py train --device cuda
 uv run python scripts/lora_units.py units
+uv run python scripts/lora_units.py sparse --k 32
 uv run open-interpretability audit --superposition papers/lora-units/units/L8-pos.json \
     --evidence-out lora-L8-pos/ev.json
 uv run open-interpretability audit --model Qwen/Qwen2.5-0.5B --random --seed 5166 \
@@ -175,11 +193,11 @@ uv run python scripts/lora_units_stats.py
 uv run python scripts/paper_figures.py
 ```
 
-Each audit then runs the two-step agent pipeline of `docs/experiments.md`: the proposer's hypothesis, the reviewer's probes and token check, the two judges, and `open-interpretability review`. The adapter seed is 5166, the native seeds are 5166 to 5185, and the permutation tests use seed 5166. The adapter's weights are in `adapters.safetensors`, its training record in `training.json`, and the drawn units in `units/`.
+Each audit then runs the two-step agent pipeline of `docs/experiments.md`: the proposer's hypothesis, the reviewer's probes and token check, the two judges, and `open-interpretability review`. The adapter seed is 5166, the native seeds are 5166 to 5185, and the permutation tests use seed 5166. The adapter's weights are in `adapters.safetensors`, its training record in `training.json`, and the drawn units in `units/`. The sparse arm's units are in `units-sparse/`, and its 20 audits ran in the same way. Table 4 lists the dense and native units. The sparse units' rows are in `results.jsonl`, with `arm` set to `sparse`.
 
 ### B. Every unit
 
-**Table 3.** Every audited unit, with its verdict, specificity, sensitivity, active share and failed tests, by the names that the review records. An adapter unit is named by its superposition id, and a native unit by its neuron and sign.
+**Table 4.** Every audited unit, with its verdict, specificity, sensitivity, active share and failed tests, by the names that the review records. An adapter unit is named by its superposition id, and a native unit by its neuron and sign.
 
 | Arm | Layer | Unit | Verdict | Specificity | Sensitivity | Active share | Failed tests |
 | --- | ---: | --- | --- | ---: | ---: | ---: | --- |
