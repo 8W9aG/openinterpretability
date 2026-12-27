@@ -25,6 +25,7 @@ import figures_default_on_decoding
 import figures_depth
 import figures_development
 import figures_development_late
+import figures_development_savings
 import figures_development_seeds
 import figures_dormant
 import figures_explanation_cost
@@ -158,6 +159,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "instruct-difference": figures_instruct_difference.build(_rows("instruct-difference")),
         "neuron-development": {
             **figures_development.build(_rows("neuron-development")),
+            "paired.svg": figures_development_savings.paired(
+                _rows("neuron-development", "results.events.jsonl")
+            ),
             "dormant.svg": figures_dormant.figure(
                 _rows("neuron-development", "results.dormant.jsonl")
             ),
