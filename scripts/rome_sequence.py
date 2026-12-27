@@ -376,6 +376,35 @@ def fit_logged(model, tokenizer, facts, layer: int, editor: str, done: list, edi
     )
 
 
+def encode_once(runner) -> None:
+    """Make ``runner`` keep the tokens of each text, so that it encodes the text once.
+
+    A checkpoint encodes each probe text twice, and each time sends its tokens to the GPU.
+    That was most of a checkpoint's time on a shared GPU (#15703). An edit changes weights
+    and not the tokenizer, so the tokens hold for the whole run.
+
+    Args:
+        runner: The loaded model's runner. Its ``encode`` is replaced on this object alone.
+    """
+    encode, kept = runner.encode, {}
+
+    def cached(inputs):
+        """``encode``, from the kept tokens when ``inputs`` is one text.
+
+        Args:
+            inputs: As ``encode`` takes them. Only a single text is kept, alone or
+                in a list of one, which ``encode`` treats the same.
+        """
+        one = [inputs] if isinstance(inputs, str) else inputs
+        if not isinstance(one, list) or len(one) != 1 or not isinstance(one[0], str):
+            return encode(inputs)
+        if one[0] not in kept:
+            kept[one[0]] = encode(inputs)
+        return kept[one[0]]
+
+    runner.encode = cached
+
+
 def make_env(runner, records, layer: int, paper, poles_from) -> dict:  # pragma: no cover
     """Read every pole on the base model, and gather what :func:`checkpoint` needs.
 
@@ -391,6 +420,7 @@ def make_env(runner, records, layer: int, paper, poles_from) -> dict:  # pragma:
     """
     from nf4_keep import differing
 
+    encode_once(runner)
     batches = sample_windows(runner.tokenizer)
     cache, firsts = probe_activations(runner, records), first_position_activations(runner, records)
     on_base = {r.submission.identifier.slug: cached_readings(runner, r, cache, firsts)

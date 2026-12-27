@@ -129,7 +129,10 @@ def probe_activations(runner, records, max_tokens: int | None = None) -> dict:
         for text in probe_texts(record):
             wanted[text].add((ident.layer, ident.neuron_idx))
     # Each text is tokenized alone, so that its tokens are the ones readings would use.
-    ids = {t: runner.encode(t)["input_ids"][0].cpu() for t in wanted}
+    # They come to the CPU in one copy, because each copy waits on the GPU (#15703).
+    rows = [runner.encode(t)["input_ids"][0] for t in wanted]
+    lengths = [len(row) for row in rows]
+    ids = dict(zip(wanted, torch.cat(rows).cpu().split(lengths), strict=True)) if rows else {}
     texts = sorted(wanted, key=lambda t: len(ids[t]))
     out = {}
     start = 0
