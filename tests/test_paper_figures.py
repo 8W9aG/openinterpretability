@@ -150,5 +150,5 @@ def test_paired_dips_only_count_failures_between_passes():
     assert "L4/N216+" in svg and "32k" in svg
     assert svg.count("<circle") == 12
     svg = paired([dict(row, step=128000, dip=3), row]).render()
-    assert svg.index("32k") < svg.index("128k")
+    assert svg.index(">32k<") < svg.index(">128k<")
     assert svg.count("<circle") == 27

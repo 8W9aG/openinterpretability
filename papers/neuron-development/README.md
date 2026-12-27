@@ -506,7 +506,6 @@ The design and changes during collection are recorded in [issue 15705](https://g
 
 The file `results.paired.jsonl` gives the text and expected label of every test prompt. Each score lists step, specificity and sensitivity in that order. The following code runs from the repository root with `PYTHONPATH=scripts`. It uses the same 300 windows as the first study. We evaluated 24 right-padded texts at a time on CPU and excluded padding from each maximum. On the original prompts this reproduced all 65 pairs of pass rates and all verdicts.
 
-
 ```python
 import neuron_development as nd
 import json
