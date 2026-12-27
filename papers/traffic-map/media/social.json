@@ -7,13 +7,13 @@
  ],
  "figures": {
   "predictors": {
-   "sha256": "c30cdb5608b49214d6833c65593f210f5d8d9c2db1147cacf0ccee44d5a621a2",
+   "sha256": "30250586c20fea01585bcc7908f9e3dc4ca1a9bcb652b0d4ae78846c48083700",
    "files": [
     "social-predictors.png"
    ]
   },
   "sizes": {
-   "sha256": "0431cbceb80c4bf533866f578e49b254cec578e405167028b33e29b6d9abf737",
+   "sha256": "e316ee20b29f7b79cab8a796a389040676aedf3875d679a287e29f989286bd28",
    "files": [
     "social-sizes.png"
    ]

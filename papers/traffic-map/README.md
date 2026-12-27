@@ -2,7 +2,7 @@
 
 A fix to a language model can break explanations of units elsewhere in the model, and which parts are safe to change is not known in advance. We built a traffic map of pythia-70m that predicts this damage. A site is one MLP neuron's write or one attention head's output. For each site, the map sums the gradients of the test-prompt readings of our 176 reviewed neuron explanations. We then added Gaussian noise at 108 sites and ran every explanation's test prompts again. We found that traffic predicts the number of explanations that flip, with Spearman's $\rho$ = 0.66 (95% interval 0.54 to 0.77) for noise of norm 1 and 0.83 (0.73 to 0.89) for noise of the site's own weight norm. Most of this is depth: the number of explanations above a site predicts as well. Within a layer, traffic has no clear lead over the loss Fisher, the diagonal of the Fisher information of the loss. A score built on 306 recorded routes, which explain single answers, does lead it in predicting their mean drift. The top site, a neuron silent on over 99% of tokens, flips 22 explanations and writes much of the largest values at the first token. So a fix should test the neurons of highest traffic first, and dormant neurons are not safe.
 
-**Status:** Preprint. Work left: #6963 (the routes' coverage gradient, changes of equal relative size, and the massive-activation test).
+**Status:** Published 2026-12-27. Changes since are in the addenda at the end.
 
 ## Introduction
 
