@@ -188,12 +188,13 @@ def rates(runs: list[list[dict]]) -> Figure:
     return fig
 
 
-MEMIT_TITLE = ["MEMIT keeps more explanations than ROME over the first edits,",
-               "and fewer later"]  # fmt: skip
+MEMIT_TITLE = ["A tighter cap on each edit saves more explanations",
+               "than spreading the edit over three layers"]  # fmt: skip
 
 
 def build(rows: list[dict], runs: list[list[dict]] | None = None,
-          growth: list[dict] | None = None) -> dict[str, Figure]:  # fmt: skip
+          growth: list[dict] | None = None,
+          caps: list[list[dict]] | None = None) -> dict[str, Figure]:  # fmt: skip
     """Return the paper's figures by file name.
 
     Args:
@@ -201,13 +202,14 @@ def build(rows: list[dict], runs: list[list[dict]] | None = None,
         runs: The rows of every sequence's results file, ``rows`` among them. With none,
             the figures over several runs are left out.
         growth: The rows of ``growth.jsonl``. With none, its figure is left out.
+        caps: The runs of each editor with the other editor's cap, for the MEMIT figure.
 
     Returns:
         Each figure by its file name in ``media/``.
     """
     out = {"decay.svg": decay(rows), "edits.svg": edits(rows)}
     if runs:
-        out |= {"rates.svg": rates(runs), "memit.svg": memit(runs, MEMIT_TITLE),
+        out |= {"rates.svg": rates(runs), "memit.svg": memit(runs + (caps or []), MEMIT_TITLE),
                 "returns.svg": back(runs)}  # fmt: skip
     if growth:
         out["growth.svg"] = grow(growth)

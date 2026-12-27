@@ -99,11 +99,17 @@ def test_main_skips_a_range_with_no_memit(tmp_path):
     assert all(r.get("last_layer", 2) == 2 for r in rows)
 
 
-def test_the_memit_figure_gives_both_ranges():
-    fig = fm.memit(_runs(), ["Title"])
-    assert "MEMIT to layer 2: 12 explanations at 0 edits, 12.0 at 13 and 1.0 at 100" in fig.alt
-    assert "ROME to layer 3: 12 explanations at 0 edits, 4.0 at 13" in fig.alt
-    assert "MEMIT, layers 1–3" in fig.render()
+def test_the_memit_figure_gives_each_editor_with_each_cap():
+    runs = _runs()
+    for run in runs:  # MEMIT's runs name its own cap
+        for r in run:
+            if "layers" in r:
+                r["cap"] = "hidden"
+    fig = fm.memit([*runs, _run("alphaedit", 2, 1, _none, _none)], ["Title"])
+    assert "MEMIT, with its own cap, to layer 2: 12.0 of 12 at 13 edits" in fig.alt
+    assert "ROME, with its own cap, to layer 3: 4.0 of 12 at 13 edits" in fig.alt
+    assert "MEMIT's cap, to layer" not in fig.alt  # no run of that kind, so no curve
+    assert "last edited layer 3" in fig.render()
 
 
 def test_the_returns_figure_gives_each_group_a_row():
@@ -112,6 +118,13 @@ def test_the_returns_figure_gives_each_group_a_row():
     svg = fm.back(runs)
     assert "ROME, layer 2" in svg.render() and "MEMIT" not in svg.render()
     assert svg.alt.startswith("Over 2 sequences")
+
+
+def test_the_returns_figure_leaves_out_a_sequence_with_no_pair():
+    paired = _run("rome", 2, 1, lambda n: 6 if n in (5, 13) else (3 if n >= 8 else 0), _none)
+    unpaired = _run("rome", 2, 2, _none, _none)  # nothing fails, so nothing returns
+    fig = fm.back([paired, unpaired])
+    assert fig.alt.startswith("Over 1 sequences")
 
 
 def test_the_growth_figure_gives_each_arms_growth():
