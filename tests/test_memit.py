@@ -268,3 +268,11 @@ def test_held_limit_uses_the_base_for_each_edit(model, setting, cap, monkeypatch
     )
     expected = 0.5 * (0.75 if cap == "hidden" else 4) * float(base.norm())
     assert limits == pytest.approx([expected, expected])
+
+
+def test_progress_counts_only_new_edits(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "edits.pt"
+    monkeypatch.setattr(ms.time, "monotonic", lambda: 70)
+    ms.progress_writer(path, 10, 1, 4)([1, 2])
+    assert torch.load(path) == [1, 2]
+    assert "edit 2/4, about 2.0 min left" in capsys.readouterr().err

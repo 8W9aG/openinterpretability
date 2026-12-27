@@ -133,6 +133,29 @@ def pilot(model, tokenizer, facts, ctx, layers: list[int], chols: dict) -> list[
     return out
 
 
+def progress_writer(edits_file: Path, start: float, previous: int, n_edits: int):
+    """Build the checkpoint callback for a fresh or resumed fit.
+
+    Args:
+        edits_file: Destination of the fitted edits.
+        start: Start time on the monotonic clock.
+        previous: Number of edits loaded from disk.
+        n_edits: Target edit count.
+    """
+
+    def save(edits: list) -> None:
+        """Keep the edits so far, and log the count with the time left.
+
+        Args:
+            edits: Every edit so far.
+        """
+        torch.save(edits, edits_file)
+        left = (time.monotonic() - start) / (len(edits) - previous) * (n_edits - len(edits))
+        click.echo(f"edit {len(edits)}/{n_edits}, about {left / 60:.1f} min left", err=True)
+
+    return save
+
+
 @click.command()
 @click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path))
@@ -190,16 +213,7 @@ def main(wiki_dir, out, device, layers, lam, cap, n_edits, order_seed, poles_fro
     edits_file = cache_dir / f"edits-{cap}{suffix}-L{name}-lam{lam:g}-s{order_seed}.pt"
     done, start = torch.load(edits_file) if edits_file.exists() else [], time.monotonic()
 
-    def save(edits: list) -> None:
-        """Keep the edits so far, and log the count with the time left.
-
-        Args:
-            edits: Every edit so far.
-        """
-        torch.save(edits, edits_file)
-        left = (time.monotonic() - start) / (len(edits) - len(done)) * (n_edits - len(edits))
-        click.echo(f"edit {len(edits)}/{n_edits}, about {left / 60:.1f} min left", err=True)
-
+    save = progress_writer(edits_file, start, len(done), n_edits)
     edits = fit_sequence(
         model, tokenizer, facts, ctx, layers, chols, lam, done, save, cap, hold_scale
     )
