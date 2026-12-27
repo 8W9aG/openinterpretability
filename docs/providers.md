@@ -79,7 +79,7 @@ The loop checks installation and Codex trust at startup. After a refusal or auth
 
 ## DeepSeek Harness
 
-Run `make install` with npm on the path. It installs [dsh](https://github.com/deepseek-ai/deepseek-harness) and Node 24 under `.venv/dsh` if dsh is missing. Use `INSTALL_DSH=0 make install` to skip it. Set `DSH_BIN` to select another binary.
+Run `make install`. It installs [dsh](https://github.com/deepseek-ai/deepseek-harness) and Node 24 under `.venv/dsh` if dsh is missing. It needs `curl`, but no Node or npm. It ends with a list of the four harnesses, and the install command of each missing one. Use `INSTALL_DSH=0 make install` to skip it. Set `DSH_BIN` to select another binary.
 
 The loop checks `DEEPSEEK_API_KEY` in the environment, the worktree's `.env`, the main checkout's `.env`, then the macOS keychain. It checks [DeepSeek prices](https://api-docs.deepseek.com/quick_start/pricing/) at startup. Peak hours are 01:00–04:00 and 06:00–10:00 UTC on weekdays. The price table treats Chinese public holidays on weekdays as ordinary weekdays.
 
