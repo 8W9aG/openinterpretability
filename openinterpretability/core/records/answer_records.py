@@ -455,6 +455,11 @@ def check_answers(wiki_dir: Path, report: Any, scope: set[Path] | None = None) -
         verdict = record.verdict
         # Older rule versions keep their recorded verdicts; re-judge only the current rule.
         if verdict.policy.protocol_version == ANSWER_PROTOCOL_VERSION:
+            if verdict.policy != AnswerPolicy():
+                report.add(
+                    path,
+                    f"its answer policy is not protocol {ANSWER_PROTOCOL_VERSION}'s default policy",
+                )
             status, gates = decide(verdict.measures, verdict.policy)
             if (status, gates) != (verdict.status, verdict.gates):
                 report.add(path, f"the measures give {status}, not {verdict.status}")
