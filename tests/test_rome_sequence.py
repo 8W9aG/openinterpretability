@@ -314,3 +314,20 @@ def test_run_checkpoints_skips_done_rows_writes_and_stops_at_the_deadline(monkey
                                            ("random", 1), ("random", 2)]  # fmt: skip
     assert seen[1][2] == 4.0 and seen[2][2] == 0.0  # two ROME edits of 2, and no change at 0
     assert len(rs.read_rows(out)) == 6
+
+
+def test_encode_once_keeps_single_texts_alone():
+    calls = []
+
+    class Runner:
+        def encode(self, inputs):
+            calls.append(inputs)
+            return {"input_ids": len(calls)}
+
+    runner = Runner()
+    rs.encode_once(runner)
+    assert runner.encode("a") is runner.encode("a")
+    assert runner.encode("b") == {"input_ids": 2}
+    assert runner.encode(["a"]) is runner.encode("a")  # a list of one is the same text
+    assert runner.encode(["a", "b"]) != runner.encode(["a", "b"])  # a batch is not kept
+    assert calls == ["a", "b", ["a", "b"], ["a", "b"]]

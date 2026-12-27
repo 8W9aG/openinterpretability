@@ -234,6 +234,11 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
                 _rows("rome-sequence", f.name)
                 for f in sorted((PAPERS / "rome-sequence").glob("results*.jsonl"))
             ],
+            _rows("rome-sequence", "growth.jsonl"),
+            [
+                _rows("rome-sequence", f.name)
+                for f in sorted((PAPERS / "rome-sequence").glob("*-cap-*.jsonl"))
+            ],
         ),
         "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),
