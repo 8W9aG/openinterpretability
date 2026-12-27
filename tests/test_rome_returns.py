@@ -27,7 +27,9 @@ def _readings(specificity):
 
 
 def _run(editor="rome", kinds=("rome", "random")):
-    rows = [{"table": "base", "slug": s, "readings": _readings(b)} for s, (_, b, _) in POLES.items()]
+    rows = [
+        {"table": "base", "slug": s, "readings": _readings(b)} for s, (_, b, _) in POLES.items()
+    ]
     for kind in kinds:
         for i, n in enumerate((0, 1, 2, 3)):
             rows.append({"table": "checkpoint", "condition": kind, "edits": n, "edit_layer": 2,

@@ -139,6 +139,7 @@ def test_memit_fact_rows_give_the_norm_over_layers():
     row = memit.fact_rows([FACT], [_parts()])[0]
     assert row["edit_norm"] == pytest.approx(13**0.5, abs=1e-5)
     assert (row["layer_norms"], row["written"], row["object"]) == ([3.0, 2.0], [1.0, 0.5], "Spain")
+    assert row["resid_norms"] == [3.0, 4.0]
 
 
 def test_distance_over_several_layers():

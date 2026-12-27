@@ -81,7 +81,7 @@ def memit(runs: list[list[dict]], title: list[str]) -> Figure:
                     _mark(fig, which, panel.x(i + shift), panel.y(c[n]), 1.8, f"f{colour}")
                 _mark(fig, which, panel.x(i + shift), panel.y(means[i]), 4.0, f"f{colour} ring")
             ends.append(f"{editor.upper()} to layer {layer}: {means[0]:.0f} explanations at 0 "
-                        f"edits, {means[SPARSE.index(13)]:.1f} at 13 and {means[-1]:.1f} at 100")  # fmt: skip
+                        f"edits, {means[SPARSE.index(13)]:.1f} at 13 and {means[-1]:.1f} at 100")
     fig.alt = "; ".join(ends) + "."
     y, x = top + 274, 20.0
     for (_, which, colour), name in zip(EDITORS, ("ROME edits", "MEMIT edits"), strict=True):
@@ -140,7 +140,7 @@ def grow(rows: list[dict]) -> Figure:
 
 
 SCORES = (("auroc_return", "random", "c2", "distance above the gate on the base model"),
-          ("auroc_depth", "instruct", "c1", "distance past the gate at the first failure"))  # fmt: skip
+          ("auroc_depth", "instruct", "c1", "distance past the gate at the first failure"))
 NAMES = {("rome", 2): "ROME, layer 2", ("rome", 3): "ROME, layer 3",
          ("alphaedit", 2): "AlphaEdit, layer 2", ("memit", 2): "MEMIT, layers 0–2",
          ("memit", 3): "MEMIT, layers 1–3"}  # fmt: skip

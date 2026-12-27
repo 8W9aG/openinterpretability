@@ -95,7 +95,7 @@ def first_failures(rows: list[dict], kind: str) -> dict[str, tuple[int, float]]:
         ``{slug: (edits, margin)}`` over the poles that fail at a shared checkpoint.
     """
     poles = sorted((r for r in rows if r["table"] == "pole" and r["condition"] == kind
-                    and r["edits"] in SPARSE and not r["keeps"]), key=lambda r: r["edits"])  # fmt: skip
+                    and r["edits"] in SPARSE and not r["keeps"]), key=lambda r: r["edits"])
     out: dict[str, tuple[int, float]] = {}
     for r in poles:
         out.setdefault(r["slug"], (r["edits"], margin(r["changed"])))
@@ -138,7 +138,8 @@ def returns(rows: list[dict], kind: str) -> dict:
     flipped = [s for s in keeps if s in failed]
     flips = margins["returns"] + margins["for good"]
     below = auroc(margins["never"], flips)
-    return {"table": "returns", "editor": editor_of([r for r in rows if r["table"] == "checkpoint"]),
+    editor = editor_of([r for r in rows if r["table"] == "checkpoint"])
+    return {"table": "returns", "editor": editor,
             "layer": first["edit_layer"], "layers": first.get("layers"),
             "order_seed": first.get("order_seed", 5362),
             "kind": "random" if kind == "random" else "edits",
@@ -160,8 +161,9 @@ def pooled(runs: list[list[dict]]) -> list[dict]:
         runs: The rows of each run.
 
     Returns:
-        One row for each quarter, if it has poles, of the poles by base margin, nearest a gate first: the
-        share of sequences in which such a pole flips, and the share of its flips that return.
+        One row for each quarter of the poles by base margin, nearest a gate first. It gives
+        the share of sequences in which such a pole flips, and the share of its flips that
+        return. A quarter with no pole has no row.
     """
     seen: dict[str, tuple[float, list[str]]] = {}
     for rows in runs:

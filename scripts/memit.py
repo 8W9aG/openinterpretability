@@ -37,7 +37,7 @@ def factor(cov: torch.Tensor) -> torch.Tensor:
 
 
 def memit_u(chol: torch.Tensor, key: torch.Tensor, lam: float) -> torch.Tensor:
-    """u = (λC + kkᵀ)⁻¹k, so that an update r uᵀ writes the share uᵀk of r at k.
+    """U = (λC + kkᵀ)⁻¹k, so that an update r uᵀ writes the share uᵀk of r at k.
 
     By the Sherman–Morrison formula, u = c / (λ + kᵀc) with c = C⁻¹k.
 
@@ -161,7 +161,7 @@ def deltas_at(edits: list, layers: list[int], counts, kind: str, null_seed: int)
 
 
 def fact_rows(facts: list, edits: list) -> list[dict]:
-    """A ``fact`` row for each edit: its norm over all layers, and each layer's norm and write.
+    """A ``fact`` row for each edit: its norm, and each layer's norm, residual and write.
 
     Args:
         facts: The facts.
@@ -173,5 +173,6 @@ def fact_rows(facts: list, edits: list) -> list[dict]:
         rows.append({"table": "fact", "index": i, "subject": fact[0], "object": fact[2].strip(),
                      "edit_norm": round(sum(n * n for n in norms) ** 0.5, 6),
                      "layer_norms": [round(n, 6) for n in norms],
+                     "resid_norms": [round(float(r.norm()), 6) for r, _, _ in parts],
                      "written": [round(float(u @ k), 6) for _, u, k in parts]})  # fmt: skip
     return rows

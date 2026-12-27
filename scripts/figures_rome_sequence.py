@@ -8,6 +8,7 @@ import math
 
 from figure_motion import reveal
 from figure_svg import Figure, Panel
+from figures_memit_sequence import back, grow, memit
 from figures_random_change_keep import _mark
 from rome_sequence_stats import across, hazard, sequences
 
@@ -151,7 +152,8 @@ def rates(runs: list[list[dict]]) -> Figure:
         The figure. Each order is one small mark. The large mark is the mean, with its 95%
         t interval over orders.
     """
-    seqs = sequences(runs)
+    # MEMIT's distance is over three layers, so its rate does not compare with these.
+    seqs = [r for r in sequences(runs) if (r["editor"], r["layer"]) in {g[:2] for g in GROUPS}]
     means = {(r["editor"], r["layer"], r["kind"]): r for r in across(seqs)}
     high = max(max(r["h"] for r in seqs), max(m["ci95"][1] for m in means.values()))
     n = len({(r["editor"], r["layer"], r["order_seed"]) for r in seqs})
@@ -186,18 +188,27 @@ def rates(runs: list[list[dict]]) -> Figure:
     return fig
 
 
-def build(rows: list[dict], runs: list[list[dict]] | None = None) -> dict[str, Figure]:
+MEMIT_TITLE = ["MEMIT keeps more explanations than ROME over the first edits, and fewer",
+               "later"]  # fmt: skip
+
+
+def build(rows: list[dict], runs: list[list[dict]] | None = None,
+          growth: list[dict] | None = None) -> dict[str, Figure]:  # fmt: skip
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results, the ROME sequence at layer 2 with seed 5362.
         runs: The rows of every sequence's results file, ``rows`` among them. With none,
-            the figure of the rates is left out.
+            the figures over several runs are left out.
+        growth: The rows of ``growth.jsonl``. With none, its figure is left out.
 
     Returns:
         Each figure by its file name in ``media/``.
     """
     out = {"decay.svg": decay(rows), "edits.svg": edits(rows)}
     if runs:
-        out["rates.svg"] = rates(runs)
+        out |= {"rates.svg": rates(runs), "memit.svg": memit(runs, MEMIT_TITLE),
+                "returns.svg": back(runs)}  # fmt: skip
+    if growth:
+        out["growth.svg"] = grow(growth)
     return out
