@@ -79,3 +79,145 @@ def test_sources_falls_back_to_default(tmp_path):
     assert pilot_cli._sources(()) == (pilot.DEFAULT_SOURCE,)
     custom = (tmp_path / "x.jsonl",)
     assert pilot_cli._sources(custom) == custom
+
+
+def test_device_helpers_cover_cuda_mps_and_cpu(monkeypatch):
+    import contextlib
+
+    import torch
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    assert pilot.default_device() == "cuda"
+    assert pilot.resolve_device("auto") == "cuda"
+    assert pilot.resolve_device("cpu") == "cpu"
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    assert pilot.default_device() == "mps"
+
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    assert pilot.default_device() == "cpu"
+
+    assert isinstance(pilot.autocast_context("cpu"), contextlib.nullcontext)
+    assert not isinstance(pilot.autocast_context("cuda"), contextlib.nullcontext)
+
+    cleared = []
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: cleared.append("cuda"))
+    pilot.empty_cache("cuda")
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    monkeypatch.setattr(torch.mps, "empty_cache", lambda: cleared.append("mps"))
+    pilot.empty_cache("mps")
+    pilot.empty_cache("cpu")
+    assert cleared == ["cuda", "mps"]
+
+
+def test_nla_pilot_models_run_on_cpu():
+    from types import SimpleNamespace
+
+    import torch
+
+    spec = importlib.util.spec_from_file_location(
+        "nla_pilot_models", _SCRIPTS / "nla_pilot_models.py"
+    )
+    models = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(models)
+
+    class _FakeTok:
+        pad_token_id = 0
+        eos_token_id = 1
+        padding_side = "right"
+
+        def __call__(
+            self, texts, return_tensors=None, padding=False, truncation=False, max_length=None
+        ):
+            if isinstance(texts, str):
+                return {"input_ids": [2, 3]}
+            ids = torch.tensor([[2, 3] for _ in texts])
+            mask = torch.ones_like(ids)
+
+            class _Batch(dict):
+                def to(self, device):
+                    return _Batch({k: v.to(device) for k, v in self.items()})
+
+            return _Batch(input_ids=ids, attention_mask=mask)
+
+        def batch_decode(self, out, skip_special_tokens=True):
+            return [" decoded " for _ in range(len(out))]
+
+    class _Inner(torch.nn.Module):
+        def forward(self, input_ids=None, inputs_embeds=None, attention_mask=None):
+            if inputs_embeds is not None:
+                return SimpleNamespace(last_hidden_state=inputs_embeds)
+            b, t = input_ids.shape
+            return SimpleNamespace(last_hidden_state=torch.ones(b, t, 4))
+
+    class _Model(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.emb = torch.nn.Embedding(8, 4)
+            self.model = _Inner()
+            self.lm_head = torch.nn.Linear(4, 8)
+
+        def get_input_embeddings(self):
+            return self.emb
+
+        def generate(self, inputs_embeds, attention_mask, max_new_tokens, do_sample, pad_token_id):
+            return torch.zeros(len(inputs_embeds), 2, dtype=torch.long)
+
+    tok = _FakeTok()
+    model = _Model()
+    head = torch.nn.Linear(4, 4)
+    vecs = torch.ones(2, 4)
+    assert models._model_device(model) == "cpu"
+    assert models.ar_forward(tok, model, head, ["a", "b"]).shape == (2, 4)
+    loss = models.av_loss(tok, model, vecs, ["a", "b"])
+    assert loss.ndim == 0
+    assert models.verbalize(tok, model, vecs, max_new=4) == ["decoded", "decoded"]
+
+
+def test_load_ar_and_load_av_use_resolved_device(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import torch
+
+    spec = importlib.util.spec_from_file_location(
+        "nla_pilot_models", _SCRIPTS / "nla_pilot_models.py"
+    )
+    models = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(models)
+
+    class _Block(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.q_proj = torch.nn.Linear(4, 4)
+
+    class _Layer(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.self_attn = _Block()
+            self.mlp = torch.nn.Module()
+
+    class _Backbone(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layers = torch.nn.ModuleList([_Layer()])
+
+    class _TinyLM(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.config = SimpleNamespace(hidden_size=4)
+            self.model = _Backbone()
+
+    monkeypatch.setattr(models, "load_model", lambda layers=None, device=None: ("tok", _TinyLM()))
+    head = torch.nn.Linear(4, 4)
+    torch.save({"lora": {}, "head": head.state_dict()}, tmp_path / "ar.1.0.pt")
+    torch.save({}, tmp_path / "av.1.0.pt")
+
+    tok_ar, ar_model, loaded_head = models.load_ar(1.0, out=tmp_path, device="cpu")
+    assert tok_ar == "tok" and loaded_head.weight.device.type == "cpu"
+    assert any("lora_" in n for n, _ in ar_model.named_parameters())
+
+    tok_av, av_model = models.load_av(1.0, out=tmp_path, device="cpu")
+    assert tok_av == "tok"
+    assert any("lora_" in n for n, _ in av_model.named_parameters())

@@ -105,7 +105,7 @@ def read(runner, means, claim: AnswerClaim, token: int, prompt: str) -> RouteRea
     scores, edges = {}, []
     if len(ids) > 1:  # attribution leaves out the first token, so one token has none
         graph = Graph(runner, prompt, means, token, -1)
-        scores = graph.scores(graph.grads)
+        scores = graph.scores(graph.grads, route)
         pole = {
             PoleAttribution(*u, 0.0, 0.0).label: label[u]  # pragma: no mutate, equivalent
             for u in route
