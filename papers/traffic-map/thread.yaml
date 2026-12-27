@@ -20,6 +20,17 @@
   text: >-
     The high end is where the map earns its place. One change of norm 1 at the top site,
     neuron 181 of layer 2, flips 22 of 176 explanations. The 10 top neurons flip 91.
+- section: Does the map also predict which routes break?
+  text: >-
+    The same score works for 306 recorded routes, which explain how the model produces one
+    answer. It predicts how far a change moves them at rho 0.79, against 0.68 for the loss
+    Fisher. The top neuron alone breaks 82 of 305.
+- section: Do the results hold at equal relative size?
+  text: >-
+    Scale each change to the site's own weights, and attention heads become the fragile part:
+    8.2 explanations flip on average, against 0.14 for a neuron. Depth still explains most of
+    it.
+  media: [sizes]
 - section: The known cases
   text: >-
     The top sites are neurons that are silent on over 99% of tokens, but that fire very
