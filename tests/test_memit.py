@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -209,3 +210,25 @@ def test_the_pilot_prints_each_lambdas_share(monkeypatch, capsys):
     assert [r["lambda"] for r in rows] == list(ms.LADDER)
     assert rows[0]["written_mean"] == 0.75 and rows[0]["written_min"] == 0.5
     assert capsys.readouterr().out.count("pilot") == len(ms.LADDER)
+
+
+def test_only_the_asked_neurons_records_are_read(monkeypatch, tmp_path):
+    root = tmp_path / "experiments" / "m" / "L1"
+    for name in ("N4-positive", "N4-negative", "N42-positive"):
+        (root / name).mkdir(parents=True)
+        (root / name / "a.json").write_text("{}")
+    (tmp_path / "errata.jsonl").write_text("")
+    seen = []
+
+    def verified(wiki, model):
+        seen.extend(sorted(str(p.relative_to(wiki)) for p in wiki.rglob("*") if p.is_file()))
+        record = SimpleNamespace(submission=SimpleNamespace(
+            identifier=SimpleNamespace(slug="m/L1/N4-positive")))  # fmt: skip
+        return [record]
+
+    monkeypatch.setattr(ms, "verified_records", verified)
+    assert len(ms.load_records(tmp_path, {"m/L1/N4-positive"})) == 1
+    assert seen == ["errata.jsonl", "experiments/m/L1/N4-negative/a.json",
+                    "experiments/m/L1/N4-positive/a.json"]  # fmt: skip
+    with pytest.raises(ValueError, match="N42-positive"):
+        ms.load_records(tmp_path, {"m/L1/N4-positive", "m/L1/N42-positive"})

@@ -18,7 +18,9 @@ residual that each one writes. It tests no pole::
 from __future__ import annotations
 
 import json
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -78,6 +80,35 @@ def load_moments(model, tokenizer, layers: list[int], cache_dir: Path) -> tuple[
     return chols, torch.load(ctx_file)
 
 
+def load_records(wiki_dir: Path, slugs) -> list:
+    """The VERIFIED records of the poles in ``slugs``, without a read of the whole registry.
+
+    The whole registry takes several GB of memory. A pole's standing depends on its own
+    neuron's records and the errata alone. So this copies those into a small registry, and
+    the usual loader reads that.
+
+    Args:
+        wiki_dir: The registry.
+        slugs: The poles, as ``model/L<layer>/N<neuron>-<pole>``.
+
+    Raises:
+        ValueError: A pole of ``slugs`` does not stand VERIFIED.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        small = Path(folder)
+        for path in wiki_dir.glob("errata.jsonl*"):
+            shutil.copy(path, small)
+        for neuron in {slug.rsplit("-", 1)[0] for slug in slugs}:
+            unit = Path("experiments") / neuron
+            for path in (wiki_dir / unit.parent).glob(unit.name + "-*"):
+                shutil.copytree(path, small / unit.parent / path.name)
+        records = [r for r in verified_records(small, MODEL)
+                   if r.submission.identifier.slug in slugs]  # fmt: skip
+    if missing := set(slugs) - {r.submission.identifier.slug for r in records}:
+        raise ValueError(f"not VERIFIED: {sorted(missing)}")
+    return records
+
+
 def pilot(model, tokenizer, facts, ctx, layers: list[int], chols: dict) -> list[dict]:
     """The mean share of the residual that the edits of ``facts`` write, at each λ.
 
@@ -109,7 +140,8 @@ def pilot(model, tokenizer, facts, ctx, layers: list[int], chols: dict) -> list[
 @click.option("--edits", "n_edits", default=EDITS, show_default=True)
 @click.option("--order-seed", default=SEED, show_default=True,
               help="The seed of the facts, and of the random null.")  # fmt: skip
-@click.option("--poles-from", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--poles-from", default="papers/rome-sequence/results.jsonl", show_default=True,
+              type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
 @click.option("--cache-dir", type=click.Path(file_okay=False, path_type=Path), required=True,
               help="Keeps C, the context windows and the fitted edits.")  # fmt: skip
 @click.option("--pilot", "n_pilot", type=int, help="Print each λ's written share, then stop.")
@@ -157,9 +189,8 @@ def main(wiki_dir, out, device, layers, lam, n_edits, order_seed, poles_from, ca
         click.echo(f"edit {len(edits)}/{n_edits}, about {left / 60:.1f} min left", err=True)
 
     edits = fit_sequence(model, tokenizer, facts, ctx, layers, chols, lam, done, save)
-    paper = paper_poles(poles_from, MODEL) if poles_from else None
-    records = [r for r in verified_records(wiki_dir, MODEL)
-               if paper is None or r.submission.identifier.slug in paper]  # fmt: skip
+    paper = paper_poles(poles_from, MODEL)
+    records = load_records(wiki_dir, paper)
     env = make_env(runner, records, layers[-1], paper, poles_from)
     env["weight"] = {param_name(lay): down(model, lay).weight.detach().cpu().clone()
                      for lay in layers}  # fmt: skip
