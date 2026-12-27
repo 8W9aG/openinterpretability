@@ -2,7 +2,8 @@
 
 A ROME edit is Λuᵀ with u = C⁻¹k* and Λ = r / (uᵀk*). So its norm is exactly ‖r‖ · g, with
 the key's gain g = ‖u‖ / (uᵀk*). r is the δ that ROME fits. The script fits the same facts
-three ways, and records ‖r‖, g, the norm of the layer's unedited output and the clamp:
+three ways, and records ‖r‖, g, the norm of the layer's unedited output and the clamp.
+``hit`` says whether the new object is the top prediction right after the edit. The ways:
 
 * ``sequence``: each on the model as the earlier edits left it, as in ``rome_sequence``.
 * ``alone``: each on the base model.
@@ -29,7 +30,7 @@ from memit import memit_u  # noqa: E402
 from random_delta_keep import changed  # noqa: E402
 from rome_fit import fit  # noqa: E402
 from rome_keep import LAYER, MODEL, contexts, param_name  # noqa: E402
-from rome_sequence import EDITS, SEED, make_facts  # noqa: E402
+from rome_sequence import EDITS, SEED, make_facts, top_share  # noqa: E402
 from rome_sequence_rows import read_rows, write_rows  # noqa: E402
 
 ARMS = ("sequence", "alone", "fixed")
@@ -61,13 +62,15 @@ def grow(model, tokenizer, facts, ctx_windows, chol, arm: str, limits: list | No
         u = memit_u(chol, key, 0.0)  # λ = 0: ROME's update, which writes all of r at k*
         step = torch.outer(resid, u)
         total = step if total is None else total + step
+        with changed(model, {name: step if arm == "alone" else total}):
+            hit = top_share(model, tokenizer, [fact])
         rows.append({"table": "growth", "arm": arm, "index": i, "subject": fact[0],
                      "edit_norm": round(float(step.norm()), 6),
                      "resid_norm": round(float(resid.norm()), 6),
                      "key_gain": round(float(u.norm()), 8),
                      "key_norm": round(float(key.norm()), 6),
                      "out_norm": round(float(got["out"].norm()), 6),
-                     "limit": round(got["limit"], 6),
+                     "limit": round(got["limit"], 6), "hit": hit == 1.0,
                      "clamped": bool(resid.norm() >= got["limit"] * 0.999)})  # fmt: skip
         if (i + 1) % 10 == 0:
             left = (time.monotonic() - start) / (i + 1) * (len(facts) - i - 1) / 60

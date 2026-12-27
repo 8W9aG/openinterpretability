@@ -59,7 +59,8 @@ def growth(rows: list[dict]) -> list[dict]:
                         **{f"{p}_ratio": round(ratio(mine, p), 4) for p in PARTS},
                         "early_mean": round(sum(r["edit_norm"] for r in mine[:EARLY]) / EARLY, 2),
                         "late_mean": round(sum(late) / len(late), 2),
-                        "clamped": sum(r["clamped"] for r in mine), "edits": len(mine)})  # fmt: skip
+                        "clamped": sum(r["clamped"] for r in mine),
+                        "hits": sum(r["hit"] for r in mine), "edits": len(mine)})  # fmt: skip
     return out
 
 

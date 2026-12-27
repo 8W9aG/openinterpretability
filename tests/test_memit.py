@@ -186,6 +186,7 @@ def test_growth_splits_each_norm_and_the_arms_differ(monkeypatch, model, setting
     for r in arms["sequence"]:
         assert r["edit_norm"] == pytest.approx(r["resid_norm"] * r["key_gain"], rel=1e-3)
         assert r["clamped"] == (r["resid_norm"] >= 0.999 * r["limit"])
+    assert all(isinstance(r["hit"], bool) for rows in arms.values() for r in rows)
     assert arms["alone"][0]["edit_norm"] == arms["alone"][2]["edit_norm"]  # no earlier edits
     assert arms["sequence"][0]["edit_norm"] == arms["alone"][0]["edit_norm"]
     assert arms["sequence"][2]["edit_norm"] != arms["alone"][2]["edit_norm"]

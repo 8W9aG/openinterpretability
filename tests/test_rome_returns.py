@@ -87,7 +87,8 @@ def test_returns_main_prints_each_run_and_the_quarters(tmp_path):
 
 def _growth(order, late):
     return [{"table": "growth", "arm": arm, "order_seed": order, "index": i, "key_gain": 0.5,
-             "resid_norm": 2.0 * k, "edit_norm": 1.0 * k, "out_norm": 3.0 * k, "clamped": i > 0}
+             "resid_norm": 2.0 * k, "edit_norm": 1.0 * k, "out_norm": 3.0 * k, "clamped": i > 0,
+             "hit": i < 2}
             for arm in gs.ARMS for i in reversed(range(8))
             for k in [late if i >= 5 and arm == "sequence" else 1.0]]  # fmt: skip
 
@@ -97,7 +98,7 @@ def test_growth_is_split_between_the_residual_and_the_key(tmp_path):
     row = rows[(1, "sequence")]
     assert (row["edit_norm_ratio"], row["resid_norm_ratio"], row["key_gain_ratio"]) == (4, 4, 1)
     assert (row["early_mean"], row["late_mean"], row["clamped"], row["edits"]) == (1, 4, 7, 8)
-    assert rows[(2, "alone")]["edit_norm_ratio"] == 1
+    assert rows[(2, "alone")]["edit_norm_ratio"] == 1 and row["hits"] == 2
     means = {r["arm"]: r for r in gs.across(list(rows.values()))}
     assert means["sequence"]["edit_norm"]["mean"] == 6.0  # the geometric mean of 4 and 9
     low, high = means["sequence"]["edit_norm"]["ci95"]
