@@ -145,9 +145,17 @@ def probe_activations(runner, records, max_tokens: int | None = None) -> dict:
             batch[i, : len(ids[text])] = ids[text]
         layers = sorted({layer for t in chunk for layer, _ in wanted[t]})
         acts = runner.layer_activations({"input_ids": batch}, layers)
+        # One copy to the CPU for each layer. A copy for each neuron and text waits on the GPU
+        # thousands of times, which took minutes on a GPU that other work shares (#15703).
+        columns, blocks = {}, {}
+        for layer in layers:
+            neurons = sorted({n for t in chunk for lay, n in wanted[t] if lay == layer})
+            columns[layer] = {n: k for k, n in enumerate(neurons)}
+            blocks[layer] = acts[layer][:, :, neurons].float().cpu()
         for i, text in enumerate(chunk):
             for layer, neuron in wanted[text]:
-                out[text, layer, neuron] = acts[layer][i, : len(ids[text]), neuron].float().cpu()
+                k = columns[layer][neuron]
+                out[text, layer, neuron] = blocks[layer][i, : len(ids[text]), k].clone()
         start = end
     return out
 
