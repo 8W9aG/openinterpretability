@@ -1,19 +1,25 @@
 {
  "source": "media/traffic.svg",
- "sha256": "ef3f7833d22ff3dbd9492bfb3f2a6b9adaa139d97d8ab8c6ba4f16fcd9e4d18f",
+ "sha256": "938d2f58118acb2d18abe8b000f55048fda2e83e542583491e99e81f6b9b7097",
  "files": [
   "social.mp4",
   "social.png"
  ],
  "figures": {
   "predictors": {
-   "sha256": "7499a70d3493ba290145a5506e85d736c04aa1a86ade39f430671af7a98ec496",
+   "sha256": "c30cdb5608b49214d6833c65593f210f5d8d9c2db1147cacf0ccee44d5a621a2",
    "files": [
     "social-predictors.png"
    ]
   },
+  "sizes": {
+   "sha256": "0431cbceb80c4bf533866f578e49b254cec578e405167028b33e29b6d9abf737",
+   "files": [
+    "social-sizes.png"
+   ]
+  },
   "traffic": {
-   "sha256": "ef3f7833d22ff3dbd9492bfb3f2a6b9adaa139d97d8ab8c6ba4f16fcd9e4d18f",
+   "sha256": "938d2f58118acb2d18abe8b000f55048fda2e83e542583491e99e81f6b9b7097",
    "files": [
     "social-traffic.mp4",
     "social-traffic.png"
