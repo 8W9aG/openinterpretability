@@ -110,6 +110,26 @@ class PatchView:
         return scalars_of(self.patch.evidence.get("interference"))
 
 
+def _read_site_patch(path: Path) -> Patch:
+    """Read one patch record and verify that its base model matches ``MODEL_NAME``.
+
+    Args:
+        path: Path to the patch JSON file.
+
+    Returns:
+        Validated :class:`Patch`.
+
+    Raises:
+        PatchError: When the file is not a valid patch or its base model name is invalid.
+    """
+    # Python reads UTF-8 by default on every platform here (PEP 538, 540).
+    patch = read_patch(path.read_text(encoding="utf-8"))  # pragma: no mutate, equivalent
+    model = patch.base.partition("@")[0]
+    if not re.match(MODEL_NAME, model):
+        raise PatchError(f"base model {model!r} is not a valid model name")
+    return patch
+
+
 def load_patches(wiki_dir: Path) -> list[PatchView]:
     """Every sealed patch, by base model and then by id; none without ``wiki/patches/``.
 
@@ -132,11 +152,7 @@ def load_patches(wiki_dir: Path) -> list[PatchView]:
     views = []
     for path in sorted(patches_dir(wiki_dir).glob("*/*.json")):
         try:
-            # Python reads UTF-8 by default on every platform here (PEP 538, 540).
-            patch = read_patch(path.read_text(encoding="utf-8"))  # pragma: no mutate, equivalent
-            model = patch.base.partition("@")[0]
-            if not re.match(MODEL_NAME, model):
-                raise PatchError(f"base model {model!r} is not a valid model name")
+            patch = _read_site_patch(path)
         except PatchError as exc:
             print(f"warning: skipping an invalid patch: {path}: {exc}", file=sys.stderr)
             continue
