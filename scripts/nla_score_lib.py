@@ -326,6 +326,7 @@ def score_arm_answers(
     scores = record.verdict.explanation_scores
     det_bool = answered(det_active, len(scores.detection_windows), "detection")
     fuz_bool = answered(fuz_correct, len(scores.fuzzing_windows), "fuzzing")
+    # Reuse rescored so balanced accuracy matches patchscope-baseline exactly.
     res = rescored(scores, reading, judge_model=judge_model, detection=det_bool, fuzzing=fuz_bool)
     return {
         "slug": entry["slug"],

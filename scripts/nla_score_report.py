@@ -79,6 +79,7 @@ def summarise_vs_agent(
         Paired comparison dict, or None with no matching row.
     """
     agent_key = f"agent_{metric_name}"
+    # Pair only on the same judge by default because cross-judge scores are not comparable.
     pairs = [
         (r[metric_name], r[agent_key])
         for r in rows

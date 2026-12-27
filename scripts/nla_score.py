@@ -335,6 +335,7 @@ def score_cmd(
     done = {(r["slug"], r["arm"]) for r in read_scores(scores_path)}
     readings_path = out / "readings.json"
     readings = json.loads(readings_path.read_text()) if readings_path.exists() else {}
+    # Allow --dry-run before verbalize so dollar estimates need no GPU pass.
     if dry_run:
         est = estimate_cost(records, readings, judge_model, done)
         click.echo(json.dumps(est, indent=2))
