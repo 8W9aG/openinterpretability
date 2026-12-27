@@ -19,6 +19,18 @@
     "social-edits.png"
    ]
   },
+  "growth": {
+   "sha256": "d347cf578093cdd5c1ffa4ef18f9ee625cbb0e60595180cea89052d7269267b2",
+   "files": [
+    "social-growth.png"
+   ]
+  },
+  "memit": {
+   "sha256": "ce0b039d36d0df7ac227082b7e65d9e0afa4ff01f5e104ed12693d8926b40173",
+   "files": [
+    "social-memit.png"
+   ]
+  },
   "rates": {
    "sha256": "6f5ab10c3318e6ace4aeaf2130681aefb45e27c6bf47541e2861b0d7ae6a22de",
    "files": [

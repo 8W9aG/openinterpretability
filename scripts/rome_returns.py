@@ -11,8 +11,8 @@ A pole's base margin is how far its nearer score sits above its gate on the base
 script prints each group's size and median margin, and the AUROC of the margin between
 groups. It also gives the AUROC of the margin at the first failure, and both AUROCs over
 pairs that first fail at the same checkpoint. The null
-``shuffled_returns`` moves each checkpoint's keeps at random over the poles, so that it has the same
-keep counts and no memory of which pole failed.
+``shuffled_returns`` moves each checkpoint's keeps at random over the poles. It has the same
+keep counts, and no memory of which pole failed.
 
     uv run python scripts/rome_returns.py papers/rome-sequence/results*.jsonl
 """

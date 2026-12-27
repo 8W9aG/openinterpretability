@@ -2,8 +2,8 @@
 
 ``rome_keep.fit_value`` runs each prompt alone. The prompts have only two lengths, so
 :func:`fit` runs the prompts of one length as one batch. The loss, the optimiser and the
-clamp are the same. :func:`fit` also returns δ, the unedited output and the clamp's limit,
-which ``rome_growth`` needs, and it can take a fixed limit in place of the usual one.
+clamp are the same. :func:`fit` also returns δ, the unedited output and the clamp's limit.
+``rome_growth`` needs these. It can also take a fixed limit in place of the usual one.
 """
 
 from __future__ import annotations

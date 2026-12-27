@@ -1,7 +1,7 @@
 """What a checkpoint of an edit sequence measures on the model itself (#5362, #15703).
 
 ``rome_sequence`` tests the explanations. This module holds the model's own measures, such as
-the recall of the edited facts and the loss, and the cache of the texts' tokens.
+the recall of the edited facts and the loss. It also holds the cache of the texts' tokens.
 """
 
 from __future__ import annotations

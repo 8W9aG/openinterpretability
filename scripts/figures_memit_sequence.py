@@ -175,9 +175,7 @@ def back(runs: list[list[dict]]) -> Figure:
         fig.text(panel.left - 10, panel.y(g + 0.5) + 4, NAMES[key], "small", "end")
         mine = [r for r in rows if (r["editor"], r["layer"]) == key]
         for score, which, colour, _ in SCORES:
-            for j, r in enumerate(mine):
-                if r[score] is None:
-                    continue
+            for j, r in ((j, r) for j, r in enumerate(mine) if r[score] is not None):
                 y = panel.y(g + 0.5) + (j - (len(mine) - 1) / 2) * 8
                 _mark(fig, which, panel.x(r[score]), y, 4.0, f"f{colour} ring")
     y, x = panel.top + height + 48, 20.0

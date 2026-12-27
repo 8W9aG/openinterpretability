@@ -3,10 +3,10 @@
 It prints these rows, for each range of layers:
 
 * ``mean``: at each checkpoint, the mean over orders of the explanations that keep above the
-  last edited layer. It gives them for MEMIT, for its null and for ROME at that layer, with
-  the mean loss, distance and retention of MEMIT and the mean loss of ROME.
+  last edited layer. It gives them for MEMIT, for its null and for ROME at that layer.
+  It also gives the mean loss, distance and retention.
 * ``tests``: at each checkpoint, in how many orders MEMIT keeps significantly more, or fewer,
-  than its null and than ROME, by exact McNemar tests at 0.05 over the same explanations.
+  than its null and than ROME. The tests are exact McNemar tests at 0.05.
 * ``rate``: the fitted rate h of each sequence, with its R².
 * ``drop``: the most explanations that a step between two checkpoints loses, as a share of
   all, and the step. A steady decline has no step that loses most of them.

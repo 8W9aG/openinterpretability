@@ -1,9 +1,9 @@
 """What makes later ROME edits larger, from ``scripts/rome_growth.py``'s rows (#15703).
 
-An edit's norm is ‖r‖ · g, the residual's norm times the key's gain. So the growth of the
-mean log norm, from the first :data:`EARLY` edits to the rest, is the sum of the growths of
-the two parts. A ``growth`` row gives them for each order and arm, as ratios. An ``across``
-row gives the mean of each ratio over the orders, with its 95% t interval on the log scale.
+An edit's norm is ‖r‖ · g, the residual's norm times the key's gain. Growth is the change of the
+mean log norm from the first :data:`EARLY` edits to the rest. So it is the sum of the growths of
+the two parts. A ``growth`` row gives them for each order and arm, as ratios. An ``across`` row
+gives the mean of each ratio over the orders, with its 95% t interval on the log scale.
 
     uv run python scripts/rome_growth_stats.py papers/rome-sequence/growth.jsonl
 """

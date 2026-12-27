@@ -5,9 +5,9 @@ the fitted change δ. This script reads runs of all four combinations. It prints
 each last edited layer and checkpoint:
 
 * ``cell``: one editor with one cap, as means over the orders of facts. It gives the
-  explanations above the layer that keep, the loss, the share of edited facts that hold, and
-  the mean norm of the edits so far.
-* ``pair``: two cells against each other, as the number of orders in which the first keeps
+  explanations above the layer that keep, and the loss. It also gives the share of edited
+  facts that hold, and the mean norm of the edits so far.
+* ``pair``: two cells against each other. It counts the orders in which the first keeps
   significantly more, or fewer, by exact McNemar tests at 0.05.
 
 A run of one layer with λ = 0 is ROME, whatever its file calls it::
