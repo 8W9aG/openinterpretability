@@ -1591,6 +1591,88 @@ def test_models_page_shows_each_models_pieces_bars_as_the_home_page_does(tmp_pat
     assert 'href="../models/' in models  # its link is relative to the Models page
 
 
+def _model_record(record, *, model_name, layers, width, idx=0, status="VERIFIED"):
+    """One reviewed record for ``model_name`` with fixed layer count and MLP width."""
+    ident = record.submission.identifier.model_copy(
+        update={"model_name": model_name, "layer": 0, "neuron_idx": idx, "pole": "positive"}
+    )
+    sub = record.submission.model_copy(
+        update={"identifier": ident, "model_num_layers": layers, "model_mlp_width": width}
+    )
+    counts = (10, 0, 5, 0) if status == "VERIFIED" else (3, 3, 1, 3)
+    verdict = record.verdict.model_copy(
+        update={"status": status, "adversarial_test_results": probes(*counts)}
+    )
+    return AuditRecord(submission=sub, verdict=verdict)
+
+
+def _models_section(home: str) -> str:
+    """Return the Models section HTML from the rendered home page."""
+    return home.split("Models</h2>", 1)[1].split("</section>", 1)[0]
+
+
+def test_home_page_shows_only_the_explore_focus_model_card(tmp_path, record, records):
+    small = _model_record(record, model_name="org/small", layers=2, width=4, status="REJECTED")
+    compile_site([*records, small], tmp_path / "site")
+    home = (tmp_path / "site" / "index.html").read_text()
+    section = _models_section(home)
+
+    assert 'href="models/org--small/index.html"' in section
+    assert "Status grid of org/small" in section
+    assert ">explore focus</span>" in section
+    assert 'href="models/Qwen--Qwen2.5-0.5B/index.html"' not in section
+    assert "Status grid of Qwen/Qwen2.5-0.5B" not in section
+    assert section.count("data-status-grid") == 1
+    assert (
+        '2 models studied · <a class="underline" href="models/index.html">All models</a>.'
+        in section
+    )
+
+    models_page = (tmp_path / "site" / "models" / "index.html").read_text()
+    assert "Status grid of org/small" in models_page
+    assert "Status grid of Qwen/Qwen2.5-0.5B" in models_page
+
+
+def test_home_page_moves_focus_card_when_smaller_model_reaches_target(tmp_path, record, records):
+    done_small = _model_record(record, model_name="org/small", layers=1, width=1, status="VERIFIED")
+    compile_site([*records, done_small], tmp_path / "site")
+    section = _models_section((tmp_path / "site" / "index.html").read_text())
+
+    assert 'href="models/Qwen--Qwen2.5-0.5B/index.html"' in section
+    assert "Status grid of Qwen/Qwen2.5-0.5B" in section
+    assert 'href="models/org--small/index.html"' not in section
+    assert "Status grid of org/small" not in section
+    assert section.count("data-status-grid") == 1
+
+
+def test_home_page_falls_back_to_models_link_when_no_explore_focus(tmp_path, record):
+    done = _model_record(record, model_name="org/done", layers=1, width=1, status="VERIFIED")
+    compile_site([done], tmp_path / "site")
+    section = _models_section((tmp_path / "site" / "index.html").read_text())
+
+    assert "data-status-grid" not in section
+    assert 'href="models/org--done/index.html"' not in section
+    assert "No model is currently the explore focus." in section
+    assert (
+        '1 model studied · <a class="underline" href="models/index.html">All models</a>.' in section
+    )
+
+    models_page = (tmp_path / "site" / "models" / "index.html").read_text()
+    assert "Status grid of org/done" in models_page
+
+
+def test_home_page_models_link_mentions_coverage_when_present(tmp_path, record):
+    model = record.submission.identifier.model_name
+    row = {
+        "model": model, "date": "2026-11-13", "layer": 0, "width": 8, "verified_poles": 4,
+        "loss_clean": 2.0, "loss_ablated": 3.0, "loss_kept_verified": 2.5,
+        "recovered_random": 0.1, "recovered": 0.5, "corpus": "toy-corpus",
+    }  # fmt: skip
+    compile_site([record], tmp_path / "site", coverage_rows={model: [row]})
+    section = _models_section((tmp_path / "site" / "index.html").read_text())
+    assert 'href="models/index.html">All models and coverage</a>.' in section
+
+
 def test_facts_from_config_counts_parameters_not_buffers():
     from transformers import GPT2Config, GPT2LMHeadModel
 

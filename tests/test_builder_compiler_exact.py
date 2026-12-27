@@ -512,7 +512,10 @@ def test_site_context_agents_and_index(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     # _render_index with and without baseline
     calls.clear()
-    monkeypatch.setattr(compiler, "explore_focus", lambda m, d: ("explore", m, d))
+    monkeypatch.setattr(
+        compiler, "explore_focus", lambda m, d: {"model": "m-focus", "args": (m, d)}
+    )
+    monkeypatch.setattr(compiler, "focus_model_node", lambda m, name: ("focus", m, name))
     monkeypatch.setattr(compiler, "dashboard", lambda v, m: ("dash", v, m))
     monkeypatch.setattr(compiler, "false_discovery", lambda m: ("fdr", m))
     monkeypatch.setattr(compiler, "reviewer_agreement", lambda m: ("agree", m))
@@ -526,7 +529,8 @@ def test_site_context_agents_and_index(monkeypatch: pytest.MonkeyPatch, tmp_path
             "index.html",
             {
                 "models": ["m"],
-                "explore": ("explore", ["m"], ["d"]),
+                "explore": {"model": "m-focus", "args": (["m"], ["d"])},
+                "focus_model": ("focus", ["m"], "m-focus"),
                 "stats": st_no,
                 "dashboard": ("dash", "v", ["m"]),
                 "agents": ["a"],
