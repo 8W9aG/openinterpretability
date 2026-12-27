@@ -201,7 +201,34 @@ The context study could not plant "inside quotes" or "inside brackets". No layer
 - **A head helps a little.** The best fit lifts quotes from 0.900 to 0.937, and brackets from 0.938 to 0.974. Neither reaches 0.99.
 - **Quotes stay the harder rule.** The rule needs the parity of the quote marks so far, which a head that averages over earlier tokens does not read. Brackets need only the depth, which a head that looks back for the nearest opening bracket can carry.
 - **Not a bound.** Each cell is one fit of one random head, with 4 passes. A longer fit, a better head choice, two heads or an MLP in between could reach the floor. This result says only that one fitted head does not, in this budget.
-- **No audit.** With no plant past the screen, the question of whether the pipeline recovers a long-span role is still open. #15841 carries it on.
+- **No audit.** With no plant past the screen, the question of whether the pipeline recovers a long-span role is still open. See the follow-up below.
+
+## Longer fits and head pairs (#15841)
+
+The best quote score was **0.9398**. Fitting the two heads together gave 0.9279.
+The hand-set quote circuit scored 0.9165. None reached 0.99.
+
+| Rule | Layer | Heads | 4 epochs | 8 epochs |
+| --- | --- | --- | --- | --- |
+| Inside quotes | 5 | 4 | 0.9300 | 0.9398 |
+| Inside quotes | 5 | 5 | 0.9059 | 0.8992 |
+| Inside quotes | 5 | 4 and 5 | 0.9207 | 0.9279 |
+
+Each rule uses its best layer from #9081. We fit the original head, its
+next neighbour and both together. Each row shows two checkpoints of one
+fit. The split, seed, loss and learning rate match #9081. The 500 documents
+gave 112,876 fit tokens and 115,371 test tokens after we removed first tokens.
+We used the same odd documents to select layers in #9081 and to score
+these fits, so the scores describe this screen. They do not estimate
+performance on a fresh sample.
+
+The original quote head scored 0.9374 in #9081 and 0.9300 here at four
+epochs. We use the checkpoints from this run to compare training lengths.
+The [reproduction steps](ground-truth-head-rerun.md) include the two-head
+quote circuit. It uses one head to estimate a count and a second to look
+up whether that count is odd. Its projections are approximate. It also
+treats curly quotes as toggles. The labels still distinguish opening and
+closing curly quotes and exclude the delimiters.
 
 ## Limits
 
