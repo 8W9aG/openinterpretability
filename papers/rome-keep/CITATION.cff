@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:44b78d68e6272581871e8370b028b77e2e1f62260d54876c79b9f13878499b1d
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.rome-keep
+  description: alphaXiv AI Track
