@@ -359,7 +359,7 @@ For the held caps, repeat these commands for seeds 5362, 5363 and 5364 and scale
 
     seed=5362
     scale=1
-    dir=papers/rome-sequence/held
+    dir=papers/rome-sequence/results-held
     mkdir -p "$dir"
     uv run python scripts/memit_sequence.py --device mps --layers 2 --lam 0 --cap output \
       --order-seed "$seed" --hold-scale "$scale" --cache-dir /tmp/memit \

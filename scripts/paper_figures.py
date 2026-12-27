@@ -240,8 +240,8 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
                 for f in sorted((PAPERS / "rome-sequence").glob("*-cap-*.jsonl"))
             ],
             [
-                _rows("rome-sequence", f"held/{f.name}")
-                for f in sorted((PAPERS / "rome-sequence" / "held").glob("*.jsonl"))
+                _rows("rome-sequence", f"results-held/{f.name}")
+                for f in sorted((PAPERS / "rome-sequence" / "results-held").glob("*.jsonl"))
             ],
         ),
         "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
