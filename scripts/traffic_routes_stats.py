@@ -31,7 +31,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import traffic_stats as ts  # noqa: E402
 
 TARGET = 0.8  # the coverage target of an explanation of pythia-70m
-SCORES = ("traffic", "route", "route_unweighted", "count", "loss_fisher")
+SCORES = ("traffic", "route", "route_unweighted", "count", "count_scaled", "loss_fisher",
+          "weight_norm")  # fmt: skip
 MEASURES = ("route_drift", "route_drift_median", "route_drops", "mean_drift", "flips")
 
 
@@ -66,7 +67,9 @@ def predictors(site: dict, route: dict, relative: bool) -> dict[str, float]:
     """One site's predictors, for a change of norm 1 or of the site's own norm.
 
     A first-order move is proportional to the change's norm, so each norm-like score is
-    multiplied by it. The Fisher is a square, so its norm is squared. The count is not.
+    multiplied by it. The Fisher is a square, so its norm is squared. The count is
+    given as it is and scaled, so depth gets the same help as traffic. The norm alone is a
+    predictor too: it shows what a score adds to the scaling.
 
     Args:
         site: The site's row of the map.
@@ -76,12 +79,14 @@ def predictors(site: dict, route: dict, relative: bool) -> dict[str, float]:
     Examples:
         >>> s = {"traffic": 2.0, "count": 5, "loss_fisher": 3.0, "weight_norm": 0.5}
         >>> predictors(s, {"route": 4.0, "route_unweighted": 8.0}, True)
-        {'traffic': 1.0, 'route': 2.0, 'route_unweighted': 4.0, 'count': 5, 'loss_fisher': 0.75}
+        {'traffic': 1.0, 'route': 2.0, 'route_unweighted': 4.0, 'count': 5,
+         'count_scaled': 2.5, 'loss_fisher': 0.75, 'weight_norm': 0.5}
     """
     size = site["weight_norm"] if relative else 1.0
     return {"traffic": site["traffic"] * size, "route": route["route"] * size,
             "route_unweighted": route["route_unweighted"] * size, "count": site["count"],
-            "loss_fisher": site["loss_fisher"] * size**2}  # fmt: skip
+            "count_scaled": site["count"] * size, "loss_fisher": site["loss_fisher"] * size**2,
+            "weight_norm": site["weight_norm"]}  # fmt: skip
 
 
 def joined(map_rows: list[dict], score_rows: list[dict], tests: list[dict]) -> list[dict]:
@@ -147,15 +152,36 @@ def kinds(sites: list[dict]) -> list[dict]:
     return out
 
 
+def within_kind(sites: list[dict]) -> list[dict]:
+    """Each ρ over the neurons alone, and over the heads alone, of the even draw.
+
+    A head's weights have a larger norm than a neuron's. So a pooled ρ at equal relative
+    size can only tell the two kinds apart. These rows give that no credit.
+
+    Args:
+        sites: From :func:`joined`.
+    """
+    out = []
+    for draw in ("decile", "head"):
+        part = [s for s in sites if s["draw"] == draw]
+        for measure in MEASURES if part else ():
+            for predictor in SCORES:
+                rho = ts.spearman([s[predictor] for s in part], [s[measure] for s in part])
+                out.append({"table": "within_kind", "draw": draw, "predictor": predictor,
+                            "measure": measure, "sites": len(part),
+                            "rho": None if rho is None else round(rho, 4)})  # fmt: skip
+    return out
+
+
 def tables(sites: list[dict], size: str) -> list[dict]:
-    """Every row of one size: each kind, each ρ, and the ρ within a layer.
+    """Every row of one size: each kind, each ρ, and the ρ within a kind and a layer.
 
     Args:
         sites: From :func:`joined`.
         size: ``absolute`` or ``relative``.
     """
     even = [s for s in sites if s["draw"] in ("decile", "head")]
-    rows = kinds(sites)
+    rows = kinds(sites) + within_kind(sites)
     for measure in MEASURES:
         for predictor in SCORES:
             rows.append(ts.correlation(even, predictor, measure))

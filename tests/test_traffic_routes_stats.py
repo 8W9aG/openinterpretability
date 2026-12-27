@@ -64,6 +64,18 @@ def test_repeatability_is_one_when_the_draws_rank_the_sites_alike():
     assert rs.repeatability(got, "flips") is None  # the same value at every site
 
 
+def test_the_rho_within_a_kind_does_not_credit_the_gap_between_the_kinds():
+    """Pooled, the norm predicts the drift. Within each kind the order is the reverse."""
+    sites = [{"draw": draw, **dict.fromkeys(rs.SCORES, base - i),
+              **dict.fromkeys(rs.MEASURES, base + i)}
+             for draw, base in (("decile", 0), ("head", 100)) for i in range(4)]  # fmt: skip
+    pooled = ts.spearman([s["weight_norm"] for s in sites], [s["mean_drift"] for s in sites])
+    assert pooled > 0.5
+    got = rs.within_kind(sites)
+    assert {(r["draw"], r["sites"]) for r in got} == {("decile", 4), ("head", 4)}
+    assert {r["rho"] for r in got} == {-1.0}
+
+
 def test_the_command_prints_each_table(tmp_path, monkeypatch):
     monkeypatch.setattr(ts, "SHUFFLES", 20)
     monkeypatch.setattr(ts, "BOOTSTRAPS", 20)
@@ -75,7 +87,7 @@ def test_the_command_prints_each_table(tmp_path, monkeypatch):
         got = CliRunner().invoke(rs.main, [str(tmp_path), "--size", size], catch_exceptions=False)
         rows = [json.loads(line) for line in got.output.splitlines()]
         assert {r["size"] for r in rows} == {size}
-        tables = {"kind", "correlation", "within_layer", "difference"}
+        tables = {"kind", "within_kind", "correlation", "within_layer", "difference"}
         assert {r["table"] for r in rows} == tables | (
             {"repeatability"} if size == "relative" else set()
         )

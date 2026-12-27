@@ -137,7 +137,7 @@ def writes(model, got: dict, ids: torch.Tensor, layer: int, dim: int) -> dict[st
         head = (got["head"][la][0] * attn.weight[dim]).detach().reshape(heads, -1).sum(-1)
         out |= {f"L{la}/N{j}": float(v) for j, v in enumerate(neuron)}
         out |= {f"L{la}/H{h}": float(v) for h, v in enumerate(head)}
-        bias += float(mlp.bias[dim]) + float(attn.bias[dim])
+        bias += float(mlp.bias.detach()[dim]) + float(attn.bias.detach()[dim])
     return out | {"bias": bias}
 
 
