@@ -11,6 +11,7 @@
 #                 Default: ~/.cache/<the project's command>.
 #   CSS_MODULE    the module that writes the site's stylesheet. Default: labinacan's, in
 #                 the accent of [tool.labinacan.brand].
+#   PROJECT_INSTALL  a target of its own steps, which `install` runs last, or nothing.
 #   PROJECT_LINT  a target of its own checks, which `lint` runs, or nothing.
 #   DEPLOY_PREPARE  a target of its own steps before the deploy's build, which
 #                 `deploy-prepare` runs, or nothing (deploy.yml, #6992).
@@ -38,6 +39,7 @@ CSS_MODULE ?= labinacan.site.css
 # plain sync removed its command with the old one.
 install:
 	uv sync --reinstall-package $(DIST_NAME)
+	$(if $(PROJECT_INSTALL),@$(MAKE) --no-print-directory $(PROJECT_INSTALL))
 
 # The project's Python packages, one line: the generic workflow reads them (`make -s packages`).
 packages:
