@@ -54,7 +54,8 @@ def test_steering_interventions_match_activation_device_and_dtype():
 
     feat_id = FeatureIdentifier(model_name="toy", layer=0, dictionary="d", feature_idx=1)
     fake_dict = SimpleNamespace(
-        w_dec=torch.empty(2, 4, device="meta", dtype=torch.float32),
+        steps=torch.empty(2, 4, device="meta", dtype=torch.float32),
+        write=lambda x, moved: moved,
         feature=lambda x, f: torch.empty(2, 3, device="meta", dtype=torch.float64),
     )
 
@@ -146,7 +147,7 @@ def test_a_neuron_control_clamps_another_neuron_to_the_same_signed_value(pole, m
 
 def test_a_latent_control_adds_a_random_direction_with_the_decoder_norm():
     decoder = torch.tensor([[3.0, 0.0, 4.0, 0.0], [1.0, 1.0, 1.0, 1.0]])
-    fake_dict = SimpleNamespace(w_dec=decoder)
+    fake_dict = SimpleNamespace(steps=decoder, write=lambda x, moved: moved)
 
     class FakeFeatureUnit(FeatureUnit):
         def dictionary(self, runner):
@@ -243,7 +244,9 @@ def test_steering_samples_give_a_latent_a_random_direction_control(toy_model):
     from tests.conftest import D_MODEL
 
     decoder = torch.randn(3, D_MODEL, generator=torch.Generator().manual_seed(1))
-    fake_dict = SimpleNamespace(w_dec=decoder, feature=lambda x, f: x[..., f])
+    fake_dict = SimpleNamespace(
+        steps=decoder, feature=lambda x, f: x[..., f], write=lambda x, moved: moved
+    )
 
     class ToyFeatureUnit(FeatureUnit):
         def dictionary(self, runner):

@@ -17,7 +17,7 @@
     <div class="mt-4 rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800">
       {% if s %}
       <div class="flex items-center gap-2">
-        <span class="text-slate-500">Superposition of {{ neuron.members | length }} neurons</span>
+        <span class="text-slate-500">Superposition of {{ neuron.members | length }} {{ 'input coordinates' if neuron.profile and neuron.profile.reads_input else 'neurons' }}</span>
         {{ status_badge(s.status) }}<span class="hidden" data-pagefind-filter="status">{{ s.status }}</span>{% if s.self_reviewed %}{{ self_review_badge() }}{% endif %}
       </div>
       <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">

@@ -108,9 +108,10 @@ def control_interventions(
 
     A neuron pole's control is :func:`control_neuron` in the same layer, with the same
     pole, so it is clamped to the same signed value. A latent's control is a random
-    direction with the norm of the latent's decoder row. It has no activation to replace,
-    so ``clamp`` times the direction is added at the latent's site. A head's control is
-    another head in the layer, pushed along a random direction (#5071). Rows where
+    direction with the norm of the latent's step (:attr:`Dictionary.steps`). It has no
+    activation to replace, so ``clamp`` times the direction is added where the latent
+    writes. A head's control is another head in the layer, pushed along a random direction
+    (#5071). Rows where
     ``clamp`` is NaN are not changed.
 
     Args:
@@ -144,21 +145,22 @@ def control_interventions(
         ablate = torch.zeros(len(clamp), dtype=torch.bool)
         return steering_interventions(runner, control, ablate, clamp), j
     if isinstance(unit, FeatureUnit):
-        decoder = unit.dictionary(runner).w_dec[unit.ident.feature_idx].float().cpu()
+        dictionary = unit.dictionary(runner)
+        decoder = dictionary.steps[unit.ident.feature_idx].float().cpu()
         generator = torch.Generator().manual_seed(seed)
         direction = torch.randn(decoder.shape, generator=generator)
         # Scale to the decoder row's norm, so one unit of clamp writes as much as the latent.
         direction = direction * (decoder.norm() / direction.norm())
         added = torch.nan_to_num(clamp.float())[:, None, None] * direction
 
-        def steer_control(_x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
+        def steer_control(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
             """Add each row's clamp strength times the control direction to ``out``.
 
             Args:
-                _x: Dictionary input activations at the site, not read.
+                x: Dictionary input activations at the site.
                 out: The site's output tensor ``[batch, seq, d_model]``.
             """
-            return out + added.to(out)
+            return out + dictionary.write(x, added.to(out.device)).to(out)
 
         site = unit.profile.input_site
         return {"dictionary_interventions": {unit.ident.layer: (site, steer_control)}}, None

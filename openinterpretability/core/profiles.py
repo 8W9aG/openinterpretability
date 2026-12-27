@@ -272,8 +272,15 @@ class DictionaryProfile(StrictModel):
         return self
 
 
+SuperpositionSite = Literal["mlp_hidden", "mlp_in_normalized"]
+
+
 class SuperpositionMember(StrictModel):
-    """One neuron of a superposition, and its weight in the direction."""
+    """One neuron of a superposition, and its weight in the direction.
+
+    At the site ``mlp_in_normalized``, ``neuron_idx`` is a coordinate of the MLP's
+    normalised input, not a neuron (:class:`SuperpositionProfile`).
+    """
 
     neuron_idx: int = Field(ge=0)
     weight: float
@@ -295,6 +302,11 @@ class SuperpositionProfile(StrictModel):
     part of one direction in ``mlp_hidden``, as a ``basis`` latent is. Its ablation
     removes that part: ``a ← a − max(0, ŵ · a) ŵ``.
 
+    With the ``site`` ``mlp_in_normalized``, w is over the MLP's input x instead, normalised
+    without the norm's gain and bias (issue #7022). A member is then one coordinate of x,
+    not a neuron. Strength and ablation read x in the place of a. The MLP runs again on the
+    ablated x, so the unit has no fixed output direction.
+
     ``method`` says how the direction was found, for example ``circuit`` or
     ``sparse-probe``. ``source`` points to where: an analysis, a script or a record.
     """
@@ -302,6 +314,9 @@ class SuperpositionProfile(StrictModel):
     members: list[SuperpositionMember] = Field(min_length=2)
     method: str = Field(min_length=1, pattern=r"^[a-z0-9-]+$")
     source: str = Field(min_length=1)
+    site: SuperpositionSite = Field(
+        default="mlp_hidden", description="Where the direction reads, and what a member is."
+    )
 
     @model_validator(mode="after")
     def _sorted_and_distinct(self) -> SuperpositionProfile:
@@ -313,7 +328,7 @@ class SuperpositionProfile(StrictModel):
 
     @property
     def input_site(self) -> str:
-        """Where the direction reads: the MLP's hidden activations.
+        """Where the direction reads, under the name that the dictionary code uses.
 
         Examples:
             >>> m = [SuperpositionMember(neuron_idx=1, weight=1.0),
@@ -321,7 +336,21 @@ class SuperpositionProfile(StrictModel):
             >>> SuperpositionProfile(members=m, method="circuit", source="s").input_site
             'mlp_hidden'
         """
-        return "mlp_hidden"
+        return self.site
+
+    @property
+    def reads_input(self) -> bool:
+        """Whether the direction is over the MLP's input, so that no member is a neuron.
+
+        Examples:
+            >>> m = [SuperpositionMember(neuron_idx=1, weight=1.0),
+            ...      SuperpositionMember(neuron_idx=2, weight=-0.5)]
+            >>> SuperpositionProfile(
+            ...     members=m, method="lora", source="s", site="mlp_in_normalized"
+            ... ).reads_input
+            True
+        """
+        return self.site == "mlp_in_normalized"
 
     @property
     def neurons(self) -> list[int]:
@@ -336,15 +365,20 @@ class SuperpositionProfile(StrictModel):
         return [m.neuron_idx for m in self.members]
 
 
-def superposition_id(members: list[SuperpositionMember]) -> str:
+def superposition_id(
+    members: list[SuperpositionMember], site: SuperpositionSite = "mlp_hidden"
+) -> str:
     """The id of the direction that ``members`` give: 12 hex digits of a SHA-256.
 
     The members are read in neuron order, and each weight is scaled by the largest
     magnitude and rounded to 6 digits. So the same direction always gets the same id,
-    whatever the order or scale of its weights.
+    whatever the order or scale of its weights. The same members at ``mlp_in_normalized``
+    are another direction, so that site is hashed too. ``mlp_hidden`` is not, because its
+    ids came before the site did.
 
     Args:
         members: Member neurons and their weights defining the superposition direction.
+        site: Where the direction reads.
 
     Returns:
         Twelve-character lowercase hex digest that identifies the direction.
@@ -355,10 +389,17 @@ def superposition_id(members: list[SuperpositionMember]) -> str:
         ...     SuperpositionMember(neuron_idx=3, weight=-1.0),
         ... ])
         'cf5edf097732'
+        >>> superposition_id([
+        ...     SuperpositionMember(neuron_idx=1, weight=2.0),
+        ...     SuperpositionMember(neuron_idx=3, weight=-1.0),
+        ... ], "mlp_in_normalized") == 'cf5edf097732'
+        False
     """
     ordered = sorted(members, key=lambda m: m.neuron_idx)
     top = max(abs(m.weight) for m in ordered)
-    canon = [[m.neuron_idx, round(m.weight / top, 6)] for m in ordered]
+    canon: list = [[m.neuron_idx, round(m.weight / top, 6)] for m in ordered]
+    if site != "mlp_hidden":
+        canon = [site, canon]
     return hashlib.sha256(json.dumps(canon).encode()).hexdigest()[:12]
 
 

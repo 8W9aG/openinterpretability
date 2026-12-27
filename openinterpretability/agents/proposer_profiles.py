@@ -196,16 +196,26 @@ def format_superposition_profile(profile: SuperpositionProfile) -> str:
         ... )
         >>> "N2 (+1.00), N5 (-0.50)" in format_superposition_profile(prof)
         True
+        >>> at_input = prof.model_copy(update={"site": "mlp_in_normalized"})
+        >>> "D2 (+1.00), D5 (-0.50)" in format_superposition_profile(at_input)
+        True
     """
+    prefix, over, summed = (
+        ("D", "the coordinates of the MLP's normalised input", "those coordinates")
+        if profile.reads_input
+        else ("N", "the layer's neurons", "their activations")
+    )
     members = sorted(profile.members, key=lambda m: -abs(m.weight))
     top = abs(members[0].weight)
-    shown = ", ".join(f"N{m.neuron_idx} ({m.weight / top:+.2f})" for m in members[:SHOWN_MEMBERS])
+    shown = ", ".join(
+        f"{prefix}{m.neuron_idx} ({m.weight / top:+.2f})" for m in members[:SHOWN_MEMBERS]
+    )
     more = len(members) - SHOWN_MEMBERS
     rest = f", and {more} more" if more > 0 else ""
     return (
-        f"This unit is a superposition: one direction over {len(members)} of the layer's "
-        f"neurons, active where the weighted sum of their activations is positive. Members, "
+        f"This unit is a superposition: one direction over {len(members)} of {over}, "
+        f"active where the weighted sum of {summed} is positive. Members, "
         f"by relative weight: {shown}{rest}. It was found by {profile.method} "
         f"({profile.source}). Explain what the direction as a whole responds to, not one "
-        "neuron."
+        f"{'coordinate' if profile.reads_input else 'neuron'}."
     )

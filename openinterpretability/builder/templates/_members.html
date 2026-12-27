@@ -1,9 +1,10 @@
 {# A superposition's members: its direction over the layer's neurons (builder/superpositions.py). Included from superposition.html. #}
 {% if neuron.is_superposition and neuron.members %}
+{% set at_input = neuron.profile and neuron.profile.reads_input %}
 <section class="mt-6" aria-labelledby="members">
   <h2 id="members" class="text-base font-semibold">Members</h2>
   <p class="mt-1 text-xs text-slate-500">
-    This superposition is a direction over the neurons of layer {{ neuron.layer }}. Its strength at a token is the positive part of the projection on that direction.
+    This superposition is a direction over the {% if at_input %}coordinates of the MLP's normalised input at{% else %}neurons of{% endif %} layer {{ neuron.layer }}. Its strength at a token is the positive part of the projection on that direction.
     Each weight is relative to the largest weight magnitude, and the list is sorted by magnitude.
     {% if neuron.member_count > neuron.members | length %}It has {{ "{:,}".format(neuron.member_count) }} members, and the {{ neuron.members | length }} largest are shown here. The record holds all of them.{% endif %}
     {% if neuron.profile %}Method: <code>{{ neuron.profile.method }}</code>. Source: <code>{{ neuron.profile.source }}</code>.{% endif %}
@@ -12,14 +13,14 @@
     <table class="w-full text-left text-sm">
       <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
         <tr>
-          <th class="px-3 py-2">Neuron</th>
+          <th class="px-3 py-2">{{ "Coordinate" if at_input else "Neuron" }}</th>
           <th class="px-3 py-2 text-right">Relative weight</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
         {% for m in neuron.members %}
         <tr>
-          <td class="px-3 py-2 font-mono"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}{{ m.href }}">N{{ m.neuron_idx }}</a></td>
+          <td class="px-3 py-2 font-mono">{% if m.href %}<a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}{{ m.href }}">N{{ m.neuron_idx }}</a>{% else %}D{{ m.neuron_idx }}{% endif %}</td>
           <td class="px-3 py-2 text-right font-mono tabular-nums" title="weight {{ m.weight }}">{{ '%+.2f' | format(m.relative) }}</td>
         </tr>
         {% endfor %}

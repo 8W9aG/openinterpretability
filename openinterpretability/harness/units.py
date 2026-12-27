@@ -220,7 +220,7 @@ class FeatureUnit:
         Examples:
             >>> from types import SimpleNamespace
             >>> mp = getfixture("monkeypatch")
-            >>> fake = SimpleNamespace(w_dec=torch.ones(1, 2), feature=lambda x, f: x[..., 0])
+            >>> fake = SimpleNamespace(steps=torch.ones(1, 2), feature=lambda x, f: x[..., 0])
             >>> mp.setattr("openinterpretability.harness.units.load_dictionary", lambda p, d: fake)
             >>> ident = FeatureIdentifier(model_name="m", layer=0, dictionary="d", feature_idx=0)
             >>> prof = SimpleNamespace(input_site="resid_mid")
@@ -231,7 +231,7 @@ class FeatureUnit:
             'resid_mid'
         """
         dictionary, f = self.dictionary(runner), self.ident.feature_idx
-        direction = dictionary.w_dec[f]
+        step = dictionary.steps[f]
 
         def ablate(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
             """Subtract this latent's decoder write from the site output.
@@ -240,8 +240,8 @@ class FeatureUnit:
                 x: Activation tensor at the dictionary input site.
                 out: Site output tensor to adjust in place of the feature write.
             """
-            write = dictionary.feature(x, f).unsqueeze(-1) * direction
-            return out - write.to(out.dtype)
+            moved = -dictionary.feature(x, f).unsqueeze(-1) * step
+            return out + dictionary.write(x, moved).to(out.dtype)
 
         return {"dictionary_interventions": {self.ident.layer: (self.profile.input_site, ablate)}}
 
