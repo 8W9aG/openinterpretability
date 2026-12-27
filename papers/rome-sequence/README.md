@@ -1,8 +1,8 @@
 # How do neuron explanations fail as ROME edits pile up at one layer?
 
-Model editors such as ROME insert one fact with one small change, but sequential edits are known to end in collapse. What happens to the model's explained parts on the way is not known. We made sequences of 100 edits to pythia-70m with ROME, AlphaEdit and MEMIT, and ran the test prompts of 180 explanations of single neurons again as the edits piled up. We found that the explanations above a ROME edit fade steadily with the layer's weight distance $d$, as $88 \, e^{-0.24 d}$, with no threshold. Over three orders of facts, they fade more slowly than under random edits of the same norms. AlphaEdit keeps no more explanations per edit. MEMIT, which spreads each edit over three layers, keeps more explanations than ROME over the first edits and fewer later, as its edits grow and the model's loss passes 30. Later edits grow because the editor's cap on an edit rises with the layer's output, which the edits themselves enlarge. With the cap held at its first value, ROME's edits stay the same size, and 62 of 100 still write their fact, against 73. So the growth of the edits is a feedback in the editor, not a need of the facts, and an editor for long sequences could hold its cap.
+Model editors such as ROME insert one fact with one small change, but sequential edits are known to end in collapse. What happens to the model's explained parts on the way is not known. We made sequences of 100 edits to pythia-70m with ROME, AlphaEdit and MEMIT, and ran the test prompts of 180 explanations of single neurons again as the edits piled up. We found that the explanations above a ROME edit fade steadily with the layer's weight distance $d$, as $88 \, e^{-0.24 d}$, with no threshold. Over three orders of facts, they fade more slowly than under random edits of the same norms. AlphaEdit keeps no more explanations per edit. MEMIT spreads each edit over three layers and also caps its size more tightly. With both, it keeps 78 of 88 explanations after 50 edits, against 16 under ROME. But the cap does most of that: ROME with MEMIT's cap keeps 63, and after 80 edits it keeps more than MEMIT. Later edits grow because the cap rises with the layer's output, which the edits themselves enlarge. With ROME's cap held at its first value, its edits stay the same size, and 62 of 100 still write their fact, against 73. So an editor for long sequences should limit the size of each edit.
 
-**Status:** Preprint. Work left: #15952 (the explanations under a held cap, the full set of explanations, and a rate that holds across editors).
+**Status:** Preprint. Work left: #15952 (the explanations under a cap that does not grow, the full set of explanations, and a rate that holds across editors).
 
 ## Introduction
 
@@ -19,6 +19,7 @@ Our earlier paper made 10 single ROME edits to pythia-70m, each on the base mode
 - The rate over three orders of facts, with an interval over orders, at layers 2 and 3 (#6987).
 - A second editor, AlphaEdit (Fang et al., 2025), at layer 2 over the same three orders, against ROME and against its own random null.
 - A third editor, MEMIT (Meng et al., 2023), over layers 0 to 2 and layers 1 to 3, against ROME and against its own random null (#15703).
+- Each of the two editors with the other's cap on the size of an edit, to separate the cap from the spread over layers.
 - The reason that later edits are larger, from a test that holds the editor's cap on an edit fixed.
 - A test of what tells the explanations that fail and pass again from those that fail for good.
 
@@ -82,9 +83,11 @@ $$
 r_l = \frac{z - h_L}{L - l + 1} , \qquad \Delta W_l = r_l u_l^\top , \qquad u_l = \left( \lambda C_l + k_l k_l^\top \right)^{-1} k_l ,
 $$
 
-where $h_L$ and the key $k_l$ are read again after each layer's write. We make one edit at a time, as for ROME. In pythia-70m, the MLP's output adds directly to the hidden state after the layer, so ROME's fit at layer $L$ gives $z$, with the same steps. Only the cap on the fitted change differs. ROME's cap is 4 times the norm of the MLP's output, and MEMIT's is 0.75 times the norm of the hidden state after layer $L$. Both are the values in the authors' released code. With one layer, $\lambda$ = 0 and ROME's cap, the edit is ROME's. Meng et al. (2023) use $\lambda$ = 15,000 on GPT-J, for batches of up to 10,000 facts. For one fact here, that value writes only 11% to 17% of $r_l$. We fixed a rule before any explanation was tested: the largest power of ten at which five pilot edits write at least 90% of $r_l$ on average. It gives $\lambda$ = 100, which writes 96% to 97%.
+where $h_L$ and the key $k_l$ are read again after each layer's write. We make one edit at a time, as for ROME. In pythia-70m, the MLP's output adds directly to the hidden state after the layer, so ROME's fit at layer $L$ gives $z$, with the same steps. Only the cap on the fitted change differs. ROME's cap is 4 times the norm of the MLP's output, and MEMIT's is 0.75 times the norm of the hidden state after layer $L$. Both are the values in the authors' released code. On our facts, MEMIT's cap is about half of ROME's on the base model. With one layer, $\lambda$ = 0 and ROME's cap, the edit is ROME's. Meng et al. (2023) use $\lambda$ = 15,000 on GPT-J, for batches of up to 10,000 facts. For one fact here, that value writes only 11% to 17% of $r_l$. We fixed a rule before any explanation was tested: the largest power of ten at which five pilot edits write at least 90% of $r_l$ on average. It gives $\lambda$ = 100, which writes 96% to 97%.
 
 We ran layers 0 to 2, beside ROME at layer 2, and layers 1 to 3, beside ROME at layer 3, with the same three orders. In each pair the last edited layer is the same, so the same explanations lie above it. MEMIT's null draws a random rank-one edit for each layer, with the norm of MEMIT's write there. MEMIT's weight distance is taken over its three matrices together, so its rate per unit of distance does not compare directly with ROME's. We therefore compare the two editors at equal numbers of edits.
+
+MEMIT differs from ROME in two ways, the spread over layers and the tighter cap. To tell them apart, we ran all four combinations: each editor with its own cap and with the other's, over the same facts, orders and explanations. We ran MEMIT with ROME's cap first, by mistake, and found the difference in the authors' code afterwards. We then added the other two conditions, so this comparison was not in our plan.
 
 **The size of an edit.** A ROME edit has the norm $\lVert r \rVert \cdot g$, with $g = \lVert u \rVert / (u^\top k^*)$. So its growth is the product of the growth of the residual $r$ and that of the key's gain $g$. The fit of $v^*$ caps the residual at 4 times the norm of the layer's output at the subject, on the model as it is then. The authors' released code for ROME does the same. We fitted the same 100 facts at layer 2 in three ways: in sequence with this cap, in sequence with each fact's cap held at its value on the base model, and each fact alone on the base model. Growth is the ratio of the geometric mean of edits 6 to 100 to that of the first five.
 
@@ -177,31 +180,33 @@ So at one layer of this small model, AlphaEdit's null-space projection does not 
 
 ## Does it help to spread each edit over several layers?
 
-MEMIT makes several small writes where ROME makes one, and the question is whether that saves the explanations above the edited layers. It does at first, and later it does the opposite (Figure 4 and Table 3). With layers 0 to 2 edited, MEMIT keeps more explanations than ROME from 5 to 30 edits, in all three orders by exact McNemar tests at 0.05. After 13 edits, 80.7 of 88 keep on average, against 50.7 under ROME. By 50 edits the two are level at 15.7. After 100 edits none keeps under MEMIT, against 5.7 under ROME. With layers 1 to 3 edited, the advantage ends sooner. MEMIT keeps more at 8 edits in all three orders, 50.7 of 60 against 33.7. From 20 edits on it keeps fewer on average, and significantly fewer in two of the three orders at 20, 30 and 50 edits.
+MEMIT makes several small writes where ROME makes one, and the question is whether that saves the explanations above the edited layers. With its own cap, MEMIT keeps far more than ROME (Figure 4 and Table 3). At layers 0 to 2 it keeps 78.0 of 88 on average after 50 edits, against 15.7 under ROME at layer 2. It keeps significantly more in all three orders from 5 to 80 edits, by exact McNemar tests at 0.05. At layers 1 to 3 the same holds from 5 to 30 edits, and by 50 edits the two are level.
 
-![MEMIT keeps more explanations than ROME over the first edits, and fewer later.](media/memit.svg)
+Most of this advantage comes from the cap, not from the spread. ROME with MEMIT's cap keeps 63.3 of 88 after 50 edits at layer 2. At both layers it keeps significantly more than ROME with its own cap, in all three orders from 8 to 30 edits. With the same tight cap, spreading the edit adds little at first. MEMIT keeps significantly more than ROME in one or two of three orders from 3 to 50 edits at layers 0 to 2, and in at most one at layers 1 to 3. Later the spread does harm. After 80 and 100 edits, MEMIT keeps fewer than ROME with the same cap, in two of three orders at layers 0 to 2 and in all three at layers 1 to 3.
 
-**Figure 4.** MEMIT keeps more explanations than ROME over the first edits, and fewer later. The explanations above the last edited layer that still pass, after each count of edits, for MEMIT (squares) and ROME (circles) over the same facts. Small marks are single orders of facts. Large marks and lines are the mean of three. The edit axis has one step for each checkpoint, so it is not to scale.
+![A tighter cap on each edit saves more explanations than spreading the edit over three layers.](media/memit.svg)
 
-**Table 3.** The explanations above the last edited layer that keep, as the mean over three orders, with the model's loss in parentheses. Each random column has the norms of the MEMIT edits beside it.
+**Figure 4.** A tighter cap on each edit saves more explanations than spreading the edit over three layers. The explanations above the last edited layer that still pass, after each count of edits, as the mean of three orders of facts. Circles are ROME with its own cap, and triangles ROME with MEMIT's cap. Diamonds are MEMIT with ROME's cap, and squares MEMIT with its own cap. The edit axis has one step for each checkpoint, so it is not to scale.
 
-| Edits | MEMIT 0–2, of 88 | Random | ROME 2 | MEMIT 1–3, of 60 | Random | ROME 3 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 5 | 86.3 (3.46) | 78.7 (3.50) | 75.7 (3.56) | 52.7 (3.54) | 49.3 (3.50) | 44.3 (3.83) |
-| 8 | 83.7 (3.48) | 75.7 (3.55) | 68.3 (3.78) | 50.7 (3.86) | 50.3 (3.54) | 33.7 (4.33) |
-| 13 | 80.7 (3.53) | 69.3 (3.69) | 50.7 (4.46) | 25.7 (5.63) | 43.3 (3.77) | 22.7 (5.29) |
-| 20 | 70.7 (3.79) | 59.7 (4.11) | 45.3 (5.41) | 10.0 (9.90) | 32.7 (4.40) | 15.3 (6.51) |
-| 30 | 49.7 (5.02) | 33.7 (6.05) | 29.7 (6.61) | 2.0 (22.22) | 5.3 (9.17) | 9.0 (7.77) |
-| 50 | 15.7 (12.21) | 3.7 (13.02) | 15.7 (8.49) | 0.3 (33.30) | 0.3 (16.71) | 6.7 (9.17) |
-| 100 | 0.0 (31.27) | 1.3 (25.97) | 5.7 (11.49) | 0.0 (32.80) | 0.3 (28.09) | 3.0 (11.23) |
+**Table 3.** The explanations above the last edited layer that keep, for each editor with each cap, as the mean over three orders, with the model's loss in parentheses. The last edited layer is 2, with 88 explanations above it. Appendix C gives layer 3.
 
-The model fails with the explanations. After 100 edits the loss is 31 to 33 under MEMIT, against about 11 under ROME. A uniform guess over the vocabulary has a loss of 10.8, so the edited model is far more wrong than a guess. The random edits of MEMIT's norms also end above 25, so much of this comes from the size of the edits.
+| Edits | ROME 2, own cap | ROME 2, MEMIT's cap | MEMIT 0–2, ROME's cap | MEMIT 0–2, own cap |
+| --- | --- | --- | --- | --- |
+| 5 | 75.7 (3.56) | 83.7 (3.47) | 86.3 (3.46) | 87.0 (3.46) |
+| 13 | 50.7 (4.46) | 78.3 (3.50) | 80.7 (3.53) | 84.7 (3.47) |
+| 20 | 45.3 (5.41) | 77.3 (3.52) | 70.7 (3.79) | 82.7 (3.48) |
+| 30 | 29.7 (6.61) | 74.3 (3.59) | 49.7 (5.02) | 82.3 (3.51) |
+| 50 | 15.7 (8.49) | 63.3 (3.90) | 15.7 (12.21) | 78.0 (3.67) |
+| 80 | 8.7 (11.00) | 54.3 (4.75) | 1.3 (27.28) | 41.3 (7.20) |
+| 100 | 5.7 (11.49) | 36.7 (5.64) | 0.0 (31.27) | 14.0 (12.67) |
 
-At layers 1 to 3, MEMIT's direction does harm of its own. At 13 and 20 edits it keeps fewer explanations than random edits of the same norms in all three orders. That is the reverse of ROME and AlphaEdit, whose edits were gentler than their null in each of the 9 sequences above. At layers 0 to 2, MEMIT is gentler than its null, in all three orders at 13 edits.
+With ROME's looser cap, the spread helps early and hurts late. At layers 0 to 2, MEMIT then keeps more than ROME from 5 to 30 edits in all three orders. By 50 edits the two are level, and after 100 MEMIT keeps none. So a study of MEMIT with only one of the two caps would tell a different story about the spread.
 
-Against the weight distance, MEMIT's decline shows no clear threshold either. A single rate fits its sequences with $R^2$ from 0.94 to 0.99 at layers 0 to 2, and from 0.84 to 0.96 at layers 1 to 3, over the checkpoints where any explanation keeps. The turn in Figure 4 comes from the growth of the edits. At layers 0 to 2, the mean residual that the last layer must write goes from 10.5 over the first five edits to 369 over the last twenty. At layers 1 to 3 it goes from 13.9 to 388.
+The tight cap does not come free, but its price is small here. After 5 edits at layer 2, ROME holds 53% of its edited facts with its own cap and 40% with MEMIT's. After 20 edits the two are close, at 52% and 48%. After 100 edits the order is reversed, at 11% and 24%, because the larger edits also erase the earlier facts.
 
-Spreading the edit also exposes more explanations. ROME at layer 2 cannot change the 59 explanations in layers 1 and 2, whereas MEMIT over layers 0 to 2 can. After 30 edits, 42.7 of those 59 keep on average. The 33 explanations at layer 0 kept at every checkpoint, as the edit's form requires, and so did the 71 at layers 0 and 1 when layers 1 to 3 were edited.
+The tight cap delays the collapse and does not prevent it. After 100 edits, MEMIT with its own cap has a loss of 12.7 at layers 0 to 2 and 34.3 at layers 1 to 3. ROME with the same cap ends at 5.6 and 7.6. A uniform guess over the vocabulary has a loss of 10.8, so only ROME with the tight cap still does better than a guess. The edits still grow. At layers 0 to 2, the mean residual that MEMIT's last layer must write goes from 5.4 over the first five edits to 51 over the last twenty, and at layers 1 to 3 from 6.1 to 434.
+
+Appendix C compares each condition with its random null, and counts the explanations that MEMIT's extra layers expose.
 
 ## Why do later edits grow?
 
@@ -213,19 +218,19 @@ The cause is the cap on the residual (Figure 5). The cap is 4 times the norm of 
 
 **Figure 5.** Later edits grow because ROME's cap on the edit grows with the layer's output. With the cap held at its base value, they do not. The Frobenius norm of each ROME edit at layer 2, in the order made, as the mean of three orders of facts. Circles are the sequence with ROME's cap, and squares the sequence with the cap held. Triangles are the same facts, each fitted alone on the base model, and they lie under the squares.
 
-The held cap costs some edits. The new country is the top prediction right after the edit for 73 of 100 facts on average with ROME's cap, and for 62 with the held cap. Each fact alone on the base model succeeds in 58 cases. So the larger edits buy about 11 more successes in 100, at about six times the size. Our MEMIT uses the same fit and the same cap, so the same feedback is open to it. We did not test whether a held cap prevents its collapse, or whether it saves the explanations (#15952).
+The held cap costs some edits. The new country is the top prediction right after the edit for 73 of 100 facts on average with ROME's cap, and for 62 with the held cap. Each fact alone on the base model succeeds in 58 cases. So the larger edits buy about 11 more successes in 100, at about six times the size. MEMIT's cap also follows the current model, through the norm of the hidden state, so the same feedback is open to it. With that cap, ROME's edits 6 to 100 are still 1.9 to 2.4 times the size of its first five at layer 2, and 3.4 to 4.0 times at layer 3. We did not test the explanations under a cap that is held at its base value (#15952).
 
 ## Which explanations pass again?
 
-The question is whether the failures that reverse are those of explanations that started near a gate. Failures mostly last. Over the 9 ROME and AlphaEdit sequences, 10 to 27 explanations return, where 40 to 68 would if each checkpoint's failures fell on explanations at random. Under MEMIT, 6 to 14 return.
+The question is whether the failures that reverse are those of explanations that started near a gate. Failures mostly last. Over the 9 ROME and AlphaEdit sequences, 10 to 27 explanations return, where 40 to 68 would if each checkpoint's failures fell on explanations at random. Under MEMIT, 3 to 7 return.
 
-The base margin tells when an explanation first fails, and not whether it returns. Its rank correlation with the number of edits at the first failure is 0.38 to 0.67 over the 15 sequences. Among explanations that first fail at the same checkpoint, its mean AUROC for a return is 0.53, close to chance (Figure 6). The margin at the first failure says more. Its mean AUROC is 0.70, and it is above 0.5 in 14 of the 15 sequences. So an explanation that falls just past its gate is more likely to pass again than one that falls far past it.
+The base margin tells when an explanation first fails, but says less about whether it returns. Its rank correlation with the number of edits at the first failure is 0.27 to 0.62 over the 15 sequences. We then compare explanations that first fail at the same checkpoint, which 14 of the sequences allow (Figure 6). The margin at the first failure has a mean AUROC of 0.75 for a return, and is above 0.5 in 13 of the 14. The base margin has a mean of 0.58, and is above 0.5 in 9. MEMIT's sequences have few returns to compare, so their scores are rough. Over the 9 ROME and AlphaEdit sequences alone, the means are 0.68 and 0.58. So an explanation that falls just past its gate is more likely to pass again than one that falls far past it. This holds for the editors' changes only: in the random sequences the two margins score the same, 0.58 and 0.60.
 
-![How far an explanation falls at its first failure hints whether it will pass again. How near its gate it started does not.](media/returns.svg)
+![How far an explanation falls at its first failure hints whether it will pass again. How near its gate it started says less.](media/returns.svg)
 
-**Figure 6.** How far an explanation falls at its first failure hints whether it will pass again. How near its gate it started does not. The chance that a returning explanation has a larger margin than one that fails for good, over pairs that first fail at the same checkpoint. Circles are the margin at the first failure, and triangles the margin on the base model. Each mark is one sequence of 100 edits, and 0.5 is chance.
+**Figure 6.** How far an explanation falls at its first failure hints whether it will pass again. How near its gate it started says less. The chance that a returning explanation has a larger margin than one that fails for good, over pairs that first fail at the same checkpoint. Circles are the margin at the first failure, and triangles the margin on the base model. Each mark is one sequence of 100 edits, and 0.5 is chance.
 
-The comparison at one checkpoint matters. Without it, the margin at the first failure has a mean AUROC of 0.79, because early failures are both shallower and more likely to reverse. The time of the first failure alone has a mean AUROC of 0.77. The 15 sequences share their explanations and facts, so they are not independent, and we give no $p$ value.
+The comparison at one checkpoint matters. Without it, the margin at the first failure has a mean AUROC of 0.78, because early failures are both shallower and more likely to reverse. The time of the first failure alone has a mean AUROC of 0.77. The 15 sequences share their explanations and facts, so they are not independent, and we give no $p$ value.
 
 ## Discussion
 
@@ -233,7 +238,7 @@ In this small model, the explanations above a sequence of ROME edits fail in ste
 
 The comparison with random edits shows that the direction of the change matters at a fixed size. ROME's edits are built to change one fact's output, with $u = C^{-1} k^*$. Our reading, not a result of Meng et al. (2022), is that this weights the hidden directions by how rarely they occur, and so keeps each edit away from the directions that the layer's typical inputs use (`docs/literature/locating-editing-factual-associations.md`). A random rank-one edit has no such constraint. That ROME is gentler on the explanations, and on the loss, is consistent with this design, although we did not test the mechanism. Hu et al. (2025) give a related account: in their analysis, a sequential edit disturbs other facts by the overlap of their keys, which is small but not zero in real models. That would give a steady loss with each edit, as we see, rather than a threshold. AlphaEdit projects each update onto the null space of preserved keys to cancel that overlap (Fang et al., 2025). At one layer of pythia-70m, that does not slow the decline per edit, because the projected edits must be about twice as large. Fang et al. edit several layers of larger models, where the null space is larger relative to each edit. The same comparison there may come out differently.
 
-MEMIT shows that the size of the writes and their number of layers are not the whole matter. Its first edits are gentler than ROME's, as their design intends. But each edit is fitted on a model that the earlier edits have changed, and the residuals of all three layers grow. Gupta et al. (2024) report a sudden collapse for both ROME and MEMIT on larger models. Here the collapse of the loss is clear under MEMIT, and it comes with growing edits rather than with a threshold in the weight distance. For ROME, the test of the held cap shows that the growth is not a need of the facts. It is a feedback in the fit: edits enlarge the layer's output, and the larger output permits larger edits. The released code of both editors scales its cap with the current model's activations. An editor made for sequences could scale it with the output of the original model instead. That is our suggestion, and we have not measured its effect on the explanations.
+The comparison of the two caps shows that the size of each edit matters more than the number of layers that share it. MEMIT's advantage over ROME here has both parts, and the cap carries most of it. The spread has a cost of its own late in the sequence, when three layers grow together. For ROME, the test of the held cap shows that the growth is not a need of the facts. It is a feedback in the fit: edits enlarge the layer's output, and the larger output permits larger edits. The released code of both editors scales its cap with the current model's activations. MEMIT's cap is tighter, but it follows the hidden state in the same way, and its model collapses too, only later. An editor made for sequences could scale the cap with the original model's activations instead. That is our suggestion, and we have not measured its effect on the explanations. Gupta et al. (2024) report a sudden collapse for both editors on larger models. Here the collapse of the loss comes with growing edits.
 
 The result also bears on the repo's plan for fixes (#5220). A fix is one change, or a few, so the single-edit result of `papers/rome-keep/` is the closer guide. But if fixes accumulate on one model, as the patch format allows (#5229), the explanations above them will fade with the weight change at the fixed sites. The interference report (#5230) should then be read against the accumulated change, not against each fix alone.
 
@@ -246,12 +251,13 @@ The result also bears on the repo's plan for fixes (#5220). A fix is one change,
 - **MEMIT in a small model, one fact at a time.** Its range covers three of the six layers, including layer 0 in one case, whereas Meng et al. (2023) edit middle layers of much larger models. Our $\lambda$ is set for single edits. A batch of facts at once, which is MEMIT's main use, is not tested here.
 - **AlphaEdit at one layer.** AlphaEdit is tested in its single-layer form.
 - **The held cap is tested on the size of ROME's edits only.** We did not test the explanations under it, or MEMIT with it (#15952).
+- **The cap comparison was added after a mistake.** We chose MEMIT's own cap and the exchanged caps after we had seen MEMIT with ROME's cap. Each cap has one value, from the authors' code, so we do not know where the best one lies. The two caps also differ in what they scale with, the layer's output or the hidden state.
 - **Flips cross gates both ways.** 40 explanations flip and come back. The keep count at one checkpoint is therefore noisier than a monotone decline would suggest.
 - **The edited facts are of one form.** All edits change a city's country. Other relations may give other edit norms.
 
 ## Conclusion
 
-As ROME edits pile up at one layer of pythia-70m, the explanations above the layer that passed the review fade steadily, about as $88 \, e^{-0.24 d}$ in the layer's weight distance, with no threshold. Random edits of the same norms erase them faster, in all three orders and at layer 3 too. AlphaEdit has a lower rate per unit of distance, but its edits are twice as large, and per edit it keeps no more explanations than ROME. MEMIT keeps more explanations than ROME over the first edits and fewer later, and its model ends far worse. The apparent speed-up over the first edits comes from the edits growing larger, not from a tipping point in the explanations. For ROME, that growth comes from a cap that rises with the edited layer's own output, and it stops when the cap is held.
+As ROME edits pile up at one layer of pythia-70m, the explanations above the layer that passed the review fade steadily, about as $88 \, e^{-0.24 d}$ in the layer's weight distance, with no threshold. Random edits of the same norms erase them faster, in all three orders and at layer 3 too. AlphaEdit has a lower rate per unit of distance, but its edits are twice as large, and per edit it keeps no more explanations than ROME. MEMIT keeps far more explanations than ROME, but mostly because its cap on each edit is tighter: ROME with that cap comes close to it, and outlasts it after 80 edits. The apparent speed-up over the first edits comes from the edits growing larger, not from a tipping point in the explanations. For ROME, that growth comes from a cap that rises with the edited layer's own output, and it stops when the cap is held.
 
 ## References
 
@@ -295,6 +301,14 @@ The 6 MEMIT runs are named by their range of layers and order seed. The first co
       --cache-dir /tmp/memit --out papers/rome-sequence/results-memit-L0-2-s5363.jsonl
     uv run python scripts/memit_stats.py papers/rome-sequence/results*.jsonl
 
+The 12 runs with exchanged caps come from the same script. `memit-rome-cap-*.jsonl` holds MEMIT with ROME's cap, and `rome-memit-cap-*.jsonl` ROME with MEMIT's cap, which is a range of one layer with $\lambda$ = 0. The last command prints Table 3 and its tests.
+
+    uv run python scripts/memit_sequence.py --device mps --layers 0,1,2 --cap output --order-seed 5363 \
+      --cache-dir /tmp/memit --out papers/rome-sequence/memit-rome-cap-L0-2-s5363.jsonl
+    uv run python scripts/memit_sequence.py --device mps --layers 2 --lam 0 --order-seed 5363 \
+      --cache-dir /tmp/memit --out papers/rome-sequence/rome-memit-cap-L2-s5363.jsonl
+    uv run python scripts/memit_caps.py papers/rome-sequence/*.jsonl
+
 Their `fact` rows hold each layer's residual, norm and written share. `growth.jsonl` holds the three fits of the size test, one row for each fact, order and fit. A refit of ROME's sequence on the Apple GPU gives a mean norm of 24.25 after the first five edits for seed 5363, against 24.15 in the recorded run. The last command reads every results file for the explanations that pass again.
 
     uv run python scripts/rome_growth.py --device mps --order-seed 5363 \
@@ -313,6 +327,24 @@ Their `fact` rows hold each layer's residual, norm and written share. `growth.js
 | 20, ROME / random | 17 / 8 | 20 / 9 | 10 / 4 |
 | 50, ROME / random | 7 / 2 | 6 / 2 | 3 / 3 |
 
-### C. Who did the work
+### C. Both caps at layer 3, the random nulls and the exposed explanations
+
+**Table 5.** As Table 3, for last edited layer 3, with 60 explanations above it.
+
+| Edits | ROME 3, own cap | ROME 3, MEMIT's cap | MEMIT 1–3, ROME's cap | MEMIT 1–3, own cap |
+| --- | --- | --- | --- | --- |
+| 5 | 44.3 (3.83) | 54.0 (3.48) | 52.7 (3.54) | 57.3 (3.47) |
+| 13 | 22.7 (5.29) | 50.0 (3.56) | 25.7 (5.63) | 52.3 (3.56) |
+| 20 | 15.3 (6.51) | 44.7 (3.64) | 10.0 (9.90) | 50.0 (3.66) |
+| 30 | 9.0 (7.77) | 34.0 (4.15) | 2.0 (22.22) | 36.3 (4.30) |
+| 50 | 6.7 (9.17) | 17.3 (6.75) | 0.3 (33.30) | 7.0 (14.10) |
+| 80 | 3.3 (10.44) | 14.7 (7.41) | 0.0 (32.80) | 0.3 (33.21) |
+| 100 | 3.0 (11.23) | 8.3 (7.60) | 0.0 (32.80) | 0.0 (34.28) |
+
+Against its random null, each result depends on the last edited layer. At layer 2, both editors with the tight cap are gentler than random edits of the same norms wherever a test finds a difference. At layer 3 that reverses in the middle of the sequence. MEMIT keeps fewer than its null in two of three orders at 30 edits, and in all three at 50. ROME with MEMIT's cap does too, in one order at 20 and 50 edits and two at 30, but it keeps more than its null in two orders at 80. So with small edits, the editors' directions are not always gentler than random ones.
+
+Spreading the edit also exposes more explanations. ROME at layer 2 cannot change the 59 explanations in layers 1 and 2, whereas MEMIT over layers 0 to 2 can. With its own cap, 55.3 of those 59 keep on average after 30 edits, and 33.7 after 100. The 33 explanations at layer 0 kept at every checkpoint, as the edit's form requires. So did the 71 at layers 0 and 1 when layers 1 to 3 were edited.
+
+### D. Who did the work
 
 Two models in Claude Code wrote the plan, the code, the analysis and the text: Claude Opus 5.5, and Claude Opus 5.6 for MEMIT, the size of the edits and the explanations that pass again. The registry's agents wrote and reviewed the explanations and their probes.

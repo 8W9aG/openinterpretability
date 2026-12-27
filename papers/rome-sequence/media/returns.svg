@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 401" width="760" height="401" role="img">
-<title>Over 15 sequences, the AUROC is 0.48 to 0.90 for the distance at the first failure and 0.31 to 0.70 for the distance on the base model.</title>
+<title>Over 14 sequences, the AUROC is 0.48 to 1.00 for the distance at the first failure and 0.40 to 1.00 for the distance on the base model.</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -30,7 +30,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 </style>
 <rect class="bg" width="760" height="401" rx="10"/>
 <text x="20.0" y="30.0" class="title">How far an explanation falls at its first failure hints whether it will pass again.</text>
-<text x="20.0" y="53.0" class="title">How near its gate it started does not</text>
+<text x="20.0" y="53.0" class="title">How near its gate it started says less</text>
 <text x="20.0" y="73.0" class="sub">The chance that a returning explanation scores above one that fails for good (AUROC), over pairs</text>
 <text x="20.0" y="91.0" class="sub">that first fail at the same checkpoint. Each mark is one sequence; 0.5 is chance.</text>
 <path class="grid" d="M160.0 135.0L160.0 305.0"/>
@@ -74,19 +74,17 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <circle class="fc1 ring" cx="461.7" cy="220.0" r="4.0"/>
 <circle class="fc1 ring" cx="413.1" cy="228.0" r="4.0"/>
 <text x="150.0" y="258.0" class="small" text-anchor="end">MEMIT, layers 0–2</text>
-<path class="fc2 ring" d="M267.0 241.2L271.8 249.8L262.2 249.8Z"/>
-<path class="fc2 ring" d="M234.1 249.2L238.9 257.8L229.3 257.8Z"/>
-<path class="fc2 ring" d="M298.8 257.2L303.6 265.8L294.0 265.8Z"/>
-<circle class="fc1 ring" cx="612.3" cy="246.0" r="4.0"/>
-<circle class="fc1 ring" cx="483.5" cy="254.0" r="4.0"/>
-<circle class="fc1 ring" cx="486.2" cy="262.0" r="4.0"/>
+<path class="fc2 ring" d="M324.5 241.2L329.3 249.8L319.7 249.8Z"/>
+<path class="fc2 ring" d="M680.0 257.2L684.8 265.8L675.2 265.8Z"/>
+<circle class="fc1 ring" cx="588.6" cy="246.0" r="4.0"/>
+<circle class="fc1 ring" cx="680.0" cy="262.0" r="4.0"/>
 <text x="150.0" y="292.0" class="small" text-anchor="end">MEMIT, layers 1–3</text>
-<path class="fc2 ring" d="M382.1 275.2L386.9 283.8L377.3 283.8Z"/>
-<path class="fc2 ring" d="M368.3 283.2L373.1 291.8L363.5 291.8Z"/>
-<path class="fc2 ring" d="M398.9 291.2L403.7 299.8L394.1 299.8Z"/>
-<circle class="fc1 ring" cx="598.8" cy="280.0" r="4.0"/>
-<circle class="fc1 ring" cx="430.7" cy="288.0" r="4.0"/>
-<circle class="fc1 ring" cx="425.3" cy="296.0" r="4.0"/>
+<path class="fc2 ring" d="M286.9 275.2L291.7 283.8L282.1 283.8Z"/>
+<path class="fc2 ring" d="M436.2 283.2L441.1 291.8L431.4 291.8Z"/>
+<path class="fc2 ring" d="M355.0 291.2L359.8 299.8L350.2 299.8Z"/>
+<circle class="fc1 ring" cx="415.4" cy="280.0" r="4.0"/>
+<circle class="fc1 ring" cx="598.8" cy="288.0" r="4.0"/>
+<circle class="fc1 ring" cx="680.0" cy="296.0" r="4.0"/>
 <path class="fc2" d="M25.0 343.0L31.0 353.8L19.0 353.8Z"/>
 <text x="35.0" y="353.0" class="small">distance above the gate on the base model</text>
 <circle class="fc1" cx="296.8" cy="349.0" r="5"/>
