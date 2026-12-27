@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 from openinterpretability.builder.hrefs import patch_href
 from openinterpretability.builder.record_text import scalars_of, signature_of, signers_of
 from openinterpretability.core.analysis.patch_units import PatchUnits, read_units
+from openinterpretability.core.records.explanation_records import MODEL_NAME
 from openinterpretability.patches.schema import Patch, PatchError, read_patch
 from openinterpretability.patches.store import model_slug, patches_dir
 
@@ -132,12 +134,20 @@ def load_patches(wiki_dir: Path) -> list[PatchView]:
         try:
             # Python reads UTF-8 by default on every platform here (PEP 538, 540).
             patch = read_patch(path.read_text(encoding="utf-8"))  # pragma: no mutate, equivalent
+            model = patch.base.partition("@")[0]
+            if not re.match(MODEL_NAME, model):
+                raise PatchError(f"base model {model!r} is not a valid model name")
         except PatchError as exc:
             print(f"warning: skipping an invalid patch: {path}: {exc}", file=sys.stderr)
             continue
         # The ops hold hashes and numbers. Only the free text can hold personal data.
-        shown = patch.model_copy(update={"message": scrub(patch.message),
-                                         "provenance": scrub(patch.provenance)})  # fmt: skip
+        shown = patch.model_copy(
+            update={
+                "message": scrub(patch.message),
+                "evidence": scrub(patch.evidence),
+                "provenance": scrub(patch.provenance),
+            }
+        )
         source = path.relative_to(wiki_dir.parent).as_posix()
         views.append(PatchView(shown, source, signature_of(path, signers),
                                read_units(wiki_dir, path.parent.name, patch.id)))  # fmt: skip
