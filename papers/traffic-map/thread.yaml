@@ -24,7 +24,7 @@
   text: >-
     The same score works for 306 recorded routes, which explain how the model produces one
     answer. It predicts how far a change moves them at rho 0.79, against 0.68 for the loss
-    Fisher. The top neuron alone drops 82 of 305.
+    Fisher. One change at the top neuron drops 82 of 305.
 - section: Do the results hold at equal relative size?
   text: >-
     Scale each change to the site's own weights, and attention heads become the fragile part:
