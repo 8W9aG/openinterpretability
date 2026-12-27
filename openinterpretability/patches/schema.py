@@ -138,9 +138,19 @@ class Patch(BaseModel):
             raise ValueError("op_id values must be unique in a patch")
         if "@" not in self.base:
             raise ValueError(f"base {self.base!r} must be '<model>@<revision>'")
+        # Check the model name and evidence links before sealing or rendering.
+        model = self.base.partition("@")[0]
+        if not model or model == "." or ".." in model.split("/"):
+            raise ValueError(f"base model {model!r} is not a valid model name")
         verdict = self.evidence.get("verdict")
         if verdict is not None and verdict not in VERDICTS:
             raise ValueError(f"verdict must be one of {VERDICTS}, not {verdict!r}")
+        decisions = self.evidence.get("decisions")
+        if decisions is not None and (
+            not isinstance(decisions, list)
+            or not all(isinstance(url, str) and url.startswith("https://") for url in decisions)
+        ):
+            raise ValueError("evidence decisions must be a list of https:// URLs")
         return self
 
     @property
