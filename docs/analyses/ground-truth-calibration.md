@@ -153,7 +153,7 @@ So, for these three plants, the pipeline recovered roles that need context. It a
 
 ## The line at the probe's decision point (issue #9080)
 
-Run on 2026-12-26 with `scripts/ground_truth.py plant --line-at-threshold`. The gate numbers are in `ground-truth-calibration-line.json`. Reported, not gated, and no plant was audited.
+Run on 2026-12-26 with `scripts/ground_truth.py plant --line-at-threshold`. The gate numbers are in `ground-truth-calibration-line.json`. The fit alone measured the gate. The audit below tests the two new passes.
 
 The `has_prev` plant failed the gate at recall 0.57, although its AUROC is 0.99. The first study scaled each plant so that its median positive read 4.0. That ties the gate's line (0.25 × the maximum) to the heaviest tail, so the line fell above many positives.
 
@@ -175,7 +175,24 @@ The other first-study plants stay above the gate (months L0, weekdays, colours, 
 
 - **`has_prev` passes.** It is the dense plant that the issue asked about. Its recall rose from 0.57 to 0.99 at a precision of 0.98.
 - **The line trades precision for recall.** A dense plant gains recall. A sparse plant with many weak positives loses precision, because the lower line admits the tail of the negatives. Months at L11 passed before and fails now, at precision 0.72. So the line at the decision point is not better for every plant. It is better for plants whose maximum is far above their median.
-- **Counts.** The first study keeps 6 of 12 plants (7 before), and the context study 4 of 5 (3 before). The set that passes changes. Auditing the new passes (`has_prev`, and the first study's line plant) is a follow-up.
+- **Counts.** The first study keeps 6 of 12 plants (7 before), and the context study 4 of 5 (3 before). The set that passes changes.
+
+### Did the explanations recover the two new passes? (#15740)
+
+**Both explanations matched their rules.** The judge saw each rule and explanation without the verdict. The two audits cover only the plants that crossed the gate after the change. They do not estimate recovery for all plants.
+
+The refit reproduced the gate measurements for all 17 plants in `ground-truth-calibration-line.json`. Each scan used the plants installed together in its own study. As in the context study, Claude Opus 5.5 proposed each explanation. Separate Claude Sonnet 5.5 sessions wrote and checked the probes and judged recovery. Each review used 20 hard negatives and 10 positive holdouts. The full explanations, ratings and gate results are in `ground-truth-calibration-line.jsonl`.
+
+| Plant | Explanation, in short | Recovery | Verdict | Specificity | Sensitivity | Balanced accuracy |
+| --- | --- | --- | --- | --- | --- | --- |
+| Start of a line, L8 N474 | First token after a newline on an unindented line, strongest on structural markers | match | VERIFIED | 0.80 | 1.00 | 0.90 |
+| `has_prev`, L1 N1676 | A token seen earlier in the text, stronger with more copies | match | VERIFIED | 0.80 | 1.00 | 0.90 |
+
+**The line plant fired on all 10 holdouts and 4 of 20 hard negatives.** Two of those four texts had indented lines. The other two had no newline at all. For example, `const a = { x: 1 }; const b = { y: 2 }; return a;` fired. The L3 line plant in the earlier context study scored 1.00 balanced accuracy. The layer and probes differ, so the comparison cannot isolate the effect of moving the line.
+
+**The repeated-token plant fired on all 10 holdouts and 4 of 20 hard negatives.** The earlier context study could only audit rules that look back one token. Here the explanation identified a repeat anywhere in the text. The rating does not test the additional claim about strength.
+
+Seven texts changed in the third and final token check for `has_prev`. We checked all 30 final labels against `ground_truth_rules.has_prev` on GPT-2 token IDs. Two of the four unexpected activations followed the rule. The indentation on the line after `def cube(n):` repeats a space token. The period in `No.` appears again at the end of the sentence. The other two texts contained no repeat. Both reviews retain the original labels and verdicts. The JSONL rows include each probe and its observed response from a CPU replay.
 
 ## A fitted head and a neuron for long-span rules (issue #9081)
 
@@ -268,6 +285,18 @@ uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/
 ```
 
 To fit the plants with the line at the decision point (#9080), add `--line-at-threshold --out <plan>` to `plant`.
+
+For #15740, use a fresh worktree with the same `corpus.jsonl`. Set `HF_HOME` to the existing model cache before changing `XDG_CACHE_HOME`. Use a separate cache for each study so that `scripts/measure_unit.py` reads its fitted weights.
+
+```bash
+export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+export XDG_CACHE_HOME="$(mktemp -d)"
+plan="$XDG_CACHE_HOME/openinterpretability/p3201/plan.json"
+uv run python scripts/ground_truth.py plant --line-at-threshold --out "$plan"
+uv run python scripts/ground_truth.py scan --plan "$plan" --unit u00
+```
+
+Repeat in a second cache with `p3593`, adding `--study context --screen <screen.json>` to the fit and selecting `u01` for the scan. Keep the plan and rule hidden from the proposer and reviewer. Use `--plan "$plan" --unit <unit>` on submit and measure. Between them, run `review --check-probes` as above after each rewrite for up to three rounds. Give a separate judge only the rule description and the submitted explanation. Save its `rating` and `judge_reason` in `judgement.json` beside the submission. From each `report --plan "$plan"`, keep the row with the selected unit name.
 
 For the head study (#9081):
 
