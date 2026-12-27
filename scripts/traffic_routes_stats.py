@@ -193,6 +193,11 @@ def within_layer_lead(sites: list[dict], a: str, b: str, measure: str) -> dict:
         groups[s["kind"], s["layer"]].append(s)
 
     def lead(part: list[dict]) -> float | None:
+        """The difference of the two ρ on some sites, or None when one is flat.
+
+        Args:
+            part: The sites.
+        """
         rho = [ts.within_layer_rho(part, name, measure) for name in (a, b)]
         return None if None in rho else rho[0] - rho[1]
 

@@ -47,6 +47,7 @@ from random_delta_changes import changed  # noqa: E402
 
 from openinterpretability.core.records.answer_records import parse_unit  # noqa: E402
 from openinterpretability.explain_batched import KeptSets  # noqa: E402
+from openinterpretability.harness.attention_kernels import exact_attention_grads  # noqa: E402
 from openinterpretability.interference.keep import sample_windows, verified_records  # noqa: E402
 from openinterpretability.interference.routes import explanation_records  # noqa: E402
 
@@ -216,7 +217,7 @@ def route_scores(routes: Routes, means, weights: list[float], say=print) -> dict
         for i, weight in enumerate(weights):
             for w in params.values():
                 w.grad = None
-            with torch.enable_grad():
+            with torch.enable_grad(), exact_attention_grads(routes.runner.model.device):
                 routes.batch(means, [i]).coverage().sum().backward()
             for key, w in params.items():
                 norms = tm.column_norms(w.grad, key[0], heads).detach().cpu()
