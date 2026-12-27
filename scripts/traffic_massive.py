@@ -1,7 +1,7 @@
 """Test whether pythia-70m's top-traffic neurons write its massive activations (#6963).
 
-Sun et al. (2024) call an entry of a layer's hidden state *massive* when its magnitude is
-over 100 and at least about 1,000 times the median magnitude of that hidden state. The
+Sun et al. (2024) define a *massive* entry of a layer's hidden state. Its magnitude is over
+100, and at least about 1,000 times the median magnitude of that hidden state. The
 traffic map's sites L2/N181 and L2/N1149 are silent on almost every token, and very strong
 at a text's first token. This script measures three things on the first documents of the
 corpus, each cut to 64 tokens:
