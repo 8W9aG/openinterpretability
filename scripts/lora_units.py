@@ -10,10 +10,13 @@ weights stay frozen.
 trajectories. ``units`` writes each ``down_proj`` adapter as two superposition files, for
 ``+lora_A`` and ``−lora_A``, which ``open-interpretability audit --superposition`` reads.
 A ``down_proj`` adapter reads the MLP's hidden activations, as a superposition does. It
-also writes each adapter's loading on its layer's VERIFIED poles.
+also writes each adapter's loading on its layer's VERIFIED poles. ``inputs`` writes the
+``gate_proj`` and ``up_proj`` adapters of the same poles, dense and top-k. They read the
+MLP's input, so their files have the site ``mlp_in_normalized`` (#7022).
 
     uv run --with datasets==4.4.1 python scripts/lora_units.py train --device cuda
     uv run python scripts/lora_units.py units
+    uv run python scripts/lora_units.py inputs
 """
 
 from __future__ import annotations
@@ -259,24 +262,46 @@ def train(device: str) -> None:  # pragma: no cover - trains the model
     click.echo(json.dumps(meta))
 
 
-def superposition(layer: int, direction: torch.Tensor, sign: int) -> dict:
+def superposition(layer: int, direction: torch.Tensor, sign: int, proj: str = "down_proj") -> dict:
     """The ``--superposition`` file of one adapter pole: every nonzero entry, signed.
 
     Args:
         layer: The adapter's layer.
-        direction: The adapter's ``lora_A`` over the MLP's hidden units.
+        direction: The adapter's direction: ``lora_A`` over the MLP's hidden units, or
+            :func:`input_direction` for a projection that reads the MLP's input.
         sign: 1 for the ``+lora_A`` pole, -1 for ``−lora_A``.
+        proj: The projection that the adapter is on.
 
     Examples:
         >>> superposition(3, torch.tensor([0.5, 0.0, -2.0]), -1)["members"]
         [{'neuron_idx': 0, 'weight': -0.5}, {'neuron_idx': 2, 'weight': 2.0}]
+        >>> superposition(3, torch.tensor([0.5, 2.0]), 1, "gate_proj")["site"]
+        'mlp_in_normalized'
     """
     members = [{"neuron_idx": i, "weight": round(sign * float(w), 8)}
                for i, w in enumerate(direction.tolist()) if w != 0]  # fmt: skip
     pole = "positive" if sign > 0 else "negative"
-    return {"model": MODEL, "layer": layer, "members": members, "method": "rank-one-lora",
-            "source": f"down_proj lora_A of the rank-1 LoRA of papers/lora-units/, "
+    site = {} if proj == "down_proj" else {"site": "mlp_in_normalized"}
+    return {"model": MODEL, "layer": layer, "members": members, "method": "rank-one-lora", **site,
+            "source": f"{proj} lora_A of the rank-1 LoRA of papers/lora-units/, "
                       f"layer {layer}, {pole} side (#5166)"}  # fmt: skip
+
+
+def input_direction(lora_a: torch.Tensor, gain: torch.Tensor) -> torch.Tensor:
+    """The direction of a ``gate_proj`` or ``up_proj`` adapter over ``mlp_in_normalized``.
+
+    The adapter reads the norm's output, ``gain ⊙ x`` for the normalised input x. So its
+    scalar ``lora_A · (gain ⊙ x)`` is the projection of x on ``gain ⊙ lora_A``.
+
+    Args:
+        lora_a: The adapter's ``lora_A``.
+        gain: The weight of the norm before the MLP.
+
+    Examples:
+        >>> input_direction(torch.tensor([1.0, -2.0]), torch.tensor([3.0, 0.5])).tolist()
+        [3.0, -1.0]
+    """
+    return lora_a.float() * gain.float()
 
 
 def top_k(direction: torch.Tensor, k: int = SPARSE_K) -> torch.Tensor:
@@ -393,6 +418,38 @@ def sparse(k: int) -> None:  # pragma: no cover - reads the adapters
         name = f"L{layer}-{'pos' if sign > 0 else 'neg'}.json"
         (out / name).write_text(json.dumps(unit) + "\n")
     click.echo(f"{layers} layers; sparse units in {out}")
+
+
+@main.command()
+@click.option("--k", default=SPARSE_K, show_default=True, help="Entries of a direction to keep.")
+def inputs(k: int) -> None:  # pragma: no cover - reads the adapters and the model's norms
+    """Write the drawn poles of the gate_proj and up_proj adapters, dense and top ``k``.
+
+    Args:
+        k: How many entries of each sparse direction to keep.
+    """
+    from huggingface_hub import hf_hub_download
+    from safetensors import safe_open
+    from safetensors.torch import load_file
+
+    tensors = load_file(str(OUT / "adapters.safetensors"))
+    layers = 1 + max(int(name.split(".")[1]) for name in tensors)
+    with safe_open(hf_hub_download(MODEL, "model.safetensors"), "pt") as weights:
+        gains = [weights.get_tensor(f"model.layers.{i}.post_attention_layernorm.weight")
+                 for i in range(layers)]  # fmt: skip
+    for proj in ("gate_proj", "up_proj"):
+        for layer, sign in draw(layers):
+            whole = input_direction(tensors[f"layers.{layer}.{proj}.lora_A"], gains[layer])
+            name = f"L{layer}-{'pos' if sign > 0 else 'neg'}.json"
+            for folder, direction in ((proj, whole), (f"{proj}-sparse", top_k(whole, k))):
+                unit = superposition(layer, direction, sign, proj)
+                unit["source"] += "; times the norm's gain (#7022)"
+                if folder != proj:
+                    unit["source"] += f"; all but the top {k} entries set to zero"
+                path = OUT / "units-input" / folder / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(unit) + "\n")
+    click.echo(f"{layers} layers; units in {OUT / 'units-input'}")
 
 
 if __name__ == "__main__":

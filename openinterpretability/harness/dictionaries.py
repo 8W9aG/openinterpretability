@@ -33,6 +33,7 @@ A Stochastic Parameter Decomposition (``activation="causal_importance"``, from
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -118,16 +119,15 @@ class Dictionary:
     w_skip: torch.Tensor | None = None  # [d_in, d_out]
     gates: tuple[torch.Tensor, ...] | None = None  # ci_w1, ci_b1, ci_w2, ci_b2
     layer_gate: tuple[torch.Tensor, ...] | None = None  # ci_in_w, ci_in_b, ci_out_w, ci_out_b
+    # (x, change of x) -> change of the output, for latents that write to their input (#7022)
+    through: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] | None = None
 
     @property
     def n_features(self) -> int:
         """The number of latents.
 
         Examples:
-            >>> d = Dictionary(
-            ...     torch.eye(2), torch.zeros(2), torch.eye(2), torch.zeros(2), None, "relu", False
-            ... )
-            >>> d.n_features
+            >>> Dictionary(*[torch.eye(2)] * 4, None, "relu", False).n_features
             2
         """
         return self.w_enc.shape[1]
@@ -211,6 +211,33 @@ class Dictionary:
         """
         x = self._input(x)
         return self._activate(x, x @ self.w_enc[:, f] + self.b_enc[f], f)
+
+    @property
+    def steps(self) -> torch.Tensor:
+        """What one unit of each latent moves, ``[n, d]``: the output, or x with ``through``.
+
+        Examples:
+            >>> Dictionary(*[torch.eye(1)] * 4, None, "relu", False).steps.tolist()
+            [[1.0]]
+        """
+        return self.w_dec if self.through is None else self.w_enc.T
+
+    def write(self, x: torch.Tensor, moved: torch.Tensor) -> torch.Tensor:
+        """Return the change of the output when latents move by ``moved`` at the input ``x``.
+
+        Args:
+            x: Input activations at the dictionary's input site ``[..., d_in]``.
+            moved: Each latent's change of activation times its row of :attr:`steps`, summed.
+
+        Returns:
+            The change to add to the output ``[..., d_out]``.
+
+        Examples:
+            >>> d = Dictionary(*[torch.eye(2)] * 4, None, "relu", False, through=torch.mul)
+            >>> d.write(torch.tensor([3.0, 1.0]), torch.tensor([2.0, 0.0])).tolist()
+            [6.0, 0.0]
+        """
+        return moved if self.through is None else self.through(x, moved)
 
     def decode(self, acts: torch.Tensor) -> torch.Tensor:
         """Return the decoder's output for ``acts``, without the skip path.

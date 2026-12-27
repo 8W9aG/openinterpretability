@@ -105,6 +105,8 @@ def studied(records: Sequence, errata: Sequence, model_name: str) -> dict:
                 if node.is_superposition and standing is not None:
                     ident = standing.lead.record.submission.identifier
                     profile = standing.lead.record.submission.superposition_profile
+                    if profile.reads_input:  # no direction over neurons to match (#7022)
+                        continue
                     out[ident.slug] = (ident, profile, standing.verified, revisions[ident.slug])
     return out
 

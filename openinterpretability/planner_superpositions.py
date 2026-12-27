@@ -73,7 +73,7 @@ def definition_identifier(definition: dict):
     return SuperpositionIdentifier(
         model_name=definition["model"],
         layer=definition["layer"],
-        superposition_id=superposition_id(profile.members),
+        superposition_id=superposition_id(profile.members, profile.site),
     )
 
 

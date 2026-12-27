@@ -83,18 +83,19 @@ def offset_interventions(
 
         return {"interventions": {unit.ident.layer: steer}}
     if isinstance(unit, FeatureUnit):
-        # The latent's write is its activation times this row, so an offset adds this row.
-        direction = unit.dictionary(runner).w_dec[unit.ident.feature_idx]
+        # The latent moves by its activation times this row, so an offset adds this row.
+        dictionary = unit.dictionary(runner)
+        direction = dictionary.steps[unit.ident.feature_idx]
 
-        def steer_latent(_x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
+        def steer_latent(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
             """Add each row's scaled decoder direction to the MLP output.
 
             Args:
-                _x: Dictionary input activation at the site.
+                x: Dictionary input activation at the site.
                 out: MLP output tensor written to the residual stream.
             """
             added = offset.to(direction)[:, None, None] * direction
-            return out + added.to(out)
+            return out + dictionary.write(x, added).to(out)
 
         site = unit.profile.input_site
         return {"dictionary_interventions": {unit.ident.layer: (site, steer_latent)}}

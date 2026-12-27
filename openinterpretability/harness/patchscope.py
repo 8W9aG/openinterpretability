@@ -42,14 +42,15 @@ def write_direction(runner: NeuronHookRunner, unit: Unit) -> torch.Tensor | None
     """Return the vector that one unit of the unit's strength adds to the residual stream.
 
     That is a pole's signed ``w_out``, or a dictionary latent's decoder row. A head writes
-    a subspace, not one direction, so it has none.
+    a subspace, not one direction, so it has none. Nor does a direction over the MLP's
+    input, because the MLP between is not linear (#7022).
 
     Args:
         runner: Hook runner holding the model weights.
         unit: Audited unit whose residual output direction is read.
 
     Returns:
-        Residual output vector ``[d_model]`` as float32, or ``None`` for an attention head.
+        Residual output vector ``[d_model]`` as float32, or ``None`` for a unit with none.
 
     Examples:
         >>> from types import SimpleNamespace
@@ -65,7 +66,8 @@ def write_direction(runner: NeuronHookRunner, unit: Unit) -> torch.Tensor | None
         direction = runner.neuron_output_direction(ident.layer, ident.neuron_idx).float()
         return -direction if ident.pole == "negative" else direction
     if isinstance(unit, FeatureUnit):
-        return unit.dictionary(runner).w_dec[unit.ident.feature_idx].float()
+        dictionary = unit.dictionary(runner)
+        return None if dictionary.through else dictionary.w_dec[unit.ident.feature_idx].float()
     return None
 
 
