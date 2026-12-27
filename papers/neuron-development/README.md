@@ -1,6 +1,6 @@
 # When Pythia-70m's explained neurons form
 
-Explanations of single neurons are usually written for a finished model, but it is not known whether they describe the model for most of its training. We followed 86 neurons of Pythia-70m back through 20 public training checkpoints. Each one's explanation had passed an adversarial review. The training loss reaches within 1% of its final value by step 16,000. At that step, the neurons' activations correlate with their final form at a median of only 0.62, and they keep changing until the end of training. 38 of the 86 explanations hold without a break from step 16,000 or earlier, and 38 only from step 64,000 or later. Of the 13 that hold at step 16,000 and fail later, 9 pass again. Late in training, checkpoints 8,000 steps apart show steady drift, not jumps. Two measures of formation are only weakly related. A second set of test prompts repeats most failures, but rejects 5 of the 13 on the final model. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true. Over the whole of each layer, the deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant. Checkpoints at steps 4,000, 16,000 and 64,000 learn new text equally fast, whatever their rank. The final one does not.
+Explanations of single neurons usually describe a finished model. How much of training do they describe? We followed 86 neurons of Pythia-70m through 20 public checkpoints. Each explanation had passed an adversarial review. We found that training loss reaches within 1% of its final value by step 16,000. At that step, the median correlation of activations with their final form is only 0.62. Of 13 explanations that hold at step 16,000 and fail later, nine pass again before the final step. On 12 fresh sets of test prompts per pole, ten of 23 failures repeat on every set. None lies between two passes on a majority of sets. Late in training, checkpoints 8,000 steps apart show steady drift. The deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant. Checkpoints at steps 4,000, 16,000 and 64,000 learn new text equally fast. The final checkpoint shows no improvement at any tested learning rate. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true.
 
 **Status:** Preprint. Work left: #12508 (OLMo), #12509 (the local learning coefficient) and #15382 (other new text for the plasticity test).
 
@@ -32,7 +32,7 @@ Hoogland et al. (2025) divide the training of a small attention-only language mo
 
 ## Method
 
-**Terms.** A neuron in a transformer's MLP layer can carry a different meaning when it is strongly positive and when it is strongly negative. Following Cammarata (2026), we study one side at a time, and call it a *pole*. Our set of tested explanations stores an explanation for each pole that we have audited. An explanation is *passing* when it survives an adversarial review. In that review, a second model writes test prompts meant to break the explanation. *Hard negatives* look relevant but should not activate the pole, and *positive test prompts* should activate it. A test prompt *activates* the pole when the pole's peak activation on it reaches 0.25 of the pole's maximum, which we call its *threshold*. The explanation passes when at least 80% of the hard negatives and 60% of the positive test prompts behave as expected. We call these two pass rates the review's *tests*. We write L5/N655+ for the positive pole of neuron 655 in layer 5.
+**Terms.** A neuron in a transformer's MLP layer can carry a different meaning when it is strongly positive and when it is strongly negative. Following Cammarata (2026), we study one side at a time, and call it a *pole*. Our set of tested explanations stores an explanation for each pole that we have audited. An explanation is *passing* when it survives an adversarial review. In that review, a second model writes test prompts meant to break the explanation. *Hard negatives* look relevant but should not activate the pole, and *positive test prompts* should activate it. A test prompt *activates* the pole when the pole's peak activation on it reaches 0.25 of the pole's maximum, which we call its *threshold*. The explanation passes when at least 80% of the hard negatives and 60% of the positive test prompts behave as expected. Specificity is the share of hard negatives that stay quiet. Sensitivity is the share of positive test prompts that activate the pole. We call these two pass rates the review's *tests*. We write L5/N655+ for the positive pole of neuron 655 in layer 5.
 
 **Model and checkpoints.** We read Pythia-70m (Biderman et al., 2023) at 20 checkpoints, in float32. Eleven are early: steps 0, 1, 2, 4, 8, 16, 32, 64, 128, 256 and 512. Nine are later: steps 1,000, 2,000, 4,000, 8,000, 16,000, 32,000, 64,000, 128,000 and 143,000, the last of which is the end of training.
 
@@ -168,9 +168,9 @@ The second set was not chosen to pass at any checkpoint, and it is harder. It fa
 
 The other 8 poles hold on both sets at step 143,000, and on them the two sets mostly agree. Of the first set's 16 failures at steps 32,000 to 128,000, 11 also fail on the second set. That includes 7 of the 11 failures that are one or two test prompts short. Of the first set's 8 passes at those steps, only one fails on the second set. Over all 13 poles, 17 of the 23 failures repeat. But 8 of the 16 passes also fail on the second set, 7 of them on the 5 poles that it rejects.
 
-The deep failures repeat. On the second set, L4/N216+ is 15 and 14 test prompts short at steps 32,000 and 64,000, and L5/N659+ is 12 short at step 32,000. Step 32,000 is a dip on both sets: 9 of the 11 explanations that fail there on the first set also fail there on the second.
+The deep failures repeat. On the second set, L4/N216+ is 15 and 14 test prompts short at steps 32,000 and 64,000, and L5/N659+ is 12 short at step 32,000. At step 32,000, 9 of the 11 explanations that fail there on the first set also fail there on the second.
 
-So the 13 do not show that explanations are commonly lost once the loss settles. Most fail by one or two test prompts and pass again at the next checkpoint. But these failures are not only noise from one set of test prompts: where both sets hold at the final step, they fail at the same checkpoints in 11 of 16 cases. Most of the dips, the one at step 32,000 above all, belong to the checkpoints. The two deep failures show something else. L5/N659+ drifts from its explanation for a stretch of training and then passes again before the final step. L4/N216+ comes back to within one test prompt by step 128,000, but it passes only at the final step, which the selection guarantees. That return resembles savings more than forgetting, although training here never left the same data.
+So the 13 do not show that explanations are commonly lost once the loss settles. Most fail by one or two test prompts and pass again at the next checkpoint. But these failures are not only noise from one set of test prompts: where both sets hold at the final step, they fail at the same checkpoints in 11 of 16 cases. This agreement leaves open whether the adjacent checkpoints pass on fresh sets. We test that question below. The two deep failures show something else. L5/N659+ drifts from its explanation for a stretch of training and then passes again before the final step. L4/N216+ comes back to within one test prompt by step 128,000, but it passes only at the final step, which the selection guarantees. That return resembles savings more than forgetting, although training here never left the same data.
 
 ## Do the late changes come in jumps?
 
@@ -346,7 +346,29 @@ Across seeds 1 to 9, the Spearman rank correlation between the halfway point and
 
 Two runs account for the difference between the measures. Seeds 4 and 6 both enter the range at step 16,000. Their losses later fall more than 1% below the final value. Seed 4 stays in range only from step 128,000. Seed 6 does so only at the final checkpoint, where all nine explanations already pass by the selection rule. A temporary improvement in loss can thus delay the sustained entry. In seed 4 only 4 of 14 explanations hold from first entry, but 10 hold from sustained entry.
 
+## Which failures repeat across fresh sets of test prompts?
+
+A failure at one checkpoint can recur even if the explanation fails throughout training. To distinguish these cases, we fixed the 23 failures of Table 3 before collecting new scores (#15705). Each candidate is a pair of a pole and a step at which it failed. For each candidate, we compared that step with both adjacent steps on the grid of Table 4. This includes a comparison with a step at which the original set also failed. An *isolated dip* is a failure with passes at both adjacent steps on the same set. An isolated dip at step 128,000 ends with the checkpoint for which the explanation was selected. We count passes at the final checkpoint separately.
+
+We drew 12 new sets for each of the 13 poles. Each set contains 20 hard negatives and 10 positive test prompts. Muse Spark 1.3 received the same review instructions in independent calls with no previous sets or activation scores for the new prompts. It checked each set once against the tokenizer. We kept the same set across all five checkpoints and kept every set that failed at the final checkpoint. All 156 sets were distinct. The 4,680 entries contained 4,635 distinct texts and no duplicates within a set. Independent calls can produce the same wording. The two earlier sets in Table 4 do not enter these estimates.
+
+For each set, we subtracted each neighbor's specificity and sensitivity from the corresponding rates at the candidate step. Negative values mean worse performance at that step. We report the means and pointwise 95% percentile intervals from 10,000 bootstrap samples of 12 whole sets. These intervals describe uncertainty across sets from this reviewer. A separate two-sided exact sign test asks whether one direction is more frequent among nonzero differences. We used Holm's correction at 5% across all 92 tests, counting a comparison with only ties as having a p-value of 1.
+
+Ten of the 23 failures recurred on all 12 sets, but no isolated dip occurred on more than five sets (Figure 8). Across 276 pairs of a candidate and a set, 193 failed and only 21 failed between two passes. The same set can contribute to several candidates, so these counts describe the sample. The final checkpoint itself failed on 92 of the 156 sets.
+
+![Counts of failures and dips for each candidate. L2/N184+ at 64,000 and L5/N659+ at 32,000 have five dips each.](media/paired.svg)
+
+**Figure 8.** A repeated failure need not be an isolated dip. Each row shows one of the 23 original failures. Each dot counts one of 12 fresh sets. The left column counts failures and the right counts failures between two passes. Only the rows at step 128,000 use the final checkpoint as the next step.
+
+The direction of each transition matters. Of 14 original transitions from a pass to a failure, the fresh sets repeated 32 of 168 opportunities. For the nine transitions back to a pass before the final step, the count was 25 of 108. For the five transitions back at the final step, it was 4 of 60. Table 11 and the [counts by pole and step](results.events.jsonl) include all sets in each denominator.
+
+Two candidates had lower specificity than both neighbors after correction. For L5/N659+ at step 32,000, specificity fell by 72.9 percentage points relative to step 16,000 and by 70.4 relative to step 64,000. The respective 95% intervals for the differences were −77.1 to −68.3 and −75.0 to −65.8 points. For L2/N184+ at step 64,000, the corresponding differences were −16.25 points (−21.25 to −11.67) and −22.5 points (−28.8 to −17.1). Both candidates gave five isolated dips in 12 sets. Neither showed lower sensitivity than both neighbors after correction.
+
+In all, 14 of 92 directional comparisons passed the correction (adjusted p = 0.0449 each). This count includes both directions when adjacent steps were candidates. Each of the 14 had the same sign on all 12 sets. With so few sets, one tie can prevent a difference from passing the correction. The [paired estimates](results.contrasts.jsonl) show the size and uncertainty of every difference.
+
 ## Discussion
+
+The fresh sets qualify the inference from Table 4. An explanation can fail on many sets at a particular checkpoint because those sets also reject it at the adjacent checkpoints. Only two candidates showed a consistent local fall in specificity against both neighbors. Even there, a change in one rate need not move both neighbors through both gates.
 
 Across the nine additional runs, later sustained entry into the loss range tends to go with later explanations. The first time loss reaches the range gives little indication of when half the explanations will hold. The association depends on how we treat later changes in loss, so the data do not establish that the loss causes the change in the neurons.
 
@@ -363,7 +385,7 @@ For a set of tested explanations, the result means that an explanation describes
 - **One model size and small samples within each run.** Each of seeds 2 to 9 has 9 to 18 passing explanations. One explanation can move the halfway point by a checkpoint. We drew each run's poles independently. We did not match neurons across runs. The comparison concerns when explanations hold in each sample. It cannot show whether the same feature appears at the same step.
 - **Not a random sample.** The 86 poles are the ones whose explanations passed our review, and many were drawn by follow-ups and targeted draws. Layers 2 and 5 have fewer poles than the others.
 - **One negative pole, and it saturates.** The only negative pole sits at GELU's dip at every checkpoint, so it gives no correlation. The result says nothing about negative poles in general.
-- **Noise from few test prompts.** Each explanation is tested with 30 test prompts. So a pass rate near a gate can change from one checkpoint to the next by chance alone (see the review of Yan, Oikarinen and Weng in [`faithful-stable-explanations.md`](../../docs/literature/faithful-stable-explanations.md)). A single failed checkpoint therefore resets the step from which an explanation holds. A second set of test prompts repeats most failures where it holds at the final step (Table 4). But it rejects 5 of the 13 explanations on the final model, which the first set passes by selection. So the choice of test prompts can change a verdict as much as a checkpoint can. Two sets give no interval for any one pass rate, and only the 13 explanations have a second set. Of 40 random explanations across the four models that passed the adversarial review, a new set from the same reviewer passes only 21 (52%, 95% CI 37%–67%, [`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md), #10661).
+- **Noise from few test prompts.** Each explanation is tested with 30 test prompts. So a pass rate near a gate can change from one checkpoint to the next by chance alone (see the review of Yan, Oikarinen and Weng in [`faithful-stable-explanations.md`](../../docs/literature/faithful-stable-explanations.md)). A single failed checkpoint therefore resets the step from which an explanation holds. A second set of test prompts repeats most failures where it holds at the final step (Table 4). But it rejects 5 of the 13 explanations on the final model, which the first set passes by selection. So the choice of test prompts can change a verdict as much as a checkpoint can. We estimated paired differences for these 13 explanations only. The intervals cover variation across sets from one reviewer. Changes in the service or its reasoning settings could also affect comparisons with Table 4. Of 40 random explanations across the four models that passed the adversarial review, a new set from the same reviewer passes only 21 (52%, 95% CI 37%–67%, [`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md), #10661).
 - **The explanations were written for the last checkpoint.** An earlier form of a pole may have a different good explanation. So the failure of the recorded one does not mean that the pole had no clean function.
 - **The scale is borrowed.** The threshold at each step scales the recorded maximum by the change in the window maximum. A pole whose top activations lie outside the 300 windows gets a less exact line.
 - **Dormancy is measured on one corpus sample.** The 18,782 tokens come from 200 documents. A pole that fires on under 1% of these tokens may fire more on other text. The effective rank is not centred, so a shift in a layer's mean activation also changes it.
@@ -376,7 +398,7 @@ Across nine further runs, the timing of explanations tracks sustained entry into
 
 - The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles (#12508).
 - The local learning coefficient at the same checkpoints, to test whether the late changes line up with a change in it, not in the loss (#12509).
-- More sets of test prompts for each explanation, to give each pass rate an interval. A second set already rejects 5 of the 13 explanations that we retested on the final model, and about half of the passing explanations across the four models ([`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md)).
+- The same paired comparison on poles selected without reference to failures during training.
 - A repeat of the plasticity test with other new text (#15382), and with the late checkpoints of PolyPythias runs, to tell a lost capacity to learn from a sharp minimum.
 
 ## References
@@ -447,3 +469,198 @@ For Table 10, read the rows with table name `pole` in each results file. For eac
 `late_plasticity.py` fine-tunes 4 checkpoints at 5 rates with 5 seeds, 100 runs in all. It took about 17 minutes on an RTX 4070 Ti, with the checkpoints already downloaded. The seeds are 0 to 4. The warmup run is 3 checkpoints at 5 rates with 5 seeds, 75 runs, and took 7 minutes.
 
 The poles that a run selects depend on the registry on the day it runs. The `selection` row of `results.jsonl` gives the date and the count.
+
+### Counts for each candidate
+
+| Pole | Step | Fails | Pass to fail | Fail to pass | Isolated dip | Final failure |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L1/N1124+ | 32,000 | 5 | 5 | 3 | 3 | 2 |
+| L1/N1124+ | 128,000 | 4 | 2 | 2 | 1 | 2 |
+| L1/N1480+ | 32,000 | 12 | 3 | — | 0 | 7 |
+| L1/N1480+ | 64,000 | 12 | — | 2 | 0 | 7 |
+| L1/N1770+ | 32,000 | 12 | 0 | 2 | 0 | 11 |
+| L2/N1181+ | 64,000 | 8 | 0 | 2 | 0 | 6 |
+| L2/N184+ | 32,000 | 5 | 3 | — | 0 | 3 |
+| L2/N184+ | 64,000 | 11 | — | — | 5 | 3 |
+| L2/N184+ | 128,000 | 2 | — | 1 | 0 | 3 |
+| L2/N78+ | 32,000 | 12 | 1 | 4 | 1 | 10 |
+| L3/N1361+ | 32,000 | 9 | 0 | 1 | 0 | 7 |
+| L3/N1795+ | 32,000 | 4 | 1 | — | 0 | 0 |
+| L3/N1795+ | 64,000 | 4 | — | — | 1 | 0 |
+| L3/N1795+ | 128,000 | 1 | — | 1 | 0 | 0 |
+| L4/N1916+ | 64,000 | 12 | 0 | — | 0 | 12 |
+| L4/N1916+ | 128,000 | 12 | — | 0 | 0 | 12 |
+| L4/N216+ | 32,000 | 12 | 2 | — | 0 | 8 |
+| L4/N216+ | 64,000 | 12 | — | — | 0 | 8 |
+| L4/N216+ | 128,000 | 8 | — | 0 | 0 | 8 |
+| L4/N579+ | 32,000 | 6 | 4 | 4 | 4 | 11 |
+| L4/N639+ | 32,000 | 12 | 1 | 4 | 1 | 12 |
+| L5/N659+ | 32,000 | 12 | 10 | — | 5 | 3 |
+| L5/N659+ | 64,000 | 6 | — | 3 | 0 | 3 |
+
+**Table 11.** Each count is out of 12 fresh sets. The two transition columns count repeats of an original transition from the preceding step or to the next step. A dash means the original set failed at both steps. An isolated dip requires both adjacent steps to pass on the same set, regardless of the original result. Only the rows at 128,000 can end a dip at the final step. The final failure count refers to the same 12 sets in every row for a pole.
+
+### Paired sets of test prompts
+
+The design and changes during collection are recorded in [issue 15705](https://github.com/8W9aG/openinterpretability/issues/15705). We used the review prompt from each audit record, with the full token check and no label filter. We used the Standard endpoint of Muse Spark 1.3 at minimal reasoning effort through Chat Completions. The Contributor endpoint of the first study had closed. We specified the output order (20 negatives, then 10 positives) and requested numbered rationales on retries. We set the pilot aside before scoring. A malformed answer or a wrong count led to a retry. No score entered that decision.
+
+The file `results.paired.jsonl` gives the text and expected label of every test prompt. Each score lists step, specificity and sensitivity in that order. The following code runs from the repository root with `PYTHONPATH=scripts`. It uses the same 300 windows as the first study. We evaluated 24 right-padded texts at a time on CPU and excluded padding from each maximum. On the original prompts this reproduced all 65 pairs of pass rates and all verdicts.
+
+
+```python
+import neuron_development as nd
+import json
+from pathlib import Path
+from openinterpretability.cli import _load_runner
+from openinterpretability.harness.explanation_scores import cut_windows
+
+paper = Path("papers/neuron-development")
+records = nd.verified_records(Path("wiki"))
+steps = (16000, 32000, 64000, 128000, 143000)
+docs = [json.loads(x)["text"] for x in Path("corpus.jsonl").read_text().splitlines()[-200:]]
+windows = cut_windows(_load_runner(nd.MODEL, "cpu", "float32", "step143000"), docs, 64)[:300]
+import torch
+from openinterpretability.core.schemas import AuditRecord
+from openinterpretability.harness.units import submission_unit
+
+torch.set_num_threads(1)
+
+
+@torch.no_grad()
+def measure(step, group, windows):
+    runner = _load_runner(nd.MODEL, "cpu", "float32", f"step{step}")
+    runner.tokenizer.padding_side = "right"
+    if runner.tokenizer.pad_token_id is None:
+        runner.tokenizer.pad_token = runner.tokenizer.eos_token
+    out = {}
+    for r in group:
+        unit = submission_unit(
+            AuditRecord.model_validate_json(
+                json.dumps({k: v for k, v in r.items() if not k.startswith("_")})
+            ).submission
+        )
+        texts = windows + [t for t, _ in nd.probes_of(r)]
+        values = []
+        for i in range(0, len(texts), 24):
+            enc = runner.tokenizer(texts[i : i + 24], padding=True, return_tensors="pt")
+            strengths = unit.strengths(runner, dict(enc))
+            values.extend(
+                float(v[int(unit.skip_first) : n].max())
+                for v, n in zip(strengths, enc.attention_mask.sum(1))
+            )
+        out[r["_slug"]] = values
+        print(step, r["_slug"], flush=True)
+    return out
+
+
+data = [json.loads(x) for x in (paper / "results.paired.jsonl").read_text().splitlines()]
+records = {r["_slug"]: r for r in records}
+groups = [
+    [{**records[x["slug"]], "_probes": x["probes"]} for x in data if x["draw"] == i]
+    for i in range(1, 13)
+]
+assert all(len(g) == 13 for g in groups)
+combined = []
+for group in zip(*groups, strict=True):
+    assert len({r["_slug"] for r in group}) == 1
+    combined.append({**group[0], "_probes": [p for r in group for p in r["_probes"]]})
+by = {}
+for step in steps:
+    by[step] = measure(step, combined, windows)
+    assert all(len(a) == 660 and None not in a for a in by[step].values())
+    print(step, flush=True)
+with open("replay.jsonl", "w") as out:
+    for i, g in enumerate(groups):
+        for r in g:
+            slug = r["_slug"]
+            b = {
+                s: {slug: a[:300] + a[300 + i * 30 : 330 + i * 30]}
+                for s in steps
+                for a in [by[s][slug]]
+            }
+            rows = nd.measure_pole(r, b, steps, 300)
+            print(
+                json.dumps(
+                    dict(
+                        slug=slug,
+                        draw=i + 1,
+                        probes=r["_probes"],
+                        scores=[[x["step"], x["specificity"], x["sensitivity"]] for x in rows],
+                    ),
+                    ensure_ascii=False,
+                ),
+                file=out,
+            )
+```
+
+Compare `replay.jsonl` with `papers/neuron-development/results.paired.jsonl`. The next block computes the paired differences and event counts. In [the event data](results.events.jsonl), `left` and `right` count sets that repeat an original transition with that neighbor. A null means the original set failed at both steps. The denominator is always 12. The [contrasts](results.contrasts.jsonl) give the means, interval limits and raw and adjusted p-values.
+
+```python
+import json, numpy as np
+from pathlib import Path
+from math import comb
+
+paper = Path("papers/neuron-development")
+
+
+def read(name):
+    return [json.loads(x) for x in (paper / name).read_text().splitlines()]
+
+
+data = read("results.paired.jsonl")
+steps = [16000, 32000, 64000, 128000, 143000]
+original = {
+    (r["slug"], r["step"]): r["holds"] for r in read("results.jsonl") if r["table"] == "pole"
+}
+rng = np.random.default_rng(2043)
+tests = []
+events = []
+for slug in sorted({x["slug"] for x in data}):
+    group = sorted([x for x in data if x["slug"] == slug], key=lambda x: x["draw"])
+    assert [x["draw"] for x in group] == list(range(1, 13))
+    assert all(len(x["probes"]) == 30 and sum(y[1] for y in x["probes"]) == 10 for x in group)
+    assert len({json.dumps(x["probes"]) for x in group}) == 12
+    a = np.array([x["scores"] for x in group])
+    assert (a[:, :, 0] == steps).all()
+    counts = np.rint(a[:, :, 1:] * [20, 10]).astype(int)
+    assert np.allclose(counts / [20, 10], a[:, :, 1:])
+    ok = (counts >= [16, 6]).all(axis=2)
+    old = np.array([original[slug, s] for s in steps])
+    for i in np.flatnonzero(~old):
+        event = dict(
+            slug=slug,
+            step=steps[i],
+            fail=int(sum(~ok[:, i])),
+            dip=int(sum(ok[:, i - 1] & ~ok[:, i] & ok[:, i + 1])),
+            final_fail=int(sum(~ok[:, -1])),
+        )
+        for j, side in [(i - 1, "left"), (i + 1, "right")]:
+            event[side] = int(sum(~ok[:, i] & ok[:, j])) if old[j] else None
+            for k, metric in enumerate(["specificity", "sensitivity"]):
+                d = counts[:, i, k] - counts[:, j, k]
+                n = int(sum(d != 0))
+                m = min(sum(d > 0), sum(d < 0))
+                p = min(1.0, 2 * sum(comb(n, j) for j in range(m + 1)) / 2**n)
+                v = d / [20, 10][k]
+                lo, hi = np.quantile(rng.choice(v, (10000, 12)).mean(axis=1), [0.025, 0.975])
+                tests.append(
+                    dict(
+                        slug=slug,
+                        step=steps[i],
+                        neighbor=steps[j],
+                        metric=metric,
+                        mean=v.mean(),
+                        low=lo,
+                        high=hi,
+                        p=p,
+                    )
+                )
+        events.append(event)
+assert len(tests) == 92 and len(events) == 23
+adj = 0
+for n, t in enumerate(sorted(tests, key=lambda x: x["p"])):
+    adj = max(adj, min(1.0, (92 - n) * t["p"]))
+    t["holm"] = adj
+for name, rows in [("events", events), ("contrasts", tests)]:
+    (paper / f"results.{name}.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
+```

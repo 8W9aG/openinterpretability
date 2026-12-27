@@ -1,0 +1,11 @@
+[[term]]
+name = 'isolated dip'
+pattern = '\bisolated dips?\b'
+definition = "An *isolated dip* is a failure with passes at both adjacent steps on the same set."
+rivals = ['\bisolated drops?\b']
+
+[[term]]
+name = 'candidate'
+pattern = '\bcandidates?\b'
+definition = "Each candidate is a pair of a pole and a step at which it failed."
+rivals = ['\bcandidate checkpoints?\b']
