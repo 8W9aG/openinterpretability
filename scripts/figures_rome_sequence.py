@@ -8,7 +8,7 @@ import math
 
 from figure_motion import reveal
 from figure_svg import Figure, Panel
-from figures_memit_sequence import back, grow, memit
+from figures_memit_sequence import back, grow, held_caps, memit
 from figures_random_change_keep import _mark
 from rome_sequence_stats import across, hazard, sequences
 
@@ -194,7 +194,8 @@ MEMIT_TITLE = ["A tighter cap on each edit saves more explanations",
 
 def build(rows: list[dict], runs: list[list[dict]] | None = None,
           growth: list[dict] | None = None,
-          caps: list[list[dict]] | None = None) -> dict[str, Figure]:  # fmt: skip
+          caps: list[list[dict]] | None = None,
+          held: list[list[dict]] | None = None) -> dict[str, Figure]:  # fmt: skip
     """Return the paper's figures by file name.
 
     Args:
@@ -202,6 +203,7 @@ def build(rows: list[dict], runs: list[list[dict]] | None = None,
         runs: The rows of every sequence's results file, ``rows`` among them. With none,
             the figures over several runs are left out.
         growth: The rows of ``growth.jsonl``. With none, its figure is left out.
+        held: Sequences with a fixed cap.
         caps: The runs of each editor with the other editor's cap, for the MEMIT figure.
 
     Returns:
@@ -211,6 +213,8 @@ def build(rows: list[dict], runs: list[list[dict]] | None = None,
     if runs:
         out |= {"rates.svg": rates(runs), "memit.svg": memit(runs + (caps or []), MEMIT_TITLE),
                 "returns.svg": back(runs)}  # fmt: skip
+    if held and runs:
+        out["held.svg"] = held_caps(runs + held)
     if growth:
         out["growth.svg"] = grow(growth)
     return out

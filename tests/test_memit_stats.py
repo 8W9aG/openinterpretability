@@ -142,3 +142,18 @@ def test_the_rates_figure_leaves_memit_out(monkeypatch):
     monkeypatch.setattr(fr, "across", lambda rows: seen.extend(rows) or across(rows))
     assert "MEMIT" not in fr.rates(_runs()).render()
     assert seen and {r["editor"] for r in seen} == {"rome"}
+
+
+def test_held_figure_splits_one_layer_from_three():
+    runs = _runs()
+    for scale, loss in ((1, 3), (0.5, 1)):
+        for layers in ([2], [0, 1, 2]):
+            run = _run("memit", 2, 1, lambda n, count=loss: count if n else 0, _none)
+            for row in run:
+                if row["table"] == "checkpoint":
+                    row.update(layers=layers, hold_scale=scale)
+            runs.append(run)
+    fig = fm.held_caps(runs)
+    assert "ROME, held: 9.0 after 100 edits" in fig.alt
+    assert "MEMIT, half held: 11.0 after 100 edits" in fig.alt
+    assert "moving" in fig.render()
