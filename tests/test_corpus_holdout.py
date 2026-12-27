@@ -75,3 +75,13 @@ def test_kind_report_with_no_pairs_says_so():
 def test_task_dir_mirrors_the_record_path():
     record = "wiki/experiments/m/L1/N2-positive/20261115T045157Z.json"
     assert ch.task_dir(record) == ch.WORK / "m/L1/N2-positive/20261115T045157Z"
+
+
+def test_task_dir_and_files_of_another_genre_add_its_name():
+    record = "wiki/experiments/m/L1/N2-positive/20261115T045157Z.md"
+    assert ch.task_dir(record, "maths") == ch.WORK / "maths/m/L1/N2-positive/20261115T045157Z"
+    assert ch.genre_files("code") == (ch.WORK, ch.ROWS, ch.REPORT)
+    work, rows, report = ch.genre_files("mixed")
+    assert work == ch.WORK / "mixed"
+    assert rows.name == "corpus-holdout-mixed.jsonl"
+    assert report.name == "corpus-holdout-mixed.json"

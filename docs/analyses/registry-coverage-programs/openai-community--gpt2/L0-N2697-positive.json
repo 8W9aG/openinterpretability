@@ -1,0 +1,3 @@
+{
+  "source": "STRONG = {\"when\", \"When\", \"WHEN\", \"whenever\", \"Whenever\"}\nMOD = {\"where\", \"Where\", \"WHERE\", \"wherever\", \"Wherever\", \"if\", \"If\", \"IF\"}\nWEAK = {\"because\", \"Because\", \"unless\", \"Unless\"}\n\ndef predict(tokens: list[str]) -> float:\n    tok = tokens[-1]\n    if tok == \"il\":\n        return 0.7\n    if tok == \"Unless\":\n        return 0.0\n    s = tok.lstrip(\" \")\n    if s in STRONG:\n        return 1.0\n    if s in MOD:\n        return 0.65\n    if s in WEAK:\n        return 0.4\n    return 0.0\n"
+}

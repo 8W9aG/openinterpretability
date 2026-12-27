@@ -5,12 +5,12 @@ from click.testing import CliRunner
 
 from openinterpretability.agents.steering_judge import EffectAnswer, SteeringJudge
 from openinterpretability.cli import cli
-from openinterpretability.core.fence import fence
-from openinterpretability.core.steering import (
+from openinterpretability.core.analysis.steering import (
     SteeringConceptRate,
     SteeringSample,
     SteeringSamples,
 )
+from openinterpretability.core.fence import fence
 from openinterpretability.steering_effect import concept_rate, effect_task, judge_texts
 from tests.site_pages import unit_pages
 
@@ -319,7 +319,7 @@ def test_one_step_prints_a_dash_for_a_condition_with_no_texts(tmp_path, submissi
 @pytest.mark.parametrize("mode", [["--judge-model", "m"], ["--emit-task", "t.json"]])
 def test_skip_if_none_judges_nothing_and_exits_zero(tmp_path, submission, update, mode):
     """The loop's step goes on past a head or a sister study (#10513)."""
-    from openinterpretability.core.steering import NO_CONCEPT_RATE
+    from openinterpretability.core.analysis.steering import NO_CONCEPT_RATE
 
     path = tmp_path / "sub.json"
     sub = submission.model_copy(update={"steering": samples(), "output_effect": EFFECT} | update)

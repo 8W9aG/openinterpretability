@@ -28,7 +28,7 @@ from pathlib import Path
 import torch
 from pydantic import BaseModel, Field
 
-from openinterpretability.core.evidence import resolved_text
+from openinterpretability.core.records.evidence import resolved_text
 from openinterpretability.core.schemas import AuditRecord
 
 JUDGE = "external/claude-haiku-5-5"  # the judge of both sides of each pair

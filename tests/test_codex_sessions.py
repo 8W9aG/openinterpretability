@@ -7,12 +7,14 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from openinterpretability import codex_sessions as codex
 from openinterpretability.claude_sessions import SESSION_RULES, follow
 from openinterpretability.cli import cli
 from openinterpretability.core.isolation import REVIEWER_AGENTS
+from tests.conftest import unstamped
 
 ROOT = Path(__file__).resolve().parents[1]
 # The checkout itself, also from mutation testing's copy (mutants/), which has no .codex.
@@ -76,14 +78,17 @@ def test_a_codex_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_
             "--log", "err.log", "--ledger", "costs.jsonl"]  # fmt: skip
     out = CliRunner().invoke(cli, args, input="Run one experiment.")
     assert out.exit_code == 0, session_message(out, tmp_path)
-    assert out.output.splitlines() == [
+    assert unstamped(out.output.splitlines()) == [
         "session started",
         "shell: make check",
         "subagent: neuron-proposer: ev.prompt.md",
         "edit: a.json",
         "| All done.",
-        "turn: RESULT: none tested",
-        "done: RESULT: none tested",
+        "| RESULT: none tested",  # every line of the message (#8850)
+        "turn: All done.",
+        "  RESULT: none tested",
+        "done: All done.",
+        "  RESULT: none tested",
     ]
     seen = json.loads((tmp_path / "seen.json").read_text())
     assert seen["args"] == ["exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "-"]
@@ -126,7 +131,7 @@ def test_a_failed_turn_and_a_stream_error_make_an_error_result(tmp_path):
         {"type": "turn.failed", "error": {"message": "Quota exceeded."}},
     ]
     follow([json.dumps(e) for e in events], tmp_path / "s.json", said.append, "gpt-x")
-    assert said == ["session started", "error: retrying", "turn: Quota exceeded.",
+    assert unstamped(said) == ["session started", "error: retrying", "turn: Quota exceeded.",
                     "done: error"]  # fmt: skip
     final = json.loads((tmp_path / "s.json").read_text())
     assert final["is_error"] is True and final["num_turns"] == 1 and final["result"] == ""
@@ -151,6 +156,8 @@ def test_turns_add_up_and_unknown_items_print_nothing():
     assert codex.item_lines({"type": "collab_tool_call", "tool": "wait"}, True) == []
     assert codex.item_lines({"type": "mcp_tool_call", "server": "s", "tool": "t"}, True) == ["s.t"]
     assert codex.item_lines({"type": "web_search", "query": "q"}, True) == ["web_search: q"]
+    two = {"type": "web_search", "query": "q\nr"}
+    assert codex.item_lines(two, True) == ["web_search: q", "  r"]
     assert codex.item_lines({"type": "file_change", "changes": ["bad"]}, False) == ["edit: "]
     usage = codex.Stream(usage={"cached_input_tokens": 3}).claude_result("")
     assert usage["modelUsage"]["codex"]["inputTokens"] == 0  # never below zero
@@ -193,17 +200,71 @@ def test_the_check_reports_a_stale_or_extra_agent(tmp_path, monkeypatch):
     assert ca.basic("a\tb") == '"a\\u0009b"'
 
 
+def trust(home: Path, folder: Path, level: str = "trusted") -> None:
+    """Write a Codex config in ``home`` that gives ``folder`` the trust ``level``."""
+    path = json.dumps(str(folder.resolve()))
+    (home / "config.toml").write_text(f'[projects.{path}]\ntrust_level = "{level}"\n')
+
+
+def test_trust_comes_from_the_checkout_or_its_main_checkout(tmp_path, monkeypatch):
+    main, linked, home = tmp_path / "main", tmp_path / "linked", tmp_path / "home"
+    home.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+           "-c", "commit.gpgsign=false"]  # fmt: skip
+    subprocess.run(["git", "init", "-q", str(main)], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], cwd=main, check=True)
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", str(linked)], cwd=main, check=True)
+    env = {"CODEX_HOME": str(home)}
+    assert codex.trusted(main, env) is False  # no config file
+    (home / "config.toml").write_text('model = "m"\n')
+    assert codex.trusted(main, env) is False  # a config with no projects
+    trust(home, main, "untrusted")
+    assert codex.trusted(main, env) is False
+    trust(home, main)
+    assert codex.trusted(main, env) is True and codex.trusted(linked, env) is True
+    trust(home, linked)  # trust of one worktree does not reach the main checkout
+    assert codex.trusted(linked, env) is True and codex.trusted(main, env) is False
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    assert codex.trusted(linked) is True  # the process's environment by default
+    monkeypatch.setenv("HOME", str(tmp_path / "user"))
+    (tmp_path / "user" / ".codex").mkdir(parents=True)
+    trust(tmp_path / "user" / ".codex", main)
+    seen_paths, seen_cmds = [], []
+    read_text, run_cmd = Path.read_text, subprocess.run
+    monkeypatch.setattr(
+        Path,
+        "read_text",
+        lambda self, *a, **k: (seen_paths.append(self), read_text(self, *a, **k))[1],
+    )
+    monkeypatch.setattr(
+        subprocess, "run", lambda cmd, *a, **k: (seen_cmds.append(cmd), run_cmd(cmd, *a, **k))[1]
+    )
+    assert codex.trusted(main, {}) is True  # ~/.codex by default
+    assert seen_paths[-1].parts[-2:] == (".codex", "config.toml")
+    assert seen_cmds[-1][0] == "git"
+    with pytest.raises(subprocess.CalledProcessError):
+        codex.trusted(tmp_path, env)  # not a git checkout
+    assert codex.item_lines(
+        {"type": "collab_tool_call", "tool": "spawn_agent", "prompt": None}, True
+    ) == ["subagent: started"]
+    assert codex.item_lines(
+        {"type": "file_change", "changes": [{"path": "a.py"}, {"path": "b.py"}]}, False
+    ) == ["edit: a.py, b.py"]
+
+
 def test_the_loop_picks_codex_and_marks_its_records(tmp_path):
     script = (ROOT / "scripts" / "experiment-loop.sh").read_text()
     head = script[: script.index("# Hold a worktree while this loop runs")]
     fake = tmp_path / "codex"
     fake.write_text("#!/bin/sh\n")
     fake.chmod(0o755)
-    env = {**os.environ, "CODEX_BIN": str(fake), "CLAUDE_BIN": "/bin/true"}
+    trust(tmp_path, CHECKOUT)
+    env = {**os.environ, "CODEX_BIN": str(fake), "CLAUDE_BIN": "/bin/true",
+           "CODEX_HOME": str(tmp_path)}  # fmt: skip
     show = 'echo "$HARNESS|$DRIVER|$OPENINTERPRETABILITY_AGENT_PRODUCT"\n'
 
     def run(*args, environ=env):
-        return subprocess.run(["/bin/bash", "-c", head + show, "loop", *args], cwd=ROOT,
+        return subprocess.run(["/bin/bash", "-c", head + show, "loop", *args], cwd=CHECKOUT,
                               capture_output=True, text=True, env=environ)  # fmt: skip
 
     out = run("--harness", "codex", "--skill", "next-issue")
@@ -216,7 +277,10 @@ def test_the_loop_picks_codex_and_marks_its_records(tmp_path):
     assert run("--harness", "codex", "--provider", "zai").returncode == 2
     openai = run("--harness", "codex", "--reviewer", "openai/gpt-y")
     assert openai.returncode == 0 and "warning: Codex proposes" in openai.stderr
-    assert "unknown --harness: x (claude, agy or codex)" in run("--harness", "x").stderr
+    assert "unknown --harness: x (claude, agy, codex or dsh)" in run("--harness", "x").stderr
+    distrusted = run("--harness", "codex", "--skill", "next-issue",
+                     environ={**env, "CODEX_HOME": str(tmp_path / "none")})  # fmt: skip
+    assert distrusted.returncode == 1 and "codex exec --trust" in distrusted.stderr
     missing = run("--harness", "codex", environ={**env, "CODEX_BIN": str(tmp_path / "none")})
     assert missing.returncode == 1 and "codex not found" in missing.stderr
 

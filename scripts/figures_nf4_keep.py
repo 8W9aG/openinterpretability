@@ -139,13 +139,90 @@ def flips(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+# QLoRA's path (#6878): the rounding sets the colour, and the compute sets the shape.
+ARMS = (
+    ("none", "bfloat16", "bfloat16 compute alone"),
+    ("nf4", "float32", "NF4, float32 compute"),
+    ("nf4_dq", "float32", "NF4 + double quant., float32"),
+    ("nf4", "bfloat16", "NF4, bfloat16 compute"),
+    ("nf4_dq", "bfloat16", "QLoRA: NF4 + double quant., bfloat16"),
+)
+ARM_COLOURS = {"none": "c3", "nf4": "c1", "nf4_dq": "c2"}
+ARM_SHAPES = {"float32": "instruct", "bfloat16": "low_rank"}  # circle, square
+
+
+def arm_summary(rows: list[dict], model: str, condition: str, dtype: str) -> dict | None:
+    """The summary row of one model, condition and compute dtype, or None when it did not run.
+
+    Args:
+        rows: The rows of the QLoRA runs.
+        model: The base model's name.
+        condition: The condition.
+        dtype: The compute dtype.
+    """
+    got = [r for r in summaries(rows, model, condition) if r.get("dtype") == dtype]
+    return got[0] if got else None
+
+
+def qlora(rows: list[dict]) -> Figure:  # long-function: two panels and a legend
+    """The keep share of each step of QLoRA's path, for both models.
+
+    Args:
+        rows: The rows of the QLoRA runs (``results-qlora.jsonl``).
+
+    Returns:
+        The figure.
+    """
+    shares = {(m, c, d): arm_summary(rows, m, c, d) for m, _ in MODELS for c, d, _ in ARMS}
+    full = [shares[m, "nf4_dq", "bfloat16"] for m, _ in MODELS]
+    plain = [shares[m, "nf4", "float32"] for m, _ in MODELS]
+    fig = Figure(
+        ["QLoRA's double quantization and bfloat16 compute",
+         "move the keep share little beside NF4's rounding"],
+        ["Each mark is the share of passing explanations that still pass their tests, with a",
+         "95% interval. The base readings are in float32 for every row."],
+        "Two panels, one for each Qwen2.5 model, with five rows: bfloat16 compute alone, NF4 "
+        "rounding in float32 compute, NF4 with double quantization, and both again in "
+        "bfloat16 compute. "
+        + " ".join(f"On {label}, {f['keeps']} of {f['reproduced_on_base']} keep under QLoRA's "
+                   f"full path, against {p['keeps']} under NF4 alone."
+                   for (_, label), f, p in zip(MODELS, full, plain, strict=True) if f and p),
+    )  # fmt: skip
+    top, height = fig.body_top + 30, 170
+    for slot, (model, label) in enumerate(MODELS):
+        panel = Panel(fig, (230 + slot * 280, top, 220, height), (0.6, 1.0), (0, len(ARMS)))
+        panel.grid_x([0.6, 0.7, 0.8, 0.9, 1.0], 1)
+        panel.head(label)
+        panel.x_title("share of explanations that keep")
+        for i, (condition, dtype, name) in enumerate(ARMS):
+            y = panel.y(len(ARMS) - i - 0.5)
+            if slot == 0:
+                fig.text(panel.left - 14, y + 4, name, "small", "end")
+            r = shares[model, condition, dtype]
+            if r is None:
+                continue
+            colour = ARM_COLOURS[condition]
+            low, high = r["keep_ci95"]
+            fig.line(panel.x(low), y, panel.x(high), y, f"range s{colour} soft")
+            _mark(fig, ARM_SHAPES[dtype], panel.x(r["keep_share"]), y, 3.6, f"f{colour} ring")
+    bottom = top + height + 50
+    x = 20.0
+    for dtype, label in (("float32", "float32 compute"), ("bfloat16", "bfloat16 compute")):
+        _mark(fig, ARM_SHAPES[dtype], x + 5, bottom - 4, 5, "fc1")
+        fig.text(x + 15, bottom, label)
+        x += 30 + 6.4 * len(label)
+    fig.bottom = bottom
+    return fig
+
+
+def build(rows: list[dict], qlora_rows: list[dict]) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results.
+        qlora_rows: The rows of the QLoRA runs (#6878).
 
     Returns:
         Each figure by its file name in ``media/``.
     """
-    return {"keep.svg": keep(rows), "flips.svg": flips(rows)}
+    return {"keep.svg": keep(rows), "flips.svg": flips(rows), "qlora.svg": qlora(qlora_rows)}

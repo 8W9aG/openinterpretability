@@ -42,7 +42,7 @@ def reproducible_command(record: Path, wordings: Path, corpus: Path | None, wiki
         click.ClickException: The record has no sealed patch, or an input has changed.
     """
     from openinterpretability.cli_explain import _default_corpus
-    from openinterpretability.core.fix_records import FixRecord
+    from openinterpretability.core.records.fix_records import FixRecord
     from openinterpretability.evidence import read_corpus
     from openinterpretability.fix.reproduction import add_reproduction
 

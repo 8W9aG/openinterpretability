@@ -637,7 +637,7 @@ def test_build_records_each_phase_and_its_pages(tmp_path, records):
     assert names[:2] == ["clean", "tree"]
     assert names[-1] == "save caches"
     assert f"model {MODEL}: its unit pages" in names
-    steps = {"index", "agents and users", "reference pages", "feeds", "wait for parquet"}
+    steps = {"index", "agents and users", "reference pages", "feeds", "registry export"}
     assert steps <= set(names)
     assert sum(p.pages for p in report.phases) == len(report.pages)
     phases = {p.name: p for p in report.phases}
@@ -762,7 +762,7 @@ def test_vocabulary_lens_rendered(tmp_path, record):
 
 def test_input_attribution_rendered(tmp_path, record):
     from openinterpretability.builder.wiki import write_experiment_page
-    from openinterpretability.core.attribution import (
+    from openinterpretability.core.analysis.attribution import (
         AttributedToken,
         ContextExample,
         DistanceShare,
@@ -866,7 +866,7 @@ def test_home_lists_most_recent_experiments_newest_first(tmp_path, records):
 
 
 def test_explanation_scores_rendered_mistakes_first(tmp_path, record):
-    from openinterpretability.core.explanation import ExplanationScores, ScoredWindow
+    from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
     from openinterpretability.harness.explanation_scores import finalize_scores
 
     def window(text, acts, label, judged, marks=()):
@@ -1400,7 +1400,7 @@ def test_repo_papers_are_all_listed_on_the_index():
 def _stop(*, layer=3, idx=117, pole="negative", outcome="default_on", share=0.55):
     from datetime import UTC, datetime
 
-    from openinterpretability.core.draws import ChosenStop
+    from openinterpretability.core.analysis.draws import ChosenStop
     from openinterpretability.core.identifiers import NeuronIdentifier
     from openinterpretability.core.schemas import ExperimentProvenance
 
@@ -1443,7 +1443,7 @@ def test_unit_page_without_a_stop_lists_none(tmp_path, record):
 
 
 def test_a_neuron_whose_scans_all_stopped_has_a_page(tmp_path, record):
-    from openinterpretability.core.draws import UnauditableDraw
+    from openinterpretability.core.analysis.draws import UnauditableDraw
 
     studied = experiment(record, idx=117, status="VERIFIED", counts=(10, 0, 5, 0))
     chosen = _stop_on_model(studied, idx=9, pole="positive", outcome="dead", share=None)
@@ -1512,7 +1512,7 @@ def test_a_stop_on_a_neuron_with_an_experiment_is_not_counted_twice(tmp_path, re
 
 
 def test_a_random_draw_on_a_dead_neuron_counts_as_studied(tmp_path, record):
-    from openinterpretability.core.draws import UnauditableDraw
+    from openinterpretability.core.analysis.draws import UnauditableDraw
 
     studied = experiment(record, idx=117, status="VERIFIED", counts=(10, 0, 5, 0))
     stop = _stop_on_model(studied, idx=40, layer=5, pole="positive", outcome="dead", share=None)
@@ -1783,6 +1783,43 @@ def test_a_build_from_slim_records_writes_the_same_site(tmp_path, records):
     b = {p.relative_to(tmp_path / "b"): p.read_bytes() for p in (tmp_path / "b").rglob("*")
          if p.is_file()}  # fmt: skip
     assert a.keys() == b.keys() and all(a[k] == b[k] for k in a)
+
+
+def test_a_build_without_slim_probes_writes_the_same_site(tmp_path, records):
+    """Slim records lose their probe results as they load, and no file changes (#4805).
+
+    The archive keeps what the build reads from them: each record's significance, its probe
+    set and its test counts (``probe_facts.py``).
+    """
+    import pyarrow.parquet as pq
+
+    from openinterpretability.builder.build_archive import BuildArchive, archived_units
+    from openinterpretability.builder.wiki import archive_path, load_archive_paths
+
+    wiki = tmp_path / "wiki"
+    for rec in records:
+        path = archive_path(wiki, rec)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(rec.model_dump_json())
+    full = [r for _, r in load_archive_paths(wiki)]
+    archive = BuildArchive([], archived_units(wiki))
+    slim = [r for _, r in load_archive_paths(wiki, keep=archive)]
+    assert len(archive.facts) == len(records)
+    assert all(r.verdict.adversarial_test_results == [] for r in slim)
+    held = list(slim)
+    compile_site(full, tmp_path / "a")
+    report = compile_site(slim, tmp_path / "b", archive=archive)
+    assert report.experiments_published == len(records)
+    a = {p.relative_to(tmp_path / "a"): p.read_bytes() for p in (tmp_path / "a").rglob("*")
+         if p.is_file()}  # fmt: skip
+    b = {p.relative_to(tmp_path / "b"): p.read_bytes() for p in (tmp_path / "b").rglob("*")
+         if p.is_file()}  # fmt: skip
+    assert a.keys() == b.keys() and all(a[k] == b[k] for k in a)
+    measured = sorted(sum(t.measured for t in r.verdict.adversarial_test_results) for r in records)
+    assert any(measured)
+    table = pq.read_table(tmp_path / "b" / "data" / "registry.parquet")
+    assert sorted(table.column("tests_total").to_pylist()) == measured
+    assert all(r.verdict.adversarial_test_results == [] for r in held)
 
 
 @pytest.mark.parametrize("copies", [1, 3])

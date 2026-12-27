@@ -1,8 +1,9 @@
-"""The registry export in a spawned process writes the same files as in the build (#4805)."""
+"""The registry export and the statistics in a spawned process equal the build's own (#4805)."""
 
 import json
 import multiprocessing
 from datetime import date
+from functools import partial
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -12,6 +13,7 @@ from labinacan.site import takedowns
 from openinterpretability.builder import parquet_export as pe
 from openinterpretability.builder import registry_apart as ra
 from openinterpretability.builder.parquet_rows import EVIDENCE_COLUMNS
+from openinterpretability.builder.registry_stats import STATS_COLUMNS, registry_stats
 from openinterpretability.builder.row_cache import RowCache
 from openinterpretability.builder.slim import SlimArchive, full_record, hand_over
 from openinterpretability.builder.tree import build_tree
@@ -86,9 +88,11 @@ def test_the_plan_leaves_each_slim_records_evidence_to_the_export(experiments):
 def test_export_apart_writes_what_export_registry_writes(experiments, tmp_path, jobs, cached):
     expected = pe.export_registry(experiments, tmp_path / "in-build")
     rows = RowCache(tmp_path / "rows") if cached else None
-    for run in range(2 if cached else 1):  # a cold cache, then a warm one
+    # A cold cache, then a warm one. The cold export runs in this process. Each spawned export
+    # imports torch again, and two of them reached the timeout on a loaded machine (#15395).
+    for run, workers in enumerate([1, jobs] if cached else [jobs]):
         site = tmp_path / f"apart{run}"
-        path = ra.export_apart(experiments, site, None, jobs, rows)()
+        path = ra.export_apart(experiments, site, None, workers, rows)()
         assert path == site / "data" / "registry.parquet"
         assert _files(site) == _files(expected.parent.parent)
     manifest = json.loads((site / "data" / "manifest.json").read_text())
@@ -117,7 +121,7 @@ def test_a_failed_spawned_export_raises_with_its_traceback(experiments, tmp_path
 def test_the_child_sets_the_takedowns_saves_the_spans_and_sends_its_result(
     experiments, tmp_path, monkeypatch, blocked
 ):
-    """``_write_apart`` in this process, because coverage does not follow a spawned one."""
+    """``_run_apart`` in this process, because coverage does not follow a spawned one."""
     monkeypatch.setattr(takedowns, "_active", frozenset())  # undone after the test
     saved = []
     monkeypatch.setattr(ra.pii, "save_spans", lambda: saved.append(True))
@@ -127,7 +131,8 @@ def test_the_child_sets_the_takedowns_saves_the_spans_and_sends_its_result(
     plan = pe.export_plan(experiments)
     ra.pii.find_spans(PASSAGE)  # a match cached before the hashes change
     reader, writer = multiprocessing.Pipe(duplex=False)
-    ra._write_apart(plan, site, RowCache(tmp_path / "rows"), _passage_down(), writer)
+    work = partial(pe.write_registry, rows=RowCache(tmp_path / "rows"))
+    ra._run_apart(work, (plan, site), _passage_down(), writer)
     ok, value = reader.recv()
     assert takedowns.active_hashes() == _passage_down()
     if blocked:
@@ -167,3 +172,56 @@ def test_the_export_process_is_spawned_not_forked(experiments, tmp_path, monkeyp
     monkeypatch.setattr(ra.multiprocessing, "get_context", get_context)
     ra.export_apart(experiments, tmp_path / "site", None, 2)()
     assert methods == ["spawn"]  # a fork shares the build's pages
+
+
+@pytest.mark.parametrize("jobs", [1, 2])
+def test_stats_apart_gives_the_statistics_of_the_records_that_the_build_holds(experiments, jobs):
+    stats = ra.stats_apart(experiments, [], None, jobs)()
+    table = pe.records_to_table(experiments, with_json=False, full=False)
+    assert stats == registry_stats(table)
+    assert stats["totals"]["experiments"] == 4
+
+
+@pytest.mark.parametrize("jobs", [1, 2])
+def test_the_statistics_are_scrubbed_where_they_are_made(experiments, monkeypatch, jobs):
+    monkeypatch.setattr(takedowns, "_active", _passage_down())
+    ra.pii.find_spans.cache_clear()  # it can hold matches found with no takedown
+    texts = [row["explanation"] for row in ra.stats_apart(experiments, [], None, jobs)()["recent"]]
+    ra.pii.find_spans.cache_clear()
+    assert all(PASSAGE not in t for t in texts)
+    assert sum("[removed]" in t for t in texts) == 1
+
+
+def test_stats_apart_sends_the_process_only_what_the_queries_read(experiments, monkeypatch):
+    sent = []
+    monkeypatch.setattr(ra, "_apart", lambda *args: sent.append(args))
+    monkeypatch.setattr(pe, "full_records", None)  # no record is loaded in full
+    ra.stats_apart(experiments, ["draw"], None, 3)
+    [(name, work, (table, draws), jobs)] = sent
+    assert (name, work, draws, jobs) == ("the statistics", ra.scrubbed_stats, ["draw"], 3)
+    assert table.column_names == list(STATS_COLUMNS) and table.num_rows == 4
+
+
+def test_stats_apart_fills_the_window_from_the_corpus_sources(experiments, monkeypatch):
+    seen = []
+    real = ra._stats_table
+    monkeypatch.setattr(ra, "_stats_table", lambda e, s: seen.append(s) or real(e, s))
+    sources = {}
+    ra.stats_apart(experiments, [], sources, 1)
+    assert seen[0] is sources
+
+
+def test_failed_statistics_raise_with_their_name():
+    wait = ra._apart("the statistics", ra.scrubbed_stats, (None, []), 2)  # None is not a table
+    with pytest.raises(RuntimeError, match="the statistics failed:\n.*Traceback"):
+        wait()
+
+
+@pytest.mark.parametrize("count", [0, 1, 4])
+def test_stats_batches_match_projected_registry(experiments, monkeypatch, count):
+    selected = list(reversed(experiments[:count]))
+    expected = pe.records_to_table(selected, with_json=False, full=False).select(STATS_COLUMNS)
+    monkeypatch.setattr(ra, "BATCH_ROWS", 3)
+    actual = ra._stats_table(selected, None)
+    assert actual.equals(expected)
+    assert [len(b) for b in actual.to_batches()] == {0: [], 1: [1], 4: [3, 1]}[count]

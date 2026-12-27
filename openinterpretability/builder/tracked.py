@@ -21,6 +21,8 @@ from typing import Any
 from pydantic import BaseModel
 from pydantic_core import to_json
 
+from openinterpretability.builder.packed_record import PackedRecord
+
 IGNORED_FIELDS = frozenset({"loaded"})  # Experiment.loaded is a Python object id, not content
 # The lookup key of a view that the render iterated. A key with no text also uses it.
 WHOLE = "*"
@@ -67,6 +69,8 @@ def _container(obj: Any, active: set[int]) -> Any:
     Raises:
         TypeError: ``obj`` is of a kind with no stable content, such as a function.
     """
+    if isinstance(obj, PackedRecord):
+        obj = obj.unpack()
     if isinstance(obj, BaseModel):
         return [type(obj).__name__, _model_sha(obj)]
     if is_dataclass(obj) and not isinstance(obj, type):

@@ -75,6 +75,37 @@ def refuse_unisolated(probes_file: Path) -> None:
         )
 
 
+def warn_unwritable_answer(answer: Path) -> None:
+    """Warn when the reviewer isolation hook would deny a write of ``answer`` (issue #15755).
+
+    The hook lets a reviewer subagent write only in the exchange directory of the checkout,
+    which is the working directory. A reviewer that is not a subagent can use any path, so
+    this is not an error.
+
+    Args:
+        answer: The probe set path that the reviewer's prompt names.
+
+    Examples:
+        >>> warn_unwritable_answer(Path("exchange/review.probes.json"))
+    """
+    from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
+    from openinterpretability.core.runtime.isolation_paths import (
+        EXCHANGE_DIR_ENV,
+        _resolve,
+        allowed_write,
+    )
+
+    root = _resolve(".", Path.cwd())
+    if not allowed_write(_resolve(answer, root), root):
+        click.echo(
+            f"warning: a reviewer subagent cannot write {answer}. Its isolation hook allows "
+            f"probe sets only in {DEFAULT_EXCHANGE_DIR}/ or ${EXCHANGE_DIR_ENV} "
+            "(docs/PROTOCOL.md §2). Write the prompt again with a path there, for example "
+            f"--emit-prompt {DEFAULT_EXCHANGE_DIR}/<key>/review.prompt.md.",
+            err=True,
+        )
+
+
 def warn_self_review(reviewer_model: str, submission) -> None:
     """Warn when the reviewer model also proposed the hypothesis.
 

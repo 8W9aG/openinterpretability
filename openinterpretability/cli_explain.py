@@ -25,6 +25,8 @@ from openinterpretability.cli_explain_helpers import (
     _narrate,
     _quiet,
     _record,
+    answer_group,
+    answer_steps,
 )
 from openinterpretability.cli_patch import patch_options, patch_target
 from openinterpretability.explain_backend import narrator
@@ -47,6 +49,11 @@ from openinterpretability.patches.session import patched
 @click.argument("prompt")
 @click.option("--model", "model_name", default="Qwen/Qwen2.5-0.5B", show_default=True)
 @click.option("--token", help="The answer token to explain. Default: the model's top token.")
+@click.option(
+    "--answer", "answer", default=None,
+    help="A multi-token answer: one explanation per answer token, each with the earlier "
+    "answer tokens in the prompt, linked as one group. Not with --token or --position (#4597).",
+)  # fmt: skip
 @click.option("--position", default=-1, show_default=True, help="The position to explain.")
 @click.option("--top", default=20, show_default=True, help="Units to list.")
 @click.option(
@@ -79,9 +86,9 @@ from openinterpretability.patches.session import patched
 @click.option("--narrator-model", default=None, help="The narrator's model (agents' default).")
 @click.option(
     "--run", "run", default=None, type=click.IntRange(0), is_flag=False, flag_value=0,
-    help="Run the planned unit and superposition experiments through the experiment loop, by "
-    "coverage gain, until the explained share reaches --target or no work is left (#4473). "
-    "--run N stops after N experiments too. Without it, only list them.",
+    help="Run the planned unit, superposition and circuit experiments through the experiment "
+    "loop, by coverage gain, until the explained share reaches --target or no work is left "
+    "(#4473). --run N stops after N experiments too. Without it, only list them.",
 )  # fmt: skip
 @click.option("--proposer", default="", help="--run: the LiteLLM proposer model.")
 @click.option("--reviewer", default="", help="--run: the LiteLLM reviewer model.")
@@ -95,6 +102,11 @@ from openinterpretability.patches.session import patched
     flag_value=explain_slots.DEFAULT_PARALLEL,
     help="--run: experiments at once (bare --parallel: "
     f"{explain_slots.DEFAULT_PARALLEL}); --run N counts across all slots (#6060, #7389, #9224).",
+)  # fmt: skip
+@click.option(
+    "--worktree", default=None, type=click.Path(path_type=Path),
+    help="--run: the worktree that the experiments run in. Default: ../<repo>-loop. Give "
+    "another one when a loop already runs there (#14996). Not with --parallel.",
 )  # fmt: skip
 @click.option(
     "--record", "write_record", is_flag=True,
@@ -130,10 +142,10 @@ from openinterpretability.patches.session import patched
 @wiki_dir_option()
 @with_model_options
 def explain_command(  # long-function: one argument per option, then one line per step
-    prompt, model_name, token, position, top, edges, corpus, mean_tokens, target, show, level,
-    narrator_model, run, proposer, reviewer, provider, max_attempts, parallel, write_record,
+    prompt, model_name, token, answer, position, top, edges, corpus, mean_tokens, target, show,
+    level, narrator_model, run, proposer, reviewer, provider, max_attempts, parallel, write_record,
     local, land, complete, as_json, yes, quiet, patch_ref, evidence_out,
-    wiki_dir, device, dtype,
+    wiki_dir, device, dtype, worktree=None,
 ):  # fmt: skip
     """Explain the model's answer to PROMPT as fully as the registry allows.
 
@@ -152,7 +164,8 @@ def explain_command(  # long-function: one argument per option, then one line pe
     Args:
         prompt: Input prompt whose model answer to explain.
         model_name: Hugging Face model repository name.
-        token: Target answer token text, or ``None`` for the model's top token.
+        token: Target answer token text or id, or ``None`` for the model's top token.
+        answer: A multi-token answer to explain one token at a time, or ``None``.
         position: Token position in ``prompt`` to explain.
         top: Number of top attributed units to list.
         edges: Number of top units whose incoming paths to trace.
@@ -168,6 +181,7 @@ def explain_command(  # long-function: one argument per option, then one line pe
         provider: Provider profile name for ``--run``.
         max_attempts: Maximum experiment attempts per unit under ``--run``.
         parallel: Number of parallel worker slots for ``--run``.
+        worktree: The worktree for ``--run``, or None for the loop's default (#14996).
         write_record: Write the explanation record to ``wiki/explanations/``.
         local: Keep ``--run`` and record outputs local without opening PRs.
         land: Land the written explanation record as its own PR.
@@ -190,6 +204,11 @@ def explain_command(  # long-function: one argument per option, then one line pe
         >>> CliRunner().invoke(explain_command, args).output.splitlines()[-1]
         'Error: --parallel takes --run alone: no --complete, --record, --local or --patch'
     """
+    if answer is not None:
+        _explain_steps(answer, locals())
+        return
+    if parallel > 1 and worktree is not None:  # each slot has its own worktree (#9224)
+        raise click.UsageError("--worktree can't go with --parallel")
     if parallel > 1:  # each slot runs this command again, with --parallel left out (#6060, #7389)
         explain_slots.start(parallel, run, complete or write_record or local or patch_ref)
     fix = patch_target(patch_ref, evidence_out, wiki_dir, model_name)
@@ -203,7 +222,7 @@ def explain_command(  # long-function: one argument per option, then one line pe
                 prompt, model_name, token, position, top, edges, corpus, mean_tokens, target,
                 show, level, narrator_model, run, proposer, reviewer, provider, max_attempts,
                 write_record, land and not local, complete, as_json or fix is not None,
-                wiki_dir, device, dtype, fix, evidence_out, local, yes,
+                wiki_dir, device, dtype, fix, evidence_out, local, yes, worktree,
             )  # fmt: skip
 
 
@@ -211,6 +230,7 @@ def _explain(  # long-function: the body of explain_command, one line per step
     prompt, model_name, token, position, top, edges, corpus, mean_tokens, target, show, level,
     narrator_model, run, proposer, reviewer, provider, max_attempts, write_record, land, complete,
     as_json, wiki_dir, device, dtype, fix=None, evidence_out=None, local=False, yes=True,
+    worktree=None,
 ):  # fmt: skip
     """Run ``explain`` once, on the model as it stands (patched or not).
 
@@ -243,6 +263,7 @@ def _explain(  # long-function: the body of explain_command, one line per step
         evidence_out: Output JSON path when explaining a patched model.
         local: Keep ``--run`` and record outputs local without opening PRs.
         yes: Skip interactive confirmation before calling LLMs.
+        worktree: The worktree for ``--run``, or None for the loop's default (#14996).
     """
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
@@ -271,7 +292,8 @@ def _explain(  # long-function: the body of explain_command, one line per step
         agents = (proposer, reviewer, provider)
         stages.next("Running the plan's experiments")
         ran, code, pending = run_plan(found, ask, agents, max_attempts, run, Path(wiki_dir),
-                                      measure=(runner, means), local=local)  # fmt: skip
+                                      measure=(runner, means), local=local,
+                                      worktree=worktree)  # fmt: skip
         stages.next("Explaining the answer again, as the registry stands after the run")
         with pending.applied():  # its open PRs' records count, marked pending (#5826)
             found = _analyse(runner, means, ask, Path(wiki_dir))
@@ -318,6 +340,37 @@ def _explain(  # long-function: the body of explain_command, one line per step
         click.echo(reached(result.verified_share, found.reach["target"], coverage, ran))
     if code:
         raise SystemExit(code)
+
+
+def _explain_steps(answer: str, args: dict) -> None:
+    """Explain a multi-token answer: one ordinary explanation per answer token (#4597).
+
+    Args:
+        answer: The answer text.
+        args: The arguments of ``explain_command``, which each step calls again with its
+            own prompt, token and group.
+    """
+    from openinterpretability.core.records.explanation_records import AnswerGroup
+
+    if args["token"] is not None or args["position"] != -1:
+        raise click.UsageError("--answer can't go with --token or --position")
+    if args["patch_ref"]:
+        raise click.UsageError("--answer can't go with --patch")
+    prompt = args["prompt"]
+    ctx = click.get_current_context()
+    with runner_cache.kept():  # the steps load the model once
+        runner = _load_runner(args["model_name"], args["device"], args["dtype"])
+        steps = answer_steps(runner.tokenizer, prompt, answer)
+        for k, (step_prompt, token_id) in enumerate(steps, 1):
+            if not (args["as_json"] or args["quiet"]):
+                click.echo(f"Step {k} of {len(steps)}: explaining token {token_id}", err=True)
+            group = AnswerGroup(prompt=prompt, answer=answer, step=k, steps=len(steps))
+            step = args | {"prompt": step_prompt, "token": token_id, "answer": None}
+            marker = answer_group.set(group)  # the step's record names it
+            try:
+                ctx.invoke(explain_command, **step)
+            finally:
+                answer_group.reset(marker)
 
 
 @dataclass(frozen=True)

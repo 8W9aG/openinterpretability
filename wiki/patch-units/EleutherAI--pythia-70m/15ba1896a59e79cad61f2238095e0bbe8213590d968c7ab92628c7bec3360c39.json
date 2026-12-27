@@ -1,0 +1,8 @@
+{
+ "patch": "15ba1896a59e79cad61f2238095e0bbe8213590d968c7ab92628c7bec3360c39",
+ "layers": 6,
+ "heads": 8,
+ "neurons": 2048,
+ "ops": [],
+ "kind": "patch-units"
+}

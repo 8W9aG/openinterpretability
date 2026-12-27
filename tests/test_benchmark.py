@@ -182,6 +182,7 @@ def test_the_score_command_writes_rows_and_a_summary(tmp_path, record, monkeypat
     assert bench.read_jsonl(out)[0]["balanced_accuracy"] == 1.0
     summary = (tmp_path / "results.summary.json").read_text()
     assert '"mean_balanced_accuracy": 1.0' in summary
+    assert json.loads(summary)["scorer_id"] == cli_benchmark.scorer_id()
 
 
 def test_judges_can_answer_every_prompt_at_once(tmp_path, record):
@@ -371,3 +372,56 @@ def test_units_without_an_explanation_are_not_judged():
 
     rows = bench.score(probes, {"u2": "Fires on fire."}, judge)
     assert judged == ["u2"] and [r["unit"] for r in rows] == ["u2"]
+
+
+def test_the_scorer_id_changes_when_how_the_judge_asks_changes(monkeypatch):
+    import openinterpretability.cli_benchmark as cli_benchmark
+    from openinterpretability.agents.base import LLMAgent
+    from openinterpretability.agents.judge import ExplanationJudge
+
+    base = cli_benchmark.scorer_id()
+    assert base == cli_benchmark.scorer_id()
+    detection = ExplanationJudge.detection_prompt
+    monkeypatch.setattr(
+        ExplanationJudge,
+        "detection_prompt",
+        staticmethod(lambda *a, **k: detection(*a, **k) + " Be strict."),
+    )
+    assert cli_benchmark.scorer_id() != base
+    monkeypatch.undo()
+    monkeypatch.setattr(ExplanationJudge, "system_prompt", ExplanationJudge.system_prompt + " Hm.")
+    assert cli_benchmark.scorer_id() != base
+    monkeypatch.undo()
+    monkeypatch.setattr("openinterpretability.__version__", "0.0.0")
+    assert cli_benchmark.scorer_id() != base
+    monkeypatch.undo()
+    original = LLMAgent.__init__
+
+    def warm(self, model="m", **kw):
+        original(self, model, **{**kw, "temperature": 0.7})
+
+    monkeypatch.setattr(ExplanationJudge, "__init__", warm)
+    assert cli_benchmark.scorer_id() != base
+
+
+def test_the_scorer_id_is_the_hash_of_the_parts_of_how_the_judge_asks():
+    import hashlib
+
+    import openinterpretability
+    import openinterpretability.cli_benchmark as cli_benchmark
+
+    parts = cli_benchmark.scorer_parts()
+    assert set(parts) == {
+        "version", "system_prompt", "detection_prompt", "answer_schema",
+        "temperature", "reasoning_effort", "max_retries",
+    }  # fmt: skip
+    assert parts["version"] == openinterpretability.__version__
+    from openinterpretability.agents.judge import ExplanationJudge, TaskWindow
+
+    window = TaskWindow(text="TEXT", tokens=["TEXT"])
+    assert parts["detection_prompt"] == ExplanationJudge.detection_prompt("EXPLANATION", [window])
+    assert "active" in parts["answer_schema"]["properties"]
+    assert parts["temperature"] is None and parts["reasoning_effort"] is None
+    assert parts["max_retries"] == 2 and "neuron" in parts["system_prompt"]
+    expected = hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+    assert cli_benchmark.scorer_id() == expected[:16]

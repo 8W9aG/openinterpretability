@@ -23,7 +23,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.core.runtime.cache_dirs import cache_root
 
 ENV = "OPENINTERPRETABILITY_CORPUS_CACHE"  # cache directory, or "off"
 SIZE_ENV = "OPENINTERPRETABILITY_CORPUS_CACHE_GB"

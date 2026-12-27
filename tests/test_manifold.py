@@ -4,7 +4,7 @@ import math
 
 import torch
 
-from openinterpretability.core.manifold import (
+from openinterpretability.core.analysis.manifold import (
     FamilyManifold,
     ManifoldCheck,
     ManifoldPole,

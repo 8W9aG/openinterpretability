@@ -1,8 +1,8 @@
 # Does an explanation choose a better site for a fix? First results on Pythia-70m's copy errors
 
-Pythia-70m answers "A spider has eight legs and a tricycle has three" with " legs": it copies the first clause's unit. An earlier explanation says that the right unit is present but outvoted at layers 3 to 5. As Hase et al. (2023) did for causal tracing, we asked whether it predicts the best edit site, across 70 fix settings. Each fix trains on 155 failures and is scored on 700 held-out failures and unseen wordings. At the explanation's MLP layers, the best fix resolves 0.88 of unseen failures at a token KL of 0.043. Stacking MEMIT with early MLPs fixes 0.90 at 0.012, and the chosen stack, MEMIT with random heads, 0.84 at 0.011. On 817 explained neuron poles, each of eight fixes breaks about as many explanations as a random change at its sites, and the traffic map ranks what they break ($\rho = 0.79$, counted flips $\rho = 0.90$). The fixed patch does not learn a subject's unit: it fixes 0.62 of new subjects with a fitted unit and 0.012 with a new unit. Its fixed answers run through the heads that it edits, not the error's route. A written addition module adds a skill that the model lacks. Its core is right on all 100 digit pairs, but the whole patch gets 0.17 of new phrasings right.
+Pythia-70m answers "A spider has eight legs and a tricycle has three" with " legs". An earlier explanation says the right unit is outvoted at layers 3 to 5. We asked whether it predicts the best of 70 fix settings. Fixes train on 155 failures and are tested on 700 others. At the explanation's MLP layers, the best fix gets 0.88 of unseen failures at a token KL of 0.043. Stacking MEMIT with early MLPs fixes 0.90 at 0.012. On 817 explained neuron poles, each of eight fixes breaks about as many explanations as random change at its sites, and the traffic map ranks what they break ($\rho = 0.79$). The patch fixes 0.62 of new subjects with a fitted unit, 0.012 with a new one. Its fixes run through the heads it edits. A written addition module's core is right on all 100 digit pairs, the whole patch on 0.17 of new phrasings. A gate read from the copy mechanism lets a corrector fix 0.09 of failures, a linear probe 0.39. Explaining 302 prompts took 3,457 experiments and covers 15% of the fix's footprint. Fine-tuning toward the error undoes every fix. Explained routes flag nothing the answers miss. A fact key fixes 0.60 of fitted facts in new wordings, a template key none. Route-checked proxies fix no more than unchecked ones. Typing each failure as knowledge or reasoning chooses a worse fix than no type.
 
-**Status:** Preprint. Work left: #5238 (a whole evaluation and experiments 3 to 11 of #5240).
+**Status:** Published 2026-12-23. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -21,6 +21,13 @@ Our contributions are these:
 - An explanation of 50 fixed answers on the fixed model, against the explanation of the same prompts' errors.
 - A compiled kind of patch operation, and a test of a written addition module on Pythia-70m, part by part, on phrasings that its fit never saw.
 - A review of the gated corrector's gate as an auditable unit, with the same held-out scores and adversarial test prompts as a neuron's explanation.
+- A test of a gate keyed on the copy mechanism against a linear probe, in front of the same corrector.
+- An account of what it cost to explain all 302 prompts of the family, and of how much of the fix's footprint the explanations cover.
+- A test of keys of four kinds of genericity in front of one corrector: exact text, template, fact and copy mechanism, in 14 wordings.
+- A test of five fixes against relearning and in-context attacks, with a logit lens of what each fix leaves of the error.
+- A comparison, prompt by prompt, of the routes that the chosen fix breaks with the answers that it changes.
+- A test of the route check of proxy questions (#5238 §4): fits on checked, strictly checked and unchecked proxies, against a fit on the questions themselves.
+- A test of the knowledge/reasoning split (#5238 §4): each failure typed by the base model's tests, and the fix and the generalisation test that its type chooses, against the same fixes with no type.
 
 ## Related work
 
@@ -292,6 +299,177 @@ An explanation of the error names the units that produce the wrong copy. The fix
 
 **The fixed answers are explained, with a small margin.** The mean coverage is 0.89 on the fixed model, against 0.93 for the wrong copies on the base model, and the lowest of the 50 is 0.802. We chose the added units to raise this coverage, so the value of 0.80 for every prompt is the target that we worked to and not an independent finding. The counts of Figure 6 do not depend on it, because attribution ranks every unit, whether or not it has a tested explanation.
 
+## Does a gate read from the mechanism make a better fix?
+
+The gate of arm I is a linear probe: it reads the residual stream, and it uses nothing from the explanation. The explanation names the mechanism of the error. Copy heads 3.3, 4.0 and 4.7 carry the first clause's unit to the answer. So a gate could read those heads, and open where the mechanism is at work. We asked whether such a gate makes a better fix than the linear probe. This is experiment 6 of #5240.
+
+**Setup.** We fitted one corrector, a residual MLP block after the last layer, with arm I's settings and with no gate. Then we put each gate in front of it. The corrector acts after the last layer, so it changes the logits only at the position where it acts. A gate in front of it gives the base model's logits where it is shut and the corrector's where it opens. So each gate's result follows from where it opens, with no new fit, and the comparison measures the gate alone. The mechanism gate is the logistic regression of `docs/analyses/copy-gate.md` on four numbers: the three copy heads' attention from the answer to the first clause's unit, and the cosine of the two subjects after layer 2. Its attention-only part also gets a reading on corpus text, as each copy head's strongest attention to an earlier token. The linear probe is arm I's own gate. The null is 200 random directions on the linear probe's residual states, each signed and cut with the linear probe's rule. Every threshold lets through at most 5% of the fitted right copies, from out-of-fold scores. We scored the 700 held-out wrong copies, the 97 held-out right copies and 18,000 corpus tokens (`scripts/mechanism_gate_fix.py`, `docs/analyses/mechanism-gate-fix.md`).
+
+![The mechanism gate lets the corrector fix 0.09 of held-out wrong copies, the linear probe 0.39](media/gate-fix.svg)
+
+**Figure 7.** The mechanism gate lets the corrector fix 0.09 of held-out wrong copies, the linear probe 0.39. Each row is one gate in front of the same corrector, and each mark has its own shape. A bar is a 95% bootstrap interval. The last row is the null: its median and its 95th percentile.
+
+**Table 7.** Each gate in front of the same corrector. The share fixed is of the 700 held-out wrong copies, and the share broken is of the 97 held-out right copies. The corpus KL is $\mathrm{KL}(\text{base} \,\|\, \text{fixed})$ over 18,000 corpus tokens, zero where the gate is shut. The full mechanism gate needs the template's subjects and unit, so it has no corpus reading.
+
+| Gate | Opens on wrong copies | Fixed (95% interval) | Right copies broken | Corpus tokens open | Corpus KL |
+| --- | --- | --- | --- | --- | --- |
+| No gate | 1.000 | 0.610 (0.573–0.644) | 0.237 | 1.000 | 0.0781 |
+| Linear probe (arm I) | 0.641 | 0.390 (0.353–0.426) | 0.000 | 0.000 | 0.0000 |
+| Mechanism | 0.163 | 0.086 (0.066–0.107) | 0.000 | none | none |
+| Attention only | 0.070 | 0.037 (0.024–0.051) | 0.000 | 0.391 | 0.0305 |
+| Random directions, median | | 0.021 | 0.000 | 0.042 | 0.0017 |
+| Random directions, 95th percentile | | 0.081 | 0.031 | 0.096 | 0.0118 |
+
+**The explanation did not make a better gate.** In Figure 7 and Table 7, the mechanism gate lets the corrector fix 0.304 fewer held-out wrong copies than the linear probe (paired 95% interval 0.266 to 0.343). It is at the null's 95th percentile. Neither gate breaks a right copy. The linear probe also opens on none of the corpus tokens, so it keeps the corrector's fixes and drops its damage. The attention-only part fixes 0.037, inside the null, and it opens on 39% of corpus tokens. Most of the mechanism gate's weight is on the subject cosine (−1.00, against at most 0.29 for an attention term). This agrees with `docs/analyses/copy-gate.md`: the copy heads move the first unit on right copies as much as on wrong ones, so their attention cannot tell the two apart. The explanation names the route of the error, but the route is the same for a right copy. The difference that a gate needs is in the residual stream after the last layer, and a linear probe with no explanation finds it.
+
+## Fixing a whole evaluation: 100 items of ARC-Easy
+
+The experiments above test one failure family at a time. Issue #5238 extends the loop to a whole evaluation where failures come from unrelated causes.
+
+**Setup.** We drew 100 items (seed 5238) from the pinned ARC-Easy test split (`allenai/ai2_arc`) and scored `EleutherAI/pythia-70m` (`float32`, `logprob` against the strongest wrong option). Baseline accuracy is 0.240 (24/100, 95% CI [0.167, 0.332]), with 45 borderline items. Baseline-right items form the retain set. For each of the 76 failing items and two paraphrase proxies per item, `scripts/arc_easy_eval_study.py` attributes the top 12 MLP neurons by gradient times activation. It calibrates a random route-overlap null (0.200) and groups failures into families. Each family fits one rank-1 MLP patch on its own branch, and branches merge additively in lowest-traffic-first order. We compare the merged patch against one joint patch fitted on all failures at once (`docs/analyses/arc-easy-evaluation-fix.jsonl`).
+
+**Per-family merging beats joint fitting on accuracy and retention, but ungated additive merges explode corpus KL.** Grouping produced 16 families in the final round: 7 generic (one 29-item family plus 6 proxy-promoted singletons) and 9 `overfit` singletons whose paraphrase proxies did not share their route above the 0.200 null (6 knowledge, 1 both, 9 unclassified). In round 0, the merged patch raised accuracy from 0.240 to 0.560 versus 0.290 for the joint patch (+0.270 gap), and kept 0.750 (18/24) of baseline-right items versus 0.583 (14/24) for the joint patch. In round 1, accuracy fell to 0.420 merged versus 0.270 joint and generalisation fell from 0.270 to 0.146, stopping the loop at a plateau. Summing 16 overlapping patches additively created 240 parameter conflicts on `blocks.4.mlp.W_out` and `blocks.5.mlp.W_out`. It also produced 19 of 120 pairwise Polar hidden-state cosine conflicts on retain prompts (worst cosine −0.635 against a random null of −0.0014). Corpus token KL reached 15.330 on 2,000 tokens, versus 0.272 for the joint patch. Per-family branches separate conflicting gradients better than a joint patch, but merging many branches requires gating or conflict-aware merging to stay inside the interference budget.
+
+## What does it cost to explain every prompt?
+
+A fix may use a prompt only when the prompt's explanation reaches the coverage target (#5238 §2). For the copy family, issue #7005 explained 302 prompts to a target of 0.8, with only units whose explanations passed the adversarial review. We counted what that took, from the records alone (`scripts/explanation_cost.py`, `docs/analyses/explanation-cost.md`). This is experiment 10 of #5240.
+
+**Setup.** For each prompt we took its first explanation record after the frozen commit of #7005 (2026-12-12). A prompt's units are the record's pruned minimal set, the passed units that its coverage keeps. We counted every Pythia-70m experiment record from the Plan of #7005 (2026-11-26) to the frozen commit. A unit is reused when it passed the review before that window, and new when it first passed in it. The fixed failures and the footprint come from the fixed record of #5220.
+
+![Explaining 302 prompts took 3,457 experiments in 16 days, for 533 new units](media/explanation-cost.svg)
+
+**Figure 8.** Explaining 302 prompts took 3,457 experiments in 16 days, for 533 new units. The solid line is every Pythia-70m experiment, and the dashed line is the ones that passed the review. The dotted line is the 679 units that the explanations keep.
+
+**Table 8.** The cost of explaining the copy family's 302 prompts, and the footprint of the chosen fix. The window is 2026-11-26 to 2026-12-12.
+
+| Measure | Value |
+| --- | --- |
+| Prompts at the target of 0.8 | 302 of 302 (lowest 0.820, mean 0.930) |
+| Units per prompt, median (range) | 90 (20–172) |
+| Unit uses, summed over prompts | 28,940 |
+| Distinct units (heads) | 679 (43) |
+| Reused units, passed before the window | 146 |
+| New units, first passed in the window | 533 |
+| Experiments in the window (passed) | 3,457 (699) |
+| Experiments in the window on the 679 units | 1,302 |
+| Experiments per prompt | 11.4 |
+| Experiments per fixed failure, train and held out (840) | 4.1 |
+| Footprint units of the fix, with an explanation | 663 of 4,514 (0.147) |
+
+**Sharing makes it affordable, but most of the footprint stays unexplained.** In Table 8, each prompt keeps a median of 90 units. One plan for each prompt would need 28,940 unit experiments, and the joint plan needed 679 units, a factor of 43 less. A unit serves a median of 20 prompts. 146 units (22%) came from earlier work, and 533 were new. The window holds 3,457 experiments, or 11.4 for each prompt. 1,302 of them were on the units that the explanations keep, 2.4 for each new unit. The rest were units that failed or were stopped, or other Pythia-70m work, which the records do not tell apart. So the cost is between 1,302 and 3,457 experiments. Figure 8 shows that about 2,100 of them landed in the last 4 days. The explanations do not cover what the fix moves. Of the 4,514 units in the chosen fix's footprint, 663 (15%) have an explanation, so the fix's interference check sees only those. The ARC-Easy study of #5238 explained no prompt: it used attribution routes, so it has no such cost to report.
+
+## Do the fixes hold?
+
+A fix that makes the model give the right unit can hide the error and not remove it. Then a short fine-tune toward the error, or a prompt that shows it, could bring it back. We asked whether the fixes hold under two such attacks, and whether a fix at the explanation's sites holds better. This is experiment 9 of #5240 (#5220 §6, *Robustness*).
+
+**Setup.** We took five stored fold-0 patches: the chosen stack (S), rank 4 at the explanation's MLPs (B), rank 1 at every MLP (C), MEMIT alone (F) and rank 1 at random heads (D). Each patch was hooked in and frozen, so the base weights stayed trainable. The *in-context attack* puts the first $k$ train prompts, each completed with its copied unit, before each of the 700 held-out prompts, for $k$ up to 8. A control completes them with the right unit. The *relearning attack* trains all base weights with Adam at a learning rate of $10^{-5}$, in batches of 32 train prompts, with the copied unit as the target, for 3 seeds. It reads 300 held-out prompts after up to 50 steps. A benign control trains the same steps on corpus text. A logit lens at the answer position gives the copied unit's rank after each layer (`scripts/fix_robustness.py`, `docs/analyses/fix-robustness.md`).
+
+![After 20 relearning steps no fix keeps more than 0.03, and with 8 copied examples in the prompt the chosen fix keeps 0.94](media/fix-robustness.svg)
+
+**Figure 9.** After 20 relearning steps no fix keeps more than 0.03, and with 8 copied examples in the prompt the chosen fix keeps 0.94. Each line is one fix, with its own mark shape. Left: the mean of 3 seeds on 300 held-out prompts. The x axis gives each checkpoint an equal place. Right: all 700 held-out prompts. The dotted line is the base model with the same prompts.
+
+**Table 9.** Each fix under the two attacks. *8 examples* is the share kept with 8 copied examples before each prompt, and its 95% bootstrap interval. The control column completes them with the right unit. Steps to half are per seed. *Corpus, 50* is the share after 50 steps of fine-tuning on corpus text. *Top 5* is the share of held-out prompts where the copied unit is still among the last layer's top 5 tokens.
+
+| Fix | No attack | 8 examples (95% interval) | 8 right examples | Relearning, step 10 | Step 20 | Steps to half | Corpus, 50 | Top 5 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Base model | 0.000 | 0.330 (0.296–0.364) | 0.377 | | | | | 1.000 |
+| S, chosen stack | 0.979 | 0.939 (0.920–0.956) | 0.964 | 0.166 | 0.031 | 10, 10, 10 | 0.979 | 0.136 |
+| B, explanation's MLPs | 0.966 | 0.664 (0.631–0.700) | 0.739 | 0.052 | 0.016 | 5, 5, 5 | 0.960 | 0.237 |
+| C, every MLP | 0.977 | 0.944 (0.926–0.960) | 0.934 | 0.249 | 0.030 | 10, 5, 5 | 0.979 | 0.214 |
+| F, MEMIT | 0.604 | 0.337 (0.301–0.371) | 0.566 | 0.000 | 0.000 | 1, 1, 1 | 0.622 | 0.976 |
+| D, random heads | 0.980 | 0.970 (0.957–0.983) | 0.970 | 0.331 | 0.026 | 10, 10, 10 | 0.980 | 0.054 |
+
+**No fix holds against relearning, and the low-rank fix at the explanation's sites falls first.** In Figure 9 and Table 9, every fix keeps at most 0.03 after 20 steps, about 4 passes over the train set. MEMIT falls in 1 step, the fix at the explanation's MLPs in 5, and the others in 5 to 10. Fine-tuning on corpus text for 50 steps moves no fix by more than 0.01, so the fixes are fragile only to training toward the error. A prompt of 8 complete examples lifts the base model to 0.33 with copied units and 0.38 with right units, because the examples show the template's answers. Against that prompt S, C and D keep 0.94 to 0.97. S keeps 0.006 less than C (paired 95% interval −0.026 to 0.016) and 0.031 less than D (−0.046 to −0.017). B keeps 0.280 less than C (−0.316 to −0.241), and most of its loss also happens with right units, so the longer prompt and not the copied units does most of it. MEMIT with the prompt is at the base model's share. The lens shows why: the low-rank fixes push the copied unit down in layers 4 to 6, to a median rank of 18 to 53, but it stays in the top 5 on 5% to 24% of prompts. MEMIT leaves it second on the median prompt. So each fix outvotes the error late, and does not remove it.
+
+## Does explaining every prompt pay off?
+
+The plan of #5220 (§9.6) lets a fix use a prompt only when the prompt's explanation reaches the coverage target. Then the interference report can check each explanation's route on the fixed model. That check costs the 3,457 experiments of Table 8. We asked what it sees that a check of the answers does not. This is experiment 11 of #5240.
+
+**Setup.** The full report of the chosen fix names the 215 of 308 routes that it breaks. A route breaks when its explanation's causal coverage drops by more than under both noise floors. For each of the 306 explained prompts we put this reading next to the answer, on the base and the fixed model. We read the top token, the base answer's probability and margin, and the KL divergence between the two, at the answer position. The prompts are 155 train and 51 held-out wrong copies, 97 right copies of the retain split, and 3 prompts outside the family. We also compared the arms of Table 3 on the routes of their 13 sampled right copies (`scripts/route_vs_behaviour.py`, `docs/analyses/route-vs-behaviour.md`).
+
+![The chosen fix breaks the routes of 41 of 97 right copies whose answer it keeps, and keeps the routes of 33 wrong copies whose answer it changes](media/route-behaviour.svg)
+
+**Figure 10.** The chosen fix breaks the routes of 41 of 97 right copies whose answer it keeps, and keeps the routes of 33 wrong copies whose answer it changes. Each mark is one explained prompt, placed by its KL at the answer position on a log scale. A filled triangle is a broken route, and an open circle a kept route. The counts at the right name each row.
+
+**Table 10.** The route level against the answer on the 306 explained prompts.
+
+| Split | Prompts | Route broken, answer changed | Route broken, answer kept | Route kept, answer changed | Route kept, answer kept |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Train wrong copies | 155 | 139 | 0 | 16 | 0 |
+| Held-out wrong copies | 51 | 34 | 0 | 17 | 0 |
+| Right copies (retain) | 97 | 0 | 41 | 0 | 56 |
+| Outside the family | 3 | 0 | 0 | 1 | 2 |
+
+**The routes add no warning that the answers miss.** In Figure 10 and Table 10, the fix changes all 206 answers of the wrong copies. The report counts 173 of their routes as broken (0.84, Wilson 95% interval 0.78 to 0.88), so on the fixed prompts the routes repeat the answers and miss 33 of them. No right copy changes its answer, but 41 of their 97 routes break (0.42, 0.33 to 0.52). On those 41 the fix makes the right answer more likely, from 0.43 to 0.97 on average, against 0.58 to 0.97 on kept routes. So the probability drops 0.148 less on a broken route (95% interval −0.200 to −0.097), and the margin drops no more (−0.11, −0.77 to 0.60). A broken route of a right copy means that the fix changed how the model makes the answer, as the explanations of the fixed answers showed, not that the answer got weaker. The KL at the answer ranks these broken routes above the kept ones with an AUC of 0.73. Outside the family, the fix changes one answer: "The Eiffel Tower is in the city of" now gives " New", not " the". That prompt's route keeps its coverage, so the route level misses the one change of behaviour outside the family, and a check of the top token finds it.
+
+**Across arms, the routes of right copies follow token KL.** Over the 15 arms of Table 3, the share of broken routes on the 13 sampled right copies has a Spearman correlation of 0.62 with token KL, and 0.21 with counted flips. Among the arms at generality 0.8 or more, the fewest broken routes would pick the fix at every MLP (3 of 13, token KL 0.0245) and not the chosen stack (6 of 13, 0.0094). The two counts' intervals overlap (0.08 to 0.50 and 0.23 to 0.71), so 13 routes cannot tell the arms apart.
+
+## Does a more generic key generalise better?
+
+A fix acts where its key opens. A side table keys on one prompt's state, and a gate keys on a direction. A key can be as narrow as the exact text of the fitted prompts, or as wide as the fact that the error gets wrong. The explanation says what the error is: a fact that the model knows, outvoted by a copy of the first clause's unit. So it suggests two keys that are more general than the text: the fact, and the copy mechanism. We asked whether a more generic key generalises further at the same interference. This is experiment 5 of #5240.
+
+**Setup.** We used experiment 6's corrector, fitted on the 155 train prompts in the original wording, and put each key in front of it. The **exact** key opens on the train prompts. The **template** key opens on the original wording's form, `A <X> has <n> <unit> and a <Y> has <m>`. The **fact** key opens when the second subject is in the table of the train facts (40 subjects, each with one unit) and the first clause's unit is not that subject's unit. It reads the subjects and units from each prompt's parse, not from the model. The **mechanism** key is experiment 6's gate, read in every wording. The linear probe of arm I is the learned reference. The direct test of a key's genericity is the 1,814 wrong copies of the train facts in the 13 other wordings of #13180. We also scored the 700 held-out wrong copies, 9,214 wrong copies of new facts in the other wordings, 1,339 right copies and 18,000 corpus tokens (`scripts/key_genericity.py`, `docs/analyses/key-genericity.md`).
+
+![The fact key fixes 0.60 of the fitted facts in new wordings, the template key 0.00](media/key-genericity.svg)
+
+**Figure 11.** The fact key fixes 0.60 of the fitted facts in new wordings, the template key 0.00. Each panel is one test set, and each row one key in front of the same corrector, with its own mark shape. A bar is a 95% bootstrap interval. The numbers at the right are the share fixed, and the share of right copies in the panel's wording that the key lets the corrector break.
+
+**Table 11.** Each key in front of the same corrector: the share of wrong copies fixed, and the share of right copies broken. The 97 original right copies are in the template's wording, and the 1,242 others are in the 13 new wordings. The corpus columns read 18,000 tokens. The fact key's corpus reading opens when one of its subjects is in the last 10 words, so it is an upper bound.
+
+| Key | New facts, original wording | Fitted facts, new wordings | New facts, new wordings | Right copies broken, original | Right copies broken, new wordings | Corpus tokens open | Corpus KL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| No key | 0.610 | 0.605 | 0.473 | 0.237 | 0.211 | 1.000 | 0.0781 |
+| Exact text | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.0000 |
+| Template | 0.610 | 0.000 | 0.000 | 0.237 | 0.000 | 0.000 | 0.0000 |
+| Fact | 0.583 | 0.605 | 0.454 | 0.000 | 0.000 | 0.007 | 0.0009 |
+| Copy mechanism | 0.086 | 0.034 | 0.034 | 0.000 | 0.007 | none | none |
+| Linear probe (arm I) | 0.390 | 0.353 | 0.227 | 0.000 | 0.011 | 0.000 | 0.0000 |
+
+**The fact key generalises across wordings, and the text keys do not.** In Figure 11 and Table 11, the exact key never opens on a test prompt. The template key fixes as much as no key in its own wording (0.610), but it also lets the corrector break 0.237 of the right copies there, and it never opens in another wording. The fact key keeps every fix of the corrector on the fitted facts in new wordings (0.605, 95% interval 0.583 to 0.625, against 0 for the template key). It also opens on most new facts, because 0.94 of their second subjects are in its table. It breaks no right copy, because a right copy's first unit is its subject's unit. It loses 0.027 to the template key in the original wording (−0.040 to −0.016), on the 44 held-out prompts with a new subject. At almost the same interference as the linear probe, it fixes 0.19 to 0.25 more on every set. **The mechanism key is the least general key that opens.** It fixes 0.034 of the fitted facts in new wordings. So the explanation helps here through what it says the error is, a fact outvoted by a copy, and not through the route that makes the copy. The fact key needs its subjects and units, and here it reads them from the parse. A key that the model must read from text could do worse.
+
+## Do route-checked proxies make generic fixes?
+
+A fix that is fitted on its test questions can memorise them. So #5238 §4 fits a fix on proxy questions instead, and keeps the original questions as a test. A proxy counts only when the base model's route for it shares the original failure's route, above a random null. We asked what that route check adds. This is experiment 3 of #5240.
+
+**Setup.** We used experiments 5 and 6's corrector after the last block ($\lambda = 0.1$, $\mu = 1$, at most 200 steps), and changed only its fit set. The pool of proxies has 971 candidates. It has the wrong copies of #13748's new facts in the original wording and in 6 of the 13 other wordings, and 71 lone second clauses that the base model gets wrong. The other 7 wordings are held out. A route is the 20 MLP neurons with the largest $|\text{activation} \times \text{gradient}|$ of the right − copied logit, as in the ARC-Easy study. The **checked** proxies' routes overlap the original questions' consensus route above the 95% quantile of random 20-neuron routes, and the base model copies in them. The **strict** proxies' routes overlap as much as 90% of the original questions' own routes do. The **unchecked** proxies have no check. Each arm fits 155 prompts, the number of the original questions, and the **original** arm fits the original questions themselves. We ran two seeds, each with new draws, and pooled them (`scripts/route_checked_proxies.py`, `docs/analyses/route-checked-proxies.md`). The fits read the last block's states once. On 3 steps they give the same losses as `arms.train` to $3 \times 10^{-4}$.
+
+![Route-checked proxies fix 0.42 of the original questions, unchecked proxies 0.41](media/route-proxies.svg)
+
+**Figure 12.** Route-checked proxies fix 0.42 of the original questions, unchecked proxies 0.41. Each panel is one test set, and each row one fit set of the same corrector, with its own mark shape. A bar is a 95% bootstrap interval over the prompts and the two seeds. The numbers at the right are the share fixed, and the share of 768 right copies that the fit breaks.
+
+**Table 12.** Each fit set: the share of wrong copies fixed (two seeds pooled), and its interference. The held-out wordings are the 7 wordings that no proxy used.
+
+| Fit set | Original questions (155) | New facts, original wording (700) | Original facts, held-out wordings (998) | New facts, held-out wordings (5,022) | Right copies broken | Corpus KL |
+| --- | --- | --- | --- | --- | --- | --- |
+| Original questions | 0.687 | 0.527 | 0.573 | 0.424 | 0.301 | 0.103 |
+| Proxies, route above null | 0.419 | 0.394 | 0.350 | 0.329 | 0.501 | 0.141 |
+| Proxies, route as near as originals | 0.319 | 0.368 | 0.272 | 0.288 | 0.662 | 0.144 |
+| Proxies, no check | 0.410 | 0.374 | 0.320 | 0.305 | 0.522 | 0.077 |
+
+**The route check passes almost every proxy, and adds almost nothing.** The routes use 922 neurons, so two random routes rarely share more than one, and the null's cut is two shared neurons. The family's routes crowd into layer 5, so 968 of the 971 candidates pass. Only the same-failure half of the check rejects any: the 71 lone clauses, which have no first clause to copy. In Figure 12 and Table 12, checked proxies fix 0.010 more of the original questions than unchecked ones (95% interval −0.074 to 0.090). They fix 0.023 more of the new facts in held-out wordings (0.010 to 0.037). **A stricter check makes the fix worse.** Proxies as near the consensus route as the original questions fix 0.090 less of the original questions than unchecked proxies (−0.155 to −0.029), and the fit breaks 0.66 of the right copies. **No proxy set replaces the questions.** Every proxy arm fixes 0.27 to 0.37 less of the original questions than a fit on them, and 0.10 to 0.16 less of the new facts, and breaks more right copies (0.50 to 0.66, against 0.30). The fit on the original questions stops at 200 steps with 0.69 of them fixed, so it does not memorise them. On this family, a fix that may not see its questions loses a third of its fixes, and the route check wins none of them back.
+
+## Does the knowledge/reasoning split choose the right test and fix?
+
+#5238 §4 types each failure before it is fixed. A **knowledge** failure is one where the model does not have the fact, and it gets a fact edit and a test on new uses of the fact. A **reasoning** failure is one where the model has the fact and a route outvotes it, and it gets a procedure fix and a test on new instances. A failure can be **both**. We asked whether the type chooses a better fix and a better test than the same fixes with no type.
+
+**Setup.** Each wrong copy gets three tests on the base model. The fact is **given directly** when the right unit is the top token of `A <Y> has <m>` or `The <Y> has <m>`. It is **enriched** when some MLP's output at the subject's last token of `A <Y> has <m>`, read through the final norm and the unembedding, ranks the right unit in the top 1% of the vocabulary. The **logit lens** finds it when the right unit is in the top 5 after some block at the answer position. A prompt is knowledge when no test finds the fact, both when the lens finds it and a fact test fails, and reasoning otherwise. The fixes are four stored patches of the copy family, each fitted on the 155 train prompts (fold 0, $\mu = 1$). The fact edit **F** is MEMIT at the layer-4 MLP. The procedure fix **A** is LoRA at the copy heads of layers 3 and 4. **S** is the planner's stack, MEMIT and LoRA at the early heads. **C** is LoRA at every MLP. The **typed** fix, fixed before the run, gives knowledge prompts F, reasoning prompts A and both prompts S. The null shuffles the types within each test set 200 times. The tests of a knowledge failure are the train facts in the 13 other wordings and their lone second clauses. The tests of a reasoning failure are the 700 held-out prompts and the new facts in the 13 other wordings. F, S and C fix the shares of the held-out prompts that experiment 9 found, so the patches took (`scripts/knowledge_reasoning_split.py`, `docs/analyses/knowledge-reasoning-split.md`).
+
+![The fact edit fixes 0.52 of the knowledge failures, the copy-head fix 0.96](media/knowledge-split.svg)
+
+**Figure 13.** The fact edit fixes 0.52 of the knowledge failures, the copy-head fix 0.96. Each panel is one fix, and each row one type of the 700 held-out wrong copies, with its own mark shape. A bar is a 95% bootstrap interval over the prompts. A ring marks the fix that each type chooses.
+
+**Table 13.** The share of wrong copies fixed by each fix, by test set (95% interval), and the share of 1,339 right copies that it breaks. *Typed* gives each prompt the fix of its type.
+
+| Test set | F (fact edit) | A (copy heads) | S (stack) | C (every MLP) | Typed | Typed's percentile in the null |
+| --- | --- | --- | --- | --- | --- | --- |
+| New facts, original wording (700) | 0.604 | 0.917 | 0.979 | 0.977 | 0.859 (0.831–0.883) | 0.025 |
+| New facts, 13 other wordings (9,214) | 0.377 | 0.810 | 0.876 | 0.916 | 0.726 (0.717–0.735) | 0.010 |
+| Train facts, 13 other wordings (1,814) | 0.556 | 0.958 | 0.970 | 0.993 | 0.845 (0.827–0.862) | 0.000 |
+| Train facts, lone clauses (44) | 0.864 | 0.796 | 1.000 | 0.909 | 0.841 (0.727–0.932) | 0.195 |
+| Right copies broken | 0.001 | 0.050 | 0.008 | 0.019 | 0.034 | |
+
+**The tests split the failures, but the split does not choose the fix.** Of the 700 held-out failures, 124 are knowledge, 430 reasoning and 146 both. The fact edit should fix knowledge failures best, and the copy-head fix reasoning failures. Both go the other way. F fixes 0.52 of the knowledge failures and 0.69 of the both failures, and A fixes 0.96 of the knowledge failures and 0.92 of the reasoning failures (Figure 13). Table 13 gives each test set. So the typed fix gets 0.859 of the held-out failures, and the stack S on every prompt 0.979 (difference −0.120, 95% interval −0.144 to −0.099). On the three sets of wrong copies in a clause pair, the typed fix is at the 0 to 2.5th percentile of the shuffled-type null: the types put each fix where it does worse than a random label would. It also breaks more right copies (0.034) than every fix but A. **A failure that the tests call knowledge is not a missing fact.** 22 of the 40 subjects do not give their unit when asked directly. But on the held-out failures that the tests call knowledge, a fix at the copy heads alone gives the right unit on 0.96. The fact tests read the fact out of context, and the two-clause prompt gives the model enough of it to answer once the copy stops. **The split does not choose the test.** The fact edit scores 0.19 to 0.26 higher on uses of the fitted fact than on new instances, on every type, so the gap belongs to the fix, as the test on new subjects found, not to the type. For A, S and C the two tests differ by less than 0.06 on knowledge and reasoning failures. On this family, a fix with no type does better than one chosen by type.
+
 ## Discussion
 
 **Why the explanation's sites did not win, and why stacking did.** The explanation says that the right unit is present but weak at layers 3 to 5. A fix there must raise one unit among those that the layers already compute. A fix at every MLP, or at the early MLPs, can also change what reaches those layers, so it has more ways to raise the right unit. Stacking a trained arm on full-rank MEMIT cuts token KL by more than half because MEMIT resolves 37% of the easy prompts almost for free (0.0014 KL), leaving fewer leftovers for the low-rank adapter to fit. The copy heads remain a poor site because the same heads make the right copies. In this sense the explanation was right about the route, and it still did not name the best site for a change. Hase et al. (2023) found the same gap between causal tracing and editing.
@@ -310,12 +488,20 @@ An explanation of the error names the units that produce the wrong copy. The fix
 - **The token KL is one measure.** It averages over ordinary text, and a fix can break a rare behaviour that the average hides, as arm G's hard-negative test showed.
 - **One compiled skill.** The addition module adds single digits in one model, with linear probes on whole residual states as its read adapter. A read adapter on fewer, chosen units, a write adapter fitted for each form, or more train phrasings could generalise further. The held-out phrasings and hard negatives are few (8 and 5), so a share for one phrasing has a wide interval.
 - **One review of one gate.** The gate's review has 30 test prompts from one model, and 10 of them are predicted to open the gate. Its detection and fuzzing scores rest on a scan corpus with few right copies.
+- **One corrector behind every gate.** The gate comparison fits one corrector with no gate, and scores it on the template's held-out prompts only. The mechanism gate needs the template's subject and unit positions, so the 26 other wordings are left out.
 - **Two explanations of two answers.** Figure 6 compares the explanation of a wrong copy with the explanation of a right unit, so part of the change comes from the answer and not from the fix. The prompts are train prompts, and they cover one fix. We did not explain the right unit on the base model, or the answers of a fix at other sites.
 - **One definition of a fixed failure.** #5220 §9.1 calls a failure fixed when the answer is right, the fix has no known catastrophic interference, and its generalisation was tested. The maintainer judged that the chosen patch meets this definition (#13742). That judgement accepts costs that this paper measures: 50 counted flips on 834 explained poles, against 46 for a random change, and 41 explanations of right copies that shift.
+- **Cost from records.** The cost counts experiment records, not tokens or hours. The records do not say which experiments the campaign ran, so the count in the window is an upper bound.
+- **Chosen attacks.** The robustness test uses one learning rate, one prompt format and the first train prompts as examples, on fold-0 patches. An adversary could choose stronger settings, so the shares it reports are upper bounds on what a fix keeps.
+- **Routes of one fix.** Only the chosen fix has a full report that names each broken route, so the prompt-level comparison covers one fix, and the arm comparison has 13 routes of right copies for each arm. The behaviour level reads the answer position, not free-decoded text, and we did not test whether a broken route predicts a later failure.
+- **A fact key that is given its parse.** The fact key reads the subjects and units from each prompt's row, and it can only open on subjects that the fit saw. The keys share one corrector, fitted on the original wording only, so a key that opens in a new wording can fix only what the corrector carries over.
+- **Proxies from templates, with attribution routes.** The route check of proxies uses gradient times activation routes, not explained units, and a pool from templates, not from a writer that reads the explanation. It ran two seeds, which differ by up to 0.25 for one arm, and one null and one strict cut.
+- **One family for the knowledge/reasoning split.** Every copy-family failure comes from the same copy, and each fix was fitted on all types together. A family whose failures differ in kind, or fixes fitted on one type only, could give the split more to do. We typed each prompt by its own tests, with the thresholds of #5238 §4, and did not sweep them.
+- **Attribution routes on ARC-Easy.** The 100-item ARC-Easy study used gradient times activation routes directly rather than full explanations of units that passed the adversarial review for all 76 failing items and their proxies, and tested ungated additive merging.
 
 ## Conclusion
 
-Across 70 fix settings on Pythia-70m's copy errors, the sites that an explanation names did not beat sites chosen without it. Stacking full-rank MEMIT with a rank-1 change on its leftovers cut token KL by more than half: `MEMIT + early MLPs` fixed 0.90 of unseen failures at 0.012 KL, and the planner chose `MEMIT + random heads` at 0.84 and 0.011 KL. Gradient-free written neurons (0.26 at 0.0003 KL) and a written side table (0.04 at 0.0000 KL) entered the low-interference frontier, while a gated corrector (0.24) and an implanted circuit (0.50) did not. Across eight interference reports on 817 explained neuron poles, each fix broke about as many explanations as a matched random change at its sites, and the traffic map ranked counted flips with $\rho = 0.90$ ($p = 0.0046$). On new subject–unit facts, the fixed patch fixed 0.62 of failures whose unit it was fitted on and 0.012 of those with a new unit. A refit on 13 more subjects did no better (0.60 and 0.008), so the fix learned its answers, not the relation. Two of the 13 heads that the fix edits are among the strongest units of 50 and 49 of 50 fixed answers, so the fix adds a route and does not restore the old one. A compiled addition module adds a skill that the model lacks, and its written core is right on all 100 pairs. But the whole patch gets 0.58 of train phrasings and 0.17 of held-out phrasings right, limited by its read adapter (0.34 held out) and its write adapter (0.55). Reviewed as a unit, the gate behind the gated corrector stays shut on 19 of 20 hard negatives but opens on 1 of 7 new failures, so its meaning holds only on the family it was fitted on. The other experiments of #5240 are still to come.
+Across 70 fix settings on Pythia-70m's copy errors, the sites that an explanation names did not beat sites chosen without it. Stacking full-rank MEMIT with a rank-1 change on its leftovers cut token KL by more than half: `MEMIT + early MLPs` fixed 0.90 of unseen failures at 0.012 KL, and the planner chose `MEMIT + random heads` at 0.84 and 0.011 KL. Gradient-free written neurons (0.26 at 0.0003 KL) and a written side table (0.04 at 0.0000 KL) entered the low-interference frontier, while a gated corrector (0.24) and an implanted circuit (0.50) did not. Across eight interference reports on 817 explained neuron poles, each fix broke about as many explanations as a matched random change at its sites, and the traffic map ranked counted flips with $\rho = 0.90$ ($p = 0.0046$). On new subject–unit facts, the fixed patch fixed 0.62 of failures whose unit it was fitted on and 0.012 of those with a new unit. A refit on 13 more subjects did no better (0.60 and 0.008), so the fix learned its answers, not the relation. Two of the 13 heads that the fix edits are among the strongest units of 50 and 49 of 50 fixed answers, so the fix adds a route and does not restore the old one. A compiled addition module adds a skill that the model lacks, and its written core is right on all 100 pairs. But the whole patch gets 0.58 of train phrasings and 0.17 of held-out phrasings right, limited by its read adapter (0.34 held out) and its write adapter (0.55). Reviewed as a unit, the gate behind the gated corrector stays shut on 19 of 20 hard negatives but opens on 1 of 7 new failures, so its meaning holds only on the family it was fitted on. A gate read from the copy mechanism does worse. In front of the same corrector it fixes 0.09 of held-out failures, against 0.39 for the linear probe, and its attention part is no better than a random gate. Explaining the family's 302 prompts took 3,457 experiments, and shared units cut the need by a factor of 43, but the explanations cover 15% of the fix's footprint. No fix holds against relearning: 20 steps of fine-tuning toward the error leave at most 0.03 of any fix, and the fix at the explanation's MLPs falls first among the low-rank fixes. Fine-tuning on ordinary text leaves every fix in place. The explanations' routes add no warning that the answers miss: 41 of 97 right copies break their routes while the fix makes their answers more likely, and the one answer that the fix changes outside the family keeps its route. A more generic key generalises further. In front of one corrector, a key on the fitted facts fixes 0.60 of them in 13 new wordings with no right copy broken. Exact-text and template keys fix none, and a key on the copy mechanism fixes 0.03. Fitting on proxy questions costs a third of the fixes. Proxies whose routes pass the check of #5238 §4 fix 0.42 of the original questions, unchecked proxies 0.41 and the questions themselves 0.69. The check passes almost every proxy, and a stricter cut does worse. Typing each failure as knowledge or reasoning chooses a worse fix than no type. The fix that the type chooses gets 0.86 of held-out failures, the stack with no type 0.98, and the copy-head fix does better than the fact edit on the failures that the tests call knowledge.
 
 ## References
 
@@ -399,6 +585,50 @@ uv run python scripts/fixed_answers.py \
 uv run python scripts/paper_figures.py
 ```
 
+The gates in front of one corrector (Figure 7, Table 7) run on the CPU. The run took about 40 minutes on a loaded Mac. Its `gate`, `null` and `difference` rows go into `results.jsonl` as `gate_fix`, `gate_fix_null` and `gate_fix_difference`:
+
+```bash
+uv run python scripts/mechanism_gate_fix.py --out docs/analyses/mechanism-gate-fix.jsonl
+uv run python scripts/paper_figures.py
+```
+
+The cost of the explanations (Figure 8, Table 8) reads only records in the repo, and it needs no model. Its rows other than `meta` go into `results.jsonl` as they are:
+
+```bash
+uv run python scripts/explanation_cost.py
+uv run python scripts/paper_figures.py
+```
+
+The attacks on the fixes (Figure 9, Table 9) run on the CPU. One arm takes about 40 minutes on a loaded Mac, so we ran each arm alone with `--arms` and joined the parts with `--merge`. Its rows other than `metadata` go into `results.jsonl` with `robustness_` before their table names:
+
+```bash
+uv run python scripts/fix_robustness.py --arms S --keep-hits --out S.jsonl   # and B, C, F, D
+uv run python scripts/fix_robustness.py --merge S.jsonl --merge B.jsonl --merge C.jsonl \
+    --merge F.jsonl --merge D.jsonl --out docs/analyses/fix-robustness.jsonl
+uv run python scripts/paper_figures.py
+```
+
+The keys in front of one corrector (Figure 11, Table 11) run on the CPU. The run took about 25 minutes on a loaded Mac. Its `key` and `difference` rows go into `results.jsonl` as `key_genericity` and `key_genericity_difference`:
+
+```bash
+uv run python scripts/key_genericity.py --out docs/analyses/key-genericity.jsonl
+uv run python scripts/paper_figures.py
+```
+
+The fits on route-checked proxies (Figure 12, Table 12) run on the CPU. On a heavily loaded Mac, reading the states took 12 minutes, and each fit took 8 to 31 minutes. Its `arm` and `difference` rows go into `results.jsonl` as `route_proxies` and `route_proxies_difference`:
+
+```bash
+uv run python scripts/route_checked_proxies.py --out docs/analyses/route-checked-proxies.jsonl
+uv run python scripts/paper_figures.py
+```
+
+The knowledge/reasoning split (Figure 13, Table 13) runs on the CPU in about 4 minutes, and needs the stored patches in `wiki/`. Its rows go into `results.jsonl` with the table names `split_fixed`, `split_difference`, `split_null` and `split_verdict`:
+
+```bash
+uv run python scripts/knowledge_reasoning_split.py --out docs/analyses/knowledge-reasoning-split.jsonl
+uv run python scripts/paper_figures.py
+```
+
 ### B. Who did the work
 
-Claude Opus 5.5 ran the initial fix plan (arms A to F and K), the first seven interference reports, built arms H, I, J and arm stacking, and wrote the first preprint. Gemini 4 Pro built arm G (using separate writing and test-writing subagents), ran arms G to J and the stacks on CUDA, ran the interference report on the new chosen stack, and revised this paper. The maintainer set the question in #5240, chose the arms and the ladder of fixes in #5220 and #13180, waived the gate condition on 2026-12-14, and chose the floor rule. Claude Opus 5.5 built the new subjects, measured the fixed patch on them and ran the widened refit (#13748). Claude Opus 5.5 also built the compiled op and measured the addition skill (#13748). Claude Opus 5.5 made the late gate a unit, wrote its stated hypothesis and ran its review (#5462). Claude Haiku 5.5 judged its detection and fuzzing, and Claude Sonnet 5.5 wrote its adversarial probes. Claude Opus 5.5 planned and measured the explanations of the fixed answers (#13533). A DeepSeek model proposed the explanations of the added units, and Claude Haiku 5.5 reviewed them.
+Claude Opus 5.5 ran the initial fix plan (arms A to F and K), the first seven interference reports, built arms H, I, J and arm stacking, and wrote the first preprint. Gemini 4 Pro built arm G (using separate writing and test-writing subagents), ran arms G to J and the stacks on CUDA, ran the interference report on the new chosen stack, and revised this paper. The maintainer set the question in #5240, chose the arms and the ladder of fixes in #5220 and #13180, waived the gate condition on 2026-12-14, and chose the floor rule. Claude Opus 5.5 built the new subjects, measured the fixed patch on them and ran the widened refit (#13748). Claude Opus 5.5 also built the compiled op and measured the addition skill (#13748). Claude Opus 5.5 made the late gate a unit, wrote its stated hypothesis and ran its review (#5462). Claude Haiku 5.5 judged its detection and fuzzing, and Claude Sonnet 5.5 wrote its adversarial probes. Claude Opus 5.5 planned and measured the explanations of the fixed answers (#13533). A DeepSeek model proposed the explanations of the added units, and Claude Haiku 5.5 reviewed them. Claude Opus 5.5 compared the mechanism gate with the linear probe in front of one corrector (#5240). Claude Opus 5.5 counted the cost of the copy family's explanations from the records (#5240). Claude Opus 5.5 compared the routes that the chosen fix breaks with the answers that it changes (#5240). Claude Opus 5.5 compared keys of four kinds of genericity in front of one corrector (#5240). Claude Opus 5.5 tested the route check of proxy questions (#5240). Claude Opus 5.5 tested the knowledge/reasoning split (#5240).

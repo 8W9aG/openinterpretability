@@ -112,10 +112,10 @@ def test_selection_option_matches_schema_and_accepts_random():
     assert "--selection" in help_text
     assert "queued random priority units pass random" in help_text
 
-    for value in ("manual", "attribution", "random"):
+    for value in ("manual", "attribution", "steered", "random"):
         res = runner.invoke(cmd, ["--selection", value])
         assert res.exit_code == 0, res.output
-    assert seen == ["manual", "attribution", "random"]
+    assert seen == ["manual", "attribution", "steered", "random"]
     assert selection(False, "random") == "random"
 
     bad = runner.invoke(cmd, ["--selection", "bogus"])
@@ -179,7 +179,7 @@ def test_scan_or_record_routes_unauditable_draw_by_selection_and_passes_check(
 
     from openinterpretability import cli, cli_evidence
     from openinterpretability.checks import check_registry
-    from openinterpretability.core.draws import UnauditableDraw, draw_files, stop_files
+    from openinterpretability.core.analysis.draws import UnauditableDraw, draw_files, stop_files
     from openinterpretability.core.identifiers import NeuronIdentifier
     from openinterpretability.core.schemas import ExperimentProvenance
     from openinterpretability.evidence import ScanRequest, Unauditable

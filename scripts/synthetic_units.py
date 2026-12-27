@@ -18,7 +18,16 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ground_truth_rules import COLOURS, MONTHS, NUMBERS, WEEKDAYS, after_title, in_quotes  # noqa: E402
+from ground_truth_rules import (  # noqa: E402
+    COLOURS,
+    MONTHS,
+    NUMBERS,
+    WEEKDAYS,
+    after_title,
+    in_quotes,
+    token_texts,
+)
+from real_pole_strengths import quantile, split  # noqa: E402
 
 STRENGTH = 1.0  # s: the value of an active token before its jitter
 JITTER = (0.5, 1.5)  # the range of the factor on an active token's strength
@@ -210,8 +219,18 @@ def uniforms(seed: int, position: int, context: tuple[int, ...]) -> tuple[float,
     )
 
 
-def program(seed: int, sigma: float, labels: list[bool], ids: list[int]) -> list[float]:
+def program(
+    seed: int,
+    sigma: float,
+    labels: list[bool],
+    ids: list[int],
+    pole: list[float] | None = None,
+) -> list[float]:
     """The unit's value at each token: ``s · rule · jitter + σ · |noise|``.
+
+    With ``pole``, the value comes from a real pole's strengths instead (#9046). An
+    active token takes the pole's active part. Any other token takes its background
+    part. The values are in units of the pole's maximum. ``sigma`` is not used.
 
     The value at a token depends only on that token and the three tokens before it, as a
     causal model's activations do.
@@ -221,14 +240,21 @@ def program(seed: int, sigma: float, labels: list[bool], ids: list[int]) -> list
         sigma: σ of the half-normal background.
         labels: The rule's label for each token.
         ids: The token ids of the text.
+        pole: The shares of a real pole on each cell of ``real_pole_strengths.GRID``
+            (``pole_shares``), or None for the jitter and the half-normal background.
 
     Returns:
         One value for each token.
     """
     half_normal = NormalDist()
     values = []
+    parts = split(pole) if pole is not None else None
     for t, active in enumerate(labels):
         u_jitter, u_noise = uniforms(seed, t, tuple(ids[max(t - 3, 0) : t + 1]))
+        if parts is not None:
+            background, strong = parts
+            values.append(quantile(strong, u_jitter) if active else quantile(background, u_noise))
+            continue
         noise = sigma * half_normal.inv_cdf(0.5 + 0.5 * min(u_noise, 1 - 1e-12))
         jitter = JITTER[0] + (JITTER[1] - JITTER[0]) * u_jitter
         values.append(STRENGTH * jitter * active + noise)
@@ -311,11 +337,12 @@ class SyntheticUnits:
                 else torch.ones(ids.shape[1], dtype=torch.bool)
             )
             row_ids = ids[row].cpu()[keep].tolist()
-            texts = [self.token_text(i) for i in row_ids]
-            labels = RULE_OF[unit["rule"]](texts)
-            out[row, keep] = torch.tensor(
-                program(unit["seed"], unit["sigma"], labels, row_ids), dtype=torch.float32
+            texts = token_texts(
+                self.runner.tokenizer, row_ids, [self.token_text(i) for i in row_ids]
             )
+            labels = RULE_OF[unit["rule"]](texts)
+            value = program(unit["seed"], unit["sigma"], labels, row_ids, unit.get("pole"))
+            out[row, keep] = torch.tensor(value, dtype=torch.float32)
         return out
 
     def overwrite(self, hosted: list[dict]):

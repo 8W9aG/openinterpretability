@@ -11,7 +11,7 @@ import pytest
 import torch
 
 from openinterpretability import evidence as ev
-from openinterpretability.core.confounds import PII_DETECTOR, PROGRAMMING_LANGUAGE
+from openinterpretability.core.analysis.confounds import PII_DETECTOR, PROGRAMMING_LANGUAGE
 from openinterpretability.core.corpora import CorpusSample, CorpusSource
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,

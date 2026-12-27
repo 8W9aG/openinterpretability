@@ -144,12 +144,12 @@ def prove_dead(runner: NeuronHookRunner, ident: NeuronIdentifier) -> DeadProof:
         DeadProof(proven=True, bound=None, reason='ReLU is never negative')
     """
     act, reads = _activation(runner), _reads(runner, ident.layer)
-    norm = runner.mlp_norm(ident.layer)
     if set(reads) == {"in"}:
         if act == RELU and ident.pole == "negative":
             return DeadProof(True, None, "ReLU is never negative")
         if act not in SIGN_PRESERVING and act != RELU:
             return DeadProof(False, None, f"no bound for the activation {act!r}")
+        norm = runner.mlp_norm(ident.layer)
         span = _range(norm, reads["in"], ident.neuron_idx)
         if span is None:
             return DeadProof(False, None, f"no bound for the norm {type(norm).__name__}")

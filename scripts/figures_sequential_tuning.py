@@ -186,13 +186,13 @@ def losses(rows: list[dict]) -> Figure:
         The figure.
     """
     fig = Figure(
-        ["Each stage learns its task, and the later",
+        ["Each stage lowers its own task's loss, and the later",
          "stages undo part of the earlier ones"],
         ["The mean loss, in nats, on the response tokens of 200 held-out pairs of each task, "
          "after", "each stage. A stage trains on one task, in the order SST-2, XSum, GSM8K."],
         "Three line charts, one per task, each with one line per model over four stages. "
-        "Each task's loss falls at its own stage. The SST-2 loss rises again at the later "
-        "stages.",
+        "Each task's loss falls at its own stage. The SST-2 loss rises again "
+        "after it.",
     )  # fmt: skip
     top = fig.body_top + 30
     values = [v for r in rows if r["table"] == "stage" for v in r["task_loss"].values()]

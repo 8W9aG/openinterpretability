@@ -2,7 +2,7 @@ from openinterpretability.builder.experiment import Experiment
 from openinterpretability.builder.significance import significance
 from openinterpretability.builder.slim import SlimArchive, full_record, slim
 from openinterpretability.builder.wiki import experiment_id
-from openinterpretability.core.explanation import ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 
 WINDOW = ScoredWindow(text="ab", tokens=["a", "b"], activations=[0.1, 0.9], label=True)
 
@@ -19,11 +19,15 @@ def scored(record):
 
 
 def test_slim_empties_the_scored_windows_but_keeps_the_scores(record):
-    held = slim(scored(record))
+    from openinterpretability.core.analysis.examples import NearMisses
+
+    sub = record.submission.model_copy(update={"near_misses": NearMisses()})
+    held = slim(scored(record.model_copy(update={"submission": sub})))
     scores = held.verdict.explanation_scores
     assert scores.detection_windows == [] and scores.fuzzing_windows == []
     assert scores.active_windows == 1 and scores.explanation == "x"
     assert held.submission.top_examples == []
+    assert held.submission.near_misses is None
 
 
 def test_a_record_with_no_verdict_is_held_in_full(record, tmp_path):

@@ -31,7 +31,7 @@ from typing import Literal
 from labinacan.site.disk_memo import DiskMemo
 
 from openinterpretability.core import stats
-from openinterpretability.core.cache_dirs import build_cache
+from openinterpretability.core.runtime.cache_dirs import build_cache
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
 from openinterpretability.core.stats import EffectiveCounts, effective_counts, p_balanced_above
 

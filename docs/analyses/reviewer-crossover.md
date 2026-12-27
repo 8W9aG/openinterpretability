@@ -61,16 +61,18 @@ Haiku is the strictest reviewer here, which doesn't make it the best one. Its ho
 
 ### Agreement between reviewers is moderate
 
-| Arms | Same verdict | Same VERIFIED call | κ (VERIFIED) | Mean \|Δ balanced accuracy\| |
-| --- | --- | --- | --- | --- |
-| Sonnet vs Opus | 17/30 | 22/30 | 0.43 | 0.099 |
-| Sonnet vs Haiku | 13/30 | 22/30 | 0.41 | 0.146 |
-| Opus vs Haiku | 17/30 | 24/30 | 0.38 | 0.105 |
-| Original vs Sonnet | 17/30 | 23/30 | 0.52 | 0.143 |
-| Original vs Opus | 17/30 | 23/30 | 0.48 | 0.114 |
-| Original vs Haiku | 19/30 | 23/30 | 0.46 | 0.145 |
+| Arms | Same verdict | Same VERIFIED call | κ (VERIFIED) | 95% interval | σ | κ_M | Mean \|Δ balanced accuracy\| |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sonnet vs Opus | 17/30 | 22/30 | 0.43 | 0.12 to 0.73 | 0.17 | 0.57 | 0.099 |
+| Sonnet vs Haiku | 13/30 | 22/30 | 0.41 | 0.13 to 0.71 | 0.18 | 0.41 | 0.146 |
+| Opus vs Haiku | 17/30 | 24/30 | 0.38 | −0.10 to 0.76 | 0.23 | 0.79 | 0.105 |
+| Original vs Sonnet | 17/30 | 23/30 | 0.52 | 0.19 to 0.80 | 0.16 | 0.93 | 0.143 |
+| Original vs Opus | 17/30 | 23/30 | 0.48 | 0.15 to 0.78 | 0.17 | 0.63 | 0.114 |
+| Original vs Haiku | 19/30 | 23/30 | 0.46 | 0.15 to 0.76 | 0.18 | 0.46 | 0.145 |
 
 Two reviewers make the same VERIFIED call on about three submissions in four (κ 0.38–0.52), and give the same three-way verdict on about half. Of the 30 submissions, 16 were VERIFIED by none of the three new reviewers, 3 by all three, and 11 by one or two. This is close to the run-to-run agreement of `prompt-trim-ab.md`, where rerunning the whole pipeline gave the same verdict on 3 of 8 units. So one review's verdict is a noisy reading of the submission, whichever model writes it. The new reviewers agree with each other no better than with the original reviewers, though those saw an older prompt.
+
+**The six kappas can't be told apart.** Their intervals all overlap, and each is at least 0.58 wide. The interval of Opus vs Haiku includes 0. Cohen (1960) says that his standard error σ needs about 100 items or more. With 30 submissions, the interval is a bootstrap over the submissions (`scripts/cohen_kappa.py`, #7412). κ_M is the largest κ that the two reviewers' own VERIFIED rates allow. Sonnet vs Haiku and Original vs Haiku are at their κ_M, because Haiku verified no submission that the other failed. Their disagreement is only in how strict they are.
 
 ### Which gates fail
 
@@ -88,6 +90,7 @@ Specificity fails about equally often under every reviewer: all of them can writ
 - **Registry rates per agent pair mostly reflect the proposer.** Over a fixed set of hypotheses the submission explains about eight times as much variance as the reviewer, and muse-spark's hypotheses fail under every reviewer. The low rates for muse-spark records are mostly the hypotheses, not muse-spark's reviewing.
 - **The reviewer still shifts the rate by about a factor of two.** Sonnet verifies roughly twice as often as Opus and 2.6 times as often as Haiku. Rates should not be compared across reviewer models without saying which reviewer each used, and registry-wide statistics should report the reviewer mix. The rotated-basis null's native arm (18 of 30 VERIFIED, `null-calibration.md`) was reviewed by Sonnet and is likely at the lenient end. Its comparison with the rotated arm is unaffected, since Sonnet reviewed both arms.
 - **A single review is noisy.** A third or more of the variance is residual, so the *verdict stability* issue ([issue #3196](https://github.com/8W9aG/openinterpretability/issues/3196)) should split that residual into same-reviewer noise and interaction. Independent reviews by different models would reduce it, as would replications.
+- **Agreement here is not error.** This page has no ground truth. `reviewer-hard-core.md` (#8978) measures each reviewer's errors on units with known truth. There the reviewers' false positives fall on different units, and a majority vote beats each reviewer alone.
 
 ## Caveats
 

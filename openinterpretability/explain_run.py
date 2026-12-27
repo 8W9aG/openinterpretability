@@ -1,6 +1,6 @@
 """``explain --run``: run an answer's plan through the experiment loop (#4473, #4474).
 
-The run takes the plan's unit and superposition experiments by coverage gain, and runs
+The run takes the plan's unit, superposition and circuit experiments by coverage gain, and runs
 them until the explained share reaches the target. When the loop ends, its worktree is
 reset to ``origin/main``. :func:`run_plan` returns what the run did, so the command can
 explain the answer again, as the registry stands after the run, and record that.
@@ -21,15 +21,14 @@ from openinterpretability.loop_pending import PendingRecords
 def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit: int,
          wiki_dir: Path, measure=(None, None), local: bool = False, prepared=None,
          judge: str = "", batch=None, *, rank: str = "first",
-         max_total_attempts: int = 0):  # fmt: skip
+         max_total_attempts: int = 0, worktree: Path | None = None):  # fmt: skip
     """Run the plan through the experiment loop, and return what it did.
 
     It returns the run's summary, its exit code and the records of its open PRs
     (:class:`~openinterpretability.loop_pending.PendingRecords`).
 
-    Units and superpositions run by coverage gain until the causal coverage reaches the
-    target (#4473, #4476). Circuits wait for an agent to write their task
-    (``explanation_targets.circuit_notes``). When the loop ends, its worktree resets to
+    Units, superpositions and circuits run by coverage gain until the causal coverage reaches
+    the target (#4473, #4476, #4488). When the loop ends, its worktree resets to
     ``origin/main``. Its PRs land without waiting for CI, so the caller measures with the
     pending records in place (#5826).
 
@@ -52,6 +51,8 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
             #7393).
         max_total_attempts: Skip units with at least this many prior registry attempts
             (#7005).
+        worktree: The loop's worktree, or None for this slot's (``explain --worktree``,
+            #14996).
 
     Returns:
         Tuple ``(ran, exit_code, pending)`` summarizing the run, exit status, and open PRs.
@@ -81,10 +82,14 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     out: dict = {}
     extra = {k: v for k, v in (("judge", judge or None), ("batch", batch)) if v is not None}
     code = run_loop(proposer, reviewer, draws, out=out, local=local, sessions=sessions,
-                    worktree=explain_slots.slot_worktree(), **extra)  # fmt: skip
+                    worktree=worktree or explain_slots.slot_worktree(), **extra)  # fmt: skip
     loop = out.get("loop")
     ran = _ran(loop, plan.before, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()
+    if code == 0 and not local:  # the answer experiment comes after the unit experiments (#4891)
+        from openinterpretability.explain_answers import run_answers
+
+        ran = run_answers(ran, pending, sessions, measure, ask, wiki_dir)
     return ran.model_copy(update={"shares": draws.shares}), code, pending
 
 
@@ -151,26 +156,58 @@ def prepare(found, ask, measure, wiki_dir: Path) -> Prepared:
         >>> found = SimpleNamespace(result=res, planned=pl, groups=[],
         ...     reach={"now": 0.0, "reach": 0.5, "target": 0.5, "experiments": 1},
         ...     coverage={"coverage": 0.1})
-        >>> ask = SimpleNamespace(model="m")
+        >>> ask = SimpleNamespace(model="m", prompt="a", position=-1)
         >>> with contextlib.redirect_stdout(io.StringIO()):
         ...     prep = prepare(found, ask, (None, None), getfixture("tmp_path"))
         >>> prep.target
         0.5
     """
+    from openinterpretability.circuit_draws.targets import circuit_prompts, clean_prompt
     from openinterpretability.explanation_targets import (
         by_gain,
-        circuit_notes,
         standby_targets,
         targets,
     )
 
     result, planned, model = found.result, found.planned, ask.model
-    ordered = [*planned.experiments, *by_gain(planned.groups)]  # units in greedy order (#4558)
-    chosen = targets(ordered, model, found.groups)
-    target = _reachable(found.reach, planned, circuit_notes(ordered))
+    ordered = _merge_groups(planned.experiments, by_gain(planned.groups))
+    prompt = clean_prompt(getattr(measure[0], "tokenizer", None), ask.prompt, ask.position)
+    chosen = targets(ordered, model, found.groups, circuit_prompts(ordered, prompt))
+    left_out = [e.target for e in ordered if e.entity == "circuit"] if prompt is None else []
+    target = _reachable(found.reach, planned, left_out)
     standby = standby_targets(result.order, chosen, model, wiki_dir)  # if one loses VERIFIED
     before = found.coverage.get("coverage") or 0.0
     return Prepared(chosen, target, _meter(found, ask, measure, wiki_dir), standby, before)
+
+
+def _merge_groups(experiments: list, groups: list) -> list:
+    """Merge ``groups`` into ``experiments`` by gain while keeping ``experiments`` in order.
+
+    Each group with a measured gain is placed before the first unit experiment with a lower
+    or unmeasured gain. Groups without a measured gain go at the end.
+
+    Args:
+        experiments: Unit experiments in greedy order.
+        groups: Superposition and circuit experiments, highest gain first.
+
+    Returns:
+        The merged list.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> exps = [N(target="u1", gain=0.2), N(target="u2", gain=0.05), N(target="u3", gain=None)]
+        >>> grps = [N(target="C1", gain=0.1), N(target="C2", gain=None)]
+        >>> [e.target for e in _merge_groups(exps, grps)]
+        ['u1', 'C1', 'u2', 'u3', 'C2']
+    """
+    out = list(experiments)
+    for g in groups:
+        if g.gain is None:
+            out.append(g)
+            continue
+        pos = next((i for i, e in enumerate(out) if e.gain is None or e.gain < g.gain), len(out))
+        out.insert(pos, g)
+    return out
 
 
 def _meter(found, ask, measure, wiki_dir: Path):
@@ -266,7 +303,7 @@ def _ran(loop, before: float, code: int, local: bool = False):
         code: Exit code from ``run_loop``.
         local: ``--local`` flag that keeps the checkout without resetting.
     """
-    from openinterpretability.core.explanation_records import ExplainRun
+    from openinterpretability.core.records.explanation_records import ExplainRun
     from openinterpretability.experiment_loop import reset
 
     if loop is not None and not local:
@@ -289,18 +326,18 @@ def _reachable(reach: dict, planned, circuits: list[str]) -> float:
 
     ``reach`` is :func:`~openinterpretability.explain_coverage.coverage_plan`'s estimate.
     The run reaches at most the coverage with every planned unit kept. Blocked units can't
-    rise, and circuits wait for an agent.
+    rise.
 
     Args:
         reach: Coverage estimate from :func:`~openinterpretability.explain_coverage.coverage_plan`.
         planned: Experiment plan with the blocked attribution share.
-        circuits: Notes for planned circuits that wait for an agent.
+        circuits: Planned circuits that can't run, because no text ends at the position.
     """
     click.echo(f"Coverage now: {reach['now']:.1%}. With every planned unit explained: "
                f"{reach['reach']:.1%}. Blocked: {planned.blocked:.1%} of the attribution "
                f"(stopped units, or no follow-up).")  # fmt: skip
-    for note in circuits:
-        click.echo(f"Not run: circuit {note}")
+    for name in circuits:
+        click.echo(f"Not run: circuit {name}. No prompt text ends at the explained position.")
     if reach["experiments"] is not None:
         return reach["target"]
     click.echo(f"The target {reach['target']:.0%} is out of reach, so the run stops at "

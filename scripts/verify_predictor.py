@@ -13,6 +13,14 @@ the difference.
     uv run open-interpretability build --output-dir build/site
     uv run python scripts/verify_predictor.py --site-dir build/site \\
         --out docs/analyses/verify-predictor.jsonl
+
+With ``--draw-ranking``, it fits only the model that ranks the planner's steered draws
+(issue #3669, ``openinterpretability/planner_steered.py``). Its features are the ones that a
+cached layer scan gives for every pole. It scores the model on the same time split. Then it
+fits the model on every unit, and writes those weights:
+
+    uv run python scripts/verify_predictor.py --site-dir build/site \\
+        --draw-ranking data/verify-predictor/draw-ranking.json
 """
 
 from __future__ import annotations
@@ -25,6 +33,8 @@ from pathlib import Path
 import click
 import duckdb
 import torch
+
+from openinterpretability.planner_steered import FEATURES
 
 TRAIN_SHARE = 0.7
 ACTIVE_LINE = 0.25  # a token is active above this share of the pole's maximum (PROTOCOL §4)
@@ -117,6 +127,16 @@ def add_output_norms(rows: list[dict], device: str) -> None:
         del runner
 
 
+def standard(values: list[float]) -> tuple[float, float]:
+    """The mean and the standard deviation of ``values``, with 1 for a deviation of 0.
+
+    Args:
+        values: A feature's known values.
+    """
+    mean = sum(values) / len(values)
+    return mean, (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5 or 1.0
+
+
 def design(
     rows: list[dict],
     reference: list[dict],
@@ -137,8 +157,7 @@ def design(
     columns = []
     for name in numeric:
         known = [r[name] for r in reference if r[name] is not None]
-        mean = sum(known) / len(known)
-        sd = (sum((v - mean) ** 2 for v in known) / len(known)) ** 0.5 or 1.0
+        mean, sd = standard(known)
         columns.append([((r[name] if r[name] is not None else mean) - mean) / sd for r in rows])
         columns.append([float(r[name] is None) for r in rows])
     for name in ("model_name", "pole", *extra):
@@ -275,6 +294,62 @@ def fit_and_predict(train, test, extra: tuple[str, ...] = (), numeric=NUMERIC):
     return w, penalty, predict(w, design(test, train, extra, numeric))
 
 
+def draw_ranking(rows: list[dict]) -> dict:
+    """The steered draw's weights, and how well its model ranks held-out units.
+
+    The penalty and the AUC come from the time split. The weights come from every unit. The
+    AUC inside a layer compares only units of one model and layer, as the draw does.
+
+    Args:
+        rows: Time-ordered unit dictionaries.
+    """
+    cut = int(len(rows) * TRAIN_SHARE)
+    train, test = rows[:cut], rows[cut:]
+    numeric = (*FEATURES, "depth")
+    _, penalty, p = fit_and_predict(train, test, (), numeric)
+    y_test = torch.tensor([float(r["verified"]) for r in test], dtype=torch.float64)
+    base = sum(r["verified"] for r in train) / len(train)
+    y = torch.tensor([float(r["verified"]) for r in rows], dtype=torch.float64)
+    w = fit(design(rows, rows, (), numeric), y, penalty)[1:].tolist()
+    features = {}
+    for i, name in enumerate(FEATURES):
+        known = [r[name] for r in rows if r[name] is not None]
+        mean, sd = standard(known)
+        # Each feature has two columns: its value, then the indicator of a missing one.
+        features[name] = {"mean": mean, "sd": sd, "weight": w[2 * i]}
+    return {
+        "features": features,
+        # The pole is the last column, and the negative pole is its baseline.
+        "poles": {"negative": 0.0, "positive": w[-1]},
+        "penalty": penalty,
+        "units": len(rows),
+        "held_out": {
+            "train_units": len(train), "test_units": len(test),
+            "auc": auc(p, y_test), "auc_ci": gain_interval(p, base, y_test)["auc_ci"],
+            "auc_in_layer": layer_auc(p, test),
+        },
+    }  # fmt: skip
+
+
+def layer_auc(p: torch.Tensor, rows: list[dict]) -> dict:
+    """The AUC over pairs of units in one layer of one model, and the number of pairs.
+
+    Args:
+        p: Predicted scores for each unit.
+        rows: The units, in the order of ``p``.
+    """
+    layers: dict[tuple, list[int]] = {}
+    for i, row in enumerate(rows):
+        layers.setdefault((row["model_name"], row["layer"]), []).append(i)
+    wins, pairs = 0.0, 0
+    for units in layers.values():
+        for i in (u for u in units if rows[u]["verified"]):
+            for j in (u for u in units if not rows[u]["verified"]):
+                wins += float(p[i] > p[j]) + 0.5 * float(p[i] == p[j])
+                pairs += 1
+    return {"auc": round(wins / pairs, 4) if pairs else None, "pairs": pairs}
+
+
 def evaluate(train, test, extra: tuple[str, ...] = (), label: str = "neuron features") -> dict:
     """Fit on ``train``, and score the model and the base rate on ``test``.
 
@@ -304,17 +379,32 @@ def evaluate(train, test, extra: tuple[str, ...] = (), label: str = "neuron feat
 
 @click.command()
 @click.option("--site-dir", type=click.Path(file_okay=False, path_type=Path), required=True)
-@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path))
+@click.option(
+    "--draw-ranking",
+    "ranking",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Write the steered draw's weights here, and fit nothing else.",
+)
 @click.option("--device", default="cpu", show_default=True, help="Where to read the weights.")
-def main(site_dir: Path, out: Path, device: str) -> None:
+def main(site_dir: Path, out: Path | None, ranking: Path | None, device: str) -> None:
     """Fit, score against the base rate, and write the rows.
 
     Args:
         site_dir: Built site directory containing ``data/registry.parquet``.
         out: Output path for the JSONL results file.
+        ranking: Output path for the steered draw's weights, in place of ``out``.
         device: Torch device name for reading model weights.
     """
+    if (out is None) == (ranking is None):
+        raise click.UsageError("give one of --out and --draw-ranking")
     rows = load_units(site_dir)
+    if ranking is not None:
+        found = draw_ranking(rows)
+        ranking.parent.mkdir(parents=True, exist_ok=True)
+        ranking.write_text(json.dumps(found, indent=2) + "\n")
+        click.echo(f"{found['units']} units, held out: {found['held_out']}")
+        return
     add_output_norms(rows, device)
     cut = int(len(rows) * TRAIN_SHARE)
     train, test = rows[:cut], rows[cut:]

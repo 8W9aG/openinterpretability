@@ -6,7 +6,7 @@
 - **Origin.** The skill comes from the GWU course MAE 6291. Pass 6 was contributed by Kyle Niemeyer. The method follows Kristin Sainani's course *Writing in the Sciences*, and Pass 6 follows Nature's guide to the summary paragraph.
 - **Tool disclosure.** `HISTORY.md` says that version 0.1 used three AI tools: Comet to collect the course videos, NotebookLM to summarise their transcripts, and Claude to write the skill. Version 1.0 was "worked out with Claude Code". No funding is stated.
 
-**Status.** Planned. #7521 runs the skill on two of this repo's papers and records which findings the repo's writing checks miss. Each kind of finding that is new and right becomes an issue against `write-paper` or the STE linter. No code, skill or protocol here depends on it yet.
+**Status.** Run on two papers (#7521). It found 155 things: 89 in `papers/conformal-line` (published) and 66 in `papers/below-the-line` (preprint). Three kinds were new and right, and each became an issue. They are one name for each defined term (#15506), numbers that disagree inside a paper (#15507) and the abstract's moves (#15508). Clutter phrases, dangling modifiers and results that open with a table were not worth a rule. No code, skill or protocol here depends on it yet.
 
 **Read.** On 2026-11-29 a `web-fetch` subagent read these files for this page's author, a model (Claude Opus 5.5). It read them in full, in the source's own text:
 
@@ -75,7 +75,7 @@ The author states some of these limits herself. The skill "is not a substitute f
   - Pass 5's check for a statistic cited only to a review.
   - Pass 6's order of moves.
 
-  The coverage review in `write-paper` checks each citation against its source, which covers part of Pass 5. #7521 runs the skill on two papers to see which of these gaps produce real findings, before any rule is adopted.
+  The coverage review in `write-paper` checks each citation against its source, which covers part of Pass 5. #7521 ran the skill on two papers to see which of these gaps produce real findings. The three that did are #15506, #15507 and #15508.
 - **Where the two conflict.** SciWrite uses a semicolon for linked clauses, and the STE rules ban it. SciWrite keeps the passive in standard Methods phrasing, and the repo's linter flags every passive as advisory. A rule taken from SciWrite would follow the repo's STE rules on both points.
 - **Beside Best-Paper-Writing-Skill.** `best-paper-writing-skill.md` drafts an abstract and introduction from the patterns of award papers. SciWrite edits a finished draft. Both set an abstract budget: Best-Paper-Writing-Skill's 130–220 words gave #6929, and SciWrite targets 200. The repo already took two rules from the first (#6929, #6930).
 - **Testing a skill.** SciWrite tests its skill with and without it loaded, with trigger queries that should and shouldn't load it. No skill in this repo has such tests. Its own baseline shows the risk of that design: with one run and an LLM judge, three of seven tests never loaded the skill.

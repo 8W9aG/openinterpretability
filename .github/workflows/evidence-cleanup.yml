@@ -37,7 +37,7 @@ jobs:
           REPO: ${{ github.repository }}
           # LINT.IfChange
           DATASET: https://huggingface.co/datasets/sackfield/open-interpretability-evidence/resolve/main
-          # LINT.ThenChange(openinterpretability/core/evidence.py)
+          # LINT.ThenChange(openinterpretability/core/records/evidence.py)
         run: |
           gh api --paginate "repos/$REPO/git/matching-refs/heads/evidence/" --jq '.[].ref' |
           while read -r ref; do

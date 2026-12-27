@@ -7,7 +7,7 @@ import torch
 from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.harness import hooks as hooks_mod
+from openinterpretability.harness import model_layout
 from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.harness.hooks import (
     NeuronHookRunner,
@@ -215,13 +215,13 @@ def test_runner_resolution_introspection_and_error_messages(toy_model, monkeypat
 
     # head_dim, head_output_weights, and neuron_output_direction on both Linear and Conv1D shapes.
     loaded_seen = []
-    real_loaded = hooks_mod.loaded
+    real_loaded = model_layout.loaded
 
     def spy_loaded(mod):
         loaded_seen.append(mod)
         return real_loaded(mod)
 
-    monkeypatch.setattr(hooks_mod, "loaded", spy_loaded)
+    monkeypatch.setattr(model_layout, "loaded", spy_loaded)
     conv_model = _CustomModel(conv_like=True)
     conv_runner = NeuronHookRunner(
         conv_model, layer_path="custom_layers", attn_out_path="custom_attn"

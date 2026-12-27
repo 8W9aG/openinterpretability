@@ -4,13 +4,13 @@ Explanations are sub-units of a model. A prompt is a page,
 ``models/<model>/explanations/<prompt id>.html``. Each explanation of it is an experiment,
 with its own page at ``…/<prompt id>/<UTC stamp>.html``. The prompt's page lists them in a
 table, newest first. ``open-interpretability build`` loads every explanation record
-(:mod:`openinterpretability.core.explanation_records`) and the registry's current statuses.
+(:mod:`openinterpretability.core.records.explanation_records`) and the registry's current statuses.
 An explanation is stale when a unit it cites has a different status now. For example, a
 unit that was unstudied when it was written can have a VERIFIED record now. Its page says
 which units changed, so a reader knows that a newer explanation would say more.
 
 Each page leads with the newest answer claim's verdict (#4778,
-:mod:`openinterpretability.core.answer_records`). The answer is understood only when a claim
+:mod:`openinterpretability.core.records.answer_records`). The answer is understood only when a claim
 about how the model produces it is VERIFIED. Then the page shows the paragraph, the long
 form, and the mechanism with a link to each unit's page. ``explanations/index.html`` lists
 the prompts by model. The pages that were at ``explanations/<model>/<prompt id>.html``
@@ -21,11 +21,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 
-from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
+from openinterpretability.builder.answer_steps import having, multi_token_answers
+from openinterpretability.builder.explanation_views import (  # noqa: F401  (re-exported)
+    AnswerView,
+    ExplanationView,
+    PromptView,
+)
+from openinterpretability.core.records.explanation_records import EXPLANATIONS_WIKI
 
 # A pole or head slug, matched in full (the same grammar as explanation_records.UNIT_SLUG).
 UNIT_PAGE = re.compile(
@@ -34,199 +39,20 @@ UNIT_PAGE = re.compile(
 )
 
 
-@dataclass
-class ExplanationView:
-    """One explanation, with its links and what has changed since it was written."""
-
-    record: object  # ExplanationRecord
-    source: str  # its path in the repository, for the source link
-    changed: list[dict] = field(default_factory=list)  # {unit, then, now}
-    previous: ExplanationView | None = None  # the explanation it builds on (#4503)
-    broad: set[str] = field(default_factory=set)  # cited unit slugs that are broad now (#4545)
-
-    @property
-    def prompt_href(self) -> str:
-        """The prompt's page: ``models/<model slug>/explanations/<prompt id>.html`` (#4503)."""
-        from openinterpretability.builder.hrefs import prompt_href
-        from openinterpretability.core.identifiers import model_slug
-
-        return prompt_href(model_slug(self.record.model_name), self.record.prompt_id)
-
-    @property
-    def href(self) -> str:
-        """Its own page: ``models/<model slug>/explanations/<prompt id>/<id>.html`` (#4503)."""
-        from openinterpretability.builder.hrefs import explanation_href
-        from openinterpretability.core.identifiers import model_slug
-
-        r = self.record
-        return explanation_href(model_slug(r.model_name), r.prompt_id, r.id)
-
-    @property
-    def stale(self) -> bool:
-        """True when a cited unit's status has changed since it was written."""
-        return bool(self.changed)
-
-    @property
-    def landed(self) -> int:
-        """The experiments that its run landed."""
-        run = getattr(self.record, "run", None)
-        return len(run.landed) if run is not None else 0
-
-    @property
-    def local(self) -> int:
-        """The experiments of its run that were only local when it measured (#5827)."""
-        run = getattr(self.record, "run", None)
-        return len(run.local) if run is not None else 0
-
-    @property
-    def pending(self) -> int:
-        """The experiments of its run whose PRs were open when it measured (#5826)."""
-        run = getattr(self.record, "run", None)
-        return len(run.pending) if run is not None else 0
-
-
-@dataclass
-class AnswerView:
-    """One answer experiment, with its page and its record's file (#4909)."""
-
-    record: object  # AnswerRecord
-    source: str  # its path in the repository, for the source link
-    pages: AbstractSet[str] | None = None  # the unit pages the build writes; None links all
-
-    @property
-    def href(self) -> str:
-        """Its page: ``models/<model>/explanations/<prompt id>/answers/<stamp>.html``."""
-        from openinterpretability.builder.hrefs import answer_href
-        from openinterpretability.core.identifiers import model_slug
-
-        c = self.record.claim
-        return answer_href(model_slug(c.model_name), c.prompt_id, self.record.id)
-
-    @property
-    def status(self) -> str:
-        """Its verdict."""
-        return self.record.verdict.status
-
-    @property
-    def margins(self) -> dict:
-        """Each gate's value, line and margin, for the page (#4892)."""
-        from openinterpretability.core.answer_records import margins
-
-        v = self.record.verdict
-        return margins(v.measures, v.policy)
-
-    @property
-    def null_levels(self) -> dict[str, float | None]:
-        """Each reviewer corrupted prompt's null level, as the record's rule reads it."""
-        from openinterpretability.core.answer_records import null_level
-
-        v = self.record.verdict
-        found = v.measures.reviewer_null_patching
-        return {c: null_level(found.get(c, []), v.policy) for c in v.measures.reviewer_patching}
-
-    @property
-    def route(self) -> list[dict]:
-        """The route in order: each unit's label, role and unit page.
-
-        A unit's ``href`` is None when the build writes no page for it, such as a neuron
-        with no experiment (#5727). The page then shows the unit as plain text.
-        """
-        from openinterpretability.core.answer_records import parse_unit
-        from openinterpretability.core.identifiers import model_slug
-
-        c, out = self.record.claim, []
-        for label in c.route:
-            layer, index, pole = parse_unit(label)
-            unit = f"H{index}" if pole == "head" else f"N{index}"
-            href = f"models/{model_slug(c.model_name)}/L{layer}/{unit}.html"
-            if self.pages is not None and href not in self.pages:
-                href = None
-            out.append({"unit": label, "role": c.roles.get(label, ""), "href": href})
-        return out
-
-
-@dataclass
-class PromptView:
-    """One prompt of one model: its page lists every explanation of it, newest first (#4503).
-
-    ``record``, ``changed`` and ``stale`` are the newest explanation's, so the planner and
-    the lists read a prompt as its newest explanation.
-    """
-
-    explanations: list[ExplanationView]  # newest first
-    answers: list[AnswerView] = field(default_factory=list)  # oldest first (#4778, #4909)
-
-    @property
-    def answer(self) -> AnswerView | None:
-        """The newest answer experiment, or None (#4778)."""
-        return self.answers[-1] if self.answers else None
-
-    @property
-    def standing_answer(self) -> AnswerView | None:
-        """The answer experiment the verdict rests on: a VERIFIED one, else the newest."""
-        verified = [a for a in self.answers if a.status == "VERIFIED"]
-        return verified[-1] if verified else self.answer
-
-    @property
-    def understood(self) -> bool:
-        """True when a claim about how the model produces the answer is VERIFIED (#4778)."""
-        return any(a.status == "VERIFIED" for a in self.answers)
-
-    @property
-    def newest(self) -> ExplanationView:
-        """The newest explanation of the prompt."""
-        return self.explanations[0]
-
-    @property
-    def record(self):
-        """The newest explanation's record."""
-        return self.newest.record
-
-    @property
-    def changed(self) -> list[dict]:
-        """The newest explanation's changed units."""
-        return self.newest.changed
-
-    @property
-    def stale(self) -> bool:
-        """True when the newest explanation is stale."""
-        return self.newest.stale
-
-    @property
-    def href(self) -> str:
-        """The prompt's page."""
-        return self.newest.prompt_href
-
-    @property
-    def best_coverage(self) -> float | None:
-        """The highest prompt coverage that an explanation of it measured."""
-        from openinterpretability.core.explanation_records import best
-
-        found = best([v.record for v in self.explanations])
-        return found.prompt_coverage if found is not None else None
-
-    @property
-    def model_href(self) -> str:
-        """The model's page."""
-        from openinterpretability.builder.hrefs import model_href
-        from openinterpretability.core.identifiers import model_slug
-
-        return model_href(model_slug(self.record.model_name))
-
-    @property
-    def legacy_href(self) -> str:
-        """Where the prompt's page was before #4503: ``explanations/<model slug>/<id>.html``."""
-        from openinterpretability.core.identifiers import model_slug
-
-        slug = model_slug(self.record.model_name)
-        return f"{EXPLANATIONS_WIKI}/{slug}/{self.record.prompt_id}.html"
-
-
 def unit_href(slug: str | None) -> str | None:
     """The unit page of a pole or head slug: ``models/<model>/L3/N7.html``.
 
     Args:
         slug: Pole or head slug to convert, or ``None``.
+
+    Returns:
+        The page's path from the site root, or ``None`` when ``slug`` names no unit.
+
+    Examples:
+        >>> unit_href("m/L3/N7-positive")
+        'models/m/L3/N7.html'
+        >>> unit_href("a superposition") is None
+        True
     """
     if not slug:
         return None
@@ -243,6 +69,10 @@ def built_unit_href(slug: str | None, pages: AbstractSet[str] | None) -> str | N
 
     Returns:
         The page's path from the site root, or None.
+
+    Examples:
+        >>> built_unit_href("m/L3/N7-positive", pages={"models/m/L3/N8.html"}) is None
+        True
     """
     href = unit_href(slug)
     return href if pages is None or href in pages else None
@@ -257,11 +87,18 @@ def load_views(wiki_dir: Path, states: dict | None = None) -> list[PromptView]:
     Args:
         wiki_dir: Path to the ``wiki/`` directory holding explanations and answers.
         states: Optional preloaded unit state mapping. Loads from ``wiki_dir`` when ``None``.
+
+    Returns:
+        A view per prompt.
+
+    Examples:
+        >>> load_views(getfixture("tmp_path"))  # a registry with no explanation
+        []
     """
     from labinacan.site.pii import scrub
 
-    from openinterpretability.core.answer_records import load_paths as load_answers
-    from openinterpretability.core.explanation_records import load_all
+    from openinterpretability.core.records.answer_records import load_paths as load_answers
+    from openinterpretability.core.records.explanation_records import load_all
     from openinterpretability.planner import load_states
 
     found = load_all(wiki_dir)
@@ -293,7 +130,7 @@ def _view(path: Path, record, states: dict, wiki_dir: Path) -> ExplanationView:
         states: Current registry unit states keyed by unit slug.
         wiki_dir: Path to ``wiki/`` used to compute the repository-relative source path.
     """
-    from openinterpretability.core.explanation import is_broad
+    from openinterpretability.core.analysis.explanation import is_broad
 
     changed, broad = [], set()
     for u in record.units:
@@ -323,6 +160,15 @@ def by_model(views) -> dict[str, list]:
 
     Args:
         views: Prompt or explanation views carrying ``record.model_name``.
+
+    Returns:
+        The views by model name.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> views = [SimpleNamespace(record=SimpleNamespace(model_name=m)) for m in ("a", "b", "a")]
+        >>> {model: len(found) for model, found in by_model(views).items()}
+        {'a': 2, 'b': 1}
     """
     out: dict[str, list] = {}
     for view in views:
@@ -343,15 +189,20 @@ def render_explanations(
         prompts: Each prompt, with its explanations and answers.
         pages: The unit pages that the build writes. A unit with no page gets no link
             (#5727). None links every unit, as a test with no unit pages needs.
+
+    Examples:
+        >>> render_explanations(None, [])  # with no prompt it writes no page
     """
     from labinacan.site.render import write_redirect
 
     if not prompts:
         return
     render(f"{EXPLANATIONS_WIKI}/index.html", "explanations.html", groups=by_model(prompts))
+    answers = multi_token_answers(prompts)  # each with its steps in order (#15497)
     for prompt in prompts:
         illustration = write_illustration(render, prompt)
-        render(prompt.href, "explanation_prompt.html", prompt=prompt, illustration=illustration)
+        render(prompt.href, "explanation_prompt.html", prompt=prompt, illustration=illustration,
+               step_answers=having(answers, prompt.explanations))  # fmt: skip
         old = render.output_dir / prompt.legacy_href
         write_redirect(old, f"../../{prompt.href}", render.report)
         for answer in prompt.answers:  # one page per answer experiment (#4909)
@@ -368,7 +219,7 @@ def render_explanations(
             drawn = write_figures(render, view)
             render(view.href, "explanation.html", view=view, prompt=prompt,
                    unit_href=partial(built_unit_href, pages=pages), figures=drawn,
-                   illustration=illustration)  # fmt: skip
+                   illustration=illustration, step_answers=having(answers, [view]))  # fmt: skip
 
 
 def write_illustration(render, prompt: PromptView) -> dict:
@@ -382,6 +233,15 @@ def write_illustration(render, prompt: PromptView) -> dict:
 
     Returns:
         The drawing's path from the site root (``href``) and its alt text (``alt``).
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tmp_path = getfixture("tmp_path")
+        >>> record = SimpleNamespace(prompt="The sky is")
+        >>> prompt = SimpleNamespace(href="models/m/explanations/p1.html", record=record)
+        >>> drawn = write_illustration(SimpleNamespace(output_dir=tmp_path), prompt)
+        >>> drawn["href"], (tmp_path / drawn["href"]).exists()
+        ('models/m/explanations/p1/illustration.svg', True)
     """
     from openinterpretability.builder.illustrations import illustrate
 
@@ -402,6 +262,13 @@ def write_space(render, model: str) -> str | None:
     Args:
         render: Site renderer providing ``output_dir``.
         model: Model name whose fitted embedding-space cloud is published.
+
+    Returns:
+        The path from the site root, or ``None``.
+
+    Examples:
+        >>> write_space(None, "Org/a-model-with-no-space") is None
+        True
     """
     import json
 
@@ -428,6 +295,9 @@ def write_routes(render, answer: AnswerView) -> dict:
     Args:
         render: Site renderer providing ``output_dir``.
         answer: Answer experiment view whose route figures are rendered.
+
+    Returns:
+        The figure of each prompt, empty when the record has none.
     """
     from openinterpretability.builder.route_figures import answer_figures
 
@@ -448,6 +318,14 @@ def write_figures(render, view: ExplanationView) -> list:
     Args:
         render: Site renderer providing ``output_dir``.
         view: Explanation view whose figure data is rendered to SVG files.
+
+    Returns:
+        The figures, empty when the record holds no figure data.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> write_figures(None, ExplanationView(SimpleNamespace(figures=None), "e1.json"))
+        []
     """
     from openinterpretability.builder.explanation_figures import with_run
 

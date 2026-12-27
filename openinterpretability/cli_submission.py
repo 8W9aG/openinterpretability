@@ -69,7 +69,9 @@ def read_steering(runner, submission):
 
     It also records texts steered to fixed next-token KLs, for the output score (#3211).
     The prompting baseline uses the submission's output effect (#5070). It runs after
-    the proposer answers. ``None`` for a head, which has no "high" to clamp to.
+    the proposer answers. A head has no "high" to clamp to, so it is pushed along its
+    class-mean direction by multiples of σ instead (#5071). It gets no KL-calibrated texts.
+    ``None`` for a head with no top examples.
 
     Args:
         runner: Loaded model hook runner.
@@ -81,11 +83,22 @@ def read_steering(runner, submission):
     from openinterpretability.core import costs
     from openinterpretability.harness.kl_steering import kl_steered_texts
     from openinterpretability.harness.steering import steering_samples
+    from openinterpretability.harness.steering_units.head import head_direction
     from openinterpretability.harness.units import HeadUnit, submission_unit
 
     unit = submission_unit(submission)
-    if isinstance(unit, HeadUnit) or not submission.max_activation or runner.tokenizer is None:
+    if not submission.max_activation or runner.tokenizer is None:
         return None
+    # A head has no max_activation to clamp to: ITI's σ along θ comes from the top examples.
+    if isinstance(unit, HeadUnit):
+        if not submission.top_examples:
+            return None
+        click.echo("Continuing neutral prompts with the head pushed and ablated…", err=True)
+        theta, sigma = head_direction(runner, unit, submission.top_examples)
+        with costs.stage("steering"):
+            return steering_samples(
+                runner, unit, sigma, output_effect=submission.output_effect, direction=theta
+            )
     click.echo("Continuing neutral prompts with the unit clamped and ablated…", err=True)
     with costs.stage("steering"):
         samples = steering_samples(
@@ -172,7 +185,7 @@ def read_self_check(runner, submission, draft):
         draft: Proposer draft holding ``self_checks``.
 
     Returns:
-        A :class:`~openinterpretability.core.self_check.SelfCheck`, or ``None``.
+        A :class:`~openinterpretability.core.runtime.self_check.SelfCheck`, or ``None``.
 
     Examples:
         >>> from types import SimpleNamespace
@@ -180,7 +193,7 @@ def read_self_check(runner, submission, draft):
         True
     """
     from openinterpretability.core import costs
-    from openinterpretability.core.self_check import measure_self_checks
+    from openinterpretability.core.runtime.self_check import measure_self_checks
     from openinterpretability.harness.units import submission_unit
 
     if not draft.self_checks or not submission.max_activation or runner.tokenizer is None:
@@ -222,10 +235,10 @@ def _report_self_check(check) -> None:
     """Print the self-check shares and any gate or missing-check warnings.
 
     Args:
-        check: The submission's :class:`~openinterpretability.core.self_check.SelfCheck`,
+        check: The submission's :class:`~openinterpretability.core.runtime.self_check.SelfCheck`,
             or ``None``.
     """
-    from openinterpretability.core.self_check import (
+    from openinterpretability.core.runtime.self_check import (
         format_self_check_summary,
         self_check_warnings,
     )
@@ -284,6 +297,7 @@ def write_submission(
         update={
             "contributor": contributor,
             "opposite_pole": evidence.opposite_pole,
+            "near_misses": evidence.near_misses,
             "claim": evidence.claim,
             "provenance": provenance,
             "supersedes": revises,
@@ -366,7 +380,7 @@ def refuse_without_effect(ident, draft, sister) -> None:
         Traceback (most recent call last):
         click.exceptions.UsageError: ...
     """
-    from openinterpretability.core.steering import require_output_effect
+    from openinterpretability.core.analysis.steering import require_output_effect
 
     if sister is None:
         try:

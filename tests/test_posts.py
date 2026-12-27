@@ -4,6 +4,7 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 from labinacan.site.research import load_papers
 
@@ -63,17 +64,18 @@ def test_the_repository_posts_are_dated_and_newest_first():
     assert all(dates) and dates == sorted(dates, reverse=True)  # every post may be a draft
 
 
-def test_every_flag_the_explain_post_names_is_an_explain_option():
+@pytest.mark.parametrize(("slug", "command"), [("explain", "explain"), ("fix", "patch export")])
+def test_every_flag_a_post_names_is_an_option_of_its_command(slug, command):
     from openinterpretability.cli import cli
 
-    text = (POSTS / "explain" / "README.md").read_text(encoding="utf-8")
-    commands = re.findall(r"open-interpretability explain[^\n`]*", text)
+    text = (POSTS / slug / "README.md").read_text(encoding="utf-8")
+    commands = re.findall(rf"open-interpretability {command}[^\n`]*", text)
     named = {flag for line in commands for flag in re.findall(r"--[a-z][a-z-]*", line)}
     assert named, "the post names no flag"
-    shown = CliRunner().invoke(cli, ["explain", "--help"], terminal_width=200)
+    shown = CliRunner().invoke(cli, [*command.split(), "--help"], terminal_width=200)
     assert shown.exit_code == 0
     options = set(re.findall(r"--[a-z][a-z-]*", shown.output))
-    assert named <= options, f"not options of explain: {sorted(named - options)}"
+    assert named <= options, f"not options of {command}: {sorted(named - options)}"
 
 
 def _with_draft(root: Path, marker: str) -> Path:

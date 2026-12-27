@@ -3,6 +3,7 @@
 import functools
 import math
 import random
+import statistics
 
 from figure_svg import Figure, Panel
 
@@ -187,3 +188,200 @@ def build(rows: list[dict]) -> dict[str, Figure]:
         The figures.
     """
     return {"layers.svg": figure(rows)}
+
+
+def _cell(row: dict) -> str:
+    """A share in percent, with its interval.
+
+    Args:
+        row: A summary row.
+
+    Returns:
+        For example ``+0.60 (+0.37 to +0.90)``.
+
+    Examples:
+        >>> _cell({"share": 0.006, "low": 0.0037, "high": 0.009})
+        '+0.60 (+0.37 to +0.90)'
+    """
+    return f"{row['share'] * 100:+.2f} ({row['low'] * 100:+.2f} to {row['high'] * 100:+.2f})"
+
+
+def headline(rows: list[dict]) -> dict:
+    """The numbers that the paper's prose quotes, from the results.
+
+    Args:
+        rows: The results.
+
+    Returns:
+        By design: the median share of the passing poles, of the random poles, and of the whole
+        layer (``into_base`` only); the count of layers where the other-prompt share is below
+        zero, and where the passing poles' interval lies wholly above or below the random
+        poles' share; the largest passing share and its layer; the median KL with one layer at
+        its base (``into_instruct``) and the layers' count.
+    """
+    by = {(r["design"], r["layer"], r["condition"]): r for r in summary(rows)}
+    out: dict = {}
+    for design in DESIGNS:
+        layers = sorted({layer for d, layer, _ in by if d == design and layer is not None})
+        shares = {c: [by[(design, la, c)]["share"] for la in layers]
+                  for c in ("verified", "random", "other")}  # fmt: skip
+        got = {f"median_{c}": statistics.median(v) for c, v in shares.items()}
+        if design == "into_base":
+            got["median_all"] = statistics.median(by[(design, la, "all")]["share"] for la in layers)
+        verified = [by[(design, la, "verified")] for la in layers]
+        got["layers"] = len(layers)
+        got["other_below_zero"] = sum(v < 0 for v in shares["other"])
+        got["above_random"] = sum(
+            r["low"] > x for r, x in zip(verified, shares["random"], strict=True)
+        )
+        got["below_random"] = sum(
+            r["high"] < x for r, x in zip(verified, shares["random"], strict=True)
+        )
+        top = max(range(len(layers)), key=lambda k: shares["verified"][k])
+        got["max_verified"], got["max_layer"] = shares["verified"][top], layers[top]
+        out[design] = got
+    kl = _kl(rows, "into_instruct")
+    layers = sorted({layer for layer, _ in kl})
+    out["median_base_kl"] = statistics.median(
+        sum(v[0] for v in kl[(la, "base")].values()) / len(kl[(la, "base")]) for la in layers
+    )
+    return out
+
+
+def _pct(table: dict, design: str, layer: int, condition: str) -> str:
+    """A share in percent, without its interval.
+
+    Args:
+        table: The shares, by design, layer and condition.
+        design: ``into_instruct`` or ``into_base``.
+        layer: The layer.
+        condition: The condition, such as ``verified``.
+
+    Returns:
+        The share, signed, to two places.
+    """
+    return f"{table[(design, layer, condition)]['share'] * 100:+.2f}"
+
+
+def tables(rows: list[dict]) -> str:
+    """The paper's two tables of shares, in markdown, from the results.
+
+    Args:
+        rows: The results, with their ``setup`` row.
+
+    Returns:
+        The table into the instruct model, then the table into the base model.
+    """
+    setup = next(r for r in rows if r.get("table") == "setup")
+    by = {(r["design"], r["layer"], r["condition"]): r for r in summary(rows)}
+    early = {(r["design"], r["layer"], r["condition"]): r for r in summary(rows, 1)}
+    kl = _kl(rows, "into_instruct")
+    layers = sorted({layer for design, layer, _ in by if design == "into_instruct"})
+
+    head = ["Layer", "Passing poles", "KL with the layer at base", "Passing poles",
+            "Random poles", "Other prompt", "Passing, tokens 2 to 10"]  # fmt: skip
+    out = ["| " + " | ".join(head) + " |", "| ---: | ---: | ---: | --- | ---: | ---: | ---: |"]
+    for layer in layers:
+        ref = kl[(layer, "base")]
+        cells = [layer, setup["poles"][str(layer)],
+                 f"{sum(v[0] for v in ref.values()) / len(ref):.4f}",
+                 _cell(by[("into_instruct", layer, "verified")]),
+                 _pct(by, "into_instruct", layer, "random"),
+                 _pct(by, "into_instruct", layer, "other"),
+                 _pct(early, "into_instruct", layer, "verified")]  # fmt: skip
+        out.append("| " + " | ".join(map(str, cells)) + " |")
+    out += ["", "| Layer | Passing poles | Random poles | Other prompt | Whole layer |",
+            "| ---: | --- | ---: | ---: | ---: |"]  # fmt: skip
+    for layer in layers:
+        cells = [layer, _cell(by[("into_base", layer, "verified")]),
+                 _pct(by, "into_base", layer, "random"), _pct(by, "into_base", layer, "other"),
+                 _cell(by[("into_base", layer, "all")])]  # fmt: skip
+        out.append("| " + " | ".join(map(str, cells)) + " |")
+    return "\n".join(out)
+
+
+def _mean(kl: dict, convs: list[int]) -> float:
+    """The mean KL over every response token, pooled over ``convs``.
+
+    Args:
+        kl: A condition's KL by conversation.
+        convs: The conversations.
+
+    Returns:
+        The mean.
+
+    Examples:
+        >>> _mean({0: (1.0, 0), 1: (3.0, 0)}, [0, 1])
+        2.0
+    """
+    return sum(kl[c][0] for c in convs) / len(convs)
+
+
+def joint(joint_rows: list[dict], single_rows: list[dict]) -> list[dict]:
+    """The poles of every layer patched at once, against the sum of the layers one by one (#6693).
+
+    Args:
+        joint_rows: The joint run's rows: ``layer`` None, one row per condition.
+        single_rows: The single-layer run's rows, on the same poles and conversations.
+
+    Returns:
+        One row per design and condition: its joint ``share`` with a 95% interval, and for
+        ``verified`` and ``random`` the ``sum`` of the single-layer shares, and the KL that it
+        removes in nats, ``joint_nats``, against the ``sum_nats`` of the layers' reductions.
+        The reference of ``into_base`` is the same for every layer, so its sum is exact. The
+        reference of ``into_instruct`` is each layer's own, so the nats are the fair
+        comparison there.
+    """
+    single = summary(single_rows)
+    out = []
+    for design, reference in DESIGNS.items():
+        kl, one = _kl(joint_rows, design), _kl(single_rows, design)
+        ref = kl[(None, reference)]
+        convs = sorted(ref)
+        layers = sorted({la for la, _ in one if la is not None})
+        draws = sorted(c for _, c in kl if c.startswith("random"))
+        for name in ("verified", "random", "other"):
+            group = draws if name == "random" else [name]
+
+            def value(cs, group=group, kl=kl, ref=ref):
+                """The mean share of ``group`` over ``cs``.
+
+                Args:
+                    cs: The conversations.
+                    group: The conditions to average.
+                    kl: The joint KL by ``(None, condition)``.
+                    ref: The reference KL by conversation.
+                """
+                return sum(share(kl[(None, g)], ref, cs, 0) for g in group) / len(group)
+
+            boots = sorted(value(d) for d in _draws(tuple(convs)))
+            low, high = boots[int(0.025 * BOOT)], boots[int(0.975 * BOOT) - 1]
+            row = {"design": design, "condition": name, "share": value(convs),
+                   "low": low, "high": high}  # fmt: skip
+            if name != "other":
+                shares = {(r["layer"], r["condition"]): r["share"]
+                          for r in single if r["design"] == design}  # fmt: skip
+                row["sum"] = sum(shares[(la, name)] for la in layers)
+                row["joint_nats"] = _mean(ref, convs) - sum(_mean(kl[(None, g)], convs)
+                                                           for g in group) / len(group)  # fmt: skip
+                row["sum_nats"] = sum(
+                    _mean(one[(la if design == "into_instruct" else None, reference)], convs)
+                    - sum(_mean(one[(la, g)], convs) for g in group) / len(group)
+                    for la in layers
+                )
+            out.append(row)
+    return out
+
+
+if __name__ == "__main__":  # pragma: no cover - prints the tables of a results file
+    import json
+    import sys
+    from pathlib import Path
+
+    rows = [json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines()]
+    if len(sys.argv) > 2:  # a second file: the joint run, for Table A1 (#6693)
+        both = [json.loads(line) for line in Path(sys.argv[2]).read_text().splitlines()]
+        print(json.dumps(joint(both, rows), indent=1))
+    else:
+        print(tables(rows))
+        print(json.dumps(headline(rows), indent=1))

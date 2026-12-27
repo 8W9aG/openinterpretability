@@ -169,7 +169,7 @@ def test_cli_run_hands_the_top_experiments_to_the_loop(toy_runner, tmp_path, mon
 
 def test_cli_records_the_explanation(toy_runner, tmp_path, monkeypatch):
     from openinterpretability.cli import cli
-    from openinterpretability.core.explanation_records import load_all
+    from openinterpretability.core.records.explanation_records import load_all
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
@@ -197,7 +197,7 @@ def test_run_then_record_the_final_state(toy_runner, tmp_path, monkeypatch, code
     # The record is written after the loop, from the registry as the run left it (#4474).
     from openinterpretability import cli_explain, experiment_loop
     from openinterpretability.cli import cli
-    from openinterpretability.core.explanation_records import load_all
+    from openinterpretability.core.records.explanation_records import load_all
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
@@ -430,7 +430,7 @@ def test_complete_local_runs_and_records_with_no_pr_and_no_gh(toy_runner, tmp_pa
     # #5827: --complete --local runs in this checkout, opens no PR and writes the record here.
     from openinterpretability import cli_explain, explain_land
     from openinterpretability.cli import cli
-    from openinterpretability.core.explanation_records import load_all
+    from openinterpretability.core.records.explanation_records import load_all
     from openinterpretability.experiment_loop import Result
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
@@ -477,7 +477,7 @@ def test_plan_stops_at_target_boundary_forwards_now_and_explains_answer_step(tmp
     from types import SimpleNamespace
 
     from openinterpretability import explain_plan as ep
-    from openinterpretability.core.answer_records import MAX_ATTEMPTS
+    from openinterpretability.core.records.answer_records import MAX_ATTEMPTS
     from openinterpretability.explain_groups import GroupAttribution, GroupDef
 
     res_at_target = SimpleNamespace(

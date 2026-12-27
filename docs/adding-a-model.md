@@ -86,6 +86,16 @@ Pass the new model's record files. With no files, the script measures its own fi
 
 Reproduction compares activations with a tolerance relative to each pole's scale. A small-scale pole can fail it from float32 noise alone. So `reproduce` adds a floor to each layer's tolerance, which it computes from the model: 1.5 × the largest attention score that the layer's MLP sees × 2⁻²⁴ ([`float32-floor-fit.md`](analyses/float32-floor-fit.md)). You don't set it. The model's attention must call SDPA, or `reproduce` stops with an error. If the new model's records move by more than their floor, the fit doesn't hold for it: open an issue.
 
-### 7. Let the release refresh it
+### 7. Score it on the capability benchmarks
+
+Every configured model needs a score on each capability benchmark ([`capability-benchmarks.md`](capability-benchmarks.md)). `open-interpretability check` fails until it has one, so do this in the PR that adds the model. This command prints the command for each missing score:
+
+```bash
+uv run open-interpretability capability missing
+```
+
+Run each one, and commit the records that it writes in `wiki/capability/`. If the model doesn't fit on the GPU in float32, add `--device cpu`.
+
+### 8. Let the release refresh it
 
 The next release runs the slow analyses for every configured model (`.claude/skills/release/project.md`, *Refresh*). These are the sister search, the registry coverage, the circuit ids and the shared concept map. Nothing else is needed for the model to appear on the site.

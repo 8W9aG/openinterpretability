@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" width="760" height="460" role="img">
+<title>After 16 days: 3457 experiments, 699 of them passed the review. The explanations use 679 units, 146 of them passed before the start.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}</style>
+<rect class="bg" width="760" height="460" rx="10"/>
+<text x="20.0" y="30.0" class="title">Explaining 302 prompts took 3,457 experiments in 16 days, for 533 new units</text>
+<text x="20.0" y="50.0" class="sub">Running totals of Pythia-70m experiments from the start of #7005 to the frozen commit. The solid line is every experiment,</text>
+<text x="20.0" y="68.0" class="sub">the dashed line the ones that passed the review. The dotted line is the 679 units that the explanations use.</text>
+<path class="grid" d="M70.0 112.0L70.0 372.0"/>
+<text x="70.0" y="387.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M128.8 112.0L128.8 372.0"/>
+<text x="128.8" y="387.0" class="small" text-anchor="middle">2</text>
+<path class="grid" d="M187.5 112.0L187.5 372.0"/>
+<text x="187.5" y="387.0" class="small" text-anchor="middle">4</text>
+<path class="grid" d="M246.2 112.0L246.2 372.0"/>
+<text x="246.2" y="387.0" class="small" text-anchor="middle">6</text>
+<path class="grid" d="M305.0 112.0L305.0 372.0"/>
+<text x="305.0" y="387.0" class="small" text-anchor="middle">8</text>
+<path class="grid" d="M363.8 112.0L363.8 372.0"/>
+<text x="363.8" y="387.0" class="small" text-anchor="middle">10</text>
+<path class="grid" d="M422.5 112.0L422.5 372.0"/>
+<text x="422.5" y="387.0" class="small" text-anchor="middle">12</text>
+<path class="grid" d="M481.2 112.0L481.2 372.0"/>
+<text x="481.2" y="387.0" class="small" text-anchor="middle">14</text>
+<path class="grid" d="M540.0 112.0L540.0 372.0"/>
+<text x="540.0" y="387.0" class="small" text-anchor="middle">16</text>
+<path class="grid" d="M70.0 372.0L540.0 372.0"/>
+<text x="63.0" y="376.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M70.0 334.9L540.0 334.9"/>
+<text x="63.0" y="338.9" class="small" text-anchor="end">500</text>
+<path class="grid" d="M70.0 297.7L540.0 297.7"/>
+<text x="63.0" y="301.7" class="small" text-anchor="end">1000</text>
+<path class="grid" d="M70.0 260.6L540.0 260.6"/>
+<text x="63.0" y="264.6" class="small" text-anchor="end">1500</text>
+<path class="grid" d="M70.0 223.4L540.0 223.4"/>
+<text x="63.0" y="227.4" class="small" text-anchor="end">2000</text>
+<path class="grid" d="M70.0 186.3L540.0 186.3"/>
+<text x="63.0" y="190.3" class="small" text-anchor="end">2500</text>
+<path class="grid" d="M70.0 149.1L540.0 149.1"/>
+<text x="63.0" y="153.1" class="small" text-anchor="end">3000</text>
+<path class="grid" d="M70.0 112.0L540.0 112.0"/>
+<text x="63.0" y="116.0" class="small" text-anchor="end">3500</text>
+<text x="305.0" y="403.0" class="small" text-anchor="middle">days since the start of #7005 (2026-11-26)</text>
+<path class="line sneutral dot" d="M70.0 321.6L540.0 321.6"/>
+<text x="76.0" y="315.6" class="small">679 units used</text>
+<path class="line sc1" d="M70.0 372.0L99.4 367.3L128.8 358.3L158.1 338.6L187.5 329.8L216.9 326.8L246.2 319.3L275.6 302.2L305.0 286.8L334.4 279.8L363.8 277.1L393.1 276.2L422.5 270.4L451.9 245.7L481.2 211.2L510.6 150.4L540.0 115.2"/>
+<path class="line sc2 dash" d="M70.0 372.0L99.4 371.0L128.8 368.7L158.1 363.0L187.5 360.4L216.9 359.7L246.2 359.0L275.6 357.9L305.0 355.3L334.4 353.5L363.8 352.4L393.1 352.0L422.5 350.0L451.9 345.3L481.2 338.3L510.6 327.4L540.0 320.1"/>
+<text x="548.0" y="119.2" class="small">all: 3,457</text>
+<text x="548.0" y="324.1" class="small">passed: 699</text>
+</svg>

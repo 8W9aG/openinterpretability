@@ -94,7 +94,7 @@ class _Side:
 def _routes(monkeypatch, coverages):
     """Rows from explanation_routes, with each side's coverage given and its calls kept."""
     from openinterpretability import explain_coverage
-    from openinterpretability.core import answer_records
+    from openinterpretability.core.records import answer_records
 
     calls = []
 

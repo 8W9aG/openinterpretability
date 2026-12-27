@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import click
 import pytest
@@ -296,7 +297,11 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
     assert calls == [("toy/model", "cpu", "float32", None, None)] * 2
 
 
-def test_measure_hypothesis_without_self_checks_still_checks_pairs(tmp_path, loaded):
+def test_measure_hypothesis_without_self_checks_still_checks_pairs(tmp_path, loaded, monkeypatch):
+    from openinterpretability.core.runtime import self_check
+
+    measure = Mock(wraps=self_check.measure_self_checks)
+    monkeypatch.setattr(self_check, "measure_self_checks", measure)
     runner, calls = loaded
     peak, quiet = _peaks(runner)
     scale = peak
@@ -319,6 +324,7 @@ def test_measure_hypothesis_without_self_checks_still_checks_pairs(tmp_path, loa
 
     res_text = _invoke(ev_path, "--hypothesis", hyp_path)
     assert res_text.exit_code == 0, res_text.output
+    assert measure.call_args.args[1] == NeuronUnit(IDENT)
     assert (
         "Self-check: balanced accuracy n/a, specificity n/a (0/0), sensitivity n/a (0/0) "
         "(best of 3 drafts)." in res_text.stdout
@@ -404,7 +410,7 @@ def test_measure_pair_option_text_and_json(tmp_path, loaded):
 
 
 def test_echo_hypothesis_check_uses_given_policy(capsys):
-    from openinterpretability.core.self_check import SelfCheck, SelfCheckReading
+    from openinterpretability.core.runtime.self_check import SelfCheck, SelfCheckReading
 
     ev = _evidence(4.0, floor=False)
     check = SelfCheck(

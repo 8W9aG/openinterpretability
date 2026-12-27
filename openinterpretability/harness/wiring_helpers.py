@@ -10,8 +10,8 @@ from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.wiring import WiringEdge
+from openinterpretability.harness.hook_helpers import pre_mlp_norm_paths
 from openinterpretability.harness.hooks import (
-    PRE_MLP_NORM_PATHS,
     NeuronHookRunner,
     _try_path,
 )
@@ -208,7 +208,8 @@ def _mlp_activations(runner: NeuronHookRunner, layer: int, x: torch.Tensor) -> t
         layer: Zero-based transformer layer index.
         x: Residual-stream activations of shape ``[..., d_model]`` entering the MLP block.
     """
-    norm = _norm(runner.layers[layer], PRE_MLP_NORM_PATHS)
+    block = runner.layers[layer]
+    norm = _norm(block, pre_mlp_norm_paths(block))
     captured: list[torch.Tensor] = []
     handle = runner.down_proj(layer).register_forward_pre_hook(
         lambda _m, args: captured.append(args[0])
@@ -227,7 +228,8 @@ def _mlp_read_point(runner: NeuronHookRunner, layer: int) -> nn.Module:
         runner: Model runner supplying the layer block and MLP module.
         layer: Zero-based transformer layer index.
     """
-    return _norm(runner.layers[layer], PRE_MLP_NORM_PATHS) or runner.mlp(layer)
+    block = runner.layers[layer]
+    return _norm(block, pre_mlp_norm_paths(block)) or runner.mlp(layer)
 
 
 def _attn_read_point(runner: NeuronHookRunner, layer: int) -> nn.Module:

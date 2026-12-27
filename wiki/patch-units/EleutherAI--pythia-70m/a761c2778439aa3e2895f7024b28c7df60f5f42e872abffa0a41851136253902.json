@@ -1,0 +1,45 @@
+{
+ "patch": "a761c2778439aa3e2895f7024b28c7df60f5f42e872abffa0a41851136253902",
+ "layers": 6,
+ "heads": 8,
+ "neurons": 2048,
+ "ops": [
+  {
+   "op": "a761c2778439aa3e2895f7024b28c7df60f5f42e872abffa0a41851136253902:a-r4-f0-s0-mu10",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 3,
+     "size": 7.9
+    }
+   ]
+  },
+  {
+   "op": "a761c2778439aa3e2895f7024b28c7df60f5f42e872abffa0a41851136253902:a-r4-f0-s0-mu11",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 0,
+     "size": 5.71
+    }
+   ]
+  },
+  {
+   "op": "a761c2778439aa3e2895f7024b28c7df60f5f42e872abffa0a41851136253902:a-r4-f0-s0-mu12",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 7,
+     "size": 3.282
+    }
+   ]
+  }
+ ],
+ "kind": "patch-units"
+}

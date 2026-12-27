@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from openinterpretability.builder.experiment import SIDES, Experiment
 from openinterpretability.builder.hrefs import model_href, unit_href
+from openinterpretability.builder.probe_facts import ProbeFacts, reuse_key
 from openinterpretability.builder.significance import significance
 from openinterpretability.builder.wiki import experiment_id
 from openinterpretability.core.schemas import AuditRecord
@@ -19,6 +20,7 @@ KNOWN_MLP_WIDTHS = {
 def _add_experiment(
     models: dict, units: dict, r: AuditRecord, is_latest: bool, widths: dict[str, int],
     claim: str | None = None,
+    facts: ProbeFacts | None = None,
 ) -> Experiment:  # fmt: skip
     """File ``r`` under its unit, creating the model and unit nodes on first sight.
 
@@ -29,6 +31,8 @@ def _add_experiment(
         is_latest: Whether ``r`` is the newest reviewed record on its unit slug.
         widths: Known MLP widths by model name, used when creating a model node.
         claim: Precomputed claim hash of ``r``, or None to compute it from ``r``.
+        facts: What ``r``'s probe results gave as it loaded, when ``r`` no longer holds them
+            (``probe_facts.py``), or None to read them from ``r``.
     """
     from openinterpretability.builder import tree
 
@@ -56,9 +60,11 @@ def _add_experiment(
         )  # fmt: skip
     # Resolve ``claim_of`` on the ``tree`` module so tests can patch it.
     experiment = Experiment(
-        r, significance(r), experiment_id(r), is_latest,
+        r, facts.sig if facts else significance(r), experiment_id(r), is_latest,
         claim=claim if claim is not None else tree.claim_of(r),
     )  # fmt: skip
+    if facts:
+        experiment.reuse_key, experiment.tests = facts.reuse_key, facts.tests
     units[key].experiments.append(experiment)
     return experiment
 
@@ -71,11 +77,7 @@ def _mark_reuse(experiments: list[Experiment]) -> None:
     """
     first: dict[tuple, str] = {}
     for e in sorted(experiments, key=lambda e: e.record.verdict.timestamp):
-        probes = frozenset(
-            (r.prompt, r.expected_active)
-            for r in e.record.verdict.adversarial_test_results
-            if r.kind in ("hard_negative", "positive_holdout")
-        )
+        probes = e.reuse_key if e.reuse_key is not None else reuse_key(e.record)
         key = (e.side, probes)
         if probes and key in first:
             e.reuses = first[key]

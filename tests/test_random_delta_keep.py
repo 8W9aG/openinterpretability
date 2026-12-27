@@ -10,6 +10,7 @@ from torch import nn
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
 import random_delta_keep as rdk  # noqa: E402
+import random_delta_match as rdm  # noqa: E402
 
 
 class Block(nn.Module):
@@ -81,6 +82,122 @@ def test_an_unknown_condition_is_an_error():
         rdk.change_for("instruct_attention", {}, 0)
 
 
+@pytest.mark.parametrize("rank", [1, 2, 3])
+def test_a_low_rank_change_has_its_rank_and_the_delta_norm(rank):
+    delta = rdk.deltas(*_pair())
+    change = rdk.change_for("random_mlp_rank", delta, seed=2, rank=rank)
+    assert set(change) == {"mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight"}
+    for name, tensor in change.items():
+        assert tensor.shape == delta[name].shape
+        assert int(torch.linalg.matrix_rank(tensor)) == rank
+        assert float(tensor.norm()) == pytest.approx(float(delta[name].norm()), rel=1e-5)
+
+
+def test_a_low_rank_change_follows_its_seed():
+    delta = rdk.deltas(*_pair())
+    one = rdk.change_for("random_mlp_rank", delta, 3, rank=2)
+    again = rdk.change_for("random_mlp_rank", delta, 3, rank=2)
+    other = rdk.change_for("random_mlp_rank", delta, 4, rank=2)
+    name = "mlp.up_proj.weight"
+    assert torch.equal(one[name], again[name]) and not torch.equal(one[name], other[name])
+
+
+def test_low_rank_draws_u_then_v_from_the_generator():
+    tensor = torch.ones(4, 3)
+    generator = torch.Generator().manual_seed(7)
+    u = torch.randn(4, 2, generator=generator)
+    v = torch.randn(3, 2, generator=generator)
+    expected = u @ v.T
+    expected = expected * (float(tensor.norm()) / float(expected.norm()))
+    got = rdk.low_rank_like(tensor, 2, torch.Generator().manual_seed(7))
+    assert torch.allclose(got, expected)
+
+
+def test_a_low_rank_change_needs_a_rank():
+    with pytest.raises(ValueError, match="needs a rank"):
+        rdk.change_for("random_mlp_rank", rdk.deltas(*_pair()), 0)
+
+
+@pytest.mark.parametrize(("shape", "rank"), [((4, 3), 0), ((4, 3), 4), ((4,), 1)])
+def test_a_rank_that_does_not_fit_is_an_error(shape, rank):
+    with pytest.raises(ValueError, match="does not fit"):
+        rdk.low_rank_like(torch.ones(shape), rank, torch.Generator().manual_seed(0))
+
+
+def test_a_full_rank_fits():
+    got = rdk.low_rank_like(torch.ones(4, 3), 3, torch.Generator().manual_seed(0))
+    assert int(torch.linalg.matrix_rank(got)) == 3
+
+
+def test_a_spectrum_change_matches_singular_values_and_norm():
+    delta = rdk.deltas(*_pair())
+    change = rdk.change_for("random_mlp_spectrum", delta, seed=2)
+    assert set(change) == {"mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight"}
+    for name, tensor in change.items():
+        assert tensor.shape == delta[name].shape
+        assert not torch.equal(tensor, delta[name])
+        got_s = torch.linalg.svdvals(tensor)
+        want_s = torch.linalg.svdvals(delta[name].float())
+        assert torch.allclose(got_s, want_s, atol=1e-5, rtol=1e-5)
+        assert float(tensor.norm()) == pytest.approx(float(delta[name].norm()), rel=1e-5)
+
+
+def test_a_spectrum_change_follows_its_seed():
+    delta = rdk.deltas(*_pair())
+    one = rdk.change_for("random_mlp_spectrum", delta, 3)
+    again = rdk.change_for("random_mlp_spectrum", delta, 3)
+    other = rdk.change_for("random_mlp_spectrum", delta, 4)
+    name = "mlp.up_proj.weight"
+    assert torch.equal(one[name], again[name]) and not torch.equal(one[name], other[name])
+
+
+def test_haar_orthonormal_has_orthonormal_columns():
+    q = rdk.haar_orthonormal(6, 3, torch.Generator().manual_seed(5))
+    assert q.shape == (6, 3)
+    assert torch.allclose(q.T @ q, torch.eye(3), atol=1e-5)
+
+
+def test_spectrum_like_rejects_non_2d_tensors():
+    with pytest.raises(ValueError, match="2-D tensor"):
+        rdk.spectrum_like(torch.ones(4), torch.Generator().manual_seed(0))
+
+
+def test_runs_label_each_rank_and_seed():
+    seeds = {"random_mlp": range(2), "random_mlp_rank": range(2)}
+    got = rdk.runs(["instruct_mlp", "random_mlp", "random_mlp_rank"], seeds, (8, 64))
+    assert got == [
+        ("instruct_mlp", "instruct_mlp", None, None),
+        ("random_mlp", "random_mlp", 0, None), ("random_mlp", "random_mlp", 1, None),
+        ("random_mlp_rank", "random_mlp_rank8", 0, 8),
+        ("random_mlp_rank", "random_mlp_rank8", 1, 8),
+        ("random_mlp_rank", "random_mlp_rank64", 0, 64),
+        ("random_mlp_rank", "random_mlp_rank64", 1, 64),
+    ]  # fmt: skip
+
+
+class _SlugIdent:
+    def __init__(self, slug):
+        self.slug = slug
+
+
+class _SlugRecord:
+    def __init__(self, slug):
+        self.submission = type("S", (), {"identifier": _SlugIdent(slug)})()
+
+
+def test_only_slugs_keeps_the_poles_of_an_earlier_run(tmp_path):
+    path = tmp_path / "results.jsonl"
+    path.write_text(
+        '{"table": "base", "model": "m", "slug": "a"}\n\n'
+        '{"table": "base", "model": "other", "slug": "b"}\n'
+        '{"table": "pole", "model": "m", "slug": "c"}\n'
+    )
+    records = [_SlugRecord(s) for s in "abc"]
+    kept = rdk.only_slugs(records, path, "m")
+    assert [r.submission.identifier.slug for r in kept] == ["a"]
+    assert rdk.only_slugs(records, None, "m") == records
+
+
 def test_the_weights_come_back_exactly_after_a_change():
     base, other = _pair()
     before = {n: w.detach().clone() for n, w in base.named_parameters()}
@@ -138,7 +255,7 @@ def test_run_condition_reads_each_pole_on_the_changed_model(monkeypatch):
         # The changed model doubles every activation, so each ratio is 2 where a pole has a peak.
         return columns[layer][:, : len(neurons)] * (2.0 if changed_by["on"] else 1.0)
 
-    monkeypatch.setattr(rdk, "layer_columns", fake_columns)
+    monkeypatch.setattr(rdm, "layer_columns", fake_columns)
     base = rdk.base_columns(runner, [], records)
     assert base[0][0] == [1, 2] and base[1][0] == [0]
     changed_by["on"] = True
@@ -333,3 +450,104 @@ def test_base_rows_give_each_pole_its_base_readings():
     assert [r["table"] for r in rows] == ["base", "base"]
     assert rows[1] == {"table": "base", "model": "m", "slug": "L4-N2-negative", "layer": 4,
                        "pole": "negative", "readings": {"passes": False}}  # fmt: skip
+
+
+def test_scale_multiplies_a_random_change_and_not_an_instruct_one():
+    delta = rdk.deltas(*_pair())
+    plain = rdk.change_for("random_all", delta, seed=2)
+    scaled = rdk.change_for("random_all", delta, seed=2, scale=3.0)
+    for name, tensor in plain.items():
+        assert torch.allclose(scaled[name], tensor * 3.0)
+        assert float(scaled[name].norm()) == pytest.approx(
+            3.0 * float(delta[name].norm()), rel=1e-4
+        )
+    instruct = rdk.change_for("instruct", delta, scale=3.0)
+    assert all(torch.equal(instruct[n], delta[n]) for n in instruct)
+
+
+def test_scale_label_names_the_factor():
+    assert rdk.scale_label(4.0) == "random_all_x4"
+    assert rdk.scale_label(2.5) == "random_all_x2.5"
+
+
+def test_bisect_scale_finds_the_factor_that_gives_the_target():
+    # A correlation that falls as the factor rises: 1 / (1 + c).
+    found = rdk.bisect_scale(lambda c: 1 / (1 + c), 0.2, 1.0, 64.0, steps=20)
+    assert found == pytest.approx(4.0, rel=1e-3)
+
+
+def test_bisect_scale_gives_the_nearer_end_when_the_target_is_out_of_range():
+    assert rdk.bisect_scale(lambda c: 1 / (1 + c), 0.99, 1.0, 64.0, steps=20) < 1.001
+    assert rdk.bisect_scale(lambda c: 1 / (1 + c), 0.001, 1.0, 64.0, steps=20) > 63.9
+
+
+def test_median_pearson_takes_the_middle_and_skips_missing():
+    stats = {"a": {"pearson": 0.9}, "b": {"pearson": 0.5}, "c": {"pearson": 0.7},
+             "d": {"pearson": None}}  # fmt: skip
+    assert rdm.median_pearson(stats) == 0.7
+    stats["e"] = {"pearson": 0.95}
+    assert rdm.median_pearson(stats) == pytest.approx(0.8)
+
+
+def test_kl_windows_are_single_rows_of_the_first_batches():
+    batches = [torch.arange(12).reshape(3, 4), torch.arange(12, 24).reshape(3, 4)]
+    rows = rdm.kl_windows(batches)
+    assert len(rows) == min(rdm.KL_WINDOWS, 6)
+    assert rows[0].shape == (1, 4)
+    assert torch.equal(rows[3], torch.tensor([[12, 13, 14, 15]]))
+
+
+class _Runner:
+    """A runner with one weight, whose distance from its start is the effect of a change."""
+
+    device = "cpu"
+
+    def __init__(self):
+        self.model = nn.Linear(4, 4, bias=False)
+        self.start = self.model.weight.detach().clone()
+
+    def distance(self) -> float:
+        return float((self.model.weight.detach() - self.start).norm())
+
+
+def test_calibration_row_finds_the_factors_that_match_the_instruct_change(monkeypatch):
+    import wrapper_prune
+
+    runner = _Runner()
+    target = torch.randn(4, 4)
+    delta = {"weight": target}
+
+    # The effect of a change is its distance from the base weight: r falls, the KL rises.
+    monkeypatch.setattr(
+        rdm, "pole_stats", lambda *_: {"p": {"pearson": 1 / (1 + runner.distance())}}
+    )
+    monkeypatch.setattr(wrapper_prune, "base_logprobs", lambda *_: [])
+    monkeypatch.setattr(wrapper_prune, "mean_kl", lambda *_: runner.distance())
+    row = rdm.calibration_row(runner, [torch.zeros(2, 3, dtype=torch.long)], [], {}, delta, 2)
+
+    assert row["table"] == "calibration"
+    assert row["target_token_kl"] == pytest.approx(float(target.norm()))
+    # Noise has Δ's norm, so a factor c gives the distance c * |Δ|, and the match is c = 1.
+    assert [s["seed"] for s in row["seeds"]] == [0, 1]
+    for found in row["seeds"]:
+        assert found["scale_r"] == pytest.approx(1.0, abs=0.05)
+        assert found["scale_kl"] == pytest.approx(1.0, abs=0.05)
+    assert torch.equal(runner.model.weight, runner.start)
+
+
+def test_run_todo_writes_the_rows_after_each_run(monkeypatch, tmp_path):
+    seen = []
+
+    def fake_run(_runner, _batches, _records, _base, _on_base, change, fields):
+        seen.append((fields["condition"], fields.get("scale"), float(change["weight"].norm())))
+        return [{"table": "summary", **fields}]
+
+    monkeypatch.setattr(rdk, "run_condition", fake_run)
+    delta = {"weight": torch.ones(2, 2)}
+    todo = [("random_all", "random_all", 0, None), ("random_all", "random_all_x2", 1, None, 2.0)]
+    out, lines = tmp_path / "out.jsonl", [{"table": "base"}]
+    rdk.run_todo(todo, (None, [], [], {}, {}), delta, "m", out, lines)
+    assert seen[0] == ("random_all", None, pytest.approx(2.0))
+    assert seen[1] == ("random_all_x2", 2.0, pytest.approx(4.0))
+    assert len(out.read_text().splitlines()) == 3
+    assert len(lines) == 3

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: Does a fine-tune keep more neuron explanations if its update avoids the poles' input weights?
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2026-12-25'
+version: '1.0'
+url: https://open-interpretability.com/research/protected-tuning/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:b8b01a6a6e33dac430e96c39229b2a16c0ecf9b788a3643ddd91ce54da5ef8a0
+  description: SHA-256 of the published text above its addenda, and of its results files

@@ -135,7 +135,7 @@ def test_cli_narrates_a_paragraph(toy_runner, tmp_path, monkeypatch):
 def test_record_at_the_long_level_asks_the_narrator_once(toy_runner, tmp_path, monkeypatch):
     """``explain --record --level long`` narrates once, and records that narration (#4623)."""
     from openinterpretability.cli import cli
-    from openinterpretability.core.explanation_records import load_all
+    from openinterpretability.core.records.explanation_records import load_all
 
     asked = []
 

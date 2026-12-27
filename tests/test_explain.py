@@ -260,7 +260,7 @@ def test_registry_labels_keep_only_the_models_units(tmp_path, record):
     from datetime import UTC, datetime
 
     from openinterpretability.builder.wiki import write_experiment_page
-    from openinterpretability.core.draws import UnauditableDraw, write_draw
+    from openinterpretability.core.analysis.draws import UnauditableDraw, write_draw
     from tests.test_core_draws import PROVENANCE
 
     wiki = tmp_path / "wiki"

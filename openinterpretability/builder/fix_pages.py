@@ -1,6 +1,6 @@
 """Fix pages: the Fixes section of the site, with one page for each fix (#13182).
 
-A fix is a record kind of its own (:mod:`openinterpretability.core.fix_records`). Each
+A fix is a record kind of its own (:mod:`openinterpretability.core.records.fix_records`). Each
 version of a fix is a file, ``wiki/fixes/<model slug>/<fix id>/<UTC stamp>.json``. The
 newest file is the fix's current state. ``open-interpretability build`` loads the newest
 version of each fix. It writes ``fixes/index.html``, which lists the fixes by model, and
@@ -18,18 +18,30 @@ from __future__ import annotations
 
 import math
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
-from openinterpretability.core.fix_records import (
+from openinterpretability.builder.record_text import scalars_of, signature_of, signers_of
+from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.records.fix_records import (
     EXPLAINED_COVERAGE,
     FIXES_WIKI,
     FixRecord,
     PatchedOutput,
 )
-from openinterpretability.core.identifiers import model_slug
 
 FIXES_INDEX = f"{FIXES_WIKI}/index.html"
+
+
+@dataclass(frozen=True)
+class Choice:
+    """The patch that one version of a fix chose (#15079)."""
+
+    written: datetime
+    setting: str
+    patch_id: str
 
 
 @dataclass
@@ -40,13 +52,14 @@ class FixView:
     source: str  # its path in the repository, for the source link
     versions: int = 1
     signature: str = "Unsigned"  # "Signed by X", "Unsigned" or "Signature not trusted" (#13618)
+    choices: tuple[Choice, ...] = ()  # of each version that chose a patch, newest first
 
     @property
     def href(self) -> str:
         """Its page: ``fixes/<model slug>/<fix id>.html``.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import FixProblem
+            >>> from openinterpretability.core.records.fix_records import FixProblem
             >>> p = FixProblem.model_construct(model_name="org/m", family_sha256="0" * 64)
             >>> v = FixView(FixRecord.model_construct(problem=p), "s")
             >>> v.href == f"fixes/org--m/{v.record.id}.html"
@@ -59,7 +72,7 @@ class FixView:
         """The chosen patch's record in the repository, or None when the fix has no patch.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import ChosenFix, FixProblem
+            >>> from openinterpretability.core.records.fix_records import ChosenFix, FixProblem
             >>> p = FixProblem.model_construct(model_name="org/m")
             >>> c = ChosenFix(setting="B", patch_id="a" * 64)
             >>> FixView(FixRecord.model_construct(problem=p, chosen=c), "s").patch_source
@@ -77,7 +90,7 @@ class FixView:
         """The plan's point of the chosen setting, or None when no setting was chosen.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import FixPlan, PlanPoint
+            >>> from openinterpretability.core.records.fix_records import FixPlan, PlanPoint
             >>> a = PlanPoint(name="a", generality=0.9, interference=0.1)
             >>> plan = FixPlan(points=[a], frontier=["a"], knee="a", floor=0.8, chosen="a")
             >>> FixView(FixRecord.model_construct(plan=plan), "s").chosen_point.generality
@@ -93,7 +106,7 @@ class FixView:
         """Each evidence prompt, with its explanation's page, or None when it has none.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import FixProblem, PromptEvidence
+            >>> from openinterpretability.core.records.fix_records import FixProblem, PromptEvidence
             >>> p = FixProblem.model_construct(model_name="org/m")
             >>> ev = [PromptEvidence(prompt="p", explanation=f"{'0' * 12}/20261201T000000Z"),
             ...       PromptEvidence(prompt="q")]
@@ -120,7 +133,7 @@ class FixView:
         The shares are :attr:`FixRecord.explained_shares`, before and after the fix.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import PromptEvidence
+            >>> from openinterpretability.core.records.fix_records import PromptEvidence
             >>> ev = [PromptEvidence(prompt="p", coverage=0.9, patched_coverage=0.9),
             ...       PromptEvidence(prompt="q")]
             >>> FixView(FixRecord.model_construct(evidence=ev), "s").explained
@@ -141,7 +154,7 @@ class FixView:
         lists only its plain values. The patch record keeps the whole summary.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import ChosenFix
+            >>> from openinterpretability.core.records.fix_records import ChosenFix
             >>> c = ChosenFix(setting="B", interference={"kl": 0.1, "a": "x", "rows": [1]})
             >>> FixView(FixRecord.model_construct(chosen=c), "s").scalars
             [('a', 'x'), ('kl', 0.1)]
@@ -149,15 +162,14 @@ class FixView:
             []
         """
         chosen = self.record.chosen
-        found = (chosen.interference or {}) if chosen is not None else {}
-        return sorted((k, v) for k, v in found.items() if isinstance(v, int | float | str | bool))
+        return scalars_of(chosen.interference if chosen is not None else None)
 
     @property
     def example_output(self) -> PatchedOutput | None:
         """The patched output for the failure example, or None when none is stored.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import ChosenFix, PatchedOutput
+            >>> from openinterpretability.core.records.fix_records import ChosenFix, PatchedOutput
             >>> ex = PatchedOutput(prompt="p", before=" b", after=" a", target=" a")
             >>> ho = PatchedOutput(prompt="q", before=" b", after=" a", target=" a", heldout=True)
             >>> c = ChosenFix(setting="B", outputs=[ho, ex])
@@ -175,7 +187,7 @@ class FixView:
         """The patched outputs for held-out failures, or empty when none are stored.
 
         Examples:
-            >>> from openinterpretability.core.fix_records import ChosenFix, PatchedOutput
+            >>> from openinterpretability.core.records.fix_records import ChosenFix, PatchedOutput
             >>> ex = PatchedOutput(prompt="p", before=" b", after=" a", target=" a")
             >>> ho = PatchedOutput(prompt="q", before=" b", after=" a", target=" a", heldout=True)
             >>> c = ChosenFix(setting="B", outputs=[ex, ho])
@@ -189,6 +201,24 @@ class FixView:
         if chosen is None:
             return []
         return [o for o in chosen.outputs if o.heldout]
+
+
+def choices_of(records: Iterable[FixRecord]) -> tuple[Choice, ...]:
+    """The patch that each version of a fix chose, newest first.
+
+    Args:
+        records: The versions of one fix.
+
+    Returns:
+        One choice for each version that chose a setting with a patch.
+
+    Examples:
+        >>> choices_of([FixRecord.model_construct(chosen=None)])
+        ()
+    """
+    found = [Choice(r.written, r.chosen.setting, r.chosen.patch_id) for r in records
+             if r.chosen is not None and r.chosen.patch_id is not None]  # fmt: skip
+    return tuple(sorted(found, key=lambda c: c.written, reverse=True))
 
 
 def load_fixes(wiki_dir: Path) -> list[FixView]:
@@ -221,50 +251,14 @@ def load_fixes(wiki_dir: Path) -> list[FixView]:
             print(f"warning: skipping an invalid fix record: {path}", file=sys.stderr)
             continue
         folders.setdefault(path.parent, []).append((path, record))
-    signers = _signers(wiki_dir.parent / ".github" / "allowed_signers")
+    signers = signers_of(wiki_dir.parent / ".github" / "allowed_signers")
     views = []
     for pairs in folders.values():
         path, newest = max(pairs, key=lambda pair: pair[1].written)
         source = path.relative_to(wiki_dir.parent).as_posix()
-        views.append(FixView(scrub(newest), source, len(pairs), signature_of(path, signers)))
+        views.append(FixView(scrub(newest), source, len(pairs), signature_of(path, signers),
+                             choices_of(record for _, record in pairs)))  # fmt: skip
     return sorted(views, key=lambda v: v.record.written, reverse=True)
-
-
-def _signers(path: Path) -> str:
-    """The text of the allowed-signers file at ``path``, or "" when there is none.
-
-    Args:
-        path: The allowed-signers file next to the wiki.
-
-    Examples:
-        >>> _signers(Path("no-such-file"))
-        ''
-    """
-    return path.read_text(encoding="utf-8") if path.exists() else ""
-
-
-def signature_of(path: Path, signers: str) -> str:
-    """What the fix page says about the signature of the record at ``path`` (#13618).
-
-    Args:
-        path: The fix record's file.
-        signers: The text of the allowed-signers file.
-
-    Returns:
-        ``"Signed by <principal>"``, ``"Unsigned"`` with no ``.sig`` file, or ``"Signature
-        not trusted"`` when the signature doesn't verify now.
-
-    Examples:
-        >>> signature_of(Path("no-such-record.json"), "")
-        'Unsigned'
-    """
-    from openinterpretability.signing import SignatureError, verify_record
-
-    try:
-        signer = verify_record(path, signers)
-    except SignatureError:
-        return "Signature not trusted"
-    return f"Signed by {signer}" if signer else "Unsigned"
 
 
 # The frontier figure's size and margins, in viewBox units.
@@ -366,7 +360,7 @@ def chart_points(plan, x, y) -> list[dict]:
         One dict for each point, in the plan's order.
 
     Examples:
-        >>> from openinterpretability.core.fix_records import FixPlan, PlanPoint
+        >>> from openinterpretability.core.records.fix_records import FixPlan, PlanPoint
         >>> pts = [PlanPoint(name="E", generality=0.5, interference=0.0)]
         >>> plan = FixPlan(points=pts, frontier=["E"], knee="E", floor=0.8, chosen=None)
         >>> [(p["row"], p["rank"], p["role"]) for p in chart_points(plan, float, float)]
@@ -405,7 +399,7 @@ def frontier_chart(record: FixRecord) -> dict:
         The figure's size, axes, floor line, frontier line and points.
 
     Examples:
-        >>> from openinterpretability.core.fix_records import FixPlan, PlanPoint
+        >>> from openinterpretability.core.records.fix_records import FixPlan, PlanPoint
         >>> pts = [PlanPoint(name="E", generality=1.0, interference=0.0),
         ...        PlanPoint(name="P-r1-mu1", generality=0.0, interference=1.0, control=True)]
         >>> plan = FixPlan(points=pts, frontier=["E"], knee="E", floor=0.5, chosen="E")

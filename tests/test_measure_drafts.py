@@ -13,7 +13,7 @@ from openinterpretability.agents.proposer import (
     HypothesisDraft,
     SelfCheckDraft,
 )
-from openinterpretability.core.rivals import MAX_RIVALS
+from openinterpretability.core.analysis.rivals import MAX_RIVALS
 from openinterpretability.core.schemas import (
     ActivatingExample,
     NeuronIdentifier,
@@ -298,7 +298,7 @@ def test_measure_drafts_with_jev_ranks_by_auroc_and_reuses_sample(monkeypatch):
     d2 = _draft("d2_expl", [], good_pairs)
     d3 = _draft("d3_expl", [("pos1", True), ("neg1", False)], bad_pairs)
 
-    from openinterpretability.core import self_check as sc_mod
+    from openinterpretability.core.runtime import self_check as sc_mod
 
     seen_counts: list[int | None] = []
     real_measure_sc = sc_mod.measure_self_checks
@@ -307,7 +307,9 @@ def test_measure_drafts_with_jev_ranks_by_auroc_and_reuses_sample(monkeypatch):
         seen_counts.append(kwargs.get("drafts_considered"))
         return real_measure_sc(*args, **kwargs)
 
-    monkeypatch.setattr("openinterpretability.core.self_check.measure_self_checks", spy_measure_sc)
+    monkeypatch.setattr(
+        "openinterpretability.core.runtime.self_check.measure_self_checks", spy_measure_sc
+    )
     report = measure_drafts(
         None,
         _evidence(0.5, floor=False),

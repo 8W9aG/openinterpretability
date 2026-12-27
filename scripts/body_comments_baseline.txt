@@ -41,7 +41,6 @@ openinterpretability/crossref.py::format_for_reviewer
 openinterpretability/evidence.py::scan_evidence
 openinterpretability/evidence.py::scan_provenance
 openinterpretability/evidence_helpers.py::_Texts.taggers
-openinterpretability/explain_land.py::land_record
 openinterpretability/explain_print.py::print_result
 openinterpretability/explanation_registry.py::registry_mismatches
 openinterpretability/half_precision.py::recorded_pass

@@ -5,7 +5,7 @@ import torch
 
 from openinterpretability.builder.stopped import explore_focus
 from openinterpretability.builder.tree import build_tree
-from openinterpretability.core.draws import UnauditableDraw, load_draws, write_draw
+from openinterpretability.core.analysis.draws import UnauditableDraw, load_draws, write_draw
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance
 from openinterpretability.evidence import dead_unit
@@ -155,7 +155,7 @@ def test_proven_dead_poles_count_as_verified(tmp_path, record, monkeypatch):
 def test_proven_dead_chosen_stops_count_as_verified(tmp_path, monkeypatch):
     """A chosen unit's proven-dead stop counts as verified, but stays out of the draws."""
     from openinterpretability import planner_models
-    from openinterpretability.core.draws import ChosenStop, load_stops, stop_path
+    from openinterpretability.core.analysis.draws import ChosenStop, load_stops, stop_path
     from openinterpretability.planner import plan_next
 
     monkeypatch.setattr(planner_models, "model_dims", lambda model, download=True: (2, 10))

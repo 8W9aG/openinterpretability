@@ -23,7 +23,7 @@ import random
 from dataclasses import dataclass
 from pathlib import Path
 
-from openinterpretability.core.fix_records import FixRecord, FixReproduction, KeepReading
+from openinterpretability.core.records.fix_records import FixRecord, FixReproduction, KeepReading
 from openinterpretability.interference.keep import SAMPLE_TOKENS
 
 KEEP_SIZE = 50  # the VERIFIED poles in the keep sample, beside the flipped poles (#13621)
@@ -59,7 +59,7 @@ def flipped_poles(record: FixRecord) -> list[str]:
         The slugs. A record with no report has none.
 
     Examples:
-        >>> from openinterpretability.core.fix_records import ChosenFix
+        >>> from openinterpretability.core.records.fix_records import ChosenFix
         >>> chosen = ChosenFix.model_construct(interference={"flipped": ["m/L0/N1-positive"]})
         >>> flipped_poles(FixRecord.model_construct(chosen=chosen))
         ['m/L0/N1-positive']
@@ -253,7 +253,7 @@ def add_reproduction(path: Path, runner, wiki_dir: Path, wordings: Path, corpus:
         The new version's path.
     """
     from openinterpretability import __version__
-    from openinterpretability.core.fix_records import now
+    from openinterpretability.core.records.fix_records import now
     from openinterpretability.fix.record import _patched_record, write_version
     from openinterpretability.patches.history import replay
 

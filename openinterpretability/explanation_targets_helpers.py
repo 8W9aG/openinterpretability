@@ -172,8 +172,12 @@ def _target_finished(
         max_attempts: Per-run attempt limit for one unit.
         max_total_attempts: Prior registry attempt cap, or 0 for none.
     """
+    from openinterpretability.circuit_draws.targets import no_record
+
     if state is not None and state.standing[0] == "VERIFIED":  # the standing (#4900)
         return "VERIFIED"
+    if t.prompt is not None and no_record(attempts.get(t.slug, 0), state):
+        return "no record from an attempt"  # its task or probes could not be written (#4488)
     if t.slug in stops:
         return "stopped (dead or default-on)"
     if attempts.get(t.slug, 0) >= max_attempts:
@@ -195,10 +199,13 @@ def _choose_candidate(t, state, slugs: set[str], claims, now, window: int | None
         window: Scan window length for superposition candidate generation.
         reviewer: Reviewer model name to avoid self-review.
     """
+    from openinterpretability.circuit_draws.targets import candidate
     from openinterpretability.draw_steps import REVIEW_KINDS
     from openinterpretability.experiment_loop import proposer_of
     from openinterpretability.planner import SKILLS, Candidate, _audit_options, candidates_for
 
+    if t.prompt is not None:
+        return candidate(t, state)
     if state is None and t.definition is not None:
         from openinterpretability import planner_superpositions as ps
 

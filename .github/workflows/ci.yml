@@ -30,6 +30,7 @@ env:
     openai-community/gpt2 EleutherAI/pythia-70m
     EleutherAI/pythia-160m EleutherAI/pythia-410m
     stanford-crfm/arwen-gpt2-medium-x21
+    allenai/OLMo-2-0425-1B
   # LINT.ThenChange(pyproject.toml)
 
 jobs:

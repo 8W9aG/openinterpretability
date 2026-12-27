@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.core.ledger import (
+from openinterpretability.core.records.ledger import (
     DrawEntry,
     ledger_path,
     load_ledger,

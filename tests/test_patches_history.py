@@ -272,3 +272,57 @@ def test_a_rebase_onto_the_base_has_no_parent():
     first = patch([dense("a")])
     (copy,) = history.rebase([first.id], None, "m@2", lookup_of(first))
     assert copy.parents == [] and copy.base == "m@2"
+
+
+def _scales(tip, *patches):
+    """The ``scale`` of each replayed op, by op id."""
+    return {r.split(":")[1]: o.params.get("scale", 1.0)
+            for r, o in history.replay(tip.id, lookup_of(*patches))}  # fmt: skip
+
+
+def _mean_merge(parents, *patches, ops=()):
+    lookup = lookup_of(*patches)
+    return history.merge([p.id for p in parents], list(ops), {"resolution": "mean"}, lookup)
+
+
+def test_a_mean_merge_halves_each_parents_change():
+    root = patch([dense("r")])
+    left, right = (patch([dense(n)], parents=[root.id]) for n in ("l", "r2"))
+    merged = _mean_merge([left, right], root, left, right)
+    assert _scales(merged, root, left, right, merged) == {"r": 1.0, "l": 0.5, "r2": 0.5}
+
+
+def test_a_mean_merge_of_three_weighs_an_op_held_by_two_parents_by_two_thirds():
+    root = patch([])
+    shared = patch([dense("s", target="a")], parents=[root.id])
+    one = patch([dense("o", target="b")], parents=[shared.id])
+    two = patch([dense("t", target="c")], parents=[shared.id])
+    three = patch([dense("h", target="d")], parents=[root.id])
+    everything = (root, shared, one, two, three)
+    merged = _mean_merge([one, two, three], *everything)
+    scales = _scales(merged, *everything, merged)
+    assert scales == pytest.approx({"s": 2 / 3, "o": 1 / 3, "t": 1 / 3, "h": 1 / 3})
+
+
+def test_a_mean_merge_multiplies_a_scale_the_op_already_has_and_leaves_gates_alone():
+    root = patch([])
+    scaled = Op(op_id="d", type="dense_add", targets=[W_OUT], params={"delta": "t", "scale": 0.4})
+    left, right = patch([scaled, gate_op("g")], parents=[root.id]), patch([], parents=[root.id])
+    merged = _mean_merge([left, right], root, left, right)
+    assert _scales(merged, root, left, right, merged) == pytest.approx({"d": 0.2, "g": 1.0})
+
+
+def test_a_mean_merge_makes_the_merges_own_ops_and_needs_no_other_resolution():
+    root = patch([])
+    left, right = patch([dense("d")], parents=[root.id]), patch([dense("e")], parents=[root.id])
+    own = Op(op_id="m", type="dense_add", targets=["x"], params={"delta": "t"})
+    merged = _mean_merge([left, right], root, left, right, ops=[own])
+    assert _scales(merged, root, left, right, merged)["m"] == 1.0
+
+
+def test_an_additive_merge_still_sums():
+    root = patch([])
+    left, right = patch([dense("d")], parents=[root.id]), patch([dense("e")], parents=[root.id])
+    merged = history.merge([left.id, right.id], [], {"resolution": "additive"},
+                           lookup_of(root, left, right))  # fmt: skip
+    assert set(_scales(merged, root, left, right, merged).values()) == {1.0}

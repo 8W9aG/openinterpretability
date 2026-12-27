@@ -105,7 +105,7 @@ def test_candidates_follow_verdicts(tmp_path, record):
     assert ("opposite_pole", "N3-negative") in kinds
     revise = next(c for c in plan.candidates if c.kind == "revise")
     assert "sensitivity" in revise.rationale
-    supersedes = revise.commands[0].split(" --pole positive --supersedes ")[1]
+    supersedes = revise.commands[1].split(" --supersedes ")[1]
     assert supersedes.endswith("N1-positive/20261001T120000Z.json")
 
 
@@ -201,7 +201,8 @@ def test_builtin_sample_records_are_rescanned_not_followed_up(
     rescan = next(c for c in plan.candidates if c.kind == "rescan")
     assert rescan.weight == BASE_WEIGHTS["rescan"]
     assert rescan.commands[0].startswith("open-interpretability audit --model ")
-    assert rescan.commands[0].endswith("N7-positive/20261001T120000Z.json")  # --supersedes it
+    assert "--supersedes" not in rescan.commands[0]
+    assert rescan.commands[1].endswith("N7-positive/20261001T120000Z.json")  # --supersedes it
     assert "--supersedes" not in rescan.audit
 
 
@@ -226,7 +227,7 @@ def test_opposite_pole_skipped_when_studied(tmp_path, record):
 def test_opposite_pole_skipped_when_a_scan_stopped_on_it(tmp_path, record, chosen):
     # A stop record (a chosen unit) or a draw record (a random one) has no experiment (#7454).
     from openinterpretability.builder.wiki import write_stop_page
-    from openinterpretability.core.draws import UnauditableDraw, write_draw
+    from openinterpretability.core.analysis.draws import UnauditableDraw, write_draw
 
     rec = _record(record, status="VERIFIED", idx=5, gates={})
     wiki = _registry(tmp_path, rec)
@@ -539,7 +540,8 @@ def test_short_context_models_are_scanned_in_windows(tmp_path, record):
     audits = [
         cmd for c in plan.candidates for cmd in c.commands if "open-interpretability audit" in cmd
     ]
-    assert audits and all("--window-tokens 256" in cmd for cmd in audits)
+    scans = [cmd for cmd in audits if "--evidence " not in cmd]
+    assert scans and all("--window-tokens 256" in cmd for cmd in scans)
 
 
 def test_stopped_scans_count_as_covered_and_only_proofs_as_verified():
@@ -1134,16 +1136,14 @@ def test_a_batch_pr_with_no_body_claims_by_title_and_branch(monkeypatch):
     assert planner.open_pr_claims() == ["Batch batch/a"]
 
 
-def _pinned(record, revision):
+def _pinned(record, revision, dataset="monology/pile-uncopyrighted"):
     from openinterpretability.core.corpora import CorpusSource
     from openinterpretability.core.schemas import ExperimentProvenance
 
     part = {"files": "x/*.parquet", "documents": 1, "seed": 1, "max_chars": 3000}
-    pile = CorpusSource(
-        dataset="monology/pile-uncopyrighted", revision=revision, sha256="0" * 64, **part
-    )
+    component = CorpusSource(dataset=dataset, revision=revision, sha256="0" * 64, **part)
     blend = CorpusSource(
-        dataset="mixed", sha256="1" * 64, blend="mixed-v8", components=[pile], **part
+        dataset="mixed", sha256="1" * 64, blend="mixed-v8", components=[component], **part
     )
     provenance = ExperimentProvenance(
         dtype="float32",
@@ -1159,14 +1159,19 @@ def _pinned(record, revision):
 
 
 @pytest.mark.parametrize(
-    ("revision", "reviewed"),
-    [("5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d", False), ("ed21837", True)],
+    ("dataset", "revision", "reviewed"),
+    [
+        ("monology/pile-uncopyrighted", "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d", False),
+        ("monology/pile-uncopyrighted", "ed21837", True),
+        ("allenai/c4", "471813dd185b396650cd175ef54293ffb1125fb5", False),
+        ("allenai/c4", "1f84f2da571387f371cee7b70276da1175671349", True),
+    ],
 )
 def test_a_record_pinned_to_a_gone_dataset_commit_gets_no_review(
-    tmp_path, record, revision, reviewed
+    tmp_path, record, dataset, revision, reviewed
 ):
     gates = {"sensitivity": False, "independent_review": False}
-    rec = _pinned(_record(record, status="NEEDS_REVISION", idx=1, gates=gates), revision)
+    rec = _pinned(_record(record, status="NEEDS_REVISION", idx=1, gates=gates), revision, dataset)
     kinds = _kinds(plan_next(_registry(tmp_path, rec), seed=1, epsilon=0.0, now=NOW))
     assert ("revise", "N1-positive") in kinds
     assert (("independent_review", "N1-positive") in kinds) is reviewed
@@ -1175,11 +1180,18 @@ def test_a_record_pinned_to_a_gone_dataset_commit_gets_no_review(
 def test_rebuildable_reads_the_source_itself_and_each_component():
     from openinterpretability.core.corpora import GONE_REVISIONS, CorpusSource
 
-    ((dataset, gone),) = GONE_REVISIONS
+    expected = {
+        ("monology/pile-uncopyrighted", "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d"),
+        ("allenai/c4", "471813dd185b396650cd175ef54293ffb1125fb5"),
+    }
+    assert expected <= GONE_REVISIONS
     part = {"files": "x", "documents": 1, "seed": 1, "max_chars": 1, "sha256": "0" * 64}
-    dead = CorpusSource(dataset=dataset, revision=gone, **part)
-    live = CorpusSource(dataset=dataset, revision="ed21837", **part)
-    other = CorpusSource(dataset="other/set", revision=gone, **part)
-    assert not dead.rebuildable() and live.rebuildable() and other.rebuildable()
-    assert CorpusSource(dataset="m", blend="b", components=[live, live], **part).rebuildable()
-    assert not CorpusSource(dataset="m", blend="b", components=[live, dead], **part).rebuildable()
+    for dataset, gone in sorted(GONE_REVISIONS):
+        dead = CorpusSource(dataset=dataset, revision=gone, **part)
+        live = CorpusSource(dataset=dataset, revision="ed21837", **part)
+        other = CorpusSource(dataset="other/set", revision=gone, **part)
+        assert not dead.rebuildable() and live.rebuildable() and other.rebuildable()
+        assert CorpusSource(dataset="m", blend="b", components=[live, live], **part).rebuildable()
+        assert not CorpusSource(
+            dataset="m", blend="b", components=[live, dead], **part
+        ).rebuildable()

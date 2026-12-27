@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+PARQUET_REVISION = "refs/convert/parquet"
+
 
 @dataclass(frozen=True)
 class Preset:
@@ -71,11 +73,11 @@ PRESETS = {
     "pile-uncopyrighted": Preset(
         "monology/pile-uncopyrighted",
         "default/partial-train/*.parquet",
-        revision="refs/convert/parquet",
+        revision=PARQUET_REVISION,
     ),
     # C4 English validation split: the standard web baseline of the SAE literature. The
     # main branch is gzipped JSON, so read the Hub's Parquet conversion. ODC-By.
-    "c4": Preset("allenai/c4", "en/partial-validation/*.parquet", revision="refs/convert/parquet"),
+    "c4": Preset("allenai/c4", "en/partial-validation/*.parquet", revision=PARQUET_REVISION),
     # Synthetic short stories written with a 3-4 year-old's vocabulary: a low-confound control
     # corpus for small models. Parquet is on the main branch. CDLA-Sharing-1.0: share excerpts
     # under the same licence.
@@ -133,7 +135,7 @@ PRESETS = {
     "pes2o": Preset(
         "allenai/peS2o",
         "v2/partial-train/*.parquet,v2/partial-validation/000[1-3].parquet",
-        revision="refs/convert/parquet",
+        revision=PARQUET_REVISION,
     ),
     # Mathematical web text from Common Crawl, with LaTeX, for number, operator and LaTeX
     # neurons. Row groups are 1,000 documents of ~3.6 MB. ODC-By 1.0: attribute excerpts.

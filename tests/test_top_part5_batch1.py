@@ -22,13 +22,13 @@ from openinterpretability import (
     registry_query,
     superposition_finders,
 )
-from openinterpretability.core import evidence
-from openinterpretability.core.explanation_records import (
+from openinterpretability.core.paths import DEFAULT_WIKI_DIR
+from openinterpretability.core.records import evidence
+from openinterpretability.core.records.explanation_records import (
     ExplainedUnit,
     ExplainRun,
     ExplanationRecord,
 )
-from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 
 def test_cli_explain_family_record_each_passes_corpus(monkeypatch):

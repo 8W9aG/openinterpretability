@@ -6,10 +6,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import STAMP
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
 FUNCTIONS = (ROOT / "scripts" / "loop-worktree.sh").read_text()
-SOURCED = ("loop-worktree.sh", "loop-idle.sh", "loop-harness.sh")  # the loop script sources these
+# The loop script sources these.
+SOURCED = ("loop-worktree.sh", "loop-idle.sh", "loop-harness.sh", "loop-stamp.sh")
 
 
 def _bash(body: str, cwd: Path) -> subprocess.CompletedProcess:
@@ -67,7 +70,9 @@ def _loop_repo(tmp_path: Path) -> Path:
 def _start_loop(main: Path, *args: str) -> subprocess.Popen:
     """Start the real script up to its first session. It holds its worktree until stdin closes."""
     head = SCRIPT[: SCRIPT.index("if [[ -n $ASK_PROVIDER ]]; then")]
-    stubs = "gh() { :; }\nuv() { return 1; }\n"
+    stubs = (
+        'gh() { :; }\nuv() { [[ "$*" == *default_model* ]] && { echo p/m; return; }; return 1; }\n'
+    )
     return subprocess.Popen(
         ["/bin/bash", "-c", stubs + head + "read -r _ || true\n", "loop", *args],
         cwd=main, env={**os.environ, "CLAUDE_BIN": "true"}, text=True,
@@ -78,6 +83,7 @@ def _start_loop(main: Path, *args: str) -> subprocess.Popen:
 def _worktree_line(loop: subprocess.Popen) -> str:
     """The worktree that ``loop`` prints once it holds it. Empty if it stopped first."""
     for line in loop.stdout:
+        line = STAMP.sub("", line)  # the loop stamps each line with the time (#8850)
         if line.startswith("Worktree: "):
             return line.removeprefix("Worktree: ").strip()
     return ""
@@ -372,3 +378,38 @@ def test_a_persons_checkout_is_never_stashed(tmp_path):
 def test_the_loop_recovers_its_worktree_before_it_switches():
     call = SCRIPT.index('  recover_worktree "$WORKTREE" "$i" || exit 1\n')
     assert call < SCRIPT.index('git -C "$WORKTREE" switch --quiet --detach origin/main')
+    rcall = FUNCTIONS.index('  recover_worktree "$1" "$2" || return 1\n')
+    assert rcall < FUNCTIONS.index('git -C "$1" switch --quiet --detach origin/main', rcall)
+
+
+def test_ask_mode_updates_and_runs_from_worktrees_origin_main(tmp_path):
+    origin = _loop_repo(tmp_path / "origin")
+    main = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(origin), str(main)], check=True)
+    # Advance origin/main ahead of the caller's stale checkout (#15144).
+    (origin / "fresh.txt").write_text("new\n")
+    _git(origin, "add", "fresh.txt")
+    _git(origin, "commit", "-qm", "advance origin")
+    newest = _git(origin, "rev-parse", "HEAD")
+    corpus = main / "rel.jsonl"
+    corpus.write_text('{"text": "hi"}\n')
+    trace = tmp_path / "uv.log"
+    stubs = f'gh() {{ :; }}\nuv() {{ echo "$PWD|$*" >> "{trace}"; return 0; }}\n'
+    done = subprocess.run(
+        ["/bin/bash", "-c", stubs + SCRIPT, "loop", "--ask", "deepseek", "--corpus", "rel.jsonl"],
+        cwd=main,
+        env={**os.environ, "CLAUDE_BIN": "true"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    tree = main.parent / f"{main.name}-loop"
+    assert _git(tree, "rev-parse", "HEAD") == newest
+    assert (tree / "fresh.txt").read_text() == "new\n"
+    lines = trace.read_text().splitlines()
+    assert f"{tree.resolve()}|sync --quiet" in lines
+    loop_line = [line for line in lines if "|run open-interpretability loop " in line]
+    assert len(loop_line) == 1
+    assert loop_line[0].startswith(f"{tree.resolve()}|")
+    assert f"--corpus {corpus.resolve()}" in loop_line[0]

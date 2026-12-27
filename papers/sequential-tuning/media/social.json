@@ -5,6 +5,12 @@
   "social.png"
  ],
  "figures": {
+  "control": {
+   "sha256": "6521dd52ab0e9034812f8e566a26a16240416b6804901625d84320743bebb531",
+   "files": [
+    "social-control.png"
+   ]
+  },
   "grid": {
    "sha256": "eea0449f0b80557d340adc8f3343eab2ea78bda82d7a133b25c613ec195b0541",
    "files": [

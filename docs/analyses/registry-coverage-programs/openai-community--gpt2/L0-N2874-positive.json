@@ -1,0 +1,3 @@
+{
+  "source": "def predict(tokens: list[str]) -> float:\n    tok = tokens[-1]\n    if tok == \":\":\n        return 1.0\n    if tok == \" :\":\n        return 0.8\n    return 0.0\n"
+}

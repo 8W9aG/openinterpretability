@@ -68,13 +68,14 @@ def open_scan_cache(enabled: bool):
 
 
 # Selections a unit given by layer and index may record; matches core.schemas.SelectionMethod.
-CHOSEN = ("manual", "attribution", "random")
+CHOSEN = ("manual", "attribution", "steered", "random")
 
 selection_option = click.option(
     "--selection",
     type=click.Choice(CHOSEN),
     help="How a unit given by layer and index was chosen (default manual). Effect-weighted "
-    "draws pass attribution; queued random priority units pass random. Ignored with --random.",
+    "draws pass attribution; draws by the verify predictor's ranking pass steered; queued "
+    "random priority units pass random. Ignored with --random.",
 )
 
 

@@ -1,7 +1,7 @@
 """Checks of fix records in ``wiki/fixes/`` (issue #13182).
 
 ``check_registry`` runs these checks. Each record must validate as a
-:class:`~openinterpretability.core.fix_records.FixRecord`. It must be at the path that its
+:class:`~openinterpretability.core.records.fix_records.FixRecord`. It must be at the path that its
 model, fix id and stamp give. Its plan must be what
 :func:`~openinterpretability.fix.frontier.choose` gives again from its stored points. So
 the check re-derives the choice and runs no model. Its chosen patch must be in
@@ -16,8 +16,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from openinterpretability.core.explanation_records import FUTURE_SLACK
-from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord, record_path
+from openinterpretability.core.records.explanation_records import FUTURE_SLACK
+from openinterpretability.core.records.fix_records import FIXES_WIKI, FixRecord, record_path
 from openinterpretability.fix.frontier import choose
 from openinterpretability.patches.schema import PatchError
 from openinterpretability.patches.store import PatchStore
@@ -35,7 +35,7 @@ def plan_problem(record: FixRecord) -> str | None:
         A one-line problem, or None.
 
     Examples:
-        >>> from openinterpretability.core.fix_records import FixPlan, PlanPoint
+        >>> from openinterpretability.core.records.fix_records import FixPlan, PlanPoint
         >>> pts = [PlanPoint(name="a", generality=0.9, interference=0.1)]
         >>> plan = FixPlan(points=pts, frontier=["a"], knee="a", floor=0.8, chosen="a")
         >>> plan_problem(FixRecord.model_construct(plan=plan)) is None

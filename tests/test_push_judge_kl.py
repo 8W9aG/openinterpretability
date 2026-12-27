@@ -157,14 +157,6 @@ def test_answers_are_checked_and_keyed_by_unit(tmp_path):
             ks.read_answers(tmp_path)
 
 
-def test_kappa():
-    assert ks.cohen_kappa([True, False], [True, False]) == 1.0
-    assert ks.cohen_kappa([True, True], [True, True]) is None
-    # Observed 0.5, chance 0.5: no agreement beyond chance.
-    assert ks.cohen_kappa([True, False, True, False], [True, True, False, False]) == 0.0
-    assert ks.cohen_kappa([True, False], [False, True]) == -1.0
-
-
 def test_the_second_sample_adds_every_contradicted_pole():
     rows = [_row(f"p{g}", g, "verified") for g in range(10)]
     rows += [_row(f"r{g}", g, "random") for g in range(10)]
@@ -199,7 +191,7 @@ def test_the_summary_compares_poles_with_partners_and_lists_the_review():
     assert out["kl_min"] == 0.2 and out["kl_max"] == 0.5
     agree = out["agreement"]
     assert agree["items"] == 2 and agree["pole_items"] == 1 and agree["agree"] == 2
-    assert agree["kappa"] == 1.0 and agree["exact_match_score"] == 2
+    assert agree["kappa"]["kappa"] == 1.0 and agree["exact_match_score"] == 2
     group = ks.compare(rows, first)[1]
     assert group["partners"] == ["a1", "b1"] and group["partner_match"] == [2, 0]
 

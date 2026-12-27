@@ -15,14 +15,14 @@ from __future__ import annotations
 
 import json
 
-from openinterpretability.core.answer_records import (
+from openinterpretability.core.fence import FENCE_RULE, fence
+from openinterpretability.core.records.answer_records import (
     MAX_ATTEMPTS,
     AnswerClaim,
     AnswerPolicy,
     AnswerRecord,
 )
-from openinterpretability.core.explanation_records import ExplanationRecord
-from openinterpretability.core.fence import FENCE_RULE, fence
+from openinterpretability.core.records.explanation_records import ExplanationRecord
 
 
 def _pct(value: float | None) -> str:
@@ -149,7 +149,7 @@ def proposer_prompt(  # long-function: the prompt's text, one line of it per lin
         f"{policy.null_factor:g}× the cut of matched random sets.",
         f"- With only the route live, at least {policy.min_sufficiency:.0%} of the answer "
         "comes back.",
-        f"- Fallback baseline (rule {policy.protocol_version}): when ablating every unit cuts "
+        f"- Fallback baseline: when ablating every unit cuts "
         f"less than {policy.min_all_cut:g} nat, `route_cut` (at least {policy.min_route_cut:g} "
         f"nats) replaces the two all-unit share gates, and the route must still beat matched "
         f"random sets by {policy.null_factor:g}×.",
@@ -159,6 +159,10 @@ def proposer_prompt(  # long-function: the prompt's text, one line of it per lin
         f"each. The review draws the random sets after you submit, and on each prompt the "
         f"{policy.null_quantile:.0%} quantile of their |share| must be at most "
         f"{policy.max_null_patching:.0%}.",
+        "- The reviewer names the strongest rival route, and writes a corrupted prompt on which",
+        "  your claim and the rival predict different answers. The model must give your claim's",
+        "  answer there, and patching the route from it must raise that answer more than the",
+        "  rival's. So say in the claim what the route answers when the sources change.",
         "- Each of your 4–8 counterfactuals says if the answer stays the top token (`kept`)",
         "  or not (`changed`). All of them must come out as you say. A reviewer then writes",
         f"  10–30 more, blind, and {policy.min_probes:.0%} must come out as the claim says.",
@@ -211,6 +215,11 @@ def reviewer_prompt(probes_path: str, claim: AnswerClaim,  # long-function: the 
     """
     template = {"prompts": [{"prompt": "<a prompt>", "expect": "changed", "why": "<why>"}],
                 "corrupted": ["<the prompt with the sources changed>", "<another>"],
+                "separating": [{"prompt": "<one of `corrupted`>",
+                                "rival": "<the strongest other route, in one sentence>",
+                                "claim_answer": "<the claim's answer there>",
+                                "rival_answer": "<the rival's answer there>",
+                                "why": "<why each route predicts its answer>"}],
                 "reviewer_agent_model": agent_model}  # fmt: skip
     roles = [f"- {u}: {claim.roles.get(u, '(no role given)')}" for u in claim.route]
     shown = [f"- {c.prompt!r}: {c.expect}" for c in claim.counterfactuals]
@@ -243,6 +252,18 @@ def reviewer_prompt(probes_path: str, claim: AnswerClaim,  # long-function: the 
         "The route must carry the answer's change from each of them, so choose ones that",
         "test the claim, not ones that make it pass. The harness checks the token counts and",
         "sends the file back if one is wrong.",
+        "",
+        "At least one corrupted prompt must separate the claim from a rival. First name the",
+        "strongest rival route: another way to get the same answer that also fits the claim's",
+        "evidence. Then change the sources so that the claim and the rival predict different",
+        "answers. For example, a claim says that the route adds the numbers in `2 + 3 =`. A",
+        "rival counts up from the last number and predicts ` 4` there. On `6 + 1 =`, the claim",
+        "predicts ` 7` and the rival ` 2`. Choose a prompt on which you expect the model to",
+        "give the claim's answer. No claim can be VERIFIED without one that the model",
+        "follows, so two or three separating prompts are safer than one. List each in",
+        "`corrupted`, and again in `separating` with the rival and both predicted answers.",
+        "Each answer is one token, with its leading space. The harness sends back a file with",
+        "no `separating` entry.",
         "",
         f"Write them as JSON to `{probes_path}`:",
         "",

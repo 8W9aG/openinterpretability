@@ -137,10 +137,14 @@ def own_stalled(
     mentions: str,
     view: Callable[[int], dict],
     waits: Callable[[int], bool],
+    eligible: Callable[[int], bool] = lambda _: True,
 ) -> list[dict]:
     """This agent's :func:`stalled` issues, each with ``own``.
 
     ``own`` tells the pick to print no claim command, because the claim is this agent's.
+    The claim checked eligibility once. A later change can undo it: a removed thumbs up, a
+    ``proposed`` label or an edit by someone else (#7296). So each issue is checked again,
+    and one that is no longer eligible is left out.
 
     Args:
         states: Linear's state of each issue, by number.
@@ -149,6 +153,7 @@ def own_stalled(
         mentions: The open pull requests' text, from :func:`open_pr_mentions`.
         view: Reads an issue, with its ``state``.
         waits: Whether an issue waits on the maintainer's answer.
+        eligible: Whether an agent may still work an issue (``issue_state.eligibility``).
 
     Returns:
         The issues, oldest number first.
@@ -158,4 +163,5 @@ def own_stalled(
         ...     "number": n, "state": "OPEN"}, lambda n: False)
         [{'number': 1, 'state': 'OPEN', 'own': True}]
     """
-    return [i | {"own": True} for i in stalled(states, claimed, mentions, view, waits)]
+    return [i | {"own": True} for i in stalled(states, claimed, mentions, view, waits)
+            if eligible(i["number"])]  # fmt: skip

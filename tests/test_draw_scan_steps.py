@@ -95,3 +95,28 @@ def test_the_mock_step_is_the_first_round_with_its_rule():
         "If the draft misses a gate, have the proposer revise it with the measured probes, "
         "then run the next round. Never give the mock probes to the real reviewer.",
     )
+
+
+@pytest.mark.parametrize(
+    ("audit", "options"),
+    [
+        (UNIT, f"{UNIT} --window-tokens 1024"),  # a record from before its model's window
+        (f"{UNIT} --window-tokens 64", f"{UNIT} --window-tokens 64"),  # the record's own wins
+    ],
+)
+def test_a_scan_gets_the_models_window_when_it_has_none(monkeypatch, audit, options):
+    from openinterpretability import planner
+
+    monkeypatch.setattr(planner, "configured_windows", lambda: {"m/a": 1024})
+    scan = dsh._scan(_choice("revise", audit), "x", "c.jsonl", None, "s.json")[0]
+    assert scan.commands == [
+        f"{CLI} audit {options} --corpus c.jsonl --reuse-scan r.json --evidence-out x/ev.json"
+    ]
+
+
+def test_a_scan_of_a_model_with_no_window_gets_none(monkeypatch):
+    from openinterpretability import planner
+
+    monkeypatch.setattr(planner, "configured_windows", lambda: {"other/model": 1024})
+    assert dsh._with_window("m/a", UNIT) == UNIT
+    assert dsh._with_window("m/a", None) is None

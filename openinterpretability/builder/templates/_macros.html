@@ -244,3 +244,41 @@
   </table>
 </div>
 {%- endmacro %}
+
+
+{# A score on a capability benchmark, or "not measured", never blank or zero (#15061). #}
+{% macro score_value(score) -%}
+{% if score %}{{ "{:.1%}".format(score.score) }}{% else %}<span class="text-slate-500">not measured</span>{% endif %}
+{%- endmacro %}
+
+{% macro score_interval(score) -%}
+{% if score %}{{ "{:.1%}".format(score.interval[0]) }} to {{ "{:.1%}".format(score.interval[1]) }}{% else %}<span class="text-slate-500">not measured</span>{% endif %}
+{%- endmacro %}
+
+{# What a fix does to a score: the sign and the word say it, so nothing rests on colour. #}
+{% macro score_change(change, view) -%}
+{% if change %}<span class="font-mono tabular-nums">{{ view.points(change.difference) }}</span> points, {{ change.verdict }}<div class="text-xs text-slate-500">{{ view.points(change.low) }} to {{ view.points(change.high) }}; {{ change.gained | thousands }} items gained, {{ change.lost | thousands }} lost</div>{% else %}<span class="text-slate-500">not measured</span>{% endif %}
+{%- endmacro %}
+
+{# The score table of a benchmark's page and of each model's page. `pages` gives the models' pages. #}
+{% macro score_rows(rows, view, root, repo_url, pages) -%}
+<div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Model or fix</th><th class="px-3 py-2 text-right">Score</th><th class="px-3 py-2">95% interval</th><th class="px-3 py-2">Change from the model</th><th class="px-3 py-2">Measured</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for r in rows %}
+<tr class="align-top">
+  {% if r.fix %}{% set ex = r.fix.record.problem.example %}<td class="min-w-48 py-2 pl-8 pr-3">Fix: <a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}{{ r.fix.href }}">{{ ex.prompt | truncate(60) }} → <span class="font-mono">{{ ex.right }}</span></a> <span class="text-xs text-slate-500">({{ r.fix.record.status }})</span></td>
+  {% else %}<td class="px-3 py-2 font-mono">{% if pages.get(r.model) %}<a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}{{ pages[r.model] }}">{{ r.model }}</a>{% else %}{{ r.model }}{% endif %}</td>{% endif %}
+  <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{{ score_value(r.score) }}</td>
+  <td class="whitespace-nowrap px-3 py-2 tabular-nums">{{ score_interval(r.score) }}</td>
+  <td class="min-w-48 px-3 py-2">{% if r.fix %}{{ score_change(r.change, view) }}{% else %}<span class="text-slate-500">the model itself</span>{% endif %}</td>
+  <td class="whitespace-nowrap px-3 py-2 text-xs">{% if r.score %}<a class="underline" href="{{ repo_url }}/blob/main/{{ r.source }}"><time datetime="{{ r.score.written.isoformat() }}">{{ r.score.written.strftime("%Y-%m-%d") }}</time></a><div class="text-slate-500">{{ r.score.environment.device.partition(":")[0] }}, {{ r.score.environment.dtype }}, openinterpretability {{ r.score.environment.openinterp_version }}</div>{% else %}<span class="text-slate-500">not measured</span>{% endif %}</td>
+</tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}

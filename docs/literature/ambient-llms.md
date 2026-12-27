@@ -4,7 +4,7 @@
 
 The funding includes a Jane Street research award and a TPU Research Cloud grant. It also includes compute grants from Lambda and Thinking Machines, and API credits from Anthropic's AI for Science program. It also includes Simons Foundation and ONR grants. The authors say that generative AI helped to write the paper, edit figures, develop theorems and proofs, implement parts of the method and run experiments. They say that they did not use it to conceive the project, and that they reviewed all of its work.
 
-**Status.** Planned. #6367 lists anti-forgetting arms for the sequential-tuning paper, and a temperature-matched stage fits that list. We add it to #6367 as a comment. No code in the repo uses the method today.
+**Status.** Planned. #14989 lists the arms of the sequential-tuning paper that are still to run, and a temperature-matched stage is one of them. No code in the repo uses the method today.
 
 **Read.** On 2026-11-27 a `web-fetch` subagent read the abstract page and the whole HTML of version 1. It read them for this page's author, a model (Claude Opus 5.5). It had the source's own text for Sections 1 to 6, Appendices A to E, the references and the AI-use statement. We saw no figure as an image, so values that appear only in Figures 4, 6 and 7 come from their captions and the text. We did not read the PDF, and there is no code to read.
 
@@ -75,7 +75,7 @@ The authors credit some limits themselves. They call the work "in progress". The
 
 **The paper gives a second reason for the fix's retain term, not a replacement for it.** Ambient's KL term sees only the fine-tuning inputs. Prompts that the fix must not change, such as the right copies " legs" and " wheels" (#5220 §1), are not in those inputs. So Ambient alone would not protect them, and the fix still needs its retain term.
 
-**A temperature-matched stage fits #6367.** The sequential-tuning paper (`papers/sequential-tuning/`) fine-tunes Qwen2.5-0.5B through three narrow tasks. 267 of its 362 reproduced explanations keep after three stages. #6367 already plans LoRA, frozen-MLP and learning-rate arms. Add a stage with Ambient's loss at the paper's fixed setting, $T = 2.5$ and $p_c = 0.75$. It would test whether a loss that keeps benchmarks also keeps explanations. The paper measures no unit, so its claims don't answer that. We add this to #6367 as a comment.
+**A temperature-matched stage is part of #14989.** The sequential-tuning paper (`papers/sequential-tuning/`) fine-tunes Qwen2.5-0.5B through three narrow tasks. 267 of its 362 reproduced explanations keep after three stages. #14989 also plans frozen-MLP and learning-rate arms, and #6890 plans the LoRA arms. #14989 adds a stage with Ambient's loss at the paper's fixed setting, $T = 2.5$ and $p_c = 0.75$. It would test whether a loss that keeps benchmarks also keeps explanations. The paper measures no unit, so its claims don't answer that. The issue names the control: a plain stage at the same held-out loss.
 
 **The stage KL of #5125 is the paper's missing measure.** The sequential-tuning paper measures the KL from the model before each stage to the model after it, on the stage's held-out responses. It finds that this KL does not track the explanations a stage costs. A temperature-matched run lowers the high-$T$ KL by design. The run would show whether a smaller KL at high $T$ also costs fewer explanations.
 

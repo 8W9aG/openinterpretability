@@ -1,0 +1,33 @@
+{"table": "metadata", "issue": 5240, "experiment": 3, "model": "EleutherAI/pythia-70m", "family": "docs/analyses/copy-family.jsonl", "wordings": "docs/analyses/copy-family-wordings.jsonl", "pool": "docs/analyses/subject-unit-pairs.jsonl", "fit_wordings": ["but", "everyone knows", "question", "teacher", "three items", "unlike"], "test_wordings": ["every", "if then", "list", "longer story", "swapped verb", "two sentences", "while"], "route_units": 20, "consensus": ["L5-N297", "L5-N407", "L5-N348", "L5-N1622", "L5-N98", "L0-N1108", "L2-N315", "L0-N1877", "L4-N843", "L2-N959", "L3-N1996", "L4-N435", "L4-N1723", "L5-N1725", "L2-N1151", "L4-N975", "L5-N896", "L5-N907", "L5-N1269", "L3-N411"], "null_cut": 0.0526, "candidates": 971, "passed": 897, "same_failure": 900, "strict_cut": 0.1765, "passed_strict": 715, "proxy_fit_n": 155, "overlap_mean_pool": 0.2253, "overlap_mean_originals": 0.3, "fit_n": 155, "seeds": [0, 1], "lambda": 0.1, "mu": 1.0, "corpus_windows": 64, "fits": "cached states", "originals_n": 155, "heldout_n": 700, "train_facts_reworded_n": 998, "new_facts_reworded_n": 5022, "right_n": 768, "bootstrap": 1000}
+{"table": "group", "group": "new_first", "candidates": 300, "overlap": 0.2356, "same_failure": 1.0, "above_null": 0.9933, "passed": 0.9933, "passed_strict": 0.7867, "checked": 0.3129, "strict": 0.2839, "unchecked": 0.3097}
+{"table": "group", "group": "new_subject", "candidates": 300, "overlap": 0.2586, "same_failure": 1.0, "above_null": 1.0, "passed": 1.0, "passed_strict": 0.8867, "checked": 0.3581, "strict": 0.3774, "unchecked": 0.3032}
+{"table": "group", "group": "new_unit", "candidates": 300, "overlap": 0.2004, "same_failure": 1.0, "above_null": 0.9967, "passed": 0.9967, "passed_strict": 0.71, "checked": 0.329, "strict": 0.3387, "unchecked": 0.329}
+{"table": "group", "group": "single", "candidates": 71, "overlap": 0.1467, "same_failure": 0.0, "above_null": 1.0, "passed": 0.0, "passed_strict": 0.0, "checked": 0.0, "strict": 0.0, "unchecked": 0.0581}
+{"table": "fit", "arm": "original", "seed": 0, "n": 155, "steps": 200, "loss": 1.1049, "originals_fixed": 0.7355}
+{"table": "fit", "arm": "checked", "seed": 0, "n": 155, "steps": 200, "loss": 2.9706, "originals_fixed": 0.2968}
+{"table": "fit", "arm": "strict", "seed": 0, "n": 155, "steps": 200, "loss": 1.9801, "originals_fixed": 0.3548}
+{"table": "fit", "arm": "unchecked", "seed": 0, "n": 155, "steps": 200, "loss": 2.0366, "originals_fixed": 0.4065}
+{"table": "fit", "arm": "original", "seed": 1, "n": 155, "steps": 200, "loss": 1.013, "originals_fixed": 0.6387}
+{"table": "fit", "arm": "checked", "seed": 1, "n": 155, "steps": 200, "loss": 2.2725, "originals_fixed": 0.5419}
+{"table": "fit", "arm": "strict", "seed": 1, "n": 155, "steps": 200, "loss": 2.8377, "originals_fixed": 0.2839}
+{"table": "fit", "arm": "unchecked", "seed": 1, "n": 155, "steps": 200, "loss": 1.9855, "originals_fixed": 0.4129}
+{"table": "arm", "arm": "original", "seeds": 2, "originals": {"fixed": 0.6871, "low": 0.6355, "high": 0.7355, "n": 155}, "heldout": {"fixed": 0.5271, "low": 0.5007, "high": 0.5536, "n": 700}, "train_facts_reworded": {"fixed": 0.5726, "low": 0.5501, "high": 0.5947, "n": 998}, "new_facts_reworded": {"fixed": 0.4241, "low": 0.4147, "high": 0.4339, "n": 5022}, "right_broken": 0.3014, "corpus_kl": 0.103102}
+{"table": "arm", "arm": "checked", "seeds": 2, "originals": {"fixed": 0.4194, "low": 0.3645, "high": 0.4742, "n": 155}, "heldout": {"fixed": 0.3943, "low": 0.3679, "high": 0.4207, "n": 700}, "train_facts_reworded": {"fixed": 0.3502, "low": 0.3282, "high": 0.3707, "n": 998}, "new_facts_reworded": {"fixed": 0.3285, "low": 0.3198, "high": 0.3372, "n": 5022}, "right_broken": 0.5007, "corpus_kl": 0.140964}
+{"table": "arm", "arm": "strict", "seeds": 2, "originals": {"fixed": 0.3194, "low": 0.2677, "high": 0.3742, "n": 155}, "heldout": {"fixed": 0.3679, "low": 0.3443, "high": 0.3943, "n": 700}, "train_facts_reworded": {"fixed": 0.2715, "low": 0.253, "high": 0.2901, "n": 998}, "new_facts_reworded": {"fixed": 0.2878, "low": 0.279, "high": 0.2969, "n": 5022}, "right_broken": 0.6615, "corpus_kl": 0.144001}
+{"table": "arm", "arm": "unchecked", "seeds": 2, "originals": {"fixed": 0.4097, "low": 0.3581, "high": 0.4677, "n": 155}, "heldout": {"fixed": 0.3743, "low": 0.3507, "high": 0.4007, "n": 700}, "train_facts_reworded": {"fixed": 0.3196, "low": 0.2996, "high": 0.3412, "n": 998}, "new_facts_reworded": {"fixed": 0.3054, "low": 0.296, "high": 0.3142, "n": 5022}, "right_broken": 0.5215, "corpus_kl": 0.076618}
+{"table": "difference", "a": "checked", "b": "unchecked", "set": "originals", "difference": 0.0097, "low": -0.0742, "high": 0.0903}
+{"table": "difference", "a": "checked", "b": "unchecked", "set": "heldout", "difference": 0.02, "low": -0.0179, "high": 0.0557}
+{"table": "difference", "a": "checked", "b": "unchecked", "set": "train_facts_reworded", "difference": 0.0306, "low": -0.0015, "high": 0.0606}
+{"table": "difference", "a": "checked", "b": "unchecked", "set": "new_facts_reworded", "difference": 0.0231, "low": 0.0103, "high": 0.0367}
+{"table": "difference", "a": "strict", "b": "unchecked", "set": "originals", "difference": -0.0903, "low": -0.1548, "high": -0.029}
+{"table": "difference", "a": "strict", "b": "unchecked", "set": "heldout", "difference": -0.0064, "low": -0.0343, "high": 0.0221}
+{"table": "difference", "a": "strict", "b": "unchecked", "set": "train_facts_reworded", "difference": -0.0481, "low": -0.0726, "high": -0.0235}
+{"table": "difference", "a": "strict", "b": "unchecked", "set": "new_facts_reworded", "difference": -0.0175, "low": -0.028, "high": -0.0073}
+{"table": "difference", "a": "checked", "b": "original", "set": "originals", "difference": -0.2677, "low": -0.3258, "high": -0.2065}
+{"table": "difference", "a": "checked", "b": "original", "set": "heldout", "difference": -0.1329, "low": -0.1643, "high": -0.1043}
+{"table": "difference", "a": "checked", "b": "original", "set": "train_facts_reworded", "difference": -0.2224, "low": -0.2465, "high": -0.1984}
+{"table": "difference", "a": "checked", "b": "original", "set": "new_facts_reworded", "difference": -0.0957, "low": -0.1063, "high": -0.0842}
+{"table": "difference", "a": "unchecked", "b": "original", "set": "originals", "difference": -0.2774, "low": -0.3452, "high": -0.2129}
+{"table": "difference", "a": "unchecked", "b": "original", "set": "heldout", "difference": -0.1529, "low": -0.1886, "high": -0.1186}
+{"table": "difference", "a": "unchecked", "b": "original", "set": "train_facts_reworded", "difference": -0.253, "low": -0.2791, "high": -0.2255}
+{"table": "difference", "a": "unchecked", "b": "original", "set": "new_facts_reworded", "difference": -0.1188, "low": -0.132, "high": -0.1064}

@@ -14,8 +14,8 @@ from openinterpretability.baseline import (
     sign_test,
 )
 from openinterpretability.cli import cli
-from openinterpretability.core.explanation import ExplanationScores, ScoredWindow
-from openinterpretability.core.patchscope import PatchscopeReading, PatchscopeReadout
+from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.explanation_scores import finalize_scores
 

@@ -6,7 +6,7 @@ the chosen fit's draft. It seals that draft into ``wiki/patches/``, with its int
 summary as evidence. It looks up the best explanation of each train prompt
 (#5220 §9.6). It takes each train prompt's answers before and after the fix from the
 summary (#13533). Then it writes a signed fix record in ``draft`` status
-(:mod:`openinterpretability.core.fix_records`).
+(:mod:`openinterpretability.core.records.fix_records`).
 
 ``open-interpretability fix answers`` calls :func:`add_answers`. It measures the answers
 for a record that was written before #13533, and writes them as a new version.
@@ -23,8 +23,9 @@ import json
 import random
 from pathlib import Path
 
-from openinterpretability.core.explanation_records import best, load_all
-from openinterpretability.core.fix_records import (
+from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.records.explanation_records import best, load_all
+from openinterpretability.core.records.fix_records import (
     ChosenFix,
     Failure,
     FixPlan,
@@ -36,7 +37,6 @@ from openinterpretability.core.fix_records import (
     now,
     record_path,
 )
-from openinterpretability.core.identifiers import model_slug
 from openinterpretability.fix.family import Family, read_family
 from openinterpretability.patches.schema import ENCODING, Patch, PatchError
 from openinterpretability.patches.store import PatchStore
@@ -77,7 +77,7 @@ def evidence(wiki_dir: Path, model_name: str, prompts: list[str],
     """Each prompt, with its answers, its best explanation record and that record's coverage.
 
     The explanation of a prompt at any position counts. The best is the one with the
-    highest prompt coverage (:func:`~openinterpretability.core.explanation_records.best`).
+    highest prompt coverage (:func:`~openinterpretability.core.records.explanation_records.best`).
 
     Args:
         wiki_dir: Root wiki directory that holds ``explanations/``.
@@ -119,6 +119,11 @@ def evidence(wiki_dir: Path, model_name: str, prompts: list[str],
 def seal_chosen(wiki_dir: Path, draft: Path, interference: dict | None, sign: bool) -> str:
     """Seal the chosen draft into the patch store, with its interference summary.
 
+    A stack is sealed as a child of its base (#15079). The base draft is sealed first. The
+    stack then records it as its parent, and holds only the new arm's ops. Applying the child
+    installs the same ops in the same order as the draft. Two cases seal the stack whole: the
+    base draft isn't beside it, or the base's ops don't start the stack's ops.
+
     Args:
         wiki_dir: Root wiki directory that holds ``patches/``.
         draft: The chosen fit's draft file.
@@ -130,13 +135,34 @@ def seal_chosen(wiki_dir: Path, draft: Path, interference: dict | None, sign: bo
     """
     # Python reads and writes UTF-8 by default on every platform here (PEP 538, 540).
     text = draft.read_text(encoding=ENCODING)  # pragma: no mutate, equivalent: see above
-    patch = Patch.model_validate_json(text)
+    patch = _on_base(wiki_dir, draft, Patch.model_validate_json(text), sign)
     found = dict(patch.evidence)
     if interference is not None:
         found["interference"] = interference
     sealed = patch.model_copy(update={"evidence": found}).sealed()
     PatchStore(wiki_dir, sealed.base).write(sealed, sign=sign)
     return sealed.id
+
+
+def _on_base(wiki_dir: Path, draft: Path, patch: Patch, sign: bool) -> Patch:
+    """``patch`` as a child of its stack's base, which this seals. Else ``patch`` itself.
+
+    Args:
+        wiki_dir: Root wiki directory that holds ``patches/``.
+        draft: The stack's draft file. ``fix/stack.py`` keeps the base draft beside it.
+        patch: The draft's patch.
+        sign: Whether to sign the base's record.
+    """
+    stack = patch.message.get("stack")
+    base = draft.parent / stack[0] if stack else None
+    if patch.parents or base is None or not base.is_file():
+        return patch
+    first = Patch.model_validate_json(base.read_text(encoding=ENCODING))
+    size = len(first.ops)
+    if first.base != patch.base or first.ops != patch.ops[:size] or size == len(patch.ops):
+        return patch
+    parent = seal_chosen(wiki_dir, base, None, sign)
+    return patch.model_copy(update={"parents": [parent], "ops": patch.ops[size:]})
 
 
 def plan_of(summary: dict) -> FixPlan:

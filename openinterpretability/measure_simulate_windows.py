@@ -14,7 +14,7 @@ from typing import Any
 
 import click
 
-from openinterpretability.core.examples import WEAK_BAND_TOP
+from openinterpretability.core.analysis.examples import WEAK_BAND_TOP
 from openinterpretability.harness.explanation_scores import cut_windows, measure_windows
 from openinterpretability.harness.weak_band import WEAK_BEFORE
 

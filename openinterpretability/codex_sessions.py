@@ -6,7 +6,8 @@ and the ``codex exec --json`` events. It turns those events into the same termin
 and the same result fields as a Claude Code session. So ``costs``, ``loop-tokens`` and the
 budgets read a Codex session as they read any other.
 
-The events are those of ``codex-rs/exec/src/exec_events.rs`` in Codex CLI 0.178.0. Each
+The events are those of ``codex-rs/exec/src/exec_events.rs`` in Codex CLI 0.178.0.
+Live sessions of 0.179.0 send the same ones (#9621). Each
 line has a ``type``: ``thread.started``, ``turn.started``, ``turn.completed`` (with
 ``usage``), ``turn.failed``, ``item.started``, ``item.updated``, ``item.completed`` or
 ``error``. Codex writes no result event. :class:`Stream` gathers the result from the last
@@ -16,13 +17,21 @@ Skills reach Codex through ``.agents/skills``, a link to ``.claude/skills``. Sub
 from ``.codex/agents``, which ``scripts/codex_agents.py`` writes. A ``PreToolUse`` hook in
 Codex does not say which subagent made a call. So the reviewer agents are not ported, and
 the loop refuses a reviewer that the Codex session would answer.
+
+Codex ignores ``.codex/agents`` in a folder that it does not trust, and says so only on
+stderr. So the loop refuses to start in such a folder (:func:`trusted`).
 """
 
 from __future__ import annotations
 
 import os
+import subprocess
+import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
+
+from openinterpretability.core.runtime.session_lines import block
 
 CODEX_ENV = "CODEX_BIN"
 PRODUCT = "codex-loop"  # agent_product of the records a Codex loop makes
@@ -75,6 +84,36 @@ def command(driver: str, env: dict[str, str] | None = None) -> list[str]:
     return [*args, "--model", driver, "-"] if driver else [*args, "-"]
 
 
+def trusted(folder: Path, env: dict[str, str] | None = None) -> bool:
+    """Whether the user's Codex config trusts ``folder``, so that its agents load.
+
+    ``codex exec --trust`` saves the trust in ``$CODEX_HOME/config.toml`` (``~/.codex`` by
+    default), under the path of the repository. A linked worktree takes the trust of its
+    main checkout, so that path counts too.
+
+    Args:
+        folder: The root of a git checkout.
+        env: The environment, for ``$CODEX_HOME``; the process's by default.
+
+    Returns:
+        True when the config trusts the checkout or its main checkout.
+
+    Examples:
+        >>> trusted(Path("."), {"CODEX_HOME": "/no/such/folder"})
+        False
+    """
+    source = os.environ if env is None else env
+    home = Path(source.get("CODEX_HOME") or Path.home() / ".codex")
+    try:
+        projects = tomllib.loads((home / "config.toml").read_text()).get("projects", {})
+    except FileNotFoundError:
+        return False
+    git = ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"]
+    common = subprocess.run(git, cwd=folder, capture_output=True, text=True, check=True).stdout
+    roots = {str(folder.resolve()), str(Path(common.strip()).resolve().parent)}
+    return any(projects.get(root, {}).get("trust_level") == "trusted" for root in roots)
+
+
 def is_codex(event: dict) -> bool:
     """Whether ``event`` is one of Codex's, not Claude Code's.
 
@@ -91,43 +130,42 @@ def is_codex(event: dict) -> bool:
     return event.get("type") in EVENTS
 
 
-def _one_line(text: object) -> str:
-    """The first line of ``text``, with its runs of white space made one space.
+def _text(text: object) -> str:
+    """``text`` whole, without white space at its ends (#8850).
 
     Args:
         text: Any value; a non-string reads as "".
 
     Returns:
-        The line.
+        The text, which can have more than one line.
 
     Examples:
-        >>> _one_line("  a   b\\nc"), _one_line(None)
-        ('a b', '')
+        >>> _text("  a   b\\nc "), _text(None)
+        ('a   b\\nc', '')
     """
-    lines = str(text).strip().splitlines() if isinstance(text, str) else []
-    return " ".join(lines[0].split()) if lines else ""
+    return text.strip() if isinstance(text, str) else ""
 
 
 def item_lines(item: dict, started: bool) -> list[str]:
     """The terminal lines for one Codex item, as for a Claude Code session.
 
     A tool call prints when it starts. A message, a file change or an error prints when it
-    is done, because only then is it whole.
+    is done, because only then is it whole. Nothing is cut (#8850).
 
     Args:
         item: The ``item`` of an ``item.started`` or ``item.completed`` event.
         started: True for ``item.started``.
 
     Returns:
-        Zero or more lines, before cutting to width.
+        Zero or more lines.
 
     Examples:
         >>> item_lines({"type": "command_execution", "command": "make  check"}, True)
-        ['shell: make check']
+        ['shell: make  check']
         >>> item_lines({"type": "command_execution", "command": "make check"}, False)
         []
         >>> item_lines({"type": "agent_message", "text": "Planning.\\nMore"}, False)
-        ['| Planning.']
+        ['| Planning.', '| More']
         >>> item_lines({"type": "file_change", "changes": [{"path": "a.py"}, {"path": "b"}]},
         ...            False)
         ['edit: a.py, b']
@@ -136,25 +174,28 @@ def item_lines(item: dict, started: bool) -> list[str]:
         ['subagent: neuron-proposer: ev.prompt.md']
         >>> item_lines({"type": "error", "message": "slow"}, False)
         ['error: slow']
+        >>> item_lines({"type": "collab_tool_call", "tool": "spawn_agent", "prompt": None}, True)
+        ['subagent: started']
     """
     kind = item.get("type")
     if started:
         if kind == "command_execution":
-            return [f"shell: {_one_line(item.get('command'))}"]
+            return block("shell: ", _text(item.get("command")), "  ")
         if kind == "collab_tool_call" and item.get("tool") == "spawn_agent":
-            return [f"subagent: {_one_line(item.get('prompt'))}"]
+            # Codex 0.179.0 sends no prompt with this event.
+            return block("subagent: ", _text(item.get("prompt")) or "started", "  ")
         if kind == "mcp_tool_call":
             return [f"{item.get('server')}.{item.get('tool')}"]
         if kind == "web_search":
-            return [f"web_search: {_one_line(item.get('query'))}"]
+            return block("web_search: ", _text(item.get("query")), "  ")
         return []
-    if kind == "agent_message" and (text := _one_line(item.get("text"))):
-        return [f"| {text}"]
+    if kind == "agent_message" and (text := _text(item.get("text"))):
+        return block("| ", text, "| ")
     if kind == "file_change":
         paths = [str(c.get("path", "")) for c in item.get("changes") or [] if isinstance(c, dict)]
         return [f"edit: {', '.join(paths)}"]
     if kind == "error":
-        return [f"error: {_one_line(item.get('message'))}"]
+        return block("error: ", _text(item.get("message")), "  ")
     return []
 
 
@@ -174,7 +215,7 @@ class Stream:
             event: One Codex event.
 
         Returns:
-            Zero or more lines, before cutting to width.
+            Zero or more lines.
 
         Examples:
             >>> s = Stream()
@@ -203,7 +244,7 @@ class Stream:
             for key, value in (event.get("usage") or {}).items():
                 if isinstance(value, int):
                     self.usage[key] = self.usage.get(key, 0) + value
-            return ["turn: " + self.outcome()]
+            return block("turn: ", self.outcome(), "  ")
         if kind in ("turn.failed", "error"):
             self.turns += kind == "turn.failed"  # a stream error is not a turn of its own
             failure = event.get("error") if kind == "turn.failed" else event
@@ -232,17 +273,16 @@ class Stream:
         return self.claude_result(model)
 
     def outcome(self) -> str:
-        """The final message's last line, else the error.
+        """The final message whole, else the error.
 
         Returns:
-            The line.
+            The text, which can have more than one line.
 
         Examples:
             >>> Stream(text="a\\nb").outcome(), Stream(error="quota").outcome()
-            ('b', 'quota')
+            ('a\\nb', 'quota')
         """
-        text = self.text.strip().splitlines()
-        return text[-1] if text else self.error
+        return self.text.strip() or self.error
 
     def claude_result(self, model: str) -> dict:
         """The session in the fields of a Claude Code JSON result.

@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-24'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/conformal-line/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:ef74dc386d9804a548133d499d29e555808f75a9d9d5bc8c4ad73853652e574c
+  description: SHA-256 of the published text above its addenda, and of its results files

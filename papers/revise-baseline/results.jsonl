@@ -1,0 +1,25 @@
+{"by": "all", "high": 0.32768641094597595, "low": 0.29557399934313144, "n": 3192, "rate": 0.31140350877192985, "table": "rate", "verified": 994}
+{"by": "model", "group": "EleutherAI/pythia-70m", "high": 0.30715842959297845, "low": 0.27234840618445977, "n": 2605, "rate": 0.2894433781190019, "table": "rate", "verified": 754}
+{"by": "model", "group": "Qwen/Qwen2.5-0.5B", "high": 0.44869671226225005, "low": 0.32368059436242747, "n": 229, "rate": 0.38427947598253276, "table": "rate", "verified": 88}
+{"by": "model", "group": "Qwen/Qwen2.5-1.5B", "high": 0.5775256641341373, "low": 0.30209262684948346, "n": 46, "rate": 0.43478260869565216, "table": "rate", "verified": 20}
+{"by": "model", "group": "Qwen/Qwen2.5-3B", "high": 0.5520704607047785, "low": 0.3681716197395414, "n": 109, "rate": 0.45871559633027525, "table": "rate", "verified": 50}
+{"by": "model", "group": "openai-community/gpt2", "high": 0.4456244816506361, "low": 0.2719415234646711, "n": 113, "rate": 0.35398230088495575, "table": "rate", "verified": 40}
+{"by": "model", "group": "stanford-crfm/arwen-gpt2-medium-x21", "high": 0.5689781262450926, "low": 0.3670842488338195, "n": 90, "rate": 0.4666666666666667, "table": "rate", "verified": 42}
+{"by": "half", "group": "early", "high": 0.3612924188234652, "low": 0.31521913289228864, "n": 1616, "rate": 0.3378712871287129, "table": "rate", "verified": 546}
+{"by": "half", "group": "late", "high": 0.30703696506675215, "low": 0.2625400983928208, "n": 1576, "rate": 0.28426395939086296, "table": "rate", "verified": 448}
+{"by": "first", "group": "first follow-ups", "high": 0.357236837862336, "low": 0.312516313683659, "n": 1707, "rate": 0.3345049794961921, "table": "rate", "verified": 571}
+{"by": "first", "group": "later follow-ups", "high": 0.3083364142190349, "low": 0.2624708089488773, "n": 1485, "rate": 0.28484848484848485, "table": "rate", "verified": 423}
+{"by": "model_half", "group": "EleutherAI/pythia-70m early", "high": 0.34561848004078755, "low": 0.29609814805694545, "n": 1361, "rate": 0.3203526818515797, "table": "rate", "verified": 436}
+{"by": "model_half", "group": "EleutherAI/pythia-70m late", "high": 0.28059387760217114, "low": 0.23216473794737236, "n": 1244, "rate": 0.25562700964630225, "table": "rate", "verified": 318}
+{"by": "model_half", "group": "Qwen/Qwen2.5-0.5B early", "high": 0.5526808713620205, "low": 0.33867787434891444, "n": 79, "rate": 0.4430379746835443, "table": "rate", "verified": 35}
+{"by": "model_half", "group": "Qwen/Qwen2.5-0.5B late", "high": 0.43261862141576257, "low": 0.2813726503782056, "n": 150, "rate": 0.35333333333333333, "table": "rate", "verified": 53}
+{"by": "model_half", "group": "Qwen/Qwen2.5-1.5B early", "high": 0.626869756177142, "low": 0.275858580651977, "n": 27, "rate": 0.4444444444444444, "table": "rate", "verified": 12}
+{"by": "model_half", "group": "Qwen/Qwen2.5-1.5B late", "high": 0.637240966168742, "low": 0.23141891166171535, "n": 19, "rate": 0.42105263157894735, "table": "rate", "verified": 8}
+{"by": "model_half", "group": "Qwen/Qwen2.5-3B early", "high": 0.6538255255556065, "low": 0.36752308364408054, "n": 43, "rate": 0.5116279069767442, "table": "rate", "verified": 22}
+{"by": "model_half", "group": "Qwen/Qwen2.5-3B late", "high": 0.544393468686841, "low": 0.3124251006818743, "n": 66, "rate": 0.42424242424242425, "table": "rate", "verified": 28}
+{"by": "model_half", "group": "openai-community/gpt2 early", "high": 0.4695025095975822, "low": 0.23747508887405422, "n": 61, "rate": 0.3442622950819672, "table": "rate", "verified": 21}
+{"by": "model_half", "group": "openai-community/gpt2 late", "high": 0.5012832197510325, "low": 0.2480069979390128, "n": 52, "rate": 0.36538461538461536, "table": "rate", "verified": 19}
+{"by": "model_half", "group": "stanford-crfm/arwen-gpt2-medium-x21 early", "high": 0.5882386561425615, "low": 0.30938929939922566, "n": 45, "rate": 0.4444444444444444, "table": "rate", "verified": 20}
+{"by": "model_half", "group": "stanford-crfm/arwen-gpt2-medium-x21 late", "high": 0.6299553545857562, "low": 0.3495702365226011, "n": 45, "rate": 0.4888888888888889, "table": "rate", "verified": 22}
+{"baseline": 0.31140350877192985, "high": 0.9743203759421759, "low": 0.486872167860775, "n": 7, "p_at_least": 0.00467941997995, "table": "circuit", "verified": 6}
+{"baseline": 0.38427947598253276, "high": 0.9743203759421759, "low": 0.486872167860775, "model": "Qwen/Qwen2.5-0.5B", "n": 7, "p_at_least": 0.015116669593864717, "table": "circuit", "verified": 6}

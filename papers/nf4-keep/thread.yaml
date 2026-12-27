@@ -19,6 +19,11 @@
     The poles that flip sit near a review threshold. NF4 and instruction tuning share 38 flips on
     Qwen2.5-0.5B, against 14.0 by chance.
   media: [flips]
+- section: Do QLoRA's double quantization and bfloat16 compute add to NF4's flips?
+  text: >-
+    QLoRA's other two steps add almost nothing. Double quantization and bfloat16 compute
+    together keep 280 of 362 on Qwen2.5-0.5B, against 281 for NF4 alone.
+  media: [qlora]
 - section: Conclusion
   text: >-
     On Qwen2.5-1.5B, NF4 keeps 66 explanations, against 57 to 67 for ten random changes of

@@ -2,7 +2,7 @@
 
 Run on 2026-12-10 for issue #8840, with `scripts/push_judge_kl.py`. The replies are in `push-judge-kl.jsonl.gz`. The judges' answers are in `push-judge-kl-answers/`, and the scores are in `push-judge-kl-scores.jsonl`. The first row of each JSONL file is the metadata. The pilot ([`push-judge.md`](push-judge.md), #6032) pushed 36 VERIFIED poles by one constant. Then a random partner changed the text as much as a pole did. This run pushes every unit to the same next-token KL, so that every push disrupts the model by the same amount. It takes all 473 VERIFIED poles of Qwen2.5-0.5B, and it gives the match calls to a second judge.
 
-**Answer.** At a matched KL, the replies of a pole's push agree with its explanation for 86 of 473 poles (18%, 95% interval 15% to 22%). The replies of a random partner's push agree with the same explanation for 17 of 946 partners (1.8%, 1.1% to 2.9%). Fisher's exact p is 1 × 10⁻²⁷. The pole beats both of its partners on match for 152 poles (32%), against a null of 15%. The size of the change still does not separate the poles. The pole beats both partners on effect for 91 poles (19%), against a null of 17%. The two judges agree on the match call for 268 of 284 random items (94%), with Cohen's κ = 0.57. So the pilot's result holds at a matched KL, on all the poles, and with a second judge. A push census can check a stated reading. It cannot rank units by the size of their effect.
+**Answer.** At a matched KL, the replies of a pole's push agree with its explanation for 86 of 473 poles (18%, 95% interval 15% to 22%). The replies of a random partner's push agree with the same explanation for 17 of 946 partners (1.8%, 1.1% to 2.9%). Fisher's exact p is 1 × 10⁻²⁷. The pole beats both of its partners on match for 152 poles (32%), against a null of 15%. The size of the change still does not separate the poles. The pole beats both partners on effect for 91 poles (19%), against a null of 17%. The two judges agree on the match call for 268 of 284 random items (94%), with Cohen's κ = 0.57 (95% interval 0.37 to 0.77). So the pilot's result holds at a matched KL, on all the poles, and with a second judge. A push census can check a stated reading. It cannot rank units by the size of their effect.
 
 For 283 poles (60%), the first judge gave a match of 0: the push writes nothing like the reading. The second judge also gave less than 2 to all 283. They make the review list in the scores file. Most of these readings describe the input that makes a pole fire. A push toward such a pole need not make the model write that input. So the list is not a list of wrong readings. See *The review list* below.
 
@@ -43,7 +43,7 @@ The pilot's best setting of four gave 25% for poles and 3% for partners. Its one
 | Poles that agree | 18 of 96 | 13 of 96 |
 | Partners that agree | 5 of 188 | 4 of 188 |
 
-The judges make the same call (agree or not) on 268 of the 284 items (94%), and give the same match score on 222 (78%). Cohen's κ is 0.57. Agreement is rare, so the κ rests on few positive calls: 23 for the first judge and 17 for the second. The second judge is stricter. It also separates the poles from the partners, by about the same ratio.
+The judges make the same call (agree or not) on 268 of the 284 items (94%), and give the same match score on 222 (78%). Cohen's κ is 0.57 (95% interval 0.37 to 0.77, `scripts/cohen_kappa.py`). Agreement is rare, so the κ rests on few positive calls: 23 for the first judge and 17 for the second. The second judge is stricter. It also separates the poles from the partners, by about the same ratio.
 
 **Examples.** Pushes toward the pole that both judges scored 2 or more:
 
@@ -72,7 +72,7 @@ The readings that name an output agree twice as often. Half of them still get a 
 
 - **One KL, one direction.** Each unit was pushed toward its pole at 0.5 nats only. The pilot found almost all the agreement toward the pole, but another KL can give another rate. A pole whose effect starts at a higher KL counts as no match here.
 - **The match favours the poles a little.** As in the pilot, the judges saw only the pole's explanation. A partner's push can fit its own reading, which nobody wrote down, and still score 0 here.
-- **The κ rests on few positive calls.** 284 items gave 23 and 17 agreements. The 95% interval of κ is wide.
+- **The κ rests on few positive calls.** 284 items gave 23 and 17 agreements. The 95% interval of κ is wide, 0.37 to 0.77.
 - **One judge saw each item once.** No judge saw an item twice, so the table has no measure of one judge's own consistency.
 - **Batch 13 of the second judge ran twice.** In its first run, the Muse session wrote its answer to the wrong file, and the file was then lost. The answer in `second/answer-13.json` is from the second run. The usage records of batches 00, 15 and 16 are missing, because their sessions were stopped after they wrote their answers.
 - **The judge prompts are not committed.** They are 12 MB. `batches` and `second` write them again from the rows and the first judge's answers.

@@ -12,12 +12,12 @@ from openinterpretability.explain_run import _reachable
 from tests.test_explain import PROMPT, TEXTS
 
 
-def test_an_unreachable_target_stops_at_the_reach_and_names_waiting_circuits(capsys):
+def test_an_unreachable_target_stops_at_the_reach_and_names_the_circuits_left_out(capsys):
     reach = {"now": 0.1, "reach": 0.4, "target": 0.8, "experiments": None}
     planned = SimpleNamespace(blocked=0.05)
-    assert _reachable(reach, planned, ["C1 (a task to write)"]) == 0.4
+    assert _reachable(reach, planned, ["C1"]) == 0.4
     out = capsys.readouterr().out
-    assert "Not run: circuit C1 (a task to write)" in out
+    assert "Not run: circuit C1. No prompt text ends at the explained position." in out
     assert "The target 80% is out of reach, so the run stops at 40.0%" in out
 
 
@@ -33,7 +33,7 @@ def test_a_run_with_only_a_provider_takes_the_providers_model(toy_runner, tmp_pa
     def run_loop(
         proposer, reviewer, plan_next, out=None, local=False, sessions=None, worktree=None
     ):
-        seen.update(proposer=proposer, reviewer=reviewer)
+        seen.update(proposer=proposer, reviewer=reviewer, worktree=worktree)
         return 0
 
     monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
@@ -41,11 +41,20 @@ def test_a_run_with_only_a_provider_takes_the_providers_model(toy_runner, tmp_pa
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     args = ["explain", PROMPT, "--model", "toy", "--corpus", str(corpus), "--mean-tokens", "200",
             "--wiki-dir", str(tmp_path / "wiki"), "--edges", "0", "--run", "1", "--yes",
-            "--provider", "anthropic"]  # fmt: skip
+            "--provider", "anthropic", "--worktree", str(tmp_path / "own")]  # fmt: skip
     out = CliRunner().invoke(cli, args)
     assert out.exit_code == 0, out.output
     model = providers.load("anthropic").litellm_model
-    assert model and seen == {"proposer": model, "reviewer": model}
+    assert model and seen == {"proposer": model, "reviewer": model,
+                              "worktree": tmp_path / "own"}  # #14996  # fmt: skip
+
+
+def test_worktree_and_parallel_do_not_go_together():  # #14996: each slot has its own
+    from openinterpretability.cli import cli
+
+    args = ["explain", PROMPT, "--run", "--parallel", "2", "--worktree", "w"]
+    out = CliRunner().invoke(cli, args)
+    assert out.exit_code == 2 and "--worktree can't go with --parallel" in out.output
 
 
 # #5831: with no LiteLLM model, `explain --run` picks Claude Code sessions, or says why not.
@@ -229,7 +238,7 @@ def test_order_by_layer_and_parallel_run_plan(tmp_path, monkeypatch):
         lambda p, r, draws, **kw: seen.update(labels=[t.label for t in draws.targets]) or 0,
     )
     monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
-    ask = SimpleNamespace(model="m1")
+    ask = SimpleNamespace(model="m1", prompt="a b", position=-1)
     plan = Prepared(items, 0.9, lambda: 0.9, [], 0.9)
 
     # Single-process run preserves plan order.
@@ -256,7 +265,7 @@ def test_run_plan_passes_window_and_returns_recorded_shares(tmp_path, monkeypatc
 
     monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_run_loop)
     monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {"m1": 64})
-    ask = SimpleNamespace(model="m1")
+    ask = SimpleNamespace(model="m1", prompt="a b", position=-1)
     plan = Prepared([], 0.9, lambda: 0.9, ["s1"], 0.9)
     ran, code, _ = run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan)
     assert code == 0 and seen == {"window": 64, "standby": ["s1"]} and ran.shares == [0.42]
@@ -272,3 +281,42 @@ def test_run_plan_passes_window_and_returns_recorded_shares(tmp_path, monkeypatc
 
     without_cov = SimpleNamespace(result=res, planned=pl, groups=[], reach=reach, coverage={})
     assert prepare(without_cov, ask, (None, None), tmp_path).before == 0.0
+
+
+def test_a_planned_circuit_is_a_target_with_the_prompt_up_to_the_position(tmp_path, capsys):
+    from openinterpretability.explain_run import prepare
+
+    circuit = SimpleNamespace(entity="circuit", target="C4", gain=0.2)
+    found = SimpleNamespace(
+        result=SimpleNamespace(order=[], groups=[], token_id=1), groups=[], coverage={},
+        planned=SimpleNamespace(experiments=[], groups=[circuit], blocked=0.0),
+        reach={"now": 0.0, "reach": 0.5, "target": 0.5, "experiments": 1},
+    )  # fmt: skip
+    tok = SimpleNamespace(encode=list, decode=lambda ids, **_: "".join(ids))
+    ask = SimpleNamespace(model="m/x", prompt="abcd", position=1)
+    (t,) = prepare(found, ask, (SimpleNamespace(tokenizer=tok), None), tmp_path).chosen
+    assert (t.slug, t.prompt, t.gain) == ("m--x/circuits/C4", "ab", 0.2)
+    assert "Not run" not in capsys.readouterr().out
+    assert prepare(found, ask, (None, None), tmp_path).chosen == []  # no tokenizer to cut it
+    assert "Not run: circuit C4." in capsys.readouterr().out
+
+
+def test_prepare_interleaves_planned_groups_by_gain_preserving_unit_order(tmp_path):
+    from openinterpretability.explain_run import prepare
+
+    u1 = SimpleNamespace(entity="head", target="L0/H1", units=[(0, 1, "head")], gain=0.2,
+                         commands=["open-interpretability audit m --head 1"])  # fmt: skip
+    u2 = SimpleNamespace(entity="head", target="L0/H2", units=[(0, 2, "head")], gain=0.05,
+                         commands=["open-interpretability audit m --head 2"])  # fmt: skip
+    u3 = SimpleNamespace(entity="head", target="L0/H3", units=[(0, 3, "head")], gain=None,
+                         commands=["open-interpretability audit m --head 3"])  # fmt: skip
+    c_high = SimpleNamespace(entity="circuit", target="C1", gain=0.1)
+    c_none = SimpleNamespace(entity="circuit", target="C2", gain=None)
+    found = SimpleNamespace(
+        result=SimpleNamespace(order=[], groups=[], token_id=1), groups=[], coverage={},
+        planned=SimpleNamespace(experiments=[u1, u2, u3], groups=[c_none, c_high], blocked=0.0),
+        reach={"now": 0.0, "reach": 0.5, "target": 0.5, "experiments": 1},
+    )  # fmt: skip
+    ask = SimpleNamespace(model="m/x", prompt="a b", position=-1)
+    labels = [t.label for t in prepare(found, ask, (None, None), tmp_path).chosen]
+    assert labels == ["L0/H1", "C1", "L0/H2", "L0/H3", "C2"]

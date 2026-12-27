@@ -1,0 +1,33 @@
+{
+ "patch": "1683645ce2b39e5e634f8fc3a52e46a8e9d5fd19f5dc4471f31ece7c94e28eff",
+ "layers": 6,
+ "heads": 8,
+ "neurons": 2048,
+ "ops": [
+  {
+   "op": "1683645ce2b39e5e634f8fc3a52e46a8e9d5fd19f5dc4471f31ece7c94e28eff:f-rfull-f0-s0-mu10",
+   "unit": "neuron",
+   "total": 2048,
+   "touched": 2048,
+   "changed": [
+    {
+     "index": 1604,
+     "size": 0.7961
+    },
+    {
+     "index": 179,
+     "size": 0.5073
+    },
+    {
+     "index": 364,
+     "size": 0.5046
+    },
+    {
+     "index": 59,
+     "size": 0.4177
+    }
+   ]
+  }
+ ],
+ "kind": "patch-units"
+}

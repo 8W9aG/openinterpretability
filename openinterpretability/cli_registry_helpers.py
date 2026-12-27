@@ -142,7 +142,7 @@ def _ledger_rows(wiki_dir: Path):
     Args:
         wiki_dir: Registry wiki directory.
     """
-    from openinterpretability.core.draws import load_draws, load_stops
+    from openinterpretability.core.analysis.draws import load_draws, load_stops
     from openinterpretability.core.schemas import AuditRecord
 
     records = []

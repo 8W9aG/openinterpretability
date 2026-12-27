@@ -17,7 +17,7 @@ from typing import NamedTuple
 
 import torch
 
-from openinterpretability.core.probing import FirstOrder, NextTokenShift
+from openinterpretability.core.analysis.probing import FirstOrder, NextTokenShift
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.probing import Window
 

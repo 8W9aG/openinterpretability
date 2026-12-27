@@ -145,7 +145,7 @@ def test_each_review_path_prints_exactly_its_steps():
 
 def test_a_new_submission_gets_its_concept_rate_before_the_review():
     """The loop judges the steering samples, and `review` copies the rate (#10513)."""
-    from openinterpretability.core.steering import NO_CONCEPT_RATE
+    from openinterpretability.core.analysis.steering import NO_CONCEPT_RATE
     from openinterpretability.draw_review import _agent_concept_rate, _api_concept_rate
 
     assert _api_concept_rate("rec.json", "j/m", independent=True) == []

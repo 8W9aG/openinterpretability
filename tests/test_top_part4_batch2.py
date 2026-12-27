@@ -18,14 +18,14 @@ from openinterpretability import (
     hubs,
     planner_states,
 )
-from openinterpretability.core.answer_records import AnswerClaim, Counterfactual
 from openinterpretability.core.fence import FENCE_RULE
 from openinterpretability.core.identifiers import HubIdentifier
+from openinterpretability.core.records.answer_records import AnswerClaim, Counterfactual
 from openinterpretability.harness.layer_cache import LayerCache
 
 
 def test_planner_states_studied_unions_states_and_stops(tmp_path, monkeypatch):
-    import openinterpretability.core.draws as draws_mod
+    import openinterpretability.core.analysis.draws as draws_mod
 
     stop = SimpleNamespace(identifier=SimpleNamespace(slug="m/L0/N2+"))
     monkeypatch.setattr(draws_mod, "load_draws", lambda _p: [stop])
@@ -475,6 +475,15 @@ def test_answer_prompts_reviewer_prompt_exact_text():
     template = {
         "prompts": [{"prompt": "<a prompt>", "expect": "changed", "why": "<why>"}],
         "corrupted": ["<the prompt with the sources changed>", "<another>"],
+        "separating": [
+            {
+                "prompt": "<one of `corrupted`>",
+                "rival": "<the strongest other route, in one sentence>",
+                "claim_answer": "<the claim's answer there>",
+                "rival_answer": "<the rival's answer there>",
+                "why": "<why each route predicts its answer>",
+            }
+        ],
         "reviewer_agent_model": "<your model id>",
     }
     expected_told = "\n".join(
@@ -521,6 +530,18 @@ def test_answer_prompts_reviewer_prompt_exact_text():
             "The route must carry the answer's change from each of them, so choose ones that",
             "test the claim, not ones that make it pass. The harness checks the token counts and",
             "sends the file back if one is wrong.",
+            "",
+            "At least one corrupted prompt must separate the claim from a rival. First name the",
+            "strongest rival route: another way to get the same answer that also fits the claim's",
+            "evidence. Then change the sources so that the claim and the rival predict different",
+            "answers. For example, a claim says that the route adds the numbers in `2 + 3 =`. A",
+            "rival counts up from the last number and predicts ` 4` there. On `6 + 1 =`, the claim",
+            "predicts ` 7` and the rival ` 2`. Choose a prompt on which you expect the model to",
+            "give the claim's answer. No claim can be VERIFIED without one that the model",
+            "follows, so two or three separating prompts are safer than one. List each in",
+            "`corrupted`, and again in `separating` with the rival and both predicted answers.",
+            "Each answer is one token, with its leading space. The harness sends back a file with",
+            "no `separating` entry.",
             "",
             "Write them as JSON to `probes.json`:",
             "",

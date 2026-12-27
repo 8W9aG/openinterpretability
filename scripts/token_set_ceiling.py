@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from base_instruct_delta import auroc  # noqa: E402
+from cohen_kappa import cohen_kappa  # noqa: E402
 
 from openinterpretability.interference.keep import wilson  # noqa: E402
 
@@ -40,29 +41,6 @@ LAYERS = {  # each configured model's blocks, for a pole's relative depth
 }
 DEPTHS = ((0.0, 1 / 3, "early"), (1 / 3, 2 / 3, "middle"), (2 / 3, 1.01, "late"))
 BOOT, SEED = 1000, 5144
-
-
-def kappa(first: list[str], second: list[str]) -> float:
-    """Cohen's kappa between two raters' labels of the same items.
-
-    Args:
-        first: The first rater's labels.
-        second: The second rater's labels, in the same order.
-
-    Returns:
-        The kappa: 1 for full agreement, 0 for agreement at chance.
-
-    Examples:
-        >>> kappa(["a", "b", "a", "b"], ["a", "b", "a", "b"])
-        1.0
-        >>> kappa(["a", "a", "b", "b"], ["a", "b", "a", "b"])
-        0.0
-    """
-    n = len(first)
-    seen = sorted(set(first) | set(second))
-    observed = sum(a == b for a, b in zip(first, second, strict=True)) / n
-    chance = sum((first.count(k) / n) * (second.count(k) / n) for k in seen)
-    return 1.0 if chance == 1 else round((observed - chance) / (1 - chance), 4)
 
 
 def depth_band(depth: float) -> str:
@@ -164,8 +142,8 @@ def result_rows(poles: list[dict], second: dict[str, dict]) -> list[dict]:
     first, other = [p["label"] for p in both], [second[p["slug"]]["label"] for p in both]
     ceiling = [lab == "token-set" for lab in first], [lab == "token-set" for lab in other]
     same = sum(a == b for a, b in zip(first, other, strict=True))
-    rows.append({"table": "agreement", "poles": len(both), "kappa": kappa(first, other),
-                 "kappa_token_set": kappa(*([str(x) for x in c] for c in ceiling)),
+    rows.append({"table": "agreement", "poles": len(both), "kappa": cohen_kappa(first, other),
+                 "kappa_token_set": cohen_kappa(*ceiling),
                  "agree": round(same / len(both), 4)})  # fmt: skip
     rows.append(token_r2_test(poles))
     return rows

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "_macros.html" import chart %}
+{% from "_macros.html" import chart, score_change, score_interval, score_value %}
+{% from "_patch_macros.html" import interference_values, use_patch %}
 {# One fix's page (#13182, builder/fix_pages.py): the problem, the frontier, the interference summary, the evidence and the patch. Expects `view` and `frontier`. #}
 
 {% block title %}Fix: {{ view.record.problem.example.right | trim }} · {{ view.record.problem.model_name }} · {{ site_title }}{% endblock %}
@@ -167,11 +168,30 @@
 <h2 class="mb-2 mt-8 text-lg font-semibold">Interference</h2>
 {% if view.scalars %}
 <p class="text-sm">The summary of the chosen patch's interference report (<code class="font-mono">open-interpretability interference</code>). The patch record keeps the full summary.</p>
-<dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-  {% for k, v in view.scalars %}<div class="flex justify-between gap-4"><dt class="font-mono text-xs text-slate-500">{{ k }}</dt><dd class="font-mono tabular-nums">{{ v | num(4) if v is float else v }}</dd></div>{% endfor %}
-</dl>
+{{ interference_values(view.scalars) }}
 {% else %}
 <p class="text-sm text-slate-600 dark:text-slate-400">No interference report is recorded for the chosen setting.</p>
+{% endif %}
+
+{% if capability is defined %}
+<h2 class="mb-2 mt-8 text-lg font-semibold" id="benchmarks">Benchmarks</h2>
+<p class="text-sm">What the chosen patch does to the model's score on a public task. Both runs read the same items with the same settings. The difference is in percentage points, with its 95% interval.</p>
+<div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Benchmark</th><th class="px-3 py-2">Before</th><th class="px-3 py-2">After</th><th class="px-3 py-2">Difference</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for b in capability.benchmarks %}{% set row = capability.fix_row(b, view) %}{% set base = capability.before(b, row) %}
+<tr class="align-top">
+  <td class="px-3 py-2"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}benchmarks/{{ b.name }}.html">{{ b.title }}</a></td>
+  {% for score in (base, row.score) %}<td class="whitespace-nowrap px-3 py-2 tabular-nums">{{ score_value(score) }}{% if score %}<div class="text-xs text-slate-500">{{ score_interval(score) }}</div>{% endif %}</td>{% endfor %}
+  <td class="min-w-48 px-3 py-2">{{ score_change(row.change, capability) }}</td>
+</tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endif %}
 
 <h2 class="mb-2 mt-8 text-lg font-semibold">Evidence</h2>
@@ -192,13 +212,9 @@
 
 <h2 class="mb-2 mt-8 text-lg font-semibold">Use the patch</h2>
 {% if view.patch_source %}
-<p class="text-sm">The chosen patch is <a class="underline" href="{{ repo_url }}/blob/main/{{ view.patch_source }}"><span class="font-mono">{{ r.chosen.patch_id[:12] }}</span></a>. Its tensors are in the public evidence dataset, and the command downloads them by hash. To write the patched weights in the Hugging Face format:</p>
-<pre class="mt-2 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-900"><code>uv run open-interpretability patch export {{ r.chosen.patch_id[:12] }} --model {{ r.problem.model_name }} --out fixed-model</code></pre>
-<p class="mt-2 text-sm">Then <code class="font-mono">AutoModelForCausalLM.from_pretrained("fixed-model")</code> loads the fixed model. Only weight ops can go into weights. For a patch with other ops, load the base model with the patch applied by hooks:</p>
-<pre class="mt-2 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-900"><code>from openinterpretability.patches.export import load_patched
-
-with load_patched("{{ r.chosen.patch_id[:12] }}", "{{ r.problem.model_name }}") as model:
-    logits = model(input_ids=ids).logits</code></pre>
+{% set patch_page = patches.href(r.chosen.patch_id) if patches is defined else none %}
+<p class="text-sm">The chosen patch is <a class="underline" href="{{ root ~ patch_page if patch_page else repo_url ~ '/blob/main/' ~ view.patch_source }}"><span class="font-mono">{{ r.chosen.patch_id[:12] }}</span></a>.{% if patch_page %} Its page shows what it changes in the model.{% endif %}</p>
+{{ use_patch(r.chosen.patch_id, r.problem.model_name) }}
 {% else %}
 <p class="text-sm text-slate-600 dark:text-slate-400">{% if r.chosen %}The chosen setting, <span class="font-mono">{{ r.chosen.setting }}</span>, has no patch.{% else %}The plan chose no setting, so this fix has no patch.{% endif %}</p>
 {% endif %}

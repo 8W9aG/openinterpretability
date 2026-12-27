@@ -29,8 +29,8 @@ from draft_simulator_stats import analyze_records  # noqa: E402
 from openinterpretability import weekly_corpus  # noqa: E402
 from openinterpretability.agents import jev  # noqa: E402
 from openinterpretability.agents.judge import TaskWindow  # noqa: E402
-from openinterpretability.core import evidence as ev_store  # noqa: E402
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir  # noqa: E402
+from openinterpretability.core.records import evidence as ev_store  # noqa: E402
 from openinterpretability.core.schemas import (  # noqa: E402
     ActivatingExample,
     ReviewPolicy,

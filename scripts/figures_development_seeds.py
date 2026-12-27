@@ -1,4 +1,4 @@
-"""Figure 6 of papers/neuron-development: the original run against PolyPythias seed 1 (#5713).
+"""Figure 7 of papers/neuron-development: the original run against PolyPythias seed 1 (#5713).
 
 The original run's poles are in ``results.jsonl``, and seed 1's in ``results.seed1.jsonl``.
 Both come from ``neuron_development.py`` with the same checkpoints and the same kind of windows.

@@ -2,7 +2,7 @@
 
 from openinterpretability.agents import probe_hints
 from openinterpretability.agents.reviewer import ReviewerAgent
-from openinterpretability.core.confounds import (
+from openinterpretability.core.analysis.confounds import (
     PART_OF_SPEECH,
     ConfoundProfile,
     LabelConfound,

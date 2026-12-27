@@ -28,11 +28,12 @@ from __future__ import annotations
 
 import collections
 import json
-import math
 from pathlib import Path
 
 import click
 import torch
+
+from openinterpretability.core.stats import wilson as wilson_interval
 
 COPIES = 4  # k = C / d_mlp of run F
 # A neuron splits when two alive copies' weight sides have a cosine below this. The copies
@@ -161,12 +162,7 @@ def wilson(hits: int, n: int, z: float = 1.96) -> tuple[float, float]:
     >>> [round(x, 3) for x in wilson(5, 10)]
     [0.237, 0.763]
     """
-    if n == 0:
-        return 0.0, 1.0
-    p = hits / n
-    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
-    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    return centre - half, centre + half
+    return wilson_interval(hits, n, z)
 
 
 def latest_verdicts(wiki: Path) -> dict[tuple[int, int, str], str]:

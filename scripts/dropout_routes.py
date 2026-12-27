@@ -38,6 +38,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from default_on_poles import write_row  # noqa: E402
 from ln_offset import BATCH, test_windows  # noqa: E402
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 ROUTES = ("blocks", "final", "all")
 
 
@@ -193,8 +195,9 @@ def route_slope(model, ids, layer: int, route: str, c: torch.Tensor, p: float, d
                 clean = model(batch, labels=batch).loss.item()
             for _ in range(draws):
                 current["noise"] = noise(c, tuple(batch.shape), p, generator).to(device)
-                loss = model(batch, labels=batch).loss
-                (grad,) = torch.autograd.grad(loss, alpha)
+                with exact_attention_grads(torch.device(device)):
+                    loss = model(batch, labels=batch).loss
+                    (grad,) = torch.autograd.grad(loss, alpha)
                 slopes.append(grad.item())
                 extras.append(loss.item() - clean)
     finally:

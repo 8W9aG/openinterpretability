@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -57,7 +58,7 @@ def test_explore_steps_claim_the_unit_the_seed_picks(tmp_path, monkeypatch):
     key = random_neuron(plan.choice.model, seed, (24, 4864)).replace("/", "-")
     text = _text(plan)
     assert text.startswith("1. Claim it before any other work")
-    assert f"git switch -c experiment/{key}\n" in text
+    assert f"git switch -c experiment/{key}-" in text
     assert f"--evidence-out exchange/{key}/ev.json" in text
     assert f"--out submissions/{key}.json" in text
     assert "open-interpretability show" not in text  # nothing to read for a new unit
@@ -67,7 +68,8 @@ def test_explore_steps_claim_the_unit_the_seed_picks(tmp_path, monkeypatch):
 def test_explore_steps_without_the_models_config(tmp_path, monkeypatch):
     monkeypatch.setattr(draw_steps, "model_dims", lambda model: None)
     text = _text(plan_next(tmp_path / "wiki", seed=1, now=NOW))
-    assert "experiment/<KEY>" in text and "`Unit:` line" in text
+    assert re.search(r"experiment/<KEY>-\d{10}\b", text) and "`Unit:` line" in text
+    assert "Keep the time" in text  # the slug replaces <KEY>, not the time (#5206)
 
 
 def test_revise_steps_read_the_history_and_supersede(tmp_path, record):
@@ -215,7 +217,7 @@ def test_reevaluate_steps_rerun_the_record_without_llm_calls():
 
 
 def _scan_draw(kind, audit="--model m --layer 1 --neuron 2 --pole positive"):
-    return SimpleNamespace(kind=kind, audit=audit, record="wiki/r.json")
+    return SimpleNamespace(kind=kind, model="m", audit=audit, record="wiki/r.json")
 
 
 @pytest.mark.parametrize(

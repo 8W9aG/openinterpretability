@@ -23,7 +23,7 @@ from openinterpretability.builder.heat import heat_html, values_rows
 from openinterpretability.builder.significance import evidence_strength
 from openinterpretability.builder.standing import ROLES
 from openinterpretability.core.agent_names import canonical_agent
-from openinterpretability.core.explanation import is_broad
+from openinterpretability.core.analysis.explanation import is_broad
 
 
 def test_compiler_environment_is_cached_and_updates_grid_scale():

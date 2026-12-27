@@ -219,7 +219,7 @@ Each judge currently runs as its own Claude Code subagent, taking 39.5 s combine
 
 | Metric | Detection (`n = 163`, 8,013 windows) | Fuzzing (`n = 163`, 5,914 windows) |
 | --- | ---: | ---: |
-| Jev vs Haiku raw agreement (at 0.50) | 80.4% (κ = 0.550) | 89.9% (κ = 0.456) |
+| Jev vs Haiku raw agreement (at 0.50) | 80.4% (κ = 0.550, 0.530 to 0.570) | 89.9% (κ = 0.456, 0.415 to 0.497) |
 | Per-experiment balanced-accuracy Pearson *r* | 0.718 (at 0.50) / 0.617 (OOF) | 0.669 (at 0.50) / 0.652 (OOF) |
 | Haiku balanced accuracy vs true activations (pooled / mean) | 0.6256 / 0.6218 | 0.6234 / 0.6236 |
 | Jev balanced accuracy at 0.50 (pooled / mean) | 0.6066 / 0.6024 | 0.5907 / 0.5914 |
@@ -231,6 +231,7 @@ Each judge currently runs as its own Claude Code subagent, taking 39.5 s combine
 | Median input tokens / call | 4,781 | 3,496 |
 | Total cost across 163 tasks | $0.0323 ($0.00020/call) | $0.0240 ($0.00015/call) |
 
+- **Intervals of κ:** each 95% interval is κ ± 1.96 of Cohen's standard error (`scripts/cohen_kappa.py`, #7412), from the agreement, κ and windows in this table. It treats the windows as independent. The windows of one experiment share an explanation, so the true intervals are wider.
 - **Calibration and batching:** Jev's `noul` probabilities rank windows strongly and rise monotonically across deciles. Detection active rate climbs from 0.236 in bin `0.0–0.1` to 0.870 in `0.9–1.0`, and fuzzing climbs from 0.189 to 0.962. However, raw probabilities sit systematically below the 50/50 balanced sample rate (ECE 0.122 detection, 0.155 fuzzing). Five-fold out-of-fold cross-validation chose the same cutoffs in every fold (`0.35` detection, `0.20` fuzzing). At those cutoffs, Jev matches Haiku on detection (+0.09 points, *p* = 0.37). On fuzzing, Jev beats Haiku by +2.96 points (96 wins vs 59 losses, *p* = 0.0037). A 3-task batched vs single-window check (150 windows) gave 90.0% agreement (Pearson *r* = 0.855). Batched scored 0.7267 vs single-window 0.7467 and Haiku 0.7267.
 - **Throughput gain and adoption:** Combined judge latency drops from 39.5 s (Haiku subagents) to **0.24 s** (**~165× faster**). Judge cost drops from $0.0062 (Haiku subagents) or $0.0724 (DeepSeek) to **$0.00035/record** (**18× to 207× cheaper**). Native support lives in `openinterpretability/agents/jev.py` (`--judge-model typesafe/jev-latest`, #8212).
 

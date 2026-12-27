@@ -27,21 +27,34 @@ import figures_development
 import figures_development_late
 import figures_development_seeds
 import figures_dormant
+import figures_explanation_cost
 import figures_explanation_fixes
 import figures_fisher_keep
+import figures_fix_robustness
 import figures_fixed_answer
+import figures_gate_fix
 import figures_gradient_routing
 import figures_granger
 import figures_instruct_difference
+import figures_key_genericity
+import figures_knowledge_split
+import figures_lora_keep
 import figures_lora_units
 import figures_native_clean
 import figures_native_learned
 import figures_nf4_keep
+import figures_plasticity
+import figures_protected_tuning
 import figures_pruning_keep
 import figures_random_change_keep
+import figures_reasoning_core
+import figures_revise_baseline
 import figures_rome_keep
 import figures_rome_sequence
+import figures_route_behaviour
 import figures_route_keep
+import figures_route_proxies
+import figures_sequential_seeds
 import figures_sequential_tuning
 import figures_size_specificity
 import figures_spd_input
@@ -147,6 +160,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "dormant.svg": figures_dormant.figure(
                 _rows("neuron-development", "results.dormant.jsonl")
             ),
+            "plasticity.svg": figures_plasticity.figure(
+                _rows("neuron-development", "results.plasticity.jsonl")
+            ),
             "late.svg": figures_development_late.figure(
                 _rows("neuron-development", "results.late.jsonl")
             ),
@@ -157,7 +173,14 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "explanation-guided-fixes": figures_explanation_fixes.build(
             _rows("explanation-guided-fixes")
         )
-        | figures_fixed_answer.build(_rows("explanation-guided-fixes")),
+        | figures_fixed_answer.build(_rows("explanation-guided-fixes"))
+        | figures_gate_fix.build(_rows("explanation-guided-fixes"))
+        | figures_key_genericity.build(_rows("explanation-guided-fixes"))
+        | figures_explanation_cost.build(_rows("explanation-guided-fixes"))
+        | figures_fix_robustness.build(_rows("explanation-guided-fixes"))
+        | figures_route_behaviour.build(_rows("explanation-guided-fixes"))
+        | figures_route_proxies.build(_rows("explanation-guided-fixes"))
+        | figures_knowledge_split.build(_rows("explanation-guided-fixes")),
         "below-the-line": figures_below_line.build(_rows("below-the-line")),
         "fisher-keep": figures_fisher_keep.build(
             _rows("fisher-keep"),
@@ -171,17 +194,43 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             _rows("granger-development"), _rows("granger-development", "results.series.jsonl")
         ),
         "explanations-across-models": figures_transfer.build(_rows("explanations-across-models")),
+        "lora-keep": figures_lora_keep.build(_rows("lora-keep")),
+        "protected-tuning": figures_protected_tuning.build(_rows("protected-tuning")),
         "lora-units": figures_lora_units.build(
             _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
         ),
         "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
-        "nf4-keep": figures_nf4_keep.build(_rows("nf4-keep")),
+        "nf4-keep": figures_nf4_keep.build(
+            _rows("nf4-keep"), _rows("nf4-keep", "results-qlora.jsonl")
+        ),
         "patching-condition-null": figures_condition_null.build(_rows("patching-condition-null")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),
-        "random-change-keep": figures_random_change_keep.build(_rows("random-change-keep")),
-        "rome-keep": figures_rome_keep.build(_rows("rome-keep")),
-        "rome-sequence": figures_rome_sequence.build(_rows("rome-sequence")),
+        "random-change-keep": figures_random_change_keep.build(
+            _rows("random-change-keep"),
+            _rows("random-change-keep", "results-low-rank.jsonl")
+            + _rows("random-change-keep", "results-spectrum.jsonl"),
+        ),
+        "reasoning-core": figures_reasoning_core.build(_rows("reasoning-core")),
+        "rome-keep": figures_rome_keep.build(
+            _rows("rome-keep"),
+            [
+                ("L1", _rows("rome-keep", "results-layer1.jsonl")),
+                ("L2", _rows("rome-keep", "results-layer2.jsonl")),
+                ("L3", _rows("rome-keep", "results-layer3.jsonl")),
+                ("L4", _rows("rome-keep", "results-layer4.jsonl")),
+                ("L2, stacked", _rows("rome-keep", "results-sequential.jsonl")),
+            ],
+            _rows("rome-keep", "results-writes.jsonl"),
+        ),
+        "rome-sequence": figures_rome_sequence.build(
+            _rows("rome-sequence"),
+            [
+                _rows("rome-sequence", f.name)
+                for f in sorted((PAPERS / "rome-sequence").glob("results*.jsonl"))
+            ],
+        ),
+        "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),
         "size-specificity": figures_size_specificity.build(_rows("size-specificity")),
         "spd-input-projections": figures_spd_input.build(_rows("spd-input-projections")),
@@ -208,7 +257,10 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
         "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),
         "verdict-reliability": figures_verdict_reliability.build(_rows("verdict-reliability")),
-        "sequential-tuning": figures_sequential_tuning.build(_rows("sequential-tuning")),
+        "sequential-tuning": {
+            **figures_sequential_tuning.build(_rows("sequential-tuning")),
+            **figures_sequential_seeds.build(_rows("sequential-tuning", "seeds.jsonl")),
+        },
         "why-neurons-rest": {
             "surface.svg": figures_depth.surface(resting, dip),
             **figures_why_rest.build(resting, dip),

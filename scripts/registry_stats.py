@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import random
+import sys
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +25,9 @@ import duckdb
 from openinterpretability.builder.learned_baseline import wilson
 from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.schemas import BUILTIN_CORPUS
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cohen_kappa import kappa_of_table  # noqa: E402  (a script beside this one)
 
 STATUSES = ("VERIFIED", "NEEDS_REVISION", "REJECTED")
 DEPTH_BANDS = 4  # bands of relative depth, to compare models with different layer counts
@@ -259,6 +263,27 @@ def growth(units: list[dict]) -> list[dict]:
     return rows
 
 
+def verified_kappa(table: dict[tuple[str, str], int]) -> dict | None:
+    """Cohen's kappa on VERIFIED or not, between first and later readings.
+
+    Args:
+        table: The number of pairs for each first and later status.
+
+    Returns:
+        The result of ``cohen_kappa.kappa_of_table``, or ``None`` with no pairs.
+
+    Examples:
+        >>> verified_kappa({("VERIFIED", "VERIFIED"): 1, ("REJECTED", "REJECTED"): 1})["kappa"]
+        1.0
+        >>> verified_kappa({}) is None
+        True
+    """
+    calls = Counter()
+    for (first, later), count in table.items():
+        calls[first == "VERIFIED", later == "VERIFIED"] += count
+    return kappa_of_table(calls) if calls else None
+
+
 def replications(readings: list[dict]) -> list[dict]:
     """Compare each later reading of a hypothesis with its first reading.
 
@@ -301,6 +326,7 @@ def replications(readings: list[dict]) -> list[dict]:
                 "verified_then_verified": both_v,
                 "first_not_verified": n - first_v,
                 "not_verified_then_verified": later_v,
+                "verified_kappa": verified_kappa(table),
                 "transitions": {f"{a}->{b}": v for (a, b), v in sorted(table.items())},
             }
         )

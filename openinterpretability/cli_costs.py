@@ -86,7 +86,9 @@ def reported_usd(entries: list[dict], sessions: list[dict]) -> tuple[float, int]
     priced = [c["cost_usd"] for c in calls if c.get("cost_usd") is not None]
     priced += [s["total_cost_usd"] for s in sessions if s.get("total_cost_usd") is not None]
     unpriced = sum(c.get("cost_usd") is None for c in calls)
-    unpriced += sum(s.get("total_cost_usd") is None for s in sessions)
+    unpriced += sum(
+        s.get("total_cost_usd") is None and "ledger_cost_usd" not in s for s in sessions
+    )
     return sum(priced), unpriced
 
 
@@ -356,7 +358,7 @@ def usage(agent, answer):
         >>> CliRunner().invoke(usage, args).output.strip()
         'm: 1 requests, 10 input (0 cache reads) + 5 output tokens. Wrote ...usage.json'
     """
-    from openinterpretability.core.transcripts import find_transcript
+    from openinterpretability.core.records.transcripts import find_transcript
 
     try:
         transcript = find_transcript(agent)
@@ -413,7 +415,7 @@ def write_usage(
     """
     from openinterpretability.core.costs import usage_path
     from openinterpretability.core.paths import PROBES_SUFFIX
-    from openinterpretability.core.transcripts import forbidden_reads, usage_from_transcript
+    from openinterpretability.core.records.transcripts import forbidden_reads, usage_from_transcript
 
     found = usage_from_transcript(transcript)
     out = usage_path(answer)

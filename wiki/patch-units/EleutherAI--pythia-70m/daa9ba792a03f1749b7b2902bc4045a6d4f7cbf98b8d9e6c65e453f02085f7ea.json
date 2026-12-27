@@ -1,0 +1,189 @@
+{
+ "patch": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea",
+ "layers": 6,
+ "heads": 8,
+ "neurons": 2048,
+ "ops": [
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:f-rfull-f0-s0-mu10",
+   "unit": "neuron",
+   "total": 2048,
+   "touched": 2048,
+   "changed": [
+    {
+     "index": 1604,
+     "size": 0.7961
+    },
+    {
+     "index": 179,
+     "size": 0.5073
+    },
+    {
+     "index": 364,
+     "size": 0.5046
+    },
+    {
+     "index": 59,
+     "size": 0.4177
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full0",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 4,
+     "size": 0.4837
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full1",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 3,
+     "size": 0.4712
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full2",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 7,
+     "size": 0.4123
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full3",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 1,
+     "size": 0.3826
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full4",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 5,
+     "size": 0.4617
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full5",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 5,
+     "size": 0.651
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full6",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 5,
+     "size": 0.4902
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full7",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 2,
+     "size": 0.3628
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full8",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 1,
+     "size": 0.4375
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full9",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 6,
+     "size": 0.5868
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full10",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 0,
+     "size": 0.3743
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full11",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 7,
+     "size": 0.2763
+    }
+   ]
+  },
+  {
+   "op": "daa9ba792a03f1749b7b2902bc4045a6d4f7cbf98b8d9e6c65e453f02085f7ea:heads-early-r1-f0-s0-mu1-on-f-full12",
+   "unit": "head",
+   "total": 8,
+   "touched": 1,
+   "changed": [
+    {
+     "index": 1,
+     "size": 0.4627
+    }
+   ]
+  }
+ ],
+ "kind": "patch-units"
+}

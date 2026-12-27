@@ -108,7 +108,9 @@ def test_a_revision_may_hold_an_at_sign(tmp_path):
 
 
 def test_the_tensor_store_lays_blobs_out_by_their_hash(tmp_path, monkeypatch):
-    monkeypatch.setattr("openinterpretability.core.evidence.store_dir", lambda: tmp_path / "ev")
+    monkeypatch.setattr(
+        "openinterpretability.core.records.evidence.store_dir", lambda: tmp_path / "ev"
+    )
     assert tensors.store_root() == tmp_path / "ev" / "tensors"
     assert tensors.store_root(tmp_path / "x") == tmp_path / "x"
     ref = tensors.put_tensor(torch.ones(2), tmp_path / "x")

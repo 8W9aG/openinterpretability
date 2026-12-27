@@ -54,3 +54,17 @@ def test_a_closed_claimed_issue_is_not_resumed():
     found = issue_resume.own_stalled(states, [1], "", lambda n: {"state": "CLOSED"},
                                      lambda n: False)  # fmt: skip
     assert found == []
+
+
+def test_an_own_issue_that_is_no_longer_eligible_is_not_resumed():
+    states = {"1": {"state": "In Progress"}, "2": {"state": "In Progress"}}
+    found = issue_resume.own_stalled(states, [1, 2], "", lambda n: {"number": n, "state": "OPEN"},
+                                     lambda n: False, lambda n: n == 2)  # fmt: skip
+    assert [i["number"] for i in found] == [2]
+
+
+def test_own_stalled_keeps_every_issue_when_no_eligibility_check_is_given():
+    states = {"1": {"state": "In Progress"}}
+    found = issue_resume.own_stalled(states, [1], "", lambda n: {"number": n, "state": "OPEN"},
+                                     lambda n: False)  # fmt: skip
+    assert [i["number"] for i in found] == [1]

@@ -17,11 +17,12 @@ inactive by the explanation, is a misprediction: a firing case the explanation m
 from __future__ import annotations
 
 import json
-import math
 import random
 from pathlib import Path
 
 import click
+
+from openinterpretability.interference.keep import wilson as keep_wilson
 
 MODEL = "openai-community/gpt2"
 POLES = 20
@@ -146,12 +147,7 @@ def wilson(k: int, n: int) -> list[float]:
         k: Number of successes.
         n: Total number of trials.
     """
-    if n == 0:
-        return [0.0, 1.0]
-    z, p = 1.96, k / n
-    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
-    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    return [round(centre - half, 4), round(centre + half, 4)]
+    return keep_wilson(k, n)
 
 
 @cli.command()

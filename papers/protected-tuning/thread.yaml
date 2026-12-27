@@ -1,0 +1,26 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Can a fine-tune keep more neuron explanations if its update avoids the explained
+    neurons' input weights? We projected each update off the poles' activation gradients in
+    Qwen2.5-0.5B and re-tested 475 explanations. It does not help. {link}
+  media: [keep]
+- section: Does projecting off the poles' gradients keep more explanations?
+  text: >-
+    A plain fine-tune keeps 80.9% of the explanations over three seeds. The projected
+    fine-tune keeps 81.1% (McNemar p = 0.95). Each arm reaches the plain run's loss in the
+    same number of steps, so the projection costs nothing and gains nothing.
+- section: Do the explanations name what to leave alone?
+  text: >-
+    Projecting off random neurons keeps 82.8%, and projecting off the model's output
+    gradients keeps 81.1%. The explained poles are not special as protected units.
+- section: Does protection spread to poles that were not protected?
+  text: >-
+    Protecting half of the poles lifts that half from 567 to 583 kept readings of 708
+    (p = 0.20). The random control gains 18. The other half is unchanged (586 and 578 of
+    717).
+- section: Conclusion
+  text: >-
+    In this setting, the explanations do not name the weights whose change breaks them. A
+    protection has to look beyond each pole's own input rows. Paper: {link}

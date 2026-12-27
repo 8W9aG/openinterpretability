@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 518" width="760" height="518" role="img">
+<title>A scatter of 64 fixes. The chosen fix corrects 84% of unseen mistakes at a token KL of 0.0075. The most general fix at the explanation&#x27;s sites corrects 89% at 0.042.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.hatchline{stroke:var(--ink2);stroke-width:1.4}.fhatch{fill:url(#hatch)}.dashed{stroke-dasharray:4 3}.outline{fill:var(--surface);stroke:var(--ink2);stroke-width:1.4}.edge{fill:none;stroke:var(--ink2);stroke-opacity:.55}.cell{stroke:var(--surface)}.oncell{fill:#ffffff;font-size:11px}.mark{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.thin{fill:none;stroke:var(--ink2);stroke-width:1.2}.rule{stroke:var(--ink);stroke-width:1.4;stroke-dasharray:5 3}.arrow{fill:none;stroke:var(--ink2);stroke-width:1.6;marker-end:url(#tip)}.tipfill{fill:var(--ink2)}.box{fill:var(--surface);stroke:var(--ink2);stroke-width:1.3}.bigtext{fill:var(--ink);font-size:15px;font-weight:600}@keyframes k0{0%{opacity:0}0.0%{opacity:1}100%{opacity:1}}.k0{animation:k0 10s step-end infinite;opacity:1}@keyframes k1{0%{opacity:0}40.0%{opacity:1}100%{opacity:1}}.k1{animation:k1 10s step-end infinite;opacity:1}@keyframes k2{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.k2{animation:k2 10s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="518" rx="10"/>
+<text x="20.0" y="30.0" class="title">The best fixes were not where the explanation pointed</text>
+<text x="20.0" y="50.0" class="sub">Each mark is one of the 64 fixes we tried. Higher corrects more unseen mistakes. Further left changes less</text>
+<text x="20.0" y="68.0" class="sub">of everything else.</text>
+<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><path d="M0 0V5" class="hatchline"/></pattern></defs>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tipfill" d="M0 0L8 4L0 8Z"/></marker></defs>
+<path class="grid" d="M70.0 410.0L720.0 410.0"/>
+<text x="63.0" y="414.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M70.0 352.0L720.0 352.0"/>
+<text x="63.0" y="356.0" class="small" text-anchor="end">0.2</text>
+<path class="grid" d="M70.0 294.0L720.0 294.0"/>
+<text x="63.0" y="298.0" class="small" text-anchor="end">0.4</text>
+<path class="grid" d="M70.0 236.0L720.0 236.0"/>
+<text x="63.0" y="240.0" class="small" text-anchor="end">0.6</text>
+<path class="grid" d="M70.0 178.0L720.0 178.0"/>
+<text x="63.0" y="182.0" class="small" text-anchor="end">0.8</text>
+<path class="grid" d="M70.0 120.0L720.0 120.0"/>
+<text x="63.0" y="124.0" class="small" text-anchor="end">1.0</text>
+<path class="grid" d="M70.0 120.0L70.0 410.0"/>
+<text x="70.0" y="425.0" class="small" text-anchor="middle">0.0001</text>
+<path class="grid" d="M200.0 120.0L200.0 410.0"/>
+<text x="200.0" y="425.0" class="small" text-anchor="middle">0.001</text>
+<path class="grid" d="M330.0 120.0L330.0 410.0"/>
+<text x="330.0" y="425.0" class="small" text-anchor="middle">0.01</text>
+<path class="grid" d="M460.0 120.0L460.0 410.0"/>
+<text x="460.0" y="425.0" class="small" text-anchor="middle">0.1</text>
+<path class="grid" d="M590.0 120.0L590.0 410.0"/>
+<text x="590.0" y="425.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M720.0 120.0L720.0 410.0"/>
+<text x="720.0" y="425.0" class="small" text-anchor="middle">10</text>
+<path class="rule" d="M70.0 178.0L720.0 178.0"/>
+<text x="74.0" y="173.0" class="small">we wanted at least this</text>
+<text x="20.0" y="110.0" class="small">share of unseen mistakes corrected</text>
+<g class="k0">
+<circle class="open sneutral" cx="376.8" cy="347.7" r="5"/>
+<circle class="open sneutral" cx="391.0" cy="367.1" r="5"/>
+<circle class="open sneutral" cx="70.0" cy="397.8" r="5"/>
+<circle class="open sneutral" cx="408.7" cy="348.3" r="5"/>
+<circle class="open sneutral" cx="126.4" cy="389.7" r="5"/>
+<circle class="open sneutral" cx="177.3" cy="345.2" r="5"/>
+<circle class="open sneutral" cx="218.7" cy="303.0" r="5"/>
+<circle class="open sneutral" cx="293.8" cy="408.4" r="5"/>
+<circle class="open sneutral" cx="301.3" cy="369.5" r="5"/>
+<circle class="open sneutral" cx="307.0" cy="353.6" r="5"/>
+<circle class="open sneutral" cx="380.7" cy="147.2" r="5"/>
+<circle class="open sneutral" cx="672.2" cy="253.2" r="5"/>
+<circle class="open sneutral" cx="493.9" cy="149.8" r="5"/>
+<circle class="open sneutral" cx="396.8" cy="147.8" r="5"/>
+<circle class="open sneutral" cx="593.2" cy="194.5" r="5"/>
+<circle class="open sneutral" cx="427.3" cy="147.6" r="5"/>
+<circle class="open sneutral" cx="391.8" cy="161.2" r="5"/>
+<circle class="open sneutral" cx="515.5" cy="180.1" r="5"/>
+<circle class="open sneutral" cx="462.9" cy="178.3" r="5"/>
+<circle class="open sneutral" cx="395.2" cy="166.9" r="5"/>
+<circle class="open sneutral" cx="385.7" cy="170.5" r="5"/>
+<circle class="open sneutral" cx="556.9" cy="151.1" r="5"/>
+<circle class="open sneutral" cx="575.4" cy="161.6" r="5"/>
+<circle class="open sneutral" cx="535.2" cy="150.2" r="5"/>
+<circle class="open sneutral" cx="512.3" cy="150.4" r="5"/>
+<circle class="open sneutral" cx="529.7" cy="153.7" r="5"/>
+<circle class="open sneutral" cx="517.9" cy="164.7" r="5"/>
+<circle class="open sneutral" cx="499.9" cy="162.1" r="5"/>
+<circle class="open sneutral" cx="471.3" cy="172.3" r="5"/>
+<circle class="open sneutral" cx="482.0" cy="193.4" r="5"/>
+<circle class="open sneutral" cx="455.5" cy="183.7" r="5"/>
+<circle class="open sneutral" cx="472.7" cy="295.2" r="5"/>
+<circle class="open sneutral" cx="456.4" cy="282.1" r="5"/>
+<circle class="open sneutral" cx="456.1" cy="245.8" r="5"/>
+<circle class="open sneutral" cx="420.5" cy="281.5" r="5"/>
+<circle class="open sneutral" cx="389.9" cy="162.9" r="5"/>
+<circle class="open sneutral" cx="537.5" cy="189.5" r="5"/>
+<circle class="open sneutral" cx="505.5" cy="176.9" r="5"/>
+<circle class="open sneutral" cx="441.2" cy="374.6" r="5"/>
+<circle class="open sneutral" cx="416.5" cy="378.5" r="5"/>
+<circle class="open sneutral" cx="444.7" cy="393.2" r="5"/>
+<circle class="open sneutral" cx="410.9" cy="395.8" r="5"/>
+<circle class="open sneutral" cx="230.2" cy="284.1" r="5"/>
+<circle class="open sneutral" cx="266.8" cy="233.5" r="5"/>
+<circle class="open sneutral" cx="332.5" cy="152.8" r="5"/>
+<circle class="open sneutral" cx="322.2" cy="149.9" r="5"/>
+<circle class="open sneutral" cx="321.4" cy="162.0" r="5"/>
+<circle class="open sneutral" cx="585.7" cy="146.6" r="5"/>
+<circle class="open sneutral" cx="574.6" cy="144.1" r="5"/>
+<circle class="open sneutral" cx="558.3" cy="147.1" r="5"/>
+<circle class="open sneutral" cx="483.0" cy="171.8" r="5"/>
+<circle class="open sneutral" cx="454.9" cy="169.2" r="5"/>
+<circle class="open sneutral" cx="404.8" cy="226.4" r="5"/>
+<circle class="open sneutral" cx="218.7" cy="300.7" r="5"/>
+<circle class="open sneutral" cx="248.2" cy="260.4" r="5"/>
+<circle class="open sneutral" cx="385.0" cy="193.0" r="5"/>
+</g>
+<g class="k1">
+<path class="fc1 ring" d="M440.4 164.1L446.4 174.9L434.4 174.9Z"/>
+<path class="fc1 ring" d="M411.4 146.1L417.4 156.9L405.4 156.9Z"/>
+<path class="fc1 ring" d="M468.6 204.6L474.6 215.4L462.6 215.4Z"/>
+<path class="fc1 ring" d="M451.1 208.1L457.1 218.9L445.1 218.9Z"/>
+<path class="fc1 ring" d="M450.2 170.3L456.2 181.1L444.2 181.1Z"/>
+<path class="fc1 ring" d="M439.1 172.2L445.1 183.0L433.1 183.0Z"/>
+<path class="fc1 ring" d="M354.8 162.9L360.8 173.7L348.8 173.7Z"/>
+</g>
+<g class="k2">
+<path class="fc2 ring" d="M313.9 157.5L323.9 167.5L313.9 177.5L303.9 167.5Z"/>
+</g>
+<text x="299.9" y="171.5" class="head" text-anchor="end">chosen</text>
+<text x="395.0" y="441.0" class="small" text-anchor="middle">change to ordinary text (token KL, log scale)</text>
+<circle class="open sneutral" cx="25.0" cy="466.0" r="5"/>
+<text x="37.0" y="470.0" class="small">somewhere else</text>
+<path class="fc1 ring" d="M205.0 460.0L211.0 470.8L199.0 470.8Z"/>
+<text x="217.0" y="470.0" class="small">where the explanation points</text>
+<path class="fc2 ring" d="M455.0 459.8L461.2 466.0L455.0 472.2L448.8 466.0Z"/>
+<text x="467.0" y="470.0" class="small">the fix we chose</text>
+</svg>

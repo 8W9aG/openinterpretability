@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -30,6 +31,10 @@ with open(os.environ["GH_LOG"], "a") as log:
     log.write(" ".join(args) + "\\n")
 files = json.loads(os.environ.get("GH_FILES", '["wiki/experiments/x.json"]'))
 if args[:2] == ["pr", "view"] and "url" in args:
+    with open(os.environ["GH_LOG"]) as log:
+        views = log.read().count("pr view --json url")
+    if views <= int(os.environ.get("GH_MISSES", "0")):
+        sys.exit('no pull requests found for branch "b"')
     print("{url}")
 elif args[:2] == ["pr", "view"]:
     print(json.dumps({{"state": "OPEN", "isDraft": False, "mergeable": "MERGEABLE",
@@ -147,6 +152,59 @@ def test_one_iteration_claims_runs_posts_and_lands(repo, fakes, capsys):
     assert "experiment/" in branches  # the PR's branch stays until its PR merges
 
 
+def test_an_iteration_goes_on_when_github_does_not_show_the_new_pr_yet(
+    repo, fakes, monkeypatch, capsys
+):
+    slept = []
+    monkeypatch.setenv("GH_MISSES", "1")
+    monkeypatch.setattr(el.time, "sleep", slept.append)
+    assert _loop(max_experiments=1).run() == 0
+    assert f"RESULT: {SLUG} VERIFIED {URL} open" in capsys.readouterr().out
+    assert slept[0] == el.PR_WAITS[0]
+
+
+def _pr_views(monkeypatch, answers):
+    """Let ``gh pr view`` give ``answers`` in turn, raising the errors; return calls and waits."""
+    calls, slept, shown = [], [], iter(answers)
+
+    def sh(args):
+        calls.append(args)
+        answer = next(shown)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(el, "sh", sh)
+    monkeypatch.setattr(el.time, "sleep", slept.append)
+    return calls, slept
+
+
+NO_PR_YET = '`gh pr view` failed: no pull requests found for branch "b"'
+
+
+def test_pr_url_reads_again_until_github_shows_the_pr(monkeypatch):
+    misses = len(el.PR_WAITS)  # the read after the last wait still counts
+    calls, slept = _pr_views(monkeypatch, [el.LoopError(NO_PR_YET)] * misses + [URL])
+    assert el.pr_url() == URL
+    assert calls == [["gh", "pr", "view", "--json", "url", "-q", ".url"]] * (misses + 1)
+    assert slept == [1, 2, 4, 8, 16]
+
+
+def test_pr_url_gives_up_after_the_last_wait(monkeypatch):
+    reads = len(el.PR_WAITS) + 1
+    calls, slept = _pr_views(monkeypatch, [el.LoopError(NO_PR_YET)] * reads)
+    with pytest.raises(el.LoopError, match="no pull requests found"):
+        el.pr_url()
+    assert len(calls) == reads and slept == list(el.PR_WAITS)
+
+
+def test_pr_url_raises_any_other_failure_at_once(monkeypatch):
+    calls, slept = _pr_views(monkeypatch, [el.LoopError("`gh pr view` failed: HTTP 401")])
+    with pytest.raises(el.LoopError, match="HTTP 401"):
+        el.pr_url()
+    assert len(calls) == 1 and slept == []
+
+
 @pytest.mark.parametrize(
     ("env", "reason"),
     [
@@ -210,6 +268,12 @@ def test_a_circuit_draw_is_drawn_again(monkeypatch):
     plans = iter([_plan("circuit", None), _plan("explore", None)])
     plan = el.draw(el.Options("api/p", "api/r"), lambda *a, **k: next(plans), lambda: [])
     assert plan.choice.kind == "explore"
+
+
+def test_a_circuit_draw_with_a_prompt_runs():  # #4488: `circuits write-task` writes its task
+    drawn = _plan("circuit", None)
+    drawn = replace(drawn, choice=replace(drawn.choice, prompt="a b"))
+    assert el.draw(el.Options("api/p", "api/r"), lambda *a, **k: drawn, lambda: []) is drawn
 
 
 def test_rate_limits_back_off_then_stop(repo, monkeypatch, capsys):
@@ -343,8 +407,23 @@ def test_a_revision_sees_the_failed_gates_and_wrong_probes():
 
 
 def test_is_rate_limit():
+    class QuotaError(Exception):
+        pass
+
     assert el.is_rate_limit(RuntimeError("Error code: 429"))
+    assert el.is_rate_limit(RuntimeError("429 Too Many Requests"))
+    assert el.is_rate_limit(RuntimeError("status_code=429"))
+    assert el.is_rate_limit(RuntimeError("rate limit exceeded"))
+    assert el.is_rate_limit(QuotaError("plain"))
     assert not el.is_rate_limit(RuntimeError("bad JSON"))
+    # Digits inside a commit hash or larger number are not HTTP 429 (#15153).
+    sha_404 = (
+        "404 Client Error: Revision Not Found for url: "
+        "https://huggingface.co/api/datasets/allenai/c4/revision/"
+        "471813dd185b396650cd175ef54293ffb1125fb5"
+    )
+    assert not el.is_rate_limit(RuntimeError(sha_404))
+    assert not el.is_rate_limit(RuntimeError("issue 14290 failed"))
     assert json.dumps(el.BACKOFF_MINUTES) == "[1, 5, 15]"
 
 
@@ -544,9 +623,8 @@ def test_the_next_draw_counts_the_open_prs_records_but_no_commit_holds_them(repo
     options = el.Options("api/proposer", "api/reviewer", corpus="c.jsonl")
     el.iteration(options, plan_next, lambda: [])
     assert options.pending.files == {str(record): b"{}"}  # what the first PR added
-    # The fake draws one slug. A real run's claims never redraw an open PR's unit, so this
-    # frees the branch name instead.
-    _git("push", "--quiet", "origin", "--delete", f"experiment/{SLUG.replace('/', '-')}")
+    # Free the branch name in case both draws land in the same second.
+    el.delete_branch()
     el.iteration(options, plan_next, lambda: [])
     assert seen == [False, True]  # the second draw saw the first PR's record
     committed = subprocess.run(["git", "show", "--name-only", "--format=", "HEAD"],
@@ -957,13 +1035,23 @@ def test_a_stopping_or_failed_loop_flushes_its_result_line(tmp_path, monkeypatch
 
 
 def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
-    from pydantic import BaseModel, ConfigDict
+    from typing import Annotated, Literal
+
+    from pydantic import BaseModel, ConfigDict, Field
 
     from openinterpretability.rate_limits import needs_newer_code
+
+    class KindA(BaseModel):
+        kind: Literal["a"] = "a"
+
+    class KindB(BaseModel):
+        kind: Literal["b"] = "b"
 
     class AuditRecord(BaseModel):
         model_config = ConfigDict(extra="forbid")
         x: int = 0
+        selection: Literal["random", "attribution", "manual"] = "random"
+        item: Annotated[KindA | KindB, Field(discriminator="kind")] = KindA()
 
     class HypothesisDraft(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -975,8 +1063,24 @@ def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
             return exc
 
     assert needs_newer_code(_stale_record_error())
+    # New literal values (like "steered") and union variants also need newer code (#15144).
+    assert needs_newer_code(error(AuditRecord, selection="steered"))
+    assert needs_newer_code(error(AuditRecord, item={"kind": "future"}))
     assert not needs_newer_code(error(AuditRecord, x="not a number"))  # a bad value
     assert not needs_newer_code(error(HypothesisDraft, extra=1))  # an agent's bad answer
+
+
+def test_reset_checks_for_updated_code_after_checkout(monkeypatch):
+    from openinterpretability import loop_restart
+
+    order = []
+    monkeypatch.setattr(el, "fetch_main_or_raise", lambda *a: order.append("fetch"))
+    monkeypatch.setattr(el, "forget_branches", lambda: order.append("forget"))
+    monkeypatch.setattr(el, "sh", lambda args, **k: order.append(args[:2]) or "")
+    monkeypatch.setattr(el, "_prune_experiment_branches", lambda fn: order.append("prune"))
+    monkeypatch.setattr(loop_restart, "check_code", lambda: order.append("check_code"))
+    el.reset()
+    assert order[-1] == "check_code" and ["git", "checkout"] in order
 
 
 def test_draw_passes_its_lock_to_the_planner():

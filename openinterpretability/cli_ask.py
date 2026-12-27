@@ -24,8 +24,8 @@ _SESSION_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 _AGENT_SCHEMAS: dict[str, tuple[str, str]] = {
     "neuron-reviewer": ("openinterpretability.agents.reviewer", "ProbeSet"),
     "neuron-proposer": ("openinterpretability.agents.proposer", "HypothesisDraft"),
-    "answer-proposer": ("openinterpretability.core.answer_records", "AnswerClaim"),
-    "answer-reviewer": ("openinterpretability.core.answer_records", "AnswerProbes"),
+    "answer-proposer": ("openinterpretability.core.records.answer_records", "AnswerClaim"),
+    "answer-reviewer": ("openinterpretability.core.records.answer_records", "AnswerProbes"),
     "explanation-narrator": ("openinterpretability.agents.narrator", "Narrative"),
 }
 _JUDGE_SCHEMAS: dict[str, tuple[str, str]] = {
@@ -76,6 +76,7 @@ def _ask(provider, agent, max_turns, prompt):
     """
     from openinterpretability import providers
     from openinterpretability.claude_sessions import COSTS_ENV, Session
+    from openinterpretability.core.runtime import session_failures
 
     try:
         profile = providers.load(provider)
@@ -95,6 +96,11 @@ def _ask(provider, agent, max_turns, prompt):
     session = Session(profile.model, max_turns, provider, rules=False, tools=tools)
     code = session.run(ask_prompt(agent, prompt), Path.cwd(), result, log, ledger)
     click.echo(f"model: {model}")
+    if failed := session_failures.classify(result, log):  # fail fast, no retry (#15753)
+        kind, detail = failed
+        session_failures.record(log.parent, kind, detail, "ask:" + provider, profile.model)
+        click.echo(f"{provider} {kind}: {detail}. Do not retry it; use another provider.", err=True)
+        raise SystemExit(session_failures.ASK_EXIT)
     if code == 0:
         record_usage(result, agent=agent, prompt=prompt)
         answer = _session_answer(result, agent=agent, prompt=prompt)
@@ -302,7 +308,7 @@ def record_usage(result: Path, agent: str | None = None, prompt: Path | None = N
         prompt: The prompt file, when available.
     """
     from openinterpretability.cli_costs import write_usage
-    from openinterpretability.core.transcripts import claude_dir
+    from openinterpretability.core.records.transcripts import claude_dir
 
     answer = _session_answer(result, agent=agent, prompt=prompt)
     sid = _session_id(result)

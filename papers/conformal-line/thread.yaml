@@ -22,6 +22,11 @@
     fire at the 5% line 3.1% of the time in Pythia-70m and 6.2% in GPT-2, but 16.7% in
     Qwen2.5-0.5B and 26.2% in Qwen2.5-1.5B.
   media: [hard]
+- section: Choosing the pass thresholds to bound false passes
+  text: >-
+    Conformal risk control cannot choose both pass thresholds freely because it needs one scalar.
+    Learn then Test can choose both on a grid, but needs 45 to 135 i.i.d. wrong explanations
+    with zero errors at alpha = 0.05 and delta = 0.10, and 285 to 387 at a 2% error rate.
 - section: Conclusion
   text: >-
     The fixed line's false-fire rate on corpus text differs about thirtyfold between models.

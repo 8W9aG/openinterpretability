@@ -301,29 +301,32 @@ def analysed(rows: list[dict], stages: int) -> list[dict]:
     ]
 
 
-def task_data(count: int) -> dict[str, dict]:
-    """``{task: {"train", "heldout"}}``: the sampled pairs of each task, drawn with :data:`SEED`.
+def task_data(count: int, seed: int = SEED) -> dict[str, dict]:
+    """``{task: {"train", "heldout"}}``: the sampled pairs of each task.
+
+    The held-out pairs are drawn with :data:`SEED` always, so every run reads the same ones.
 
     Args:
         count: The training pairs of each task.
+        seed: The seed of the draw of the training pairs.
     """
     out = {}
     for task in TASKS:
-        train = sample(load_rows(task, "train"), count, SEED)
+        train = sample(load_rows(task, "train"), count, seed)
         heldout = sample(load_rows(task, "heldout"), HELDOUT, SEED)
         out[task.name] = {"train": [pair(task, r) for r in train],
                           "heldout": [pair(task, r) for r in heldout]}  # fmt: skip
     return out
 
 
-def tune(runner, pairs: dict, name: str, stage: int, device: str, started: float) -> dict:
+def tune(runner, pairs: dict, name: str, order_seed: int, device: str, started: float) -> dict:
     """Train ``runner``'s model on one task, and give the stage's KL and training losses.
 
     Args:
         runner: The model, changed in place.
         pairs: The task's ``train`` and ``heldout`` pairs.
         name: The stage's name in progress lines.
-        stage: The stage's number, which also offsets the seed of the training order.
+        order_seed: The seed of the order of the training pairs.
         device: The device of the model.
         started: When the run started, for progress lines.
 
@@ -333,7 +336,7 @@ def tune(runner, pairs: dict, name: str, stage: int, device: str, started: float
     before = copy.deepcopy(runner.model).to("cpu", torch.bfloat16)
     losses = train_stage(runner.model, runner.tokenizer, pairs["train"], device=device,
                          epochs=EPOCHS, lr=LR, batch=BATCH, accumulate=ACCUMULATE,
-                         seed=SEED + stage,
+                         seed=order_seed,
                          progress=lambda m: progress(f"{name}: {m}", started))  # fmt: skip
     _free(device)
     before = before.to(device, torch.float32)
@@ -379,7 +382,7 @@ def stage_rows(runner, arm: str, stage: int, run: dict) -> tuple[dict, list[dict
                  "task": TASKS[stage - 1].name if stage else None}  # fmt: skip
     if stage:
         row.update(tune(runner, run["data"][TASKS[stage - 1].name], f"{arm} stage {stage}",
-                        stage, device, started))  # fmt: skip
+                        SEED + stage, device, started))  # fmt: skip
     row.update(measure_stage(runner, run["data"], run["arc"], device))
     progress(f"{arm} stage {stage}: ARC {row['arc_accuracy']}, "
              f"losses {row['task_loss']}, KL {row.get('kl')}", started)  # fmt: skip

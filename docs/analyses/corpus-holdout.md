@@ -49,11 +49,42 @@ The registry scores an explanation on held-out windows from the scan's own corpu
 
 ## Limits
 
-- **One other genre.** Code is the largest shift from the web and Pile text that the registry scans. Maths and the mixed corpus may give a smaller drop (#8574).
+- **One other genre.** Code is the largest shift from the web and Pile text that the registry scans. Maths and the mixed corpus have their own section below (#8574).
 - **One seed on code.** The noise floor allows for this, but a single record near the floor can be on either side by chance.
 - **Few active windows.** A score from 1 to 20 active windows is close to the judge's "mark nothing" default of 0.5. The 6 such drops show that the pole is silent on code, not that its explanation is wrong.
 - **Small sample.** 30 records give a wide interval. The drop is between 1 and 10 points.
 - **Home scores are near chance already.** At home, 9 of 29 detection scores are 0.55 or lower (`rescore-pilot.md`). So a drop to 0.5 from there is small.
+
+## Maths and the mixed corpus
+
+Run on 2026-12-23 for issue #8574, with the same 30 records, the same home scores, the same window settings and judge, and `--genre maths` and `--genre mixed` of `scripts/corpus_holdout.py`. The rows are in `corpus-holdout-maths.jsonl` and `corpus-holdout-mixed.jsonl`, the numbers in `corpus-holdout-maths.json` and `corpus-holdout-mixed.json`.
+
+- **Maths.** 500 documents of 3,000 characters from `open-web-math/open-web-math` at revision `fde8ef8d` (ODC-By), seed 0.
+- **Mixed.** 500 documents of 3,000 characters from the `mixed-v3` blend, seed 0. Its source file pins each dataset.
+- **Judge.** As above, but each `explanation-judge` subagent judged a chunk of 10 prompts of one kind, one at a time. No judge saw both prompts of a unit. Two fuzzing answers named a text that the prompt doesn't have, so a new judge answered those two prompts again.
+
+| | Code | Maths | Mixed |
+| --- | --- | --- | --- |
+| Detection, records compared | 29 | 30 | 30 |
+| Detection, away − home | −0.052 (−0.100 to −0.011) | −0.049 (−0.096 to −0.010) | −0.003 (−0.045 to +0.032) |
+| Detection, dropped / rose beyond the floor (0.067) | 11 / 3 | 11 / 4 | 5 / 5 |
+| Detection, near chance (≤ 0.55), away | 17 | 16 | 11 |
+| Fuzzing, records compared | 25 | 27 | 27 |
+| Fuzzing, away − home | −0.029 (−0.080 to +0.014) | +0.004 (−0.049 to +0.056) | +0.001 (−0.043 to +0.036) |
+| Fuzzing, dropped / rose beyond the floor (0.107) | 5 / 1 | 4 / 4 | 1 / 3 |
+
+Home is 0.629 (code), 0.642 (maths and mixed) in detection. The sets differ by one record, which has no active window on code.
+
+- **Maths drops by as much as code.** Detection falls by 4.9 points, with an interval that excludes zero. Fuzzing doesn't move. So the drop is not specific to code: a genre that is far from the scan's text costs the same.
+- **The mixed corpus doesn't drop.** Detection falls by 0.3 points, with an interval from −4.5 to +3.2. It is the genre closest to the scans' own corpora, so it is the control. It has 5 drops and 5 rises.
+- **Maths drops come from poles that fire on maths.** Of the 11 maths drops, 2 have 21 or fewer active windows, against 6 of 11 on code. The 9 others have 109 to 2,016 active windows. The largest are GPT-2 L2/N1678 (−0.15, 573 windows), L1/N185 (−0.16, 598), L2/N2148 (−0.12, 2,016) and Qwen2.5-0.5B L13/N3326 (−0.18, 109). On code, the drops came mostly from silent poles.
+- **Three records drop on all three genres.** They are Qwen2.5-0.5B `L5/N1382` and `L21/N3648`, and GPT-2 `L0/N604`. `L20/N2547` and `L13/N3326` drop on code and maths. Qwen2.5-0.5B `L4/N4339` has a home score of 1.0 from a pole with 1 to 7 active windows on each genre. Its fall to 0.5 repeats the "silent pole" case.
+- **Some records rise.** On maths: Qwen2.5-0.5B `L0/N4358` (+0.16, 455 windows) and `L0/N3199` (+0.07, 1,060). On mixed text: GPT-2 `L9/N2098` (+0.16, 1,127), `L2/N2148` (+0.15, 3,279) and `L7/N1020` (+0.17, 159). GPT-2 L2/N2148 falls by 0.12 on maths and rises by 0.15 on mixed text. So one explanation can score lower or higher, by genre.
+- **Near chance.** At home 9 of 30 scores are 0.55 or lower. Away, 17 on code, 16 on maths and 11 on mixed text.
+
+Limits of this section: one seed per record, as above. The judge saw ten units in turn, so a bias can carry over between units. It would carry over on both corpora alike. Mixed-v3 holds web text like the scans' corpora, so its small drop shows only that the shift is small.
+
+**Answer to #8574.** The drop is not specific to code. Maths costs 5 points of detection, as code does, and the mixed corpus costs none. Away from the scan's own genre, a VERIFIED explanation predicts its pole less well. Maths shows this with poles that fire often, so silent poles don't cause all of it. Reported, not gated.
 
 ## What this means
 

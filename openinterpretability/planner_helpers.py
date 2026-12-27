@@ -124,7 +124,12 @@ def _commands(state: NeuronState) -> _Commands:
         f"--agent-model <model other than {record.submission.submitting_agent_model}>"
     )
     pole = f" --pole {ident.pole}" if ident.pole else ""
-    revise = [*setup, f"open-interpretability audit {target}{pole} --supersedes {path}"]
+    scan = f"open-interpretability audit {target}{pole}"
+    submit = (
+        "open-interpretability audit --evidence <evidence> --hypothesis <hypothesis> "
+        f"--agent-model <proposer model> --supersedes {path}"
+    )
+    revise = [*setup, scan, submit]
     return _Commands(path, target, review, revise)
 
 
@@ -256,7 +261,7 @@ def _explore(
     rng: random.Random, pool: list[str], explore: dict, pyproject: Path, focus: str | None,
     taken: set[str] = frozenset(),
 ) -> Candidate:  # fmt: skip
-    """A new unit of a model drawn by size and coverage: random, or weighted by effect or share.
+    """A new unit of a model drawn by size and coverage: random, weighted or steered.
 
     Args:
         rng: Random generator for the draw.
@@ -270,6 +275,7 @@ def _explore(
     from openinterpretability.planner_effects import effect_draw
     from openinterpretability.planner_heads import head_draw, neuron_draw
     from openinterpretability.planner_shares import share_draw
+    from openinterpretability.planner_steered import steered_draw
 
     model = rng.choices(pool, weights=[explore[m] for m in pool])[0]  # k is 1 by default
     audit_seed = rng.getrandbits(32)
@@ -280,5 +286,7 @@ def _explore(
         return weighted
     if weighted := share_draw(rng, model, pyproject, taken, window):  # #8948
         return weighted
+    if steered := steered_draw(rng, model, pyproject, taken, window):  # #3669
+        return steered
     why = "the smallest model below its verified target" if model == focus else "coverage"
     return neuron_draw(model, audit_seed, window, explore[model] if len(pool) > 1 else None, why)

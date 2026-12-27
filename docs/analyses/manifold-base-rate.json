@@ -1,0 +1,319 @@
+{
+ "control_sets": 199,
+ "sets": {
+  "registry": {
+   "weekdays": {
+    "tests": 3263,
+    "p": [0.129, 0.1112, 0.1482],
+    "control_p": [0.043, 0.0403, 0.0455],
+    "matched_p": [0.141, 0.1239, 0.1608],
+    "residual_p": [0.0067, 0.003, 0.0107],
+    "noise_tests": 649,
+    "noise_passes": 0,
+    "shown": 25,
+    "control_shown": 7.9,
+    "shown_matched": 21,
+    "shown_residual": 1
+   },
+   "months": {
+    "tests": 3263,
+    "p": [0.1955, 0.1776, 0.2233],
+    "control_p": [0.0462, 0.0446, 0.0472],
+    "matched_p": [0.2127, 0.1956, 0.2401],
+    "residual_p": [0.164, 0.1484, 0.1885],
+    "noise_tests": 598,
+    "noise_passes": 50,
+    "shown": 38,
+    "control_shown": 10.7,
+    "shown_matched": 35,
+    "shown_residual": 21
+   },
+   "numbers": {
+    "tests": 3263,
+    "p": [0.3503, 0.3114, 0.3882],
+    "control_p": [0.086, 0.0797, 0.0917],
+    "matched_p": [0.2498, 0.2112, 0.2851],
+    "residual_p": [0.0411, 0.03, 0.0512],
+    "noise_tests": 69,
+    "noise_passes": 16,
+    "shown": 167,
+    "control_shown": 35.3,
+    "shown_matched": 116,
+    "shown_residual": 1
+   }
+  },
+  "random": {
+   "weekdays": {
+    "tests": 400,
+    "p": [0.155, 0.1176, 0.1961],
+    "control_p": [0.0449, 0.042, 0.0477],
+    "matched_p": [0.1625, 0.1304, 0.1986],
+    "residual_p": [0.01, 0.0024, 0.02],
+    "noise_tests": 49,
+    "noise_passes": 0,
+    "shown": 6,
+    "control_shown": 2.2,
+    "shown_matched": 6,
+    "shown_residual": 0
+   },
+   "months": {
+    "tests": 400,
+    "p": [0.2275, 0.1859, 0.2709],
+    "control_p": [0.0467, 0.0451, 0.0484],
+    "matched_p": [0.245, 0.2053, 0.2904],
+    "residual_p": [0.1825, 0.1457, 0.2194],
+    "noise_tests": 58,
+    "noise_passes": 4,
+    "shown": 7,
+    "control_shown": 2.2,
+    "shown_matched": 7,
+    "shown_residual": 6
+   },
+   "numbers": {
+    "tests": 400,
+    "p": [0.3675, 0.3182, 0.4225],
+    "control_p": [0.0807, 0.0745, 0.0883],
+    "matched_p": [0.28, 0.2319, 0.3301],
+    "residual_p": [0.025, 0.0105, 0.0407],
+    "noise_tests": 3,
+    "noise_passes": 0,
+    "shown": 32,
+    "control_shown": 7.6,
+    "shown_matched": 24,
+    "shown_residual": 0
+   }
+  },
+  "untrained": {
+   "weekdays": {
+    "tests": 480,
+    "p": [0.0417, 0.0264, 0.0584],
+    "control_p": [0.0503, 0.0488, 0.0517],
+    "matched_p": [0.0396, 0.0246, 0.0571],
+    "residual_p": [0.0, 0.0, 0.0],
+    "noise_tests": 0,
+    "noise_passes": 0,
+    "shown": 4,
+    "control_shown": 4.3,
+    "shown_matched": 4,
+    "shown_residual": 0
+   },
+   "months": {
+    "tests": 480,
+    "p": [0.0583, 0.0372, 0.081],
+    "control_p": [0.0495, 0.0481, 0.051],
+    "matched_p": [0.0521, 0.0319, 0.0733],
+    "residual_p": [0.05, 0.0325, 0.0688],
+    "noise_tests": 0,
+    "noise_passes": 0,
+    "shown": 6,
+    "control_shown": 5.6,
+    "shown_matched": 4,
+    "shown_residual": 2
+   },
+   "numbers": {
+    "tests": 480,
+    "p": [0.0396, 0.024, 0.0564],
+    "control_p": [0.0476, 0.0461, 0.0492],
+    "matched_p": [0.0396, 0.0237, 0.0576],
+    "residual_p": [0.0, 0.0, 0.0],
+    "noise_tests": 1,
+    "noise_passes": 0,
+    "shown": 4,
+    "control_shown": 6.3,
+    "shown_matched": 3,
+    "shown_residual": 0
+   }
+  }
+ },
+ "registry_by_model": {
+  "EleutherAI/pythia-70m": {
+   "weekdays": {
+    "tests": 2355,
+    "p": [0.1185, 0.094, 0.1364],
+    "control_p": [0.0435, 0.0406, 0.0462],
+    "matched_p": [0.127, 0.1028, 0.1427],
+    "residual_p": [0.0072, 0.0028, 0.0124],
+    "noise_tests": 528,
+    "noise_passes": 0,
+    "shown": 20,
+    "control_shown": 7.0,
+    "shown_matched": 16,
+    "shown_residual": 0
+   },
+   "months": {
+    "tests": 2355,
+    "p": [0.1775, 0.1573, 0.1944],
+    "control_p": [0.0472, 0.0465, 0.0481],
+    "matched_p": [0.1949, 0.1775, 0.2131],
+    "residual_p": [0.1495, 0.1302, 0.1671],
+    "noise_tests": 472,
+    "noise_passes": 38,
+    "shown": 35,
+    "control_shown": 9.6,
+    "shown_matched": 32,
+    "shown_residual": 19
+   },
+   "numbers": {
+    "tests": 2355,
+    "p": [0.3397, 0.2914, 0.3829],
+    "control_p": [0.0853, 0.0768, 0.0918],
+    "matched_p": [0.2391, 0.192, 0.2786],
+    "residual_p": [0.0437, 0.0328, 0.0557],
+    "noise_tests": 59,
+    "noise_passes": 12,
+    "shown": 149,
+    "control_shown": 28.7,
+    "shown_matched": 107,
+    "shown_residual": 1
+   }
+  },
+  "Qwen/Qwen2.5-0.5B": {
+   "weekdays": {
+    "tests": 379,
+    "p": [0.1662, 0.1376, 0.1947],
+    "control_p": [0.052, 0.0502, 0.0535],
+    "matched_p": [0.1741, 0.1396, 0.2075],
+    "residual_p": [0.0106, 0.0, 0.0234],
+    "noise_tests": 2,
+    "noise_passes": 0,
+    "shown": 1,
+    "control_shown": 0.2,
+    "shown_matched": 1,
+    "shown_residual": 0
+   },
+   "months": {
+    "tests": 379,
+    "p": [0.3008, 0.2415, 0.3571],
+    "control_p": [0.0481, 0.0467, 0.0494],
+    "matched_p": [0.3113, 0.2546, 0.3668],
+    "residual_p": [0.2296, 0.186, 0.2709],
+    "noise_tests": 2,
+    "noise_passes": 1,
+    "shown": 0,
+    "control_shown": 0.2,
+    "shown_matched": 0,
+    "shown_residual": 0
+   },
+   "numbers": {
+    "tests": 379,
+    "p": [0.4248, 0.375, 0.4787],
+    "control_p": [0.0784, 0.0704, 0.0871],
+    "matched_p": [0.3377, 0.2919, 0.39],
+    "residual_p": [0.0, 0.0, 0.0],
+    "noise_tests": 0,
+    "noise_passes": 0,
+    "shown": 6,
+    "control_shown": 1.4,
+    "shown_matched": 4,
+    "shown_residual": 0
+   }
+  },
+  "Qwen/Qwen2.5-1.5B": {
+   "weekdays": {
+    "tests": 213,
+    "p": [0.216, 0.1608, 0.2739],
+    "control_p": [0.0506, 0.0488, 0.0525],
+    "matched_p": [0.2019, 0.149, 0.2544],
+    "residual_p": [0.0, 0.0, 0.0],
+    "noise_tests": 1,
+    "noise_passes": 0,
+    "shown": 0,
+    "control_shown": 0.0,
+    "shown_matched": 0,
+    "shown_residual": 0
+   },
+   "months": {
+    "tests": 213,
+    "p": [0.3099, 0.2486, 0.3663],
+    "control_p": [0.0456, 0.0436, 0.0477],
+    "matched_p": [0.3052, 0.2476, 0.3598],
+    "residual_p": [0.2535, 0.1991, 0.3026],
+    "noise_tests": 2,
+    "noise_passes": 0,
+    "shown": 0,
+    "control_shown": 0.0,
+    "shown_matched": 0,
+    "shown_residual": 0
+   },
+   "numbers": {
+    "tests": 213,
+    "p": [0.4178, 0.3364, 0.5022],
+    "control_p": [0.0824, 0.0719, 0.0939],
+    "matched_p": [0.3005, 0.24, 0.3623],
+    "residual_p": [0.0, 0.0, 0.0],
+    "noise_tests": 0,
+    "noise_passes": 0,
+    "shown": 0,
+    "control_shown": 0.1,
+    "shown_matched": 0,
+    "shown_residual": 0
+   }
+  },
+  "openai-community/gpt2": {
+   "weekdays": {
+    "tests": 316,
+    "p": [0.1044, 0.0734, 0.1392],
+    "control_p": [0.0232, 0.0196, 0.027],
+    "matched_p": [0.1646, 0.1281, 0.2073],
+    "residual_p": [0.0032, 0.0, 0.0097],
+    "noise_tests": 118,
+    "noise_passes": 0,
+    "shown": 4,
+    "control_shown": 0.6,
+    "shown_matched": 4,
+    "shown_residual": 1
+   },
+   "months": {
+    "tests": 316,
+    "p": [0.1266, 0.0893, 0.1718],
+    "control_p": [0.0369, 0.0337, 0.0402],
+    "matched_p": [0.1646, 0.1148, 0.2254],
+    "residual_p": [0.1329, 0.0969, 0.1774],
+    "noise_tests": 122,
+    "noise_passes": 11,
+    "shown": 3,
+    "control_shown": 0.9,
+    "shown_matched": 3,
+    "shown_residual": 2
+   },
+   "numbers": {
+    "tests": 316,
+    "p": [0.2943, 0.2725, 0.3199],
+    "control_p": [0.1022, 0.0897, 0.1139],
+    "matched_p": [0.1899, 0.1526, 0.2323],
+    "residual_p": [0.0981, 0.0721, 0.126],
+    "noise_tests": 10,
+    "noise_passes": 4,
+    "shown": 12,
+    "control_shown": 5.0,
+    "shown_matched": 5,
+    "shown_residual": 0
+   }
+  }
+ },
+ "arc": {
+  "weekdays": {
+   "p": [0.129, 0.1112, 0.1482],
+   "numbers_p": [0.1551, 0.1371, 0.1771],
+   "passes": 421,
+   "median_score": 0.8321,
+   "numbers_median_score": 0.8191,
+   "numbers_95th": 0.9141,
+   "passes_above": 33
+  },
+  "months": {
+   "p": [0.1955, 0.1776, 0.2233],
+   "numbers_p": [0.3101, 0.2851, 0.3512],
+   "passes": 638,
+   "median_score": 0.6439,
+   "numbers_median_score": 0.6572,
+   "numbers_95th": 0.8142,
+   "passes_above": 21
+  }
+ },
+ "replayed": {
+  "tests": 9789,
+  "close": 9448,
+  "same_call": 9745
+ }
+}

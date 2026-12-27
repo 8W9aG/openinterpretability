@@ -38,6 +38,8 @@ GPT-2 and Qwen2.5-0.5B are qualified. Qwen2.5-1.5B is qualified to layer 20, and
 - **Qwen2.5-1.5B's deep layers failed at first.** In the first run, its layer 20 failed the conversion check. On the test batch, the ANE's error against fp32 was 4.25%. On the same batch, Core ML on the GPU (fp16) had 1.37% and PyTorch fp16 on the CPU 1.28%. The next section finds the cause.
 - **A scale on random tokens was too large for real text.** The conversion scales each small projection up by a power of 2 for precision, measured on random tokens. In the second run, one batch of Qwen2.5-1.5B (a 1,604-token document) was 23% off. Its layer-1 `down_proj` output was 4 times larger on that text than on random tokens, and the scale sent the ANE's fp16 sums past fp16's range. Now no projection is scaled past an output of 2,048 on random tokens (`OUTPUT_PEAK` in `forward.py`), and that batch is 0.5% off.
 
+OLMo 2 1B (`allenai/OLMo-2-0425-1B`, #3338) scans on torch. Conversion stopped at layers 8 and 15. The Qwen2 forward pass reads `input_layernorm`, which OLMo 2 lacks. OLMo 2 normalises queries and keys after projection. It also normalises each attention and MLP output before the residual addition.
+
 ## The cause: the size of one Core ML model
 
 The error did not come from depth. Its source was the size of the whole Core ML model.

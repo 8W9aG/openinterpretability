@@ -17,7 +17,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from openinterpretability.core.explanation import ExplanationScores
+from openinterpretability.core.analysis.explanation import ExplanationScores
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.harness.explanation_scores import auroc

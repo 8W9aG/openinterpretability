@@ -103,11 +103,14 @@ def report(reports, out):
 def row_order(row: dict) -> tuple:
     """Sort by pole and split, then the trained arm before each random-init seed.
 
+    Each seed's fresh arm comes before its arm that keeps the trained embedding (#9025).
+
     Args:
         row: One report row. A row with no ``random_init_seed`` is the trained arm.
     """
     seed = row.get("random_init_seed")
-    return row["slug"], row["split"], seed is not None, seed or 0
+    keep = bool(row.get("random_init_keep_embedding"))
+    return row["slug"], row["split"], seed is not None, seed or 0, keep
 
 
 if __name__ == "__main__":

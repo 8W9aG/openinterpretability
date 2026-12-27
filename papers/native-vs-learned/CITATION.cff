@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-14'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/native-vs-learned/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:2f6081d1466c1efc28e2a98901dc38cabc99dfb83121a74bb2133e3dd03cc477
+  description: SHA-256 of the published text above its addenda, and of its results files

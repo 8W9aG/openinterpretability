@@ -5,9 +5,12 @@ name: Hub dictionaries
 # compares the files by hash. It never uploads weights and never deletes a Hub file.
 #
 # - Pull request: print what a merge would push. Read-only, with no secret.
-# - Push to main, or by hand: upload the files that differ, in one Hub commit per
+# - Push to main, daily, or by hand: upload the files that differ, in one Hub commit per
 #   repository. The write token is HF_MODELS_TOKEN, in this job only. With no token, the
 #   job prints a notice and pushes nothing.
+#
+# A PR that the auto-merge workflow merges starts no workflow (#3522), so the daily run
+# is what pushes such a change (#8851).
 #
 # A push moves the Hub's main, not the preset's pinned revision: the loader reads only
 # the weights at that revision, so the card and metadata never change a measurement.
@@ -24,6 +27,8 @@ on:
       - "hf_models/**"
       - scripts/hf_models_sync.py
       - .github/workflows/hf-models.yml
+  schedule:
+    - cron: "37 6 * * *"  # off the top of the hour, when Actions is busiest
   workflow_dispatch:
 
 permissions:

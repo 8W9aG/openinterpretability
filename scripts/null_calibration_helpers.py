@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 
+from openinterpretability.core.stats import wilson as wilson_interval
+
 
 class _NoPartners:
     """A stand-in for the scan's partner search.
@@ -129,10 +131,8 @@ def wilson(k: int, n: int, z: float = 1.96) -> str:
     """
     if not n:
         return "—"
-    p, z2 = k / n, z * z
-    centre = (p + z2 / (2 * n)) / (1 + z2 / n)
-    half = z * (p * (1 - p) / n + z2 / (4 * n * n)) ** 0.5 / (1 + z2 / n)
-    return f"{100 * p:.1f}% [{100 * max(centre - half, 0):.1f}, {100 * (centre + half):.1f}]"
+    low, high = wilson_interval(k, n, z)
+    return f"{100 * k / n:.1f}% [{100 * low:.1f}, {100 * high:.1f}]"
 
 
 def short(model: str) -> str:

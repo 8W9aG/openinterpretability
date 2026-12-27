@@ -49,6 +49,7 @@ from openinterpretability.interference.keep import (  # noqa: E402
 
 ALPHAS = (-0.5, 0.25, 0.5, 0.75, 1.0, 1.5)
 SEEDS = (0, 1)  # the seeds of the random change at each α
+FINE_ALPHAS = tuple(round(0.05 * i, 2) for i in range(1, 21))  # 0.05 to 1 in steps of 0.05
 KL_TOKENS = 2048  # the corpus tokens of the token KL: the first batch of the sample
 
 
@@ -120,7 +121,10 @@ def token_kl(base: torch.Tensor, changed: torch.Tensor) -> float:
 @click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 @click.option("--device", default="cpu", show_default=True)
-def main(base_name: str, wiki_dir: Path, out: Path, device: str) -> None:  # pragma: no cover
+@click.option("--fine", is_flag=True, help="Steps of 0.05 from 0.05 to 1, no random change.")
+def main(
+    base_name: str, wiki_dir: Path, out: Path, device: str, fine: bool
+) -> None:  # pragma: no cover
     """Test each VERIFIED pole at each α and under the random change of each α's size.
 
     Args:
@@ -128,6 +132,7 @@ def main(base_name: str, wiki_dir: Path, out: Path, device: str) -> None:  # pra
         wiki_dir: The registry that holds the VERIFIED records.
         out: The JSONL file to write. It is written again after each condition.
         device: The device of the base model. The instruct model loads on the CPU.
+        fine: Run the steps of :data:`FINE_ALPHAS` and no random change.
     """
     from openinterpretability.cli import _load_runner
 
@@ -145,8 +150,8 @@ def main(base_name: str, wiki_dir: Path, out: Path, device: str) -> None:  # pra
     kl_batch = batches[0][: KL_TOKENS // batches[0].shape[-1]]  # whole windows of the sample
     base_logp = log_probs(runner.model, kl_batch)
     lines = base_rows(records, on_base, base_name)
-    plan = [("interpolate", a, None) for a in ALPHAS]
-    plan += [("random", a, s) for a in ALPHAS for s in SEEDS]
+    plan = [("interpolate", a, None) for a in (FINE_ALPHAS if fine else ALPHAS)]
+    plan += [] if fine else [("random", a, s) for a in ALPHAS for s in SEEDS]
     for condition, alpha, seed in plan:
         change = scaled(delta, alpha) if seed is None else random_like(delta, alpha, seed)
         fields = {"model": base_name, "condition": condition, "alpha": alpha, "seed": seed,

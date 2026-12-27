@@ -7,7 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from openinterpretability.agents.base import MODEL_ALIASES_ENV
-from openinterpretability.core import costs, pricing
+from openinterpretability.core import costs
+from openinterpretability.core.runtime import pricing
 
 HAIKU = "external/claude-haiku-5-5"  # its long-prompt tier starts above 100,000 tokens
 

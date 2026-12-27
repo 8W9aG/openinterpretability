@@ -34,5 +34,9 @@
  "stanford-crfm/arwen-gpt2-medium-x21": [
   "The sun rises in the",
   "A week has seven days and a year has twelve"
+ ],
+ "allenai/OLMo-2-0425-1B": [
+  "The sun rises in the",
+  "A week has seven days and a year has twelve"
  ]
 }

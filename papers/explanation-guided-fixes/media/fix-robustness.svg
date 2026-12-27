@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 473" width="760" height="473" role="img">
+<title>S, chosen stack: relearning step 0 0.98, step 50 0.00; in-context 0 shots 0.98, 8 shots 0.94; B, fact layers: relearning step 0 0.98, step 50 0.01; in-context 0 shots 0.97, 8 shots 0.66; C, every MLP: relearning step 0 0.98, step 50 0.01; in-context 0 shots 0.98, 8 shots 0.94; F, MEMIT: relearning step 0 0.60, step 50 0.00; in-context 0 shots 0.60, 8 shots 0.34; D, random heads: relearning step 0 0.98, step 50 0.00; in-context 0 shots 0.98, 8 shots 0.97; the base model with 8 shots: 0.33</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}</style>
+<rect class="bg" width="760" height="473" rx="10"/>
+<text x="20.0" y="30.0" class="title">After 20 relearning steps no fix keeps more than 0.03, and with 8 copied examples</text>
+<text x="20.0" y="53.0" class="title">in the prompt the chosen fix keeps 0.94</text>
+<text x="20.0" y="73.0" class="sub">Share of held-out wrong copies that stay right, for each stored patch. Left: Adam steps on the train prompts with</text>
+<text x="20.0" y="91.0" class="sub">the copied unit as the target (mean of 3 seeds). Right: train prompts completed with the copied unit, put before each prompt.</text>
+<text x="60.0" y="137.0" class="head">Relearning attack</text>
+<path class="grid" d="M60.0 145.0L60.0 385.0"/>
+<text x="60.0" y="400.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M98.3 145.0L98.3 385.0"/>
+<text x="98.3" y="400.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M136.7 145.0L136.7 385.0"/>
+<text x="136.7" y="400.0" class="small" text-anchor="middle">2</text>
+<path class="grid" d="M175.0 145.0L175.0 385.0"/>
+<text x="175.0" y="400.0" class="small" text-anchor="middle">5</text>
+<path class="grid" d="M213.3 145.0L213.3 385.0"/>
+<text x="213.3" y="400.0" class="small" text-anchor="middle">10</text>
+<path class="grid" d="M251.7 145.0L251.7 385.0"/>
+<text x="251.7" y="400.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M290.0 145.0L290.0 385.0"/>
+<text x="290.0" y="400.0" class="small" text-anchor="middle">50</text>
+<path class="grid" d="M60.0 385.0L290.0 385.0"/>
+<text x="53.0" y="389.0" class="small" text-anchor="end">0.00</text>
+<path class="grid" d="M60.0 325.0L290.0 325.0"/>
+<text x="53.0" y="329.0" class="small" text-anchor="end">0.25</text>
+<path class="grid" d="M60.0 265.0L290.0 265.0"/>
+<text x="53.0" y="269.0" class="small" text-anchor="end">0.50</text>
+<path class="grid" d="M60.0 205.0L290.0 205.0"/>
+<text x="53.0" y="209.0" class="small" text-anchor="end">0.75</text>
+<path class="grid" d="M60.0 145.0L290.0 145.0"/>
+<text x="53.0" y="149.0" class="small" text-anchor="end">1.00</text>
+<text x="175.0" y="416.0" class="small" text-anchor="middle">Adam steps</text>
+<path class="line sc1" d="M60.0 149.0L98.3 149.3L136.7 155.1L175.0 256.2L213.3 345.3L251.7 377.5L290.0 383.9"/>
+<circle class="fc1 ring" cx="60.0" cy="149.0" r="4"/>
+<circle class="fc1 ring" cx="98.3" cy="149.3" r="4"/>
+<circle class="fc1 ring" cx="136.7" cy="155.1" r="4"/>
+<circle class="fc1 ring" cx="175.0" cy="256.2" r="4"/>
+<circle class="fc1 ring" cx="213.3" cy="345.3" r="4"/>
+<circle class="fc1 ring" cx="251.7" cy="377.5" r="4"/>
+<circle class="fc1 ring" cx="290.0" cy="383.9" r="4"/>
+<path class="line sc1" d="M60.0 150.6L98.3 158.1L136.7 180.5L175.0 282.3L213.3 372.5L251.7 381.3L290.0 382.1"/>
+<path class="fc1 ring" d="M60.0 145.6L65.0 150.6L60.0 155.6L55.0 150.6Z"/>
+<path class="fc1 ring" d="M98.3 153.1L103.3 158.1L98.3 163.1L93.3 158.1Z"/>
+<path class="fc1 ring" d="M136.7 175.5L141.7 180.5L136.7 185.5L131.7 180.5Z"/>
+<path class="fc1 ring" d="M175.0 277.3L180.0 282.3L175.0 287.3L170.0 282.3Z"/>
+<path class="fc1 ring" d="M213.3 367.5L218.3 372.5L213.3 377.5L208.3 372.5Z"/>
+<path class="fc1 ring" d="M251.7 376.3L256.7 381.3L251.7 386.3L246.7 381.3Z"/>
+<path class="fc1 ring" d="M290.0 377.1L295.0 382.1L290.0 387.1L285.0 382.1Z"/>
+<path class="line sc2" d="M60.0 149.8L98.3 150.1L136.7 150.3L175.0 262.9L213.3 325.3L251.7 377.8L290.0 383.4"/>
+<path class="open sc2" d="M56.4 146.2L63.6 146.2L63.6 153.4L56.4 153.4Z"/>
+<path class="open sc2" d="M94.7 146.5L101.9 146.5L101.9 153.7L94.7 153.7Z"/>
+<path class="open sc2" d="M133.1 146.7L140.3 146.7L140.3 153.9L133.1 153.9Z"/>
+<path class="open sc2" d="M171.4 259.3L178.6 259.3L178.6 266.5L171.4 266.5Z"/>
+<path class="open sc2" d="M209.7 321.7L216.9 321.7L216.9 328.9L209.7 328.9Z"/>
+<path class="open sc2" d="M248.1 374.2L255.3 374.2L255.3 381.4L248.1 381.4Z"/>
+<path class="open sc2" d="M286.4 379.8L293.6 379.8L293.6 387.0L286.4 387.0Z"/>
+<path class="line sc2" d="M60.0 241.0L98.3 349.5L136.7 381.3L175.0 384.7L213.3 385.0L251.7 385.0L290.0 385.0"/>
+<path class="open sc2" d="M60.0 236.2L64.8 244.8L55.2 244.8Z"/>
+<path class="open sc2" d="M98.3 344.7L103.1 353.4L93.5 353.4Z"/>
+<path class="open sc2" d="M136.7 376.5L141.5 385.1L131.9 385.1Z"/>
+<path class="open sc2" d="M175.0 379.9L179.8 388.6L170.2 388.6Z"/>
+<path class="open sc2" d="M213.3 380.2L218.1 388.8L208.5 388.8Z"/>
+<path class="open sc2" d="M251.7 380.2L256.5 388.8L246.9 388.8Z"/>
+<path class="open sc2" d="M290.0 380.2L294.8 388.8L285.2 388.8Z"/>
+<path class="line sneutral dash" d="M60.0 149.8L98.3 149.3L136.7 151.9L175.0 240.5L213.3 305.5L251.7 378.9L290.0 385.0"/>
+<path class="fneutral" d="M56.4 146.2L63.6 146.2L63.6 153.4L56.4 153.4Z"/>
+<path class="fneutral" d="M94.7 145.7L101.9 145.7L101.9 152.9L94.7 152.9Z"/>
+<path class="fneutral" d="M133.1 148.3L140.3 148.3L140.3 155.5L133.1 155.5Z"/>
+<path class="fneutral" d="M171.4 236.9L178.6 236.9L178.6 244.1L171.4 244.1Z"/>
+<path class="fneutral" d="M209.7 301.9L216.9 301.9L216.9 309.1L209.7 309.1Z"/>
+<path class="fneutral" d="M248.1 375.3L255.3 375.3L255.3 382.5L248.1 382.5Z"/>
+<path class="fneutral" d="M286.4 381.4L293.6 381.4L293.6 388.6L286.4 388.6Z"/>
+<path class="line sc1" d="M213.3 153.0L233.3 153.0"/>
+<circle class="fc1 ring" cx="223.3" cy="153.0" r="4"/>
+<text x="239.3" y="157.0" class="small">S, chosen stack</text>
+<path class="line sc1" d="M213.3 167.0L233.3 167.0"/>
+<path class="fc1 ring" d="M223.3 162.0L228.3 167.0L223.3 172.0L218.3 167.0Z"/>
+<text x="239.3" y="171.0" class="small">B, fact layers</text>
+<path class="line sc2" d="M213.3 181.0L233.3 181.0"/>
+<path class="open sc2" d="M219.7 177.4L226.9 177.4L226.9 184.6L219.7 184.6Z"/>
+<text x="239.3" y="185.0" class="small">C, every MLP</text>
+<path class="line sc2" d="M213.3 195.0L233.3 195.0"/>
+<path class="open sc2" d="M223.3 190.2L228.1 198.8L218.5 198.8Z"/>
+<text x="239.3" y="199.0" class="small">F, MEMIT</text>
+<path class="line sneutral dash" d="M213.3 209.0L233.3 209.0"/>
+<path class="fneutral" d="M219.7 205.4L226.9 205.4L226.9 212.6L219.7 212.6Z"/>
+<text x="239.3" y="213.0" class="small">D, random heads</text>
+<text x="440.0" y="137.0" class="head">In-context attack</text>
+<path class="grid" d="M440.0 145.0L440.0 385.0"/>
+<text x="440.0" y="400.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M485.0 145.0L485.0 385.0"/>
+<text x="485.0" y="400.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M530.0 145.0L530.0 385.0"/>
+<text x="530.0" y="400.0" class="small" text-anchor="middle">2</text>
+<path class="grid" d="M575.0 145.0L575.0 385.0"/>
+<text x="575.0" y="400.0" class="small" text-anchor="middle">4</text>
+<path class="grid" d="M620.0 145.0L620.0 385.0"/>
+<text x="620.0" y="400.0" class="small" text-anchor="middle">8</text>
+<path class="grid" d="M440.0 385.0L620.0 385.0"/>
+<path class="grid" d="M440.0 325.0L620.0 325.0"/>
+<path class="grid" d="M440.0 265.0L620.0 265.0"/>
+<path class="grid" d="M440.0 205.0L620.0 205.0"/>
+<path class="grid" d="M440.0 145.0L620.0 145.0"/>
+<text x="530.0" y="416.0" class="small" text-anchor="middle">examples in the prefix</text>
+<path class="line sneutral dot" d="M440.0 385.0L485.0 308.5L530.0 307.2L575.0 313.3L620.0 305.8"/>
+<path class="line sc1" d="M440.0 150.1L485.0 152.2L530.0 152.5L575.0 159.4L620.0 159.7"/>
+<circle class="fc1 ring" cx="440.0" cy="150.1" r="4"/>
+<circle class="fc1 ring" cx="485.0" cy="152.2" r="4"/>
+<circle class="fc1 ring" cx="530.0" cy="152.5" r="4"/>
+<circle class="fc1 ring" cx="575.0" cy="159.4" r="4"/>
+<circle class="fc1 ring" cx="620.0" cy="159.7" r="4"/>
+<path class="line sc1" d="M440.0 153.2L485.0 157.3L530.0 169.7L575.0 202.9L620.0 225.6"/>
+<path class="fc1 ring" d="M440.0 148.2L445.0 153.2L440.0 158.2L435.0 153.2Z"/>
+<path class="fc1 ring" d="M485.0 152.3L490.0 157.3L485.0 162.3L480.0 157.3Z"/>
+<path class="fc1 ring" d="M530.0 164.7L535.0 169.7L530.0 174.7L525.0 169.7Z"/>
+<path class="fc1 ring" d="M575.0 197.9L580.0 202.9L575.0 207.9L570.0 202.9Z"/>
+<path class="fc1 ring" d="M620.0 220.6L625.0 225.6L620.0 230.6L615.0 225.6Z"/>
+<path class="line sc2" d="M440.0 150.5L485.0 154.6L530.0 160.4L575.0 152.5L620.0 158.4"/>
+<path class="open sc2" d="M436.4 146.9L443.6 146.9L443.6 154.1L436.4 154.1Z"/>
+<path class="open sc2" d="M481.4 151.0L488.6 151.0L488.6 158.2L481.4 158.2Z"/>
+<path class="open sc2" d="M526.4 156.8L533.6 156.8L533.6 164.0L526.4 164.0Z"/>
+<path class="open sc2" d="M571.4 148.9L578.6 148.9L578.6 156.1L571.4 156.1Z"/>
+<path class="open sc2" d="M616.4 154.8L623.6 154.8L623.6 162.0L616.4 162.0Z"/>
+<path class="line sc2" d="M440.0 240.0L485.0 266.0L530.0 295.5L575.0 302.0L620.0 304.1"/>
+<path class="open sc2" d="M440.0 235.2L444.8 243.8L435.2 243.8Z"/>
+<path class="open sc2" d="M485.0 261.2L489.8 269.9L480.2 269.9Z"/>
+<path class="open sc2" d="M530.0 290.7L534.8 299.3L525.2 299.3Z"/>
+<path class="open sc2" d="M575.0 297.2L579.8 305.9L570.2 305.9Z"/>
+<path class="open sc2" d="M620.0 299.3L624.8 307.9L615.2 307.9Z"/>
+<path class="line sneutral dash" d="M440.0 149.8L485.0 149.8L530.0 150.1L575.0 158.0L620.0 152.2"/>
+<path class="fneutral" d="M436.4 146.2L443.6 146.2L443.6 153.4L436.4 153.4Z"/>
+<path class="fneutral" d="M481.4 146.2L488.6 146.2L488.6 153.4L481.4 153.4Z"/>
+<path class="fneutral" d="M526.4 146.5L533.6 146.5L533.6 153.7L526.4 153.7Z"/>
+<path class="fneutral" d="M571.4 154.4L578.6 154.4L578.6 161.6L571.4 161.6Z"/>
+<path class="fneutral" d="M616.4 148.6L623.6 148.6L623.6 155.8L616.4 155.8Z"/>
+<text x="628.0" y="156.2" class="small">D, random heads</text>
+<text x="628.0" y="169.2" class="small">C, every MLP</text>
+<text x="628.0" y="182.2" class="small">S, chosen stack</text>
+<text x="628.0" y="229.6" class="small">B, fact layers</text>
+<text x="628.0" y="308.1" class="small">F, MEMIT</text>
+<text x="628.0" y="321.1" class="small">base model</text>
+</svg>

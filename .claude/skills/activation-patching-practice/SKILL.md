@@ -50,7 +50,11 @@ Gating on a new metric is a protocol change: bump `PROTOCOL_VERSION` and update 
 
 ## Self-repair
 
-`freeze_downstream=True` pins later *MLP outputs*, but attention heads and the final norm can still compensate (Rushing & Nanda). Report both frozen and unfrozen effects. A large gap is itself evidence that something downstream reads this neuron.
+`freeze_downstream=True` pins later *MLP outputs*, but attention heads and the final norm can still compensate (Rushing & Nanda). Report both frozen and unfrozen effects. A large gap is evidence that later MLPs couple to this neuron, not that they run a reactive self-repair. On a dose ladder out to λ = 2 (`docs/analyses/dose-ladder.md`), the frozen/unfrozen gap grows linearly with dose (held-out R² ≈ 1). It appears at the same relative size on matched null units, matching Ahmad et al.'s linear counterweight coupling.
+
+## Sufficient but not necessary
+
+A fact can be stored more than once. In Pearce and Batson (2026, `docs/literature/birthday-neurons.md`), one neuron restores the birth year of 54% of very famous people after nine layers of neurons are zeroed. But removing that neuron from the intact model changes the year for 1% of them. So report both scores, and don't read a low necessity as "this unit plays no part". Don't read a high sufficiency as "the answer is stored here" either. That score also depends on the ablation: with the other neurons patched in from a real person, the 54% falls to 1%.
 
 ## Two units together
 
@@ -58,4 +62,6 @@ Gating on a new metric is a protocol change: bump `PROTOCOL_VERSION` and update 
 
 ## Attribution patching for selection
 
-`attribution_patching(runner, clean, corrupted, layers, metric=..., pole=...)` gives a first-order effect for every neuron in one backward pass. Use it to *select* candidates (`provenance.selection = "attribution"`), then check with exact patching. Following AtP\*, distrust neurons whose attribution sign flips between pole-split and unsplit runs, and spot-check the top 10 with exact patching. `tests/test_patcher.py` checks that the two agree exactly at the final layer.
+`attribution_patching(runner, clean, corrupted, layers, metric=..., pole=...)` gives a first-order effect for every neuron in one backward pass. Use it to *select* candidates (`provenance.selection = "attribution"`), then check with exact patching. AtP\* (`docs/literature/atp-star.md`) advises four things. Check candidates with exact patching, in order of |estimate|, as far down the list as the use needs. Take the absolute value of each prompt pair's estimate before averaging over pairs (its Equation 5). Then effects of opposite sign on different pairs don't cancel. Use GradDrop for single prompt pairs. For neurons on a distribution, use plain AtP. Bound the missed effects with its subsampling diagnostic when false negatives matter. The repo's own rule, not the paper's: distrust neurons whose attribution sign flips between pole-split and unsplit runs. The repo sums signed scores over prompts before it ranks (`harness/circuit_measures.py`, `attribution`), so check a ranking against the per-pair absolute one (`docs/analyses/sva-circuit.md`). `tests/test_patcher.py` checks that the two agree exactly at the final layer.
+
+A ranking that uses the answer can pick units that only happen to push the right way. In the same post, 9 neurons ranked by their push on the right year recover half of the obscure people. But 15 of a stranger's neurons, ranked the same way, do it too. Random units don't show this, because nothing selected them on the answer. So give a set chosen by attribution a control with the same selection. Use another prompt's activations, or a wrong answer as the target (#15133).

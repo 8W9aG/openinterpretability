@@ -67,7 +67,7 @@ def _plan(tmp_path):
 
 def test_the_steps_show_then_audit_the_superposition(tmp_path):
     text = render(steps(_plan(tmp_path), corpus="c.jsonl"))
-    assert f"git switch -c experiment/{KEY}\n" in text
+    assert f"git switch -c experiment/{KEY}-" in text
     out = f"exchange/{KEY}"
     assert f"$ uv run open-interpretability superpositions show {SID} --model o/m " in text
     assert f"--out {out}/superposition.json" in text
@@ -104,7 +104,7 @@ def test_plan_next_draws_a_superposition(tmp_path):
 def test_a_definition_whose_scan_stopped_is_not_drawn_again(tmp_path):
     from datetime import UTC, datetime
 
-    from openinterpretability.core.draws import ChosenStop, stop_path
+    from openinterpretability.core.analysis.draws import ChosenStop, stop_path
     from openinterpretability.core.schemas import ExperimentProvenance, SuperpositionIdentifier
 
     root = _root(tmp_path)
@@ -146,9 +146,8 @@ def test_a_superposition_record_offers_follow_ups(tmp_path, record):
     assert revise.commands[0] == (
         f"open-interpretability superpositions show {SID} --model o/m --out {definition}"
     )
-    assert revise.commands[1] == (
-        f"open-interpretability audit --superposition {definition} --supersedes {revise.record}"
-    )
+    assert revise.commands[1] == f"open-interpretability audit --superposition {definition}"
+    assert revise.commands[2].endswith(f"--supersedes {revise.record}")
     assert revise.audit == f"--superposition {definition}"
     assert not any("--neuron" in command for command in revise.commands)
 

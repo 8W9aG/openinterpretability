@@ -46,6 +46,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the paper_* modules 
 
 import paper_captions  # noqa: E402
 import paper_closing  # noqa: E402
+import paper_defined_terms  # noqa: E402
+import paper_numbers  # noqa: E402
 import paper_terms  # noqa: E402
 import paper_threads  # noqa: E402
 from labinacan.site.alphaxiv import ALPHAXIV, ALPHAXIV_URL, cited_alphaxiv  # noqa: E402
@@ -132,14 +134,34 @@ def problems(folder: Path, date: str) -> list[str]:
 def check(papers: Path = PAPERS) -> list[str]:
     """Every problem of every listed paper, each as ``<slug>: <problem>``.
 
-    The project's own terms in a preprint count too (``scripts/paper_terms.py``, #6851).
+    The project's own terms in a preprint count too (``scripts/paper_terms.py``, #6851). So
+    do the breaks of its defined-terms list (``scripts/paper_defined_terms.py``, #15506).
 
     Args:
         papers: Directory holding the papers and ``README.md``.
     """
     listed = entries(papers)
     out = [f"{slug}: {p}" for date, slug in listed for p in problems(papers / slug, date)]
-    return out + paper_terms.problems(papers, [slug for _, slug in listed])
+    slugs = [slug for _, slug in listed]
+    return out + paper_terms.problems(papers, slugs) + paper_defined_terms.problems(papers, slugs)
+
+
+def number_findings(papers: Path = PAPERS) -> list[str]:
+    """Abstract numbers missing from the body and keyed value conflicts (#15507, #15518).
+
+    This is a report, not a gate: a number from ``results.jsonl`` or a shared table label
+    across two models may be right (#15507, #15518).
+
+    Args:
+        papers: Directory holding the papers and ``README.md``.
+    """
+    out = []
+    for _, slug in entries(papers):
+        text = (papers / slug / "README.md").read_text(encoding="utf-8")
+        status = paper_status(text)
+        if status is not None and status.preprint:  # a published paper is frozen
+            out += [f"{slug}: {p}" for p in paper_numbers.problems(text)]
+    return out
 
 
 def work_left(papers: Path = PAPERS) -> dict[str, tuple[int, ...]]:
@@ -347,6 +369,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     check_cmd.add_argument("--online", action="store_true",
                            help="Ask GitHub, and fail if a line names a closed issue.")  # fmt: skip
+    sub.add_parser("numbers", help="Report missing abstract numbers and keyed value conflicts.")
     one = sub.add_parser("new", help="Give a paper its preprint status and citation file.")
     one.add_argument("slug")
     one.add_argument("--work", required=True, help='The issues still open, e.g. "#12 (x)".')
@@ -370,6 +393,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.command == "new":
         new(args.slug, args.work)
+    elif args.command == "numbers":
+        print("\n".join(number_findings()) or "No number findings in preprints.")
     elif args.command == "publish":
         publish(args.slug)
     elif args.command == "submit":

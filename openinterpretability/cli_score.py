@@ -44,8 +44,9 @@ def _load_submission(path: Path):
 @click.option(
     "--corpus",
     type=click.Path(exists=True, path_type=Path),
-    help="Where held-out windows come from; the scan's top examples are left out. "
-    "Use the scan's corpus, so the windows are text the proposer could have seen but didn't.",
+    help="Where held-out windows come from; the scan's top examples and mined near misses "
+    "are left out. Use the scan's corpus, so the windows are text the proposer could have "
+    "seen but didn't.",
 )
 @click.option("--seed", type=int, help="Seed for drawing windows (recorded).")
 @click.option(
@@ -341,7 +342,7 @@ def load_scores(path: Path | None, submission):
         >>> load_scores(None, None) is None
         True
         >>> from types import SimpleNamespace
-        >>> from openinterpretability.core.explanation import ExplanationScores
+        >>> from openinterpretability.core.analysis.explanation import ExplanationScores
         >>> path = getfixture("tmp_path") / "scores.json"
         >>> _ = path.write_text(ExplanationScores(
         ...     slug="m/L0/N1+", explanation="e", threshold=0.5, window_tokens=8,
@@ -352,7 +353,7 @@ def load_scores(path: Path | None, submission):
         Traceback (most recent call last):
         click.exceptions.UsageError: ...scores.json scores m/L0/N1+, not m/L0/N2+.
     """
-    from openinterpretability.core.explanation import ExplanationScores
+    from openinterpretability.core.analysis.explanation import ExplanationScores
 
     if path is None:
         return None

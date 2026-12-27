@@ -25,6 +25,7 @@ from pathlib import Path
 import torch
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
+from openinterpretability.harness.hook_helpers import pre_mlp_norm_paths
 from openinterpretability.harness.hooks import NeuronHookRunner, _try_path, ablate_pole
 from openinterpretability.planner import configured_licenses, configured_models
 
@@ -167,7 +168,9 @@ def layout(runner: NeuronHookRunner) -> list[Finding]:
         _probe("MLP", lambda: f"{runner.mlp_width(0)} neurons, read at {runner.down_proj_path}"),
         _probe("MLP family", lambda: mlp_family(runner)),
         _probe("attention", lambda: _attention(runner)),
-        _probe("norm before the MLP", lambda: type(runner.mlp_norm(0)).__name__),
+        _probe("norm before the MLP", lambda: type(runner.mlp_norm(0)).__name__)
+        if pre_mlp_norm_paths(runner.layers[0])
+        else Finding("norm before the MLP", "pass", "none required, direct residual input"),
         _probe("final norm", lambda: _final_norm(runner)),
         _probe("block", lambda: _residual(runner)),
     ]

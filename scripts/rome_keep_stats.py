@@ -13,12 +13,18 @@ It prints one JSON line for each of these:
 * ``u_loading``: for each fact, the median percentile of |u_j| of the edit layer's
   VERIFIED neurons among all its neurons.
 
+For ``rome_keep.py --sequential`` (#6949), it prints ``check``, ``flips``, ``margin`` and
+``steps``. ``steps`` gives each fact's new object probability after the last edit. For
+``scripts/rome_keep_writes.py``, it prints ``writes``. That row gives lookahead verdict
+changes and Spearman correlations of |u_j| with ablation KL change and write overlap.
+
     uv run python scripts/rome_keep_stats.py papers/rome-keep/results.jsonl
 """
 
 from __future__ import annotations
 
 import json
+import math
 import random
 import statistics
 import sys
@@ -41,10 +47,11 @@ def auroc(positives: list[float], negatives: list[float]) -> float | None:
         positives: The scores of the flips.
         negatives: The scores of the poles that keep.
     """
-    if not positives or not negatives:
+    p, n = len(positives), len(negatives)
+    if not p or not n:
         return None
-    wins = sum((p > n) + 0.5 * (p == n) for p in positives for n in negatives)
-    return wins / (len(positives) * len(negatives))
+    scored = ranks([*positives, *negatives])
+    return (sum(scored[:p]) - p * (p - 1) / 2) / (p * n)
 
 
 def above(rows: list[dict], kind: str) -> list[dict]:
@@ -69,20 +76,25 @@ def alignment_test(rows: list[dict], kind: str, shuffles: int = SHUFFLES) -> dic
     got = above(rows, kind)
     observed = auroc([r["alignment"] for r in got if not r["keeps"]],
                      [r["alignment"] for r in got if r["keeps"]])  # fmt: skip
-    groups: dict[tuple, list[dict]] = {}
-    for r in got:
-        groups.setdefault((r["fact"], r["layer"]), []).append(r)
+    scored = ranks([r["alignment"] for r in got])
+    groups: dict[tuple, list[tuple[bool, float]]] = {}
+    for r, rank in zip(got, scored, strict=True):
+        groups.setdefault((r["fact"], r["layer"]), []).append((r["keeps"], rank))
+    flips_n = sum(not r["keeps"] for r in got)
+    keeps_n = len(got) - flips_n
     rng, at_least = random.Random(SEED), 0
-    for _ in range(shuffles):
-        pos, neg = [], []
-        # Each group keeps its number of flips, so depth and the edit's size carry over.
-        for members in groups.values():
-            outcomes = [m["keeps"] for m in members]
-            rng.shuffle(outcomes)
-            for m, keeps in zip(members, outcomes, strict=True):
-                (neg if keeps else pos).append(m["alignment"])
-        null = auroc(pos, neg)
-        at_least += null is not None and observed is not None and null >= observed
+    if observed is not None:
+        offset, denom = flips_n * (flips_n - 1) / 2, flips_n * keeps_n
+        for _ in range(shuffles):
+            rank_sum = 0.0
+            # Each group keeps its number of flips, so depth and the edit's size carry over.
+            for members in groups.values():
+                outcomes = [keeps for keeps, _ in members]
+                rng.shuffle(outcomes)
+                for (_, rank), keeps in zip(members, outcomes, strict=True):
+                    if not keeps:
+                        rank_sum += rank
+            at_least += (rank_sum - offset) / denom >= observed
     return {"table": "alignment", "condition": kind, "auroc": observed and round(observed, 4),
             "p": round((at_least + 1) / (shuffles + 1), 4), "shuffles": shuffles}  # fmt: skip
 
@@ -155,6 +167,92 @@ def u_loadings(rows: list[dict]) -> dict:
     return out
 
 
+def ranks(values: list[float]) -> list[float]:
+    """The rank of each value, from 0, with ties given their mean rank.
+
+    Args:
+        values: The values.
+    """
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    out = [0.0] * len(values)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            out[order[k]] = (i + j) / 2
+        i = j + 1
+    return out
+
+
+def spearman(xs: list[float], ys: list[float]) -> float | None:
+    """Spearman's rank correlation of ``xs`` and ``ys``, or None when either is constant.
+
+    Args:
+        xs: The first values.
+        ys: The second values, in the same order.
+    """
+    rx, ry = ranks(xs), ranks(ys)
+    if len(xs) < 2 or len(set(rx)) < 2 or len(set(ry)) < 2:
+        return None
+    return round(statistics.correlation(rx, ry), 4)
+
+
+def kl_change(row: dict) -> float:
+    """How far the ablation's KL moved, as the absolute log of its ratio to the base KL.
+
+    Args:
+        row: A pole row of ``scripts/rome_keep_writes.py``.
+    """
+    ratio = row["kl_ratio"]
+    return abs(math.log(ratio)) if ratio else 0.0
+
+
+def writes(rows: list[dict]) -> dict:
+    """For each kind of edit: the lookahead verdicts that changed, and |u_j| against the changes.
+
+    Args:
+        rows: The rows of ``scripts/rome_keep_writes.py``.
+    """
+    base = {r["slug"]: r for r in rows if r["table"] == "base"}
+    out = {"table": "writes", "poles": len(base),
+           "consistent_on_base": sum(r["lookahead_consistent"] for r in base.values()),
+           "with_output_effect": sum(bool(r["output_effect"]) for r in base.values())}  # fmt: skip
+    for kind in ("rome", "random"):
+        got = [r for r in rows if r["table"] == "pole" and r["condition"] == kind]
+        effect = [r for r in got if base[r["slug"]]["output_effect"]]
+        flipped = [r["u_percentile"] for r in got if r["lookahead_flipped"]]
+        kept = [r["u_percentile"] for r in got if not r["lookahead_flipped"]]
+        out[kind] = {
+            "readings": len(got), "lookahead_flipped": len(flipped),
+            # A flip breaks a claim that held on the base model, or makes one hold that failed.
+            "lookahead_broke": sum(
+                r["lookahead_flipped"] and base[r["slug"]]["lookahead_consistent"] for r in got
+            ),
+            "lookahead_auroc": auroc(flipped, kept),
+            "kl_spearman": spearman([r["u_abs"] for r in got], [kl_change(r) for r in got]),
+            "median_kl_change": round(statistics.median(kl_change(r) for r in got), 4),
+            "write_overlap_spearman": spearman([r["u_abs"] for r in effect],
+                                               [r["write_overlap"] for r in effect]),
+            "median_write_overlap": round(statistics.median(r["write_overlap"] for r in effect), 4)
+            if effect else None,
+            "write_unchanged": sum(r["write_overlap"] == 1.0 for r in effect),
+        }  # fmt: skip
+    return out
+
+
+def steps(rows: list[dict]) -> dict:
+    """The new object's probability of each fact after the last of the sequential edits.
+
+    Args:
+        rows: The rows of ``rome_keep.py --sequential``.
+    """
+    last = max((r for r in rows if r["table"] == "step"), key=lambda r: r["edits"])
+    return {"table": "steps", "edits": last["edits"], "object_probs": last["object_probs"],
+            "above_half": sum(p > 0.5 for p in last["object_probs"])}  # fmt: skip
+
+
 @click.command()
 @click.argument("results", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 def main(results: Path) -> None:
@@ -164,8 +262,14 @@ def main(results: Path) -> None:
         results: The rows of ``scripts/rome_keep.py``.
     """
     rows = [json.loads(line) for line in results.read_text().splitlines() if line]
-    for row in (check(rows), flips(rows), alignment_test(rows, "rome"),
-                alignment_test(rows, "random"), margins(rows), u_loadings(rows)):  # fmt: skip
+    if any("u_abs" in r for r in rows):
+        out = [writes(rows)]
+    elif any(r["table"] == "step" for r in rows):
+        out = [check(rows), flips(rows), margins(rows), steps(rows)]
+    else:
+        out = [check(rows), flips(rows), alignment_test(rows, "rome"),
+               alignment_test(rows, "random"), margins(rows), u_loadings(rows)]  # fmt: skip
+    for row in out:
         click.echo(json.dumps(row))
 
 

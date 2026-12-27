@@ -69,6 +69,6 @@ Two more studies bear on weight-space reading. Only 17.8% of the 826 VERIFIED ex
 ## Follow-ups
 
 - **New from this synthesis.** #6890 runs the LoRA keep test with attention-only, MLP-only, all-layer and ReFT arms. #6891 tests a fine-tune projected off the VERIFIED poles' activation gradients.
-- **Already open, on the keep test.** #6398 reports each flip's margin. #6814 and #6842 add low-rank and same-effect random changes. #6367 adds seeds and recovery to the narrow tunes. #6878 covers QLoRA's compute path.
+- **Already open, on the keep test.** #6398 reports each flip's margin. #6814 and #6842 add low-rank and same-effect random changes. #6367 added seeds, controls and recovery to the narrow tunes (done, 2026-12-19). #6878 covers QLoRA's compute path.
 - **Already open, on interference and merging.** #5404 tests the weight average of base and instruct. #5362 tests rank-one edits, and #5231 is the traffic map. #5298 adds merge rules to the patch format. #3763 is a base-to-instruct crosscoder, and #6524 asks whether late checkpoints learn more slowly.
 - **The fix campaign.** The maintainer's plan for fixes is #5220. This page gives evidence and does not change that plan.

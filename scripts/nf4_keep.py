@@ -11,6 +11,10 @@ afterwards (``random_delta_keep.changed``):
   rounded to NF4. That means Appendix E's 16 values, blocks of 64 weights in row order, and
   a scale per block set by its largest absolute value. There is no double quantization.
   Biases, norms, the embeddings and the output head stay as they are.
+* ``nf4_dq``: ``nf4`` with QLoRA's double quantization (#6878). The block scales of each
+  matrix are centred on their mean. Then they are rounded again, in blocks of 256, to the
+  signed 8-bit dynamic map of bitsandbytes. QLoRA's code uses this map for its "8-bit floats".
+* ``none``: no change. With ``--dtype bfloat16`` it measures bfloat16 compute alone.
 * ``bf16``: the same weights rounded to bfloat16. The model still computes in float32.
 * ``random_nf4``: Gaussian noise with the Frobenius norm of NF4's error in each matrix, one
   run for each seed. It is #5154's null for this change.
@@ -19,6 +23,11 @@ Each VERIFIED pole of the base model is then tested again as ``scripts/base_inst
 tests it, with the batched readings of ``scripts/random_delta_keep.py``. Each pole row also
 gives the drift of each probe's peak, as a share of the pole's scale. That is the measure
 of ``docs/analyses/half-precision-reproduce.md``.
+
+``--dtype bfloat16`` runs each condition in bfloat16 compute, as QLoRA does after it
+dequantizes (#6878). The base readings stay in float32, so each row compares with the same
+base. The changed weights are cast to bfloat16 after the change is added, and the buffers
+stay as they are.
 
     uv run python scripts/nf4_keep.py --base Qwen/Qwen2.5-0.5B --device cuda --out 0.5b.jsonl
 
@@ -37,6 +46,7 @@ from __future__ import annotations
 
 import json
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import click
@@ -75,15 +85,82 @@ NF4 = (
     0.44070982933044434, 0.5626170039176941, 0.7229568362236023, 1.0,
 )  # fmt: skip
 BLOCK = 64  # the weights that share one scale
+SCALE_BLOCK = 256  # the block scales that share one second scale, in double quantization
 # The names of a block's linear weights end with these (Qwen2 and Llama).
 LINEAR = tuple(f"{part}.weight" for part in (
     "self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", "self_attn.o_proj",
     "mlp.gate_proj", "mlp.up_proj", "mlp.down_proj",
 ))  # fmt: skip
-CONDITIONS = ("nf4", "bf16", "random_nf4")
+CONDITIONS = ("nf4", "nf4_dq", "bf16", "random_nf4", "none")
+DTYPES = {"float32": torch.float32, "bfloat16": torch.bfloat16}
 
 
-def nf4_round(weight: torch.Tensor, block: int = BLOCK) -> torch.Tensor:
+def dynamic_map() -> torch.Tensor:
+    """The 256 values of bitsandbytes' signed 8-bit dynamic map, sorted.
+
+    This is ``bitsandbytes.functional.create_dynamic_map(signed=True)``. QLoRA's double
+    quantization rounds the block scales to it. Take each exponent ``i`` from 0 to 6. The map holds
+    the ``2**i`` midpoints of ``linspace(0.1, 1, 2**i + 1)``, times ``10**(i - 6)``. It holds
+    each with both signs, and also 0 and 1.
+
+    Returns:
+        A float32 tensor of 256 sorted values in [-1, 1].
+    """
+    data = [0.0, 1.0]
+    for i in range(7):
+        edges = torch.linspace(0.1, 1, 2**i + 1, dtype=torch.float32)
+        means = ((edges[:-1] + edges[1:]) / 2 * 10 ** (i - 6)).tolist()
+        data += means + [-m for m in means]
+    return torch.tensor(sorted(data), dtype=torch.float32)
+
+
+def round_blocks(values: torch.Tensor, levels: torch.Tensor, block: int):
+    """``values`` rounded to ``levels`` in blocks of ``block``, each with its own scale.
+
+    Each block is divided by its largest absolute value, and each value goes to the nearest
+    of ``levels``. A value exactly between two levels goes to the lower one.
+
+    Args:
+        values: A flat float32 tensor.
+        levels: The sorted levels, in [-1, 1].
+        block: The values that share one scale.
+
+    Returns:
+        ``(index, scale)``: the index of each value's level, as ``(blocks, block)``, and the
+        scale of each block, as ``(blocks, 1)``. The last block is padded with zeros.
+    """
+    pad = (-values.numel()) % block
+    blocks = torch.cat([values, values.new_zeros(pad)]).reshape(-1, block)
+    scale = blocks.abs().amax(dim=1, keepdim=True)
+    safe = torch.where(scale > 0, scale, torch.ones_like(scale))
+    levels = levels.to(values.device)
+    # The nearest level: the midpoints between neighbours split the range into bins.
+    return torch.bucketize(blocks / safe, (levels[1:] + levels[:-1]) / 2), scale
+
+
+def double_quantized(scale: torch.Tensor, block: int = SCALE_BLOCK) -> torch.Tensor:
+    """The block scales ``scale`` as QLoRA's double quantization stores them.
+
+    The scales are centred on their mean and rounded to :func:`dynamic_map` in blocks of
+    ``block``. Then the mean is added back (``bitsandbytes.functional.quantize_4bit`` with
+    ``compress_statistics=True``).
+
+    Args:
+        scale: The first-level scales, of any shape.
+        block: The scales that share one second-level scale.
+
+    Returns:
+        The rounded scales, with the shape of ``scale``.
+    """
+    flat = scale.reshape(-1)
+    offset = flat.mean()
+    levels = dynamic_map()
+    index, second = round_blocks(flat - offset, levels, block)
+    rounded = (levels.to(flat.device)[index] * second).reshape(-1)[: flat.numel()]
+    return (rounded + offset).reshape(scale.shape)
+
+
+def nf4_round(weight: torch.Tensor, block: int = BLOCK, double: bool = False) -> torch.Tensor:
     """``weight`` rounded to NF4, in blocks of ``block`` values in row order.
 
     Each block is divided by its largest absolute value, each value goes to the nearest of
@@ -92,20 +169,45 @@ def nf4_round(weight: torch.Tensor, block: int = BLOCK) -> torch.Tensor:
     Args:
         weight: Any tensor.
         block: The values that share one scale.
+        double: Also round the scales, as QLoRA's double quantization does
+            (:func:`double_quantized`).
 
     Returns:
         The rounded tensor, in float32, with the shape of ``weight``.
     """
     flat = weight.detach().float().reshape(-1)
-    pad = (-flat.numel()) % block
-    blocks = torch.cat([flat, flat.new_zeros(pad)]).reshape(-1, block)
-    scale = blocks.abs().amax(dim=1, keepdim=True)
-    safe = torch.where(scale > 0, scale, torch.ones_like(scale))
-    levels = torch.tensor(NF4, device=flat.device)
-    # The nearest level: the midpoints between neighbours split the range into 16 bins.
-    index = torch.bucketize(blocks / safe, (levels[1:] + levels[:-1]) / 2)
-    rounded = levels[index] * scale
+    index, scale = round_blocks(flat, torch.tensor(NF4), block)
+    if double:
+        scale = double_quantized(scale)
+    rounded = torch.tensor(NF4, device=flat.device)[index] * scale
     return rounded.reshape(-1)[: flat.numel()].reshape(weight.shape)
+
+
+@contextmanager
+def computing(model, dtype: str):
+    """``model`` with its parameters cast to ``dtype``, and cast back to float32 afterwards.
+
+    The buffers, such as the rotary frequencies, stay in float32, as a model loaded in
+    bfloat16 keeps them. The cast back is exact only for values that ``dtype`` holds, so use
+    it inside ``changed``, which copies the changed weights back from float32.
+
+    Args:
+        model: A float32 model, changed in place.
+        dtype: A key of :data:`DTYPES`.
+    """
+    if dtype == "float32":
+        yield model
+        return
+    params = list(model.parameters())
+    with torch.no_grad():
+        for param in params:
+            param.data = param.data.to(DTYPES[dtype])
+    try:
+        yield model
+    finally:
+        with torch.no_grad():
+            for param in params:
+                param.data = param.data.float()
 
 
 def is_linear(name: str) -> bool:
@@ -139,11 +241,14 @@ def change_for(model, condition: str, seed: int = 0) -> dict[str, torch.Tensor]:
         if not is_linear(name):
             continue
         w = weight.detach().float()
+        if condition == "none":
+            out[name] = torch.zeros_like(w, device="cpu")
+            continue
         if condition == "bf16":
             out[name] = (w.bfloat16().float() - w).cpu()
             continue
-        error = (nf4_round(w) - w).cpu()
-        out[name] = error if condition == "nf4" else _noise_like(error, generator)
+        error = (nf4_round(w, double=condition == "nf4_dq") - w).cpu()
+        out[name] = _noise_like(error, generator) if condition == "random_nf4" else error
     return out
 
 
@@ -185,7 +290,9 @@ def drifts(record, unit, base_cache: dict, cache: dict) -> list[float]:
     return out
 
 
-def run_condition(runner, batches, records, base, state, change, fields) -> list[dict]:
+def run_condition(
+    runner, batches, records, base, state, change, fields, dtype: str = "float32"
+) -> list[dict]:
     """The pole rows and the summary of one condition, with ``change`` added to the base.
 
     Args:
@@ -197,12 +304,13 @@ def run_condition(runner, batches, records, base, state, change, fields) -> list
             ``{"on_base", "cache", "firsts"}``.
         change: The change to add, from :func:`change_for`.
         fields: The condition's fields, copied into each row.
+        dtype: The compute dtype of the changed model, a key of :data:`DTYPES`.
 
     Returns:
         The summary row, then one row for each pole.
     """
     rows = []
-    with changed(runner.model, change):
+    with changed(runner.model, change), computing(runner.model, dtype):
         stats = pole_stats(runner, batches, records, base)
         cache = probe_activations(runner, records)
         firsts = first_position_activations(runner, records)
@@ -288,9 +396,16 @@ def differing(on_base: dict[str, dict], paper: dict[str, dict], tol: float = 1e-
 @click.option("--condition", "names", multiple=True, type=click.Choice(CONDITIONS))
 @click.option("--seeds", default=3, show_default=True, help="Seeds of random_nf4.")
 @click.option("--first-seed", default=0, show_default=True, help="The first seed of random_nf4.")
+@click.option(
+    "--dtype",
+    default="float32",
+    show_default=True,
+    type=click.Choice(sorted(DTYPES)),
+    help="The compute dtype of each changed model. The base stays in float32.",
+)
 @click.option("--poles-from", type=click.Path(dir_okay=False, path_type=Path),
               help="Test only the poles of this results file's base rows.")  # fmt: skip
-def main(base_name, wiki_dir, out, device, names, seeds, first_seed, poles_from) -> None:
+def main(base_name, wiki_dir, out, device, names, seeds, first_seed, dtype, poles_from) -> None:
     """Test each VERIFIED pole under each condition, and write the rows to ``--out``.
 
     Args:
@@ -301,6 +416,7 @@ def main(base_name, wiki_dir, out, device, names, seeds, first_seed, poles_from)
         names: The conditions to run. With none, every condition runs.
         seeds: The number of seeds of ``random_nf4``.
         first_seed: The first seed of ``random_nf4``.
+        dtype: The compute dtype of each changed model.
         poles_from: A results file whose ``base`` rows name the poles to test, or None.
     """
     from openinterpretability.cli import _load_runner
@@ -320,12 +436,12 @@ def main(base_name, wiki_dir, out, device, names, seeds, first_seed, poles_from)
         click.echo(f"{len(moved)} poles read differently from {poles_from}: {moved}", err=True)
     state = {"on_base": on_base, "cache": cache, "firsts": firsts}
     lines = base_rows(records, on_base, base_name)
-    for name in names or CONDITIONS:
+    for name in names or [c for c in CONDITIONS if c != "none" or dtype != "float32"]:
         for seed in range(first_seed, first_seed + seeds) if name == "random_nf4" else [None]:
             fields = {"model": base_name, "condition": name, "seed": seed,
-                      "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
+                      "sample_tokens": SAMPLE_TOKENS, "dtype": dtype}  # fmt: skip
             change = change_for(runner.model, name, seed or 0)
-            rows = run_condition(runner, batches, records, base, state, change, fields)
+            rows = run_condition(runner, batches, records, base, state, change, fields, dtype)
             lines += rows
             click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
             out.write_text("".join(json.dumps(r) + "\n" for r in lines))

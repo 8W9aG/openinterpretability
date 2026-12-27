@@ -1,0 +1,3 @@
+{
+  "source": "STRONG = {\"ball\", \"basket\", \"plate\", \"pen\", \"land\", \"air\", \"lamp\", \"bow\"}\nPLURALS = {\"balls\", \"baskets\", \"plates\", \"pens\", \"lands\", \"lamps\", \"bows\", \"birds\"}\n\ndef predict(tokens: list[str]) -> float:\n    w = tokens[-1].lstrip(\" \").lower()\n    if w in STRONG:\n        return 0.95\n    if w == \"bird\":\n        return 0.7\n    if w in PLURALS:\n        return 0.6\n    return 0.0\n"
+}

@@ -186,6 +186,6 @@ def test_the_ask_loop_reads_the_scripts_stop_marker_and_a_stale_one_goes_first()
     # marker by the name STOP_MARKER. A stale marker goes before that hand-over.
     from openinterpretability.experiment_loop_helpers import STOP_MARKER
 
-    assert f'echo "$dir/{STOP_MARKER}"' in SCRIPT
+    assert f'echo "$dir/{STOP_MARKER}"' in IDLE  # own_stop_marker lives in loop-idle.sh
     cleanup = SCRIPT.index('rm -f "$(own_stop_marker)"')
     assert cleanup < SCRIPT.index("if [[ -n $ASK_PROVIDER ]]; then\n  [[ $SKILL")

@@ -5,8 +5,11 @@ Split from :mod:`openinterpretability.experiment_loop`, which re-exports both na
 
 from __future__ import annotations
 
+import re
+
 BACKOFF_MINUTES = (1, 5, 15)  # waits after a provider's rate or usage limit; then stop
-_LIMIT_WORDS = ("rate limit", "ratelimit", "usage limit", "429", "overloaded", "quota")
+_LIMIT_WORDS = ("rate limit", "ratelimit", "usage limit", "overloaded", "quota")
+_HTTP_429 = re.compile(r"\b429\b")  # standalone status code, not digits inside a hash (#15153)
 NETWORK_BACKOFF_MINUTES = (1, 5, 15, 30, 60)  # waits while GitHub can't be reached; then stop
 GITHUB_UNAVAILABLE = "github is unavailable"
 """The words of an error that a failed GitHub API call raises, such as an HTTP 504 (#12446)."""
@@ -38,7 +41,7 @@ def is_rate_limit(exc: BaseException) -> bool:
     seen: BaseException | None = exc
     while seen is not None:
         text = f"{type(seen).__name__} {seen}".lower()
-        if any(word in text for word in _LIMIT_WORDS):
+        if any(word in text for word in _LIMIT_WORDS) or _HTTP_429.search(text):
             return True
         seen = seen.__cause__ or seen.__context__
     return False
@@ -70,17 +73,21 @@ def is_network_error(exc: BaseException) -> bool:
     return False
 
 
+_STALE_SCHEMA_ERRORS = frozenset({"extra_forbidden", "literal_error", "union_tag_invalid"})
+
+
 def needs_newer_code(exc: BaseException) -> bool:
     """True if ``exc``, or an exception it was raised from, says main's records need newer code.
 
-    A PR that adds a field to experiment records makes older code refuse the new records:
-    pydantic reports ``extra_forbidden`` for ``AuditRecord``. Every draw then fails (#12374).
+    A PR that adds a field, literal value, or union variant makes older code refuse new
+    records. Pydantic then reports ``extra_forbidden``, ``literal_error``, or
+    ``union_tag_invalid`` for ``AuditRecord``, and every draw fails (#12374, #15144).
 
     Args:
         exc: The failure of one draw.
 
     Returns:
-        Whether an ``AuditRecord`` validation error with an unknown field is in the chain.
+        Whether an ``AuditRecord`` schema-evolution validation error is in the chain.
 
     Examples:
         >>> from pydantic import BaseModel, ConfigDict
@@ -99,7 +106,7 @@ def needs_newer_code(exc: BaseException) -> bool:
         if (
             isinstance(seen, ValidationError)
             and seen.title == "AuditRecord"
-            and any(error["type"] == "extra_forbidden" for error in seen.errors())
+            and any(error["type"] in _STALE_SCHEMA_ERRORS for error in seen.errors())
         ):
             return True
         seen = seen.__cause__ or seen.__context__

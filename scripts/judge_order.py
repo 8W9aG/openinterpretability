@@ -234,7 +234,7 @@ def stored_scores(record: str):
     Returns:
         ``(scores, noun)``, with ``scores`` ``None`` when the record holds no scores.
     """
-    from openinterpretability.core.evidence import resolve
+    from openinterpretability.core.records.evidence import resolve
     from openinterpretability.core.schemas import AuditRecord
 
     data = resolve(json.loads(Path(record).read_text()))

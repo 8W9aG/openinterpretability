@@ -1,0 +1,1 @@
+- **A draft post on the first fix.** "Fixing an AI's answer" follows the " days" mistake of the first post to its patch. It shows the 64 fixes that we tried and the route that the chosen one built. It also says what that fix did not learn, and what it broke (`posts/fix/`, `scripts/fix_post_data.py`, `scripts/figures_fix_post.py`).

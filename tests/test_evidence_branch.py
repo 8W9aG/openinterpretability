@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 from openinterpretability import evidence_branch as eb
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 
 GIT = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]
 

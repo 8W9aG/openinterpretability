@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from openinterpretability.core.circuit_records import (
+from openinterpretability.core.records.circuit_records import (
     CIRCUIT_PROTOCOL_VERSION,
     CIRCUITS_WIKI,
     CircuitMeasures,

@@ -4,7 +4,7 @@
 
 **Mismatch.** None in the citation. Section 2.5.2 calls its own evidence on erasure "largely anecdotal", while the abstract states the erasure function without that caveat.
 
-**Status.** Used. The causal harness freezes the outputs of later MLPs when it patches a unit, to block self-repair (`openinterpretability/harness/patcher.py`, the `hydra_mitigated` field of `core/causal.py`, and `docs/PROTOCOL.md`). `papers/default-on-poles` cites the paper for compensation by later layers.
+**Status.** Used. The causal harness freezes the outputs of later MLPs when it patches a unit, to block self-repair (`openinterpretability/harness/patcher.py`, the `hydra_mitigated` field of `core/analysis/causal.py`, and `docs/PROTOCOL.md`). `papers/default-on-poles` cites the paper for compensation by later layers.
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the abstract page and the HTML of version 1 for this page's author, a model (Claude Opus 5.5). It read the whole text in the source's own words, in two fetches: Sections 1 to 6, Appendix A, the references and every figure caption. The figures themselves are images, so no value on this page is read off a plot.
 

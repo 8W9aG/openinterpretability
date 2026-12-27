@@ -573,7 +573,7 @@ def test_fix_plan_command_end_to_end(files, tmp_path, runner, monkeypatch, deter
     assert "fix record:" in result.output
     records = list((tmp_path / "wiki" / "fixes").rglob("*.json"))
     assert len(records) == 1
-    from openinterpretability.core.fix_records import FixRecord
+    from openinterpretability.core.records.fix_records import FixRecord
 
     rec = FixRecord.model_validate_json(records[0].read_text())
     assert rec.chosen is not None and len(rec.chosen.outputs) == 3

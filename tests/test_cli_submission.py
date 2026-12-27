@@ -19,8 +19,8 @@ from openinterpretability.cli_submission import (
     read_wiring,
     write_submission,
 )
+from openinterpretability.core.runtime.self_check import SelfCheck, SelfCheckReading
 from openinterpretability.core.schemas import ActivatingExample, NeuronIdentifier
-from openinterpretability.core.self_check import SelfCheck, SelfCheckReading
 from tests.test_heads import PROFILE
 
 TOY = NeuronIdentifier(model_name="toy", layer=1, neuron_idx=2, pole="positive")
@@ -42,9 +42,10 @@ def head_submission(submission):
     return type(submission).model_validate(data)
 
 
-def test_a_head_has_no_patchscope_and_no_steering(toy_runner, head_submission):
+def test_a_head_has_no_patchscope_and_no_steering_without_top_examples(toy_runner, head_submission):
     assert read_patchscope(toy_runner, head_submission) is None
-    assert read_steering(toy_runner, head_submission) is None
+    bare = head_submission.model_copy(update={"top_examples": []})
+    assert read_steering(toy_runner, bare) is None
 
 
 def test_a_pole_without_a_tokenizer_has_no_patchscope(toy_model, submission):
@@ -158,10 +159,26 @@ def test_write_submission_reports_self_check_and_warnings(
         balanced_accuracy=0.0,
         drafts_considered=3,
     )
+    from openinterpretability.core.analysis.examples import ActivatingExample, NearMiss, NearMisses
+
     sub = submission.model_copy(update={"identifier": TOY, "output_effect": "drifts"})
     draft = _draft(self_checks=[SelfCheckDraft(text="fired near miss", predicted_active=False)])
     draft = draft.model_copy(update={"output_effect": "drifts"})
-    ev = SimpleNamespace(identifier=TOY, opposite_pole=None, claim="detector")
+    mined = NearMisses(
+        weak=[
+            NearMiss(
+                example=ActivatingExample(
+                    text="near miss text",
+                    tokens=["near miss text"],
+                    activations=[0.3],
+                    max_activation=0.3,
+                    max_token_index=0,
+                ),
+                similarity=0.8,
+            )
+        ]
+    )
+    ev = SimpleNamespace(identifier=TOY, opposite_pole=None, near_misses=mined, claim="detector")
 
     monkeypatch.setattr(cli_submission, "build_submission", lambda *_a: sub)
     monkeypatch.setattr(cli_submission, "readouts", lambda *_a: {"self_check": failing_check})
@@ -177,6 +194,7 @@ def test_write_submission_reports_self_check_and_warnings(
     assert "Warning: Self-check specificity 0.00 is below the review gate (0.8)." in captured.err
     saved = type(sub).model_validate_json(out.read_text())
     assert saved.self_check == failing_check
+    assert saved.near_misses == mined
 
     monkeypatch.setattr(cli_submission, "readouts", lambda *_a: {"self_check": None})
     write_submission(None, draft, None, ev, None, out)

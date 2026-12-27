@@ -4,7 +4,7 @@
 
 **Mismatch.** Section 2 says the distance is squared L2 throughout. Section 3 says the runs other than Wikitext-103 use plain L2 on quantised keys. Table 4's caption claims a gain of "23 points", but the datastore's own gain in that table is 14.37. The 23 points is the gap to a model trained in the domain. Several figure and table numbers in the text point to the wrong figure.
 
-**Status.** Planned. #5220 names it as the reference for arm H, a written side table beside a frozen model. The fix campaign is the maintainer's, so this page reports evidence and records questions only.
+**Status.** Used. The patch format has a `datastore` op for this retrieval (`openinterpretability/patches/readers.py`, #5298). No fix uses it yet. The fix campaign (#5220) is the maintainer's, so this page reports evidence and records questions only.
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the abstract page and the HTML of version 2 for this page's author, a model (Claude Opus 5.5). It read the source's own text in full, in two fetches: Sections 1 to 8, Tables 1 to 9, Appendix A and the references. We didn't see any figure as an image. So the curves of λ against datastore size and of perplexity against k appear here only as the text describes them. We didn't read version 1.
 

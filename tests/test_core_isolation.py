@@ -334,6 +334,14 @@ def test_antigravity_main_cli_allows_denies_and_fails_closed(repo, monkeypatch, 
     assert sub_out["decision"] == "deny" and "submissions/s.json is blocked" in sub_out["reason"]
 
 
+def test_main_reads_the_antigravity_flag_from_the_command_line(repo, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["isolation", "--antigravity"])
+    monkeypatch.setattr(sys, "stdin", io.StringIO("not json"))
+    assert isolation.main() == 0
+    # Antigravity's denial, not Claude Code's, which nests it in "hookSpecificOutput".
+    assert json.loads(capsys.readouterr().out)["decision"] == "deny"
+
+
 @pytest.mark.parametrize(
     ("name", "expected_blocked"),
     [

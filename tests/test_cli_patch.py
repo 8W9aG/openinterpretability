@@ -195,3 +195,53 @@ def test_patch_check_fails_when_the_patch_moves_the_logits(
     out = _fails("check", str(_draft(tmp_path)), "--model", MODEL, "--corpus", str(corpus),
                  "--strength", "1", "--wiki-dir", str(tmp_path / "wiki"))  # fmt: skip
     assert "patch at strength 1.0 moves a logit by" in out
+
+
+def _check_command(tmp_path, neox, monkeypatch, draft):  # noqa: F811
+    """The arguments of ``patch check`` on ``draft``, with ``neox`` as the loaded model."""
+    tokenizer = SimpleNamespace(encode=lambda text: [3, 7, 11, 7, 2, 9])
+    runner = SimpleNamespace(model=neox, tokenizer=tokenizer, device=torch.device("cpu"))
+    monkeypatch.setattr("openinterpretability.cli_patch._load_runner", lambda *a, **k: runner)
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text(json.dumps({"text": "a b c"}) + "\n")
+    return ("check", str(draft), "--model", MODEL, "--corpus", str(corpus),
+            "--wiki-dir", str(tmp_path / "wiki"))  # fmt: skip
+
+
+def _bad_draft(tmp_path, value):
+    op = Op(op_id="a", type="sparse_add", targets=["blocks.1.mlp.W_out"],
+            params={"axis": "row", "index": [0], "values": put_tensor(value)})  # fmt: skip
+    path = tmp_path / "bad.json"
+    path.write_text(Patch(base=BASE, ops=[op]).model_dump_json())
+    return path
+
+
+def test_patch_check_prints_the_rank_and_relative_norm_of_each_weight_op(
+    tmp_path,
+    neox,  # noqa: F811
+    monkeypatch,
+):
+    weight = neox.gpt_neox.layers[1].mlp.dense_4h_to_h.weight
+    values = torch.ones(1, MLP)
+    out = _cli(*_check_command(tmp_path, neox, monkeypatch, _bad_draft(tmp_path, values)))
+    norm = float(values.norm() / weight.detach().norm())
+    first, last = out.splitlines()
+    assert first == f"a on blocks.1.mlp.W_out: rank 1, relative Frobenius norm {norm:.3g}"
+    assert last == "zero-start check passed on 1 texts: largest |Δ logit| 0"
+
+
+def test_patch_check_fails_on_a_bad_tensor_and_on_an_unknown_patch(
+    tmp_path,
+    neox,  # noqa: F811
+    monkeypatch,
+):
+    for value, message in [
+        (torch.full((1, MLP), float("nan")), "holds values that are not finite"),
+        (torch.ones(1, 1), f"values has shape (1, 1), and the parameter needs (1, {MLP})"),
+    ]:
+        draft = _bad_draft(tmp_path, value)
+        out = _fails(*_check_command(tmp_path, neox, monkeypatch, draft))
+        assert out.startswith("Error: sparse_add op 'a' on blocks.1.mlp.W_out: ")
+        assert message in out and "passed" not in out
+    missing = _fails(*_check_command(tmp_path, neox, monkeypatch, "3f2a"))
+    assert missing.startswith("Error: no single patch '3f2a' in ")

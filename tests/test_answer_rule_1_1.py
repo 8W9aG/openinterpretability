@@ -2,7 +2,7 @@
 
 import pytest
 
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import _claim, _measures, _probes, _record, gpt2, means  # noqa: F401
 
 # " sky" on pythia-70m: three of eight random sets moved the answer by 11%, 20% and 27%.

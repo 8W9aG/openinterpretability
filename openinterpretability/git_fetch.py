@@ -59,7 +59,13 @@ def fetch_main_or_raise(error: type[Exception], what: str) -> None:
     Raises:
         error: When the fetch fails after its tries.
 
-    >>> fetch_main_or_raise(RuntimeError, "fetch")  # doctest: +SKIP
+    Examples:
+        >>> from openinterpretability import git_fetch
+        >>> patch = getfixture("monkeypatch")
+        >>> patch.setattr(git_fetch, "fetch_main", lambda: "fatal: no such remote")
+        >>> fetch_main_or_raise(RuntimeError, "fetch")
+        Traceback (most recent call last):
+        RuntimeError: fetch: fatal: no such remote
     """
     if failure := fetch_main():
         raise error(f"{what}: {failure.splitlines()[-1]}")

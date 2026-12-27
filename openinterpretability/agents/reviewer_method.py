@@ -60,4 +60,8 @@ probe in which the context selects the other concept's sense of a shared word (t
 sense of "drive" against a cars-and-driving concept), and label it by what the hypothesis \
 says for that context. If the hypothesis states no context for a concept, read it as "any \
 context".
+13. Separate the claim from its strongest rival. Name another reading that also fits the \
+evidence you were shown, and write down what each predicts on a probe. Write at least one \
+probe on which they differ. For the claim "words for birds" and the rival "animals that \
+fly", use "A bat hung from the beam": the claim says inactive, and the rival says active.
 """

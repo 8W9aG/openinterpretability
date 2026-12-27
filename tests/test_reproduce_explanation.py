@@ -6,7 +6,7 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability import explain as ex
-from openinterpretability.core.explanation_records import Narration, load_all
+from openinterpretability.core.records.explanation_records import Narration, load_all
 from openinterpretability.explanation_registry import NO_PIN
 from openinterpretability.half_precision import reproduction_dtype
 from openinterpretability.reproduce import Tolerance
@@ -287,7 +287,7 @@ def test_a_unit_that_is_no_longer_attributed_fails(recorded, toy_runner):
 
 
 def test_a_circuit_is_compared_and_a_lost_definition_is_a_warning(recorded, toy_runner):
-    from openinterpretability.core.explanation_records import ExplainedUnit
+    from openinterpretability.core.records.explanation_records import ExplainedUnit
     from openinterpretability.explain_groups import GroupDef
 
     record = recorded[1]

@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-24'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/instruct-difference/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:b5c3267f39961461c685ff2ce1f21a93865171c595ef971902d077282a154fc8
+  description: SHA-256 of the published text above its addenda, and of its results files

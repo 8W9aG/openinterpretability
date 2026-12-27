@@ -45,7 +45,7 @@ def test_nearly_additive_needs_a_known_interaction_under_the_threshold():
 
 
 def _wiki_page(tmp_path: Path, monkeypatch, ja: JointAblation) -> str:
-    from openinterpretability.core import evidence
+    from openinterpretability.core.records import evidence
 
     monkeypatch.setattr(evidence, "offload_enabled", lambda: False)
     record = AuditRecord.model_validate_json(FIXTURE.read_text())

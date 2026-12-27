@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from openinterpretability.core.fix_records import FixRecord
+from openinterpretability.core.records.fix_records import FixRecord
 from openinterpretability.patches.schema import Patch
 from openinterpretability.patches.store import PatchStore
 
@@ -38,7 +38,7 @@ def refusals(record: FixRecord, decisions: list[str]) -> list[str]:
         the right unit.
 
     Examples:
-        >>> from openinterpretability.core.fix_records import ChosenFix, PromptEvidence
+        >>> from openinterpretability.core.records.fix_records import ChosenFix, PromptEvidence
         >>> ok = PromptEvidence(prompt="p", target=" a", after=" a", explanation=None)
         >>> r = FixRecord.model_construct(chosen=None, evidence=[ok])
         >>> refusals(r, [])  # doctest: +NORMALIZE_WHITESPACE

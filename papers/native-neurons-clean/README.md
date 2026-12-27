@@ -42,7 +42,7 @@ Oikarinen et al. (2025) show that several common metrics for neuron explanations
 
 **Weighting by explaining model.** Three models wrote the explanations of nearly every pole: Claude Opus 5.5, DeepSeek Flash and Muse Spark 1.3. Their mix differs by network. We give each of them a weight $w_p$ equal to its share of the pooled poles: 0.081, 0.476 and 0.444. A network's weighted share is then $\sum_p w_p \hat{s}_{p}$, where $\hat{s}_{p}$ is the explaining model's first-reading share on that network. The other three models wrote 30 explanations, all on Qwen2.5-0.5B, and are left out of the weighting.
 
-**Agreement between reviews.** Some explanations were reviewed twice, with new test prompts each time. For each pair of the first and a later review, we compare pass against not pass. Cohen's kappa (Cohen, 1960) adjusts the agreement for chance. We report it for all pairs, and split by whether the later review's test prompts came from the same model as the first.
+**Agreement between reviews.** Some explanations were reviewed twice, with new test prompts each time. For each pair of the first and a later review, we compare pass against not pass. Cohen's kappa (Cohen, 1960) adjusts the agreement for chance. Its 95% interval comes from Cohen's standard error, or from a bootstrap over the pairs when there are fewer than 100. We report it for all pairs, and split by whether the later review's test prompts came from the same model as the first.
 
 ## How many random poles pass?
 
@@ -83,7 +83,7 @@ Weighting the explaining models to one mix narrows the networks' range from 15.2
 
 ## How far does one review agree with another?
 
-Moderately. Of 362 pairs of a first and a later review of the same explanation, 259 agree on pass against not pass (71.5%), a kappa of 0.381. Of 131 explanations that passed first, 78 passed again (59.5%). Of 231 that did not pass first, 50 passed later (21.6%). When the later test prompts came from the same model as the first, kappa is 0.541 over 63 pairs. When they came from another model, it is 0.344 over 299 pairs.
+Moderately. Of 362 pairs of a first and a later review of the same explanation, 259 agree on pass against not pass (71.5%), a kappa of 0.381 (95% interval 0.280 to 0.482). Of 131 explanations that passed first, 78 passed again (59.5%). Of 231 that did not pass first, 50 passed later (21.6%). When the later test prompts came from the same model as the first, kappa is 0.541 over 63 pairs (0.260 to 0.776). When they came from another model, it is 0.344 over 299 pairs (0.233 to 0.455). The intervals overlap, so this doesn't show that a review by the same model agrees better. Some explanations give more than one pair, so the true intervals are a little wider.
 
 So one review is a noisy reading. A pole's single first reading can miss a sound explanation, and can pass a weak one. The standing share, which allows a second chance, is therefore 5.6 points above the first-reading share, and part of that gap is noise.
 
@@ -111,7 +111,7 @@ The negative poles of the GELU models are a separate case. About 85% of them fir
 
 ## Limitations
 
-- **One review, with noise.** A second review agrees with the first with a kappa of 0.381. The first-reading share is unbiased for this review, but any single pole's result is unreliable.
+- **One review, with noise.** A second review agrees with the first with a kappa of 0.381 (0.280 to 0.482). The first-reading share is unbiased for this review, but any single pole's result is unreliable.
 - **The explaining models are not balanced.** Each network had a different mix of explaining models, and Claude Opus 5.5 explained only 210 poles. The weighted shares adjust for the mix, but not for changes in the review over time.
 - **The draws are recorded only since 2026-10-29.** The all-draws share leaves out the earlier draws, which include most of Qwen2.5-0.5B's.
 - **Small models only.** The largest network has 1.5 billion parameters. The shares may differ for networks of Cammarata's size.
@@ -149,7 +149,7 @@ uv run python scripts/native_clean_results.py
 uv run python scripts/paper_figures.py
 ```
 
-`registry_stats.py` writes every table, and `native_clean_results.py` keeps the paper's tables and adds the all-draws shares (`draw_adjusted`), the weighted shares (`standardised`) and the kappas (`replication_kappa`). The tables of explaining models use the `proposer` name of the records.
+`registry_stats.py` writes every table, with the kappas in the `replications` rows (`verified_kappa`). `native_clean_results.py` keeps the paper's tables and adds the all-draws shares (`draw_adjusted`) and the weighted shares (`standardised`). The tables of explaining models use the `proposer` name of the records.
 
 ### Models and agents
 

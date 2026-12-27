@@ -21,8 +21,8 @@ def test_cli_circuits_all_commands_and_options(tmp_path, monkeypatch):
     from openinterpretability.builder import circuits as b_circuits
     from openinterpretability.builder import tree as b_tree
     from openinterpretability.builder import wiki as b_wiki
-    from openinterpretability.core import circuit_records as cr
     from openinterpretability.core import errata as errata_mod
+    from openinterpretability.core.records import circuit_records as cr
 
     assert cli_circuits.circuits_group.name == "circuits"
 
@@ -51,9 +51,11 @@ def test_cli_circuits_all_commands_and_options(tmp_path, monkeypatch):
     assert pr_p["task_file"].required is True and pr_p["task_file"].type.exists is True
     assert pr_p["task_file"].type.type is Path and "CircuitTask JSON" in pr_p["task_file"].help
     assert (
-        pr_p["explanation"].required is True
+        pr_p["explanation"].required is False  # or --explanation-file (#4488)
         and pr_p["explanation"].help == "What the members compute together."
     )
+    assert pr_p["explanation_file"].required is False
+    assert pr_p["explanation_file"].type.exists is True
     assert (
         pr_p["agent_model"].required is True
         and pr_p["agent_model"].help == "The model that wrote the hypothesis."
@@ -395,6 +397,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         wiring_backfill,
     )
     from openinterpretability.builder import (
+        build_archive,
         circuit_units,
         compiler,
         concept_map_view,
@@ -402,7 +405,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         fix_pages,
         head_sister_view,
         model_facts,
-        slim,
+        patch_views,
         users,
     )
     from openinterpretability.builder import (
@@ -411,7 +414,9 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     from openinterpretability.builder import (
         wiki as b_wiki,
     )
-    from openinterpretability.core import draws, errata, project
+    from openinterpretability.core import errata, project
+    from openinterpretability.core.analysis import draws
+    from openinterpretability.core.records import capability_records
 
     # Option metadata checks on cli_build.build.
     assert cli_build.build.name == "build"
@@ -481,6 +486,8 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(errata, "load_errata", lambda w: ("errata", w))
     monkeypatch.setattr(explanation_pages, "load_views", lambda w, st: ("exps", w, st))
     monkeypatch.setattr(fix_pages, "load_fixes", lambda w: ("fixes", w))
+    monkeypatch.setattr(patch_views, "load_patches", lambda w: ("patches", w))
+    monkeypatch.setattr(capability_records, "load_scores", lambda w: ("scores", w))
     monkeypatch.setattr(
         circuit_units,
         "load_circuit_data",
@@ -494,18 +501,21 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         "errata": ("errata", wdir),
         "explanations": ("exps", wdir, {"s": 1}),
         "fixes": ("fixes", wdir),
+        "patches": ("patches", wdir),
+        "scores": ("scores", wdir),
         "circuits": ("circs", wdir, circuit_sisters.DEFAULT_PATH),
         "concept_map": ("maps", concept_map.MAPS_DIR),
     }
 
-    # _load constructs SlimArchive, passes keep=archive, calls states_of(pairs, archive.errata).
+    # _load constructs BuildArchive, passes keep=archive, calls states_of with its errata, facts.
     seen_load = []
 
     class _FakeSlim:
-        def __init__(self, ers):
-            self.errata = ers
+        def __init__(self, ers, units):
+            self.errata, self.units, self.facts = ers, units, {"f": 1}
 
-    monkeypatch.setattr(slim, "SlimArchive", _FakeSlim)
+    monkeypatch.setattr(build_archive, "BuildArchive", _FakeSlim)
+    monkeypatch.setattr(build_archive, "archived_units", lambda w: ("units", w))
     monkeypatch.setattr(
         b_wiki,
         "load_archive_paths",
@@ -516,17 +526,23 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(
         planner_states,
         "states_of",
-        lambda pairs, ers: {"pairs": pairs, "ers": ers},
+        lambda pairs, ers, facts: {"pairs": pairs, "ers": ers, "facts": facts},
     )
     arch, recs, inps, seconds = cli_build._load(wdir)
     assert seconds >= 0
     assert isinstance(arch, _FakeSlim) and arch.errata == ("errata", wdir)
+    assert arch.compact is True
+    assert arch.units == ("units", wdir)
     assert seen_load == [(wdir, arch)]
     assert recs == ["R1", "R2"]
     assert inps["explanations"] == (
         "exps",
         wdir,
-        {"pairs": [(Path("p1"), "R1"), (Path("p2"), "R2")], "ers": ("errata", wdir)},
+        {
+            "pairs": [(Path("p1"), "R1"), (Path("p2"), "R2")],
+            "ers": ("errata", wdir),
+            "facts": {"f": 1},
+        },  # the slim records' probe facts (#4805)
     )
 
     # Full build CLI checks activation order, job defaults, and compile_site kwargs.
@@ -540,7 +556,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
             call_order.append(("load", w)) or ("ARCH", ["R1"], {"draws": "D", "stops": "S"}, 2.25)
         ),
     )
-    monkeypatch.setattr(wiring_backfill, "load_rows", lambda p: ("wr", p))
+    monkeypatch.setattr(wiring_backfill, "packed_rows", lambda p: ("wr", p))
     monkeypatch.setattr(corpus, "load_sources", lambda ps: ("cs", list(ps)))
     monkeypatch.setattr(crossref, "load_rows", lambda p: ("al", p))
     monkeypatch.setattr(sisters, "load_rows", lambda p: ("si", p))

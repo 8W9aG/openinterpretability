@@ -6,6 +6,8 @@ import click
 import torch
 from torch import nn
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 KINDS = ("full", "shrink", "shift")
 DIRECTIONS = ("mean", "mlp", "random", "per_token")
 ROUTES = ("final", "blocks", "all")
@@ -213,10 +215,11 @@ def _site_slope(model, ids: torch.Tensor, sites: list, kind: str, unit: torch.Te
         batch = batch.to(device)
         for (parent, attr), norm in zip(sites, originals, strict=True):
             setattr(parent, attr, Offset(norm, kind, unit * eps))
-        logp = model(batch).logits[:, :-1].float().log_softmax(-1)
-        target = batch[:, 1:]
-        loss = -logp.gather(-1, target.unsqueeze(-1)).sum()
-        d_loss += float(torch.autograd.grad(loss, eps)[0])
+        with exact_attention_grads(device):
+            logp = model(batch).logits[:, :-1].float().log_softmax(-1)
+            target = batch[:, 1:]
+            loss = -logp.gather(-1, target.unsqueeze(-1)).sum()
+            d_loss += float(torch.autograd.grad(loss, eps)[0])
         count += target.numel()
     for (parent, attr), norm in zip(sites, originals, strict=True):
         setattr(parent, attr, norm)

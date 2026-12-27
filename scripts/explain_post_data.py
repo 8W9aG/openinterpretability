@@ -121,7 +121,7 @@ def main() -> int:  # long-function: one measurement run, in the order that the 
     """Measure the post's data, check it against the record and write it."""
     from openinterpretability import explain_groups
     from openinterpretability.cli import _load_runner
-    from openinterpretability.core.explanation_records import ExplanationRecord
+    from openinterpretability.core.records.explanation_records import ExplanationRecord
     from openinterpretability.explain import PoleAttribution, explain, unit_means
     from openinterpretability.explain_coverage import (
         MINIMAL,

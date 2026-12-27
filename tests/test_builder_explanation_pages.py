@@ -25,7 +25,7 @@ def test_the_view_counts_the_landed_and_the_pending_experiments_of_its_run():
     from datetime import UTC, datetime
 
     from openinterpretability.builder.explanation_pages import ExplanationView
-    from openinterpretability.core.explanation_records import ExplainRun
+    from openinterpretability.core.records.explanation_records import ExplainRun
     from tests.test_explanation_records import _record
 
     record = _record(datetime(2026, 11, 17, tzinfo=UTC))

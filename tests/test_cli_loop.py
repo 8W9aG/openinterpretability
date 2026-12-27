@@ -55,9 +55,15 @@ def test_the_loop_runs_in_its_worktree_with_the_lock_and_the_runner_cache(loop_e
     assert f"Stopping: {loop_env.stop} exists." in result.output
     assert Path.cwd() == loop_env.worktree.resolve()
     assert os.environ[ENABLE_ENV] == "1" and runner_cache._runners == {}
-    assert loop_env.git.calls == [("rev-parse", "--path-format=absolute", "--git-common-dir"),
-                                  ("-C", str(loop_env.worktree.resolve()), "rev-parse",
-                                   "--absolute-git-dir")]  # fmt: skip
+    assert loop_env.git.calls[:2] == [
+        ("rev-parse", "--path-format=absolute", "--git-common-dir"),
+        ("-C", str(loop_env.worktree.resolve()), "rev-parse", "--absolute-git-dir"),
+    ]
+    assert [call[-1] for call in loop_env.git.calls[2:]] == [
+        "HEAD:openinterpretability",
+        "HEAD:pyproject.toml",
+        "HEAD:uv.lock",
+    ]
 
 
 def test_run_loop_hands_the_caller_its_loop(loop_env, tmp_path):
@@ -347,3 +353,16 @@ def test_one_heavy_job_keeps_the_memory_cap_when_it_is_set(loop_env, monkeypatch
     result = CliRunner().invoke(cli, args)
     assert result.exit_code == 0, result.output
     assert os.environ[ENABLE_ENV] == "memory"
+
+
+def test_a_second_loop_in_the_same_worktree_stops_before_it_starts(loop_env, tmp_path):
+    # #14996: two loops in one worktree committed onto each other's branches.
+    held = cli_loop.hold_worktree(loop_env.repo, loop_env.worktree)
+    with pytest.raises(click.ClickException, match="another loop runs in .*--worktree"):
+        cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree)
+    other = tmp_path / "repo-explain"
+    other.mkdir()
+    assert cli_loop.run_loop("a/p", "b/r", None, worktree=other) == 0  # another worktree runs
+    held.close()
+    assert cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree) == 0  # released
+    assert cli_loop.run_loop("a/p", "b/r", None, worktree=loop_env.worktree) == 0  # and again

@@ -320,6 +320,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_baseline,
     cli_benchmark,
     cli_build,
+    cli_capability,
     cli_check,
     cli_circuits,
     cli_claude_session,
@@ -334,6 +335,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_explain,
     cli_explain_family,
     cli_fix,
+    cli_fix_evaluate,
     cli_fix_promote,
     cli_fix_reproduce,
     cli_head_program,
@@ -366,6 +368,8 @@ from openinterpretability import (  # noqa: E402, F401
     cli_worker,
     mcp_server,
 )
+from openinterpretability.fix import cli_diagnose  # noqa: E402, F401
+from openinterpretability.fix.benchmark import cli_proxies  # noqa: E402, F401
 
 
 def _enable_faulthandler() -> bool:

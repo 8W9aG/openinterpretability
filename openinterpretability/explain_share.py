@@ -17,22 +17,23 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from openinterpretability.core.explanation_records import ExplanationRecord, record_path
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
+from openinterpretability.core.records.explanation_records import ExplanationRecord, record_path
 
 
 def local_entries(run) -> list[tuple[str, str, Path]]:
     """A run's local experiments: slug, verdict and record path, from ``run.local``.
 
     Args:
-        run: The record's :class:`~openinterpretability.core.explanation_records.ExplainRun`,
+        run: The record's
+            :class:`~openinterpretability.core.records.explanation_records.ExplainRun`,
             or None.
 
     Returns:
         One tuple for each local experiment, in the run's order.
 
     Examples:
-        >>> from openinterpretability.core.explanation_records import ExplainRun
+        >>> from openinterpretability.core.records.explanation_records import ExplainRun
         >>> run = ExplainRun(share_before=0, share_after=0, stopped="done",
         ...                  local=["m/L1/N2-positive VERIFIED wiki/experiments/a.json"])
         >>> local_entries(run)
@@ -61,7 +62,7 @@ def share_files(run) -> list[Path]:
 
     Examples:
         >>> import os
-        >>> from openinterpretability.core.explanation_records import ExplainRun
+        >>> from openinterpretability.core.records.explanation_records import ExplainRun
         >>> here = os.getcwd()
         >>> os.chdir(getfixture("tmp_path"))
         >>> _ = Path("r.json").write_text("{}"), Path("r.json.sig").write_text("sig")
@@ -90,7 +91,7 @@ def shared_run(run):
         The run with each ``local`` entry moved to ``landed``, marked as shared.
 
     Examples:
-        >>> from openinterpretability.core.explanation_records import ExplainRun
+        >>> from openinterpretability.core.records.explanation_records import ExplainRun
         >>> run = ExplainRun(share_before=0, share_after=0, stopped="done",
         ...                  local=["m/L1/N2-positive VERIFIED r.json"])
         >>> moved = shared_run(run)

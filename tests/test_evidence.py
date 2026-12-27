@@ -5,7 +5,7 @@ import json
 import pytest
 
 from openinterpretability.builder.wiki import archive_record
-from openinterpretability.core import evidence
+from openinterpretability.core.records import evidence
 from openinterpretability.core.schemas import AuditRecord
 
 

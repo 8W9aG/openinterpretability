@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
 import injection_recovery as ir  # noqa: E402
 import synthetic_units as su  # noqa: E402
+from ground_truth_rules import byte_decoder  # noqa: E402
 
 
 def test_words_match_case_forms_unless_cased():
@@ -66,6 +67,26 @@ def test_program_is_deterministic_causal_and_bounded():
     clean = su.program(1, 0.0, labels, ids)
     assert clean[0] == 0 and clean[2] == 0
     assert su.JITTER[0] <= clean[1] / su.STRENGTH <= su.JITTER[1]
+
+
+def test_program_with_a_pole_draws_from_its_active_and_background_parts():
+    import real_pole_strengths as rps
+
+    shares = [0.0] * (len(rps.GRID) - 1)
+    shares[0], shares[-1] = 0.5, 0.5  # background in 0-1/30, active in 29/30-1
+    labels, ids = [False, True] * 20, list(range(40))
+    values = su.program(1, 0.5, labels, ids, shares)
+    assert values == su.program(1, 0.5, labels, ids, shares)
+    assert all(0 <= v <= 1 / 30 for v in values[0::2])
+    assert all(29 / 30 <= v <= 1 for v in values[1::2])
+
+
+def test_draw_poles_gives_synthetic_units_a_pole_and_leaves_real_ones():
+    units = [{"kind": "lexical"}, {"kind": "real"}, {"kind": "contextual"}]
+    ir.draw_poles(units, {"a.json": [1.0], "b.json": [2.0]}, random.Random(0))
+    assert "pole" not in units[1]
+    for unit in (units[0], units[2]):
+        assert unit["pole"] == {"a.json": [1.0], "b.json": [2.0]}[unit["pole_source"]]
 
 
 def test_uniforms_depend_on_each_input():
@@ -133,6 +154,37 @@ def test_hook_writes_the_program_into_the_host_neuron_only():
     assert torch.equal(read(runner, input_ids=torch.tensor([[1, 2, 3, 4]])), before)
 
 
+class BytePieces(Pieces):
+    """A byte-level tokenizer, like GPT-2's: each piece writes its bytes as GPT-2 does."""
+
+    def convert_ids_to_tokens(self, token_id):
+        return self.pieces[token_id]
+
+    def decode(self, ids):
+        table = byte_decoder()
+        return bytes(table[c] for i in ids for c in self.pieces[i]).decode(errors="replace")
+
+
+# GPT-2's pieces of ' He said “Hi”': each curly mark is two byte tokens.
+CURLY = ["<pad>", "\u0120He", "\u0120\u00e2\u0122", "\u013e", "Hi", "\u00e2\u0122", "\u013f"]
+
+
+def test_hook_reads_curly_quotes_split_into_byte_tokens():
+    """#9043: the halves of a split curly mark are the mark, so only "Hi" is inside."""
+    runner = TinyRunner()
+    runner.tokenizer = BytePieces(CURLY)
+    unit = {"rule": "in_quotes", "layer": 0, "neuron": 2, "seed": 7, "sigma": 0.0}
+    su.SyntheticUnits(runner, [unit])
+    after = read(runner, input_ids=torch.tensor([[1, 2, 3, 4, 5, 6]]))
+    labels = [False, False, False, True, False, False]
+    assert after[0, :, 2].tolist() == pytest.approx(su.program(7, 0.0, labels, [1, 2, 3, 4, 5, 6]))
+
+
+def test_corpus_labels_count_curly_quotes(monkeypatch):
+    monkeypatch.setattr(ir, "documents", lambda _tok: [[1, 2, 3, 4, 5, 6]])
+    assert ir.corpus_labels(BytePieces(CURLY), "in_quotes") == (1, 5)
+
+
 def test_hook_skips_padding_so_a_batch_matches_a_single_text():
     runner = TinyRunner()
     unit = {"rule": "in_parens", "layer": 0, "neuron": 1, "seed": 3, "sigma": 0.2}
@@ -168,7 +220,7 @@ def test_hook_refuses_a_down_projection_before_the_model_hook():
 
 
 def test_design_balances_noise_and_gives_unique_slots(monkeypatch):
-    monkeypatch.setattr(ir, "unstudied", lambda _layer, rng: rng.randrange(3))
+    monkeypatch.setattr(ir, "unstudied", lambda _layer, rng, *_: rng.randrange(3))
     units = ir.design(random.Random(0))
     synthetic = [u for u in units if u["kind"] != "real"]
     assert len(synthetic) == len(ir.RULES)
@@ -279,3 +331,58 @@ def test_report_and_summary_read_the_plan(tmp_path):
     table = json.loads(summary.output)
     assert table["all"]["units"] == 2 and table["all"]["verified"] == 1
     assert table["real_draws"] == {"NEEDS_REVISION": 1}
+
+
+def test_plan_model_defaults_to_gpt2_for_an_old_plan():
+    assert ir.plan_model({"units": []}) == ir.MODEL
+    assert ir.plan_model({"model": "EleutherAI/pythia-70m"}) == "EleutherAI/pythia-70m"
+
+
+def test_model_shape_reads_the_config_and_falls_back_to_four_times_hidden(monkeypatch):
+    import types
+
+    import transformers
+
+    configs = {
+        "a": types.SimpleNamespace(num_hidden_layers=6, intermediate_size=2048, hidden_size=512),
+        "b": types.SimpleNamespace(num_hidden_layers=12, hidden_size=768),
+    }
+    monkeypatch.setattr(transformers.AutoConfig, "from_pretrained", lambda name: configs[name])
+    assert ir.model_shape("a") == (6, 2048)
+    assert ir.model_shape("b") == (12, 3072)
+
+
+def test_design_takes_layers_and_width_from_the_model(monkeypatch):
+    seen = []
+
+    def pick(layer, rng, model, width):
+        seen.append((model, width))
+        return rng.randrange(width)
+
+    monkeypatch.setattr(ir, "unstudied", pick)
+    units = ir.design(random.Random(0), "m", 3, 50)
+    assert {u["layer"] for u in units} <= {0, 1, 2}
+    assert all(u["neuron"] < 50 for u in units)
+    assert set(seen) == {("m", 50)}
+
+
+def test_unstudied_skips_the_models_studied_neurons(tmp_path, monkeypatch):
+    import ground_truth_helpers as gh
+
+    (tmp_path / "wiki/experiments/org--m/L1/N0-positive").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    assert {gh.unstudied(1, random.Random(i), "org/m", 2) for i in range(20)} == {1}
+
+
+def test_plan_refuses_real_strengths_of_a_model_without_poles(tmp_path, monkeypatch):
+    import real_pole_strengths as rps
+    from click.testing import CliRunner
+
+    monkeypatch.setattr(ir, "model_shape", lambda _m: (4, 16))
+    monkeypatch.setattr(ir, "unstudied", lambda _l, rng, *_: rng.randrange(16))
+    monkeypatch.setattr(rps, "model_poles", lambda _root, _m: {})
+    result = CliRunner().invoke(
+        ir.cli, ["plan", "--real-strengths", "--model", "x/y", "--out", str(tmp_path / "p.json")]
+    )
+    assert result.exit_code == 2
+    assert "x/y has no real pole" in result.output

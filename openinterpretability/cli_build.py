@@ -27,10 +27,12 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
     from openinterpretability.builder.concept_map_view import load_maps
     from openinterpretability.builder.explanation_pages import load_views
     from openinterpretability.builder.fix_pages import load_fixes
+    from openinterpretability.builder.patch_views import load_patches
     from openinterpretability.circuit_sisters import DEFAULT_PATH as SISTER_CIRCUITS_PATH
     from openinterpretability.concept_map import MAPS_DIR
-    from openinterpretability.core.draws import load_draws, load_stops
+    from openinterpretability.core.analysis.draws import load_draws, load_stops
     from openinterpretability.core.errata import load_errata
+    from openinterpretability.core.records.capability_records import load_scores
 
     return {
         "draws": load_draws(wiki_dir),  # random draws no experiment could audit
@@ -38,6 +40,8 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
         "errata": load_errata(wiki_dir),
         "explanations": load_views(wiki_dir, states),  # each prompt's explanations, and if stale
         "fixes": load_fixes(wiki_dir),  # the newest version of each fix (#13182)
+        "patches": load_patches(wiki_dir),  # each sealed patch, with its units (#15079)
+        "scores": load_scores(wiki_dir),  # on the capability benchmarks (#15061)
         # registry circuits, their records, hub norms and their tasks in other models (#8561)
         "circuits": load_circuit_data(wiki_dir, sisters_path=SISTER_CIRCUITS_PATH),
         "concept_map": load_maps(MAPS_DIR),  # the shared concept map (#4422, #4586)
@@ -47,21 +51,26 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
 def _load(wiki_dir: Path):
     """Return the slim archive, its records, the other inputs and the seconds they took.
 
-    Each record is held slim as it loads (``builder.slim.SlimArchive``, #4652). The records
+    Each record is held slim as it loads (``builder.build_archive``, #4652). The records
     are the one copy that the build holds: ``compile_site`` takes them over.
 
     Args:
         wiki_dir: Path to the experiment archive directory.
     """
-    from openinterpretability.builder.slim import SlimArchive
+    from openinterpretability.builder.build_archive import BuildArchive, archived_units
+    from openinterpretability.builder.environment import mark_phase
     from openinterpretability.builder.wiki import load_archive_paths
     from openinterpretability.core.errata import load_errata
     from openinterpretability.planner_states import states_of
 
+    mark_phase("load records")  # for the peak memory of each phase (scripts/capped.sh, #4805)
     start = perf_counter()
-    archive = SlimArchive(load_errata(wiki_dir))
+    archive = BuildArchive(load_errata(wiki_dir), archived_units(wiki_dir))
+    archive.compact = True
     pairs = load_archive_paths(wiki_dir, keep=archive)
-    inputs = _wiki_inputs(wiki_dir, states_of(pairs, archive.errata))
+    mark_phase("load the other inputs")
+    # The slim records hold no probe results: the archive kept what they gave (#4805).
+    inputs = _wiki_inputs(wiki_dir, states_of(pairs, archive.errata, facts=archive.facts))
     return archive, [record for _, record in pairs], inputs, perf_counter() - start
 
 
@@ -224,14 +233,14 @@ def build(  # noqa: PLR0913 (one option per input file)
     from openinterpretability.head_sisters import load_rows as load_head_sisters
     from openinterpretability.planner import configured_models
     from openinterpretability.sisters import load_rows as load_sisters
-    from openinterpretability.wiring_backfill import load_rows
+    from openinterpretability.wiring_backfill import packed_rows
 
     activate(load_takedowns(wiki_dir))  # before any text is scrubbed; workers fork after this
     archive, records, inputs, loaded = _load(wiki_dir)
     report = compile_site(
         records,
         output_dir,
-        wiring_rows=load_rows(wiring_path),
+        wiring_rows=packed_rows(wiring_path),
         corpus_sources=load_sources(source_paths),
         alignment_rows=load_alignment(alignment_path),
         sister_rows=load_sisters(sisters_path),

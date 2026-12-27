@@ -205,6 +205,28 @@ Ranks 21–25 were the first five audited under protocol 0.10 on the shared week
 - **Three explanations match the number pattern** (`NUMBER_WORDS`). Rank 21 claims singular agreement on the verb, and rank 25 claims a singular masculine antecedent. Rank 22 matches only because its explanation quotes the "are" of "Here are". Rank 21 failed the lookahead gate, as four late units of the top 20 did at first reading. Its claim was lookahead, and the check measured the unit as retrospective.
 - **The rest are not about number.** Rank 22 claims a verb slot, rank 23 a word split, and rank 24 a token list.
 
+## Ranking by the sum of per-pair absolute scores (#8880)
+
+AtP\* takes the absolute value of each prompt pair's estimate before it averages over pairs (its Equation 5, `docs/literature/atp-star.md`). Then effects of opposite sign on different pairs don't cancel. The ranking above sums signed scores over the 1,200 training pairs, and then takes the absolute value of the sum. We ranked the neurons by the mean of each pair's absolute score (summed over positions) instead. It came from the same integrated-gradient pass, on 2026-12-24 with `scripts/sva_per_pair.py`. The held-out pairs, the mean activations and the random sets are those of the first table. The rows are the `per_pair` rows of `sva-circuit.jsonl`. Reported, not gated. No rule changes.
+
+| Neurons | Faithfulness: signed | Faithfulness: per-pair \|score\| | Completeness: signed | Completeness: per-pair \|score\| | Shared with signed top set | Random: faithfulness | Random: completeness |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10 | 0.07 | 0.07 | 0.59 | 0.59 | 10 | 0.00 | 1.00 |
+| 20 | 0.23 | 0.25 | 0.48 | 0.48 | 19 | 0.00 | 1.00 |
+| 50 | 0.52 | 0.67 | 0.32 | 0.29 | 45 | 0.00 | 1.00 |
+| 100 | 1.01 | 0.96 | 0.13 | 0.15 | 87 | 0.00 | 1.00 |
+| 200 | 1.06 | 1.02 | 0.08 | 0.08 | 156 | 0.00 | 1.00 |
+| 500 | 1.14 | 1.02 | 0.04 | 0.03 | 342 | 0.00 | 1.00 |
+| 1,000 | 1.13 | 0.88 | 0.03 | 0.03 | 590 | 0.00 | 1.00 |
+| 2,000 | 1.13 | 0.85 | 0.02 | 0.02 | 1,070 | 0.00 | 0.99 |
+| 5,000 | 1.08 | 1.08 | 0.02 | 0.02 | 2,534 | 0.00 | 0.97 |
+
+- **The two rankings pick almost the same neurons at the sizes that matter.** 87 of the top 100 are shared, and 156 of the top 200. Both curves keep all of the metric at 100 neurons (faithfulness 1.01 and 0.96), and both leave the random sets at 0.00.
+- **The per-pair ranking is better at 50 neurons and not above it.** Faithfulness is 0.67 against 0.52 there, and completeness 0.29 against 0.32. At 100 to 500 neurons the two are within 0.12 of each other, and the signed ranking is higher at 500 (1.14 against 1.02). At 1,000 and 2,000 the per-pair sets are lower (0.88 and 0.85 against 1.13). So cancellation across pairs does not cost the signed ranking at these sizes. The paper's reason for the absolute value is a ranking over single pairs and over many components, which this circuit task is not.
+- **Completeness is the same.** It differs by at most 0.03 at every size.
+
+This is one model, one run and one seed, with no intervals. A difference of 0.1 to 0.2 in faithfulness may be inside the spread between draws of the 160 held-out pairs.
+
 ## Limits
 
 - **One model, one run, one seed.** There are no intervals. With 40 held-out pairs per template, the circuit scores are means over 160 prompts.

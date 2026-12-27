@@ -11,7 +11,7 @@ from collections.abc import Sequence
 
 from openinterpretability.builder.tree import unit_href, unit_side
 from openinterpretability.builder.wiki import stop_page
-from openinterpretability.core.draws import ChosenStop, UnauditableDraw, draw_path
+from openinterpretability.core.analysis.draws import ChosenStop, UnauditableDraw, draw_path
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 

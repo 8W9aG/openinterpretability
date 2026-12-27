@@ -11,11 +11,12 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import compressed_sensing_units  # noqa: E402
 import figures_compressed_sensing as fcs  # noqa: E402
 import sparse_recovery as csu  # noqa: E402
+import spex_units  # noqa: E402
 
 
 def test_doctests_pass():
     """Every docstring example of the three scripts runs and gives its output."""
-    for module in (compressed_sensing_units, csu, fcs):
+    for module in (compressed_sensing_units, csu, fcs, spex_units):
         assert doctest.testmod(module, optionflags=doctest.NORMALIZE_WHITESPACE).failed == 0
 
 
@@ -109,3 +110,28 @@ def test_figures_draw_from_the_rows():
     assert "p 0.2 best 0.70" in figures["keep.svg"].alt
     for figure in figures.values():
         assert "<svg" in figure.render()
+
+
+def test_subset_row_finds_a_pair_that_degree_one_misses():
+    """A response that is a product of two signs is explained by degree 2, not by degree 1."""
+    gen = torch.Generator().manual_seed(2)
+    keep = torch.rand(600, 8, generator=gen) < 0.5
+    s = spex_units.signs(keep)
+    y = s[:, 0] * s[:, 1]
+    row = spex_units.subset_row(s, keep.float(), y, 480, list(range(8)), [0, 1])
+    assert row["fourier1_r2"] < 0.2
+    assert row["fourier2_r2"] > 0.9
+    assert row["fourier2_pair_share_top20"] > 0
+    assert row["greedy_in_subset"] == 1.0
+    assert row["zero_one_pairs_r2"] > 0.9
+
+
+def test_subset_row_on_a_first_order_response_adds_no_pair():
+    """A response that adds single units gives degree 1 the whole fit, and pairs add little."""
+    gen = torch.Generator().manual_seed(3)
+    keep = torch.rand(600, 8, generator=gen) < 0.5
+    s = spex_units.signs(keep)
+    y = 0.5 * s[:, 2] + 0.2 * s[:, 5]
+    row = spex_units.subset_row(s, keep.float(), y, 480, list(range(8)), [2, 5])
+    assert row["fourier1_r2"] > 0.9
+    assert row["fourier2_r2"] - row["fourier1_r2"] < 0.05

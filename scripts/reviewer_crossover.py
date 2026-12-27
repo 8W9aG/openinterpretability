@@ -209,14 +209,17 @@ def rate_table(rows) -> str:
 
 
 def agreement_table(rows) -> str:
-    """Pairwise agreement between arms: same verdict, same VERIFIED call, Cohen's κ.
+    """Pairwise agreement between arms: same verdict, same VERIFIED call, and Cohen's κ.
 
     Args:
         rows: Measured crossover rows from ``load_rows``.
     """
+    from cohen_kappa import cohen_kappa
+
     lines = [
-        "| Arms | Same verdict | Same VERIFIED call | κ (VERIFIED) | Mean \\|Δ BA\\| |",
-        "| --- | --- | --- | --- | --- |",
+        "| Arms | Same verdict | Same VERIFIED call | κ (VERIFIED) | 95% interval | σ | κ_M "
+        "| Mean \\|Δ BA\\| |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for a, b in combinations((ORIGINAL,) + ARMS, 2):
         x = [r["arms"][a] for r in rows]
@@ -228,25 +231,19 @@ def agreement_table(rows) -> str:
             abs(p["balanced_accuracy"] - q["balanced_accuracy"]) for p, q in zip(x, y, strict=True)
         ]
         agree = sum(p == q for p, q in zip(vx, vy, strict=True))
+        k = cohen_kappa(vx, vy)
+        if k["ci95"] is None:  # both arms gave one call to every submission
+            shown = f"{k['kappa']:.2f} | — | — | {k['kappa_max']:.2f}"
+        else:
+            low, high = k["ci95"]
+            shown = (
+                f"{k['kappa']:.2f} | {low:.2f} to {high:.2f} | {k['se']:.2f} | {k['kappa_max']:.2f}"
+            )
         lines.append(
             f"| {a} vs {b} | {same}/{len(rows)} | {agree}/{len(rows)} "
-            f"| {kappa(vx, vy):.2f} | {sum(dba) / len(dba):.3f} |"
+            f"| {shown} | {sum(dba) / len(dba):.3f} |"
         )
     return "\n".join(lines) + "\n"
-
-
-def kappa(x: list[bool], y: list[bool]) -> float:
-    """Cohen's kappa of two raters' yes/no calls.
-
-    Args:
-        x: First rater's boolean calls.
-        y: Second rater's boolean calls.
-    """
-    n = len(x)
-    observed = sum(p == q for p, q in zip(x, y, strict=True)) / n
-    px, py = sum(x) / n, sum(y) / n
-    expected = px * py + (1 - px) * (1 - py)
-    return (observed - expected) / (1 - expected) if expected < 1 else 1.0
 
 
 def variance_table(rows) -> str:

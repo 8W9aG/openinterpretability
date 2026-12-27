@@ -204,7 +204,7 @@ def test_recompute_loads_once_and_compares(monkeypatch, capsys):
 
 
 def test_summary_numbers():
-    from openinterpretability.core.attribution import InputAttribution
+    from openinterpretability.core.analysis.attribution import InputAttribution
 
     path = _stored_record()
     data = json.loads(path.read_text())["submission"]["input_attribution"]

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 import click
 
-from openinterpretability.core.rivals import MAX_RIVALS
+from openinterpretability.core.analysis.rivals import MAX_RIVALS
 from openinterpretability.measure_simulate import (
     DEFAULT_SIMULATE_WINDOWS,
     sample_scan_windows,
@@ -124,7 +124,10 @@ def _score_one_draft(
     Returns:
         Per-draft score dictionary with eligibility and warnings.
     """
-    from openinterpretability.core.self_check import measure_self_checks, self_check_warnings
+    from openinterpretability.core.runtime.self_check import (
+        measure_self_checks,
+        self_check_warnings,
+    )
     from openinterpretability.measure_pairs import measure_pairs, pair_check_warnings
 
     draft_pairs = [

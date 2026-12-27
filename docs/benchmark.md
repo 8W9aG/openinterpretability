@@ -1,5 +1,7 @@
 # Explainer benchmark
 
+This benchmark scores explanations. For the scores of the models and their fixes on public tasks, see [`capability-benchmarks.md`](capability-benchmarks.md).
+
 A frozen, versioned benchmark for tools that explain neurons. Other labs can score their own explainers on it. The data is in [`benchmark/`](../benchmark/), and `open-interpretability benchmark` freezes and scores it ([openinterpretability/benchmark.py](../openinterpretability/benchmark.py), [openinterpretability/cli_benchmark.py](../openinterpretability/cli_benchmark.py)).
 
 ## What it measures
@@ -61,7 +63,7 @@ uv run open-interpretability benchmark score --bench benchmark/v1 --split dev --
 
 The first run writes one prompt per unit, `<unit>.prompt.md`, with `--` for each `/` of the slug, and exits. Give each prompt to its own judge, for example one `explanation-judge` agent per file. A judge writes its answer to the file that the prompt names, `<unit>.json`. Then run the same command again. It scores the units that have an answer and writes a prompt again for each unit that has none. If an answer is not valid, the command moves it to `<unit>.rejected.json` and gives the reason in `<unit>.error.txt`. The summary is written only when every unit has an answer.
 
-The judge model changes the scores. Always report the judge with a score, and compare explainers only under the same judge.
+The judge model changes the scores. Always report the judge with a score, and compare explainers only under the same judge. The judge's prompt and decode settings change them too. The summary records `scorer_id`, a hash of the judge's system prompt, its detection prompt, the answer schema, its decode settings and the package version (#6985). Compare two summaries only when their `scorer_id` is the same, as you do for the judge model.
 
 ## Robustness
 

@@ -100,7 +100,7 @@ def test_the_placeholder_must_be_one_token(toy_runner):
 def test_readout_rendered_on_both_pages(tmp_path, record):
     from openinterpretability.builder.compiler import compile_site
     from openinterpretability.builder.wiki import write_experiment_page
-    from openinterpretability.core.patchscope import PatchscopeReading, PatchscopeReadout
+    from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
 
     readout = PatchscopeReadout(
         prompts={"category": "banana: fruit\n{x}:"},
