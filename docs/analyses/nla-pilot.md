@@ -64,7 +64,7 @@ We ran `anthropic/claude-haiku-5-5` on 200 rows from `av.explained.jsonl` that `
 
 ### Doubled data and split
 
-We ran 16,200 Haiku calls on the disjoint `ar.positions.jsonl` rows into `exchange/nla/qwen2.5-0.5b/haiku/ar.explained.jsonl`. The run kept 15,973 explanations (98.6%, 0 failed) for $3.83 (17.57M input and 4.15M output tokens). Total spend with the check was $3.88.
+We ran 16,200 Haiku calls on the disjoint `ar.positions.jsonl` rows into `haiku/ar.explained.jsonl`. The run kept 15,973 explanations (98.6%, 0 failed) for $3.83 (17.57M input and 4.15M output tokens). Total spend with the check was $3.88.
 
 To avoid training one half on Sonnet and the other half on Haiku, `scripts/nla_pilot.py` splits both files together by `doc_set(doc_id)`. No document appears in two sets, and every split holds an even mix of both models:
 
