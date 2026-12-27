@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:ef74dc386d9804a548133d499d29e555808f75a9d9d5bc8c4ad73853652e574c
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.conformal-line
+  description: alphaXiv AI Track
