@@ -137,6 +137,7 @@ torch.set_num_threads(2)
 model.requires_grad_(False)
 torch.manual_seed(9081)
 
+
 def inputs(layer):
     rows = []
 
@@ -153,11 +154,13 @@ def inputs(layer):
     handle.remove()
     return torch.cat(rows)
 
+
 def project(layer, target, weights):
     x = inputs(layer).double()
     x = torch.cat([x, torch.ones_like(x[:, :1])], 1)
     gram = x.T * weights.double()
     return torch.linalg.solve(gram @ x + torch.eye(769) * 0.01, gram @ target.double()).float()
+
 
 def write(layer, q, k, v):
     state = h.head_slices(model, layer, 0)
@@ -168,6 +171,7 @@ def write(layer, q, k, v):
     out = torch.zeros_like(state["o_w"])
     out[0] = torch.randn(768) * 0.25
     h.set_head(model, layer, 0, dict(qkv_w=m[:-1], qkv_b=m[-1], o_w=out))
+
 
 pos = torch.cat([torch.arange(len(ids)) for ids in docs[::2]])
 marks = torch.cat(

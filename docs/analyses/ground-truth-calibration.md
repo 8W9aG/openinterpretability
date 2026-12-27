@@ -205,19 +205,25 @@ The context study could not plant "inside quotes" or "inside brackets". No layer
 
 ## Longer fits and head pairs (#15841)
 
-The best quote score was **0.9398**. Fitting the two heads together gave 0.9279.
-The hand-set quote circuit scored 0.9165. None reached 0.99.
+**Neither rule reached 0.99.** The best AUROC was 0.9398 for quotes and
+0.9759 for parentheses. The best single head beat the pair for each rule.
+The hand-set quote circuit scored 0.9165. We installed no plant, so
+there was no gate or audit to run.
 
 | Rule | Layer | Heads | 4 epochs | 8 epochs |
 | --- | --- | --- | --- | --- |
 | Inside quotes | 5 | 4 | 0.9300 | 0.9398 |
 | Inside quotes | 5 | 5 | 0.9059 | 0.8992 |
 | Inside quotes | 5 | 4 and 5 | 0.9207 | 0.9279 |
+| Inside parentheses | 7 | 1 | 0.9738 | 0.9682 |
+| Inside parentheses | 7 | 2 | 0.9759 | 0.9438 |
+| Inside parentheses | 7 | 1 and 2 | 0.9474 | 0.9528 |
 
 Each rule uses its best layer from #9081. We fit the original head, its
 next neighbour and both together. Each row shows two checkpoints of one
 fit. The split, seed, loss and learning rate match #9081. The 500 documents
 gave 112,876 fit tokens and 115,371 test tokens after we removed first tokens.
+The test set had 4,715 positive tokens for quotes and 7,403 for parentheses.
 We used the same odd documents to select layers in #9081 and to score
 these fits, so the scores describe this screen. They do not estimate
 performance on a fresh sample.
