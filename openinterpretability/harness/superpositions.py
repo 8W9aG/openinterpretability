@@ -137,6 +137,19 @@ def mlp_change(
 
     Returns:
         The change of the write, in float32.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> down = nn.Linear(2, 2, bias=False)
+        >>> _ = nn.init.eye_(down.weight)
+        >>> runner = SimpleNamespace(
+        ...     mlp_norm=lambda layer: nn.LayerNorm(2, elementwise_affine=False),
+        ...     mlp=lambda layer: nn.Sequential(nn.ReLU(), down),
+        ...     mlp_write=lambda layer: down, down_proj=lambda layer: down,
+        ... )
+        >>> x, moved = torch.tensor([-1.0, 1.0]), torch.tensor([3.0, 0.0])
+        >>> mlp_change(runner, 0, x, moved).tolist()  # the ReLU passes 2 of the 3
+        [2.0, 0.0]
     """
     norm, mlp, post = runner.mlp_norm(layer), runner.mlp(layer), runner.mlp_write(layer)
     dtype = runner.down_proj(layer).weight.dtype
