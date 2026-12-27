@@ -80,8 +80,10 @@ def memit(runs: list[list[dict]], title: list[str]) -> Figure:
                 for c in curves:
                     _mark(fig, which, panel.x(i + shift), panel.y(c[n]), 1.8, f"f{colour}")
                 _mark(fig, which, panel.x(i + shift), panel.y(means[i]), 4.0, f"f{colour} ring")
-            ends.append(f"{editor.upper()} to layer {layer}: {means[0]:.0f} explanations at 0 "
-                        f"edits, {means[SPARSE.index(13)]:.1f} at 13 and {means[-1]:.1f} at 100")
+            ends.append(
+                f"{editor.upper()} to layer {layer}: {means[0]:.0f} explanations at 0 "
+                f"edits, {means[SPARSE.index(13)]:.1f} at 13 and {means[-1]:.1f} at 100"
+            )
     fig.alt = "; ".join(ends) + "."
     y, x = top + 274, 20.0
     for (_, which, colour), name in zip(EDITORS, ("ROME edits", "MEMIT edits"), strict=True):
@@ -139,8 +141,10 @@ def grow(rows: list[dict]) -> Figure:
     return fig
 
 
-SCORES = (("auroc_return", "random", "c2", "distance above the gate on the base model"),
-          ("auroc_depth", "instruct", "c1", "distance past the gate at the first failure"))
+SCORES = (
+    ("matched_return", "random", "c2", "distance above the gate on the base model"),
+    ("matched_depth", "instruct", "c1", "distance past the gate at the first failure"),
+)
 NAMES = {("rome", 2): "ROME, layer 2", ("rome", 3): "ROME, layer 3",
          ("alphaedit", 2): "AlphaEdit, layer 2", ("memit", 2): "MEMIT, layers 0–2",
          ("memit", 3): "MEMIT, layers 1–3"}  # fmt: skip
@@ -162,14 +166,15 @@ def back(runs: list[list[dict]]) -> Figure:
     groups = [k for k in NAMES if any((r["editor"], r["layer"]) == k for r in rows)]
     spans = {s: (min(r[s] for r in rows), max(r[s] for r in rows)) for s, *_ in SCORES}
     fig = Figure(
-        ["How far an explanation falls at its first failure tells if it will pass again.",
-         "How near its gate it sat on the base model hardly does"],
+        ["How far an explanation falls at its first failure hints whether it will pass again.",
+         "How near its gate it started does not"],
         ["The chance that a returning explanation scores above one that fails for good "
-         "(AUROC).",
-         "Each mark is one sequence of 100 edits; 0.5 is chance."],
-        f"Over {len(rows)} sequences, the AUROC is {spans['auroc_depth'][0]:.2f} to "
-        f"{spans['auroc_depth'][1]:.2f} for the distance at the first failure and "
-        f"{spans['auroc_return'][0]:.2f} to {spans['auroc_return'][1]:.2f} for the distance "
+         "(AUROC), over pairs",
+         "that first fail at the same checkpoint. Each mark is one sequence; "
+            "0.5 is chance."],
+        f"Over {len(rows)} sequences, the AUROC is {spans['matched_depth'][0]:.2f} to "
+        f"{spans['matched_depth'][1]:.2f} for the distance at the first failure and "
+        f"{spans['matched_return'][0]:.2f} to {spans['matched_return'][1]:.2f} for the distance "
         "on the base model.",
     )  # fmt: skip
     height = 34 * len(groups)

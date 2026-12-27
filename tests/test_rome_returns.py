@@ -57,6 +57,15 @@ def test_returns_counts_the_groups_and_scores_the_margins():
     assert row["first_rho"] > 0 and 0 < row["shuffled_returns"] < 5
 
 
+def test_matched_scores_compare_poles_that_fail_together():
+    row = rr.returns(_run(), "rome")
+    # Only "back" and "gone2" first fail at one checkpoint. "back" fell less and started higher.
+    assert row["matched_depth"] == row["matched_return"] == 1.0
+    # First failures at 1 and 2 edits return, and those at 3 and 1 do not: 2 of 4 pairs and a tie.
+    assert row["auroc_early"] == 0.625
+    assert rr.matched_auroc([(1, 2.0)], [(2, 1.0)]) is None
+
+
 def test_an_empty_group_has_no_score():
     rows = [r for r in _run() if r.get("slug") != "steady"]
     row = rr.returns(rows, "random")
@@ -84,7 +93,11 @@ def test_returns_main_prints_each_run_and_the_quarters(tmp_path):
     path.write_text("".join(json.dumps(r) + "\n" for r in _run()))
     got = CliRunner().invoke(rr.main, [str(path)])
     tables = [json.loads(line)["table"] for line in got.output.splitlines()]
-    assert tables == ["returns"] * 2 + ["quarter"] * 4
+    assert tables == ["returns"] * 2 + ["overall"] * 2 + ["quarter"] * 4
+    overall = json.loads(got.output.splitlines()[2])
+    assert overall["matched_depth"] == {"mean": 1.0, "range": [1.0, 1.0], "above_half": 1}
+    assert rr.overall([{s: None for s in rr.SCORES}], "edits") == {
+        "table": "overall", "kind": "edits", "sequences": 1}  # fmt: skip
 
 
 def _growth(order, late):

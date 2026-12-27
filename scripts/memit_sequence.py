@@ -13,6 +13,8 @@ residual that each one writes. It tests no pole::
     uv run python scripts/memit_sequence.py --device mps --layers 0,1,2 --order-seed 5363 \\
       --poles-from papers/rome-sequence/results.jsonl \\
       --out papers/rome-sequence/results-memit-L0-2-s5363.jsonl --cache-dir ~/.cache/memit
+
+``--cap output`` gives δ ROME's cap. The default is MEMIT's own cap, which is tighter here.
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from memit import deltas_at, fact_rows, factor, fit_sequence  # noqa: E402
+from memit import CAPS, deltas_at, fact_rows, factor, fit_sequence  # noqa: E402
 from random_delta_keep import base_rows  # noqa: E402
 from rome_keep import COV_TOKENS, MODEL, down, param_name, second_moment  # noqa: E402
 from rome_sequence import EDITS, SEED, SPARSE, make_env, make_facts, run_checkpoints  # noqa: E402
@@ -137,6 +139,8 @@ def pilot(model, tokenizer, facts, ctx, layers: list[int], chols: dict) -> list[
 @click.option("--device", default="cpu", show_default=True)
 @click.option("--layers", callback=layer_range, required=True, help="For example 0,1,2.")
 @click.option("--lam", default=LAMBDA, show_default=True, help="MEMIT's λ.")
+@click.option("--cap", type=click.Choice(CAPS), default="hidden", show_default=True,
+              help="The cap on δ: MEMIT's own (hidden), or ROME's (output).")  # fmt: skip
 @click.option("--edits", "n_edits", default=EDITS, show_default=True)
 @click.option("--order-seed", default=SEED, show_default=True,
               help="The seed of the facts, and of the random null.")  # fmt: skip
@@ -145,7 +149,7 @@ def pilot(model, tokenizer, facts, ctx, layers: list[int], chols: dict) -> list[
 @click.option("--cache-dir", type=click.Path(file_okay=False, path_type=Path), required=True,
               help="Keeps C, the context windows and the fitted edits.")  # fmt: skip
 @click.option("--pilot", "n_pilot", type=int, help="Print each λ's written share, then stop.")
-def main(wiki_dir, out, device, layers, lam, n_edits, order_seed, poles_from, cache_dir,
+def main(wiki_dir, out, device, layers, lam, cap, n_edits, order_seed, poles_from, cache_dir,
          n_pilot) -> None:  # pragma: no cover - loads the model  # fmt: skip
     """Fit a MEMIT sequence, then test it and its random null at each checkpoint.
 
@@ -157,6 +161,7 @@ def main(wiki_dir, out, device, layers, lam, n_edits, order_seed, poles_from, ca
         device: The device of the model.
         layers: The edited layers.
         lam: λ.
+        cap: The cap on δ, one of ``memit.CAPS``.
         n_edits: The number of edits.
         order_seed: The seed of the facts and of the null.
         poles_from: A results file whose ``base`` rows name the poles.
@@ -175,7 +180,7 @@ def main(wiki_dir, out, device, layers, lam, n_edits, order_seed, poles_from, ca
         pilot(model, tokenizer, make_facts(tokenizer, n_pilot, order_seed), ctx, layers, chols)
         return
     facts, name = make_facts(tokenizer, n_edits, order_seed), "-".join(map(str, layers))
-    edits_file = cache_dir / f"edits-L{name}-lam{lam:g}-s{order_seed}.pt"
+    edits_file = cache_dir / f"edits-{cap}-L{name}-lam{lam:g}-s{order_seed}.pt"
     done, start = torch.load(edits_file) if edits_file.exists() else [], time.monotonic()
 
     def save(edits: list) -> None:
@@ -188,7 +193,7 @@ def main(wiki_dir, out, device, layers, lam, n_edits, order_seed, poles_from, ca
         left = (time.monotonic() - start) / (len(edits) - len(done)) * (n_edits - len(edits))
         click.echo(f"edit {len(edits)}/{n_edits}, about {left / 60:.1f} min left", err=True)
 
-    edits = fit_sequence(model, tokenizer, facts, ctx, layers, chols, lam, done, save)
+    edits = fit_sequence(model, tokenizer, facts, ctx, layers, chols, lam, done, save, cap)
     paper = paper_poles(poles_from, MODEL)
     records = load_records(wiki_dir, paper)
     env = make_env(runner, records, layers[-1], paper, poles_from)
@@ -196,7 +201,7 @@ def main(wiki_dir, out, device, layers, lam, n_edits, order_seed, poles_from, ca
                      for lay in layers}  # fmt: skip
     env["deltas"] = lambda e, kind, seed: deltas_at(e, layers, SPARSE, kind, seed)
     env["fields"] = {"editor": "memit", "order_seed": order_seed, "null_seed": order_seed,
-                     "layers": layers, "lambda": lam}  # fmt: skip
+                     "layers": layers, "lambda": lam, "cap": cap}  # fmt: skip
     lines = read_rows(out) or (base_rows(records, env["state"]["on_base"], MODEL)
                                + fact_rows(facts, edits))  # fmt: skip
     run_checkpoints(env, edits, facts, lines, out, [c for c in SPARSE if c <= n_edits], None)

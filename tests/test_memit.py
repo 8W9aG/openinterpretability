@@ -77,7 +77,8 @@ def test_memit_of_one_layer_with_no_lambda_is_rome(model, setting):
     tokenizer, _, ctxs = setting
     cov, name = _cov(), rome_keep.param_name(2)
     change = memit.zero_change(model, [2])
-    memit.edit_fact(model, tokenizer, ctxs, FACT, [2], {2: memit.factor(cov)}, 0.0, change)
+    memit.edit_fact(model, tokenizer, ctxs, FACT, [2], {2: memit.factor(cov)}, 0.0, change,
+                    cap="output")  # fmt: skip
     key, value = rome_keep.fit_value(model, tokenizer, ctxs, FACT, 2)
     block = rome_keep.down(model, 2)
     lam, u = rome_keep.rome_update(block.weight, block.bias, cov, key, value)
@@ -93,7 +94,7 @@ def test_memit_over_three_layers_reaches_its_target_and_restores_the_model(model
     start = rome_fit.read_at(model, block, batches, output=True)
     goal = start + rome_fit.fit(model, tokenizer, ctxs, FACT, 2)["delta"]
     change = memit.zero_change(model, layers)
-    parts = memit.edit_fact(model, tokenizer, ctxs, FACT, layers, chols, 0.0, change)
+    parts = memit.edit_fact(model, tokenizer, ctxs, FACT, layers, chols, 0.0, change, "output")
     assert len(parts) == 3
     assert torch.allclose(parts[0][0], (goal - start) / 3, atol=1e-6)  # an equal share first
     with memit.changed(model, change):
@@ -101,6 +102,19 @@ def test_memit_over_three_layers_reaches_its_target_and_restores_the_model(model
     # The last layer writes all that remains, up to the spread of the keys over the prompts.
     assert float((goal - end).norm()) < 0.05 * float((goal - start).norm())
     assert all(torch.equal(v, before[k]) for k, v in model.state_dict().items())
+
+
+def test_memits_own_cap_scales_with_the_hidden_state(monkeypatch, model, setting):
+    tokenizer, _, ctxs = setting
+    limits, fit = [], memit.fit
+    monkeypatch.setattr(memit, "fit", lambda *a: limits.append(a[5]) or fit(*a))
+    chols = {2: memit.factor(_cov())}
+    for cap in memit.CAPS:
+        memit.edit_fact(model, tokenizer, ctxs, FACT, [2], chols, 0.0,
+                        memit.zero_change(model, [2]), cap)  # fmt: skip
+    batches = rome_fit.prompt_batches(tokenizer, ctxs, FACT[1], "cpu")
+    hidden = rome_fit.read_at(model, model.gpt_neox.layers[2], batches, output=True)
+    assert limits == [pytest.approx(0.75 * float(hidden.norm())), None]
 
 
 def test_a_resumed_memit_sequence_is_the_whole_one(model, setting):

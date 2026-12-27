@@ -24,6 +24,8 @@ from random_delta_keep import changed  # noqa: E402
 from rome_fit import fit, prompt_batches, read_at  # noqa: E402
 from rome_keep import contexts, down, param_name, random_rank_one  # noqa: E402
 
+HIDDEN_CAP = 0.75  # MEMIT's clamp_norm_factor in the authors' code, times ‖h_L‖
+CAPS = ("hidden", "output")  # MEMIT's own cap on δ, or ROME's: 4 times the MLP output's norm
 LAYER_SEED_STEP = 100_000  # keeps the random draws of two layers of one edit apart
 
 
@@ -58,7 +60,7 @@ def memit_u(chol: torch.Tensor, key: torch.Tensor, lam: float) -> torch.Tensor:
 
 
 def edit_fact(model, tokenizer, ctxs, fact, layers: list[int], chols: dict, lam: float,
-              change: dict) -> list[tuple]:  # fmt: skip
+              change: dict, cap: str = "hidden") -> list[tuple]:  # fmt: skip
     """One fact's MEMIT edit, on the model as the earlier edits left it.
 
     Args:
@@ -70,6 +72,8 @@ def edit_fact(model, tokenizer, ctxs, fact, layers: list[int], chols: dict, lam:
         chols: From :func:`factor`, by layer.
         lam: λ.
         change: The earlier edits' summed change, by parameter name. This edit is added to it.
+        cap: ``hidden`` caps δ at :data:`HIDDEN_CAP` times the norm of the hidden state after
+            the last layer, as the authors' code does. ``output`` caps it as ROME does.
 
     Returns:
         The ``(r, u, k)`` of each layer, on the CPU.
@@ -77,8 +81,9 @@ def edit_fact(model, tokenizer, ctxs, fact, layers: list[int], chols: dict, lam:
     last, block = layers[-1], model.gpt_neox.layers[layers[-1]]
     batches = prompt_batches(tokenizer, ctxs, fact[1], next(model.parameters()).device)
     with changed(model, change):
-        fitted = fit(model, tokenizer, ctxs, fact, last)
-        goal = read_at(model, block, batches, output=True) + fitted["delta"]
+        hidden = read_at(model, block, batches, output=True)
+        limit = HIDDEN_CAP * float(hidden.norm()) if cap == "hidden" else None
+        goal = hidden + fit(model, tokenizer, ctxs, fact, last, limit)["delta"]
     parts = []
     for layer in layers:
         with changed(model, change):
@@ -103,7 +108,7 @@ def zero_change(model, layers: list[int]) -> dict[str, torch.Tensor]:
 
 
 def fit_sequence(model, tokenizer, facts, ctx_windows, layers: list[int], chols: dict, lam: float,
-                 done: list | None = None, save=None) -> list:  # fmt: skip
+                 done: list | None = None, save=None, cap: str = "hidden") -> list:  # fmt: skip
     """Fit each fact's MEMIT edit in turn.
 
     Args:
@@ -116,6 +121,7 @@ def fit_sequence(model, tokenizer, facts, ctx_windows, layers: list[int], chols:
         lam: λ.
         done: The edits fitted before, to continue from.
         save: Called with the list after each edit.
+        cap: One of :data:`CAPS`.
 
     Returns:
         Each edit's :func:`edit_fact`, in order.
@@ -126,7 +132,7 @@ def fit_sequence(model, tokenizer, facts, ctx_windows, layers: list[int], chols:
             change[param_name(layer)] += torch.outer(resid, u)
     for fact in facts[len(edits) :]:
         ctxs = contexts(tokenizer, ctx_windows, fact[0])
-        edits.append(edit_fact(model, tokenizer, ctxs, fact, layers, chols, lam, change))
+        edits.append(edit_fact(model, tokenizer, ctxs, fact, layers, chols, lam, change, cap))
         if save is not None:
             save(edits)
     return edits

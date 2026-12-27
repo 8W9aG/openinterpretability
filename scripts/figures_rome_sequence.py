@@ -188,8 +188,8 @@ def rates(runs: list[list[dict]]) -> Figure:
     return fig
 
 
-MEMIT_TITLE = ["MEMIT keeps more explanations than ROME over the first edits, and fewer",
-               "later"]  # fmt: skip
+MEMIT_TITLE = ["MEMIT keeps more explanations than ROME over the first edits,",
+               "and fewer later"]  # fmt: skip
 
 
 def build(rows: list[dict], runs: list[list[dict]] | None = None,

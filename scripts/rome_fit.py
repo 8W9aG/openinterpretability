@@ -128,6 +128,7 @@ def fit(model, tokenizer, ctxs, fact, layer: int, limit: float | None = None) ->
     pos0 = len(subject_ids) - 1
     key = read_at(model, down(model, layer), batches, output=False)
     out = read_at(model, down(model, layer), batches, output=True)
+    # δ starts at 0, so the first step sees the model as it is.
     delta = torch.zeros_like(out, requires_grad=True)
     with torch.no_grad():
         base = _logp(model, essence, pos0, torch.zeros_like(out), layer)
@@ -142,7 +143,7 @@ def fit(model, tokenizer, ctxs, fact, layer: int, limit: float | None = None) ->
             optimizer.zero_grad()
             loss.backward()
         optimizer.step()
-        with torch.no_grad():
+        with torch.no_grad():  # the cap: δ is scaled back when it grows past the limit
             if delta.norm() > limit:
                 delta.mul_(limit / delta.norm())
     return {"key": key, "out": out, "delta": delta.detach(), "limit": limit}

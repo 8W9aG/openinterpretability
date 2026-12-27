@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 401" width="760" height="401" role="img">
+<title>Over 15 sequences, the AUROC is 0.48 to 0.90 for the distance at the first failure and 0.31 to 0.70 for the distance on the base model.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="401" rx="10"/>
+<text x="20.0" y="30.0" class="title">How far an explanation falls at its first failure hints whether it will pass again.</text>
+<text x="20.0" y="53.0" class="title">How near its gate it started does not</text>
+<text x="20.0" y="73.0" class="sub">The chance that a returning explanation scores above one that fails for good (AUROC), over pairs</text>
+<text x="20.0" y="91.0" class="sub">that first fail at the same checkpoint. Each mark is one sequence; 0.5 is chance.</text>
+<path class="grid" d="M160.0 135.0L160.0 305.0"/>
+<text x="160.0" y="320.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M225.0 135.0L225.0 305.0"/>
+<text x="225.0" y="320.0" class="small" text-anchor="middle">0.3</text>
+<path class="grid" d="M290.0 135.0L290.0 305.0"/>
+<text x="290.0" y="320.0" class="small" text-anchor="middle">0.4</text>
+<path class="grid" d="M355.0 135.0L355.0 305.0"/>
+<text x="355.0" y="320.0" class="small" text-anchor="middle">0.5</text>
+<path class="grid" d="M420.0 135.0L420.0 305.0"/>
+<text x="420.0" y="320.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M485.0 135.0L485.0 305.0"/>
+<text x="485.0" y="320.0" class="small" text-anchor="middle">0.7</text>
+<path class="grid" d="M550.0 135.0L550.0 305.0"/>
+<text x="550.0" y="320.0" class="small" text-anchor="middle">0.8</text>
+<path class="grid" d="M615.0 135.0L615.0 305.0"/>
+<text x="615.0" y="320.0" class="small" text-anchor="middle">0.9</text>
+<path class="grid" d="M680.0 135.0L680.0 305.0"/>
+<text x="680.0" y="320.0" class="small" text-anchor="middle">1.0</text>
+<path class="axis" d="M355.0 135.0L355.0 305.0"/>
+<text x="150.0" y="156.0" class="small" text-anchor="end">ROME, layer 2</text>
+<path class="fc2 ring" d="M429.3 139.2L434.1 147.8L424.5 147.8Z"/>
+<path class="fc2 ring" d="M396.1 147.2L400.9 155.8L391.3 155.8Z"/>
+<path class="fc2 ring" d="M440.4 155.2L445.2 163.8L435.6 163.8Z"/>
+<circle class="fc1 ring" cx="519.7" cy="144.0" r="4.0"/>
+<circle class="fc1 ring" cx="476.4" cy="152.0" r="4.0"/>
+<circle class="fc1 ring" cx="343.2" cy="160.0" r="4.0"/>
+<text x="150.0" y="190.0" class="small" text-anchor="end">ROME, layer 3</text>
+<path class="fc2 ring" d="M313.1 173.2L317.9 181.8L308.3 181.8Z"/>
+<path class="fc2 ring" d="M403.2 181.2L408.0 189.8L398.4 189.8Z"/>
+<path class="fc2 ring" d="M347.0 189.2L351.8 197.8L342.2 197.8Z"/>
+<circle class="fc1 ring" cx="573.8" cy="178.0" r="4.0"/>
+<circle class="fc1 ring" cx="455.3" cy="186.0" r="4.0"/>
+<circle class="fc1 ring" cx="519.5" cy="194.0" r="4.0"/>
+<text x="150.0" y="224.0" class="small" text-anchor="end">AlphaEdit, layer 2</text>
+<path class="fc2 ring" d="M482.1 207.2L486.9 215.8L477.3 215.8Z"/>
+<path class="fc2 ring" d="M430.2 215.2L435.0 223.8L425.4 223.8Z"/>
+<path class="fc2 ring" d="M400.2 223.2L405.0 231.8L395.4 231.8Z"/>
+<circle class="fc1 ring" cx="477.2" cy="212.0" r="4.0"/>
+<circle class="fc1 ring" cx="461.7" cy="220.0" r="4.0"/>
+<circle class="fc1 ring" cx="413.1" cy="228.0" r="4.0"/>
+<text x="150.0" y="258.0" class="small" text-anchor="end">MEMIT, layers 0–2</text>
+<path class="fc2 ring" d="M267.0 241.2L271.8 249.8L262.2 249.8Z"/>
+<path class="fc2 ring" d="M234.1 249.2L238.9 257.8L229.3 257.8Z"/>
+<path class="fc2 ring" d="M298.8 257.2L303.6 265.8L294.0 265.8Z"/>
+<circle class="fc1 ring" cx="612.3" cy="246.0" r="4.0"/>
+<circle class="fc1 ring" cx="483.5" cy="254.0" r="4.0"/>
+<circle class="fc1 ring" cx="486.2" cy="262.0" r="4.0"/>
+<text x="150.0" y="292.0" class="small" text-anchor="end">MEMIT, layers 1–3</text>
+<path class="fc2 ring" d="M382.1 275.2L386.9 283.8L377.3 283.8Z"/>
+<path class="fc2 ring" d="M368.3 283.2L373.1 291.8L363.5 291.8Z"/>
+<path class="fc2 ring" d="M398.9 291.2L403.7 299.8L394.1 299.8Z"/>
+<circle class="fc1 ring" cx="598.8" cy="280.0" r="4.0"/>
+<circle class="fc1 ring" cx="430.7" cy="288.0" r="4.0"/>
+<circle class="fc1 ring" cx="425.3" cy="296.0" r="4.0"/>
+<path class="fc2" d="M25.0 343.0L31.0 353.8L19.0 353.8Z"/>
+<text x="35.0" y="353.0" class="small">distance above the gate on the base model</text>
+<circle class="fc1" cx="296.8" cy="349.0" r="5"/>
+<text x="306.8" y="353.0" class="small">distance past the gate at the first failure</text>
+</svg>

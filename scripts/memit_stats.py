@@ -113,8 +113,11 @@ def tests(memit: dict, rome: dict, layer: int) -> list[dict]:
     for order, rows in memit.items():
         null = paired(above(rows, layer), [n for n in SPARSE if n], "memit")
         pairs = [("random", r["edits"], r["rome_only"], r["random_only"], r["p"]) for r in null]
-        pairs += [("rome", r["edits"], r["first_only"], r["second_only"], r["p"])
-                  for r in cross_paired(rows, rome[order]) if r["edits"] in SPARSE and r["edits"]]
+        pairs += [
+            ("rome", r["edits"], r["first_only"], r["second_only"], r["p"])
+            for r in cross_paired(rows, rome[order])
+            if r["edits"] in SPARSE and r["edits"]
+        ]
         for other, n, more, fewer, p in pairs:
             row = tally.setdefault(n, {f"{side}_than_{o}": 0 for side in ("more", "fewer")
                                        for o in ("random", "rome")})  # fmt: skip
