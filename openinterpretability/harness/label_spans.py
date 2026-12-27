@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from itertools import accumulate
 from typing import Protocol
 
-from openinterpretability.core.confounds import NO_MATCH
+from openinterpretability.core.analysis.confounds import NO_MATCH
 
 
 @dataclass(frozen=True)

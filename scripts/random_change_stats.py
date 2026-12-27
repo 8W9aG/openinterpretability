@@ -3,6 +3,8 @@
 For each model, it compares the instruct change with each matched random change on the
 same poles. It prints one JSON line for each comparison, with these values:
 
+* The same tests for each dense random change of the MLP weights against each low-rank
+  one, seed by seed (#6814).
 * The poles that flip under each change. Also the poles that flip under one change and not
   the other, with the exact McNemar p-value.
 * The poles that flip under both changes, and the overlap that independent flips would
@@ -28,8 +30,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from figures_random_change_keep import margin  # noqa: E402
 
-# Each instruct condition, and the random condition matched to it.
-PAIRS = (("instruct", "random_all"), ("instruct_mlp", "random_mlp"))
+# Each instruct condition, and the random conditions matched to it. The low-rank (#6814)
+# and spectrum-matched (#15479) MLP changes are matched to instruct_mlp. The scaled changes
+# of #6842 match the instruct change's effect.
+PAIRS = (
+    ("instruct", "random_all"),
+    ("instruct", "random_all_x3.4"),  # matched on the median Pearson r (#6842)
+    ("instruct", "random_all_x2.2"),  # matched on the token KL (#6842)
+    ("instruct_mlp", "random_mlp"),
+    ("instruct_mlp", "random_mlp_rank8"),
+    ("instruct_mlp", "random_mlp_rank64"),
+    ("instruct_mlp", "random_mlp_spectrum"),
+)
+# Each dense random change, and the structured MLP random changes compared seed by seed.
+SEED_PAIRS = (
+    ("random_mlp", "random_mlp_rank8"),
+    ("random_mlp", "random_mlp_rank64"),
+    ("random_mlp", "random_mlp_spectrum"),
+)
 
 
 def mcnemar(only_a: int, only_b: int) -> float:
@@ -106,6 +124,36 @@ def comparisons(rows: list[dict], model: str, pairs=PAIRS) -> list[dict]:
     return out
 
 
+def seed_comparisons(rows: list[dict], model: str, pairs=SEED_PAIRS) -> list[dict]:
+    """One row for each pair of conditions and each seed that both of them ran.
+
+    Each seed of the first condition is paired with the same seed of the second. The
+    seeds of the two draw different noise, so the pairing only gives each test the same
+    poles.
+
+    Args:
+        rows: The paper's results.
+        model: The base model's name.
+        pairs: Each first condition, and the condition compared with it.
+    """
+    reproduced, flips = flips_by_condition(rows, model)
+    out = []
+    for first, second in pairs:
+        seeds = sorted(s for c, s in flips if c == first and (second, s) in flips)
+        for seed in seeds:
+            a, b = flips[first, seed], flips[second, seed]
+            both = len(a & b)
+            out.append({
+                "table": "seed_comparison", "model": model, "first": first, "second": second,
+                "seed": seed, "reproduced": len(reproduced), "first_flips": len(a),
+                "second_flips": len(b), "only_first": len(a - b), "only_second": len(b - a),
+                "mcnemar_p": round(mcnemar(len(a - b), len(b - a)), 4), "both": both,
+                "expected_both": round(len(a) * len(b) / len(reproduced), 2),
+                "overlap_p": float(f"{overlap_p(both, len(reproduced), len(a), len(b)):.3g}"),
+            })  # fmt: skip
+    return out
+
+
 def activity(rows: list[dict], model: str) -> list[dict]:
     """One row for each condition and seed: its median correlation and scale ratio.
 
@@ -148,16 +196,19 @@ def by_margin(rows: list[dict], model: str) -> list[dict]:
 
 
 @click.command()
-@click.argument("results", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-def main(results: Path) -> None:
+@click.argument(
+    "results", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path)
+)
+def main(results: tuple[Path, ...]) -> None:
     """Print the paired tests of each model in ``RESULTS``, one JSON line each.
 
     Args:
-        results: The paper's results.jsonl.
+        results: One or more of the paper's JSONL results files.
     """
-    rows = [json.loads(line) for line in results.read_text().splitlines() if line]
+    rows = [json.loads(line) for path in results for line in path.read_text().splitlines() if line]
     for model in sorted({r["model"] for r in rows if r["table"] == "pole"}):
-        for row in comparisons(rows, model) + activity(rows, model) + by_margin(rows, model):
+        found = comparisons(rows, model) + seed_comparisons(rows, model)
+        for row in found + activity(rows, model) + by_margin(rows, model):
             click.echo(json.dumps(row))
 
 

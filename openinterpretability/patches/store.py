@@ -84,7 +84,7 @@ class PatchStore:
         """Write a sealed patch once, and sign it when this machine holds a trusted key.
 
         It also writes the summary of the units that the patch changes
-        (:mod:`openinterpretability.core.patch_units`), when the tensors are here.
+        (:mod:`openinterpretability.core.analysis.patch_units`), when the tensors are here.
 
         Args:
             patch: Sealed patch record whose parents already exist in this store.

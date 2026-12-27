@@ -16,7 +16,8 @@ from openinterpretability import checks_helpers
 from openinterpretability.builder.wiki import archive_record
 from openinterpretability.checks import CheckReport, check_registry
 from openinterpretability.cli import cli
-from openinterpretability.core import evidence, hub_download
+from openinterpretability.core.records import evidence
+from openinterpretability.core.runtime import hub_download
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.patches import tensors
 

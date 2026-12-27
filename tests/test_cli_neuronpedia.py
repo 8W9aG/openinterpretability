@@ -127,7 +127,7 @@ def test_the_review_writes_prompts_then_measures_the_probes_then_reuses_the_verd
     verdict = VerificationVerdict.model_validate_json((unit / "verdict.json").read_text())
     rows = out.with_suffix(".jsonl").read_text()
     row = json.loads(rows.splitlines()[0])
-    assert row["reviewer_model"] == "external/claude-sonnet-5-5"
+    assert row["reviewer_model"] == "external/glm-5.3-flash"
     assert row["neuronpedia"]["balanced_accuracy"] == verdict.metrics.balanced_accuracy
 
     # The third run reads the measured verdict and loads no model.

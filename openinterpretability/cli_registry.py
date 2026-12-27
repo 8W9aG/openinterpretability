@@ -406,7 +406,7 @@ def ledger_report(wiki_dir, as_json):
     """
     import json
 
-    from openinterpretability.core.ledger import load_ledger, resolve, summary
+    from openinterpretability.core.records.ledger import load_ledger, resolve, summary
 
     entries = load_ledger(Path(wiki_dir))
     records, stopped = _ledger_rows(Path(wiki_dir))
@@ -455,7 +455,7 @@ def record_draw_entry(plan, wiki_dir, turns: int | None = None) -> str:
     """
     from datetime import UTC, datetime
 
-    from openinterpretability.core.ledger import DrawEntry, write_entry
+    from openinterpretability.core.records.ledger import DrawEntry, write_entry
     from openinterpretability.draw_steps import draw_slug
 
     c = plan.choice

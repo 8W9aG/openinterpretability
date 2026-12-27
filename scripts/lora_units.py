@@ -27,6 +27,8 @@ from pathlib import Path
 import click
 import torch
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 MODEL = "Qwen/Qwen2.5-0.5B"
@@ -39,6 +41,7 @@ ACCUM, LR, ALPHA = 8, 1e-3, 1.0  # trajectories per optimiser step, learning rat
 EPOCHS = 2  # passes over the training trajectories
 # lora_A starts this small, so that the direction it ends at is learned, not its random start.
 INIT = 0.01
+SPARSE_K = 32  # entries of |lora_A| that the sparse arm keeps (#7022)
 UNITS = 20  # down_proj adapter directions to audit, drawn with SEED
 
 
@@ -174,7 +177,8 @@ def fit_adapters(model, adapters: dict, batches: list[torch.Tensor]) -> None:  #
     order = random.Random(SEED)
     for _ in range(EPOCHS):
         for step, i in enumerate(order.sample(range(len(batches)), len(batches))):
-            (model(batches[i], labels=batches[i]).loss / ACCUM).backward()
+            with exact_attention_grads(batches[i].device):
+                (model(batches[i], labels=batches[i]).loss / ACCUM).backward()
             if (step + 1) % ACCUM == 0:
                 optimiser.step()
                 optimiser.zero_grad()
@@ -275,6 +279,23 @@ def superposition(layer: int, direction: torch.Tensor, sign: int) -> dict:
                       f"layer {layer}, {pole} side (#5166)"}  # fmt: skip
 
 
+def top_k(direction: torch.Tensor, k: int = SPARSE_K) -> torch.Tensor:
+    """``direction`` with all but its ``k`` largest entries of ``|direction|`` set to zero.
+
+    Args:
+        direction: The adapter's ``lora_A``.
+        k: How many entries to keep.
+
+    Examples:
+        >>> top_k(torch.tensor([0.1, -3.0, 0.2, 2.0]), 2).tolist()
+        [0.0, -3.0, 0.0, 2.0]
+    """
+    keep = direction.abs().topk(min(k, len(direction))).indices
+    out = torch.zeros_like(direction)
+    out[keep] = direction[keep]
+    return out
+
+
 def draw(layers: int, n: int = UNITS, seed: int = SEED) -> list[tuple[int, int]]:
     """``n`` adapter poles ``(layer, sign)`` drawn without replacement, in a seeded order.
 
@@ -350,6 +371,28 @@ def units(wiki_dir: Path) -> None:  # pragma: no cover - reads the registry and 
         rows.append({"table": "unit", "order": i, "layer": layer, "sign": sign, "file": name})
     (OUT / "results.units.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     click.echo(f"{len(rows)} rows; units in {OUT / 'units'}")
+
+
+@main.command()
+@click.option("--k", default=SPARSE_K, show_default=True, help="Entries of |lora_A| to keep.")
+def sparse(k: int) -> None:  # pragma: no cover - reads the adapters
+    """Write the drawn poles again, with all but the top ``k`` entries of ``|lora_A|`` zeroed.
+
+    Args:
+        k: How many entries of each direction to keep.
+    """
+    from safetensors.torch import load_file
+
+    tensors = load_file(str(OUT / "adapters.safetensors"))
+    layers = 1 + max(int(k_.split(".")[1]) for k_ in tensors)
+    out = OUT / "units-sparse"
+    out.mkdir(parents=True, exist_ok=True)
+    for layer, sign in draw(layers):
+        unit = superposition(layer, top_k(tensors[f"layers.{layer}.down_proj.lora_A"], k), sign)
+        unit["source"] += f"; all but the top {k} entries of |lora_A| set to zero (#7022)"
+        name = f"L{layer}-{'pos' if sign > 0 else 'neg'}.json"
+        (out / name).write_text(json.dumps(unit) + "\n")
+    click.echo(f"{layers} layers; sparse units in {out}")
 
 
 if __name__ == "__main__":

@@ -11,8 +11,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from openinterpretability import wordnet
+from openinterpretability.core.analysis.specificity import WordnetSpecificity, WordStrength
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD
-from openinterpretability.core.specificity import WordnetSpecificity, WordStrength
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.units import Unit
 

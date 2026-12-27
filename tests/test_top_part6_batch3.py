@@ -23,8 +23,12 @@ from openinterpretability import (
     explain_slots,
     signing,
 )
-from openinterpretability.core.explanation import ExplanationScores, JudgeScore, ScoredWindow
-from openinterpretability.core.patchscope import PatchscopeReading, PatchscopeReadout
+from openinterpretability.core.analysis.explanation import (
+    ExplanationScores,
+    JudgeScore,
+    ScoredWindow,
+)
+from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
 
 
 def test_answer_review_and_explain_plan_boundaries():

@@ -82,7 +82,7 @@ def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
     """
     from openinterpretability.builder.wiki import write_stop_page
     from openinterpretability.cli import _skip_wiki
-    from openinterpretability.core.draws import write_draw
+    from openinterpretability.core.analysis.draws import write_draw
 
     if exc.draw is None or _skip_wiki(wiki_dir):
         return

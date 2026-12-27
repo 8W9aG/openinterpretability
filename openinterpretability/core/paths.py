@@ -35,6 +35,24 @@ PROBES_SUFFIX = ".probes.json"
 ``review.probes.json``."""
 
 
+def cache_file_usable(path: Path) -> bool:
+    """Return whether ``path`` is a cache file that a reader can use.
+
+    A zero-byte file is a miss, so the reader computes it again. A full disk or a killed
+    run can leave such a file (#5548).
+
+    >>> cache_file_usable(Path("/nonexistent/file.json"))
+    False
+
+    Args:
+        path: The cache file to check.
+
+    Returns:
+        True when ``path`` is a file with at least one byte.
+    """
+    return path.is_file() and path.stat().st_size > 0
+
+
 def experiments_dir(wiki_dir: Path | str) -> Path:
     """Experiment records and pages, one directory per unit: ``experiments/<slug>/``.
 

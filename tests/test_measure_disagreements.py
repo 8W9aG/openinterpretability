@@ -19,7 +19,7 @@ from openinterpretability.agents.proposer import (
 from openinterpretability.agents.reviewer import AdversarialProbe, ProbeSet
 from openinterpretability.cli import cli
 from openinterpretability.core import costs
-from openinterpretability.core.examples import NearMiss, NearMisses
+from openinterpretability.core.analysis.examples import NearMiss, NearMisses
 from openinterpretability.core.exceptions import AgentError
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import (

@@ -1,0 +1,186 @@
+{
+  "fresh_units": {
+    "units": 50,
+    "true_claims": 10,
+    "reviewers": {
+      "claude-haiku-5-5": {
+        "fp": [
+          "swap-s27"
+        ],
+        "fn": [],
+        "errors": 1,
+        "units": 50
+      },
+      "claude-opus-5-6": {
+        "fp": [
+          "swap-s10"
+        ],
+        "fn": [],
+        "errors": 1,
+        "units": 50
+      },
+      "claude-sonnet-5-5": {
+        "fp": [],
+        "fn": [],
+        "errors": 0,
+        "units": 50
+      },
+      "claude-sonnet-5-6": {
+        "fp": [],
+        "fn": [],
+        "errors": 0,
+        "units": 50
+      }
+    },
+    "pairs": {
+      "claude-haiku-5-5 & claude-opus-5-6": {
+        "both": [],
+        "jaccard": 0.0
+      },
+      "claude-haiku-5-5 & claude-sonnet-5-5": {
+        "both": [],
+        "jaccard": 0.0
+      },
+      "claude-haiku-5-5 & claude-sonnet-5-6": {
+        "both": [],
+        "jaccard": 0.0
+      },
+      "claude-opus-5-6 & claude-sonnet-5-5": {
+        "both": [],
+        "jaccard": 0.0
+      },
+      "claude-opus-5-6 & claude-sonnet-5-6": {
+        "both": [],
+        "jaccard": 0.0
+      },
+      "claude-sonnet-5-5 & claude-sonnet-5-6": {
+        "both": [],
+        "jaccard": null
+      }
+    },
+    "core": [],
+    "erred_by": {
+      "swap-s10": 1,
+      "swap-s27": 1
+    },
+    "votes": {
+      "any": {
+        "fp": [
+          "swap-s10",
+          "swap-s27"
+        ],
+        "fn": [],
+        "errors": 2,
+        "units": 50
+      },
+      "majority": {
+        "fp": [],
+        "fn": [],
+        "errors": 0,
+        "units": 50
+      },
+      "all": {
+        "fp": [],
+        "fn": [],
+        "errors": 0,
+        "units": 50
+      }
+    },
+    "best_alone": 0
+  },
+  "all_units": {
+    "units": 90,
+    "true_claims": 10,
+    "reviewers": {
+      "claude-haiku-5-5": {
+        "fp": [
+          "partner-s03",
+          "partner-s28",
+          "swap-s27"
+        ],
+        "fn": [],
+        "errors": 3,
+        "units": 90
+      },
+      "claude-opus-5-6": {
+        "fp": [
+          "partner-s00",
+          "partner-s03",
+          "swap-s10"
+        ],
+        "fn": [],
+        "errors": 3,
+        "units": 90
+      },
+      "claude-sonnet-5-5": {
+        "fp": [
+          "partner-s20",
+          "partner-s32",
+          "partner-s37"
+        ],
+        "fn": [],
+        "errors": 3,
+        "units": 90
+      }
+    },
+    "pairs": {
+      "claude-haiku-5-5 & claude-opus-5-6": {
+        "both": [
+          "partner-s03"
+        ],
+        "jaccard": 0.2
+      },
+      "claude-haiku-5-5 & claude-sonnet-5-5": {
+        "both": [],
+        "jaccard": 0.0
+      },
+      "claude-opus-5-6 & claude-sonnet-5-5": {
+        "both": [],
+        "jaccard": 0.0
+      }
+    },
+    "core": [],
+    "erred_by": {
+      "partner-s00": 1,
+      "partner-s03": 2,
+      "partner-s20": 1,
+      "partner-s28": 1,
+      "partner-s32": 1,
+      "partner-s37": 1,
+      "swap-s10": 1,
+      "swap-s27": 1
+    },
+    "votes": {
+      "any": {
+        "fp": [
+          "partner-s00",
+          "partner-s03",
+          "partner-s20",
+          "partner-s28",
+          "partner-s32",
+          "partner-s37",
+          "swap-s10",
+          "swap-s27"
+        ],
+        "fn": [],
+        "errors": 8,
+        "units": 90
+      },
+      "majority": {
+        "fp": [
+          "partner-s03"
+        ],
+        "fn": [],
+        "errors": 1,
+        "units": 90
+      },
+      "all": {
+        "fp": [],
+        "fn": [],
+        "errors": 0,
+        "units": 90
+      }
+    },
+    "best_alone": 3
+  }
+}

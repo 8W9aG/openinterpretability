@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from openinterpretability.core.manifold import SIGNIFICANT  # noqa: E402
+from openinterpretability.core.analysis.manifold import SIGNIFICANT  # noqa: E402
 from openinterpretability.harness.manifold import FAMILIES  # noqa: E402
 from scripts.manifold_base_rate import OUT as ROWS  # noqa: E402
 from scripts.manifold_base_rate import SEED, SETS  # noqa: E402

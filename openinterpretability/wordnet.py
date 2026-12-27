@@ -26,7 +26,7 @@ import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
-from openinterpretability.core.examples import ActivatingExample
+from openinterpretability.core.analysis.examples import ActivatingExample
 from openinterpretability.wordnet_lexicon import (  # noqa: F401  (re-exported)
     Lexicon,
     WordNet,

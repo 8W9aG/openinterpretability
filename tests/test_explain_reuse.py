@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 
 from click.testing import CliRunner
 
-from openinterpretability.core.explanation_records import CoverageDetail, ExplanationInputs
-from openinterpretability.core.run_environment import RunEnvironment
+from openinterpretability.core.records.explanation_records import CoverageDetail, ExplanationInputs
+from openinterpretability.core.runtime.run_environment import RunEnvironment
 from openinterpretability.explain_reuse import decide
 from tests.test_explanation_records import _record, _write
 

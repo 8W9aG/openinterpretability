@@ -11,7 +11,7 @@ from click.testing import CliRunner
 from openinterpretability import cli_answers
 from openinterpretability import explain as ex
 from openinterpretability.cli import cli
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import TEXTS, _claim, _measures, _probes, _record
 
 MODEL = "EleutherAI/pythia-70m"

@@ -15,12 +15,7 @@ from openinterpretability.agents.proposer import (
 )
 from openinterpretability.agents.proposer_method import PROPOSER_METHOD
 from openinterpretability.agents.reviewer import ReviewerAgent
-from openinterpretability.core.schemas import (
-    AuditRecord,
-    NeuronIdentifier,
-    ReviewPolicy,
-)
-from openinterpretability.core.self_check import (
+from openinterpretability.core.runtime.self_check import (
     MAX_SELF_CHECKS,
     SelfCheck,
     SelfCheckReading,
@@ -28,6 +23,11 @@ from openinterpretability.core.self_check import (
     format_self_check_summary,
     measure_self_checks,
     self_check_warnings,
+)
+from openinterpretability.core.schemas import (
+    AuditRecord,
+    NeuronIdentifier,
+    ReviewPolicy,
 )
 from openinterpretability.harness.units import NeuronUnit, peak_strength
 

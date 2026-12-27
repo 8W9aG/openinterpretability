@@ -37,6 +37,8 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
+from openinterpretability.core.paths import cache_file_usable
+
 THRESHOLD = 0.5  # the score at which a sentence takes a label
 _BATCH = 16
 _MAX_CHARS = 1000  # a longer "sentence" (code, a table) is read in pieces of this length
@@ -171,7 +173,7 @@ def _matches(classifier: _Classifier, text: str) -> tuple[tuple[int, int, str], 
     key = hashlib.sha256(text.encode()).hexdigest()
     version = f"{classifier.revision[:12]}-{THRESHOLD}-{_MIN_WORDS}"
     path = _cache_dir() / "toxicity" / classifier.name / version / f"{key}.json"
-    if path.exists():
+    if cache_file_usable(path):
         return tuple((start, end, label) for start, end, label in json.loads(path.read_text()))
     spans = [(a, b) for a, b in sentences(text) if len(text[a:b].split()) >= _MIN_WORDS]
     scores = _score(classifier, [text[start:end] for start, end in spans]) if spans else []

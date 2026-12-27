@@ -26,8 +26,8 @@ from openinterpretability.agents.proposer_format import (
     format_input_attribution,
     format_review_examples,
 )
+from openinterpretability.core.analysis.rivals import rival_prompt
 from openinterpretability.core.fence import fence
-from openinterpretability.core.rivals import rival_prompt
 from openinterpretability.core.schemas import MAX_PROBES, NeuronAuditSubmission
 from openinterpretability.harness.confounds import length_warning
 from openinterpretability.inverse_claims import count_line

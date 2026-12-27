@@ -179,7 +179,7 @@ def test_scan_or_record_routes_unauditable_draw_by_selection_and_passes_check(
 
     from openinterpretability import cli, cli_evidence
     from openinterpretability.checks import check_registry
-    from openinterpretability.core.draws import UnauditableDraw, draw_files, stop_files
+    from openinterpretability.core.analysis.draws import UnauditableDraw, draw_files, stop_files
     from openinterpretability.core.identifiers import NeuronIdentifier
     from openinterpretability.core.schemas import ExperimentProvenance
     from openinterpretability.evidence import ScanRequest, Unauditable

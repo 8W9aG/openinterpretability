@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import TypeVar
 
-from openinterpretability.core.explanation import ScoredWindow
+from openinterpretability.core.analysis.explanation import ScoredWindow
 
 W = TypeVar("W")
 

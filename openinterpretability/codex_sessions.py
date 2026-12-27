@@ -31,6 +31,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openinterpretability.core.runtime.session_lines import block
+
 CODEX_ENV = "CODEX_BIN"
 PRODUCT = "codex-loop"  # agent_product of the records a Codex loop makes
 # The top-level event types of `codex exec --json`.
@@ -128,43 +130,42 @@ def is_codex(event: dict) -> bool:
     return event.get("type") in EVENTS
 
 
-def _one_line(text: object) -> str:
-    """The first line of ``text``, with its runs of white space made one space.
+def _text(text: object) -> str:
+    """``text`` whole, without white space at its ends (#8850).
 
     Args:
         text: Any value; a non-string reads as "".
 
     Returns:
-        The line.
+        The text, which can have more than one line.
 
     Examples:
-        >>> _one_line("  a   b\\nc"), _one_line(None)
-        ('a b', '')
+        >>> _text("  a   b\\nc "), _text(None)
+        ('a   b\\nc', '')
     """
-    lines = str(text).strip().splitlines() if isinstance(text, str) else []
-    return " ".join(lines[0].split()) if lines else ""
+    return text.strip() if isinstance(text, str) else ""
 
 
 def item_lines(item: dict, started: bool) -> list[str]:
     """The terminal lines for one Codex item, as for a Claude Code session.
 
     A tool call prints when it starts. A message, a file change or an error prints when it
-    is done, because only then is it whole.
+    is done, because only then is it whole. Nothing is cut (#8850).
 
     Args:
         item: The ``item`` of an ``item.started`` or ``item.completed`` event.
         started: True for ``item.started``.
 
     Returns:
-        Zero or more lines, before cutting to width.
+        Zero or more lines.
 
     Examples:
         >>> item_lines({"type": "command_execution", "command": "make  check"}, True)
-        ['shell: make check']
+        ['shell: make  check']
         >>> item_lines({"type": "command_execution", "command": "make check"}, False)
         []
         >>> item_lines({"type": "agent_message", "text": "Planning.\\nMore"}, False)
-        ['| Planning.']
+        ['| Planning.', '| More']
         >>> item_lines({"type": "file_change", "changes": [{"path": "a.py"}, {"path": "b"}]},
         ...            False)
         ['edit: a.py, b']
@@ -179,22 +180,22 @@ def item_lines(item: dict, started: bool) -> list[str]:
     kind = item.get("type")
     if started:
         if kind == "command_execution":
-            return [f"shell: {_one_line(item.get('command'))}"]
+            return block("shell: ", _text(item.get("command")), "  ")
         if kind == "collab_tool_call" and item.get("tool") == "spawn_agent":
             # Codex 0.179.0 sends no prompt with this event.
-            return [f"subagent: {_one_line(item.get('prompt')) or 'started'}"]
+            return block("subagent: ", _text(item.get("prompt")) or "started", "  ")
         if kind == "mcp_tool_call":
             return [f"{item.get('server')}.{item.get('tool')}"]
         if kind == "web_search":
-            return [f"web_search: {_one_line(item.get('query'))}"]
+            return block("web_search: ", _text(item.get("query")), "  ")
         return []
-    if kind == "agent_message" and (text := _one_line(item.get("text"))):
-        return [f"| {text}"]
+    if kind == "agent_message" and (text := _text(item.get("text"))):
+        return block("| ", text, "| ")
     if kind == "file_change":
         paths = [str(c.get("path", "")) for c in item.get("changes") or [] if isinstance(c, dict)]
         return [f"edit: {', '.join(paths)}"]
     if kind == "error":
-        return [f"error: {_one_line(item.get('message'))}"]
+        return block("error: ", _text(item.get("message")), "  ")
     return []
 
 
@@ -214,7 +215,7 @@ class Stream:
             event: One Codex event.
 
         Returns:
-            Zero or more lines, before cutting to width.
+            Zero or more lines.
 
         Examples:
             >>> s = Stream()
@@ -243,7 +244,7 @@ class Stream:
             for key, value in (event.get("usage") or {}).items():
                 if isinstance(value, int):
                     self.usage[key] = self.usage.get(key, 0) + value
-            return ["turn: " + self.outcome()]
+            return block("turn: ", self.outcome(), "  ")
         if kind in ("turn.failed", "error"):
             self.turns += kind == "turn.failed"  # a stream error is not a turn of its own
             failure = event.get("error") if kind == "turn.failed" else event
@@ -272,17 +273,16 @@ class Stream:
         return self.claude_result(model)
 
     def outcome(self) -> str:
-        """The final message's last line, else the error.
+        """The final message whole, else the error.
 
         Returns:
-            The line.
+            The text, which can have more than one line.
 
         Examples:
             >>> Stream(text="a\\nb").outcome(), Stream(error="quota").outcome()
-            ('b', 'quota')
+            ('a\\nb', 'quota')
         """
-        text = self.text.strip().splitlines()
-        return text[-1] if text else self.error
+        return self.text.strip() or self.error
 
     def claude_result(self, model: str) -> dict:
         """The session in the fields of a Claude Code JSON result.

@@ -13,7 +13,7 @@ uv run open-interpretability provider list     # each profile, its model, and wh
 | Profile | Driver model | How Claude Code reaches it | Key |
 | --- | --- | --- | --- |
 | `anthropic` | `claude-haiku-5-5` | directly | `ANTHROPIC_API_KEY`, or Claude Code's own login |
-| `haiku` | `claude-haiku-5-5` | directly, in a Claude Code session. The default reviewer (#13183) | `ANTHROPIC_API_KEY`, or Claude Code's own login |
+| `haiku` | `claude-haiku-5-5` | directly, in a Claude Code session. Not in the default pair since #15751 | `ANTHROPIC_API_KEY`, or Claude Code's own login |
 | `sonnet` | `claude-sonnet-5-5` | directly, at `https://api.anthropic.com`, so plain calls work too | `ANTHROPIC_API_KEY` |
 | `deepseek` | `deepseek-flash[1m]` | DeepSeek's Anthropic-compatible API | `DEEPSEEK_API_KEY` |
 | `zai` | `glm-5.3-flash[1m]` | Z.ai's Anthropic-compatible API | `ZAI_API_KEY` |
@@ -39,8 +39,8 @@ uv run open-interpretability loop            # prints the pair and why, then run
 uv run open-interpretability provider pair   # prints the pair only
 ```
 
-- **Proposer:** the first profile of `PROPOSERS` that has a key, DeepSeek then Haiku. It also mock-reviews each draft.
-- **Reviewer:** the first profile of `REVIEWERS` that has a key and another model than the proposer's, Haiku then DeepSeek. Haiku took Muse's place before Meta deprecated Muse (#13183).
+- **Proposer:** the first profile of `PROPOSERS` that has a key, DeepSeek then Z.ai. It also mock-reviews each draft.
+- **Reviewer:** the first profile of `REVIEWERS` that has a key and another model than the proposer's, Z.ai then DeepSeek. Haiku took Muse's place before Meta deprecated Muse (#13183). It left the pair in #15751, when Claude Code and the Anthropic API stopped working on ML research projects.
 - **Judge:** Jev, when a TypeSafe key is found. Otherwise give `--judge-model`.
 
 Both lists are in `openinterpretability/default_agents.py`, with the evidence for their order. A profile with `key_required = false`, such as `haiku`, counts as having a key, because Claude Code then uses its own login. It has no endpoint of its own, so its reviews run in a Claude Code session, not with a direct call. With one key, that provider does both, and the loop says that the review is not independent. With no key, the loop stops and names the variables to set. An option always wins: `--ask`, `--provider`, or `--proposer` and `--reviewer` turn the choice off. `--batch` can't run this pair, so it still needs its models named.
@@ -50,8 +50,8 @@ Both lists are in `openinterpretability/default_agents.py`, with the evidence fo
 ## Drive a loop
 
 ```bash
-scripts/experiment-loop.sh --provider deepseek --proposer external/deepseek-flash --reviewer-provider haiku
-scripts/experiment-loop.sh --provider haiku --proposer external/claude-haiku-5-5 --reviewer-provider deepseek
+scripts/experiment-loop.sh --provider deepseek --proposer external/deepseek-flash --reviewer-provider zai
+scripts/experiment-loop.sh --provider zai --proposer external/glm-5.3-flash --reviewer-provider deepseek
 ```
 
 `--provider` sets the driver to the profile's model, so the script passes `--model` once. `--driver` still overrides it. Under a provider, every subagent of the session runs on that provider's model, whatever name the agent file gives. So `external/claude-…` there would be answered by the provider's model and recorded as Claude.
@@ -65,6 +65,32 @@ Each experiment's log ends with a `driver:` line that names the provider and its
 ```bash
 uv run open-interpretability loop --provider deepseek --reviewer anthropic/claude-sonnet-5-5
 ```
+
+## Issue loop
+
+`scripts/issue-loop.sh` selects the first available CLI in this order (#15749).
+
+1. DeepSeek (dsh), during off-peak hours with a key.
+2. Antigravity (Gemini), from `AGY_BIN` or `agy`.
+3. Codex (ChatGPT), from `CODEX_BIN` or `codex`, if Codex already trusts the repository.
+4. Claude Code, from `CLAUDE_BIN` or `claude`.
+
+The loop checks installation and Codex trust at startup. After a refusal or authentication failure, AGY and Codex can fall back to the next installed CLI. A dsh failure stops the loop. AGY and Codex use their own default models. Pass `--harness`, `--provider` or `--driver` to skip selection. A driver alone uses Claude Code. To select a Codex model, give both `--harness codex` and `--driver <model>`.
+
+## DeepSeek Harness
+
+Run `make install`. It installs [dsh](https://github.com/deepseek-ai/deepseek-harness) and Node 24 under `.venv/dsh` if dsh is missing. It needs `curl`, but no Node or npm. It ends with a list of the four harnesses, and the install command of each missing one. Use `INSTALL_DSH=0 make install` to skip it. Set `DSH_BIN` to select another binary.
+
+The loop checks `DEEPSEEK_API_KEY` in the environment, the worktree's `.env`, the main checkout's `.env`, then the macOS keychain. It checks [DeepSeek prices](https://api-docs.deepseek.com/quick_start/pricing/) at startup. Peak hours are 01:00–04:00 and 06:00–10:00 UTC on weekdays. The price table treats Chinese public holidays on weekdays as ordinary weekdays.
+
+```bash
+scripts/issue-loop.sh --harness dsh
+scripts/experiment-loop.sh --harness dsh --reviewer openai/gpt-5
+```
+
+During the discount, dsh can propose for the default DeepSeek pair and keep its independent reviewer. You can also supply a reviewer. With one, it uses the same CLI order as the issue loop. A dsh experiment needs a different model family through `--reviewer` or `--reviewer-provider`. The session cannot review its own proposals.
+
+Use only a trusted checkout. The headless session has full access and runs tools without confirmation. It marks records with `dsh-loop`. The default model is `deepseek-flash`. Use `--driver deepseek-v4-pro` with `--harness dsh` to select Pro. Each step uses the rate at its start. The driver charge goes in `.costs.jsonl` once. A missing usage sample leaves the charge unknown.
 
 ## Antigravity
 

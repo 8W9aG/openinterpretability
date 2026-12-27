@@ -64,17 +64,17 @@ def _verdict_of_record(kind: str, key: str, files) -> tuple[str, str]:
         files: Callable returning untracked or newly written files under a directory.
     """
     from openinterpretability import experiment_loop
-    from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
     from openinterpretability.core.paths import (
         DEFAULT_WIKI_DIR,
         draws_dir,
         experiments_dir,
         stops_dir,
     )
+    from openinterpretability.core.records.explanation_records import EXPLANATIONS_WIKI
     from openinterpretability.core.schemas import AuditRecord
 
-    if kind == "circuit":  # a circuit draw writes a circuit record (core/circuit_records.py)
-        from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
+    if kind == "circuit":  # a circuit draw writes a record (core/records/circuit_records.py)
+        from openinterpretability.core.records.circuit_records import CIRCUITS_WIKI, CircuitRecord
 
         found = [p for p in files(DEFAULT_WIKI_DIR / CIRCUITS_WIKI) if p.suffix == ".json"]
         if not found:

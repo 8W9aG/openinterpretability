@@ -16,9 +16,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-from openinterpretability.core.explanation_records import ExplanationRecord, record_path
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
+from openinterpretability.core.records.explanation_records import ExplanationRecord, record_path
 from openinterpretability.signing import sign_written, signature_path
 
 

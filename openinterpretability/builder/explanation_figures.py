@@ -52,7 +52,8 @@ def figures(data, answer: str = "answer") -> list[Drawn]:
         The figures. A figure with no data is left out.
 
     Examples:
-        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> from openinterpretability.core.records.explanation_records import ExplanationFigures
+        >>> from openinterpretability.core.records.explanation_records import FigureUnit
         >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
         ...                   status="VERIFIED", explained=True)
         >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
@@ -85,7 +86,8 @@ def with_run(data, run, answer: str = "answer") -> list[Drawn]:
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> from openinterpretability.core.records.explanation_records import ExplanationFigures
+        >>> from openinterpretability.core.records.explanation_records import FigureUnit
         >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
         ...                   status="VERIFIED", explained=True)
         >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
@@ -110,7 +112,8 @@ def waterfall(data) -> Drawn:
         The figure.
 
     Examples:
-        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> from openinterpretability.core.records.explanation_records import ExplanationFigures
+        >>> from openinterpretability.core.records.explanation_records import FigureUnit
         >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
         ...                   status="VERIFIED", explained=True)
         >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
@@ -174,7 +177,8 @@ def coverage(data, shares) -> Drawn | None:
         The figure, or ``None`` when the record measured no coverage.
 
     Examples:
-        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> from openinterpretability.core.records.explanation_records import ExplanationFigures
+        >>> from openinterpretability.core.records.explanation_records import FigureUnit
         >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
         ...                   status="VERIFIED", explained=True)
         >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
@@ -255,7 +259,8 @@ def reading(data) -> Drawn | None:
         The figure, or ``None`` when the record holds no strengths.
 
     Examples:
-        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> from openinterpretability.core.records.explanation_records import ExplanationFigures
+        >>> from openinterpretability.core.records.explanation_records import FigureUnit
         >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
         ...                   status="VERIFIED", explained=True)
         >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],
@@ -318,7 +323,8 @@ def ablation(data) -> Drawn | None:
 
     Examples:
         >>> row = {"token": " cat", "before": 0.5, "after": 0.1}
-        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> from openinterpretability.core.records.explanation_records import ExplanationFigures
+        >>> from openinterpretability.core.records.explanation_records import FigureUnit
         >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
         ...                   status="VERIFIED", explained=True)
         >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],

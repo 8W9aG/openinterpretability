@@ -1,0 +1,1 @@
+- **Codex follows its pull requests through merge by default.** It checks CI and verifies issue closure for completed work. [`AGENTS.md`]

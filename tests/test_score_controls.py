@@ -6,7 +6,11 @@ The code is in openinterpretability/score_controls.py.
 import json
 
 from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, ScoringTask
-from openinterpretability.core.explanation import ControlScore, ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.explanation import (
+    ControlScore,
+    ExplanationScores,
+    ScoredWindow,
+)
 from openinterpretability.harness.explanation_scores import finalize_scores
 from openinterpretability.score_controls import BROAD_DECOY, gap_summary, other_unit_explanation
 from tests.test_explanation_scores import flow, run, toy_record  # noqa: F401, F811  (fixtures)

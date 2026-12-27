@@ -189,8 +189,12 @@ licence. Pile corpus files themselves are not included."""
 "reviewer-method-ab" = "The #8812 A/B's reviewer prompts and probe sets. Each unit's results are in docs/analyses/reviewer-method-ab.json. scripts/reviewer_method_ab.py prepare writes the prompts again; the probe sets need new reviewers. Not published yet: stage needs a full fetch first (#8812)."
 "proposer-noise" = "The #5766 study's evidence, proposer prompts, hypotheses, submissions, reviewer prompts and probe sets. Each unit's explanations, verdicts and scores are in docs/analyses/proposer-noise.json. scripts/proposer_noise.py sample writes the evidence and prompts again; the answers need new agents. Not published yet: an upload needs the maintainer's yes."
 "p3565" = "The #3565 injection-recovery units' evidence, prompts, probe sets and judgements. Each unit's design, outcome, explanation and rating are in docs/analyses/injection-recovery.jsonl. scripts/injection_recovery.py plan and scan write the evidence again; the answers need new agents. Not published yet: stage needs a full fetch first, as for reviewer-method-ab."
+"p9045" = "The #9045 planted-neuron units' evidence, prompts, probe sets and judgements. Each unit's design, outcome, causal scores, explanation and rating are in docs/analyses/injection-recovery-planted.jsonl. scripts/injection_planted.py plan and scan write the evidence again; the answers need new agents. Not published yet: an upload needs the maintainer's yes."
 "gpt2-spd-both-split4-50k" = "Run F of papers/spd-input-projections/: the SPD export of GPT-2 small with four copies of each neuron (6.1 GB of layer files). The owner's Google Drive holds it. Each site's splits are in docs/analyses/spd-splits.json. Not published yet: an upload needs the maintainer's yes (#6048)."
 "conformal-uncovered" = "The #6552 judge prompts, answers and peaks. Each pole's labels (the covered windows' numbers) and lines are in papers/conformal-line/uncovered.jsonl. scripts/conformal_uncovered.py emit writes the prompts and peaks again; the answers need new judges. Not published yet: an upload needs the maintainer's yes."
+"leave-one-out" = "The #8698 units' submissions, reviewer prompts, probe sets and results. Each unit's outcomes, gates and probe measures are in docs/analyses/reviewer-leave-one-out.jsonl. scripts/reviewer_leave_one_out.py prepare writes the prompts again; the probe sets need new reviewers. Not published yet: stage needs a full fetch first, as for reviewer-method-ab."
+"p3593" = "The #3593 context-plant units' evidence, prompts, hypotheses, probe sets and results. Each unit's outcome and gates are in docs/analyses/reviewer-hard-core.jsonl, and the study is in docs/analyses/ground-truth-calibration.md. scripts/ground_truth.py plant --study context and scan write the plan and evidence again; the answers need new agents. Not published yet: an upload needs the maintainer's yes (#8978)."
+"reviewer-core" = "The #8978 fresh reviewers' prompts, probe sets, token-check rounds and results. Each review's pass and error are in docs/analyses/reviewer-hard-core.jsonl. scripts/reviewer_core.py prepare writes the prompts again; the probe sets need new reviewers. Not published yet: an upload needs the maintainer's yes (#8978)."
 "probe-comparison/*.pile.jsonl" = "pile-10k excerpts: the Pile corpus is not published (docs/experiments.md). scripts/probe_comparison.py writes them again from pile-10k."
 
 [tool.labinacan.brand]
@@ -233,6 +237,7 @@ models = [
   "EleutherAI/pythia-160m",
   "EleutherAI/pythia-410m",
   "stanford-crfm/arwen-gpt2-medium-x21",
+  "allenai/OLMo-2-0425-1B",
 ]
 # LINT.ThenChange(.github/workflows/ci.yml)
 # Models that may be audited but that CI can't run: every record must be signed, and
@@ -240,6 +245,8 @@ models = [
 signed_models = ["meta-llama/Llama-3.1-8B-Instruct"]
 
 [tool.openinterpretability.window_tokens]
+# OLMo 2 reads 4,096 positions. Use the same scan windows as Pythia.
+"allenai/OLMo-2-0425-1B" = 1024
 # Scan window for models that read fewer positions than the corpus's longest documents.
 # GPT-2 reads 1,024, but its transcoders fit only 128 (harness/dictionaries.py), and the
 # learned-basis baseline compares latents with neuron poles scanned the same way.
@@ -290,6 +297,12 @@ url = "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/blob/main/LICENSE
 gated = true
 publishing_allowed = true
 conditions = "The Llama 3.1 Community License asks that published work show \"Built with Llama\", and that use follow Meta's Acceptable Use Policy."
+
+[tool.openinterpretability.licenses."allenai/OLMo-2-0425-1B"]
+license = "apache-2.0"
+url = "https://huggingface.co/allenai/OLMo-2-0425-1B"
+gated = false
+publishing_allowed = true
 
 [tool.openinterpretability.licenses."EleutherAI/pythia-70m"]
 license = "apache-2.0"
@@ -371,7 +384,7 @@ ignore-private = false
 ignore-semiprivate = false
 ignore-module = false
 ignore-regex = [
-    "^(DetectionAnswer|FuzzingAnswer|Section|Narrative|ReportedNarrative|CounterfactualDraft|HypothesisDraft|AdversarialProbe|ProbeSet|SelfCheckDraft)$",
+    "^(DetectionAnswer|FuzzingAnswer|Section|Narrative|ReportedNarrative|CounterfactualDraft|HypothesisDraft|AdversarialProbe|ProbeSet|SelfCheckDraft|TaskDraft|ProbesDraft)$",
 ]
 
 [tool.mutmut]

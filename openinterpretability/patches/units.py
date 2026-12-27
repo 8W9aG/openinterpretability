@@ -2,7 +2,7 @@
 
 Sealing a patch (:meth:`.store.PatchStore.write`) calls :func:`write_units`. The command
 ``open-interpretability patch units`` does it for a stored patch. The record and its rule are
-in :mod:`openinterpretability.core.patch_units`.
+in :mod:`openinterpretability.core.analysis.patch_units`.
 
 The size of a unit's change is the norm of the change to its own weights. These are its row
 of the matrix that reads the residual stream, or its columns of the one that writes to it. It
@@ -14,7 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from openinterpretability.core.patch_units import (
+from openinterpretability.core.analysis.patch_units import (
     NEURON_SHARE,
     ChangedUnit,
     OpUnits,

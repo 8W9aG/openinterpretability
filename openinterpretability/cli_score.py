@@ -342,7 +342,7 @@ def load_scores(path: Path | None, submission):
         >>> load_scores(None, None) is None
         True
         >>> from types import SimpleNamespace
-        >>> from openinterpretability.core.explanation import ExplanationScores
+        >>> from openinterpretability.core.analysis.explanation import ExplanationScores
         >>> path = getfixture("tmp_path") / "scores.json"
         >>> _ = path.write_text(ExplanationScores(
         ...     slug="m/L0/N1+", explanation="e", threshold=0.5, window_tokens=8,
@@ -353,7 +353,7 @@ def load_scores(path: Path | None, submission):
         Traceback (most recent call last):
         click.exceptions.UsageError: ...scores.json scores m/L0/N1+, not m/L0/N2+.
     """
-    from openinterpretability.core.explanation import ExplanationScores
+    from openinterpretability.core.analysis.explanation import ExplanationScores
 
     if path is None:
         return None

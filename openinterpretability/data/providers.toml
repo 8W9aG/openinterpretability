@@ -37,9 +37,10 @@ model = "claude-sonnet-5-5"
 key_env = "ANTHROPIC_API_KEY"
 key_keychain = "openinterpretability-anthropic"
 
-# Claude Haiku, the default reviewer of DeepSeek proposals since Muse's deprecation (#13183).
-# It has no endpoint, so it answers in Claude Code sessions, through ANTHROPIC_API_KEY or
-# Claude Code's own login. It is another family from DeepSeek, so its review is independent.
+# Claude Haiku. It is not in the default pair since #15751: Claude Code and the Anthropic API
+# stopped working on ML research projects. Name it with an option to use it. It has no
+# endpoint, so it answers in Claude Code sessions, through ANTHROPIC_API_KEY or Claude Code's
+# own login.
 [haiku]
 model = "claude-haiku-5-5"
 key_env = "ANTHROPIC_API_KEY"

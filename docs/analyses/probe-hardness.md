@@ -88,10 +88,29 @@ Issue #8730. The stored verdicts of `s05 s22 s23 s37 s41 s50 s51` are protocol 0
 - **Why these seven.** Six of the seven are probe sets with 16 or 20 probes, where one length cut can split the groups. All were reviewed before the reviewer was asked for hard negatives and holdouts of similar length.
 - **Reproduce.** Measure `probes_from_verdict(record.verdict)` with `null_calibration.measure_probes`, then call `confound_baseline`, on each record of `data/probe-hardness/sample.jsonl`.
 
+## A second re-review of the 27 records that did not hold
+
+Issue #8730, part 2. The first re-review did not give VERIFIED for 27 records. Each got a second one from the same re-reviewer model on the same prompt: 21 by Sonnet and 6 by Opus. Each had its token check, as in the first round. The reviewers did not see the first re-review. The rows are in `probe-hardness-second.jsonl`, and the probe sets are in `data/probe-hardness/probes-2/`. The commands are the same, with `--second`, and `report-second` writes the table.
+
+| First re-review | Records | Second re-review VERIFIED | Mean balanced accuracy, first → second |
+| --- | --- | --- | --- |
+| `NEEDS_REVISION` | 25 | 32.0% [17.2, 51.6] | 0.742 → 0.791 |
+| `REJECTED` | 2 | 0.0% [0.0, 65.8] | 0.488 → 0.534 |
+| **All** | 27 | 29.6% [15.9, 48.5] | 0.723 → 0.772 |
+
+- **8 of 27 hold the second time.** 30% [16%, 48%]. 16 of the 27 give the same status twice. 15 stay NEEDS_REVISION, 1 stays REJECTED, 2 go from NEEDS_REVISION to REJECTED, and 1 goes from REJECTED to NEEDS_REVISION.
+- **That is three times the 10% flip rate of one reviewer.** `verdict-stability.md` finds that two 30-probe reviews by one reviewer differ on VERIFIED-or-not in about 10% of pairs. The two numbers are not the same measure. The 27 records failed once, so they sit nearer the gates than a random record. Even so, 8 of 27 is far from "a record that failed once fails again". A failed first re-review is weak evidence against the record.
+- **With the second look, 61 of 80 records (76%) hold in at least one of two re-reviews.** 53 hold in the first and 8 more in the second. How many would hold in both is not known: the 53 were not reviewed twice.
+- **The mean balanced accuracy rises 0.723 → 0.772.** This is regression to the mean after a selection on a low value. It does not by itself show that the first reviews were harder.
+- **The gates that fail are the same.** On the second set, `specificity` fails on 12 records, `beats_confound_baseline` on 11 and `sensitivity` on 7. In the first set they failed on 16, 16 and 10.
+- **Contributor.** 0 of 6 of the external contributor's records hold the second time, against 8 of 21 of the maintainer's. With 6 records the interval is wide, and the sample can't say that these records are weaker.
+
+What it means: part of the 34% non-hold in the first round is reviewer chance, not weak records. The first round's 66% hold rate is a lower bound. A rule that needs two passes in a row would reject many records that pass more often than not.
+
 ## Limits
 
 - **20 records a group.** Each group's interval is about ±20 points.
-- **One re-review a record.** Part of each flip is the reviewer's own noise. Two re-reviews a record would separate it from the reviewer effect.
+- **Two re-reviews only for the records that failed.** The second round covers the 27 records that did not hold, so the 53 that held have one re-review. The second round's 30% is a rate over selected records. It is not the flip rate of a random record.
 - **Labels were not checked by hand.** Each reviewer did the token check, and the token check rewrote probes whose tokens contradicted their labels. The rewritten probes had no second token check.
 - **Contributor comes from a name suffix.** A record with no `-contributor` suffix counts as the maintainer's.
 - **Only MLP neuron poles.** Heads and dictionary features are not in the sample.

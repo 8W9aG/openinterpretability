@@ -12,7 +12,11 @@ from openinterpretability.agents.proposer import (
     measure_claims,
     snippet,
 )
-from openinterpretability.core.attribution import AttributedToken, ContextExample, InputAttribution
+from openinterpretability.core.analysis.attribution import (
+    AttributedToken,
+    ContextExample,
+    InputAttribution,
+)
 from openinterpretability.core.schemas import (
     ActivatingExample,
     CounterfactualPair,

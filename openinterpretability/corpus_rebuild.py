@@ -111,7 +111,7 @@ def cache_path(source: CorpusSource) -> Path | None:
         ('ded48cfc', '/cache')
         >>> del os.environ["OPENINTERPRETABILITY_REBUILT_CORPORA"]
     """
-    from openinterpretability.core.cache_dirs import cache_root
+    from openinterpretability.core.runtime.cache_dirs import cache_root
 
     if not SHA256.fullmatch(source.sha256):
         raise ValueError(f"not a SHA-256, so the corpus can't be cached: {source.sha256!r}")

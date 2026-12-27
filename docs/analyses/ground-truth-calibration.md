@@ -151,12 +151,115 @@ So, for these three plants, the pipeline recovered roles that need context. It a
 - **Three units.** The intervals are wide. There is still no rate to quote.
 - **Shallow context only.** Each audited rule needs one step back: the previous token. No rule that needs a longer span passed the screen ("inside quotes", "inside brackets") or the gate (`has_prev`, after a title). Planting the attention head that copies the context together with the neuron, as ALTA does ([alta.md](../literature/alta.md)), is the next step.
 
+## The line at the probe's decision point (issue #9080)
+
+Run on 2026-12-26 with `scripts/ground_truth.py plant --line-at-threshold`. The gate numbers are in `ground-truth-calibration-line.json`. The fit alone measured the gate. The audit below tests the two new passes.
+
+The `has_prev` plant failed the gate at recall 0.57, although its AUROC is 0.99. The first study scaled each plant so that its median positive read 4.0. That ties the gate's line (0.25 × the maximum) to the heaviest tail, so the line fell above many positives.
+
+**Change.** Each plant now gets a gain and an offset (`ground_truth_gate.line_fit`). The median positive still reads 4.0 before the GELU. The probe's decision point (logit 0) reads exactly 0.25 × the plant's maximum on the fit documents. So the gate's line falls where the probe separates its classes. The gate, its thresholds and the protocol are unchanged.
+
+| Plant | Layer | Before (precision / recall) | After (precision / recall) | Gate after |
+| --- | --- | --- | --- | --- |
+| `has_prev` (context study) | 1 | 1.00 / 0.57 | 0.98 / 0.99 | pass |
+| after a title (context study) | 4 | 0.87 / 0.59 | 0.43 / 0.73 | drop |
+| start of a line (context study) | 3 | 1.00 / 0.84 | 0.95 / 0.98 | pass |
+| after "the" (context study) | 4 | 1.00 / 0.98 | 0.98 / 1.00 | pass |
+| `sentence_start` (context study) | 4 | 0.96 / 0.89 | 0.88 / 0.98 | pass |
+| animals | 4 | 0.86 / 0.79 | 0.51 / 0.88 | drop |
+| start of a line (first study) | 8 | 1.00 / 0.70 | 0.91 / 0.96 | pass |
+| colours or body parts | 10 | 0.94 / 0.65 | 0.57 / 0.89 | drop |
+| months, L11 | 11 | 0.88 / 0.86 | 0.72 / 0.99 | drop |
+
+The other first-study plants stay above the gate (months L0, weekdays, colours, numbers, brackets) or below it (after a title, inside quotes, weekdays or drinks).
+
+- **`has_prev` passes.** It is the dense plant that the issue asked about. Its recall rose from 0.57 to 0.99 at a precision of 0.98.
+- **The line trades precision for recall.** A dense plant gains recall. A sparse plant with many weak positives loses precision, because the lower line admits the tail of the negatives. Months at L11 passed before and fails now, at precision 0.72. So the line at the decision point is not better for every plant. It is better for plants whose maximum is far above their median.
+- **Counts.** The first study keeps 6 of 12 plants (7 before), and the context study 4 of 5 (3 before). The set that passes changes.
+
+### Did the explanations recover the two new passes? (#15740)
+
+**Both explanations matched their rules.** The judge saw each rule and explanation without the verdict. The two audits cover only the plants that crossed the gate after the change. They do not estimate recovery for all plants.
+
+The refit reproduced the gate measurements for all 17 plants in `ground-truth-calibration-line.json`. Each scan used the plants installed together in its own study. As in the context study, Claude Opus 5.5 proposed each explanation. Separate Claude Sonnet 5.5 sessions wrote and checked the probes and judged recovery. Each review used 20 hard negatives and 10 positive holdouts. The full explanations, ratings and gate results are in `ground-truth-calibration-line.jsonl`.
+
+| Plant | Explanation, in short | Recovery | Verdict | Specificity | Sensitivity | Balanced accuracy |
+| --- | --- | --- | --- | --- | --- | --- |
+| Start of a line, L8 N474 | First token after a newline on an unindented line, strongest on structural markers | match | VERIFIED | 0.80 | 1.00 | 0.90 |
+| `has_prev`, L1 N1676 | A token seen earlier in the text, stronger with more copies | match | VERIFIED | 0.80 | 1.00 | 0.90 |
+
+**The line plant fired on all 10 holdouts and 4 of 20 hard negatives.** Two of those four texts had indented lines. The other two had no newline at all. For example, `const a = { x: 1 }; const b = { y: 2 }; return a;` fired. The L3 line plant in the earlier context study scored 1.00 balanced accuracy. The layer and probes differ, so the comparison cannot isolate the effect of moving the line.
+
+**The repeated-token plant fired on all 10 holdouts and 4 of 20 hard negatives.** The earlier context study could only audit rules that look back one token. Here the explanation identified a repeat anywhere in the text. The rating does not test the additional claim about strength.
+
+Seven texts changed in the third and final token check for `has_prev`. We checked all 30 final labels against `ground_truth_rules.has_prev` on GPT-2 token IDs. Two of the four unexpected activations followed the rule. The indentation on the line after `def cube(n):` repeats a space token. The period in `No.` appears again at the end of the sentence. The other two texts contained no repeat. Both reviews retain the original labels and verdicts. The JSONL rows include each probe and its observed response from a CPU replay.
+
+## A fitted head and a neuron for long-span rules (issue #9081)
+
+Run on 2026-12-26 with `scripts/ground_truth.py head-plant`. The screen's AUROCs are in `ground-truth-calibration-head.json`. Reported, not gated, and no plant was audited.
+
+The context study could not plant "inside quotes" or "inside brackets". No layer holds them linearly on the MLP input (best AUROC 0.90 and 0.94). This study rewrites one attention head as well as one neuron. The head copies context and the neuron reads it, as in ALTA ([alta.md](../literature/alta.md)).
+
+**Method.** Changes from the context study:
+
+- **Plant.** One head of GPT-2 small at layer L, and a probe on the MLP input of layer L + 1. The head's query, key, value and output slices (`scripts/ground_truth_head.py`) are fitted by gradient descent (Adam, learning rate 0.002, 4 passes over the even documents, binary cross-entropy). The probe is fitted at the same time. The rest of the model is frozen, and the head that was there is overwritten.
+- **Fitted, not compiled.** ALTA compiles a program into weights. A head for "inside quotes" needs the parity of the quote marks so far, which one attention step does not compute. A fit finds whatever the head can do.
+- **Rules.** "Inside quotes" (the #9043 rule) and "inside brackets" (`in_parens`).
+- **Screen, before any plant.** For each rule and each head layer in 1, 3, 5, 7 and 9, one fit with a random head. The probe is scored by AUROC on the odd documents. The floor is the context study's: 0.99. The gate is unchanged.
+- **Seed** 9081. CPU, float32.
+
+**Result: no rule reached the floor, so no plant was installed.**
+
+| Rule | MLP input alone (best layer) | Head at L1 | L3 | L5 | L7 | L9 |
+| --- | --- | --- | --- | --- | --- | --- |
+| inside quotes | 0.900 | 0.898 | 0.914 | 0.937 | 0.902 | 0.912 |
+| inside brackets | 0.938 | 0.929 | 0.969 | 0.960 | 0.974 | 0.946 |
+
+- **A head helps a little.** The best fit lifts quotes from 0.900 to 0.937, and brackets from 0.938 to 0.974. Neither reaches 0.99.
+- **Quotes stay the harder rule.** The rule needs the parity of the quote marks so far, which a head that averages over earlier tokens does not read. Brackets need only the depth, which a head that looks back for the nearest opening bracket can carry.
+- **Not a bound.** Each cell is one fit of one random head, with 4 passes. A longer fit, a better head choice, two heads or an MLP in between could reach the floor. This result says only that one fitted head does not, in this budget.
+- **No audit.** With no plant past the screen, the question of whether the pipeline recovers a long-span role is still open. See the follow-up below.
+
+## Longer fits and head pairs (#15841)
+
+**Neither rule reached 0.99.** The best AUROC was 0.9398 for quotes and
+0.9759 for parentheses. The best single head beat the pair for each rule.
+The hand-set quote circuit scored 0.9165. We installed no plant, so
+there was no gate or audit to run.
+
+| Rule | Layer | Heads | 4 epochs | 8 epochs |
+| --- | --- | --- | --- | --- |
+| Inside quotes | 5 | 4 | 0.9300 | 0.9398 |
+| Inside quotes | 5 | 5 | 0.9059 | 0.8992 |
+| Inside quotes | 5 | 4 and 5 | 0.9207 | 0.9279 |
+| Inside parentheses | 7 | 1 | 0.9738 | 0.9682 |
+| Inside parentheses | 7 | 2 | 0.9759 | 0.9438 |
+| Inside parentheses | 7 | 1 and 2 | 0.9474 | 0.9528 |
+
+Each rule uses its best layer from #9081. We fit the original head, its
+next neighbour and both together. Each row shows two checkpoints of one
+fit. The split, seed, loss and learning rate match #9081. The 500 documents
+gave 112,876 fit tokens and 115,371 test tokens after we removed first tokens.
+The test set had 4,715 positive tokens for quotes and 7,403 for parentheses.
+We used the same odd documents to select layers in #9081 and to score
+these fits, so the scores describe this screen. They do not estimate
+performance on a fresh sample.
+
+The original quote head scored 0.9374 in #9081 and 0.9300 here at four
+epochs. We use the checkpoints from this run to compare training lengths.
+The [reproduction steps](ground-truth-head-rerun.md) include the two-head
+quote circuit. It uses one head to estimate a count and a second to look
+up whether that count is odd. Its projections are approximate. It also
+treats curly quotes as toggles. The labels still distinguish opening and
+closing curly quotes and exclude the delimiters.
+
 ## Limits
 
 - **Seven units.** Every interval is wide. The study shows whether the pipeline can recover a planted token detector. It does not give a rate to quote for the registry.
 - **Token detectors are the easy case.** A layer-0 token detector shows its rule in its top examples. In the first study the plants that need context failed the gate. The second study (#3593) recovered three that need one step of context, but none that needs a longer span.
 - **Plants are cleaner than trained neurons.** A plant fires on one rule with almost no off-rule activity. Trained neurons are noisier, so their explanations are harder to recover.
 - **One proposer and one reviewer per unit.** Verdict stability (`verdict-stability.md`) shows that repeated reviews of one submission disagree on the status in a third of pairs.
+- **"Inside quotes" followed straight quotes only.** Its label rule looked for `“` and `”` in each decoded token. GPT-2 splits each curly mark into two byte tokens, and neither decodes to the mark, so the rule never saw one. #9043 changed the rule to see curly marks. On the corpus, the new rule labels 12,056 tokens against the 8,491 in the screen's table. The plant's gate (0.59 and 0.50) and the screen's AUROCs come from the old rule and were not run again. The plant failed the gate and the rule failed the screen, so no audit used it. The rule text that a judge would see says only "double quotation marks".
 - **One judge.** The judge's *partial* for the union is a judgement call. The page reports the explanation in full, so a reader can judge it again.
 
 ## Reproduce
@@ -179,6 +282,26 @@ uv run python scripts/ground_truth.py screen --out ~/.cache/openinterpretability
 uv run python scripts/ground_truth.py plant --study context --screen ~/.cache/openinterpretability/p3593/screen.json
 uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/p3593/plan.json
 # then submit, the token check (open-interpretability review --check-probes), measure, report and summary, each with --plan
+```
+
+To fit the plants with the line at the decision point (#9080), add `--line-at-threshold --out <plan>` to `plant`.
+
+For #15740, use a fresh worktree with the same `corpus.jsonl`. Set `HF_HOME` to the existing model cache before changing `XDG_CACHE_HOME`. Use a separate cache for each study so that `scripts/measure_unit.py` reads its fitted weights.
+
+```bash
+export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+export XDG_CACHE_HOME="$(mktemp -d)"
+plan="$XDG_CACHE_HOME/openinterpretability/p3201/plan.json"
+uv run python scripts/ground_truth.py plant --line-at-threshold --out "$plan"
+uv run python scripts/ground_truth.py scan --plan "$plan" --unit u00
+```
+
+Repeat in a second cache with `p3593`, adding `--study context --screen <screen.json>` to the fit and selecting `u01` for the scan. Keep the plan and rule hidden from the proposer and reviewer. Use `--plan "$plan" --unit <unit>` on submit and measure. Between them, run `review --check-probes` as above after each rewrite for up to three rounds. Give a separate judge only the rule description and the submitted explanation. Save its `rating` and `judge_reason` in `judgement.json` beside the submission. From each `report --plan "$plan"`, keep the row with the selected unit name.
+
+For the head study (#9081):
+
+```bash
+CUDA_VISIBLE_DEVICES= uv run python scripts/ground_truth.py head-plant --out ~/.cache/openinterpretability/p9081/plan.json --epochs 4 --device cpu
 ```
 
 The judge's ratings are in each unit's `judgement.json`. The neurons, the plants and the gate's verdicts come from seed 3201, and from seed 3593 for the context study. A rerun on Apple's GPU gave the same plan, except that one dropped plant's gate numbers moved by about 0.0003. The agents' answers are not reproducible.

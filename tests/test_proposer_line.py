@@ -16,7 +16,7 @@ from openinterpretability.agents.proposer_line import (
     weak_snippet,
 )
 from openinterpretability.agents.proposer_method import PROPOSER_METHOD
-from openinterpretability.core.examples import NearMiss, NearMisses
+from openinterpretability.core.analysis.examples import NearMiss, NearMisses
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import (
     ActivatingExample,

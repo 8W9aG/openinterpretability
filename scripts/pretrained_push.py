@@ -36,6 +36,7 @@ from train_resting import (
 
 from openinterpretability.cli import resolve_device
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 
 PYTHIA = "EleutherAI/pythia-70m"
 # Pythia keeps a checkpoint at step 0, at powers of 2 up to 512, and every 1,000 steps.
@@ -135,8 +136,9 @@ def push_row(model, mlps: list[nn.Module], ids: torch.Tensor, batches: int):  # 
     for _ in range(batches):
         batch = ids[torch.randint(len(ids), (BATCH,), generator=generator)].to(device)
         model.zero_grad(set_to_none=True)
-        loss = model(batch, labels=batch).loss
-        loss.backward()
+        with exact_attention_grads(device):
+            loss = model(batch, labels=batch).loss
+            loss.backward()
         recorder.before_step()
         recorder.after_step()  # no step is taken, so the rest moves by 0
         losses.append(loss.item())

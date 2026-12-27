@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from openinterpretability.core.examples import WEAK_BAND_TOP, WEAK_SAMPLE
+from openinterpretability.core.analysis.examples import WEAK_BAND_TOP, WEAK_SAMPLE
 from openinterpretability.core.schemas import ReviewPolicy
 from openinterpretability.harness.scan import Piece, TopExamples
 from openinterpretability.harness.weak_band import WEAK_AFTER, WEAK_BEFORE, weak_band_sample

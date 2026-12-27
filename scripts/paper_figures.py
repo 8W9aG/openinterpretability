@@ -38,11 +38,13 @@ import figures_granger
 import figures_instruct_difference
 import figures_key_genericity
 import figures_knowledge_split
+import figures_lora_keep
 import figures_lora_units
 import figures_native_clean
 import figures_native_learned
 import figures_nf4_keep
 import figures_plasticity
+import figures_protected_tuning
 import figures_pruning_keep
 import figures_random_change_keep
 import figures_reasoning_core
@@ -192,18 +194,42 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             _rows("granger-development"), _rows("granger-development", "results.series.jsonl")
         ),
         "explanations-across-models": figures_transfer.build(_rows("explanations-across-models")),
+        "lora-keep": figures_lora_keep.build(_rows("lora-keep")),
+        "protected-tuning": figures_protected_tuning.build(_rows("protected-tuning")),
         "lora-units": figures_lora_units.build(
             _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
         ),
         "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
-        "nf4-keep": figures_nf4_keep.build(_rows("nf4-keep")),
+        "nf4-keep": figures_nf4_keep.build(
+            _rows("nf4-keep"), _rows("nf4-keep", "results-qlora.jsonl")
+        ),
         "patching-condition-null": figures_condition_null.build(_rows("patching-condition-null")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),
-        "random-change-keep": figures_random_change_keep.build(_rows("random-change-keep")),
+        "random-change-keep": figures_random_change_keep.build(
+            _rows("random-change-keep"),
+            _rows("random-change-keep", "results-low-rank.jsonl")
+            + _rows("random-change-keep", "results-spectrum.jsonl"),
+        ),
         "reasoning-core": figures_reasoning_core.build(_rows("reasoning-core")),
-        "rome-keep": figures_rome_keep.build(_rows("rome-keep")),
-        "rome-sequence": figures_rome_sequence.build(_rows("rome-sequence")),
+        "rome-keep": figures_rome_keep.build(
+            _rows("rome-keep"),
+            [
+                ("L1", _rows("rome-keep", "results-layer1.jsonl")),
+                ("L2", _rows("rome-keep", "results-layer2.jsonl")),
+                ("L3", _rows("rome-keep", "results-layer3.jsonl")),
+                ("L4", _rows("rome-keep", "results-layer4.jsonl")),
+                ("L2, stacked", _rows("rome-keep", "results-sequential.jsonl")),
+            ],
+            _rows("rome-keep", "results-writes.jsonl"),
+        ),
+        "rome-sequence": figures_rome_sequence.build(
+            _rows("rome-sequence"),
+            [
+                _rows("rome-sequence", f.name)
+                for f in sorted((PAPERS / "rome-sequence").glob("results*.jsonl"))
+            ],
+        ),
         "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),
         "size-specificity": figures_size_specificity.build(_rows("size-specificity")),

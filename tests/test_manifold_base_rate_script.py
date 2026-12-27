@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability.core.manifold import ManifoldPole
+from openinterpretability.core.analysis.manifold import ManifoldPole
 from openinterpretability.harness import manifold
 from scripts import manifold_base_rate as br
 from scripts import manifold_base_rate_math as bm

@@ -11,7 +11,7 @@ import pyarrow.parquet as pq
 
 from openinterpretability.builder import parquet_export as pe
 from openinterpretability.builder.tree import build_tree
-from openinterpretability.core.confounds import NO_MATCH
+from openinterpretability.core.analysis.confounds import NO_MATCH
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,
     HeadIdentifier,
@@ -19,7 +19,7 @@ from openinterpretability.core.identifiers import (
     SuperpositionIdentifier,
 )
 from openinterpretability.core.profiles import SuperpositionMember, SuperpositionProfile
-from openinterpretability.core.run_environment import RunEnvironment
+from openinterpretability.core.runtime.run_environment import RunEnvironment
 from openinterpretability.core.schemas import (
     AdversarialTestResult,
     AuditRecord,

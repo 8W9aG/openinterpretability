@@ -11,7 +11,7 @@ from collections.abc import Sequence
 
 import torch
 
-from openinterpretability.core.probing import BOOTSTRAP_LEVEL, LOW_FPR, Interval
+from openinterpretability.core.analysis.probing import BOOTSTRAP_LEVEL, LOW_FPR, Interval
 
 MAX_DRAWS_PER_RESAMPLE = 20  # a bootstrap gives up after this many draws per kept resample
 

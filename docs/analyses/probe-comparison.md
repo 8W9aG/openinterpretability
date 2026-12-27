@@ -62,7 +62,7 @@ The k-sparse curves (held-out BA). On the Qwen rows each interval is about ±0.0
 | Qwen L4/N3208+ | 0.82 | 0.84 | 0.93 | 0.94 | 0.96 | 0.97 | 0.98 | 0.99 |
 | Qwen L17/N1420+ | 0.81 | 0.83 | 0.89 | 0.91 | 0.94 | 0.97 | 0.95 | 0.92 |
 
-**No verified Qwen pole is its layer's whole representation of its concept.** Every concept is linearly decodable from the layer almost perfectly (AUROC ≥ 0.99), and the best single pole falls well short of that. A random feature map can also give a high readout (Kutluozen, Internò and Klindt, `docs/literature/linear-probe-evidence.md`). But the same probes on a random-init copy of each model reach AUROC 0.50–0.87 only (*Random-init floor*, below). So the trained layers' 0.99 comes from training, not from the probes. The k-sparse curves rise smoothly up to about 32 neurons, which is the signature Gurnee et al. (2023) give for a feature spread over many neurons rather than held by one.
+**No verified Qwen pole is its layer's whole representation of its concept.** Every concept is linearly decodable from the layer almost perfectly (AUROC ≥ 0.99), and the best single pole falls well short of that. A random feature map can also give a high readout (Kutluozen, Internò and Klindt, `docs/literature/linear-probe-evidence.md`). But the same probes on a random-init copy of each model reach AUROC 0.50–0.87 only (*Random-init floor*, below). A copy that keeps the trained embedding reaches 0.65–0.96 on Qwen. At a 1% false-positive rate its recall is 0.04–0.43, against 0.82–1.00 on the trained layers. So the trained layers' readout comes from training, not from the probes. The k-sparse curves rise smoothly up to about 32 neurons, which is the signature Gurnee et al. (2023) give for a feature spread over many neurons rather than held by one.
 
 **Rank separates a main carrier from a contributor.** L6/N4837+ and L13/N3326− rank 2nd and 3rd of 4,864. Each is one of the few neurons that best separate its concept, and L6/N4837+ with one partner already reaches 0.93. L4/N3208+ and L17/N1420+ rank 725th and 152nd: a probe for the concept would not pick them. Both explanations are narrower than the rule (below), so this is partly a mismatch of label and claim. Still, it means "verified for years" and "the layer's year neuron" are different claims.
 
@@ -104,7 +104,51 @@ The random arm's k-sparse curves (held-out BA):
 
 **GPT-2 L0's floor is higher, and its row is still too thin.** The fresh GPT-2 reaches AUROC 0.85–0.91 for ' Street'-type tokens at layer 0, with k = 4 neurons. At layer 0 the token's own embedding is still a large part of the residual stream. A few token types are easy to pick out from it. The trained probes' 1.00 is above that floor. But with 15 held-out positives, the gap is no surer than the row's other numbers.
 
-**Why the Qwen floor is lower than the literature's.** Wilam (`docs/literature/calibrated-concept-profiles.md`) probes an untrained OpenCoder-1.5B. A linear probe on its MLP hidden units separates 164 Python constructs from the same tokens out of role. Its median accuracy is 0.80. The ViTs of Kutluozen et al. reach R² 0.33–0.66. The fresh Qwen is a weaker feature map. In it, the token's identity is weak from layer 0 on. Take the 10 most common tokens of 60 Pile documents, and standardise the hidden units. The mean cosine between two occurrences of one token is 0.08 at layer 0, and 0.02 at layers 6 and 17. In the trained model it is 0.64, 0.12 and 0.11. The fresh embedding's norm (about 0.6) is small next to the outputs of the fresh blocks (10–50). With random attention, those outputs are averages over the context. So this floor is the floor of Qwen's initialiser at these concepts, not of every random feature map. A copy that keeps the trained embedding and draws only the blocks fresh would be a stronger floor (#9025).
+**Why the Qwen floor is lower than the literature's.** Wilam (`docs/literature/calibrated-concept-profiles.md`) probes an untrained OpenCoder-1.5B. A linear probe on its MLP hidden units separates 164 Python constructs from the same tokens out of role. Its median accuracy is 0.80. The ViTs of Kutluozen et al. reach R² 0.33–0.66. The fresh Qwen is a weaker feature map. In it, the token's identity is weak from layer 0 on. Take the 10 most common tokens of 60 Pile documents, and standardise the hidden units. The mean cosine between two occurrences of one token is 0.08 at layer 0, and 0.02 at layers 6 and 17. In the trained model it is 0.64, 0.12 and 0.11. The fresh embedding's norm (about 0.6) is small next to the outputs of the fresh blocks (10–50). With random attention, those outputs are averages over the context. So this floor is the floor of Qwen's initialiser at these concepts, not of every random feature map. A copy that keeps the trained embedding and draws only the blocks fresh is a stronger floor (next section).
+
+### A floor that keeps the trained embedding
+
+`probe-compare --random-init 0 --keep-embedding` (#9025) keeps the trained token table, any learned position table (GPT-2's `wpe`) and the output head. It draws the blocks and the final norm fresh from seed 0, as above. So each layer is a random map of the token's real embedding and its context. This is closer to the "any rich feature map" of Kutluozen et al. The labels, the token samples and the pole index are the same as in the other two arms.
+
+Held-out (FineWeb-Edu) balanced accuracy, with AUROC in brackets, all-fresh arm → arm with the trained embedding:
+
+| Pole | Pole, fitted | Rank | Hidden, logistic | Hidden, mass-mean | Residual, logistic | Residual, mass-mean |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen L6/N4837+ (feminine) | 0.48 (0.47) → 0.50 (0.48) | 4,553 → 1,134 | 0.50 (0.51) → 0.53 (0.81) | 0.52 (0.52) → 0.58 (0.61) | 0.55 (0.60) → 0.68 (0.85) | 0.53 (0.56) → 0.60 (0.62) |
+| Qwen L13/N3326− (year) | 0.50 (0.51) → 0.50 (0.47) | 3,511 → 646 | 0.53 (0.57) → 0.65 (0.84) | 0.58 (0.61) → 0.70 (0.75) | 0.62 (0.70) → 0.78 (0.91) | 0.63 (0.69) → 0.71 (0.77) |
+| Qwen L4/N3208+ (year) | 0.51 (0.51) → 0.50 (0.47) | 2,627 → 393 | 0.56 (0.67) → 0.77 (0.93) | 0.65 (0.72) → 0.74 (0.79) | 0.72 (0.82) → 0.87 (0.96) | 0.70 (0.76) → 0.74 (0.81) |
+| Qwen L17/N1420+ (thousands) | 0.50 (0.47) → 0.52 (0.52) | 4,141 → 2,064 | 0.50 (0.50) → 0.50 (0.65) | 0.51 (0.54) → 0.59 (0.62) | 0.52 (0.60) → 0.53 (0.75) | 0.58 (0.60) → 0.59 (0.64) |
+| GPT-2 L0/N1923+ (street) | 0.49 (0.48) → 0.50 (0.56) | 2,419 → 2,635 | 0.60 (0.86) → 0.90 (1.00) | 0.82 (0.85) → 0.97 (1.00) | 0.67 (0.87) → 0.90 (1.00) | 0.80 (0.85) → 0.87 (1.00) |
+
+Recall at a 1% false-positive rate, trained arm → arm with the trained embedding:
+
+| Pole | Hidden, logistic | Hidden, mass-mean | Residual, logistic | Residual, mass-mean |
+| --- | --- | --- | --- | --- |
+| Qwen L6/N4837+ | 1.00 → 0.17 | 0.99 → 0.04 | 1.00 → 0.25 | 1.00 → 0.06 |
+| Qwen L13/N3326− | 0.99 → 0.17 | 0.85 → 0.07 | 0.99 → 0.27 | 0.82 → 0.09 |
+| Qwen L4/N3208+ | 1.00 → 0.40 | 0.97 → 0.09 | 0.99 → 0.43 | 0.94 → 0.11 |
+| Qwen L17/N1420+ | 0.95 → 0.08 | 0.89 → 0.04 | 0.96 → 0.08 | 0.86 → 0.04 |
+| GPT-2 L0/N1923+, *thin* | 1.00 → 1.00 | 1.00 → 1.00 | 1.00 → 1.00 | 1.00 → 1.00 |
+
+The k-sparse curves of the arm with the trained embedding (held-out BA):
+
+| Pole | k = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen L6/N4837+ | 0.49 | 0.52 | 0.56 | 0.56 | 0.58 | 0.59 | 0.59 | 0.62 |
+| Qwen L13/N3326− | 0.58 | 0.61 | 0.62 | 0.63 | 0.65 | 0.65 | 0.68 | 0.69 |
+| Qwen L4/N3208+ | 0.59 | 0.66 | 0.70 | 0.72 | 0.72 | 0.72 | 0.71 | 0.79 |
+| Qwen L17/N1420+ | 0.55 | 0.54 | 0.51 | 0.55 | 0.55 | 0.55 | 0.56 | 0.53 |
+| GPT-2 L0/N1923+ | 0.92 | 0.95 | 0.96 | 0.87 | 0.97 | 0.90 | 0.87 | 0.87 |
+
+**The trained embedding raises the Qwen floor, most at the earliest layer.** The dense logistic probes' AUROC goes from 0.50–0.67 to 0.65–0.93 on the hidden layer, and from 0.60–0.82 to 0.75–0.96 on the residual stream. The highest floor is at L4 (0.93 and 0.96). The lowest is at L17 (0.65 and 0.75). This fits the reading above: the all-fresh copy lost the token's identity, and the real embedding brings much of it back. By L17 the fresh blocks wash most of it out again.
+
+**The trained layers stay above this floor, by a wide margin where it matters.** On AUROC the gap is small at L4: 0.99–1.00 trained against 0.96 [0.95, 0.97] on the residual stream. On balanced accuracy and at a 1% false-positive rate it is large on every Qwen row. A trained dense probe finds 0.82–1.00 of the positives at that rate. The same probe on the copy with the trained embedding finds 0.04–0.43. So a random map of the real embedding ranks most positives above most negatives, but it does not separate them cleanly. The trained layers do. So the claim stands against this floor too. Each concept is linearly decodable from the trained layer, beyond what a random map gives.
+
+**The k-sparse rise is still learned.** With the trained embedding the curves start at 0.49–0.59 at k = 1 on Qwen and reach 0.53–0.79 at k = 256. The trained curves start at 0.79–0.85 and reach 0.97–0.98 at k = 32. The floor's curves rise more than the all-fresh ones (L4 by 0.20, against 0.06), but they stay below the trained curves at every k. So the reading of a concept spread over about 32 neurons stands.
+
+**No pole is special here either.** The pole indices rank 393rd to 2,635th of their layer's 3,072 or 4,864 neurons. None is near the top, where the trained L6 and L13 poles rank 2nd and 3rd. That is a check that the arm reuses only the embedding.
+
+**At GPT-2 L0, the trained embedding is enough.** With the trained embedding, every dense probe reaches AUROC 1.00 on ' Street'-type tokens, and recall 1.00 at a 1% false-positive rate. One neuron of the fresh layer reaches BA 0.92 (k = 1). That is the same as the trained pole's fitted 0.93. At layer 0 the token's own embedding names the token, so a random layer on top of it keeps the token's identity. The trained probes' 1.00 on this row shows nothing that the trained layer 0 learned. With 15 held-out positives the row was too thin already. After this floor, no reason is left to read it as evidence of a dedicated neuron.
 
 ## Steering and projection
 
@@ -303,7 +347,7 @@ On the training tokens, the gradient gives the right prediction. We took 30 of G
 
 - **The labels approximate the concepts.** The `thousands` rule marks every digit and comma of the numeral. L17/N1420+ claims only the non-final digits after a separator and stays silent on a group's last digit. The `year` rule marks any number from 1500 to 2029, some of which are counts. A pole that matches its explanation exactly can still lose BA to a rule that is broader than the explanation. Both effects lower the pole's score, not the probes'. Rank is less affected by this than BA, because every neuron is measured against the same labels.
 - **Thresholds transfer worse than rankings.** Every probe's AUROC is about 0.99–1.00, but the dense logistic probe's BA at its training threshold is 0.80–0.92 on two rows. Its scores shift between the Pile and FineWeb-Edu. That is why *neurons needed* is measured against the better of the two dense probes. It is also why the k-sparse curve of L17/N1420+ falls past k = 32.
-- **One random-init seed.** The floor comes from one draw of fresh weights (seed 0), with no interval. It is far below the trained arm on every Qwen row, so a second draw is unlikely to change the reading. It does not give the floor's spread.
+- **One random-init seed.** Each floor comes from one draw of fresh weights (seed 0), with no interval over draws. On every Qwen row both floors are far below the trained arm at a 1% false-positive rate. So a second draw is unlikely to change the reading. It does not give the floors' spread (#15588).
 - **One seed, one rule per concept, five records.** The intervals cover the held-out sample only. They do not cover another training seed, another rule or another corpus. The numbers support the qualitative reading above, not small differences between rows.
 - **A percentile bootstrap fails at 0 and 1.** When every resample gives the same value, as recall 1.00 on the thin GPT-2 row, the interval has no width. Read such an interval with the count of positives beside it.
 - **Correlational, except *Steering and projection* and *Gradient direction*.** A probe finds information that is linearly present, whether or not the model uses it. *Steering and projection* tests the directions causally, against a linear readout at the last block and against the text's own next token. The next token is a broad measure: it counts every way that an edit changes the next token, not only through the concept. The other causal counterpart is issue #3229 (a DAS direction compared with the pole by interchange intervention).
@@ -327,6 +371,10 @@ uv run open-interpretability probe-compare --record wiki/experiments/Qwen--Qwen2
 uv run open-interpretability probe-compare --record wiki/experiments/Qwen--Qwen2.5-0.5B/L6/N4837-positive/20261028T140732Z.json \
   --train $E/feminine.pile.jsonl --test $E/feminine.fineweb.jsonl --concept "<the rule>" --random-init 0 \
   --out $E/qwen-L6-N4837.random.report.json
+# The floor with the trained embedding (#9025): add --keep-embedding.
+uv run open-interpretability probe-compare --record wiki/experiments/Qwen--Qwen2.5-0.5B/L6/N4837-positive/20261028T140732Z.json \
+  --train $E/feminine.pile.jsonl --test $E/feminine.fineweb.jsonl --concept "<the rule>" --random-init 0 --keep-embedding \
+  --out $E/qwen-L6-N4837.keep-embedding.report.json
 # … likewise for the other four records, then:
 uv run python scripts/probe_comparison.py report $E/*.report.json --out docs/analyses/probe-comparison.jsonl
 ```

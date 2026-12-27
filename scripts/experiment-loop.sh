@@ -18,7 +18,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/experiment-loop.sh [options]
 
-With no option that names an agent, experiments run as with --ask and --reviewer-provider,
+Discounted dsh can drive the default DeepSeek pair. Otherwise run --ask and --reviewer-provider
 on the pair that `open-interpretability provider pair` chooses from the API keys it finds
 (docs/providers.md). The options --proposer, --reviewer, --provider, --reviewer-provider and
 --ask name an agent, and so does $OPENINTERPRETABILITY_AGENT_MODEL. The options --driver,
@@ -26,7 +26,8 @@ on the pair that `open-interpretability provider pair` chooses from the API keys
 turn the choice off. With no key or no judge model, a Claude session drives, with the
 defaults below.
 
-  --harness NAME       claude (default), agy or codex: the CLI that runs each session. agy is
+  --harness NAME       Prefer discounted dsh ($DSH_BIN, full access, independent reviewer),
+                       then agy, trusted codex and claude. dsh uses deepseek-flash. agy is
                        Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
                        .agents/agents and .agents/hooks.json, approves every tool call,
                        and marks its records agent_product=antigravity-loop. codex is
@@ -36,14 +37,15 @@ defaults below.
                        external/ model that the session answers: give --reviewer <a LiteLLM
                        model> or --reviewer-provider (docs/providers.md, #9621)
   --skill NAME         land-experiment (default) or next-issue: what each session does.
-                       scripts/issue-loop.sh is this script with --skill next-issue.
+                       scripts/issue-loop.sh uses --skill next-issue. It tries discounted dsh, agy,
+                       then codex if it trusts the repo, then claude. Set --harness,
+                       --provider or --driver to skip this selection.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
-                       (default: $OPENINTERPRETABILITY_AGENT_MODEL, else anthropic/claude-opus-5-5)
+                       (default: $OPENINTERPRETABILITY_AGENT_MODEL, else the first default proposer's model)
   --reviewer MODEL     LiteLLM model or external/<name> for `open-interpretability verify`
                        (default: same as the proposer; records are then not independent)
-  --driver MODEL       Claude model that drives each session (default: claude-haiku-5-5,
-                       claude-sonnet-5-5 for next-issue; '' for claude's own; see
-                       docs/analyses/driver-model-pilot.md)
+  --driver MODEL       Model for the selected CLI. agy and codex use their own defaults.
+                       Claude uses its own default model.
   --provider NAME      Drive each session with another provider's model: deepseek, zai,
                        haiku, gemini, grok or anthropic (`open-interpretability provider list`;
                        docs/providers.md). The driver defaults to the profile's model.
@@ -102,14 +104,6 @@ merged issue). Set CLAUDE_BIN if `claude` is not on PATH.
 EOF
 }
 
-# This loop's own stop marker, in its worktree's git folder, so `git status` stays clean.
-# `open-interpretability loop` (--ask) reads the same name: experiment_loop_helpers.STOP_MARKER.
-own_stop_marker() {
-  local dir
-  dir=$(git -C "$WORKTREE" rev-parse --absolute-git-dir 2>/dev/null) || return 0
-  echo "$dir/loop-stop"
-}
-
 REPO=$(git rev-parse --show-toplevel)
 # lock_file, take_worktree, holds_lock, check_lock and recover_worktree.
 # shellcheck source=scripts/loop-worktree.sh
@@ -120,11 +114,14 @@ source "$REPO/scripts/loop-idle.sh"
 # check_harness: the checks and settings of each --harness (#8430, #9621).
 # shellcheck source=scripts/loop-harness.sh
 source "$REPO/scripts/loop-harness.sh"
-PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
+# STAMPED and stamp_lines: a UTC time first on each line that the loop prints (#8850).
+# shellcheck source=scripts/loop-stamp.sh
+source "$REPO/scripts/loop-stamp.sh"
+PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-}
 REVIEWER=""
-DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
+DRIVER="" # Claude's own default model; --driver or --provider names another
 SKILL=land-experiment
-HARNESS=claude
+HARNESS="" FIXED="" PROPOSER_GIVEN=${OPENINTERPRETABILITY_AGENT_MODEL:-}
 CORPUS=""
 MAX=0
 EPSILON=0.7
@@ -157,11 +154,11 @@ done
 while [[ $# -gt 0 ]]; do
   case $1 in
     --skill) SKILL=$2; shift 2 ;;
-    --harness) HARNESS=$2; shift 2 ;;
-    --proposer) PROPOSER=$2; shift 2 ;;
+    --harness) HARNESS=$2; FIXED=1; shift 2 ;;
+    --proposer) PROPOSER=$2; PROPOSER_GIVEN=1; shift 2 ;;
     --reviewer) REVIEWER=$2; shift 2 ;;
-    --driver) DRIVER=$2; DRIVER_GIVEN=1; shift 2 ;;
-    --provider) PROVIDER=$2; shift 2 ;;
+    --driver) DRIVER=$2; FIXED=1; DRIVER_GIVEN=1; shift 2 ;;
+    --provider) PROVIDER=$2; FIXED=1; shift 2 ;;
     --corpus) CORPUS=$2; shift 2 ;;
     --max) MAX=$2; shift 2 ;;
     --epsilon) EPSILON=$2; shift 2 ;;
@@ -180,11 +177,11 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+default_agents # the proposer and the harness that no option names (#15752)
 REVIEWER=${REVIEWER:-$PROPOSER}
 case $SKILL in
   land-experiment) TOOLS=experiment; SUFFIX=loop ;;
-  next-issue) TOOLS=issue; SUFFIX=issue-loop
-    [[ -z $DRIVER_GIVEN ]] && DRIVER=claude-sonnet-5-5 ;; # issue work writes code and papers
+  next-issue) TOOLS=issue; SUFFIX=issue-loop ;;
   *) echo "unknown --skill: $SKILL (land-experiment or next-issue)" >&2; exit 2 ;;
 esac
 BASE_WORKTREE="$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX"
@@ -196,17 +193,20 @@ if [[ -n $STOP ]]; then
   echo "The loop in $WORKTREE stops once its current session ends."
   exit 0
 fi
-if [[ -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
+choose_discounted_pair
+if [[ -z $ASK_PROVIDER && -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
   REVIEWER="external/$(uv run --quiet open-interpretability provider model "$REVIEWER_PROVIDER")"
 fi
+select_experiment_harness
 # `next --steps` writes the subagent flow for external/ models, one command for API models.
 STEP_MODELS=""
-[[ $PROPOSER != external/* ]] && STEP_MODELS+=" --proposer $PROPOSER"
+[[ $PROPOSER != external/* && ( $HARNESS != dsh || -n $PROPOSER_GIVEN ) ]] && STEP_MODELS+=" --proposer $PROPOSER"
 [[ $REVIEWER != external/* ]] && STEP_MODELS+=" --reviewer $REVIEWER"
 [[ -n $REVIEWER_PROVIDER ]] && STEP_MODELS+=" --reviewer-provider $REVIEWER_PROVIDER"
 STEP_MODELS+=" --judge $JUDGE"
 
 check_harness
+exec > >(trap '' INT; stamp_lines) 2> >(trap '' INT; stamp_lines >&2)
 export CLAUDE_BIN # read by `open-interpretability claude-session`, which launches each session
 # A provider's profile sets the environment and the model, so `--model` is passed once.
 if [[ -n $PROVIDER && -z $DRIVER_GIVEN ]]; then
@@ -225,7 +225,7 @@ if [[ $SKILL == land-experiment && -n $CHOOSE ]]; then
   if pair=$(uv run --quiet open-interpretability provider pair --judge "$JUDGE"); then
     read -r ASK_PROVIDER REVIEWER_PROVIDER <<<"$pair"
   else
-    echo "No default pair, so a Claude session ($DRIVER) drives each experiment." >&2
+    echo "No default pair, so a $HARNESS session drives each experiment." >&2
   fi
 fi
 if [[ $SKILL == land-experiment && -z $ASK_PROVIDER && $REVIEWER == "$PROPOSER" ]]; then
@@ -447,7 +447,7 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   log="$stem.log" ledger="$stem.costs.jsonl" session="$stem.json"
   LEDGERS+=("$ledger")
   SESSIONS+=("$session")
-  echo "[$i] $(date -u +%FT%TZ) starting; log: $log"
+  echo "[$i] starting; log: $log"
 
   # Every experiment starts from the latest registry, detached so no branch is reused.
   git -C "$WORKTREE" fetch --quiet origin main
@@ -475,20 +475,22 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   wait_for_session "$SESSION"
   SESSION=""
   # Record the model that really drove the session, not the name Claude Code saw.
-  echo "driver: provider=${PROVIDER:-anthropic} model=${DRIVER:-claude default}" >>"$log"
+  echo "driver: provider=${PROVIDER:-anthropic} model=${DRIVER:-claude default}" | stamp_lines >>"$log"
   if [[ -n $PROVIDER && -s $session ]]; then # an aborted session writes no result
     (cd "$WORKTREE" && uv run --quiet open-interpretability provider annotate "$PROVIDER" "$session") || true
   fi
-  session_result "$session" >>"$log"
+  session_result "$session" | stamp_lines >>"$log"
   report "$i" "$ledger" "$session"
   if [[ -s $session ]]; then
     (cd "$WORKTREE" && uv run --quiet open-interpretability loop-tokens "$session" | sed "s/^/[$i] /") || true
   fi
+  # A refusal or an authentication error repeats on a retry: use the next harness (#15753).
+  if fall_back "$i" "$session" "$log"; then IDLE=0; continue; fi
   if [[ $status -ne 0 ]]; then
     echo "[$i] claude exited with an error (usage limit?); stopping. See $log" >&2
     exit 1
   fi
-  result=$(grep -E '^RESULT:' "$log" | tail -n 1) || result=""
+  result=$(last_result "$log")
   echo "[$i] ${result:-done (no RESULT line)}"
   IDLE=$(next_idle "$result" "$IDLE")
   [[ -n $BUDGET || -n $DAILY_BUDGET ]] && (cd "$WORKTREE" && uv run --quiet open-interpretability costs --usd \

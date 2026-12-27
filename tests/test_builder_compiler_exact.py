@@ -27,8 +27,8 @@ from openinterpretability.builder.heat import HeatToken, heat_html, values_rows
 from openinterpretability.builder.significance import evidence_strength
 from openinterpretability.builder.tree import LayerNode, ModelNode, UnitNode
 from openinterpretability.core.agent_names import canonical_agent
+from openinterpretability.core.analysis.explanation import is_broad
 from openinterpretability.core.exceptions import RegistryError
-from openinterpretability.core.explanation import is_broad
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.project import project_links
 from openinterpretability.core.schemas import (

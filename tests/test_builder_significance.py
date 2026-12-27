@@ -6,7 +6,7 @@ from labinacan.site.disk_memo import DiskMemo
 
 from openinterpretability.builder import significance as sig_module
 from openinterpretability.builder.significance import significance
-from openinterpretability.core.cache_dirs import build_cache
+from openinterpretability.core.runtime.cache_dirs import build_cache
 from openinterpretability.core.schemas import ReviewPolicy
 from openinterpretability.core.stats import p_balanced_above
 from tests.test_compiler import experiment

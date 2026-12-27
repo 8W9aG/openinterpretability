@@ -53,7 +53,7 @@
 {% if route3d %}{% include "_route3d.html" %}{% endif %}
 
 <h2 class="mb-1 mt-8 text-lg font-semibold">The gates</h2>
-{% call read_more() %}<p>VERIFIED needs every gate. If the {% if v.baseline == "route_cut" %}four{% else %}five{% endif %} causal gates pass and a prompt gate fails, the verdict is NEEDS_REVISION: the route carries the answer, but the claim is too broad or too narrow. The margin is the distance from the line, positive on the passing side. Judged by answer rule {{ p.protocol_version }} ({% if v.baseline == "route_cut" %}route-cut fallback: all-unit cut below {{ p.min_all_cut }} nat{% else %}all-unit baseline{% endif %}).</p>{% endcall %}
+{% call read_more() %}<p>VERIFIED needs every gate. If the {% if v.baseline == "route_cut" %}four{% else %}five{% endif %} causal gates pass and {% if "separation" in v.gates %}the rival gate or {% endif %}a prompt gate fails, the verdict is NEEDS_REVISION: the route carries the answer, but {% if "separation" in v.gates %}a rival route is still open, or {% endif %}the claim is too broad or too narrow. The margin is the distance from the line, positive on the passing side. Judged by answer rule {{ p.protocol_version }} ({% if v.baseline == "route_cut" %}route-cut fallback: all-unit cut below {{ p.min_all_cut }} nat{% else %}all-unit baseline{% endif %}).</p>{% endcall %}
 <div class="mb-2"></div>
 {% set mg = answer.margins %}
 {% set null_cut = (m.null_cuts | sum / m.null_cuts | length) if m.null_cuts else 0 %}
@@ -69,8 +69,11 @@
       <tr><td class="py-1 pr-3">Beats random units</td><td class="py-1 pr-3 font-mono">{{ "%.2f" | format(m.route_cut) }} against {{ "%.2f" | format(null_cut) }}</td><td class="py-1 pr-3 font-mono">≥ {{ p.null_factor }}×</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.beats_null, "x") }}</td><td class="py-1 pr-3">{{ outcome(v.gates.beats_null) }}</td></tr>
       <tr><td class="py-1 pr-3">Sufficiency</td><td class="py-1 pr-3 font-mono">{{ m.sufficiency | pct_fine if m.sufficiency is not none else "—" }}</td><td class="py-1 pr-3 font-mono">≥ {{ p.min_sufficiency | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.sufficiency) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.sufficiency) }}</td></tr>
       {% endif %}
-      <tr><td class="py-1 pr-3">Path patching</td><td class="py-1 pr-3 font-mono">{{ mg.patching.value | pct_fine if mg.patching.value is not none else "—" }}{% if m.reviewer_patching %} (lowest of {{ 1 + m.reviewer_patching | length }} corrupted prompts){% endif %}</td><td class="py-1 pr-3 font-mono">≥ {{ p.min_patching | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.patching) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.patching) }}</td></tr>
+      <tr><td class="py-1 pr-3">Path patching</td><td class="py-1 pr-3 font-mono">{{ mg.patching.value | pct_fine if mg.patching.value is not none else "—" }}{% if m.reviewer_patching %} (lowest of {{ 1 + answer.gated_prompts | length }} corrupted prompts){% endif %}</td><td class="py-1 pr-3 font-mono">≥ {{ p.min_patching | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.patching) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.patching) }}</td></tr>
       <tr><td class="py-1 pr-3">Patching random units</td><td class="py-1 pr-3 font-mono">{{ mg.patching_null.value | pct_fine if mg.patching_null.value is not none else "—" }} ({% if p.protocol_version == "1.0" %}the mean{% else %}the {{ (p.null_quantile * 100) | round | int }}th percentile of |share|{% if m.reviewer_patching %}, highest over the corrupted prompts{% endif %}{% endif %})</td><td class="py-1 pr-3 font-mono">≤ {{ p.max_null_patching | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.patching_null) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.patching_null) }}</td></tr>
+      {% if "separation" in v.gates %}
+      <tr><td class="py-1 pr-3">Beats the rival route</td><td class="py-1 pr-3 font-mono">{% if mg.separation.value is not none %}{{ "%+.2f" | format(mg.separation.value) }} nats{% else %}no separating prompt that the model follows{% endif %}</td><td class="py-1 pr-3 font-mono">&gt; {{ "%.2g" | format(p.min_separation) }} nats</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.separation, "nats") }}</td><td class="py-1 pr-3">{{ outcome(v.gates.separation) }}</td></tr>
+      {% endif %}
       <tr><td class="py-1 pr-3">The proposer's prompts</td><td class="py-1 pr-3 font-mono">{{ m.controls.values() | select | list | length }} of {{ m.controls | length }}</td><td class="py-1 pr-3 font-mono">all</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.controls) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.controls) }}</td></tr>
       <tr><td class="py-1 pr-3">The reviewer's prompts</td><td class="py-1 pr-3 font-mono">{{ m.probes.values() | select | list | length }} of {{ m.probes | length }}</td><td class="py-1 pr-3 font-mono">≥ {{ p.min_probes | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.probes) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.probes) }}</td></tr>
     </tbody>
@@ -91,7 +94,7 @@
 {% call fold("Path patching: does the route carry the change?", level=2) %}
 <p class="font-mono text-sm">{{ c.corrupted }}</p>
 <p class="mt-1 text-sm">Patched from this corrupted prompt, the route alone moves the answer by {{ m.patching | pct_fine if m.patching is not none else "—" }} of the gap.</p>
-{% call read_more() %}<p>The corrupted prompt changes the sources, and the answer's log-probability falls by {{ "%.3f" | format(m.corrupted_gap) }}. Only the route's corrupted activations go into the clean run. The random sets move it by <span class="font-mono text-xs tabular-nums">{% for n in m.null_patching %}{{ n | pct_fine if n is not none else "—" }}{{ ", " if not loop.last }}{% endfor %}</span>.{% if m.null_seed is not none %} The review drew their seed, {{ m.null_seed }}, after the claim was written, so the proposer couldn't tune the claim against them.{% endif %}</p>{% if m.reviewer_patching %}<p>The reviewer wrote {{ m.reviewer_patching | length }} more corrupted prompts without seeing any result. The route must carry the answer from each of them.</p>{% endif %}{% endcall %}
+{% call read_more() %}<p>The corrupted prompt changes the sources, and the answer's log-probability falls by {{ "%.3f" | format(m.corrupted_gap) }}. Only the route's corrupted activations go into the clean run. The random sets move it by <span class="font-mono text-xs tabular-nums">{% for n in m.null_patching %}{{ n | pct_fine if n is not none else "—" }}{{ ", " if not loop.last }}{% endfor %}</span>.{% if m.null_seed is not none %} The review drew their seed, {{ m.null_seed }}, after the claim was written, so the proposer couldn't tune the claim against them.{% endif %}</p>{% if m.reviewer_patching %}<p>The reviewer wrote {{ m.reviewer_patching | length }} more corrupted prompts without seeing any result. The route must carry the answer from each of them{% if answer.gated_prompts | length < m.reviewer_patching | length %}, except a separating prompt on which the model does not give the claim's answer{% endif %}.</p>{% endif %}{% endcall %}
 {% if m.reviewer_patching %}
 <div class="overflow-x-auto">
   <table class="mt-1 w-full text-left text-sm">
@@ -99,7 +102,22 @@
     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
       {% for prompt_text, share in m.reviewer_patching.items() %}
       {% set level = answer.null_levels[prompt_text] %}
-      <tr><td class="py-1 pr-3 font-mono">{{ prompt_text }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ share | pct_fine if share is not none else "—" }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ level | pct_fine if level is not none else "—" }}</td></tr>
+      <tr><td class="py-1 pr-3 font-mono">{{ prompt_text }}{% if prompt_text not in answer.gated_prompts %} <span class="block font-sans text-xs text-slate-500">(not gated: the model does not give the claim's answer here)</span>{% endif %}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ share | pct_fine if share is not none else "—" }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ level | pct_fine if level is not none else "—" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% if m.separating %}
+<h3 class="mb-1 mt-4 text-sm font-semibold">Against the rival route</h3>
+<p class="text-sm">On these corrupted prompts, the claim and a rival route predict different answers. The change is in each answer's log-probability, in nats, when the route is patched.</p>
+<div class="overflow-x-auto">
+  <table class="mt-1 w-full text-left text-sm">
+    <thead class="text-xs uppercase tracking-wide text-slate-500"><tr><th class="py-1 pr-3">Prompt</th><th class="py-1 pr-3">The rival</th><th class="py-1 pr-3">Model gives</th><th class="py-1 pr-3">The claim's answer</th><th class="py-1 pr-3">The rival's answer</th></tr></thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+      {% for s in r.probes.separating if s.prompt in m.separating %}
+      {% set sr = m.separating[s.prompt] %}
+      <tr class="align-top"><td class="py-1 pr-3 font-mono">{{ s.prompt }}</td><td class="py-1 pr-3">{{ s.rival }}</td><td class="py-1 pr-3 font-mono">{{ sr.top }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ s.claim_answer }} {{ "%+.2f" | format(sr.moved) }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ s.rival_answer }} {{ "%+.2f" | format(sr.rival_moved) }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

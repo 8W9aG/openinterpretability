@@ -38,7 +38,7 @@ from labinacan.figures.motion import counter
 from labinacan.figures.svg import WIDTH, Figure, Panel, number
 
 from openinterpretability.builder.explanation_figures import _marker
-from openinterpretability.core.explanation_records import ExplanationRecord
+from openinterpretability.core.records.explanation_records import ExplanationRecord
 
 ROOT = Path(__file__).parents[1]
 MEDIA = ROOT / "posts/explain/media"

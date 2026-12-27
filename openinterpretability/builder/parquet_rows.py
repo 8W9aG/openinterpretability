@@ -21,7 +21,7 @@ from openinterpretability.builder.parquet_schema import (
 )
 from openinterpretability.builder.probe_facts import probe_counts
 from openinterpretability.builder.tree import Experiment
-from openinterpretability.core.confounds import MATCH_LABEL_SETS, NO_MATCH
+from openinterpretability.core.analysis.confounds import MATCH_LABEL_SETS, NO_MATCH
 from openinterpretability.core.schemas import AuditRecord, CorpusSource
 
 Sources = Mapping[str, CorpusSource] | None

@@ -24,7 +24,7 @@ from collections.abc import Sequence
 
 import torch
 
-from openinterpretability.core.manifold import FamilyManifold, ManifoldCheck, ManifoldPole
+from openinterpretability.core.analysis.manifold import FamilyManifold, ManifoldCheck, ManifoldPole
 from openinterpretability.core.schemas import (
     ACTIVATION_THRESHOLD,
     ActivatingExample,

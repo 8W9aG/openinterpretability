@@ -26,7 +26,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from openinterpretability.core.explanation import ControlScore, ExplanationScores
+from openinterpretability.core.analysis.explanation import ControlScore, ExplanationScores
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 
 KINDS = ("detection", "fuzzing")

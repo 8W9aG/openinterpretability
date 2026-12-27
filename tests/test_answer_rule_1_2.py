@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from openinterpretability.checks import CheckReport
-from openinterpretability.core import answer_records as ar
+from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import (  # noqa: F401
     _claim,
     _measures,
@@ -51,7 +51,7 @@ def test_fallback_verifies_a_cancelling_prompt_and_replaces_all_unit_gates():
     status, gates = ar.decide(_cancelling(), policy)
     assert status == "VERIFIED"
     assert list(gates) == [
-        "route_cut", "beats_null", "patching", "patching_null", "controls", "probes"
+        "route_cut", "beats_null", "patching", "patching_null", "separation", "controls", "probes"
     ]  # fmt: skip
     assert all(gates.values())
 
@@ -155,7 +155,7 @@ def test_old_eiffel_record_loads_without_new_fields_and_uses_fallback_under_1_2(
     assert record.verdict.policy.protocol_version == "1.1"
     assert record.verdict.baseline == "all_unit"
 
-    policy_1_2 = ar.AnswerPolicy()
+    policy_1_2 = ar.AnswerPolicy(protocol_version="1.2")
     measures = record.verdict.measures
     assert ar.baseline_rule(measures, policy_1_2) == "route_cut"
     status, gates = ar.decide(measures, policy_1_2)
@@ -184,7 +184,7 @@ def test_review_records_baseline_on_the_verdict(gpt2, means):  # noqa: F811
 
 def test_answer_step_boundary_and_proposer_prompt_mention_fallback(tmp_path):
     from openinterpretability.answer_prompts import proposer_prompt
-    from openinterpretability.core.explanation_records import prompt_id
+    from openinterpretability.core.records.explanation_records import prompt_id
     from openinterpretability.explain_plan import answer_step
 
     args = (tmp_path, "EleutherAI/pythia-70m", "abcd", -1, "e", {"minimal_units": [(0, 1, "head")]})
@@ -204,7 +204,7 @@ def test_answer_step_boundary_and_proposer_prompt_mention_fallback(tmp_path):
     prompt = proposer_prompt("c.json", "EleutherAI/pythia-70m", "abcd", -1, "e", None, [earlier], 2)
     assert "\n## The tests the claim must pass\n\n- Mean-ablating" in prompt
     assert "of the answer comes back." in prompt
-    assert "Fallback baseline (rule 1.2)" in prompt
+    assert "- Fallback baseline: when ablating every unit cuts less than 1 nat" in prompt
     assert "`route_cut` (at least 0.5 nats)" in prompt
     assert "\n## Earlier claims on this prompt\n" in prompt
     assert "- Route: L0/H1 → L1/N3+. Sources: b." in prompt

@@ -14,10 +14,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from openinterpretability.patches.mean import RESCALING, parent_weights, rescaled
 from openinterpretability.patches.schema import OP_TYPES, Op, Patch, PatchError, ref
 
 Lookup = Callable[[str], Patch]
-RESOLUTIONS = ("additive",)  # merge strategies built so far; TIES and task vectors are not
+RESOLUTIONS = ("additive", "mean", "weighted", "ties")  # the merge strategies
 
 
 def ancestors(patch_id: str, lookup: Lookup) -> list[Patch]:
@@ -130,6 +131,9 @@ def replay(patch_id: str, lookup: Lookup) -> list[tuple[str, Op]]:
     """
     ops: list[tuple[str, Op]] = []
     for patch in ancestors(patch_id, lookup):
+        if patch.message.get("resolution") in RESCALING:
+            held = [{p.id for p in ancestors(q, lookup)} for q in patch.parents]
+            ops = rescaled(ops, held, parent_weights(patch.message, len(held)))
         for raw in patch.ops:
             op = qualified(patch.id, raw)
             _check_targets(op, ops)
@@ -331,7 +335,9 @@ def merge(parents: Sequence[str], ops: Sequence[Op], message: dict[str, Any], lo
           provenance: dict[str, Any] | None = None) -> Patch:  # fmt: skip
     """A merge patch of ``parents``. Refuse it while a conflict is unresolved.
 
-    ``message["resolution"]`` resolves parameter conflicts (:data:`RESOLUTIONS`). An
+    ``message["resolution"]`` resolves parameter conflicts (:data:`RESOLUTIONS`). A
+    ``weighted`` merge also needs ``message["weights"]``, one factor for each parent. A
+    ``ties`` merge needs the ops of :func:`~.ties.ties_ops`, which drop the ops in conflict. An
     ``order`` op in ``ops`` resolves the order conflicts whose refs it names. A footprint
     conflict doesn't block the merge, but the message records it for the merge's own checks.
 
@@ -364,15 +370,22 @@ def merge(parents: Sequence[str], ops: Sequence[Op], message: dict[str, Any], lo
              for c in conflicts(a, b, lookup)]  # fmt: skip
     ordered = {t for op in ops if op.type == "order" for t in op.targets}
     blocking = [c for c in found if c.kind == "order" and not set(c.refs) <= ordered]
-    if message.get("resolution") not in RESOLUTIONS:
-        blocking += [c for c in found if c.kind == "parameter"]
+    resolution = message.get("resolution")
+    dropped = {t for op in ops if op.type == "drop" for t in op.targets}
+    blocking += [
+        c
+        for c in found
+        if c.kind == "parameter"
+        and (resolution not in RESOLUTIONS or resolution == "ties" and not set(c.refs) <= dropped)
+    ]
     if blocking:
         raise PatchError(f"unresolved merge conflicts: {blocking}")
     notes = [{"where": c.where, "refs": list(c.refs)} for c in found if c.kind == "footprint"]
     message = {**message, "footprint_conflicts": notes} if notes else dict(message)
     patch = Patch(base=base, parents=list(parents), ops=list(ops), message=message,
-                  provenance=provenance or {})  # fmt: skip
-    return patch.sealed()
+                  provenance=provenance or {}).sealed()  # fmt: skip
+    replay(patch.id, lambda i: patch if i == patch.id else lookup(i))  # refuse a bad weight now
+    return patch
 
 
 def revert(patch_id: str, refs: Sequence[str], message: dict[str, Any], lookup: Lookup,

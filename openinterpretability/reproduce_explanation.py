@@ -15,7 +15,7 @@ record pins, and makes no LLM calls:
 3. Prompt coverage: clean, ablated and kept, the raw value, the random baseline from its
    stored seed, the coverage by kind, and the minimal set.
 4. The figures' data: the tokens, the logit, the net attribution, the edges, the reading,
-   the ablation table and the random draws.
+   the ablation table and the random draws. The answer's log-probabilities too.
 
 Numbers must agree within ``atol × scale + rtol × |recorded|``, as for experiments. The
 scale of an attribution is the largest top unit's |attribution|. The scale of a share or a
@@ -27,6 +27,12 @@ coverage is 1. A reader takes some values as conclusions, so these must agree ex
 
 The minimal set is greedy, and a tie between two units can go either way on another
 machine. So a different minimal set is a warning, not a mismatch.
+
+A tie at a cut-off is the same (#8776). Only the first ``top`` units get edges, and only
+the first ``edges`` are traced as targets. Only the first few have a reading. A unit can
+leave the first ``top`` on another machine when its attribution is within tolerance of the
+cut-off. Its edges and its reading are then warnings (:func:`near_ties`). Its attribution
+is still compared.
 
 Each random draw and the spread of the draws are warnings too (#13764). On another CPU, one
 draw's ablated pass can give a different number, although the drawn units are the same. A
@@ -45,9 +51,10 @@ from __future__ import annotations
 from math import copysign
 from pathlib import Path
 
-from openinterpretability.core.explanation_records import ExplanationRecord
+from openinterpretability.core.records.explanation_records import ExplanationRecord
 from openinterpretability.explanation_report import (  # noqa: F401  (re-exported)
     ExplanationReport,
+    near_ties,
 )
 from openinterpretability.quoted_numbers import (  # noqa: F401  (re-exported)
     NUMBER,
@@ -303,19 +310,7 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
     report.same("prompt tokens", want.tokens, got.tokens)
     report.number("answer logit", want.logit, got.logit, abs(want.logit))
     report.number("net attribution", want.net, got.net, scale)
-    edges = {(e["source"], e["target"]): e["weight"] for e in got.edges}
-    for e in want.edges:
-        weight = edges.get((e["source"], e["target"]), 0.0)
-        report.number(f"edge {e['source']} → {e['target']}", e["weight"], weight, scale)
-    for label, values in want.reading.items():
-        again = got.reading.get(label)
-        if again is None or len(again) != len(values):
-            report.same(f"{label} reading", len(values), None if again is None else len(again))
-            continue
-        peak = max([*map(abs, values), 0.0]) or 1.0  # a reading of zeros has scale 1
-        pairs = zip(values, again, strict=True)  # pragma: no mutate, equivalent: same lengths
-        for i, (a, b) in enumerate(pairs):
-            report.number(f"{label} reading at token {i}", a, b, peak)
+    _edges_and_readings(report, record, want, got, result)
     if want.ablation and got.ablation:
         report.same("top token of the ablation table", want.ablation[0]["token"],
                     got.ablation[0]["token"])  # fmt: skip
@@ -325,10 +320,60 @@ def _figures(report, record, runner, means, result, coverage, groups) -> None:
         for side in ("before", "after"):
             report.number(f"{row['token']!r} {side} ablation", row[side], found.get(side),
                           SHARE_SCALE)  # fmt: skip
+    _logprobs(report, want, got)
     report.same("random draws", len(want.random_draws), len(got.random_draws))
     draws = zip(want.random_draws, got.random_draws, strict=False)  # pragma: no mutate, equivalent
     for i, (a, b) in enumerate(draws):
         report.number(f"random draw {i}", a, b, SHARE_SCALE, warn=True)  # (module docstring)
+
+
+def _edges_and_readings(report, record, want, got, result) -> None:
+    """The edges and the readings, with a near-tie at a cut-off as a warning (#8776).
+
+    Args:
+        report: Report collecting mismatches and warnings.
+        record: Recorded explanation, for its ``top`` and ``edges``.
+        want: The record's figure data.
+        got: The figure data measured again.
+        result: Newly measured explanation result.
+    """
+    from openinterpretability.explain_figure_data import READ
+
+    scale = _scale(record)
+    ties = near_ties(report, want, result, record.inputs.top, scale)
+    ties |= near_ties(report, want, result, record.inputs.edges, scale)
+    edges = {(e["source"], e["target"]): e["weight"] for e in got.edges}
+    for e in want.edges:
+        weight = edges.get((e["source"], e["target"]), 0.0)
+        tie = e["source"] in ties or e["target"] in ties
+        report.number(f"edge {e['source']} → {e['target']}", e["weight"], weight, scale,
+                      warn=tie)  # fmt: skip
+    read_ties = near_ties(report, want, result, READ, scale)
+    for label, values in want.reading.items():
+        again = got.reading.get(label)
+        if again is None or len(again) != len(values):
+            report.same(f"{label} reading", len(values), None if again is None else len(again),
+                        warn=label in read_ties)  # fmt: skip
+            continue
+        peak = max([*map(abs, values), 0.0]) or 1.0  # a reading of zeros has scale 1
+        pairs = zip(values, again, strict=True)  # pragma: no mutate, equivalent: same lengths
+        for i, (a, b) in enumerate(pairs):
+            report.number(f"{label} reading at token {i}", a, b, peak)
+
+
+def _logprobs(report, want, got) -> None:
+    """The answer's log-probability, with and without the explained units (#15497).
+
+    Args:
+        report: Report collecting mismatches and warnings.
+        want: The record's figure data.
+        got: The figure data measured again.
+    """
+    for name in ("answer_logprob", "answer_logprob_ablated"):
+        logprob = getattr(want, name)
+        if logprob is not None:  # None in records before #15497
+            report.number(name.replace("_", " "), logprob, getattr(got, name),
+                          max(1.0, abs(logprob)))  # fmt: skip
 
 
 def is_explanation(path: Path) -> bool:
@@ -346,7 +391,7 @@ def is_explanation(path: Path) -> bool:
         >>> is_explanation(Path("README.md"))
         False
     """
-    from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
+    from openinterpretability.core.records.explanation_records import EXPLANATIONS_WIKI
 
     return EXPLANATIONS_WIKI in Path(path).parts[-4:-3]
 
@@ -417,9 +462,9 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
         mean_tokens: Token budget used to compute unit means.
 
     Returns:
-        The :class:`~openinterpretability.core.explanation_records.ExplanationInputs`.
+        The :class:`~openinterpretability.core.records.explanation_records.ExplanationInputs`.
     """
-    from openinterpretability.core.explanation_records import ExplanationInputs
+    from openinterpretability.core.records.explanation_records import ExplanationInputs
     from openinterpretability.explain import MEANS_VERSION, WINDOW
     from openinterpretability.explain_coverage import DRAWS, SEED
     from openinterpretability.harness.environment import run_environment

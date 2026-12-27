@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from openinterpretability import syntax
-from openinterpretability.core.confounds import (
+from openinterpretability.core.analysis.confounds import (
     BRACKET_DEPTH,
     INDENT_DEPTH,
     ROUND_DEPTH,
@@ -225,7 +225,7 @@ def _texts(labels):
 
 
 def test_only_a_corpus_with_programming_languages_gets_syntax_taggers():
-    from openinterpretability.core.confounds import LANGUAGE, PROGRAMMING_LANGUAGE
+    from openinterpretability.core.analysis.confounds import LANGUAGE, PROGRAMMING_LANGUAGE
 
     plain = {t.name for t in _texts({LANGUAGE: ["en"]}).taggers()}
     assert not plain & {SYNTAX_NODE, BRACKET_DEPTH, INDENT_DEPTH, SYNTAX_CONSTRUCT}

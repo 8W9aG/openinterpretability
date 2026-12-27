@@ -374,7 +374,7 @@ def test_no_key_or_an_inverse_claim_skips_the_check(tmp_path, monkeypatch, optio
 
 
 def test_an_answer_with_too_many_self_checks_keeps_the_first_ones(tmp_path):
-    from openinterpretability.core.self_check import MAX_SELF_CHECKS
+    from openinterpretability.core.runtime.self_check import MAX_SELF_CHECKS
 
     path, answer = _prompt(tmp_path, "ev.revise-1.prompt.md")
     claim = json.loads(CLAIM.model_dump_json())

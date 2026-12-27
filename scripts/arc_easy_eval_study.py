@@ -22,6 +22,7 @@ from openinterpretability.cli import _load_runner
 from openinterpretability.fix.eval_run import run_evaluation_fix
 from openinterpretability.fix.family import last_logits, token
 from openinterpretability.fix.measures import text_change
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.interference import traffic as tf
 from openinterpretability.interference.keep import sample_windows
 from openinterpretability.patches.history import replay
@@ -52,8 +53,9 @@ def _pick_wrong_option(model, tokenizer, q: Question) -> str:
     return max(wrong_opts, key=lambda opt: float(logp[token(tokenizer, opt)]))
 
 
-def _top_mlp_route(model, tokenizer, prompt: str, ans: str, wrong: str,
-                   top_k: int = TOP_UNITS) -> tuple[list[str], bool]:  # fmt: skip
+def _top_mlp_route(  # long-function: one pass
+    model, tokenizer, prompt: str, ans: str, wrong: str, top_k: int = TOP_UNITS
+) -> tuple[list[str], bool]:
     """Compute top-k MLP neuron attributions for the answer-vs-wrong logit margin.
 
     Args:
@@ -97,10 +99,11 @@ def _top_mlp_route(model, tokenizer, prompt: str, ans: str, wrong: str,
         handles.append(layer.mlp.act.register_forward_hook(_capture(idx)))
     try:
         embeds = model.gpt_neox.embed_in(ids).detach().requires_grad_(True)
-        logits = model(inputs_embeds=embeds).logits[0, -1].float()
-        ans_id, wrong_id = token(tokenizer, ans), token(tokenizer, wrong)
-        in_lens = ans_id in logits.topk(LENS_TOP_K).indices.tolist()
-        (logits[ans_id] - logits[wrong_id]).backward()
+        with exact_attention_grads(embeds.device):
+            logits = model(inputs_embeds=embeds).logits[0, -1].float()
+            ans_id, wrong_id = token(tokenizer, ans), token(tokenizer, wrong)
+            in_lens = ans_id in logits.topk(LENS_TOP_K).indices.tolist()
+            (logits[ans_id] - logits[wrong_id]).backward()
     finally:
         for h in handles:
             h.remove()

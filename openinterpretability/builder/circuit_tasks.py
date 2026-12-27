@@ -12,7 +12,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from openinterpretability.circuit_ids import CIRCUITS_DIR
-from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord, null_threshold
+from openinterpretability.core.records.circuit_records import (
+    CIRCUITS_WIKI,
+    CircuitRecord,
+    null_threshold,
+)
 
 CONTESTED = "CONTESTED"  # an even split between statuses
 

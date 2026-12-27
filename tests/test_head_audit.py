@@ -77,10 +77,10 @@ def test_strength_is_measured_above_the_median_floor(runner, scan):
     torch.testing.assert_close(shifted, (plain - floor).clamp(min=0), atol=1e-6, rtol=0)
 
 
-def test_protocol_version_is_0_12():
+def test_protocol_version_is_0_13():
     from openinterpretability.core.schemas import PROTOCOL_VERSION
 
-    assert PROTOCOL_VERSION == "0.12"
+    assert PROTOCOL_VERSION == "0.13"
 
 
 def test_mean_ablation_zeroes_the_head_and_nothing_else(runner, scan):
@@ -230,7 +230,10 @@ def test_head_pages_parquet_and_follow_ups(runner, scan, tmp_path, monkeypatch):
     kinds = {c.kind for c in plan.candidates}
     assert "opposite_pole" not in kinds
     audits = [
-        cmd for c in plan.candidates for cmd in c.commands if "open-interpretability audit" in cmd
+        cmd
+        for c in plan.candidates
+        for cmd in c.commands
+        if "open-interpretability audit" in cmd and "--evidence " not in cmd
     ]
     assert audits and all("--head 1" in cmd and "--pole" not in cmd for cmd in audits)
 

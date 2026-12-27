@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 
-from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
+from openinterpretability.core.records.explanation_records import EXPLANATIONS_WIKI
 
 
 @dataclass
@@ -142,7 +142,7 @@ class AnswerView:
     @property
     def margins(self) -> dict:
         """Each gate's value, line and margin, for the page (#4892)."""
-        from openinterpretability.core.answer_records import margins
+        from openinterpretability.core.records.answer_records import margins
 
         v = self.record.verdict
         return margins(v.measures, v.policy)
@@ -158,11 +158,27 @@ class AnswerView:
             >>> AnswerView(SimpleNamespace(verdict=verdict), "a1.json").null_levels
             {}
         """
-        from openinterpretability.core.answer_records import null_level
+        from openinterpretability.core.records.answer_records import null_level
 
         v = self.record.verdict
         found = v.measures.reviewer_null_patching
         return {c: null_level(found.get(c, []), v.policy) for c in v.measures.reviewer_patching}
+
+    @property
+    def gated_prompts(self) -> list[str]:
+        """The reviewer's corrupted prompts that the patching gates read (#15476).
+
+        Examples:
+            >>> from types import SimpleNamespace as N
+            >>> measures, policy = N(reviewer_patching={"a": 0.7}), N(protocol_version="1.2")
+            >>> verdict = N(measures=measures, policy=policy)
+            >>> AnswerView(N(verdict=verdict), "a1.json").gated_prompts
+            ['a']
+        """
+        from openinterpretability.core.records.answer_records import gated_prompts
+
+        v = self.record.verdict
+        return gated_prompts(v.measures, v.policy)
 
     @property
     def route(self) -> list[dict]:
@@ -178,8 +194,8 @@ class AnswerView:
             >>> AnswerView(SimpleNamespace(claim=claim), "a1.json").route
             [{'unit': 'L3/N7+', 'role': 'source', 'href': 'models/Org--m/L3/N7.html'}]
         """
-        from openinterpretability.core.answer_records import parse_unit
         from openinterpretability.core.identifiers import model_slug
+        from openinterpretability.core.records.answer_records import parse_unit
 
         c, out = self.record.claim, []
         for label in c.route:
@@ -321,7 +337,7 @@ class PromptView:
             >>> PromptView([ExplanationView(record, "") for record in records]).best_coverage
             0.7
         """
-        from openinterpretability.core.explanation_records import best
+        from openinterpretability.core.records.explanation_records import best
 
         found = best([v.record for v in self.explanations])
         return found.prompt_coverage if found is not None else None

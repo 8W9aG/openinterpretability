@@ -214,7 +214,7 @@ def studied(states: dict, wiki_dir: Path) -> set[str]:
         >>> sorted(studied({"toy--m/L0/N1-positive": object()}, getfixture("tmp_path")))
         ['toy--m/L0/N1-positive']
     """
-    from openinterpretability.core.draws import load_draws, load_stops
+    from openinterpretability.core.analysis.draws import load_draws, load_stops
 
     stops = (*load_draws(Path(wiki_dir)), *load_stops(Path(wiki_dir)))
     return set(states) | {stop.identifier.slug for stop in stops}
@@ -322,7 +322,7 @@ def stopped(wiki_dir: Path) -> list:
         >>> stopped(getfixture("tmp_path"))
         []
     """
-    from openinterpretability.core.draws import load_draws, load_stops
+    from openinterpretability.core.analysis.draws import load_draws, load_stops
 
     wiki_dir = Path(wiki_dir)
     return [d.identifier for d in (*load_draws(wiki_dir), *load_stops(wiki_dir))]
@@ -345,7 +345,7 @@ def dead(wiki_dir: Path) -> list:
         >>> dead(getfixture("tmp_path"))
         []
     """
-    from openinterpretability.core.draws import load_draws, load_stops
+    from openinterpretability.core.analysis.draws import load_draws, load_stops
 
     wiki_dir = Path(wiki_dir)
     return [d.identifier for d in (*load_draws(wiki_dir), *load_stops(wiki_dir)) if d.proven_dead]

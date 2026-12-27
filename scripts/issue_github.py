@@ -98,3 +98,25 @@ def closing_prs(repo: str, number: str) -> list[int]:
         if closer.get("__typename") == "PullRequest" and closer.get("number"):
             prs.add(int(closer["number"]))
     return sorted(prs)
+
+
+def closed_by(state: str, prs: list[int]) -> str | None:
+    """Why an issue is done already, or None when it is not (#7458).
+
+    An issue is done when it is closed, or when a merged pull request closes it. The second
+    case covers an issue that is open again. The Linear sync reopens a closed issue when a
+    claim sets it In Progress. It reopens as the maintainer's account.
+
+    Args:
+        state: The issue's state, as GitHub gives it (``open`` or ``closed``).
+        prs: The merged pull requests that close the issue, from :func:`closing_prs`.
+
+    Returns:
+        The reason, which names the pull requests, or None.
+    """
+    names = ", ".join(f"#{n}" for n in prs)
+    if state.lower() == "closed":
+        return f"closed by {names}" if names else "closed"
+    if names:
+        return f"open, but merged {names} closes it: open a new issue for more work"
+    return None

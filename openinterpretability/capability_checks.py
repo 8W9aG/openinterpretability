@@ -1,7 +1,7 @@
 """Checks of capability scores in ``wiki/capability/`` (#15061).
 
 ``check_registry`` runs these checks. Each record must validate as a
-:class:`~openinterpretability.core.capability_records.CapabilityScore`, which derives the
+:class:`~openinterpretability.core.records.capability_records.CapabilityScore`, which derives the
 score and its interval again from the items' results. It must be at the path that its
 benchmark, model, patch and stamp give, and use the pinned data of a benchmark that is
 defined. Every configured model and every fix that is ``fixed`` must have a score. No model
@@ -17,13 +17,13 @@ from pydantic import ValidationError
 
 from openinterpretability.capability.definitions import BENCHMARKS
 from openinterpretability.capability.needed import command, fixed_patches, missing, pin
-from openinterpretability.core.capability_records import (
+from openinterpretability.core.records.capability_records import (
     CAPABILITY_WIKI,
     CapabilityScore,
     load_scores,
     record_path,
 )
-from openinterpretability.core.explanation_records import FUTURE_SLACK
+from openinterpretability.core.records.explanation_records import FUTURE_SLACK
 from openinterpretability.fix_checks import SIGNATURE
 from openinterpretability.planner import configured_models
 

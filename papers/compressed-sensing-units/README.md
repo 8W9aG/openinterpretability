@@ -1,6 +1,6 @@
 # Random keep-sets and sparse recovery do not find an answer's units faster than a greedy search
 
-To explain one answer of a language model, we look for a small set of units that brings back the answer when every other unit is mean-ablated. A greedy search does this one unit at a time. Compressed sensing suggests another way: test many random sets of units at once, and recover the few that matter with a sparse regression. We compared the two on two prompts of pythia-70m and one of Qwen2.5-0.5B, with 18,132 to 225,517 candidate units each. A gradient-guided greedy search reached 0.9 of the answer with 22 to 38 units, in 378 to 652 forward passes. With 50 to 3,200 random keep-sets, each unit kept with probability 0.5, the sets ranked by an L1 regression reached 0.9 on one prompt only, after 3,200 masks and 342 units. On the others they peaked at 0.73 and 0.29. Ranking units by the masks and then searching greedily among the best 400 was slower than the plain search on every prompt. The first-order fits leave about half or more of the held-out variance unexplained, and pair terms among the 200 most correlated units do not explain more of it. The answer is not a sparse sum of single units here, and the greedy search remains the cheaper way to find its units.
+To explain one answer of a language model, we look for a small set of units that brings back the answer when every other unit is mean-ablated. A greedy search does this one unit at a time. Compressed sensing suggests another way: test many random sets of units at once, and recover the few that matter with a sparse regression. We compared them on two prompts of pythia-70m and one of Qwen2.5-0.5B, with 18,132 to 225,517 candidate units each. A gradient-guided greedy search reached 0.9 of the answer with 22 to 38 units, in 378 to 652 passes. With 50 to 3,200 random keep-sets, each unit kept with probability 0.5, the sets ranked by an L1 regression reached 0.9 on one prompt only, after 3,200 masks and 342 units. On the others they peaked at 0.73 and 0.29. Ranking units by the masks and then searching greedily among the best 400 was slower than the plain search on every prompt. The first-order fits leave about half or more of the held-out variance unexplained, and pair terms among the 200 most correlated units do not explain more of it. The answer is not a sparse sum of single units here, and the greedy search remains the cheaper way to find its units. A sparse Fourier fit does not change this.
 
 **Status:** Preprint. Work left: #14147 (adaptive and low-keep keep-sets).
 
@@ -18,6 +18,7 @@ This paper asks whether random keep-sets and sparse recovery can find an answer'
 - A hybrid that ranks units by the masks and then searches greedily among the best 400, to test whether the masks at least narrow the search.
 - A measure of interaction: the held-out $R^2$ of a first-order fit against a fit with pair terms, on the same screened units.
 - A sweep of the keep probability at a fixed number of masks.
+- A test of SPEX's sparsity assumption with 16,128 masks. A degree-1 Fourier fit runs on the whole universe. A degree-2 fit runs on the 50 to 200 units that correlate most with the coverage, against the 0/1 pair fit.
 
 The question belongs to the first research question, how much of each model our explanations cover ([`docs/research-questions.md`](../../docs/research-questions.md), §0).
 
@@ -27,7 +28,7 @@ The question belongs to the first research question, how much of each model our 
 
 **Compressed sensing of model components.** Bair et al. (2026) locate the attention heads behind a capability, such as arithmetic, with 100 to 400 random knock-out masks and a Lasso. They report that the five heads found this way remove much of the capability, at a fraction of the cost of a one-at-a-time search. Their top five heads agree only in part with those of a greedy search, with a recall of 0.33 to 0.53, and they treat interactions between heads as noise. We take their method to single answers, neuron poles as well as heads, and keep-sets in place of knock-out sets, and we measure the interactions that they leave out.
 
-**Interactions.** SPEX finds interactions between the input features of a language model by masking them at random and applying a sparse Fourier transform with a channel decoding algorithm, and it scales to inputs of about 1,000 features (Kang et al., 2025). It works on inputs, not on internal units, and our universes are 18 to 225 times larger. We fit pair terms on a screened subset instead, as a first measure of how much the interactions matter.
+**Interactions.** SPEX finds interactions between the input features of a language model by masking them at random and applying a sparse Fourier transform with a channel decoding algorithm, and it scales to inputs of about 1,000 features (Kang et al., 2025). It works on inputs, not on internal units, and our universes are 18 to 225 times larger. We fit pair terms on a screened subset instead, as a first measure of how much the interactions matter. The section *Does a sparse Fourier fit find the interactions?* tests SPEX's assumption on the same prompts.
 
 **Gradient guidance.** Attribution patching estimates the effect of each unit from one backward pass, by a first-order expansion of the metric (Syed et al., 2023). Our greedy search uses such gradients to choose which candidates to test exactly at each step, so it needs few forward passes per unit. It shares the first-order assumption only for ranking, since each unit that it keeps is measured with the real forward pass.
 
@@ -115,6 +116,31 @@ Below 400 masks the comparison is noise. With 40 to 160 training masks for 200 u
 
 The order on the pair model also gives worse sets than the L1 fit. Its best set reaches 0.65, 0.70 and 0.26 at 3,200 masks, and no pair-ranked set reaches the target in any design (Appendix B). So pairs among the strongest units do not explain the variance that the first-order fit leaves. That variance may come from interactions of three or more units, or from pairs that include a weak unit. It may also come from the log-probability itself, which is not a linear function of what each unit adds to the logits. Our designs cannot separate these causes.
 
+## Does a sparse Fourier fit find the interactions?
+
+SPEX assumes that the output, as a function of the mask, is sparse in the Fourier basis and has low degree (Kang et al., 2025). We tested that assumption on the units of one answer. We did not port its decoder, which uses BCH codes and message passing. Its paper names an L1 fit over the low-degree Fourier basis as an alternative solver, and we use that. So this tests SPEX's assumption and its budget, not its decoder.
+
+**Method.** SPEX needs about $C \cdot 2^b \cdot t \cdot \log n$ masks, which its Table 2 gives as 16,128 for $b$ = 8 (Kang et al., 2025). We drew 16,128 masks with $p = 0.5$ for each prompt, and 1,600 of them as a smaller design, and measured the raw coverage of each. The masks are coded as $+1$ for a kept unit and $-1$ for an ablated one, which is the Fourier basis. The first 80% of the masks fit the weights, and the last 20% score them, as in the other sections. We fit two models. A degree-1 L1 fit runs on the whole universe. A degree-2 L1 fit (all terms of degree 1 and 2), with a term for each pair of units, runs on the 50, 100 and 200 units that correlate most with the coverage on the training masks. A degree-2 fit on the whole universe has $1.9 \times 10^{8}$, $1.6 \times 10^{8}$ and $2.5 \times 10^{10}$ pair terms, so we could not fit it, and the screen to a subset is ours, not SPEX's. The 0/1 pair fit of the section on interactions runs on the same units and masks.
+
+**The budget.** The 16,128 masks are 38, 43 and 25 times the forward passes of the greedy search (427, 378 and 652). Measuring them took 2 s on the pythia-70m prompts and 21 s on Qwen2.5-0.5B, so the cost is in the passes, which would matter for a larger model, not in the wall-clock time here.
+
+**Sparsity.** On the whole universe, the degree-1 fit explains 0.51 and 0.60 of the held-out variance on the two pythia-70m prompts with 16,128 masks, against 0.25 and 0.56 with 1,600 (Table 3). The best penalty keeps 2,093 and 1,007 terms, which is 84 and 46 times the size of the greedy set (25 and 22 units). The fit is therefore not sparse at the size of the answer's units: it needs many more terms than the greedy set has units, and what it leaves out is half of the variance. On Qwen2.5-0.5B the full fit has 225,517 columns and 16,128 rows, $3.6 \times 10^{9}$ entries, and we did not run it, because our solver reads the matrix 8,000 times. We report only the subsets there. At 1,600 masks its full fit explains 0.10.
+
+| Prompt | Masks | Full degree 1: $R^2$ (terms) | 50 units: degree 1 / 2 | 100 units | 200 units |
+| --- | --- | --- | --- | --- | --- |
+| pythia-70m, “week” | 1,600 | 0.25 (323) | 0.25 / 0.23 | 0.24 / 0.23 | 0.23 / 0.24 |
+| pythia-70m, “week” | 16,128 | 0.51 (2,093) | 0.44 / 0.45 | 0.44 / 0.45 | 0.44 / 0.44 |
+| pythia-70m, “sun” | 1,600 | 0.56 (237) | 0.52 / 0.53 | 0.52 / 0.52 | 0.53 / 0.51 |
+| pythia-70m, “sun” | 16,128 | 0.60 (1,007) | 0.56 / 0.57 | 0.56 / 0.57 | 0.56 / 0.57 |
+| Qwen2.5-0.5B, “week” | 1,600 | 0.10 (46) | 0.12 / 0.13 | 0.14 / 0.14 | 0.11 / 0.11 |
+| Qwen2.5-0.5B, “week” | 16,128 | not fitted | 0.31 / 0.31 | 0.30 / 0.30 | 0.30 / 0.30 |
+
+**Table 3.** The held-out $R^2$ of the sparse Fourier fits. The full fit has degree 1 on the whole universe, with its number of nonzero terms in brackets. Each subset column gives the $R^2$ of the degree-1 fit and of the degree-2 fit on the units that correlate most with the coverage.
+
+**Interactions.** With 16,128 masks, the degree-2 terms add little. On the two pythia-70m prompts they raise the held-out $R^2$ by 0.003 to 0.015, and on Qwen2.5-0.5B by $-0.005$ to 0.000, and the pair terms are 0% to 35% of the 20 largest weights in every fit. The 0/1 pair fit gives the same result: with 16,128 masks it adds 0.006 to 0.015 on pythia-70m (Appendix C). With 1,600 masks, the change is between $-0.02$ and 0.01, which is noise at this size. The first-order fit on 50 units is the same in the two codings, as it must be, because the L1 path on standardised columns does not depend on how the mask is coded. So the interaction that SPEX would recover is not there to see among the units that we can screen. That is a limit of the screen, not a proof that no interaction exists. A screen by correlation with the coverage keeps the units with a first-order effect, and misses a pair of units whose single effects are small.
+
+**What it leaves open.** Our test cannot reach the question of the whole universe. A degree-2 fit over 19,606 units needs a sparse decoder, which SPEX supplies. Its largest case has about 1,000 features, 18 to 225 times fewer than our universes, so the masks that its decoder needs for degree 2 at our size are unknown. A port of the decoder is the next test. About half of the variance is in neither the degree-1 terms nor the degree-2 terms among the 200 strongest units, and a port should start from that.
+
 ## Does the keep probability matter?
 
 The keep probability sets which part of the answer the masks explore. A mask that keeps half the units has a coverage of about 0.37 on pythia-70m, while the target needs 0.9. At $p = 0.95$ the masks sit near the full answer, and at $p = 0.2$ they sit near the ablated one.
@@ -144,12 +170,13 @@ For our explanations, the greedy search stays. Masks might still help in two cas
 - **Random designs only.** We drew each mask independently. Stratified designs, which keep each unit equally often, and adaptive designs, which draw the next masks from what the last ones showed, may need fewer masks (#14147).
 - **A greedy pair order.** The order on the fit with pair terms starts from the best unit or pair and adds one unit at a time. Another order on the same fit might give better sets. The $R^2$ values in Table 2 do not depend on the order.
 - **Screened pairs.** The pair terms cover only 200 units, chosen by their own correlation, so they miss pairs of units whose single effects are small.
+- **SPEX's assumption, not its decoder.** The section on the sparse Fourier fit uses an L1 fit in place of SPEX's decoder, with one seed of masks for each prompt, and a screen by marginal correlation that SPEX does not have. It could miss pairs whose single effects are small.
 - **Sufficiency only.** Coverage asks whether the kept units suffice. It does not ask whether the answer needs them, which knock-out masks, as in Bair et al. (2026), would measure.
 - **A strong baseline.** The greedy search that we compare against is already guided by gradients. Against a search that measures every candidate at every step, sparse recovery would compare better.
 
 ## Conclusion
 
-Random keep-sets and sparse recovery did not find an answer's units faster than a gradient-guided greedy search. On three prompts with 18,132 to 225,517 candidate units, the greedy search reached 0.9 of the answer in 378 to 652 forward passes. The L1-ranked sets reached the target once, after 3,200 masks. With the masks as a screen, the search reached it on two prompts, at 10 to 11 times the cost of the plain search. First-order fits explain at most about half of the masks' variance, and pair terms among the strongest units do not add to it. Masks that keep most units gave the worst sets. So a future design should keep at most half of the units in each mask, and draw its masks near the set already found.
+Random keep-sets and sparse recovery did not find an answer's units faster than a gradient-guided greedy search. On three prompts with 18,132 to 225,517 candidate units, the greedy search reached 0.9 of the answer in 378 to 652 forward passes. The L1-ranked sets reached the target once, after 3,200 masks. With the masks as a screen, the search reached it on two prompts, at 10 to 11 times the cost of the plain search. First-order fits explain at most about half of the masks' variance, and pair terms among the strongest units do not add to it. Masks that keep most units gave the worst sets. So a future design should keep at most half of the units in each mask, and draw its masks near the set already found. SPEX's own assumption fares no better at this size: with 16,128 masks, a sparse Fourier fit leaves about half of the variance unexplained on the two pythia-70m prompts, and degree-2 terms among the 200 strongest units add at most 0.015.
 
 ## References
 
@@ -171,7 +198,11 @@ uv run python scripts/compressed_sensing_units.py --device cuda --out papers/com
 uv run python scripts/paper_figures.py
 ```
 
-The script reads the scan corpus, `corpus.jsonl`, for the means, and loads each model in float32. It took about 25 minutes on one GPU, most of them on Qwen2.5-0.5B. With `--device cpu` it runs the same steps more slowly, and the last digits can differ. The masks of each design come from seed 5602 plus $M$, and `results.jsonl` holds every number in this paper.
+```bash
+uv run python scripts/spex_units.py --device cuda --out papers/compressed-sensing-units/spex.jsonl
+```
+
+The second script, for the section on the sparse Fourier fit, draws 16,128 masks for each prompt with seed 5602 plus 16,128, and writes `spex.jsonl`. It took about 40 minutes on one GPU. The first script reads the scan corpus, `corpus.jsonl`, for the means, and loads each model in float32. It took about 25 minutes on one GPU, most of them on Qwen2.5-0.5B. With `--device cpu` it runs the same steps more slowly, and the last digits can differ. The masks of each design come from seed 5602 plus $M$, and `results.jsonl` holds every number in this paper.
 
 ### B. Every design
 
@@ -210,6 +241,31 @@ The script reads the scan corpus, `corpus.jsonl`, for the means, and loads each 
 
 **Table B1.** Every mask design. *L1 best*, *OMP best* and *Pair best* are the best coverage of the nested sets that each method ranks. *L1 $R^2$* is the held-out $R^2$ of the L1 fit over the whole universe, and the next column gives the held-out $R^2$ of the first-order fit and the pair fit over the 200 screened units. *L1 recall* is the share of the greedy set among the first $k$ units of the L1 ranking, with $k$ the greedy set's size, and *Screen recall* the share of the greedy set among the hybrid's 400 screened units. *Hybrid* gives the size of the hybrid's set and its forward passes, without the $M$ masks, when it reaches 0.9, and otherwise its best coverage. No pair-ranked set reaches 0.9.
 
-### C. Who did the work
+### C. The sparse Fourier fits on subsets
 
-Claude Opus 5.5 wrote the script, ran the measurements and wrote this paper. The maintainer set the question in #5602.
+The held-out $R^2$ of each fit on the units that correlate most with the coverage on the training masks. The last column is the share of the greedy set that the units hold.
+
+| Prompt | Masks | Units | Fourier 1 | Fourier 1 + 2 | 0/1 first order | 0/1 with pairs | Nonzero terms (1 + 2) | Pair share of top 20 | Greedy set in the units |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pythia-70m, “week” | 1,600 | 50 | 0.25 | 0.23 | 0.25 | 0.23 | 101 | 0.20 | 0.36 |
+| pythia-70m, “week” | 1,600 | 100 | 0.24 | 0.23 | 0.24 | 0.23 | 196 | 0.15 | 0.36 |
+| pythia-70m, “week” | 1,600 | 200 | 0.23 | 0.24 | 0.23 | 0.23 | 339 | 0.35 | 0.36 |
+| pythia-70m, “week” | 16,128 | 50 | 0.44 | 0.45 | 0.44 | 0.45 | 301 | 0.10 | 0.56 |
+| pythia-70m, “week” | 16,128 | 100 | 0.44 | 0.45 | 0.44 | 0.45 | 824 | 0.10 | 0.60 |
+| pythia-70m, “week” | 16,128 | 200 | 0.44 | 0.44 | 0.44 | 0.44 | 222 | 0.10 | 0.60 |
+| pythia-70m, “sun” | 1,600 | 50 | 0.52 | 0.53 | 0.52 | 0.50 | 73 | 0.20 | 0.41 |
+| pythia-70m, “sun” | 1,600 | 100 | 0.52 | 0.52 | 0.52 | 0.49 | 145 | 0.20 | 0.41 |
+| pythia-70m, “sun” | 1,600 | 200 | 0.53 | 0.51 | 0.53 | 0.49 | 258 | 0.35 | 0.50 |
+| pythia-70m, “sun” | 16,128 | 50 | 0.56 | 0.57 | 0.56 | 0.57 | 162 | 0.15 | 0.77 |
+| pythia-70m, “sun” | 16,128 | 100 | 0.56 | 0.57 | 0.56 | 0.57 | 396 | 0.10 | 0.77 |
+| pythia-70m, “sun” | 16,128 | 200 | 0.56 | 0.57 | 0.56 | 0.57 | 981 | 0.15 | 0.82 |
+| Qwen2.5-0.5B, “week” | 1,600 | 50 | 0.12 | 0.13 | 0.12 | 0.10 | 83 | 0.05 | 0.03 |
+| Qwen2.5-0.5B, “week” | 1,600 | 100 | 0.14 | 0.14 | 0.14 | 0.11 | 188 | 0.00 | 0.03 |
+| Qwen2.5-0.5B, “week” | 1,600 | 200 | 0.11 | 0.11 | 0.11 | 0.10 | 33 | 0.00 | 0.03 |
+| Qwen2.5-0.5B, “week” | 16,128 | 50 | 0.31 | 0.31 | 0.31 | 0.30 | 177 | 0.05 | 0.13 |
+| Qwen2.5-0.5B, “week” | 16,128 | 100 | 0.30 | 0.30 | 0.30 | 0.30 | 496 | 0.05 | 0.13 |
+| Qwen2.5-0.5B, “week” | 16,128 | 200 | 0.30 | 0.29 | 0.30 | 0.29 | 121 | 0.05 | 0.13 |
+
+### D. Who did the work
+
+Claude Opus 5.5 wrote the script, ran the measurements and wrote this paper. The maintainer set the question in #5602. Claude Sonnet 5.5 added the section on the sparse Fourier fit and `scripts/spex_units.py` for #15550.

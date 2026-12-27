@@ -106,3 +106,23 @@ def test_whitespace_only_text_skips_spacy_and_returns_empty(tmp_path, monkeypatc
     assert probe_hints.pos_line(blank) == "   parts of speech: none"
     assert not names._cached("names", blank).exists()
     assert not names._cached("pos", blank).exists()
+
+
+def test_an_empty_cache_file_is_a_miss(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    calls = []
+
+    class Doc(list):
+        ents = [SimpleNamespace(start_char=0, end_char=3, label_="PERSON")]
+
+    def model(text):
+        calls.append(text)
+        return Doc([SimpleNamespace(idx=0, text="Ada", pos_="PROPN", is_space=False)])
+
+    monkeypatch.setattr(names, "_model", lambda: model)
+    real_person_matches("Ada")
+    names._cached("names", "Ada").write_text("")
+    assert real_person_matches("Ada") == ((0, 3, names.PERSON),)
+    names._cached("pos", "Ada").write_text("")
+    assert real_pos_matches("Ada") == ((0, 3, "PROPN"),)
+    assert calls == ["Ada", "Ada", "Ada"]

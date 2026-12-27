@@ -29,6 +29,8 @@ import zipfile
 from functools import cache
 from pathlib import Path
 
+from openinterpretability.core.paths import cache_file_usable
+
 MODEL = "en_core_web_trf-3.8.0"
 MODEL_URL = (
     f"https://github.com/explosion/spacy-models/releases/download/{MODEL}/{MODEL}-py3-none-any.whl"
@@ -149,7 +151,7 @@ def person_matches(text: str) -> tuple[tuple[int, int, str], ...]:
     if not text.strip():
         return ()
     path = _cached("names", text)
-    if not path.exists():
+    if not cache_file_usable(path):
         _annotate(text)
     return tuple((start, end, PERSON) for start, end in json.loads(path.read_text()))
 
@@ -170,6 +172,6 @@ def pos_matches(text: str) -> tuple[tuple[int, int, str], ...]:
     if not text.strip():
         return ()
     path = _cached("pos", text)
-    if not path.exists():
+    if not cache_file_usable(path):
         _annotate(text)
     return tuple((start, end, tag) for start, end, tag in json.loads(path.read_text()))

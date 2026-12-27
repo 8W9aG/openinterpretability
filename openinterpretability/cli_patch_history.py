@@ -13,6 +13,7 @@ import click
 
 from openinterpretability.cli import wiki_dir_option
 from openinterpretability.cli_patch import model_option, patch_group
+from openinterpretability.patches.history import RESOLUTIONS
 
 
 def _store(wiki_dir: Path, model_name: str):
@@ -285,7 +286,7 @@ def revert_command(ref, ops, message, model_name, wiki_dir) -> None:
 
 @patch_group.command(name="merge")
 @click.argument("refs", nargs=-1, required=True)
-@click.option("--resolution", type=click.Choice(["additive"]), default=None,
+@click.option("--resolution", type=click.Choice(list(RESOLUTIONS)), default=None,
               help="How parameter conflicts are resolved.")  # fmt: skip
 @click.option(
     "--order",
@@ -293,25 +294,47 @@ def revert_command(ref, ops, message, model_name, wiki_dir) -> None:
     multiple=True,
     help="Ops (<patch-id>:<op-id>) in the order they apply at a shared hook point.",
 )
+@click.option("--weight", "weights", type=float, multiple=True,
+              help="With weighted: the factor of each parent, in the order of REFS.")  # fmt: skip
+@click.option("--keep", type=click.FloatRange(0, 1, min_open=True), default=1.0,
+              show_default=True,
+              help="With ties: the share of each parent's changed entries to keep.")  # fmt: skip
+@click.option("--scale", type=float, default=1.0, show_default=True,
+              help="With ties: the factor of the merged change.")  # fmt: skip
+@click.option("--gate-corpus", default=None, type=click.Path(exists=True, path_type=Path),
+              help="Corpus JSONL whose texts show which gates open together.")  # fmt: skip
+@click.option("--gate-texts", default=64, show_default=True,
+              help="Texts of --gate-corpus to run.")  # fmt: skip
 @click.option("--message", required=True)
 @model_option
 @wiki_dir_option()
-def merge_command(refs, resolution, order, message, model_name, wiki_dir) -> None:
+def merge_command(refs, resolution, order, weights, keep, scale, gate_corpus, gate_texts,
+                  message, model_name, wiki_dir) -> None:  # fmt: skip
     """Merge REFS into a new patch.
 
     Conflicts block the merge until ``--resolution`` or ``--order`` resolves them.
+
+    ``additive`` sums the parents' changes. ``mean`` averages them. ``weighted`` gives each one
+    its ``--weight``. ``ties`` trims them, elects a sign for each weight, and averages the
+    changes that agree. ``ties`` and ``--gate-corpus`` load the base model.
 
     \f
     Args:
         refs: Patch ids or unique prefixes to merge.
         resolution: Strategy to resolve parameter conflicts, such as ``additive``.
         order: Ordered ``<patch-id>:<op-id>`` entries for shared hook points.
+        weights: The factor of each parent, for a ``weighted`` merge.
+        keep: The share of each parent's changed entries that a ``ties`` merge keeps.
+        scale: The factor of a ``ties`` merge's change.
+        gate_corpus: Corpus file for the gate conflict check, or None to skip it.
+        gate_texts: How many of its texts to run.
         message: Commit message describing the merge.
         model_name: Base model name for the patch store.
         wiki_dir: Root wiki directory containing stored patches.
 
     Raises:
         click.ClickException: ``refs`` can't be merged.
+        click.UsageError: A setting belongs to another resolution.
 
     Examples:
         >>> from click.testing import CliRunner
@@ -332,10 +355,60 @@ def merge_command(refs, resolution, order, message, model_name, wiki_dir) -> Non
     store = _store(wiki_dir, model_name)
     ops = [Op(op_id="order", type="order", targets=list(order))] if order else []
     text = {"text": message} | ({"resolution": resolution} if resolution else {})
+    if weights and resolution != "weighted":
+        raise click.UsageError("--weight needs --resolution weighted")
+    if (keep, scale) != (1.0, 1.0) and resolution != "ties":
+        raise click.UsageError("--keep and --scale need --resolution ties")
     try:
-        _write(merge([store.get(r).id for r in refs], ops, text, store.get), wiki_dir)
+        parents = [store.get(r).id for r in refs]
+        model = None
+        # The other merges read only the records, and loading a model can take minutes.
+        if resolution == "ties" or gate_corpus:
+            from openinterpretability.patches.export import base_model
+
+            model = base_model(store.get(parents[0]).base)
+        if resolution == "weighted":
+            text["weights"] = list(weights)
+        if resolution == "ties":
+            from openinterpretability.patches.ties import ties_ops
+
+            text |= {"keep": keep, "scale": scale}
+            ops += ties_ops(model, parents, store.get, keep, scale)
+        patch = merge(parents, ops, text, store.get)
+        if gate_corpus:
+            patch = _gate_checked(model, patch, store.get, gate_corpus, gate_texts)
+        _write(patch, wiki_dir)
     except PatchError as error:
         raise click.ClickException(str(error)) from error
+
+
+def _gate_checked(model, patch, lookup, corpus: Path, texts: int):
+    """``patch`` with the gate conflict check in its message, and print what it found.
+
+    Args:
+        model: The base model.
+        patch: The sealed merge patch.
+        lookup: Loads an ancestor of the merge by its id.
+        corpus: Corpus JSONL file.
+        texts: How many of its texts to run.
+    """
+    import torch
+    from transformers import AutoTokenizer
+
+    from openinterpretability.evidence import read_corpus
+    from openinterpretability.patches.gate_overlap import OVERLAP, gate_overlaps
+
+    name, _, revision = patch.base.partition("@")
+    tokenizer = AutoTokenizer.from_pretrained(name, revision=revision)
+    encoded = [tokenizer.encode(t)[:128] for t in read_corpus(corpus)[0][:texts]]
+    sample = [torch.tensor(ids) for ids in encoded if ids]
+    found = gate_overlaps(model, patch, lookup, sample)
+    for pair in found:
+        a, b = pair["gates"]
+        counts = f"{pair['together']} positions of {pair['open'][0]} and {pair['open'][1]}"
+        click.echo(f"gates open together: {a[:12]}{a[64:]} and {b[:12]}{b[64:]}, at {counts}")
+    check = {"texts": len(sample), "threshold": OVERLAP, "overlaps": found}
+    return patch.model_copy(update={"message": {**patch.message, "gate_check": check}}).sealed()
 
 
 @patch_group.command(name="rebase")

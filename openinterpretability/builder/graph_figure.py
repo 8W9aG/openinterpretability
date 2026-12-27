@@ -24,7 +24,8 @@ def graph(data, answer: str = "answer") -> Drawn:
 
     Examples:
         >>> edge = {"source": "L1/N2+", "target": "L3/N9-", "weight": 0.5}
-        >>> from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
+        >>> from openinterpretability.core.records.explanation_records import ExplanationFigures
+        >>> from openinterpretability.core.records.explanation_records import FigureUnit
         >>> unit = FigureUnit(label="L1/N2+", layer=1, kind="pole", attribution=2.0,
         ...                   status="VERIFIED", explained=True)
         >>> data = ExplanationFigures(tokens=["a"], logit=9.0, units=[unit],

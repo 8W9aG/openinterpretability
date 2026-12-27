@@ -5,7 +5,8 @@ labelled text that ``open-interpretability probe-compare`` reads. The spans are 
 the concept holds, marked by human annotators, never by the model. A concept set feeds
 sparse-probing searches. It also gives reviewers positive holdouts from a source that
 the proposer never saw. A
-``<name>.source.json`` sidecar (:class:`~openinterpretability.core.probing.ConceptSource`) pins
+``<name>.source.json`` sidecar
+(:class:`~openinterpretability.core.analysis.probing.ConceptSource`) pins
 the dataset commit, split, label and licence.
 
 Two kinds of label are read:
@@ -36,7 +37,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 
 from openinterpretability.concept_presets import CONCEPT_PRESETS, ConceptPreset
-from openinterpretability.core.probing import ConceptSource
+from openinterpretability.core.analysis.probing import ConceptSource
 from openinterpretability.corpus import _license, source_path
 from openinterpretability.harness.annotations import Span
 

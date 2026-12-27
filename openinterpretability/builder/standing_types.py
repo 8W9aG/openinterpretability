@@ -78,7 +78,7 @@ class Standing:
             >>> Standing("REJECTED", []).broad  # only a VERIFIED unit can be broad
             False
         """
-        from openinterpretability.core.explanation import is_broad
+        from openinterpretability.core.analysis.explanation import is_broad
 
         return self.verified and is_broad(self.lead.record.verdict)
 

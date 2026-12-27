@@ -1,4 +1,4 @@
-"""Measure and decide an answer claim (issue #4778, ``core/answer_records.py``).
+"""Measure and decide an answer claim (issue #4778, ``core/records/answer_records.py``).
 
 :func:`review` runs the claim's route on the model. It mean-ablates the route, keeps only
 the route live, and patches the route from the corrupted prompt. It does the same for
@@ -23,7 +23,8 @@ from openinterpretability.answer_review_helpers import (
     _patch_neurons_hook,
     _sites,
 )
-from openinterpretability.core.answer_records import (
+from openinterpretability.core.analysis.answer_rules import BEFORE_SEPARATION
+from openinterpretability.core.records.answer_records import (
     AnswerClaim,
     AnswerMeasures,
     AnswerPolicy,
@@ -74,7 +75,7 @@ def answer_token(runner, answer: str) -> int:
 
 def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
                  policy: AnswerPolicy) -> list[str]:  # fmt: skip
-    """What is wrong with the reviewer's corrupted prompts under rule 1.1 (#4892).
+    """What is wrong with the reviewer's corrupted prompts (rules 1.1 and 1.3, #4892, #15476).
 
     Args:
         tokenizer: Model tokenizer used to compare prompt token counts.
@@ -89,7 +90,7 @@ def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
         >>> from types import SimpleNamespace
         >>> tokenizer = SimpleNamespace(encode=lambda text, add_special_tokens=True: text.split())
         >>> claim = SimpleNamespace(prompt="the sky is", corrupted="the sea is")
-        >>> probes = SimpleNamespace(corrupted=["the sun is", "the sun"])
+        >>> probes = SimpleNamespace(corrupted=["the sun is", "the sun"], separating=["the sun is"])
         >>> check_probes(tokenizer, claim, probes, AnswerPolicy())
         ["the reviewer's corrupted prompt 'the sun' is not 3 tokens"]
     """
@@ -105,6 +106,8 @@ def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
             problems.append(f"the reviewer's corrupted prompt {c!r} is not {clean} tokens")
         if c in (claim.prompt, claim.corrupted):
             problems.append(f"the reviewer's corrupted prompt {c!r} repeats the claim's")
+    if policy.protocol_version not in BEFORE_SEPARATION and not probes.separating:
+        problems.append("the reviewer marked no corrupted prompt in `separating`")
     return problems
 
 
@@ -421,12 +424,14 @@ def review(runner, means, claim: AnswerClaim, probes: AnswerProbes,
     Raises:
         ValueError: The claim or the probes fail a check before any measure.
     """
+    from openinterpretability import answer_separating
     from openinterpretability.answer_readings import read_all
 
     policy = policy or AnswerPolicy()
     problems = check_claim(runner.tokenizer, claim) + check_probes(
         runner.tokenizer, claim, probes, policy
     )
+    problems += answer_separating.check(runner.tokenizer, claim, probes)
     if problems:
         raise ValueError("; ".join(problems))
     seed = draw_seed() if seed is None else seed
@@ -434,6 +439,7 @@ def review(runner, means, claim: AnswerClaim, probes: AnswerProbes,
     token = answer_token(runner, claim.answer)
     readings, routed = read_all(runner, means, claim, probes, token, texts)
     measured = measured.model_copy(update={
+        "separating": answer_separating.read(runner, claim, probes),
         "readings": readings, "route_space": RouteSpace(**routed) if routed else None,
     })  # fmt: skip
     status, gates = decide(measured, policy)

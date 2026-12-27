@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from openinterpretability import explain as ex
-from openinterpretability.core.draws import UnauditableDraw, write_draw
+from openinterpretability.core.analysis.draws import UnauditableDraw, write_draw
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.explain_coverage import _log_prob, _share, keep_hooks
 from openinterpretability.explain_stopped import outcomes, rank

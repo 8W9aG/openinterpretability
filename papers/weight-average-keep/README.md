@@ -1,8 +1,8 @@
 # Do neuron explanations come back on the weight average of a base and an instruct model?
 
-Instruction tuning breaks some explanations of single neurons. Averaging the weights of a fine-tuned model with its starting model, as WiSE-FT does (Wortsman et al., 2022), is a known way to gain robustness under distribution shift. We asked whether the broken explanations come back on such an average, and whether they fail gradually or all at once along the line between the two models. On Qwen2.5-1.5B, we added $\alpha$ times the instruct change to the base weights, for $\alpha$ from −0.5 to 1.5, and ran the tests of all 80 neuron explanations that pass on the base model. The full change breaks 11. The weight average, at $\alpha$ = 0.5, breaks 7, and it brings back only 5 of the 11 (paired $p$ = 0.22). The explanations fail a few at a time along the whole line, and most of those that fail stay failed as $\alpha$ grows. A random change of the same size at each step breaks 0 to 5. Negating half of the tuning breaks 3 other explanations. In this model, the weight average is not a way to keep the explanations that tuning breaks: their failure starts early on the line and grows with the size of the step.
+Instruction tuning breaks some explanations of single neurons. Averaging the weights of a fine-tuned model with its starting model, as WiSE-FT does (Wortsman et al., 2022), is a known way to gain robustness under distribution shift. We asked whether the broken explanations come back on such an average, and whether they fail gradually or all at once along the line between the two models. On Qwen2.5-1.5B, we added $\alpha$ times the instruct change to the base weights, for $\alpha$ from −0.5 to 1.5, and ran the tests of all 80 neuron explanations that pass on the base model. The full change breaks 11. The weight average, at $\alpha$ = 0.5, breaks 7, and it brings back only 5 of the 11 (paired $p$ = 0.22). The explanations fail a few at a time along the whole line, and most of those that fail stay failed as $\alpha$ grows. A random change of the same size at each step breaks 0 to 5. Negating half of the tuning breaks 3 other explanations. In this model, the weight average is not a way to keep the explanations that tuning breaks: their failure starts early on the line and grows with the size of the step. Steps of 0.05 show no threshold. Qwen2.5-0.5B fails as gradually, but random changes break as many.
 
-**Status:** Preprint. Work left: #7038 (more model pairs and a finer grid of steps).
+**Status:** Preprint. Work left: #6814 (a structured null with the rank of each change).
 
 ## Introduction
 
@@ -105,6 +105,31 @@ The token KL tells the same story at the output (Figure 3).
 
 At $\alpha$ = 1 the token KL is 0.039 nats, against 0.0068 and 0.0078 for the random changes of the same norm. It grows faster than the step: 0.0021, 0.0087, 0.021 and 0.039 at $\alpha$ = 0.25, 0.5, 0.75 and 1, close to the square of $\alpha$. That is expected: the KL is zero at the base model, so for a small step it grows with the square of the step's size. The explanations, in contrast, fail in rough proportion to $\alpha$. Almost half of the KL's rise to $\alpha$ = 1 comes after $\alpha$ = 0.75, whereas 8 of the 11 failures have occurred by then.
 
+## Finer steps, and a second model
+
+Two follow-ups ask whether the picture holds with a finer grid and on another model pair (#7038). Our dataset of tested explanations now holds 120 that pass the adversarial review for Qwen2.5-1.5B, more than the 80 above, so the new 1.5B run has its own base set. Its results are in `results-fine.jsonl`. Qwen2.5-0.5B and its instruct model have 477 that pass the adversarial review, and 475 of them pass on the base model here. We ran the same six steps and the same random changes on them, and the steps of 0.05 from 0.05 to 1. Their results are in `results-qwen2.5-0.5b.jsonl`.
+
+**A finer grid on Qwen2.5-1.5B.** Of the 120 explanations, none fails at $\alpha$ = 0.05, 0.1 or 0.15, and 3 fail at 0.2. The count of failures then grows to 7 at 0.6 and 11 at 1, so 109 keep at the instruct model and 113 at the weight average. Twelve explanations fail at some step. They first fail at eight different steps: 0.2 (3), 0.25, 0.35 (2), 0.45, 0.6, 0.65, 0.85 (2) and 1. No step accounts for more than 3, so the grid shows no threshold. Eleven of the 12 stay failed once they fail, and the twelfth comes back. The explanations that fail do so as one run, not as a flicker near a limit, except for that one. The exact McNemar test of the weight average against the instruct model gives $p$ = 0.22, as before, with 1 explanation that only the average breaks and 5 that only the instruct model breaks.
+
+**A second model pair.** On Qwen2.5-0.5B the failures are more frequent and follow the same gradual course.
+
+**Table 3.** The explanations of Qwen2.5-0.5B that keep, of 475, with the token KL, and under the random change of the same norm for each seed. The last column is how many of the full tuning's 80 failures also fail at the step.
+
+| Step $\alpha$ | Keep | Random, seed 0 | Random, seed 1 | Token KL | Shared with $\alpha$ = 1 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| −0.5 | 444 | 425 | 427 | 0.0115 | 14 |
+| 0.25 | 455 | 444 | 450 | 0.0030 | 16 |
+| 0.5 | 433 | 425 | 427 | 0.0125 | 39 |
+| 0.75 | 418 | 409 | 409 | 0.0316 | 57 |
+| 1 | 395 | 392 | 395 | 0.0594 | 80 |
+| 1.5 | 361 | 350 | 360 | 0.153 | 75 |
+
+The weight average keeps 433 explanations, against 395 for the instruct model. It brings back 41 of the 80 that the tuning breaks, but 39 of the 80 already fail at the average, and 3 fail only there (McNemar $p$ < 0.001). That is the 1.5B picture: the average halves the damage, as a step of half the size would. Along the fine grid the keeps fall from 473 at $\alpha$ = 0.05 to 395 at 1, with no threshold. Of the 123 explanations that fail at some positive step, 112 fail as one run that lasts to the last step. Their first failures spread over every step of the grid. Of the 123, 38 first fail only at $\alpha$ = 1.5.
+
+The random change differs from the 1.5B result. At $\alpha$ = 1 the random change of the tuning's norm keeps 392 and 395 explanations, against 395 for the tuning, and the paired tests give $p$ = 0.83 and 1.0. At $\alpha$ = 1.5 they give $p$ = 0.33 and 1.0. At $\alpha$ = 0.5 the tuning breaks 25 explanations that the random change does not, and the random change breaks 33 and 31 that the tuning does not (seed 0 and 1, $p$ = 0.36 and 0.50). So in the smaller model, the size of the step explains the failures and the tuning's direction adds none that we can see. The token KL of the random change is also larger than for the tuning at every positive step, for example 0.16 and 0.15 against 0.059 at $\alpha$ = 1. The random noise of a matrix's norm moves a small model's output further than the structured change does, but it breaks no more explanations.
+
+Together, the two models agree on two points. The failures are gradual, and the weight average keeps more than the instruct model only as a smaller step does. They disagree on the third, whether the direction of the tuning is worse than a random change: it is in Qwen2.5-1.5B and it is not in Qwen2.5-0.5B. We have two models of one family, so we do not claim that either result holds for a larger model.
+
 ## Discussion
 
 The results fit one picture. The explanations that instruction tuning breaks are broken by the direction of the change, not only by its size, and they fail a few at a time along the whole line. The weight average sits halfway along that line. It keeps more explanations than the instruct model, but only as a smaller step does, and it keeps the most fragile ones no better than any other step. A method that gains robustness by averaging, as WiSE-FT does (Wortsman et al., 2022), therefore need not keep the units behind the starting model's behaviour.
@@ -113,19 +138,19 @@ The gradual failure agrees with our ROME sequence, where the explanations above 
 
 The negation result bears on task arithmetic. Ilharco et al. (2023) negate a task vector to remove a behaviour. Here, negating half of the tuning does not undo its damage to the explanations, which were never damaged on the base model, but breaks a different set, about as many as a random change of that size. A merge of fixes, such as the additive merge of this repo's patch format, should therefore be checked with a keep test at the merged point, and not only at each fix alone.
 
-Other explanations remain. The test covers 80 explanations of one model pair, so differences of a few failures are within chance at any one step. The steps are coarse: the failure between two steps could hide a threshold that the grid does not resolve. The random null is isotropic, whereas the tuning's change has structure, such as a low rank, that a structured null could match more closely.
+Other explanations remain. The test covers 80 explanations of one model pair, so differences of a few failures are within chance at any one step. The finer grid of 0.05 finds no threshold, but a change that is sharper than 0.05 would still escape it. The random null is isotropic, whereas the tuning's change has structure, such as a low rank, that a structured null could match more closely.
 
 ## Limitations
 
-- **One model pair.** Qwen2.5-1.5B and its instruct model only. Another pair could fail at different steps (#7038).
+- **Two model pairs.** Qwen2.5-1.5B and Qwen2.5-0.5B, with their instruct models. They disagree on whether the tuning's direction is worse than a random change, and no other family has enough explanations that pass the adversarial review.
 - **Small counts.** 80 explanations and at most 15 that fail. The tests of single steps have little power, and they have no adjustment for multiple comparisons.
-- **A coarse grid.** Six steps cannot rule out a sharp change between two of them (#7038).
+- **A grid of 0.05.** A change that is sharper than one step of the grid would not show. The steps of 0.05 run on the 1.5B base set of 120 explanations and on the 0.5B one, not on the 80 of Figures 1 and 2.
 - **An isotropic null.** The random change matches each matrix's norm but not the structure of the tuning, such as its rank.
 - **One corpus sample for the KL.** The token KL reads 2,048 tokens of the scan corpus, not chat text.
 
 ## Conclusion
 
-On Qwen2.5-1.5B, the weight average of the base and the instruct model does not bring back the explanations that instruction tuning breaks. It keeps 73 of 80, against 69 for the instruct model, and 6 of the tuning's 11 failures already occur at the average. Along the line between the two models, the failures grow a few at a time, and most explanations that fail stay failed. At every positive step the tuning's direction breaks more explanations than a random change of the same size. Two further studies would sharpen this answer: more model pairs, and a finer grid of steps around each explanation's first failure (#7038).
+On Qwen2.5-1.5B, the weight average of the base and the instruct model does not bring back the explanations that instruction tuning breaks. It keeps 73 of 80, against 69 for the instruct model, and 6 of the tuning's 11 failures already occur at the average. Along the line between the two models, the failures grow a few at a time, and most explanations that fail stay failed. At every positive step the tuning's direction breaks more explanations than a random change of the same size. A grid of steps of 0.05 finds no threshold, and Qwen2.5-0.5B fails in the same gradual way, although there a random change breaks as many explanations as the tuning does. A structured null with the rank of each matrix's change would show how far the tuning's structure matters (#6814).
 
 ## References
 
@@ -147,6 +172,17 @@ uv run python scripts/weight_average_keep.py --base Qwen/Qwen2.5-1.5B --device c
     --out papers/weight-average-keep/results.jsonl
 uv run python scripts/weight_average_keep_stats.py papers/weight-average-keep/results.jsonl
 uv run python scripts/paper_figures.py
+```
+
+The finer grid and the second model use these commands. The 0.5B run took about 90 minutes and the two fine grids about 100 and 150 minutes on one 12 GB GPU. The 0.5B file joins its two runs, without the repeated steps 0.5 and 1:
+
+```bash
+uv run python scripts/weight_average_keep.py --base Qwen/Qwen2.5-1.5B --device cuda --fine \
+    --out papers/weight-average-keep/results-fine.jsonl
+uv run python scripts/weight_average_keep.py --base Qwen/Qwen2.5-0.5B --device cuda \
+    --out papers/weight-average-keep/results-qwen2.5-0.5b.jsonl
+uv run python scripts/weight_average_keep.py --base Qwen/Qwen2.5-0.5B --device cuda --fine \
+    --out /tmp/fine-0.5b.jsonl
 ```
 
 The random changes use seeds 0 and 1. The keep test is the one of `scripts/random_delta_keep.py`, with its corpus sample of 20,000 tokens for the activation statistics.

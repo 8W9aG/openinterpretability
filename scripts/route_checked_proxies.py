@@ -40,6 +40,8 @@ from pathlib import Path
 import click
 import torch
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 
 def _load(name: str):
     """Load a sibling script as a module.
@@ -153,8 +155,9 @@ def _route(  # long-function: hook, backward, rank; pragma: no cover
     try:
         ids = torch.tensor([tokenizer.encode(prompt)])
         embeds = model.gpt_neox.embed_in(ids).detach().requires_grad_(True)
-        logits = model(inputs_embeds=embeds).logits[0, -1].float()
-        (logits[token(tokenizer, right)] - logits[token(tokenizer, wrong)]).backward()
+        with exact_attention_grads(embeds.device):
+            logits = model(inputs_embeds=embeds).logits[0, -1].float()
+            (logits[token(tokenizer, right)] - logits[token(tokenizer, wrong)]).backward()
     finally:
         for h in hooks:
             h.remove()

@@ -54,7 +54,7 @@ def test_the_check_allows_only_the_frozen_names_and_places():
         "openinterpretability/x.py:1:import openinterp.cli",
         "docs/a.md:2:set OPENINTERP_SCAN_CACHE",
         "openinterpretability/signing.py:3:NAMESPACE = 'openinterp-record'",
-        "openinterpretability/core/run_environment.py:4:    openinterp_version: str",
+        "openinterpretability/core/runtime/run_environment.py:4:    openinterp_version: str",
         "openinterpretability/y.py:5:import openinterpretability",
         "wiki/m/L1/N2/x.json:1:openinterp",
     ]

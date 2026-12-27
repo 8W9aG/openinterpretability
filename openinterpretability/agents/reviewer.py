@@ -55,8 +55,8 @@ from openinterpretability.agents.reviewer_prompts import (  # noqa: F401  (re-ex
 from openinterpretability.agents.token_check import repeated_runs  # noqa: F401  (re-exported)
 from openinterpretability.core import costs
 from openinterpretability.core.agent_names import same_agent
+from openinterpretability.core.analysis.rivals import compare
 from openinterpretability.core.fence import FENCE_RULE
-from openinterpretability.core.rivals import compare
 from openinterpretability.core.schemas import (
     MAX_PROBES,
     NeuronAuditSubmission,

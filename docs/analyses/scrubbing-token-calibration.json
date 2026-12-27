@@ -1,0 +1,155 @@
+[
+  {
+    "model": "Qwen/Qwen2.5-0.5B",
+    "records": 100,
+    "scrubbed": 100,
+    "verified_n": 50,
+    "verified_poles": 50,
+    "verified_token_below_window": 0.0,
+    "verified_median_site_corr": 0.232,
+    "verified_site_corr_n": 43,
+    "verified_median_window_simulated_over_different": 0.3678,
+    "verified_median_token_simulated_over_different": 1.5319,
+    "verified_median_same_over_different": 0.7589,
+    "rejected_n": 50,
+    "rejected_poles": 50,
+    "rejected_token_below_window": 0.0,
+    "rejected_median_site_corr": 0.1409,
+    "rejected_site_corr_n": 36,
+    "rejected_median_window_simulated_over_different": 0.4522,
+    "rejected_median_token_simulated_over_different": 1.4942,
+    "rejected_median_same_over_different": 0.8563,
+    "auroc_window_simulated_over_different": 0.56,
+    "ci_window_simulated_over_different": [
+      0.448,
+      0.677
+    ],
+    "auroc_token_simulated_over_different": 0.552,
+    "ci_token_simulated_over_different": [
+      0.438,
+      0.667
+    ],
+    "auroc_same_over_different": 0.543,
+    "ci_same_over_different": [
+      0.433,
+      0.664
+    ],
+    "auroc_token_simulated_kl": 0.328,
+    "ci_token_simulated_kl": [
+      0.226,
+      0.436
+    ],
+    "auroc_window_simulated_kl": 0.331,
+    "ci_window_simulated_kl": [
+      0.223,
+      0.442
+    ],
+    "auroc_different_kl": 0.316,
+    "ci_different_kl": [
+      0.214,
+      0.423
+    ]
+  },
+  {
+    "model": "openai-community/gpt2",
+    "records": 100,
+    "scrubbed": 100,
+    "verified_n": 50,
+    "verified_poles": 50,
+    "verified_token_below_window": 0.0,
+    "verified_median_site_corr": 0.2646,
+    "verified_site_corr_n": 39,
+    "verified_median_window_simulated_over_different": 0.3887,
+    "verified_median_token_simulated_over_different": 1.4856,
+    "verified_median_same_over_different": 0.7875,
+    "rejected_n": 50,
+    "rejected_poles": 50,
+    "rejected_token_below_window": 0.02,
+    "rejected_median_site_corr": 0.1238,
+    "rejected_site_corr_n": 38,
+    "rejected_median_window_simulated_over_different": 0.4782,
+    "rejected_median_token_simulated_over_different": 1.6855,
+    "rejected_median_same_over_different": 0.8933,
+    "auroc_window_simulated_over_different": 0.566,
+    "ci_window_simulated_over_different": [
+      0.455,
+      0.68
+    ],
+    "auroc_token_simulated_over_different": 0.571,
+    "ci_token_simulated_over_different": [
+      0.46,
+      0.687
+    ],
+    "auroc_same_over_different": 0.546,
+    "ci_same_over_different": [
+      0.432,
+      0.664
+    ],
+    "auroc_token_simulated_kl": 0.264,
+    "ci_token_simulated_kl": [
+      0.169,
+      0.369
+    ],
+    "auroc_window_simulated_kl": 0.289,
+    "ci_window_simulated_kl": [
+      0.192,
+      0.396
+    ],
+    "auroc_different_kl": 0.287,
+    "ci_different_kl": [
+      0.192,
+      0.39
+    ]
+  },
+  {
+    "model": "all",
+    "records": 200,
+    "scrubbed": 200,
+    "verified_n": 100,
+    "verified_poles": 100,
+    "verified_token_below_window": 0.0,
+    "verified_median_site_corr": 0.2522,
+    "verified_site_corr_n": 82,
+    "verified_median_window_simulated_over_different": 0.3775,
+    "verified_median_token_simulated_over_different": 1.4897,
+    "verified_median_same_over_different": 0.7606,
+    "rejected_n": 100,
+    "rejected_poles": 100,
+    "rejected_token_below_window": 0.01,
+    "rejected_median_site_corr": 0.1407,
+    "rejected_site_corr_n": 74,
+    "rejected_median_window_simulated_over_different": 0.4708,
+    "rejected_median_token_simulated_over_different": 1.6377,
+    "rejected_median_same_over_different": 0.8785,
+    "auroc_window_simulated_over_different": 0.567,
+    "ci_window_simulated_over_different": [
+      0.486,
+      0.649
+    ],
+    "auroc_token_simulated_over_different": 0.56,
+    "ci_token_simulated_over_different": [
+      0.481,
+      0.639
+    ],
+    "auroc_same_over_different": 0.545,
+    "ci_same_over_different": [
+      0.468,
+      0.627
+    ],
+    "auroc_token_simulated_kl": 0.3,
+    "ci_token_simulated_kl": [
+      0.23,
+      0.373
+    ],
+    "auroc_window_simulated_kl": 0.317,
+    "ci_window_simulated_kl": [
+      0.244,
+      0.394
+    ],
+    "auroc_different_kl": 0.301,
+    "ci_different_kl": [
+      0.233,
+      0.376
+    ]
+  }
+]

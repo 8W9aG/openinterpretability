@@ -1,0 +1,71 @@
+{
+ "planted": 9,
+ "passed_gate": 7,
+ "joint_loss_change": 0.00023125310178029324,
+ "max_loss_change": 0.00019937420741067413,
+ "verified": 4,
+ "verified_interval": "57.1% [25.0, 84.2]",
+ "verified_match": 2,
+ "verified_match_interval": "28.6% [8.2, 64.1]",
+ "ratings": {
+  "match": 3,
+  "partial": 4,
+  "miss": 0
+ },
+ "passed_by_gate": {
+  "beats_confound_baseline": 7,
+  "counterfactual_reproduction": 7,
+  "enough_hard_negatives": 7,
+  "enough_holdouts": 7,
+  "independent_review": 7,
+  "lookahead_consistent": 4,
+  "not_default_on": 7,
+  "sensitivity": 7,
+  "specificity": 7
+ },
+ "failed_gates": {
+  "u02": [
+   "lookahead_consistent"
+  ],
+  "u05": [
+   "lookahead_consistent"
+  ],
+  "u06": [
+   "lookahead_consistent"
+  ]
+ },
+ "causal": {
+  "u01": {
+   "sufficiency": 0.96875,
+   "necessity": 0.96875
+  },
+  "u02": {
+   "sufficiency": 1.0,
+   "necessity": 1.0
+  },
+  "u03": {
+   "sufficiency": 0.9375,
+   "necessity": 1.0
+  },
+  "u05": {
+   "sufficiency": 0.984375,
+   "necessity": 0.953125
+  },
+  "u06": {
+   "sufficiency": 0.96875,
+   "necessity": 0.90625
+  },
+  "u07": {
+   "sufficiency": 1.0,
+   "necessity": 1.0
+  },
+  "u09": {
+   "sufficiency": 1.0,
+   "necessity": 1.0
+  }
+ },
+ "real_draws": {
+  "NEEDS_REVISION": 2,
+  "VERIFIED": 2
+ }
+}

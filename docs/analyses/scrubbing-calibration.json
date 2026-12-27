@@ -1,0 +1,214 @@
+[
+  {
+    "model": "Qwen/Qwen2.5-0.5B",
+    "records": 697,
+    "scrubbed": 556,
+    "verified_n": 294,
+    "verified_poles": 267,
+    "verified_ties": 22,
+    "verified_measurable": 112,
+    "verified_same_below_different": 0.65,
+    "verified_same_below_different_untied": 0.702,
+    "verified_same_below_different_measurable": 0.786,
+    "verified_median_same_over_different": 0.6917,
+    "verified_median_simulated_over_different": 0.3326,
+    "rejected_n": 262,
+    "rejected_poles": 236,
+    "rejected_ties": 82,
+    "rejected_measurable": 39,
+    "rejected_same_below_different": 0.37,
+    "rejected_same_below_different_untied": 0.539,
+    "rejected_same_below_different_measurable": 0.718,
+    "rejected_median_same_over_different": 0.9573,
+    "rejected_median_simulated_over_different": 0.402,
+    "auroc_same_over_different": 0.513,
+    "ci_same_over_different": [
+      0.46,
+      0.566
+    ],
+    "auroc_simulated_over_different": 0.497,
+    "ci_simulated_over_different": [
+      0.445,
+      0.547
+    ],
+    "auroc_same_not_below": 0.64,
+    "ci_same_not_below": [
+      0.599,
+      0.68
+    ],
+    "auroc_same_kl": 0.275,
+    "ci_same_kl": [
+      0.232,
+      0.321
+    ],
+    "auroc_simulated_kl": 0.279,
+    "ci_simulated_kl": [
+      0.236,
+      0.327
+    ],
+    "auroc_different_kl": 0.25,
+    "ci_different_kl": [
+      0.209,
+      0.295
+    ]
+  },
+  {
+    "model": "Qwen/Qwen2.5-1.5B",
+    "records": 131,
+    "scrubbed": 109,
+    "verified_n": 32,
+    "verified_poles": 31,
+    "verified_ties": 3,
+    "verified_measurable": 9,
+    "verified_same_below_different": 0.562,
+    "verified_same_below_different_untied": 0.621,
+    "verified_same_below_different_measurable": 0.778,
+    "verified_median_same_over_different": 0.9253,
+    "verified_median_simulated_over_different": 0.3333,
+    "rejected_n": 77,
+    "rejected_poles": 75,
+    "rejected_ties": 10,
+    "rejected_measurable": 21,
+    "rejected_same_below_different": 0.571,
+    "rejected_same_below_different_untied": 0.657,
+    "rejected_same_below_different_measurable": 0.619,
+    "rejected_median_same_over_different": 0.75,
+    "rejected_median_simulated_over_different": 0.3455,
+    "auroc_same_over_different": 0.462,
+    "ci_same_over_different": [
+      0.348,
+      0.579
+    ],
+    "auroc_simulated_over_different": 0.527,
+    "ci_simulated_over_different": [
+      0.406,
+      0.645
+    ],
+    "auroc_same_not_below": 0.496,
+    "ci_same_not_below": [
+      0.387,
+      0.601
+    ],
+    "auroc_same_kl": 0.389,
+    "ci_same_kl": [
+      0.285,
+      0.496
+    ],
+    "auroc_simulated_kl": 0.406,
+    "ci_simulated_kl": [
+      0.305,
+      0.513
+    ],
+    "auroc_different_kl": 0.391,
+    "ci_different_kl": [
+      0.284,
+      0.502
+    ]
+  },
+  {
+    "model": "openai-community/gpt2",
+    "records": 458,
+    "scrubbed": 368,
+    "verified_n": 181,
+    "verified_poles": 175,
+    "verified_ties": 9,
+    "verified_measurable": 70,
+    "verified_same_below_different": 0.63,
+    "verified_same_below_different_untied": 0.663,
+    "verified_same_below_different_measurable": 0.886,
+    "verified_median_same_over_different": 0.6308,
+    "verified_median_simulated_over_different": 0.3274,
+    "rejected_n": 187,
+    "rejected_poles": 178,
+    "rejected_ties": 47,
+    "rejected_measurable": 24,
+    "rejected_same_below_different": 0.487,
+    "rejected_same_below_different_untied": 0.65,
+    "rejected_same_below_different_measurable": 0.875,
+    "rejected_median_same_over_different": 0.7143,
+    "rejected_median_simulated_over_different": 0.3333,
+    "auroc_same_over_different": 0.484,
+    "ci_same_over_different": [
+      0.422,
+      0.547
+    ],
+    "auroc_simulated_over_different": 0.438,
+    "ci_simulated_over_different": [
+      0.377,
+      0.501
+    ],
+    "auroc_same_not_below": 0.572,
+    "ci_same_not_below": [
+      0.518,
+      0.624
+    ],
+    "auroc_same_kl": 0.245,
+    "ci_same_kl": [
+      0.198,
+      0.296
+    ],
+    "auroc_simulated_kl": 0.235,
+    "ci_simulated_kl": [
+      0.187,
+      0.284
+    ],
+    "auroc_different_kl": 0.239,
+    "ci_different_kl": [
+      0.191,
+      0.289
+    ]
+  },
+  {
+    "model": "all",
+    "records": 1286,
+    "scrubbed": 1033,
+    "verified_n": 507,
+    "verified_poles": 473,
+    "verified_ties": 34,
+    "verified_measurable": 191,
+    "verified_same_below_different": 0.637,
+    "verified_same_below_different_untied": 0.683,
+    "verified_same_below_different_measurable": 0.822,
+    "verified_median_same_over_different": 0.687,
+    "verified_median_simulated_over_different": 0.3333,
+    "rejected_n": 526,
+    "rejected_poles": 489,
+    "rejected_ties": 139,
+    "rejected_measurable": 84,
+    "rejected_same_below_different": 0.441,
+    "rejected_same_below_different_untied": 0.599,
+    "rejected_same_below_different_measurable": 0.738,
+    "rejected_median_same_over_different": 0.8028,
+    "rejected_median_simulated_over_different": 0.3451,
+    "auroc_same_over_different": 0.5,
+    "ci_same_over_different": [
+      0.465,
+      0.536
+    ],
+    "auroc_simulated_over_different": 0.481,
+    "ci_simulated_over_different": [
+      0.447,
+      0.519
+    ],
+    "auroc_same_not_below": 0.598,
+    "ci_same_not_below": [
+      0.567,
+      0.629
+    ],
+    "auroc_same_kl": 0.281,
+    "ci_same_kl": [
+      0.251,
+      0.314
+    ],
+    "auroc_simulated_kl": 0.282,
+    "ci_simulated_kl": [
+      0.251,
+      0.316
+    ],
+    "auroc_different_kl": 0.265,
+    "ci_different_kl": [
+      0.235,
+      0.297
+    ]
+  }
+]

@@ -18,6 +18,12 @@
    "files": [
     "social-edits.png"
    ]
+  },
+  "rates": {
+   "sha256": "6f5ab10c3318e6ace4aeaf2130681aefb45e27c6bf47541e2861b0d7ae6a22de",
+   "files": [
+    "social-rates.png"
+   ]
   }
  }
 }

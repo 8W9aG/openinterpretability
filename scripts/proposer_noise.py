@@ -6,7 +6,7 @@ of a prompt A/B test's noise. This study measures the proposer side. Three
 Then the reviewer side is held fixed: each unit's hypotheses are scored on one pooled probe
 set.
 
-The pooled probes come from the protocol's rival readings (``core/rivals.py``, #3197). For
+The pooled probes come from the protocol's rival readings (``core/analysis/rivals.py``, #3197). For
 proposal K, a ``neuron-reviewer`` subagent gets submission K with the other two proposals as
 its rival readings. So each of its 30 probes carries a label for all three hypotheses. Each
 unit then has 90 probes, each labelled under each hypothesis, and each hypothesis is the
@@ -257,7 +257,7 @@ def scores(probes: list[dict]) -> dict:
         probes: The unit's measured probes, each with ``source`` (the proposal whose reviewer
             wrote it), ``active``, ``expected_active`` and ``rival_expected_active``.
     """
-    from openinterpretability.core.rivals import balanced_accuracy
+    from openinterpretability.core.analysis.rivals import balanced_accuracy
 
     out = {}
     for target in range(PROPOSALS):

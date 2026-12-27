@@ -12,7 +12,7 @@ import random
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from openinterpretability.core.examples import WEAK_BAND_TOP, WEAK_SAMPLE
+from openinterpretability.core.analysis.examples import WEAK_BAND_TOP, WEAK_SAMPLE
 from openinterpretability.core.schemas import ActivatingExample, ReviewPolicy
 
 if TYPE_CHECKING:

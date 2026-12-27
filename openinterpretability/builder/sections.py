@@ -19,8 +19,8 @@ from openinterpretability import DISTRIBUTION
 from openinterpretability.builder.explanation_pages import render_explanations
 from openinterpretability.builder.fix_pages import render_fixes
 from openinterpretability.builder.taxonomy_view import taxonomy_rows
-from openinterpretability.core.cache_dirs import cache_root
 from openinterpretability.core.licenses import DATA_TERMS
+from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.core.schemas import ReviewPolicy
 from openinterpretability.record_schema import copy_schemas
 

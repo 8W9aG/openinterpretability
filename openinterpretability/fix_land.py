@@ -13,10 +13,10 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord
+from openinterpretability.core.analysis.patch_units import PATCH_UNITS_WIKI
 from openinterpretability.core.identifiers import model_slug
-from openinterpretability.core.patch_units import PATCH_UNITS_WIKI
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
+from openinterpretability.core.records.fix_records import FIXES_WIKI, FixRecord
 
 
 def branch_name(record: FixRecord) -> str:

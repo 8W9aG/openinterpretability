@@ -32,12 +32,12 @@ from pathlib import Path
 
 import torch
 
-from openinterpretability.core.identifiers import Pole
-from openinterpretability.core.probing import (
+from openinterpretability.core.analysis.probing import (
     BOOTSTRAP_RESAMPLES,
     RANDOM_DIRECTIONS,
     NeuronScore,
 )
+from openinterpretability.core.identifiers import Pole
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward, pole_strength
 from openinterpretability.harness.probe_scores import Draws, bootstrap_draws, with_intervals

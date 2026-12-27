@@ -8,7 +8,7 @@ from pathlib import Path
 
 from openinterpretability.builder.hrefs import patch_href
 from openinterpretability.builder.record_text import scalars_of, signature_of, signers_of
-from openinterpretability.core.patch_units import PatchUnits, read_units
+from openinterpretability.core.analysis.patch_units import PatchUnits, read_units
 from openinterpretability.patches.schema import Patch, PatchError, read_patch
 from openinterpretability.patches.store import model_slug, patches_dir
 

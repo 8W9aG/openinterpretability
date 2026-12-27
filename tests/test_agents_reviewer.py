@@ -15,7 +15,11 @@ from openinterpretability.agents.reviewer import (
     repeated_runs,
 )
 from openinterpretability.agents.token_check import COMPACT_RULE
-from openinterpretability.core.attribution import AttributedToken, ContextExample, InputAttribution
+from openinterpretability.core.analysis.attribution import (
+    AttributedToken,
+    ContextExample,
+    InputAttribution,
+)
 from openinterpretability.core.fence import fence
 from openinterpretability.core.identifiers import HeadIdentifier
 from openinterpretability.core.schemas import (

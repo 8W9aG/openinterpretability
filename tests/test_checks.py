@@ -512,7 +512,7 @@ def test_a_wiki_without_a_folder_has_no_links_to_check(tmp_path, monkeypatch):
 def _draw(selection="random", **kw):
     from datetime import UTC, datetime
 
-    from openinterpretability.core.draws import ChosenStop, UnauditableDraw
+    from openinterpretability.core.analysis.draws import ChosenStop, UnauditableDraw
     from openinterpretability.core.schemas import ExperimentProvenance, NeuronIdentifier
 
     provenance = ExperimentProvenance(dtype="float32", corpus="c", n_snippets=1,

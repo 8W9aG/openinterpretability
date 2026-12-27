@@ -12,7 +12,7 @@ from click.testing import CliRunner
 from openinterpretability import experiment_loop as el
 from openinterpretability import fix_land
 from openinterpretability.cli import cli
-from openinterpretability.core.fix_records import FixRecord
+from openinterpretability.core.records.fix_records import FixRecord
 from tests.test_experiment_loop import URL, repo  # noqa: F401  (a fixture)
 from tests.test_fix_records import MODEL, _plan
 

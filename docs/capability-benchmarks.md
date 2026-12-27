@@ -94,3 +94,18 @@ A benchmark needs one entry in `BENCHMARKS`. The entry gives the pinned data (JS
 Compare at least one model with a published score first, and write the result in `comparison`. Then `capability missing` lists the runs that the registry needs.
 
 When a rule changes, change its `rule_id`. The old scores stay valid records, but they no longer count, so each model needs a new one.
+
+## Explain a model's failures on a benchmark
+
+A fix that targets a benchmark must not train on the benchmark's items (#15498). `fix diagnose` explains why the model fails, so that a fix can train on other prompts that fail in the same way:
+
+```bash
+uv run open-interpretability fix diagnose --benchmark lambada-openai --model EleutherAI/pythia-70m --out diagnosis/
+```
+
+- **Two parts.** A seeded split gives 20% of the items to the diagnosis. The command explains items of that part only. Score a fix on the other 80%, which no choice has read.
+- **Routes.** It takes a sample of wrong items and of right items. For each one, it attributes the model's own answer to every neuron pole and attention head, and keeps the top 20 units.
+- **Families.** It groups the wrong items whose routes overlap more than random routes do. For each family, it gives the overlap inside the family and the overlap with the right items. When the two are equal, the route is only the model's usual one.
+- **Behaviour.** It says if the right word was in the passage already, and if the model's answer was. A wrong item is a `missed copy` or a `new word`.
+
+The command reads which items are right from the model's capability score, so score the model first. It needs a benchmark with a `greedy` test, because an item with options has no single predicted token to explain. The output names items by their index, and holds no text of the benchmark.

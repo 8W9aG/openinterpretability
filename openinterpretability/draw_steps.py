@@ -163,7 +163,7 @@ def steps(
     With ``weekly_corpus``, it uses the model's shared weekly corpus. With ``fresh_corpus``,
     it builds one from the draw's seed. A review of a record reads the corpus that the
     record scanned, whichever these say. ``ledger`` is the draw's ledger entry
-    (:mod:`openinterpretability.core.ledger`), which the claim commits. ``judge``, a model
+    (:mod:`openinterpretability.core.records.ledger`), which the claim commits. ``judge``, a model
     such as Jev, scores the explanation in one command (#8425). With an API ``reviewer``
     it is ``verify --judge-model``. Else it replaces the judge subagents. With a
     ``reviewer_provider``, a Claude Code session under that provider answers the review
@@ -213,8 +213,8 @@ def claim_branch(kind: str, key: str, now: datetime | None = None) -> str:
     """The branch that a draw claims: ``experiment/<key>-<time>``, or ``-<kind>-<time>``.
 
     A closed or merged PR can leave its remote branch behind. The draw's UTC time keeps a
-    later claim's branch name free (#6066, #15348). An unknown slug keeps the ``<KEY>``
-    placeholder plain.
+    later claim's branch name free (#6066, #15348). An unknown slug keeps the time too, so
+    the branch keeps it when the agent puts the slug in place of ``<KEY>`` (#5206).
 
     Args:
         kind: The draw's kind.
@@ -231,7 +231,7 @@ def claim_branch(kind: str, key: str, now: datetime | None = None) -> str:
     """
     stamp = f"{(now or datetime.now(UTC)):{CLAIM_TIME}}"
     if kind in NEW_UNIT_KINDS:
-        return f"experiment/{key}" if key == "<KEY>" else f"experiment/{key}-{stamp}"
+        return f"experiment/{key}-{stamp}"
     return f"experiment/{key}-{kind}-{stamp}"
 
 

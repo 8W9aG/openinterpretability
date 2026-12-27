@@ -33,7 +33,7 @@ Ask the user for the prompt and the model if they didn't give them. The default 
    uv run open-interpretability explain --model <model> --target <target> --record --yes -- '<prompt>'
    ```
    It writes the record at the mechanism level and opens its PR, which doesn't wait for CI.
-5. **Run the answer experiment.** `answer_experiment` in the JSON gives its commands. `answer-proposer` answers the proposer prompt and `answer-reviewer` the reviewer prompt, as their agent files say. When the commands are empty (for example, a claim is VERIFIED or 5 claims failed), skip this step and report the answer experiment's `reason`. When units' effects cancel (`all_cut` < 1 nat), rule 1.2 uses the `route_cut` fallback baseline (#6034).
+5. **Run the answer experiment.** `answer_experiment` in the JSON gives its commands. `answer-proposer` answers the proposer prompt and `answer-reviewer` the reviewer prompt, as their agent files say. When the commands are empty (for example, a claim is VERIFIED or 5 claims failed), skip this step and report the answer experiment's `reason`. When units' effects cancel (`all_cut` < 1 nat), rule 1.2 uses the `route_cut` fallback baseline (#6034). From rule 1.3, VERIFIED also needs a separating prompt that the model follows, on which the route beats the rival (#15476).
 6. **Narrate.** Start this in the background, because the narrator waits for its answer:
    ```bash
    uv run open-interpretability explain --model <model> --target <target> --level long --record --yes -- '<prompt>'

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from labinacan.sensitive import is_offensive
 from markupsafe import Markup, escape
 
-from openinterpretability.core.examples import ActivatingExample
+from openinterpretability.core.analysis.examples import ActivatingExample
 
 
 @dataclass(frozen=True, slots=True)

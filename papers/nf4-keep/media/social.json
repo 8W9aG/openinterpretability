@@ -17,6 +17,13 @@
    "files": [
     "social-keep.png"
    ]
+  },
+  "qlora": {
+   "sha256": "bd3bf0829fd983647773c4e4031655e62ccfee1fbd730ccb7648ef339be126fe",
+   "files": [
+    "social-qlora.png"
+   ]
   }
- }
+ },
+ "x_url": "https://x.com/i/status/2136139507875651729"
 }

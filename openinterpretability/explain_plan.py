@@ -14,6 +14,7 @@ superpositions and circuits that carry the answer (:mod:`openinterpretability.ex
   studied one its heaviest follow-up.
 - *Circuits*: a task hypothesis on this prompt (``circuits propose`` and ``circuits
   review``). One prompt has no corrupted twin, so the task file must be written first.
+  With ``explain --run``, the run's agents write it (#4488).
 
 A share is of this prompt's first-order attribution. A VERIFIED explanation describes its
 unit on the scan corpus, so it may not cover this prompt.
@@ -308,7 +309,7 @@ def _circuit(g, status, states, model, window, slugs, now):  # noqa: ARG001
     why = (
         f"{status}: a task hypothesis on this prompt. One prompt has no corrupted twin, so "
         f"write {files}/task.json first: this prompt as a clean prompt, with a corrupted "
-        "prompt of the same token length"
+        "prompt of the same token length. `explain --run` has its agents write it"
     )
     commands = [
         f"open-interpretability circuits propose --model {model} --circuit {g.name} "
@@ -322,7 +323,7 @@ def _circuit(g, status, states, model, window, slugs, now):  # noqa: ARG001
 
 def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
                 coverage: dict, dependence: dict | None = None) -> dict:  # fmt: skip
-    """The answer experiment that the plan lists last (#4778, ``core/answer_records.py``).
+    """The answer experiment that the plan lists last (#4778, ``core/records/answer_records.py``).
 
     Units say what each part of the model does. An answer claim says how they make this
     answer. So it is planned once some units are explained, which gives a minimal set. The
@@ -350,7 +351,7 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         >>> step["status"], step["commands"]
         ('unstudied', [])
     """
-    from openinterpretability.core.answer_records import (
+    from openinterpretability.core.records.answer_records import (
         MAX_ATTEMPTS,
         AnswerPolicy,
         load,
@@ -358,7 +359,7 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         summary,
         working_dir,
     )
-    from openinterpretability.core.explanation_records import prompt_id
+    from openinterpretability.core.records.explanation_records import prompt_id
 
     pid = prompt_id(model, position, prompt)
     records = load(wiki_dir, model, pid)

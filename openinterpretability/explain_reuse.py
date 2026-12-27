@@ -2,7 +2,7 @@
 
 An explanation that already reaches the coverage asked for is never made again. ``explain``
 reads the prompt's explanations first, and takes the one with the highest coverage it
-measured (:func:`~openinterpretability.core.explanation_records.best`). Then:
+measured (:func:`~openinterpretability.core.records.explanation_records.best`). Then:
 
 - **done:** it reaches the target and has the level asked for. Nothing runs, and nothing
   is written. The command says which explanation it is, with its link.
@@ -93,7 +93,7 @@ def decide(wiki_dir: Path, model: str, prompt: str, position: int, target: float
         >>> decide(getfixture("tmp_path"), "m", "Hi", 0, 0.8, "short")
         Reuse(action='run', previous=None, message='')
     """
-    from openinterpretability.core.explanation_records import LEVELS, best, prompt_records
+    from openinterpretability.core.records.explanation_records import LEVELS, best, prompt_records
 
     records = prompt_records(wiki_dir, model, prompt, position)
     found = best([r for r in records if r.coverage_detail is not None and r.inputs is not None])

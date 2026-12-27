@@ -10,7 +10,7 @@ from pathlib import Path
 
 import torch
 
-from openinterpretability.core.confounds import (
+from openinterpretability.core.analysis.confounds import (
     BRACKET_DEPTH,
     INDENT_DEPTH,
     PROGRAMMING_LANGUAGE,

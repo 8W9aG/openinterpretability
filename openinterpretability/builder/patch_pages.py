@@ -31,7 +31,7 @@ from openinterpretability.builder.patch_changes import (
 )
 from openinterpretability.builder.patch_diagram import drawing
 from openinterpretability.builder.patch_views import PatchView
-from openinterpretability.core.patch_units import NEURON_SHARE
+from openinterpretability.core.analysis.patch_units import NEURON_SHARE
 from openinterpretability.patches.schema import Op, Patch, PatchError
 
 PATCHES_INDEX = "patches/index.html"

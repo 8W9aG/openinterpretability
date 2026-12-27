@@ -20,8 +20,8 @@ from labinacan.site.pii import REMOVED_TOKEN, redact_text, scrub, scrub_field
 from pydantic import ValidationError
 
 from openinterpretability.builder.packed_record import PackedRecord
-from openinterpretability.core.cache_dirs import cache_root
-from openinterpretability.core.confounds import PII_DETECTOR
+from openinterpretability.core.analysis.confounds import PII_DETECTOR
+from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.core.schemas import AuditRecord
 
 CACHE_ENV = "OPENINTERPRETABILITY_PII_CACHE"

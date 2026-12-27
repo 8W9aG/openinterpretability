@@ -152,7 +152,7 @@ def test_scrubbing_a_clean_record_changes_nothing(record):
 
 
 def test_attribution_tokens_of_a_match_are_removed(record):
-    from openinterpretability.core.attribution import (
+    from openinterpretability.core.analysis.attribution import (
         AttributedToken,
         ContextExample,
         InputAttribution,
@@ -178,7 +178,7 @@ def test_attribution_tokens_of_a_match_are_removed(record):
 
 
 def test_scrub_attribution_checks_peak_token_at_offset_zero(record):
-    from openinterpretability.core.attribution import ContextExample, InputAttribution
+    from openinterpretability.core.analysis.attribution import ContextExample, InputAttribution
 
     example = record.submission.top_examples[0].model_copy(
         update={

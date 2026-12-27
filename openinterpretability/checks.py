@@ -81,9 +81,9 @@ from openinterpretability.checks_helpers import (
 )
 from openinterpretability.circuit_checks import check_circuits
 from openinterpretability.core.agent_names import spelling_problem
-from openinterpretability.core.answer_records import check_answers
-from openinterpretability.core.explanation_records import check_explanations
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
+from openinterpretability.core.records.answer_records import check_answers
+from openinterpretability.core.records.explanation_records import check_explanations
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.errata_checks import check_errata
 from openinterpretability.fix_checks import check_fixes

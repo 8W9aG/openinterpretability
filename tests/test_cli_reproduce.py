@@ -43,7 +43,7 @@ def test_a_record_an_erratum_sets_aside_is_skipped_unless_new(tmp_path, record):
 
 
 def test_a_scan_pinned_to_auto_is_reproduced_in_the_reviews_dtype(record, monkeypatch):
-    from openinterpretability.core.run_environment import RunEnvironment
+    from openinterpretability.core.runtime.run_environment import RunEnvironment
 
     loads = []
     monkeypatch.setattr(

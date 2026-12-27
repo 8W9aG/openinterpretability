@@ -7,7 +7,11 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability.core.explanation import ControlScore, ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.explanation import (
+    ControlScore,
+    ExplanationScores,
+    ScoredWindow,
+)
 from openinterpretability.harness.explanation_scores import (
     cut_windows,
     embedding_similarities,

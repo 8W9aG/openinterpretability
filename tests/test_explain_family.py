@@ -590,3 +590,18 @@ def test_family_meter_loads_registry_once_across_keyed_meters(tmp_path, monkeypa
     assert meter() == 0.5 and meter.note.endswith("reused")
     assert len(rl_calls) == 4 and len(cl_calls) == 4
     assert m1._cache is None and m1() == 1.0 and len(rl_calls) == 5
+
+
+def test_a_familys_circuit_takes_the_first_prompt_that_it_carries(tmp_path, monkeypatch):  # #4488
+    from openinterpretability import explain_family
+
+    c4, c5 = (N(entity="circuit", target=name, gain=0.1) for name in ("C4", "C5"))
+    founds = [N(planned=N(experiments=[], groups=groups), groups=[], coverage={},
+                result=N(order=[], groups=[], token_id=1))
+              for groups in ([], [c4], [c4, c5])]  # fmt: skip
+    asks = [N(model="m/x", prompt=p, position=-1) for p in ("p1", "p2", "p3")]
+    joint = ([], N(chosen=[], reached=0))
+    monkeypatch.setattr(explain_family, "joint_order", lambda scorers, plans, target: joint)
+    monkeypatch.setattr("openinterpretability.explain_run._meter", lambda *a: None)
+    plan = explain_family.prepare_family(founds, asks, (None, None), tmp_path, 0.9, scorers=[])
+    assert [(t.label, t.prompt) for t in plan.chosen] == [("C4", "p2"), ("C5", "p3")]

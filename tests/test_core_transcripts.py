@@ -2,7 +2,7 @@
 
 import json
 
-from openinterpretability.core.transcripts import (
+from openinterpretability.core.records.transcripts import (
     find_transcript,
     forbidden_reads,
     usage_from_transcript,

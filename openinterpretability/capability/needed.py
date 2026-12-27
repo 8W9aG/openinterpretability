@@ -13,12 +13,12 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from openinterpretability.capability.definitions import BENCHMARKS, CapabilityBenchmark
-from openinterpretability.core.capability_records import (
+from openinterpretability.core.records.capability_records import (
     PATCH_ID_LENGTH,
     BenchmarkPin,
     Scores,
 )
-from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord
+from openinterpretability.core.records.fix_records import FIXES_WIKI, FixRecord
 
 Subject = tuple[str, str | None]  # a model, and a patch or None
 

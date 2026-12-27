@@ -73,7 +73,7 @@ def test_input_attribution_rounds_mean_distance_and_reports_agreement(toy_model,
     import labinacan.progress as progress_mod
     import torch
 
-    from openinterpretability.core.attribution import ContextExample
+    from openinterpretability.core.analysis.attribution import ContextExample
     from openinterpretability.harness import input_attribution as ia
 
     # _distance_shares divides weighted distance by total weight, not multiplies.
