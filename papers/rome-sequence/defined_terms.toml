@@ -1,0 +1,23 @@
+[[term]]
+name = 'margin'
+pattern = '\bmargins?\b'
+definition = "The *margin* is the smaller of sensitivity minus 0.60 and specificity minus 0.80."
+rivals = ['\bgate gap\b']
+
+[[term]]
+name = 'retention'
+pattern = '\bretention\b'
+definition = "We call the share of edits so far whose new country is the model's top prediction *retention*."
+rivals = ['\bfact survival\b']
+
+[[term]]
+name = 'moving cap'
+pattern = '\bmoving caps?\b'
+definition = "A *moving cap* uses the current model on each fact’s prompts."
+rivals = ['\badaptive cap\b']
+
+[[term]]
+name = 'held cap'
+pattern = '\bheld caps?\b'
+definition = "A *held cap* uses the original model on those same prompts."
+rivals = ['\bfrozen cap\b']
