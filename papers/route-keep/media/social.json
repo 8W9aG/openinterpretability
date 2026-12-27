@@ -1,20 +1,26 @@
 {
  "source": "media/gates.svg",
- "sha256": "0d4fa16f6f77e47ad34df49daf60219207fe25e41579abca5ae4f2f43e89a2bc",
+ "sha256": "b1fe785c940989b51bd1cc536ad286ef69f77dee8eb0ad906cfd49c7d854485e",
  "files": [
   "social.mp4",
   "social.png"
  ],
  "figures": {
+  "conditions": {
+   "sha256": "a73948cf25078859688b90a83a17aba76a6023347af134ccb579d40c92d9b30e",
+   "files": [
+    "social-conditions.png"
+   ]
+  },
   "gates": {
-   "sha256": "0d4fa16f6f77e47ad34df49daf60219207fe25e41579abca5ae4f2f43e89a2bc",
+   "sha256": "b1fe785c940989b51bd1cc536ad286ef69f77dee8eb0ad906cfd49c7d854485e",
    "files": [
     "social-gates.mp4",
     "social-gates.png"
    ]
   },
   "patching": {
-   "sha256": "5d32d3bad308f682e1309580269f7f644090867a0ca0fd7c5817bef1a8df8e60",
+   "sha256": "b97da784f10fc3990580c41a3d886da8a93a12a0aff3d1a7548d7e9c08a3f5ba",
    "files": [
     "social-patching.png"
    ]
