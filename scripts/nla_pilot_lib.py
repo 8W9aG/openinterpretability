@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from contextlib import nullcontext
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
@@ -205,24 +206,86 @@ def model_groups(rows: list[dict]) -> dict[str, list[int]]:
     return groups
 
 
-def load_model(layers: int | None = None, device: str = "cuda"):
+def default_device() -> str:
+    """Return the best PyTorch device on this machine: ``cuda``, ``mps`` or ``cpu``.
+
+    Returns:
+        The device name string.
+    """
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def resolve_device(device: str | None = None) -> str:
+    """Return ``device`` when explicit, else :func:`default_device`.
+
+    Args:
+        device: Explicit device name, ``"auto"``, or None.
+
+    Returns:
+        The resolved PyTorch device name.
+    """
+    if device is None or device == "auto":
+        return default_device()
+    return device
+
+
+def autocast_context(device: str):
+    """Return a bfloat16 autocast context for GPU devices, or a no-op context on CPU.
+
+    Args:
+        device: The PyTorch device name.
+
+    Returns:
+        A context manager for mixed-precision forward passes.
+    """
+    import torch
+
+    kind = torch.device(device).type
+    if kind in ("cuda", "mps"):
+        return torch.autocast(kind, dtype=torch.bfloat16)
+    return nullcontext()
+
+
+def empty_cache(device: str) -> None:
+    """Release cached allocator memory for ``device`` when the backend supports it.
+
+    Args:
+        device: The PyTorch device name.
+    """
+    import torch
+
+    kind = torch.device(device).type
+    if kind == "cuda" and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    elif kind == "mps" and torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
+def load_model(layers: int | None = None, device: str | None = None):
     """Load the base model, optionally cut to its first ``layers`` layers.
 
     Args:
         layers: Keep this many layers, or all of them when None.
-        device: The torch device.
+        device: The torch device, or None for :func:`default_device`.
 
     Returns:
         The tokenizer and the model.
     """
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
+    target = resolve_device(device)
     tok = AutoTokenizer.from_pretrained(BASE_MODEL)
     model = AutoModelForCausalLM.from_pretrained(BASE_MODEL, torch_dtype="bfloat16")
     if layers is not None:
         model.model.layers = model.model.layers[:layers]
         model.config.num_hidden_layers = layers
-    return tok, model.to(device)
+    return tok, model.to(target)
 
 
 def lora_module(base, rank: int = LORA_RANK):
@@ -292,25 +355,32 @@ def lora_state(model) -> dict:
     return {n: p.detach().cpu() for n, p in model.named_parameters() if "lora_" in n}
 
 
-def residual(texts: list[str], layer: int = LAYER, positions: list[int] | None = None):
+def residual(
+    texts: list[str],
+    layer: int = LAYER,
+    positions: list[int] | None = None,
+    device: str | None = None,
+):
     """Return the residual stream after ``layer`` blocks, at one token of each text.
 
     Args:
         texts: The texts.
         layer: The number of blocks that the residual has passed.
         positions: The token index in each text, or None for the last token.
+        device: The torch device, or None for :func:`default_device`.
 
     Returns:
         A float32 tensor ``[len(texts), d_model]`` on the CPU.
     """
     import torch
 
-    tok, model = load_model()
+    target = resolve_device(device)
+    tok, model = load_model(device=target)
     model.eval()
     out = []
     with torch.no_grad():
         for i, text in enumerate(texts):
-            ids = tok(text, return_tensors="pt", truncation=True, max_length=2048).to("cuda")
+            ids = tok(text, return_tensors="pt", truncation=True, max_length=2048).to(target)
             hidden = model.model(**ids, output_hidden_states=True).hidden_states[layer][0]
             pos = -1 if positions is None else min(positions[i], hidden.shape[0] - 1)
             out.append(hidden[pos].float().cpu())
