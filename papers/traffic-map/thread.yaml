@@ -9,8 +9,8 @@
 - section: Does traffic predict the damage of a change?
   text: >-
     Over 108 sites drawn evenly across the map, traffic predicts the explanations that flip
-    (Spearman's rho 0.66) and the drift of their readings (0.80). The diagonal Fisher of the
-    loss does worse, by 0.11 and 0.27.
+    (Spearman's rho 0.66) and the drift of their readings (0.80). The loss Fisher, the
+    diagonal of the Fisher information of the loss, does worse, by 0.11 and 0.27.
 - section: What does traffic know beyond depth?
   text: >-
     But most of that is depth. Within a layer, traffic predicts drift at rho 0.55 and flips
@@ -20,11 +20,11 @@
   text: >-
     The high end is where the map earns its place. One change of norm 1 at the top site,
     neuron 181 of layer 2, flips 22 of 176 explanations. The 10 top neurons flip 91.
-- section: Does the map also predict which routes break?
+- section: Does the map also predict the damage to the routes?
   text: >-
     The same score works for 306 recorded routes, which explain how the model produces one
     answer. It predicts how far a change moves them at rho 0.79, against 0.68 for the loss
-    Fisher. The top neuron alone breaks 82 of 305.
+    Fisher. The top neuron alone drops 82 of 305.
 - section: Do the results hold at equal relative size?
   text: >-
     Scale each change to the site's own weights, and attention heads become the fragile part:
@@ -33,9 +33,9 @@
   media: [sizes]
 - section: The known cases
   text: >-
-    The top sites are neurons that are silent on over 99% of tokens, but that fire very
-    strongly on the rest, including the first token. A dormant rule would call them safe.
+    The top neuron is silent on over 99% of tokens, but very strong on the rest,
+    including the first token. A dormant rule would call it safe.
 - section: Conclusion
   text: >-
-    A fix should not touch the map's top sites without testing the explanations again.
+    A fix should not touch the map's top neurons without testing the explanations again.
     {link}

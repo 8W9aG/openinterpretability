@@ -16,7 +16,7 @@ DRAWS = (("decile", "c1", "neurons, even draw over the deciles of traffic"),
          ("head", "c2", "attention heads, all 48"),
          ("top", "c3", "the 10 neurons of most traffic"))  # fmt: skip
 NAMES = {"traffic": "traffic", "unweighted": "traffic, no use weight",
-         "count": "poles reached (depth)", "loss_fisher": "diagonal Fisher of the loss",
+         "count": "poles above the site", "loss_fisher": "loss Fisher",
          "inverse_weight_norm": "change / weight norm"}  # fmt: skip
 FLOOR = -2.5  # log10 of the traffic where a site of no traffic is drawn
 
@@ -67,7 +67,7 @@ def traffic(rows: list[dict]) -> Figure:
         ["The more traffic a site carries, the further one random change",
          "there moves our explanations"],
         ["Each mark is one site of pythia-70m, changed by Gaussian noise of norm 1. Up: the",
-         "mean drift of the 176 passing poles' test-prompt peaks, as a share of their scale."],
+         "mean drift of 176 reviewed explanations' test-prompt peaks, as a share of their scale."],
         f"A scatter of {len(sites)} sites, traffic on a log scale against mean drift. Drift "
         f"rises with traffic. The {len(top)} top-traffic neurons sit highest, up to "
         f"{max(s['mean_drift'] for s in top):.1%} of scale.",
@@ -134,7 +134,7 @@ def predictors(rows: list[dict]) -> Figure:
          "a 95% bootstrap interval. A ring is ρ within each kind and layer, which gives "
          "depth no credit."],
         "Two panels, drift and flips. Over all sites, traffic, its unweighted form and the "
-        "count of poles reached reach ρ 0.66 to 0.93. Within layers, traffic and the loss "
+        "number of poles above the site reach ρ 0.66 to 0.93. Within layers, traffic and the loss "
         "Fisher reach 0.25 to 0.55, and the change's relative size -0.17 to -0.04.",
     )  # fmt: skip
     room, row = 200.0, 26.0
