@@ -35,7 +35,7 @@ def runner(tiny_gpt2):
 @pytest.fixture
 def written(tmp_path, runner):
     """A circuit record reviewed by the tiny model, under wiki/circuits/, as JSON."""
-    record = review(runner, HYPOTHESIS, PROBES, cr.CircuitPolicy(null_sets=4))
+    record = review(runner, HYPOTHESIS, PROBES, cr.CircuitPolicy())
     path = tmp_path / "wiki" / "circuits" / "toy--model" / "C1" / "20261220T000000Z.json"
     path.parent.mkdir(parents=True)
     path.write_text(record.model_dump_json(indent=1), encoding="utf-8")
@@ -143,6 +143,18 @@ def test_another_circuit_protocol_fails_unmeasured(written, runner):
     assert problems == [
         f"judged under circuit protocol 0.9, but this harness implements "
         f"{cr.CIRCUIT_PROTOCOL_VERSION}"
+    ]
+
+
+def test_a_non_default_circuit_policy_fails_unmeasured(written, runner):
+    def change(data):
+        data["verdict"]["policy"]["min_necessity"] = 0.0
+
+    stub = Stub(runner)
+    status, problems, _ = check_path(stub, _edit(written, change))
+    assert status == "FAILED" and stub.loads == []
+    assert problems == [
+        f"its circuit policy is not protocol {cr.CIRCUIT_PROTOCOL_VERSION}'s default policy"
     ]
 
 

@@ -1,0 +1,1 @@
+- **Circuit records:** check that records under the current circuit protocol version hold the default `CircuitPolicy` (`openinterpretability/circuit_checks.py`, `openinterpretability/reproduce_circuit.py`, #15878).
