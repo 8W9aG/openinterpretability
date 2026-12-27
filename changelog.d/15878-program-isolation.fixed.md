@@ -1,0 +1,1 @@
+- **Coverage programs:** validate program AST and pole names, isolate worker imports with public namespaces and an audit hook, and run workers with an empty environment and temporary working directory (`openinterpretability/coverage_programs.py`, `scripts/coverage_program_sim.py`, #15878).
