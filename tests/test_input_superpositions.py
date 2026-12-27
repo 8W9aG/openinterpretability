@@ -232,6 +232,7 @@ def test_the_cli_audits_a_unit_file_at_the_input(qwen_runner, tmp_path, monkeypa
     prompt = (tmp_path / "ev.prompt.md").read_text()
     assert "one direction over 3 of the coordinates of the MLP's normalised input" in prompt
     assert "D3 (-1.00), D7 (+0.50), D20 (+0.25)" in prompt and "not one coordinate." in prompt
+    assert "active where the weighted sum of those coordinates is positive" in prompt
 
 
 def _site_model(profile):
@@ -281,3 +282,35 @@ def test_a_planner_definition_keeps_the_site_in_its_id():
     definition = {"model": "m/x", "layer": 3, **_profile().model_dump(mode="json")}
     found = definition_identifier(definition)
     assert found == superposition_identifier("m/x", 3, _profile())
+
+
+def test_the_dictionary_and_the_gain_are_on_the_models_device():
+    meta = torch.device("meta")
+    runner = SimpleNamespace(
+        device=meta, neuron_output_direction=lambda layer, index: torch.zeros(32)
+    )
+    d = build_dictionary(runner, superposition_identifier("tiny", LAYER, _profile()), _profile())
+    assert {t.device for t in (d.w_enc, d.b_enc, d.w_dec, d.b_dec)} == {meta}
+    for norm in (nn.LayerNorm(3), nn.LayerNorm(3, bias=False)):
+        assert {t.device for t in _gain_and_bias(norm, 3, meta)} == {meta}
+
+
+def test_the_sister_search_leaves_out_an_input_direction(monkeypatch):
+    from openinterpretability import superposition_sisters
+    from openinterpretability.builder import tree
+
+    def node(profile):
+        ident = superposition_identifier("m/x", 3, profile)
+        submission = SimpleNamespace(
+            identifier=ident, superposition_profile=profile, provenance=None
+        )
+        record = SimpleNamespace(submission=submission)
+        standing = SimpleNamespace(lead=SimpleNamespace(record=record), verified=True)
+        return record, SimpleNamespace(is_superposition=True, standings={"s": standing})
+
+    at_input, hidden = node(_profile()), node(_profile("mlp_hidden"))
+    layer = SimpleNamespace(units=[at_input[1], hidden[1]])
+    model = SimpleNamespace(name="m/x", layers=[layer])
+    monkeypatch.setattr(tree, "build_tree", lambda records, errata: [model])
+    found = superposition_sisters.studied([at_input[0], hidden[0]], [], "m/x")
+    assert list(found) == [hidden[0].submission.identifier.slug]

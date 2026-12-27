@@ -178,7 +178,9 @@ def _input_dictionary(runner: NeuronHookRunner, ident, profile) -> Dictionary:
         ident: Superposition identifier specifying the layer and seed ID.
         profile: Superposition profile at the site ``mlp_in_normalized``.
     """
-    width = runner.neuron_output_direction(ident.layer, 0).shape[0]
+    # Any neuron does: each one writes a vector of the model's width.
+    first = runner.neuron_output_direction(ident.layer, 0)  # pragma: no mutate, equivalent: any one
+    width = first.shape[0]
     if max(profile.neurons) >= width:
         raise ValueError(f"{ident}: the MLP's input has {width} coordinates")
     q = directions(ident, profile, width).to(runner.device)
