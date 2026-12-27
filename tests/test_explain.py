@@ -534,3 +534,103 @@ def test_unit_means_batches_windows_when_stream_rows_exceeds_one(gpt2, tmp_path,
     assert set(batched.heads) == set(single.heads)
     for la in single.heads:
         assert torch.allclose(batched.heads[la], single.heads[la], atol=1e-5, rtol=1e-5)
+
+
+def test_graph_scores_with_units_matches_full_scores_and_skips_unrequested():
+    from types import SimpleNamespace
+
+    # 3 layers, 4 tokens (token 0 is skipped by Graph.offset), 4 neurons, 3 heads of width 2.
+    torch.manual_seed(0)
+    neurons = {la: torch.randn(1, 4, 4, dtype=torch.float64) for la in (0, 1, 2)}
+    # Boundary values in layer 0: exact 0.0, 0 < act < 1, -1 < act < 0, and an inactive pole.
+    neurons[0][0, 1:, 0] = torch.tensor([0.0, 0.5, -0.25], dtype=torch.float64)
+    neurons[0][0, 1:, 1] = torch.tensor([0.0, -0.4, -0.8], dtype=torch.float64)  # never positive
+    neurons[0][0, 1:, 2] = torch.tensor([0.3, 0.7, 0.0], dtype=torch.float64)  # never negative
+    heads = {la: torch.randn(1, 4, 6, dtype=torch.float64) for la in (0, 1, 2)}
+    means = ex.Means(
+        neurons={la: torch.full((4,), 0.1, dtype=torch.float64) for la in (0, 1, 2)},
+        heads={la: torch.full((6,), -0.05, dtype=torch.float64) for la in (0, 1, 2)},
+    )
+    grads = {("N", la): torch.randn(3, 4, dtype=torch.float64) for la in (0, 1, 2)} | {
+        ("H", la): torch.randn(3, 6, dtype=torch.float64) for la in (0, 1, 2)
+    }
+
+    w_o = {(la, h): torch.randn(4, 2, dtype=torch.float64) for la in (0, 1, 2) for h in range(3)}
+    seen_head_weights: list[tuple[int, int]] = []
+
+    def head_output_weights(layer: int, head: int) -> torch.Tensor:
+        seen_head_weights.append((layer, head))
+        return w_o[(layer, head)]
+
+    graph = ex.Graph.__new__(ex.Graph)
+    graph.neurons = neurons
+    graph.heads = heads
+    graph.means = means
+    graph.runner = SimpleNamespace(
+        n_heads=3,
+        head_dim=lambda _la: 2,
+        head_output_weights=head_output_weights,
+    )
+
+    full = graph.scores(grads)
+    seen_head_weights.clear()
+
+    seen_offsets: list[tuple[str, int]] = []
+    seen_tensors: list[bool] = []
+    graph.offset = lambda kind, layer: seen_offsets.append((kind, layer))
+    graph.tensors = lambda: seen_tensors.append(True) or []
+    # Also ensure unrequested layer 1 tensors are never accessed.
+    del graph.neurons[1], graph.heads[1], graph.heads[2]
+
+    requested = [
+        (0, 0, "positive"),
+        (0, 0, "negative"),
+        (0, 1, "positive"),  # inactive positive pole: must be omitted
+        (0, 1, "negative"),
+        (0, 2, "negative"),  # inactive negative pole: must be omitted
+        (2, 3, "positive"),
+        (0, 1, ex.HEAD),
+        (0, 1, ex.HEAD),  # duplicate head: must only compute once
+        (0, 0, "positive"),  # duplicate neuron: must produce same entry
+        (99, 0, "positive"),  # missing site: must be skipped
+        (99, 0, ex.HEAD),  # missing head site: must be skipped
+    ]
+    filtered = graph.scores(grads, requested)
+    expected = {u: full[u] for u in requested if u in full}
+    assert filtered == expected
+    assert (0, 1, "positive") not in filtered and (0, 2, "negative") not in filtered
+    assert seen_tensors == [] and seen_offsets == []
+    assert seen_head_weights == [(0, 1)]
+
+    seen_head_weights.clear()
+    assert graph.scores(grads, []) == {}
+    assert seen_offsets == [] and seen_head_weights == []
+
+
+def test_paths_passes_units_to_scores_and_matches_full_scores(gpt2, gpt2_means):
+    token = int(ex.logits_with(gpt2, PROMPT, {}, -1).argmax())
+    graph = ex.Graph(gpt2, PROMPT, gpt2_means, token, -1)
+    all_scores = graph.scores(graph.grads)
+    ranked = sorted(all_scores, key=lambda u: abs(all_scores[u][0]), reverse=True)
+    # Include both neuron poles and attention heads across layers.
+    heads = [u for u in ranked if u[2] == ex.HEAD][:3]
+    neurons = [u for u in ranked if u[2] != ex.HEAD][:5]
+    units = neurons + heads
+
+    orig_scores = graph.scores
+    seen_units: list[object] = []
+
+    def spy_scores(grads, units=None):
+        seen_units.append(units)
+        return orig_scores(grads, units)
+
+    graph.scores = spy_scores
+    fast_edges = ex.paths(graph, units, targets=4)
+    assert seen_units == [units] * 4
+
+    graph.scores = lambda grads, _units=None: orig_scores(grads)
+    full_edges = ex.paths(graph, units, targets=4)
+    assert fast_edges and len(fast_edges) == len(full_edges)
+    for fast, full in zip(fast_edges, full_edges, strict=True):
+        assert (fast["source"], fast["target"]) == (full["source"], full["target"])
+        assert fast["weight"] == pytest.approx(full["weight"], rel=1e-12, abs=1e-15)
