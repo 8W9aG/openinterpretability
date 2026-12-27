@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -74,12 +75,18 @@ def export_explanations(model_name: str, wiki_dir: Path, out_dir: Path) -> None:
     print(f"Exported {len(exps)} VERIFIED poles across {len(by_layer)} layers to {out_dir}")
 
 
+POLE_NAME_RE = re.compile(r"^L\d+-N\d+-(?:positive|negative)$")
+
+
 def unpack_batches(batches_dir: Path, out_dir: Path) -> None:
     """Unpack subagent JSON program maps and smoke-test each in the sandbox.
 
     Args:
         batches_dir: Folder holding ``L*.json`` files mapping pole name to source code.
         out_dir: Folder where individual ``L<layer>-N<idx>-<pole>.py`` files are written.
+
+    Raises:
+        ValueError: When a pole key does not match ``L<layer>-N<idx>-<pole>``.
     """
     # Keep max_activation out of per-layer files so program writers never see activation scale.
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -88,6 +95,8 @@ def unpack_batches(batches_dir: Path, out_dir: Path) -> None:
     for batch_path in sorted(batches_dir.glob("L*.json")):
         mapping = json.loads(batch_path.read_text())
         for name, source in sorted(mapping.items()):
+            if not POLE_NAME_RE.fullmatch(name):
+                raise ValueError(f"invalid pole name: {name!r}")
             run_program(source, smoke, timeout=5.0)
             payload = {"source": source.rstrip() + "\n"}
             (out_dir / f"{name}.json").write_text(json.dumps(payload, indent=2) + "\n")
