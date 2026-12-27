@@ -145,7 +145,7 @@ We then made the same changes of norm 1 again at the same 118 sites, and measure
 | Poles above the site | 0.39 [0.21, 0.55] | 0.36 [0.21, 0.48] | flat |
 | Loss Fisher | 0.68 [0.53, 0.79] | 0.33 [0.10, 0.49] | 0.26 |
 
-The route score predicts route drift better than traffic does, by 0.14 (0.04 to 0.25), and better than the loss Fisher, by 0.11 (0.06 to 0.19). Depth explains much less here than it does for the poles. A route ends at the logits, so a site of any layer can move it, and the layer-5 sites, which reach no pole, do move routes. On the median route instead of the mean, the lead over the loss Fisher is 0.03, and its interval includes zero ($-$0.02 to 0.09).
+The route score predicts route drift better than traffic does (Table 4), by 0.14 (0.04 to 0.25), and better than the loss Fisher, by 0.11 (0.06 to 0.19). Depth explains much less here than it does for the poles. A route ends at the logits, so a site of any layer can move it, and the layer-5 sites, which reach no pole, do move routes. On the median route instead of the mean, the lead over the loss Fisher is 0.03, and its interval includes zero ($-$0.02 to 0.09).
 
 Drops are rare in the even draw: 17 over its 108 sites, at most 4 at one site. The correlations with drops are therefore weak for every predictor. The high end is different. The 10 neurons of the top draw drop 148 routes between them, and L2/N181 alone drops 82 of 305. It ranks first of all 12,336 sites by the route score as well as by traffic. A change at that one neuron drops more than a quarter of the recorded routes.
 
@@ -163,10 +163,10 @@ Heads are the more fragile kind at equal relative size (Figure 3). A head of the
 
 | Predictor | $\rho$ with mean drift | $\rho$ with flips | $\rho$ with route drift |
 | --- | --- | --- | --- |
-| Traffic × norm | 0.95 [0.90, 0.97] | 0.83 [0.73, 0.89] | 0.66 [0.49, 0.80] |
-| Route score × norm | 0.63 [0.45, 0.77] | 0.69 [0.54, 0.80] | 0.96 [0.93, 0.97] |
-| Poles above the site × norm | 0.97 [0.93, 0.98] | 0.82 [0.73, 0.89] | 0.61 [0.44, 0.76] |
-| Loss Fisher × norm² | 0.71 [0.56, 0.83] | 0.73 [0.60, 0.82] | 0.86 [0.78, 0.91] |
+| Traffic $\times$ norm | 0.95 [0.90, 0.97] | 0.83 [0.73, 0.89] | 0.66 [0.49, 0.80] |
+| Route score $\times$ norm | 0.63 [0.45, 0.77] | 0.69 [0.54, 0.80] | 0.96 [0.93, 0.97] |
+| Poles above the site $\times$ norm | 0.97 [0.93, 0.98] | 0.82 [0.73, 0.89] | 0.61 [0.44, 0.76] |
+| Loss Fisher $\times$ norm$^2$ | 0.71 [0.56, 0.83] | 0.73 [0.60, 0.82] | 0.86 [0.78, 0.91] |
 | The norm alone | 0.40 [0.19, 0.56] | 0.54 [0.36, 0.67] | 0.75 [0.65, 0.82] |
 
 Each score predicts its own type of explanation better than at norm 1 (Table 5). Traffic reaches $\rho$ = 0.83 with flips, and the route score 0.96 with route drift. Much of this rise comes from the gap between the two kinds, because a head's weights have a much larger norm and the norm alone predicts route drift at 0.75. The main results of the earlier sections hold. The number of poles above the site, scaled in the same way, still ties with traffic: the paired difference is 0.01 for flips ($-$0.03 to 0.05) and $-$0.02 for drift ($-$0.05 to 0.00). The lead of traffic over the loss Fisher is 0.10 for flips (0.04 to 0.17), and the lead of the route score over it is 0.09 for route drift (0.04 to 0.17). For the routes that drop, no score says much more than the size of the site: the route score reaches 0.87, the loss Fisher 0.86 and the norm alone 0.82.
