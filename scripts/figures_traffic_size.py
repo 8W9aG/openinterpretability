@@ -42,7 +42,7 @@ def sizes(map_rows: list[dict], score_rows: list[dict], tests: dict[str, list[di
                    for draw in ("decile", "head")} for size, part in sites.items()}  # fmt: skip
     fig = Figure(
         ["At equal relative size, a change to an attention head flips",
-         "far more explanations than a change to a neuron"],
+         "far more explanations on average than a change to a neuron"],
         ["Each mark is one site of pythia-70m. Up: the explanations, of 176, that flip when",
          "Gaussian noise is added to the site. On the right: the mean of its noise seeds."],
         "Two scatters of the same sites, flips against traffic times the norm of the change. "

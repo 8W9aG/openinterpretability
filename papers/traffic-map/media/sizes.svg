@@ -30,7 +30,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 </style>
 <rect class="bg" width="760" height="481" rx="10"/>
 <text x="20.0" y="30.0" class="title">At equal relative size, a change to an attention head flips</text>
-<text x="20.0" y="53.0" class="title">far more explanations than a change to a neuron</text>
+<text x="20.0" y="53.0" class="title">far more explanations on average than a change to a neuron</text>
 <text x="20.0" y="73.0" class="sub">Each mark is one site of pythia-70m. Up: the explanations, of 176, that flip when</text>
 <text x="20.0" y="91.0" class="sub">Gaussian noise is added to the site. On the right: the mean of its noise seeds.</text>
 <text x="60.0" y="143.0" class="head">every change has norm 1</text>

@@ -19,6 +19,7 @@ use the even draw, as in ``scripts/traffic_stats.py``, whose functions give each
 from __future__ import annotations
 
 import json
+import random
 import statistics
 import sys
 from collections import defaultdict
@@ -33,6 +34,9 @@ import traffic_stats as ts  # noqa: E402
 TARGET = 0.8  # the coverage target of an explanation of pythia-70m
 SCORES = ("traffic", "route", "route_unweighted", "count", "count_scaled", "loss_fisher",
           "weight_norm")  # fmt: skip
+LEADS = (("traffic", "loss_fisher", "flips"), ("traffic", "count_scaled", "flips"),
+         ("traffic", "loss_fisher", "mean_drift"),
+         ("route_unweighted", "loss_fisher", "route_drift"))  # fmt: skip
 MEASURES = ("route_drift", "route_drift_median", "route_drops", "mean_drift", "flips")
 
 
@@ -173,6 +177,36 @@ def within_kind(sites: list[dict]) -> list[dict]:
     return out
 
 
+def within_layer_lead(sites: list[dict], a: str, b: str, measure: str) -> dict:
+    """The within-layer ρ of ``a`` less that of ``b``, with a paired bootstrap 95% interval.
+
+    Each replicate draws the sites again inside each kind and layer, and ranks them anew.
+
+    Args:
+        sites: From :func:`joined`.
+        a: One of :data:`SCORES`.
+        b: The score to compare it with.
+        measure: One of :data:`MEASURES`.
+    """
+    groups = defaultdict(list)
+    for s in sites:
+        groups[s["kind"], s["layer"]].append(s)
+
+    def lead(part: list[dict]) -> float | None:
+        rho = [ts.within_layer_rho(part, name, measure) for name in (a, b)]
+        return None if None in rho else rho[0] - rho[1]
+
+    rng = random.Random(ts.SEED)
+    drawn = (lead([rng.choice(g) for g in groups.values() for _ in g])
+             for _ in range(ts.BOOTSTRAPS))  # fmt: skip
+    diffs = sorted(d for d in drawn if d is not None)
+    whole = lead(sites)
+    ends = [diffs[int(0.025 * len(diffs))], diffs[int(0.975 * len(diffs)) - 1]] if diffs else []
+    return {"table": "within_layer_lead", "predictor": a, "of": b, "measure": measure,
+            "difference": None if whole is None else round(whole, 4),
+            "ci95": [round(d, 4) for d in ends]}  # fmt: skip
+
+
 def tables(sites: list[dict], size: str) -> list[dict]:
     """Every row of one size: each kind, each ρ, and the ρ within a kind and a layer.
 
@@ -182,6 +216,8 @@ def tables(sites: list[dict], size: str) -> list[dict]:
     """
     even = [s for s in sites if s["draw"] in ("decile", "head")]
     rows = kinds(sites) + within_kind(sites)
+    for a, b, measure in LEADS:
+        rows.append(within_layer_lead(even, a, b, measure))
     for measure in MEASURES:
         for predictor in SCORES:
             rows.append(ts.correlation(even, predictor, measure))

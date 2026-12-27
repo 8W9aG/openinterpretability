@@ -17,7 +17,7 @@ DRAWS = (("decile", "c1", "neurons, even draw over the deciles of traffic"),
          ("top", "c3", "the 10 neurons of most traffic"))  # fmt: skip
 NAMES = {"traffic": "traffic", "unweighted": "traffic, no use weight",
          "count": "poles above the site", "loss_fisher": "loss Fisher",
-         "inverse_weight_norm": "change / weight norm"}  # fmt: skip
+         "inverse_weight_norm": "relative size of the change"}  # fmt: skip
 FLOOR = -2.5  # log10 of the traffic where a site of no traffic is drawn
 
 
@@ -129,9 +129,9 @@ def predictors(rows: list[dict]) -> Figure:
     fig = Figure(
         ["Much of what predicts the damage is depth. Within a layer,",
          "traffic and the loss Fisher predict it about as well"],
-        [f"Spearman's ρ with each measure over the {len(sites)} sites of the even draw. A dot "
+        [f"Spearman's ρ with each measure over the {len(sites)} sites of the even draw. A circle "
          "is ρ over all sites, with",
-         "a 95% bootstrap interval. A ring is ρ within each kind and layer, which gives "
+         "a 95% bootstrap interval. A square is ρ within each kind and layer, which gives "
          "depth no credit."],
         "Two panels, drift and flips. Over all sites, traffic, its unweighted form and the "
         "number of poles above the site reach ρ 0.66 to 0.93. Within layers, traffic and the loss "
@@ -151,8 +151,11 @@ def predictors(rows: list[dict]) -> Figure:
             for i, predictor in enumerate(PREDICTORS):
                 fig.text(room - 12, panel.y(i + 0.5) + 4, NAMES[predictor], "", "end")
     bottom = top + row * len(PREDICTORS) + 50
-    fig.legend(bottom, [("fc1", "over all sites, with 95% interval"),
-                        ("fc2", "within each kind and layer")])  # fmt: skip
+    # A circle and a square, so that no mark rests on its colour alone.
+    for x, draw, colour, label in ((20, "decile", "fc1", "over all sites, with 95% interval"),
+                                   (260, "top", "fc2", "within each kind and layer")):  # fmt: skip
+        _shape(fig, draw, x + 5, bottom - 4, 4.5, colour)
+        fig.text(x + 15, bottom, label, "small")
     fig.text(20, bottom + 22, "flat: the count is the same for every site of a layer, so it "
              "has no rank within one.", "small")  # fmt: skip
     fig.bottom = bottom + 22
@@ -178,7 +181,7 @@ def _rows(fig: Figure, panel: Panel, sites: list[dict], measure: str) -> None:
         if local is None:
             fig.text(panel.x(1.0) + 4, y + 4, "flat", "small")
         else:
-            fig.dot(panel.x(local), y, 4.5, "fc2 ring")
+            _shape(fig, "top", panel.x(local), y, 4.5, "fc2 ring")
 
 
 def build(rows: list[dict]) -> dict[str, Figure]:

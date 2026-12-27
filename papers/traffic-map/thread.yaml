@@ -18,7 +18,7 @@
   media: [predictors]
 - section: What lies at the map's high end?
   text: >-
-    The high end is where the map earns its place. One change of norm 1 at the top site,
+    The map is most useful at its high end. One change of norm 1 at the top site,
     neuron 181 of layer 2, flips 22 of 176 explanations. The 10 top neurons flip 91.
 - section: Does the map also predict the damage to the routes?
   text: >-

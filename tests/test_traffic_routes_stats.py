@@ -76,6 +76,18 @@ def test_the_rho_within_a_kind_does_not_credit_the_gap_between_the_kinds():
     assert {r["rho"] for r in got} == {-1.0}
 
 
+def test_the_within_layer_lead_gives_depth_no_credit(monkeypatch):
+    """Traffic ranks each layer rightly and the Fisher wrongly, so the lead is the most: 2."""
+    monkeypatch.setattr(ts, "BOOTSTRAPS", 50)
+    sites = [{"kind": "mlp", "layer": layer, "traffic": i, "loss_fisher": 100 * layer - i,
+              "flips": 10 * layer + i} for layer in (1, 2) for i in range(5)]  # fmt: skip
+    got = rs.within_layer_lead(sites, "traffic", "loss_fisher", "flips")
+    assert got["difference"] == 2.0 and got["ci95"] == [2.0, 2.0]
+    flat = [{**s, "loss_fisher": 1} for s in sites]
+    none = rs.within_layer_lead(flat, "traffic", "loss_fisher", "flips")
+    assert none["difference"] is None and none["ci95"] == []
+
+
 def test_the_command_prints_each_table(tmp_path, monkeypatch):
     monkeypatch.setattr(ts, "SHUFFLES", 20)
     monkeypatch.setattr(ts, "BOOTSTRAPS", 20)
@@ -87,7 +99,14 @@ def test_the_command_prints_each_table(tmp_path, monkeypatch):
         got = CliRunner().invoke(rs.main, [str(tmp_path), "--size", size], catch_exceptions=False)
         rows = [json.loads(line) for line in got.output.splitlines()]
         assert {r["size"] for r in rows} == {size}
-        tables = {"kind", "within_kind", "correlation", "within_layer", "difference"}
+        tables = {
+            "kind",
+            "within_kind",
+            "correlation",
+            "within_layer",
+            "difference",
+            "within_layer_lead",
+        }
         assert {r["table"] for r in rows} == tables | (
             {"repeatability"} if size == "relative" else set()
         )
