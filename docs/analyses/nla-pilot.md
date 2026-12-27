@@ -49,3 +49,55 @@ Run on 2026-12-26 for issue #8917, with `scripts/nla_pilot.py`. The numbers belo
 ## What this does not show
 
 The readings sit at the null at this scale, with a LoRA, one layer and no RL. The held-out reconstruction still rises with data. So the pilot cannot say whether 10 to 40 times more data would lift the readings above the null.
+
+## Doubling run with Claude Haiku 5.5
+
+Run on 2026-12-27 for issue #8917 after the maintainer approved option 1 (a 200-passage check with `claude-haiku-5-5`, then a doubling). The numbers below come from `pilot-2x/results.json` and `pilot-2x/readings.1.0.json`. Those files, the new explanations and the trained LoRA weights are not in git.
+
+### Haiku 200-passage check
+
+We ran `anthropic/claude-haiku-5-5` on 200 rows from `av.explained.jsonl` that `claude-sonnet-5-6` already explained. By default, `claude-haiku-5-5` enabled thinking and spent 435 of 450 `max_tokens` on hidden reasoning tokens. Setting `reasoning_effort="none"` fixed this (`scripts/nla_datagen.py` now sets it for `anthropic` by default).
+
+- **Format and cost.** Haiku kept 198 of 200 replies (99.0%, 0 failed) for $0.0468 ($0.000234 per call, 1,049 input and 258 output tokens on average).
+- **Length and style.** Haiku averaged 2.93 features and 111.5 words (156.4 Qwen tokens, max 227), against Sonnet's 3.01 features and 71.6 words (118.1 Qwen tokens, max 163). Because 200 tokens cut off the end of long Haiku replies, we raised `MAX_EXPLANATION_TOKENS` from 200 to 256.
+- **Accuracy.** Haiku named the last word of the prefix in 94.9% of kept replies, against 98.5% for Sonnet. Content-word overlap with Sonnet averaged 0.366. On 106 rows outside the pilot AR's training set, the Sonnet-trained AR scored 0.279 FVE on Haiku explanations at `max_length=350`, against 0.444 on Sonnet. Truncating at 200 tokens dropped Haiku FVE to 0.186.
+
+### Doubled data and split
+
+We ran 16,200 Haiku calls on the disjoint `ar.positions.jsonl` rows into `exchange/nla/qwen2.5-0.5b/haiku/ar.explained.jsonl`. The run kept 15,973 explanations (98.6%, 0 failed) for $3.83 (17.57M input and 4.15M output tokens). Total spend with the check was $3.88.
+
+To avoid training one half on Sonnet and the other half on Haiku, `scripts/nla_pilot.py` splits both files together by `doc_set(doc_id)`. No document appears in two sets, and every split holds an even mix of both models:
+
+- **Held-out.** 347 documents (3,442 rows): the exact 178 Sonnet documents (1,766 rows) from Table 1, plus 169 Haiku documents (1,676 rows).
+- **AV train.** 1,462 documents (14,463 rows): 7,142 Sonnet and 7,321 Haiku.
+- **AR train.** 1,404 documents (13,859 rows): 6,883 Sonnet and 6,976 Haiku.
+
+Training kept the same reduced scale: rank-64 LoRA, layer 16, no RL, 3 epochs, batch 16, learning rate 2e-4 and `exact_attention_grads`. Both `train-ar` and `train-av` used micro-batch 4 gradient accumulation.
+
+### Doubled results
+
+**Table 3.** Held-out results on the doubled dataset, by the share of training documents.
+
+| Share | AR rows | AR FVE (all / Sonnet / Haiku) | AV rows | AV loss true / shuffled (all) | AV gain in nats (all / Sonnet / Haiku) |
+| --- | --- | --- | --- | --- | --- |
+| 25% | 3,479 | 0.329 / 0.350 / 0.305 | 3,643 | 3.024 / 3.236 | 0.212 / 0.237 / 0.186 |
+| 50% | 6,953 | 0.397 / 0.417 / 0.376 | 7,243 | 2.904 / 3.198 | 0.293 / 0.330 / 0.256 |
+| 100% | 13,859 | 0.463 / 0.487 / 0.438 | 14,463 | 2.776 / 3.161 | 0.385 / 0.439 / 0.328 |
+
+- **Doubling still helps.** On the exact 178 Sonnet held-out documents from Table 1, AR FVE rose from 0.450 (1x pilot) to 0.487 (2x). The AV's true-vector gain rose from 0.333 nats to 0.439 nats. Combined AR FVE and AV gain keep climbing across 25%, 50% and 100%.
+- **Round-trip truncation bug fixed.** The 1x pilot's `-6.5` round-trip FVE (and an initial `-21.6` at 2x) came from `verbalize` stopping at `max_new=120` tokens. That cut readings mid-clause and broke the AR's last-token readout. Raising `max_new` to `MAX_EXPLANATION_TOKENS` (256) lets readings finish. On 150 held-out rows with `max_new=256`:
+  - **1x pilot at 100%.** Round-trip FVE is -0.161 against -0.593 with shuffled vectors (gain +0.432). Mean cosine is 0.591 against 0.431, and gold text scores 0.407 FVE (0.790 cosine).
+  - **2x run at 25%, 50% and 100%.** Round-trip FVE is -0.277, -0.380 and -0.024 against -0.644, -0.836 and -0.626 with shuffled vectors (gain +0.367, +0.456 and +0.601). At 100%, mean cosine is 0.639 against 0.424 with shuffled vectors, and gold text scores 0.446 FVE (0.807 cosine).
+
+**Table 4.** Readings of the same 15 Qwen2.5-0.5B poles (layers 0 to 15) from the 2x AV at 100%, with `max_new=256`.
+
+| Reading of | Cosine with `w_out` | Overlap with the explanation |
+| --- | --- | --- |
+| `w_out` | 0.001 | |
+| random direction of the same norm | 0.030 (with the direction itself) | |
+| residual at the pole's top tokens | 0.022 | 0.050 |
+| residual at random tokens | -0.023 | 0.045 |
+
+- **Top-token residual readings now beat the random-token null in cosine.** Top-token readings beat random-token ones on 13 of 15 poles (mean difference +0.045, standard deviation 0.060, paired `t = 2.92`). The 1x pilot won on 9 of 15 (+0.013).
+- **`w_out` readings and word overlap stay at the null.** The `w_out` reading beat its random-direction control on 6 of 15 poles (mean difference -0.029, standard deviation 0.071). Content-word overlap on top tokens beat random tokens on 7 of 15 poles (mean difference +0.005, standard deviation 0.019).
+- **Still reduced scale and unscored by a judge.** Both training curves and the top-token cosine gap rose with doubling. Raw `w_out` directions still sit out of distribution for a residual-trained LoRA AV. Further scaling or judge scoring (detection and fuzzing) waits on the maintainer's reply on #8917.
