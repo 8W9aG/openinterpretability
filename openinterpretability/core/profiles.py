@@ -397,7 +397,7 @@ def superposition_id(
     """
     ordered = sorted(members, key=lambda m: m.neuron_idx)
     top = max(abs(m.weight) for m in ordered)
-    canon: list = [[m.neuron_idx, round(m.weight / top, 6)] for m in ordered]
+    canon: list[object] = [[m.neuron_idx, round(m.weight / top, 6)] for m in ordered]
     if site != "mlp_hidden":
         canon = [site, canon]
     return hashlib.sha256(json.dumps(canon).encode()).hexdigest()[:12]
