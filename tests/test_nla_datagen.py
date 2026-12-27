@@ -102,11 +102,13 @@ def test_completion_kwargs_sets_reasoning_effort_for_deepseek_and_respects_overr
     assert ds["reasoning_effort"] == "none"
     assert ds["max_tokens"] == nla.MAX_TOKENS
     assert ds["temperature"] == nla.TEMPERATURE
+    assert nla.completion_kwargs("anthropic/claude-haiku-5-5")["reasoning_effort"] == "none"
     assert "reasoning_effort" not in nla.completion_kwargs("gemini/gemini-3.8-flash")
     monkeypatch.setenv(nla.REASONING_EFFORT_ENV, "low")
     assert nla.completion_kwargs("gemini/gemini-3.8-flash")["reasoning_effort"] == "low"
     monkeypatch.setenv(nla.REASONING_EFFORT_ENV, "default")
     assert "reasoning_effort" not in nla.completion_kwargs("deepseek/deepseek-flash")
+    assert "reasoning_effort" not in nla.completion_kwargs("anthropic/claude-haiku-5-5")
 
 
 def test_ensure_api_key_resolves_profile_and_fallback_providers(monkeypatch):

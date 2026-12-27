@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from pathlib import Path
 
 from nla_pilot_lib import (
     LAYER,
@@ -151,8 +152,11 @@ def av_eval_loss(tok, model, vectors, texts: list[str]) -> float:
     return total / count
 
 
-def verbalize(tok, model, vectors, max_new: int = 120) -> list[str]:
+def verbalize(tok, model, vectors, max_new: int = MAX_EXPLANATION_TOKENS) -> list[str]:
     """Write the AV's reading of each vector, with greedy decoding.
+
+    ``max_new`` matches ``MAX_EXPLANATION_TOKENS`` so readings reach EOS. Stopping early at
+    120 tokens cut readings mid-clause and broke the AR's last-token readout (#8917).
 
     Args:
         tok: The tokenizer.
@@ -183,32 +187,34 @@ def verbalize(tok, model, vectors, max_new: int = 120) -> list[str]:
     return [r.strip() for r in readings]
 
 
-def load_ar(fraction: float):
+def load_ar(fraction: float, out: Path = PILOT):
     """Load the AR trained on ``fraction``, with its tokenizer and head.
 
     Args:
         fraction: The share of the training documents to use, from 0 to 1.
+        out: The folder that holds the saved AR checkpoint.
     """
     import torch
 
     tok, model = load_model(LAYER)
     head = torch.nn.Linear(model.config.hidden_size, model.config.hidden_size).cuda()
-    state = torch.load(PILOT / f"ar.{fraction}.pt")
+    state = torch.load(out / f"ar.{fraction}.pt")
     add_lora(model)
     model.load_state_dict(state["lora"], strict=False)
     head.load_state_dict(state["head"])
     return tok, model, head
 
 
-def load_av(fraction: float):
+def load_av(fraction: float, out: Path = PILOT):
     """Load the AV trained on ``fraction``, with its tokenizer.
 
     Args:
         fraction: The share of the training documents to use, from 0 to 1.
+        out: The folder that holds the saved AV checkpoint.
     """
     import torch
 
     tok, model = load_model()
     add_lora(model)
-    model.load_state_dict(torch.load(PILOT / f"av.{fraction}.pt"), strict=False)
+    model.load_state_dict(torch.load(out / f"av.{fraction}.pt"), strict=False)
     return tok, model

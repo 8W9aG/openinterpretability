@@ -9,11 +9,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 WORK = ROOT / "exchange" / "nla" / "qwen2.5-0.5b"
+DEFAULT_SOURCE = WORK / "av.explained.jsonl"
 PILOT = WORK / "pilot"
 BASE_MODEL = "Qwen/Qwen2.5-0.5B"
 LAYER = 16  # two thirds of 24 layers, the paper's rule
 HELD_OUT_SHARE = 0.10
-MAX_EXPLANATION_TOKENS = 200
+MAX_EXPLANATION_TOKENS = 256  # Haiku reaches 227 Qwen tokens; 200 cut off the end (#8917)
 EPOCHS = 3
 BATCH = 16
 MICRO = 4  # the AV's micro-batch: the GPU is shared
@@ -162,19 +163,46 @@ def overlap(a: str, b: str) -> float:
     return len(words & content_words(b)) / len(words) if words else 0.0
 
 
-def read_rows() -> dict[str, list[dict]]:
-    """Read the explained rows and group them by set.
+def read_rows(sources: tuple[Path, ...] = (DEFAULT_SOURCE,)) -> dict[str, list[dict]]:
+    """Read explained rows from ``sources`` and group them by document set.
+
+    Each document goes to one set by its ID. Combining files from two explanation models
+    puts both models into every split, never one model per half (#8917).
+
+    Args:
+        sources: JSONL files of explained rows. Defaults to the pilot's single file.
 
     Returns:
         A map from ``held``, ``av`` and ``ar`` to rows that have an explanation.
     """
     sets: dict[str, list[dict]] = {"held": [], "av": [], "ar": []}
-    with (WORK / "av.explained.jsonl").open() as handle:
-        for line in handle:
-            row = json.loads(line)
-            if row.get("explanation"):
-                sets[doc_set(row["doc_id"])].append(row)
+    for path in sources:
+        with path.open() as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if row.get("explanation"):
+                    sets[doc_set(row["doc_id"])].append(row)
     return sets
+
+
+def model_groups(rows: list[dict]) -> dict[str, list[int]]:
+    """Group row indices by explanation model name.
+
+    Args:
+        rows: Explained rows, each with an optional ``model`` key.
+
+    Returns:
+        A map from model name to the row indices for that model.
+
+    >>> model_groups([{"model": "a"}, {"model": "b"}, {"model": "a"}])
+    {'a': [0, 2], 'b': [1]}
+    """
+    groups: dict[str, list[int]] = {}
+    for index, row in enumerate(rows):
+        groups.setdefault(row.get("model") or "unknown", []).append(index)
+    return groups
 
 
 def load_model(layers: int | None = None, device: str = "cuda"):
@@ -289,14 +317,16 @@ def residual(texts: list[str], layer: int = LAYER, positions: list[int] | None =
     return torch.stack(out)
 
 
-def record(name: str, values: dict) -> None:
+def record(name: str, values: dict, out: Path = PILOT) -> None:
     """Store ``values`` under ``name`` in the pilot's results file.
 
     Args:
         name: The key.
         values: The numbers to store.
+        out: The output folder that holds ``results.json``.
     """
-    path = PILOT / "results.json"
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "results.json"
     data = json.loads(path.read_text()) if path.exists() else {}
     data[name] = values
     path.write_text(json.dumps(data, indent=2, sort_keys=True))
