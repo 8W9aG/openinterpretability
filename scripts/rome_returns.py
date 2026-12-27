@@ -238,6 +238,9 @@ SCORES = ("auroc_early", "auroc_depth", "matched_depth", "auroc_return", "matche
 def overall(rows: list[dict], kind: str) -> dict:
     """Each score's mean and range over the sequences, and how many are above 0.5.
 
+    ``of`` counts the sequences that have the score. A matched score needs a pair of
+    explanations, one of each fate, that first fail at the same checkpoint.
+
     Args:
         rows: The rows of :func:`returns` for one kind.
         kind: ``edits`` or ``random``.
@@ -247,7 +250,7 @@ def overall(rows: list[dict], kind: str) -> dict:
         got = [r[score] for r in rows if r[score] is not None]
         if got:
             out[score] = {"mean": round(sum(got) / len(got), 4), "range": [min(got), max(got)],
-                          "above_half": sum(v > 0.5 for v in got)}  # fmt: skip
+                          "of": len(got), "above_half": sum(v > 0.5 for v in got)}  # fmt: skip
     return out
 
 

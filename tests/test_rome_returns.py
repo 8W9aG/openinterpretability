@@ -95,7 +95,7 @@ def test_returns_main_prints_each_run_and_the_quarters(tmp_path):
     tables = [json.loads(line)["table"] for line in got.output.splitlines()]
     assert tables == ["returns"] * 2 + ["overall"] * 2 + ["quarter"] * 4
     overall = json.loads(got.output.splitlines()[2])
-    assert overall["matched_depth"] == {"mean": 1.0, "range": [1.0, 1.0], "above_half": 1}
+    assert overall["matched_depth"] == {"mean": 1.0, "range": [1.0, 1.0], "of": 1, "above_half": 1}
     assert rr.overall([{s: None for s in rr.SCORES}], "edits") == {
         "table": "overall", "kind": "edits", "sequences": 1}  # fmt: skip
 
