@@ -144,6 +144,7 @@ def figure(rows: list[dict]) -> Figure:
         key=lambda r: r["step"],
     )
     first_k, last_k = learned[0]["k50"], learned[-1]["k50"]
+    # Plot from step 512 onward because earlier checkpoints have near-zero template spans.
     fig = Figure(
         [f"The agreement circuit shrinks from {first_k} neurons to {last_k} and beats its null"],
         [
