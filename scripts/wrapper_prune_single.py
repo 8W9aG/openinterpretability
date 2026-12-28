@@ -211,6 +211,7 @@ def _interaction_row(
     pair_s, pair_h = kls["pair"]
     full_s, full_h = kls["full15"]
     loo_s, loo_h = kls["loo"]
+    # Four-point interaction contrast: pair rise minus the sum of both single-neuron rises.
     excess_h = (pair_h - base_h) - ((tgt_h - base_h) + (p_h - base_h))
     excess_s = (pair_s - base_s) - ((tgt_s - base_s) + (p_s - base_s))
     return {
