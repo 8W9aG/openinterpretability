@@ -291,11 +291,15 @@ def _git(*args: str) -> str:
     return done.stdout if done.returncode == 0 else ""
 
 
-def stranded_branch(slug: str, since: datetime, git=_git) -> tuple[str, bool] | None:
+def stranded_branch(slug: str, kind: str, since: datetime, git=_git) -> tuple[str, bool] | None:
     """A branch on ``slug``'s unit that a session pushed since ``since`` with no PR (#6145).
+
+    Only a branch that the draw can claim counts (#13823). It skips another unit whose key
+    starts with this one, and another kind on the same unit, without fetching.
 
     Args:
         slug: The unit's slug.
+        kind: The draw's kind, which names the branch (:func:`.draw_steps.claim_branch`).
         since: When the session started.
         git: Runs one ``git`` command and returns its output.
 
@@ -306,14 +310,21 @@ def stranded_branch(slug: str, since: datetime, git=_git) -> tuple[str, bool] | 
         >>> out = {"ls-remote": "abc refs/heads/experiment/m-L1-N2-positive",
         ...        "log": "2026-11-24T01:05:00+00:00", "diff": "wiki/experiments/r.json"}
         >>> git = lambda *args: out.get(args[0], "")
-        >>> stranded_branch("m/L1/N2-positive", datetime(2026, 11, 24, 1, 0, tzinfo=UTC), git)
+        >>> start = datetime(2026, 11, 24, 1, 0, tzinfo=UTC)
+        >>> stranded_branch("m/L1/N2-positive", "explore", start, git)
         ('experiment/m-L1-N2-positive', True)
+        >>> stranded_branch("m/L1/N2-positive", "revise", start, git)
     """
+    from openinterpretability.draw_steps import claim_branch_pattern
     from openinterpretability.planner import claim_key
 
-    listed = git("ls-remote", "--heads", "origin", f"refs/heads/experiment/{claim_key(slug)}*")
+    key = claim_key(slug)
+    pattern = claim_branch_pattern(kind, key)
+    listed = git("ls-remote", "--heads", "origin", f"refs/heads/experiment/{key}*")
     for row in listed.splitlines():
         branch = row.split()[1].removeprefix("refs/heads/")
+        if not pattern.fullmatch(branch):
+            continue  # another unit's or kind's branch
         git("fetch", "--quiet", "origin", branch)
         stamp = git("log", "-1", "--format=%cI", "FETCH_HEAD").strip()
         if not stamp or datetime.fromisoformat(stamp) < since:
@@ -324,11 +335,14 @@ def stranded_branch(slug: str, since: datetime, git=_git) -> tuple[str, bool] | 
     return None
 
 
-def _nothing_landed(slug: str, since: datetime | None, why: str, log: Path, strand) -> None:
+def _nothing_landed(
+    slug: str, kind: str, since: datetime | None, why: str, log: Path, strand
+) -> None:
     """Raise for a session that opened no PR, naming any branch that it left (#6145).
 
     Args:
         slug: The drawn unit.
+        kind: The draw's kind, which names the branch (:func:`.draw_steps.claim_branch`).
         since: When the session started.
         why: What the session printed.
         log: The session's log.
@@ -338,7 +352,7 @@ def _nothing_landed(slug: str, since: datetime | None, why: str, log: Path, stra
         el.LoopError: It pushed a record with no PR. The experiment ran, so the attempt counts.
         NothingRan: It ran nothing. A branch with only its claim is named, to delete.
     """
-    left = strand(slug, since) if slug and since else None
+    left = strand(slug, kind, since) if slug and since else None
     if left and left[1]:
         raise el.LoopError(f"the session pushed a record on {left[0]} but opened no PR: "
                            f"open it with `gh pr create --head {left[0]}`; see {log}")  # fmt: skip
@@ -363,7 +377,7 @@ def _result(line: str | None, log: Path, options: el.Options, slug: str,
         since: When the session started.
         find: Finds that PR (:func:`landed_pr`).
         strand: Finds a branch that the session pushed with no PR (:func:`stranded_branch`).
-        kind: The draw's kind, which names the branch that ``find`` looks for.
+        kind: The draw's kind, which names the branch that ``find`` and ``strand`` look for.
 
     Returns:
         The result.
@@ -376,7 +390,7 @@ def _result(line: str | None, log: Path, options: el.Options, slug: str,
     if len(parts) < 4 or parts[0] == "none":
         found = find(slug, kind, since) if slug and since else None
         if found is None:
-            _nothing_landed(slug, since, line or "no RESULT line", log, strand)
+            _nothing_landed(slug, kind, since, line or "no RESULT line", log, strand)
         said, url, merged = "unknown", found[0], found[1]
     else:
         said, url, merged = parts[1], parts[2], parts[3] == "merged"
