@@ -310,6 +310,7 @@ Part of the review of how to fix a model's behaviour (#4784). These pages cover 
 
 | Page | Status | Why |
 | --- | --- | --- |
+| [Who Modulates Verbatim Memorization?](v-nerve.md) (Zhang et al., 2026) | not applicable | A clamp on one neuron reduces copying. The probes that detect copying use 107 to 189 neurons. |
 | [Shared Maps, Thin Veneers, and Pinpoint Switches](shared-maps.md) (Jung, 2026) | not applicable | A one-channel clamp changes unrelated predictions less than dense steering but achieves only 54% of its target gain. |
 | [Abstention Direction in Large Language Models](abstention-direction.md) (Itai, Hirako and Yamagiwa, 2026) | planned | Ambiguity, knowledge limits and safety each have an abstention direction in Qwen3-4B, partly shared (cosines 0.09 to 0.19). Steering moves abstention across causes. The rates are in figures only, and nothing measures right or wrong answers, so it gives #5220 no fix rate. |
 | [Can Mechanistic Interpretability Help Explain LLM Agent Failures?](agent-web-element-hallucination.md) (Aghzal, Geva, Stein and Yao, 2026) | planned | A probe predicts Qwen2.5-7B's web-agent hallucinations (AUC 0.80), and steering along it fixes up to 85.4% while breaking 7% of valid actions. That is the best cell of a sweep, with no random-direction control. Paired patching failed, and no head, neuron or SAE feature explains the decision. |
