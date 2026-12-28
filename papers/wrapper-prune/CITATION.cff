@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-26'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/wrapper-prune/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:6f0edd96a1f11f17b8a0d1cb6369c2dae1620f1809a26a3e212e9ef92e165a56
+  description: SHA-256 of the published text above its addenda, and of its results files

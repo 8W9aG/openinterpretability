@@ -277,7 +277,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         },
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
         "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),
-        "wrapper-prune": figures_wrapper_prune.build(_rows("wrapper-prune")),
+        "wrapper-prune": figures_wrapper_prune.build(
+            _rows("wrapper-prune"), _rows("wrapper-prune", "results-l1-n671.jsonl")
+        ),
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
         "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),
         "verdict-reliability": figures_verdict_reliability.build(_rows("verdict-reliability")),
