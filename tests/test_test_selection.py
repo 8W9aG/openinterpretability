@@ -411,6 +411,86 @@ def test_end_to_end_cli_select_and_run(demo_repo, capsys):
     )
 
 
+def test_merged_coverage_isolates_pytest_tmpdir_under_temp_check(demo_repo, tmp_path, monkeypatch):
+    # Mirror tests/conftest.py's LABINACAN_TEMP_CHECK hook inside demo_repo (#16076).
+    _git(demo_repo, "checkout", "-q", "main")
+    (demo_repo / "tests" / "conftest.py").write_text(
+        "\n".join(
+            [
+                "import os, tempfile",
+                "from pathlib import Path",
+                "import pytest",
+                "TOOL_STATE = ('pytest-of-', 'torchinductor_', 'uv-', '.ses')",
+                "def pytest_sessionfinish(session, exitstatus):",
+                "    if os.environ.get('LABINACAN_TEMP_CHECK') != '1':",
+                "        return",
+                "    folder = Path(tempfile.gettempdir())",
+                "    left = sorted(",
+                "        p.name for p in folder.iterdir() if not p.name.startswith(TOOL_STATE)",
+                "    )",
+                "    if left:",
+                "        print('TEMP_LEFTOVERS:', ','.join(left))",
+                "        session.exitstatus = pytest.ExitCode.TESTS_FAILED",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    main_sha = _commit(demo_repo, "add temp check conftest")
+    _git(demo_repo, "checkout", "-q", "feat")
+    _git(demo_repo, "rebase", "-q", "main")
+    # Build base coverage without the outer run's temp check so xdist siblings cannot interfere.
+    monkeypatch.delenv("LABINACAN_TEMP_CHECK", raising=False)
+    bundle = _build_base_cov(demo_repo, main_sha)
+
+    (demo_repo / "pkg" / "other.py").write_text(
+        "def stay(x):\n    return x + 0\n", encoding="utf-8"
+    )
+    _commit(demo_repo, "edit other")
+
+    run_tmp = tmp_path / "run-tmp"
+    run_tmp.mkdir()
+    env = {**os.environ, "TMPDIR": str(run_tmp), "LABINACAN_TEMP_CHECK": "1"}
+    base_args = [
+        sys.executable,
+        str(ROOT / "scripts" / "test_selection.py"),
+        "run",
+        "--base",
+        "main",
+        "--coverage",
+        "--coverage-db",
+        str(bundle),
+        "--workers",
+        "0",
+    ]
+    clean = subprocess.run(
+        [*base_args, "--", "-o", "addopts="],
+        cwd=demo_repo,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+    assert list(run_tmp.iterdir()) == []
+
+    # A real temp leak inside a selected test must still fail LABINACAN_TEMP_CHECK.
+    (demo_repo / "tests" / "test_other.py").write_text(
+        "import tempfile\nfrom pkg.other import stay\n\n"
+        "def test_stay():\n    tempfile.mkdtemp(prefix='leak-')\n    assert stay(1) == 1\n",
+        encoding="utf-8",
+    )
+    leaked = subprocess.run(
+        [*base_args, "--local", "--", "-o", "addopts="],
+        cwd=demo_repo,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert leaked.returncode != 0
+    assert "TEMP_LEFTOVERS: leak-" in leaked.stdout
+    assert list(run_tmp.iterdir()) == []
+
+
 def test_run_selection_full_branch(demo_repo, monkeypatch):
     seen = []
 
