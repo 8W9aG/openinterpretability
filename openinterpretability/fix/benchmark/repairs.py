@@ -14,6 +14,7 @@ from openinterpretability.capability.definitions import ARC_EASY, LAMBADA
 from openinterpretability.capability.run import encode, read_items
 from openinterpretability.cli import _load_runner
 from openinterpretability.cli_fix import fix_group
+from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.fix import arms, family
 from openinterpretability.fix.diagnose import diagnosis_part
 from openinterpretability.fix.layer import NewLayer
@@ -35,6 +36,13 @@ def datasets(path):
 
     Raises:
         click.ClickException: Wrong model or benchmark.
+
+    Examples:
+        >>> path = getfixture("tmp_path") / "empty.jsonl"
+        >>> _ = path.write_text("")
+        >>> datasets(path)
+        Traceback (most recent call last):
+        click.exceptions.ClickException: Expected LAMBADA proxies for Pythia-70m.
     """
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     if not rows or rows[0].get("model") != family.MODEL or rows[0].get("benchmark") != LAMBADA.name:
@@ -70,6 +78,14 @@ def prepare(tok, items):
 
     Yields:
         Token IDs, target positions, labels and original option indices.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.capability.definitions import Question
+        >>> tok = SimpleNamespace(encode=lambda s, **kw: list(map(int, s)))
+        >>> batch = next(prepare(tok, [Question("12", ("34",))]))
+        >>> [part.tolist() for part in batch[:4]]
+        [[[1, 2, 3]], [0, 0], [1, 2], [3, 4]]
     """
     texts = [encode(tok, q.context, choice) for q in items for choice in q.options]
     order = sorted(range(len(texts)), key=lambda i: len(texts[i][0]))
@@ -106,6 +122,14 @@ def logits(model, ids, rows, cols):
 
     Returns:
         One vocabulary vector per position.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> def read(input_ids, use_cache):
+        ...     return SimpleNamespace(last_hidden_state=input_ids.unsqueeze(-1))
+        >>> model = SimpleNamespace(gpt_neox=read, get_output_embeddings=nn.Identity)
+        >>> logits(model, torch.tensor([[1, 2]]), [0], [1]).tolist()
+        [[2.0]]
     """
     hidden = model.gpt_neox(input_ids=ids, use_cache=False).last_hidden_state
     return model.get_output_embeddings()(hidden[rows, cols]).float()
@@ -123,6 +147,15 @@ def score(model, items, batches, read=logits):
 
     Returns:
         One bit per item, with 1 for a correct response.
+
+    Examples:
+        >>> from openinterpretability.capability.definitions import Question
+        >>> from types import SimpleNamespace
+        >>> batch = (torch.tensor([[1]]), torch.tensor([0]), torch.tensor([0]),
+        ...          torch.tensor([1]), [0])
+        >>> read = lambda *args: torch.tensor([[0.0, 1.0]])
+        >>> score(SimpleNamespace(device="cpu"), [Question("a", ("b",))], [batch], read)
+        '1'
     """
     size = sum(len(q.options) for q in items)
     correct = [True] * size
@@ -184,6 +217,14 @@ def change(model, kind):
 
     Returns:
         A context manager that removes the repair on exit.
+
+    Examples:
+        >>> from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
+        >>> config = GPTNeoXConfig(vocab_size=16, hidden_size=16, intermediate_size=32,
+        ...                        num_hidden_layers=6, num_attention_heads=2)
+        >>> model = GPTNeoXForCausalLM(config)
+        >>> change(model, "width").w2.shape
+        torch.Size([16, 64])
     """
     graph = Graph(model)
     if kind in ("B", "C"):
@@ -206,6 +247,18 @@ def fit(model, tok, rows, adapter, anneal):
 
     Returns:
         Number of correct training predictions after the last step.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
+        >>> config = GPTNeoXConfig(vocab_size=16, hidden_size=16, intermediate_size=32,
+        ...                        num_hidden_layers=6, num_attention_heads=2)
+        >>> model = GPTNeoXForCausalLM(config).eval().requires_grad_(False)
+        >>> tok = SimpleNamespace(encode=lambda s, **kw: list(map(int, s)))
+        >>> with change(model, "width") as adapter:
+        ...     fit(model, tok, [], adapter, False)
+        Traceback (most recent call last):
+        ValueError: Sample larger than population or is negative
     """
     rng = random.Random(SEED)
     params = adapter.parameters()
@@ -264,6 +317,11 @@ def run(  # long-function: one experiment in measurement order
 
     Raises:
         click.ClickException: Output exists or too few matches.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> "--proxies" in CliRunner().invoke(run, ["--help"]).output
+        True
     """
     from contextlib import nullcontext
 
@@ -282,7 +340,7 @@ def run(  # long-function: one experiment in measurement order
     with torch.no_grad():
         base = model(windows).logits.float().log_softmax(-1)
     print("registry")
-    records = random.Random(SEED).sample(keep.verified_records(Path("wiki"), family.MODEL), 24)
+    records = random.Random(SEED).sample(keep.verified_records(DEFAULT_WIKI_DIR, family.MODEL), 24)
     plans = (
         [("base", "none", False)]
         + [
