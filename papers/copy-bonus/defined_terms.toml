@@ -1,0 +1,107 @@
+[[term]]
+name = 'missed copy'
+pattern = '\bmissed copy\b'
+definition = "We call this a missed copy."
+rivals = []
+
+[[term]]
+name = 'proxy'
+pattern = '\bproxy\b'
+definition = "A proxy is a passage from the analysis corpus and its next token."
+rivals = []
+
+[[term]]
+name = 'net gain'
+pattern = '\bnet gain\b'
+definition = "Net gain is gains less losses."
+rivals = []
+
+[[term]]
+name = 'copy bonus'
+pattern = '\bcopy bonus\b'
+definition = "It increases the logit of every distinct token in the prefix by a shared amount, the copy bonus."
+rivals = []
+
+[[term]]
+name = 'pole'
+pattern = '\bpole\b'
+definition = "A pole is the positive or negative direction of a neuron's activation."
+rivals = []
+
+[[term]]
+name = 'missed set'
+pattern = '\bmissed set\b'
+definition = "These 148 proxies form the missed set."
+rivals = []
+
+[[term]]
+name = 'matched set'
+pattern = '\bmatched set\b'
+definition = "These 20 proxies form the matched set."
+rivals = []
+
+[[term]]
+name = 'random set'
+pattern = '\brandom set\b'
+definition = "The random set contains 20 proxies drawn from the missed set without the ablation test."
+rivals = []
+
+[[term]]
+name = 'surface set'
+pattern = '\bsurface set\b'
+definition = "The surface set contains 148 passages drawn without reference to rank or ablation."
+rivals = []
+
+[[term]]
+name = 'gain'
+pattern = '\bgain\b'
+definition = "A gain is a previously wrong item that becomes correct."
+rivals = []
+
+[[term]]
+name = 'loss'
+pattern = '\bloss\b'
+definition = "A loss is the reverse."
+rivals = []
+
+[[term]]
+name = 'sample efficiency'
+pattern = '\bsample efficiency\b'
+definition = "We divide it by the number of training proxies for sample efficiency."
+rivals = []
+
+[[term]]
+name = 'route'
+pattern = '\broute\b'
+definition = "A route lists the 20 units with the largest absolute attribution to the predicted answer."
+rivals = []
+
+[[term]]
+name = 'specificity'
+pattern = '\bspecificity\b'
+definition = "Specificity measures rejection of hard negatives."
+rivals = []
+
+[[term]]
+name = 'sensitivity'
+pattern = '\bsensitivity\b'
+definition = "Sensitivity measures detection of examples that should activate the pole."
+rivals = []
+
+[[term]]
+name = 'KL divergence'
+pattern = '\bKL divergence\b'
+definition = "We measure mean token KL divergence from the original distribution to the changed distribution on two 512-token corpus windows."
+rivals = []
+
+[[term]]
+name = 'fixed learning rate'
+pattern = '\bfixed learning rate\b'
+definition = "The fixed learning rate is 0.003."
+rivals = []
+
+[[term]]
+name = 'annealed rate'
+pattern = '\bannealed rate\b'
+definition = "The annealed rate rises from one tenth of that value to the full rate over ten steps."
+rivals = []

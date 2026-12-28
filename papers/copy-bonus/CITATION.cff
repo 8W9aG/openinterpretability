@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: A one-parameter copy bonus improves LAMBADA without a benefit from ablation matching
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2026-12-28'
+version: '1.0'
+url: https://open-interpretability.com/research/copy-bonus/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:571b18cf8e8ba4dbc8522aad1e3d3043346553b776ba42b14754e0a04c65f326
+  description: SHA-256 of the published text above its addenda, and of its results files
