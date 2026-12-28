@@ -116,6 +116,8 @@ def demo_repo(tmp_path: Path) -> Path:
             "def test_ok():\n    assert True\n", encoding="utf-8"
         )
     _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "config", "user.name", "t")
+    _git(tmp_path, "config", "user.email", "t@t")
     _commit(tmp_path, "init")
     _git(tmp_path, "checkout", "-q", "-b", "feat")
     return tmp_path
@@ -283,7 +285,7 @@ def test_select_package_with_dynamic_coverage_db_and_stale_ancestor(demo_repo):
     )
     _commit(demo_repo, "advance main")
     _git(demo_repo, "checkout", "-q", "feat")
-    _git(demo_repo, "rebase", "-q", "main")
+    _git(demo_repo, "-c", "user.name=t", "-c", "user.email=t@t", "rebase", "-q", "main")
     sel_older = test_selection.select_tests("main", demo_repo, coverage=True, db_path=bundle)
     assert not sel_older.full
     assert {"pkg/core.py", "pkg/other.py"} <= sel_older.prune_files
