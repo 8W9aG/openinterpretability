@@ -1,17 +1,16 @@
 """Summary tables for the expanded all-VERIFIED-poles runs of papers/rome-sequence (#16004).
 
-Reads the five order-5362 JSONL files under ``papers/rome-sequence/results-all/`` and
-compares the full base-passing sample above layer 2 against the original 180-pole subset
-evaluated on the same edits. Prints JSON lines with tables:
+Reads the five order-5362 files under ``papers/rome-sequence/results-all/``. Compares all
+base-passing poles above layer 2 against the original 180-pole subset on the same edits.
+Prints JSON lines with four tables:
 
-* ``population``: registry revision, total VERIFIED poles, base passes/failures, and
+* ``population``: registry revision, total VERIFIED poles, base passes and failures, and
   overlap with the original 180-pole set.
-* ``curve``: for each arm, scope (``all`` or ``orig180``), condition (editor or random),
-  and checkpoint: keep count, denominator, keep share, 95% Wilson interval, distance,
-  loss, retention, and exact McNemar p-value against the matched random control.
-* ``hazard``: fitted rate ``h``, bootstrap 95% interval, and ``R^2`` for each arm, scope,
-  and condition.
-* ``compare``: paired exact McNemar tests between arms on the full expanded sample.
+* ``curve``: keep count, share, 95% Wilson interval, distance, loss, retention, and exact
+  McNemar p-value against the random null, by condition, scope, and checkpoint.
+* ``hazard``: fitted rate ``h``, bootstrap 95% interval, and ``R^2`` for each condition,
+  scope, and sequence.
+* ``compare``: paired exact McNemar tests between conditions on the full expanded sample.
 
     uv run python scripts/rome_all_stats.py papers/rome-sequence/results-all/*.jsonl
 """

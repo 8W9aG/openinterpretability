@@ -1,15 +1,11 @@
 """Run the five layer-2 order-5362 edit sequences on all VERIFIED pythia-70m poles (#16004).
 
-Reuses one base-model evaluation and one covariance calculation across:
+Reuses one base-model evaluation and one covariance calculation across five conditions:
+ROME at layer 2 (moving and full held caps), MEMIT over layers 0–2 (moving and full held
+caps), and AlphaEdit at layer 2.
 
-* ROME at layer 2 (moving cap)
-* MEMIT over layers 0–2 (moving cap)
-* AlphaEdit at layer 2
-* ROME at layer 2 (full held cap)
-* MEMIT over layers 0–2 (full held cap)
-
-Each sequence writes its ``base``, ``fact``, ``checkpoint`` and ``pole`` rows to
-``--out-dir`` at the 12 ``SPARSE`` checkpoints, with its matched random control::
+Each sequence writes ``base``, ``fact``, ``checkpoint`` and ``pole`` rows to ``--out-dir``
+at the 12 ``SPARSE`` checkpoints, with its random null::
 
     uv run python scripts/rome_all_poles.py --device mps \
       --out-dir papers/rome-sequence/results-all --cache-dir /tmp/rome-all-poles
