@@ -6,7 +6,7 @@ Can explanations of a language model's mistakes help select training examples fr
 
 ## Introduction
 
-A reader who misses a word already on the page might benefit from more practice copying. A language model can learn to repeat the practice words while losing correct answers elsewhere. We ask which effect wins when the practice comes from another corpus. This tests one aspect of [question 2](../../docs/research-questions.md). Does the same neuron explanation still pass review after a repair?
+A reader who misses a word already on the page might benefit from more practice copying. A language model can learn to repeat the practice words while losing correct answers elsewhere. We ask which effect wins when the practice comes from another corpus. This tests one aspect of [question 2](../../docs/research-questions.md). Does the same neuron explanation still pass review after an update?
 
 Our contributions are
 
@@ -30,11 +30,11 @@ A proxy is a passage from the analysis corpus and its next token. The [proxy sea
 
 The random set contains 20 proxies drawn from the missed set without the ablation test. The surface set contains 148 passages drawn without reference to rank or ablation. We rejected any prompt or completion containing a full benchmark context after normalising case and spacing. None triggered the guard. No benchmark item entered the training objective. The diagnosis split informed proxy selection.
 
-### Repairs
+### Weight updates
 
 B and C add a rank-one change to each selected feed-forward output matrix. B changes layers 3 to 5 and C changes all six. Depth adds a residual feed-forward layer with 64 hidden units after layer 5. Width adds 64 units in parallel with the last feed-forward layer. Depth normalises the residual stream before the new layer. Width reads the original layer's normalised input. Each change starts with zero output. We freeze the original parameters.
 
-Each weight repair uses 40 steps of Adam on next-token cross entropy. Each step samples 16 different proxies. The fixed learning rate is 0.003. The annealed rate rises from one tenth of that value to the full rate over ten steps. It stays there through step 21 and falls to one twentieth by step 40. This schedule changes the size of updates, with no output gate at evaluation. We compare both schedules on the matched set. For the three other sets we use depth at the fixed rate. The seed for sampling and initialisation is 15498.
+Each weight update uses 40 steps of Adam on next-token cross entropy. Each step samples 16 different proxies. The constant learning rate is 0.003. The annealed rate rises from one tenth of that value to the full rate over ten steps. It stays there through step 21 and falls to one twentieth by step 40. This schedule changes the size of updates, with no output gate at evaluation. We compare both schedules on the matched set. For the three other sets we use depth at the constant rate. The seed for sampling and initialisation is 15498.
 
 ### Measures
 
@@ -54,33 +54,33 @@ The copy bonus can move a previously seen token above an unseen one. It cannot c
 
 The original model answered 915 of 4,122 items correctly (22.20%). Each comparison starts from this same model. Table 1 separates the two ways the score can change. The denominators are 3,207 originally wrong answers and 915 originally correct answers. A fit can gain many answers and still lose accuracy.
 
-| Repair | Train correct | Gains | Losses | Net gain | Net gain per proxy |
+| Method | Train correct | Gains | Losses | Net gain | Net gain per proxy |
 | --- | --- | --- | --- | --- | --- |
-| B fixed | 20/20 | 104 | 684 | -580 | -29.00 |
+| B constant | 20/20 | 104 | 684 | -580 | -29.00 |
 | B annealed | 20/20 | 87 | 702 | -615 | -30.75 |
-| C fixed | 20/20 | 23 | 874 | -851 | -42.55 |
+| C constant | 20/20 | 23 | 874 | -851 | -42.55 |
 | C annealed | 20/20 | 18 | 879 | -861 | -43.05 |
-| Depth fixed | 20/20 | 10 | 877 | -867 | -43.35 |
+| Depth constant | 20/20 | 10 | 877 | -867 | -43.35 |
 | Depth annealed | 20/20 | 7 | 906 | -899 | -44.95 |
-| Width fixed | 20/20 | 2 | 890 | -888 | -44.40 |
+| Width constant | 20/20 | 2 | 890 | -888 | -44.40 |
 | Width annealed | 20/20 | 1 | 899 | -898 | -44.90 |
-| Depth fixed random | 19/20 | 2 | 876 | -874 | -43.70 |
-| Depth fixed missed | 58/148 | 13 | 770 | -757 | -5.11 |
-| Depth fixed surface | 106/148 | 25 | 697 | -672 | -4.54 |
+| Depth constant random | 19/20 | 2 | 876 | -874 | -43.70 |
+| Depth constant missed | 58/148 | 13 | 770 | -757 | -5.11 |
+| Depth constant surface | 106/148 | 25 | 697 | -672 | -4.54 |
 
 **Table 1.** The rank-one changes lose more correct answers than they gain. Train correct counts correct training predictions after 40 steps. Rows without a set name use the 20 matches. Net counts held-out LAMBADA answers.
 
-B at the fixed rate corrected 104 answers, but lost 684. Changing all six matrices with C left just 64 correct. Both fits answered all 20 training examples correctly. Annealing reduced the divergence on ordinary text for these two repairs while reducing the LAMBADA score further. The two measures need separate checks.
+B at the constant rate corrected 104 answers, but lost 684. Changing all six matrices with C left just 64 correct. Both fits answered all 20 training examples correctly. Annealing reduced the divergence on ordinary text for these two methods while reducing the LAMBADA score further. The two measures need separate checks.
 
-Extra capacity did not prevent interference. The matched depth and width fits each answered all 20 training prompts correctly. At a fixed rate they answered only 48 and 27 test items correctly. The annealed versions answered 16 and 17. All four fits retained every sampled neuron explanation. The added layer follows the original network and the extra units run in parallel with its last feed-forward layer. These repairs lose 877 to 906 of the 915 previously correct last words.
+Extra capacity did not prevent interference. The matched depth and width fits each answered all 20 training prompts correctly. At a constant rate they answered only 48 and 27 test items correctly. The annealed versions answered 16 and 17. All four fits retained every sampled neuron explanation. The added layer follows the original network and the extra units run in parallel with its last feed-forward layer. These methods lose 877 to 906 of the 915 previously correct last words.
 
-The choice of examples mattered for depth, though every set lost hundreds of correct answers. With 20 random missed copies it answered 41 test items correctly, compared with 48 for the 20 matches. The full missed set raised that count to 158, and the surface set to 243. These comparisons hold the number of steps fixed. A proxy in a set of 20 therefore receives more updates on average than one in a set of 148. The difference cannot be attributed solely to the diversity of the examples.
+The choice of examples mattered for depth, though every set lost hundreds of correct answers. With 20 random missed copies it answered 41 test items correctly, compared with 48 for the 20 matches. The full missed set raised that count to 158, and the surface set to 243. These comparisons hold the number of steps constant. A proxy in a set of 20 therefore receives more updates on average than one in a set of 148. The difference cannot be attributed solely to the diversity of the examples.
 
 ## Does the copy bonus need the ablation test?
 
 Table 2 shows that the smallest improvement with the copy bonus came from the surface set. It contains many passages whose next token the model already predicts correctly. The mean probability outside the prefix was 0.422 on that set. It was 0.644 on the missed set, 0.700 on the matched set and 0.702 on the random set. Thus the four fits differ only in how far they move the same group of logits.
 
-| Repair | Train correct | Gains | Losses | Net gain | Net gain per proxy |
+| Method | Train correct | Gains | Losses | Net gain | Net gain per proxy |
 | --- | --- | --- | --- | --- | --- |
 | Copy bonus matched | 1/20 | 108 | 9 | +99 | +4.95 |
 | Copy bonus missed | 18/148 | 102 | 8 | +94 | +0.64 |
@@ -91,25 +91,25 @@ Table 2 shows that the smallest improvement with the copy bonus came from the su
 
 The random and matched sets have two passages in common. Both yield the same pass or fail decision on every item of both benchmarks. The matched set therefore supplies no extra correct answers over the random set in this comparison. This agreement concerns correctness. It does not require identical logits or even the same wrong prediction.
 
-Training accuracy reverses the impression given by the test. The matched copy bonus answers only one of its own 20 examples correctly. LAMBADA accuracy rose by 2.40 percentage points to 24.60%. B at the fixed rate answers every training example correctly and reduces test accuracy to 8.13%. A criterion that preferred the highest training score would choose the worse of these two repairs.
+Training accuracy reverses the impression given by the test. The matched copy bonus answers only one of its own 20 examples correctly. LAMBADA accuracy rose by 2.40 percentage points to 24.60%. B at the constant rate answers every training example correctly and reduces test accuracy to 8.13%. A criterion that preferred the highest training score would choose the worse of these two methods.
 
 ## What changes outside LAMBADA?
 
-The original model answered 893 ARC-Easy questions correctly. All 24 sampled neuron explanations passed both checks again before any repair. Table 3 reports how many still passed.
+The original model answered 893 ARC-Easy questions correctly. All 24 sampled neuron explanations passed both checks again before any update. Table 3 reports how many still passed.
 
-| Repair | ARC gains | ARC losses | ARC correct | KL | Poles kept |
+| Method | ARC gains | ARC losses | ARC correct | KL | Poles kept |
 | --- | --- | --- | --- | --- | --- |
-| B fixed | 233 | 396 | 730 | 7.7153 | 20 |
+| B constant | 233 | 396 | 730 | 7.7153 | 20 |
 | B annealed | 238 | 381 | 750 | 6.5173 | 19 |
-| C fixed | 257 | 446 | 704 | 14.9277 | 12 |
+| C constant | 257 | 446 | 704 | 14.9277 | 12 |
 | C annealed | 257 | 434 | 716 | 13.8388 | 16 |
-| Depth fixed | 206 | 368 | 731 | 4.4972 | 24 |
+| Depth constant | 206 | 368 | 731 | 4.4972 | 24 |
 | Depth annealed | 218 | 417 | 694 | 8.6345 | 24 |
-| Width fixed | 243 | 488 | 648 | 15.7346 | 24 |
+| Width constant | 243 | 488 | 648 | 15.7346 | 24 |
 | Width annealed | 253 | 499 | 647 | 17.6674 | 24 |
-| Depth fixed random | 197 | 292 | 798 | 2.5521 | 24 |
-| Depth fixed missed | 186 | 267 | 812 | 1.1799 | 24 |
-| Depth fixed surface | 177 | 286 | 784 | 1.0541 | 24 |
+| Depth constant random | 197 | 292 | 798 | 2.5521 | 24 |
+| Depth constant missed | 186 | 267 | 812 | 1.1799 | 24 |
+| Depth constant surface | 177 | 286 | 784 | 1.0541 | 24 |
 | Copy bonus matched | 22 | 27 | 888 | 0.0279 | 24 (implied) |
 | Copy bonus missed | 19 | 26 | 886 | 0.0236 | 24 (implied) |
 | Copy bonus surface | 12 | 21 | 884 | 0.0101 | 24 (implied) |
@@ -165,24 +165,24 @@ The last two runs use the stored proxy set so that the fits have identical input
 
 ### Denominators
 
-Table 4 gives the rate of gains among original errors, the rate of losses among original successes and overall LAMBADA accuracy. The last column divides net answers by the number of changed matrices for B and C, new layers for depth, new units for width or scalars for the copy bonus. The units differ across repairs. B fits 7,680 parameters and C fits 15,360. The new layer and the new units each fit 66,112 parameters.
+Table 4 gives the rate of gains among original errors, the rate of losses among original successes and overall LAMBADA accuracy. The last column divides net answers by the number of changed matrices for B and C, new layers for depth, new units for width or scalars for the copy bonus. The units differ across methods. B fits 7,680 parameters and C fits 15,360. The new layer and the new units each fit 66,112 parameters.
 
-| Repair | Gain rate | Loss rate | Accuracy | Net per component |
+| Method | Gain rate | Loss rate | Accuracy | Net per component |
 | --- | --- | --- | --- | --- |
-| B fixed | 3.24% | 74.75% | 8.13% | -193.33 |
+| B constant | 3.24% | 74.75% | 8.13% | -193.33 |
 | B annealed | 2.71% | 76.72% | 7.28% | -205.00 |
-| C fixed | 0.72% | 95.52% | 1.55% | -141.83 |
+| C constant | 0.72% | 95.52% | 1.55% | -141.83 |
 | C annealed | 0.56% | 96.07% | 1.31% | -143.50 |
-| Depth fixed | 0.31% | 95.85% | 1.16% | -867.00 |
+| Depth constant | 0.31% | 95.85% | 1.16% | -867.00 |
 | Depth annealed | 0.22% | 99.02% | 0.39% | -899.00 |
-| Width fixed | 0.06% | 97.27% | 0.66% | -13.88 |
+| Width constant | 0.06% | 97.27% | 0.66% | -13.88 |
 | Width annealed | 0.03% | 98.25% | 0.41% | -14.03 |
-| Depth fixed random | 0.06% | 95.74% | 0.99% | -874.00 |
-| Depth fixed missed | 0.41% | 84.15% | 3.83% | -757.00 |
-| Depth fixed surface | 0.78% | 76.17% | 5.90% | -672.00 |
+| Depth constant random | 0.06% | 95.74% | 0.99% | -874.00 |
+| Depth constant missed | 0.41% | 84.15% | 3.83% | -757.00 |
+| Depth constant surface | 0.78% | 76.17% | 5.90% | -672.00 |
 | Copy bonus matched | 3.37% | 0.98% | 24.60% | +99.00 |
 | Copy bonus missed | 3.18% | 0.87% | 24.48% | +94.00 |
 | Copy bonus surface | 2.15% | 0.55% | 23.75% | +64.00 |
 | Copy bonus random | 3.37% | 0.98% | 24.60% | +99.00 |
 
-**Table 4.** The matched copy bonus fixes a larger fraction of errors than the fraction of successes it loses. All rates refer to the same 4,122 LAMBADA items.
+**Table 4.** The matched copy bonus corrects a larger fraction of errors than the fraction of successes it loses. All rates refer to the same 4,122 LAMBADA items.

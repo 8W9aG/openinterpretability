@@ -95,9 +95,9 @@ definition = "We measure mean token KL divergence from the original distribution
 rivals = []
 
 [[term]]
-name = 'fixed learning rate'
-pattern = '\bfixed learning rate\b'
-definition = "The fixed learning rate is 0.003."
+name = 'constant learning rate'
+pattern = '\bconstant learning rate\b'
+definition = "The constant learning rate is 0.003."
 rivals = []
 
 [[term]]
