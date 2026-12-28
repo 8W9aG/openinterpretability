@@ -153,6 +153,7 @@ def stop_rows(wiki: Path, arms: dict[str, str]) -> list[dict]:
     for path in sorted((wiki / "stops" / MODEL_DIR).glob("L*/*/*.json")):
         stop = json.loads(path.read_text())
         unit = stop["identifier"].get("superposition_id")
+        # The registry holds other studies' stops, and a dead unit isn't a failed explanation.
         if unit not in arms or stop["outcome"] != "default_on":
             continue
         rows[unit] = {
