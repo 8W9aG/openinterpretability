@@ -146,19 +146,30 @@ def test_measure_pair_and_summarise_on_tiny_gpt2() -> None:
     model = GPT2LMHeadModel(config).eval()
 
     class _FakeTokenizer:
-        """Minimal whitespace tokenizer for the tiny GPT-2 test model."""
+        """Minimal whitespace tokenizer for the tiny GPT-2 test model.
+
+        Fixed token IDs replace ``hash()``, which changes with ``PYTHONHASHSEED``
+        and can map both prompts to colliding IDs (#16108).
+        """
 
         pad_token = "<pad>"
         eos_token = "<eos>"
+        _vocab: dict[str, int] = {
+            "alpha": 1,
+            "beta": 2,
+            "gamma": 3,
+            "delta": 4,
+            "epsilon": 5,
+            "zeta": 6,
+        }
 
         def __call__(
             self, texts: list[str], return_tensors: str = "pt", padding: bool = True
         ) -> dict[str, torch.Tensor]:
-            rows = [[abs(hash(tok)) % 31 + 1 for tok in t.split()] for t in texts]
-            return {"input_ids": torch.tensor(rows)}
+            return {"input_ids": torch.tensor([self.encode(t) for t in texts])}
 
         def encode(self, text: str, add_special_tokens: bool = False) -> list[int]:
-            return [abs(hash(tok)) % 31 + 1 for tok in text.split()]
+            return [self._vocab[tok] for tok in text.split()]
 
     runner = NeuronHookRunner(model, tokenizer=_FakeTokenizer())
     probe_ident = NeuronIdentifier(model_name="tiny", layer=0, neuron_idx=0, pole="positive")
