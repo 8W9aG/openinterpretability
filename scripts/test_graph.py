@@ -284,6 +284,7 @@ def package_graphs(
         for p in sorted((root / pkg).rglob("*.py"))
     ]
     mod_to_rel = {module_name(p.as_posix()): p for p in pkg_files}
+    # Keep deleted modules in mod_names so tests still importing them are selected.
     mod_names = set(mod_to_rel) | {module_name(p) for p in extra_paths}
     prefixes = tuple(f"{pkg}." for pkg in pkgs)
     rev_pkg: dict[str, set[str]] = {m: set() for m in mod_names}

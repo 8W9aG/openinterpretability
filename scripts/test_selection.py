@@ -407,6 +407,7 @@ def _parser() -> argparse.ArgumentParser:
     """
     parser = argparse.ArgumentParser(description="Causal test selection and execution.")
     sub = parser.add_subparsers(dest="command", required=True)
+    # select and run share the same base-diff and coverage options.
     for name in ("select", "run"):
         p = sub.add_parser(name)
         p.add_argument("--base", required=True, help="Base git ref (for example origin/main).")
@@ -441,6 +442,7 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     """
     raw = list(sys.argv[1:] if argv is None else argv)
     extra: list[str] = []
+    # Split trailing "--" arguments manually so pytest flags pass through untouched.
     if "--" in raw:
         idx = raw.index("--")
         raw, extra = raw[:idx], raw[idx + 1 :]
