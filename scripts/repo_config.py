@@ -175,3 +175,49 @@ def a11y_pages(root: Path = Path(".")) -> tuple[str, ...]:
         True
     """
     return tuple(_tables(root)[1].get("a11y_pages", ()))
+
+
+def data_only(root: Path = Path(".")) -> tuple[str, ...]:
+    """The data folders that skip lint and tests when changed alone.
+
+    They are ``[tool.labinacan] data_only``.
+
+    Args:
+        root: The repository's root.
+
+    Returns:
+        Folder prefixes relative to ``root``.
+
+    Examples:
+        >>> isinstance(data_only(Path(__file__).resolve().parents[1]), tuple)
+        True
+    """
+    return tuple(p for p in _tables(root)[1].get("data_only", ()) if p)
+
+
+def test_selection(root: Path = Path(".")) -> dict:
+    """The project's rules for selective test runs: ``[tool.labinacan.test_selection]``.
+
+    Args:
+        root: The repository's root.
+
+    Returns:
+        A dict with ``shared_infra``, ``package_tests``, ``script_tests``,
+        ``subprocess_tests`` and ``path_rules``. Missing keys get empty defaults.
+
+    Examples:
+        >>> sorted(test_selection(Path("/no/such/repo/at/all")))
+        ['package_tests', 'path_rules', 'script_tests', 'shared_infra', 'subprocess_tests']
+    """
+    try:
+        table = _tables(root)[1].get("test_selection", {})
+    except FileNotFoundError:
+        table = {}
+    defaults = {
+        "shared_infra": (),
+        "package_tests": (),
+        "script_tests": (),
+        "subprocess_tests": (),
+        "path_rules": {},
+    }
+    return defaults | table
