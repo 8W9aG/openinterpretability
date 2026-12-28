@@ -10,6 +10,11 @@ A third arm, ``sparse``, holds the same 20 adapter directions with all but the t
 of ``|lora_A|`` set to zero (#7022). The two main arms keep the tests of #5166. The ``sparse``
 arm is compared with the adapter arm and with the native arm.
 
+Two more arms, ``gate-sparse`` and ``up-sparse``, hold the top 32 entries of the ``gate_proj``
+and ``up_proj`` directions at the same poles (#7022). They read the MLP's input. They are
+compared with the ``sparse`` arm and with the native arm. A unit whose scan stopped because it
+is active on most tokens has no verdict. It counts in its arm with the status ``DEFAULT_ON``.
+
 It writes these rows to ``results.jsonl``:
 
 * ``unit``: one per audited unit, with its verdict, its metrics and the gates it failed.
@@ -38,15 +43,25 @@ import click
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from openinterpretability.builder.learned_baseline import fisher_exact, wilson  # noqa: E402
+from openinterpretability.core.profiles import SuperpositionMember, superposition_id  # noqa: E402
 
 MODEL_DIR = "Qwen--Qwen2.5-0.5B"
 SEEDS = range(5166, 5186)  # the seeds of the native arm's random draws
 ARMS = ("adapter", "native")
 SPARSE = "sparse"  # the arm of the adapter directions cut to their top entries (#7022)
 SPARSE_MARK = "all but the top"  # in the profile source of a sparse unit, from lora_units.py
-PAIRS = (("adapter", "native"), ("adapter", SPARSE), (SPARSE, "native"))
+INPUT_ARMS = {"gate_proj": "gate-sparse", "up_proj": "up-sparse"}  # by the adapter's module
+ALL_ARMS = (*ARMS, SPARSE, *INPUT_ARMS.values())
+PAIRS = (
+    ("adapter", "native"),
+    ("adapter", SPARSE),
+    (SPARSE, "native"),
+    *((arm, other) for arm in INPUT_ARMS.values() for other in (SPARSE, "native")),
+)
+UNITS_INPUT = Path("papers/lora-units/units-input")  # the unit files of INPUT_ARMS
 METRICS = ("specificity", "sensitivity", "balanced_accuracy", "active_share")
-STATUSES = ("VERIFIED", "NEEDS_REVISION", "REJECTED")
+DEFAULT_ON = "DEFAULT_ON"  # the status of a unit whose scan stopped, so it has no verdict
+STATUSES = ("VERIFIED", "NEEDS_REVISION", "REJECTED", DEFAULT_ON)
 PERMUTATIONS = 20_000
 SEED = 5166
 
@@ -66,13 +81,20 @@ def arm_of(record: dict) -> str | None:
         >>> arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora",
         ...                                                  "source": source}}})
         'sparse'
+        >>> arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora",
+        ...                                                  "source": f"up_proj; {source}"}}})
+        'up-sparse'
         >>> arm_of({"submission": {"provenance": {"selection": "random", "seed": 7}}}) is None
         True
     """
     submission = record["submission"]
     profile = submission.get("superposition_profile") or {}
     if profile.get("method") == "rank-one-lora":
-        return SPARSE if SPARSE_MARK in profile.get("source", "") else "adapter"
+        source = profile.get("source", "")
+        module, sparse = source.split(" ")[0].rstrip(";"), SPARSE_MARK in source
+        if module in INPUT_ARMS:
+            return INPUT_ARMS[module] if sparse else None  # the dense ones were not audited
+        return SPARSE if sparse else "adapter"
     provenance = submission.get("provenance") or {}
     if provenance.get("selection") == "random" and provenance.get("seed") in SEEDS:
         return "native"
@@ -103,11 +125,58 @@ def unit_row(record: dict, arm: str, path: str) -> dict:
     }
 
 
-def collect(wiki: Path) -> list[dict]:
-    """The ``unit`` rows of every study record in ``wiki``, the newest record per unit.
+def input_arm_ids(units_input: Path) -> dict[str, str]:
+    """The arm of each audited unit over the MLP's input, by the unit's id.
+
+    A stop record has the unit's id and no profile, so its arm comes from the unit files.
+
+    Args:
+        units_input: The folder with one ``<module>-sparse`` folder of unit files per arm.
+    """
+    ids = {}
+    for module, arm in INPUT_ARMS.items():
+        for path in sorted((units_input / f"{module}-sparse").glob("*.json")):
+            unit = json.loads(path.read_text())
+            members = [SuperpositionMember(**m) for m in unit["members"]]
+            ids[superposition_id(members, unit["site"])] = arm
+    return ids
+
+
+def stop_rows(wiki: Path, arms: dict[str, str]) -> list[dict]:
+    """The ``unit`` rows of the study's units whose scan stopped as default-on.
 
     Args:
         wiki: The registry's directory.
+        arms: The arm of each unit id, from :func:`input_arm_ids`.
+    """
+    rows = {}
+    for path in sorted((wiki / "stops" / MODEL_DIR).glob("L*/*/*.json")):
+        stop = json.loads(path.read_text())
+        unit = stop["identifier"].get("superposition_id")
+        if unit not in arms or stop["outcome"] != "default_on":
+            continue
+        rows[unit] = {
+            "table": "unit",
+            "arm": arms[unit],
+            "layer": stop["identifier"]["layer"],
+            "unit": unit,
+            "seed": None,
+            "status": DEFAULT_ON,
+            "confidence": None,
+            **dict.fromkeys(METRICS),
+            "active_share": stop["active_share"],
+            "failed": [],
+            "record": path.as_posix(),
+        }
+    return list(rows.values())
+
+
+def collect(wiki: Path, units_input: Path = UNITS_INPUT) -> list[dict]:
+    """The ``unit`` rows of the study: the newest record of each unit, and the stopped units.
+
+    Args:
+        wiki: The registry's directory.
+        units_input: The folder of the unit files over the MLP's input.
     """
     newest: dict[tuple, tuple[str, dict]] = {}
     for path in sorted((wiki / "experiments" / MODEL_DIR).glob("L*/*/*.json")):
@@ -117,7 +186,11 @@ def collect(wiki: Path) -> list[dict]:
             continue
         row = unit_row(record, arm, path.as_posix())
         newest[(arm, row["layer"], row["unit"])] = (path.name, row)  # names sort by time
-    return [row for _, row in sorted(newest.values(), key=lambda v: (v[1]["arm"], v[1]["layer"]))]
+    rows = [row for _, row in newest.values()]
+    audited = {(row["arm"], row["unit"]) for row in rows}
+    stops = stop_rows(wiki, input_arm_ids(units_input))
+    rows += [row for row in stops if (row["arm"], row["unit"]) not in audited]
+    return sorted(rows, key=lambda row: (row["arm"], row["layer"]))
 
 
 def mean(values: list) -> float | None:
@@ -205,6 +278,20 @@ def test_rows(units: list[dict], pair: tuple[str, str] = ARMS) -> list[dict]:
     return rows
 
 
+def present(units: list[dict]) -> list[str]:
+    """The study's arms that have a unit, in the order of ``ALL_ARMS``.
+
+    Args:
+        units: The ``unit`` rows.
+
+    Examples:
+        >>> present([{"arm": "sparse"}, {"arm": "adapter"}])
+        ['adapter', 'sparse']
+    """
+    seen = {u["arm"] for u in units}
+    return [arm for arm in ALL_ARMS if arm in seen]
+
+
 def gate_rows(units: list[dict]) -> list[dict]:
     """The ``gate`` rows: for each arm and each gate that any unit failed, the failures.
 
@@ -214,12 +301,13 @@ def gate_rows(units: list[dict]) -> list[dict]:
     Examples:
         >>> gate_rows([{"arm": "adapter", "failed": ["specificity"]},
         ...            {"arm": "native", "failed": []}])
-        [{'table': 'gate', 'gate': 'specificity', 'adapter': 1, 'native': 0, 'sparse': 0}]
+        [{'table': 'gate', 'gate': 'specificity', 'adapter': 1, 'native': 0}]
     """
     gates = sorted({g for u in units for g in u["failed"]})
+    arms = present(units)
     return [{"table": "gate", "gate": g,
              **{arm: sum(g in u["failed"] for u in units if u["arm"] == arm)
-                for arm in (*ARMS, SPARSE)}}
+                for arm in arms}}
             for g in gates]  # fmt: skip
 
 
@@ -281,8 +369,10 @@ def main(wiki: Path, out: Path) -> None:  # pragma: no cover - reads the registr
     """
     units = collect(wiki)
     loadings = [json.loads(line) for line in (out.parent / "results.units.jsonl").open()]
-    rows = units + [arm_row(units, arm) for arm in (*ARMS, SPARSE)]
-    rows += [row for pair in PAIRS for row in test_rows(units, pair)] + gate_rows(units)
+    arms = present(units)
+    rows = units + [arm_row(units, arm) for arm in arms]
+    pairs = [pair for pair in PAIRS if set(pair) <= set(arms)]
+    rows += [row for pair in pairs for row in test_rows(units, pair)] + gate_rows(units)
     rows.append(loading_row(loadings))
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     for row in rows:
