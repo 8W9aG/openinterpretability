@@ -120,6 +120,7 @@ One page per paper or post. Each has its citation, a summary written from the so
 | --- | --- | --- |
 | [Counterfactual Activation Potential](counterfactual-activation-potential.md) (Swain and Dutta, 2026) | not applicable | Scores transcoder features for refusal by input drive, suppression and ablation effect. Restoring one feature brings refusal back in only 14.8% of 182 prompts, and the flip rate has no random null. Its suppressed-unit idea bears on #8877. |
 | [Cale experiments on a Qwen4 reasoning core](cale-reasoning-core.md) (Shonu, 2026) | not applicable | Native channels gave the lowest output error at layer 15. This comparison does not test explanations of individual units. |
+| [The race for LLM “cognitive core”](cognitive-core.md) (Karpathy, 2025) | not applicable | A local model could look up facts. This design leaves open which neurons help it recognize a name and recall a date. |
 | [Decoupling knowledge and reasoning](dual-system.md) (Yang et al., 2025) | not applicable | Separate prompts reveal answer changes but cannot identify which neurons retrieve facts or reason. |
 | [Circuit overlap on the Penguins task](penguins-overlap.md) (Palamarchuk et al., 2026) | not applicable | Weighted recall tracks changes in penguin count better than changes in query type. The study compares tasks within one model. |
 | [Reconstruct What Matters](clearcut.md) (Hesse et al., 2026) | not applicable | Training for a specific output improves task accuracy even when full reconstruction suffers. Our GPT-2 comparison uses a fixed dictionary. |
