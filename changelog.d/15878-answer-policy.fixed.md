@@ -1,1 +1,0 @@
-- **Answer records:** check that records under the current answer protocol version hold the default `AnswerPolicy` (`openinterpretability/core/records/answer_records.py`, #15878).
