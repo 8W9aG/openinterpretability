@@ -125,3 +125,84 @@ def test_groups(tmp_path, monkeypatch, tiny):
         rows = invalid
         save()
         assert "Expected LAMBADA" in invoke(rp.run, args[:-1] + [str(tmp_path / "new")]).output
+
+
+def test_batches(tiny):
+    items = [Question("abc", ("xy",))] + [Question("x", ("b",))] * 63 + [Question("abcd", ("z",))]
+    first, second = list(rp.prepare(tiny.tokenizer, items))
+    ids, rows, cols, targets, owners = first
+    assert ids.shape == (64, 4)
+    assert ids[0].tolist() == [24, 0, 0, 0]
+    assert ids[-1].tolist() == [1, 2, 3, 24]
+    assert owners == [*range(1, 64), 0, 0]
+    assert rows.tolist() == [*range(64), 63]
+    assert cols.tolist() == [0] * 63 + [2, 3]
+    assert targets.tolist() == [2] * 63 + [24, 25]
+    assert second[-1] == [64]
+
+
+def test_width(tiny):
+    model = tiny.model
+    mlp = model.gpt_neox.layers[-1].mlp
+    x = torch.ones(1, 2, 16)
+    base = mlp(x)
+    with rp.change(model, "width") as extra:
+        assert torch.equal(mlp(x), base)
+        with torch.no_grad():
+            extra.w2.fill_(1)
+            extra.b1.fill_(1)
+        delta = torch.nn.functional.gelu(x @ extra.w1.T + 1).sum(-1, keepdim=True)
+        torch.testing.assert_close(mlp(x), base + delta)
+    assert torch.equal(mlp(x), base)
+    assert rp.change(model.to("meta"), "depth").w1.device.type == "meta"
+
+
+def test_rank_and_seed(tiny):
+    first, second = (rp.change(tiny.model, "B") for _ in range(2))
+    a = first.parameters()[0]
+    assert a.shape == (1, 32)
+    assert torch.equal(a, second.parameters()[0])
+
+
+def test_projection(tiny, monkeypatch):
+    model = tiny.model
+    ids = torch.tensor([[1, 2], [2, 3]])
+    rows, cols = torch.arange(2), torch.tensor([1, 0])
+    expected = model(ids).logits[rows, cols]
+    original = model.gpt_neox.forward
+
+    def check(**kwargs):
+        assert kwargs["use_cache"] is False
+        return original(**kwargs)
+
+    monkeypatch.setattr(model.gpt_neox, "forward", check)
+    torch.testing.assert_close(rp.logits(model, ids, rows, cols), expected)
+
+
+@pytest.mark.parametrize("anneal", [False, True])
+def test_fit_batches_and_rates(monkeypatch, tiny, anneal):
+    weights = torch.zeros(1, 32, requires_grad=True)
+    adapter = SimpleNamespace(parameters=lambda: [weights])
+    rows = [dict(prompt=chr(65 + i), token="x") for i in range(20)]
+    batches = []
+    rates = []
+    original_step = torch.optim.Adam.step
+
+    def observe(opt):
+        rates.append(opt.param_groups[0]["lr"])
+        original_step(opt)
+
+    def read(model, ids, index, last):
+        assert index.tolist() == list(range(len(ids)))
+        batches.append(ids[:, 0].tolist())
+        return weights.expand(len(ids), -1)
+
+    monkeypatch.setattr(torch.optim.Adam, "step", observe)
+    monkeypatch.setattr(rp, "logits", read)
+    # An implicit device would put the labels on meta instead of the model device.
+    with torch.device("meta"):
+        assert rp.fit(tiny.model, tiny.tokenizer, rows, adapter, anneal) == 20
+    assert batches[0] == random.Random(15498).sample(range(1, 21), 16)
+    assert batches[-1] == list(range(1, 21))
+    factors = [i / 10 for i in range(1, 11)] + [1] * 10 + [i / 20 for i in range(20, 0, -1)]
+    assert rates == pytest.approx([0.003 * f for f in factors] if anneal else [0.003] * 40)
