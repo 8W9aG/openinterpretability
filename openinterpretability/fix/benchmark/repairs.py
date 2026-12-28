@@ -112,13 +112,14 @@ def logits(model, ids, rows, cols):
 
 
 @torch.no_grad()
-def score(model, items, batches):
+def score(model, items, batches, read=logits):
     """Apply the greedy or multiple-choice rule in the original order.
 
     Args:
         model: Frozen Pythia model.
         items: Benchmark questions.
         batches: Batches from prepare.
+        read: The logit function, with an optional output correction.
 
     Returns:
         One bit per item, with 1 for a correct response.
@@ -127,7 +128,7 @@ def score(model, items, batches):
     correct = [True] * size
     probs = [0.0] * size
     for ids, rows, cols, targets, owners in batches:
-        scores = logits(model, ids.to(model.device), rows.to(model.device), cols.to(model.device))
+        scores = read(model, ids.to(model.device), rows.to(model.device), cols.to(model.device))
         chosen = (
             scores.log_softmax(-1).gather(1, targets.to(model.device)[:, None]).flatten().tolist()
         )
