@@ -185,6 +185,42 @@ def test_collect_keeps_the_study_and_the_newest_record_of_each_unit(tmp_path):
     assert units[1]["seed"] == 5170 and units[0]["failed"] == []
 
 
+def _stop(wiki, unit, outcome="default_on"):
+    folder = wiki / "stops" / ls.MODEL_DIR / "L2" / f"S{unit}"
+    folder.mkdir(parents=True, exist_ok=True)
+    stop = {"identifier": {"layer": 2, "superposition_id": unit}, "outcome": outcome,
+            "active_share": 0.87}  # fmt: skip
+    (folder / "20261228T1.json").write_text(json.dumps(stop))
+
+
+def test_a_default_on_stop_counts_in_its_arm_without_a_verdict(tmp_path):
+    folder = tmp_path / "units" / "gate_proj-sparse"
+    folder.mkdir(parents=True)
+    members = [{"neuron_idx": 1, "weight": 1.0}, {"neuron_idx": 2, "weight": -0.5}]
+    unit = {"members": members, "site": "mlp_in_normalized"}
+    (folder / "L2-neg.json").write_text(json.dumps(unit))
+    ((ident, arm),) = ls.input_arm_ids(tmp_path / "units").items()
+    assert arm == "gate-sparse"
+    _stop(tmp_path, ident)
+    _stop(tmp_path, "000000000000")  # a unit of another study
+    (row,) = ls.collect(tmp_path, tmp_path / "units")
+    assert (row["unit"], row["status"], row["active_share"]) == (ident, "DEFAULT_ON", 0.87)
+    assert row["specificity"] is None and row["failed"] == []
+    counts = ls.arm_row([row], "gate-sparse")
+    assert (counts["units"], counts["verified"], counts["default_on"]) == (1, 0, 1)
+
+
+def test_a_stop_of_another_outcome_and_a_stop_of_an_audited_unit_add_no_row(tmp_path, monkeypatch):
+    monkeypatch.setattr(ls, "input_arm_ids", lambda _: {"s2": "gate-sparse", "s3": "gate-sparse"})
+    record = _record(2, "VERIFIED", {"specificity": True}, lora=True)
+    source = "gate_proj lora_A; all but the top 32 entries set to zero"
+    record["submission"]["superposition_profile"]["source"] = source
+    _write(tmp_path, 2, "Ss2", "20261228T2", record)
+    _stop(tmp_path, "s2")
+    _stop(tmp_path, "s3", outcome="dead")
+    assert [(u["unit"], u["status"]) for u in ls.collect(tmp_path)] == [("s2", "VERIFIED")]
+
+
 def test_a_sparse_profile_is_the_sparse_arm_and_never_the_adapter_arm():
     def record(source):
         profile = {"method": "rank-one-lora", "source": source}
@@ -192,6 +228,9 @@ def test_a_sparse_profile_is_the_sparse_arm_and_never_the_adapter_arm():
 
     assert ls.arm_of(record("down_proj lora_A; all but the top 32 entries set to zero")) == "sparse"
     assert ls.arm_of(record("down_proj lora_A of the rank-1 LoRA")) == "adapter"
+    assert ls.arm_of(record("gate_proj lora_A; all but the top 32 entries")) == "gate-sparse"
+    assert ls.arm_of(record("up_proj lora_A; all but the top 32 entries")) == "up-sparse"
+    assert ls.arm_of(record("gate_proj lora_A of the rank-1 LoRA")) is None
     assert ls.arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora"}}}) == (
         "adapter"
     )
@@ -244,7 +283,7 @@ def test_test_rows_name_the_pair_and_compare_the_second_arm_as_given():
 
 def test_gate_rows_count_each_arms_failures():
     assert ls.gate_rows(_units()) == [
-        {"table": "gate", "gate": "specificity", "adapter": 3, "native": 0, "sparse": 0}
+        {"table": "gate", "gate": "specificity", "adapter": 3, "native": 0}
     ]
 
 
