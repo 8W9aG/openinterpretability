@@ -315,11 +315,14 @@ def test_no_pairs_have_no_common_length():
 
 
 def test_member_notes_name_each_studied_pole_and_say_when_there_is_none():
-    labels = {"m/L1/N2-negative": ("REJECTED", "dates", 1.0), "m/L2/H4": ("stopped", None, None)}
-    assert write.member_notes(["L2/H4", "L1/N2"], labels, "m") == (
-        "L1/N2 negative (REJECTED): dates"
-    )
-    assert write.member_notes(["L2/H4"], labels, "m") == "None of them has an explanation."
+    labels = {
+        "m/L1/N2-negative": ("REJECTED", "dates", 1.0),
+        "m/L2/H4": ("VERIFIED", "copies", 1.0),
+    }
+    assert write.member_notes(
+        ["L2/H4", "L1/N2", "models/m/L20/transcoders/F1785.html"], labels, "m"
+    ) == ("L1/N2 negative (REJECTED): dates\nL2/H4 (VERIFIED): copies")
+    assert write.member_notes(["L3/H1"], labels, "m") == "None of them has an explanation."
 
 
 # --- the commands
