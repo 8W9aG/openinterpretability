@@ -133,6 +133,29 @@ def pilot(model, tokenizer, facts, ctx, layers: list[int], chols: dict) -> list[
     return out
 
 
+def progress_writer(edits_file: Path, start: float, previous: int, n_edits: int):
+    """Build the checkpoint callback for a fresh or resumed fit.
+
+    Args:
+        edits_file: Destination of the fitted edits.
+        start: Start time on the monotonic clock.
+        previous: Number of edits loaded from disk.
+        n_edits: Target edit count.
+    """
+
+    def save(edits: list) -> None:
+        """Keep the edits so far, and log the count with the time left.
+
+        Args:
+            edits: Every edit so far.
+        """
+        torch.save(edits, edits_file)
+        left = (time.monotonic() - start) / (len(edits) - previous) * (n_edits - len(edits))
+        click.echo(f"edit {len(edits)}/{n_edits}, about {left / 60:.1f} min left", err=True)
+
+    return save
+
+
 @click.command()
 @click.option("--wiki-dir", default="wiki", type=click.Path(file_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path))
@@ -141,6 +164,11 @@ def pilot(model, tokenizer, facts, ctx, layers: list[int], chols: dict) -> list[
 @click.option("--lam", default=LAMBDA, show_default=True, help="MEMIT's λ.")
 @click.option("--cap", type=click.Choice(CAPS), default="hidden", show_default=True,
               help="The cap on δ: MEMIT's own (hidden), or ROME's (output).")  # fmt: skip
+@click.option(
+    "--hold-scale",
+    type=click.FloatRange(min=0, min_open=True),
+    help="Hold each cap at this multiple of its value on the base model.",
+)
 @click.option("--edits", "n_edits", default=EDITS, show_default=True)
 @click.option("--order-seed", default=SEED, show_default=True,
               help="The seed of the facts, and of the random null.")  # fmt: skip
@@ -150,7 +178,7 @@ def pilot(model, tokenizer, facts, ctx, layers: list[int], chols: dict) -> list[
               help="Keeps C, the context windows and the fitted edits.")  # fmt: skip
 @click.option("--pilot", "n_pilot", type=int, help="Print each λ's written share, then stop.")
 def main(wiki_dir, out, device, layers, lam, cap, n_edits, order_seed, poles_from, cache_dir,
-         n_pilot) -> None:  # pragma: no cover - loads the model  # fmt: skip
+         n_pilot, hold_scale) -> None:  # pragma: no cover - loads the model  # fmt: skip
     """Fit a MEMIT sequence, then test it and its random null at each checkpoint.
 
     A stopped run continues from ``--cache-dir`` and ``--out`` when it runs again.
@@ -166,6 +194,7 @@ def main(wiki_dir, out, device, layers, lam, cap, n_edits, order_seed, poles_fro
         order_seed: The seed of the facts and of the null.
         poles_from: A results file whose ``base`` rows name the poles.
         cache_dir: The folder of the caches.
+        hold_scale: Multiplier of the base cap, or None for a moving cap.
         n_pilot: The number of pilot edits, or None for a run.
     """
     from nf4_keep import paper_poles
@@ -180,20 +209,14 @@ def main(wiki_dir, out, device, layers, lam, cap, n_edits, order_seed, poles_fro
         pilot(model, tokenizer, make_facts(tokenizer, n_pilot, order_seed), ctx, layers, chols)
         return
     facts, name = make_facts(tokenizer, n_edits, order_seed), "-".join(map(str, layers))
-    edits_file = cache_dir / f"edits-{cap}-L{name}-lam{lam:g}-s{order_seed}.pt"
+    suffix = "" if hold_scale is None else f"-held{hold_scale}"
+    edits_file = cache_dir / f"edits-{cap}{suffix}-L{name}-lam{lam:g}-s{order_seed}.pt"
     done, start = torch.load(edits_file) if edits_file.exists() else [], time.monotonic()
 
-    def save(edits: list) -> None:
-        """Keep the edits so far, and log the count with the time left.
-
-        Args:
-            edits: Every edit so far.
-        """
-        torch.save(edits, edits_file)
-        left = (time.monotonic() - start) / (len(edits) - len(done)) * (n_edits - len(edits))
-        click.echo(f"edit {len(edits)}/{n_edits}, about {left / 60:.1f} min left", err=True)
-
-    edits = fit_sequence(model, tokenizer, facts, ctx, layers, chols, lam, done, save, cap)
+    save = progress_writer(edits_file, start, len(done), n_edits)
+    edits = fit_sequence(
+        model, tokenizer, facts, ctx, layers, chols, lam, done, save, cap, hold_scale
+    )
     paper = paper_poles(poles_from, MODEL)
     records = load_records(wiki_dir, paper)
     env = make_env(runner, records, layers[-1], paper, poles_from)
@@ -202,6 +225,8 @@ def main(wiki_dir, out, device, layers, lam, cap, n_edits, order_seed, poles_fro
     env["deltas"] = lambda e, kind, seed: deltas_at(e, layers, SPARSE, kind, seed)
     env["fields"] = {"editor": "memit", "order_seed": order_seed, "null_seed": order_seed,
                      "layers": layers, "lambda": lam, "cap": cap}  # fmt: skip
+    if hold_scale is not None:
+        env["fields"]["hold_scale"] = hold_scale
     lines = read_rows(out) or (base_rows(records, env["state"]["on_base"], MODEL)
                                + fact_rows(facts, edits))  # fmt: skip
     run_checkpoints(env, edits, facts, lines, out, [c for c in SPARSE if c <= n_edits], None)

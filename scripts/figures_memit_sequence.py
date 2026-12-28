@@ -185,3 +185,46 @@ def back(runs: list[list[dict]]) -> Figure:
         x += 34 + 5.8 * len(label)
     fig.bottom = y
     return fig
+
+
+def held_caps(runs: list[list[dict]]) -> Figure:
+    """Compare moving and held caps on the same scale for both editors.
+
+    Args:
+        runs: Sequences with the original cap or a held multiple of it.
+    """
+    cells: dict[tuple, list[dict]] = {}
+    for rows in runs:
+        key = cell_of(rows)
+        if key and key[2] == 2:
+            point = next(r for r in rows if r["table"] == "checkpoint")
+            cells.setdefault((key[0], point.get("hold_scale")), []).append(keeps_at(rows))
+    fig = Figure(
+        ["Holding the cap saves explanations in both editors"],
+        ["Mean count above layer 2 over three orders. Each step is one checkpoint."],
+        "",
+    )
+    top, ends = fig.body_top + 44, []
+    arms = ((None, "instruct", "c1", "moving"), (1, "low_rank", "c3", "held"),
+            (0.5, "random", "c2", "half held"))  # fmt: skip
+    for p, editor in enumerate(("rome", "memit")):
+        panel = Panel(fig, (60 + p * 340, top, 290, 210), (0, len(SPARSE) - 1), (0, 92))
+        panel.grid_y([0, 20, 40, 60, 80], 0)
+        fig.text(panel.left, top - 14, editor.upper(), "small")
+        for i, n in enumerate(SPARSE):
+            fig.text(panel.x(i), top + 226, str(n), "small", "middle")
+        fig.text(panel.left + 145, top + 244, "edits", "small", "middle")
+        for scale, which, colour, name in arms:
+            curves = cells[editor, scale]
+            means = [sum(c[n] for c in curves) / len(curves) for n in SPARSE]
+            panel.curve(list(range(len(SPARSE))), means, f"line s{colour}")
+            for i, value in enumerate(means):
+                _mark(fig, which, panel.x(i), panel.y(value), 4.0, f"f{colour} ring")
+            ends.append(f"{editor.upper()}, {name}: {means[-1]:.1f} after 100 edits")
+    fig.alt = "; ".join(ends) + "."
+    for i, (_, which, colour, name) in enumerate(arms):
+        x = 62 + 172 * i
+        _mark(fig, which, x, top + 270, 5, f"f{colour}")
+        fig.text(x + 10, top + 274, name, "small")
+    fig.bottom = top + 278
+    return fig

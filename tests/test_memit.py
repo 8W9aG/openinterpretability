@@ -247,3 +247,32 @@ def test_only_the_asked_neurons_records_are_read(monkeypatch, tmp_path):
                     "experiments/m/L1/N4-positive/a.json"]  # fmt: skip
     with pytest.raises(ValueError, match="N42-positive"):
         ms.load_records(tmp_path, {"m/L1/N4-positive", "m/L1/N42-positive"})
+
+
+@pytest.mark.parametrize("cap", ["hidden", "output"])
+def test_held_limit_uses_the_base_for_each_edit(model, setting, cap, monkeypatch):
+    tokenizer, windows, ctxs = setting
+    batches = rome_fit.prompt_batches(tokenizer, ctxs, FACT[1], "cpu")
+    module = model.gpt_neox.layers[2] if cap == "hidden" else rome_keep.down(model, 2)
+    base = rome_fit.read_at(model, module, batches, output=True)
+    limits = []
+
+    def capture(*args):
+        limits.append(args[-1])
+        return {"delta": torch.ones_like(base)}
+
+    monkeypatch.setattr(memit, "fit", capture)
+    chols = {2: memit.factor(_cov())}
+    memit.fit_sequence(
+        model, tokenizer, [FACT, FACT], windows, [2], chols, 0.0, cap=cap, hold_scale=0.5
+    )
+    expected = 0.5 * (0.75 if cap == "hidden" else 4) * float(base.norm())
+    assert limits == pytest.approx([expected, expected])
+
+
+def test_progress_counts_only_new_edits(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "edits.pt"
+    monkeypatch.setattr(ms.time, "monotonic", lambda: 70)
+    ms.progress_writer(path, 10, 1, 4)([1, 2])
+    assert torch.load(path) == [1, 2]
+    assert "edit 2/4, about 2.0 min left" in capsys.readouterr().err
