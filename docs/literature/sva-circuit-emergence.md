@@ -2,7 +2,7 @@
 
 **Citation.** Qing Yao, Sasha Boguraev, Tiago Pimentel and Kyle Mahowald. "The Emergence and Sparsification of a Syntactic Circuit". [arXiv:2610.33299](https://arxiv.org/abs/2610.33299), v1 of 23 October 2026. The arXiv comment and the code's README say EMNLP 2026. The PDF has no proceedings header, and this page found no ACL Anthology entry. The paper is under CC BY 4.0. The [code](https://github.com/dounick/sparsification-of-sva-circuits) has no licence file. The issue's URL, `dounick/sva-circuits`, redirects there.
 
-**Status.** Planned. #7186 runs the repo's agreement circuit across Pythia-70m's checkpoints, with the circuit gates' random-set null, for `papers/neuron-development/`. That paper should cite this one.
+**Status.** Used. #7186 ran the repo's agreement circuit across Pythia-70m's 20 checkpoints with 64 layer-matched random sets and five negative tasks (`papers/neuron-development/results.sva.jsonl`), and `papers/neuron-development/` now cites this paper.
 
 **Read.** On 2026-11-27 a subagent (Claude) downloaded the v1 PDF and turned it into text. It read all 26 pages verbatim: Sections 1 to 6, the limitations, and Appendices A to F with Tables 1 to 19. It also read the code's README and its checkpoint script. It saw the figures only as captions and axis text, and it did not read the code or the data files. The reader of this page was a model (Claude Opus 5.5), through that subagent's report. The issue's summary of Sections 5 and 6 was checked against this text, and the corrections are below.
 

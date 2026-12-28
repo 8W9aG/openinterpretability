@@ -9,3 +9,69 @@ name = 'candidate'
 pattern = '\bcandidates?\b'
 definition = "Each candidate is a pair of a pole and a step at which it failed."
 rivals = ['\bcandidate checkpoints?\b']
+
+[[term]]
+name = 'agreement gap'
+pattern = '\bagreement gaps?\b'
+definition = 'The *agreement gap* is the mean signed logit difference'
+rivals = ['\bverb-agreement gap\b', '\bmean gap\b', '\bpositive gap\b']
+
+[[term]]
+name = 'held-out accuracy'
+pattern = '\bheld-out accuracy\b'
+definition = '*Held-out accuracy* is the share of held-out clean prompts where this signed logit difference is positive.'
+rivals = []
+
+[[term]]
+name = 'mean ablation'
+pattern = '\bmean ablation\b'
+definition = "*Mean ablation* replaces a neuron's activation at each position with its mean over a template's training prompts, clean and corrupted."
+rivals = []
+
+[[term]]
+name = 'ablation span'
+pattern = '\bablation spans?\b'
+definition = 'The *ablation span* of a template is $m(\text{all}) - m(\varnothing)$, the denominator of the normalised circuit scores.'
+rivals = ['\bnear-zero denominator\b']
+
+[[term]]
+name = 'faithfulness'
+pattern = '\bfaithfulness\b'
+definition = '*Faithfulness* is the template average of the share of the ablation span retained by $C$ alone'
+rivals = []
+
+[[term]]
+name = 'necessity'
+pattern = '\bnecessit(?:y|ies)\b'
+definition = '*Necessity* is the template average of the share of the ablation span removed when $C$ is mean-ablated'
+rivals = ['\bcircuit necessity\b', '\brelative necessity\b']
+
+[[term]]
+name = 'minimal 50% circuit size'
+pattern = '\bminimal 50% circuit size\b'
+definition = 'We define the *minimal 50% circuit size*, written $k_{50}$, as the smallest top-$k$ set of neurons'
+rivals = ['\bminimum 50% circuit size\b', '\bsmallest 50% circuit size\b']
+
+[[term]]
+name = 'layer-matched random null'
+pattern = '\blayer-matched random null\b'
+definition = 'the *layer-matched random null*, defined as 64 uniform random neuron sets sampled without replacement'
+rivals = ['\b64-set (?:matched )?random null\b', '\brandom-set null\b']
+
+[[term]]
+name = 'null ratio'
+pattern = '\bnull ratios?\b'
+definition = 'We report the *null ratio*, $N(C_t)$ divided by that 95th percentile.'
+rivals = []
+
+[[term]]
+name = 'task selectivity'
+pattern = '\btask selectivity\b'
+definition = '*task selectivity* requires absolute necessity below 0.20 on at least four of five *unrelated tasks*'
+rivals = ['\bunrelated-task interference\b']
+
+[[term]]
+name = 'unrelated tasks'
+pattern = '\bunrelated tasks?\b'
+definition = 'at least four of five *unrelated tasks*'
+rivals = ['\bnegative tasks?\b']

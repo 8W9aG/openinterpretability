@@ -1,6 +1,6 @@
 # When Pythia-70m's explained neurons form
 
-Explanations of single neurons usually describe a finished model. How much of training do they describe? We followed 86 neurons of Pythia-70m through 20 public checkpoints. Each explanation had passed an adversarial review. We found that training loss reaches within 1% of its final value by step 16,000. At that step, the median correlation of activations with their final form is only 0.62. Of 13 explanations that hold at step 16,000 and fail later, nine pass again before the final step. On 12 fresh sets of test prompts per pole, ten of 23 failures repeat on every set. None lies between two passes on a majority of sets. Late in training, checkpoints 8,000 steps apart show steady drift. The deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant. Checkpoints at steps 4,000, 16,000 and 64,000 learn new text equally fast. The final checkpoint shows no improvement at any tested learning rate. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true.
+Explanations of single neurons usually describe a finished model. How much of training do they describe? We followed 86 neurons of Pythia-70m through 20 public checkpoints. Each explanation had passed an adversarial review. We found that training loss reaches within 1% of its final value by step 16,000, yet the median correlation of activations with their final form is only 0.62. Of 13 explanations that hold at step 16,000 and fail later, nine pass again before the final step. On 12 fresh sets of test prompts per pole, ten of 23 failures repeat on every set. None lies between two passes on a majority of sets. Late in training, checkpoints 8,000 steps apart show steady drift. The deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant. Checkpoints at steps 4,000, 16,000 and 64,000 learn new text equally fast, whereas the final checkpoint does not improve. A subject–verb agreement circuit shrinks from 680 neurons at step 512 to 21 at step 16,000 and 2 at step 128,000, beating 64 layer-matched random neuron sets at every learned step. Neuron explanations and circuit boundaries describe one checkpoint, and the loss curve does not show when they settle.
 
 **Status:** Preprint. Work left: #12508 (OLMo), #12509 (the local learning coefficient) and #15382 (other new text for the plasticity test).
 
@@ -19,6 +19,7 @@ The paper's contributions are these:
 - Evidence that the shape of a neuron's activations and the success of its explanation are two weakly related views of its formation.
 - A measurement of dormant poles and effective rank in every MLP layer at the same checkpoints. It tests whether pretraining shows the signs of lost plasticity that Dohare et al. (2024) report.
 - A test of plasticity itself: four checkpoints fine-tuned on the same new text, at five learning rates and five seeds, with the speed of each beside its rank.
+- A measurement of a subject–verb agreement circuit of MLP neurons across the same 20 checkpoints, tracking its minimal 50% size, its overlap with the final circuit and its comparison against 64 layer-matched random neuron sets.
 
 ## Related work
 
@@ -29,6 +30,8 @@ The Pythia suite was built to study how language models develop across training 
 Olsson et al. (2022) found that induction heads form in a phase change early in training, and that this change is visible as a bump in the training loss. Their result links a mechanism's formation to a feature of the loss curve. Our neurons behave differently. Their formation lines up with no feature of the loss that we measured, and much of it happens after the loss has flattened.
 
 Hoogland et al. (2025) divide the training of a small attention-only language model, of about 3 million parameters, into approximate developmental stages. They find the stage boundaries with the local learning coefficient, a measure of the degeneracy of the loss landscape (Lau et al., 2023), not with the loss. Their approach suggests a measure that may show the late changes that we find. We leave that test to further work (*Conclusion*).
+
+Yao et al. (2026) track a subject–verb agreement circuit across Pythia checkpoints. In Pythia-1b, agreement emerges by step 2,000. Yet the smallest set of subject-position neurons carrying at least 50% of the agreement effect on both removal and retention shrinks from 555 at step 2,000 to 21 at step 18,000, 41 at step 50,000 and 31 at step 143,000. The main attention head also moves from L15/H7 to L13/H7. Across ten seeds of Pythia-410m, the final 50% subject-position count ranges from 6 to 255 neurons. Their evaluation compares against whole-scope ceilings and donor swaps, but tests no random neuron sets of matched size. On Pythia-70m itself, Marks et al. (2025) and Solinsky and Pakhomov (2026) study subject–verb agreement through sparse autoencoders rather than single neurons. We apply the integrated-gradients MLP neuron method of Arora et al. (2026) across Pythia-70m's 20 checkpoints, and test each step against 64 layer-matched random neuron sets and five other tasks.
 
 ## Method
 
@@ -360,11 +363,64 @@ Ten of the 23 failures recurred on all 12 sets, but no isolated dip occurred on 
 
 **Figure 8.** A repeated failure need not be an isolated dip. Each row shows one of the 23 original failures. Each dot counts one of 12 fresh sets. The left column counts failures and the right counts failures between two passes. Only the rows at step 128,000 use the final checkpoint as the next step.
 
-The direction of each transition matters. Of 14 original transitions from a pass to a failure, the fresh sets repeated 32 of 168 opportunities. For the nine transitions back to a pass before the final step, the count was 25 of 108. For the five transitions back at the final step, it was 4 of 60. Table 11 and the [counts by pole and step](results.events.jsonl) include all sets in each denominator.
+The direction of each transition matters. Of 14 original transitions from a pass to a failure, the fresh sets repeated 32 of 168 opportunities. For the nine transitions back to a pass before the final step, the count was 25 of 108. For the five transitions back at the final step, it was 4 of 60. Table 12 and the [counts by pole and step](results.events.jsonl) include all sets in each denominator.
 
 Two candidates had lower specificity than both neighbors after correction. For L5/N659+ at step 32,000, specificity fell by 72.9 percentage points relative to step 16,000 and by 70.4 relative to step 64,000. The respective 95% intervals for the differences were −77.1 to −68.3 and −75.0 to −65.8 points. For L2/N184+ at step 64,000, the corresponding differences were −16.25 points (−21.25 to −11.67) and −22.5 points (−28.8 to −17.1). Both candidates gave five isolated dips in 12 sets. Neither showed lower sensitivity than both neighbors after correction.
 
 In all, 14 of 92 directional comparisons passed the correction (adjusted p = 0.0449 each). This count includes both directions when adjacent steps were candidates. Each of the 14 had the same sign on all 12 sets. With so few sets, one tie can prevent a difference from passing the correction. The [paired estimates](results.contrasts.jsonl) show the size and uncertainty of every difference.
+
+## Does the agreement circuit sparsify after agreement is learned?
+
+The results above follow single poles. Yao et al. (2026) report that Pythia-1b learns subject–verb agreement by step 2,000, yet its agreement circuit shrinks sharply afterwards. Their study tests no random neuron baseline. Here we ask whether Pythia-70m's agreement circuit sparsifies after Pythia-70m learns agreement, and whether each checkpoint's circuit beats matched random neuron sets (#7186).
+
+**Setup and measures.** We adapt the MLP-neuron agreement circuit method of Arora et al. (2026) across all 20 checkpoints of Pythia-70m, on the four syntactic structures also used by Marks et al. (2025): simple (`The senator`), across a prepositional phrase (`The senator beside the manager`), across a relative clause (`The senator that the manager liked`) and within a relative clause (`The senator that the manager`). Each pair swaps only the agreeing noun's grammatical number across our own vocabulary of 33 nouns whose singular and plural forms are single tokens in Pythia-70m's tokenizer. Unlike Arora et al. (2026), we do not remove always-active neurons by hand. We draw 300 training pairs and 40 held-out pairs per template (1,200 training and 160 held-out pairs in total, seed 0). The *agreement gap* is the mean signed logit difference $\mathrm{logit}(\text{" is"}) - \mathrm{logit}(\text{" are"})$ at the final token on the held-out clean prompts, with sign $+1$ for singular and $-1$ for plural subjects. *Held-out accuracy* is the share of held-out clean prompts where this signed logit difference is positive.
+
+At each checkpoint we rank all 12,288 MLP neurons (six layers of 2,048 neurons) by absolute integrated-gradients attribution over 10 interpolation steps from corrupted to clean activations on the training pairs. *Mean ablation* replaces a neuron's activation at each position with its mean over a template's training prompts, clean and corrupted. Let $m(\text{all})$ be the unablated agreement gap on a template, $m(\varnothing)$ the gap with all MLP neurons mean-ablated, $m(C)$ the gap with only circuit $C$ unablated and $m(\text{all} \setminus C)$ the gap with only $C$ mean-ablated. The *ablation span* of a template is $m(\text{all}) - m(\varnothing)$, the denominator of the normalised circuit scores. *Faithfulness* is the template average of the share of the ablation span retained by $C$ alone, which corresponds to Yao et al.'s (2026) sufficiency. *Necessity* is the template average of the share of the ablation span removed when $C$ is mean-ablated, equal to one minus completeness:
+
+$$
+F(C) = \frac{m(C) - m(\varnothing)}{m(\text{all}) - m(\varnothing)}, \qquad N(C) = 1 - \frac{m(\text{all} \setminus C) - m(\varnothing)}{m(\text{all}) - m(\varnothing)}
+$$
+
+We define the *minimal 50% circuit size*, written $k_{50}$, as the smallest top-$k$ set of neurons in the attribution ranking that reaches $F(C) \ge 0.50$ and $N(C) \ge 0.50$. We find $k_{50}$ by exact bisection on the ranking rather than interpolation between powers of two. Let $C_t$ be the $k_{50}$ neuron set at step $t$ and $C_{\text{final}}$ the $k_{50}$ set at step 143,000. We measure overlap with $C_{\text{final}}$ by *shared neurons* ($|C_t \cap C_{\text{final}}|$), *share of final circuit* ($|C_t \cap C_{\text{final}}| / |C_{\text{final}}|$) and *Jaccard overlap* ($|C_t \cap C_{\text{final}}| / |C_t \cup C_{\text{final}}|$).
+
+Each checkpoint's $k_{50}$ circuit also faces three *circuit tests*. First, necessity must reach at least 0.02. Second, necessity must exceed the 95th percentile of the *layer-matched random null*, defined as 64 uniform random neuron sets sampled without replacement to match $C_t$'s neuron count in every layer. We report the *null ratio*, $N(C_t)$ divided by that 95th percentile. Third, *task selectivity* requires absolute necessity below 0.20 on at least four of five *unrelated tasks*: indirect-object name copying, two-token word completion, country-to-capital recall, pronoun gender agreement and adjective antonyms (80 pairs each). On each unrelated task, necessity uses the same mean-ablation formula with metric $\mathrm{logit}(\text{clean target}) - \mathrm{logit}(\text{corrupted target})$ at the final token.
+
+![The agreement circuit shrinks from 680 neurons to 2 and beats its null](media/sva.svg)
+
+**Figure 9.** The agreement circuit shrinks from 680 neurons to 2 and beats its null. Checkpoints from step 512 to step 143,000, where every template's ablation span is at least 0.20 nats. Left: minimal 50% circuit size ($k_{50}$) on a log scale, with a vertical line at step 16,000 where training loss settles. Right: necessity (solid) beside the 95th percentile of the layer-matched random null (64 sets, dashed, shaded down to the median).
+
+**Agreement emerges early, and the circuit sparsifies long after.** Across steps 0 to 128, held-out accuracy stays at chance (0.49 to 0.52) and the agreement gap stays at or below 0.10 nats (Table 11). Local agreement (simple and within a relative clause) appears at step 256 (held-out accuracy 0.65). By step 512, every template has a sustained positive agreement gap (ablation span at least 0.20 nats, mean agreement gap 1.47 nats and held-out accuracy 0.78). By step 2,000, the agreement gap reaches 3.07 nats (88% of its final 3.49 nats) and held-out accuracy reaches 0.92, matching the timing that Yao et al. (2026) report in Pythia-1b. From step 512 through step 128,000, $k_{50}$ drops strictly at every checkpoint, shrinking 340-fold overall (Figure 9, left). It falls from 680 neurons at step 512 to 586 at step 1,000, 237 at step 2,000, 68 at step 4,000, 33 at step 8,000 and 21 at step 16,000. Even after training loss settles within 1% of its final value at step 16,000, $k_{50}$ shrinks another tenfold, to 5 neurons at step 32,000, 4 at step 64,000 and 2 at steps 128,000 and 143,000.
+
+**The final two neurons are early plural detectors that consolidate late.** At steps 128,000 and 143,000, just two neurons — L0/N780 and L1/N419 — carry over half of the agreement gap across all four templates. Faithfulness is 0.536 at step 128,000 and 0.501 at step 143,000, and necessity is 0.563 at both steps. Both neurons already have passing explanations as plural detectors in our set of tested explanations. That matches Solinsky and Pakhomov's (2026) finding that Pythia-70m encodes grammatical number privatively through plural markers rather than singular ones, though our result holds in native neurons rather than sparse autoencoder features. It also contrasts with Marks et al. (2025), who rated neurons uninterpretable on Pythia-70m agreement circuits from top activating tokens alone. L0/N780+ is one of the 86 poles tracked in our main run, where its explanation first holds at step 2,000 and its activation correlation with step 143,000 crosses 0.8 at step 4,000. Both final neurons enter $C_t$ by step 1,000 and stay inside it at every later checkpoint (share of final circuit 1.00 from step 1,000 onward). Yet Jaccard overlap rises slowly as redundant neurons drop out: 0.003 at step 1,000, 0.008 at step 2,000, 0.095 at step 16,000, 0.400 at step 32,000, 0.500 at step 64,000 and 1.000 at step 128,000. The top ranks also move earlier in the network. From step 512 to step 2,000, middle-layer neurons (L4/N1051, L4/N163 and L4/N2002) lead the attribution ranking and $C_t$ includes neurons in all six layers (five layers at step 4,000, where layer 2 has none). L0/N780 takes rank 1 at step 8,000, and L0/N780 and L1/N419 occupy the top two ranks together only from step 64,000 onward.
+
+**The layer-matched random null separates learned circuits from noise, with one caveat.** On eight of the nine pre-agreement checkpoints (steps 0 to 8 and 32 to 128), our search still returns sets of 225 to 3,926 neurons on noise, yet the layer-matched random null rejects every one of them (Table 11). For example, at step 0 the 241-neuron set has necessity 0.534 against a null 95th percentile of 0.935, and at step 128 the 3,266-neuron set has necessity 0.989 against 1.075. Two early checkpoints expose a denominator failure mode in ratio-based circuit scores. At step 16 (held-out accuracy 0.50, agreement gap 0.05 nats), the simple template has an ablation span of 0.0018 nats, inflating the four-template mean necessity of five neurons to 6.144 against a null 95th percentile of 1.403. At step 256 (held-out accuracy 0.65), the across-prepositional-phrase template has an ablation span of 0.0025 nats, inflating ten neurons to necessity 3.482 against 1.292. Both pass all three circuit tests only because a near-zero ablation span amplifies noise in one template.
+
+From step 512 through step 143,000, where every template's ablation span is at least 0.20 nats, every $k_{50}$ circuit passes all three circuit tests. Its null ratio grows from 4.9× at step 512 (necessity 1.085 against 0.220) to 9.7× at step 2,000 (0.924 against 0.095). It then rises to 39.9× at step 16,000 (0.738 against 0.0185) and 296× at steps 128,000 and 143,000 (0.563 against 0.0019, Figure 9, right). Task selectivity tightens in parallel. The largest absolute necessity across the five unrelated tasks falls from 0.173 at step 512 to 0.044 at step 4,000 and 0.002 at step 143,000.
+
+| Step | Agreement gap (nats) | Held-out accuracy | $k_{50}$ | Faithfulness | Necessity | Null 95th pct. | Shared / Jaccard | Max \|unrel. nec.\| | Circuit tests |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
+| 0 | 0.04 | 0.52 | 241 | 0.854 | 0.534 | 0.935 | 0 / 0.000 | 76.701 | fail (null, sel.) |
+| 1 | 0.04 | 0.52 | 241 | 0.854 | 0.534 | 0.935 | 0 / 0.000 | 76.701 | fail (null, sel.) |
+| 2 | 0.04 | 0.52 | 241 | 0.855 | 0.535 | 0.935 | 0 / 0.000 | 69.846 | fail (null, sel.) |
+| 4 | 0.04 | 0.52 | 247 | 0.840 | 0.563 | 0.910 | 0 / 0.000 | 26.541 | fail (null, sel.) |
+| 8 | 0.04 | 0.52 | 225 | 1.283 | 0.521 | 0.939 | 0 / 0.000 | 2.100 | fail (null, sel.) |
+| 16 | 0.05 | 0.50 | 5 | 0.767 | 6.144 | 1.403 | 0 / 0.000 | 0.292 | pass (span artefact) |
+| 32 | 0.03 | 0.50 | 3,926 | 0.504 | 1.786 | 2.386 | 2 / 0.001 | 1.026 | fail (null, sel.) |
+| 64 | 0.04 | 0.49 | 2,926 | 0.501 | 0.899 | 0.964 | 2 / 0.001 | 0.707 | fail (null, sel.) |
+| 128 | 0.10 | 0.51 | 3,266 | 0.500 | 0.989 | 1.075 | 2 / 0.001 | 4.153 | fail (null, sel.) |
+| 256 | 0.58 | 0.65 | 10 | 0.538 | 3.482 | 1.292 | 0 / 0.000 | 0.398 | pass (span artefact) |
+| 512 | 1.47 | 0.78 | 680 | 0.505 | 1.085 | 0.220 | 1 / 0.002 | 0.173 | pass |
+| 1,000 | 2.10 | 0.86 | 586 | 0.500 | 1.094 | 0.209 | 2 / 0.003 | 0.136 | pass |
+| 2,000 | 3.07 | 0.92 | 237 | 0.503 | 0.924 | 0.095 | 2 / 0.008 | 0.093 | pass |
+| 4,000 | 3.28 | 0.93 | 68 | 0.508 | 0.744 | 0.041 | 2 / 0.029 | 0.044 | pass |
+| 8,000 | 2.87 | 0.91 | 33 | 0.505 | 0.748 | 0.0100 | 2 / 0.061 | 0.007 | pass |
+| 16,000 | 3.43 | 0.92 | 21 | 0.502 | 0.738 | 0.0185 | 2 / 0.095 | 0.012 | pass |
+| 32,000 | 3.52 | 0.95 | 5 | 0.503 | 0.748 | 0.0034 | 2 / 0.400 | 0.004 | pass |
+| 64,000 | 3.31 | 0.93 | 4 | 0.578 | 0.708 | 0.0045 | 2 / 0.500 | 0.005 | pass |
+| 128,000 | 3.40 | 0.95 | 2 | 0.536 | 0.563 | 0.0019 | 2 / 1.000 | 0.003 | pass |
+| 143,000 | 3.49 | 0.96 | 2 | 0.501 | 0.563 | 0.0019 | 2 / 1.000 | 0.002 | pass |
+
+**Table 11.** Subject–verb agreement circuit across all 20 Pythia-70m checkpoints (`results.sva.jsonl`). Agreement gap and held-out accuracy are averaged across four templates (160 held-out pairs). Null 95th pct. gives the 95th percentile of necessity across the 64 layer-matched random neuron sets. Shared / Jaccard reports shared neurons and Jaccard overlap with step 143,000's circuit (`L0/N780`, `L1/N419`). Max |unrel. nec.| is the largest absolute necessity across the five unrelated tasks. Task selectivity (sel.) requires at least four below 0.20. Steps 16 and 256 pass despite incomplete agreement because one template has an ablation span below 0.003 nats.
 
 ## Discussion
 
@@ -380,6 +436,8 @@ This result differs from the induction heads of Olsson et al. (2022), whose form
 
 For a set of tested explanations, the result means that an explanation describes the checkpoint that it was written for. An explanation of the final Pythia-70m is not, in general, an explanation of the model at step 16,000, although the two models have almost the same loss.
 
+The subject–verb agreement circuit points in the same direction at the level of a multi-neuron mechanism. Like Pythia-1b in Yao et al. (2026), Pythia-70m learns agreement early and then compresses the circuit that carries it. The late trajectories also differ in degree. Pythia-1b's subject-position $k_{50}$ reaches its minimum of 21 at step 18,000 and rises slightly to 41 at step 50,000 and 31 at step 143,000. By contrast, Pythia-70m's $k_{50}$ shrinks another tenfold after step 16,000, from 21 neurons to 2. Testing against the layer-matched random null shows that this sparsification is not an artefact of omitting a random control. Once every template's ablation span exceeds 0.20 nats at step 512, every checkpoint's circuit beats the layer-matched random null and its null ratio widens to 296×, whereas eight of nine pre-agreement checkpoints fail the null. The two false passes at steps 16 and 256 also show that ratio-based circuit tests require a minimum task-performance floor before interpreting necessity.
+
 ## Limitations
 
 - **One model size and small samples within each run.** Each of seeds 2 to 9 has 9 to 18 passing explanations. One explanation can move the halfway point by a checkpoint. We drew each run's poles independently. We did not match neurons across runs. The comparison concerns when explanations hold in each sample. It cannot show whether the same feature appears at the same step.
@@ -391,10 +449,11 @@ For a set of tested explanations, the result means that an explanation describes
 - **Dormancy is measured on one corpus sample.** The 18,782 tokens come from 200 documents. A pole that fires on under 1% of these tokens may fire more on other text. The effective rank is not centred, so a shift in a layer's mean activation also changes it.
 - **One learning rate for all checkpoints, and one warmup.** The plasticity test gives every checkpoint the same five rates and the same optimiser. A warmup of 30 updates does not remove the final checkpoint's rise in loss, but a longer one, or a smaller Adam step size, may. The new text is also close to the pretraining text, so the falls are small. The five seeds change only the order of the windows, so they do not measure the spread between pretraining runs.
 - **Unequal intervals.** In the main run, the adjacent correlations double their gap at each step, so they compare unequal intervals. Only the late run, from step 64,000 on, has equal intervals. Before step 64,000, and within each interval of 8,000 steps, the timing of changes is coarse.
+- **One seed and MLP neurons only for the agreement circuit.** The agreement circuit tracks one Pythia-70m run, ablates MLP neurons without attention heads, ranks by integrated gradients rather than RelP (Arora et al., 2026, and Yao et al., 2026) and uses one verb pair (` is` against ` are`). Yao et al. (2026) find a 40-fold spread in final $k_{50}$ (6 to 255 subject-position neurons) across ten Pythia-410m seeds, so one Pythia-70m run cannot measure seed-to-seed variance in $k_{50}$. Averaging per-template ratios also produces unstable scores when any template has a near-zero ablation span, as at steps 16 and 256.
 
 ## Conclusion
 
-Across nine further runs, the timing of explanations tracks sustained entry into the final loss range more closely than first entry. The 86 reviewed neurons of Pythia-70m keep changing for most of training, long after the loss has settled. Adjacent checkpoints show that they keep moving, and late in training they drift steadily rather than jump. Fewer than half of their explanations hold at the step where the loss stops improving. Neuron explanations should therefore be read as descriptions of one checkpoint. These tests would sharpen this result:
+Across nine further runs, the timing of explanations tracks sustained entry into the final loss range more closely than first entry. The 86 reviewed neurons of Pythia-70m keep changing for most of training, long after the loss has settled. Adjacent checkpoints show that they keep moving, and late in training they drift steadily rather than jump. Fewer than half of their explanations hold at the step where the loss stops improving. At the circuit level, Pythia-70m's subject–verb agreement circuit shows the same late reorganisation. Its minimal 50% circuit size shrinks from 680 neurons at step 512 to 21 at step 16,000 and 2 at step 128,000, while beating the layer-matched random null at every learned step. Neuron explanations and circuit boundaries should therefore be read as descriptions of one checkpoint. These tests would sharpen this result:
 
 - The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles (#12508).
 - The local learning coefficient at the same checkpoints, to test whether the late changes line up with a change in it, not in the loss (#12509).
@@ -403,6 +462,7 @@ Across nine further runs, the timing of explanations tracks sustained entry into
 
 ## References
 
+- Arora, A., Wu, Z., Steinhardt, J., & Schwettmann, S. (2026). *Language model circuits are sparse in the neuron basis*. ICML 2026. [arXiv:2601.22594](https://arxiv.org/abs/2601.22594).
 - Bau, D., Zhou, B., Khosla, A., Oliva, A., & Torralba, A. (2017). *Network dissection: Quantifying interpretability of deep visual representations*. CVPR 2017. [arXiv:1704.05796](https://arxiv.org/abs/1704.05796).
 - Biderman, S., Schoelkopf, H., Anthony, Q., Bradley, H., O'Brien, K., Hallahan, E., Khan, M. A., Purohit, S., Prashanth, U. S. S., Raff, E., Skowron, A., Sutawika, L., & van der Wal, O. (2023). *Pythia: A suite for analyzing large language models across training and scaling*. In Proceedings of the 40th International Conference on Machine Learning (PMLR 202, pp. 2397–2430). [PMLR](https://proceedings.mlr.press/v202/biderman23a.html).
 - Cammarata, N. (2026). *Neural networks are already clean*. Goodfire research essay. [already-clean.goodfire.com](https://already-clean.goodfire.com/).
@@ -412,9 +472,12 @@ Across nine further runs, the timing of explanations tracks sustained entry into
 - Groeneveld, D., Beltagy, I., Walsh, P., Bhagia, A., Kinney, R., Tafjord, O., Jha, A. H., Ivison, H., Magnusson, I., Wang, Y., Arora, S., Atkinson, D., Authur, R., Chandu, K. R., Cohan, A., Dumas, J., Elazar, Y., Gu, Y., Hessel, J., . . . Hajishirzi, H. (2024). *OLMo: Accelerating the science of language models*. ACL 2024. [ACL Anthology](https://aclanthology.org/2024.acl-long.841/).
 - Hoogland, J., Wang, G., Farrugia-Roberts, M., Carroll, L., Wei, S., & Murfet, D. (2025). *Loss landscape degeneracy and stagewise development in transformers*. Transactions on Machine Learning Research. [OpenReview](https://openreview.net/forum?id=45qJyBG8Oj).
 - Lau, E., Furman, Z., Wang, G., Murfet, D., & Wei, S. (2023). *The local learning coefficient: A singularity-aware complexity measure*. Preprint. [arXiv:2308.12108](https://arxiv.org/abs/2308.12108).
+- Marks, S., Rager, C., Michaud, E. J., Belinkov, Y., Bau, D., & Mueller, A. (2025). *Sparse feature circuits: Discovering and editing interpretable causal graphs in language models*. ICLR 2025. [arXiv:2403.19647](https://arxiv.org/abs/2403.19647).
 - Olsson, C., Elhage, N., Nanda, N., Joseph, N., DasSarma, N., Henighan, T., Mann, B., Askell, A., Bai, Y., Chen, A., Conerly, T., Drain, D., Ganguli, D., Hatfield-Dodds, Z., Hernandez, D., Johnston, S., Jones, A., Kernion, J., Lovitt, L., . . . Olah, C. (2022). *In-context learning and induction heads*. Transformer Circuits Thread. [transformer-circuits.pub](https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html).
 - Roy, O., & Vetterli, M. (2007). *The effective rank: A measure of effective dimensionality*. 15th European Signal Processing Conference (EUSIPCO 2007), Poznań, 606–610. [EURASIP](https://www.eurasip.org/Proceedings/Eusipco/Eusipco2007/Papers/a5p-h05.pdf).
+- Solinsky, J., & Pakhomov, S. (2026). *Encoding and propagation of grammatical number in large language models*. Preprint. [arXiv:2611.07283](https://arxiv.org/abs/2611.07283).
 - van der Wal, O., Lesci, P., Müller-Eberstein, M., Saphra, N., Schoelkopf, H., Zuidema, W., & Biderman, S. (2025). *PolyPythias: Stability and outliers across fifty language model pre-training runs*. ICLR 2025. [arXiv:2503.09543](https://arxiv.org/abs/2503.09543).
+- Yao, Q., Boguraev, S., Pimentel, T., & Mahowald, K. (2026). *The emergence and sparsification of a syntactic circuit*. [arXiv:2610.33299](https://arxiv.org/abs/2610.33299).
 
 ## Appendices
 
@@ -427,6 +490,7 @@ uv run python scripts/neuron_development.py --out papers/neuron-development/resu
 uv run python scripts/dormant_rank.py --out papers/neuron-development/results.dormant.jsonl
 uv run python scripts/late_plasticity.py --device cuda --out papers/neuron-development/results.plasticity.jsonl
 uv run python scripts/late_plasticity.py --device cuda --warmup 30 --step 4000 --step 64000 --step 143000 --out papers/neuron-development/results.warmup.jsonl
+uv run python scripts/development_sva_circuit.py --device mps --out papers/neuron-development/results.sva.jsonl
 uv run python scripts/paper_figures.py
 ```
 
@@ -470,6 +534,8 @@ For Table 10, read the rows with table name `pole` in each results file. For eac
 
 The poles that a run selects depend on the registry on the day it runs. The `selection` row of `results.jsonl` gives the date and the count.
 
+`development_sva_circuit.py` tracks the subject–verb agreement circuit across all 20 checkpoints using 300 training and 40 held-out pairs per template (seed 0, 10 integrated-gradient steps), exact bisection for $k_{50}$, 64 layer-matched random neuron sets and five 80-pair unrelated tasks. It ran on an M1 Max GPU in 71 minutes with the checkpoints cached locally.
+
 ### Counts for each candidate
 
 | Pole | Step | Fails | Pass to fail | Fail to pass | Isolated dip | Final failure |
@@ -498,7 +564,7 @@ The poles that a run selects depend on the registry on the day it runs. The `sel
 | L5/N659+ | 32,000 | 12 | 10 | — | 5 | 3 |
 | L5/N659+ | 64,000 | 6 | — | 3 | 0 | 3 |
 
-**Table 11.** Each count is out of 12 fresh sets. The two transition columns count repeats of an original transition from the preceding step or to the next step. A dash means the original set failed at both steps. An isolated dip requires both adjacent steps to pass on the same set, regardless of the original result. Only the rows at 128,000 can end a dip at the final step. The final failure count refers to the same 12 sets in every row for a pole.
+**Table 12.** Each count is out of 12 fresh sets. The two transition columns count repeats of an original transition from the preceding step or to the next step. A dash means the original set failed at both steps. An isolated dip requires both adjacent steps to pass on the same set, regardless of the original result. Only the rows at 128,000 can end a dip at the final step. The final failure count refers to the same 12 sets in every row for a pole.
 
 ### Paired sets of test prompts
 

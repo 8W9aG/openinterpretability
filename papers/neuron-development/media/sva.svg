@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 490" width="760" height="490" role="img">
+<title>Two panels over Pythia-70m checkpoints from step 512 to step 143,000. The left panel shows minimal 50% circuit size falling from 680 neurons at step 512 to 237 at step 2,000, 21 at step 16,000 and 2 at steps 128,000 and 143,000. The right panel shows necessity staying between 0.56 and 1.09 while the layer-matched random null 95th percentile falls from 0.220 to 0.0019.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}</style>
+<rect class="bg" width="760" height="490" rx="10"/>
+<text x="20.0" y="30.0" class="title">The agreement circuit shrinks from 680 neurons to 2 and beats its null</text>
+<text x="20.0" y="50.0" class="sub">Checkpoints from step 512 to step 143,000, where every template&#x27;s ablation span</text>
+<text x="20.0" y="68.0" class="sub">is at least 0.20 nats. Left: minimal 50% circuit size on a log scale. Right:</text>
+<text x="20.0" y="86.0" class="sub">necessity (solid) against the 95th percentile of the layer-matched random null</text>
+<text x="20.0" y="104.0" class="sub">(64 sets, dashed, shaded to median).</text>
+<text x="64.0" y="148.0" class="head">Minimal 50% circuit size (neurons)</text>
+<path class="grid" d="M76.2 156.0L76.2 406.0"/>
+<text x="76.2" y="421.0" class="small" text-anchor="middle">512</text>
+<path class="grid" d="M109.4 156.0L109.4 406.0"/>
+<path class="grid" d="M143.8 156.0L143.8 406.0"/>
+<text x="143.8" y="421.0" class="small" text-anchor="middle">2k</text>
+<path class="grid" d="M178.1 156.0L178.1 406.0"/>
+<path class="grid" d="M212.5 156.0L212.5 406.0"/>
+<text x="212.5" y="421.0" class="small" text-anchor="middle">8k</text>
+<path class="grid" d="M246.9 156.0L246.9 406.0"/>
+<path class="grid" d="M281.2 156.0L281.2 406.0"/>
+<text x="281.2" y="421.0" class="small" text-anchor="middle">32k</text>
+<path class="grid" d="M315.6 156.0L315.6 406.0"/>
+<path class="grid" d="M355.4 156.0L355.4 406.0"/>
+<text x="355.4" y="421.0" class="small" text-anchor="middle">143k</text>
+<text x="214.0" y="437.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="dip" d="M246.9 156.0L246.9 406.0"/>
+<path class="grid" d="M64.0 406.0L364.0 406.0"/>
+<text x="56.0" y="410.0" class="small" text-anchor="end">1</text>
+<path class="grid" d="M64.0 381.6L364.0 381.6"/>
+<text x="56.0" y="385.6" class="small" text-anchor="end">2</text>
+<path class="grid" d="M64.0 349.3L364.0 349.3"/>
+<path class="grid" d="M64.0 324.8L364.0 324.8"/>
+<text x="56.0" y="328.8" class="small" text-anchor="end">10</text>
+<path class="grid" d="M64.0 300.4L364.0 300.4"/>
+<path class="grid" d="M64.0 268.1L364.0 268.1"/>
+<text x="56.0" y="272.1" class="small" text-anchor="end">50</text>
+<path class="grid" d="M64.0 243.6L364.0 243.6"/>
+<text x="56.0" y="247.6" class="small" text-anchor="end">100</text>
+<path class="grid" d="M64.0 186.9L364.0 186.9"/>
+<path class="grid" d="M64.0 162.4L364.0 162.4"/>
+<text x="56.0" y="166.4" class="small" text-anchor="end">1000</text>
+<path class="curve" d="M76.2 176.0L109.4 181.3L143.8 213.2L178.1 257.2L212.5 282.7L246.9 298.6L281.2 349.3L315.6 357.1L349.9 381.6L355.4 381.6"/>
+<circle class="ink" cx="76.2" cy="176.0" r="3.2"/>
+<text x="84.2" y="170.0" class="small">680</text>
+<circle class="ink" cx="109.4" cy="181.3" r="3.2"/>
+<circle class="ink" cx="143.8" cy="213.2" r="3.2"/>
+<text x="151.8" y="207.2" class="small">237</text>
+<circle class="ink" cx="178.1" cy="257.2" r="3.2"/>
+<circle class="ink" cx="212.5" cy="282.7" r="3.2"/>
+<circle class="ink" cx="246.9" cy="298.6" r="3.2"/>
+<text x="254.9" y="292.6" class="small">21</text>
+<circle class="ink" cx="281.2" cy="349.3" r="3.2"/>
+<circle class="ink" cx="315.6" cy="357.1" r="3.2"/>
+<circle class="ink" cx="349.9" cy="381.6" r="3.2"/>
+<circle class="ink" cx="355.4" cy="381.6" r="3.2"/>
+<text x="352.4" y="372.6" class="small" text-anchor="end">2</text>
+<text x="240.9" y="168.2" class="small" text-anchor="end">step 16k:</text>
+<text x="240.9" y="181.2" class="small" text-anchor="end">loss settled</text>
+<text x="436.0" y="148.0" class="head">Necessity vs. 64-set random null</text>
+<path class="grid" d="M448.2 156.0L448.2 406.0"/>
+<text x="448.2" y="421.0" class="small" text-anchor="middle">512</text>
+<path class="grid" d="M481.4 156.0L481.4 406.0"/>
+<path class="grid" d="M515.8 156.0L515.8 406.0"/>
+<text x="515.8" y="421.0" class="small" text-anchor="middle">2k</text>
+<path class="grid" d="M550.1 156.0L550.1 406.0"/>
+<path class="grid" d="M584.5 156.0L584.5 406.0"/>
+<text x="584.5" y="421.0" class="small" text-anchor="middle">8k</text>
+<path class="grid" d="M618.9 156.0L618.9 406.0"/>
+<path class="grid" d="M653.2 156.0L653.2 406.0"/>
+<text x="653.2" y="421.0" class="small" text-anchor="middle">32k</text>
+<path class="grid" d="M687.6 156.0L687.6 406.0"/>
+<path class="grid" d="M727.4 156.0L727.4 406.0"/>
+<text x="727.4" y="421.0" class="small" text-anchor="middle">143k</text>
+<text x="586.0" y="437.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="dip" d="M618.9 156.0L618.9 406.0"/>
+<path class="grid" d="M436.0 406.0L736.0 406.0"/>
+<text x="429.0" y="410.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M436.0 364.3L736.0 364.3"/>
+<text x="429.0" y="368.3" class="small" text-anchor="end">0.2</text>
+<path class="grid" d="M436.0 301.8L736.0 301.8"/>
+<text x="429.0" y="305.8" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M436.0 239.3L736.0 239.3"/>
+<text x="429.0" y="243.3" class="small" text-anchor="end">0.8</text>
+<path class="grid" d="M436.0 197.7L736.0 197.7"/>
+<text x="429.0" y="201.7" class="small" text-anchor="end">1.0</text>
+<path class="grid" d="M436.0 156.0L736.0 156.0"/>
+<text x="429.0" y="160.0" class="small" text-anchor="end">1.2</text>
+<path class="fwash" fill-opacity="0.90" d="M448.2 360.2L481.4 362.5L515.8 386.2L550.1 397.4L584.5 403.9L618.9 402.1L653.2 405.3L687.6 405.1L721.9 405.6L727.4 405.6L727.4 406.0L721.9 406.0L687.6 406.0L653.2 406.0L618.9 405.9L584.5 405.8L550.1 406.3L515.8 399.5L481.4 383.0L448.2 373.5Z"/>
+<path class="curve" d="M448.2 180.0L481.4 178.1L515.8 213.5L550.1 251.0L584.5 250.2L618.9 252.3L653.2 250.2L687.6 258.6L721.9 288.7L727.4 288.7"/>
+<path class="line sneutral dash" d="M448.2 360.2L481.4 362.5L515.8 386.2L550.1 397.4L584.5 403.9L618.9 402.1L653.2 405.3L687.6 405.1L721.9 405.6L727.4 405.6"/>
+<circle class="ink" cx="448.2" cy="180.0" r="3.2"/>
+<circle class="sneutral ring" cx="448.2" cy="360.2" r="2.5"/>
+<circle class="ink" cx="481.4" cy="178.1" r="3.2"/>
+<circle class="sneutral ring" cx="481.4" cy="362.5" r="2.5"/>
+<circle class="ink" cx="515.8" cy="213.5" r="3.2"/>
+<circle class="sneutral ring" cx="515.8" cy="386.2" r="2.5"/>
+<circle class="ink" cx="550.1" cy="251.0" r="3.2"/>
+<circle class="sneutral ring" cx="550.1" cy="397.4" r="2.5"/>
+<circle class="ink" cx="584.5" cy="250.2" r="3.2"/>
+<circle class="sneutral ring" cx="584.5" cy="403.9" r="2.5"/>
+<circle class="ink" cx="618.9" cy="252.3" r="3.2"/>
+<circle class="sneutral ring" cx="618.9" cy="402.1" r="2.5"/>
+<circle class="ink" cx="653.2" cy="250.2" r="3.2"/>
+<circle class="sneutral ring" cx="653.2" cy="405.3" r="2.5"/>
+<circle class="ink" cx="687.6" cy="258.6" r="3.2"/>
+<circle class="sneutral ring" cx="687.6" cy="405.1" r="2.5"/>
+<circle class="ink" cx="721.9" cy="288.7" r="3.2"/>
+<circle class="sneutral ring" cx="721.9" cy="405.6" r="2.5"/>
+<circle class="ink" cx="727.4" cy="288.7" r="3.2"/>
+<circle class="sneutral ring" cx="727.4" cy="405.6" r="2.5"/>
+<text x="629.9" y="214.3" class="small">necessity</text>
+<text x="629.9" y="376.8" class="small">null 95th pct.</text>
+</svg>

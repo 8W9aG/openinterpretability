@@ -230,3 +230,24 @@ def test_overlap_metrics_and_add_overlaps():
     assert updated[0]["shared_k50"] == 0
     assert updated[0]["shared_fixed"] == 1
     assert updated[1]["jaccard_k50"] == 1.0
+
+
+def test_sva_figure_renders_from_checkpoint_rows():
+    import figures_development_sva as fig_sva
+
+    rows = [
+        {"table": "checkpoint", "step": 128, "k50": 3266, "necessity": 0.99,
+         "null_necessity_median": 0.5, "null_necessity_p95": 1.07},
+        {"table": "checkpoint", "step": 512, "k50": 680, "necessity": 1.08,
+         "null_necessity_median": 0.16, "null_necessity_p95": 0.22},
+        {"table": "checkpoint", "step": 2000, "k50": 237, "necessity": 0.92,
+         "null_necessity_median": 0.05, "null_necessity_p95": 0.095},
+        {"table": "checkpoint", "step": 16000, "k50": 21, "necessity": 0.74,
+         "null_necessity_median": 0.002, "null_necessity_p95": 0.0185},
+        {"table": "checkpoint", "step": 143000, "k50": 2, "necessity": 0.56,
+         "null_necessity_median": 0.0001, "null_necessity_p95": 0.0019},
+    ]  # fmt: skip
+    svg = fig_sva.figure(rows).render()
+    assert "The agreement circuit shrinks from 680 neurons to 2 and beats its null" in svg
+    assert "Minimal 50% circuit size (neurons)" in svg
+    assert "null 95th pct." in svg
