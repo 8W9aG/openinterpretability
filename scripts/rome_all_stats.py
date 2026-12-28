@@ -78,6 +78,18 @@ def original_slugs(path: Path = ORIG_RESULTS) -> set[str]:
     return {r["slug"] for r in read(path) if r.get("table") == "base"}
 
 
+def _base_passes(row: dict) -> bool:
+    """Whether a ``base`` row passes its gates on the base model.
+
+    Args:
+        row: One ``base`` row.
+
+    Returns:
+        True if the pole passes on the base model.
+    """
+    return bool(row.get("readings", {}).get("passes", row.get("base_passes", False)))
+
+
 def population_summary(rows: list[dict], orig: set[str], layer: int = 2) -> dict:
     """Count eligibility, base passes/failures, and overlap with ``orig``.
 
@@ -93,7 +105,7 @@ def population_summary(rows: list[dict], orig: set[str], layer: int = 2) -> dict
     chk0 = next(r for r in rows if r["table"] == "checkpoint")
     all_slugs = {r["slug"] for r in base}
     above_base = [r for r in base if r["layer"] > layer]
-    above_pass = [r for r in above_base if r["base_passes"]]
+    above_pass = [r for r in above_base if _base_passes(r)]
     orig_base = [r for r in base if r["slug"] in orig]
     orig_above = [r for r in above_base if r["slug"] in orig]
     orig_above_pass = [r for r in above_pass if r["slug"] in orig]
@@ -101,20 +113,20 @@ def population_summary(rows: list[dict], orig: set[str], layer: int = 2) -> dict
     for r in base:
         slot = by_layer.setdefault(r["layer"], {"total": 0, "base_passes": 0, "base_fails": 0})
         slot["total"] += 1
-        slot["base_passes" if r["base_passes"] else "base_fails"] += 1
+        slot["base_passes" if _base_passes(r) else "base_fails"] += 1
     return {
         "table": "population",
         "registry_rev": chk0.get("registry_rev", "unknown"),
         "total_verified": len(base),
-        "total_base_passes": sum(r["base_passes"] for r in base),
-        "total_base_fails": sum(not r["base_passes"] for r in base),
+        "total_base_passes": sum(_base_passes(r) for r in base),
+        "total_base_fails": sum(not _base_passes(r) for r in base),
         "above_layer": layer,
         "above_verified": len(above_base),
         "above_base_passes": len(above_pass),
         "above_base_fails": len(above_base) - len(above_pass),
         "orig_total": len(orig),
         "overlap_total": len(all_slugs & orig),
-        "overlap_base_passes": sum(r["base_passes"] for r in orig_base),
+        "overlap_base_passes": sum(_base_passes(r) for r in orig_base),
         "overlap_above_verified": len(orig_above),
         "overlap_above_base_passes": len(orig_above_pass),
         "by_layer": {str(k): v for k, v in sorted(by_layer.items())},
