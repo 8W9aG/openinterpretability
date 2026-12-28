@@ -66,12 +66,12 @@
   {% if models %}
   {% call read_more() %}<p>New neurons come mostly from the smallest model with less than {{ '{:g}%'.format(100 * explore.target) }} of its neurons verified, so that one model is explained well before the next.</p>{% endcall %}
   <div class="mb-3"></div>
-  <div class="space-y-4">
-    {% for m in models %}
-    {{ model_card(m, explore, root, loop.index) }}
-    {% endfor %}
-  </div>
-  {% if coverage %}<p class="mt-3 text-sm text-slate-600 dark:text-slate-400"><a class="underline" href="{{ root }}models/index.html">Coverage by model</a>.</p>{% endif %}
+  {% if focus_model %}
+  {{ model_card(focus_model, explore, root, 1) }}
+  {% else %}
+  <p class="text-sm text-slate-600 dark:text-slate-400">No model is currently the explore focus.</p>
+  {% endif %}
+  <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">{{ models | length }} model{{ "" if models | length == 1 else "s" }} studied · <a class="underline" href="{{ root }}models/index.html">All models{% if coverage %} and coverage{% endif %}</a>.</p>
   {% else %}
   <p class="text-sm text-slate-500">No experiments yet.</p>
   {% endif %}

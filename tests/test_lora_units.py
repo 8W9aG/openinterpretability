@@ -297,3 +297,14 @@ def test_top_k_keeps_everything_when_k_exceeds_the_length():
 def test_a_sparse_unit_has_at_most_k_members():
     unit = lu.superposition(3, lu.top_k(torch.arange(100.0) - 50, 32), 1)
     assert len(unit["members"]) == 32
+
+
+def test_an_input_unit_gives_the_adapters_own_scalar():
+    torch.manual_seed(2)
+    a, gain, x = torch.randn(3, 6)
+    unit = lu.superposition(4, lu.input_direction(a, gain), -1, "gate_proj")
+    w = torch.tensor([m["weight"] for m in unit["members"]])
+    assert torch.allclose(x @ w, -((gain * x) @ a), atol=1e-6)
+    assert unit["site"] == "mlp_in_normalized"
+    assert unit["source"].startswith("gate_proj lora_A") and "negative side" in unit["source"]
+    assert "site" not in lu.superposition(4, a, 1)  # a down_proj file does not change

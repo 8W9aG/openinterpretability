@@ -24,7 +24,7 @@ class Member:
     neuron_idx: int
     weight: float
     relative: float  # the weight over the largest |weight| of the superposition
-    href: str  # the member neuron's page
+    href: str  # the member neuron's page, or "" for a coordinate of the MLP's input
 
 
 @dataclass
@@ -61,7 +61,8 @@ def members_of(model: ModelNode, unit: UnitNode) -> list[Member]:
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> prof = SimpleNamespace(members=[SimpleNamespace(neuron_idx=2, weight=-0.5),
+        >>> prof = SimpleNamespace(reads_input=False,
+        ...                        members=[SimpleNamespace(neuron_idx=2, weight=-0.5),
         ...                                 SimpleNamespace(neuron_idx=5, weight=1.0)])
         >>> exp = SimpleNamespace(
         ...     id="e1",
@@ -84,7 +85,7 @@ def members_of(model: ModelNode, unit: UnitNode) -> list[Member]:
             m.neuron_idx,
             m.weight,
             m.weight / scale,
-            neuron_href(model.slug, unit.layer, m.neuron_idx),
+            "" if profile.reads_input else neuron_href(model.slug, unit.layer, m.neuron_idx),
         )
         for m in profile.members
     ]
@@ -104,14 +105,16 @@ def add_members(models: Sequence[ModelNode]) -> None:
     Only the :data:`MEMBER_PAGES` largest members by |weight| are kept, and
     ``member_count`` says how many there are in all. A kept member neuron with no
     experiment of its own gets a unit with no experiments in its layer's ``members``. The
-    site renders that unit as a short page.
+    site renders that unit as a short page. A member that is a coordinate of the MLP's
+    input is not a neuron, so it gets no page and no link.
 
     Args:
         models: The model tree nodes whose superpositions and member neurons to link.
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> prof = SimpleNamespace(members=[SimpleNamespace(neuron_idx=3, weight=2.0)])
+        >>> prof = SimpleNamespace(reads_input=False,
+        ...                        members=[SimpleNamespace(neuron_idx=3, weight=2.0)])
         >>> exp = SimpleNamespace(
         ...     id="e1",
         ...     record=SimpleNamespace(verdict=SimpleNamespace(timestamp="2026-11-01"),
@@ -130,7 +133,7 @@ def add_members(models: Sequence[ModelNode]) -> None:
             for unit in layer.superpositions:
                 found = members_of(model, unit)
                 unit.member_count, unit.members = len(found), found[:MEMBER_PAGES]
-                for m in unit.members:
+                for m in (m for m in unit.members if m.href):
                     neuron = _neuron(model, layer, m)
                     neuron.part_of.append(Membership(unit, m.relative))
             for neuron in [*layer.neurons, *layer.members]:

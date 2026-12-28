@@ -76,7 +76,9 @@ def _unit_columns(ident, superposition) -> dict:
         "dictionary": ident.dictionary if kind == "dictionary_feature" else None,
         "feature_idx": ident.feature_idx if kind == "dictionary_feature" else None,
         "superposition_id": ident.superposition_id if kind == "superposition" else None,
-        "superposition_members": superposition.neurons if superposition else None,
+        "superposition_members": (
+            superposition.neurons if superposition and not superposition.reads_input else None
+        ),
     }
 
 

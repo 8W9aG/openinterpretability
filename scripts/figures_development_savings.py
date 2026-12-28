@@ -162,3 +162,37 @@ def figure(rows: list[dict]) -> Figure:
     _legend(fig, bottom)
     fig.bottom = bottom
     return fig
+
+
+def paired(rows: list[dict]) -> Figure:
+    """Compare failure and isolated dip counts for the fixed checkpoint candidates.
+
+    Args:
+        rows: One event per pole and candidate step, with counts over 12 paired sets.
+
+    Returns:
+        A row of dots for each candidate, ordered by step and pole.
+    """
+    fig = Figure(
+        ["A repeated failure need not be an isolated dip"],
+        [
+            "Each dot counts one of 12 fresh sets of test prompts.",
+            "Both adjacent steps must pass for a dip. The step after 128k is the final one.",
+        ],
+        f"Failure and dip counts for {len(rows)} pairs of poles and steps. "
+        "The right column counts only failures between two passes.",
+    )
+    # Keep the two counts on the same scale so that each dot represents one set.
+    top = fig.body_top + 34
+    for x, label in [(20, "Step"), (96, "Pole"), (220, "Fails"), (490, "Pass, fail, pass")]:
+        fig.text(x, top - 19, label, "head")
+    for i, item in enumerate(sorted(rows, key=lambda r: (r["step"], r["slug"]))):
+        y = top + i * 21
+        fig.text(20, y, f"{item['step'] // 1000}k", "small")
+        fig.text(96, y, _label(item["slug"]), "small")
+        for x, key, color in [(220, "fail", "fc2"), (490, "dip", "fc1")]:
+            fig.text(x, y, str(item[key]), "small")
+            for j in range(item[key]):
+                fig.dot(x + 30 + j * 16, y - 4, 5, color)
+    fig.bottom = top + len(rows) * 21
+    return fig

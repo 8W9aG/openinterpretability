@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-26'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/route-keep/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:a7931cbe8ec2eac22f9ac42a8163b6df78f7cdbbf073b23246a362c7f314304c
+  description: SHA-256 of the published text above its addenda, and of its results files

@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:ed9631b6823f4aed56a4475f86dfee4e4b5bd27d392885f916fc2ed003cbca36
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.revise-baseline
+  description: alphaXiv AI Track

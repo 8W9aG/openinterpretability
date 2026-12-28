@@ -352,12 +352,13 @@ def member_notes(members, labels: dict, model: str) -> str:
     """
     from openinterpretability.explain import _slug
     from openinterpretability.explain_groups import HEAD
-    from openinterpretability.harness.circuit_measures import Member
+    from openinterpretability.harness.circuit_measures import MEMBER, Member
 
     lines = []
-    for m in (Member.parse(h) for h in sorted(members)):
+    for m in (Member.parse(h) for h in sorted(members) if MEMBER.search(h)):
         for pole in (HEAD,) if m.kind == "H" else ("positive", "negative"):
-            status, text, *_ = labels.get(_slug(model, (m.layer, m.index, pole)), ("", None))
+            default = ("", None)  # pragma: no mutate, equivalent: status unused when text is None
+            status, text, *_ = labels.get(_slug(model, (m.layer, m.index, pole)), default)
             if text:
                 name = str(m) if pole == HEAD else f"{m} {pole}"
                 lines.append(f"{name} ({status}): {text}")

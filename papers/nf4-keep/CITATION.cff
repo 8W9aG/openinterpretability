@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:416b263ff2ebe92d76f8a0788450ad07eb0f3e18a9db6148a8f6394ffff32d0d
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.nf4-keep
+  description: alphaXiv AI Track

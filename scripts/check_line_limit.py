@@ -37,6 +37,9 @@ EXEMPT = (
     "docs/literature/map.json",  # generated literature map (python -m labinacan.literature_map)
     "schema/*.json",  # generated record schemas, one per protocol version
     "papers/*/results*.jsonl",  # generated result rows of a paper
+    "papers/*/rome-memit-cap-*.jsonl",  # generated rows of ROME with MEMIT's cap (#15703)
+    "papers/*/memit-rome-cap-*.jsonl",  # generated rows of MEMIT with ROME's cap (#15703)
+    "papers/*/growth.jsonl",  # generated rows of a paper's second table (scripts/rome_growth.py)
     "papers/*/addendum-*.jsonl",  # generated result rows of an addendum, outside the frozen hash
     "docs/codebook/codes-*.jsonl",  # generated codes, one record to a line (scripts/codebook.py)
     "papers/*/README.md",  # a paper is one page, however long its argument

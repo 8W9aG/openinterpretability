@@ -38,6 +38,7 @@ from nla_pilot_lib import (
     ROOT,
     TOP,
     add_lora,
+    empty_cache,
     fve,
     load_model,
     lora_state,
@@ -46,6 +47,7 @@ from nla_pilot_lib import (
     read_rows,
     record,
     residual,
+    resolve_device,
     take_fraction,
 )
 from nla_pilot_models import (
@@ -171,28 +173,28 @@ def train_ar(fraction: float, source: tuple[Path, ...], out: Path) -> None:
     import torch
 
     splits = read_rows(_sources(source))
-    all_rows = splits["ar"]
-    rows = take_fraction(all_rows, fraction)
+    rows = take_fraction(splits["ar"], fraction)
     keep = {r["doc_id"] for r in rows}
     acts = torch.load(out / "ar.acts.pt")
-    target = torch.stack([acts[i] for i, r in enumerate(all_rows) if r["doc_id"] in keep])
-    target = torch.nn.functional.normalize(target, dim=-1)
-    tok, model = load_model(LAYER)
-    head = torch.nn.Linear(model.config.hidden_size, model.config.hidden_size).cuda()
+    target = torch.nn.functional.normalize(
+        torch.stack([acts[i] for i, r in enumerate(splits["ar"]) if r["doc_id"] in keep]), dim=-1
+    )
+    device = resolve_device()
+    tok, model = load_model(LAYER, device=device)
+    head = torch.nn.Linear(model.config.hidden_size, model.config.hidden_size).to(device)
     with torch.no_grad():  # start at the mean target, so the first prediction has FVE near 0
         head.weight.mul_(0.01)
         head.bias.copy_(target.mean(0))
     params = add_lora(model) + list(head.parameters())
     opt = torch.optim.AdamW(params, lr=LEARNING_RATE, weight_decay=0.0)
-    texts = [r["explanation"] for r in rows]
+    texts, step = [r["explanation"] for r in rows], 0
     model.train()
-    step = 0
     for epoch in range(EPOCHS):
         for idx in batches(texts, BATCH, epoch):
             for part in (idx[i : i + MICRO] for i in range(0, len(idx), MICRO)):
-                with exact_attention_grads(torch.device("cuda")):  # exact gradients (#8777)
+                with exact_attention_grads(torch.device(device)):  # exact gradients (#8777)
                     pred = ar_forward(tok, model, head, [texts[i] for i in part])
-                    loss = ((pred - target[part].cuda()) ** 2).sum(-1).mean()
+                    loss = ((pred - target[part].to(device)) ** 2).sum(-1).mean()
                     (loss * len(part) / len(idx)).backward()  # gradient accumulation
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
@@ -229,7 +231,8 @@ def train_av(fraction: float, source: tuple[Path, ...], out: Path) -> None:
     keep = {r["doc_id"] for r in rows}
     acts = torch.load(out / "av.acts.pt")
     vectors = torch.stack([acts[i] for i, r in enumerate(all_rows) if r["doc_id"] in keep])
-    tok, model = load_model()
+    device = resolve_device()
+    tok, model = load_model(device=device)
     params = add_lora(model)
     opt = torch.optim.AdamW(params, lr=LEARNING_RATE, weight_decay=0.0)
     texts = [r["explanation"] for r in rows]
@@ -238,7 +241,7 @@ def train_av(fraction: float, source: tuple[Path, ...], out: Path) -> None:
     for epoch in range(EPOCHS):
         for idx in batches(texts, BATCH, epoch):
             for part in (idx[i : i + MICRO] for i in range(0, len(idx), MICRO)):
-                with exact_attention_grads(torch.device("cuda")):  # exact gradients (#8777)
+                with exact_attention_grads(torch.device(device)):  # exact gradients (#8777)
                     loss = av_loss(tok, model, vectors[part], [texts[i] for i in part])
                     (loss * len(part) / len(idx)).backward()  # gradient accumulation
             torch.nn.utils.clip_grad_norm_(params, 1.0)
@@ -273,17 +276,18 @@ def evaluate(fraction: float, n: int, source: tuple[Path, ...], out: Path) -> No
     import torch
     # Generate first and free the AV, because the GPU cannot hold both models at once.
 
+    device = resolve_device()
     held = read_rows(_sources(source))["held"][:n]
     true = torch.load(out / "held.acts.pt")[:n]
-    tok, av = load_av(fraction, out=out)
+    tok, av = load_av(fraction, out=out, device=device)
     readings = verbalize(tok, av, true)
     shuffled = verbalize(
         tok, av, true[torch.randperm(n, generator=torch.Generator().manual_seed(0))]
     )
     del av
     gc.collect()
-    torch.cuda.empty_cache()
-    tok, ar, head = load_ar(1.0, out=out)
+    empty_cache(device)
+    tok, ar, head = load_ar(1.0, out=out, device=device)
     unit = torch.nn.functional.normalize(true, dim=-1).tolist()
     own = fve(ar_predict(tok, ar, head, readings).tolist(), unit)
     other = fve(ar_predict(tok, ar, head, shuffled).tolist(), unit)
@@ -321,7 +325,8 @@ def _pole_inputs(
     import torch
     # Four sets of vectors share one AV: the direction, its null, and two residual sets.
 
-    _, base = load_model()
+    device = resolve_device()
+    _, base = load_model(device=device)
     wout = torch.stack(
         [
             base.model.layers[i["layer"]].mlp.down_proj.weight[:, i["neuron_idx"]].float().cpu()
@@ -330,7 +335,7 @@ def _pole_inputs(
     )
     del base
     gc.collect()
-    torch.cuda.empty_cache()
+    empty_cache(device)
     gen = torch.Generator().manual_seed(seed)
     noise = torch.nn.functional.normalize(torch.randn(wout.shape, generator=gen), dim=-1)
     rng = random.Random(seed)
@@ -414,17 +419,16 @@ def readings(fraction: float, seed: int, source: tuple[Path, ...], out: Path) ->
         source: Explained JSONL files providing the held-out random-token corpus.
         out: Folder with the trained checkpoints and output files.
     """
-    import torch
-
+    device = resolve_device()
     poles = _poles()
     vectors = _pole_inputs(poles, seed, sources=_sources(source))
-    tok, av = load_av(fraction, out=out)
+    tok, av = load_av(fraction, out=out, device=device)
     readings_out = {name: verbalize(tok, av, vec) for name, vec in vectors.items()}
     # Free the AV before loading the AR so both fit on a shared GPU.
     del av
     gc.collect()
-    torch.cuda.empty_cache()
-    tok, ar, head = load_ar(fraction, out=out)
+    empty_cache(device)
+    tok, ar, head = load_ar(fraction, out=out, device=device)
     back = {name: ar_predict(tok, ar, head, texts) for name, texts in readings_out.items()}
     rows = _pole_rows(poles, vectors, readings_out, back)
     (out / f"readings.{fraction}.json").write_text(json.dumps(rows, indent=2))

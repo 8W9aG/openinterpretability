@@ -65,7 +65,12 @@ from openinterpretability.builder.standing import (
     contested_units,
     reviewer_agreement,
 )
-from openinterpretability.builder.stopped import add_stopped, explore_focus, stopped_unit
+from openinterpretability.builder.stopped import (
+    add_stopped,
+    explore_focus,
+    focus_model_node,
+    stopped_unit,
+)
 from openinterpretability.builder.stops import stops_by_unit
 from openinterpretability.builder.superpositions import add_members, count_pageless_neurons
 from openinterpretability.builder.tree import (
@@ -289,16 +294,18 @@ def _render_index(render, models, agents, stats, draws) -> None:
 
     Args:
         render: The site renderer callable.
-        models: Built model tree nodes shown on the home page.
+        models: Built model tree nodes used for the home page summary and focus card.
         agents: Canonical agent views for the home page leaderboard.
         stats: Registry statistics and learned-baseline rows for templates.
         draws: Combined draw and stop records used to compute exploration focus.
     """
+    explore = explore_focus(models, draws)  # draws and stops: proven dead counts as verified
     render(
         "index.html",
         "index.html",
         models=models,
-        explore=explore_focus(models, draws),  # draws and stops: proven dead counts as verified
+        explore=explore,
+        focus_model=focus_model_node(models, explore["model"]),
         stats=stats,
         dashboard=dashboard(stats["verdicts"], models),
         agents=agents,

@@ -25,6 +25,7 @@ import figures_default_on_decoding
 import figures_depth
 import figures_development
 import figures_development_late
+import figures_development_savings
 import figures_development_seeds
 import figures_dormant
 import figures_explanation_cost
@@ -63,6 +64,7 @@ import figures_template_tuning
 import figures_token_set
 import figures_toy_superposition
 import figures_traffic_map
+import figures_traffic_size
 import figures_transfer
 import figures_unseen_types
 import figures_verdict
@@ -157,6 +159,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "instruct-difference": figures_instruct_difference.build(_rows("instruct-difference")),
         "neuron-development": {
             **figures_development.build(_rows("neuron-development")),
+            "paired.svg": figures_development_savings.paired(
+                _rows("neuron-development", "results.events.jsonl")
+            ),
             "dormant.svg": figures_dormant.figure(
                 _rows("neuron-development", "results.dormant.jsonl")
             ),
@@ -229,6 +234,15 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
                 _rows("rome-sequence", f.name)
                 for f in sorted((PAPERS / "rome-sequence").glob("results*.jsonl"))
             ],
+            _rows("rome-sequence", "growth.jsonl"),
+            [
+                _rows("rome-sequence", f.name)
+                for f in sorted((PAPERS / "rome-sequence").glob("*-cap-*.jsonl"))
+            ],
+            [
+                _rows("rome-sequence", f"results-held/{f.name}")
+                for f in sorted((PAPERS / "rome-sequence" / "results-held").glob("*.jsonl"))
+            ],
         ),
         "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),
@@ -250,7 +264,17 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "toy-superposition-finders": figures_toy_superposition.build(
             _rows("toy-superposition-finders")
         ),
-        "traffic-map": figures_traffic_map.build(_rows("traffic-map")),
+        "traffic-map": {
+            **figures_traffic_map.build(_rows("traffic-map")),
+            "sizes.svg": figures_traffic_size.sizes(
+                _rows("traffic-map"),
+                _rows("traffic-map", "results.routes.jsonl"),
+                {
+                    size: _rows("traffic-map", f"results.{size}.jsonl")
+                    for size in ("absolute", "relative")
+                },
+            ),
+        },
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
         "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),
         "wrapper-prune": figures_wrapper_prune.build(_rows("wrapper-prune")),

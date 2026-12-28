@@ -129,7 +129,9 @@ def probe_activations(runner, records, max_tokens: int | None = None) -> dict:
         for text in probe_texts(record):
             wanted[text].add((ident.layer, ident.neuron_idx))
     # Each text is tokenized alone, so that its tokens are the ones readings would use.
-    ids = {t: runner.encode(t)["input_ids"][0].cpu() for t in wanted}
+    rows = [runner.encode(t)["input_ids"][0] for t in wanted]
+    lengths = [len(row) for row in rows]
+    ids = dict(zip(wanted, torch.cat(rows).cpu().split(lengths), strict=True)) if rows else {}
     texts = sorted(wanted, key=lambda t: len(ids[t]))
     out = {}
     start = 0
@@ -145,9 +147,16 @@ def probe_activations(runner, records, max_tokens: int | None = None) -> dict:
             batch[i, : len(ids[text])] = ids[text]
         layers = sorted({layer for t in chunk for layer, _ in wanted[t]})
         acts = runner.layer_activations({"input_ids": batch}, layers)
+        # One copy to the CPU for each layer: thousands of small ones wait on the GPU (#15703).
+        columns, blocks = {}, {}
+        for layer in layers:
+            neurons = sorted({n for t in chunk for lay, n in wanted[t] if lay == layer})
+            columns[layer] = {n: k for k, n in enumerate(neurons)}
+            blocks[layer] = acts[layer][:, :, neurons].float().cpu()
         for i, text in enumerate(chunk):
             for layer, neuron in wanted[text]:
-                out[text, layer, neuron] = acts[layer][i, : len(ids[text]), neuron].float().cpu()
+                row = blocks[layer][i, : len(ids[text]), columns[layer][neuron]]
+                out[text, layer, neuron] = row.clone()
         start = end
     return out
 

@@ -4943,7 +4943,7 @@
   },
   "SuperpositionMember": {
    "additionalProperties": false,
-   "description": "One neuron of a superposition, and its weight in the direction.",
+   "description": "One neuron of a superposition, and its weight in the direction.\n\nAt the site ``mlp_in_normalized``, ``neuron_idx`` is a coordinate of the MLP's\nnormalised input, not a neuron (:class:`SuperpositionProfile`).",
    "properties": {
     "neuron_idx": {
      "minimum": 0,
@@ -4964,7 +4964,7 @@
   },
   "SuperpositionProfile": {
    "additionalProperties": false,
-   "description": "What defines a superposition (issue #3215, ``docs/PROTOCOL.md`` \u00a71).\n\nA superposition is the sparse direction w that ``members`` give. It is over one\nlayer's MLP hidden activations a, the down projection's input, where neurons live. Its strength\nat a token is ``max(0, \u0175 \u00b7 a)``, with \u0175 the unit vector of w. So it is the positive\npart of one direction in ``mlp_hidden``, as a ``basis`` latent is. Its ablation\nremoves that part: ``a \u2190 a \u2212 max(0, \u0175 \u00b7 a) \u0175``.\n\n``method`` says how the direction was found, for example ``circuit`` or\n``sparse-probe``. ``source`` points to where: an analysis, a script or a record.",
+   "description": "What defines a superposition (issue #3215, ``docs/PROTOCOL.md`` \u00a71).\n\nA superposition is the sparse direction w that ``members`` give. It is over one\nlayer's MLP hidden activations a, the down projection's input, where neurons live. Its strength\nat a token is ``max(0, \u0175 \u00b7 a)``, with \u0175 the unit vector of w. So it is the positive\npart of one direction in ``mlp_hidden``, as a ``basis`` latent is. Its ablation\nremoves that part: ``a \u2190 a \u2212 max(0, \u0175 \u00b7 a) \u0175``.\n\nWith the ``site`` ``mlp_in_normalized``, w is over the MLP's input x instead, normalised\nwithout the norm's gain and bias (issue #7022). A member is then one coordinate of x,\nnot a neuron. Strength and ablation read x in the place of a. The MLP runs again on the\nablated x, so the unit has no fixed output direction.\n\n``method`` says how the direction was found, for example ``circuit`` or\n``sparse-probe``. ``source`` points to where: an analysis, a script or a record.",
    "properties": {
     "members": {
      "items": {
@@ -4978,6 +4978,16 @@
      "minLength": 1,
      "pattern": "^[a-z0-9-]+$",
      "title": "Method",
+     "type": "string"
+    },
+    "site": {
+     "default": "mlp_hidden",
+     "description": "Where the direction reads, and what a member is.",
+     "enum": [
+      "mlp_hidden",
+      "mlp_in_normalized"
+     ],
+     "title": "Site",
      "type": "string"
     },
     "source": {

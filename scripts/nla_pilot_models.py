@@ -14,8 +14,19 @@ from nla_pilot_lib import (
     PROMPT_HEAD,
     PROMPT_TAIL,
     add_lora,
+    autocast_context,
     load_model,
+    resolve_device,
 )
+
+
+def _model_device(model) -> str:
+    """Return the device name string of ``model``'s parameters.
+
+    Args:
+        model: A PyTorch module with parameters.
+    """
+    return str(next(model.parameters()).device)
 
 
 def batches(items: list, size: int, seed: int):
@@ -43,14 +54,15 @@ def ar_forward(tok, model, head, texts: list[str]):
     """
     import torch
 
+    device = _model_device(model)
     tok.padding_side = "right"
     batch = tok(
         texts, return_tensors="pt", padding=True, truncation=True, max_length=MAX_EXPLANATION_TOKENS
-    ).to("cuda")
-    with torch.autocast("cuda", dtype=torch.bfloat16):
+    ).to(device)
+    with autocast_context(device):
         hidden = model.model(**batch).last_hidden_state
     last = batch["attention_mask"].sum(1) - 1
-    return head(hidden[torch.arange(len(texts)), last].float())
+    return head(hidden[torch.arange(len(texts), device=device), last].float())
 
 
 def ar_predict(tok, model, head, texts: list[str]):
@@ -101,14 +113,15 @@ def av_inputs(tok, model, vectors, explanations: list[str] | None):
             lab += body
         seqs.append(ids)
         labels.append(lab)
+    device = _model_device(model)
     width = max(len(s) for s in seqs)
     pad = tok.pad_token_id
-    ids = torch.tensor([s + [pad] * (width - len(s)) for s in seqs]).cuda()
-    mask = torch.tensor([[1] * len(s) + [0] * (width - len(s)) for s in seqs]).cuda()
-    lab = torch.tensor([x + [-100] * (width - len(x)) for x in labels]).cuda()
+    ids = torch.tensor([s + [pad] * (width - len(s)) for s in seqs], device=device)
+    mask = torch.tensor([[1] * len(s) + [0] * (width - len(s)) for s in seqs], device=device)
+    lab = torch.tensor([x + [-100] * (width - len(x)) for x in labels], device=device)
     embeds = emb(ids)
-    unit = torch.nn.functional.normalize(vectors.float().cuda(), dim=-1) * scale
-    embeds[:, slot] = unit
+    unit = torch.nn.functional.normalize(vectors.float().to(device), dim=-1) * scale
+    embeds[:, slot] = unit.to(embeds.dtype)
     return embeds, mask, lab, len(prompt)
 
 
@@ -124,7 +137,7 @@ def av_loss(tok, model, vectors, texts: list[str]):
     import torch
 
     embeds, mask, lab, _ = av_inputs(tok, model, vectors, texts)
-    with torch.autocast("cuda", dtype=torch.bfloat16):
+    with autocast_context(_model_device(model)):
         hidden = model.model(inputs_embeds=embeds, attention_mask=mask).last_hidden_state
         keep = lab[:, 1:] != -100  # only the explanation positions need the large vocabulary
         logits = model.lm_head(hidden[:, :-1][keep])
@@ -169,13 +182,14 @@ def verbalize(tok, model, vectors, max_new: int = MAX_EXPLANATION_TOKENS) -> lis
     """
     import torch
 
+    device = _model_device(model)
     model.eval()
     tok.padding_side = "left"
     readings = []
     with torch.no_grad():
         for i in range(0, len(vectors), MICRO):
             embeds, mask, _, _ = av_inputs(tok, model, vectors[i : i + MICRO], None)
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            with autocast_context(device):
                 out = model.generate(
                     inputs_embeds=embeds,
                     attention_mask=mask,
@@ -187,34 +201,39 @@ def verbalize(tok, model, vectors, max_new: int = MAX_EXPLANATION_TOKENS) -> lis
     return [r.strip() for r in readings]
 
 
-def load_ar(fraction: float, out: Path = PILOT):
+def load_ar(fraction: float, out: Path = PILOT, device: str | None = None):
     """Load the AR trained on ``fraction``, with its tokenizer and head.
 
     Args:
         fraction: The share of the training documents to use, from 0 to 1.
         out: The folder that holds the saved AR checkpoint.
+        device: The torch device, or None for :func:`nla_pilot_lib.default_device`.
     """
     import torch
 
-    tok, model = load_model(LAYER)
-    head = torch.nn.Linear(model.config.hidden_size, model.config.hidden_size).cuda()
-    state = torch.load(out / f"ar.{fraction}.pt")
+    target = resolve_device(device)
+    tok, model = load_model(LAYER, device=target)
+    head = torch.nn.Linear(model.config.hidden_size, model.config.hidden_size).to(target)
+    state = torch.load(out / f"ar.{fraction}.pt", map_location="cpu", weights_only=True)
     add_lora(model)
     model.load_state_dict(state["lora"], strict=False)
     head.load_state_dict(state["head"])
     return tok, model, head
 
 
-def load_av(fraction: float, out: Path = PILOT):
+def load_av(fraction: float, out: Path = PILOT, device: str | None = None):
     """Load the AV trained on ``fraction``, with its tokenizer.
 
     Args:
         fraction: The share of the training documents to use, from 0 to 1.
         out: The folder that holds the saved AV checkpoint.
+        device: The torch device, or None for :func:`nla_pilot_lib.default_device`.
     """
     import torch
 
-    tok, model = load_model()
+    target = resolve_device(device)
+    tok, model = load_model(device=target)
     add_lora(model)
-    model.load_state_dict(torch.load(out / f"av.{fraction}.pt"), strict=False)
+    state = torch.load(out / f"av.{fraction}.pt", map_location="cpu", weights_only=True)
+    model.load_state_dict(state, strict=False)
     return tok, model

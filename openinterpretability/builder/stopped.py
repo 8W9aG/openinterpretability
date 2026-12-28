@@ -152,3 +152,23 @@ def explore_focus(models: Sequence[ModelNode], draws: Sequence = ()) -> dict:
         for m in models
     )
     return {"target": target, "model": focus_model(covered, target), "models": counts}
+
+
+def focus_model_node(models: Sequence[ModelNode], focus: str | None) -> ModelNode | None:
+    """Return the model node named by ``focus``, or None when none matches.
+
+    Args:
+        models: The built model tree nodes.
+        focus: The explore focus model name from :func:`explore_focus`, or None.
+
+    Returns:
+        The matching :class:`ModelNode`, or None when ``focus`` is None or absent.
+
+    Examples:
+        >>> model = ModelNode("gpt2", "gpt2", 12, "models/gpt2/index.html")
+        >>> focus_model_node([model], "gpt2").name
+        'gpt2'
+        >>> focus_model_node([model], None) is None
+        True
+    """
+    return next((m for m in models if m.name == focus), None)

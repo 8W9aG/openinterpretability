@@ -67,7 +67,9 @@ def test_unit_columns_populate_only_the_active_kinds_fields():
         "d",
         9,
     )
-    sup = pe._unit_columns(NS(**vars(all_fields), kind="superposition"), NS(neurons=[1, 4]))
+    sup = pe._unit_columns(
+        NS(**vars(all_fields), kind="superposition"), NS(neurons=[1, 4], reads_input=False)
+    )
     assert (sup["superposition_id"], sup["superposition_members"], sup["neuron_idx"]) == (
         "sup-1",
         [1, 4],

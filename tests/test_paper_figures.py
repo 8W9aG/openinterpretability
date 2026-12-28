@@ -139,3 +139,16 @@ def test_development_dots_move_only_through_measured_checkpoints():
     assert loss.count("transform") == len(steps) + 1  # one per checkpoint, and the hold
     assert "lossdot{animation:lossdot 9s step-end" in svg and fd.CYCLE == "9s"
     assert svg.count('class="small stepnow') == len(steps)
+
+
+def test_paired_dips_only_count_failures_between_passes():
+    from figures_development_savings import paired
+
+    row = {"slug": "model/L4/N216-positive", "step": 32000, "fail": 12, "dip": 0}
+    assert "<circle" not in paired([]).render()
+    svg = paired([row]).render()
+    assert "L4/N216+" in svg and "32k" in svg
+    assert svg.count("<circle") == 12
+    svg = paired([dict(row, step=128000, dip=3), row]).render()
+    assert svg.index(">32k<") < svg.index(">128k<")
+    assert svg.count("<circle") == 27
