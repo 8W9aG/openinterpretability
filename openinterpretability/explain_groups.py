@@ -107,14 +107,16 @@ def circuits(model: str, folder: Path | None = None) -> list[GroupDef]:
     """
     from openinterpretability import circuit_ids
     from openinterpretability.core.identifiers import model_slug
-    from openinterpretability.harness.circuit_measures import Member
+    from openinterpretability.harness.circuit_measures import MEMBER, Member
 
     path = circuit_ids.path_for(model_slug(model), folder or circuit_ids.CIRCUITS_DIR)
     if not path.exists():
         return []
     out = []
     for cid, hrefs in sorted(circuit_ids.load(path)[0].items()):
-        members = [Member.parse(h) for h in sorted(hrefs)]
+        members = [Member.parse(h) for h in sorted(hrefs) if MEMBER.search(h)]
+        if not members:
+            continue
         neurons = tuple((m.layer, m.index, 1.0) for m in members if m.kind == "N")
         heads = tuple((m.layer, m.index) for m in members if m.kind == "H")
         out.append(GroupDef("circuit", cid, cid, neurons, heads))

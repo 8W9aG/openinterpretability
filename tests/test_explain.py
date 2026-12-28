@@ -207,10 +207,23 @@ def test_circuits_sum_their_members_and_a_verified_one_explains_them(gpt2, gpt2_
 
     folder = tmp_path / "circuits"
     folder.mkdir()
-    hrefs = ["models/tiny/L0/N5.html", "models/tiny/L1/H1.html"]
-    line = {"date": "2026-11-16", "event": "new", "id": "C1", "members": hrefs}
-    (folder / "tiny.jsonl").write_text(json.dumps(line) + "\n")
+    hrefs = [
+        "models/tiny/L0/N5.html",
+        "models/tiny/L1/H1.html",
+        "models/tiny/L1/transcoders/F1785.html",
+    ]
+    lines = [
+        {
+            "date": "2026-11-16",
+            "event": "new",
+            "id": "C0",
+            "members": ["models/tiny/L1/transcoders/F99.html"],
+        },
+        {"date": "2026-11-16", "event": "new", "id": "C1", "members": hrefs},
+    ]
+    (folder / "tiny.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
     (circuit,) = explain_groups.circuits("tiny", folder)
+    assert (circuit.kind, circuit.name, circuit.slug) == ("circuit", "C1", "C1")
     assert circuit.neurons == ((0, 5, 1.0),) and circuit.heads == ((1, 1),)
     plain = ex.explain(gpt2, "tiny", PROMPT, gpt2_means, {}, top=1000, groups=[circuit])
     (found,) = plain.groups
