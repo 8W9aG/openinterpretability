@@ -182,7 +182,7 @@ Rank-1 LoRA directions are far less explainable than native neurons under an adv
 Train the adapter on one GPU, write its units and loadings, audit each unit, then write the tables and figures:
 
 ```bash
-uv run --with datasets==4.4.1 python scripts/lora_units.py train --device cuda
+uv run python scripts/lora_units.py train --device cuda
 uv run python scripts/lora_units.py units
 uv run python scripts/lora_units.py sparse --k 32
 uv run open-interpretability audit --superposition papers/lora-units/units/L8-pos.json \

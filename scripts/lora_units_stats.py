@@ -15,6 +15,10 @@ and ``up_proj`` directions at the same poles (#7022). They read the MLP's input.
 compared with the ``sparse`` arm and with the native arm. A unit whose scan stopped because it
 is active on most tokens has no verdict. It counts in its arm with the status ``DEFAULT_ON``.
 
+The arms ``seed-5167`` and ``seed-5168`` hold the whole ``down_proj`` directions of two more
+adapters, trained with other seeds, at the same poles (#7022). They are compared with the
+adapter arm and with the native arm.
+
 It writes these rows to ``results.jsonl``:
 
 * ``unit``: one per audited unit, with its verdict, its metrics and the gates it failed.
@@ -51,12 +55,15 @@ ARMS = ("adapter", "native")
 SPARSE = "sparse"  # the arm of the adapter directions cut to their top entries (#7022)
 SPARSE_MARK = "all but the top"  # in the profile source of a sparse unit, from lora_units.py
 INPUT_ARMS = {"gate_proj": "gate-sparse", "up_proj": "up-sparse"}  # by the adapter's module
-ALL_ARMS = (*ARMS, SPARSE, *INPUT_ARMS.values())
+SEED_ARMS = {5167: "seed-5167", 5168: "seed-5168"}  # by the adapter's training seed
+SEED_MARK = "training seed "  # in the profile source of another seed's unit, from lora_units.py
+ALL_ARMS = (*ARMS, SPARSE, *INPUT_ARMS.values(), *SEED_ARMS.values())
 PAIRS = (
     ("adapter", "native"),
     ("adapter", SPARSE),
     (SPARSE, "native"),
     *((arm, other) for arm in INPUT_ARMS.values() for other in (SPARSE, "native")),
+    *((arm, other) for arm in SEED_ARMS.values() for other in ARMS),
 )
 UNITS_INPUT = Path("papers/lora-units/units-input")  # the unit files of INPUT_ARMS
 METRICS = ("specificity", "sensitivity", "balanced_accuracy", "active_share")
@@ -84,6 +91,10 @@ def arm_of(record: dict) -> str | None:
         >>> arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora",
         ...                                                  "source": f"up_proj; {source}"}}})
         'up-sparse'
+        >>> source = "down_proj lora_A; training seed 5168 (#7022)"
+        >>> arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora",
+        ...                                                  "source": source}}})
+        'seed-5168'
         >>> arm_of({"submission": {"provenance": {"selection": "random", "seed": 7}}}) is None
         True
     """
@@ -94,6 +105,8 @@ def arm_of(record: dict) -> str | None:
         module, sparse = source.split(" ")[0].rstrip(";"), SPARSE_MARK in source
         if module in INPUT_ARMS:
             return INPUT_ARMS[module] if sparse else None  # the dense ones were not audited
+        if SEED_MARK in source:
+            return SEED_ARMS[int(source.split(SEED_MARK)[1].split(" ")[0])]
         return SPARSE if sparse else "adapter"
     provenance = submission.get("provenance") or {}
     if provenance.get("selection") == "random" and provenance.get("seed") in SEEDS:

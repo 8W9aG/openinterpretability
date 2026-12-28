@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 import torch
+from click.testing import CliRunner
+from safetensors.torch import save_file
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
@@ -142,6 +144,36 @@ def test_loading_with_no_verified_neuron_has_no_percentile_or_share():
 def test_texts_join_question_thinking_and_answer():
     row = {"question": "2+2?", "deepseek_thinking_trajectory": "Add.", "deepseek_attempt": "4"}
     assert lu.texts([row, row]) == ["Question: 2+2?\n\nThinking: Add.\n\nAnswer: 4"] * 2
+
+
+def test_training_record_names_its_seed():
+    adapters = lu.attach(_model(), seed=1)
+    initial = {name: a.lora_A.detach().clone() for name, a in adapters.items()}
+    assert lu.training_record(adapters, initial, 950, 1.4, 1.1)["seed"] == lu.SEED
+    got = lu.training_record(adapters, initial, 950, 1.4, 1.1, seed=5167)
+    assert got["seed"] == 5167 and got["steps"] == 236
+
+
+def test_seed_units_writes_the_same_poles_from_the_other_adapter(tmp_path, monkeypatch):
+    monkeypatch.setattr(lu, "seed_dir", lambda seed: tmp_path / str(seed))
+    folder = tmp_path / "5167"
+    folder.mkdir()
+    save_file({f"layers.{i}.down_proj.lora_A": torch.tensor([i + 1.0, -2.0]) for i in range(24)},
+              str(folder / "adapters.safetensors"))  # fmt: skip
+    result = CliRunner().invoke(lu.main, ["seed-units", "--seed", "5167"])
+    assert result.exit_code == 0, result.output
+    names = {f"L{layer}-{'pos' if s > 0 else 'neg'}.json" for layer, s in lu.draw(24)}
+    assert {p.name for p in (folder / "units").iterdir()} == names
+    layer, sign = lu.draw(24)[0]
+    name = f"L{layer}-{'pos' if sign > 0 else 'neg'}.json"
+    unit = json.loads((folder / "units" / name).read_text())
+    assert [m["weight"] for m in unit["members"]] == [sign * (layer + 1.0), sign * -2.0]
+    assert unit["source"].endswith("; training seed 5167 (#7022)")
+
+
+def test_seed_units_refuses_the_first_adapter():
+    result = CliRunner().invoke(lu.main, ["seed-units", "--seed", str(lu.SEED)])
+    assert result.exit_code == 2 and "`units`" in result.output
 
 
 import json  # noqa: E402
