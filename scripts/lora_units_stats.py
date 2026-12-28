@@ -15,6 +15,10 @@ and ``up_proj`` directions at the same poles (#7022). They read the MLP's input.
 compared with the ``sparse`` arm and with the native arm. A unit whose scan stopped because it
 is active on most tokens has no verdict. It counts in its arm with the status ``DEFAULT_ON``.
 
+The arms ``seed-5167`` and ``seed-5168`` hold the whole ``down_proj`` directions of two more
+adapters, trained with other seeds, at the same poles (#7022). They are compared with the
+adapter arm and with the native arm.
+
 It writes these rows to ``results.jsonl``:
 
 * ``unit``: one per audited unit, with its verdict, its metrics and the gates it failed.
@@ -23,6 +27,7 @@ It writes these rows to ``results.jsonl``:
 * ``test``: Fisher's exact test of the VERIFIED share, adapters against natives. Also a
   seeded permutation test of the difference in mean specificity and in mean active share.
 * ``gate``: for each arm and gate, how many units failed it.
+* ``cut``: for each projection, the share of the squared norm that the top 32 entries keep.
 * ``loading``: over the layers, how the adapters' ``|lora_A|`` sits on the VERIFIED neurons,
   from the ``loading`` rows of ``results.units.jsonl``.
 
@@ -51,14 +56,23 @@ ARMS = ("adapter", "native")
 SPARSE = "sparse"  # the arm of the adapter directions cut to their top entries (#7022)
 SPARSE_MARK = "all but the top"  # in the profile source of a sparse unit, from lora_units.py
 INPUT_ARMS = {"gate_proj": "gate-sparse", "up_proj": "up-sparse"}  # by the adapter's module
-ALL_ARMS = (*ARMS, SPARSE, *INPUT_ARMS.values())
+SEED_ARMS = {5167: "seed-5167", 5168: "seed-5168"}  # by the adapter's training seed
+SEED_MARK = "training seed "  # in the profile source of another seed's unit, from lora_units.py
+ALL_ARMS = (*ARMS, SPARSE, *INPUT_ARMS.values(), *SEED_ARMS.values())
 PAIRS = (
     ("adapter", "native"),
     ("adapter", SPARSE),
     (SPARSE, "native"),
     *((arm, other) for arm in INPUT_ARMS.values() for other in (SPARSE, "native")),
+    *((arm, other) for arm in SEED_ARMS.values() for other in ARMS),
 )
-UNITS_INPUT = Path("papers/lora-units/units-input")  # the unit files of INPUT_ARMS
+PAPER = Path("papers/lora-units")
+UNITS_INPUT = PAPER / "units-input"  # the unit files of INPUT_ARMS
+# Each projection's folders of whole and cut unit files.
+CUTS = {
+    "down_proj": (PAPER / "units", PAPER / "units-sparse"),
+    **{module: (UNITS_INPUT / module, UNITS_INPUT / f"{module}-sparse") for module in INPUT_ARMS},
+}
 METRICS = ("specificity", "sensitivity", "balanced_accuracy", "active_share")
 DEFAULT_ON = "DEFAULT_ON"  # the status of a unit whose scan stopped, so it has no verdict
 STATUSES = ("VERIFIED", "NEEDS_REVISION", "REJECTED", DEFAULT_ON)
@@ -84,6 +98,10 @@ def arm_of(record: dict) -> str | None:
         >>> arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora",
         ...                                                  "source": f"up_proj; {source}"}}})
         'up-sparse'
+        >>> source = "down_proj lora_A; training seed 5168 (#7022)"
+        >>> arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora",
+        ...                                                  "source": source}}})
+        'seed-5168'
         >>> arm_of({"submission": {"provenance": {"selection": "random", "seed": 7}}}) is None
         True
     """
@@ -94,6 +112,8 @@ def arm_of(record: dict) -> str | None:
         module, sparse = source.split(" ")[0].rstrip(";"), SPARSE_MARK in source
         if module in INPUT_ARMS:
             return INPUT_ARMS[module] if sparse else None  # the dense ones were not audited
+        if SEED_MARK in source:
+            return SEED_ARMS[int(source.split(SEED_MARK)[1].split(" ")[0])]
         return SPARSE if sparse else "adapter"
     provenance = submission.get("provenance") or {}
     if provenance.get("selection") == "random" and provenance.get("seed") in SEEDS:
@@ -312,6 +332,25 @@ def gate_rows(units: list[dict]) -> list[dict]:
             for g in gates]  # fmt: skip
 
 
+def cut_row(module: str, whole: Path, cut: Path) -> dict:
+    """The ``cut`` row: how much of its direction each cut unit of a projection keeps.
+
+    Args:
+        module: The projection.
+        whole: The folder of its whole units' files.
+        cut: The folder of the same units' files, cut to their top entries.
+    """
+    kept, size, entries = [], 0, 0
+    for path in sorted(cut.glob("*.json")):
+        few = [m["weight"] for m in json.loads(path.read_text())["members"]]
+        every = [m["weight"] for m in json.loads((whole / path.name).read_text())["members"]]
+        kept.append(sum(w * w for w in few) / sum(w * w for w in every))
+        size, entries = max(size, len(few)), max(entries, len(every))
+    return {"table": "cut", "module": module, "units": len(kept), "kept_entries": size,
+            "entries": entries, "median_share": round(statistics.median(kept), 4),
+            "share_range": [round(min(kept), 4), round(max(kept), 4)]}  # fmt: skip
+
+
 def sign_p(above: int, n: int) -> float:
     """The exact two-sided sign test p-value of ``above`` of ``n`` above the null's median.
 
@@ -374,6 +413,7 @@ def main(wiki: Path, out: Path) -> None:  # pragma: no cover - reads the registr
     rows = units + [arm_row(units, arm) for arm in arms]
     pairs = [pair for pair in PAIRS if set(pair) <= set(arms)]
     rows += [row for pair in pairs for row in test_rows(units, pair)] + gate_rows(units)
+    rows += [cut_row(module, *folders) for module, folders in CUTS.items()]
     rows.append(loading_row(loadings))
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     for row in rows:
