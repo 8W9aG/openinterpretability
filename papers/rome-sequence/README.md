@@ -242,9 +242,9 @@ The comparison at one checkpoint matters. Without it, the margin at the first fa
 
 Yes, for both editors in every order (Figure 7 and Table 4). After 100 edits the full held cap also preserves more of the edited facts. ROME retains 43% instead of 11%, even though it writes fewer facts successfully at the time of each edit. MEMIT retains 52% instead of 12%. With both caps held, the loss stays below 4.5 on average for each editor.
 
-![Holding each cap keeps more explanations after 100 edits in both editors.](media/held.svg)
+![Holding the cap saves explanations in both editors.](media/held.svg)
 
-**Figure 7.** Holding each cap keeps more explanations after 100 edits in both editors. Each point gives the mean count out of 88 above layer 2 over three orders. Circles use the moving cap, squares the full held cap and triangles half the held cap. The horizontal axis spaces checkpoints equally.
+**Figure 7.** Holding the cap saves explanations in both editors. Each point gives the mean count out of 88 above layer 2 over three orders. Circles use the moving cap, squares the full held cap and triangles half the held cap. The horizontal axis spaces checkpoints equally.
 
 **Table 4.** Mean counts above layer 2 out of 88 after 50 and 100 edits. The last four columns give the three counts in seed order, the mean count for random edits of the same norms, retention and mean loss, all after 100 edits.
 

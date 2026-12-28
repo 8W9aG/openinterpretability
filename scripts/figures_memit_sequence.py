@@ -200,7 +200,7 @@ def held_caps(runs: list[list[dict]]) -> Figure:
             point = next(r for r in rows if r["table"] == "checkpoint")
             cells.setdefault((key[0], point.get("hold_scale")), []).append(keeps_at(rows))
     fig = Figure(
-        ["How many explanations survive when the cap stays fixed?"],
+        ["Holding the cap saves explanations in both editors"],
         ["Mean count above layer 2 over three orders. Each step is one checkpoint."],
         "",
     )

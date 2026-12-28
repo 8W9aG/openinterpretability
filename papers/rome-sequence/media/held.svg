@@ -29,7 +29,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 </style>
 <rect class="bg" width="760" height="444" rx="10"/>
-<text x="20.0" y="30.0" class="title">How many explanations survive when the cap stays fixed?</text>
+<text x="20.0" y="30.0" class="title">Holding the cap saves explanations in both editors</text>
 <text x="20.0" y="50.0" class="sub">Mean count above layer 2 over three orders. Each step is one checkpoint.</text>
 <path class="grid" d="M60.0 328.0L350.0 328.0"/>
 <text x="53.0" y="332.0" class="small" text-anchor="end">0</text>
