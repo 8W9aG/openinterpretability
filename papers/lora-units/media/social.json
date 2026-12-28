@@ -24,6 +24,12 @@
     "social-loading.png"
    ]
   },
+  "sides": {
+   "sha256": "12f68e99baa497a027dc6a32364488cda386414dc1cba2247fb992d0363ea1a6",
+   "files": [
+    "social-sides.png"
+   ]
+  },
   "verdicts": {
    "sha256": "d32305e2e1e5915afa35ae472bab91f82b9dee97d0b43d5a4b3d4fc38e2e8bb4",
    "files": [

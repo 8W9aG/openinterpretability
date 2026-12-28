@@ -1,0 +1,2 @@
+{"table": "basis", "space": "hidden", "poles": 165374, "tokens": 22001, "mean_active_share": 0.0114, "median_active_share": 0.0032}
+{"table": "basis", "space": "input", "poles": 30463, "tokens": 22001, "mean_active_share": 0.1245, "median_active_share": 0.1215}

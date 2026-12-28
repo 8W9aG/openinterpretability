@@ -379,3 +379,64 @@ def test_an_input_unit_gives_the_adapters_own_scalar():
     assert unit["site"] == "mlp_in_normalized"
     assert unit["source"].startswith("gate_proj lora_A") and "negative side" in unit["source"]
     assert "site" not in lu.superposition(4, a, 1)  # a down_proj file does not change
+
+
+def test_cut_row_measures_what_the_top_entries_keep(tmp_path):
+    def write(folder, name, weights):
+        (tmp_path / folder).mkdir(exist_ok=True)
+        members = [{"neuron_idx": i, "weight": w} for i, w in enumerate(weights)]
+        (tmp_path / folder / name).write_text(json.dumps({"members": members}))
+
+    write("whole", "a.json", [3.0, -4.0, 0.0, 5.0])
+    write("whole", "b.json", [1.0, 1.0, 1.0, 1.0])
+    write("cut", "a.json", [5.0])
+    write("cut", "b.json", [1.0])
+    row = ls.cut_row("up_proj", tmp_path / "whole", tmp_path / "cut")
+    assert row["module"] == "up_proj" and row["units"] == 2
+    assert (row["kept_entries"], row["entries"]) == (1, 4)
+    assert row["share_range"] == [0.25, 0.5] and row["median_share"] == 0.375
+
+
+def test_a_record_of_another_training_seed_has_its_own_arm():
+    record = _record(2, "REJECTED", {}, lora=True)
+    profile = record["submission"]["superposition_profile"]
+    profile["source"] = lu.superposition(2, torch.tensor([1.0]), 1)["source"]
+    assert ls.arm_of(record) == "adapter"
+    profile["source"] += "; training seed 5167 (#7022)"
+    assert ls.arm_of(record) == "seed-5167"
+
+
+import lora_units_basis as lb  # noqa: E402
+
+
+def test_pole_shares_measures_each_sign_against_its_own_maximum():
+    values = torch.tensor([[8.0, 0.0], [2.0, 0.0], [1.9, 0.0], [-0.1, 0.0]])
+    # The second column never fires, so neither of its poles counts.
+    assert lb.pole_shares(values).tolist() == [0.5, 0.25]
+
+
+def test_basis_row_gives_the_mean_and_the_median():
+    row = lb.basis_row("input", torch.tensor([0.1, 0.2, 0.6]), 50)
+    assert (row["space"], row["poles"], row["tokens"]) == ("input", 3, 50)
+    assert (row["mean_active_share"], row["median_active_share"]) == (0.3, 0.2)
+
+
+def test_record_keeps_both_spaces_without_the_first_token():
+    class Mlp(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.up_proj = torch.nn.Linear(2, 3, bias=False)
+            self.down_proj = torch.nn.Linear(3, 2, bias=False)
+
+        def forward(self, x):
+            return self.down_proj(self.up_proj(x))
+
+    mlps = [Mlp(), Mlp()]
+    model = SimpleNamespace(model=SimpleNamespace(layers=[SimpleNamespace(mlp=m) for m in mlps]))
+    seen = lb.record(model, [1])
+    x = torch.randn(1, 4, 2)
+    for mlp in mlps:
+        mlp(x)
+    assert set(seen) == {("hidden", 1), ("input", 1)}
+    assert torch.equal(seen["input", 1][0], x[0, 1:].half())
+    assert torch.equal(seen["hidden", 1][0], mlps[1].up_proj(x)[0, 1:].half())

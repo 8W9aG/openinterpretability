@@ -21,6 +21,12 @@
     The directions are dense. They are active on 6.4% of all tokens, about 17 times
     a native neuron's 0.39%.
   media: [density]
+- section: Do the adapters that read the MLP's input fare as well?
+  text: >-
+    Cut to their 32 largest weights, 16 of 20 down_proj directions pass. But gate_proj and
+    up_proj read the MLP's input, and their cut directions pass only 5 of 20 each. Few
+    weights do not mean few active tokens.
+  media: [sides]
 - section: Do the adapters favour the explained neurons?
   text: >-
     Nor do they lean on the neurons we have explained before: in 24 layers, those

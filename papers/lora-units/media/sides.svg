@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 494" width="760" height="494" role="img">
+<title>A strip chart on a log scale, with four rows. random native poles: a mean of 0.39% of tokens, 12 of 20 passed. cut down_proj: a mean of 0.80% of tokens, 16 of 20 passed. cut up_proj: a mean of 7.90% of tokens, 5 of 20 passed. cut gate_proj: a mean of 22.71% of tokens, 5 of 20 passed.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="494" rx="10"/>
+<text x="20.0" y="30.0" class="title">The same cut leaves the directions over the MLP&#x27;s input active on far more tokens</text>
+<text x="20.0" y="50.0" class="sub">Each mark is one unit: the share of its scan&#x27;s tokens at or above a quarter of its maximum.</text>
+<text x="20.0" y="68.0" class="sub">Filled: passed the review. Open: did not pass. Square: active on over half the tokens, so not reviewed.</text>
+<text x="654.0" y="114.0" class="small">passed</text>
+<path class="grid" d="M221.0 122.0L221.0 410.0"/>
+<text x="221.0" y="425.0" class="small" text-anchor="middle">0.01%</text>
+<path class="grid" d="M325.7 122.0L325.7 410.0"/>
+<text x="325.7" y="425.0" class="small" text-anchor="middle">0.1%</text>
+<path class="grid" d="M430.5 122.0L430.5 410.0"/>
+<text x="430.5" y="425.0" class="small" text-anchor="middle">1%</text>
+<path class="grid" d="M535.2 122.0L535.2 410.0"/>
+<text x="535.2" y="425.0" class="small" text-anchor="middle">10%</text>
+<path class="grid" d="M640.0 122.0L640.0 410.0"/>
+<text x="640.0" y="425.0" class="small" text-anchor="middle">100%</text>
+<text x="420.0" y="441.0" class="small" text-anchor="middle">active share of the scan&#x27;s tokens (log scale)</text>
+<text x="20.0" y="156.0" class="head">random native poles</text>
+<text x="20.0" y="172.0" class="small">whole neurons</text>
+<circle class="fc1 ring" cx="260.8" cy="138.0" r="4.5"/>
+<circle class="fc1 ring" cx="263.5" cy="148.0" r="4.5"/>
+<circle class="open sc1" cx="264.4" cy="158.0" r="4.5"/>
+<circle class="fc1 ring" cx="285.1" cy="168.0" r="4.5"/>
+<circle class="fc1 ring" cx="296.8" cy="178.0" r="4.5"/>
+<circle class="open sc1" cx="300.9" cy="138.0" r="4.5"/>
+<circle class="open sc1" cx="311.1" cy="148.0" r="4.5"/>
+<circle class="fc1 ring" cx="312.3" cy="158.0" r="4.5"/>
+<circle class="open sc1" cx="314.7" cy="168.0" r="4.5"/>
+<circle class="fc1 ring" cx="320.7" cy="178.0" r="4.5"/>
+<circle class="fc1 ring" cx="323.1" cy="138.0" r="4.5"/>
+<circle class="fc1 ring" cx="340.1" cy="148.0" r="4.5"/>
+<circle class="fc1 ring" cx="354.0" cy="158.0" r="4.5"/>
+<circle class="open sc1" cx="362.6" cy="168.0" r="4.5"/>
+<circle class="fc1 ring" cx="372.7" cy="178.0" r="4.5"/>
+<circle class="fc1 ring" cx="378.4" cy="138.0" r="4.5"/>
+<circle class="fc1 ring" cx="396.0" cy="148.0" r="4.5"/>
+<circle class="open sc1" cx="407.5" cy="158.0" r="4.5"/>
+<circle class="open sc1" cx="442.5" cy="168.0" r="4.5"/>
+<circle class="open sc1" cx="488.2" cy="178.0" r="4.5"/>
+<path class="range sc1" d="M387.6 129.0L387.6 187.0"/>
+<text x="654.0" y="162.0" class="small">12 of 20</text>
+<text x="20.0" y="228.0" class="head">cut down_proj</text>
+<text x="20.0" y="244.0" class="small">over the hidden neurons</text>
+<circle class="fc2 ring" cx="331.9" cy="210.0" r="4.5"/>
+<circle class="fc2 ring" cx="352.4" cy="220.0" r="4.5"/>
+<circle class="fc2 ring" cx="359.9" cy="230.0" r="4.5"/>
+<circle class="fc2 ring" cx="364.4" cy="240.0" r="4.5"/>
+<circle class="fc2 ring" cx="365.5" cy="250.0" r="4.5"/>
+<circle class="fc2 ring" cx="370.8" cy="210.0" r="4.5"/>
+<circle class="fc2 ring" cx="392.6" cy="220.0" r="4.5"/>
+<circle class="fc2 ring" cx="400.3" cy="230.0" r="4.5"/>
+<circle class="fc2 ring" cx="401.4" cy="240.0" r="4.5"/>
+<circle class="fc2 ring" cx="403.8" cy="250.0" r="4.5"/>
+<circle class="fc2 ring" cx="405.9" cy="210.0" r="4.5"/>
+<circle class="open sc2" cx="415.6" cy="220.0" r="4.5"/>
+<circle class="fc2 ring" cx="422.0" cy="230.0" r="4.5"/>
+<circle class="fc2 ring" cx="422.4" cy="240.0" r="4.5"/>
+<circle class="fc2 ring" cx="425.6" cy="250.0" r="4.5"/>
+<circle class="open sc2" cx="432.2" cy="210.0" r="4.5"/>
+<circle class="fc2 ring" cx="451.2" cy="220.0" r="4.5"/>
+<circle class="open sc2" cx="451.3" cy="230.0" r="4.5"/>
+<circle class="open sc2" cx="465.6" cy="240.0" r="4.5"/>
+<circle class="fc2 ring" cx="472.2" cy="250.0" r="4.5"/>
+<path class="range sc2" d="M420.3 201.0L420.3 259.0"/>
+<text x="654.0" y="234.0" class="small">16 of 20</text>
+<text x="20.0" y="300.0" class="head">cut up_proj</text>
+<text x="20.0" y="316.0" class="small">over the MLP&#x27;s input</text>
+<circle class="open sc2" cx="477.1" cy="282.0" r="4.5"/>
+<circle class="open sc2" cx="496.0" cy="292.0" r="4.5"/>
+<circle class="open sc2" cx="505.7" cy="302.0" r="4.5"/>
+<circle class="open sc2" cx="507.6" cy="312.0" r="4.5"/>
+<circle class="fc2 ring" cx="508.9" cy="322.0" r="4.5"/>
+<circle class="open sc2" cx="510.1" cy="282.0" r="4.5"/>
+<circle class="open sc2" cx="512.8" cy="292.0" r="4.5"/>
+<circle class="open sc2" cx="513.9" cy="302.0" r="4.5"/>
+<circle class="fc2 ring" cx="514.8" cy="312.0" r="4.5"/>
+<circle class="fc2 ring" cx="519.7" cy="322.0" r="4.5"/>
+<circle class="open sc2" cx="523.0" cy="282.0" r="4.5"/>
+<circle class="open sc2" cx="523.1" cy="292.0" r="4.5"/>
+<circle class="open sc2" cx="523.4" cy="302.0" r="4.5"/>
+<circle class="open sc2" cx="529.4" cy="312.0" r="4.5"/>
+<circle class="open sc2" cx="532.0" cy="322.0" r="4.5"/>
+<circle class="fc2 ring" cx="533.5" cy="282.0" r="4.5"/>
+<circle class="open sc2" cx="538.1" cy="292.0" r="4.5"/>
+<circle class="open sc2" cx="544.2" cy="302.0" r="4.5"/>
+<circle class="fc2 ring" cx="551.9" cy="312.0" r="4.5"/>
+<circle class="open sc2" cx="553.8" cy="322.0" r="4.5"/>
+<path class="range sc2" d="M524.5 273.0L524.5 331.0"/>
+<text x="654.0" y="306.0" class="small">5 of 20</text>
+<text x="20.0" y="372.0" class="head">cut gate_proj</text>
+<text x="20.0" y="388.0" class="small">over the MLP&#x27;s input</text>
+<circle class="open sc2" cx="375.5" cy="354.0" r="4.5"/>
+<circle class="fc2 ring" cx="389.5" cy="364.0" r="4.5"/>
+<circle class="fc2 ring" cx="407.4" cy="374.0" r="4.5"/>
+<circle class="fc2 ring" cx="455.9" cy="384.0" r="4.5"/>
+<circle class="fc2 ring" cx="458.4" cy="394.0" r="4.5"/>
+<circle class="fc2 ring" cx="463.2" cy="354.0" r="4.5"/>
+<circle class="open sc2" cx="486.6" cy="364.0" r="4.5"/>
+<circle class="open sc2" cx="496.0" cy="374.0" r="4.5"/>
+<circle class="open sc2" cx="507.2" cy="384.0" r="4.5"/>
+<circle class="open sc2" cx="521.0" cy="394.0" r="4.5"/>
+<circle class="open sc2" cx="532.2" cy="354.0" r="4.5"/>
+<circle class="open sc2" cx="546.1" cy="364.0" r="4.5"/>
+<circle class="open sc2" cx="552.3" cy="374.0" r="4.5"/>
+<circle class="open sc2" cx="559.3" cy="384.0" r="4.5"/>
+<circle class="open sc2" cx="567.6" cy="394.0" r="4.5"/>
+<circle class="open sc2" cx="593.0" cy="354.0" r="4.5"/>
+<rect class="open sc2" x="613.9" y="359.5" width="9.0" height="9.0" rx="1.5"/>
+<rect class="open sc2" x="622.5" y="369.5" width="9.0" height="9.0" rx="1.5"/>
+<rect class="open sc2" x="629.1" y="379.5" width="9.0" height="9.0" rx="1.5"/>
+<rect class="open sc2" x="632.2" y="389.5" width="9.0" height="9.0" rx="1.5"/>
+<path class="range sc2" d="M572.6 345.0L572.6 403.0"/>
+<text x="654.0" y="378.0" class="small">5 of 20</text>
+</svg>

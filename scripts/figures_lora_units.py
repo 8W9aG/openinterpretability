@@ -181,6 +181,61 @@ def density(rows: list[dict]) -> Figure:
     return fig
 
 
+# The rows of the figure on the MLP's two sides: the arm, its colour and its two-line label.
+SIDES = (("native", "c1", "random native poles", "whole neurons"),
+         ("sparse", "c2", "cut down_proj", "over the hidden neurons"),
+         ("up-sparse", "c2", "cut up_proj", "over the MLP's input"),
+         ("gate-sparse", "c2", "cut gate_proj", "over the MLP's input"))  # fmt: skip
+
+
+def sides(rows: list[dict]) -> Figure:
+    """Each cut unit's active share by the projection it comes from, beside the native poles.
+
+    Args:
+        rows: The paper's results.
+
+    Returns:
+        The figure. The fill shows the verdict, so no point rests on the colour alone.
+    """
+    arms = {arm: _arm(rows, arm) for arm, *_ in SIDES}
+    told = " ".join(
+        f"{name}: a mean of {arms[arm]['mean_active_share']:.2%} of tokens, "
+        f"{arms[arm]['verified']} of {arms[arm]['units']} passed."
+        for arm, _, name, _ in SIDES)  # fmt: skip
+    fig = Figure(
+        ["The same cut leaves the directions over the MLP's input active on far more tokens"],
+        ["Each mark is one unit: the share of its scan's tokens at or above a quarter of its "
+         "maximum.",
+         "Filled: passed the review. Open: did not pass. Square: active on over half the tokens, "
+         "so not reviewed."],
+        f"A strip chart on a log scale, with four rows. {told}",
+    )  # fmt: skip
+    panel = Panel(fig, (200, fig.body_top + 30, 440, 288), (-4.2, 0), (0, len(SIDES)))
+    fig.text(panel.left + panel.width + 14, panel.top - 8, "passed", "small")
+    for tick, label in ((-4, "0.01%"), (-3, "0.1%"), (-2, "1%"), (-1, "10%"), (0, "100%")):
+        panel.vertical(tick, "grid")
+        fig.text(panel.x(tick), panel.top + panel.height + 15, label, "small", "middle")
+    panel.x_title("active share of the scan's tokens (log scale)")
+    for i, (arm, colour, name, over) in enumerate(SIDES):
+        y = panel.y(len(SIDES) - 0.5 - i)
+        fig.text(20, y - 2, name, "head")
+        fig.text(20, y + 14, over, "small")
+        # Neighbours on the axis sit at different heights, so that no mark hides another.
+        for k, unit in enumerate(sorted(_units(rows, arm), key=lambda u: u["active_share"])):
+            x, at = panel.x(_log(unit["active_share"])), y + (k % 5 - 2) * 10
+            if unit["status"] == "DEFAULT_ON":
+                fig.bar(x - 4.5, at - 4.5, 9, 9, f"open s{colour}")
+            else:
+                passed = unit["status"] == "VERIFIED"
+                fig.dot(x, at, 4.5, f"f{colour} ring" if passed else f"open s{colour}")
+        x = panel.x(_log(arms[arm]["mean_active_share"]))
+        fig.line(x, y - 29, x, y + 29, f"range s{colour}")
+        fig.text(panel.left + panel.width + 14, y + 4,
+                 f"{arms[arm]['verified']} of {arms[arm]['units']}", "small")  # fmt: skip
+    fig.bottom = panel.top + panel.height + 36
+    return fig
+
+
 def loading(loadings: list[dict]) -> Figure:
     """Each layer's median percentile of its VERIFIED neurons in the adapter's ``|lora_A|``.
 
@@ -224,4 +279,5 @@ def build(rows: list[dict], loadings: list[dict]) -> dict[str, Figure]:
         Each figure by its file name in ``media/``.
     """
     return {"verdicts.svg": verdicts(rows), "gates.svg": gates(rows),
-            "density.svg": density(rows), "loading.svg": loading(loadings)}  # fmt: skip
+            "density.svg": density(rows), "sides.svg": sides(rows),
+            "loading.svg": loading(loadings)}  # fmt: skip
