@@ -12,6 +12,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
+import figures_rome_all as fra  # noqa: E402
 import rome_all_poles as rap  # noqa: E402
 import rome_all_stats as ras  # noqa: E402
 
@@ -130,7 +131,9 @@ def test_population_summary_and_arm_tables():
 def test_compare_arms_pairs_shared_poles():
     a = _make_run("alphaedit", {0: (4, 4), 5: (4, 1)})
     b = _make_run("rome", {0: (4, 4), 5: (1, 1)})
-    comp = ras.compare_arms({"alphaedit": a, "rome_moving": b}, pairs=(("alphaedit", "rome_moving"),))
+    comp = ras.compare_arms(
+        {"alphaedit": a, "rome_moving": b}, pairs=(("alphaedit", "rome_moving"),)
+    )
     assert len(comp) == 1
     assert comp[0]["first_keeps"] == 4 and comp[0]["second_keeps"] == 1
     assert comp[0]["first_only"] == 3 and comp[0]["second_only"] == 0
@@ -143,3 +146,17 @@ def test_arm_label_and_original_slugs(tmp_path):
     f = tmp_path / "orig.jsonl"
     f.write_text(json.dumps({"table": "base", "slug": "a"}) + "\n", encoding="utf-8")
     assert ras.original_slugs(f) == {"a"}
+
+
+def test_all_poles_figure_renders_both_checkpoints():
+    by_arm = {
+        "memit_held": _make_run("memit", {0: (8, 8), 50: (7, 6), 100: (6, 5)}, total_n=8),
+        "memit_moving": _make_run("memit", {0: (8, 8), 50: (6, 5), 100: (3, 2)}, total_n=8),
+        "rome_held": _make_run("memit", {0: (8, 8), 50: (5, 4), 100: (4, 3)}, total_n=8),
+        "rome_moving": _make_run("rome", {0: (8, 8), 50: (2, 1), 100: (1, 1)}, total_n=8),
+        "alphaedit": _make_run("alphaedit", {0: (8, 8), 50: (1, 1), 100: (1, 1)}, total_n=8),
+    }
+    orig = {f"m/L3/N{i}-positive" for i in range(4)} | {"m/L1/N0-positive"}
+    svg = fra.all_poles(by_arm, orig).render()
+    assert "after 50 edits" in svg and "after 100 edits" in svg
+    assert "MEMIT, held cap" in svg and "AlphaEdit" in svg

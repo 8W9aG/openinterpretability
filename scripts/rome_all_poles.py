@@ -108,6 +108,7 @@ def load_verified_model(wiki_dir: Path, model: str, cache_dir: Path | None = Non
     """
     cache_file = cache_dir / "verified-paths.json" if cache_dir else None
     if cache_file and cache_file.exists():
+        # Cached standing paths avoid re-parsing thousands of non-standing records on resume.
         paths = json.loads(cache_file.read_text(encoding="utf-8"))
         with ProcessPoolExecutor() as pool:
             return list(pool.map(_parse_record, paths))
@@ -149,7 +150,9 @@ def git_revision(repo_dir: Path) -> str:
     return res.stdout.strip() if res.returncode == 0 else "unknown"
 
 
-def load_covs(model, tokenizer, layers: tuple[int, ...], cache_dir: Path) -> tuple[dict, dict, list]:
+def load_covs(
+    model, tokenizer, layers: tuple[int, ...], cache_dir: Path
+) -> tuple[dict, dict, list]:
     """Compute or load raw second moments ``C``, their Cholesky factors, and fit contexts.
 
     Args:
@@ -198,7 +201,7 @@ def arm_fields(arm: Arm, order_seed: int, registry_rev: str) -> dict:
     return fields
 
 
-def run_arm(
+def run_arm(  # long-function: dispatches single-layer vs multi-layer fit and runs checkpoints
     arm: Arm,
     base_env: dict,
     facts: list,
@@ -311,6 +314,7 @@ def main(
     cache_dir.mkdir(parents=True, exist_ok=True)
     registry_rev = git_revision(wiki_dir)
     click.echo(f"registry_rev={registry_rev}", err=True)
+    # Load records, covariances, and base readings once, then reuse them across all five arms.
     records = load_verified_model(wiki_dir, MODEL, cache_dir)
     click.echo(f"loaded {len(records)} VERIFIED {MODEL} records", err=True)
     runner = _load_runner(MODEL, device, "float32", None)
@@ -321,7 +325,9 @@ def main(
     selected = [a for a in ARMS if not only_arms or a.name in only_arms]
     for arm in selected:
         click.echo(f"=== starting arm {arm.name} -> {arm.filename} ===", err=True)
-        run_arm(arm, base_env, facts, covs, chols, ctx, out_dir, cache_dir, order_seed, registry_rev)
+        run_arm(
+            arm, base_env, facts, covs, chols, ctx, out_dir, cache_dir, order_seed, registry_rev
+        )
         click.echo(f"=== finished arm {arm.name} ===", err=True)
     click.echo("all done", err=True)
 

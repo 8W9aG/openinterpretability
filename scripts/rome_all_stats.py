@@ -104,6 +104,7 @@ def population_summary(rows: list[dict], orig: set[str], layer: int = 2) -> dict
     base = [r for r in rows if r["table"] == "base"]
     chk0 = next(r for r in rows if r["table"] == "checkpoint")
     all_slugs = {r["slug"] for r in base}
+    # Separate poles above the edit layer and track overlap with the original 180-pole set.
     above_base = [r for r in base if r["layer"] > layer]
     above_pass = [r for r in above_base if _base_passes(r)]
     orig_base = [r for r in base if r["slug"] in orig]
@@ -168,6 +169,51 @@ def _scoped_checkpoints(checkpoints: list[dict], keeps: dict, kind: str) -> list
     return out
 
 
+def _curve_pair(
+    label: str, scope: str, editor: str, scoped: dict, c_ed: dict, c_rd: dict
+) -> list[dict]:
+    """Build the paired editor and random ``curve`` rows at one checkpoint.
+
+    Args:
+        label: Arm label.
+        scope: ``all`` or ``orig180``.
+        editor: Editor condition name.
+        scoped: Filtered keeps map for ``scope``.
+        c_ed: Editor checkpoint row.
+        c_rd: Random checkpoint row.
+
+    Returns:
+        Two ``curve`` rows (editor and random).
+    """
+    n = c_ed["edits"]
+    # Pair editor and random keep flags over the same base-passing poles for exact McNemar.
+    me, mr = scoped[(editor, n)], scoped[("random", n)]
+    b = sum(me[s] and not mr[s] for s in me)
+    c = sum(mr[s] and not me[s] for s in me)
+    p_val = round(mcnemar(b, c), 6)
+    rows = []
+    for kind, pt in (("edits", c_ed), ("random", c_rd)):
+        k, total = pt["keeps_above"], pt["poles_above"]
+        rows.append({
+            "table": "curve",
+            "arm": label,
+            "scope": scope,
+            "kind": kind,
+            "edits": n,
+            "keeps": k,
+            "poles": total,
+            "share": round(k / total, 4) if total else None,
+            "ci95": wilson(k, total),
+            "distance": pt["distance"],
+            "loss": pt["loss"],
+            "retention": pt["retention"],
+            "mcnemar_p": p_val if kind == "edits" else None,
+            "edits_only": b if kind == "edits" else None,
+            "random_only": c if kind == "edits" else None,
+        })
+    return rows
+
+
 def arm_tables(label: str, rows: list[dict], orig: set[str], draws: int = 2000) -> list[dict]:
     """Compute ``curve`` and ``hazard`` rows for ``all`` and ``orig180`` scopes of one arm.
 
@@ -184,36 +230,14 @@ def arm_tables(label: str, rows: list[dict], orig: set[str], draws: int = 2000) 
     editor, layer = editor_of(checkpoints), checkpoints[0]["edit_layer"]
     full_keeps = above(rows, layer)
     out = []
+    # Evaluate both the full expanded set and the original 180-pole subset on the same edits.
     for scope, subset in (("all", None), ("orig180", orig)):
         scoped = _filter_keeps(full_keeps, subset)
         ed_pts = _scoped_checkpoints(checkpoints, scoped, editor)
         rd_pts = _scoped_checkpoints(checkpoints, scoped, "random")
         for c_ed, c_rd in zip(ed_pts, rd_pts, strict=True):
-            n = c_ed["edits"]
-            me, mr = scoped[(editor, n)], scoped[("random", n)]
-            b = sum(me[s] and not mr[s] for s in me)
-            c = sum(mr[s] and not me[s] for s in me)
-            p_val = round(mcnemar(b, c), 6)
-            for kind, pt in (("edits", c_ed), ("random", c_rd)):
-                k, total = pt["keeps_above"], pt["poles_above"]
-                out.append({
-                    "table": "curve",
-                    "arm": label,
-                    "scope": scope,
-                    "kind": kind,
-                    "edits": n,
-                    "keeps": k,
-                    "poles": total,
-                    "share": round(k / total, 4) if total else None,
-                    "ci95": wilson(k, total),
-                    "distance": pt["distance"],
-                    "loss": pt["loss"],
-                    "retention": pt["retention"],
-                    "mcnemar_p": p_val if kind == "edits" else None,
-                    "edits_only": b if kind == "edits" else None,
-                    "random_only": c if kind == "edits" else None,
-                })
-        for kind, raw_kind, pts in (("edits", editor, ed_pts), ("random", "random", rd_pts)):
+            out += _curve_pair(label, scope, editor, scoped, c_ed, c_rd)
+        for kind, pts in (("edits", ed_pts), ("random", rd_pts)):
             h = hazard(pts)
             ci = hazard_interval(scoped, pts, draws=draws) if draws else None
             out.append({
@@ -240,6 +264,7 @@ def compare_arms(by_arm: dict[str, list[dict]], pairs=COMPARE_PAIRS) -> list[dic
         List of ``compare`` rows at each shared checkpoint.
     """
     keeps_map = {}
+    # Extract each arm's editor-condition keeps above layer 2 before pairing checkpoints.
     for label, rows in by_arm.items():
         pts = [r for r in rows if r["table"] == "checkpoint"]
         editor, layer = editor_of(pts), pts[0]["edit_layer"]
