@@ -76,8 +76,9 @@ ARMS = (
     Arm("memit", "all-memit-L0-2-s5362.jsonl", "memit", MEMIT_LAYERS, LAMBDA, "hidden"),
     Arm("alphaedit", "all-alphaedit-L2-s5362.jsonl", "alphaedit", (LAYER,)),
     Arm("held-output", "all-held-output-1-s5362.jsonl", "memit", (LAYER,), 0.0, "output", 1.0),
-    Arm("held-hidden", "all-held-hidden-1-s5362.jsonl", "memit", MEMIT_LAYERS, LAMBDA, "hidden",
-        1.0),  # fmt: skip
+    Arm(
+        "held-hidden", "all-held-hidden-1-s5362.jsonl", "memit", MEMIT_LAYERS, LAMBDA, "hidden", 1.0
+    ),  # fmt: skip
 )
 
 
@@ -242,8 +243,9 @@ def run_arm(  # long-function: dispatches single-layer vs multi-layer fit and ru
         edits = (
             done
             if len(done) == len(facts)
-            else fit_edits(model, tokenizer, facts, covs[layer].to(device), ctx, layer, arm.kind,
-                           done, save)
+            else fit_edits(
+                model, tokenizer, facts, covs[layer].to(device), ctx, layer, arm.kind, done, save
+            )
         )
         weight = down(model, layer).weight.detach().cpu().clone()
         delta_fn = deltas
@@ -253,8 +255,19 @@ def run_arm(  # long-function: dispatches single-layer vs multi-layer fit and ru
         edits = (
             done
             if len(done) == len(facts)
-            else fit_sequence(model, tokenizer, facts, ctx, layers, chols, arm.lam, done, save,
-                              arm.cap, arm.hold_scale)
+            else fit_sequence(
+                model,
+                tokenizer,
+                facts,
+                ctx,
+                layers,
+                chols,
+                arm.lam,
+                done,
+                save,
+                arm.cap,
+                arm.hold_scale,
+            )
         )
         weight = {param_name(lay): down(model, lay).weight.detach().cpu().clone() for lay in layers}
         delta_fn = lambda e, kind, seed: deltas_at(e, layers, SPARSE, kind, seed)  # noqa: E731

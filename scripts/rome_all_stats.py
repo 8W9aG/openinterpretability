@@ -194,23 +194,25 @@ def _curve_pair(
     rows = []
     for kind, pt in (("edits", c_ed), ("random", c_rd)):
         k, total = pt["keeps_above"], pt["poles_above"]
-        rows.append({
-            "table": "curve",
-            "arm": label,
-            "scope": scope,
-            "kind": kind,
-            "edits": n,
-            "keeps": k,
-            "poles": total,
-            "share": round(k / total, 4) if total else None,
-            "ci95": wilson(k, total),
-            "distance": pt["distance"],
-            "loss": pt["loss"],
-            "retention": pt["retention"],
-            "mcnemar_p": p_val if kind == "edits" else None,
-            "edits_only": b if kind == "edits" else None,
-            "random_only": c if kind == "edits" else None,
-        })
+        rows.append(
+            {
+                "table": "curve",
+                "arm": label,
+                "scope": scope,
+                "kind": kind,
+                "edits": n,
+                "keeps": k,
+                "poles": total,
+                "share": round(k / total, 4) if total else None,
+                "ci95": wilson(k, total),
+                "distance": pt["distance"],
+                "loss": pt["loss"],
+                "retention": pt["retention"],
+                "mcnemar_p": p_val if kind == "edits" else None,
+                "edits_only": b if kind == "edits" else None,
+                "random_only": c if kind == "edits" else None,
+            }
+        )
     return rows
 
 
@@ -240,16 +242,18 @@ def arm_tables(label: str, rows: list[dict], orig: set[str], draws: int = 2000) 
         for kind, pts in (("edits", ed_pts), ("random", rd_pts)):
             h = hazard(pts)
             ci = hazard_interval(scoped, pts, draws=draws) if draws else None
-            out.append({
-                "table": "hazard",
-                "arm": label,
-                "scope": scope,
-                "kind": kind,
-                "h": h["h"],
-                "ci95": ci,
-                "r2": h["r2"],
-                "points": h["points"],
-            })
+            out.append(
+                {
+                    "table": "hazard",
+                    "arm": label,
+                    "scope": scope,
+                    "kind": kind,
+                    "h": h["h"],
+                    "ci95": ci,
+                    "r2": h["r2"],
+                    "points": h["points"],
+                }
+            )
     return out
 
 
@@ -280,18 +284,20 @@ def compare_arms(by_arm: dict[str, list[dict]], pairs=COMPARE_PAIRS) -> list[dic
             slugs = set(a[n]) & set(b[n])
             only_a = sum(a[n][s] and not b[n][s] for s in slugs)
             only_b = sum(b[n][s] and not a[n][s] for s in slugs)
-            out.append({
-                "table": "compare",
-                "first": first,
-                "second": second,
-                "edits": n,
-                "poles": len(slugs),
-                "first_keeps": sum(a[n][s] for s in slugs),
-                "second_keeps": sum(b[n][s] for s in slugs),
-                "first_only": only_a,
-                "second_only": only_b,
-                "p": round(mcnemar(only_a, only_b), 6),
-            })
+            out.append(
+                {
+                    "table": "compare",
+                    "first": first,
+                    "second": second,
+                    "edits": n,
+                    "poles": len(slugs),
+                    "first_keeps": sum(a[n][s] for s in slugs),
+                    "second_keeps": sum(b[n][s] for s in slugs),
+                    "first_only": only_a,
+                    "second_only": only_b,
+                    "p": round(mcnemar(only_a, only_b), 6),
+                }
+            )
     return out
 
 

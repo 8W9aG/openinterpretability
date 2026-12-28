@@ -17,8 +17,9 @@ import rome_all_poles as rap  # noqa: E402
 import rome_all_stats as ras  # noqa: E402
 
 
-def _make_run(editor: str, keeps_by_n: dict[int, tuple[int, int]], orig_n: int = 2,
-              total_n: int = 4) -> list[dict]:
+def _make_run(
+    editor: str, keeps_by_n: dict[int, tuple[int, int]], orig_n: int = 2, total_n: int = 4
+) -> list[dict]:
     """Synthetic run rows with ``total_n`` poles above layer 2 and 1 below."""
     slugs = [f"m/L3/N{i}-positive" for i in range(total_n)] + ["m/L1/N0-positive"]
     rows = [{"table": "base", "slug": s, "layer": 3 if "L3" in s else 1,
@@ -26,30 +27,34 @@ def _make_run(editor: str, keeps_by_n: dict[int, tuple[int, int]], orig_n: int =
     for kind_idx, kind in enumerate((editor, "random")):
         for n, pair in keeps_by_n.items():
             k = pair[kind_idx]
-            rows.append({
-                "table": "checkpoint",
-                "condition": kind,
-                "edits": n,
-                "edit_layer": 2,
-                "order_seed": 5362,
-                "registry_rev": "abc123",
-                "keeps_above": k,
-                "poles_above": total_n,
-                "distance": float(n) * 0.5,
-                "loss": 3.5 + 0.1 * n,
-                "retention": 0.5,
-            })
-            for i, s in enumerate(slugs):
-                layer = 3 if "L3" in s else 1
-                rows.append({
-                    "table": "pole",
+            rows.append(
+                {
+                    "table": "checkpoint",
                     "condition": kind,
                     "edits": n,
-                    "slug": s,
-                    "layer": layer,
-                    "base_passes": True,
-                    "keeps": True if layer <= 2 else (i < k),
-                })
+                    "edit_layer": 2,
+                    "order_seed": 5362,
+                    "registry_rev": "abc123",
+                    "keeps_above": k,
+                    "poles_above": total_n,
+                    "distance": float(n) * 0.5,
+                    "loss": 3.5 + 0.1 * n,
+                    "retention": 0.5,
+                }
+            )
+            for i, s in enumerate(slugs):
+                layer = 3 if "L3" in s else 1
+                rows.append(
+                    {
+                        "table": "pole",
+                        "condition": kind,
+                        "edits": n,
+                        "slug": s,
+                        "layer": layer,
+                        "base_passes": True,
+                        "keeps": True if layer <= 2 else (i < k),
+                    }
+                )
     return rows
 
 

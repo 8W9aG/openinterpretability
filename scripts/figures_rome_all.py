@@ -75,6 +75,7 @@ def all_poles(by_arm: dict[str, list[dict]], orig: set[str]) -> Figure:
         "",
     )
     top, height, ends = fig.body_top + 42, 42 * len(ORDER), []
+    # Side-by-side panels separate mid-sequence (50) and end-of-sequence (100) keep shares.
     for p, n in enumerate((50, 100)):
         panel = Panel(fig, (148 + p * 310, top, 250, height), (0.0, 1.0), (len(ORDER), 0))
         panel.grid_x([0.0, 0.25, 0.5, 0.75, 1.0], 2)
