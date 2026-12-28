@@ -26,7 +26,7 @@ ifndef PACKAGES
 $(error Set PACKAGES before including labinacan.mk)
 endif
 
-.PHONY: install packages cache-dir deploy-prepare test coverage mutation vulture typecheck lint lint-changed markdown shell vale ste format build css search-index serve clean
+.PHONY: install packages cache-dir deploy-prepare test test-changed coverage mutation vulture typecheck lint lint-changed markdown shell vale ste format build css search-index serve clean
 
 WIKI_DIR ?= wiki
 DIST_DIR ?= dist
@@ -73,13 +73,24 @@ test:
 	bash -o pipefail -c 'tmp=$$(mktemp -d) && trap "rm -rf \"$$tmp\"" EXIT && TMPDIR="$$tmp" LABINACAN_TEMP_CHECK=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) 2>&1 | tee logs/test-last.log' \
 	  || { cp logs/test-last.log "logs/test-failed-$$(date -u +%Y%m%dT%H%M%SZ).log"; exit 1; }
 
+# Run only the tests affected by changes against BASE (default origin/main, #13458).
+# Falls back to the full suite on shared infrastructure or unmapped files. Uses a local
+# .coverage database when present. Set COVERAGE=1 and COVERAGE_DB=<dir> for merged coverage.
+TEST_BASE = $(if $(BASE),$(BASE),origin/main)
+COVERAGE ?=
+COVERAGE_DB ?= .coverage
+test-changed:
+	@mkdir -p logs
+	bash -o pipefail -c 'tmp=$$(mktemp -d) && trap "rm -rf \"$$tmp\"" EXIT && TMPDIR="$$tmp" LABINACAN_TEMP_CHECK=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) python scripts/test_selection.py run --base $(TEST_BASE) --local --workers $(TEST_WORKERS) $(if $(COVERAGE),--coverage) $(if $(wildcard $(COVERAGE_DB)),--coverage-db $(COVERAGE_DB)) 2>&1 | tee logs/test-last.log' \
+	  || { cp logs/test-last.log "logs/test-failed-$$(date -u +%Y%m%dT%H%M%SZ).log"; exit 1; }
+
 # The suite with branch coverage (#3166) of PACKAGES: it fails below fail_under in .coveragerc.
 # Then diff-cover requires fail_under in .diff-cover.toml of the lines this branch changes
 # against origin/main, as CI does on a pull request (#5855). About twice as slow as `make test`, so `make test` skips it.
 COVERAGE_BASE ?= origin/main
 coverage:
 	@mkdir -p logs
-	bash -o pipefail -c 'OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) $(addprefix --cov=,$(PACKAGES)) --cov-report=xml --cov-report=term 2>&1 | tee logs/coverage-last.log'
+	bash -o pipefail -c 'OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) $(addprefix --cov=,$(PACKAGES)) --cov-context=test --cov-report=xml --cov-report=term 2>&1 | tee logs/coverage-last.log'
 	uv run diff-cover coverage.xml -c .diff-cover.toml --compare-branch=$(COVERAGE_BASE)
 
 # Mutation testing (scripts/mutation.py). With BASE, for example BASE=origin/main, it mutates

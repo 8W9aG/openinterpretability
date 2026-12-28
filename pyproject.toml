@@ -220,6 +220,160 @@ cells = [
 tracked_mb = 1000
 files = 20000
 
+[tool.labinacan.test_selection]
+# Project-specific rules for causal test selection (scripts/test_selection.py, #13458).
+# Package-wide invariant tests that scan the package without importing every module.
+package_tests = [
+  "tests/test_doctests.py",
+  "tests/test_single_source.py",
+  "tests/test_errata_readers.py",
+  "tests/test_check_folder_size.py",
+  "tests/test_project_config.py",
+]
+# Script-wide invariant tests that scan scripts/ without importing every script.
+script_tests = [
+  "tests/test_project_config.py",
+  "tests/test_check_leftovers.py",
+  "tests/test_errata_readers.py",
+]
+# Subprocess tests that invoke the CLI without importing package modules directly.
+subprocess_tests = [
+  "tests/test_expire_claims.py",
+  "tests/test_loop_worktrees.py",
+]
+
+[tool.labinacan.test_selection.path_rules]
+"docs/literature/*" = [
+  "tests/test_literature_pages.py",
+  "tests/test_literature_map.py",
+  "tests/test_builder_literature_map_view.py",
+  "tests/test_builder_sections.py",
+  "tests/test_check_leftovers.py",
+  "tests/test_check_markdown.py",
+  "tests/test_ste_prose.py",
+]
+"docs/*" = [
+  "tests/test_single_source.py",
+  "tests/test_check_leftovers.py",
+  "tests/test_check_markdown.py",
+  "tests/test_ste_prose.py",
+  "tests/test_record_kinds.py",
+  "tests/test_joint_test_table.py",
+  "tests/test_circuit_resolution.py",
+  "tests/test_cohen_kappa.py",
+  "tests/test_copy_gate.py",
+  "tests/test_taxonomy.py",
+  "tests/test_exchange.py",
+]
+"papers/*" = [
+  "tests/test_papers.py",
+  "tests/test_paper_numbers.py",
+  "tests/test_paper_terms.py",
+  "tests/test_paper_defined_terms.py",
+  "tests/test_paper_figures.py",
+  "tests/test_paper_status.py",
+  "tests/test_paper_status_guard.py",
+  "tests/test_paper_alphaxiv.py",
+  "tests/test_builder_research.py",
+  "tests/test_research_feeds.py",
+  "tests/test_research_order.py",
+  "tests/test_structured_data.py",
+  "tests/test_social_media.py",
+  "tests/test_social_thread.py",
+  "tests/test_compiler.py",
+  "tests/test_ste_prose.py",
+  "tests/test_random_change_stats.py",
+  "tests/test_verdict_reliability_results.py",
+]
+"posts/*" = [
+  "tests/test_posts.py",
+  "tests/test_social_media.py",
+  "tests/test_social_thread.py",
+  "tests/test_builder_sections.py",
+  "tests/test_research_feeds.py",
+]
+".vale/*" = ["tests/test_vale_apa.py"]
+".vale.ini" = ["tests/test_vale_apa.py"]
+"changelog.d/*" = [
+  "tests/test_changelog_fragments.py",
+  "tests/test_paper_closing.py",
+  "tests/test_ste_prose.py",
+]
+"CHANGELOG.md" = [
+  "tests/test_changelog_fragments.py",
+  "tests/test_site_changelog.py",
+  "tests/test_ste_prose.py",
+]
+"CITATION.cff" = [
+  "tests/test_citation.py",
+  "tests/test_project_config.py",
+  "tests/test_structured_data.py",
+]
+"README.md" = [
+  "tests/test_readme.py",
+  "tests/test_citation.py",
+  "tests/test_check_markdown.py",
+  "tests/test_ste_prose.py",
+]
+"REVIEW.md" = [
+  "tests/test_check_markdown.py",
+  "tests/test_check_leftovers.py",
+  "tests/test_ste_prose.py",
+]
+"CONTRIBUTING.md" = [
+  "tests/test_check_markdown.py",
+  "tests/test_ste_prose.py",
+]
+"SECURITY.md" = [
+  "tests/test_check_markdown.py",
+  "tests/test_ste_prose.py",
+]
+"schema/*" = [
+  "tests/test_record_schema.py",
+  "tests/test_joint_test_table.py",
+]
+"pagefind.yml" = ["tests/test_search_index_config.py"]
+".claude/*" = [
+  "tests/test_explain_skill.py",
+  "tests/test_measure_drafts.py",
+  "tests/test_measure_pairs.py",
+  "tests/test_project_config.py",
+  "tests/test_self_check.py",
+  "tests/test_single_source.py",
+  "tests/test_check_leftovers.py",
+  "tests/test_check_markdown.py",
+  "tests/test_ste_prose.py",
+]
+".agents/*" = [
+  "tests/test_measure_drafts.py",
+  "tests/test_measure_pairs.py",
+  "tests/test_agy_sessions.py",
+  "tests/test_codex_sessions.py",
+]
+"vulture_whitelist.py" = []
+"scripts/*.txt" = [
+  "tests/test_check_leftovers.py",
+  "tests/test_doctests.py",
+  "tests/test_check_line_limit.py",
+  "tests/test_check_body_comments.py",
+  "tests/test_check_folder_size.py",
+]
+"scripts/*.sh" = [
+  "tests/test_install_harnesses.py",
+  "tests/test_loop_worktrees.py",
+  "tests/test_issue_loop.py",
+]
+"data/*" = [
+  "tests/test_exchange.py",
+  "tests/test_corpus.py",
+  "tests/test_install_anywhere.py",
+]
+"wiki/circuits/*" = [
+  "tests/test_builder_circuit_units.py",
+  "tests/test_builder_circuit_units_exact.py",
+  "tests/test_circuit_units.py",
+]
+
 [tool.openinterpretability]
 # Models `open-interpretability next` explores: most draws go to the smallest model whose share is
 # below `coverage_target` verified (default 80%), the rest to the others (`others_share`, default 0.2;
