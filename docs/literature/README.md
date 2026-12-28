@@ -104,6 +104,7 @@ One page per paper or post. Each has its citation, a summary written from the so
 
 | Page | Status | Why |
 | --- | --- | --- |
+| [Encoded but Not Stated](table-reading.md) (Akhtar et al., 2026) | not applicable | A probe reads a comparison. Writing its score along the answer gradient beats three random directions of equal size. Our audit tests what activates a neuron. |
 | [Designing and Interpreting Probes with Control Tasks](control-tasks.md) (Hewitt and Liang, 2019) | used | A control task gives each word type a random output, so only the probe can learn it. Selectivity is task accuracy minus control accuracy. `papers/default-on-poles` cites it correctly. The probe comparison has no control task yet. |
 | [Activation Probes Are Reliable With a Handful of Positive Examples](activation-probes-few-positives.md) (Tyagi and Heimersheim, 2026) | not applicable | Train on all the negatives, with a class-weighted loss, when positives are rare. `probe-compare` already does. Our thin probe rows lack held-out positives, which the paper does not address. |
 | [Is a Linear Probe Evidence of a Linear Representation?](linear-probe-evidence.md) (Kutluozen, Internò and Klindt, 2026) | used | A random feature map also decodes factors linearly, so probe accuracy needs a random-init control. Our verdicts have one (the untrained null), and `probe-compare --random-init` gives one to the dense probes (#3559). On Qwen2.5-0.5B its floor is near chance, far below the trained layers. |
