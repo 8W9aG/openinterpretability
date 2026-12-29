@@ -17,7 +17,12 @@ from openinterpretability.core.schemas import (
     VerificationVerdict,
 )
 from openinterpretability.core.stats import balanced_accuracy, effective_counts
-from openinterpretability.harness.confounds import baseline_predictions, length_predictions
+from openinterpretability.harness.confounds import (
+    baseline_predictions,
+    best_rule,
+    length_predictions,
+    probe_prediction_score,
+)
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.inverse_claims import gates as claim_gates
 
@@ -39,23 +44,7 @@ def _probe_score(
         actual: Measured ground-truth active flag for each probe.
         policy: Review policy supplying the near-duplicate probe clustering threshold.
     """
-
-    def subset(expected: bool):
-        """Clustered effective counts for probes whose hypothesis label equals ``expected``.
-
-        Args:
-            expected: Hypothesis active label (False for negatives, True for holdouts).
-        """
-        rows = [
-            (p.text, pr == a)
-            for p, pr, a in zip(probes, predicted, actual, strict=True)
-            if p.expected_active == expected
-        ]
-        return effective_counts(
-            [t for t, _ in rows], [ok for _, ok in rows], policy.probe_cluster_threshold
-        )
-
-    return balanced_accuracy(subset(False), subset(True))
+    return probe_prediction_score(probes, predicted, actual, policy.probe_cluster_threshold)
 
 
 def confound_baseline(
@@ -129,9 +118,7 @@ def best_baseline(
         >>> best_baseline(rules, probes, actual=[True, False], policy=ReviewPolicy())
         ('has cat', 1.0)
     """
-    scored = {name: _probe_score(probes, pred, actual, policy) for name, pred in candidates.items()}
-    best = max(sorted(scored), key=lambda name: scored[name])
-    return best, round(scored[best], 6)
+    return best_rule(candidates, probes, actual, policy.probe_cluster_threshold)
 
 
 def _pass_rate(results: Sequence[AdversarialTestResult], kinds: set[str]) -> float | None:

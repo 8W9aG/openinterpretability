@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 import sys
+from contextlib import suppress
 from pathlib import Path
 
 import click
@@ -15,6 +16,8 @@ from ground_truth_gate import gate_scores, line_fit, passes  # noqa: E402
 from ground_truth_head import set_head  # noqa: E402
 from ground_truth_rules import label  # noqa: E402
 from untrained_null import CORPUS  # noqa: E402
+
+from openinterpretability.harness.hooks import _StopForward  # noqa: E402
 
 TARGET_LOGIT = 4.0  # the median pre-activation on labelled tokens, well into GELU's range
 
@@ -34,35 +37,58 @@ def documents(tokenizer) -> list[list[int]]:
 
 
 @torch.no_grad()
-def mlp_inputs(runner, docs, layer: int) -> torch.Tensor:
-    """``[tokens, d_model]``: what ``layer``'s MLP reads, first tokens left out.
+def all_mlp_inputs(runner, docs, layers) -> dict[int, torch.Tensor]:
+    """``layer -> [tokens, d_model]``: MLP inputs for every layer in ``layers`` in one pass.
+
+    First tokens are left out. The forward pass stops once the deepest requested layer's
+    MLP input is recorded.
 
     Args:
         runner: Model runner used to execute forward passes.
         docs: Token id lists for the corpus documents.
-        layer: Zero-based layer index whose MLP input to capture.
+        layers: Iterable of zero-based layer indices to capture.
 
     Returns:
-        Concatenated MLP input tensor across all documents.
+        Map from layer index to concatenated MLP input tensor across all documents.
     """
-    rows = []
+    wanted = sorted(set(layers))
+    if not wanted:
+        return {}
+    # One hook per layer captures all inputs in a single pass and stops at the deepest layer.
+    last = wanted[-1]
+    rows: dict[int, list[torch.Tensor]] = {la: [] for la in wanted}
+    handles = []
+    for la in wanted:
 
-    def record(_module, args):
-        """Append the current document's MLP input activations, without the first token.
+        def make_hook(layer_idx: int):
+            """Return a pre-hook that records ``layer_idx``'s MLP inputs.
 
-        Args:
-            _module: Hooked MLP module (unused).
-            args: Forward pre-hook input tuple whose first item holds hidden states.
-        """
-        rows.append(args[0][0, 1:].cpu())
+            Args:
+                layer_idx: Zero-based layer index being hooked.
+            """
 
-    handle = runner.mlp(layer).register_forward_pre_hook(record)
+            def record(_module, args):
+                """Append this document's MLP input activations without the first token.
+
+                Args:
+                    _module: Hooked MLP module (unused).
+                    args: Forward pre-hook input tuple holding hidden states.
+                """
+                rows[layer_idx].append(args[0][0, 1:].cpu())
+                if layer_idx == last:
+                    raise _StopForward
+
+            return record
+
+        handles.append(runner.mlp(la).register_forward_pre_hook(make_hook(la)))
     try:
         for ids in docs:
-            runner.forward({"input_ids": torch.tensor([ids], device=runner.device)})
+            with suppress(_StopForward):
+                runner.forward({"input_ids": torch.tensor([ids], device=runner.device)})
     finally:
-        handle.remove()
-    return torch.cat(rows)
+        for handle in handles:
+            handle.remove()
+    return {la: torch.cat(rows[la]) for la in wanted}
 
 
 def install(runner, plants: list[dict], weights: dict) -> None:
@@ -106,7 +132,14 @@ def unstudied(
 
 
 def fit_plants(
-    run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, specs: list, line: bool = False
+    run,
+    docs,
+    labels: dict,
+    fit: torch.Tensor,
+    rng: random.Random,
+    specs: list,
+    line: bool = False,
+    inputs: dict[int, torch.Tensor] | None = None,
 ):
     """Fit each plant's probe on the ``fit`` tokens. Return the plants and their weights.
 
@@ -122,15 +155,22 @@ def fit_plants(
         line: Whether to put the probe's decision point at the gate's line (#9080), with
             ``line_fit``. By default the plant is only scaled so that its median positive
             reads ``TARGET_LOGIT``.
+        inputs: Optional precomputed ``layer -> MLP inputs`` map to avoid re-running forward
+            passes. Updated in place if a dict is passed.
 
     Returns:
         Tuple of plant metadata dicts and rule-to-``(weight, bias)`` dict.
     """
     from openinterpretability.harness.probing import fit_logistic
 
+    # Fill any missing layers once so rules at the same layer share one forward pass.
+    cache = inputs if inputs is not None else {}
+    missing = {layer for _, layer, _ in specs if layer not in cache}
+    if missing:
+        cache.update(all_mlp_inputs(run, docs, missing))
     plants, weights = [], {}
     for rule, layer, description in specs:
-        y, x = labels[rule], mlp_inputs(run, docs, layer)
+        y, x = labels[rule], cache[layer]
         w, b = fit_logistic(x[fit], y[fit])
         z = x[fit] @ w + b
         median = float(z[y[fit]].median())
@@ -157,8 +197,9 @@ def gate_plants(run, docs, labels: dict, test: torch.Tensor, plants: list[dict])
         test: Boolean mask selecting tokens from the held-out split.
         plants: Plant dicts updated in place with ``gate`` and ``passed``.
     """
+    inputs = all_mlp_inputs(run, docs, {p["layer"] for p in plants})
     for p in plants:
-        x = mlp_inputs(run, docs, p["layer"])
+        x = inputs[p["layer"]]
         fc = run.mlp(p["layer"]).c_fc
         pre = x @ fc.weight[:, p["neuron"]].cpu() + fc.bias[p["neuron"]].cpu()
         act = torch.nn.functional.gelu(pre, approximate="tanh")
@@ -167,8 +208,40 @@ def gate_plants(run, docs, labels: dict, test: torch.Tensor, plants: list[dict])
         click.echo(f"{p['rule']}: {p['gate']} -> {'pass' if p['passed'] else 'DROP'}")
 
 
-def model_score(run, docs, labels: dict, test: torch.Tensor, weights: dict):
+def _installed_inputs(run, docs, installed: list[dict], weights: dict, layers: list[int]):
+    """Collect ``layers``' MLP inputs with ``installed`` plants active, then restore weights.
+
+    Args:
+        run: The model runner, with no plant installed.
+        docs: The documents, as token ids.
+        installed: Plants to install temporarily.
+        weights: Each rule's planted input column and bias.
+        layers: Sorted layer indices whose MLP inputs to record.
+    """
+    saved = []
+    for p in installed:
+        fc, n = run.mlp(p["layer"]).c_fc, p["neuron"]
+        saved.append((fc, n, fc.weight.data[:, n].clone(), fc.bias.data[n].clone()))
+    install(run, installed, weights)
+    try:
+        return all_mlp_inputs(run, docs, layers)
+    finally:
+        for fc, n, w, b in reversed(saved):
+            fc.weight.data[:, n], fc.bias.data[n] = w, b
+
+
+def model_score(
+    run,
+    docs,
+    labels: dict,
+    test: torch.Tensor,
+    weights: dict,
+    base_inputs: dict[int, torch.Tensor] | None = None,
+):
     """The ``score`` of ``gate_stable`` on ``run``: install the plants, read one, restore.
+
+    Caches MLP inputs per installed-plant configuration so each round of ``gate_stable``
+    runs at most one forward pass over ``docs``.
 
     Args:
         run: The model runner, with no plant installed.
@@ -176,10 +249,12 @@ def model_score(run, docs, labels: dict, test: torch.Tensor, weights: dict):
         labels: Each rule's labels over the documents' tokens.
         test: The mask of the held-out tokens.
         weights: Each rule's planted input column and bias.
+        base_inputs: Optional unmodified-model MLP inputs keyed by layer.
 
     Returns:
         Callable scoring a single plant with only ``installed`` plants active.
     """
+    cached: dict[tuple, dict[int, torch.Tensor]] = {(): dict(base_inputs)} if base_inputs else {}
 
     def score(installed: list[dict], plant: dict) -> dict:
         """``plant``'s gate scores with the plants of ``installed``, and only those, in place.
@@ -191,22 +266,17 @@ def model_score(run, docs, labels: dict, test: torch.Tensor, weights: dict):
         Returns:
             Gate metric dict for ``plant``.
         """
-        # Keep each column that the install writes over, so that the model is clean again
-        # after the score, whatever happens.
-        saved = []
-        for p in installed:
-            fc, n = run.mlp(p["layer"]).c_fc, p["neuron"]
-            saved.append((fc, n, fc.weight.data[:, n].clone(), fc.bias.data[n].clone()))
-        install(run, installed, weights)
-        try:
-            x = mlp_inputs(run, docs, plant["layer"])
-            fc = run.mlp(plant["layer"]).c_fc
-            pre = x @ fc.weight[:, plant["neuron"]].cpu() + fc.bias[plant["neuron"]].cpu()
-            act = torch.nn.functional.gelu(pre, approximate="tanh")
-            return gate_scores(act, labels[plant["rule"]], test, float(act.max()))
-        finally:
-            for fc, n, w, b in reversed(saved):
-                fc.weight.data[:, n], fc.bias.data[n] = w, b
+        # Only installed plants at earlier layers change this layer's MLP input.
+        earlier = [p for p in installed if p["layer"] < plant["layer"] or p.get("head")]
+        key = () if not earlier else tuple((p["rule"], p["layer"], p["neuron"]) for p in installed)
+        if key not in cached or plant["layer"] not in cached[key]:
+            layers = sorted({p["layer"] for p in installed} | {plant["layer"]})
+            cached[key] = _installed_inputs(run, docs, installed if key else [], weights, layers)
+        w, b = weights[plant["rule"]]
+        act = torch.nn.functional.gelu(
+            cached[key][plant["layer"]] @ w.cpu() + b.cpu(), approximate="tanh"
+        )
+        return gate_scores(act, labels[plant["rule"]], test, float(act.max()))
 
     return score
 
@@ -214,7 +284,7 @@ def model_score(run, docs, labels: dict, test: torch.Tensor, weights: dict):
 def split_labels(run, rules) -> tuple[list, torch.Tensor, dict]:
     """The documents, the mask of the fit (even) documents' tokens, and each rule's labels.
 
-    First tokens are left out, as ``mlp_inputs`` leaves them out.
+    First tokens are left out, as ``all_mlp_inputs`` leaves them out.
 
     Args:
         run: The model runner, for its tokenizer.

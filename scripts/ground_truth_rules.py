@@ -17,6 +17,20 @@ ANIMALS = "dog dogs cat cats horse horses bird birds fish cow cows pig pigs shee
 DRINKS = "coffee tea beer wine water milk juice"
 BODY = "hand hands head eyes eye face arm arms leg legs foot feet heart"
 TITLES = ("Mr", "Mrs", "Dr", "Ms")
+PRONOUNS = ("i", "he", "she", "we", "they", "you", "it")
+AUXILIARIES = (
+    "is",
+    "was",
+    "are",
+    "were",
+    "will",
+    "would",
+    "can",
+    "could",
+    "has",
+    "have",
+    "had",
+)
 
 # (rule name, layer, description the judge sees). Layers spread over GPT-2's 12.
 PLANTS = [
@@ -44,8 +58,47 @@ CONTEXT_RULES = [
     ("after_the", "the token right after the word 'the'"),
     ("has_prev", "a token that already occurred earlier in the same text"),
     ("in_parens", "a token inside round brackets (parentheses)"),
-    ("sentence_start", "the first token of a sentence, right after '.', '!' or '?'"),
+    (
+        "sentence_start",
+        "a non-blank token right after a '.', '!' or '?' token "
+        "(including decimals, abbreviations and dotted names, as well as sentence starts)",
+    ),
 ]
+
+# Expanded one-step context rules (#9082), across four families plus a fresh sentence_start
+# plant with its fixed description.
+CONTEXT_MORE_RULES = [
+    ("after_comma", "a non-blank token right after a ',' token"),
+    ("after_colon", "a non-blank token right after a ':' token"),
+    ("after_open_paren", "a non-blank token right after an opening '(' token"),
+    ("after_hyphen", "a non-blank token right after a '-' token"),
+    ("after_of", "the token right after the word 'of'"),
+    ("after_to", "the token right after the word 'to'"),
+    ("after_and", "the token right after the word 'and'"),
+    ("after_in", "the token right after the word 'in'"),
+    ("after_indef_article", "the token right after an indefinite article ('a' or 'an')"),
+    ("after_pronoun", "the token right after a subject pronoun (I, he, she, we, they, you, or it)"),
+    (
+        "after_aux",
+        "the token right after an auxiliary or modal verb "
+        "(is, was, are, were, will, would, can, could, has, have, or had)",
+    ),
+    ("after_possessive", 'the token right after the token "\'s" (possessive or contraction)'),
+    ("after_number", "a non-blank token right after an all-digit number token"),
+    (
+        "cap_after_cap",
+        "a capitalised alphabetic word token right after another capitalised alphabetic word token",
+    ),
+    (
+        "word_continuation",
+        "a letter-only continuation subword (no leading space) "
+        "right after a letter-only word token",
+    ),
+    next(r for r in CONTEXT_RULES if r[0] == "sentence_start"),
+]
+
+# Context studies whose layers are chosen by ``ground_truth.py screen``.
+CONTEXT_STUDIES = {"context": CONTEXT_RULES, "context-more": CONTEXT_MORE_RULES}
 
 # The head study's rules (#9081): no layer holds them linearly on the MLP input.
 HEAD_RULES = [r for r in CONTEXT_RULES if r[0] in ("in_quotes", "in_parens")]
@@ -185,7 +238,84 @@ def label(rule: str, tokenizer, ids: list[int]) -> list[bool]:
             i > 0 and texts[i - 1].strip() in (".", "!", "?") and texts[i].strip() != ""
             for i in range(len(ids))
         ]
+    if (out := _more_context_label(rule, texts)) is not None:
+        return out
     raise ValueError(rule)
+
+
+def _is_alpha(text: str) -> bool:
+    """Whether ``text`` has only ASCII letters after any leading space.
+
+    Args:
+        text: Decoded token text.
+    """
+    word = text.lstrip()
+    return bool(word) and word.isascii() and word.isalpha()
+
+
+def _is_cap(text: str) -> bool:
+    """Whether ``text`` is a capitalised ASCII word after any leading space.
+
+    Args:
+        text: Decoded token text.
+    """
+    word = text.lstrip()
+    return bool(word) and word.isascii() and word[0].isupper() and word.isalpha()
+
+
+_PUNCT_RULES = {
+    "after_comma": ",",
+    "after_colon": ":",
+    "after_open_paren": "(",
+    "after_hyphen": "-",
+}
+_WORD_RULES = {
+    "after_of": ("of",),
+    "after_to": ("to",),
+    "after_and": ("and",),
+    "after_in": ("in",),
+    "after_indef_article": ("a", "an"),
+    "after_pronoun": PRONOUNS,
+    "after_aux": AUXILIARIES,
+    "after_possessive": ("'s",),
+}
+
+
+def _more_context_label(rule: str, texts: list[str]) -> list[bool] | None:
+    """Labels for the expanded one-step context rules (#9082), or ``None`` for other rules.
+
+    Args:
+        rule: Name of the rule to evaluate.
+        texts: Decoded text for each token in one document.
+    """
+    if (mark := _PUNCT_RULES.get(rule)) is not None:
+        # Require a non-blank token so whitespace after punctuation does not count as a match.
+        return [
+            i > 0 and texts[i - 1].strip() == mark and texts[i].strip() != ""
+            for i in range(len(texts))
+        ]
+    if (targets := _WORD_RULES.get(rule)) is not None:
+        return [i > 0 and texts[i - 1].strip().lower() in targets for i in range(len(texts))]
+    if rule == "after_number":
+        return [
+            i > 0
+            and texts[i - 1].strip().isascii()
+            and texts[i - 1].strip().isdigit()
+            and texts[i].strip() != ""
+            for i in range(len(texts))
+        ]
+    if rule == "cap_after_cap":
+        return [i > 0 and _is_cap(texts[i - 1]) and _is_cap(texts[i]) for i in range(len(texts))]
+    if rule == "word_continuation":
+        return [
+            i > 0
+            and _is_alpha(texts[i - 1])
+            and bool(texts[i])
+            and texts[i].isascii()
+            and texts[i].isalpha()
+            for i in range(len(texts))
+        ]
+    return None
 
 
 def after_title(texts: list[str]) -> list[bool]:

@@ -5,6 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from openinterpretability.claude_sessions import (
@@ -21,15 +22,22 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
 
 
-def _options(*args: str) -> subprocess.CompletedProcess:
+def _options(
+    *args: str,
+    uv: str = "echo p/m",
+    show: str = "$SKILL|$DRIVER|$TOOLS|${WORKTREE:-$BASE_WORKTREE}",
+    **env: str,
+) -> subprocess.CompletedProcess:
     """Run the script's option handling only, and print what it chose.
 
     The script takes a worktree after this part, so a live loop on this machine cannot
-    change the result (#8471).
+    change the result (#8471). ``DSH_BIN`` names no file unless ``env`` sets it, so an
+    installed ``dsh`` cannot change the result either (#16220).
     """
-    head = "uv() { echo p/m; }\n" + SCRIPT[: SCRIPT.index("\ncheck_harness\n")]
-    body = head + 'echo "$SKILL|$DRIVER|$TOOLS|${WORKTREE:-$BASE_WORKTREE}"\n'
+    head = f"uv() {{ {uv}; }}\n" + SCRIPT[: SCRIPT.index("\ncheck_harness\n")]
+    body = head + f'echo "{show}"\n'
     return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
+                          env={**os.environ, "DSH_BIN": "/missing", **env},
                           capture_output=True, text=True, timeout=60)  # fmt: skip
 
 
@@ -42,6 +50,22 @@ def test_the_issue_skill_uses_the_models_own_default_the_issue_tools_and_its_own
     skill, driver, tools, worktree = _options().stdout.strip().split("|")
     assert (skill, driver, tools) == ("land-experiment", "", "experiment")
     assert worktree.endswith("-loop") and not worktree.endswith("-issue-loop")
+
+
+@pytest.mark.parametrize("available, chosen", [(0, "dsh||zai|"), (1, "agy|||1")])
+def test_an_installed_dsh_drives_the_default_pair_only_at_a_discount(tmp_path, available, chosen):
+    dsh = tmp_path / "dsh"
+    dsh.write_text("#!/bin/sh\n")
+    dsh.chmod(0o755)
+    uv = f"""case "$*" in
+      *default_model*) echo p/m ;;
+      *dsh_sessions*) return {available} ;;
+      *"provider pair"*) echo deepseek zai ;;
+    esac"""
+    out = _options(uv=uv, show="$HARNESS|$ASK_PROVIDER|$REVIEWER_PROVIDER|$CHOOSE",
+                   DSH_BIN=str(dsh), AGY_BIN="/bin/bash",
+                   OPENINTERPRETABILITY_AGENT_MODEL="")  # fmt: skip
+    assert out.stdout.strip() == chosen, out.stderr
 
 
 def test_an_unknown_skill_stops_the_script():

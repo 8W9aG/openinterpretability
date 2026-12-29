@@ -331,9 +331,14 @@ def _run_merged_coverage(
     if sel.base_db is None:
         raise RuntimeError("Merged coverage requires a valid base coverage database.")
     with tempfile.TemporaryDirectory() as tmp:
-        pr_db = Path(tmp) / ".coverage.pr"
+        tmp_dir = Path(tmp)
+        pr_db = tmp_dir / ".coverage.pr"
         if sel.targets:
-            env = {**os.environ, "COVERAGE_FILE": str(pr_db)}
+            # Give pytest a clean child TMPDIR so LABINACAN_TEMP_CHECK does not flag this
+            # temporary folder as a test leftover (#16076).
+            pytest_tmp = tmp_dir / "pytest-tmp"
+            pytest_tmp.mkdir()
+            env = {**os.environ, "COVERAGE_FILE": str(pr_db), "TMPDIR": str(pytest_tmp)}
             # Defer fail_under until merge_and_report checks the whole combined package.
             cmd = [
                 *base_cmd,

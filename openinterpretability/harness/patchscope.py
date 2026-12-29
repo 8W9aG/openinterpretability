@@ -56,14 +56,14 @@ def write_direction(runner: NeuronHookRunner, unit: Unit) -> torch.Tensor | None
         >>> from types import SimpleNamespace
         >>> from openinterpretability.core.schemas import NeuronIdentifier
         >>> vec = torch.tensor([1.0, -2.0])
-        >>> runner = SimpleNamespace(neuron_output_direction=lambda layer, idx: vec)
+        >>> runner = SimpleNamespace(neuron_write_direction=lambda layer, idx: vec)
         >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="negative")
         >>> write_direction(runner, NeuronUnit(ident)).tolist()
         [-1.0, 2.0]
     """
     if isinstance(unit, NeuronUnit):
         ident = unit.ident
-        direction = runner.neuron_output_direction(ident.layer, ident.neuron_idx).float()
+        direction = runner.neuron_write_direction(ident.layer, ident.neuron_idx).float()
         return -direction if ident.pole == "negative" else direction
     if isinstance(unit, FeatureUnit):
         dictionary = unit.dictionary(runner)

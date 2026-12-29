@@ -253,6 +253,75 @@ up whether that count is odd. Its projections are approximate. It also
 treats curly quotes as toggles. The labels still distinguish opening and
 closing curly quotes and exclude the delimiters.
 
+## More one-step context plants (issue #9082)
+
+Run on 2026-12-28 with `scripts/ground_truth.py screen --study context-more` and `plant --study context-more`. One row per plant is in `ground-truth-calibration-context-more.jsonl`. The screen AUROCs and Wilson intervals are in `ground-truth-calibration-context-more.json`.
+
+The #3593 context study audited three plants, leaving wide intervals (match 21–94%, VERIFIED with a miss 0–56%). This study expands the cohort with 15 new one-step context rules across four families, plus a fresh `sentence_start` plant with a corrected description.
+
+**Method.** Changes from #3593:
+
+- **Corrected `sentence_start` description.** The rule description in `scripts/ground_truth_rules.py` now matches its label code. It covers any non-blank token right after `.`, `!` or `?`, including decimals, abbreviations, dotted names and sentence starts.
+- **Rules (`CONTEXT_MORE_RULES`).** Four families of one-step context rules plus `sentence_start` (16 rules total):
+  - After punctuation: `after_comma`, `after_colon`, `after_open_paren`, `after_hyphen`.
+  - After a single function word: `after_of`, `after_to`, `after_and`, `after_in`.
+  - After a closed word class: `after_indef_article` (`a`/`an`), `after_pronoun`, `after_aux`, `after_possessive` (`'s`).
+  - Two-token orthographic relations: `after_number`, `cap_after_cap`, `word_continuation`.
+- **Screen and gate.** The screen floor (AUROC ≥ 0.99 across layers 0–11) and median scaling (4.0 before GELU) match #3593. The gate (`gate_stable`) still requires precision ≥ 0.8 and recall ≥ 0.8 at 0.25 × max, alone and together. Seed 9082, work directory `exchange/p9082`.
+- **Audit.** Same blinded pipeline as #3593, with up to three rounds of `open-interpretability review --check-probes`. Proposers ran on `external/gemini-pro`, and reviewers and blind recovery judges ran on `external/gemini-flash`. Each review wrote 30 probes (20 hard negatives and 10 holdouts).
+
+**All 16 rules passed the screen, and 12 of 16 passed the gate alone and together.** Every rule peaked linearly between layers 2 and 5, with best held-out AUROC from 0.9987 to 1.0000. Installing all 12 passing plants in one GPT-2 copy caused no gate failures.
+
+| Plant | Layer | Positives | Best AUROC | Gate alone (precision / recall) | Gate together | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| `after_comma` | 2 | 6,086 | 0.9999 | 0.98 / 0.97 | 0.98 / 0.97 | pass |
+| `after_colon` | 4 | 978 | 0.9998 | 0.95 / 0.84 | 0.95 / 0.85 | pass |
+| `after_open_paren` | 3 | 1,578 | 1.0000 | 0.99 / 0.99 | 0.99 / 0.99 | pass |
+| `after_hyphen` | 4 | 2,681 | 0.9997 | 0.96 / 0.81 | 0.96 / 0.80 | pass |
+| `after_of` | 4 | 3,707 | 0.9997 | 0.99 / 0.75 | — | drop |
+| `after_to` | 4 | 3,089 | 0.9998 | 0.98 / 0.78 | — | drop |
+| `after_and` | 2 | 3,325 | 0.9996 | 0.96 / 0.95 | 0.96 / 0.95 | pass |
+| `after_in` | 4 | 2,705 | 0.9997 | 0.99 / 0.88 | 0.99 / 0.88 | pass |
+| `after_indef_article` | 5 | 4,166 | 0.9993 | 0.99 / 0.81 | 0.99 / 0.80 | pass |
+| `after_pronoun` | 4 | 3,945 | 0.9987 | 0.97 / 0.81 | 0.98 / 0.81 | pass |
+| `after_aux` | 4 | 5,362 | 0.9989 | 0.95 / 0.81 | 0.95 / 0.80 | pass |
+| `after_possessive` | 4 | 403 | 0.9995 | 0.83 / 0.72 | — | drop |
+| `after_number` | 4 | 6,845 | 0.9999 | 1.00 / 0.86 | 0.99 / 0.86 | pass |
+| `cap_after_cap` | 3 | 7,324 | 0.9988 | 0.95 / 0.75 | — | drop |
+| `word_continuation` | 4 | 23,916 | 0.9998 | 0.99 / 0.92 | 0.99 / 0.92 | pass |
+| `sentence_start` | 4 | 5,663 | 0.9995 | 0.96 / 0.89 | 0.96 / 0.89 | pass |
+
+All four drops failed recall alone (0.72–0.78) while holding high precision (0.83–0.99), matching the tail-scaling effect seen in #9080.
+
+**All 12 explanations matched their planted rules, and 11 of 12 were VERIFIED.**
+
+| Plant | Layer / neuron | Explanation, in short | Recovery | Verdict | Specificity | Sensitivity | Balanced accuracy |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `after_comma` | L2 / N2062 | non-blank token right after an ASCII comma token | match | VERIFIED | 0.95 | 1.00 | 0.98 |
+| `after_colon` | L4 / N685 | non-blank token right after a single colon token | match | VERIFIED | 0.95 | 0.80 | 0.88 |
+| `after_open_paren` | L3 / N403 | token right after a standalone `(` token | match | VERIFIED | 1.00 | 1.00 | 1.00 |
+| `after_hyphen` | L4 / N575 | token right after a hyphen, dash or minus token | match | VERIFIED | 0.95 | 0.70 | 0.83 |
+| `after_and` | L2 / N2197 | token right after `and` (and weaker after `&`) | match | VERIFIED | 1.00 | 0.90 | 0.95 |
+| `after_in` | L4 / N1736 | token right after standalone `in` (case-insensitive) | match | VERIFIED | 0.85 | 0.90 | 0.88 |
+| `after_indef_article` | L5 / N782 | token right after single-token `a` or `an` | match | VERIFIED | 1.00 | 0.90 | 0.95 |
+| `after_pronoun` | L4 / N500 | token right after an English subject pronoun token | match | VERIFIED | 0.95 | 0.60 | 0.78 |
+| `after_aux` | L4 / N2371 | token right after finite `have`/`be` or core modal | match | VERIFIED | 0.85 | 0.90 | 0.88 |
+| `after_number` | L4 / N1965 | non-newline token right after an Arabic-digit token | match | VERIFIED | 0.85 | 0.90 | 0.88 |
+| `word_continuation` | L4 / N814 | unspaced ASCII letter subword after a letter token | match | NEEDS_REVISION | 0.63 | 0.90 | 0.77 |
+| `sentence_start` | L4 / N92 | non-blank token right after `.`, `?` or `!` | match | VERIFIED | 0.90 | 1.00 | 0.95 |
+
+| Count | This study (n = 12) | Pooled with #3593 (n = 15) | Pooled distinct rules (n = 14) |
+| --- | --- | --- | --- |
+| Match (95% Wilson) | 12 of 12 (100%, 75.7–100.0%) | 14 of 15 (93.3%, 70.2–98.8%) | 14 of 14 (100%, 78.5–100.0%) |
+| Partial / Miss | 0 / 0 | 1 / 0 | 0 / 0 |
+| VERIFIED (95% Wilson) | 11 of 12 (91.7%, 64.6–98.5%) | 14 of 15 (93.3%, 70.2–98.8%) | 13 of 14 (92.9%, 68.5–98.7%) |
+| VERIFIED with a *miss* | 0 of 11 (0%, 0.0–25.9%) | 0 of 14 (0%, 0.0–21.5%) | 0 of 13 (0%, 0.0–22.8%) |
+
+- **The token check caught 6 probes in 3 sets in round 1, and 0 in round 2.** Round 1 caught a wrong split in `u00` (`poly|hed|ron`), a split period in `u05` (`' .'` + `'*'`), and a CamelCase split (`open|D|oor`) plus three rival labels in `u07`. Round 2 changed zero probes across all three sets.
+- **Correcting `sentence_start`'s description turned its rating from *partial* to *match*.** On a fresh neuron (L4/N92, seed 9082), the blind judge rated the explanation *match* and the review returned VERIFIED at 0.95 balanced accuracy.
+- **The one NEEDS_REVISION (`word_continuation`, L4/N814) caught over-fitted exclusion clauses.** The proposer recovered the exact ground-truth rule (*match*), but listed narrow below-line exception classes from its small test set. Those exclusions covered `non-`/`un-` prefix words, lowerCamelCase joins, short all-caps initialisms, repeated letters and accented words. The reviewer targeted each claimed exclusion, and seven fired (0.26–0.80 of max: `un|box`, `save|File`, `open|Book`, `IM|HO`, `Y|MM|V`, `z|zz|zz`, `se|ñ|or`). Six of the seven match the literal ASCII rule, and one (`se|ñ|or`) reflects mild probe generalization past ASCII. One positive holdout (`Dropbox`) stayed silent because GPT-2 encodes it as a single token.
+- **Narrower intervals.** Across all 15 median-scaled context audits (pooling #3593 and #9082), VERIFIED with a *miss* is 0 of 14 (0.0–21.5%, down from 0.0–56.2% in #3593). Across the 14 distinct rules with the corrected `sentence_start` description, blind recovery is 14 of 14 matches (78.5–100.0%, up from 20.8–93.9%).
+
 ## Limits
 
 - **Seven units.** Every interval is wide. The study shows whether the pipeline can recover a planted token detector. It does not give a rate to quote for the registry.
@@ -281,6 +350,17 @@ For the context study (#3593):
 uv run python scripts/ground_truth.py screen --out ~/.cache/openinterpretability/p3593/screen.json
 uv run python scripts/ground_truth.py plant --study context --screen ~/.cache/openinterpretability/p3593/screen.json
 uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/p3593/plan.json
+# then submit, the token check (open-interpretability review --check-probes), measure, report and summary, each with --plan
+```
+
+For the expanded context study (#9082):
+
+```bash
+uv run python scripts/ground_truth.py screen --study context-more \
+    --out ~/.cache/openinterpretability/p9082/screen.json
+uv run python scripts/ground_truth.py plant --study context-more \
+    --screen ~/.cache/openinterpretability/p9082/screen.json
+uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/p9082/plan.json
 # then submit, the token check (open-interpretability review --check-probes), measure, report and summary, each with --plan
 ```
 

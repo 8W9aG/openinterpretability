@@ -41,7 +41,7 @@ def test_loop_sessions_landed_pr_boundary_and_stranded_branch():
         "diff": "wiki/experiments/r.json",
     }
     assert loop_sessions.stranded_branch(
-        "m/L1/N2-positive", since, git=lambda *args: out.get(args[0], "")
+        "m/L1/N2-positive", "explore", since, git=lambda *args: out.get(args[0], "")
     ) == ("experiment/m-L1-N2-positive", True)
 
 

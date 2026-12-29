@@ -50,6 +50,7 @@ from openinterpretability.harness.wiring_helpers import (  # noqa: F401 - re-exp
     _head_outputs,
     _matrix,
     _mlp_activations,
+    _mlp_outputs,
     _mlp_read_point,
     _norm,
     _per_head,
@@ -204,7 +205,7 @@ def target_of(runner: NeuronHookRunner, unit: Unit) -> Target:
         >>> runner = SimpleNamespace(
         ...     layers=[block],
         ...     layer_path="layers",
-        ...     neuron_output_direction=lambda layer, idx: torch.tensor([1.0, 0.0]),
+        ...     neuron_write_direction=lambda layer, idx: torch.tensor([1.0, 0.0]),
         ... )
         >>> ident = NeuronIdentifier(model_name="m", layer=0, neuron_idx=1, pole="positive")
         >>> unit = NeuronUnit(ident)
@@ -230,17 +231,28 @@ def _neuron_target(runner: NeuronHookRunner, unit: NeuronUnit) -> Target:
     """
     layer, idx, pole = unit.ident.layer, unit.ident.neuron_idx, unit.ident.pole
     reads = {c: r[idx][None] for c, r in mlp_reads(runner, layer).items()}
-    w_out = runner.neuron_output_direction(layer, idx).float()
+    w_out = runner.neuron_write_direction(layer, idx).float()
+
+    def neuron_write(cap):
+        """Return this neuron pole's residual-stream write from clean captures.
+
+        Args:
+            cap: Clean-pass capture mapping holding ``"acts"`` and optional ``"mlp_scale"``.
+        """
+        written = isolate_pole(cap["acts"][layer][..., idx], pole)[..., None] * w_out.to(
+            cap["acts"][layer].device
+        )
+        # Scale by 1 / rms(out) when a post-MLP norm follows the down projection.
+        scale = cap.get("mlp_scale", {}).get(layer)
+        return written if scale is None else written * scale.to(written.device)
+
     return Target(
         layer,
         "mlp_in",
         reads,
         -w_out if pole == "negative" else w_out,
         strength=lambda x: pole_strength(_mlp_activations(runner, layer, x)[..., idx], pole),
-        written=lambda cap: (
-            isolate_pole(cap["acts"][layer][..., idx], pole)[..., None]
-            * w_out.to(cap["acts"][layer].device)
-        ),
+        written=neuron_write,
     )
 
 
@@ -298,7 +310,7 @@ def _head_target(runner: NeuronHookRunner, unit: HeadUnit) -> Target:
     if reads is None:
         raise ArchitectureNotSupportedError("this model's attention reads aren't supported")
     h = unit.ident.head_idx
-    w_o = runner.head_output_weights(layer, h).float()  # [d, hd]
+    w_o = runner.head_write_weights(layer, h).float()  # [d, hd]
     mean = torch.tensor(unit.mean_output, dtype=torch.float32)
 
     def head_write(cap):
@@ -309,7 +321,9 @@ def _head_target(runner: NeuronHookRunner, unit: HeadUnit) -> Target:
         """
         z = cap["z"][layer]
         z = z.reshape(*z.shape[:-1], runner.n_heads, -1)[..., h, :]
-        return (z - mean.to(z.device)) @ w_o.T.to(z.device)
+        written = (z - mean.to(z.device)) @ w_o.T.to(z.device)
+        scale = cap.get("attn_scale", {}).get(layer)
+        return written if scale is None else written * scale.to(written.device)
 
     return Target(
         layer,
@@ -407,9 +421,7 @@ def weight_wiring(runner: NeuronHookRunner, unit: Unit, *, k: int = 10) -> Wirin
     up_neurons = [
         (
             i,
-            torch.stack(
-                [_read_vectors(reads[c], _matrix(runner.down_proj(i)).T) for c in channels], -1
-            ),
+            torch.stack([_read_vectors(reads[c], _mlp_outputs(runner, i).T) for c in channels], -1),
         )
         for i in neuron_layers
     ]

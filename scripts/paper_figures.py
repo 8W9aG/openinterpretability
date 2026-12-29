@@ -27,6 +27,7 @@ import figures_development
 import figures_development_late
 import figures_development_savings
 import figures_development_seeds
+import figures_development_sva
 import figures_dormant
 import figures_explanation_cost
 import figures_explanation_fixes
@@ -174,6 +175,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "seeds.svg": figures_development_seeds.figure(
                 _rows("neuron-development"), _rows("neuron-development", "results.seed1.jsonl")
             ),
+            "sva.svg": figures_development_sva.figure(
+                _rows("neuron-development", "results.sva.jsonl")
+            ),
         },
         "explanation-guided-fixes": figures_explanation_fixes.build(
             _rows("explanation-guided-fixes")
@@ -202,7 +206,10 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "lora-keep": figures_lora_keep.build(_rows("lora-keep")),
         "protected-tuning": figures_protected_tuning.build(_rows("protected-tuning")),
         "lora-units": figures_lora_units.build(
-            _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
+            _rows("lora-units"),
+            _rows("lora-units", "results.units.jsonl"),
+            _rows("lora-units", "results.seeds.jsonl"),
+            _rows("lora-units", "results.repeat.jsonl"),
         ),
         "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),

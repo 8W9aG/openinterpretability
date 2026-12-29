@@ -440,7 +440,7 @@ def compare(
     train, test = sets
     sign = 1.0 if pole == "positive" else -1.0
     basis = sign * torch.nn.functional.one_hot(torch.tensor(neuron), train.hidden.shape[1])
-    write = sign * runner.neuron_output_direction(layer, neuron).float().cpu()
+    write = sign * runner.neuron_write_direction(layer, neuron).float().cpu()
     y, yt = train.labels, test.labels
     draws = bootstrap_draws(test.documents, yt, resamples, seed)
     fitted, hidden = fit_probes(train.residual, y, l2), fit_probes(train.hidden, y, l2)
