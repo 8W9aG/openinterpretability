@@ -49,6 +49,11 @@ def spot_warnings(result) -> list[str]:
 
     Returns:
         One warning per disagreement, with predicted and measured changes.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> spot_warnings(SimpleNamespace(poles=[], groups=[]))
+        []
     """
     warnings = []
     checks = [(p.label, p) for p in result.poles] + [(g.name, g) for g in result.groups]
