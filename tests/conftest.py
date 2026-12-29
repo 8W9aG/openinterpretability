@@ -504,10 +504,88 @@ def _one_build_job(monkeypatch):
     monkeypatch.setenv(JOBS_ENV, "1")
 
 
-# A test that checks the changelog, the literature review, the feeds or the real papers
-# through a build marks itself with this. It then reads the repo's real ones (#8064, #6579).
+# A build test that needs real reference pages marks itself with this (#8064, #6579, #16018).
+# Name only the sections it checks. With no arguments, it keeps every real section.
 REAL_REFERENCE = "real_reference_pages"
+REAL_REFERENCE_SECTIONS = frozenset({"changelog", "literature", "papers"})
 REPO = Path(__file__).resolve().parents[1]
+
+
+def real_reference_sections(marker: pytest.Mark | None) -> frozenset[str]:
+    """Return the real site sections that ``marker`` keeps unstubbed (#8064, #16018).
+
+    With no marker, every real section is stubbed. With ``real_reference_pages`` and no
+    arguments, every real section is kept. With named arguments, only those sections are
+    kept, so a changelog or papers test does not compile every literature review.
+
+    Args:
+        marker: The test's ``real_reference_pages`` marker, or None.
+
+    Returns:
+        The subset of :data:`REAL_REFERENCE_SECTIONS` to keep real.
+
+    Raises:
+        ValueError: An argument is not in :data:`REAL_REFERENCE_SECTIONS`.
+    """
+    if marker is None:
+        return frozenset()
+    if not marker.args:
+        return REAL_REFERENCE_SECTIONS
+    requested = frozenset(marker.args)
+    unknown = sorted(requested - REAL_REFERENCE_SECTIONS)
+    if unknown:
+        allowed = ", ".join(sorted(REAL_REFERENCE_SECTIONS))
+        names = ", ".join(unknown)
+        raise ValueError(f"Unknown {REAL_REFERENCE} section(s): {names} (allowed: {allowed})")
+    return requested
+
+
+def use_literature_folder(monkeypatch, folder: Path) -> None:
+    """Point a test site build's literature section at ``folder`` instead of the real repo.
+
+    Args:
+        monkeypatch: pytest's monkeypatch fixture.
+        folder: A small test literature directory with ``README.md`` and review files.
+    """
+    import labinacan.site.literature_pages as lp
+    import labinacan.site.sections as sections
+
+    monkeypatch.setattr(
+        sections, "load_reviews", lambda repo_url: lp.load_reviews(repo_url, folder)
+    )
+    monkeypatch.setattr(
+        sections,
+        "render_reviews",
+        lambda render, reviews: lp.render_reviews(render, reviews, folder),
+    )
+    monkeypatch.setattr(sections, "LITERATURE", folder)
+
+
+def review_headers(folder: Path) -> list:
+    """Load each review's name and plain title from ``folder`` without body HTML or PII.
+
+    Matches :func:`labinacan.site.literature_pages._review`'s level-1 heading rule (#16018).
+    Map and feed tests then check every file in ``docs/literature/`` without body Markdown
+    or Presidio.
+
+    Args:
+        folder: Directory of review Markdown files.
+
+    Returns:
+        ``Review`` records with empty bodies, ``README.md`` first then sorted by name.
+    """
+    from labinacan.site.literature_pages import Review
+    from labinacan.site.research import _MARKDOWN, _plain
+
+    if not folder.is_dir():
+        return []
+    files = sorted(folder.glob("*.md"), key=lambda p: (p.name != "README.md", p.name))
+    out = []
+    for path in files:
+        first = next((ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()), "")
+        title = _plain(_MARKDOWN.parse(first)[1]) if first.startswith("# ") else path.stem
+        out.append(Review(path.stem, title, ""))
+    return out
 
 
 @pytest.fixture(autouse=True)
@@ -520,23 +598,28 @@ def _no_real_reference_pages(request, monkeypatch):
     mutant run for minutes, until it timed out. ``open-interpretability build`` also reads
     the repo's ``papers/`` and ``posts/`` by default, which took about 2 s more of each
     build. A folder of papers that a test makes itself is still read. A test marked
-    ``real_reference_pages`` keeps the real ones.
+    ``real_reference_pages`` keeps the real sections it names, or all of them with no
+    arguments (#16018).
     """
-    if request.node.get_closest_marker(REAL_REFERENCE):
+    keep = real_reference_sections(request.node.get_closest_marker(REAL_REFERENCE))
+    if keep == REAL_REFERENCE_SECTIONS:
         return
     import labinacan.site.sections as sections
 
-    monkeypatch.setattr(sections, "load_versions", lambda repo_url: [])
-    monkeypatch.setattr(sections, "load_reviews", lambda repo_url: [])
-    real_load = sections.load_papers
-    real_folders = {REPO / "papers", REPO / "posts"}
+    if "changelog" not in keep:
+        monkeypatch.setattr(sections, "load_versions", lambda repo_url: [])
+    if "literature" not in keep:
+        monkeypatch.setattr(sections, "load_reviews", lambda repo_url: [])
+    if "papers" not in keep:
+        real_load = sections.load_papers
+        real_folders = {REPO / "papers", REPO / "posts"}
 
-    def load_papers(papers_dir, repo_url, source="papers"):
-        if papers_dir is not None and Path(papers_dir).resolve() in real_folders:
-            return []
-        return real_load(papers_dir, repo_url, source)
+        def load_papers(papers_dir, repo_url, source="papers"):
+            if papers_dir is not None and Path(papers_dir).resolve() in real_folders:
+                return []
+            return real_load(papers_dir, repo_url, source)
 
-    monkeypatch.setattr(sections, "load_papers", load_papers)
+        monkeypatch.setattr(sections, "load_papers", load_papers)
 
 
 @pytest.fixture(autouse=True)

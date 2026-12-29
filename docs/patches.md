@@ -25,6 +25,12 @@ A patch applies through forward hooks, so the model's weights are never written 
 
 A weight edit must have the shape of the parameter that it edits, and only finite values. Applying or exporting a patch that breaks this rule stops with an error that names the op (#15110).
 
+Three op types read or change more than one place in the model (#5298):
+
+- **`reft`** edits the state at one hook point inside a low-rank subspace (LoReFT). `R` and `W` have one row for each dimension of the subspace, and `b` has one value for each. The state `h` becomes `h + Rᵀ(W·h + b − R·h)`.
+- **`datastore`** is kNN-LM's retrieval ([`literature/knn-lm.md`](literature/knn-lm.md)). It finds the `k` stored `keys` nearest to the state at `input`. Their stored next tokens (`values`) vote, and the vote is mixed into the output at `hook_logits`. The op's `scale` is the weight λ of the vote. A gate can keep it silent on other text.
+- **`reroute`** weakens attention edges at `blocks.<i>.attn.hook_pattern`. `keys` (positions) or `key_tokens` choose what is read. `queries` and `heads` can limit where. At `scale` 1 the edges are cut, and the softmax gives their weight to the query's other edges. A model that generates with this op needs `use_cache=False`.
+
 ## The workflow
 
 1. Write a **draft**: the record's JSON with no `id`, whose parents are already in the store.
@@ -113,7 +119,19 @@ With no id, the command writes each summary that is missing for the model.
 
 - `patch log`, `patch show` and `patch diff` read the history.
 - `patch branch NAME REF` moves a branch, and `--create` makes one. Each base model's `main` branch only moves to a patch whose verdict is `fixed`, so `main` is the accepted set of fixes.
-- `patch merge` makes a merge. It is refused while two sides edit the same parameters, unless `--resolution additive` or `--resolution mean` is given. `additive` sums the parents' changes. `mean` averages them from the common ancestor, as a model soup does. Replay multiplies the `scale` of each op that only some parents hold by the share of parents that hold it. An op that every parent holds keeps its scale (#5298). It is also refused while ops that are not additive share a hook point, unless `--order` sets their order. Units in both sides' footprints don't block it, but the merge's message lists them. A merge always needs its own evidence.
+- `patch merge` makes a merge. While two sides edit the same parameters, it needs a `--resolution` (#5298):
+
+  | Resolution | What the merge does |
+  | --- | --- |
+  | `additive` | Sums the parents' changes. |
+  | `mean` | Averages the changes from the common ancestor, as a model soup does ([`literature/model-soups.md`](literature/model-soups.md)). |
+  | `weighted` | Gives each parent its own factor, with one `--weight` for each. `0.4 0.4` is a scaled sum. `1 -1` takes the second parent's change away. `1 -1 1` is an analogy ([`literature/task-arithmetic.md`](literature/task-arithmetic.md)). |
+  | `ties` | Elects a sign for each weight and averages the changes that agree ([`literature/ties-merging.md`](literature/ties-merging.md)). `--keep` first trims each parent to that share of the entries that it changes. `--scale` multiplies the result. |
+
+  For `mean` and `weighted`, replay multiplies the `scale` of each op that only some parents hold. An op that every parent holds keeps its scale. `ties` loads the base model. The merge patch drops the parents' weight ops and holds the result as `dense_add` ops. It refuses a gated weight op, whose change depends on the input.
+
+  A merge also needs `--order` while ops that are not additive share a hook point. A merge always needs its own evidence.
+- Two overlaps don't block a merge, but its message lists them. One is a unit in both sides' footprints. The other is a pair of gates that open together. `--gate-corpus corpus.jsonl` runs the merge on sample texts to find these pairs. It reports a pair when the gates open together at more than 10% of the rarer gate's open positions.
 - `patch revert` makes a patch that drops chosen ops. `patch rebase` copies patches onto a new parent or base revision. Both need their evidence run again.
 
-Some operation types are in the registry but not built yet, and `apply` refuses them by name: #5298 lists them.
+`read_adapter` and `write_adapter` are in the registry but not built, and `apply` refuses them by name. A `compiled` op holds its own adapters (#13748).

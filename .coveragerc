@@ -2,8 +2,10 @@
 # Branch coverage of the project's packages (#3166). `make coverage` and CI's "Lint and
 # tests" job measure it; `make test` doesn't, because coverage makes the suite about twice
 # as slow. They name the packages with --cov, from PACKAGES (labinacan.mk), so this file
-# holds no value of a project (#6630).
+# holds no value of a project (#6630). Relative paths keep the database portable across
+# runners and checkouts (#13458).
 branch = true
+relative_files = true
 
 [report]
 # The whole package is covered (#5855). A line that no test can reach in CI is marked

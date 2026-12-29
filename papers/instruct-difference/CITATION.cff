@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:b5c3267f39961461c685ff2ce1f21a93865171c595ef971902d077282a154fc8
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.instruct-difference
+  description: alphaXiv AI Track

@@ -63,7 +63,7 @@ def test_a_latent_adds_the_offset_times_its_decoder_direction():
 
     class Unit(FeatureUnit):
         def dictionary(self, runner):
-            return SimpleNamespace(w_dec=w_dec)
+            return SimpleNamespace(steps=w_dec, write=lambda x, moved: moved)
 
     latent = Unit(ident, SimpleNamespace(input_site="mlp_out"))
     iv = offset_interventions(None, latent, torch.tensor([0.0, 2.0]))

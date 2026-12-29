@@ -5,8 +5,9 @@ How to change the code, what CI checks on a pull request, where the code lives, 
 ## Commands
 
 ```bash
-make install        # uv sync
+make install        # uv sync, then dsh, then a list of the loop harnesses
 make test           # pytest, one process per core (CPU only, no downloads); TEST_WORKERS=0 runs one at a time; waits for other heavy jobs with OPENINTERPRETABILITY_HEAVY_LOCK=1, or for 4 GiB free with =memory
+make test-changed   # run only tests affected by changes against BASE (default origin/main); falls back to the full suite on shared or unmapped files
 make coverage       # the tests with branch coverage, at least [tool.coverage.report] fail_under, then diff-cover at 90% against origin/main (what CI runs)
 make lint           # ruff (incl. docstrings), the 500-line limit, JSON and YAML, docstring coverage, types, Markdown, Vale, STE
 make typecheck      # mypy, strict, on the packages in [tool.mypy] files (pyproject.toml)

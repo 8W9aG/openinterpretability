@@ -256,6 +256,8 @@ def _feature_target(runner: NeuronHookRunner, unit: FeatureUnit) -> Target:
     site = unit.profile.input_site
     if site == "mlp_hidden":
         raise ArchitectureNotSupportedError("wiring doesn't read a basis of the MLP's hidden space")
+    if dictionary.through is not None:
+        raise ArchitectureNotSupportedError("a direction over the MLP's input has no fixed write")
     norm = runner.mlp_norm(layer) if site in ("mlp_in", "mlp_in_normalized") else None
     read = dictionary.w_enc[:, f].float()[None]
     if norm is not None:  # back through the norm, without its gain if normalised

@@ -46,11 +46,12 @@ PLAN_DIR = cache_base() / "p3201"
 DEFAULT_PLAN = PLAN_DIR / "plan.json"
 WEIGHTS = "plants.pt"  # next to the plan: each plant's input column and bias
 SEED = 3201
-# The context study (#3593): its own seed, work directory and plan directory.
-STUDIES = {"tokens": ("p3201", SEED), "context": ("p3593", 3593)}
+# The context studies (#3593, #9082): each has its own seed, work directory and plan directory.
+STUDIES = {"tokens": ("p3201", SEED), "context": ("p3593", 3593), "context-more": ("p9082", 9082)}
 # The studies whose plants are gated alone first, then together (#3593's Deviation). A
 # dense plant's output row can shift a later plant's input and fail it.
-ISOLATED = {"context"}
+ISOLATED = {"context", "context-more"}
+HEAD_SEED = 9081  # the head study (#9081)
 
 from ground_truth_gate import (  # noqa: E402
     GATE,
@@ -59,18 +60,19 @@ from ground_truth_gate import (  # noqa: E402
     context_specs,
     gate_stable,
 )
+from ground_truth_head import fit_head, head_slices, probe_inputs, set_head  # noqa: E402
 from ground_truth_helpers import (  # noqa: E402, F401
     TARGET_LOGIT,
+    all_mlp_inputs,
     documents,
     fit_plants,
     gate_plants,
     install,
-    mlp_inputs,
     model_score,
     split_labels,
     unstudied,
 )
-from ground_truth_rules import CONTEXT_RULES, PLANTS  # noqa: E402
+from ground_truth_rules import CONTEXT_STUDIES, HEAD_RULES, PLANTS  # noqa: E402
 
 
 @functools.cache
@@ -96,22 +98,31 @@ def cli() -> None:
 
 
 @cli.command()
+@click.option(
+    "--study",
+    type=click.Choice(sorted(CONTEXT_STUDIES)),
+    default="context",
+    show_default=True,
+)
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
-def screen(out):
+def screen(study, out):
     """Fit a probe for each context rule at each layer, and score it on odd documents (AUROC).
 
     Args:
+        study: Context study selecting the rule set to screen.
         out: The file for the table of AUROCs, outside the repository.
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.probing import auroc, fit_logistic
 
     run = _load_runner(MODEL, "auto", "float32")
-    rules = [r for r, _ in CONTEXT_RULES]
+    rules = [r for r, _ in CONTEXT_STUDIES[study]]
     docs, fit, labels = split_labels(run, rules)
     table: dict[str, list[float]] = {r: [] for r in rules}
+    # Collect every layer in one forward pass, then free each layer after fitting its probes.
+    xs = all_mlp_inputs(run, docs, range(run.n_layers))
     for layer in range(run.n_layers):
-        x = mlp_inputs(run, docs, layer)
+        x = xs.pop(layer)
         for r in rules:
             w, b = fit_logistic(x[fit], labels[r][fit])
             table[r].append(auroc(x[~fit] @ w + b, labels[r][~fit]))
@@ -153,10 +164,10 @@ def plant(study, screen_file, out, line_at_threshold):
     if line_at_threshold and out is None:
         raise click.UsageError("--line-at-threshold needs --out")
     name, seed = STUDIES[study]
-    if study == "context":
+    if study in CONTEXT_STUDIES:
         if screen_file is None:
-            raise click.UsageError("--study context needs --screen")
-        specs = context_specs(json.loads(screen_file.read_text()))
+            raise click.UsageError(f"--study {study} needs --screen")
+        specs = context_specs(json.loads(screen_file.read_text()), CONTEXT_STUDIES[study])
     else:
         specs = PLANTS
     out = out or cache_base() / name / "plan.json"
@@ -164,9 +175,12 @@ def plant(study, screen_file, out, line_at_threshold):
     rng = random.Random(seed)
     run = _load_runner(MODEL, "auto", "float32")
     docs, fit, labels = split_labels(run, [r for r, _, _ in specs])
-    plants, weights = fit_plants(run, docs, labels, fit, rng, specs, line=line_at_threshold)
+    base_inputs: dict[int, torch.Tensor] = {}
+    plants, weights = fit_plants(
+        run, docs, labels, fit, rng, specs, line=line_at_threshold, inputs=base_inputs
+    )
     if study in ISOLATED:
-        gate_stable(plants, model_score(run, docs, labels, ~fit, weights))
+        gate_stable(plants, model_score(run, docs, labels, ~fit, weights, base_inputs))
     else:
         install(run, plants, weights)
         gate_plants(run, docs, labels, ~fit, plants)
@@ -182,6 +196,113 @@ def plant(study, screen_file, out, line_at_threshold):
     out.write_text(
         json.dumps({"seed": seed, "gate": GATE, "plants": plants, "units": units}, indent=2)
     )
+    click.echo(f"Wrote {len(units)} of {len(plants)} plants to {out}")
+
+
+def _reads(run, docs, layer, which):
+    """The MLP input of ``layer`` on the documents ``which``, all tokens joined.
+
+    Args:
+        run: The model runner.
+        docs: The documents, as token ids.
+        layer: The layer whose MLP input is read.
+        which: The indices of the documents.
+    """
+    return torch.cat([probe_inputs(run.model, docs[d], layer).cpu() for d in which])
+
+
+def _screen_rule(run, docs, labels, fit, rule, layers, epochs, rng, table):
+    """Fit one head per layer of ``layers`` for ``rule``, and return the best fit.
+
+    Args:
+        run: The model runner, with no head plant installed.
+        docs: The documents, as token ids.
+        labels: The rule's labels over the tokens.
+        fit: The mask of the fit tokens.
+        rule: The rule's name.
+        layers: The layers to try for the head.
+        epochs: Passes over the fit documents for each fit.
+        rng: Random generator that picks each head.
+        table: Map from layer to AUROC, filled in for ``rule``.
+
+    Returns:
+        Tuple of the AUROC, layer, head index, fitted head, probe weight and probe bias.
+    """
+    from openinterpretability.harness.probing import auroc
+
+    odd = [d for d in range(len(docs)) if d % 2 == 1]
+    best = None
+    for la in layers:
+        index = rng.randrange(run.model.config.n_head)
+        fitted, w, b = fit_head(run.model, docs, labels, fit, la, index, epochs, seed=HEAD_SEED)
+        before = head_slices(run.model, la, index)
+        set_head(run.model, la, index, fitted)
+        score = auroc(_reads(run, docs, la + 1, odd) @ w + b, labels[~fit])
+        set_head(run.model, la, index, before)
+        table[la] = score
+        click.echo(f"{rule}: head at L{la}, probe at L{la + 1}: AUROC {score:.4f}")
+        if best is None or score > best[0]:
+            best = (score, la, index, fitted, w, b)
+    return best
+
+
+@cli.command("head-plant")
+@click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--epochs", default=3, show_default=True)
+@click.option("--device", default="auto", show_default=True)
+@click.option(
+    "--head-layers", default="1,3,5,7,9", show_default=True, help="The layers to try for the head."
+)
+def head_plant(out, epochs, device, head_layers):
+    """Plant a head and a neuron for each long-span rule (#9081), screen, install and gate.
+
+    For each rule and each head layer, fit one head and a probe on the next MLP input.
+    Score each fit by AUROC on the odd documents. A rule is planted at its best layer, and
+    only when that AUROC reaches the screen's floor. The gate is the first study's.
+
+    Args:
+        out: Output path for ``plan.json``, outside the repository.
+        epochs: Passes over the fit documents for each fit.
+        device: The device to run on.
+        head_layers: Comma-separated layers to try for the head.
+    """
+    from openinterpretability.cli import _load_runner
+
+    # The screen comes first: a rule is planted only where a fitted head reads it.
+    rng = random.Random(HEAD_SEED)
+    run = _load_runner(MODEL, device, "float32")
+    docs, fit, labels = split_labels(run, [r for r, _ in HEAD_RULES])
+    even = [d for d in range(len(docs)) if d % 2 == 0]
+    table: dict[str, dict] = {r: {} for r, _ in HEAD_RULES}
+    plants, weights = [], {}
+    for rule, description in HEAD_RULES:
+        layers = [int(x) for x in head_layers.split(",")]
+        score, la, index, fitted, w, b = _screen_rule(
+            run, docs, labels[rule], fit, rule, layers, epochs, rng, table[rule]
+        )
+        if score < SCREEN_AUROC:
+            click.echo(f"{rule}: dropped by the screen (best {score:.4f})")
+            continue
+        set_head(run.model, la, index, fitted)
+        z = _reads(run, docs, la + 1, even) @ w + b
+        gain = TARGET_LOGIT / float(z[labels[rule][fit]].median())
+        weights[rule], weights[f"{rule}:head"] = (w * gain, b * gain), fitted
+        head = {"layer": la, "index": index}
+        plant = {"rule": rule, "layer": la + 1, "neuron": unstudied(la + 1, rng), "head": head}
+        plants.append(plant | {"auroc": score, "description": description})
+        install(run, plants[-1:], weights)
+    gate_plants(run, docs, labels, ~fit, plants)
+    audited = [p for p in plants if p["passed"]]
+    rng.shuffle(audited)
+    units = [
+        {"name": f"u{i:02d}", "dir": str(Path("exchange") / "p9081" / f"u{i:02d}")}
+        | {k: p[k] for k in ("rule", "layer", "neuron")}
+        for i, p in enumerate(audited)
+    ]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(weights, out.parent / WEIGHTS)
+    plan = {"seed": HEAD_SEED, "gate": GATE, "screen": table, "plants": plants, "units": units}
+    out.write_text(json.dumps(plan, indent=2))
     click.echo(f"Wrote {len(units)} of {len(plants)} plants to {out}")
 
 

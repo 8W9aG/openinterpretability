@@ -72,7 +72,8 @@ def latent_steer_hook(
     Examples:
         >>> from types import SimpleNamespace
         >>> dictionary = SimpleNamespace(
-        ...     w_dec=torch.tensor([[1.0, 0.0]]), feature=lambda x, f: x[..., 0]
+        ...     steps=torch.tensor([[1.0, 0.0]]), feature=lambda x, f: x[..., 0],
+        ...     write=lambda x, moved: moved,
         ... )
         >>> unit = SimpleNamespace(
         ...     dictionary=lambda runner: dictionary, ident=SimpleNamespace(feature_idx=0)
@@ -84,7 +85,7 @@ def latent_steer_hook(
         [[[3.0, 0.0]]]
     """
     dictionary, f = unit.dictionary(runner), unit.ident.feature_idx
-    direction = dictionary.w_dec[f]
+    step = dictionary.steps[f]
 
     def steer_latent(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
         """Adjust ``out`` by the decoder delta that ablates or clamps feature ``f``.
@@ -97,6 +98,7 @@ def latent_steer_hook(
         target = torch.where(ablate.to(a.device)[:, None], torch.zeros_like(a), a)
         value = clamp.to(a)[:, None]
         target = torch.where(clamped.to(a.device)[:, None], value, target)
-        return out + ((target - a).unsqueeze(-1) * direction).to(out.dtype)
+        moved = (target - a).unsqueeze(-1) * step
+        return out + dictionary.write(x, moved).to(out.dtype)
 
     return steer_latent

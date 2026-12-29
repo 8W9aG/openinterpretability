@@ -4,8 +4,10 @@ import stat
 import sys
 
 from labinacan.site import paper_pdf
+from labinacan.site.render import Renderer
+from labinacan.site.sections import render_research
 
-from openinterpretability.builder.compiler import compile_site
+from openinterpretability.builder.environment import BuildReport, _environment, _site_context
 
 PAPER = "# A title\n\nThe abstract.\n\n## Introduction\n\nText.\n\n## References\n\n- A.\n"
 
@@ -33,7 +35,11 @@ def _site(tmp_path, pdfs):
     (papers / "p" / "README.md").write_text(PAPER, encoding="utf-8")
     (papers / "README.md").write_text("- [A title](p/README.md)\n", encoding="utf-8")
     out = tmp_path / "site"
-    compile_site([], out, papers_dir=papers, paper_pdfs=pdfs)
+    # Render only Research so PDF tests never compute registry statistics (#15873).
+    report = BuildReport(out, 0, 0)
+    render = Renderer(_environment(), out, _site_context("Test", None, []), report, 1)
+    index = {"reviewed": False, "explained": False, "fixed": False}
+    render_research(render, papers, report, pdfs, index)
     return out / "research" / "p"
 
 

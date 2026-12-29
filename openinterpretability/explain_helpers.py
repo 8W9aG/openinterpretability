@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import torch
 
+from openinterpretability.explain_dtype import site_dtype
 from openinterpretability.explain_groups import HEAD, GroupAttribution
 from openinterpretability.harness.hooks import NeuronHookRunner
 
@@ -95,6 +98,49 @@ def _head_scores(
         w_o = runner.head_output_weights(layer, h).detach().to(offset)
         peak = (offset[:, cols] @ w_o.T).norm(dim=1).amax()
         out[(layer, h, HEAD)] = (float(contribution[:, cols].sum()), float(peak))
+    return out
+
+
+def _unit_scores(
+    graph,
+    grads: dict[tuple[str, int], torch.Tensor],
+    units: Sequence[tuple[int, int, str]],
+) -> dict:
+    """Score only ``units`` by indexing their site tensors directly.
+
+    Args:
+        graph: Forward-pass attribution graph with cached site tensors and means.
+        grads: Per-site gradients mapped by ``(kind, layer)``.
+        units: Unit keys ``(layer, index, pole)`` to score.
+
+    Returns:
+        Scores for active requested units whose site is in ``grads``.
+    """
+    out = {}
+    for layer, index, pole in dict.fromkeys(units):
+        kind = "H" if pole == HEAD else "N"
+        grad = grads.get((kind, layer))
+        if grad is None:
+            continue
+        if kind == "H":
+            # Slice only this head so wide layers avoid full-layer copies and weight reads.
+            d = graph.runner.head_dim(layer)
+            cols = slice(index * d, (index + 1) * d)
+            raw = graph.heads[layer].detach()[0, 1:, cols]
+            offset = raw.to(site_dtype(raw)).cpu() - graph.means.heads[layer][cols]
+            w_o = graph.runner.head_output_weights(layer, index).detach().to(offset)
+            peak = (offset @ w_o.T).norm(dim=1).amax()
+            out[(layer, index, HEAD)] = (float((offset * grad[:, cols]).sum()), float(peak))
+            continue
+        raw = graph.neurons[layer].detach()[0, 1:, index]
+        act_n = raw.to(site_dtype(raw)).cpu()
+        mask = act_n > 0 if pole == "positive" else act_n < 0
+        if mask.any():  # omit inactive poles, matching full-model Graph.scores
+            offset_n = act_n - graph.means.neurons[layer][index]
+            out[(layer, index, pole)] = (
+                float((offset_n * grad[:, index] * mask).sum()),
+                float((act_n.abs() * mask).amax()),
+            )
     return out
 
 

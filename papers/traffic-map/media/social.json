@@ -1,23 +1,30 @@
 {
  "source": "media/traffic.svg",
- "sha256": "ef3f7833d22ff3dbd9492bfb3f2a6b9adaa139d97d8ab8c6ba4f16fcd9e4d18f",
+ "sha256": "938d2f58118acb2d18abe8b000f55048fda2e83e542583491e99e81f6b9b7097",
  "files": [
   "social.mp4",
   "social.png"
  ],
  "figures": {
   "predictors": {
-   "sha256": "7499a70d3493ba290145a5506e85d736c04aa1a86ade39f430671af7a98ec496",
+   "sha256": "30250586c20fea01585bcc7908f9e3dc4ca1a9bcb652b0d4ae78846c48083700",
    "files": [
     "social-predictors.png"
    ]
   },
+  "sizes": {
+   "sha256": "e316ee20b29f7b79cab8a796a389040676aedf3875d679a287e29f989286bd28",
+   "files": [
+    "social-sizes.png"
+   ]
+  },
   "traffic": {
-   "sha256": "ef3f7833d22ff3dbd9492bfb3f2a6b9adaa139d97d8ab8c6ba4f16fcd9e4d18f",
+   "sha256": "938d2f58118acb2d18abe8b000f55048fda2e83e542583491e99e81f6b9b7097",
    "files": [
     "social-traffic.mp4",
     "social-traffic.png"
    ]
   }
- }
+ },
+ "x_url": "https://x.com/i/status/2137056299770667330"
 }

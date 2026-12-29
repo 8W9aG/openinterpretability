@@ -26,6 +26,14 @@ def test_unpack_batches_validates_and_writes_programs(tmp_path):
     assert "def predict" in json.loads((out / "L0-N1-positive.json").read_text())["source"]
 
 
+def test_unpack_batches_rejects_invalid_pole_name(tmp_path):
+    batches = tmp_path / "batches"
+    batches.mkdir()
+    (batches / "L0.json").write_text(json.dumps({"../escape": "def predict(tokens): return False"}))
+    with pytest.raises(ValueError, match="invalid pole name: '../escape'"):
+        cps.unpack_batches(batches, tmp_path / "programs")
+
+
 def test_weighted_share_and_mean_valid():
     assert cps._mean_valid([None, None]) is None
     assert cps._mean_valid([0.2, None, 0.4]) == pytest.approx(0.3)

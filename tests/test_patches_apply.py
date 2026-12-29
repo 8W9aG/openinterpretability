@@ -132,8 +132,8 @@ def test_pruning_a_head_is_zeroing_its_slice_of_the_output_weights(neox):
 
 
 def test_an_operation_that_is_not_built_yet_is_refused(neox):
-    op = Op(op_id="r", type="reroute", targets=["blocks.0.attn.hook_z"], params={})
-    with pytest.raises(PatchError, match="operation type 'reroute' is in the registry"):
+    op = Op(op_id="r", type="read_adapter", targets=["blocks.0.attn.hook_z"], params={})
+    with pytest.raises(PatchError, match="operation type 'read_adapter' is in the registry"):
         _run_ops(neox, op)
 
 

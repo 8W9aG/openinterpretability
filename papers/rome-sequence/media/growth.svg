@@ -1,0 +1,362 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 453" width="760" height="453" role="img">
+<title>From the first 5 edits to the rest, the norm grows 3.76 times for ROME&#x27;s cap, in sequence, 1.01 times for cap held at its base value, in sequence, 1.01 times for each fact alone, on the base model.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="453" rx="10"/>
+<text x="20.0" y="30.0" class="title">Later edits grow because ROME&#x27;s cap on the edit grows with the layer&#x27;s output.</text>
+<text x="20.0" y="53.0" class="title">With the cap held at its base value, they do not</text>
+<text x="20.0" y="73.0" class="sub">The Frobenius norm of each ROME edit at layer 2, in the order made: the mean of three orders of facts.</text>
+<path class="grid" d="M80.0 347.0L680.0 347.0"/>
+<text x="73.0" y="351.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M80.0 287.8L680.0 287.8"/>
+<text x="73.0" y="291.8" class="small" text-anchor="end">10</text>
+<path class="grid" d="M80.0 228.7L680.0 228.7"/>
+<text x="73.0" y="232.7" class="small" text-anchor="end">20</text>
+<path class="grid" d="M80.0 169.5L680.0 169.5"/>
+<text x="73.0" y="173.5" class="small" text-anchor="end">30</text>
+<path class="grid" d="M85.9 127.0L85.9 347.0"/>
+<text x="85.9" y="362.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M198.8 127.0L198.8 347.0"/>
+<text x="198.8" y="362.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M317.6 127.0L317.6 347.0"/>
+<text x="317.6" y="362.0" class="small" text-anchor="middle">40</text>
+<path class="grid" d="M436.4 127.0L436.4 347.0"/>
+<text x="436.4" y="362.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M555.2 127.0L555.2 347.0"/>
+<text x="555.2" y="362.0" class="small" text-anchor="middle">80</text>
+<path class="grid" d="M674.1 127.0L674.1 347.0"/>
+<text x="674.1" y="362.0" class="small" text-anchor="middle">100</text>
+<text x="380.0" y="378.0" class="small" text-anchor="middle">edit, in the order made</text>
+<circle class="fc1" cx="85.9" cy="321.9" r="2.6"/>
+<circle class="fc1" cx="91.9" cy="314.1" r="2.6"/>
+<circle class="fc1" cx="97.8" cy="301.2" r="2.6"/>
+<circle class="fc1" cx="103.8" cy="314.7" r="2.6"/>
+<circle class="fc1" cx="109.7" cy="282.3" r="2.6"/>
+<circle class="fc1" cx="115.6" cy="296.4" r="2.6"/>
+<circle class="fc1" cx="121.6" cy="281.8" r="2.6"/>
+<circle class="fc1" cx="127.5" cy="251.2" r="2.6"/>
+<circle class="fc1" cx="133.5" cy="236.6" r="2.6"/>
+<circle class="fc1" cx="139.4" cy="230.9" r="2.6"/>
+<circle class="fc1" cx="145.3" cy="255.4" r="2.6"/>
+<circle class="fc1" cx="151.3" cy="232.3" r="2.6"/>
+<circle class="fc1" cx="157.2" cy="238.5" r="2.6"/>
+<circle class="fc1" cx="163.2" cy="263.2" r="2.6"/>
+<circle class="fc1" cx="169.1" cy="233.1" r="2.6"/>
+<circle class="fc1" cx="175.0" cy="241.6" r="2.6"/>
+<circle class="fc1" cx="181.0" cy="237.6" r="2.6"/>
+<circle class="fc1" cx="186.9" cy="221.7" r="2.6"/>
+<circle class="fc1" cx="192.9" cy="238.0" r="2.6"/>
+<circle class="fc1" cx="198.8" cy="252.5" r="2.6"/>
+<circle class="fc1" cx="204.8" cy="224.0" r="2.6"/>
+<circle class="fc1" cx="210.7" cy="236.0" r="2.6"/>
+<circle class="fc1" cx="216.6" cy="237.2" r="2.6"/>
+<circle class="fc1" cx="222.6" cy="235.7" r="2.6"/>
+<circle class="fc1" cx="228.5" cy="224.3" r="2.6"/>
+<circle class="fc1" cx="234.5" cy="196.9" r="2.6"/>
+<circle class="fc1" cx="240.4" cy="245.4" r="2.6"/>
+<circle class="fc1" cx="246.3" cy="189.0" r="2.6"/>
+<circle class="fc1" cx="252.3" cy="210.4" r="2.6"/>
+<circle class="fc1" cx="258.2" cy="214.3" r="2.6"/>
+<circle class="fc1" cx="264.2" cy="200.3" r="2.6"/>
+<circle class="fc1" cx="270.1" cy="191.0" r="2.6"/>
+<circle class="fc1" cx="276.0" cy="208.4" r="2.6"/>
+<circle class="fc1" cx="282.0" cy="247.4" r="2.6"/>
+<circle class="fc1" cx="287.9" cy="191.6" r="2.6"/>
+<circle class="fc1" cx="293.9" cy="214.9" r="2.6"/>
+<circle class="fc1" cx="299.8" cy="203.7" r="2.6"/>
+<circle class="fc1" cx="305.7" cy="227.9" r="2.6"/>
+<circle class="fc1" cx="311.7" cy="199.1" r="2.6"/>
+<circle class="fc1" cx="317.6" cy="231.8" r="2.6"/>
+<circle class="fc1" cx="323.6" cy="218.6" r="2.6"/>
+<circle class="fc1" cx="329.5" cy="229.4" r="2.6"/>
+<circle class="fc1" cx="335.4" cy="224.6" r="2.6"/>
+<circle class="fc1" cx="341.4" cy="181.5" r="2.6"/>
+<circle class="fc1" cx="347.3" cy="190.3" r="2.6"/>
+<circle class="fc1" cx="353.3" cy="208.9" r="2.6"/>
+<circle class="fc1" cx="359.2" cy="174.2" r="2.6"/>
+<circle class="fc1" cx="365.1" cy="164.3" r="2.6"/>
+<circle class="fc1" cx="371.1" cy="225.0" r="2.6"/>
+<circle class="fc1" cx="377.0" cy="197.0" r="2.6"/>
+<circle class="fc1" cx="383.0" cy="166.2" r="2.6"/>
+<circle class="fc1" cx="388.9" cy="151.2" r="2.6"/>
+<circle class="fc1" cx="394.9" cy="220.2" r="2.6"/>
+<circle class="fc1" cx="400.8" cy="200.7" r="2.6"/>
+<circle class="fc1" cx="406.7" cy="191.9" r="2.6"/>
+<circle class="fc1" cx="412.7" cy="195.4" r="2.6"/>
+<circle class="fc1" cx="418.6" cy="197.3" r="2.6"/>
+<circle class="fc1" cx="424.6" cy="230.9" r="2.6"/>
+<circle class="fc1" cx="430.5" cy="188.4" r="2.6"/>
+<circle class="fc1" cx="436.4" cy="202.9" r="2.6"/>
+<circle class="fc1" cx="442.4" cy="214.8" r="2.6"/>
+<circle class="fc1" cx="448.3" cy="223.5" r="2.6"/>
+<circle class="fc1" cx="454.3" cy="189.9" r="2.6"/>
+<circle class="fc1" cx="460.2" cy="143.3" r="2.6"/>
+<circle class="fc1" cx="466.1" cy="165.7" r="2.6"/>
+<circle class="fc1" cx="472.1" cy="198.8" r="2.6"/>
+<circle class="fc1" cx="478.0" cy="229.4" r="2.6"/>
+<circle class="fc1" cx="484.0" cy="199.1" r="2.6"/>
+<circle class="fc1" cx="489.9" cy="157.0" r="2.6"/>
+<circle class="fc1" cx="495.8" cy="188.1" r="2.6"/>
+<circle class="fc1" cx="501.8" cy="173.7" r="2.6"/>
+<circle class="fc1" cx="507.7" cy="187.1" r="2.6"/>
+<circle class="fc1" cx="513.7" cy="202.9" r="2.6"/>
+<circle class="fc1" cx="519.6" cy="169.0" r="2.6"/>
+<circle class="fc1" cx="525.5" cy="187.0" r="2.6"/>
+<circle class="fc1" cx="531.5" cy="211.6" r="2.6"/>
+<circle class="fc1" cx="537.4" cy="187.8" r="2.6"/>
+<circle class="fc1" cx="543.4" cy="201.7" r="2.6"/>
+<circle class="fc1" cx="549.3" cy="159.0" r="2.6"/>
+<circle class="fc1" cx="555.2" cy="183.5" r="2.6"/>
+<circle class="fc1" cx="561.2" cy="187.5" r="2.6"/>
+<circle class="fc1" cx="567.1" cy="187.0" r="2.6"/>
+<circle class="fc1" cx="573.1" cy="166.7" r="2.6"/>
+<circle class="fc1" cx="579.0" cy="201.9" r="2.6"/>
+<circle class="fc1" cx="585.0" cy="179.7" r="2.6"/>
+<circle class="fc1" cx="590.9" cy="169.9" r="2.6"/>
+<circle class="fc1" cx="596.8" cy="210.1" r="2.6"/>
+<circle class="fc1" cx="602.8" cy="182.0" r="2.6"/>
+<circle class="fc1" cx="608.7" cy="163.6" r="2.6"/>
+<circle class="fc1" cx="614.7" cy="187.7" r="2.6"/>
+<circle class="fc1" cx="620.6" cy="196.0" r="2.6"/>
+<circle class="fc1" cx="626.5" cy="150.4" r="2.6"/>
+<circle class="fc1" cx="632.5" cy="189.6" r="2.6"/>
+<circle class="fc1" cx="638.4" cy="182.6" r="2.6"/>
+<circle class="fc1" cx="644.4" cy="151.7" r="2.6"/>
+<circle class="fc1" cx="650.3" cy="151.4" r="2.6"/>
+<circle class="fc1" cx="656.2" cy="184.0" r="2.6"/>
+<circle class="fc1" cx="662.2" cy="181.6" r="2.6"/>
+<circle class="fc1" cx="668.1" cy="177.6" r="2.6"/>
+<circle class="fc1" cx="674.1" cy="172.5" r="2.6"/>
+<circle class="fc1" cx="25.0" cy="401.0" r="5"/>
+<text x="35.0" y="405.0" class="small">ROME&#x27;s cap, in sequence</text>
+<rect class="fc3" x="83.3" y="319.3" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="89.3" y="319.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="95.2" y="321.5" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="101.2" y="320.3" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="107.1" y="318.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="113.0" y="317.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="119.0" y="320.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="124.9" y="319.5" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="130.9" y="319.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="136.8" y="320.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="142.7" y="319.3" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="148.7" y="319.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="154.6" y="318.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="160.6" y="320.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="166.5" y="320.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="172.4" y="318.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="178.4" y="320.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="184.3" y="319.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="190.3" y="321.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="196.2" y="320.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="202.2" y="320.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="208.1" y="320.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="214.0" y="320.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="220.0" y="319.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="225.9" y="319.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="231.9" y="317.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="237.8" y="318.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="243.7" y="318.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="249.7" y="319.5" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="255.6" y="319.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="261.6" y="318.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="267.5" y="319.5" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="273.4" y="320.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="279.4" y="320.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="285.3" y="317.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="291.3" y="319.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="297.2" y="319.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="303.1" y="320.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="309.1" y="318.3" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="315.0" y="320.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="321.0" y="319.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="326.9" y="316.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="332.8" y="321.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="338.8" y="318.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="344.7" y="319.3" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="350.7" y="316.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="356.6" y="318.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="362.5" y="318.8" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="368.5" y="321.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="374.4" y="320.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="380.4" y="320.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="386.3" y="318.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="392.3" y="318.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="398.2" y="321.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="404.1" y="319.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="410.1" y="319.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="416.0" y="319.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="422.0" y="321.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="427.9" y="320.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="433.8" y="321.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="439.8" y="320.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="445.7" y="319.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="451.7" y="319.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="457.6" y="319.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="463.5" y="318.8" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="469.5" y="319.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="475.4" y="320.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="481.4" y="319.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="487.3" y="318.5" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="493.2" y="317.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="499.2" y="319.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="505.1" y="319.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="511.1" y="319.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="517.0" y="319.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="522.9" y="320.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="528.9" y="320.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="534.8" y="320.5" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="540.8" y="321.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="546.7" y="318.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="552.6" y="317.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="558.6" y="321.3" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="564.5" y="319.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="570.5" y="319.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="576.4" y="321.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="582.4" y="316.5" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="588.3" y="318.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="594.2" y="320.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="600.2" y="319.9" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="606.1" y="319.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="612.1" y="321.0" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="618.0" y="320.8" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="623.9" y="319.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="629.9" y="320.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="635.8" y="319.7" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="641.8" y="319.8" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="647.7" y="320.4" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="653.6" y="321.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="659.6" y="321.2" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="665.5" y="319.6" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="671.5" y="318.1" width="5.2" height="5.2" rx="1.5"/>
+<rect class="fc3" x="187.4" y="396.0" width="10.0" height="10.0" rx="1.5"/>
+<text x="202.4" y="405.0" class="small">cap held at its base value, in sequence</text>
+<path class="fc2" d="M85.9 318.8L89.1 324.4L82.8 324.4Z"/>
+<path class="fc2" d="M91.9 318.6L95.0 324.2L88.8 324.2Z"/>
+<path class="fc2" d="M97.8 321.0L100.9 326.6L94.7 326.6Z"/>
+<path class="fc2" d="M103.8 319.8L106.9 325.4L100.6 325.4Z"/>
+<path class="fc2" d="M109.7 318.1L112.8 323.7L106.6 323.7Z"/>
+<path class="fc2" d="M115.6 317.2L118.8 322.8L112.5 322.8Z"/>
+<path class="fc2" d="M121.6 319.6L124.7 325.2L118.5 325.2Z"/>
+<path class="fc2" d="M127.5 319.0L130.6 324.6L124.4 324.6Z"/>
+<path class="fc2" d="M133.5 319.2L136.6 324.8L130.3 324.8Z"/>
+<path class="fc2" d="M139.4 320.2L142.5 325.8L136.3 325.8Z"/>
+<path class="fc2" d="M145.3 318.8L148.5 324.4L142.2 324.4Z"/>
+<path class="fc2" d="M151.3 319.0L154.4 324.6L148.2 324.6Z"/>
+<path class="fc2" d="M157.2 317.5L160.3 323.1L154.1 323.1Z"/>
+<path class="fc2" d="M163.2 320.0L166.3 325.7L160.0 325.7Z"/>
+<path class="fc2" d="M169.1 319.5L172.2 325.1L166.0 325.1Z"/>
+<path class="fc2" d="M175.0 318.2L178.2 323.8L171.9 323.8Z"/>
+<path class="fc2" d="M181.0 320.1L184.1 325.7L177.9 325.7Z"/>
+<path class="fc2" d="M186.9 319.0L190.1 324.7L183.8 324.7Z"/>
+<path class="fc2" d="M192.9 320.6L196.0 326.2L189.8 326.2Z"/>
+<path class="fc2" d="M198.8 319.7L201.9 325.3L195.7 325.3Z"/>
+<path class="fc2" d="M204.8 319.9L207.9 325.5L201.6 325.5Z"/>
+<path class="fc2" d="M210.7 320.1L213.8 325.7L207.6 325.7Z"/>
+<path class="fc2" d="M216.6 320.3L219.8 326.0L213.5 326.0Z"/>
+<path class="fc2" d="M222.6 318.5L225.7 324.1L219.5 324.1Z"/>
+<path class="fc2" d="M228.5 318.9L231.6 324.5L225.4 324.5Z"/>
+<path class="fc2" d="M234.5 316.8L237.6 322.5L231.3 322.5Z"/>
+<path class="fc2" d="M240.4 318.4L243.5 324.0L237.3 324.0Z"/>
+<path class="fc2" d="M246.3 317.6L249.5 323.3L243.2 323.3Z"/>
+<path class="fc2" d="M252.3 319.0L255.4 324.6L249.2 324.6Z"/>
+<path class="fc2" d="M258.2 318.5L261.3 324.2L255.1 324.2Z"/>
+<path class="fc2" d="M264.2 318.4L267.3 324.0L261.0 324.0Z"/>
+<path class="fc2" d="M270.1 318.9L273.2 324.6L267.0 324.6Z"/>
+<path class="fc2" d="M276.0 319.6L279.2 325.2L272.9 325.2Z"/>
+<path class="fc2" d="M282.0 319.7L285.1 325.3L278.9 325.3Z"/>
+<path class="fc2" d="M287.9 317.1L291.0 322.8L284.8 322.8Z"/>
+<path class="fc2" d="M293.9 319.2L297.0 324.8L290.7 324.8Z"/>
+<path class="fc2" d="M299.8 318.5L302.9 324.1L296.7 324.1Z"/>
+<path class="fc2" d="M305.7 320.4L308.9 326.0L302.6 326.0Z"/>
+<path class="fc2" d="M311.7 317.8L314.8 323.4L308.6 323.4Z"/>
+<path class="fc2" d="M317.6 319.5L320.7 325.1L314.5 325.1Z"/>
+<path class="fc2" d="M323.6 319.4L326.7 325.0L320.4 325.0Z"/>
+<path class="fc2" d="M329.5 316.4L332.6 322.0L326.4 322.0Z"/>
+<path class="fc2" d="M335.4 320.9L338.6 326.5L332.3 326.5Z"/>
+<path class="fc2" d="M341.4 318.4L344.5 324.0L338.3 324.0Z"/>
+<path class="fc2" d="M347.3 318.8L350.4 324.4L344.2 324.4Z"/>
+<path class="fc2" d="M353.3 316.1L356.4 321.7L350.1 321.7Z"/>
+<path class="fc2" d="M359.2 318.4L362.3 324.0L356.1 324.0Z"/>
+<path class="fc2" d="M365.1 318.3L368.3 323.9L362.0 323.9Z"/>
+<path class="fc2" d="M371.1 321.2L374.2 326.8L368.0 326.8Z"/>
+<path class="fc2" d="M377.0 319.9L380.1 325.5L373.9 325.5Z"/>
+<path class="fc2" d="M383.0 319.5L386.1 325.2L379.9 325.2Z"/>
+<path class="fc2" d="M388.9 317.5L392.0 323.1L385.8 323.1Z"/>
+<path class="fc2" d="M394.9 318.4L398.0 324.0L391.7 324.0Z"/>
+<path class="fc2" d="M400.8 320.6L403.9 326.2L397.7 326.2Z"/>
+<path class="fc2" d="M406.7 319.2L409.9 324.8L403.6 324.8Z"/>
+<path class="fc2" d="M412.7 319.1L415.8 324.7L409.6 324.7Z"/>
+<path class="fc2" d="M418.6 318.5L421.7 324.1L415.5 324.1Z"/>
+<path class="fc2" d="M424.6 320.7L427.7 326.3L421.4 326.3Z"/>
+<path class="fc2" d="M430.5 319.7L433.6 325.3L427.4 325.3Z"/>
+<path class="fc2" d="M436.4 321.2L439.6 326.8L433.3 326.8Z"/>
+<path class="fc2" d="M442.4 319.7L445.5 325.3L439.3 325.3Z"/>
+<path class="fc2" d="M448.3 318.7L451.4 324.3L445.2 324.3Z"/>
+<path class="fc2" d="M454.3 318.7L457.4 324.3L451.1 324.3Z"/>
+<path class="fc2" d="M460.2 318.4L463.3 324.1L457.1 324.1Z"/>
+<path class="fc2" d="M466.1 318.3L469.3 323.9L463.0 323.9Z"/>
+<path class="fc2" d="M472.1 319.1L475.2 324.7L469.0 324.7Z"/>
+<path class="fc2" d="M478.0 320.1L481.1 325.8L474.9 325.8Z"/>
+<path class="fc2" d="M484.0 319.2L487.1 324.8L480.8 324.8Z"/>
+<path class="fc2" d="M489.9 318.0L493.0 323.6L486.8 323.6Z"/>
+<path class="fc2" d="M495.8 317.1L499.0 322.7L492.7 322.7Z"/>
+<path class="fc2" d="M501.8 318.5L504.9 324.1L498.7 324.1Z"/>
+<path class="fc2" d="M507.7 319.3L510.8 325.0L504.6 325.0Z"/>
+<path class="fc2" d="M513.7 318.6L516.8 324.2L510.5 324.2Z"/>
+<path class="fc2" d="M519.6 318.5L522.7 324.2L516.5 324.2Z"/>
+<path class="fc2" d="M525.5 319.9L528.7 325.5L522.4 325.5Z"/>
+<path class="fc2" d="M531.5 319.5L534.6 325.1L528.4 325.1Z"/>
+<path class="fc2" d="M537.4 320.0L540.5 325.6L534.3 325.6Z"/>
+<path class="fc2" d="M543.4 321.2L546.5 326.8L540.2 326.8Z"/>
+<path class="fc2" d="M549.3 318.1L552.4 323.7L546.2 323.7Z"/>
+<path class="fc2" d="M555.2 316.5L558.4 322.1L552.1 322.1Z"/>
+<path class="fc2" d="M561.2 320.7L564.3 326.4L558.1 326.4Z"/>
+<path class="fc2" d="M567.1 319.1L570.2 324.7L564.0 324.7Z"/>
+<path class="fc2" d="M573.1 318.9L576.2 324.5L569.9 324.5Z"/>
+<path class="fc2" d="M579.0 320.6L582.1 326.2L575.9 326.2Z"/>
+<path class="fc2" d="M585.0 316.0L588.1 321.6L581.8 321.6Z"/>
+<path class="fc2" d="M590.9 317.6L594.0 323.3L587.8 323.3Z"/>
+<path class="fc2" d="M596.8 319.6L600.0 325.2L593.7 325.2Z"/>
+<path class="fc2" d="M602.8 319.4L605.9 325.0L599.7 325.0Z"/>
+<path class="fc2" d="M608.7 318.5L611.8 324.1L605.6 324.1Z"/>
+<path class="fc2" d="M614.7 320.4L617.8 326.1L611.5 326.1Z"/>
+<path class="fc2" d="M620.6 320.2L623.7 325.9L617.5 325.9Z"/>
+<path class="fc2" d="M626.5 318.7L629.7 324.3L623.4 324.3Z"/>
+<path class="fc2" d="M632.5 319.9L635.6 325.5L629.4 325.5Z"/>
+<path class="fc2" d="M638.4 319.2L641.5 324.8L635.3 324.8Z"/>
+<path class="fc2" d="M644.4 319.3L647.5 324.9L641.2 324.9Z"/>
+<path class="fc2" d="M650.3 319.9L653.4 325.5L647.2 325.5Z"/>
+<path class="fc2" d="M656.2 321.0L659.4 326.7L653.1 326.7Z"/>
+<path class="fc2" d="M662.2 320.6L665.3 326.3L659.1 326.3Z"/>
+<path class="fc2" d="M668.1 319.1L671.2 324.7L665.0 324.7Z"/>
+<path class="fc2" d="M674.1 317.6L677.2 323.2L670.9 323.2Z"/>
+<path class="fc2" d="M452.6 395.0L458.6 405.8L446.6 405.8Z"/>
+<text x="462.6" y="405.0" class="small">each fact alone, on the base model</text>
+</svg>

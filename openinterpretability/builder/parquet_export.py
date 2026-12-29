@@ -14,7 +14,8 @@ each unit, which is not necessarily one of those.
 - A dictionary feature row (the learned-basis baseline) has ``dictionary`` and
   ``feature_idx``.
 - A superposition row has ``superposition_id`` and ``superposition_members``: the indices
-  of its member neurons in the layer, in index order.
+  of its member neurons in the layer, in index order. The members are null for a
+  direction over the MLP's input, which has no member neurons.
 
 Filter on ``kind`` before computing native-neuron statistics. Writes two copies of the
 same table:

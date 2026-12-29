@@ -45,7 +45,14 @@ def predict(tokens):
     [
         ("import socket\ndef predict(tokens): return 1.0", "import blocked: socket"),
         ("import os\ndef predict(tokens): return 1.0", "import blocked: os"),
-        ("from . import foo\ndef predict(tokens): return 1.0", "import blocked"),
+        ("import re.sub\ndef predict(tokens): return 1.0", "import blocked: re.sub"),
+        ("from os import path\ndef predict(tokens): return 1.0", "import blocked: os"),
+        ("from . import foo\ndef predict(tokens): return 1.0", r"import blocked: \."),
+        ("from .re import search\ndef predict(tokens): return 1.0", "import blocked: re"),
+        ("def predict(tokens): return ().__class__", "attribute blocked: __class__"),
+        ("def predict(tokens): return __builtins__", "name blocked: __builtins__"),
+        ("def predict(tokens): return (", "program failed:"),
+        ("import re\ndef predict(tokens): return re.sys", "program failed"),
         ("def predict(tokens): return open('/etc/passwd')", "program failed"),
         ("x = 1", "callable predict"),
         ("def predict(tokens): return float('nan')", "bool or finite float"),
@@ -56,6 +63,33 @@ def predict(tokens):
 def test_run_program_blocks_unsafe_or_invalid_programs(source, match):
     with pytest.raises(ValueError, match=match):
         run_program(source, [["a"]])
+
+
+def test_validate_source_blocks_disallowed_from_import_before_running():
+    with pytest.raises(ValueError, match="import blocked: os"):
+        cp._validate_source("from os import path")
+    with pytest.raises(ValueError, match="import blocked: re"):
+        cp._validate_source("from .re import search")
+
+
+def test_run_program_uses_empty_env_and_temp_cwd(monkeypatch):
+    seen = {}
+
+    class FakeProc:
+        returncode = 0
+        stderr = ""
+        stdout = "[[0.0]]"
+
+    def fake_run(cmd, **kwargs):
+        seen.update(kwargs)
+        return FakeProc()
+
+    monkeypatch.setattr(cp.subprocess, "run", fake_run)
+    assert run_program("from re import search\ndef predict(t): return 0.0", [["a"]]).tolist() == [
+        [0.0]
+    ]
+    assert seen["env"] == {}
+    assert seen["cwd"] and seen["cwd"] != str(cp.Path.cwd())
 
 
 def test_run_program_enforces_timeout():

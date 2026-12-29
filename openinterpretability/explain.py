@@ -52,6 +52,7 @@ from openinterpretability.explain_helpers import (
     _observe,  # noqa: F401
     _ranked,
     _slug,  # noqa: F401
+    _unit_scores,
     first_tokens,
 )
 from openinterpretability.explain_records import (  # noqa: F401  (re-exported)
@@ -218,15 +219,24 @@ class Graph:
         act = raw.to(site_dtype(raw)).cpu()
         return act, act - mean[layer]
 
-    def scores(self, grads: dict[tuple[str, int], torch.Tensor]) -> dict:
+    def scores(
+        self,
+        grads: dict[tuple[str, int], torch.Tensor],
+        units: Sequence[tuple[int, int, str]] | None = None,
+    ) -> dict:
         """Per unit, ``{(layer, index, pole or HEAD): (attribution, peak)}`` under ``grads``.
+
+        When ``units`` is given, only those ``(layer, index, pole)`` entries are scored.
 
         Args:
             grads: Per-site gradients mapped by ``(kind, layer)``.
+            units: Optional subset of unit keys to score instead of every unit.
 
         Returns:
             The scores by unit.
         """
+        if units is not None:
+            return _unit_scores(self, grads, units)
         out = {}
         for kind, layer, _ in self.tensors():
             act, offset = self.offset(kind, layer)
@@ -301,7 +311,7 @@ def paths(graph: Graph, units: Sequence[tuple[int, int, str]], targets: int) -> 
         >>> graph = SimpleNamespace(
         ...     contribution=lambda unit: unit,
         ...     gradients=lambda target: target,
-        ...     scores=lambda grads: {a: (0.5, 1.0)},
+        ...     scores=lambda grads, units=None: {a: (0.5, 1.0)},
         ... )
         >>> paths(graph, [b, a], targets=1)
         [{'source': 'L0/N5+', 'target': 'L1/N7+', 'weight': 0.5}]
@@ -309,7 +319,7 @@ def paths(graph: Graph, units: Sequence[tuple[int, int, str]], targets: int) -> 
     labels = {u: PoleAttribution(*u, 0.0, 0.0).label for u in units}
     edges = []
     for target in units[:targets]:
-        weights = graph.scores(graph.gradients(graph.contribution(target)))
+        weights = graph.scores(graph.gradients(graph.contribution(target)), units)
         for source in units:
             weight = weights.get(source, (0.0, 0.0))[0]
             if source != target and weight:

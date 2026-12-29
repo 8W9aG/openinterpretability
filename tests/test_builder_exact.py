@@ -12,6 +12,7 @@ from openinterpretability.builder.stopped import (
     StoppedNeuron,
     add_stopped,
     explore_focus,
+    focus_model_node,
     stopped_unit,
 )
 from openinterpretability.builder.superpositions import Member, _neuron
@@ -53,6 +54,16 @@ def test_explore_focus_uses_each_models_total_neurons():
     focus = explore_focus([model])
     assert focus["model"] == "org/model"
     assert focus["models"] == {"org/model": {"verified": 0, "dead": 0}}
+
+
+def test_focus_model_node_selects_only_the_matching_model():
+    first = ModelNode(name="org/a", slug="org--a", n_layers=2, mlp_width=10, href="/a/")
+    second = ModelNode(name="org/b", slug="org--b", n_layers=4, mlp_width=20, href="/b/")
+    assert focus_model_node([first, second], "org/a") is first
+    assert focus_model_node([first, second], "org/b") is second
+    assert focus_model_node([first, second], None) is None
+    assert focus_model_node([first, second], "org/missing") is None
+    assert focus_model_node([], "org/a") is None
 
 
 def test_a_member_with_no_experiment_gets_a_unit_on_its_layer():

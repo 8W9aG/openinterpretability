@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 import torch
+from click.testing import CliRunner
+from safetensors.torch import save_file
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
@@ -144,6 +146,36 @@ def test_texts_join_question_thinking_and_answer():
     assert lu.texts([row, row]) == ["Question: 2+2?\n\nThinking: Add.\n\nAnswer: 4"] * 2
 
 
+def test_training_record_names_its_seed():
+    adapters = lu.attach(_model(), seed=1)
+    initial = {name: a.lora_A.detach().clone() for name, a in adapters.items()}
+    assert lu.training_record(adapters, initial, 950, 1.4, 1.1)["seed"] == lu.SEED
+    got = lu.training_record(adapters, initial, 950, 1.4, 1.1, seed=5167)
+    assert got["seed"] == 5167 and got["steps"] == 236
+
+
+def test_seed_units_writes_the_same_poles_from_the_other_adapter(tmp_path, monkeypatch):
+    monkeypatch.setattr(lu, "seed_dir", lambda seed: tmp_path / str(seed))
+    folder = tmp_path / "5167"
+    folder.mkdir()
+    save_file({f"layers.{i}.down_proj.lora_A": torch.tensor([i + 1.0, -2.0]) for i in range(24)},
+              str(folder / "adapters.safetensors"))  # fmt: skip
+    result = CliRunner().invoke(lu.main, ["seed-units", "--seed", "5167"])
+    assert result.exit_code == 0, result.output
+    names = {f"L{layer}-{'pos' if s > 0 else 'neg'}.json" for layer, s in lu.draw(24)}
+    assert {p.name for p in (folder / "units").iterdir()} == names
+    layer, sign = lu.draw(24)[0]
+    name = f"L{layer}-{'pos' if sign > 0 else 'neg'}.json"
+    unit = json.loads((folder / "units" / name).read_text())
+    assert [m["weight"] for m in unit["members"]] == [sign * (layer + 1.0), sign * -2.0]
+    assert unit["source"].endswith("; training seed 5167 (#7022)")
+
+
+def test_seed_units_refuses_the_first_adapter():
+    result = CliRunner().invoke(lu.main, ["seed-units", "--seed", str(lu.SEED)])
+    assert result.exit_code == 2 and "`units`" in result.output
+
+
 import json  # noqa: E402
 
 import lora_units_stats as ls  # noqa: E402
@@ -185,6 +217,42 @@ def test_collect_keeps_the_study_and_the_newest_record_of_each_unit(tmp_path):
     assert units[1]["seed"] == 5170 and units[0]["failed"] == []
 
 
+def _stop(wiki, unit, outcome="default_on"):
+    folder = wiki / "stops" / ls.MODEL_DIR / "L2" / f"S{unit}"
+    folder.mkdir(parents=True, exist_ok=True)
+    stop = {"identifier": {"layer": 2, "superposition_id": unit}, "outcome": outcome,
+            "active_share": 0.87}  # fmt: skip
+    (folder / "20261228T1.json").write_text(json.dumps(stop))
+
+
+def test_a_default_on_stop_counts_in_its_arm_without_a_verdict(tmp_path):
+    folder = tmp_path / "units" / "gate_proj-sparse"
+    folder.mkdir(parents=True)
+    members = [{"neuron_idx": 1, "weight": 1.0}, {"neuron_idx": 2, "weight": -0.5}]
+    unit = {"members": members, "site": "mlp_in_normalized"}
+    (folder / "L2-neg.json").write_text(json.dumps(unit))
+    ((ident, arm),) = ls.input_arm_ids(tmp_path / "units").items()
+    assert arm == "gate-sparse"
+    _stop(tmp_path, ident)
+    _stop(tmp_path, "000000000000")  # a unit of another study
+    (row,) = ls.collect(tmp_path, tmp_path / "units")
+    assert (row["unit"], row["status"], row["active_share"]) == (ident, "DEFAULT_ON", 0.87)
+    assert row["specificity"] is None and row["failed"] == []
+    counts = ls.arm_row([row], "gate-sparse")
+    assert (counts["units"], counts["verified"], counts["default_on"]) == (1, 0, 1)
+
+
+def test_a_stop_of_another_outcome_and_a_stop_of_an_audited_unit_add_no_row(tmp_path, monkeypatch):
+    monkeypatch.setattr(ls, "input_arm_ids", lambda _: {"s2": "gate-sparse", "s3": "gate-sparse"})
+    record = _record(2, "VERIFIED", {"specificity": True}, lora=True)
+    source = "gate_proj lora_A; all but the top 32 entries set to zero"
+    record["submission"]["superposition_profile"]["source"] = source
+    _write(tmp_path, 2, "Ss2", "20261228T2", record)
+    _stop(tmp_path, "s2")
+    _stop(tmp_path, "s3", outcome="dead")
+    assert [(u["unit"], u["status"]) for u in ls.collect(tmp_path)] == [("s2", "VERIFIED")]
+
+
 def test_a_sparse_profile_is_the_sparse_arm_and_never_the_adapter_arm():
     def record(source):
         profile = {"method": "rank-one-lora", "source": source}
@@ -192,6 +260,9 @@ def test_a_sparse_profile_is_the_sparse_arm_and_never_the_adapter_arm():
 
     assert ls.arm_of(record("down_proj lora_A; all but the top 32 entries set to zero")) == "sparse"
     assert ls.arm_of(record("down_proj lora_A of the rank-1 LoRA")) == "adapter"
+    assert ls.arm_of(record("gate_proj lora_A; all but the top 32 entries")) == "gate-sparse"
+    assert ls.arm_of(record("up_proj lora_A; all but the top 32 entries")) == "up-sparse"
+    assert ls.arm_of(record("gate_proj lora_A of the rank-1 LoRA")) is None
     assert ls.arm_of({"submission": {"superposition_profile": {"method": "rank-one-lora"}}}) == (
         "adapter"
     )
@@ -244,7 +315,7 @@ def test_test_rows_name_the_pair_and_compare_the_second_arm_as_given():
 
 def test_gate_rows_count_each_arms_failures():
     assert ls.gate_rows(_units()) == [
-        {"table": "gate", "gate": "specificity", "adapter": 3, "native": 0, "sparse": 0}
+        {"table": "gate", "gate": "specificity", "adapter": 3, "native": 0}
     ]
 
 
@@ -297,3 +368,75 @@ def test_top_k_keeps_everything_when_k_exceeds_the_length():
 def test_a_sparse_unit_has_at_most_k_members():
     unit = lu.superposition(3, lu.top_k(torch.arange(100.0) - 50, 32), 1)
     assert len(unit["members"]) == 32
+
+
+def test_an_input_unit_gives_the_adapters_own_scalar():
+    torch.manual_seed(2)
+    a, gain, x = torch.randn(3, 6)
+    unit = lu.superposition(4, lu.input_direction(a, gain), -1, "gate_proj")
+    w = torch.tensor([m["weight"] for m in unit["members"]])
+    assert torch.allclose(x @ w, -((gain * x) @ a), atol=1e-6)
+    assert unit["site"] == "mlp_in_normalized"
+    assert unit["source"].startswith("gate_proj lora_A") and "negative side" in unit["source"]
+    assert "site" not in lu.superposition(4, a, 1)  # a down_proj file does not change
+
+
+def test_cut_row_measures_what_the_top_entries_keep(tmp_path):
+    def write(folder, name, weights):
+        (tmp_path / folder).mkdir(exist_ok=True)
+        members = [{"neuron_idx": i, "weight": w} for i, w in enumerate(weights)]
+        (tmp_path / folder / name).write_text(json.dumps({"members": members}))
+
+    write("whole", "a.json", [3.0, -4.0, 0.0, 5.0])
+    write("whole", "b.json", [1.0, 1.0, 1.0, 1.0])
+    write("cut", "a.json", [5.0])
+    write("cut", "b.json", [1.0])
+    row = ls.cut_row("up_proj", tmp_path / "whole", tmp_path / "cut")
+    assert row["module"] == "up_proj" and row["units"] == 2
+    assert (row["kept_entries"], row["entries"]) == (1, 4)
+    assert row["share_range"] == [0.25, 0.5] and row["median_share"] == 0.375
+
+
+def test_a_record_of_another_training_seed_has_its_own_arm():
+    record = _record(2, "REJECTED", {}, lora=True)
+    profile = record["submission"]["superposition_profile"]
+    profile["source"] = lu.superposition(2, torch.tensor([1.0]), 1)["source"]
+    assert ls.arm_of(record) == "adapter"
+    profile["source"] += "; training seed 5167 (#7022)"
+    assert ls.arm_of(record) == "seed-5167"
+
+
+import lora_units_basis as lb  # noqa: E402
+
+
+def test_pole_shares_measures_each_sign_against_its_own_maximum():
+    values = torch.tensor([[8.0, 0.0], [2.0, 0.0], [1.9, 0.0], [-0.1, 0.0]])
+    # The second column never fires, so neither of its poles counts.
+    assert lb.pole_shares(values).tolist() == [0.5, 0.25]
+
+
+def test_basis_row_gives_the_mean_and_the_median():
+    row = lb.basis_row("input", torch.tensor([0.1, 0.2, 0.6]), 50)
+    assert (row["space"], row["poles"], row["tokens"]) == ("input", 3, 50)
+    assert (row["mean_active_share"], row["median_active_share"]) == (0.3, 0.2)
+
+
+def test_record_keeps_both_spaces_without_the_first_token():
+    class Mlp(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.up_proj = torch.nn.Linear(2, 3, bias=False)
+            self.down_proj = torch.nn.Linear(3, 2, bias=False)
+
+        def forward(self, x):
+            return self.down_proj(self.up_proj(x))
+
+    mlps = [Mlp(), Mlp()]
+    model = SimpleNamespace(model=SimpleNamespace(layers=[SimpleNamespace(mlp=m) for m in mlps]))
+    seen = lb.record(model, [1])
+    x = torch.randn(1, 4, 2)
+    for mlp in mlps:
+        mlp(x)
+    assert set(seen) == {("hidden", 1), ("input", 1)}
+    assert torch.equal(seen["input", 1][0], x[0, 1:].half())
+    assert torch.equal(seen["hidden", 1][0], mlps[1].up_proj(x)[0, 1:].half())

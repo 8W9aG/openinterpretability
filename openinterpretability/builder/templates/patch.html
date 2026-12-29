@@ -28,7 +28,7 @@
 {% if p.evidence.get("decisions") %}
 <p class="mt-3 text-sm">The decisions behind the verdict:</p>
 <ul class="mt-1 list-disc space-y-1 pl-5 text-sm">
-  {% for url in p.evidence.decisions %}<li><a class="underline break-all" href="{{ url }}">{{ url }}</a></li>{% endfor %}
+  {% for url in p.evidence.decisions %}<li>{% if url is string and url.startswith("https://") %}<a class="underline break-all" href="{{ url }}" rel="noopener">{{ url }}</a>{% else %}{{ url }}{% endif %}</li>{% endfor %}
 </ul>
 {% endif %}
 

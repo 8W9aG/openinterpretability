@@ -53,15 +53,36 @@ def _scale(op_id):
     [
         ({"base": BASE, "ops": [_scale("a"), _scale("a")]}, "op_id values must be unique"),
         ({"base": "toy/model"}, "base 'toy/model' must be '<model>@<revision>'"),
+        ({"base": "@abc123"}, "base model '' is not a valid model name"),
+        ({"base": ".@abc123"}, r"base model '\.' is not a valid model name"),
+        ({"base": "..@abc123"}, r"base model '\.\.' is not a valid model name"),
+        ({"base": "a/..@abc123"}, r"base model 'a/\.\.' is not a valid model name"),
         (
             {"base": BASE, "evidence": {"verdict": "maybe"}},
             r"verdict must be one of \('fixed', 'not fixed'\), not 'maybe'",
+        ),
+        (
+            {"base": BASE, "evidence": {"decisions": "https://example.org/1"}},
+            r"evidence decisions must be a list of https:// URLs",
+        ),
+        (
+            {"base": BASE, "evidence": {"decisions": ["http://example.org/1"]}},
+            r"evidence decisions must be a list of https:// URLs",
+        ),
+        (
+            {"base": BASE, "evidence": {"decisions": [123]}},
+            r"evidence decisions must be a list of https:// URLs",
         ),
     ],
 )
 def test_a_patch_that_breaks_a_rule_is_refused(fields, message):
     with pytest.raises(ValidationError, match=message):
         Patch(**fields)
+
+
+def test_a_patch_with_https_decisions_is_accepted():
+    p = Patch(base=BASE, evidence={"decisions": ["https://example.org/1"]}).sealed()
+    assert read_patch(p.model_dump_json()).evidence["decisions"] == ["https://example.org/1"]
 
 
 def test_reading_a_patch_with_a_bad_base_raises_a_patch_error():

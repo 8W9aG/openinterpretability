@@ -153,7 +153,7 @@ So, for these three plants, the pipeline recovered roles that need context. It a
 
 ## The line at the probe's decision point (issue #9080)
 
-Run on 2026-12-26 with `scripts/ground_truth.py plant --line-at-threshold`. The gate numbers are in `ground-truth-calibration-line.json`. Reported, not gated, and no plant was audited.
+Run on 2026-12-26 with `scripts/ground_truth.py plant --line-at-threshold`. The gate numbers are in `ground-truth-calibration-line.json`. The fit alone measured the gate. The audit below tests the two new passes.
 
 The `has_prev` plant failed the gate at recall 0.57, although its AUROC is 0.99. The first study scaled each plant so that its median positive read 4.0. That ties the gate's line (0.25 × the maximum) to the heaviest tail, so the line fell above many positives.
 
@@ -175,7 +175,152 @@ The other first-study plants stay above the gate (months L0, weekdays, colours, 
 
 - **`has_prev` passes.** It is the dense plant that the issue asked about. Its recall rose from 0.57 to 0.99 at a precision of 0.98.
 - **The line trades precision for recall.** A dense plant gains recall. A sparse plant with many weak positives loses precision, because the lower line admits the tail of the negatives. Months at L11 passed before and fails now, at precision 0.72. So the line at the decision point is not better for every plant. It is better for plants whose maximum is far above their median.
-- **Counts.** The first study keeps 6 of 12 plants (7 before), and the context study 4 of 5 (3 before). The set that passes changes. Auditing the new passes (`has_prev`, and the first study's line plant) is a follow-up.
+- **Counts.** The first study keeps 6 of 12 plants (7 before), and the context study 4 of 5 (3 before). The set that passes changes.
+
+### Did the explanations recover the two new passes? (#15740)
+
+**Both explanations matched their rules.** The judge saw each rule and explanation without the verdict. The two audits cover only the plants that crossed the gate after the change. They do not estimate recovery for all plants.
+
+The refit reproduced the gate measurements for all 17 plants in `ground-truth-calibration-line.json`. Each scan used the plants installed together in its own study. As in the context study, Claude Opus 5.5 proposed each explanation. Separate Claude Sonnet 5.5 sessions wrote and checked the probes and judged recovery. Each review used 20 hard negatives and 10 positive holdouts. The full explanations, ratings and gate results are in `ground-truth-calibration-line.jsonl`.
+
+| Plant | Explanation, in short | Recovery | Verdict | Specificity | Sensitivity | Balanced accuracy |
+| --- | --- | --- | --- | --- | --- | --- |
+| Start of a line, L8 N474 | First token after a newline on an unindented line, strongest on structural markers | match | VERIFIED | 0.80 | 1.00 | 0.90 |
+| `has_prev`, L1 N1676 | A token seen earlier in the text, stronger with more copies | match | VERIFIED | 0.80 | 1.00 | 0.90 |
+
+**The line plant fired on all 10 holdouts and 4 of 20 hard negatives.** Two of those four texts had indented lines. The other two had no newline at all. For example, `const a = { x: 1 }; const b = { y: 2 }; return a;` fired. The L3 line plant in the earlier context study scored 1.00 balanced accuracy. The layer and probes differ, so the comparison cannot isolate the effect of moving the line.
+
+**The repeated-token plant fired on all 10 holdouts and 4 of 20 hard negatives.** The earlier context study could only audit rules that look back one token. Here the explanation identified a repeat anywhere in the text. The rating does not test the additional claim about strength.
+
+Seven texts changed in the third and final token check for `has_prev`. We checked all 30 final labels against `ground_truth_rules.has_prev` on GPT-2 token IDs. Two of the four unexpected activations followed the rule. The indentation on the line after `def cube(n):` repeats a space token. The period in `No.` appears again at the end of the sentence. The other two texts contained no repeat. Both reviews retain the original labels and verdicts. The JSONL rows include each probe and its observed response from a CPU replay.
+
+## A fitted head and a neuron for long-span rules (issue #9081)
+
+Run on 2026-12-26 with `scripts/ground_truth.py head-plant`. The screen's AUROCs are in `ground-truth-calibration-head.json`. Reported, not gated, and no plant was audited.
+
+The context study could not plant "inside quotes" or "inside brackets". No layer holds them linearly on the MLP input (best AUROC 0.90 and 0.94). This study rewrites one attention head as well as one neuron. The head copies context and the neuron reads it, as in ALTA ([alta.md](../literature/alta.md)).
+
+**Method.** Changes from the context study:
+
+- **Plant.** One head of GPT-2 small at layer L, and a probe on the MLP input of layer L + 1. The head's query, key, value and output slices (`scripts/ground_truth_head.py`) are fitted by gradient descent (Adam, learning rate 0.002, 4 passes over the even documents, binary cross-entropy). The probe is fitted at the same time. The rest of the model is frozen, and the head that was there is overwritten.
+- **Fitted, not compiled.** ALTA compiles a program into weights. A head for "inside quotes" needs the parity of the quote marks so far, which one attention step does not compute. A fit finds whatever the head can do.
+- **Rules.** "Inside quotes" (the #9043 rule) and "inside brackets" (`in_parens`).
+- **Screen, before any plant.** For each rule and each head layer in 1, 3, 5, 7 and 9, one fit with a random head. The probe is scored by AUROC on the odd documents. The floor is the context study's: 0.99. The gate is unchanged.
+- **Seed** 9081. CPU, float32.
+
+**Result: no rule reached the floor, so no plant was installed.**
+
+| Rule | MLP input alone (best layer) | Head at L1 | L3 | L5 | L7 | L9 |
+| --- | --- | --- | --- | --- | --- | --- |
+| inside quotes | 0.900 | 0.898 | 0.914 | 0.937 | 0.902 | 0.912 |
+| inside brackets | 0.938 | 0.929 | 0.969 | 0.960 | 0.974 | 0.946 |
+
+- **A head helps a little.** The best fit lifts quotes from 0.900 to 0.937, and brackets from 0.938 to 0.974. Neither reaches 0.99.
+- **Quotes stay the harder rule.** The rule needs the parity of the quote marks so far, which a head that averages over earlier tokens does not read. Brackets need only the depth, which a head that looks back for the nearest opening bracket can carry.
+- **Not a bound.** Each cell is one fit of one random head, with 4 passes. A longer fit, a better head choice, two heads or an MLP in between could reach the floor. This result says only that one fitted head does not, in this budget.
+- **No audit.** With no plant past the screen, the question of whether the pipeline recovers a long-span role is still open. See the follow-up below.
+
+## Longer fits and head pairs (#15841)
+
+**Neither rule reached 0.99.** The best AUROC was 0.9398 for quotes and
+0.9759 for parentheses. The best single head beat the pair for each rule.
+The hand-set quote circuit scored 0.9165. We installed no plant, so
+there was no gate or audit to run.
+
+| Rule | Layer | Heads | 4 epochs | 8 epochs |
+| --- | --- | --- | --- | --- |
+| Inside quotes | 5 | 4 | 0.9300 | 0.9398 |
+| Inside quotes | 5 | 5 | 0.9059 | 0.8992 |
+| Inside quotes | 5 | 4 and 5 | 0.9207 | 0.9279 |
+| Inside parentheses | 7 | 1 | 0.9738 | 0.9682 |
+| Inside parentheses | 7 | 2 | 0.9759 | 0.9438 |
+| Inside parentheses | 7 | 1 and 2 | 0.9474 | 0.9528 |
+
+Each rule uses its best layer from #9081. We fit the original head, its
+next neighbour and both together. Each row shows two checkpoints of one
+fit. The split, seed, loss and learning rate match #9081. The 500 documents
+gave 112,876 fit tokens and 115,371 test tokens after we removed first tokens.
+The test set had 4,715 positive tokens for quotes and 7,403 for parentheses.
+We used the same odd documents to select layers in #9081 and to score
+these fits, so the scores describe this screen. They do not estimate
+performance on a fresh sample.
+
+The original quote head scored 0.9374 in #9081 and 0.9300 here at four
+epochs. We use the checkpoints from this run to compare training lengths.
+The [reproduction steps](ground-truth-head-rerun.md) include the two-head
+quote circuit. It uses one head to estimate a count and a second to look
+up whether that count is odd. Its projections are approximate. It also
+treats curly quotes as toggles. The labels still distinguish opening and
+closing curly quotes and exclude the delimiters.
+
+## More one-step context plants (issue #9082)
+
+Run on 2026-12-28 with `scripts/ground_truth.py screen --study context-more` and `plant --study context-more`. One row per plant is in `ground-truth-calibration-context-more.jsonl`. The screen AUROCs and Wilson intervals are in `ground-truth-calibration-context-more.json`.
+
+The #3593 context study audited three plants, leaving wide intervals (match 21–94%, VERIFIED with a miss 0–56%). This study expands the cohort with 15 new one-step context rules across four families, plus a fresh `sentence_start` plant with a corrected description.
+
+**Method.** Changes from #3593:
+
+- **Corrected `sentence_start` description.** The rule description in `scripts/ground_truth_rules.py` now matches its label code. It covers any non-blank token right after `.`, `!` or `?`, including decimals, abbreviations, dotted names and sentence starts.
+- **Rules (`CONTEXT_MORE_RULES`).** Four families of one-step context rules plus `sentence_start` (16 rules total):
+  - After punctuation: `after_comma`, `after_colon`, `after_open_paren`, `after_hyphen`.
+  - After a single function word: `after_of`, `after_to`, `after_and`, `after_in`.
+  - After a closed word class: `after_indef_article` (`a`/`an`), `after_pronoun`, `after_aux`, `after_possessive` (`'s`).
+  - Two-token orthographic relations: `after_number`, `cap_after_cap`, `word_continuation`.
+- **Screen and gate.** The screen floor (AUROC ≥ 0.99 across layers 0–11) and median scaling (4.0 before GELU) match #3593. The gate (`gate_stable`) still requires precision ≥ 0.8 and recall ≥ 0.8 at 0.25 × max, alone and together. Seed 9082, work directory `exchange/p9082`.
+- **Audit.** Same blinded pipeline as #3593, with up to three rounds of `open-interpretability review --check-probes`. Proposers ran on `external/gemini-pro`, and reviewers and blind recovery judges ran on `external/gemini-flash`. Each review wrote 30 probes (20 hard negatives and 10 holdouts).
+
+**All 16 rules passed the screen, and 12 of 16 passed the gate alone and together.** Every rule peaked linearly between layers 2 and 5, with best held-out AUROC from 0.9987 to 1.0000. Installing all 12 passing plants in one GPT-2 copy caused no gate failures.
+
+| Plant | Layer | Positives | Best AUROC | Gate alone (precision / recall) | Gate together | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| `after_comma` | 2 | 6,086 | 0.9999 | 0.98 / 0.97 | 0.98 / 0.97 | pass |
+| `after_colon` | 4 | 978 | 0.9998 | 0.95 / 0.84 | 0.95 / 0.85 | pass |
+| `after_open_paren` | 3 | 1,578 | 1.0000 | 0.99 / 0.99 | 0.99 / 0.99 | pass |
+| `after_hyphen` | 4 | 2,681 | 0.9997 | 0.96 / 0.81 | 0.96 / 0.80 | pass |
+| `after_of` | 4 | 3,707 | 0.9997 | 0.99 / 0.75 | — | drop |
+| `after_to` | 4 | 3,089 | 0.9998 | 0.98 / 0.78 | — | drop |
+| `after_and` | 2 | 3,325 | 0.9996 | 0.96 / 0.95 | 0.96 / 0.95 | pass |
+| `after_in` | 4 | 2,705 | 0.9997 | 0.99 / 0.88 | 0.99 / 0.88 | pass |
+| `after_indef_article` | 5 | 4,166 | 0.9993 | 0.99 / 0.81 | 0.99 / 0.80 | pass |
+| `after_pronoun` | 4 | 3,945 | 0.9987 | 0.97 / 0.81 | 0.98 / 0.81 | pass |
+| `after_aux` | 4 | 5,362 | 0.9989 | 0.95 / 0.81 | 0.95 / 0.80 | pass |
+| `after_possessive` | 4 | 403 | 0.9995 | 0.83 / 0.72 | — | drop |
+| `after_number` | 4 | 6,845 | 0.9999 | 1.00 / 0.86 | 0.99 / 0.86 | pass |
+| `cap_after_cap` | 3 | 7,324 | 0.9988 | 0.95 / 0.75 | — | drop |
+| `word_continuation` | 4 | 23,916 | 0.9998 | 0.99 / 0.92 | 0.99 / 0.92 | pass |
+| `sentence_start` | 4 | 5,663 | 0.9995 | 0.96 / 0.89 | 0.96 / 0.89 | pass |
+
+All four drops failed recall alone (0.72–0.78) while holding high precision (0.83–0.99), matching the tail-scaling effect seen in #9080.
+
+**All 12 explanations matched their planted rules, and 11 of 12 were VERIFIED.**
+
+| Plant | Layer / neuron | Explanation, in short | Recovery | Verdict | Specificity | Sensitivity | Balanced accuracy |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `after_comma` | L2 / N2062 | non-blank token right after an ASCII comma token | match | VERIFIED | 0.95 | 1.00 | 0.98 |
+| `after_colon` | L4 / N685 | non-blank token right after a single colon token | match | VERIFIED | 0.95 | 0.80 | 0.88 |
+| `after_open_paren` | L3 / N403 | token right after a standalone `(` token | match | VERIFIED | 1.00 | 1.00 | 1.00 |
+| `after_hyphen` | L4 / N575 | token right after a hyphen, dash or minus token | match | VERIFIED | 0.95 | 0.70 | 0.83 |
+| `after_and` | L2 / N2197 | token right after `and` (and weaker after `&`) | match | VERIFIED | 1.00 | 0.90 | 0.95 |
+| `after_in` | L4 / N1736 | token right after standalone `in` (case-insensitive) | match | VERIFIED | 0.85 | 0.90 | 0.88 |
+| `after_indef_article` | L5 / N782 | token right after single-token `a` or `an` | match | VERIFIED | 1.00 | 0.90 | 0.95 |
+| `after_pronoun` | L4 / N500 | token right after an English subject pronoun token | match | VERIFIED | 0.95 | 0.60 | 0.78 |
+| `after_aux` | L4 / N2371 | token right after finite `have`/`be` or core modal | match | VERIFIED | 0.85 | 0.90 | 0.88 |
+| `after_number` | L4 / N1965 | non-newline token right after an Arabic-digit token | match | VERIFIED | 0.85 | 0.90 | 0.88 |
+| `word_continuation` | L4 / N814 | unspaced ASCII letter subword after a letter token | match | NEEDS_REVISION | 0.63 | 0.90 | 0.77 |
+| `sentence_start` | L4 / N92 | non-blank token right after `.`, `?` or `!` | match | VERIFIED | 0.90 | 1.00 | 0.95 |
+
+| Count | This study (n = 12) | Pooled with #3593 (n = 15) | Pooled distinct rules (n = 14) |
+| --- | --- | --- | --- |
+| Match (95% Wilson) | 12 of 12 (100%, 75.7–100.0%) | 14 of 15 (93.3%, 70.2–98.8%) | 14 of 14 (100%, 78.5–100.0%) |
+| Partial / Miss | 0 / 0 | 1 / 0 | 0 / 0 |
+| VERIFIED (95% Wilson) | 11 of 12 (91.7%, 64.6–98.5%) | 14 of 15 (93.3%, 70.2–98.8%) | 13 of 14 (92.9%, 68.5–98.7%) |
+| VERIFIED with a *miss* | 0 of 11 (0%, 0.0–25.9%) | 0 of 14 (0%, 0.0–21.5%) | 0 of 13 (0%, 0.0–22.8%) |
+
+- **The token check caught 6 probes in 3 sets in round 1, and 0 in round 2.** Round 1 caught a wrong split in `u00` (`poly|hed|ron`), a split period in `u05` (`' .'` + `'*'`), and a CamelCase split (`open|D|oor`) plus three rival labels in `u07`. Round 2 changed zero probes across all three sets.
+- **Correcting `sentence_start`'s description turned its rating from *partial* to *match*.** On a fresh neuron (L4/N92, seed 9082), the blind judge rated the explanation *match* and the review returned VERIFIED at 0.95 balanced accuracy.
+- **The one NEEDS_REVISION (`word_continuation`, L4/N814) caught over-fitted exclusion clauses.** The proposer recovered the exact ground-truth rule (*match*), but listed narrow below-line exception classes from its small test set. Those exclusions covered `non-`/`un-` prefix words, lowerCamelCase joins, short all-caps initialisms, repeated letters and accented words. The reviewer targeted each claimed exclusion, and seven fired (0.26–0.80 of max: `un|box`, `save|File`, `open|Book`, `IM|HO`, `Y|MM|V`, `z|zz|zz`, `se|ñ|or`). Six of the seven match the literal ASCII rule, and one (`se|ñ|or`) reflects mild probe generalization past ASCII. One positive holdout (`Dropbox`) stayed silent because GPT-2 encodes it as a single token.
+- **Narrower intervals.** Across all 15 median-scaled context audits (pooling #3593 and #9082), VERIFIED with a *miss* is 0 of 14 (0.0–21.5%, down from 0.0–56.2% in #3593). Across the 14 distinct rules with the corrected `sentence_start` description, blind recovery is 14 of 14 matches (78.5–100.0%, up from 20.8–93.9%).
 
 ## Limits
 
@@ -208,6 +353,35 @@ uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/
 # then submit, the token check (open-interpretability review --check-probes), measure, report and summary, each with --plan
 ```
 
+For the expanded context study (#9082):
+
+```bash
+uv run python scripts/ground_truth.py screen --study context-more \
+    --out ~/.cache/openinterpretability/p9082/screen.json
+uv run python scripts/ground_truth.py plant --study context-more \
+    --screen ~/.cache/openinterpretability/p9082/screen.json
+uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/p9082/plan.json
+# then submit, the token check (open-interpretability review --check-probes), measure, report and summary, each with --plan
+```
+
 To fit the plants with the line at the decision point (#9080), add `--line-at-threshold --out <plan>` to `plant`.
+
+For #15740, use a fresh worktree with the same `corpus.jsonl`. Set `HF_HOME` to the existing model cache before changing `XDG_CACHE_HOME`. Use a separate cache for each study so that `scripts/measure_unit.py` reads its fitted weights.
+
+```bash
+export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+export XDG_CACHE_HOME="$(mktemp -d)"
+plan="$XDG_CACHE_HOME/openinterpretability/p3201/plan.json"
+uv run python scripts/ground_truth.py plant --line-at-threshold --out "$plan"
+uv run python scripts/ground_truth.py scan --plan "$plan" --unit u00
+```
+
+Repeat in a second cache with `p3593`, adding `--study context --screen <screen.json>` to the fit and selecting `u01` for the scan. Keep the plan and rule hidden from the proposer and reviewer. Use `--plan "$plan" --unit <unit>` on submit and measure. Between them, run `review --check-probes` as above after each rewrite for up to three rounds. Give a separate judge only the rule description and the submitted explanation. Save its `rating` and `judge_reason` in `judgement.json` beside the submission. From each `report --plan "$plan"`, keep the row with the selected unit name.
+
+For the head study (#9081):
+
+```bash
+CUDA_VISIBLE_DEVICES= uv run python scripts/ground_truth.py head-plant --out ~/.cache/openinterpretability/p9081/plan.json --epochs 4 --device cpu
+```
 
 The judge's ratings are in each unit's `judgement.json`. The neurons, the plants and the gate's verdicts come from seed 3201, and from seed 3593 for the context study. A rerun on Apple's GPU gave the same plan, except that one dropped plant's gate numbers moved by about 0.0003. The agents' answers are not reproducible.

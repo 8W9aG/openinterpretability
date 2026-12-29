@@ -10,10 +10,17 @@ weights stay frozen.
 trajectories. ``units`` writes each ``down_proj`` adapter as two superposition files, for
 ``+lora_A`` and ``−lora_A``, which ``open-interpretability audit --superposition`` reads.
 A ``down_proj`` adapter reads the MLP's hidden activations, as a superposition does. It
-also writes each adapter's loading on its layer's VERIFIED poles.
+also writes each adapter's loading on its layer's VERIFIED poles. ``inputs`` writes the
+``gate_proj`` and ``up_proj`` adapters of the same poles, dense and top-k. They read the
+MLP's input, so their files have the site ``mlp_in_normalized`` (#7022). ``train --seed``
+trains one more adapter, and ``seed-units`` writes its ``down_proj`` directions at the same
+poles (#7022).
 
-    uv run --with datasets==4.4.1 python scripts/lora_units.py train --device cuda
+    uv run python scripts/lora_units.py train --device cuda
     uv run python scripts/lora_units.py units
+    uv run python scripts/lora_units.py inputs
+    uv run python scripts/lora_units.py train --device mps --seed 5167
+    uv run python scripts/lora_units.py seed-units --seed 5167
 """
 
 from __future__ import annotations
@@ -22,6 +29,7 @@ import json
 import random
 import statistics
 import sys
+import time
 from pathlib import Path
 
 import click
@@ -31,8 +39,13 @@ from openinterpretability.harness.attention_kernels import exact_attention_grads
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts.lora_directions import SPARSE_K, input_direction, loading, top_k  # noqa: E402
+
 MODEL = "Qwen/Qwen2.5-0.5B"
 OUT = Path("papers/lora-units")
+DATA = "simplescaling/s1K-1.1"
+DATA_REVISION = "96c411f1fe4c49d20f0e2a1565f61e1a28b0b84d"
+DATA_FILE = "data/train-00000-of-00001.parquet"
 PROJS = ("gate_proj", "up_proj", "down_proj")
 SEED = 5166
 TRAIN, HELD_OUT = 950, 50  # trajectories of s1K-1.1 used to fit and to measure the loss
@@ -41,8 +54,8 @@ ACCUM, LR, ALPHA = 8, 1e-3, 1.0  # trajectories per optimiser step, learning rat
 EPOCHS = 2  # passes over the training trajectories
 # lora_A starts this small, so that the direction it ends at is learned, not its random start.
 INIT = 0.01
-SPARSE_K = 32  # entries of |lora_A| that the sparse arm keeps (#7022)
 UNITS = 20  # down_proj adapter directions to audit, drawn with SEED
+LOG_EVERY = 10  # optimiser steps between two progress lines
 
 
 class RankOne(torch.nn.Module):
@@ -157,35 +170,63 @@ def cos_to_init(adapters: dict, initial: dict) -> dict[str, float]:
     return out
 
 
+def seed_dir(seed: int, out: Path = OUT) -> Path:
+    """The folder of one training seed's adapter: ``out`` for SEED, a subfolder for others.
+
+    Args:
+        seed: The training seed.
+        out: The paper's folder.
+
+    Examples:
+        >>> seed_dir(SEED).as_posix(), seed_dir(5167).as_posix()
+        ('papers/lora-units', 'papers/lora-units/seeds/5167')
+    """
+    return out if seed == SEED else out / "seeds" / str(seed)
+
+
 @click.group()
 def main() -> None:
     """Train the rank-1 LoRA, then write its units."""
 
 
-def fit_adapters(model, adapters: dict, batches: list[torch.Tensor]) -> None:  # pragma: no cover
+def fit_adapters(
+    model, adapters: dict, batches: list[torch.Tensor], seed: int = SEED
+) -> None:  # pragma: no cover - trains the model
     """Train the adapters in float32 with AdamW: EPOCHS passes, ACCUM trajectories per step.
 
     Args:
         model: The model, with the adapters attached and its base weights frozen.
         adapters: The adapters, from :func:`attach`.
         batches: Token ids, one training trajectory each.
+        seed: The seed of the order of the trajectories.
     """
     params = [p for a in adapters.values() for p in (a.lora_A, a.lora_B)]
     for p in params:
         p.data = p.data.float()
     optimiser = torch.optim.AdamW(params, lr=LR, weight_decay=0.0)
-    order = random.Random(SEED)
+    order = random.Random(seed)
+    losses: list[torch.Tensor] = []  # since the last progress line
+    steps, total, start = 0, EPOCHS * (len(batches) // ACCUM), time.monotonic()
     for _ in range(EPOCHS):
         for step, i in enumerate(order.sample(range(len(batches)), len(batches))):
             with exact_attention_grads(batches[i].device):
-                (model(batches[i], labels=batches[i]).loss / ACCUM).backward()
+                loss = model(batches[i], labels=batches[i]).loss
+                (loss / ACCUM).backward()
+            losses.append(loss.detach())
             if (step + 1) % ACCUM == 0:
                 optimiser.step()
                 optimiser.zero_grad()
+                steps += 1
+                if steps % LOG_EVERY == 0:
+                    left = (time.monotonic() - start) / steps * (total - steps)
+                    recent = float(torch.stack(losses).mean())  # a jump shows a run gone wrong
+                    losses.clear()
+                    click.echo(f"step {steps}/{total}, training loss {recent:.4f}, "
+                               f"about {left / 60:.0f} min left", err=True)  # fmt: skip
 
 
 def training_record(
-    adapters: dict, initial: dict, fitted: int, before: float, after: float
+    adapters: dict, initial: dict, fitted: int, before: float, after: float, seed: int = SEED
 ) -> dict:
     """The ``training.json`` record: the settings, the held-out loss and the cosine to init.
 
@@ -195,18 +236,19 @@ def training_record(
         fitted: The number of training trajectories.
         before: The held-out loss of the base model.
         after: The held-out loss with the adapters.
+        seed: The training seed.
     """
     return {
         "table": "training",
         "model": MODEL,
-        "data": "simplescaling/s1K-1.1",
+        "data": DATA,
         "train": TRAIN,
         "held_out": HELD_OUT,
         "max_tokens": MAX_TOKENS,
         "accum": ACCUM,
         "lr": LR,
         "alpha": ALPHA,
-        "seed": SEED,
+        "seed": seed,
         "epochs": EPOCHS,
         "init": INIT,
         "steps": EPOCHS * (fitted // ACCUM),
@@ -218,17 +260,24 @@ def training_record(
 
 @main.command()
 @click.option("--device", default="cuda", show_default=True)
-def train(device: str) -> None:  # pragma: no cover - trains the model
+@click.option("--seed", default=SEED, show_default=True, help="Seed of the start and the order.")
+def train(device: str, seed: int) -> None:  # pragma: no cover - trains the model
     """Fit the adapters on s1K-1.1 and save them, with the held-out loss before and after.
+
+    The seed sets the random start and the order of the trajectories. The held-out rows stay
+    those of SEED, so the losses of two seeds compare.
 
     Args:
         device: The device of the model.
+        seed: The training seed.
     """
-    from datasets import load_dataset
+    import pyarrow.parquet as pq
+    from huggingface_hub import hf_hub_download
     from safetensors.torch import save_file
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    rows = load_dataset("simplescaling/s1K-1.1", split="train")
+    source = hf_hub_download(DATA, DATA_FILE, repo_type="dataset", revision=DATA_REVISION)
+    rows = pq.read_table(source).to_pylist()
     tokenizer = AutoTokenizer.from_pretrained(MODEL)
     model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16).to(device)
     for p in model.parameters():
@@ -246,54 +295,43 @@ def train(device: str) -> None:  # pragma: no cover - trains the model
 
     fit_ids, held_ids = [ids(i) for i in fit], [ids(i) for i in held]
     before = mean_loss(model, held_ids)
-    adapters = attach(model)
+    adapters = attach(model, seed)
     initial = {name: a.lora_A.detach().clone() for name, a in adapters.items()}
-    fit_adapters(model, adapters, fit_ids)
+    fit_adapters(model, adapters, fit_ids, seed)
     after = mean_loss(model, held_ids)
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = seed_dir(seed)
+    out.mkdir(parents=True, exist_ok=True)
     tensors = {f"{name}.{part}": getattr(a, part).detach().float().cpu().contiguous()
                for name, a in adapters.items() for part in ("lora_A", "lora_B")}  # fmt: skip
-    save_file(tensors, str(OUT / "adapters.safetensors"))
-    meta = training_record(adapters, initial, len(fit_ids), before, after)
-    (OUT / "training.json").write_text(json.dumps(meta, indent=1) + "\n")
+    save_file(tensors, str(out / "adapters.safetensors"))
+    meta = training_record(adapters, initial, len(fit_ids), before, after, seed)
+    (out / "training.json").write_text(json.dumps(meta, indent=1) + "\n")
     click.echo(json.dumps(meta))
 
 
-def superposition(layer: int, direction: torch.Tensor, sign: int) -> dict:
+def superposition(layer: int, direction: torch.Tensor, sign: int, proj: str = "down_proj") -> dict:
     """The ``--superposition`` file of one adapter pole: every nonzero entry, signed.
 
     Args:
         layer: The adapter's layer.
-        direction: The adapter's ``lora_A`` over the MLP's hidden units.
+        direction: The adapter's direction: ``lora_A`` over the MLP's hidden units, or
+            :func:`input_direction` for a projection that reads the MLP's input.
         sign: 1 for the ``+lora_A`` pole, -1 for ``−lora_A``.
+        proj: The projection that the adapter is on.
 
     Examples:
         >>> superposition(3, torch.tensor([0.5, 0.0, -2.0]), -1)["members"]
         [{'neuron_idx': 0, 'weight': -0.5}, {'neuron_idx': 2, 'weight': 2.0}]
+        >>> superposition(3, torch.tensor([0.5, 2.0]), 1, "gate_proj")["site"]
+        'mlp_in_normalized'
     """
     members = [{"neuron_idx": i, "weight": round(sign * float(w), 8)}
                for i, w in enumerate(direction.tolist()) if w != 0]  # fmt: skip
     pole = "positive" if sign > 0 else "negative"
-    return {"model": MODEL, "layer": layer, "members": members, "method": "rank-one-lora",
-            "source": f"down_proj lora_A of the rank-1 LoRA of papers/lora-units/, "
+    site = {} if proj == "down_proj" else {"site": "mlp_in_normalized"}
+    return {"model": MODEL, "layer": layer, "members": members, "method": "rank-one-lora", **site,
+            "source": f"{proj} lora_A of the rank-1 LoRA of papers/lora-units/, "
                       f"layer {layer}, {pole} side (#5166)"}  # fmt: skip
-
-
-def top_k(direction: torch.Tensor, k: int = SPARSE_K) -> torch.Tensor:
-    """``direction`` with all but its ``k`` largest entries of ``|direction|`` set to zero.
-
-    Args:
-        direction: The adapter's ``lora_A``.
-        k: How many entries to keep.
-
-    Examples:
-        >>> top_k(torch.tensor([0.1, -3.0, 0.2, 2.0]), 2).tolist()
-        [0.0, -3.0, 0.0, 2.0]
-    """
-    keep = direction.abs().topk(min(k, len(direction))).indices
-    out = torch.zeros_like(direction)
-    out[keep] = direction[keep]
-    return out
 
 
 def draw(layers: int, n: int = UNITS, seed: int = SEED) -> list[tuple[int, int]]:
@@ -311,33 +349,6 @@ def draw(layers: int, n: int = UNITS, seed: int = SEED) -> list[tuple[int, int]]
     """
     poles = [(layer, sign) for layer in range(layers) for sign in (1, -1)]
     return random.Random(seed).sample(poles, n)
-
-
-def loading(direction: torch.Tensor, verified: list[int]) -> dict:
-    """How much of an adapter's ``|lora_A|`` sits on its layer's VERIFIED neurons.
-
-    Each neuron's percentile is its rank by ``|lora_A|`` among the layer's neurons, from 0
-    (smallest) to 1. Random neurons give a median of about 0.5.
-
-    Args:
-        direction: The adapter's ``lora_A`` over the layer's neurons.
-        verified: The layer's neurons with a VERIFIED pole.
-
-    Examples:
-        >>> got = loading(torch.tensor([0.1, 3.0, 0.2, 2.0]), [1, 3])
-        >>> got["median_percentile"], got["share_of_norm"]
-        (0.8333, 0.9962)
-    """
-    mags = direction.abs()
-    order = mags.argsort()
-    rank = torch.empty_like(order)
-    rank[order] = torch.arange(len(order))
-    pct = [float(rank[i]) / (len(order) - 1) for i in verified]
-    share = float((mags[verified] ** 2).sum() / (mags**2).sum()) if verified else None
-    return {"verified": len(verified),
-            "median_percentile": round(statistics.median(pct), 4) if pct else None,
-            "share_of_norm": round(share, 4) if share is not None else None,
-            "share_expected": round(len(verified) / len(order), 4)}  # fmt: skip
 
 
 @main.command()
@@ -393,6 +404,64 @@ def sparse(k: int) -> None:  # pragma: no cover - reads the adapters
         name = f"L{layer}-{'pos' if sign > 0 else 'neg'}.json"
         (out / name).write_text(json.dumps(unit) + "\n")
     click.echo(f"{layers} layers; sparse units in {out}")
+
+
+@main.command("seed-units")
+@click.option("--seed", type=int, required=True, help="The training seed of the adapter.")
+def seed_units(seed: int) -> None:
+    """Write the drawn ``down_proj`` poles of another seed's adapter, whole.
+
+    The poles are those of SEED, so the arms compare at the same layers.
+
+    Args:
+        seed: The training seed, trained by ``train --seed``.
+    """
+    from safetensors.torch import load_file
+
+    if seed == SEED:
+        raise click.BadParameter(f"{SEED} is the first adapter: its command is `units`")
+    out = seed_dir(seed)
+    tensors = load_file(str(out / "adapters.safetensors"))
+    layers = 1 + max(int(name.split(".")[1]) for name in tensors)
+    (out / "units").mkdir(parents=True, exist_ok=True)
+    for layer, sign in draw(layers):
+        unit = superposition(layer, tensors[f"layers.{layer}.down_proj.lora_A"], sign)
+        unit["source"] += f"; training seed {seed} (#7022)"
+        name = f"L{layer}-{'pos' if sign > 0 else 'neg'}.json"
+        (out / "units" / name).write_text(json.dumps(unit) + "\n")
+    click.echo(f"{layers} layers; units in {out / 'units'}")
+
+
+@main.command()
+@click.option("--k", default=SPARSE_K, show_default=True, help="Entries of a direction to keep.")
+def inputs(k: int) -> None:  # pragma: no cover - reads the adapters and the model's norms
+    """Write the drawn poles of the gate_proj and up_proj adapters, dense and top ``k``.
+
+    Args:
+        k: How many entries of each sparse direction to keep.
+    """
+    from huggingface_hub import hf_hub_download
+    from safetensors import safe_open
+    from safetensors.torch import load_file
+
+    tensors = load_file(str(OUT / "adapters.safetensors"))
+    layers = 1 + max(int(name.split(".")[1]) for name in tensors)
+    with safe_open(hf_hub_download(MODEL, "model.safetensors"), "pt") as weights:
+        gains = [weights.get_tensor(f"model.layers.{i}.post_attention_layernorm.weight")
+                 for i in range(layers)]  # fmt: skip
+    for proj in ("gate_proj", "up_proj"):
+        for layer, sign in draw(layers):
+            whole = input_direction(tensors[f"layers.{layer}.{proj}.lora_A"], gains[layer])
+            name = f"L{layer}-{'pos' if sign > 0 else 'neg'}.json"
+            for folder, direction in ((proj, whole), (f"{proj}-sparse", top_k(whole, k))):
+                unit = superposition(layer, direction, sign, proj)
+                unit["source"] += "; times the norm's gain (#7022)"
+                if folder != proj:
+                    unit["source"] += f"; all but the top {k} entries set to zero"
+                path = OUT / "units-input" / folder / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(unit) + "\n")
+    click.echo(f"{layers} layers; units in {OUT / 'units-input'}")
 
 
 if __name__ == "__main__":

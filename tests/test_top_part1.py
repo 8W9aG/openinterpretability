@@ -541,9 +541,10 @@ def test_evidence_lenses_and_manifold(monkeypatch, capsys):
     )
     assert seen_ls == [("spec", 1, "cpu")] and seen_dl[-1] == (runner, ["t0", "t1"], 1, "d1")
 
-    s_req = SimpleNamespace(unit="superposition", window_tokens=64, superposition="sup_obj")
+    sup = SimpleNamespace(reads_input=False)
+    s_req = SimpleNamespace(unit="superposition", window_tokens=64, superposition=sup)
     assert evidence_lenses.read_lenses(runner, s_req, f_ident, None, corpus, sc) == ("d_lens", None)
-    assert seen_sup == [(runner, f_ident, "sup_obj")] and seen_dl[-1] == (
+    assert seen_sup == [(runner, f_ident, sup)] and seen_dl[-1] == (
         runner,
         ["t0", "t1"],
         1,

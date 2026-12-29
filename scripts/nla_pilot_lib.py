@@ -5,15 +5,17 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from contextlib import nullcontext
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 WORK = ROOT / "exchange" / "nla" / "qwen2.5-0.5b"
+DEFAULT_SOURCE = WORK / "av.explained.jsonl"
 PILOT = WORK / "pilot"
 BASE_MODEL = "Qwen/Qwen2.5-0.5B"
 LAYER = 16  # two thirds of 24 layers, the paper's rule
 HELD_OUT_SHARE = 0.10
-MAX_EXPLANATION_TOKENS = 200
+MAX_EXPLANATION_TOKENS = 256  # Haiku reaches 227 Qwen tokens; 200 cut off the end (#8917)
 EPOCHS = 3
 BATCH = 16
 MICRO = 4  # the AV's micro-batch: the GPU is shared
@@ -162,39 +164,128 @@ def overlap(a: str, b: str) -> float:
     return len(words & content_words(b)) / len(words) if words else 0.0
 
 
-def read_rows() -> dict[str, list[dict]]:
-    """Read the explained rows and group them by set.
+def read_rows(sources: tuple[Path, ...] = (DEFAULT_SOURCE,)) -> dict[str, list[dict]]:
+    """Read explained rows from ``sources`` and group them by document set.
+
+    Each document goes to one set by its ID. Combining files from two explanation models
+    puts both models into every split, never one model per half (#8917).
+
+    Args:
+        sources: JSONL files of explained rows. Defaults to the pilot's single file.
 
     Returns:
         A map from ``held``, ``av`` and ``ar`` to rows that have an explanation.
     """
     sets: dict[str, list[dict]] = {"held": [], "av": [], "ar": []}
-    with (WORK / "av.explained.jsonl").open() as handle:
-        for line in handle:
-            row = json.loads(line)
-            if row.get("explanation"):
-                sets[doc_set(row["doc_id"])].append(row)
+    for path in sources:
+        with path.open() as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if row.get("explanation"):
+                    sets[doc_set(row["doc_id"])].append(row)
     return sets
 
 
-def load_model(layers: int | None = None, device: str = "cuda"):
+def model_groups(rows: list[dict]) -> dict[str, list[int]]:
+    """Group row indices by explanation model name.
+
+    Args:
+        rows: Explained rows, each with an optional ``model`` key.
+
+    Returns:
+        A map from model name to the row indices for that model.
+
+    >>> model_groups([{"model": "a"}, {"model": "b"}, {"model": "a"}])
+    {'a': [0, 2], 'b': [1]}
+    """
+    groups: dict[str, list[int]] = {}
+    for index, row in enumerate(rows):
+        groups.setdefault(row.get("model") or "unknown", []).append(index)
+    return groups
+
+
+def default_device() -> str:
+    """Return the best PyTorch device on this machine: ``cuda``, ``mps`` or ``cpu``.
+
+    Returns:
+        The device name string.
+    """
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def resolve_device(device: str | None = None) -> str:
+    """Return ``device`` when explicit, else :func:`default_device`.
+
+    Args:
+        device: Explicit device name, ``"auto"``, or None.
+
+    Returns:
+        The resolved PyTorch device name.
+    """
+    if device is None or device == "auto":
+        return default_device()
+    return device
+
+
+def autocast_context(device: str):
+    """Return a bfloat16 autocast context for GPU devices, or a no-op context on CPU.
+
+    Args:
+        device: The PyTorch device name.
+
+    Returns:
+        A context manager for mixed-precision forward passes.
+    """
+    import torch
+
+    kind = torch.device(device).type
+    if kind in ("cuda", "mps"):
+        return torch.autocast(kind, dtype=torch.bfloat16)
+    return nullcontext()
+
+
+def empty_cache(device: str) -> None:
+    """Release cached allocator memory for ``device`` when the backend supports it.
+
+    Args:
+        device: The PyTorch device name.
+    """
+    import torch
+
+    kind = torch.device(device).type
+    if kind == "cuda" and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    elif kind == "mps" and torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
+def load_model(layers: int | None = None, device: str | None = None):
     """Load the base model, optionally cut to its first ``layers`` layers.
 
     Args:
         layers: Keep this many layers, or all of them when None.
-        device: The torch device.
+        device: The torch device, or None for :func:`default_device`.
 
     Returns:
         The tokenizer and the model.
     """
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
+    target = resolve_device(device)
     tok = AutoTokenizer.from_pretrained(BASE_MODEL)
     model = AutoModelForCausalLM.from_pretrained(BASE_MODEL, torch_dtype="bfloat16")
     if layers is not None:
         model.model.layers = model.model.layers[:layers]
         model.config.num_hidden_layers = layers
-    return tok, model.to(device)
+    return tok, model.to(target)
 
 
 def lora_module(base, rank: int = LORA_RANK):
@@ -264,39 +355,48 @@ def lora_state(model) -> dict:
     return {n: p.detach().cpu() for n, p in model.named_parameters() if "lora_" in n}
 
 
-def residual(texts: list[str], layer: int = LAYER, positions: list[int] | None = None):
+def residual(
+    texts: list[str],
+    layer: int = LAYER,
+    positions: list[int] | None = None,
+    device: str | None = None,
+):
     """Return the residual stream after ``layer`` blocks, at one token of each text.
 
     Args:
         texts: The texts.
         layer: The number of blocks that the residual has passed.
         positions: The token index in each text, or None for the last token.
+        device: The torch device, or None for :func:`default_device`.
 
     Returns:
         A float32 tensor ``[len(texts), d_model]`` on the CPU.
     """
     import torch
 
-    tok, model = load_model()
+    target = resolve_device(device)
+    tok, model = load_model(device=target)
     model.eval()
     out = []
     with torch.no_grad():
         for i, text in enumerate(texts):
-            ids = tok(text, return_tensors="pt", truncation=True, max_length=2048).to("cuda")
+            ids = tok(text, return_tensors="pt", truncation=True, max_length=2048).to(target)
             hidden = model.model(**ids, output_hidden_states=True).hidden_states[layer][0]
             pos = -1 if positions is None else min(positions[i], hidden.shape[0] - 1)
             out.append(hidden[pos].float().cpu())
     return torch.stack(out)
 
 
-def record(name: str, values: dict) -> None:
+def record(name: str, values: dict, out: Path = PILOT) -> None:
     """Store ``values`` under ``name`` in the pilot's results file.
 
     Args:
         name: The key.
         values: The numbers to store.
+        out: The output folder that holds ``results.json``.
     """
-    path = PILOT / "results.json"
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "results.json"
     data = json.loads(path.read_text()) if path.exists() else {}
     data[name] = values
     path.write_text(json.dumps(data, indent=2, sort_keys=True))

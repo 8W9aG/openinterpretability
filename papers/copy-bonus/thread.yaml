@@ -1,0 +1,20 @@
+- section: Introduction
+  text: >-
+    Can a model learn from its mistakes without training on benchmark questions?
+    We tested Pythia-70m on 4,122 held-out LAMBADA items. A clue came from words
+    it missed even though they appeared earlier in the passage. {link}
+- section: Does training on copies help on new passages?
+  text: >-
+    We selected 20 examples from another corpus by how the model responded to attention-head
+    ablations. A rank-one repair got all 20 right but lost 684 correct answers on LAMBADA
+    and gained only 104.
+- section: Does the copy bonus need the ablation test?
+  text: >-
+    A simpler rule raised the score of each token already seen. A single number fitted
+    on the 20 examples fixed 108 errors and lost nine correct answers.
+    Randomly choosing 20 missed copies gave the same item outcomes.
+- section: What changes outside LAMBADA?
+  text: >-
+    The copy bonus cost five correct answers on ARC-Easy, with 22 gains and 27 losses.
+    We designed it after seeing a poor result for a weight change. It needs a fresh test.
+    All results and limitations are in the paper. {link}

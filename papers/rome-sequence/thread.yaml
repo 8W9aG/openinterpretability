@@ -35,6 +35,18 @@
     AlphaEdit's rate per unit of distance is lower, 0.17. But its edits are about twice as
     large, and per edit it keeps no more explanations than ROME: 3 to 4 against 4 to 7
     after 100 edits.
+- section: Does it help to spread each edit over several layers?
+  text: >-
+    MEMIT keeps 78 of 88 explanations after 50 edits, against 16 under ROME. Is it the spread
+    over three layers? Mostly not. MEMIT also caps each edit more tightly, and ROME with that
+    cap keeps 63. After 80 edits it keeps more than MEMIT.
+  media: [memit]
+- section: Why do later edits grow?
+  text: >-
+    Why do later ROME edits get bigger? The cap on an edit scales with the layer's output,
+    and the edits enlarge that output. Hold the cap at its first value and the edits stay the
+    same size: 62 of 100 still write their fact, against 73.
+  media: [growth]
 - section: Conclusion
   text: >-
     In this small model, explanations above an edit fail in step with the accumulated weight

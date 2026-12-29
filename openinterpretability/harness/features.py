@@ -275,11 +275,12 @@ def write_changes(
 ) -> tuple[Positions, int, torch.Tensor]:
     """Return where to patch and score, and every latent's write change up to there.
 
-    The write change is ``|Δa| · |W_dec[f]|``, in units of the audited latent's activation.
+    The write change is ``|Δa| · |steps[f]|``, in units of the audited latent's activation.
     So the audited latent's own entry is ``|Δa|``.
 
-    Latents' decoder norms differ. So comparing writes, as heads do, matches the null
-    latents to the audited one by how much each moves the output that they write to.
+    ``steps`` is the decoder of most dictionaries, and latents' decoder norms differ. So
+    comparing writes, as heads do, matches the null latents to the audited one by how much
+    each moves the output that they write to.
 
     Args:
         runner: Hook runner holding the target model.
@@ -294,7 +295,7 @@ def write_changes(
         index, and scaled write change per latent.
     """
     a_b, a_c = (latent_activations(runner, dictionary, t, ident.layer, site) for t in (base, cf))
-    norms = dictionary.w_dec.norm(dim=-1)
+    norms = dictionary.steps.norm(dim=-1)
     scale = norms / norms[ident.feature_idx].clamp(min=1e-12)
     if a_b.shape != a_c.shape:
         return "last", -1, (a_b[-1] - a_c[-1]).abs() * scale
@@ -325,8 +326,8 @@ def _feature_patch_hook(
         a_tgt = dictionary.feature(x[0, span], idx)  # [span, n]; every row is the target
         delta = (a_src[span][:, idx] - a_tgt).T  # [n, span]
         out = out.clone()
-        write = delta.unsqueeze(-1) * dictionary.w_dec[idx].unsqueeze(1)  # [n, span, d]
-        out[:n, span] += write.to(out.dtype)
+        moved = delta.unsqueeze(-1) * dictionary.steps[idx].unsqueeze(1)  # [n, span, d]
+        out[:n, span] += dictionary.write(x[:n, span], moved).to(out.dtype)
         return out
 
     return inject
@@ -351,7 +352,7 @@ def patch_features(
     """Return ``effect`` of patching each latent from ``source`` into ``target``.
 
     The dictionary's output (the MLP's, or the residual stream) gains
-    ``(a_source − a_target) · W_dec[f]``.
+    ``(a_source − a_target) · W_dec[f]``, or what :meth:`Dictionary.write` makes of it.
 
     The dictionary counterpart of :meth:`ActivationPatcher.patch_many`. Each latent gets
     its own row of a batch. Later MLP outputs can be frozen against self-repair.

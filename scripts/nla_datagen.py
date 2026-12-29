@@ -286,11 +286,16 @@ def sample(docs: int, start: int, out: Path) -> None:
         click.echo(f"wrote {len(split_rows)} positions to {path}")
 
 
+# Claude Haiku 5.5 also enables thinking by default and spends ~435 of MAX_TOKENS on it (#8917).
+_REASONING_EFFORT_DEFAULTS = {**DEFAULT_REASONING_EFFORT, "anthropic": "none"}
+
+
 def completion_kwargs(model: str) -> dict[str, object]:
     """Return the LiteLLM call options for ``model``.
 
-    DeepSeek defaults to unbounded thinking unless ``reasoning_effort`` is set (#8208).
-    Set ``$OPENINTERPRETABILITY_REASONING_EFFORT`` to override, or to ``default`` to omit it.
+    DeepSeek (#8208) and Anthropic Haiku (#8917) default to thinking unless ``reasoning_effort``
+    is set. Set ``$OPENINTERPRETABILITY_REASONING_EFFORT`` to override, or to ``default`` to
+    omit it.
 
     Args:
         model: The LiteLLM model name.
@@ -299,6 +304,8 @@ def completion_kwargs(model: str) -> dict[str, object]:
         Keyword arguments for ``litellm.acompletion``.
 
     >>> completion_kwargs("deepseek/deepseek-flash")["reasoning_effort"]
+    'none'
+    >>> completion_kwargs("anthropic/claude-haiku-5-5")["reasoning_effort"]
     'none'
     >>> "reasoning_effort" in completion_kwargs("gemini/gemini-3.8-flash")
     False
@@ -309,7 +316,7 @@ def completion_kwargs(model: str) -> dict[str, object]:
         "num_retries": 4,
     }
     provider = model.split("/", 1)[0]
-    effort = os.environ.get(REASONING_EFFORT_ENV, "").strip() or DEFAULT_REASONING_EFFORT.get(
+    effort = os.environ.get(REASONING_EFFORT_ENV, "").strip() or _REASONING_EFFORT_DEFAULTS.get(
         provider
     )
     if effort and effort != "default":

@@ -37,3 +37,25 @@ def test_a_record_under_an_older_rule_is_not_rederived(tmp_path):
     report = CheckReport()
     ar.check_answers(tmp_path, report)
     assert report.problems == []
+
+
+def test_a_record_with_a_non_default_answer_policy_is_reported(tmp_path):
+    record = _record()
+    policy = ar.AnswerPolicy(min_necessity=0.0)
+    status, gates = ar.decide(record.verdict.measures, policy)
+    baseline = ar.baseline_rule(record.verdict.measures, policy)
+    altered = record.model_copy(
+        update={
+            "verdict": record.verdict.model_copy(
+                update={"policy": policy, "status": status, "gates": gates, "baseline": baseline}
+            )
+        }
+    )
+    path = ar.record_path(tmp_path, altered)
+    path.parent.mkdir(parents=True)
+    path.write_text(altered.model_dump_json())
+    report = CheckReport()
+    ar.check_answers(tmp_path, report)
+    assert [p.message for p in report.problems] == [
+        f"its answer policy is not protocol {ar.ANSWER_PROTOCOL_VERSION}'s default policy"
+    ]

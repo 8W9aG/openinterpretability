@@ -20,8 +20,15 @@ CACHE_DIR_COMMAND = uv run python -c \
 	"from openinterpretability.core.legacy_names import cache_base; print(cache_base())"
 PROJECT_LINT := project-lint
 DEPLOY_PREPARE := project-deploy-prepare
+PROJECT_INSTALL := project-install
 
 include labinacan.mk
+
+# What `make install` runs after `uv sync`: the optional dsh, then the harness list (#15866).
+.PHONY: project-install
+project-install:
+	@scripts/install-dsh.sh || echo "Optional dsh installation failed. Other harnesses remain available." >&2
+	@scripts/list-harnesses.sh
 
 .PHONY: project-lint project-deploy-prepare perf check check-all stats maps analyses sample-run loop \
 	build-equality equality-build
