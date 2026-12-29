@@ -320,17 +320,56 @@ def loading(loadings: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict], loadings: list[dict], pairs: list[dict]) -> dict[str, Figure]:
+def repeat(rows: list[dict]) -> Figure:
+    """Show which units changed verdict, aligning each pair vertically.
+
+    Args:
+        rows: Unit rows from results.repeat.jsonl.
+    """
+    fig = Figure(
+        ["Fewer native poles pass the second time"],
+        [
+            "Each column within an arm follows one unit. Filled squares passed all tests.",
+            "Grey squares passed some tests. Pale squares failed. Numbers below give the layer.",
+        ],
+        " ".join(
+            f"{SHORT[arm]}: {sum(r[key] == 'VERIFIED' for r in _units(rows, arm))} passed {when}."
+            for arm in ARMS
+            for key, when in (("original_status", "before"), ("status", "after"))
+        ),
+    )
+    # Keep the same horizontal order in both audits so a switch stays in one column.
+    for i, arm in enumerate(ARMS):
+        units = _units(rows, arm)
+        top = fig.body_top + 28 + 116 * i
+        fig.text(20, top, SHORT[arm], "head")
+        for offset, key, label in [(10, "original_status", "Earlier"), (37, "status", "Later")]:
+            count = sum(r[key] == "VERIFIED" for r in units)
+            fig.text(20, top + offset + 15, f"{label} audit   ·   {count} of {len(units)}", "small")
+            for j, row in enumerate(units):
+                fill = FILLS.get(row[key], f"f{ARMS[arm][1]}")
+                fig.bar(225 + 25 * j, top + offset, 21, 21, fill)
+        for j, row in enumerate(units):
+            fig.text(235 + 25 * j, top + 74, str(row["layer"]), "small", "middle")
+    fig.bottom = fig.body_top + 228
+    return fig
+
+
+def build(
+    rows: list[dict], loadings: list[dict], pairs: list[dict], repeats: list[dict]
+) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results.
         loadings: The rows of results.units.jsonl.
         pairs: The rows of results.seeds.jsonl.
+        repeats: The rows of results.repeat.jsonl.
 
     Returns:
         Each figure by its file name in ``media/``.
     """
     return {"verdicts.svg": verdicts(rows), "gates.svg": gates(rows),
             "density.svg": density(rows), "sides.svg": sides(rows),
-            "seeds.svg": seeds(pairs), "loading.svg": loading(loadings)}  # fmt: skip
+            "seeds.svg": seeds(pairs), "loading.svg": loading(loadings),
+            "repeat.svg": repeat(repeats)}  # fmt: skip

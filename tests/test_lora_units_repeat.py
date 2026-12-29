@@ -52,3 +52,16 @@ def test_only_switches_in_requested_arm_count():
         "net": 7,
         "p": 0.0391,
     }
+
+
+def test_repeat_figure_counts_both_audits():
+    import figures_lora_units
+
+    rows = [
+        dict(A, table="unit", original_status="NEEDS_REVISION"),
+        dict(B, table="unit", arm="adapter", original_status="VERIFIED"),
+    ]
+    svg = figures_lora_units.repeat(rows).render()
+    assert "random native poles: 1 passed after" in svg
+    assert "rank-1 LoRA directions: 1 passed before" in svg
+    assert "random native poles: 0 passed before" in svg

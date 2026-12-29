@@ -21,3 +21,9 @@ name = 'later audit'
 pattern = '\blater audit\b'
 definition = "the *later audit* differs from it in three ways"
 rivals = ['\bstronger audit\b']
+
+[[term]]
+name = 'net passes'
+pattern = '\bnet passes\b'
+definition = "We count gains minus losses as *net passes*."
+rivals = []
