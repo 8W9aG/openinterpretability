@@ -8,12 +8,14 @@ from openinterpretability import embedding_space, sweep
 from openinterpretability.core.identifiers import HeadIdentifier, NeuronIdentifier
 from openinterpretability.harness import jlens, wiring
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.layout.write_directions import _gain_and_bias
 from openinterpretability.harness.lookahead import output_token_projection
 from openinterpretability.harness.ov_lens import ov_circuit
 from openinterpretability.harness.patchscope import write_direction
 from openinterpretability.harness.units import HeadUnit, NeuronUnit
 from openinterpretability.harness.wiring_activations import _head_strength
 from openinterpretability.harness.wiring_helpers import _head_outputs, _mlp_outputs
+from tests.test_memory import _runner
 
 IDS = torch.arange(1, 9)[None]
 WIDTH, HEADS = 16, 2
@@ -210,3 +212,23 @@ def test_the_lenses_gain_the_write_once(olmo2, pole, monkeypatch):
     transported = real(olmo2, IDS, 1, raw)
     want = torch.nn.functional.cosine_similarity(write, transported, dim=0)
     assert lens.direction_cosine == pytest.approx(float(want), abs=1e-4)
+
+
+def test_a_streamed_model_gives_the_same_writes(olmo2, tmp_path, monkeypatch):
+    path = tmp_path / "olmo2"
+    olmo2.model.save_pretrained(path)
+    streamed = _runner(path, "stream", monkeypatch, tmp_path)
+    assert streamed.layers[1].post_feedforward_layernorm.weight.is_meta  # on disk between passes
+    for method in ("neuron_write_direction", "head_write_weights"):
+        assert torch.equal(getattr(streamed, method)(1, 1), getattr(olmo2, method)(1, 1))
+
+
+def test_a_streamed_layer_norm_gives_its_gain_and_bias(tiny_gpt2, tmp_path, monkeypatch):
+    norm = tiny_gpt2.transformer.h[1].ln_2
+    with torch.no_grad():
+        norm.weight.uniform_(0.2, 3)
+        norm.bias.uniform_(-1, 1)
+    tiny_gpt2.save_pretrained(tmp_path / "gpt2")
+    streamed = _runner(tmp_path / "gpt2", "stream", monkeypatch, tmp_path)
+    gain, bias = _gain_and_bias(streamed.layers[1].ln_2, len(norm.weight), torch.device("cpu"))
+    assert torch.equal(gain, norm.weight) and torch.equal(bias, norm.bias)
