@@ -232,16 +232,27 @@ def _neuron_target(runner: NeuronHookRunner, unit: NeuronUnit) -> Target:
     layer, idx, pole = unit.ident.layer, unit.ident.neuron_idx, unit.ident.pole
     reads = {c: r[idx][None] for c, r in mlp_reads(runner, layer).items()}
     w_out = runner.neuron_write_direction(layer, idx).float()
+
+    def neuron_write(cap):
+        """Return this neuron pole's residual-stream write from clean captures.
+
+        Args:
+            cap: Clean-pass capture mapping holding ``"acts"`` and optional ``"mlp_scale"``.
+        """
+        written = isolate_pole(cap["acts"][layer][..., idx], pole)[..., None] * w_out.to(
+            cap["acts"][layer].device
+        )
+        # Scale by 1 / rms(out) when a post-MLP norm follows the down projection.
+        scale = cap.get("mlp_scale", {}).get(layer)
+        return written if scale is None else written * scale.to(written.device)
+
     return Target(
         layer,
         "mlp_in",
         reads,
         -w_out if pole == "negative" else w_out,
         strength=lambda x: pole_strength(_mlp_activations(runner, layer, x)[..., idx], pole),
-        written=lambda cap: (
-            isolate_pole(cap["acts"][layer][..., idx], pole)[..., None]
-            * w_out.to(cap["acts"][layer].device)
-        ),
+        written=neuron_write,
     )
 
 
@@ -310,7 +321,9 @@ def _head_target(runner: NeuronHookRunner, unit: HeadUnit) -> Target:
         """
         z = cap["z"][layer]
         z = z.reshape(*z.shape[:-1], runner.n_heads, -1)[..., h, :]
-        return (z - mean.to(z.device)) @ w_o.T.to(z.device)
+        written = (z - mean.to(z.device)) @ w_o.T.to(z.device)
+        scale = cap.get("attn_scale", {}).get(layer)
+        return written if scale is None else written * scale.to(written.device)
 
     return Target(
         layer,

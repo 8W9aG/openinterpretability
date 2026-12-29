@@ -5,16 +5,34 @@ import torch
 from torch import nn
 
 from openinterpretability import embedding_space, sweep
+from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.identifiers import HeadIdentifier, NeuronIdentifier
+from openinterpretability.core.profiles import SuperpositionMember, SuperpositionProfile
 from openinterpretability.harness import jlens, wiring
+from openinterpretability.harness.features import patch_features
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.layout.write_directions import _gain_and_bias
+from openinterpretability.harness.layout.write_directions import _gain_and_bias, rmsnorm_scale
 from openinterpretability.harness.lookahead import output_token_projection
 from openinterpretability.harness.ov_lens import ov_circuit
 from openinterpretability.harness.patchscope import write_direction
+from openinterpretability.harness.superpositions import (
+    SuperpositionUnit,
+    hidden_change,
+    superposition_identifier,
+    superposition_write,
+)
 from openinterpretability.harness.units import HeadUnit, NeuronUnit
-from openinterpretability.harness.wiring_activations import _head_strength
-from openinterpretability.harness.wiring_helpers import _head_outputs, _mlp_outputs
+from openinterpretability.harness.wiring_activations import (
+    _clean_pass,
+    _head_strength,
+    _peak_gradient,
+    activation_wiring,
+)
+from openinterpretability.harness.wiring_helpers import (
+    _attn_read_point,
+    _head_outputs,
+    _mlp_outputs,
+)
 from tests.test_memory import _runner
 
 IDS = torch.arange(1, 9)[None]
@@ -232,3 +250,203 @@ def test_a_streamed_layer_norm_gives_its_gain_and_bias(tiny_gpt2, tmp_path, monk
     streamed = _runner(tmp_path / "gpt2", "stream", monkeypatch, tmp_path)
     gain, bias = _gain_and_bias(streamed.layers[1].ln_2, len(norm.weight), torch.device("cpu"))
     assert torch.equal(gain, norm.weight) and torch.equal(bias, norm.bias)
+
+
+def test_rmsnorm_scale_uses_eps_variance_epsilon_or_default(olmo2):
+    x = torch.tensor([[3.0, 4.0]])
+    torch.testing.assert_close(
+        rmsnorm_scale(nn.RMSNorm(2, eps=0.5), x), torch.rsqrt(torch.tensor([[12.5 + 0.5]]))
+    )
+    torch.testing.assert_close(
+        rmsnorm_scale(nn.RMSNorm(2), x), torch.rsqrt(torch.tensor([[12.5 + 1e-6]]))
+    )
+    olmo_norm = olmo2.layers[0].post_feedforward_layernorm
+    torch.testing.assert_close(
+        rmsnorm_scale(olmo_norm, x),
+        torch.rsqrt(torch.tensor([[12.5 + olmo_norm.variance_epsilon]])),
+    )
+
+
+def test_target_written_matches_real_post_norm_residual_write(olmo2):
+    block = olmo2.layers[0]
+    seen = {}
+    handles = [
+        block.post_feedforward_layernorm.register_forward_hook(
+            lambda _m, _a, out: seen.update(mlp_out=out.detach().float())
+        ),
+        block.post_attention_layernorm.register_forward_hook(
+            lambda _m, _a, out: seen.update(attn_out=out.detach().float())
+        ),
+    ]
+    encoded = olmo2.encode(IDS)
+    first_neuron = NeuronUnit(
+        NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="positive")
+    )
+    cap = _clean_pass(olmo2, wiring.target_of(olmo2, first_neuron), encoded, attention=True)
+    for h in handles:
+        h.remove()
+
+    mlp_sum = torch.zeros_like(seen["mlp_out"])
+    for idx in range(24):
+        for pole in ("positive", "negative"):
+            unit = NeuronUnit(NeuronIdentifier(model_name="m", layer=0, neuron_idx=idx, pole=pole))
+            mlp_sum = mlp_sum + wiring.target_of(olmo2, unit).written(cap)
+    torch.testing.assert_close(mlp_sum, seen["mlp_out"], atol=1e-5, rtol=1e-4)
+
+    attn_sum = torch.zeros_like(seen["attn_out"])
+    zeros = (0.0,) * 8
+    for head in range(HEADS):
+        unit = HeadUnit(HeadIdentifier(model_name="m", layer=0, head_idx=head), mean_output=zeros)
+        attn_sum = attn_sum + wiring.target_of(olmo2, unit).written(cap)
+    torch.testing.assert_close(attn_sum, seen["attn_out"], atol=1e-5, rtol=1e-4)
+
+
+def test_activation_wiring_on_olmo2_applies_per_token_scale(olmo2):
+    # Scale weights up so activation-wiring scores are O(1) after 6-decimal rounding.
+    with torch.no_grad():
+        olmo2.model.model.embed_tokens.weight.mul_(5.0)
+        for block in olmo2.layers:
+            block.mlp.gate_proj.weight.mul_(4.0)
+            block.mlp.up_proj.weight.mul_(4.0)
+            block.mlp.down_proj.weight.mul_(4.0)
+            block.self_attn.o_proj.weight.mul_(4.0)
+    # Give olmo2 a fake tokenizer so activation_wiring can encode a prompt string.
+    olmo2.tokenizer = type(
+        "Tok",
+        (),
+        {"__call__": lambda self, texts, **kw: {"input_ids": IDS.repeat(len(texts), 1)}},
+    )()
+    encoded = olmo2.encode(["prompt"])
+
+    # Layer-1 neuron: upstream neurons and heads must include 1 / rms(out) at each token.
+    l1_unit = NeuronUnit(NeuronIdentifier(model_name="m", layer=1, neuron_idx=0, pole="positive"))
+    l1_target = wiring.target_of(olmo2, l1_unit)
+    cap = _clean_pass(olmo2, l1_target, encoded, attention=True)
+    dtype = next(olmo2.model.parameters()).dtype
+    grad, _, _ = _peak_gradient(olmo2, l1_target, l1_unit, encoded, cap, dtype, threshold=0.0)
+
+    got = activation_wiring(olmo2, l1_unit, ["prompt"], threshold=0.0, k=24)
+    assert got is not None
+    up_n = ((grad @ _mlp_outputs(olmo2, 0)) * cap["acts"][0] * cap["mlp_scale"][0]).sum((0, 1))
+    got_up_n = {e.index: e.weight for e in got.upstream_neurons}
+    for i in range(24):
+        assert got_up_n[i] == pytest.approx(float(up_n[i]), abs=1e-4)
+    unscaled_n = ((grad @ _mlp_outputs(olmo2, 0)) * cap["acts"][0]).sum((0, 1))
+    assert not torch.allclose(up_n, unscaled_n, rtol=1e-2, atol=1e-4)
+
+    for layer in (0, 1):
+        z = cap["z"][layer].reshape(1, IDS.shape[1], HEADS, -1) * cap["attn_scale"][
+            layer
+        ].unsqueeze(-1)
+        want_h = torch.einsum("bsd,ndh,bsnh->n", grad, _head_outputs(olmo2, layer), z)
+        unscaled_h = torch.einsum(
+            "bsd,ndh,bsnh->n",
+            grad,
+            _head_outputs(olmo2, layer),
+            cap["z"][layer].reshape(1, IDS.shape[1], HEADS, -1),
+        )
+        assert not torch.allclose(want_h, unscaled_h, rtol=1e-2, atol=1e-4)
+        got_h = {e.index: e.weight for e in got.upstream_heads if e.layer == layer}
+        for h in range(HEADS):
+            assert got_h[h] == pytest.approx(float(want_h[h]), abs=1e-4)
+
+    # Layer-0 neuron: downstream neurons and heads receive the scaled post-norm write.
+    l0_unit = NeuronUnit(NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="positive"))
+    l0_wire = activation_wiring(olmo2, l0_unit, ["prompt"], threshold=0.0, k=24)
+    assert l0_wire is not None and l0_wire.downstream_neurons and l0_wire.downstream_heads
+
+    # Layer-1 head: _head_strength and activation_wiring work natively without monkeypatching.
+    head_unit = HeadUnit(
+        HeadIdentifier(model_name="m", layer=1, head_idx=1), mean_output=(0.0,) * 8
+    )
+    head_wire = activation_wiring(olmo2, head_unit, ["prompt"], threshold=0.0, k=4)
+    assert head_wire is not None and head_wire.upstream_neurons
+
+
+def test_mlp_hidden_superposition_on_olmo2_matches_real_residual_change(olmo2):
+    layer = 1
+    # Multi-neuron superposition ablation matches projecting out w_hat before down_proj + post-norm.
+    multi_prof = SuperpositionProfile(
+        members=[
+            SuperpositionMember(neuron_idx=1, weight=3.0),
+            SuperpositionMember(neuron_idx=4, weight=-4.0),
+        ],
+        method="svd",
+        source="test",
+    )
+    multi_id = superposition_identifier("m", layer, multi_prof)
+    multi_unit = SuperpositionUnit(multi_id, multi_prof)
+    w_hat = torch.zeros(24)
+    w_hat[1], w_hat[4] = 0.6, -0.8
+
+    def real_ablate(act):
+        proj = torch.relu((act.float() * w_hat).sum(-1, keepdim=True))
+        return (act.float() - proj * w_hat).to(act.dtype)
+
+    got_logits = olmo2.run_with_interventions(IDS, **multi_unit.ablation(olmo2))
+    want_logits = olmo2.run_with_interventions(IDS, interventions={layer: real_ablate})
+    torch.testing.assert_close(got_logits, want_logits, atol=1e-5, rtol=1e-4)
+
+    # Patching latent 0 from a donor matches patching the w_hat projection before down_proj.
+    donor = torch.arange(9, 17)[None]
+    donor_acts = {}
+    h = olmo2.down_proj(layer).register_forward_pre_hook(
+        lambda _m, args: donor_acts.update(a=args[0].detach().clone())
+    )
+    with torch.no_grad():
+        olmo2.model(donor)
+    h.remove()
+
+    def real_patch(act):
+        a_src = torch.relu((donor_acts["a"].float() * w_hat).sum(-1, keepdim=True))
+        a_tgt = torch.relu((act.float() * w_hat).sum(-1, keepdim=True))
+        return (act.float() + (a_src - a_tgt) * w_hat).to(act.dtype)
+
+    want_patch = olmo2.run_with_interventions(IDS, interventions={layer: real_patch})
+    clean_logits = olmo2.run_with_interventions(IDS)
+    want_diff = float((want_patch - clean_logits).abs().max())
+    got_diff = patch_features(
+        olmo2,
+        multi_unit.dictionary(olmo2),
+        "mlp_hidden",
+        donor,
+        IDS,
+        layer,
+        [0],
+        effect=lambda patched, target: float((patched - target).abs().max()),
+    )[0]
+    assert got_diff == pytest.approx(want_diff, abs=1e-5)
+
+    # superposition_write carries the post-MLP norm gain.
+    want_write = 0.6 * olmo2.neuron_write_direction(layer, 1) - 0.8 * olmo2.neuron_write_direction(
+        layer, 4
+    )
+    torch.testing.assert_close(superposition_write(olmo2, multi_id, multi_prof), want_write)
+
+
+def test_hidden_change_casts_to_weight_dtype_and_returns_float32():
+    from types import SimpleNamespace
+
+    down = nn.Linear(2, 2, bias=False, dtype=torch.float64)
+    post = nn.RMSNorm(2, eps=0.0, dtype=torch.float64)
+    with torch.no_grad():
+        nn.init.eye_(down.weight)
+    called = []
+    handle = down.register_forward_pre_hook(lambda _m, _a: called.append(1))
+    runner = SimpleNamespace(down_proj=lambda layer: down, mlp_write=lambda layer: post)
+    x, moved = torch.tensor([3.0, 4.0]), torch.tensor([0.0, -4.0])
+    try:
+        out = hidden_change(runner, 0, x, moved)
+    finally:
+        handle.remove()
+    assert not called
+    assert out.dtype == torch.float32
+    want = (post(down((x + moved).double())) - post(down(x.double()))).float()
+    torch.testing.assert_close(out, want)
+
+
+def test_attn_read_point_rejects_post_norm_block_without_attn_parent(olmo2):
+    olmo2._attn_out_path = "o_proj"
+    olmo2.layers[0].o_proj = olmo2.layers[0].self_attn.o_proj
+    with pytest.raises(ArchitectureNotSupportedError, match="norm before attention"):
+        _attn_read_point(olmo2, 0)

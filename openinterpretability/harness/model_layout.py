@@ -16,7 +16,6 @@ from openinterpretability.harness.hook_helpers import (
     DOWN_PROJ_PATHS,
     FINAL_NORM_PATHS,
     LAYER_PATHS,
-    POST_MLP_NORM_PATHS,
     _get_path,
     _try_path,
     pre_mlp_norm_paths,
@@ -330,7 +329,7 @@ class ModelLayout(WriteDirections):
             >>> layout.mlp_write(0) is layout.down_proj(0)
             True
         """
-        return self._write_norm(layer, POST_MLP_NORM_PATHS) or self.down_proj(layer)
+        return self.mlp_write_norm(layer) or self.down_proj(layer)
 
     def mlp(self, layer: int) -> nn.Module:
         """``layer``'s MLP block: the module that owns the down projection.

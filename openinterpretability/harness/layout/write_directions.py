@@ -34,6 +34,26 @@ def _gain_and_bias(norm: nn.Module, width: int, device) -> tuple[torch.Tensor, t
         return gain.clone(), zeros if norm.bias is None else norm.bias.detach().float().to(device)
 
 
+def rmsnorm_scale(norm: nn.Module, x: torch.Tensor) -> torch.Tensor:
+    """Return the per-token ``1 / rms(x)`` scale of an RMSNorm, as ``[..., 1]`` float32.
+
+    Args:
+        norm: Post-sublayer RMSNorm module supplying its epsilon.
+        x: Pre-norm tensor whose last dimension is normalised.
+
+    Returns:
+        Float32 tensor of shape ``[..., 1]`` holding ``1 / rms(x)``.
+
+    Examples:
+        >>> round(float(rmsnorm_scale(nn.RMSNorm(2, eps=0.0), torch.tensor([[3.0, 4.0]]))), 3)
+        0.283
+    """
+    eps = getattr(norm, "eps", None)
+    if eps is None:
+        eps = getattr(norm, "variance_epsilon", 1e-6)
+    return torch.rsqrt(x.float().pow(2).mean(-1, keepdim=True) + eps)
+
+
 class WriteDirections:
     """The residual-space write directions of a :class:`ModelLayout`, which supplies the weights."""
 
@@ -51,6 +71,45 @@ class WriteDirections:
             if isinstance(module, nn.Module):
                 return module
         return None
+
+    def mlp_write_norm(self, layer: int) -> nn.Module | None:
+        """The norm after ``layer``'s MLP, or ``None`` when there is none.
+
+        Args:
+            layer: Zero-based transformer layer index.
+
+        Returns:
+            The post-MLP norm module, or ``None``.
+
+        Examples:
+            >>> from openinterpretability.harness.model_layout import ModelLayout
+            >>> layer = nn.ModuleDict({"mlp": nn.ModuleDict({"down_proj": nn.Linear(8, 4)})})
+            >>> layout = ModelLayout(nn.ModuleDict({"layers": nn.ModuleList([layer])}))
+            >>> layout.mlp_write_norm(0) is None
+            True
+        """
+        return self._write_norm(layer, POST_MLP_NORM_PATHS)
+
+    def attn_write_norm(self, layer: int) -> nn.Module | None:
+        """The norm after ``layer``'s attention, or ``None`` when there is none.
+
+        Args:
+            layer: Zero-based transformer layer index.
+
+        Returns:
+            The post-attention norm module, or ``None``.
+
+        Examples:
+            >>> from openinterpretability.harness.model_layout import ModelLayout
+            >>> layer = nn.ModuleDict({"mlp": nn.ModuleDict({"down_proj": nn.Linear(8, 4)})})
+            >>> layer["post_attention_layernorm"] = nn.RMSNorm(4)
+            >>> layout = ModelLayout(nn.ModuleDict({"layers": nn.ModuleList([layer])}))
+            >>> layout.attn_write_norm(0) is None
+            True
+        """
+        if self.mlp_write_norm(layer) is None:
+            return None
+        return self._write_norm(layer, POST_ATTN_NORM_PATHS)
 
     def mlp_write_gain(self, layer: int) -> torch.Tensor | None:
         """The gain that a post-MLP RMSNorm puts on each channel of the MLP's write.
@@ -74,7 +133,7 @@ class WriteDirections:
             >>> layout.mlp_write_gain(0).round().tolist()
             [1.0, 1.0, 1.0, 1.0]
         """
-        return self._write_gain(self._write_norm(layer, POST_MLP_NORM_PATHS), self.down_proj(layer))
+        return self._write_gain(self.mlp_write_norm(layer), self.down_proj(layer))
 
     def attn_write_gain(self, layer: int) -> torch.Tensor | None:
         """The gain that a post-attention RMSNorm puts on each channel of the heads' write.
@@ -93,9 +152,8 @@ class WriteDirections:
             >>> layout.attn_write_gain(0) is None  # Llama's norm before the MLP
             True
         """
-        if self._write_norm(layer, POST_MLP_NORM_PATHS) is None:
-            return None
-        return self._write_gain(self._write_norm(layer, POST_ATTN_NORM_PATHS), self.attn_out(layer))
+        norm = self.attn_write_norm(layer)
+        return None if norm is None else self._write_gain(norm, self.attn_out(layer))
 
     @staticmethod
     def _write_gain(norm: nn.Module | None, proj: nn.Module) -> torch.Tensor | None:
