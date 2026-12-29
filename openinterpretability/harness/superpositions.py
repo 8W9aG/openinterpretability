@@ -152,6 +152,39 @@ def mlp_change(
         return write(x + moved) - write(x)
 
 
+def hidden_change(
+    runner: NeuronHookRunner, layer: int, x: torch.Tensor, moved: torch.Tensor
+) -> torch.Tensor:
+    """Return how the MLP's write changes when hidden activations go from x to x + moved.
+
+    Both runs skip the model's hooks. The write is what the MLP adds to the residual
+    stream, after the post-MLP norm.
+
+    Args:
+        runner: Model runner holding the layer.
+        layer: Zero-based transformer layer index.
+        x: The down projection's input at ``mlp_hidden``, ``[..., d_mlp]``.
+        moved: The change of ``x``, of the same shape.
+
+    Returns:
+        The change of the write, in float32.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> down = nn.Linear(2, 2, bias=False)
+        >>> _ = nn.init.eye_(down.weight)
+        >>> post = nn.RMSNorm(2, eps=0.0)
+        >>> runner = SimpleNamespace(down_proj=lambda layer: down, mlp_write=lambda layer: post)
+        >>> x, moved = torch.tensor([3.0, 4.0]), torch.tensor([0.0, -4.0])
+        >>> [round(v, 2) for v in hidden_change(runner, 0, x, moved).tolist()]
+        [0.57, -1.13]
+    """
+    down, post = runner.down_proj(layer), runner.mlp_write(layer)
+    dtype = down.weight.dtype
+    with _without_hooks(down, post):
+        return (post(down((x + moved).to(dtype))) - post(down(x.to(dtype)))).float()
+
+
 def _input_dictionary(runner: NeuronHookRunner, ident, profile) -> Dictionary:
     """The dictionary of a direction over the MLP's input (:func:`build_dictionary`).
 
@@ -213,7 +246,8 @@ def build_dictionary(runner: NeuronHookRunner, ident, profile) -> Dictionary:
         >>> runner = SimpleNamespace(
         ...     device=torch.device("cpu"),
         ...     mlp_width=lambda layer: 2,
-        ...     neuron_output_direction=lambda layer, i: torch.tensor([1.0, float(i)]),
+        ...     mlp_write_norm=lambda layer: None,
+        ...     neuron_write_direction=lambda layer, i: torch.tensor([1.0, float(i)]),
         ... )
         >>> tuple(build_dictionary(runner, ident, prof).w_dec.shape)
         (65, 2)
@@ -225,9 +259,14 @@ def build_dictionary(runner: NeuronHookRunner, ident, profile) -> Dictionary:
         raise ValueError(f"{ident}: layer {ident.layer} has {width} neurons")
     q = directions(ident, profile, width)
     used = q.abs().sum(dim=1).nonzero().flatten().tolist()  # neurons some direction reads
-    out = torch.stack([runner.neuron_output_direction(ident.layer, i).float().cpu() for i in used])
+    out = torch.stack([runner.neuron_write_direction(ident.layer, i).float().cpu() for i in used])
     w_dec = q[used].T @ out  # [n, d_model]
     device = runner.device
+    through = (
+        partial(hidden_change, runner, ident.layer)
+        if runner.mlp_write_norm(ident.layer) is not None
+        else None
+    )
     return Dictionary(
         w_enc=q.to(device),
         b_enc=torch.zeros(q.shape[1], device=device),
@@ -236,6 +275,7 @@ def build_dictionary(runner: NeuronHookRunner, ident, profile) -> Dictionary:
         threshold=None,
         activation="relu",
         subtract_decoder_bias=False,
+        through=through,
     )
 
 
@@ -274,7 +314,8 @@ class SuperpositionUnit(FeatureUnit):
             >>> runner = SimpleNamespace(
             ...     device=torch.device("cpu"),
             ...     mlp_width=lambda layer: 2,
-            ...     neuron_output_direction=lambda layer, i: torch.tensor([1.0, float(i)]),
+            ...     mlp_write_norm=lambda layer: None,
+            ...     neuron_write_direction=lambda layer, i: torch.tensor([1.0, float(i)]),
             ... )
             >>> unit = SuperpositionUnit(ident, prof)
             >>> unit.dictionary(runner) is unit.dictionary(runner)
@@ -365,7 +406,8 @@ def superposition_write(runner: NeuronHookRunner, ident, profile) -> torch.Tenso
         >>> runner = SimpleNamespace(
         ...     device=torch.device("cpu"),
         ...     mlp_width=lambda layer: 2,
-        ...     neuron_output_direction=lambda layer, i: torch.eye(2)[i],
+        ...     mlp_write_norm=lambda layer: None,
+        ...     neuron_write_direction=lambda layer, i: torch.eye(2)[i],
         ... )
         >>> [round(v, 2) for v in superposition_write(runner, ident, prof).tolist()]
         [0.6, 0.8]

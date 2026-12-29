@@ -17,6 +17,7 @@ from openinterpretability.core.wiring import Wiring
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward
 from openinterpretability.harness.units import Unit
 from openinterpretability.harness.wiring import (
+    PRE_ATTN_NORM_PATHS,
     QKV,
     Target,
     _attn_read_point,
@@ -26,6 +27,7 @@ from openinterpretability.harness.wiring import (
     _mlp_activations,
     _mlp_outputs,
     _mlp_read_point,
+    _norm,
     _project,
     _qkv_modules,
     _top,
@@ -33,6 +35,7 @@ from openinterpretability.harness.wiring import (
     parallel_residual,
     target_of,
 )
+from openinterpretability.harness.wiring_helpers import _scale_hooks
 
 
 def _keep_hook(store: dict[int, torch.Tensor], i: int, out: bool = False):
@@ -48,6 +51,18 @@ def _keep_hook(store: dict[int, torch.Tensor], i: int, out: bool = False):
             i, (o[0] if isinstance(o, tuple) else o).detach().float()
         )
     return lambda _m, args: store.__setitem__(i, args[0].detach().float())
+
+
+def _keep_input_hook(store: dict[int, torch.Tensor], i: int):
+    """Return a pre-hook accepting positional or ``hidden_states`` keyword input.
+
+    Args:
+        store: Mapping receiving the captured tensor under layer key ``i``.
+        i: Zero-based transformer layer index used as the key in ``store``.
+    """
+    return lambda _m, args, kw: store.__setitem__(
+        i, (args[0] if args else kw["hidden_states"]).detach().float()
+    )
 
 
 def _stop_forward(*_) -> None:
@@ -88,18 +103,21 @@ def _norm_without_delta(norm, delta: torch.Tensor, state: dict):
         state: Mutable dict holding the cached normed tensor and recursion guard.
     """
 
-    def before(_m, args) -> None:
+    def before(_m, args, kw) -> None:
         """Evaluate ``norm`` without ``delta`` once per pass and cache the result.
 
         Args:
-            _m: Hooked norm module, unused.
-            args: Positional input tuple whose first item is the residual stream.
+            _m: Hooked module, unused.
+            args: Positional input tuple whose first item may be the residual stream.
+            kw: Keyword arguments that may carry ``hidden_states``.
         """
         # Guard against re-entering this hook when calling ``norm`` on the modified input.
         if not state.get("busy"):
             state["busy"] = True
             try:
-                state["normed"] = norm(args[0] - delta.to(args[0].dtype))
+                hidden = args[0] if args else kw["hidden_states"]
+                shifted = hidden - delta.to(hidden.dtype)
+                state["normed"] = shifted if norm is None else norm(shifted)
             finally:
                 state["busy"] = False
 
@@ -146,17 +164,23 @@ def _clean_pass(runner, t: Target, encoded, attention: bool) -> dict:
     """
     up_n, up_h = _upstream_layers(t, parallel_residual(runner))
     down_n, down_h = _downstream_layers(runner, t)
-    cap = {"acts": {}, "z": {}, "mlp_in": {}, "attn_in": {}}
+    cap = {"acts": {}, "z": {}, "mlp_in": {}, "attn_in": {}, "mlp_scale": {}, "attn_scale": {}}
     hooks = [(runner.down_proj(i), _keep_hook(cap["acts"], i)) for i in {*up_n, t.layer}]
     hooks += [
         (_mlp_read_point(runner, i), _keep_hook(cap["mlp_in"], i)) for i in {*down_n, t.layer}
     ]
+    hooks += _scale_hooks({*up_n, t.layer}, runner.mlp_write_norm, cap["mlp_scale"])
     if attention:
         hooks += [(runner.attn_out(i), _keep_hook(cap["z"], i)) for i in {*up_h, *down_h, t.layer}]
-        hooks += [
-            (_attn_read_point(runner, i), _keep_hook(cap["attn_in"], i)) for i in {*down_h, t.layer}
-        ]
+        hooks += _scale_hooks({*up_h, *down_h, t.layer}, runner.attn_write_norm, cap["attn_scale"])
     handles = [m.register_forward_pre_hook(fn) for m, fn in hooks]
+    if attention:
+        handles += [
+            _attn_read_point(runner, i).register_forward_pre_hook(
+                _keep_input_hook(cap["attn_in"], i), with_kwargs=True
+            )
+            for i in {*down_h, t.layer}
+        ]
     written: dict[int, torch.Tensor] = {}  # the read of a unit reading its layer's output
     if t.site in ("mlp_out", "resid_post"):
         module = runner.mlp_write(t.layer) if t.site == "mlp_out" else runner.layers[t.layer]
@@ -187,7 +211,12 @@ def _head_strength(runner, t: Target, encoded, x: torch.Tensor) -> torch.Tensor:
     # Cast ``x`` to the layer's dtype and stop at ``attn_out`` so autograd flows cleanly.
     handles = [
         _attn_read_point(runner, t.layer).register_forward_pre_hook(
-            lambda _m, args: (x.to(args[0].dtype), *args[1:])
+            lambda _m, args, kw: (
+                ((x.to(args[0].dtype), *args[1:]), kw)
+                if args
+                else (args, {**kw, "hidden_states": x.to(kw["hidden_states"].dtype)})
+            ),
+            with_kwargs=True,
         ),
         runner.attn_out(t.layer).register_forward_pre_hook(_capture_and_stop(z)),
     ]
@@ -221,13 +250,16 @@ def _downstream_head_effects(runner, encoded, cap, delta, layer, peaks) -> torch
     w_o = _head_outputs(runner, layer)  # [n, d, hd]
     rows = torch.arange(len(peaks))
     clean = cap["z"][layer][rows, peaks].reshape(len(peaks), runner.n_heads, -1)
+    scale = cap.get("attn_scale", {}).get(layer)
+    at_peak = None if scale is None else scale[rows, peaks]
     effects = []
     for c in QKV:
         module, part = modules[c]
         z = _z_without(runner, layer, module, part, delta, encoded)
         changed = z[rows, peaks].reshape(len(peaks), runner.n_heads, -1)
         moved = torch.einsum("ndh,bnh->bnd", w_o.to(changed.device), clean - changed)
-        effects.append(moved.norm(dim=-1))
+        dist = moved.norm(dim=-1)
+        effects.append(dist if at_peak is None else dist * at_peak.to(dist.device))
     return torch.stack(effects, -1)
 
 
@@ -245,11 +277,14 @@ def _z_without(runner, layer: int, module, part, delta, encoded) -> torch.Tensor
         delta: Target unit's residual-stream write subtracted from the channel's read.
         encoded: Tokenized batch dictionary for the firing prompts.
     """
-    norm = _attn_read_point(runner, layer)
+    read_point = _attn_read_point(runner, layer)
+    norm = _norm(runner.layers[layer], PRE_ATTN_NORM_PATHS)
     state: dict = {}
     z: list[torch.Tensor] = []
     handles = [
-        norm.register_forward_pre_hook(_norm_without_delta(norm, delta, state)),
+        read_point.register_forward_pre_hook(
+            _norm_without_delta(norm, delta, state), with_kwargs=True
+        ),
         module.register_forward_hook(_swap_channel(module, part, state)),
         runner.attn_out(layer).register_forward_pre_hook(_capture_and_stop(z)),
     ]
@@ -405,9 +440,13 @@ def _add_upstream(acc: _Sums, runner, cap, grad, fired, up_n, up_h, w_out, w_o) 
     """
     for i in up_n:
         per_neuron = (grad @ w_out[i].to(grad.device)) * cap["acts"][i][fired]
+        if i in cap["mlp_scale"]:
+            per_neuron = per_neuron * cap["mlp_scale"][i][fired].to(grad.device)
         acc.add(("up_n", i), per_neuron.sum((0, 1)))
     for i in up_h:
         z = cap["z"][i][fired].reshape(*grad.shape[:2], runner.n_heads, -1)
+        if i in cap["attn_scale"]:
+            z = z * cap["attn_scale"][i][fired].unsqueeze(-1).to(z.device)
         per_head = torch.einsum("bsd,ndh,bsnh->n", grad, w_o[i].to(grad.device), z)
         acc.add(("up_h", i), per_head)
 
@@ -437,7 +476,11 @@ def _add_downstream(acc: _Sums, runner, t, encoded, cap, fired, peaks, down_n, d
         acc.add(("down_n", i), (after[: len(peaks)] - after[len(peaks) :]).sum(0))
     if down_h:  # empty without supported attention
         sub = {key: v[fired] for key, v in encoded.items()}
-        kept = {**cap, "z": {i: v[fired] for i, v in cap["z"].items()}}
+        kept = {
+            **cap,
+            "z": {i: v[fired] for i, v in cap["z"].items()},
+            "attn_scale": {i: v[fired] for i, v in cap["attn_scale"].items()},
+        }
         for i in down_h:
             effects = _downstream_head_effects(runner, sub, kept, delta[fired], i, peaks)
             acc.add(("down_h", i), effects.sum(0))
