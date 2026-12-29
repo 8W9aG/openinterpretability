@@ -77,6 +77,7 @@ import figures_why_rest_equal
 import figures_why_rest_position
 import figures_why_rest_push
 import figures_wrapper_prune
+import rome_all_stats
 
 PAPERS = Path(__file__).parents[1] / "papers"
 
@@ -250,6 +251,10 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
                 _rows("rome-sequence", f"results-held/{f.name}")
                 for f in sorted((PAPERS / "rome-sequence" / "results-held").glob("*.jsonl"))
             ],
+            {
+                rome_all_stats.arm_label(f): _rows("rome-sequence", f"results-all/{f.name}")
+                for f in sorted((PAPERS / "rome-sequence" / "results-all").glob("*.jsonl"))
+            },
         ),
         "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),

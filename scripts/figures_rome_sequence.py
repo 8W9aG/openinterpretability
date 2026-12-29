@@ -10,6 +10,7 @@ from figure_motion import reveal
 from figure_svg import Figure, Panel
 from figures_memit_sequence import back, grow, held_caps, memit
 from figures_random_change_keep import _mark
+from figures_rome_all import all_poles
 from rome_sequence_stats import across, hazard, sequences
 
 CYCLE = "10s"
@@ -195,7 +196,8 @@ MEMIT_TITLE = ["A tighter cap on each edit saves more explanations",
 def build(rows: list[dict], runs: list[list[dict]] | None = None,
           growth: list[dict] | None = None,
           caps: list[list[dict]] | None = None,
-          held: list[list[dict]] | None = None) -> dict[str, Figure]:  # fmt: skip
+          held: list[list[dict]] | None = None,
+          expanded: dict[str, list[dict]] | None = None) -> dict[str, Figure]:  # fmt: skip
     """Return the paper's figures by file name.
 
     Args:
@@ -205,6 +207,7 @@ def build(rows: list[dict], runs: list[list[dict]] | None = None,
         growth: The rows of ``growth.jsonl``. With none, its figure is left out.
         held: Sequences with a fixed cap.
         caps: The runs of each editor with the other editor's cap, for the MEMIT figure.
+        expanded: Expanded all-VERIFIED-poles runs by arm label.
 
     Returns:
         Each figure by its file name in ``media/``.
@@ -217,4 +220,7 @@ def build(rows: list[dict], runs: list[list[dict]] | None = None,
         out["held.svg"] = held_caps(runs + held)
     if growth:
         out["growth.svg"] = grow(growth)
+    if expanded:
+        orig = {r["slug"] for r in rows if r.get("table") == "base"}
+        out["all.svg"] = all_poles(expanded, orig)
     return out

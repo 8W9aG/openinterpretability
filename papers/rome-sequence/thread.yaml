@@ -49,5 +49,7 @@
   media: [growth]
 - section: Conclusion
   text: >-
-    In this small model, explanations above an edit fail in step with the accumulated weight
-    change, and ROME is gentler on them than random changes of its size. {link}
+    Across all 463 base-passing poles above layer 2 (of 1,035 reviewed), the same ranking holds
+    at 100 edits: from 3.7% for AlphaEdit and 9.9% for ROME to 51.8% for held-cap ROME and
+    74.3% for held-cap MEMIT. {link}
+  media: [all]

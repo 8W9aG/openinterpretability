@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-26'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/rome-sequence/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:a5f5c6d39b9e31fcb93be9b835d4e1389c975fa74730bd97bba26bfc0ad66b47
+  description: SHA-256 of the published text above its addenda, and of its results files
