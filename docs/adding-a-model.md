@@ -24,6 +24,7 @@ No model joins until every configured model reaches `coverage_target` VERIFIED (
 - **Its licence allows publishing.** Read its terms on its Hub page. Records quote its outputs, and the site shows them. Llama and Gemma terms add conditions.
 - **CI can run it.** CI reproduces each record on CPU runners in float32. Today the largest configured model is Qwen2.5-1.5B. A model too large for CI can only go in `signed_models`. Then each record must be signed, and the planner never draws it.
 - **The hooks can find it.** Step 3 checks this.
+- **Its checkpoints lead to the audited weights.** This matters only if the model is chosen for its training checkpoints. Compare a weight matrix of the audited revision with the last checkpoint. A cosine similarity near 0 means another training run. OLMo 2 1B's `main` branch fails this check ([`experiments.md`](experiments.md#models), #16181).
 
 ### 3. Run the check
 
