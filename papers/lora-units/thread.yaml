@@ -29,9 +29,9 @@
   media: [sides]
 - section: Do other training runs give the same result?
   text: >-
-    Two more training runs passed 5 and 9 of 20 in a later audit. The run and the audit changed
-    together, so we cannot say which raised it. The activity held: about 6% of tokens in all
-    three runs. At the median layer, their adapters agree far above chance.
+    Under one audit the three training runs passed 1, 5 and 9 of 20. The same first
+    adapter passed once in each audit, but a different direction passed each time.
+    Native poles fell from 12 to 5 of 20.
   media: [seeds]
 - section: Do the adapters favour the explained neurons?
   text: >-
