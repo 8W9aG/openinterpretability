@@ -5,8 +5,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import pytest
-from labinacan.site.literature_pages import LITERATURE, load_reviews
+from labinacan.site.literature_pages import LITERATURE
 from labinacan.site.research import load_papers
 from labinacan.site.research_feeds import (
     LITERATURE_FEED,
@@ -20,6 +19,7 @@ from labinacan.site.research_feeds import (
 )
 
 from openinterpretability.builder.compiler import compile_site
+from tests.conftest import review_headers, use_literature_folder
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 SITE = "https://example.org/"
@@ -51,8 +51,12 @@ def test_the_papers_feed_lists_every_paper_newest_first():
     assert entries[0]["summary"] == newest.summary  # the abstract
 
 
-def test_the_literature_feed_lists_every_review_with_its_status():
-    reviews = load_reviews("https://example.org/repo")
+def test_the_literature_feed_lists_every_review_with_its_status(monkeypatch):
+    from labinacan.site import literature_pages as lp
+
+    # Feed completeness does not depend on PII redaction, tested in test_literature_pages (#16018).
+    monkeypatch.setattr(lp, "redact_text", lambda text: text)
+    reviews = review_headers(LITERATURE)
     entries = _entries(literature_feed(reviews, LITERATURE, SITE, "OI"))
     names = {r.name for r in reviews} - {"README", "queue"}
     assert len(entries) == len(names)
@@ -83,19 +87,47 @@ def test_a_review_is_dated_by_the_commit_that_added_it(tmp_path):
     assert added_times(tmp_path / "missing") == {}  # no repository: no dates
 
 
-@pytest.mark.real_reference_pages
-def test_the_build_writes_both_feeds_identically_and_their_links_resolve(tmp_path, record):
+def test_the_build_writes_both_feeds_identically_and_their_links_resolve(
+    tmp_path, record, monkeypatch
+):
     from tests.test_compiler import experiment
+
+    # Build two sites from small fixture folders instead of the full repo corpus (#16018).
+    papers = tmp_path / "papers"
+    for slug, title in (("alpha", "Alpha Paper"), ("beta", "Beta Paper")):
+        (papers / slug).mkdir(parents=True)
+        (papers / slug / "README.md").write_text(f"# {title}\n\nSummary of {slug}.\n")
+    (papers / "README.md").write_text(
+        "# Papers\n\n"
+        "- 2026-11-02: [Beta Paper](beta/README.md)\n"
+        "- 2026-11-01: [Alpha Paper](alpha/README.md)\n"
+    )
+    literature = tmp_path / "literature"
+    literature.mkdir()
+    _git(literature, "init", "-q", "-b", "main", when="2026-11-01T00:00:00Z")
+    _git(literature, "config", "user.email", "t@example.com", when="2026-11-01T00:00:00Z")
+    _git(literature, "config", "user.name", "t", when="2026-11-01T00:00:00Z")
+    (literature / "README.md").write_text(
+        "# Literature review\n\n| Page | Status | Why |\n| --- | --- | --- |\n"
+        "| [A paper](a-paper.md) (Author) | used | Why. |\n"
+    )
+    (literature / "queue.md").write_text("# Queue\n\nNothing yet.\n")
+    (literature / "a-paper.md").write_text("# A Paper\n\nBack to [the index](README.md).\n")
+    _git(literature, "add", ".", when="2026-11-01T00:00:00Z")
+    _git(literature, "commit", "-q", "-m", "add", when="2026-11-01T00:00:00Z")
+    use_literature_folder(monkeypatch, literature)
 
     records = [experiment(record, idx=1, status="VERIFIED", counts=(10, 0, 5, 0))]
     out = []
     for name in ("one", "two"):
-        compile_site(records, tmp_path / name, papers_dir=Path("papers"))
+        compile_site(records, tmp_path / name, papers_dir=papers)
         out.append(tmp_path / name)
     for feed in ("research/papers.xml", "research/literature.xml"):
         first, second = ((d / feed).read_bytes() for d in out)
         assert first == second  # deterministic
-        for entry in _entries(first.decode()):
+        entries = _entries(first.decode())
+        assert entries, feed
+        for entry in entries:
             page = out[0] / entry["href"].split("://", 1)[1].split("/", 1)[1]
             assert page.exists(), entry["href"]
     research = (out[0] / "research" / "index.html").read_text()

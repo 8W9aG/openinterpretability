@@ -1,0 +1,1177 @@
+{
+ "model_name": "Qwen/Qwen2.5-1.5B",
+ "prompt": "Paris is in France. Tokyo is in",
+ "position": -1,
+ "answer": " Japan",
+ "explained_share": 0.000274553702403262,
+ "blocked_share": 0.0002735985756058628,
+ "prompt_coverage": -0.0003457163843022408,
+ "raw_coverage": -0.0003457163843022408,
+ "random_coverage": -0.0008427265753314299,
+ "coverage_detail": {
+  "random_matched": true,
+  "random_spread": 0.0023069573308605383,
+  "heads_only": -0.00034578500605378945,
+  "poles_only": 2.6076265588497716e-6,
+  "heads_kept": {
+   "22": 1,
+   "23": 1
+  },
+  "n_heads": 12,
+  "minimal_units": [
+   "L22/H1",
+   "L7/N3197+",
+   "L23/H4",
+   "L3/N5957+",
+   "L6/N497−",
+   "L9/N5935+",
+   "L11/N2249−",
+   "L4/N6749−",
+   "L15/N4517+",
+   "L17/N1630−",
+   "L7/N2312−",
+   "L14/N306+",
+   "L25/N3445−",
+   "L25/N8467−",
+   "L8/N989+",
+   "L7/N7246−",
+   "L25/N3792−",
+   "L12/N323+",
+   "L5/N560−",
+   "L20/N6271+",
+   "L6/N4565+",
+   "L3/N5074−",
+   "L18/N1296−",
+   "L16/N8418−",
+   "L21/N8122−",
+   "L17/N6653+",
+   "L11/N3576−",
+   "L21/N3874+",
+   "L23/N873+",
+   "L14/N7681−",
+   "L7/N983−",
+   "L9/N3679+",
+   "L4/N4376+",
+   "L2/N1573−",
+   "L17/N2043−",
+   "L21/N2033−",
+   "L15/N3053−",
+   "L18/N2910−",
+   "L3/N1356+",
+   "L11/N6629+",
+   "L17/N5553−",
+   "L19/N6223−",
+   "L2/N7146−",
+   "L9/N2692+",
+   "L9/N6519−",
+   "L2/N2573−",
+   "L15/N8886+",
+   "L0/N5531+",
+   "L4/N6041+",
+   "L23/N5776+",
+   "L23/N2474+",
+   "L19/N4805−",
+   "L3/N5033−",
+   "L11/N6990−",
+   "L10/N6873+",
+   "L7/N587+",
+   "L5/N5356+",
+   "L22/N2284+",
+   "L24/N2075+",
+   "L6/N484+",
+   "L5/N2937−",
+   "L1/N8395−",
+   "L8/N982+",
+   "L25/N3445+",
+   "L18/N4643−",
+   "L1/N34−",
+   "L3/N8036+",
+   "L19/N1057+",
+   "L4/N6256+",
+   "L7/N2470+",
+   "L9/N3688−",
+   "L26/N6005−",
+   "L22/N5737−",
+   "L2/N8544+",
+   "L12/N8931−",
+   "L4/N6697−",
+   "L25/N2723−",
+   "L23/N3795+",
+   "L26/N641−",
+   "L21/N5791−",
+   "L11/N868+",
+   "L18/N4136−",
+   "L25/N548−",
+   "L5/N889+",
+   "L24/N3825−",
+   "L26/N1305−",
+   "L8/N5652−",
+   "L4/N5006−",
+   "L4/N8374+",
+   "L11/N526+",
+   "L5/N2242−",
+   "L23/N4591+",
+   "L6/N3897+",
+   "L2/N443−",
+   "L20/N7762+",
+   "L17/N5329+",
+   "L1/N987−",
+   "L26/N2919+",
+   "L15/N4815+",
+   "L2/N1348−",
+   "L26/N884+",
+   "L20/N260+",
+   "L25/N7220+",
+   "L14/N8936+",
+   "L3/N5033+",
+   "L26/N5965+",
+   "L2/N7784+",
+   "L16/N7804−",
+   "L1/N444−",
+   "L27/N5752+"
+  ],
+  "minimal_coverage": -0.0003457163843022408
+ },
+ "units": [
+  {
+   "unit": "L27/N7451+",
+   "slug": "Qwen--Qwen2.5-1.5B/L27/N7451-positive",
+   "kind": "pole",
+   "share": 0.0035346429848217118,
+   "attribution": -2.5702016353607178,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L27/N1740−",
+   "slug": "Qwen--Qwen2.5-1.5B/L27/N1740-negative",
+   "kind": "pole",
+   "share": 0.0029381962219082176,
+   "attribution": -2.136497735977173,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L17/H9",
+   "slug": "Qwen--Qwen2.5-1.5B/L17/H9",
+   "kind": "head",
+   "share": 0.0012173148823738048,
+   "attribution": 0.8851656913757324,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L27/N1893+",
+   "slug": "Qwen--Qwen2.5-1.5B/L27/N1893-positive",
+   "kind": "pole",
+   "share": 0.0011115346889887202,
+   "attribution": -0.8082480430603027,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L19/N5606+",
+   "slug": "Qwen--Qwen2.5-1.5B/L19/N5606-positive",
+   "kind": "pole",
+   "share": 0.0009970607687501717,
+   "attribution": -0.7250087857246399,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L27/N1037+",
+   "slug": "Qwen--Qwen2.5-1.5B/L27/N1037-positive",
+   "kind": "pole",
+   "share": 0.0008910327780421065,
+   "attribution": -0.6479109525680542,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/H6",
+   "slug": "Qwen--Qwen2.5-1.5B/L0/H6",
+   "kind": "head",
+   "share": 0.0007786410766584565,
+   "attribution": 0.5661857724189758,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/H11",
+   "slug": "Qwen--Qwen2.5-1.5B/L15/H11",
+   "kind": "head",
+   "share": 0.0007403024125744336,
+   "attribution": -0.5383079648017883,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L27/N7107+",
+   "slug": "Qwen--Qwen2.5-1.5B/L27/N7107-positive",
+   "kind": "pole",
+   "share": 0.0006326283279393292,
+   "attribution": -0.46001318097114563,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L25/N7610+",
+   "slug": "Qwen--Qwen2.5-1.5B/L25/N7610-positive",
+   "kind": "pole",
+   "share": 0.0005728107263312215,
+   "attribution": -0.416517049074173,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/H10",
+   "slug": "Qwen--Qwen2.5-1.5B/L0/H10",
+   "kind": "head",
+   "share": 0.0005696420272853043,
+   "attribution": 0.4142129421234131,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L27/N7926−",
+   "slug": "Qwen--Qwen2.5-1.5B/L27/N7926-negative",
+   "kind": "pole",
+   "share": 0.0005128643078216701,
+   "attribution": 0.3729272484779358,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L26/N4842−",
+   "slug": "Qwen--Qwen2.5-1.5B/L26/N4842-negative",
+   "kind": "pole",
+   "share": 0.000510681715886391,
+   "attribution": -0.37134018540382385,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L18/H8",
+   "slug": "Qwen--Qwen2.5-1.5B/L18/H8",
+   "kind": "head",
+   "share": 0.00047691012942300946,
+   "attribution": 0.346783310174942,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L27/H9",
+   "slug": "Qwen--Qwen2.5-1.5B/L27/H9",
+   "kind": "head",
+   "share": 0.00046998905920471625,
+   "attribution": -0.3417506814002991,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L27/N5431+",
+   "slug": "Qwen--Qwen2.5-1.5B/L27/N5431-positive",
+   "kind": "pole",
+   "share": 0.000455570624001601,
+   "attribution": -0.3312663733959198,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L20/H8",
+   "slug": "Qwen--Qwen2.5-1.5B/L20/H8",
+   "kind": "head",
+   "share": 0.0004527147660020471,
+   "attribution": 0.3291897475719452,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L22/H6",
+   "slug": "Qwen--Qwen2.5-1.5B/L22/H6",
+   "kind": "head",
+   "share": 0.00045090682099521126,
+   "attribution": 0.3278751075267792,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L26/N2776+",
+   "slug": "Qwen--Qwen2.5-1.5B/L26/N2776-positive",
+   "kind": "pole",
+   "share": 0.0004476189366010922,
+   "attribution": -0.32548433542251587,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L14/N7259−",
+   "slug": "Qwen--Qwen2.5-1.5B/L14/N7259-negative",
+   "kind": "pole",
+   "share": 0.00044015714688526577,
+   "attribution": -0.32005852460861206,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  }
+ ],
+ "narration": null,
+ "planned_experiments": 465109,
+ "run": null,
+ "figures": {
+  "tokens": [
+   "Paris",
+   " is",
+   " in",
+   " France",
+   ".",
+   " Tokyo",
+   " is",
+   " in"
+  ],
+  "logit": 23.2549,
+  "units": [
+   {
+    "label": "L27/N7451+",
+    "layer": 27,
+    "kind": "pole",
+    "attribution": -2.5702,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L27/N1740−",
+    "layer": 27,
+    "kind": "pole",
+    "attribution": -2.1365,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L17/H9",
+    "layer": 17,
+    "kind": "head",
+    "attribution": 0.8852,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L27/N1893+",
+    "layer": 27,
+    "kind": "pole",
+    "attribution": -0.8082,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L19/N5606+",
+    "layer": 19,
+    "kind": "pole",
+    "attribution": -0.725,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L27/N1037+",
+    "layer": 27,
+    "kind": "pole",
+    "attribution": -0.6479,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/H6",
+    "layer": 0,
+    "kind": "head",
+    "attribution": 0.5662,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/H11",
+    "layer": 15,
+    "kind": "head",
+    "attribution": -0.5383,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L27/N7107+",
+    "layer": 27,
+    "kind": "pole",
+    "attribution": -0.46,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L25/N7610+",
+    "layer": 25,
+    "kind": "pole",
+    "attribution": -0.4165,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/H10",
+    "layer": 0,
+    "kind": "head",
+    "attribution": 0.4142,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L27/N7926−",
+    "layer": 27,
+    "kind": "pole",
+    "attribution": 0.3729,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L26/N4842−",
+    "layer": 26,
+    "kind": "pole",
+    "attribution": -0.3713,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L18/H8",
+    "layer": 18,
+    "kind": "head",
+    "attribution": 0.3468,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L27/H9",
+    "layer": 27,
+    "kind": "head",
+    "attribution": -0.3418,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L27/N5431+",
+    "layer": 27,
+    "kind": "pole",
+    "attribution": -0.3313,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L20/H8",
+    "layer": 20,
+    "kind": "head",
+    "attribution": 0.3292,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L22/H6",
+    "layer": 22,
+    "kind": "head",
+    "attribution": 0.3279,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L26/N2776+",
+    "layer": 26,
+    "kind": "pole",
+    "attribution": -0.3255,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L14/N7259−",
+    "layer": 14,
+    "kind": "pole",
+    "attribution": -0.3201,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   }
+  ],
+  "net": -6.4698,
+  "edges": [
+   {
+    "source": "L26/N4842−",
+    "target": "L27/N7451+",
+    "weight": 1.8458
+   },
+   {
+    "source": "L22/H6",
+    "target": "L27/N7451+",
+    "weight": -1.0813
+   },
+   {
+    "source": "L15/H11",
+    "target": "L27/N7451+",
+    "weight": 0.3562
+   },
+   {
+    "source": "L14/N7259−",
+    "target": "L27/N7451+",
+    "weight": 0.3396
+   },
+   {
+    "source": "L17/H9",
+    "target": "L19/N5606+",
+    "weight": 0.3089
+   },
+   {
+    "source": "L27/H9",
+    "target": "L27/N7451+",
+    "weight": 0.3086
+   },
+   {
+    "source": "L22/H6",
+    "target": "L27/N1740−",
+    "weight": 0.2367
+   },
+   {
+    "source": "L14/N7259−",
+    "target": "L27/N1893+",
+    "weight": -0.2219
+   },
+   {
+    "source": "L22/H6",
+    "target": "L27/N1893+",
+    "weight": 0.2112
+   },
+   {
+    "source": "L15/H11",
+    "target": "L19/N5606+",
+    "weight": -0.2067
+   },
+   {
+    "source": "L19/N5606+",
+    "target": "L27/N7451+",
+    "weight": 0.1933
+   },
+   {
+    "source": "L15/H11",
+    "target": "L27/N1893+",
+    "weight": -0.1361
+   },
+   {
+    "source": "L14/N7259−",
+    "target": "L19/N5606+",
+    "weight": -0.1354
+   },
+   {
+    "source": "L14/N7259−",
+    "target": "L15/H11",
+    "weight": -0.1312
+   },
+   {
+    "source": "L26/N4842−",
+    "target": "L27/N1893+",
+    "weight": 0.1301
+   },
+   {
+    "source": "L0/H6",
+    "target": "L19/N5606+",
+    "weight": 0.1273
+   },
+   {
+    "source": "L19/N5606+",
+    "target": "L27/N1740−",
+    "weight": -0.1245
+   },
+   {
+    "source": "L0/H6",
+    "target": "L27/N1893+",
+    "weight": -0.116
+   },
+   {
+    "source": "L17/H9",
+    "target": "L27/N1740−",
+    "weight": 0.1125
+   },
+   {
+    "source": "L0/H10",
+    "target": "L27/N1893+",
+    "weight": -0.1092
+   },
+   {
+    "source": "L14/N7259−",
+    "target": "L27/N1740−",
+    "weight": -0.1071
+   },
+   {
+    "source": "L0/H10",
+    "target": "L19/N5606+",
+    "weight": 0.1052
+   },
+   {
+    "source": "L0/H6",
+    "target": "L17/H9",
+    "weight": 0.0945
+   },
+   {
+    "source": "L0/H10",
+    "target": "L17/H9",
+    "weight": 0.0892
+   },
+   {
+    "source": "L18/H8",
+    "target": "L27/N7451+",
+    "weight": 0.0854
+   },
+   {
+    "source": "L17/H9",
+    "target": "L27/N7451+",
+    "weight": -0.0848
+   },
+   {
+    "source": "L15/H11",
+    "target": "L27/N1740−",
+    "weight": -0.0823
+   },
+   {
+    "source": "L20/H8",
+    "target": "L27/N1740−",
+    "weight": -0.0806
+   },
+   {
+    "source": "L27/H9",
+    "target": "L27/N1893+",
+    "weight": 0.0703
+   },
+   {
+    "source": "L19/N5606+",
+    "target": "L27/N1893+",
+    "weight": -0.0681
+   },
+   {
+    "source": "L27/H9",
+    "target": "L27/N1037+",
+    "weight": 0.059
+   },
+   {
+    "source": "L26/N2776+",
+    "target": "L27/N1037+",
+    "weight": -0.0582
+   },
+   {
+    "source": "L20/H8",
+    "target": "L27/N1893+",
+    "weight": -0.0576
+   },
+   {
+    "source": "L0/H6",
+    "target": "L27/N7451+",
+    "weight": 0.0534
+   },
+   {
+    "source": "L26/N2776+",
+    "target": "L27/N1740−",
+    "weight": -0.0483
+   },
+   {
+    "source": "L26/N4842−",
+    "target": "L27/N1740−",
+    "weight": -0.0473
+   },
+   {
+    "source": "L18/H8",
+    "target": "L27/N1740−",
+    "weight": 0.0462
+   },
+   {
+    "source": "L18/H8",
+    "target": "L19/N5606+",
+    "weight": -0.0458
+   },
+   {
+    "source": "L18/H8",
+    "target": "L27/N1893+",
+    "weight": 0.0443
+   },
+   {
+    "source": "L25/N7610+",
+    "target": "L27/N7451+",
+    "weight": -0.0392
+   },
+   {
+    "source": "L22/H6",
+    "target": "L27/N1037+",
+    "weight": 0.039
+   },
+   {
+    "source": "L25/N7610+",
+    "target": "L27/N1893+",
+    "weight": -0.0348
+   },
+   {
+    "source": "L26/N2776+",
+    "target": "L27/N1893+",
+    "weight": 0.0343
+   },
+   {
+    "source": "L15/H11",
+    "target": "L17/H9",
+    "weight": -0.0338
+   },
+   {
+    "source": "L27/H9",
+    "target": "L27/N1740−",
+    "weight": -0.0307
+   },
+   {
+    "source": "L15/H11",
+    "target": "L27/N1037+",
+    "weight": -0.0299
+   },
+   {
+    "source": "L25/N7610+",
+    "target": "L27/N1037+",
+    "weight": 0.0289
+   },
+   {
+    "source": "L26/N2776+",
+    "target": "L27/N7451+",
+    "weight": 0.0279
+   },
+   {
+    "source": "L0/H6",
+    "target": "L15/H11",
+    "weight": -0.0245
+   },
+   {
+    "source": "L20/H8",
+    "target": "L27/N7451+",
+    "weight": 0.0231
+   },
+   {
+    "source": "L20/H8",
+    "target": "L27/N1037+",
+    "weight": -0.0216
+   },
+   {
+    "source": "L0/H6",
+    "target": "L27/N1740−",
+    "weight": -0.0187
+   },
+   {
+    "source": "L25/N7610+",
+    "target": "L27/N1740−",
+    "weight": -0.0166
+   },
+   {
+    "source": "L19/N5606+",
+    "target": "L27/N1037+",
+    "weight": 0.015
+   },
+   {
+    "source": "L0/H10",
+    "target": "L27/N7451+",
+    "weight": 0.0135
+   },
+   {
+    "source": "L0/H10",
+    "target": "L27/N1740−",
+    "weight": 0.0125
+   },
+   {
+    "source": "L14/N7259−",
+    "target": "L27/N1037+",
+    "weight": -0.0108
+   },
+   {
+    "source": "L17/H9",
+    "target": "L27/N1037+",
+    "weight": -0.0079
+   },
+   {
+    "source": "L17/H9",
+    "target": "L27/N1893+",
+    "weight": 0.0069
+   },
+   {
+    "source": "L0/H10",
+    "target": "L15/H11",
+    "weight": 0.0049
+   },
+   {
+    "source": "L0/H6",
+    "target": "L27/N1037+",
+    "weight": 0.0044
+   },
+   {
+    "source": "L0/H10",
+    "target": "L27/N1037+",
+    "weight": 0.0026
+   },
+   {
+    "source": "L18/H8",
+    "target": "L27/N1037+",
+    "weight": -0.0018
+   },
+   {
+    "source": "L14/N7259−",
+    "target": "L17/H9",
+    "weight": 0.0015
+   },
+   {
+    "source": "L26/N4842−",
+    "target": "L27/N1037+",
+    "weight": 0.0015
+   }
+  ],
+  "coverage": -0.0003457163843022408,
+  "random_draws": [
+   0.0022,
+   -0.0038,
+   -0.0022,
+   0.0004
+  ],
+  "reading": {
+   "L27/N7451+": [
+    0.2489,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    8.1217,
+    13.0873,
+    16.5082
+   ],
+   "L27/N1740−": [
+    0.0,
+    0.0,
+    4.1524,
+    1.1822,
+    5.8097,
+    1.7008,
+    0.7409,
+    18.4079
+   ],
+   "L17/H9": [
+    1.2691,
+    1.2283,
+    1.2029,
+    1.1549,
+    1.199,
+    7.5279,
+    6.4474,
+    7.6399
+   ],
+   "L27/N1893+": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.1047,
+    2.1407,
+    6.6232,
+    10.6694
+   ],
+   "L19/N5606+": [
+    0.12,
+    2.0532,
+    7.0897,
+    0.0,
+    0.0,
+    0.4084,
+    5.5943,
+    7.9831
+   ],
+   "L27/N1037+": [
+    0.0,
+    0.0,
+    1.5327,
+    0.3481,
+    0.3024,
+    0.0,
+    2.5528,
+    4.5607
+   ],
+   "L0/H6": [
+    4.8134,
+    4.0441,
+    2.8383,
+    4.6992,
+    3.3149,
+    4.6916,
+    4.0441,
+    2.8383
+   ],
+   "L15/H11": [
+    3.0024,
+    2.7734,
+    3.5795,
+    4.6663,
+    2.8104,
+    4.7817,
+    4.3486,
+    4.7306
+   ]
+  },
+  "ablation": [
+   {
+    "token": " Japan",
+    "before": 0.9064,
+    "after": 0.9022
+   },
+   {
+    "token": " which",
+    "before": 0.0111,
+    "after": 0.0108
+   },
+   {
+    "token": " ______",
+    "before": 0.0106,
+    "after": 0.0119
+   },
+   {
+    "token": " ____",
+    "before": 0.01,
+    "after": 0.0111
+   },
+   {
+    "token": " __",
+    "before": 0.01,
+    "after": 0.011
+   }
+  ],
+  "answer_logprob": -0.098262,
+  "answer_logprob_ablated": -0.102893,
+  "groups": []
+ },
+ "target": 1.0,
+ "previous": null,
+ "answer_group": null,
+ "reused": false,
+ "inputs": {
+  "environment": {
+   "device": "cpu",
+   "dtype": "float32",
+   "model_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+   "openinterp_version": "0.9.1",
+   "torch_version": "2.15.0",
+   "transformers_version": "5.27.1",
+   "streamed": null,
+   "experts_implementation": null,
+   "scan_backend": null,
+   "device_name": "Apple M1 Max",
+   "os": "macOS-15.6",
+   "device_choice": "--device cpu",
+   "coremltools_version": null,
+   "host": null,
+   "agent_product": "antigravity-loop",
+   "cpu_threads": 8
+  },
+  "token_id": 6323,
+  "means_corpus_sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+  "means_corpus_source": {
+   "dataset": "NeelNanda/pile-10k",
+   "revision": "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+   "files": "data/*.parquet",
+   "text_column": "text",
+   "documents": 500,
+   "seed": 0,
+   "max_chars": 3000,
+   "docs_per_row_group": 20,
+   "layout": null,
+   "first": true,
+   "ascii": true,
+   "lang_pattern": null,
+   "lang_detector": null,
+   "code_language_column": null,
+   "code_detector": null,
+   "chat_template": null,
+   "chat_template_revision": null,
+   "license": "bigscience-bloom-rail-1.0",
+   "sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+   "blend": null,
+   "components": null,
+   "corpus_week": null
+  },
+  "means_tokens": 20000,
+  "means_window": 128,
+  "means_version": 3,
+  "top": 20,
+  "edges": 8,
+  "explained": [
+   "L22/H1",
+   "L7/N3197+",
+   "L23/H4",
+   "L3/N5957+",
+   "L6/N497−",
+   "L9/N5935+",
+   "L11/N2249−",
+   "L4/N6749−",
+   "L15/N4517+",
+   "L17/N1630−",
+   "L7/N2312−",
+   "L14/N306+",
+   "L25/N3445−",
+   "L25/N8467−",
+   "L8/N989+",
+   "L7/N7246−",
+   "L25/N3792−",
+   "L12/N323+",
+   "L5/N560−",
+   "L20/N6271+",
+   "L6/N4565+",
+   "L3/N5074−",
+   "L18/N1296−",
+   "L16/N8418−",
+   "L21/N8122−",
+   "L17/N6653+",
+   "L11/N3576−",
+   "L21/N3874+",
+   "L23/N873+",
+   "L14/N7681−",
+   "L7/N983−",
+   "L9/N3679+",
+   "L4/N4376+",
+   "L2/N1573−",
+   "L17/N2043−",
+   "L21/N2033−",
+   "L15/N3053−",
+   "L18/N2910−",
+   "L3/N1356+",
+   "L11/N6629+",
+   "L17/N5553−",
+   "L19/N6223−",
+   "L2/N7146−",
+   "L9/N2692+",
+   "L9/N6519−",
+   "L2/N2573−",
+   "L15/N8886+",
+   "L0/N5531+",
+   "L4/N6041+",
+   "L23/N5776+",
+   "L23/N2474+",
+   "L19/N4805−",
+   "L3/N5033−",
+   "L11/N6990−",
+   "L10/N6873+",
+   "L7/N587+",
+   "L5/N5356+",
+   "L22/N2284+",
+   "L24/N2075+",
+   "L6/N484+",
+   "L5/N2937−",
+   "L1/N8395−",
+   "L8/N982+",
+   "L25/N3445+",
+   "L18/N4643−",
+   "L1/N34−",
+   "L3/N8036+",
+   "L19/N1057+",
+   "L4/N6256+",
+   "L7/N2470+",
+   "L9/N3688−",
+   "L26/N6005−",
+   "L22/N5737−",
+   "L2/N8544+",
+   "L12/N8931−",
+   "L4/N6697−",
+   "L25/N2723−",
+   "L23/N3795+",
+   "L26/N641−",
+   "L21/N5791−",
+   "L11/N868+",
+   "L18/N4136−",
+   "L25/N548−",
+   "L5/N889+",
+   "L24/N3825−",
+   "L26/N1305−",
+   "L8/N5652−",
+   "L4/N5006−",
+   "L4/N8374+",
+   "L11/N526+",
+   "L5/N2242−",
+   "L23/N4591+",
+   "L6/N3897+",
+   "L2/N443−",
+   "L20/N7762+",
+   "L17/N5329+",
+   "L1/N987−",
+   "L26/N2919+",
+   "L15/N4815+",
+   "L2/N1348−",
+   "L26/N884+",
+   "L20/N260+",
+   "L25/N7220+",
+   "L14/N8936+",
+   "L3/N5033+",
+   "L26/N5965+",
+   "L2/N7784+",
+   "L16/N7804−",
+   "L1/N444−",
+   "L27/N5752+"
+  ],
+  "blocked": [
+   "L13/H7",
+   "L7/H10",
+   "L1/H10",
+   "L10/N5685−",
+   "L4/N8098−",
+   "L12/N247−",
+   "L10/N3442−",
+   "L16/N5314−",
+   "L0/N4002+",
+   "L22/N7455−",
+   "L5/N7209−",
+   "L12/N6468−",
+   "L5/N3180+",
+   "L27/N1526−",
+   "L23/N7289+",
+   "L26/N7217+",
+   "L26/N3326+",
+   "L24/N2460+",
+   "L8/N4173+",
+   "L8/N4578+"
+  ],
+  "random_seed": 0,
+  "random_draws": 4,
+  "attribution_dtype": "float32",
+  "registry_commit": "61a0d8f92edc5b6563258d7959a5ac2c335634b9"
+ },
+ "package_version": "0.9.1",
+ "written": "2026-12-27T14:52:48.748080Z"
+}

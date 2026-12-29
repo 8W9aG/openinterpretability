@@ -17,7 +17,7 @@ from openinterpretability.builder.tree import LayerNode, ModelNode, UnitNode, ne
 def _experiment(exp_id: str, timestamp: str, weights: dict[int, float]):
     """An experiment whose record holds a profile with ``weights`` by neuron index."""
     members = [NS(neuron_idx=i, weight=w) for i, w in weights.items()]
-    profile = NS(members=members, tag=exp_id)
+    profile = NS(members=members, tag=exp_id, reads_input=False)
     record = NS(verdict=NS(timestamp=timestamp), submission=NS(superposition_profile=profile))
     return NS(id=exp_id, record=record)
 

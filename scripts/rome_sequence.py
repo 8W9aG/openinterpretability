@@ -54,6 +54,12 @@ from rome_keep import (  # noqa: E402
     rome_update,
     second_moment,
 )
+from rome_sequence_measures import (  # noqa: E402
+    distance,
+    encode_once,
+    sample_loss,
+    top_share,
+)
 from rome_sequence_rows import (  # noqa: E402
     done_checkpoints,
     fact_rows,
@@ -152,48 +158,6 @@ def make_facts(tokenizer, n: int = EDITS, seed: int = SEED) -> list[tuple[str, s
             for city, true in cities[:n]]  # fmt: skip
 
 
-def top_share(model, tokenizer, facts) -> float:
-    """The share of ``facts`` whose new object is the model's top prediction, with no prefix.
-
-    Args:
-        model: The model, as it is now.
-        tokenizer: Its tokenizer.
-        facts: The facts.
-    """
-    if not facts:
-        return 0.0
-    device = next(model.parameters()).device
-    hits = 0
-    with torch.no_grad():
-        for subject, relation, obj in facts:
-            ids = torch.tensor([tokenizer(subject + relation)["input_ids"]], device=device)
-            hits += int(model(ids).logits[0, -1].argmax()) == tokenizer(obj)["input_ids"][0]
-    return hits / len(facts)
-
-
-def sample_loss(model, batches: list[torch.Tensor]) -> float:
-    """The model's mean next-token loss on the corpus sample.
-
-    Args:
-        model: The model, as it is now.
-        batches: The corpus sample.
-    """
-    device = next(model.parameters()).device
-    with torch.no_grad():
-        losses = [float(model(b.to(device), labels=b.to(device)).loss) for b in batches]
-    return sum(losses) / len(losses)
-
-
-def distance(delta: torch.Tensor, weight: torch.Tensor) -> float:
-    """‖ΔW‖ / ‖W_0‖, the edited layer's normalised weight distance.
-
-    Args:
-        delta: The summed change of the layer's output matrix.
-        weight: The layer's base output matrix.
-    """
-    return float(delta.double().norm() / weight.double().norm())
-
-
 EDITORS = ("rome", "alphaedit")
 
 
@@ -275,14 +239,15 @@ def checkpoint(env: dict, kind: str, n: int, delta, facts) -> list[dict]:
             and ``fields``, extra columns for the checkpoint row.
         kind: The editor, or ``random``.
         n: The number of edits made.
-        delta: The summed change after ``n`` edits.
+        delta: The summed change after ``n`` edits, or each edited layer's by parameter name.
         facts: The facts of the sequence.
 
     Returns:
         The checkpoint row, then one row for each pole.
     """
     layer = env.get("layer", LAYER)
-    runner, change = env["runner"], {param_name(layer): delta}
+    runner = env["runner"]
+    change = delta if isinstance(delta, dict) else {param_name(layer): delta}
     fields = {"model": MODEL, "condition": kind, "edits": n, "edit_layer": layer,
               "sample_tokens": SAMPLE_TOKENS}  # fmt: skip
     summary, *poles = run_condition(runner, env["batches"], env["records"], env["base"],
@@ -379,6 +344,7 @@ def make_env(runner, records, layer: int, paper, poles_from) -> dict:  # pragma:
     """
     from nf4_keep import differing
 
+    encode_once(runner)
     batches = sample_windows(runner.tokenizer)
     cache, firsts = probe_activations(runner, records), first_position_activations(runner, records)
     on_base = {r.submission.identifier.slug: cached_readings(runner, r, cache, firsts)
@@ -399,7 +365,8 @@ def run_checkpoints(env: dict, edits: list, facts: list, lines: list[dict], out:
     The rows go into ``lines``, and ``out`` is written again after each checkpoint.
 
     Args:
-        env: From :func:`make_env`, with ``fields``.
+        env: From :func:`make_env`, with ``fields``. Its ``deltas``, if it has one, is called
+            in place of :func:`deltas`, for edits of several layers.
         edits: The fitted edits.
         facts: The facts of the sequence.
         lines: The rows so far. New rows are added to it.
@@ -410,10 +377,12 @@ def run_checkpoints(env: dict, edits: list, facts: list, lines: list[dict], out:
     Returns:
         True when every checkpoint is done, False when the deadline stopped the run.
     """
-    done, zero = done_checkpoints(lines), torch.zeros_like(env["weight"])
+    done, weight = done_checkpoints(lines), env["weight"]
+    zero = ({k: torch.zeros_like(v) for k, v in weight.items()} if isinstance(weight, dict)
+            else torch.zeros_like(weight))  # fmt: skip
     fields = env["fields"]
     for kind in (fields["editor"], "random"):
-        steps = deltas(edits, kind, fields["null_seed"])
+        steps = env.get("deltas", deltas)(edits, kind, fields["null_seed"])
         for n in (c for c in todo if (kind, c) not in done):
             if deadline is not None and time.monotonic() > deadline:
                 return False

@@ -14,10 +14,12 @@ positions matter:
 
 from __future__ import annotations
 
+import ast
 import json
 import random
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -41,29 +43,40 @@ ALLOWED_IMPORTS = frozenset(
 )
 DEFAULT_TIMEOUT = 10.0
 SANDBOX_EXEC = Path("/usr/bin/sandbox-exec")
-SANDBOX_PROFILE = "(version 1)(allow default)(deny network*)"
+SANDBOX_PROFILE = "(version 1)(allow default)(deny network*)(deny file-write*)"
 
 _WORKER_SOURCE = """
 import json
 import math
 import sys
+import types
 
 try:
     import resource
 
     limit = max(1, int(sys.argv[1]))
     resource.setrlimit(resource.RLIMIT_CPU, (limit, limit))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
 except Exception:
     pass
 
 ALLOWED = frozenset(json.loads(sys.argv[2]))
+PROXIES = {}
+for _mod_name in sorted(ALLOWED):
+    _mod = __import__(_mod_name)
+    PROXIES[_mod_name] = types.SimpleNamespace(
+        **{
+            k: v
+            for k, v in vars(_mod).items()
+            if not k.startswith("_") and not isinstance(v, types.ModuleType)
+        }
+    )
 
 
 def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
-    root = name.split(".", 1)[0]
-    if level != 0 or root not in ALLOWED:
+    if level != 0 or name not in PROXIES:
         raise ImportError(f"import blocked: {name}")
-    return __import__(name, globals, locals, fromlist, level)
+    return PROXIES[name]
 
 
 SAFE_BUILTINS = {
@@ -112,8 +125,21 @@ def _to_score(value):
 
 
 payload = json.loads(sys.stdin.read())
+code = compile(payload["source"], "<pole_program>", "exec")
+_exec_pending = True
+
+
+def _audit(event, args):
+    global _exec_pending
+    if _exec_pending and event == "exec" and args == (code,):
+        _exec_pending = False
+        return
+    raise PermissionError(f"operation blocked: {event}")
+
+
+sys.addaudithook(_audit)
 ns = {"__builtins__": SAFE_BUILTINS}
-exec(compile(payload["source"], "<pole_program>", "exec"), ns)
+exec(code, ns)
 predict = ns.get("predict")
 if not callable(predict):
     raise ValueError("program must define a callable predict(tokens)")
@@ -126,6 +152,34 @@ for window in payload["windows"]:
     rows.append(row)
 sys.stdout.write(json.dumps(rows))
 """
+
+
+def _validate_source(source: str) -> None:
+    """Reject disallowed imports and dunder access before executing ``source``.
+
+    Args:
+        source: Python source text for one pole program.
+
+    Raises:
+        ValueError: When ``source`` has invalid syntax, blocked imports or dunder access.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as err:
+        raise ValueError(f"program failed: {err}") from err
+    # Walk every node so disallowed imports and dunder lookups fail before running.
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name not in ALLOWED_IMPORTS:
+                    raise ValueError(f"import blocked: {alias.name}")
+        elif isinstance(node, ast.ImportFrom):
+            if node.level != 0 or node.module not in ALLOWED_IMPORTS:
+                raise ValueError(f"import blocked: {node.module or '.'}")
+        elif isinstance(node, ast.Attribute) and "__" in node.attr:
+            raise ValueError(f"attribute blocked: {node.attr}")
+        elif isinstance(node, ast.Name) and "__" in node.id:
+            raise ValueError(f"name blocked: {node.id}")
 
 
 def _sandbox_command(timeout: float) -> list[str]:
@@ -167,15 +221,20 @@ def run_program(
     >>> run_program("def predict(tokens): return tokens[-1] == 'a'", [["a", "b"]]).tolist()
     [[1.0, 0.0]]
     """
+    _validate_source(source)
+    # Run the worker with an empty environment and temporary directory.
     payload = json.dumps({"source": source, "windows": [list(w) for w in windows]})
     try:
-        proc = subprocess.run(
-            _sandbox_command(timeout),
-            input=payload,
-            text=True,
-            capture_output=True,
-            timeout=timeout,
-        )
+        with tempfile.TemporaryDirectory() as workdir:
+            proc = subprocess.run(
+                _sandbox_command(timeout),
+                input=payload,
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+                cwd=workdir,
+                env={},
+            )
     except subprocess.TimeoutExpired as err:
         raise TimeoutError(f"program timed out after {timeout}s") from err
     if proc.returncode != 0:

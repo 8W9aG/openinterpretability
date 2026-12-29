@@ -45,7 +45,7 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
 
     lens = attribution = None
     kind = request.unit
-    if kind != "head":
+    if kind != "head" and not (kind == "superposition" and request.superposition.reads_input):
         click.echo("Reading the output direction through the logit and Jacobian lenses…", err=True)
         # First LENS_PROMPTS docs capped at LENS_MAX_TOKENS; stride=window avoids stride > window.
         window = min(request.window_tokens or LENS_MAX_TOKENS, LENS_MAX_TOKENS)

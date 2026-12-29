@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 395" width="760" height="395" role="img">
-<title>Necessity falls from 0.59 to 0.35, and patching from 0.81 to 0.37. Sufficiency stays at 0.55 and 0.57. The threshold is 0.5.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 535" width="760" height="535" role="img">
+<title>0.5B · ball (copy): nec 0.59-&gt;0.35 plain, 0.15-&gt;0.12 chat; suf 0.55-&gt;0.57 plain, 0.55-&gt;0.59 chat; 0.5B · ring (copy): nec 0.56-&gt;0.58 plain, 0.56-&gt;0.56 chat; suf 0.56-&gt;0.60 plain, 0.59-&gt;0.63 chat; 0.5B · swim (semantic): nec 0.78-&gt;0.79 plain, 0.80-&gt;0.89 chat; suf 0.54-&gt;0.55 plain, 0.36-&gt;0.37 chat; 0.5B · Japan (fact): nec 0.58-&gt;0.56 plain, 0.45-&gt;0.59 chat; suf 0.56-&gt;0.51 plain, 0.54-&gt;0.52 chat; 1.5B · ring (copy): nec 0.66-&gt;0.66 plain, 0.42-&gt;0.58 chat; suf 0.59-&gt;0.62 plain, 0.59-&gt;0.61 chat; 1.5B · swim (semantic): nec 0.64-&gt;0.80 plain, 0.79-&gt;0.51 chat; suf 0.58-&gt;0.58 plain, 0.31-&gt;0.36 chat; 1.5B · Japan (fact): nec 0.56-&gt;0.54 plain, 0.37-&gt;0.41 chat; suf 0.65-&gt;0.64 plain, 0.42-&gt;0.42 chat</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -27,38 +27,140 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
 .sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
-@keyframes m0{0%{opacity:0}10.0%{opacity:1}100%{opacity:1}}.m0{animation:m0 8s step-end infinite;opacity:1}@keyframes m1{0%{opacity:0}50.0%{opacity:1}100%{opacity:1}}.m1{animation:m1 8s step-end infinite;opacity:1}</style>
-<rect class="bg" width="760" height="395" rx="10"/>
-<text x="20.0" y="30.0" class="title">The route stays sufficient on the instruct model,</text>
-<text x="20.0" y="53.0" class="title">but it is no longer necessary</text>
-<text x="20.0" y="73.0" class="sub">Each mark is one gate&#x27;s measure for the 33-unit route, on each model. The grey line is</text>
-<text x="20.0" y="91.0" class="sub">the gate&#x27;s threshold. The route and its prompts are the same on both models.</text>
-<path class="grid" d="M260.0 145.0L260.0 295.0"/>
-<text x="260.0" y="310.0" class="small" text-anchor="middle">0.00</text>
-<path class="grid" d="M370.0 145.0L370.0 295.0"/>
-<text x="370.0" y="310.0" class="small" text-anchor="middle">0.25</text>
-<path class="grid" d="M480.0 145.0L480.0 295.0"/>
-<text x="480.0" y="310.0" class="small" text-anchor="middle">0.50</text>
-<path class="grid" d="M590.0 145.0L590.0 295.0"/>
-<text x="590.0" y="310.0" class="small" text-anchor="middle">0.75</text>
-<path class="grid" d="M700.0 145.0L700.0 295.0"/>
-<text x="700.0" y="310.0" class="small" text-anchor="middle">1.00</text>
-<path class="dip" d="M480.0 145.0L480.0 295.0"/>
-<text x="20.0" y="174.0" class="small">necessity</text>
-<path class="grid" d="M415.5 170.0L521.4 170.0"/>
-<circle class="fc1 ring m0" cx="521.4" cy="170.0" r="6"/>
-<path class="fc2 ring m1" d="M415.5 162.8L422.7 175.8L408.3 175.8Z"/>
-<text x="20.0" y="224.0" class="small">sufficiency</text>
-<path class="grid" d="M510.6 220.0L501.9 220.0"/>
-<circle class="fc1 ring m0" cx="501.9" cy="220.0" r="6"/>
-<path class="fc2 ring m1" d="M510.6 212.8L517.8 225.8L503.4 225.8Z"/>
-<text x="20.0" y="274.0" class="small">patching, the route&#x27;s own prompt</text>
-<path class="grid" d="M422.8 270.0L614.8 270.0"/>
-<circle class="fc1 ring m0" cx="614.8" cy="270.0" r="6"/>
-<path class="fc2 ring m1" d="M422.8 262.8L430.0 275.8L415.6 275.8Z"/>
-<text x="480.0" y="326.0" class="small" text-anchor="middle">the gate&#x27;s measure</text>
-<circle class="fc1" cx="25.0" cy="343.0" r="5"/>
-<text x="35.0" y="347.0" class="small">base model</text>
-<path class="fc2" d="M115.0 337.0L121.0 347.8L109.0 347.8Z"/>
-<text x="125.0" y="347.0" class="small">instruct model</text>
+@keyframes step0{0%{opacity:0}4.0%{opacity:1}26.0%{opacity:0}100%{opacity:0}}.step0{animation:step0 8s step-end infinite;opacity:0}@keyframes step1{0%{opacity:0}26.0%{opacity:1}52.0%{opacity:0}100%{opacity:0}}.step1{animation:step1 8s step-end infinite;opacity:0}@keyframes step2{0%{opacity:0}52.0%{opacity:1}74.0%{opacity:0}100%{opacity:0}}.step2{animation:step2 8s step-end infinite;opacity:0}@keyframes step3{0%{opacity:0}74.0%{opacity:1}100%{opacity:1}}.step3{animation:step3 8s step-end infinite;opacity:1}@keyframes m0{0%{opacity:0}4.0%{opacity:1}100%{opacity:1}}.m0{animation:m0 8s step-end infinite;opacity:1}@keyframes m1{0%{opacity:0}26.0%{opacity:1}100%{opacity:1}}.m1{animation:m1 8s step-end infinite;opacity:1}@keyframes m2{0%{opacity:0}52.0%{opacity:1}100%{opacity:1}}.m2{animation:m2 8s step-end infinite;opacity:1}@keyframes m3{0%{opacity:0}74.0%{opacity:1}100%{opacity:1}}.m3{animation:m3 8s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="535" rx="10"/>
+<text x="20.0" y="30.0" class="title">Plain-text tuning keeps necessity and sufficiency on 6 of 7 routes,</text>
+<text x="20.0" y="53.0" class="title">whereas the chat template drops 6 below 0.5 on the base model</text>
+<text x="20.0" y="73.0" class="sub">Necessity (left) and sufficiency (right) for all seven routes in four conditions. Grey line: 0.50 threshold.</text>
+<text x="20.0" y="91.0" class="sub">Conditions appear in order: base, plain; instruct, plain; base, chat; instruct, chat.</text>
+<text x="190.0" y="139.0" class="head">Necessity</text>
+<text x="480.0" y="139.0" class="head">Sufficiency</text>
+<path class="grid" d="M190.0 153.0L190.0 433.0"/>
+<text x="190.0" y="448.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M252.5 153.0L252.5 433.0"/>
+<text x="252.5" y="448.0" class="small" text-anchor="middle">0.25</text>
+<path class="grid" d="M315.0 153.0L315.0 433.0"/>
+<text x="315.0" y="448.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M377.5 153.0L377.5 433.0"/>
+<text x="377.5" y="448.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M440.0 153.0L440.0 433.0"/>
+<text x="440.0" y="448.0" class="small" text-anchor="middle">1.00</text>
+<path class="dip" d="M315.0 153.0L315.0 433.0"/>
+<path class="grid" d="M480.0 153.0L480.0 433.0"/>
+<text x="480.0" y="448.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M542.5 153.0L542.5 433.0"/>
+<text x="542.5" y="448.0" class="small" text-anchor="middle">0.25</text>
+<path class="grid" d="M605.0 153.0L605.0 433.0"/>
+<text x="605.0" y="448.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M667.5 153.0L667.5 433.0"/>
+<text x="667.5" y="448.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M730.0 153.0L730.0 433.0"/>
+<text x="730.0" y="448.0" class="small" text-anchor="middle">1.00</text>
+<path class="dip" d="M605.0 153.0L605.0 433.0"/>
+<text x="730.0" y="139.0" class="small step0" text-anchor="end">1: base, plain</text>
+<text x="730.0" y="139.0" class="small step1" text-anchor="end">2: + instruct, plain</text>
+<text x="730.0" y="139.0" class="small step2" text-anchor="end">3: + base, chat</text>
+<text x="730.0" y="139.0" class="small step3" text-anchor="end">4: all four conditions</text>
+<text x="20.0" y="176.0" class="small">0.5B · ball (copy)</text>
+<path class="grid m1" d="M338.5 166.0L278.3 166.0"/>
+<path class="grid m3" d="M226.3 178.0L220.3 178.0"/>
+<circle class="fc1 ring m0" cx="338.5" cy="166.0" r="5.0"/>
+<path class="fc2 ring m1" d="M278.3 160.0L284.3 170.8L272.3 170.8Z"/>
+<rect class="open sc1 m2" x="221.3" y="173.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M220.3 171.8L226.5 178.0L220.3 184.2L214.0 178.0Z"/>
+<path class="grid m1" d="M617.5 166.0L622.4 166.0"/>
+<path class="grid m3" d="M617.7 178.0L627.7 178.0"/>
+<circle class="fc1 ring m0" cx="617.5" cy="166.0" r="5.0"/>
+<path class="fc2 ring m1" d="M622.4 160.0L628.4 170.8L616.4 170.8Z"/>
+<rect class="open sc1 m2" x="612.7" y="173.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M627.7 171.8L633.9 178.0L627.7 184.2L621.4 178.0Z"/>
+<text x="20.0" y="214.0" class="small">0.5B · ring (copy)</text>
+<path class="grid m1" d="M329.2 204.0L334.4 204.0"/>
+<path class="grid m3" d="M330.0 216.0L328.8 216.0"/>
+<circle class="fc1 ring m0" cx="329.2" cy="204.0" r="5.0"/>
+<path class="fc2 ring m1" d="M334.4 198.0L340.4 208.8L328.4 208.8Z"/>
+<rect class="open sc1 m2" x="325.0" y="211.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M328.8 209.8L335.0 216.0L328.8 222.2L322.5 216.0Z"/>
+<path class="grid m1" d="M620.8 204.0L630.0 204.0"/>
+<path class="grid m3" d="M628.4 216.0L638.6 216.0"/>
+<circle class="fc1 ring m0" cx="620.8" cy="204.0" r="5.0"/>
+<path class="fc2 ring m1" d="M630.0 198.0L636.0 208.8L624.0 208.8Z"/>
+<rect class="open sc1 m2" x="623.4" y="211.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M638.6 209.8L644.9 216.0L638.6 222.2L632.4 216.0Z"/>
+<text x="20.0" y="252.0" class="small">0.5B · swim (semantic)</text>
+<path class="grid m1" d="M384.9 242.0L387.4 242.0"/>
+<path class="grid m3" d="M390.9 254.0L413.5 254.0"/>
+<circle class="fc1 ring m0" cx="384.9" cy="242.0" r="5.0"/>
+<path class="fc2 ring m1" d="M387.4 236.0L393.4 246.8L381.4 246.8Z"/>
+<rect class="open sc1 m2" x="385.9" y="249.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M413.5 247.8L419.8 254.0L413.5 260.2L407.3 254.0Z"/>
+<path class="grid m1" d="M613.8 242.0L616.3 242.0"/>
+<path class="grid m3" d="M570.7 254.0L573.6 254.0"/>
+<circle class="fc1 ring m0" cx="613.8" cy="242.0" r="5.0"/>
+<path class="fc2 ring m1" d="M616.3 236.0L622.3 246.8L610.3 246.8Z"/>
+<rect class="open sc1 m2" x="565.7" y="249.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M573.6 247.8L579.8 254.0L573.6 260.2L567.3 254.0Z"/>
+<text x="20.0" y="290.0" class="small">0.5B · Japan (fact)</text>
+<path class="grid m1" d="M334.6 280.0L329.6 280.0"/>
+<path class="grid m3" d="M301.9 292.0L337.5 292.0"/>
+<circle class="fc1 ring m0" cx="334.6" cy="280.0" r="5.0"/>
+<path class="fc2 ring m1" d="M329.6 274.0L335.6 284.8L323.6 284.8Z"/>
+<rect class="open sc1 m2" x="296.9" y="287.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M337.5 285.8L343.8 292.0L337.5 298.2L331.3 292.0Z"/>
+<path class="grid m1" d="M621.2 280.0L607.2 280.0"/>
+<path class="grid m3" d="M614.5 292.0L609.1 292.0"/>
+<circle class="fc1 ring m0" cx="621.2" cy="280.0" r="5.0"/>
+<path class="fc2 ring m1" d="M607.2 274.0L613.2 284.8L601.2 284.8Z"/>
+<rect class="open sc1 m2" x="609.5" y="287.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M609.1 285.8L615.4 292.0L609.1 298.2L602.9 292.0Z"/>
+<path class="grid" d="M20.0 312.0L730.0 312.0"/>
+<text x="20.0" y="342.0" class="small">1.5B · ring (copy)</text>
+<path class="grid m1" d="M355.3 332.0L356.2 332.0"/>
+<path class="grid m3" d="M295.2 344.0L334.6 344.0"/>
+<circle class="fc1 ring m0" cx="355.3" cy="332.0" r="5.0"/>
+<path class="fc2 ring m1" d="M356.2 326.0L362.2 336.8L350.2 336.8Z"/>
+<rect class="open sc1 m2" x="290.2" y="339.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M334.6 337.8L340.9 344.0L334.6 350.2L328.4 344.0Z"/>
+<path class="grid m1" d="M628.8 332.0L635.0 332.0"/>
+<path class="grid m3" d="M626.9 344.0L631.8 344.0"/>
+<circle class="fc1 ring m0" cx="628.8" cy="332.0" r="5.0"/>
+<path class="fc2 ring m1" d="M635.0 326.0L641.0 336.8L629.0 336.8Z"/>
+<rect class="open sc1 m2" x="621.9" y="339.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M631.8 337.8L638.1 344.0L631.8 350.2L625.6 344.0Z"/>
+<text x="20.0" y="380.0" class="small">1.5B · swim (semantic)</text>
+<path class="grid m1" d="M349.1 370.0L391.2 370.0"/>
+<path class="grid m3" d="M388.0 382.0L317.4 382.0"/>
+<circle class="fc1 ring m0" cx="349.1" cy="370.0" r="5.0"/>
+<path class="fc2 ring m1" d="M391.2 364.0L397.2 374.8L385.2 374.8Z"/>
+<rect class="open sc1 m2" x="383.0" y="377.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M317.4 375.8L323.6 382.0L317.4 388.2L311.1 382.0Z"/>
+<path class="grid m1" d="M624.5 370.0L625.7 370.0"/>
+<path class="grid m3" d="M557.7 382.0L570.6 382.0"/>
+<circle class="fc1 ring m0" cx="624.5" cy="370.0" r="5.0"/>
+<path class="fc2 ring m1" d="M625.7 364.0L631.7 374.8L619.7 374.8Z"/>
+<rect class="open sc1 m2" x="552.7" y="377.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M570.6 375.8L576.9 382.0L570.6 388.2L564.4 382.0Z"/>
+<text x="20.0" y="418.0" class="small">1.5B · Japan (fact)</text>
+<path class="grid m1" d="M329.9 408.0L324.0 408.0"/>
+<path class="grid m3" d="M283.6 420.0L292.5 420.0"/>
+<circle class="fc1 ring m0" cx="329.9" cy="408.0" r="5.0"/>
+<path class="fc2 ring m1" d="M324.0 402.0L330.0 412.8L318.0 412.8Z"/>
+<rect class="open sc1 m2" x="278.6" y="415.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M292.5 413.8L298.8 420.0L292.5 426.2L286.2 420.0Z"/>
+<path class="grid m1" d="M641.7 408.0L641.0 408.0"/>
+<path class="grid m3" d="M583.8 420.0L584.4 420.0"/>
+<circle class="fc1 ring m0" cx="641.7" cy="408.0" r="5.0"/>
+<path class="fc2 ring m1" d="M641.0 402.0L647.0 412.8L635.0 412.8Z"/>
+<rect class="open sc1 m2" x="578.8" y="415.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2 m3" d="M584.4 413.8L590.6 420.0L584.4 426.2L578.1 420.0Z"/>
+<text x="315.0" y="464.0" class="small" text-anchor="middle">necessity</text>
+<text x="605.0" y="464.0" class="small" text-anchor="middle">sufficiency</text>
+<circle class="fc1 ring" cx="26.0" cy="483.0" r="5"/>
+<text x="37.0" y="487.0" class="small">base, plain</text>
+<path class="fc2 ring" d="M127.1 477.0L133.1 487.8L121.1 487.8Z"/>
+<text x="138.1" y="487.0" class="small">instruct, plain</text>
+<rect class="open sc1" x="247.6" y="478.0" width="10.0" height="10.0" rx="1.5"/>
+<text x="263.6" y="487.0" class="small">base, chat</text>
+<path class="open sc2" d="M347.6 476.8L353.9 483.0L347.6 489.2L341.4 483.0Z"/>
+<text x="358.6" y="487.0" class="small">instruct, chat</text>
 </svg>

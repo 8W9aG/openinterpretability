@@ -202,17 +202,60 @@ def test_a_stack_with_no_parent_says_where_its_parts_come_from(tmp_path, record)
     assert PatchSet([view(part), view(child)]).built_from(view(child)) == []
 
 
-def test_an_invalid_patch_is_skipped_with_a_warning(tmp_path, capsys):
-    good = patch(steer(), message={"note": "mail jane.roe@gmail.com"})
+def test_an_invalid_patch_is_skipped_with_a_warning(tmp_path, capsys, monkeypatch):
+    good = patch(
+        steer(),
+        message={"note": "mail jane.roe@gmail.com"},
+        evidence={"note": "mail john.doe@gmail.com"},
+        provenance={"note": "mail ann.lee@gmail.com"},
+    )
+    multi_at = Patch(base=f"{MODEL}@rev@2", ops=[steer()]).sealed()
     folder = PatchStore(tmp_path / "wiki", BASE).folder
     folder.mkdir(parents=True)
+    signers_file = tmp_path / ".github" / "allowed_signers"
+    signers_file.parent.mkdir(parents=True)
+    signers_file.write_text("signer-key\n")
+    seen_signers = []
+    monkeypatch.setattr(
+        "openinterpretability.builder.patch_views.signature_of",
+        lambda path, signers: seen_signers.append(signers) or "Signed",
+    )
     (folder / f"{good.id}.json").write_text(good.model_dump_json())
-    (folder / "bad.json").write_text("{}")
-    (found,) = load_patches(tmp_path / "wiki")
-    assert found.patch.id == good.id and found.units is None and found.signature == "Unsigned"
+    (folder / f"{multi_at.id}.json").write_text(multi_at.model_dump_json())
+    local = Patch(base="/models/local@main", ops=[steer()]).sealed()
+    (folder / f"{local.id}.json").write_text(local.model_dump_json())
+    (folder / "0000_bad.json").write_text("{}")
+    views = load_patches(tmp_path / "wiki")
+    found = next(v for v in views if v.patch.id == good.id)
+    assert len(views) == 2 and found.units is None and found.signature == "Signed"
+    assert seen_signers == ["signer-key\n", "signer-key\n"]
     assert found.source == f"wiki/patches/{SLUG}/{good.id}.json"
     assert "jane.roe@gmail.com" not in str(found.patch.message)
-    assert "skipping an invalid patch" in capsys.readouterr().err
+    assert "john.doe@gmail.com" not in str(found.patch.evidence)
+    assert found.patch.provenance and "ann.lee@gmail.com" not in str(found.patch.provenance)
+    err = capsys.readouterr().err
+    assert "skipping an invalid patch" in err
+    assert "base model '/models/local' is not a valid model name" in err
+
+
+def test_non_https_decision_is_rendered_as_plain_text(tmp_path, record):
+    plain = Patch.model_construct(
+        id="a" * 64,
+        base=BASE,
+        parents=[],
+        registry_version=3,
+        ops=[steer()],
+        message={},
+        evidence={"decisions": ["http://example.org/1"]},
+        provenance={},
+        rebased_from=None,
+        kind="patch",
+    )
+    out = tmp_path / "site"
+    compile_site([record], out, patches=[PatchView(plain, f"wiki/patches/{SLUG}/{plain.id}.json")])
+    page = (out / "patches" / SLUG / f"{plain.id}.html").read_text()
+    assert "http://example.org/1" in page
+    assert 'href="http://example.org/1"' not in page
 
 
 # --- the links with fixes, models and unit pages ----------------------------------------------

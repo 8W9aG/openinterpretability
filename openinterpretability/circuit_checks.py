@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from openinterpretability.core.records.circuit_records import (
     CIRCUIT_PROTOCOL_VERSION,
     CIRCUITS_WIKI,
+    CircuitPolicy,
     CircuitRecord,
     decide,
     record_path,
@@ -54,7 +55,14 @@ def check_circuits(wiki_dir: Path, report, scope: set[Path] | None = None) -> No
         if record_path(wiki_dir, record) != path:
             report.add(path, f"should be at {record_path(wiki_dir, record)}")
         verdict = record.verdict
+        # Older rule versions keep their recorded verdicts; re-judge only the current rule.
         if verdict.policy.protocol_version == CIRCUIT_PROTOCOL_VERSION:
+            if verdict.policy != CircuitPolicy():
+                report.add(
+                    path,
+                    f"its circuit policy is not protocol {CIRCUIT_PROTOCOL_VERSION}'s "
+                    f"default policy",
+                )
             status, gates = decide(verdict.measures, verdict.policy)
             if (status, gates) != (verdict.status, verdict.gates):
                 report.add(path, f"the measures give {status}, not {verdict.status}")

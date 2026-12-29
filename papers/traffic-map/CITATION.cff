@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-26'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/traffic-map/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:1d516044998d793264b8a8cf3d320ee944668c22e8d1dc88cd0bca924ef040eb
+  description: SHA-256 of the published text above its addenda, and of its results files

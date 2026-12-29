@@ -8,7 +8,7 @@ import pytest
 from openinterpretability import draw_steps
 from openinterpretability import experiment_loop as el
 from openinterpretability.planner import Plan, claim_key
-from openinterpretability.planner_circuits import CIRCUIT_WEIGHT, circuit_candidates
+from openinterpretability.planner_circuits import CIRCUIT_WEIGHT, circuit_candidates, members_of
 
 C4 = next(Path("wiki/circuits/openai-community--gpt2/C4").glob("*.json"))
 SLUG = "openai-community--gpt2"
@@ -95,3 +95,12 @@ def test_a_circuit_draw_names_the_configured_model_of_its_slug(tmp_path):
     )
     (c,) = circuit_candidates([], tmp_path)
     assert c.model == "a/b--c" and "--model a/b--c " in c.commands[0]
+
+
+def test_members_of_ignores_non_neuron_and_head_hrefs():
+    hrefs = [
+        "models/m/L4/N2999.html",
+        "models/m/L2/H3.html",
+        "models/m/L20/transcoders/F1785.html",
+    ]
+    assert members_of(hrefs) == frozenset({"L4/N2999", "L2/H3"})

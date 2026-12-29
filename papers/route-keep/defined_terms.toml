@@ -1,0 +1,97 @@
+# Defined terms of papers/route-keep/README.md (#7063, #15506).
+
+[[term]]
+name = 'pole'
+pattern = '\bpoles?\b'
+definition = "Following Cammarata (2026), a *pole* is one sign of a neuron's activation, positive or negative."
+rivals = []
+
+[[term]]
+name = 'answer route'
+pattern = '\banswer routes?\b'
+definition = "We define an *answer route* as a named set of attention heads and neuron poles, together with a mechanism claim, a corrupted prompt and counterfactual controls, that explains how a base model produces one single-token answer to one prompt."
+rivals = []
+
+[[term]]
+name = 'all-unit ablation drop'
+pattern = '\ball-unit ablation drops?\b'
+definition = "the *all-unit ablation drop* (the answer log-probability lost when mean ablation removes every head and neuron pole)"
+rivals = ['\ball-unit cuts?\b', '\bAll cut\b']
+
+[[term]]
+name = 'sufficiency'
+pattern = '\bsufficiency\b'
+definition = "That transfer test is an analogue of *sufficiency*, the share of the *all-unit ablation drop* (the answer log-probability lost when mean ablation removes every head and neuron pole) restored when only the route stays live."
+rivals = ['\bsufficiency shares?\b']
+
+[[term]]
+name = 'necessity'
+pattern = '\bnecessity\b'
+definition = "It leaves open *necessity*, the share of the all-unit ablation drop removed by ablating the route alone."
+rivals = ['\bnecessity shares?\b']
+
+[[term]]
+name = 'clean-to-corrupted log-probability gap'
+pattern = '\bclean-to-corrupted log-probability gaps?\b'
+definition = "the *clean-to-corrupted log-probability gap*"
+rivals = ['\bcorrupted gaps?\b']
+
+[[term]]
+name = 'patching share'
+pattern = '\bpatching shares?\b'
+definition = "the *patching share* (the fraction of the *clean-to-corrupted log-probability gap* moved by transplanting the route's activations from a corrupted prompt)"
+rivals = ['\bpatch fraction\b', '\bpatching score\b', '\bworst-prompt shares?\b']
+
+[[term]]
+name = 'keep'
+pattern = '\bkeep rate\b'
+definition = "We say a route *keeps* in a condition when it passes every causal test of our review (necessity, sufficiency, patching shares on every corrupted prompt and both matched random-set baselines, defined in the Method)."
+rivals = ['\bcausal survival\b', '\bkeep causally\b']
+
+[[term]]
+name = 'own-prompt patching share'
+pattern = '\bown-prompt patching shares?\b'
+definition = "We refer to the patching share on the route's own corrupted prompt as the *own-prompt patching share*"
+rivals = ['\bown-prompt patching(?! share)\b']
+
+[[term]]
+name = 'worst-prompt patching share'
+pattern = '\bworst-prompt patching shares?\b'
+definition = "and to the smallest patching share across the route's own corrupted prompt and all followed corrupted test prompts as the *worst-prompt patching share*."
+rivals = ['\bworst-prompt patching(?! share)\b', '\bminimum patching share\b']
+
+[[term]]
+name = 'random-set patching null'
+pattern = '\brandom-set patching null\b'
+definition = "the 75th percentile of the absolute patching share across the 8 matched random sets (the *random-set patching null*) is at most 0.10."
+rivals = ['\brandom null\b']
+
+[[term]]
+name = 'separation lead'
+pattern = '\bseparation leads?\b'
+definition = "We define the *separation lead* as the largest value of $\\Delta_{\\text{claim}} - \\max(0, \\Delta_{\\text{rival}})$ over those followed prompts, and require it to exceed 0 nats."
+rivals = ['\bpositive leads?\b']
+
+[[term]]
+name = 'blind test prompts'
+pattern = '\bblind test prompts?\b'
+definition = "3 corrupted test prompts and 12 to 30 *blind test prompts*."
+rivals = []
+
+[[term]]
+name = 'full review'
+pattern = '\bfull review\b'
+definition = "We evaluate seven base-model answer routes that passed our *full review* (Table 1)."
+rivals = ['\bstandard review\b']
+
+[[term]]
+name = 'review threshold'
+pattern = '\breview thresholds?\b'
+definition = "A route passes the full review when every test clears its fixed review threshold:"
+rivals = ['\b0\.50? line\b', '\bthe line\b']
+
+[[term]]
+name = 'chat condition'
+pattern = '\bchat conditions?\b'
+definition = "In the *chat condition*, we prepend the instruct tokenizer's chat template rendered with a fixed user turn (`\"Complete the sentence.\"`)"
+rivals = ['\btemplate condition\b', '\bchat prefix\b', '\bchat format\b', '\bchat prompt format\b', '\binside chat\b']

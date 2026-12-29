@@ -100,6 +100,10 @@ label_prompt_command  # unused function (scripts/codebook_probes.py, click comma
 judge_prompts  # unused function (scripts/injection_recovery.py, click command)
 sample_cmd  # unused function (scripts/proposer_noise.py, click command)
 prepare_review  # unused function (scripts/proposer_noise.py, click command)
+select_cmd  # unused function (scripts/nla_score.py, click command)
+verbalize_cmd  # unused function (scripts/nla_score.py, click command)
+score_cmd  # unused function (scripts/nla_score.py, click command)
+report_cmd  # unused function (scripts/nla_score.py, click command)
 
 # Pydantic validators: the decorator registers them.
 _._not_fixed  # unused method (openinterpretability/core/errata.py:55)
@@ -288,6 +292,7 @@ interference_command  # the click command 'open-interpretability interference' (
 post_command  # the click command 'open-interpretability social post' (labinacan.cli, #4463)
 link_command  # the click command 'open-interpretability social link' (labinacan.cli, #5840)
 normality  # the click command 'nf4_keep_stats.py normality' (scripts/nf4_keep_stats.py, #5158)
+seed_units  # the click command 'lora_units.py seed-units' (scripts/lora_units.py, #7022)
 qlora  # the click command 'nf4_keep_stats.py qlora' (scripts/nf4_keep_stats.py, #6878)
 _.motion  # Figure.motion, the CSS animation that labinacan.figures.svg renders, installed from PyPI (#7003)
 _.right_heldout  # openinterpretability/fix/family.py: read by name in evaluate() (#7006)

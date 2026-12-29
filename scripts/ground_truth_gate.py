@@ -131,11 +131,12 @@ def choose_layers(table: dict[str, list[float]], floor: float = SCREEN_AUROC) ->
     return chosen
 
 
-def context_specs(screen: dict) -> list:
+def context_specs(screen: dict, rules: list[tuple[str, str]] = CONTEXT_RULES) -> list:
     """The context study's plants, ``(rule, layer, description)``, from a screen's table.
 
     Args:
         screen: The screen's output, with each rule's AUROC per layer under ``auroc``.
+        rules: Rule list mapping rule names to judge descriptions.
     """
-    descriptions = dict(CONTEXT_RULES)
+    descriptions = dict(rules)
     return [(r, la, descriptions[r]) for r, la, _ in choose_layers(screen["auroc"])]

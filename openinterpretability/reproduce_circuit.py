@@ -27,6 +27,7 @@ from openinterpretability.core.records.circuit_records import (
     CIRCUIT_PROTOCOL_VERSION,
     CIRCUITS_WIKI,
     CircuitMeasures,
+    CircuitPolicy,
     CircuitRecord,
 )
 
@@ -158,6 +159,12 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
                 f"judged under circuit protocol {version}, but this harness implements "
                 f"{CIRCUIT_PROTOCOL_VERSION}"
             ],
+            [],
+        )
+    if record.verdict.policy != CircuitPolicy():
+        return (
+            "FAILED",
+            [f"its circuit policy is not protocol {CIRCUIT_PROTOCOL_VERSION}'s default policy"],
             [],
         )
     hypothesis = record.hypothesis

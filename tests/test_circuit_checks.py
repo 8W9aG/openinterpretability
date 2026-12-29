@@ -32,3 +32,18 @@ def test_a_record_of_an_older_rule_version_keeps_its_status(tmp_path):
     report = CheckReport()
     check_circuits(tmp_path, report)
     assert report.ok
+
+
+def test_a_record_with_a_non_default_policy_is_reported(tmp_path):
+    record = _record()
+    policy = cr.CircuitPolicy(min_necessity=0.0, null_sets=0)
+    status, gates = cr.decide(record.verdict.measures, policy)
+    verdict = record.verdict.model_copy(update={"status": status, "gates": gates, "policy": policy})
+    _write(tmp_path, record.model_copy(update={"verdict": verdict}))
+    report = CheckReport()
+    check_circuits(tmp_path, report)
+    assert not report.ok
+    assert (
+        f"its circuit policy is not protocol {cr.CIRCUIT_PROTOCOL_VERSION}'s default policy"
+        in str(report)
+    )

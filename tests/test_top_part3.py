@@ -934,8 +934,8 @@ def test_answer_readings_strength_read_patched_and_read_all(monkeypatch):
             seen_gr.append((r, p, m, tok, pos))
             self.grads = "G"
 
-        def scores(self, g):
-            assert g == "G"
+        def scores(self, g, units=None):
+            assert g == "G" and units == exp_rt
             return {(0, 0, "positive"): (0.12345, 0.0)}
 
     monkeypatch.setattr(answer_readings, "Graph", _FakeGraph)

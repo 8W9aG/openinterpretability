@@ -1,0 +1,774 @@
+{
+ "model_name": "EleutherAI/pythia-160m",
+ "prompt": "The sun rises in the",
+ "position": -1,
+ "answer": " sky",
+ "explained_share": 0.0,
+ "blocked_share": 0.0,
+ "prompt_coverage": 0.0,
+ "raw_coverage": 0.0,
+ "random_coverage": null,
+ "coverage_detail": {
+  "random_matched": true,
+  "random_spread": null,
+  "heads_only": null,
+  "poles_only": null,
+  "heads_kept": {},
+  "n_heads": 12,
+  "minimal_units": [],
+  "minimal_coverage": null
+ },
+ "units": [
+  {
+   "unit": "L0/H5",
+   "slug": "EleutherAI--pythia-160m/L0/H5",
+   "kind": "head",
+   "share": 0.0045610109011917505,
+   "attribution": 1.4122522313483767,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L7/H8",
+   "slug": "EleutherAI--pythia-160m/L7/H8",
+   "kind": "head",
+   "share": 0.0028886824135272372,
+   "attribution": -0.8944394724193065,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/H4",
+   "slug": "EleutherAI--pythia-160m/L0/H4",
+   "kind": "head",
+   "share": 0.0025218001198151862,
+   "attribution": -0.7808395821402301,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L7/H1",
+   "slug": "EleutherAI--pythia-160m/L7/H1",
+   "kind": "head",
+   "share": 0.0025036692125423804,
+   "attribution": -0.7752256042728016,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/H2",
+   "slug": "EleutherAI--pythia-160m/L0/H2",
+   "kind": "head",
+   "share": 0.0023719641015364445,
+   "attribution": -0.7344449876666193,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L3/H7",
+   "slug": "EleutherAI--pythia-160m/L3/H7",
+   "kind": "head",
+   "share": 0.002165691520079702,
+   "attribution": 0.6705756131487557,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/H6",
+   "slug": "EleutherAI--pythia-160m/L0/H6",
+   "kind": "head",
+   "share": 0.0021216860282312015,
+   "attribution": 0.656949937744562,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L3/H10",
+   "slug": "EleutherAI--pythia-160m/L3/H10",
+   "kind": "head",
+   "share": 0.0020036571973831904,
+   "attribution": -0.6204039870025917,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L6/H0",
+   "slug": "EleutherAI--pythia-160m/L6/H0",
+   "kind": "head",
+   "share": 0.0019543930074522424,
+   "attribution": -0.605150030442792,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L7/H7",
+   "slug": "EleutherAI--pythia-160m/L7/H7",
+   "kind": "head",
+   "share": 0.0018414210467598594,
+   "attribution": -0.5701698677060769,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L9/N782+",
+   "slug": "EleutherAI--pythia-160m/L9/N782-positive",
+   "kind": "pole",
+   "share": 0.001835545957538331,
+   "attribution": -0.5683507297907726,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L4/H5",
+   "slug": "EleutherAI--pythia-160m/L4/H5",
+   "kind": "head",
+   "share": 0.0017783855764960498,
+   "attribution": -0.5506518298274788,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L4/N878+",
+   "slug": "EleutherAI--pythia-160m/L4/N878-positive",
+   "kind": "pole",
+   "share": 0.001605551517789005,
+   "attribution": -0.4971362188478508,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/H8",
+   "slug": "EleutherAI--pythia-160m/L0/H8",
+   "kind": "head",
+   "share": 0.0016023587523865377,
+   "attribution": -0.4961476243977415,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L6/H7",
+   "slug": "EleutherAI--pythia-160m/L6/H7",
+   "kind": "head",
+   "share": 0.001496953368986991,
+   "attribution": 0.4635103448281519,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L3/H9",
+   "slug": "EleutherAI--pythia-160m/L3/H9",
+   "kind": "head",
+   "share": 0.0013673945635740822,
+   "attribution": -0.42339430125820504,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L9/H3",
+   "slug": "EleutherAI--pythia-160m/L9/H3",
+   "kind": "head",
+   "share": 0.0013664732784528866,
+   "attribution": -0.4231090384083012,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L6/H2",
+   "slug": "EleutherAI--pythia-160m/L6/H2",
+   "kind": "head",
+   "share": 0.0013561699950877227,
+   "attribution": -0.4199187730838168,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L4/H9",
+   "slug": "EleutherAI--pythia-160m/L4/H9",
+   "kind": "head",
+   "share": 0.0013047881883664824,
+   "attribution": -0.40400912656799237,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L5/H5",
+   "slug": "EleutherAI--pythia-160m/L5/H5",
+   "kind": "head",
+   "share": 0.0012992036228165259,
+   "attribution": -0.4022799451803801,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  }
+ ],
+ "narration": null,
+ "planned_experiments": 50707,
+ "run": null,
+ "figures": {
+  "tokens": [
+   "The",
+   " sun",
+   " rises",
+   " in",
+   " the"
+  ],
+  "logit": 836.3352,
+  "units": [
+   {
+    "label": "L0/H5",
+    "layer": 0,
+    "kind": "head",
+    "attribution": 1.4123,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L7/H8",
+    "layer": 7,
+    "kind": "head",
+    "attribution": -0.8944,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/H4",
+    "layer": 0,
+    "kind": "head",
+    "attribution": -0.7808,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L7/H1",
+    "layer": 7,
+    "kind": "head",
+    "attribution": -0.7752,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/H2",
+    "layer": 0,
+    "kind": "head",
+    "attribution": -0.7344,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L3/H7",
+    "layer": 3,
+    "kind": "head",
+    "attribution": 0.6706,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/H6",
+    "layer": 0,
+    "kind": "head",
+    "attribution": 0.6569,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L3/H10",
+    "layer": 3,
+    "kind": "head",
+    "attribution": -0.6204,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L6/H0",
+    "layer": 6,
+    "kind": "head",
+    "attribution": -0.6052,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L7/H7",
+    "layer": 7,
+    "kind": "head",
+    "attribution": -0.5702,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L9/N782+",
+    "layer": 9,
+    "kind": "pole",
+    "attribution": -0.5684,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L4/H5",
+    "layer": 4,
+    "kind": "head",
+    "attribution": -0.5507,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L4/N878+",
+    "layer": 4,
+    "kind": "pole",
+    "attribution": -0.4971,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/H8",
+    "layer": 0,
+    "kind": "head",
+    "attribution": -0.4961,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L6/H7",
+    "layer": 6,
+    "kind": "head",
+    "attribution": 0.4635,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L3/H9",
+    "layer": 3,
+    "kind": "head",
+    "attribution": -0.4234,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L9/H3",
+    "layer": 9,
+    "kind": "head",
+    "attribution": -0.4231,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L6/H2",
+    "layer": 6,
+    "kind": "head",
+    "attribution": -0.4199,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L4/H9",
+    "layer": 4,
+    "kind": "head",
+    "attribution": -0.404,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L5/H5",
+    "layer": 5,
+    "kind": "head",
+    "attribution": -0.4023,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   }
+  ],
+  "net": -17.8605,
+  "edges": [
+   {
+    "source": "L6/H7",
+    "target": "L7/H8",
+    "weight": 0.2104
+   },
+   {
+    "source": "L0/H4",
+    "target": "L3/H10",
+    "weight": -0.205
+   },
+   {
+    "source": "L0/H5",
+    "target": "L3/H10",
+    "weight": 0.168
+   },
+   {
+    "source": "L0/H2",
+    "target": "L3/H7",
+    "weight": 0.1598
+   },
+   {
+    "source": "L0/H8",
+    "target": "L3/H10",
+    "weight": -0.1395
+   },
+   {
+    "source": "L0/H2",
+    "target": "L7/H1",
+    "weight": -0.1308
+   },
+   {
+    "source": "L0/H4",
+    "target": "L3/H7",
+    "weight": 0.1304
+   },
+   {
+    "source": "L0/H4",
+    "target": "L7/H8",
+    "weight": -0.1257
+   },
+   {
+    "source": "L0/H6",
+    "target": "L3/H7",
+    "weight": -0.0895
+   },
+   {
+    "source": "L0/H6",
+    "target": "L7/H1",
+    "weight": 0.0807
+   },
+   {
+    "source": "L0/H8",
+    "target": "L3/H7",
+    "weight": 0.0748
+   },
+   {
+    "source": "L3/H7",
+    "target": "L7/H1",
+    "weight": -0.0582
+   },
+   {
+    "source": "L4/H5",
+    "target": "L7/H8",
+    "weight": -0.0562
+   },
+   {
+    "source": "L0/H5",
+    "target": "L7/H8",
+    "weight": -0.055
+   },
+   {
+    "source": "L0/H6",
+    "target": "L3/H10",
+    "weight": 0.0516
+   },
+   {
+    "source": "L0/H4",
+    "target": "L7/H1",
+    "weight": 0.0498
+   },
+   {
+    "source": "L6/H2",
+    "target": "L7/H1",
+    "weight": -0.0472
+   },
+   {
+    "source": "L0/H2",
+    "target": "L3/H10",
+    "weight": 0.0461
+   },
+   {
+    "source": "L0/H6",
+    "target": "L7/H8",
+    "weight": 0.0454
+   },
+   {
+    "source": "L3/H7",
+    "target": "L7/H8",
+    "weight": -0.0393
+   },
+   {
+    "source": "L0/H5",
+    "target": "L3/H7",
+    "weight": -0.0372
+   },
+   {
+    "source": "L0/H8",
+    "target": "L7/H8",
+    "weight": -0.0332
+   },
+   {
+    "source": "L5/H5",
+    "target": "L7/H1",
+    "weight": -0.0272
+   },
+   {
+    "source": "L4/N878+",
+    "target": "L7/H8",
+    "weight": -0.0268
+   },
+   {
+    "source": "L6/H0",
+    "target": "L7/H8",
+    "weight": -0.0253
+   },
+   {
+    "source": "L6/H2",
+    "target": "L7/H8",
+    "weight": -0.0241
+   },
+   {
+    "source": "L4/N878+",
+    "target": "L7/H1",
+    "weight": 0.0239
+   },
+   {
+    "source": "L4/H9",
+    "target": "L7/H1",
+    "weight": 0.0234
+   },
+   {
+    "source": "L4/H9",
+    "target": "L7/H8",
+    "weight": 0.0208
+   },
+   {
+    "source": "L0/H5",
+    "target": "L7/H1",
+    "weight": 0.0208
+   },
+   {
+    "source": "L0/H8",
+    "target": "L7/H1",
+    "weight": -0.0195
+   },
+   {
+    "source": "L3/H9",
+    "target": "L7/H1",
+    "weight": 0.0192
+   },
+   {
+    "source": "L0/H2",
+    "target": "L7/H8",
+    "weight": 0.0181
+   },
+   {
+    "source": "L3/H10",
+    "target": "L7/H8",
+    "weight": -0.0174
+   },
+   {
+    "source": "L5/H5",
+    "target": "L7/H8",
+    "weight": -0.0105
+   },
+   {
+    "source": "L3/H9",
+    "target": "L7/H8",
+    "weight": -0.0089
+   },
+   {
+    "source": "L4/H5",
+    "target": "L7/H1",
+    "weight": -0.0082
+   },
+   {
+    "source": "L3/H10",
+    "target": "L7/H1",
+    "weight": 0.0072
+   },
+   {
+    "source": "L6/H0",
+    "target": "L7/H1",
+    "weight": -0.0013
+   },
+   {
+    "source": "L6/H7",
+    "target": "L7/H1",
+    "weight": 0.001
+   }
+  ],
+  "coverage": 0.0,
+  "random_draws": [],
+  "reading": {
+   "L0/H5": [
+    7.2039,
+    3.7253,
+    2.694,
+    1.8322,
+    6.1614
+   ],
+   "L7/H8": [
+    1.4635,
+    1.5704,
+    1.7851,
+    2.384,
+    1.9527
+   ],
+   "L0/H4": [
+    5.0406,
+    3.9346,
+    4.0314,
+    2.1826,
+    2.3789
+   ],
+   "L7/H1": [
+    0.5325,
+    0.5326,
+    0.529,
+    0.5546,
+    4.9628
+   ],
+   "L0/H2": [
+    1.7558,
+    1.8286,
+    5.7364,
+    1.3388,
+    1.1754
+   ],
+   "L3/H7": [
+    1.9669,
+    2.6062,
+    3.9573,
+    2.8431,
+    2.4594
+   ],
+   "L0/H6": [
+    3.5119,
+    3.6529,
+    3.3477,
+    1.3965,
+    2.2596
+   ],
+   "L3/H10": [
+    1.2159,
+    2.0025,
+    3.0151,
+    3.0945,
+    2.5393
+   ]
+  },
+  "ablation": [
+   {
+    "token": " sky",
+    "before": 0.1352,
+    "after": 0.1352
+   },
+   {
+    "token": " morning",
+    "before": 0.054,
+    "after": 0.054
+   },
+   {
+    "token": " distance",
+    "before": 0.0334,
+    "after": 0.0334
+   },
+   {
+    "token": " night",
+    "before": 0.0313,
+    "after": 0.0313
+   },
+   {
+    "token": " east",
+    "before": 0.0298,
+    "after": 0.0298
+   }
+  ],
+  "answer_logprob": -2.000782,
+  "answer_logprob_ablated": -2.000782,
+  "groups": []
+ },
+ "target": 1.0,
+ "previous": "20261217T232332Z",
+ "answer_group": null,
+ "reused": false,
+ "inputs": {
+  "environment": {
+   "device": "cpu",
+   "dtype": "float32",
+   "model_revision": "50f5173d932e8e61f858120bcb800b97af589f46",
+   "openinterp_version": "0.9.1",
+   "torch_version": "2.15.0+cu132",
+   "transformers_version": "5.27.1",
+   "streamed": null,
+   "experts_implementation": null,
+   "scan_backend": null,
+   "device_name": "13th Gen Intel(R) Core(TM) i7-13700KF",
+   "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+   "device_choice": "--device cpu",
+   "coremltools_version": null,
+   "host": null,
+   "agent_product": "antigravity-loop",
+   "cpu_threads": 3
+  },
+  "token_id": 8467,
+  "means_corpus_sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+  "means_corpus_source": {
+   "dataset": "NeelNanda/pile-10k",
+   "revision": "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+   "files": "data/*.parquet",
+   "text_column": "text",
+   "documents": 500,
+   "seed": 0,
+   "max_chars": 3000,
+   "docs_per_row_group": 20,
+   "layout": null,
+   "first": true,
+   "ascii": true,
+   "lang_pattern": null,
+   "lang_detector": null,
+   "code_language_column": null,
+   "code_detector": null,
+   "chat_template": null,
+   "chat_template_revision": null,
+   "license": "bigscience-bloom-rail-1.0",
+   "sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+   "blend": null,
+   "components": null,
+   "corpus_week": null
+  },
+  "means_tokens": 20000,
+  "means_window": 128,
+  "means_version": 3,
+  "top": 20,
+  "edges": 8,
+  "explained": [],
+  "blocked": [],
+  "random_seed": 0,
+  "random_draws": 4,
+  "attribution_dtype": "float64",
+  "registry_commit": "3c4bfdedd3c6471bce56e447c9c4a8f00dc27f5a"
+ },
+ "package_version": "0.9.1",
+ "written": "2026-12-27T23:50:45.175583Z"
+}

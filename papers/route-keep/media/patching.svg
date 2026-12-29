@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 382" width="760" height="382" role="img">
-<title>route&#x27;s own: book: 0.81 on the base model, 0.37 on the instruct model; reviewer&#x27;s: hat: 0.67 on the base model, 0.66 on the instruct model; reviewer&#x27;s: bag: 0.61 on the base model, 0.32 on the instruct model; reviewer&#x27;s: pen: 0.73 on the base model, 0.71 on the instruct model</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 525" width="760" height="525" role="img">
+<title>0.5B · ball (copy): base, plain=0.61, instruct, plain=0.32, base, chat=0.27, instruct, chat=0.07; 0.5B · ring (copy): base, plain=0.81, instruct, plain=0.88, base, chat=0.59, instruct, chat=0.40; 0.5B · swim (semantic): base, plain=1.52, instruct, plain=1.26, base, chat=1.73, instruct, chat=1.10; 0.5B · Japan (fact): base, plain=0.91, instruct, plain=0.95, base, chat=0.87, instruct, chat=0.98; 1.5B · ring (copy): base, plain=0.91, instruct, plain=0.75, base, chat=0.20, instruct, chat=0.22; 1.5B · swim (semantic): base, plain=0.61, instruct, plain=0.91, base, chat=0.62, instruct, chat=0.35; 1.5B · Japan (fact): base, plain=0.66, instruct, plain=0.69, base, chat=0.69, instruct, chat=0.70</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -28,36 +28,84 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 </style>
-<rect class="bg" width="760" height="382" rx="10"/>
-<text x="20.0" y="30.0" class="title">On the instruct model, patching falls below the gate on 2 of the 4 corrupted prompts</text>
-<text x="20.0" y="50.0" class="sub">Each mark is the share of the gap between the clean and the corrupted prompt that the route&#x27;s</text>
-<text x="20.0" y="68.0" class="sub">activations from the corrupted prompt move. The prompts swap &#x27; ball&#x27; for another noun.</text>
-<path class="grid" d="M260.0 122.0L260.0 282.0"/>
-<text x="260.0" y="297.0" class="small" text-anchor="middle">0.00</text>
-<path class="grid" d="M370.0 122.0L370.0 282.0"/>
-<text x="370.0" y="297.0" class="small" text-anchor="middle">0.25</text>
-<path class="grid" d="M480.0 122.0L480.0 282.0"/>
-<text x="480.0" y="297.0" class="small" text-anchor="middle">0.50</text>
-<path class="grid" d="M590.0 122.0L590.0 282.0"/>
-<text x="590.0" y="297.0" class="small" text-anchor="middle">0.75</text>
-<path class="grid" d="M700.0 122.0L700.0 282.0"/>
-<text x="700.0" y="297.0" class="small" text-anchor="middle">1.00</text>
-<path class="dip" d="M480.0 122.0L480.0 282.0"/>
-<text x="20.0" y="146.0" class="small">route&#x27;s own: book</text>
-<circle class="fc1 ring" cx="614.8" cy="142.0" r="6"/>
-<path class="fc2 ring" d="M422.8 134.8L430.0 147.8L415.6 147.8Z"/>
-<text x="20.0" y="186.0" class="small">reviewer&#x27;s: hat</text>
-<circle class="fc1 ring" cx="555.2" cy="182.0" r="6"/>
-<path class="fc2 ring" d="M551.4 174.8L558.6 187.8L544.2 187.8Z"/>
-<text x="20.0" y="226.0" class="small">reviewer&#x27;s: bag</text>
-<circle class="fc1 ring" cx="530.0" cy="222.0" r="6"/>
-<path class="fc2 ring" d="M399.7 214.8L406.9 227.8L392.5 227.8Z"/>
-<text x="20.0" y="266.0" class="small">reviewer&#x27;s: pen</text>
-<circle class="fc1 ring" cx="583.2" cy="262.0" r="6"/>
-<path class="fc2 ring" d="M570.4 254.8L577.6 267.8L563.2 267.8Z"/>
-<text x="480.0" y="313.0" class="small" text-anchor="middle">patching share (the gate is 0.5)</text>
-<circle class="fc1" cx="25.0" cy="330.0" r="5"/>
-<text x="35.0" y="334.0" class="small">base model</text>
-<path class="fc2" d="M115.0 324.0L121.0 334.8L109.0 334.8Z"/>
-<text x="125.0" y="334.0" class="small">instruct model</text>
+<rect class="bg" width="760" height="525" rx="10"/>
+<text x="20.0" y="30.0" class="title">Worst-prompt patching share stays above 0.5 on 6 of 7 routes under plain-text tuning,</text>
+<text x="20.0" y="53.0" class="title">but falls below 0.5 on 4 in the instruct chat condition</text>
+<text x="20.0" y="73.0" class="sub">Worst-prompt patching share across each route&#x27;s corrupted prompts (own plus testing model&#x27;s).</text>
+<text x="20.0" y="91.0" class="sub">Grey line: 0.50 threshold. Values above 1.50 sit at the right edge with their exact values.</text>
+<path class="grid" d="M190.0 143.0L190.0 423.0"/>
+<text x="190.0" y="438.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M270.0 143.0L270.0 423.0"/>
+<text x="270.0" y="438.0" class="small" text-anchor="middle">0.25</text>
+<path class="grid" d="M350.0 143.0L350.0 423.0"/>
+<text x="350.0" y="438.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M430.0 143.0L430.0 423.0"/>
+<text x="430.0" y="438.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M510.0 143.0L510.0 423.0"/>
+<text x="510.0" y="438.0" class="small" text-anchor="middle">1.00</text>
+<path class="grid" d="M590.0 143.0L590.0 423.0"/>
+<text x="590.0" y="438.0" class="small" text-anchor="middle">1.25</text>
+<path class="grid" d="M670.0 143.0L670.0 423.0"/>
+<text x="670.0" y="438.0" class="small" text-anchor="middle">1.50</text>
+<path class="dip" d="M350.0 143.0L350.0 423.0"/>
+<text x="20.0" y="166.0" class="small">0.5B · ball (copy)</text>
+<path class="grid" d="M386.4 156.0L291.6 156.0"/>
+<path class="grid" d="M275.5 168.0L212.2 168.0"/>
+<circle class="fc1 ring" cx="386.4" cy="156.0" r="5.0"/>
+<path class="fc2 ring" d="M291.6 150.0L297.6 160.8L285.6 160.8Z"/>
+<rect class="open sc1" x="270.5" y="163.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2" d="M212.2 161.8L218.4 168.0L212.2 174.2L205.9 168.0Z"/>
+<text x="20.0" y="204.0" class="small">0.5B · ring (copy)</text>
+<path class="grid" d="M448.7 194.0L471.0 194.0"/>
+<path class="grid" d="M377.6 206.0L319.6 206.0"/>
+<circle class="fc1 ring" cx="448.7" cy="194.0" r="5.0"/>
+<path class="fc2 ring" d="M471.0 188.0L477.0 198.8L465.0 198.8Z"/>
+<rect class="open sc1" x="372.6" y="201.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2" d="M319.6 199.8L325.8 206.0L319.6 212.2L313.3 206.0Z"/>
+<text x="20.0" y="242.0" class="small">0.5B · swim (semantic)</text>
+<path class="grid" d="M670.0 232.0L592.0 232.0"/>
+<path class="grid" d="M670.0 244.0L542.6 244.0"/>
+<circle class="fc1 ring" cx="670.0" cy="232.0" r="5.0"/>
+<path class="fc2 ring" d="M592.0 226.0L598.0 236.8L586.0 236.8Z"/>
+<rect class="open sc1" x="665.0" y="239.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2" d="M542.6 237.8L548.9 244.0L542.6 250.2L536.4 244.0Z"/>
+<text x="680.0" y="242.0" class="small">1.52, 1.73</text>
+<text x="20.0" y="280.0" class="small">0.5B · Japan (fact)</text>
+<path class="grid" d="M479.6 270.0L494.6 270.0"/>
+<path class="grid" d="M468.6 282.0L502.2 282.0"/>
+<circle class="fc1 ring" cx="479.6" cy="270.0" r="5.0"/>
+<path class="fc2 ring" d="M494.6 264.0L500.6 274.8L488.6 274.8Z"/>
+<rect class="open sc1" x="463.6" y="277.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2" d="M502.2 275.8L508.4 282.0L502.2 288.2L495.9 282.0Z"/>
+<path class="grid" d="M20.0 302.0L670.0 302.0"/>
+<text x="20.0" y="332.0" class="small">1.5B · ring (copy)</text>
+<path class="grid" d="M480.7 322.0L430.5 322.0"/>
+<path class="grid" d="M252.8 334.0L261.3 334.0"/>
+<circle class="fc1 ring" cx="480.7" cy="322.0" r="5.0"/>
+<path class="fc2 ring" d="M430.5 316.0L436.5 326.8L424.5 326.8Z"/>
+<rect class="open sc1" x="247.8" y="329.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2" d="M261.3 327.8L267.6 334.0L261.3 340.2L255.1 334.0Z"/>
+<text x="20.0" y="370.0" class="small">1.5B · swim (semantic)</text>
+<path class="grid" d="M386.5 360.0L481.1 360.0"/>
+<path class="grid" d="M389.6 372.0L301.4 372.0"/>
+<circle class="fc1 ring" cx="386.5" cy="360.0" r="5.0"/>
+<path class="fc2 ring" d="M481.1 354.0L487.1 364.8L475.1 364.8Z"/>
+<rect class="open sc1" x="384.6" y="367.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2" d="M301.4 365.8L307.6 372.0L301.4 378.2L295.1 372.0Z"/>
+<text x="20.0" y="408.0" class="small">1.5B · Japan (fact)</text>
+<path class="grid" d="M401.3 398.0L411.0 398.0"/>
+<path class="grid" d="M412.3 410.0L415.6 410.0"/>
+<circle class="fc1 ring" cx="401.3" cy="398.0" r="5.0"/>
+<path class="fc2 ring" d="M411.0 392.0L417.0 402.8L405.0 402.8Z"/>
+<rect class="open sc1" x="407.3" y="405.0" width="10.0" height="10.0" rx="1.5"/>
+<path class="open sc2" d="M415.6 403.8L421.9 410.0L415.6 416.2L409.4 410.0Z"/>
+<text x="430.0" y="454.0" class="small" text-anchor="middle">worst-prompt patching share across corrupted prompts</text>
+<circle class="fc1 ring" cx="26.0" cy="473.0" r="5"/>
+<text x="37.0" y="477.0" class="small">base, plain</text>
+<path class="fc2 ring" d="M127.1 467.0L133.1 477.8L121.1 477.8Z"/>
+<text x="138.1" y="477.0" class="small">instruct, plain</text>
+<rect class="open sc1" x="247.6" y="468.0" width="10.0" height="10.0" rx="1.5"/>
+<text x="263.6" y="477.0" class="small">base, chat</text>
+<path class="open sc2" d="M347.6 466.8L353.9 473.0L347.6 479.2L341.4 473.0Z"/>
+<text x="358.6" y="477.0" class="small">instruct, chat</text>
 </svg>

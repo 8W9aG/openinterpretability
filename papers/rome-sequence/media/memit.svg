@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 501" width="760" height="501" role="img">
+<title>ROME, with its own cap, to layer 2: 50.7 of 88 at 13 edits, 15.7 at 50 and 5.7 at 100; ROME, with MEMIT&#x27;s cap, to layer 2: 78.3 of 88 at 13 edits, 63.3 at 50 and 36.7 at 100; MEMIT, with ROME&#x27;s cap, to layer 2: 80.7 of 88 at 13 edits, 15.7 at 50 and 0.0 at 100; MEMIT, with its own cap, to layer 2: 84.7 of 88 at 13 edits, 78.0 at 50 and 14.0 at 100; ROME, with its own cap, to layer 3: 22.7 of 60 at 13 edits, 6.7 at 50 and 3.0 at 100; ROME, with MEMIT&#x27;s cap, to layer 3: 50.0 of 60 at 13 edits, 17.3 at 50 and 8.3 at 100; MEMIT, with ROME&#x27;s cap, to layer 3: 25.7 of 60 at 13 edits, 0.3 at 50 and 0.0 at 100; MEMIT, with its own cap, to layer 3: 52.3 of 60 at 13 edits, 7.0 at 50 and 0.0 at 100.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="501" rx="10"/>
+<text x="20.0" y="30.0" class="title">A tighter cap on each edit saves more explanations</text>
+<text x="20.0" y="53.0" class="title">than spreading the edit over three layers</text>
+<text x="20.0" y="73.0" class="sub">The explanations above the last edited layer that still pass, after each count of edits:</text>
+<text x="20.0" y="91.0" class="sub">the mean of three orders of facts. MEMIT also edits the two layers below.</text>
+<path class="grid" d="M60.0 369.0L350.0 369.0"/>
+<text x="53.0" y="373.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M60.0 323.5L350.0 323.5"/>
+<text x="53.0" y="327.5" class="small" text-anchor="end">20</text>
+<path class="grid" d="M60.0 278.1L350.0 278.1"/>
+<text x="53.0" y="282.1" class="small" text-anchor="end">40</text>
+<path class="grid" d="M60.0 232.6L350.0 232.6"/>
+<text x="53.0" y="236.6" class="small" text-anchor="end">60</text>
+<path class="grid" d="M60.0 187.2L350.0 187.2"/>
+<text x="53.0" y="191.2" class="small" text-anchor="end">80</text>
+<text x="60.0" y="385.0" class="small" text-anchor="middle">0</text>
+<text x="86.4" y="385.0" class="small" text-anchor="middle">1</text>
+<text x="112.7" y="385.0" class="small" text-anchor="middle">2</text>
+<text x="139.1" y="385.0" class="small" text-anchor="middle">3</text>
+<text x="165.5" y="385.0" class="small" text-anchor="middle">5</text>
+<text x="191.8" y="385.0" class="small" text-anchor="middle">8</text>
+<text x="218.2" y="385.0" class="small" text-anchor="middle">13</text>
+<text x="244.5" y="385.0" class="small" text-anchor="middle">20</text>
+<text x="270.9" y="385.0" class="small" text-anchor="middle">30</text>
+<text x="297.3" y="385.0" class="small" text-anchor="middle">50</text>
+<text x="323.6" y="385.0" class="small" text-anchor="middle">80</text>
+<text x="350.0" y="385.0" class="small" text-anchor="middle">100</text>
+<text x="60.0" y="145.0" class="small">last edited layer 2</text>
+<text x="205.0" y="403.0" class="small" text-anchor="middle">edits</text>
+<path class="line sc1" d="M60.0 169.0L86.4 175.8L112.7 181.1L139.1 184.2L165.5 197.0L191.8 213.7L218.2 253.8L244.5 266.0L270.9 301.6L297.3 333.4L323.6 349.3L350.0 356.1"/>
+<circle class="fc1 ring" cx="60.0" cy="169.0" r="4.0"/>
+<circle class="fc1 ring" cx="86.4" cy="175.8" r="4.0"/>
+<circle class="fc1 ring" cx="112.7" cy="181.1" r="4.0"/>
+<circle class="fc1 ring" cx="139.1" cy="184.2" r="4.0"/>
+<circle class="fc1 ring" cx="165.5" cy="197.0" r="4.0"/>
+<circle class="fc1 ring" cx="191.8" cy="213.7" r="4.0"/>
+<circle class="fc1 ring" cx="218.2" cy="253.8" r="4.0"/>
+<circle class="fc1 ring" cx="244.5" cy="266.0" r="4.0"/>
+<circle class="fc1 ring" cx="270.9" cy="301.6" r="4.0"/>
+<circle class="fc1 ring" cx="297.3" cy="333.4" r="4.0"/>
+<circle class="fc1 ring" cx="323.6" cy="349.3" r="4.0"/>
+<circle class="fc1 ring" cx="350.0" cy="356.1" r="4.0"/>
+<path class="line sc2" d="M60.0 169.0L86.4 172.0L112.7 175.1L139.1 177.3L165.5 178.8L191.8 184.2L218.2 191.0L244.5 193.2L270.9 200.1L297.3 225.1L323.6 245.5L350.0 285.7"/>
+<path class="fc2 ring" d="M60.0 164.2L64.8 172.8L55.2 172.8Z"/>
+<path class="fc2 ring" d="M86.4 167.2L91.2 175.9L81.6 175.9Z"/>
+<path class="fc2 ring" d="M112.7 170.3L117.5 178.9L107.9 178.9Z"/>
+<path class="fc2 ring" d="M139.1 172.5L143.9 181.2L134.3 181.2Z"/>
+<path class="fc2 ring" d="M165.5 174.0L170.3 182.7L160.7 182.7Z"/>
+<path class="fc2 ring" d="M191.8 179.4L196.6 188.0L187.0 188.0Z"/>
+<path class="fc2 ring" d="M218.2 186.2L223.0 194.8L213.4 194.8Z"/>
+<path class="fc2 ring" d="M244.5 188.4L249.3 197.1L239.7 197.1Z"/>
+<path class="fc2 ring" d="M270.9 195.3L275.7 203.9L266.1 203.9Z"/>
+<path class="fc2 ring" d="M297.3 220.3L302.1 228.9L292.5 228.9Z"/>
+<path class="fc2 ring" d="M323.6 240.7L328.4 249.4L318.8 249.4Z"/>
+<path class="fc2 ring" d="M350.0 280.9L354.8 289.5L345.2 289.5Z"/>
+<path class="line sneutral" d="M60.0 169.0L86.4 170.5L112.7 173.5L139.1 174.3L165.5 172.8L191.8 178.8L218.2 185.7L244.5 208.4L270.9 256.1L297.3 333.4L323.6 366.0L350.0 369.0"/>
+<path class="fneutral ring" d="M60.0 164.0L65.0 169.0L60.0 174.0L55.0 169.0Z"/>
+<path class="fneutral ring" d="M86.4 165.5L91.4 170.5L86.4 175.5L81.4 170.5Z"/>
+<path class="fneutral ring" d="M112.7 168.5L117.7 173.5L112.7 178.5L107.7 173.5Z"/>
+<path class="fneutral ring" d="M139.1 169.3L144.1 174.3L139.1 179.3L134.1 174.3Z"/>
+<path class="fneutral ring" d="M165.5 167.8L170.5 172.8L165.5 177.8L160.5 172.8Z"/>
+<path class="fneutral ring" d="M191.8 173.8L196.8 178.8L191.8 183.8L186.8 178.8Z"/>
+<path class="fneutral ring" d="M218.2 180.7L223.2 185.7L218.2 190.7L213.2 185.7Z"/>
+<path class="fneutral ring" d="M244.5 203.4L249.5 208.4L244.5 213.4L239.5 208.4Z"/>
+<path class="fneutral ring" d="M270.9 251.1L275.9 256.1L270.9 261.1L265.9 256.1Z"/>
+<path class="fneutral ring" d="M297.3 328.4L302.3 333.4L297.3 338.4L292.3 333.4Z"/>
+<path class="fneutral ring" d="M323.6 361.0L328.6 366.0L323.6 371.0L318.6 366.0Z"/>
+<path class="fneutral ring" d="M350.0 364.0L355.0 369.0L350.0 374.0L345.0 369.0Z"/>
+<path class="line sc3" d="M60.0 169.0L86.4 169.0L112.7 169.0L139.1 169.8L165.5 171.3L191.8 170.5L218.2 176.6L244.5 181.1L270.9 181.9L297.3 191.7L323.6 275.1L350.0 337.2"/>
+<rect class="fc3 ring" x="56.0" y="165.0" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="82.4" y="165.0" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="108.7" y="165.0" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="135.1" y="165.8" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="161.5" y="167.3" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="187.8" y="166.5" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="214.2" y="172.6" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="240.5" y="177.1" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="266.9" y="177.9" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="293.3" y="187.7" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="319.6" y="271.1" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="346.0" y="333.2" width="8.0" height="8.0" rx="1.5"/>
+<path class="grid" d="M400.0 369.0L690.0 369.0"/>
+<text x="393.0" y="373.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M400.0 302.3L690.0 302.3"/>
+<text x="393.0" y="306.3" class="small" text-anchor="end">20</text>
+<path class="grid" d="M400.0 235.7L690.0 235.7"/>
+<text x="393.0" y="239.7" class="small" text-anchor="end">40</text>
+<path class="grid" d="M400.0 169.0L690.0 169.0"/>
+<text x="393.0" y="173.0" class="small" text-anchor="end">60</text>
+<text x="400.0" y="385.0" class="small" text-anchor="middle">0</text>
+<text x="426.4" y="385.0" class="small" text-anchor="middle">1</text>
+<text x="452.7" y="385.0" class="small" text-anchor="middle">2</text>
+<text x="479.1" y="385.0" class="small" text-anchor="middle">3</text>
+<text x="505.5" y="385.0" class="small" text-anchor="middle">5</text>
+<text x="531.8" y="385.0" class="small" text-anchor="middle">8</text>
+<text x="558.2" y="385.0" class="small" text-anchor="middle">13</text>
+<text x="584.5" y="385.0" class="small" text-anchor="middle">20</text>
+<text x="610.9" y="385.0" class="small" text-anchor="middle">30</text>
+<text x="637.3" y="385.0" class="small" text-anchor="middle">50</text>
+<text x="663.6" y="385.0" class="small" text-anchor="middle">80</text>
+<text x="690.0" y="385.0" class="small" text-anchor="middle">100</text>
+<text x="400.0" y="145.0" class="small">last edited layer 3</text>
+<text x="545.0" y="403.0" class="small" text-anchor="middle">edits</text>
+<path class="line sc1" d="M400.0 169.0L426.4 179.0L452.7 193.4L479.1 200.1L505.5 221.2L531.8 256.8L558.2 293.4L584.5 317.9L610.9 339.0L637.3 346.8L663.6 357.9L690.0 359.0"/>
+<circle class="fc1 ring" cx="400.0" cy="169.0" r="4.0"/>
+<circle class="fc1 ring" cx="426.4" cy="179.0" r="4.0"/>
+<circle class="fc1 ring" cx="452.7" cy="193.4" r="4.0"/>
+<circle class="fc1 ring" cx="479.1" cy="200.1" r="4.0"/>
+<circle class="fc1 ring" cx="505.5" cy="221.2" r="4.0"/>
+<circle class="fc1 ring" cx="531.8" cy="256.8" r="4.0"/>
+<circle class="fc1 ring" cx="558.2" cy="293.4" r="4.0"/>
+<circle class="fc1 ring" cx="584.5" cy="317.9" r="4.0"/>
+<circle class="fc1 ring" cx="610.9" cy="339.0" r="4.0"/>
+<circle class="fc1 ring" cx="637.3" cy="346.8" r="4.0"/>
+<circle class="fc1 ring" cx="663.6" cy="357.9" r="4.0"/>
+<circle class="fc1 ring" cx="690.0" cy="359.0" r="4.0"/>
+<path class="line sc2" d="M400.0 169.0L426.4 175.7L452.7 181.2L479.1 181.2L505.5 189.0L531.8 193.4L558.2 202.3L584.5 220.1L610.9 255.7L637.3 311.2L663.6 320.1L690.0 341.2"/>
+<path class="fc2 ring" d="M400.0 164.2L404.8 172.8L395.2 172.8Z"/>
+<path class="fc2 ring" d="M426.4 170.9L431.2 179.5L421.6 179.5Z"/>
+<path class="fc2 ring" d="M452.7 176.4L457.5 185.1L447.9 185.1Z"/>
+<path class="fc2 ring" d="M479.1 176.4L483.9 185.1L474.3 185.1Z"/>
+<path class="fc2 ring" d="M505.5 184.2L510.3 192.8L500.7 192.8Z"/>
+<path class="fc2 ring" d="M531.8 188.6L536.6 197.3L527.0 197.3Z"/>
+<path class="fc2 ring" d="M558.2 197.5L563.0 206.2L553.4 206.2Z"/>
+<path class="fc2 ring" d="M584.5 215.3L589.3 224.0L579.7 224.0Z"/>
+<path class="fc2 ring" d="M610.9 250.9L615.7 259.5L606.1 259.5Z"/>
+<path class="fc2 ring" d="M637.3 306.4L642.1 315.1L632.5 315.1Z"/>
+<path class="fc2 ring" d="M663.6 315.3L668.4 324.0L658.8 324.0Z"/>
+<path class="fc2 ring" d="M690.0 336.4L694.8 345.1L685.2 345.1Z"/>
+<path class="line sneutral" d="M400.0 169.0L426.4 179.0L452.7 179.0L479.1 185.7L505.5 193.4L531.8 200.1L558.2 283.4L584.5 335.7L610.9 362.3L637.3 367.9L663.6 369.0L690.0 369.0"/>
+<path class="fneutral ring" d="M400.0 164.0L405.0 169.0L400.0 174.0L395.0 169.0Z"/>
+<path class="fneutral ring" d="M426.4 174.0L431.4 179.0L426.4 184.0L421.4 179.0Z"/>
+<path class="fneutral ring" d="M452.7 174.0L457.7 179.0L452.7 184.0L447.7 179.0Z"/>
+<path class="fneutral ring" d="M479.1 180.7L484.1 185.7L479.1 190.7L474.1 185.7Z"/>
+<path class="fneutral ring" d="M505.5 188.4L510.5 193.4L505.5 198.4L500.5 193.4Z"/>
+<path class="fneutral ring" d="M531.8 195.1L536.8 200.1L531.8 205.1L526.8 200.1Z"/>
+<path class="fneutral ring" d="M558.2 278.4L563.2 283.4L558.2 288.4L553.2 283.4Z"/>
+<path class="fneutral ring" d="M584.5 330.7L589.5 335.7L584.5 340.7L579.5 335.7Z"/>
+<path class="fneutral ring" d="M610.9 357.3L615.9 362.3L610.9 367.3L605.9 362.3Z"/>
+<path class="fneutral ring" d="M637.3 362.9L642.3 367.9L637.3 372.9L632.3 367.9Z"/>
+<path class="fneutral ring" d="M663.6 364.0L668.6 369.0L663.6 374.0L658.6 369.0Z"/>
+<path class="fneutral ring" d="M690.0 364.0L695.0 369.0L690.0 374.0L685.0 369.0Z"/>
+<path class="line sc3" d="M400.0 169.0L426.4 172.3L452.7 173.4L479.1 176.8L505.5 177.9L531.8 181.2L558.2 194.6L584.5 202.3L610.9 247.9L637.3 345.7L663.6 367.9L690.0 369.0"/>
+<rect class="fc3 ring" x="396.0" y="165.0" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="422.4" y="168.3" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="448.7" y="169.4" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="475.1" y="172.8" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="501.5" y="173.9" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="527.8" y="177.2" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="554.2" y="190.6" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="580.5" y="198.3" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="606.9" y="243.9" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="633.3" y="341.7" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="659.6" y="363.9" width="8.0" height="8.0" rx="1.5"/>
+<rect class="fc3 ring" x="686.0" y="365.0" width="8.0" height="8.0" rx="1.5"/>
+<circle class="fc1" cx="25.0" cy="429.0" r="5"/>
+<text x="35.0" y="433.0" class="small">ROME, with its own cap</text>
+<path class="fc2" d="M225.0 423.0L231.0 433.8L219.0 433.8Z"/>
+<text x="235.0" y="433.0" class="small">ROME, with MEMIT&#x27;s cap</text>
+<path class="fneutral" d="M25.0 442.8L31.2 449.0L25.0 455.2L18.8 449.0Z"/>
+<text x="35.0" y="453.0" class="small">MEMIT, with ROME&#x27;s cap</text>
+<rect class="fc3" x="220.0" y="444.0" width="10.0" height="10.0" rx="1.5"/>
+<text x="235.0" y="453.0" class="small">MEMIT, with its own cap</text>
+</svg>

@@ -1,0 +1,324 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 481" width="760" height="481" role="img">
+<title>Two scatters of the same sites, flips against traffic times the norm of the change. With norm 1, heads flip 2.0 on average and evenly drawn neurons 0.4. With each site&#x27;s own norm, heads flip 8.2 and neurons 0.1.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="481" rx="10"/>
+<text x="20.0" y="30.0" class="title">At equal relative size, a change to an attention head flips</text>
+<text x="20.0" y="53.0" class="title">far more explanations on average than a change to a neuron</text>
+<text x="20.0" y="73.0" class="sub">Each mark is one site of pythia-70m. Up: the explanations, of 176, that flip when</text>
+<text x="20.0" y="91.0" class="sub">Gaussian noise is added to the site. On the right: the mean of its noise seeds.</text>
+<text x="60.0" y="143.0" class="head">every change has norm 1</text>
+<path class="grid" d="M60.0 381.0L350.0 381.0"/>
+<text x="53.0" y="385.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M60.0 337.2L350.0 337.2"/>
+<text x="53.0" y="341.2" class="small" text-anchor="end">5</text>
+<path class="grid" d="M60.0 293.5L350.0 293.5"/>
+<text x="53.0" y="297.5" class="small" text-anchor="end">10</text>
+<path class="grid" d="M60.0 249.7L350.0 249.7"/>
+<text x="53.0" y="253.7" class="small" text-anchor="end">15</text>
+<path class="grid" d="M60.0 206.0L350.0 206.0"/>
+<text x="53.0" y="210.0" class="small" text-anchor="end">20</text>
+<path class="grid" d="M60.0 162.2L350.0 162.2"/>
+<text x="53.0" y="166.2" class="small" text-anchor="end">25</text>
+<path class="grid" d="M121.7 151.0L121.7 381.0"/>
+<text x="121.7" y="396.0" class="small" text-anchor="middle">0.01</text>
+<path class="grid" d="M183.4 151.0L183.4 381.0"/>
+<text x="183.4" y="396.0" class="small" text-anchor="middle">0.1</text>
+<path class="grid" d="M245.1 151.0L245.1 381.0"/>
+<text x="245.1" y="396.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M306.8 151.0L306.8 381.0"/>
+<text x="306.8" y="396.0" class="small" text-anchor="middle">10</text>
+<text x="78.5" y="396.0" class="small" text-anchor="middle">none</text>
+<text x="205.0" y="412.0" class="small" text-anchor="middle">traffic × norm of the change (log scale)</text>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="78.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="138.4" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="152.2" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="157.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="160.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="160.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="165.4" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="166.4" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="170.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="172.3" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="179.1" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="181.7" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="181.7" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="182.3" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="182.7" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="183.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="187.3" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="187.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="189.1" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="189.1" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="189.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="190.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="191.3" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="194.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="194.9" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="195.1" cy="363.5" r="3.6"/>
+<circle class="fc1 ring" cx="195.1" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="195.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="195.8" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="195.8" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="196.7" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="197.1" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="197.7" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="198.1" cy="363.5" r="3.6"/>
+<circle class="fc1 ring" cx="199.0" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="199.0" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="200.9" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="201.0" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="201.4" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="202.7" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="204.7" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="205.0" cy="354.7" r="3.6"/>
+<circle class="fc1 ring" cx="205.1" cy="363.5" r="3.6"/>
+<circle class="fc1 ring" cx="205.1" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="206.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="208.5" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="211.0" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="211.7" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="212.4" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="213.0" cy="354.7" r="3.6"/>
+<circle class="fc1 ring" cx="214.4" cy="363.5" r="3.6"/>
+<circle class="fc1 ring" cx="217.3" cy="363.5" r="3.6"/>
+<path class="fc2 ring" d="M300.9 341.7L305.2 349.4L296.6 349.4Z"/>
+<path class="fc2 ring" d="M303.3 306.7L307.7 314.4L299.0 314.4Z"/>
+<path class="fc2 ring" d="M302.7 297.9L307.1 305.7L298.4 305.7Z"/>
+<path class="fc2 ring" d="M296.0 359.2L300.4 367.0L291.7 367.0Z"/>
+<path class="fc2 ring" d="M294.0 315.4L298.3 323.2L289.7 323.2Z"/>
+<path class="fc2 ring" d="M297.4 324.2L301.7 331.9L293.1 331.9Z"/>
+<path class="fc2 ring" d="M300.5 324.2L304.9 331.9L296.2 331.9Z"/>
+<path class="fc2 ring" d="M297.5 306.7L301.8 314.4L293.2 314.4Z"/>
+<path class="fc2 ring" d="M277.7 350.4L282.0 358.2L273.3 358.2Z"/>
+<path class="fc2 ring" d="M276.6 324.2L280.9 331.9L272.3 331.9Z"/>
+<path class="fc2 ring" d="M271.5 376.7L275.8 384.5L267.2 384.5Z"/>
+<path class="fc2 ring" d="M287.5 341.7L291.8 349.4L283.1 349.4Z"/>
+<path class="fc2 ring" d="M290.2 315.4L294.5 323.2L285.9 323.2Z"/>
+<path class="fc2 ring" d="M275.4 350.4L279.7 358.2L271.1 358.2Z"/>
+<path class="fc2 ring" d="M269.0 359.2L273.4 367.0L264.7 367.0Z"/>
+<path class="fc2 ring" d="M264.6 350.4L269.0 358.2L260.3 358.2Z"/>
+<path class="fc2 ring" d="M277.9 350.4L282.3 358.2L273.6 358.2Z"/>
+<path class="fc2 ring" d="M284.1 350.4L288.4 358.2L279.8 358.2Z"/>
+<path class="fc2 ring" d="M279.2 376.7L283.6 384.5L274.9 384.5Z"/>
+<path class="fc2 ring" d="M267.5 350.4L271.8 358.2L263.2 358.2Z"/>
+<path class="fc2 ring" d="M268.2 359.2L272.5 367.0L263.9 367.0Z"/>
+<path class="fc2 ring" d="M281.0 367.9L285.3 375.7L276.7 375.7Z"/>
+<path class="fc2 ring" d="M268.0 367.9L272.3 375.7L263.7 375.7Z"/>
+<path class="fc2 ring" d="M278.8 359.2L283.1 367.0L274.5 367.0Z"/>
+<path class="fc2 ring" d="M237.1 367.9L241.5 375.7L232.8 375.7Z"/>
+<path class="fc2 ring" d="M239.2 376.7L243.5 384.5L234.9 384.5Z"/>
+<path class="fc2 ring" d="M265.8 376.7L270.2 384.5L261.5 384.5Z"/>
+<path class="fc2 ring" d="M239.3 359.2L243.6 367.0L235.0 367.0Z"/>
+<path class="fc2 ring" d="M255.7 376.7L260.1 384.5L251.4 384.5Z"/>
+<path class="fc2 ring" d="M233.4 376.7L237.7 384.5L229.1 384.5Z"/>
+<path class="fc2 ring" d="M244.3 376.7L248.6 384.5L240.0 384.5Z"/>
+<path class="fc2 ring" d="M240.4 376.7L244.7 384.5L236.1 384.5Z"/>
+<path class="fc2 ring" d="M235.2 376.7L239.6 384.5L230.9 384.5Z"/>
+<path class="fc2 ring" d="M210.9 376.7L215.2 384.5L206.6 384.5Z"/>
+<path class="fc2 ring" d="M217.1 376.7L221.4 384.5L212.8 384.5Z"/>
+<path class="fc2 ring" d="M218.2 376.7L222.6 384.5L213.9 384.5Z"/>
+<path class="fc2 ring" d="M211.4 376.7L215.8 384.5L207.1 384.5Z"/>
+<path class="fc2 ring" d="M231.7 376.7L236.0 384.5L227.3 384.5Z"/>
+<path class="fc2 ring" d="M221.0 376.7L225.3 384.5L216.7 384.5Z"/>
+<path class="fc2 ring" d="M217.1 376.7L221.5 384.5L212.8 384.5Z"/>
+<path class="fc2 ring" d="M78.5 376.7L82.8 384.5L74.2 384.5Z"/>
+<path class="fc2 ring" d="M78.5 376.7L82.8 384.5L74.2 384.5Z"/>
+<path class="fc2 ring" d="M78.5 376.7L82.8 384.5L74.2 384.5Z"/>
+<path class="fc2 ring" d="M78.5 376.7L82.8 384.5L74.2 384.5Z"/>
+<path class="fc2 ring" d="M78.5 376.7L82.8 384.5L74.2 384.5Z"/>
+<path class="fc2 ring" d="M78.5 376.7L82.8 384.5L74.2 384.5Z"/>
+<path class="fc2 ring" d="M78.5 376.7L82.8 384.5L74.2 384.5Z"/>
+<path class="fc2 ring" d="M78.5 376.7L82.8 384.5L74.2 384.5Z"/>
+<path class="fc3 ring" d="M319.8 184.9L327.0 184.9L327.0 192.1L319.8 192.1Z"/>
+<path class="fc3 ring" d="M286.1 237.4L293.3 237.4L293.3 244.6L286.1 244.6Z"/>
+<path class="fc3 ring" d="M278.8 298.6L286.0 298.6L286.0 305.8L278.8 305.8Z"/>
+<path class="fc3 ring" d="M270.6 342.4L277.8 342.4L277.8 349.6L270.6 349.6Z"/>
+<path class="fc3 ring" d="M268.7 324.9L275.9 324.9L275.9 332.1L268.7 332.1Z"/>
+<path class="fc3 ring" d="M268.6 351.1L275.8 351.1L275.8 358.3L268.6 358.3Z"/>
+<path class="fc3 ring" d="M268.3 307.4L275.5 307.4L275.5 314.6L268.3 314.6Z"/>
+<path class="fc3 ring" d="M268.2 298.6L275.4 298.6L275.4 305.8L268.2 305.8Z"/>
+<path class="fc3 ring" d="M267.6 307.4L274.8 307.4L274.8 314.6L267.6 314.6Z"/>
+<path class="fc3 ring" d="M267.2 324.9L274.4 324.9L274.4 332.1L267.2 332.1Z"/>
+<text x="395.0" y="143.0" class="head">norm of the site&#x27;s own weights</text>
+<path class="grid" d="M395.0 381.0L685.0 381.0"/>
+<text x="388.0" y="385.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M395.0 337.2L685.0 337.2"/>
+<text x="388.0" y="341.2" class="small" text-anchor="end">5</text>
+<path class="grid" d="M395.0 293.5L685.0 293.5"/>
+<text x="388.0" y="297.5" class="small" text-anchor="end">10</text>
+<path class="grid" d="M395.0 249.7L685.0 249.7"/>
+<text x="388.0" y="253.7" class="small" text-anchor="end">15</text>
+<path class="grid" d="M395.0 206.0L685.0 206.0"/>
+<text x="388.0" y="210.0" class="small" text-anchor="end">20</text>
+<path class="grid" d="M395.0 162.2L685.0 162.2"/>
+<text x="388.0" y="166.2" class="small" text-anchor="end">25</text>
+<path class="grid" d="M456.7 151.0L456.7 381.0"/>
+<text x="456.7" y="396.0" class="small" text-anchor="middle">0.01</text>
+<path class="grid" d="M518.4 151.0L518.4 381.0"/>
+<text x="518.4" y="396.0" class="small" text-anchor="middle">0.1</text>
+<path class="grid" d="M580.1 151.0L580.1 381.0"/>
+<text x="580.1" y="396.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M641.8 151.0L641.8 381.0"/>
+<text x="641.8" y="396.0" class="small" text-anchor="middle">10</text>
+<text x="413.5" y="396.0" class="small" text-anchor="middle">none</text>
+<text x="540.0" y="412.0" class="small" text-anchor="middle">traffic × norm of the change (log scale)</text>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="413.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="463.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="470.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="483.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="485.7" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="483.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="485.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="490.3" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="494.2" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="489.3" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="499.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="503.4" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="499.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="502.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="501.2" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="502.7" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="505.2" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="509.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="508.9" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="508.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="507.7" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="504.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="509.2" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="509.3" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="510.8" cy="375.2" r="3.6"/>
+<circle class="fc1 ring" cx="511.0" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="509.5" cy="375.2" r="3.6"/>
+<circle class="fc1 ring" cx="511.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="506.9" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="517.6" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="509.5" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="509.9" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="516.3" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="514.6" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="510.3" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="513.2" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="511.1" cy="375.2" r="3.6"/>
+<circle class="fc1 ring" cx="512.3" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="516.7" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="514.6" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="519.8" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="517.0" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="515.0" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="521.9" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="520.2" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="518.2" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="524.2" cy="372.2" r="3.6"/>
+<circle class="fc1 ring" cx="528.3" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="526.8" cy="381.0" r="3.6"/>
+<circle class="fc1 ring" cx="533.8" cy="375.2" r="3.6"/>
+<circle class="fc1 ring" cx="525.7" cy="378.1" r="3.6"/>
+<circle class="fc1 ring" cx="529.9" cy="381.0" r="3.6"/>
+<path class="fc2 ring" d="M673.1 169.6L677.5 177.3L668.8 177.3Z"/>
+<path class="fc2 ring" d="M672.4 181.2L676.7 189.0L668.1 189.0Z"/>
+<path class="fc2 ring" d="M672.3 192.9L676.6 200.7L668.0 200.7Z"/>
+<path class="fc2 ring" d="M655.1 274.6L659.5 282.4L650.8 282.4Z"/>
+<path class="fc2 ring" d="M666.3 198.7L670.6 206.5L661.9 206.5Z"/>
+<path class="fc2 ring" d="M667.8 201.6L672.1 209.4L663.4 209.4Z"/>
+<path class="fc2 ring" d="M673.4 163.7L677.7 171.5L669.0 171.5Z"/>
+<path class="fc2 ring" d="M673.1 163.7L677.4 171.5L668.7 171.5Z"/>
+<path class="fc2 ring" d="M651.1 265.8L655.4 273.6L646.8 273.6Z"/>
+<path class="fc2 ring" d="M647.6 268.7L651.9 276.5L643.3 276.5Z"/>
+<path class="fc2 ring" d="M644.3 262.9L648.7 270.7L640.0 270.7Z"/>
+<path class="fc2 ring" d="M662.1 219.1L666.4 226.9L657.7 226.9Z"/>
+<path class="fc2 ring" d="M664.4 225.0L668.7 232.8L660.1 232.8Z"/>
+<path class="fc2 ring" d="M646.6 257.1L650.9 264.8L642.3 264.8Z"/>
+<path class="fc2 ring" d="M641.6 268.7L645.9 276.5L637.2 276.5Z"/>
+<path class="fc2 ring" d="M638.4 289.2L642.7 296.9L634.1 296.9Z"/>
+<path class="fc2 ring" d="M654.2 306.7L658.5 314.4L649.9 314.4Z"/>
+<path class="fc2 ring" d="M661.1 227.9L665.4 235.7L656.8 235.7Z"/>
+<path class="fc2 ring" d="M662.8 257.1L667.2 264.8L658.5 264.8Z"/>
+<path class="fc2 ring" d="M640.5 312.5L644.9 320.3L636.2 320.3Z"/>
+<path class="fc2 ring" d="M641.1 297.9L645.4 305.7L636.8 305.7Z"/>
+<path class="fc2 ring" d="M661.7 295.0L666.0 302.8L657.4 302.8Z"/>
+<path class="fc2 ring" d="M638.8 324.2L643.1 331.9L634.5 331.9Z"/>
+<path class="fc2 ring" d="M658.5 268.7L662.8 276.5L654.1 276.5Z"/>
+<path class="fc2 ring" d="M610.9 350.4L615.2 358.2L606.6 358.2Z"/>
+<path class="fc2 ring" d="M622.5 341.7L626.8 349.4L618.2 349.4Z"/>
+<path class="fc2 ring" d="M646.9 327.1L651.3 334.9L642.6 334.9Z"/>
+<path class="fc2 ring" d="M642.1 312.5L646.5 320.3L637.8 320.3Z"/>
+<path class="fc2 ring" d="M635.9 321.3L640.2 329.0L631.6 329.0Z"/>
+<path class="fc2 ring" d="M606.4 362.1L610.7 369.9L602.1 369.9Z"/>
+<path class="fc2 ring" d="M616.0 359.2L620.3 367.0L611.7 367.0Z"/>
+<path class="fc2 ring" d="M625.0 341.7L629.3 349.4L620.7 349.4Z"/>
+<path class="fc2 ring" d="M602.0 373.8L606.3 381.5L597.7 381.5Z"/>
+<path class="fc2 ring" d="M581.1 370.8L585.4 378.6L576.8 378.6Z"/>
+<path class="fc2 ring" d="M575.6 376.7L579.9 384.5L571.3 384.5Z"/>
+<path class="fc2 ring" d="M577.5 376.7L581.8 384.5L573.1 384.5Z"/>
+<path class="fc2 ring" d="M573.3 376.7L577.7 384.5L569.0 384.5Z"/>
+<path class="fc2 ring" d="M595.3 376.7L599.6 384.5L591.0 384.5Z"/>
+<path class="fc2 ring" d="M583.4 376.7L587.7 384.5L579.0 384.5Z"/>
+<path class="fc2 ring" d="M577.6 376.7L582.0 384.5L573.3 384.5Z"/>
+<path class="fc2 ring" d="M413.5 376.7L417.8 384.5L409.2 384.5Z"/>
+<path class="fc2 ring" d="M413.5 376.7L417.8 384.5L409.2 384.5Z"/>
+<path class="fc2 ring" d="M413.5 376.7L417.8 384.5L409.2 384.5Z"/>
+<path class="fc2 ring" d="M413.5 376.7L417.8 384.5L409.2 384.5Z"/>
+<path class="fc2 ring" d="M413.5 376.7L417.8 384.5L409.2 384.5Z"/>
+<path class="fc2 ring" d="M413.5 376.7L417.8 384.5L409.2 384.5Z"/>
+<path class="fc2 ring" d="M413.5 376.7L417.8 384.5L409.2 384.5Z"/>
+<path class="fc2 ring" d="M413.5 376.7L417.8 384.5L409.2 384.5Z"/>
+<path class="fc3 ring" d="M636.7 214.0L643.9 214.0L643.9 221.2L636.7 221.2Z"/>
+<path class="fc3 ring" d="M603.1 307.4L610.3 307.4L610.3 314.6L603.1 314.6Z"/>
+<path class="fc3 ring" d="M596.5 348.2L603.7 348.2L603.7 355.4L596.5 355.4Z"/>
+<path class="fc3 ring" d="M591.6 368.6L598.8 368.6L598.8 375.8L591.6 375.8Z"/>
+<path class="fc3 ring" d="M578.9 357.0L586.1 357.0L586.1 364.2L578.9 364.2Z"/>
+<path class="fc3 ring" d="M585.6 345.3L592.8 345.3L592.8 352.5L585.6 352.5Z"/>
+<path class="fc3 ring" d="M578.3 368.6L585.5 368.6L585.5 375.8L578.3 375.8Z"/>
+<path class="fc3 ring" d="M582.8 336.6L590.0 336.6L590.0 343.8L582.8 343.8Z"/>
+<path class="fc3 ring" d="M578.5 365.7L585.7 365.7L585.7 372.9L578.5 372.9Z"/>
+<path class="fc3 ring" d="M600.0 324.9L607.2 324.9L607.2 332.1L600.0 332.1Z"/>
+<circle class="fc1" cx="25.0" cy="429.0" r="4.5"/>
+<text x="35.0" y="433.0" class="small">neurons, even draw over the deciles of traffic</text>
+<path class="fc2" d="M312.6 423.6L318.0 433.3L307.2 433.3Z"/>
+<text x="322.6" y="433.0" class="small">attention heads, all 48</text>
+<path class="fc3" d="M466.9 424.5L475.9 424.5L475.9 433.5L466.9 433.5Z"/>
+<text x="481.4" y="433.0" class="small">the 10 neurons of most traffic</text>
+</svg>

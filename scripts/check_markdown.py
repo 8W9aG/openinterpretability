@@ -193,10 +193,23 @@ def link_problems(files: list[Path]) -> list[str]:
     return problems
 
 
-def main() -> int:
-    """Print every problem; return 1 if there is one."""
+def main(argv: list[str] | None = None) -> int:
+    """Print every problem; return 1 if there is one.
+
+    With ``--changed`` and paths (`make lint-changed`, #13789), the style check runs on
+    those files only. The link check always runs on every file: a link in an unchanged
+    file breaks when its target moves, and the check is fast.
+
+    Args:
+        argv: The command-line arguments. Default: ``sys.argv[1:]``.
+    """
+    args = sys.argv[1:] if argv is None else argv
     files = markdown_files()
-    problems = style_problems(files) + link_problems(files)
+    styled = files
+    if args[:1] == ["--changed"]:
+        changed = set(args[1:])
+        styled = [f for f in files if str(f.relative_to(REPO)) in changed]
+    problems = style_problems(styled) + link_problems(files)
     for problem in problems:
         print(problem)
     return 1 if problems else 0

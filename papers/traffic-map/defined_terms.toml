@@ -1,0 +1,175 @@
+# Defined terms of papers/traffic-map/README.md (#6963, #15506).
+
+[[term]]
+name = 'reviewed explanation'
+pattern = '\breviewed explanations?\b'
+definition = "A set of *reviewed explanations*, each a statement of what one neuron responds to that passed an adversarial review, allows a finer question."
+rivals = ['\bpassing (?:explanation|pole)s?\b', '\btested explanations?\b']
+
+[[term]]
+name = 'flip'
+pattern = '\bflip(?:s|ped)?\b'
+definition = "An explanation *flips* when it passes its test prompts on the model before a change and fails them on the model after it."
+rivals = ['\bbreaks\b', '\breproduces?\b', '\bkeep tests?\b', '\bexplanations? (?:of Qwen2\.5-0\.5B )?keeps?\b']
+
+[[term]]
+name = 'loss Fisher'
+pattern = '\b[Ll]oss Fisher\b'
+definition = "The *loss Fisher*, the diagonal of the Fisher information of the model's loss, is what elastic weight consolidation uses to protect weights (Kirkpatrick et al., 2017)."
+rivals = ['\b[Dd]iagonal Fisher\b', "\\b[Tt]he Fisher\\b(?! information|'s)"]
+
+[[term]]
+name = 'site'
+pattern = '\bsites?\b'
+definition = "A *site* is the output weights of one MLP neuron or of one attention head."
+rivals = []
+
+[[term]]
+name = 'traffic'
+pattern = '\b[Tt]raffic\b(?! map)'
+definition = "- The *traffic* of every site of pythia-70m (Biderman et al., 2023), a first-order estimate of how far a change at the site moves our reviewed explanations."
+rivals = ['\b[Tt]raffic scores?\b', '\b[Pp]ole scores?\b', '\b[Pp]ole traffic\b', '\bTraffic \(poles\)', '\b[Rr]aw traffic\b', '\bfull score\b']
+
+[[term]]
+name = 'relative size'
+pattern = '\b[Rr]elative size\b'
+definition = "the change's *relative size* (its norm divided by the norm of the site's weights)"
+rivals = ["\\brelative to the site(?:'s)?\\b"]
+
+[[term]]
+name = 'within-layer'
+pattern = '\b[Ww]ithin-layer\b'
+definition = "- A *within-layer* analysis, which ranks a site only against sites of its own layer and kind (neuron or head)"
+rivals = []
+
+[[term]]
+name = 'route'
+pattern = '\b[Rr]outes?\b'
+definition = "306 recorded *routes*, each an explanation of how the model produces one answer"
+rivals = []
+
+[[term]]
+name = 'massive activations'
+pattern = '\b[Mm]assive activations?\b'
+definition = "*massive activations*, entries of the residual stream that are orders of magnitude larger than the rest (Sun et al., 2024)."
+rivals = []
+
+[[term]]
+name = 'dormant neuron'
+pattern = '\b[Dd]ormant\b'
+definition = "Both poles of such a neuron, the positive and the negative side of its activation, are active on under 1% of tokens."
+rivals = []
+
+[[term]]
+name = 'review threshold'
+pattern = '\breview thresholds?\b'
+definition = "We call the 60% and the 80% the *review thresholds*."
+rivals = ['\bgates?\b', '(?<!review )(?<!activation )\bthresholds?\b']
+
+[[term]]
+name = 'activation threshold'
+pattern = '\bactivation thresholds?\b'
+definition = "A pole *fires* when its activation reaches its *activation threshold*, a quarter of the largest activation that the scan recorded for it."
+rivals = []
+
+[[term]]
+name = 'fires'
+pattern = '\bfires?\b'
+definition = "A pole *fires* when its activation reaches its *activation threshold*"
+rivals = []
+
+[[term]]
+name = 'scale'
+pattern = '\bscale\b'
+definition = "That largest activation is the pole's *scale*."
+rivals = []
+
+[[term]]
+name = 'peak'
+pattern = '\bpeaks?\b'
+definition = "A pole's *peak* on a prompt is its largest activation on the prompt's tokens, in the pole's direction."
+rivals = ['\bpeak strengths?\b']
+
+[[term]]
+name = 'reading'
+pattern = '\breadings?\b'
+definition = "let its *reading* $R_p$ be the mean of its peaks over its test prompts, divided by its scale."
+rivals = ['\bpole readings?\b']
+
+[[term]]
+name = 'use weight'
+pattern = '\buse weights?\b'
+definition = "let the *use weight* $w_p$ be the share of a 20,000-token sample of our scan corpus on which pole $p$ fires."
+rivals = []
+
+[[term]]
+name = 'poles above the site'
+pattern = '\b[Pp]oles above the site\b'
+definition = "These are the *poles above the site*, so their number is a measure of depth."
+rivals = ['\b[Cc]ount of (?:the )?poles\b(?! above)', '\bscaled count\b', '\b[Tt]he count\b(?! of)']
+
+[[term]]
+name = 'drift'
+pattern = '\b(?:[Mm]ean )?(?<!oute )[Dd]rift\b'
+definition = 'the *mean drift*, the mean over poles of the mean over test prompts of $|\text{peak after} - \text{peak before}|$'
+rivals = []
+
+[[term]]
+name = 'even draw'
+pattern = '\beven draw\b'
+definition = "The *even draw* takes 6 neuron sites at random from each decile of traffic, 60 in all, and all 48 heads."
+rivals = []
+
+[[term]]
+name = 'top draw'
+pattern = '\btop draw\b'
+definition = "The *top draw* takes the 10 neuron sites of most traffic, none of which is in the even draw."
+rivals = ['\btop sites\b', '\b(?:10|ten) (?:neurons|sites) of most\b']
+
+[[term]]
+name = 'undirected score'
+pattern = '\bundirected score\b'
+definition = "The *undirected score* is the map's own score for a change of random direction"
+rivals = ['\bnorm score\b']
+
+[[term]]
+name = 'aligned score'
+pattern = '\baligned score\b'
+definition = "The *aligned score* is the first-order move of the readings under this very edit"
+rivals = []
+
+[[term]]
+name = 'coverage'
+pattern = '\b[Cc]overage\b'
+definition = "Its *coverage* is the share of the answer's log-probability that returns when only those units keep their real values, and all others are set to their corpus means."
+rivals = []
+
+[[term]]
+name = 'route score'
+pattern = '\b[Rr]oute score\b'
+definition = "The *route score* of a site is the traffic sum with coverage in place of a pole's reading, and without a use weight:"
+rivals = []
+
+[[term]]
+name = 'weighted route score'
+pattern = '\b[Ww]eighted route score\b'
+definition = "The *weighted route score* multiplies each term by the share of sample tokens that are the route's answer."
+rivals = ['\bweighted form\b', '\bweighted by answer\b']
+
+[[term]]
+name = 'route drift'
+pattern = '\b[Rr]oute drift\b'
+definition = '*Route drift* is the mean of $|C_r \text{ after} - C_r \text{ before}|$ over the routes.'
+rivals = []
+
+[[term]]
+name = 'drop'
+pattern = '\b[Dd]rops?\b'
+definition = "A route *drops* when its coverage falls from at least 80% to below it."
+rivals = []
+
+[[term]]
+name = 'noise seed'
+pattern = '\bnoise seeds?\b'
+definition = "three *noise seeds* at each site, each an independent sample of the noise."
+rivals = ['\b(?:[Tt]hree|[Tt]wo|[Oo]ne|[Nn]o|its) draws?\b']

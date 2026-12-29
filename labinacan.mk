@@ -11,6 +11,7 @@
 #                 Default: ~/.cache/<the project's command>.
 #   CSS_MODULE    the module that writes the site's stylesheet. Default: labinacan's, in
 #                 the accent of [tool.labinacan.brand].
+#   PROJECT_INSTALL  a target of its own steps, which `install` runs last, or nothing.
 #   PROJECT_LINT  a target of its own checks, which `lint` runs, or nothing.
 #   DEPLOY_PREPARE  a target of its own steps before the deploy's build, which
 #                 `deploy-prepare` runs, or nothing (deploy.yml, #6992).
@@ -25,7 +26,7 @@ ifndef PACKAGES
 $(error Set PACKAGES before including labinacan.mk)
 endif
 
-.PHONY: install packages cache-dir deploy-prepare test coverage mutation vulture typecheck lint markdown shell vale ste format build css search-index serve clean
+.PHONY: install packages cache-dir deploy-prepare test test-changed coverage mutation vulture typecheck lint lint-changed markdown shell vale ste format build css search-index serve clean
 
 WIKI_DIR ?= wiki
 DIST_DIR ?= dist
@@ -38,6 +39,7 @@ CSS_MODULE ?= labinacan.site.css
 # plain sync removed its command with the old one.
 install:
 	uv sync --reinstall-package $(DIST_NAME)
+	$(if $(PROJECT_INSTALL),@$(MAKE) --no-print-directory $(PROJECT_INSTALL))
 
 # The project's Python packages, one line: the generic workflow reads them (`make -s packages`).
 packages:
@@ -71,13 +73,24 @@ test:
 	bash -o pipefail -c 'tmp=$$(mktemp -d) && trap "rm -rf \"$$tmp\"" EXIT && TMPDIR="$$tmp" LABINACAN_TEMP_CHECK=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) 2>&1 | tee logs/test-last.log' \
 	  || { cp logs/test-last.log "logs/test-failed-$$(date -u +%Y%m%dT%H%M%SZ).log"; exit 1; }
 
+# Run only the tests affected by changes against BASE (default origin/main, #13458).
+# Falls back to the full suite on shared infrastructure or unmapped files. Uses a local
+# .coverage database when present. Set COVERAGE=1 and COVERAGE_DB=<dir> for merged coverage.
+TEST_BASE = $(if $(BASE),$(BASE),origin/main)
+COVERAGE ?=
+COVERAGE_DB ?= .coverage
+test-changed:
+	@mkdir -p logs
+	bash -o pipefail -c 'tmp=$$(mktemp -d) && trap "rm -rf \"$$tmp\"" EXIT && TMPDIR="$$tmp" LABINACAN_TEMP_CHECK=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) python scripts/test_selection.py run --base $(TEST_BASE) --local --workers $(TEST_WORKERS) $(if $(COVERAGE),--coverage) $(if $(wildcard $(COVERAGE_DB)),--coverage-db $(COVERAGE_DB)) 2>&1 | tee logs/test-last.log' \
+	  || { cp logs/test-last.log "logs/test-failed-$$(date -u +%Y%m%dT%H%M%SZ).log"; exit 1; }
+
 # The suite with branch coverage (#3166) of PACKAGES: it fails below fail_under in .coveragerc.
 # Then diff-cover requires fail_under in .diff-cover.toml of the lines this branch changes
 # against origin/main, as CI does on a pull request (#5855). About twice as slow as `make test`, so `make test` skips it.
 COVERAGE_BASE ?= origin/main
 coverage:
 	@mkdir -p logs
-	bash -o pipefail -c 'OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) $(addprefix --cov=,$(PACKAGES)) --cov-report=xml --cov-report=term 2>&1 | tee logs/coverage-last.log'
+	bash -o pipefail -c 'OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) $(addprefix --cov=,$(PACKAGES)) --cov-context=test --cov-report=xml --cov-report=term 2>&1 | tee logs/coverage-last.log'
 	uv run diff-cover coverage.xml -c .diff-cover.toml --compare-branch=$(COVERAGE_BASE)
 
 # Mutation testing (scripts/mutation.py). With BASE, for example BASE=origin/main, it mutates
@@ -131,6 +144,40 @@ lint:
 	$(MAKE) shell
 	$(MAKE) vale
 	$(MAKE) ste
+
+# A faster `make lint` for a branch (#13789): the per-file steps run on the files that
+# changed against BASE (`make lint-changed BASE=origin/main`), and a step with no changed
+# file in its scope says so and is skipped. The steps that compare files with each other
+# always run whole: vulture, mypy, the consistency checks, and the link check of Markdown.
+# CI and `make lint` still run everything. Deleted files are left out, new files are in.
+CHANGED = $(shell { git diff --name-only --diff-filter=d $$(git merge-base $(BASE) HEAD); \
+	git ls-files --others --exclude-standard; } | sort -u)
+changed_py = $(filter %.py,$(CHANGED))
+changed_sh = $(filter %.sh,$(CHANGED))
+changed_md = $(filter %.md,$(CHANGED))
+# run_changed <step name>,<files>,<command>: runs the command on the files, or skips it.
+run_changed = $(if $(2),$(3) $(2),@echo "skipped $(1): no changed file in its scope")
+lint-changed:
+	$(if $(BASE),,$(error Set BASE, for example make lint-changed BASE=origin/main))
+	$(call run_changed,ruff check,$(changed_py),uv run ruff check)
+	$(call run_changed,ruff format,$(changed_py),uv run ruff format --check)
+	uv run python scripts/check_line_limit.py
+	uv run python scripts/check_step_comments.py
+	uv run python scripts/check_body_comments.py
+	uv run python scripts/check_docstring_args.py
+	uv run python scripts/check_docstring_sections.py
+	$(if $(PROJECT_LINT),$(MAKE) --no-print-directory $(PROJECT_LINT))
+	uv run python scripts/exchange.py check
+	python3 scripts/changelog.py check
+	uv run python scripts/papers.py check
+	python3 scripts/ifttt_lint.py
+	$(call run_changed,interrogate,$(filter-out tests/%,$(changed_py)),uv run interrogate)
+	$(MAKE) vulture
+	$(MAKE) typecheck
+	uv run python scripts/check_markdown.py --changed $(changed_md)
+	$(call run_changed,shell,$(changed_sh),$(SHELLCHECK))
+	$(call run_changed,vale,$(filter-out tests/fixtures/vale/%,$(changed_py)),vale)
+	$(call run_changed,ste,$(filter $(STE_PATHS),$(changed_md)),python3 scripts/ste_prose.py)
 
 # Style and relative links of hand-written Markdown; see scripts/check_markdown.py.
 markdown:

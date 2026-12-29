@@ -2,20 +2,29 @@
 # numbers from the paper only. {link} is the paper's URL.
 - section: Introduction
   text: >-
-    A route says which units of a model produce one answer. Does a route that passed our full
-    review on Qwen2.5-0.5B still pass on its instruct model, with no new search? {link}
+    Do base-model answer routes keep under instruction tuning and chat templates? We tested
+    seven passing routes across Qwen2.5-0.5B and Qwen2.5-1.5B in a 2x2 design crossing weights
+    with plain text vs the chat template. {link}
   media: [gates]
-- section: Does the route keep?
+- section: Do answer routes keep under instruction tuning on plain text?
   text: >-
-    The answer is unchanged, and the route still suffices: alone, it brings back 0.57 of the
-    answer. But ablating it removes only 0.35 of what ablating every unit does, against 0.59
-    before. It fails with all five seeds.
-- section: Where does the answer go?
+    On plain text, 6 of 7 routes keep under instruction tuning (5 pass the full review).
+    Sufficiency stays above 0.5 on all 7, and necessity on 6. Our earlier 33-unit ball route on
+    0.5B was the sole causal failure; all 3 routes on 1.5B keep.
+- section: Does the chat template break routes before tuning does?
   text: >-
-    Patching through the route falls from 0.81 to 0.37. Tuning kept the old route and added
-    other paths to the same answer.
+    In the chat condition, 6 of 7 routes fail on the instruct model — and 6 of 7 already fail
+    on the base model alone before any tuning. Route failure in the chat condition is mostly a
+    format effect, not weight erasure.
+  media: [conditions]
+- section: How does patching behave across corrupted prompts?
+  text: >-
+    Worst-prompt patching share stays above 0.5 on 6 of 7 routes under plain-text tuning, but
+    drops below 0.5 on 4 in the instruct chat condition. Tuning inside the template still
+    tightens clean answers to 97–99.9%.
   media: [patching]
 - section: Conclusion
   text: >-
-    A test that keeps only the circuit would call this route intact, and one that removes it
-    would call it broken. A keep test of a route should report both. {link}
+    Plain-text tuning preserves most base-model answer routes, whereas the chat template
+    disrupts them even in the base model. Routes meant for chat models must be tested inside
+    the chat template. {link}

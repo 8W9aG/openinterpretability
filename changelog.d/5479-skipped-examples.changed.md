@@ -1,1 +1,0 @@
-- **No skipped doctest:** The examples of `git_fetch.fetch_main_or_raise` and `harness.ane.bundles.bound` now run. `tests/test_doctests.py` fails on a skipped example (`openinterpretability/git_fetch.py`, `openinterpretability/harness/ane/bundles.py`, #5479).
