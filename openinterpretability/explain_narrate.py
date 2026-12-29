@@ -38,7 +38,38 @@ def _row(name: str, attribution: float, total: float, status: str, explanation) 
     return row
 
 
+SPOT_CHECK_FACTOR = 2.0
+
+
+def spot_warnings(result) -> list[str]:
+    """Compare each measured logit change with the predicted negative attribution.
+
+    Args:
+        result: Explanation with individual and group ablation checks.
+
+    Returns:
+        One warning per disagreement, with predicted and measured changes.
+    """
+    warnings = []
+    checks = [(p.label, p) for p in result.poles] + [(g.name, g) for g in result.groups]
+    for label, unit in checks:
+        change = unit.ablation_change
+        if change is None:
+            continue
+        expected = -unit.attribution
+        small, large = sorted((abs(expected), abs(change)))
+        if expected * change < 0:
+            reason = "opposite sign"
+        elif large > SPOT_CHECK_FACTOR * small:
+            reason = f"magnitudes differ by more than a factor of {SPOT_CHECK_FACTOR:g}"
+        else:
+            continue
+        warnings.append(f"{label}: {reason} (predicted {expected:+.6g}, observed {change:+.6g})")
+    return warnings
+
+
 NOTES = (
+    "When spot_warnings lists disagreements, qualify the explained share with them. "
     "Shares are of first-order |attribution| on this prompt. A unit's role is known only when "
     "its status is VERIFIED. A unit with a hub is a hub's center: wired to many studied units, "
     "it can be an artefact, so say so with its facts."
@@ -103,6 +134,7 @@ def evidence(result, coverage: dict, plan, *, experiments: int = 10,
         "paths": result.edges[:20],
         "next_experiments": nxt,
         "answer_experiment": _answer(answer),
+        "spot_warnings": spot_warnings(result),
         "notes": NOTES,
     }
 

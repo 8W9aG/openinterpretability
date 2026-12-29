@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import click
 
+from openinterpretability.explain_narrate import spot_warnings
 from openinterpretability.hubs import hub_line
 
 
@@ -42,11 +43,7 @@ def print_result(result) -> None:
             click.echo(f"{'':<14} {p.explanation[:110]}")
         if p.hub:
             click.echo(f"{'':<14} {hub_line(p.hub)}")
-    click.echo(
-        f"Explained units (VERIFIED, or in a VERIFIED superposition or circuit) hold "
-        f"{result.verified_share:.1%} of the total |attribution|; "
-        f"{1 - result.verified_share:.1%} is unexplained."
-    )
+    _print_share(result)
     joint = result.joint
     if joint.get("poles"):
         changed = (
@@ -104,3 +101,18 @@ def _print_paths(result, per_target: int = 3) -> None:
         if edges:
             sources = ", ".join(f"{e['source']} {e['weight']:+.3f}" for e in edges)
             click.echo(f"  {unit.label:<12} ← {sources}")
+
+
+def _print_share(result) -> None:
+    """Qualify the explained share with disagreements from the ablation checks.
+
+    Args:
+        result: Attribution result for the prompt.
+    """
+    for warning in spot_warnings(result):
+        click.echo(f"Warning: ablation check for {warning}. Explained share uses attribution only.")
+    click.echo(
+        f"Explained units (VERIFIED, or in a VERIFIED superposition or circuit) hold "
+        f"{result.verified_share:.1%} of the total |attribution|; "
+        f"{1 - result.verified_share:.1%} is unexplained."
+    )
