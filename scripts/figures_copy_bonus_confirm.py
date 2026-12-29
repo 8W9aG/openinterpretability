@@ -19,17 +19,35 @@ MODEL_LABELS = (
 
 
 def _find_arm(rows: list[dict], model: str, arm: str) -> dict:
-    """Return the unique arm row for ``model`` and ``arm``."""
+    """Return the unique arm row for ``model`` and ``arm``.
+
+    Args:
+        rows: Result rows from ``results.jsonl``.
+        model: Hugging Face model identifier.
+        arm: Arm name (such as ``"missed"`` or ``"matched"``).
+    """
     return next(r for r in rows if r["table"] == "arm" and r["model"] == model and r["arm"] == arm)
 
 
 def _draws(rows: list[dict], model: str, pool: str) -> list[dict]:
-    """Return all individual draw rows for ``model`` and ``pool``."""
+    """Return all individual draw rows for ``model`` and ``pool``.
+
+    Args:
+        rows: Result rows from ``results.jsonl``.
+        model: Hugging Face model identifier.
+        pool: Random draw pool name.
+    """
     return [r for r in rows if r["table"] == "draw" and r["model"] == model and r["pool"] == pool]
 
 
 def _draw_summary(rows: list[dict], model: str, pool: str) -> dict:
-    """Return the draw summary row for ``model`` and ``pool``."""
+    """Return the draw summary row for ``model`` and ``pool``.
+
+    Args:
+        rows: Result rows from ``results.jsonl``.
+        model: Hugging Face model identifier.
+        pool: Random draw pool name.
+    """
     return next(
         r
         for r in rows
@@ -37,20 +55,35 @@ def _draw_summary(rows: list[dict], model: str, pool: str) -> dict:
     )
 
 
-def _draw_box(fig: Figure, panel: Panel, y_val: float, summary: dict, label: str, cls: str) -> None:
-    """Draw a horizontal whisker-and-IQR bar at ``y_val`` with a median tick."""
+def _draw_box(
+    fig: Figure, panel: Panel, y_val: float, summary: dict, label: str, css_class: str
+) -> None:
+    """Draw a horizontal whisker-and-IQR bar at ``y_val`` with a median tick.
+
+    Args:
+        fig: Target SVG figure.
+        panel: Panel providing coordinate transforms.
+        y_val: Vertical panel coordinate for the bar.
+        summary: Quantile summary dictionary.
+        label: Left-side row label.
+        css_class: CSS class for the IQR box.
+    """
     y = panel.y(y_val)
     fig.line(panel.x(summary["min"]), y, panel.x(summary["max"]), y, "line sneutral dash")
     fig.line(panel.x(summary["p05"]), y, panel.x(summary["p95"]), y, "line sneutral")
     x25, x75 = panel.x(summary["p25"]), panel.x(summary["p75"])
-    fig.bar(x25, y - 8, max(2.0, x75 - x25), 16, cls)
+    fig.bar(x25, y - 8, max(2.0, x75 - x25), 16, css_class)
     xm = panel.x(summary["median"])
     fig.line(xm, y - 11, xm, y + 11, "curve")
     fig.text(panel.left - 8, y + 4, label, "small", "end")
 
 
 def draw_distribution(rows: list[dict]) -> Figure:  # long-function: two panels + legend
-    """Pythia-70m 100-draw random control distribution vs ablation-matched arm."""
+    """Pythia-70m 100-draw random control distribution vs ablation-matched arm.
+
+    Args:
+        rows: Result rows from ``results.jsonl``.
+    """
     model = "EleutherAI/pythia-70m"
     matched = _find_arm(rows, model, "matched")
     missed = _find_arm(rows, model, "missed")
@@ -115,7 +148,13 @@ def draw_distribution(rows: list[dict]) -> Figure:  # long-function: two panels 
 
 
 def _animate_sweep(fig: Figure, frames: list, bonuses: list[float]) -> None:
-    """Step moving markers along each model's LAMBADA and WikiText-2 sweep curves."""
+    """Step moving markers along each model's LAMBADA and WikiText-2 sweep curves.
+
+    Args:
+        fig: Target SVG figure.
+        frames: List of ``(panel, lam_pts, wt_pts)`` tuples per model.
+        bonuses: Measured copy bonus values along the sweep grid.
+    """
     # Each frame is one measured bonus on the 0.0..2.0 grid.
     for i, (panel, lam_pts, wt_pts) in enumerate(frames):
         lam_stops = even_stops([translate(panel.x(x), panel.y(y)) for x, y in lam_pts], HOLD_FROM)
@@ -144,7 +183,11 @@ def _animate_sweep(fig: Figure, frames: list, bonuses: list[float]) -> None:
 
 
 def bonus_curves(rows: list[dict]) -> Figure:  # long-function: three panels + animation
-    """Animated bonus sweep from 0.0 to 2.0 across three models and three benchmarks."""
+    """Animated bonus sweep from 0.0 to 2.0 across three models and three benchmarks.
+
+    Args:
+        rows: Result rows from ``results.jsonl``.
+    """
     fig = Figure(
         ["Higher copy bonuses gain on LAMBADA while losing on fresh WikiText-2"],
         [
@@ -209,7 +252,11 @@ def bonus_curves(rows: list[dict]) -> Figure:  # long-function: three panels + a
 
 
 def cross_model_summary(rows: list[dict]) -> Figure:  # long-function: three diverging panels
-    """Paired gains and losses at each model's fitted missed-copy bonus across benchmarks."""
+    """Paired gains and losses at each model's fitted missed-copy bonus across benchmarks.
+
+    Args:
+        rows: Result rows from ``results.jsonl``.
+    """
     fig = Figure(
         ["Gains hold across all three models, while non-copyable losses grow with strength"],
         [
@@ -257,7 +304,11 @@ def cross_model_summary(rows: list[dict]) -> Figure:  # long-function: three div
 
 
 def build(rows: list[dict]) -> dict[str, Figure]:
-    """Build all three figures for papers/copy-bonus-confirmation."""
+    """Build all three figures for papers/copy-bonus-confirmation.
+
+    Args:
+        rows: Result rows from ``results.jsonl``.
+    """
     return {
         "draw_distribution.svg": draw_distribution(rows),
         "bonus_curves.svg": bonus_curves(rows),
