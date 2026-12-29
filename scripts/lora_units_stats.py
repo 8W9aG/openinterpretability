@@ -66,6 +66,7 @@ PAIRS = (
     (SPARSE, "native"),
     *((arm, other) for arm in INPUT_ARMS.values() for other in (SPARSE, "native")),
     *((arm, other) for arm in SEED_ARMS.values() for other in (SPARSE, *ARMS)),
+    tuple(SEED_ARMS.values()),
 )
 PAPER = Path("papers/lora-units")
 UNITS_INPUT = PAPER / "units-input"  # the unit files of INPUT_ARMS
