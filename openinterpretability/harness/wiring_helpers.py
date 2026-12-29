@@ -140,14 +140,27 @@ def _per_head(values: torch.Tensor, part, head_dim: int, n_heads: int) -> torch.
 
 
 def _head_outputs(runner: NeuronHookRunner, layer: int) -> torch.Tensor:
-    """W_O per head: ``[n_heads, d_model, head_dim]``.
+    """W_O per head, with a post-attention norm's gain: ``[n_heads, d_model, head_dim]``.
 
     Args:
         runner: Model runner supplying the layer's attention output projection.
         layer: Zero-based transformer layer index.
     """
     w_o = _matrix(runner.attn_out(layer))
+    gain = runner.attn_write_gain(layer)
+    w_o = w_o if gain is None else w_o * gain[:, None]
     return w_o.reshape(w_o.shape[0], runner.n_heads, -1).permute(1, 0, 2)
+
+
+def _mlp_outputs(runner: NeuronHookRunner, layer: int) -> torch.Tensor:
+    """Every neuron's write to the residual stream, as columns: ``[d_model, width]``.
+
+    Args:
+        runner: Model runner supplying the layer's down projection and post-MLP norm.
+        layer: Zero-based transformer layer index.
+    """
+    w_out, gain = _matrix(runner.down_proj(layer)), runner.mlp_write_gain(layer)
+    return w_out if gain is None else w_out * gain[:, None]
 
 
 def _top(

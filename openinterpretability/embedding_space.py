@@ -111,9 +111,9 @@ def route_directions(runner, means, route, prompt: str) -> torch.Tensor:
             d = runner.head_dim(layer)
             cols = slice(index * d, (index + 1) * d)
             z = heads[layer][0, 1:, cols].float().cpu() - means.heads[layer][cols]
-            v = runner.head_output_weights(layer, index).float().cpu() @ z.mean(0)
+            v = runner.head_write_weights(layer, index).float().cpu() @ z.mean(0)
         else:
-            v = runner.neuron_output_direction(layer, index).float().cpu()
+            v = runner.neuron_write_direction(layer, index).float().cpu()
             v = -v if pole == "negative" else v
         out.append(v / v.norm().clamp(min=1e-9))
     return torch.stack(out)

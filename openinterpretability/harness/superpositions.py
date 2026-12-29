@@ -33,7 +33,7 @@ from openinterpretability.core.profiles import SuperpositionProfile
 from openinterpretability.core.schemas import SuperpositionIdentifier
 from openinterpretability.harness.dictionaries import Dictionary
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.memory import loaded
+from openinterpretability.harness.layout.write_directions import _gain_and_bias
 from openinterpretability.harness.units import FeatureUnit
 
 NULLS = 64  # null directions beside the superposition, for the causal metrics
@@ -103,22 +103,6 @@ def _without_hooks(*roots: nn.Module) -> Iterator[None]:
     finally:
         for table, hooks in kept:
             table.update(hooks)
-
-
-def _gain_and_bias(norm: nn.Module, width: int, device) -> tuple[torch.Tensor, torch.Tensor]:
-    """What ``norm`` multiplies its normalised input by, and what it then adds.
-
-    Args:
-        norm: The norm before the MLP.
-        width: The model's width.
-        device: The device of the result.
-    """
-    ones, zeros = torch.ones(width, device=device), torch.zeros(width, device=device)
-    if not isinstance(norm, nn.LayerNorm):
-        return norm(ones).float(), zeros  # an RMSNorm maps ones to its gain, also in Gemma
-    with loaded(norm):
-        gain = ones if norm.weight is None else norm.weight.detach().float().to(device)
-        return gain.clone(), zeros if norm.bias is None else norm.bias.detach().float().to(device)
 
 
 def mlp_change(
