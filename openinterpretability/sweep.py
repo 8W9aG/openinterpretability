@@ -283,11 +283,13 @@ def weight_stats(
         w = proj.weight.detach().float()
         w_out = w.T if hasattr(proj, "in_features") else w  # [width, d_model]
         w_out = w_out.clone()
+    gain = runner.mlp_write_gain(layer)
+    writes = w_out if gain is None else w_out * gain
     if unembed is None:
         unembed = runner.model.get_output_embeddings().weight.detach().float()  # [vocab, d_model]
     out = []
     for start in range(0, w_out.shape[0], CHUNK):  # the vocabulary is wide, so read in chunks
-        out.append(kurtosis(w_out[start : start + CHUNK] @ unembed.T))
+        out.append(kurtosis(writes[start : start + CHUNK] @ unembed.T))
     return {"output_norm": w_out.norm(dim=1), "logit_kurtosis": torch.cat(out)}
 
 

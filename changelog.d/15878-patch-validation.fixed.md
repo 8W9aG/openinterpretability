@@ -1,1 +1,0 @@
-- **Patch records and pages:** validate patch base model names and `https://` decision URLs, and scrub patch evidence on site builds (`openinterpretability/patches/schema.py`, `openinterpretability/builder/patch_views.py`, `openinterpretability/builder/templates/patch.html`, #15878).

@@ -6,6 +6,12 @@ import pytest
 from labinacan.site.literature_pages import load_reviews
 
 from openinterpretability.builder.compiler import compile_site
+from tests.conftest import (
+    REAL_REFERENCE_SECTIONS,
+    real_reference_sections,
+    review_headers,
+    use_literature_folder,
+)
 
 REPO = "https://github.com/o/r"
 
@@ -37,12 +43,35 @@ def test_each_file_is_a_page_and_links_between_them_stay_on_the_site(tmp_path):
     assert load_reviews(REPO, tmp_path / "missing") == []
 
 
-@pytest.mark.real_reference_pages
-def test_the_site_has_the_review_under_research(tmp_path, record):
+def test_the_site_has_the_review_under_research(tmp_path, record, monkeypatch):
+    import hashlib
+
+    from labinacan.site.literature_pages import LITERATURE, MAP, map_text
+
+    real_files = {p.name for p in LITERATURE.glob("*.md")}
+    assert {"README.md", "queue.md", "beyond-top-activations.md"} <= real_files
+    assert len(real_files) > 10
+
+    # Build against a small fixture folder instead of all 397+ real reviews (#16018).
+    folder = tmp_path / "literature"
+    folder.mkdir()
+    (folder / "README.md").write_text(
+        "# Literature review\n\n| Page | Status | Why |\n| --- | --- | --- |\n"
+        "| [Beyond](beyond-top-activations.md) (Author) | used | Why. |\n"
+    )
+    (folder / "queue.md").write_text("# Queue\n\nNothing yet.\n")
+    (folder / "beyond-top-activations.md").write_text(
+        "# Beyond top activations\n\n## Summary\n\nBack to [the index](README.md).\n"
+    )
+    digest = hashlib.sha256(map_text(folder / "beyond-top-activations.md").encode()).hexdigest()
+    row = {"name": "beyond-top-activations", "x": 0.5, "y": 0.5, "sha256": digest}
+    (folder / MAP).write_text(json.dumps({"model": "m", "reviews": [row]}))
+    use_literature_folder(monkeypatch, folder)
+
     compile_site([record], tmp_path / "site")
     section = tmp_path / "site" / "research" / "literature"
     pages = {p.name for p in section.glob("*.html")}
-    assert "index.html" in pages and "queue.html" in pages and len(pages) > 10
+    assert {"index.html", "queue.html", "beyond-top-activations.html"} <= pages
     research = (tmp_path / "site" / "research" / "index.html").read_text()
     assert 'href="literature/index.html"' in research
     page = (section / "beyond-top-activations.html").read_text()
@@ -118,14 +147,19 @@ def test_callouts_and_badges_never_overlap():
     assert not any(overlaps(a, c) for a in every for c in boxes)
 
 
-def test_the_repo_map_covers_every_review():
+def test_the_repo_map_covers_every_review(monkeypatch):
     # Run labinacan.literature_map after adding or changing a review (#3294).
     from labinacan.literature_map_io import COMMAND
+    from labinacan.site import literature_map_view as lmv
+    from labinacan.site import literature_pages as lp
     from labinacan.site.cluster_map import overlaps
     from labinacan.site.literature_map_view import literature_map, map_view
     from labinacan.site.literature_pages import LITERATURE
 
-    points, missing = literature_map(LITERATURE, load_reviews(REPO, LITERATURE))
+    # Map coverage and overlap do not depend on PII redaction, tested separately below (#16018).
+    monkeypatch.setattr(lp, "redact_text", lambda text: text)
+    monkeypatch.setattr(lmv, "redact_text", lambda text: text)
+    points, missing = literature_map(LITERATURE, review_headers(LITERATURE))
     names = ", ".join(r.name for r in missing)
     assert missing == [], f"run uv run --extra map {COMMAND}: {names}"
     assert len(points) >= 20
@@ -197,3 +231,26 @@ def test_with_no_placed_review_the_index_gets_an_empty_map(tmp_path):
     assert template == "literature.html" and index["points"] == []
     assert (index["queued"], index["callouts"], index["badges"]) == ([], [], [])
     assert index["called"] == set()
+
+
+def test_real_reference_sections_and_review_headers_helpers(tmp_path):
+    assert real_reference_sections(None) == frozenset()
+    assert real_reference_sections(pytest.mark.real_reference_pages.mark) == (
+        REAL_REFERENCE_SECTIONS
+    )
+    assert real_reference_sections(pytest.mark.real_reference_pages("papers").mark) == (
+        frozenset({"papers"})
+    )
+    with pytest.raises(ValueError, match="Unknown real_reference_pages section\\(s\\): bogus"):
+        real_reference_sections(pytest.mark.real_reference_pages("bogus").mark)
+
+    assert review_headers(tmp_path / "missing") == []
+    folder = tmp_path / "lit"
+    folder.mkdir()
+    (folder / "README.md").write_text("# *Index* title\n")
+    (folder / "plain.md").write_text("\n## No top heading\n")
+    headers = review_headers(folder)
+    assert [(r.name, r.title, r.body) for r in headers] == [
+        ("README", "Index title", ""),
+        ("plain", "plain", ""),
+    ]

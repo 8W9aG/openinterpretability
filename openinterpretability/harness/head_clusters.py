@@ -303,7 +303,7 @@ def pair_vectors(
     norm = _norm(runner.layers[layer], PRE_ATTN_NORM_PATHS)
     if proj is None or norm is None:
         return None
-    w_o = runner.head_output_weights(layer, head).float().cpu()
+    w_o = runner.head_write_weights(layer, head).float().cpu()
     vectors: dict[ClusterSet, list[torch.Tensor]] = {s: [] for s in SETS}
     shared: list[ClusterPair] = []
     pairs: dict[ClusterSet, list[ClusterPair]] = {"q": [], "k": shared, "o": shared}

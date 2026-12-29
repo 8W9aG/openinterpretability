@@ -46,11 +46,11 @@ PLAN_DIR = cache_base() / "p3201"
 DEFAULT_PLAN = PLAN_DIR / "plan.json"
 WEIGHTS = "plants.pt"  # next to the plan: each plant's input column and bias
 SEED = 3201
-# The context study (#3593): its own seed, work directory and plan directory.
-STUDIES = {"tokens": ("p3201", SEED), "context": ("p3593", 3593)}
+# The context studies (#3593, #9082): each has its own seed, work directory and plan directory.
+STUDIES = {"tokens": ("p3201", SEED), "context": ("p3593", 3593), "context-more": ("p9082", 9082)}
 # The studies whose plants are gated alone first, then together (#3593's Deviation). A
 # dense plant's output row can shift a later plant's input and fail it.
-ISOLATED = {"context"}
+ISOLATED = {"context", "context-more"}
 HEAD_SEED = 9081  # the head study (#9081)
 
 from ground_truth_gate import (  # noqa: E402
@@ -63,16 +63,16 @@ from ground_truth_gate import (  # noqa: E402
 from ground_truth_head import fit_head, head_slices, probe_inputs, set_head  # noqa: E402
 from ground_truth_helpers import (  # noqa: E402, F401
     TARGET_LOGIT,
+    all_mlp_inputs,
     documents,
     fit_plants,
     gate_plants,
     install,
-    mlp_inputs,
     model_score,
     split_labels,
     unstudied,
 )
-from ground_truth_rules import CONTEXT_RULES, HEAD_RULES, PLANTS  # noqa: E402
+from ground_truth_rules import CONTEXT_STUDIES, HEAD_RULES, PLANTS  # noqa: E402
 
 
 @functools.cache
@@ -98,22 +98,31 @@ def cli() -> None:
 
 
 @cli.command()
+@click.option(
+    "--study",
+    type=click.Choice(sorted(CONTEXT_STUDIES)),
+    default="context",
+    show_default=True,
+)
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
-def screen(out):
+def screen(study, out):
     """Fit a probe for each context rule at each layer, and score it on odd documents (AUROC).
 
     Args:
+        study: Context study selecting the rule set to screen.
         out: The file for the table of AUROCs, outside the repository.
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.probing import auroc, fit_logistic
 
     run = _load_runner(MODEL, "auto", "float32")
-    rules = [r for r, _ in CONTEXT_RULES]
+    rules = [r for r, _ in CONTEXT_STUDIES[study]]
     docs, fit, labels = split_labels(run, rules)
     table: dict[str, list[float]] = {r: [] for r in rules}
+    # Collect every layer in one forward pass, then free each layer after fitting its probes.
+    xs = all_mlp_inputs(run, docs, range(run.n_layers))
     for layer in range(run.n_layers):
-        x = mlp_inputs(run, docs, layer)
+        x = xs.pop(layer)
         for r in rules:
             w, b = fit_logistic(x[fit], labels[r][fit])
             table[r].append(auroc(x[~fit] @ w + b, labels[r][~fit]))
@@ -155,10 +164,10 @@ def plant(study, screen_file, out, line_at_threshold):
     if line_at_threshold and out is None:
         raise click.UsageError("--line-at-threshold needs --out")
     name, seed = STUDIES[study]
-    if study == "context":
+    if study in CONTEXT_STUDIES:
         if screen_file is None:
-            raise click.UsageError("--study context needs --screen")
-        specs = context_specs(json.loads(screen_file.read_text()))
+            raise click.UsageError(f"--study {study} needs --screen")
+        specs = context_specs(json.loads(screen_file.read_text()), CONTEXT_STUDIES[study])
     else:
         specs = PLANTS
     out = out or cache_base() / name / "plan.json"
@@ -166,9 +175,12 @@ def plant(study, screen_file, out, line_at_threshold):
     rng = random.Random(seed)
     run = _load_runner(MODEL, "auto", "float32")
     docs, fit, labels = split_labels(run, [r for r, _, _ in specs])
-    plants, weights = fit_plants(run, docs, labels, fit, rng, specs, line=line_at_threshold)
+    base_inputs: dict[int, torch.Tensor] = {}
+    plants, weights = fit_plants(
+        run, docs, labels, fit, rng, specs, line=line_at_threshold, inputs=base_inputs
+    )
     if study in ISOLATED:
-        gate_stable(plants, model_score(run, docs, labels, ~fit, weights))
+        gate_stable(plants, model_score(run, docs, labels, ~fit, weights, base_inputs))
     else:
         install(run, plants, weights)
         gate_plants(run, docs, labels, ~fit, plants)

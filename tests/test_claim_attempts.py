@@ -211,7 +211,7 @@ def test_a_session_with_no_unit_or_start_looks_for_no_pr():
     options, _ = _options()
     asked = []
     find = lambda slug, kind, since: asked.append(slug) or ("u", True)  # noqa: E731
-    strand = lambda slug, since: asked.append(since) or ("b", True)  # noqa: E731
+    strand = lambda slug, kind, since: asked.append(since) or ("b", True)  # noqa: E731
     with pytest.raises(ls.NothingRan):
         ls._result(None, Path("log"), options, "", START, find, strand, kind="revise")
     with pytest.raises(ls.NothingRan):
@@ -340,12 +340,12 @@ def _git(stamps, added):
 
 
 def test_a_branch_pushed_since_the_start_is_found_with_its_record():
-    old = "experiment/m-L1-N2-positive"
+    old = "experiment/m-L1-N2-positive-revise-1123000000"
     git, calls = _git(
         {old: "2026-11-23T00:00:00+00:00", BRANCH: "2026-11-24T01:03:00+00:00"},
         {old: "", BRANCH: "wiki/experiments/m/L1/N2-positive/r.json\nr.json.sig"},
     )
-    assert ls.stranded_branch("m/L1/N2-positive", START, git) == (BRANCH, True)
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) == (BRANCH, True)
     assert calls[0] == ("ls-remote", "--heads", "origin",
                         "refs/heads/experiment/m-L1-N2-positive*")  # fmt: skip
     assert ("fetch", "--quiet", "origin", old) in calls
@@ -357,23 +357,75 @@ def test_a_branch_with_only_its_claim_has_no_record():
     for added in ("wiki/ledger/m.jsonl", "wiki/experiments/m/L1/N2-positive/r.json.sig",
                   "docs/wiki/experiments/r.json"):  # fmt: skip
         git, _ = _git({BRANCH: "2026-11-24T01:02:00+00:00"}, {BRANCH: added})
-        assert ls.stranded_branch("m/L1/N2-positive", START, git) == (BRANCH, False)
+        assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) == (BRANCH, False)
 
 
 def test_an_older_or_unreadable_branch_is_not_the_sessions():
     git, _ = _git({BRANCH: "2026-11-24T00:59:59+00:00"}, {BRANCH: ""})
-    assert ls.stranded_branch("m/L1/N2-positive", START, git) is None
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) is None
     git, _ = _git({BRANCH: "2026-11-24T01:00:00+00:00"}, {BRANCH: ""})  # pushed at the start
-    assert ls.stranded_branch("m/L1/N2-positive", START, git) == (BRANCH, False)
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) == (BRANCH, False)
     git, _ = _git({BRANCH: ""}, {BRANCH: ""})
-    assert ls.stranded_branch("m/L1/N2-positive", START, git) is None
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) is None
     git, _ = _git({}, {})
-    assert ls.stranded_branch("m/L1/N2-positive", START, git) is None
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) is None
+
+
+def test_stranded_branch_skips_another_unit_whose_key_starts_the_same_way():
+    other_unit = "experiment/m-L1-N20-positive"
+    other_timed = "experiment/m-L1-N20-positive-1124010203"
+    longer = "experiment/m-L1-N2-positive-extra"
+    ours = "experiment/m-L1-N2-positive-1124010203"
+    now = "2026-11-24T01:03:00+00:00"
+    git, calls = _git(
+        {other_unit: now, other_timed: now, longer: now},
+        {other_unit: "wiki/experiments/a.json", other_timed: "", longer: ""},
+    )
+    assert ls.stranded_branch("m/L1/N2-positive", "explore", START, git) is None
+    assert all(call[0] != "fetch" for call in calls)
+    git, calls = _git(
+        {other_unit: now, longer: now, ours: now},
+        {other_unit: "", longer: "", ours: "wiki/experiments/m/L1/N2-positive/r.json"},
+    )
+    assert ls.stranded_branch("m/L1/N2-positive", "explore", START, git) == (ours, True)
+    assert [call for call in calls if call[0] == "fetch"] == [("fetch", "--quiet", "origin", ours)]
+    other_revise = "experiment/m-L1-N20-positive-revise-1124010203"
+    git, calls = _git({other_revise: now}, {other_revise: ""})
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) is None
+    assert all(call[0] != "fetch" for call in calls)
+    other_head = "experiment/m-L1-H20-1124010203"
+    our_head = "experiment/m-L1-H2-1124010203"
+    git, calls = _git({other_head: now, our_head: now}, {other_head: "", our_head: ""})
+    assert ls.stranded_branch("m/L1/H2", "explore", START, git) == (our_head, False)
+    assert [call for call in calls if call[0] == "fetch"] == [
+        ("fetch", "--quiet", "origin", our_head)
+    ]
+
+
+def test_stranded_branch_matches_the_draws_kind_and_a_full_time():
+    other_kind = "experiment/m-L1-N2-positive-rescan-1124020000"
+    short_time = "experiment/m-L1-N2-positive-revise-112402"
+    explore = "experiment/m-L1-N2-positive"
+    now = "2026-11-24T01:03:00+00:00"
+    git, calls = _git(
+        {other_kind: now, short_time: now, explore: now},
+        {other_kind: "", short_time: "", explore: ""},
+    )
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) is None
+    assert all(call[0] != "fetch" for call in calls)
+    git, calls = _git(
+        {other_kind: now, short_time: now, explore: now, BRANCH: now},
+        {other_kind: "", short_time: "", explore: "", BRANCH: ""},
+    )
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) == (BRANCH, False)
+    assert [call for call in calls if call[0] == "fetch"] == [
+        ("fetch", "--quiet", "origin", BRANCH)
+    ]
 
 
 def test_a_stranded_record_is_a_loop_error_that_names_the_branch():
     options, _ = _options()
-    strand = lambda slug, since: (BRANCH, True)  # noqa: E731
+    strand = lambda slug, kind, since: (BRANCH, True)  # noqa: E731
     with pytest.raises(el.LoopError) as raised:
         ls._result(
             None,
@@ -394,11 +446,11 @@ def test_a_stranded_record_is_a_loop_error_that_names_the_branch():
 def test_a_stranded_claim_gives_back_the_attempt_and_names_the_branch():
     options, _ = _options()
     seen = []
-    strand = lambda slug, since: seen.append((slug, since)) or (BRANCH, False)  # noqa: E731
+    strand = lambda slug, kind, since: seen.append((slug, kind, since)) or (BRANCH, False)  # noqa: E731
     with pytest.raises(ls.NothingRan) as raised:
         ls._result("none paused", Path("s.log"), options, "m/L1/N2-positive", START, NO_BRANCH,
                    strand, kind="revise")  # fmt: skip
-    assert seen == [("m/L1/N2-positive", START)]
+    assert seen == [("m/L1/N2-positive", "revise", START)]
     assert raised.value.nothing_ran == "m/L1/N2-positive"
     assert str(raised.value) == (
         f"the session ran no experiment (none paused); it left {BRANCH} with "
@@ -506,7 +558,7 @@ def test_a_circuit_record_gives_the_verdict_and_is_a_stranded_record(tmp_path, m
     assert ls.recorded_verdict([path], "toy--m/circuits/C4") == "REJECTED"
     assert ls.recorded_verdict([path], "toy--m/circuits/C5") is None
     git, _ = _git({BRANCH: "2026-11-24T01:02:00+00:00"}, {BRANCH: path})
-    assert ls.stranded_branch("m/L1/N2-positive", START, git) == (BRANCH, True)
+    assert ls.stranded_branch("m/L1/N2-positive", "revise", START, git) == (BRANCH, True)
 
 
 def test_no_line_but_a_landed_pr_takes_the_records_verdict(tmp_path, monkeypatch):
