@@ -1,10 +1,10 @@
 """Do adapters from different training seeds read the same thing? For papers/lora-units (#7022).
 
 Three rank-1 LoRAs differ only in their training seed. At each layer and projection, this script
-reads the scalar ``lora_A · x`` of each adapter on the same tokens of the base model. It compares
-each pair of seeds in three ways: the cosine of the two directions, the correlation of the two
-scalars, and the share of their strongest tokens that they have in common. As a baseline, the
-entries of the second direction are shuffled.
+reads the scalar ``lora_A · x`` of each adapter on the same tokens of the base model. For each
+pair of seeds, it gives the cosine of the two directions and the correlation of the two scalars.
+It also gives the share of their strongest tokens that they have in common. As a baseline, it
+shuffles the entries of the second direction.
 
 It writes one ``pair`` row per layer, projection and pair of seeds to ``results.seeds.jsonl``,
 and one ``summary`` row per projection and pair.

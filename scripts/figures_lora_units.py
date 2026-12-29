@@ -261,7 +261,7 @@ def seeds(pairs: list[dict]) -> Figure:
                     f"{middle[proj, 'shuffled_correlation']:.2f} shuffled."
                     for proj in rows)  # fmt: skip
     fig = Figure(
-        ["Adapters from different seeds agree far above chance, and least on down_proj"],
+        ["At the median layer, adapters agree across seeds, and least on down_proj"],
         ["Each mark is one layer and one pair of seeds: how strongly the two adapters' scalars "
          "correlate,",
          "without the sign. Open marks: the second direction's entries are shuffled. Bars: "
