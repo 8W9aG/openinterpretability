@@ -33,8 +33,8 @@ from openinterpretability.core.profiles import SuperpositionProfile
 from openinterpretability.core.schemas import SuperpositionIdentifier
 from openinterpretability.harness.dictionaries import Dictionary
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.layout.write_directions import _gain_and_bias
 from openinterpretability.harness.units import FeatureUnit
-from openinterpretability.harness.write_directions import _gain_and_bias
 
 NULLS = 64  # null directions beside the superposition, for the causal metrics
 
