@@ -5,6 +5,7 @@ import torch
 from torch import nn
 
 from openinterpretability import embedding_space, sweep
+from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.identifiers import HeadIdentifier, NeuronIdentifier
 from openinterpretability.core.profiles import SuperpositionMember, SuperpositionProfile
 from openinterpretability.harness import jlens, wiring
@@ -27,7 +28,11 @@ from openinterpretability.harness.wiring_activations import (
     _peak_gradient,
     activation_wiring,
 )
-from openinterpretability.harness.wiring_helpers import _head_outputs, _mlp_outputs
+from openinterpretability.harness.wiring_helpers import (
+    _attn_read_point,
+    _head_outputs,
+    _mlp_outputs,
+)
 from tests.test_memory import _runner
 
 IDS = torch.arange(1, 9)[None]
@@ -438,3 +443,10 @@ def test_hidden_change_casts_to_weight_dtype_and_returns_float32():
     assert out.dtype == torch.float32
     want = (post(down((x + moved).double())) - post(down(x.double()))).float()
     torch.testing.assert_close(out, want)
+
+
+def test_attn_read_point_rejects_post_norm_block_without_attn_parent(olmo2):
+    olmo2._attn_out_path = "o_proj"
+    olmo2.layers[0].o_proj = olmo2.layers[0].self_attn.o_proj
+    with pytest.raises(ArchitectureNotSupportedError, match="norm before attention"):
+        _attn_read_point(olmo2, 0)
