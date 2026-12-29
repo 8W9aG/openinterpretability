@@ -127,7 +127,7 @@ def test_route_directions_averages_head_tokens_from_position_one(monkeypatch):
         def head_dim(self, layer):
             return 2
 
-        def head_output_weights(self, layer, index):
+        def head_write_weights(self, layer, index):
             return torch.eye(2)
 
     means = SimpleNamespace(heads={0: torch.zeros(4)})
