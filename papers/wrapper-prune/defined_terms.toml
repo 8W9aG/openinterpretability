@@ -1,0 +1,109 @@
+# Terms defined by papers/wrapper-prune/README.md (scripts/paper_defined_terms.py, #15506).
+
+[[term]]
+name = "pole"
+pattern = '\bpoles?\b'
+definition = "Following Cammarata (2026), a *pole* is one sign of an MLP neuron's activation, positive or negative."
+rivals = []
+
+[[term]]
+name = "passing"
+pattern = '\bpassing poles?\b'
+definition = "A pole is *passing* when its explanation, a sentence that says when the pole fires, passed our adversarial review."
+rivals = []
+
+[[term]]
+name = "firing threshold"
+pattern = '\bfiring thresholds?\b'
+definition = "A pole's *firing threshold* is a quarter of its maximum activation over the scan corpus."
+rivals = ['\bactivation lines?\b', "\brecord's line\b", "\bpole's line\b"]
+
+[[term]]
+name = "review threshold"
+pattern = '\breview thresholds?\b'
+definition = "An explanation passes when it meets both *review thresholds*: a specificity of at least 0.80 on the hard negatives and a sensitivity of at least 0.60 on the positive test prompts."
+rivals = ['\bnear a gate\b', '\bnearest a gate\b', '\bfrom a gate\b', '\bnear-threshold\b']
+
+[[term]]
+name = "margin"
+pattern = '\bmargins?\b'
+definition = "A pole's *margin* is the smaller of the distances by which its base-model specificity and sensitivity exceed the two review thresholds."
+rivals = ['\bbase[- ]margins?\b']
+
+[[term]]
+name = "column norm"
+pattern = '\bcolumn norms?\b'
+definition = "Its *column norm* is the Euclidean norm $\\|w_{\\ell j}\\|_2$ of that write column."
+rivals = ['\bwrite norms?\b']
+
+[[term]]
+name = "score"
+pattern = '\bscores?\b'
+definition = "The neuron's *score* is"
+rivals = ['\bfirst-order scores?\b', '\bscore that reads the measured\b']
+
+[[term]]
+name = "random null"
+pattern = '\brandom nulls?\b'
+definition = "The *random null* prunes $K$ random neurons with the same count in each layer as the top $K$, and none of them, with three seeds for each $K$."
+rivals = []
+
+[[term]]
+name = "keep test"
+pattern = '\bkeep[- ]test\b'
+definition = "**The keep test.** This is the test of the paper on random changes."
+rivals = []
+
+[[term]]
+name = "keep share"
+pattern = '\bkeep shares?\b'
+definition = "The *keep share* is the fraction of reproducing poles whose explanation keeps after the prune."
+rivals = []
+
+[[term]]
+name = "recovered"
+pattern = '\brecover(?:ed|y)\b'
+definition = "Against the unpruned instruct model, an explanation is *recovered* when it fails there and keeps after the prune."
+rivals = []
+
+[[term]]
+name = "lost"
+pattern = '\blost\b'
+definition = "It is *lost* when it keeps there and fails after the prune."
+rivals = []
+
+[[term]]
+name = "held-out KL"
+pattern = '(?i)\bheld-out KL\b'
+definition = "We call $L$ on those unseen windows the *held-out KL*, and $L$ on the first 20,000 tokens the *scoring KL*."
+rivals = []
+
+[[term]]
+name = "scoring KL"
+pattern = '(?i)\bscoring KL\b'
+definition = "We call $L$ on those unseen windows the *held-out KL*, and $L$ on the first 20,000 tokens the *scoring KL*."
+rivals = []
+
+[[term]]
+name = "measured drop"
+pattern = '(?i)\bmeasured drops?\b'
+definition = "A neuron's *measured drop* is the scoring KL before pruning that neuron alone minus the scoring KL after it."
+rivals = ['(?i)\bmeasured KL drops?\b', '(?i)\bmeasured effects?\b', '(?i)\bsingle-prune drops?\b', '(?i)\bsingle-neuron measured KL\b']
+
+[[term]]
+name = "excess pairwise KL"
+pattern = '(?i)\bexcess pairwise KL\b'
+definition = "The *excess pairwise KL* of two neurons is the held-out KL rise when we prune both minus the sum of their two single-neuron rises, matching the four-point contrast of Kadu et al. (2026)."
+rivals = ['(?i)\bpairwise excess held-out KL\b', '(?i)\bheld-out KL jump\b']
+
+[[term]]
+name = "input-row prune"
+pattern = '(?i)\binput-row prunes?\b'
+definition = "In an *input-row prune*, we zero the neuron's rows of `gate_proj` and `up_proj`, in place of its write column."
+rivals = ['(?i)\binput prunes?\b']
+
+[[term]]
+name = "failed-text prune"
+pattern = '(?i)\bfailed-text prunes?\b'
+definition = "In a *failed-text prune*, the old task is the KL to the base model on the test prompts of the 63 failed explanations, in place of the corpus, while keeping the write prune."
+rivals = ['(?i)\bfailed-text loss\b']
