@@ -17,13 +17,13 @@ is active on most tokens has no verdict. It counts in its arm with the status ``
 
 The arms ``seed-5167`` and ``seed-5168`` hold the whole ``down_proj`` directions of two more
 adapters, trained with other seeds, at the same poles (#7022). They are compared with the
-adapter arm and with the native arm.
+``sparse`` arm, whose audit is the closest to theirs, and with the two main arms.
 
 It writes these rows to ``results.jsonl``:
 
 * ``unit``: one per audited unit, with its verdict, its metrics and the gates it failed.
 * ``arm``: for each arm, the verdict counts, the VERIFIED share with a Wilson interval and
-  the mean metrics.
+  the mean metrics. The median detection score is there too, which no verdict uses.
 * ``test``: Fisher's exact test of the VERIFIED share, adapters against natives. Also a
   seeded permutation test of the difference in mean specificity and in mean active share.
 * ``gate``: for each arm and gate, how many units failed it.
@@ -49,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from openinterpretability.builder.learned_baseline import fisher_exact, wilson  # noqa: E402
 from openinterpretability.core.profiles import SuperpositionMember, superposition_id  # noqa: E402
+from openinterpretability.core.records import evidence  # noqa: E402
 
 MODEL_DIR = "Qwen--Qwen2.5-0.5B"
 SEEDS = range(5166, 5186)  # the seeds of the native arm's random draws
@@ -121,6 +122,28 @@ def arm_of(record: dict) -> str | None:
     return None
 
 
+def detection_score(record: dict) -> float | None:
+    """The balanced accuracy of the judge's detection task, or None when it has none.
+
+    The judge reads held-out windows and says which ones the explanation calls active, so 0.5 is
+    chance. The verdict does not use it.
+
+    Args:
+        record: One record. Its scores may be a reference to the evidence store.
+
+    Examples:
+        >>> detection_score({"verdict": {"explanation_scores":
+        ...                              {"detection": {"balanced_accuracy": 0.62}}}})
+        0.62
+        >>> detection_score({"verdict": {}}) is None
+        True
+    """
+    scores = record["verdict"].get("explanation_scores") or {}
+    if evidence.is_ref(scores):
+        scores = json.loads(evidence.get(scores[evidence.REF_KEY]))
+    return (scores.get("detection") or {}).get("balanced_accuracy")
+
+
 def unit_row(record: dict, arm: str, path: str) -> dict:
     """The ``unit`` row of one record.
 
@@ -140,6 +163,7 @@ def unit_row(record: dict, arm: str, path: str) -> dict:
         "status": verdict["status"],
         "confidence": verdict["confidence_score"],
         **{m: metrics.get(m) for m in METRICS},
+        "detection": detection_score(record),
         "failed": sorted(g for g, ok in metrics["gates"].items() if not ok),
         "record": path,
     }
@@ -230,6 +254,22 @@ def mean(values: list) -> float | None:
     return round(statistics.fmean(kept), 4) if kept else None
 
 
+def middle(values: list) -> float | None:
+    """The median of the values that are not None, rounded, or None when there are none.
+
+    Args:
+        values: The values.
+
+    Examples:
+        >>> middle([0.5, None, 0.7, 0.9])
+        0.7
+        >>> middle([None]) is None
+        True
+    """
+    kept = [v for v in values if v is not None]
+    return round(statistics.median(kept), 4) if kept else None
+
+
 def arm_row(units: list[dict], arm: str) -> dict:
     """The ``arm`` row: verdict counts, the VERIFIED share and its interval, mean metrics.
 
@@ -248,6 +288,7 @@ def arm_row(units: list[dict], arm: str) -> dict:
         "verified_share": round(verified / len(rows), 4),
         "verified_interval": [round(low, 4), round(high, 4)],
         **{f"mean_{m}": mean([u[m] for u in rows]) for m in METRICS},
+        "median_detection": middle([u.get("detection") for u in rows]),
     }
 
 
