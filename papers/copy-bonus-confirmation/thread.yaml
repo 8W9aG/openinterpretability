@@ -1,0 +1,26 @@
+- section: Introduction
+  text: >-
+    Does a one-parameter copy bonus generalise beyond Pythia-70m and LAMBADA?
+    We tested 100 random control draws, two more models (GPT-2 and Qwen2.5-0.5B),
+    and 1,000 fresh WikiText-2 passages. {link}
+  media:
+    - draw_distribution
+- section: Do repeated random draws match the ablation-selected bonus?
+  text: >-
+    On Pythia-70m, 100 random draws of 20 missed copies reach a median of +94 net
+    LAMBADA answers (+93 without overlap). 16 of 100 match or beat the ablation-matched
+    arm (+99), confirming no need for ablation matching.
+- section: Does the copy bonus generalise to GPT-2 and Qwen2.5-0.5B?
+  text: >-
+    With zero benchmark tuning, the missed-copy bonus gains +98 net held-out LAMBADA
+    answers on GPT-2 (+112/-14) and +58 on Qwen2.5-0.5B (+103/-45), while ARC-Easy
+    stays within 0 to -2 items.
+  media:
+    - cross_model_summary
+- section: Does the copy bonus help on fresh WikiText-2 passages?
+  text: >-
+    On 1,000 fresh WikiText-2 passages (26% copyable vs 74% on LAMBADA), copyable
+    words still gain (+5 to +10), but non-copyable losses leave net scores at 0, -2,
+    and -14. Full paper and data: {link}
+  media:
+    - bonus_curves

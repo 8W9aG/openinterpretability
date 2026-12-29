@@ -15,6 +15,7 @@ import figures_compressed_sensing
 import figures_concept_space
 import figures_condition_null
 import figures_conformal
+import figures_copy_bonus_confirm
 import figures_copy_first_unit
 import figures_copy_heads
 import figures_count_tiles
@@ -139,6 +140,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         },
         "shared-concept-space": figures_concept_space.build(
             _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
+        ),
+        "copy-bonus-confirmation": figures_copy_bonus_confirm.build(
+            _rows("copy-bonus-confirmation")
         ),
         "copy-first-unit": figures_copy_first_unit.build(
             [r for r in _rows("copy-first-unit") if "prompt" in r],
