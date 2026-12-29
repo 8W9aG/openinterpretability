@@ -43,13 +43,13 @@ def output_token_projection(
         >>> model = SimpleNamespace(get_output_embeddings=lambda: emb)
         >>> runner = SimpleNamespace(
         ...     model=model,
-        ...     neuron_output_direction=lambda layer, idx: torch.tensor([0.5, 1.0]),
+        ...     neuron_write_direction=lambda layer, idx: torch.tensor([0.5, 1.0]),
         ... )
         >>> output_token_projection(runner, 0, 0, "positive", k=2)
         [(1, 2.0), (0, 0.5)]
     """
     unembed = runner.model.get_output_embeddings().weight.detach()  # [vocab, d_model]
-    direction = runner.neuron_output_direction(layer, neuron_idx).to(unembed.dtype)
+    direction = runner.neuron_write_direction(layer, neuron_idx).to(unembed.dtype)
     scores = unembed @ direction
     if pole == "negative":
         scores = -scores

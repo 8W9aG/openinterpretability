@@ -23,8 +23,8 @@ from openinterpretability.harness.wiring import (
     _downstream_layers,
     _has_attention,
     _head_outputs,
-    _matrix,
     _mlp_activations,
+    _mlp_outputs,
     _mlp_read_point,
     _project,
     _qkv_modules,
@@ -198,7 +198,8 @@ def _head_strength(runner, t: Target, encoded, x: torch.Tensor) -> torch.Tensor:
         for h in handles:
             h.remove()
     out = z[-1].reshape(*z[-1].shape[:-1], runner.n_heads, -1)[..., t.head, :].float()
-    w_o = t.write.to(out.device)
+    # The strength's own W_O: ``t.write`` has a post-attention norm's gain on it.
+    w_o = runner.head_output_weights(t.layer, t.head).float().to(out.device)
     return ((out - t.mean_output.to(out.device)) @ w_o.T).norm(dim=-1)
 
 
@@ -299,7 +300,7 @@ def activation_wiring(
     down_n, down_h = _downstream_layers(runner, t)
     if not attention:
         up_h = down_h = range(0)
-    w_out = {i: _matrix(runner.down_proj(i)) for i in up_n}  # [d, width]
+    w_out = {i: _mlp_outputs(runner, i) for i in up_n}  # [d, width]
     w_o = {i: _head_outputs(runner, i) for i in up_h}
     dtype = next(runner.model.parameters()).dtype
     acc = _Sums()
