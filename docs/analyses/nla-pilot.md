@@ -101,3 +101,29 @@ Training kept the same reduced scale: rank-64 LoRA, layer 16, no RL, 3 epochs, b
 - **Top-token residual readings now beat the random-token null in cosine.** Top-token readings beat random-token ones on 13 of 15 poles (mean difference +0.045, standard deviation 0.060, paired `t = 2.92`). The 1x pilot won on 9 of 15 (+0.013).
 - **`w_out` readings and word overlap stay at the null.** The `w_out` reading beat its random-direction control on 6 of 15 poles (mean difference -0.029, standard deviation 0.071). Content-word overlap on top tokens beat random tokens on 7 of 15 poles (mean difference +0.005, standard deviation 0.019).
 - **Still reduced scale and unscored by a judge.** Both training curves and the top-token cosine gap rose with doubling. Raw `w_out` directions still sit out of distribution for a residual-trained LoRA AV. Further scaling or judge scoring (detection and fuzzing) waits on the maintainer's reply on #8917.
+
+## Single-provider dataset with DeepSeek Flash
+
+Run on 2026-12-28 for issue #15754 after `scripts/nla_datagen.py` switched to `deepseek/deepseek-flash` (`reasoning_effort="none"`, PR #15828). The maintainer approved a 200-call check and a fresh 32,000-call single-provider set (option 1). The explanation files are not in git. The existing Sonnet files and `SHA256SUMS` did not change.
+
+### DeepSeek 200-passage check
+
+We ran `deepseek/deepseek-flash` on 200 rows from `av.explained.jsonl` (seed 42) into `deepseek-check/av.explained.jsonl`. The run took 18 seconds at concurrency 16, with 0 failed calls.
+
+- **Format and cost.** DeepSeek kept 194 of 200 replies (97.0%) for $0.0271 ($0.000136 per call, 662.5 input and 107.2 output tokens). On the same 200 rows, `claude-sonnet-5-6` cost $0.9129 ($0.004564 per call).
+- **Length and grounding.** DeepSeek averaged 3.00 features, 68.8 words and 102.3 Qwen2.5 tokens (p95 120, max 148). Sonnet averaged 3.00 features, 71.5 words and 118.1 Qwen2.5 tokens (max 163). DeepSeek named the last prefix word in 99.0% of kept replies (192 of 194, against 98.5% for Sonnet). Content-word overlap with Sonnet averaged 0.302.
+
+### Fresh 32,000-call set
+
+We ran 16,000 `av` calls and 16,000 `ar` calls with `deepseek/deepseek-flash` at concurrency 16 (0 failed calls). The run read `av.positions.jsonl` and `ar.positions.jsonl` and wrote `deepseek/av.explained.jsonl` and `deepseek/ar.explained.jsonl`.
+
+**Table 5.** Summary of the single-provider `deepseek/deepseek-flash` dataset.
+
+| Split | Calls | Kept | Docs | Mean Qwen tokens (p95 / max) | Last-word mention | Billed tokens (in / out) | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `av` | 16,000 | 15,679 (98.0%) | 1,600 | 102.0 (126 / 224) | 98.8% | 10.72M / 1.72M | $1.54 |
+| `ar` | 16,000 | 15,685 (98.0%) | 1,601 | 102.0 (126 / 171) | 98.8% | 11.00M / 1.72M | $1.55 |
+| **Total** | **32,000** | **31,364 (98.0%)** | **3,201** | **102.0 (126 / 224)** | **98.8%** | **21.72M / 3.44M** | **$3.09** |
+
+- **Clean and disjoint.** All 32,000 keys are unique, and `av` and `ar` share 0 documents. Kept rows average 3.00 features and 68.3 words, and 0 rows exceed `MAX_EXPLANATION_TOKENS = 256`.
+- **Cost and checksums.** Total spend with the 200-call check was $3.12 ($0.000097 per call on the 32,000-call run, 49.4 minutes wall time). The SHA-256 digests in `deepseek/SHA256SUMS` are `f41b46a89fcd7b70cfb31b81f368a47b8b4994e9ef5a756c95f5b355ed2d1420` (`av.explained.jsonl`) and `d60c866232438827229e31247b67570befe130597adceccf1c696bc8a24470d5` (`ar.explained.jsonl`). Training and evaluating an NLA on this dataset stays under #8917.
