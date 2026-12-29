@@ -23,6 +23,7 @@ One page per paper or post. Each has its citation, a summary written from the so
 
 | Page | Status | Why |
 | --- | --- | --- |
+| [TiaoQi](tiaoqi.md) (Liu, 2026) | not applicable | A solved game exposes false passes and unstable feature labels. Our planted rules tell us when a neuron should fire, but cannot grade the next move. |
 | [Scoring Explanations Without Reading Them](scoring-explanations-without-reading-them.md) (Chen, 2026) | used | Evaluation items can be scored by rules that never read the explanation. Our null-explanation control comes from it, and its check found that our fuzzing decoys leak contiguity. |
 | [Evaluating SAE Interpretability Without Explanations](sae-interpretability-without-explanations.md) (Paulo and Belrose, 2025) | planned | A judge finds the one window that doesn't activate a latent among five. Its accuracy tracks human accuracy (r = 0.84) with no explanation. Issue #15455 would use it to tell an unreadable pole from a wrong explanation. |
 | [Beyond Top Activations](beyond-top-activations.md) (Oikarinen, Yan, Kulkarni and Weng, 2025) | used | Evaluating on top activations alone measures only recall. Model-guided importance sampling finds false positives cheaply. `score --importance-sample` draws detection's inactive windows this way (#3595). With an embedding proxy, it found no more false positives on 7 units (#14104). |
