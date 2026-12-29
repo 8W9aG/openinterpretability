@@ -13,6 +13,61 @@ Changes waiting for the next release are files in [changelog.d/](changelog.d/REA
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-29
+
+Ships with protocol version **0.13**.
+
+### Added
+
+- **Causal test selection on PRs and local runs.** Added `scripts/coverage_db.py`, `scripts/test_graph.py`, `scripts/test_selection.py`, `make test-changed`, and `[tool.labinacan.test_selection]` in `pyproject.toml`. Pull requests in `Lint and tests` and `Tests on macOS` run only tests affected by the branch's changes. The selector combines `main`'s dynamic-context coverage database with static import graphs and path rules. It enforces `fail_under = 100` on merged whole-package coverage and falls back to the full suite on shared or unmapped changes (`labinacan.mk`, `.github/workflows/labinacan-ci.yml`, `.coveragerc`, #13458).
+- Added `fix benchmark` to fit Pythia-70m on copy proxies and measure held-out LAMBADA, ARC-Easy and interference.
+- Review how peer models can control for shared question difficulty in probes of maths performance.
+- Review how language models read tables and which controls test the effect of a probe on answers.
+- **Single-provider DeepSeek NLA dataset documented.** Added the 200-call check and 32,000-call `deepseek/deepseek-flash` dataset metrics (31,364 kept explanations, $3.09 cost, SHA-256 checksums) (`docs/analyses/nla-pilot.md`, #15754).
+- Review V-NERVE and compare the cost of reducing verbatim copying across five models.
+- Review *Numeral Base Determines the Fourier Features of Language Models* (Yıldırım, Lutz and Geiger, 2026) in `docs/literature/numeral-base-fourier.md`. (#15924)
+- Review how doubleAI compressed a puzzle solver and what a one-head patch establishes about the repair.
+- Review AlgZoo-432 and explain which accuracy estimates beat sampling when the cost per pass changes.
+- Review NeuroCRISPR and distinguish output drift from survival of neuron explanations.
+- Review how Llama adds calendar offsets and what a circle of activations can show.
+- Review Karpathy’s cognitive core proposal against the reasoning study and the Cale experiments.
+- Review how weight-xray measures zero output columns and why a neuron with such a column can still fire.
+- Review how Yang et al. compare direct answers with step-by-step reasoning and what layer similarity can tell us about neuron families.
+- Review sabotage-finder and compare Git attribution with experiment reviewer isolation.
+- Repeated order 5362 across all 1,035 VERIFIED pythia-70m poles for ROME, MEMIT, AlphaEdit and both held caps in `papers/rome-sequence/`. The expanded sample confirms the editor and cap ranking, and the paper is now published (#16004).
+- **A literature page on 2 OLMo 2 Furious.** Team OLMo (2025) releases open 1B–32B models with post-sublayer RMSNorm, public data and intermediate checkpoints. The review notes that 1B uses no model souping (#12508) and opens #16172 to fold post-sublayer norm gains into weight-only residual writes (`docs/literature/olmo-2.md`, `docs/literature/README.md`, `docs/literature/map.json`, #16170).
+- Literature review of Gavish and Donoho (2014), *The Optimal Hard Threshold for Singular Values is 4/√3* (`docs/literature/gavish-donoho-hard-threshold.md`).
+- **A literature page on causal localisation of attention heads in TabPFN.** Gupta et al. (2026) test feature-wise heads in TabPFN-2.5 Regressor on two synthetic tasks. Sharp attention (entropy 0.22) does not imply causal necessity, supporting #15632 (`docs/literature/tabpfn-attention-head-localisation.md`, #6412).
+- **A literature page on Conformal Language Modeling.** Quach et al. (ICLR 2024) calibrate LM output sets and sentence components on i.i.d. prompts. The method needs token logits and i.i.d. data, so it does not fit our judges, scalar activation intervals or adversarial probes (`docs/literature/conformal-language-modeling.md`, #6416).
+- Review *ScholarCatalyst: A Benchmark for Retrieving Papers that Inspire New Research* (Kim, Lee, Liu et al., 2026) in `docs/literature/scholarcatalyst.md`. (#6418)
+- Review *Can AI Out-Research My PhD Advisor?* (SnyderBench, Hall and Myers, 2026) in `docs/literature/snyderbench.md`. (#6437)
+- **A literature page on Latent Feedback Transformers (LoRM).** Huang et al. (2026) feed each token's top-layer state into the next token's input. That saves up to 48% compute and 47% unique data at fixed size, with no unit-level analysis. Opened #16164 for its companion preprint *Feedback Shortcut* (`docs/literature/latent-feedback-lorm.md`, `docs/literature/README.md`, `docs/literature/map.json`, #6438).
+- **The LoRA paper covers the adapters that read the MLP's input.** Cut to their top 32 entries, 5 of 20 `gate_proj` and 5 of 20 `up_proj` directions passed the review, against 16 of 20 for `down_proj` (`papers/lora-units/`, #7022).
+- **`scripts/lora_units.py` trains more seeds.** `train --seed` fits one more adapter and `seed-units` writes its units. The script reads the pinned Parquet file, because the `datasets` version that it named no longer works beside `transformers` (#7022).
+- **The LoRA paper covers three training seeds.** Of the whole `down_proj` directions of two more adapters, 5 and 9 of 20 passed the review, against 1 of 20 for the first adapter. That one had an earlier audit, so the cause of the difference is open. All three are active on about 6% of tokens. `scripts/lora_units_seeds.py` measures how far the adapters of different seeds agree on the same text (`papers/lora-units/`, #7022).
+- **Published `papers/wrapper-prune/` with the decomposition of layer 1 neuron 671.** Neuron 671 alone loses 7 explanations (held-out KL 0.076). Paired with position-0 neuron 813 of layer 2, it loses 53 explanations and raises held-out KL to 0.402 (`papers/wrapper-prune/`, `scripts/wrapper_prune_single.py`, `scripts/wrapper_prune_single_stats.py`, `scripts/figures_wrapper_prune.py`, `docs/research-questions.md`, #7164).
+- Track Pythia-70m's subject–verb agreement circuit across 20 checkpoints (`scripts/development_sva_circuit.py`, `papers/neuron-development/results.sva.jsonl`, #7186). Report circuit size, 64-set random null, Figure 9 (`sva.svg`), and citations to Yao et al. (2026) in `papers/neuron-development/`.
+- **Expanded one-step context plants for ground-truth calibration.** Added the 16-rule `context-more` study (`p9082`, seed 9082) and fixed `sentence_start`'s description to match its label code. Cached single-pass MLP inputs in `scripts/ground_truth_helpers.py` and recorded the 12 audited context plants with narrowed Wilson intervals (`scripts/ground_truth.py`, `scripts/ground_truth_rules.py`, `scripts/ground_truth_gate.py`, `scripts/ground_truth_helpers.py`, `scripts/measure_unit.py`, `docs/analyses/ground-truth-calibration.md`, `docs/analyses/ground-truth-calibration-context-more.json`, `docs/analyses/ground-truth-calibration-context-more.jsonl`, #9082).
+
+### Changed
+
+- Warn the reviewer when a `"probe length ≥ n tokens"` rule predicts expected probe labels at or above `LENGTH_SEPARATION_WARN` (0.85 balanced accuracy) (#16140). This applies in `review --check-probes` and `review --probes`, even when the median length ratio is at most 1.5×.
+- **OLMo 2 1B: the registry stays on `main`, and checkpoint work uses `stage2-ingredient3`.** The published `main` weights are from another training run than the `stage1-*` and `stage2-*` branches. [`docs/experiments.md`, `docs/adding-a-model.md`, `docs/literature/olmo-2.md`] (#16181)
+- Repeat the audit of 20 whole rank-1 LoRA directions and 20 native poles under one protocol. The first adapter still passes once, while native passes fall from 12 to 5.
+- `explain` warns when a spot check disagrees with the predicted logit change. The narrator and the saved record receive the same warnings.
+- `explain` ranks all planned units by estimated coverage gain before it measures the top candidates.
+- **Registry coverage:** refreshed `docs/analyses/registry-coverage.jsonl` across all nine configured models (2026-12-29). Rise-weighted shares: pythia-70m 17.28% (1,035 VERIFIED poles), gpt2 9.31% (292), and Qwen2.5-0.5B 1.03% (477). Smaller shares: arwen-gpt2-medium-x21 0.15% (34, was 29), Qwen2.5-3B 0.12% (64, was 57), and OLMo-2-0425-1B 0.03% (24, was 23). Zero-share models: Qwen2.5-1.5B 0.00% (120), pythia-160m 0.00% (0), and pythia-410m 0.00% (0).
+- **Sister neurons:** added 6,148 rows and 899 mutual sisters across all 36 pending model pairs (`docs/analyses/sister-neurons.jsonl`). Pythia-70m added 1,035 rows each against pythia-410m (185 sisters), Qwen2.5-3B (188), and OLMo-2-0425-1B (153), plus 201 rows against Qwen2.5-1.5B (29). Qwen2.5-0.5B added 477 rows each against Qwen2.5-3B (113) and OLMo-2-0425-1B (55). Qwen2.5-1.5B added 120 rows each against pythia-160m (2), pythia-410m (7), Qwen2.5-3B (31), and OLMo-2-0425-1B (10). Qwen2.5-3B added 64 rows against each other model (14 sisters: 9 in Qwen2.5-1.5B, 4 in Qwen2.5-0.5B, 1 in pythia-410m). OLMo-2-0425-1B added 24 rows against each other model (10 sisters: 5 in Qwen2.5-1.5B, 2 in Qwen2.5-0.5B, 2 in Qwen2.5-3B, 1 in arwen-gpt2-medium-x21). GPT-2 added 292 rows each against Qwen2.5-3B (56) and OLMo-2-0425-1B (43). Arwen-gpt2-medium-x21 added 5 rows each against pythia-160m, pythia-410m, pythia-70m, Qwen2.5-0.5B, and gpt2 (0 sisters). It also added 27 rows against Qwen2.5-1.5B (1) and 34 each against Qwen2.5-3B (0) and OLMo-2-0425-1B (2). Strongest matches: `EleutherAI--pythia-70m/L4/N354-positive` → `EleutherAI--pythia-410m/L17/N3625-positive` (0.97) and `openai-community--gpt2/L0/N2874-positive` → `Qwen--Qwen2.5-3B/L0/N10262-positive` (0.96). Also strong: `EleutherAI--pythia-70m/L0/N780-positive` → `EleutherAI--pythia-410m/L0/N3690-positive` (0.96) and `EleutherAI--pythia-70m/L4/N354-positive` → `allenai--OLMo-2-0425-1B/L15/N3415-negative` (0.95).
+
+### Fixed
+
+- **Breaking.** **The loop names a stranded branch only when it matches the draw's claim pattern.** `stranded_branch` now takes the draw's kind (`stranded_branch(slug, kind, since, git=_git)`) and checks each branch with `draw_steps.claim_branch_pattern`. It skips another unit whose key starts the same way, such as `N20` for `N2`. It also skips another kind on the same unit (`openinterpretability/loop_sessions.py`, #13823).
+- **Isolated `pytest`'s `TMPDIR` during merged-coverage runs.** `scripts/test_selection.py` now gives `pytest` a clean child `TMPDIR` inside its temporary folder. `LABINACAN_TEMP_CHECK` no longer flags the coverage folder as a leftover (`scripts/test_selection.py`, `tests/test_test_selection.py`, #16076).
+- **Made `test_measure_pair_and_summarise_on_tiny_gpt2` independent of `PYTHONHASHSEED`.** `_FakeTokenizer` now maps each word through a fixed vocabulary instead of `hash()`. Token IDs no longer change or collide across worker processes (`tests/test_dose_ladder.py`, #16108).
+- **Weight-only readings of OLMo 2 fold in the gain of the norm after each sublayer** (`openinterpretability/harness/layout/write_directions.py`, `openinterpretability/harness/wiring.py`). OLMo 2 puts an RMSNorm on the output of its attention and its MLP. The learned gain of that norm turns the direction that a neuron or a head writes. The new `neuron_write_direction` and `head_write_weights` include that gain. The wiring, token projection, logit lens, OV lens, probe, Patchscopes, sweep and embedding-space readings now use them. The Jacobian lens still injects the raw column before the norm. Readings of models without such a norm are unchanged (#16172).
+- Activation wiring and `mlp_hidden` superpositions now apply the per-token post-sublayer RMSNorm scale on post-norm models such as OLMo 2 (#16214).
+- **The issue-loop test no longer depends on an installed `dsh`.** `_options()` sets `DSH_BIN` to a missing file, and a new case covers a stub `dsh` with and without the discount (`tests/test_issue_loop.py`, #16220).
+
 ## [0.10.0] - 2026-12-28
 
 Ships with protocol version **0.13** (was 0.12).

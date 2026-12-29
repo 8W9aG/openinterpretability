@@ -1,0 +1,800 @@
+{
+ "model_name": "allenai/OLMo-2-0425-1B",
+ "prompt": "The sun rises in the",
+ "position": -1,
+ "answer": " east",
+ "explained_share": 0.000013012521474832501,
+ "blocked_share": 0.0000797441342396447,
+ "prompt_coverage": 0.00024623558739913425,
+ "raw_coverage": 0.00024623558739913425,
+ "random_coverage": 0.0001552562570718947,
+ "coverage_detail": {
+  "random_matched": true,
+  "random_spread": 0.0004548907681194139,
+  "heads_only": 0.0,
+  "poles_only": 0.00024623558739913425,
+  "heads_kept": {},
+  "n_heads": 16,
+  "minimal_units": [
+   "L14/N6739+",
+   "L11/N4754+"
+  ],
+  "minimal_coverage": 0.0002922330163892685
+ },
+ "units": [
+  {
+   "unit": "L13/N7791+",
+   "slug": "allenai--OLMo-2-0425-1B/L13/N7791-positive",
+   "kind": "pole",
+   "share": 0.015026856579557383,
+   "attribution": -447.3805847167969,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N1400−",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N1400-negative",
+   "kind": "pole",
+   "share": 0.012411427524209224,
+   "attribution": 369.51385498046875,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N5866+",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N5866-positive",
+   "kind": "pole",
+   "share": 0.011073203175153793,
+   "attribution": 329.6721496582031,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N7837+",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N7837-positive",
+   "kind": "pole",
+   "share": 0.006163283743412916,
+   "attribution": 183.4936981201172,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L13/N939−",
+   "slug": "allenai--OLMo-2-0425-1B/L13/N939-negative",
+   "kind": "pole",
+   "share": 0.004899553708522986,
+   "attribution": -145.86984252929688,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L14/N7533−",
+   "slug": "allenai--OLMo-2-0425-1B/L14/N7533-negative",
+   "kind": "pole",
+   "share": 0.004781004686291218,
+   "attribution": -142.34039306640625,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N3307+",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N3307-positive",
+   "kind": "pole",
+   "share": 0.004422289160515292,
+   "attribution": 131.6606903076172,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L14/N2869+",
+   "slug": "allenai--OLMo-2-0425-1B/L14/N2869-positive",
+   "kind": "pole",
+   "share": 0.00423921639417888,
+   "attribution": -126.21023559570312,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N7829−",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N7829-negative",
+   "kind": "pole",
+   "share": 0.003933204869177511,
+   "attribution": 117.09963989257812,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L14/N4445+",
+   "slug": "allenai--OLMo-2-0425-1B/L14/N4445-positive",
+   "kind": "pole",
+   "share": 0.0032241327675797873,
+   "attribution": -95.98909759521484,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N6487+",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N6487-positive",
+   "kind": "pole",
+   "share": 0.002779946792734314,
+   "attribution": -82.76476287841797,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N851−",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N851-negative",
+   "kind": "pole",
+   "share": 0.002773808593272308,
+   "attribution": 82.58201599121094,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N3923−",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N3923-negative",
+   "kind": "pole",
+   "share": 0.0024046038268844,
+   "attribution": 71.59002685546875,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L14/N6371−",
+   "slug": "allenai--OLMo-2-0425-1B/L14/N6371-negative",
+   "kind": "pole",
+   "share": 0.0023791646251646653,
+   "attribution": 70.83264923095703,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N1268−",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N1268-negative",
+   "kind": "pole",
+   "share": 0.0021183630290025246,
+   "attribution": 63.06804656982422,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N1497+",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N1497-positive",
+   "kind": "pole",
+   "share": 0.0020154548452529313,
+   "attribution": 60.00425720214844,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N1148+",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N1148-positive",
+   "kind": "pole",
+   "share": 0.0020063107141878134,
+   "attribution": 59.732017517089844,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N3304−",
+   "slug": "allenai--OLMo-2-0425-1B/L15/N3304-negative",
+   "kind": "pole",
+   "share": 0.0019038347131874651,
+   "attribution": 56.681095123291016,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L14/N6269+",
+   "slug": "allenai--OLMo-2-0425-1B/L14/N6269-positive",
+   "kind": "pole",
+   "share": 0.0018382050783894526,
+   "attribution": -54.72716522216797,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L14/N7976+",
+   "slug": "allenai--OLMo-2-0425-1B/L14/N7976-positive",
+   "kind": "pole",
+   "share": 0.001599426095447602,
+   "attribution": 47.618221282958984,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  }
+ ],
+ "narration": null,
+ "planned_experiments": 233163,
+ "run": null,
+ "figures": {
+  "tokens": [
+   "The",
+   " sun",
+   " rises",
+   " in",
+   " the"
+  ],
+  "logit": 11.9074,
+  "units": [
+   {
+    "label": "L13/N7791+",
+    "layer": 13,
+    "kind": "pole",
+    "attribution": -447.3806,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N1400−",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 369.5139,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N5866+",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 329.6721,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N7837+",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 183.4937,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L13/N939−",
+    "layer": 13,
+    "kind": "pole",
+    "attribution": -145.8698,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L14/N7533−",
+    "layer": 14,
+    "kind": "pole",
+    "attribution": -142.3404,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N3307+",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 131.6607,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L14/N2869+",
+    "layer": 14,
+    "kind": "pole",
+    "attribution": -126.2102,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N7829−",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 117.0996,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L14/N4445+",
+    "layer": 14,
+    "kind": "pole",
+    "attribution": -95.9891,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N6487+",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": -82.7648,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N851−",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 82.582,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N3923−",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 71.59,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L14/N6371−",
+    "layer": 14,
+    "kind": "pole",
+    "attribution": 70.8326,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N1268−",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 63.068,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N1497+",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 60.0043,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N1148+",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 59.732,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N3304−",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": 56.6811,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L14/N6269+",
+    "layer": 14,
+    "kind": "pole",
+    "attribution": -54.7272,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L14/N7976+",
+    "layer": 14,
+    "kind": "pole",
+    "attribution": 47.6182,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   }
+  ],
+  "net": 872.711,
+  "edges": [
+   {
+    "source": "L14/N7533−",
+    "target": "L15/N5866+",
+    "weight": -519.1533
+   },
+   {
+    "source": "L14/N7533−",
+    "target": "L15/N3307+",
+    "weight": 389.0759
+   },
+   {
+    "source": "L13/N7791+",
+    "target": "L15/N3307+",
+    "weight": 239.6676
+   },
+   {
+    "source": "L13/N7791+",
+    "target": "L15/N7837+",
+    "weight": 202.927
+   },
+   {
+    "source": "L13/N7791+",
+    "target": "L15/N5866+",
+    "weight": -155.9291
+   },
+   {
+    "source": "L14/N7533−",
+    "target": "L15/N1400−",
+    "weight": -118.6525
+   },
+   {
+    "source": "L13/N7791+",
+    "target": "L14/N2869+",
+    "weight": 111.556
+   },
+   {
+    "source": "L14/N2869+",
+    "target": "L15/N1400−",
+    "weight": -67.9023
+   },
+   {
+    "source": "L13/N939−",
+    "target": "L15/N1400−",
+    "weight": -40.8971
+   },
+   {
+    "source": "L14/N6371−",
+    "target": "L15/N1400−",
+    "weight": 39.3099
+   },
+   {
+    "source": "L14/N6269+",
+    "target": "L15/N5866+",
+    "weight": -33.9702
+   },
+   {
+    "source": "L13/N939−",
+    "target": "L14/N2869+",
+    "weight": 32.6802
+   },
+   {
+    "source": "L13/N7791+",
+    "target": "L15/N1400−",
+    "weight": -28.85
+   },
+   {
+    "source": "L14/N7976+",
+    "target": "L15/N1400−",
+    "weight": 26.2296
+   },
+   {
+    "source": "L14/N6269+",
+    "target": "L15/N3307+",
+    "weight": 22.7991
+   },
+   {
+    "source": "L14/N4445+",
+    "target": "L15/N1400−",
+    "weight": -19.4118
+   },
+   {
+    "source": "L13/N939−",
+    "target": "L15/N3307+",
+    "weight": -15.8938
+   },
+   {
+    "source": "L14/N4445+",
+    "target": "L15/N5866+",
+    "weight": -14.859
+   },
+   {
+    "source": "L14/N4445+",
+    "target": "L15/N7837+",
+    "weight": -13.4812
+   },
+   {
+    "source": "L13/N939−",
+    "target": "L15/N7837+",
+    "weight": 13.4547
+   },
+   {
+    "source": "L14/N4445+",
+    "target": "L15/N3307+",
+    "weight": -12.0165
+   },
+   {
+    "source": "L14/N6269+",
+    "target": "L15/N7837+",
+    "weight": 9.0394
+   },
+   {
+    "source": "L14/N6269+",
+    "target": "L15/N1400−",
+    "weight": -7.837
+   },
+   {
+    "source": "L13/N939−",
+    "target": "L15/N5866+",
+    "weight": -7.5246
+   },
+   {
+    "source": "L14/N2869+",
+    "target": "L15/N3307+",
+    "weight": -6.324
+   },
+   {
+    "source": "L14/N6371−",
+    "target": "L15/N3307+",
+    "weight": 5.663
+   },
+   {
+    "source": "L14/N7533−",
+    "target": "L15/N7837+",
+    "weight": -4.7449
+   },
+   {
+    "source": "L14/N7976+",
+    "target": "L15/N3307+",
+    "weight": 2.8289
+   },
+   {
+    "source": "L14/N2869+",
+    "target": "L15/N7837+",
+    "weight": 2.3799
+   },
+   {
+    "source": "L14/N2869+",
+    "target": "L15/N5866+",
+    "weight": 1.8829
+   },
+   {
+    "source": "L14/N6371−",
+    "target": "L15/N5866+",
+    "weight": -1.5193
+   },
+   {
+    "source": "L13/N939−",
+    "target": "L14/N7533−",
+    "weight": -1.4671
+   },
+   {
+    "source": "L13/N7791+",
+    "target": "L14/N7533−",
+    "weight": -0.6877
+   },
+   {
+    "source": "L14/N7976+",
+    "target": "L15/N5866+",
+    "weight": -0.5861
+   },
+   {
+    "source": "L14/N6371−",
+    "target": "L15/N7837+",
+    "weight": 0.5138
+   },
+   {
+    "source": "L14/N7976+",
+    "target": "L15/N7837+",
+    "weight": 0.2862
+   }
+  ],
+  "coverage": 0.00024623558739913425,
+  "random_draws": [
+   -0.0003,
+   -0.0001,
+   0.0009,
+   0.0002
+  ],
+  "reading": {
+   "L13/N7791+": [
+    0.0,
+    8.0119,
+    11.1883,
+    12.8789,
+    0.0016
+   ],
+   "L15/N1400−": [
+    0.8699,
+    4.3331,
+    4.8172,
+    0.0,
+    0.1002
+   ],
+   "L15/N5866+": [
+    0.1376,
+    0.0,
+    0.0,
+    0.0,
+    0.0061
+   ],
+   "L15/N7837+": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.2062
+   ],
+   "L13/N939−": [
+    1.1999,
+    7.4506,
+    8.1283,
+    5.7399,
+    0.2309
+   ],
+   "L14/N7533−": [
+    0.2968,
+    0.0,
+    0.0,
+    0.0,
+    0.2544
+   ],
+   "L15/N3307+": [
+    3.1804,
+    31.207,
+    24.8014,
+    38.9976,
+    1.9289
+   ],
+   "L14/N2869+": [
+    0.5593,
+    0.0,
+    0.0,
+    0.0,
+    0.0068
+   ]
+  },
+  "ablation": [
+   {
+    "token": " east",
+    "before": 0.5773,
+    "after": 0.5375
+   },
+   {
+    "token": " East",
+    "before": 0.0897,
+    "after": 0.097
+   },
+   {
+    "token": " morning",
+    "before": 0.0797,
+    "after": 0.084
+   },
+   {
+    "token": " west",
+    "before": 0.0728,
+    "after": 0.0742
+   },
+   {
+    "token": " sky",
+    "before": 0.0351,
+    "after": 0.0323
+   }
+  ],
+  "answer_logprob": -0.549406,
+  "answer_logprob_ablated": -0.620856,
+  "groups": []
+ },
+ "target": 1.0,
+ "previous": "20261228T000825Z",
+ "answer_group": null,
+ "reused": false,
+ "inputs": {
+  "environment": {
+   "device": "cpu",
+   "dtype": "float32",
+   "model_revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+   "openinterp_version": "0.10.0",
+   "torch_version": "2.15.0",
+   "transformers_version": "5.27.1",
+   "streamed": null,
+   "experts_implementation": null,
+   "scan_backend": null,
+   "device_name": "Apple M1 Max",
+   "os": "macOS-15.6",
+   "device_choice": "--device cpu",
+   "coremltools_version": null,
+   "host": null,
+   "agent_product": "antigravity-loop",
+   "cpu_threads": 2
+  },
+  "token_id": 11226,
+  "means_corpus_sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+  "means_corpus_source": {
+   "dataset": "NeelNanda/pile-10k",
+   "revision": "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+   "files": "data/*.parquet",
+   "text_column": "text",
+   "documents": 500,
+   "seed": 0,
+   "max_chars": 3000,
+   "docs_per_row_group": 20,
+   "layout": null,
+   "first": true,
+   "ascii": true,
+   "lang_pattern": null,
+   "lang_detector": null,
+   "code_language_column": null,
+   "code_detector": null,
+   "chat_template": null,
+   "chat_template_revision": null,
+   "license": "bigscience-bloom-rail-1.0",
+   "sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+   "blend": null,
+   "components": null,
+   "corpus_week": null
+  },
+  "means_tokens": 20000,
+  "means_window": 128,
+  "means_version": 3,
+  "top": 20,
+  "edges": 8,
+  "explained": [
+   "L11/N4353+",
+   "L7/N4648+",
+   "L8/N7467+",
+   "L6/N5929+",
+   "L15/N4619+",
+   "L10/N7769+",
+   "L3/N7415+",
+   "L3/N4957+",
+   "L0/N3837+",
+   "L0/N7287+",
+   "L2/N2751+",
+   "L9/N756+",
+   "L0/N4433+",
+   "L14/N6739+",
+   "L5/N846+",
+   "L13/N1884+",
+   "L9/N1417+",
+   "L2/N5246+",
+   "L11/N4754+"
+  ],
+  "blocked": [
+   "L14/N2190+",
+   "L9/N6754+",
+   "L10/N6372+",
+   "L11/N7686+",
+   "L2/N4901+",
+   "L7/N6350+",
+   "L14/N7360+",
+   "L4/N1730+",
+   "L5/N3295+",
+   "L1/N4703+",
+   "L12/N5654+",
+   "L13/N2193+",
+   "L4/N5961+",
+   "L10/N7+",
+   "L1/N1241+",
+   "L6/N692+",
+   "L3/N196+"
+  ],
+  "random_seed": 0,
+  "random_draws": 4,
+  "attribution_dtype": "float32",
+  "registry_commit": "862bf5d6c92e0b619a651489ea6ccfe347a2f6a5"
+ },
+ "package_version": "0.10.0",
+ "written": "2026-12-29T21:44:55.914425Z"
+}
