@@ -1,0 +1,23 @@
+[[term]]
+name = 'detection score'
+pattern = '\bdetection scores?\b'
+definition = "The *detection score* is the balanced accuracy of these judgements, so chance is 0.50."
+rivals = ['\bjudge score\b']
+
+[[term]]
+name = 'near misses'
+pattern = '\bnear miss(es)?\b'
+definition = "near misses, texts that resemble it but should stay inactive"
+rivals = []
+
+[[term]]
+name = 'earlier audit'
+pattern = '\bearlier audit\b'
+definition = "We call the audit of the first two arms the *earlier audit*"
+rivals = ['\bstronger audit\b']
+
+[[term]]
+name = 'later audit'
+pattern = '\blater audit\b'
+definition = "the *later audit* differs from it in three ways"
+rivals = ['\bstronger audit\b']

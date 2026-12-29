@@ -206,7 +206,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "lora-keep": figures_lora_keep.build(_rows("lora-keep")),
         "protected-tuning": figures_protected_tuning.build(_rows("protected-tuning")),
         "lora-units": figures_lora_units.build(
-            _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
+            _rows("lora-units"),
+            _rows("lora-units", "results.units.jsonl"),
+            _rows("lora-units", "results.seeds.jsonl"),
         ),
         "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
