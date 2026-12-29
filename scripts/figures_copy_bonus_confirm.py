@@ -129,6 +129,7 @@ def _animate_sweep(fig: Figure, frames: list, bonuses: list[float]) -> None:
         )
         fig.dot(0, 0, 4, f"ink ring lam{i}")
         fig.dot(0, 0, 3.5, f"sneutral open wt{i}")
+    # Display the current bonus value beside the top-right panel as the dots step.
     starts = [float(at[:-1]) for at, _ in even_stops([""] * len(bonuses), HOLD_FROM)]
     first = frames[0][0]
     for (cls, css), bval in zip(counter("bnow", starts, CYCLE), bonuses, strict=True):
