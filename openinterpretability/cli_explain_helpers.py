@@ -270,6 +270,7 @@ def _record(
 
     from openinterpretability import __version__
     from openinterpretability.core.records.explanation_records import ExplanationRecord, Narration
+    from openinterpretability.explain_narrate import spot_warnings
 
     units = _explained_units(model, result)
     narration = None
@@ -287,6 +288,7 @@ def _record(
         position=result.position,
         answer=result.token,
         explained_share=result.verified_share,
+        spot_warnings=spot_warnings(result),
         blocked_share=planned.blocked,
         prompt_coverage=coverage.get("coverage"),
         random_coverage=coverage.get("random"),

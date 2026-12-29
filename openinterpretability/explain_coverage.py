@@ -299,11 +299,14 @@ def minimal_set(
     return current
 
 
-POOL = 40  # planned unit experiments whose gain is measured, in attribution order
+POOL = 40  # planned unit experiments whose gain is measured, by estimated gain
 
 
 def add_gains(runner, prompt, means, token, position, order, planned, *, pool=POOL):
-    """Set ``gain`` on the first ``pool`` unit experiments and every group experiment.
+    """Measure up to ``pool`` unit experiments by estimated gain and every group.
+
+    When the units exceed the budget, rank all of them by a backward pass with
+    only the explained units kept. The estimate selects which gains to measure.
 
     A gain is the coverage with the experiment's units kept too, minus the coverage now.
     The experiments with a gain are put first, highest gain first, in each list.
@@ -325,7 +328,14 @@ def add_gains(runner, prompt, means, token, position, order, planned, *, pool=PO
                                            keep_hooks(runner, means, keep)))  # fmt: skip
     if now is None:
         return
-    measured = [*planned.experiments[:pool], *planned.groups]
+    candidates = planned.experiments
+    if len(candidates) > pool:
+        from openinterpretability.explain_joint import _Search
+
+        sets = scorer(runner, means, prompt, token, position, keep)
+        # Rank by the estimated gain itself, without clipping ties at the coverage target.
+        candidates = _Search([sets], candidates, float("inf")).grad_rank([now])
+    measured = [*candidates[:pool], *planned.groups]
     progress = Progress("experiments measured for their gain", len(measured))
     for e in measured:
         hooks = keep_hooks(runner, means, [*keep, *e.units])
