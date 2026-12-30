@@ -1,6 +1,6 @@
 # Each of 149 added neurons matters for at least two of 500 fitted ARC-Easy answers
 
-Can a language model store hundreds of answers without losing other answers, and can multiple answers depend on each added neuron? We fitted extra neurons in the last block of Pythia-70m to 100 science questions and then to 500. We found that 149 neurons raised the score from 188 to 500 out of 500 with a newline after each option. Without the newline they reached 485. In each of three fits, removing any single neuron cost two or three answers. The model kept 244 of 246 previously correct answers to similar questions and all 1,171 LAMBADA successes. It gained 74 answers on close wording variants, with no gain on the original 100 rewrites. Counting answers lost after removal distinguishes shared work from responses that leave the winning answer unchanged.
+Can a language model store hundreds of answers without losing other answers, and can multiple answers depend on each added neuron? We fitted extra neurons in the last block of Pythia-70m to 100 science questions and then to 500. We found that 149 neurons raised the number correct from 188 to 500 out of 500 with a newline after each option. Without the newline they reached 485. In each of three fits, removing any single neuron cost two or three answers. The model kept 244 of 246 previously correct answers to similar questions and all 1,171 LAMBADA successes. It gained 74 answers on new wordings, with no gain on the original 100 new wordings. Counting answers lost after removal distinguishes shared work from responses that leave the winning answer unchanged.
 
 **Status:** Preprint. Work left: #16263 (test growth from 500 to all 2,376 questions).
 
@@ -38,13 +38,13 @@ We use PyTorch Adam with learning rate 0.45 for up to 55 steps to fit the output
 
 ### Which changes did we keep?
 
-Width is the number of added neurons. Retention is the fraction of originally correct answers that remain correct. Gains and losses count changes from wrong to right and right to wrong respectively. We call the initial 124 neurons the teacher. We reduce the number of neurons in steps, a process we call annealing. We favour pairs with fewer combined prefixes and more similar input directions, penalising pairs that share a question. We sum their output vectors, refit the thresholds and briefly smooth the response on active inputs with softplus at temperatures 0.4 and 0.1 before returning to ReLU. We require all fitted answers correct and at least 99% retention among 93 correct development answers. Even one loss fails. On 4,096 development tokens we require at most 0.1% with a firing neuron, exactly zero contribution elsewhere and mean Kullback–Leibler divergence (KL) at most 0.001 nats. We average forward KL from the original distribution to the modified distribution over tokens.
+Width is the number of added neurons. Retention is the fraction of originally correct answers that remain correct. Gains and losses count changes from wrong to right and right to wrong respectively. We call the initial separate neurons the teacher. We started with 124 at the first sample size. We reduce the number of neurons in steps, a process we call annealing. We favour pairs with fewer combined prefixes and more similar input directions, penalising pairs that share a question. We sum their output vectors, refit the thresholds and briefly smooth the response on active inputs with softplus at temperatures 0.4 and 0.1 before returning to ReLU. We require all fitted answers correct and at least 99% retention among 93 correct development answers. Even one loss fails. On 4,096 development tokens we require at most 0.1% with a firing neuron, exactly zero contribution elsewhere and mean Kullback–Leibler divergence (KL) at most 0.001 nats. We average forward KL from the original distribution to the modified distribution over tokens.
 
 After a failure we restore the previous fit and try a width halfway back, rounding up, until no smaller step remains. We also restart from the teacher, discard neurons assigned to questions already correct, then try 35 and 25 neurons, stopping at the first failure. We keep the smaller successful fit. We developed this second schedule after the first stalled. We froze the [final weights](https://github.com/8W9aG/openinterpretability/commit/265d169db) before scoring the reserved examples. We measured all saved attempts on those examples afterwards. Those measurements could not decide which steps to keep.
 
 The final checks repeat the text limits on 32,768 separate tokens and require retention of 99% of correct nearby answers and 99.9% of correct LAMBADA answers with no net LAMBADA loss. At most 0.5% of existing verified neuron explanations may change their activation verdict. All 1,035 verified positive or negative responses in our snapshot occur upstream of every write, including the edit to the last output matrix. Their activations on identical inputs are identical by construction. We infer zero flips for every comparison. This does not independently test the explanations.
 
-We require at most 50 added neurons, ordinary model operations and no external lookup. We count a neuron as shared if it fires for at least two fitted questions and has a nonzero output vector. We separately count answers lost on removing each neuron without refitting. The [larger study](https://github.com/8W9aG/openinterpretability/issues/16263) also requires perfect accuracy across all 2,376 questions and slower growth in neurons than questions from 500 to 2,376. Neither condition can be established by fitting 100 questions.
+For the original 100 questions we require at most 50 added neurons, ordinary model operations and no external lookup. We count a neuron as shared if it fires for at least two fitted questions and has a nonzero output vector. We separately count answers lost on removing each neuron without refitting. The [larger study](https://github.com/8W9aG/openinterpretability/issues/16263) also requires perfect accuracy across all 2,376 questions and slower growth in neurons than questions from 500 to 2,376. Neither condition can be established by fitting 100 questions.
 
 ## How far could we reduce the width?
 
@@ -124,7 +124,7 @@ Table 4 gives the removal test results. In each fit 34 neurons fired for two que
 
 ### A stricter test of sharing
 
-For the follow-up we required that removing any one added neuron, without refitting, turn at least two previously correct fitted answers into wrong answers. We counted each distinct question once and did not subtract gains. For example, losing one answer and gaining another counts as one loss. We also counted the distinct questions on which each neuron made a nonzero contribution.
+At 500 questions we allowed at most 250 added neurons. We required 99% retention separately for each of the two nearby prompts. We removed each added neuron alone without refitting. To pass the removal test, each removal had to turn at least two previously correct fitted answers into wrong answers. We counted each distinct question once and did not subtract gains. For example, losing one answer and gaining another counts as one loss. We also counted the distinct questions on which each neuron made a nonzero contribution.
 
 We first revisited the 100 fitted questions. In index order we removed a neuron if doing so cost no currently correct answer. Each subsequent decision used the smaller model. We then tested every surviving neuron independently. All three fits kept 100 answers with 32 neurons. The number of neurons failing the removal test fell from 15 to eight, eight and seven. Removing a redundant neuron can make another one necessary.
 
@@ -140,13 +140,13 @@ We ran seeds 16274, 16275 and 16276. Pythia answered 188 of the 500 questions co
 
 We revised the grouping after seeing these fitted results. Of the 312 questions, 298 had a single remaining prefix. We paired each in order with the available question whose output vector had the greatest cosine similarity. This gave 149 pairs. We distributed the remaining 28 prefixes across different pairs by the sum of similarities to their two output vectors. For each grouping we compared ReLU with JumpReLU using identical input weights and thresholds. We either inherited the sum of the original output vectors and cooled the activation as before, or fitted the output vectors directly from zero. Both versions used the same groups. The direct fit therefore tests the value of inheriting the output vectors. The teacher still informed grouping and removal.
 
-The balanced groups met the removal rule but lost one or two of 93 correct development answers. Narrowing the margin above threshold from 15% to 1% of the gap did not solve this. We next changed the directions that the neurons read. For each group we minimised mean squared response on the training negatives plus 0.1 times the squared length of the direction, subject to a response of one on each assigned input. We then applied the original negative correction and threshold procedure. This ridge penalty discourages large weights. We reused the output vectors of each balanced fit in both variants.
+The balanced groups met the removal test but lost one or two of 93 correct development answers. Narrowing the margin above threshold from 15% to 1% of the gap did not solve this. We next changed the directions that the neurons read. We required a response of one on each assigned input. We minimised mean squared response on the training negatives plus 0.1 times the squared length of the direction. We then applied the original negative correction and threshold procedure. This ridge penalty discourages large weights. We reused the output vectors of each balanced fit in both variants.
 
-We chose among the compressed candidates by the fewest failed development requirements, then the most fitted answers correct, the fewest neurons failing the removal test and the smallest width. We broke remaining ties in favour of ReLU and inherited output vectors. The [frozen choices and tensors](https://github.com/8W9aG/openinterpretability/commit/1156ab664) precede evaluation of the reserved controls. Neither the grouping revisions nor the threshold experiments were planned before development. We report them all.
+We preferred the fewest failed development requirements, then the most fitted answers correct. Next we preferred fewer neurons failing the removal test and then smaller width. We broke remaining ties in favour of ReLU and inherited output vectors. The [frozen choices and tensors](https://github.com/8W9aG/openinterpretability/commit/1156ab664) precede evaluation of the reserved controls. Neither the grouping revisions nor the threshold experiments were planned before development. We report them all.
 
 ### Did one change meet every requirement at 500?
 
-Yes, in each of the three fits. Table 5 shows the measurements for the selected ReLU neurons with ridge regularisation and inherited outputs. The model had 149 extra neurons in its last block, with 152,725 added numbers and no additional layer, external gate or table. We ran the full model with the stored weights on every fitted option under both rules.
+Yes, in each of the three fits. Table 5 shows the measurements for the selected ReLU neurons with ridge regularisation and inherited outputs. The model had 149 extra neurons in its last block, with 152,725 added parameters and no additional layer, external gate or table. We ran the full model with the stored weights on every fitted option under both rules.
 
 **Table 5.** Removing any of the 149 neurons cost at least two answers in every fit. The results below were identical for seeds 16274, 16275 and 16276. The full test includes the 500 fitted questions.
 
@@ -174,11 +174,11 @@ The 500-question fit used 4.66 times the 32 neurons that remained after pruning 
 
 ### Which design choices mattered?
 
-Table 6 separates the effect of grouping from that of changing the input directions. The first balanced fit met the removal rule but lost too many nearby answers. Raising the threshold alone still left at least four losses. Changing the directions reduced losses to two. All four ridge variants met the requirements at this size. The two activations had the same opening rate on training negatives (zero) and on nearby prefix states (eight openings each). JumpReLU gained three more answers on new wordings than the selected ReLU fit. We retained the selection made before seeing these scores.
+Table 6 separates the effect of grouping from that of changing the input directions. The first balanced fit met the removal test but lost too many nearby answers. Raising the threshold alone still left at least four losses. Changing the directions reduced losses to two. All four ridge variants met the requirements at this size. In the ridge fits the two activations had the same opening rate on training negatives (zero) and on nearby prefix states (eight openings each). JumpReLU gained three more answers on new wordings than the selected ReLU fit. We retained the selection made before seeing these scores.
 
-**Table 6.** Only the ridge variants met all the requirements at 500 questions. Ranges cover the three fits. Counts in the two score columns refer to fitted questions. The removal column counts neurons that failed the two-answer test. Fresh refers to nearby questions with the new instruction. The separate and pruned fits used 386 and 326 neurons respectively. Balanced, narrow and ridge fits used 149 each.
+**Table 6.** Only the ridge variants met all the requirements at 500 questions. Ranges cover the three fits. Counts in the two score columns refer to fitted questions. The removal column counts neurons that failed the removal test. The new instruction uses the same nearby questions. The separate and pruned fits used 386 and 326 neurons respectively. Balanced, narrow and ridge fits used 149 each.
 
-| Group | Function | Outputs | Fitted | Standard | Fail removal | Nearby lost/gained | Fresh lost/gained | New wordings |
+| Group | Function | Outputs | Stop | Standard | Fail removal | Nearby lost/gained | New instruction lost/gained | New wordings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Separate | ReLU | Separate | 500 | 487 | 386 | 0/2 | 0/0 | 244 |
 | Pruned | ReLU | Separate | 500 | 485 | 326 | 0/2 | 0/0 | 242 |
@@ -207,7 +207,7 @@ Across all these comparisons the ordinary text KL, ordinary openings, changes be
 
 ### What transferred to new wordings?
 
-In a breakdown after selection, the same 100 new wordings used in the original study stayed at 35 correct. Of the additional 400 variations, 240 differed by one word when split on whitespace. These rose from 95 to 137 correct. The remaining 160 rose from 56 to 88. Some changes only altered a short phrase, and some substitutions made the wording awkward. The gain of 74 therefore measures transfer to mostly close variants. It gives limited evidence about substantially different phrasing or science knowledge.
+In a breakdown after selection, the same 100 new wordings used in the original study stayed at 35 correct. Of the additional 400 variations, 240 differed by one word when split on whitespace. These rose from 95 to 137 correct. The remaining 160 rose from 56 to 88. Some changes only changed a short phrase, and some substitutions made the wording awkward. The gain of 74 therefore measures transfer to mostly close variants. It gives limited evidence about substantially different phrasing or science knowledge.
 
 ## Discussion
 
@@ -217,7 +217,7 @@ The 35-neuron change meets the numerical limits on this sample if sharing means 
 
 ## Limitations
 
-At each size the three fits reuse the same questions and differ only in small perturbations and associated random draws. The ranges describe those runs. They cannot quantify uncertainty across samples of questions. The new wordings came from one model without independent semantic checks. The two templates cover very few ways to trigger the change accidentally. The text windows cover a single corpus. The model runs with temporary additions to its computation. We did not export a standalone checkpoint or fit all 2,376 questions.
+At each size the three fits reuse the same questions and differ only in small perturbations and associated random draws. At 500 questions the three selected fits had identical input directions and thresholds but different output weights. The ridge calculation depends on the assigned inputs. Once the grouping agreed, the initial random noise no longer affected that calculation. The identical opening counts therefore do not provide three independent tests of the detectors. The ranges describe those runs. They cannot quantify uncertainty across samples of questions. The new wordings came from one model without independent semantic checks. The two templates cover very few ways to trigger the change accidentally. The text windows cover a single corpus. The model runs with temporary additions to its computation. We did not export a standalone checkpoint or fit all 2,376 questions.
 
 ## Conclusion
 
@@ -249,7 +249,7 @@ Add `--patch /tmp/fresh/16262/final.pt` to report just one fit. [Results](result
 
 ### Reproduce the 500-question extension
 
-Begin with a fresh scratch directory. Run the original preparation only, then use the following commands. The fit writes each candidate to a separate seed directory. The freeze command writes the selected tensors into the paper directory, so use a separate checkout to preserve the recorded files. The replay and wording commands can use the recorded tensors directly after preparation.
+Start with a fresh scratch directory. Run the original preparation only, then use the following commands. The fit writes each candidate to a separate seed directory. The freeze command writes the selected tensors into the paper directory, so use a separate checkout to preserve the recorded files. The replay and wording commands can use the recorded tensors directly after preparation.
 
 ```sh
 uv run python -m scripts.arc_anneal.run prepare /tmp/scale
