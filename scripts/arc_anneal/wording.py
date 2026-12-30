@@ -32,6 +32,7 @@ def main():
     args = parser.parse_args()
     model = _load_runner(MODEL, args.device, "float32").model.eval().requires_grad_(False)
     data = load(model, args.root, ["scale_word", "scale_target"])
+    # Form the wording groups once so the same questions enter each comparison.
     groups = strata()
     for seed in SCALE["fits"]:
         _, p = selected(seed)

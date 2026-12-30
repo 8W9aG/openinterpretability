@@ -130,3 +130,23 @@ def test_scale_records():
         assert all(len(set(a["lost"])) >= 2 for a in r["development"]["audit"])
         assert r["scores"]["gate"]["kept"] == 244
         assert r["ordinary"]["changed"] == 0
+
+
+def test_ridge_directions_and_margin():
+    """Both margin settings keep the assigned response and reject negatives."""
+    from scripts.arc_anneal.scale_fit import rate, ridge_pack, tighten
+
+    info = dict(
+        x=torch.eye(3),
+        ix=torch.arange(3),
+        neg=-torch.eye(3),
+        key=torch.eye(3),
+        scale=torch.ones(3),
+        mean=torch.zeros(3),
+    )
+    groups = torch.tensor([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+    p = ridge_pack(info, groups)
+    for candidate in [p, tighten(p)]:
+        assert rate(info, candidate) == 0
+        responses = (info["x"] @ candidate["k"].T + candidate["b"]).relu()
+        torch.testing.assert_close(responses, groups, atol=0.0001, rtol=0)
