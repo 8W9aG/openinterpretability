@@ -21,6 +21,7 @@ def verify(root, device, folder):
         device: Device for vocabulary projection.
     """
     fresh = torch.load(root / "fresh.pt", weights_only=True)
+    # Reuse only the original states across exports. Each model supplies its own weights.
     data = None
     for seed in FULL["seeds"]:
         model, _ = reload_export(root / folder / f"export-{seed}", device)

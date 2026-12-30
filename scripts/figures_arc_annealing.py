@@ -102,6 +102,7 @@ def full(rows):
         rows: Full test records including controls.
     """
     arms = {r["arm"]: r for r in rows if r.get("seed", 162630) == 162630}
+    # Show the first assignment before repair alongside the two frozen fits.
     stages = ["separate", "pruned", "relu", "selected", "guard-relu"]
     runs = [arms[k] for k in stages]
     fig = Figure(
