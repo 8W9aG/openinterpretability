@@ -221,3 +221,163 @@ def test_load_ar_and_load_av_use_resolved_device(tmp_path, monkeypatch):
     tok_av, av_model = models.load_av(1.0, out=tmp_path, device="cpu")
     assert tok_av == "tok"
     assert any("lora_" in n for n, _ in av_model.named_parameters())
+
+
+def test_residual_rows_shares_prefixes_and_falls_back(monkeypatch):
+    import torch
+
+    calls = []
+
+    class _Block(torch.nn.Module):
+        def forward(self, x):
+            return (x,)
+
+    class _Backbone(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layers = torch.nn.ModuleList([_Block(), _Block()])
+
+        def forward(self, input_ids):
+            calls.append(input_ids[0].tolist())
+            seq = input_ids.float().unsqueeze(-1).repeat(1, 1, 3)
+            return self.layers[1](seq)
+
+    class _TinyLM(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.model = _Backbone()
+
+    tok_map = {"a": [1], "a b": [1, 2], "x": [3], "y": [4, 5]}
+
+    def _fake_tok(text, truncation=True, max_length=2048):
+        return {"input_ids": tok_map[text]}
+
+    monkeypatch.setattr(
+        pilot, "load_model", lambda layers=None, device=None: (_fake_tok, _TinyLM())
+    )
+    rows = [
+        {"doc_id": "d1", "text": "a"},
+        {"doc_id": "d2", "text": "x"},
+        {"doc_id": "d1", "text": "a b"},
+        {"doc_id": "d2", "text": "y"},
+    ]
+    out = pilot.residual_rows(rows, layer=2, device="cpu")
+    assert out.shape == (4, 3)
+    assert out[:, 0].tolist() == [1.0, 3.0, 2.0, 5.0]
+    assert calls == [[1, 2], [3], [4, 5]]
+
+
+def test_poles_from_sample_signed_inputs_and_rows(tmp_path, monkeypatch):
+    import torch
+
+    rec_pos = tmp_path / "pos.json"
+    rec_neg = tmp_path / "neg.json"
+    rec_pos.write_text(
+        json.dumps(
+            {
+                "submission": {
+                    "identifier": {"layer": 0, "neuron_idx": 1, "pole": "positive"},
+                    "natural_language_explanation": "legal claim here",
+                    "top_examples": [{"text": "t1", "max_token_index": 0}],
+                }
+            }
+        )
+    )
+    rec_neg.write_text(
+        json.dumps(
+            {
+                "submission": {
+                    "identifier": {"layer": 0, "neuron_idx": 1, "pole": "negative"},
+                    "natural_language_explanation": "other phrase",
+                    "top_examples": [
+                        {"text": "t2", "max_token_index": 0},
+                        {"text": "t3", "max_token_index": 1},
+                    ],
+                }
+            }
+        )
+    )
+    sample_path = tmp_path / "sample.json"
+    sample_path.write_text(
+        json.dumps([{"record_path": str(rec_pos)}, {"record_path": str(rec_neg)}])
+    )
+    poles = pilot_cli._poles(sample_path)
+    assert len(poles) == 2
+
+    from types import SimpleNamespace
+
+    fake_base = SimpleNamespace(
+        model=SimpleNamespace(
+            layers=[
+                SimpleNamespace(
+                    mlp=SimpleNamespace(
+                        down_proj=SimpleNamespace(weight=torch.tensor([[1.0, 2.0], [3.0, -4.0]]))
+                    )
+                )
+            ]
+        )
+    )
+    monkeypatch.setattr(pilot_cli, "load_model", lambda device=None: (None, fake_base))
+    monkeypatch.setattr(pilot_cli, "empty_cache", lambda device: None)
+    monkeypatch.setattr(
+        pilot_cli,
+        "read_rows",
+        lambda sources: {"held": [{"text": f"h{i}"} for i in range(5)], "av": [], "ar": []},
+    )
+    monkeypatch.setattr(
+        pilot_cli,
+        "residual",
+        lambda texts, positions=None: torch.ones(len(texts), 2),
+    )
+    vecs = pilot_cli._pole_inputs(poles, seed=0)
+    assert torch.allclose(vecs["w_out"][0], -vecs["w_out"][1])
+
+    readings_out = {
+        "w_out": ["a", "b"],
+        "random_dir": ["c", "d"],
+        "top_token": ["legal claim", "other", "phrase"],
+        "random_token": ["none", "none", "none"],
+    }
+    back = {
+        "w_out": torch.ones(2, 2),
+        "random_dir": torch.ones(2, 2),
+        "top_token": torch.ones(3, 2),
+        "random_token": torch.ones(3, 2),
+    }
+    rows = pilot_cli._pole_rows(poles, vecs, readings_out, back)
+    assert [r["pole"] for r in rows] == ["L0-N1-positive", "L0-N1-negative"]
+    assert rows[0]["overlap_top"] == 2 / 3
+    assert rows[1]["overlap_top"] == 0.5
+
+
+def test_evaluate_cli_records_fve_and_cosine(tmp_path, monkeypatch):
+    import torch
+    from click.testing import CliRunner
+
+    out = tmp_path / "run"
+    out.mkdir()
+    torch.save(torch.tensor([[1.0, 0.0], [0.0, 1.0]]), out / "held.acts.pt")
+    monkeypatch.setattr(
+        pilot_cli,
+        "read_rows",
+        lambda sources: {"held": [{"explanation": "e1"}, {"explanation": "e2"}]},
+    )
+    monkeypatch.setattr(pilot_cli, "load_av", lambda frac, out=None, device=None: ("tok", "av"))
+    monkeypatch.setattr(pilot_cli, "verbalize", lambda tok, av, vec: ["r1", "r2"])
+    monkeypatch.setattr(pilot_cli, "empty_cache", lambda device: None)
+    monkeypatch.setattr(
+        pilot_cli, "load_ar", lambda frac, out=None, device=None: ("tok", "ar", "head")
+    )
+    monkeypatch.setattr(
+        pilot_cli,
+        "ar_predict",
+        lambda tok, ar, head, texts: torch.tensor([[1.0, 0.0], [0.0, 1.0]]),
+    )
+    res = CliRunner().invoke(
+        pilot_cli.cli, ["evaluate", "--fraction", "1.0", "--n", "2", "--out", str(out)]
+    )
+    assert res.exit_code == 0, res.output
+    data = json.loads((out / "results.json").read_text())["roundtrip.1.0"]
+    assert data["fve"] == 1.0
+    assert data["cos"] == 1.0
+    assert data["cos_gold_text"] == 1.0
