@@ -12,6 +12,8 @@ A gate is a threshold that determines when a neuron can contribute. A high thres
 
 We asked whether several questions could share a neuron. The firing test counts how many questions make a neuron with nonzero output weights fire. The removal test removes the neuron and counts how many correct answers disappear. The two tests give different answers even when all three fits achieve the same accuracy.
 
+Our contribution to the [question of how reliable one verdict is](../../docs/research-questions.md#2-how-reliable-is-one-verdict-3187) is a comparison of unchanged neuron responses with actual answer losses. We also provide the three fitted changes, their full scoring records and a test of whether individual answers depend on each neuron.
+
 ## Related work
 
 Clark et al. (2018) introduced ARC as a multiple-choice science task. We deliberately use part of its test split for fitting. Paperno et al. (2016) introduced LAMBADA to test prediction of a passage's final word from context. Here that task checks whether fitting science questions damages a different ability. We use a single small model from the Pythia suite (Biderman et al., 2023).
@@ -50,7 +52,7 @@ We require at most 50 added neurons, ordinary model operations and no external l
 
 **Figure 1.** Pruning before merging kept 100 answers with 35 neurons. Each column shows a trial for seed 16262. Crosses mark rejected trials. The bottom panel shows nearby losses measured after selection. The last column repeats the restored fit.
 
-In each fit, the teacher and the first schedule ended with 100 correct under both scores. The first schedule stopped at 53 neurons. Removing the decision prefixes for the 43 already correct questions left 71 neurons. Merging these into 35 kept all 100 answers under the stop score. Trying 25 cost one correct development answer. The 25-neuron fits actually lost only four or five of 524 correct nearby answers, within the final limit. Choosing them on that evidence would use the reserved questions for selection.
+Figure 1 shows where each attempted reduction failed or succeeded. In each fit, the teacher and the first schedule ended with 100 correct under both scores. The first schedule stopped at 53 neurons. Removing the decision prefixes for the 43 already correct questions left 71 neurons. Merging these into 35 kept all 100 answers under the stop score. Trying 25 cost one correct development answer. The 25-neuron fits actually lost only four or five of 524 correct nearby answers, within the final limit. Choosing them on that evidence would use the reserved questions for selection.
 
 **Table 1.** All three frozen fits kept every correct LAMBADA answer and lost at most one correct nearby answer. Each score pair gives counts with and without the stop. The full test includes the fitted questions.
 
@@ -61,7 +63,7 @@ In each fit, the teacher and the first schedule ended with 100 correct under bot
 | 16263 | 100/97 | 947/948 | 523 | 0 | 1,171 | 35 | 3 |
 | 16264 | 100/97 | 946/947 | 524 | 0 | 1,171 | 35 | 4 |
 
-Each fit added 35 gates, no layers and 35,875 scalar parameters. No gate opened on ordinary text. Of 24,347 nearby prefix states, one triggered a gate in each of the first two fits and none did in the third. In that third fit the full test count with the stop rose by 56 despite 57 fitted gains. A change outside the fitted questions offset one gain.
+Table 1 separates the fitted questions from the full test. Each fit added 35 gates, no layers and 35,875 scalar parameters. No gate opened on ordinary text. Of 24,347 nearby prefix states, one triggered a gate in each of the first two fits and none did in the third. In that third fit the full test count with the stop rose by 56 despite 57 fitted gains. A change outside the fitted questions offset one gain.
 
 ## Which comparisons preserved other answers?
 
@@ -84,7 +86,7 @@ We fitted a dense map by joint ridge regression on teacher outputs at decision p
 | Unchecked | 16 | 100/100 | 25–26/7 | 0/0 | 0 | 0 | 37–38 |
 | Ungated | 35 | 63–65/62–63 | 25–26/19–23 | 34–45/31–33 | 32,768 | 0.0061 | 49–51 |
 
-The joint map has 512 linear features. MEMIT edits existing weights. Neither has a threshold. Both and the ungated fit exceeded the text, LAMBADA and nearby limits. Their better scores on new wordings show the cost of enforcing narrow responses. The most informative comparison for annealing itself is the fit from zero. It matches the final scores given the same groups. We have no evidence that inheriting output weights helped.
+Table 2 compares changes in existing weights with new neurons. The joint map has 512 linear features. MEMIT edits existing weights. Neither has a threshold. Both and the ungated fit exceeded the text, LAMBADA and nearby limits. Their better scores on new wordings show the cost of enforcing narrow responses. The most informative comparison for annealing itself is the fit from zero. It matches the final scores given the same groups. We have no evidence that inheriting output weights helped.
 
 ## Does a new layer change the result?
 
@@ -104,7 +106,7 @@ The binary jump returns one above threshold. JumpReLU returns one plus the exces
 | Largest positive only | 100/97 | 945–947 | 946–948 | 35 | Form |
 | Smooth GELU | 100/97 | 945–947 | 946–948 | 35 | Exact zero |
 
-We nominate ReLU and JumpReLU for 500 questions to compare continuous and discontinuous responses. The binary jump and squared ReLU tied them on the primary measures.
+Given the tie on new wordings in Table 3, we nominate ReLU and JumpReLU for 500 questions to compare continuous and discontinuous responses. The binary jump and squared ReLU tied them on the primary measures.
 
 ## How many answers needed each neuron?
 
@@ -116,7 +118,7 @@ We nominate ReLU and JumpReLU for 500 questions to compare continuous and discon
 | 16263 | 3 | 12 | 20 | 0 |
 | 16264 | 3 | 12 | 19 | 1 |
 
-In each fit 34 neurons fired for two questions and one fired for three. Every neuron therefore passed the firing test. The removal test tells us that some responses were redundant for the winning option. A neuron can still affect the margin of victory even when its removal leaves the answer unchanged. Removing three individually redundant neurons together could change the result.
+Table 4 gives the removal test results. In each fit 34 neurons fired for two questions and one fired for three. Every neuron therefore passed the firing test. The removal test tells us that some responses were redundant for the winning option. A neuron can still affect the margin of victory even when its removal leaves the answer unchanged. Removing three individually redundant neurons together could change the result.
 
 ## Discussion
 

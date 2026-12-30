@@ -81,6 +81,7 @@ def measure(model, data, p, verified):
     target, rest, near, lam = [scores[k] for k in ("target", "rest", "gate", "lambada")]
     counts = question_counts(model, data, p)
     n = len(counts)
+    # Native activations precede the new writes, so only downstream behaviour needs replay.
     flags = dict(
         kl=ordinary["kl"] <= 0.001,
         lambada=lam["lost"] <= lam["base"] * 0.001 and lam["right"] >= lam["base"],
