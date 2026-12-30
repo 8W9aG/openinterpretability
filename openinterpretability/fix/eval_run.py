@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from openinterpretability.fix.arms import fit_trained
-from openinterpretability.fix.eval_rounds import advance, answer_loss, select_best
+from openinterpretability.fix.benchmark.eval_rounds import advance, answer_loss, select_best
 from openinterpretability.fix.evaluation import (
     DEFAULT_DELTA,
     DEFAULT_PATIENCE,

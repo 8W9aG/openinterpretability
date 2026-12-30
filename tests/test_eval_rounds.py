@@ -8,7 +8,8 @@ from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
 
 from openinterpretability.capability.definitions import Question
 from openinterpretability.capability.run import encode, read_targets
-from openinterpretability.fix import eval_rounds, eval_run, evaluation
+from openinterpretability.fix import eval_run, evaluation
+from openinterpretability.fix.benchmark import eval_rounds
 from openinterpretability.fix.family import Item, last_logits
 from openinterpretability.fix.measures import text_change
 from openinterpretability.patches.apply import applied

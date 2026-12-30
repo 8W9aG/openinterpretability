@@ -17,10 +17,10 @@ import torch
 
 from openinterpretability.capability.run import encode, read_targets, winning_option
 from openinterpretability.core.stats import wilson
-from openinterpretability.fix.eval_items import EvalFamily as EvalFamily
-from openinterpretability.fix.eval_items import EvalItem as EvalItem
-from openinterpretability.fix.eval_items import ItemScore as ItemScore
-from openinterpretability.fix.eval_items import ProxyItem as ProxyItem
+from openinterpretability.fix.benchmark.eval_items import EvalFamily as EvalFamily
+from openinterpretability.fix.benchmark.eval_items import EvalItem as EvalItem
+from openinterpretability.fix.benchmark.eval_items import ItemScore as ItemScore
+from openinterpretability.fix.benchmark.eval_items import ProxyItem as ProxyItem
 from openinterpretability.fix.family import last_logits, token
 
 SCORERS = ("exact_match", "logprob", "free_decode")
