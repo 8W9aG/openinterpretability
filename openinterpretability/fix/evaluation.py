@@ -11,12 +11,16 @@ import json
 import random
 from collections import deque
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
 import torch
 
+from openinterpretability.capability.run import encode, read_targets, winning_option
 from openinterpretability.core.stats import wilson
+from openinterpretability.fix.eval_items import EvalFamily as EvalFamily
+from openinterpretability.fix.eval_items import EvalItem as EvalItem
+from openinterpretability.fix.eval_items import ItemScore as ItemScore
+from openinterpretability.fix.eval_items import ProxyItem as ProxyItem
 from openinterpretability.fix.family import last_logits, token
 
 SCORERS = ("exact_match", "logprob", "free_decode")
@@ -28,60 +32,6 @@ DEFAULT_DELTA = 0.01  # smallest generalisation gain that resets the plateau cou
 GENERICITY_RANK = ("exact_text", "template", "fact", "mechanism")
 
 
-@dataclass(frozen=True)
-class ProxyItem:
-    """One proxy prompt for a failing evaluation item."""
-
-    prompt: str
-    answer: str
-    wrong: str = ""
-    route: tuple[str, ...] = ()
-    kind: str = "failure"
-
-
-@dataclass(frozen=True)
-class EvalItem:
-    """One question from a user-supplied evaluation file."""
-
-    item_id: str
-    prompt: str
-    answer: str
-    wrong: str = ""
-    route: tuple[str, ...] = ()
-    proxies: tuple[ProxyItem, ...] = ()
-    direct_answer: bool | None = None
-    subject_enriched: bool | None = None
-    answer_in_logit_lens: bool | None = None
-    traffic: float = 0.0
-
-
-@dataclass(frozen=True)
-class ItemScore:
-    """Baseline or post-fix score of one evaluation item."""
-
-    item_id: str
-    right: bool
-    borderline: bool
-    margin: float
-    predicted: str
-
-
-@dataclass(frozen=True)
-class EvalFamily:
-    """One failure family grouped by route overlap, with its validated proxies."""
-
-    family_id: str
-    items: tuple[EvalItem, ...]
-    fit_proxies: tuple[ProxyItem, ...]
-    heldout_proxies: tuple[ProxyItem, ...]
-    hard_negatives: tuple[ProxyItem, ...]
-    route: tuple[str, ...]
-    kind: str
-    singleton: bool
-    overfit: bool
-    traffic: float
-
-
 def _parse_item(row: dict, index: int) -> EvalItem:
     """Parse one JSONL item row into an :class:`EvalItem`.
 
@@ -89,9 +39,11 @@ def _parse_item(row: dict, index: int) -> EvalItem:
         row: Decoded JSON object for one item.
         index: Zero-based line index used as fallback item id.
     """
+    options = tuple(row.get("options", ()))
     proxies = tuple(
         ProxyItem(str(p["prompt"]), str(p["answer"]), str(p.get("wrong", "")),
-                  tuple(str(u) for u in p.get("route", ())), str(p.get("kind", "failure")))
+                  tuple(str(u) for u in p.get("route", ())), str(p.get("kind", "failure")),
+                  tuple(p.get("options", options)))
         for p in row.get("proxies", ())
     )  # fmt: skip
     # Preserve diagnostic flags and traffic so downstream grouping needs no reload.
@@ -99,7 +51,7 @@ def _parse_item(row: dict, index: int) -> EvalItem:
         str(row.get("id", f"item-{index}")), str(row["prompt"]), str(row["answer"]),
         str(row.get("wrong", "")), tuple(str(u) for u in row.get("route", ())), proxies,
         row.get("direct_answer"), row.get("subject_enriched"), row.get("answer_in_logit_lens"),
-        float(row.get("traffic", 0.0)),
+        float(row.get("traffic", 0.0)), options,
     )  # fmt: skip
 
 
@@ -184,16 +136,22 @@ def score_item(model, tokenizer, item: EvalItem, scorer: str = "exact_match") ->
     """
     if scorer not in SCORERS:
         raise ValueError(f"unknown scorer {scorer!r}; expected one of {SCORERS}")
+    if scorer == "logprob" and (item.options or item.wrong):
+        options = item.options or (item.answer, item.wrong)
+        readings = read_targets(model, [encode(tokenizer, item.prompt, opt) for opt in options])
+        index = options.index(item.answer)
+        winner = winning_option(readings)
+        rival = max(r.log_prob for i, r in enumerate(readings) if i != index)
+        margin = readings[index].log_prob - rival
+        return ItemScore(item.item_id, winner == index, abs(margin) < BORDERLINE_MARGIN,
+                         round(margin, 4), options[winner])  # fmt: skip
     # Score with the evaluation's own scorer and flag small-margin items as borderline.
     logits = last_logits(model, tokenizer, [item.prompt])[0]
     logp = torch.log_softmax(logits.float(), dim=-1)
     ans_id = token(tokenizer, item.answer)
     top_id = int(logits.argmax().item())
     predicted = tokenizer.decode([top_id])
-    if scorer == "logprob" and item.wrong:
-        margin = float(logp[ans_id] - logp[token(tokenizer, item.wrong)])
-        right = margin > 0.0
-    elif scorer == "free_decode":
+    if scorer == "free_decode":
         predicted, right = _free_decode(model, tokenizer, item)
         margin = _best_other_margin(logp, ans_id)
     else:

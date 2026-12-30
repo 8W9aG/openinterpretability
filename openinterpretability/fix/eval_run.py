@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from openinterpretability.fix.arms import fit_trained
+from openinterpretability.fix.eval_rounds import advance, answer_loss, select_best
 from openinterpretability.fix.evaluation import (
     DEFAULT_DELTA,
     DEFAULT_PATIENCE,
@@ -74,7 +75,7 @@ def _default_fit_family(runner, base: str, family: EvalFamily, retain_items: Seq
     n_layers = len(Graph(runner.model).layers)
     layout = Layout(copy_heads=(), fact_layers=tuple(range(max(0, n_layers - 2), n_layers)))
     fit = fit_trained(runner, "B", Family(train=train, heldout=[], retain=retain),
-                      layout, lam=0.1, rank=rank, steps=steps)  # fmt: skip
+                      layout, lam=0.1, rank=rank, steps=steps, objective=answer_loss)  # fmt: skip
     ops = [
         Op(
             op_id=f"{family.family_id}-{idx}",
@@ -245,7 +246,7 @@ def _score_round(
     joint_acc = sum(joint_scores.values()) / len(items)
     # Judge generalisation on held-out proxies and generic items, not overfit items.
     heldout = [
-        EvalItem(f"hp-{i}", p.prompt, p.answer, p.wrong, p.route)
+        EvalItem(f"hp-{i}", p.prompt, p.answer, p.wrong, p.route, options=p.options)
         for i, p in enumerate(joint_fam.heldout_proxies)
     ]
     if heldout:
@@ -413,6 +414,7 @@ def run_evaluation_fix(
     max_rounds: int = 3,
     seed: int = 0,
     fit_fn: FitCallback | None = None,
+    windows=None,
 ) -> dict:
     """Run evaluation-mode fixing end to end and write all outputs to ``out``.
 
@@ -428,6 +430,7 @@ def run_evaluation_fix(
         delta: Minimum generalisation gain that counts as improvement.
         max_rounds: Maximum rounds to run.
         seed: Random seed.
+        windows: Token windows for KL. Defaults to a small fixed prose sample.
         fit_fn: Optional custom family fitter callback.
 
     Returns:
@@ -447,27 +450,17 @@ def run_evaluation_fix(
     retain_items = [by_id[i] for i in baseline["right"]]
     remaining = [by_id[i] for i in baseline["wrong"]]
     history: list[dict] = []
-    last: _RoundState | None = None
+    states: list[_RoundState] = []
     for round_idx in range(max_rounds):
         if not remaining:
             break
-        last = _run_round(
-            round_idx,
-            runner,
-            base,
-            store,
-            items,
-            remaining,
-            retain_items,
-            use_scorer,
-            rank,
-            steps,
-            seed,
-            fitter,
-        )
+        last = advance(states, windows, _run_round, round_idx, runner, base, store, items,
+                       remaining, retain_items, use_scorer, rank, steps, seed, fitter)  # fmt: skip
+        states.append(last)
         history.append(last.row)
         remaining = last.remaining
         if check_plateau(history, patience=patience, delta=delta)["stopped"]:
             break
     plateau = check_plateau(history, patience=patience, delta=delta)
+    last = select_best(states, store)
     return _write_summary(out, model_name, use_scorer, baseline, last, history, plateau)

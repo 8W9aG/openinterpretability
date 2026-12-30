@@ -326,9 +326,18 @@ The gate of arm I is a linear probe: it reads the residual stream, and it uses n
 
 The experiments above test one failure family at a time. Issue #5238 extends the loop to a whole evaluation where failures come from unrelated causes.
 
-**Setup.** We drew 100 items (seed 5238) from the pinned ARC-Easy test split (`allenai/ai2_arc`) and scored `EleutherAI/pythia-70m` (`float32`, `logprob` against the strongest wrong option). Baseline accuracy is 0.240 (24/100, 95% CI [0.167, 0.332]), with 45 borderline items. Baseline-right items form the retain set. For each of the 76 failing items and two paraphrase proxies per item, `scripts/arc_easy_eval_study.py` attributes the top 12 MLP neurons by gradient times activation. It calibrates a random route-overlap null (0.200) and groups failures into families. Each family fits one rank-1 MLP patch on its own branch, and branches merge additively in lowest-traffic-first order. We compare the merged patch against one joint patch fitted on all failures at once (`docs/analyses/arc-easy-evaluation-fix.jsonl`).
+**Addendum, 30 December 2026 (#16261).** We withdraw the comparison of merged and joint patches as evidence about ARC-Easy accuracy.
+We drew 100 questions with seed 5238 and tested Pythia-70m.
+The fit and score used only the first answer token. The score compared it with one rival that the base model chose.
+On 38 items, a wrong option began with the correct token. The scorer counted ties as errors.
 
-**Per-family merging beats joint fitting on accuracy and retention, but ungated additive merges explode corpus KL.** Grouping produced 16 families in the final round: 7 generic (one 29-item family plus 6 proxy-promoted singletons) and 9 `overfit` singletons whose paraphrase proxies did not share their route above the 0.200 null (6 knowledge, 1 both, 9 unclassified). In round 0, the merged patch raised accuracy from 0.240 to 0.560 versus 0.290 for the joint patch (+0.270 gap), and kept 0.750 (18/24) of baseline-right items versus 0.583 (14/24) for the joint patch. In round 1, accuracy fell to 0.420 merged versus 0.270 joint and generalisation fell from 0.270 to 0.146, stopping the loop at a plateau. Summing 16 overlapping patches additively created 240 parameter conflicts on `blocks.4.mlp.W_out` and `blocks.5.mlp.W_out`. It also produced 19 of 120 pairwise Polar hidden-state cosine conflicts on retain prompts (worst cosine −0.635 against a random null of −0.0014). Corpus token KL reached 15.330 on 2,000 tokens, versus 0.272 for the joint patch. Per-family branches separate conflicting gradients better than a joint patch, but merging many branches requires gating or conflict-aware merging to stay inside the interference budget.
+**What the old score measured.** Round 0 raised this restricted score from 24 to 56 and kept 15 of the 24 original successes.
+Round 1 replaced that patch. It scored 42, keeping 18 of the original 24 and 27 of the previous 56.
+The nine singletons were the nine original successes lost in round 0.
+They had no routes because we computed routes only for initial failures.
+The merged patch had token KL 15.330 in round 1. We did not measure KL in round 0.
+The [corrected analysis](../../docs/analyses/arc-easy-evaluation-fix.md) preserves the historical results.
+The new pipeline scores every option in full and carries edits forward.
 
 ## What does it cost to explain every prompt?
 
