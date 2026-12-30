@@ -84,7 +84,7 @@ def test_the_site_has_one_content_column():
     assert widths == {"column": "60rem", "page": "62rem"}
     folders = (Path(palette.__file__).parent / "templates", Path(css.__file__).parent / "templates")
     caps = re.compile(r"max-w-([3-7]xl|prose)\b")  # a tooltip may keep max-w-xs
-    pages = [f for folder in folders for f in folder.glob("*.html")]
+    pages = [f for folder in folders for f in folder.rglob("*.html")]
     assert not [f.name for f in pages if caps.search(f.read_text())]
     column = css.COLUMN_REM * 16
     assert column >= 760 * charts.DIAGRAM_SCALE  # the About page's taxonomy

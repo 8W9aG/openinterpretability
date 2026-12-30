@@ -29,8 +29,8 @@ def test_a_registry_experiment_page_uses_its_template_and_member_links():
     render = Render()
     circuit_pages._render_registry(render, "model", [rc])
     assert render.calls == [
-        ("rc.html", "circuit_unit.html", {"model": "model", "rc": rc}),
-        ("e.html", "circuit_experiment.html",
+        ("rc.html", "circuits/circuit_unit.html", {"model": "model", "rc": rc}),
+        ("e.html", "circuits/circuit_experiment.html",
          {"model": "model", "rc": rc, "t": t, "e": e, "units": {"N1": "n1.html"}}),
     ]  # fmt: skip
 
@@ -43,7 +43,7 @@ def test_a_hub_page_joins_only_the_circuits_that_share_a_neighbour(monkeypatch):
     render = Render()
     circuit_pages._render_hubs(render, "model", [(hub, "h.html")], [near, far], {})
     context = {"model": "model", "hub": hub, "entity": "entity", "joins": [near]}
-    assert render.calls == [("h.html", "hub.html", context)]
+    assert render.calls == [("h.html", "circuits/hub.html", context)]
 
 
 def test_hubs_without_an_entity_each_are_an_error(monkeypatch):

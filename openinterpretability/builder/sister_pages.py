@@ -242,9 +242,9 @@ def render_sister_pages(render, models, rows: dict, experiments, studied: set) -
     """
     matches = sister_matches(rows, experiments, models, studied)
     for m in matches:
-        render(m.href, "sister_match.html", m=m)
+        render(m.href, "models/sister_match.html", m=m)
     names = {model.name: model for model in models}
     for name, groups in by_model(matches).items():
         model = names.get(name)
         if model is not None:  # a sibling the registry doesn't audit has no model page
-            render(sister_index_href(model.slug), "sisters.html", model=model, groups=groups)
+            render(sister_index_href(model.slug), "models/sisters.html", model=model, groups=groups)

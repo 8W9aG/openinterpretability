@@ -1,13 +1,17 @@
 cff-version: 1.2.0
 message: If you use this paper, please cite it as below.
 type: article
-title: Each of 149 added neurons matters for at least two of 500 fitted ARC-Easy answers
+title: Each of 708 added neurons matters for at least two of 2,376 fitted ARC-Easy answers
 authors:
 - given-names: Will
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-12-30'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/arc-annealing/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:ebc3640135a152132bdf8154defa78e37126d47cbf22c04cbb67ca02f4aa82a2
+  description: SHA-256 of the published text above its addenda, and of its results files

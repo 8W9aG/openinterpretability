@@ -100,9 +100,9 @@ def test_render_writes_each_match_and_only_audited_models_indexes():
     calls = []
     render_sister_pages(lambda *a, **k: calls.append((a, k)), _models(), _both_ways(), [], set())
     (match, index) = calls
-    assert match[0] == (sister_match_href(A, B), "sister_match.html")
+    assert match[0] == (sister_match_href(A, B), "models/sister_match.html")
     assert match[1]["m"].a.slug == A
-    assert index[0] == (sister_index_href("org--a"), "sisters.html")
+    assert index[0] == (sister_index_href("org--a"), "models/sisters.html")
     assert index[1]["model"].slug == "org--a" and list(index[1]["groups"]) == ["org/b"]
 
 

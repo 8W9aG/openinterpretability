@@ -1,12 +1,12 @@
-# Each of 149 added neurons matters for at least two of 500 fitted ARC-Easy answers
+# Each of 708 added neurons matters for at least two of 2,376 fitted ARC-Easy answers
 
-Can a language model store hundreds of answers without losing other answers, and can multiple answers depend on each added neuron? We fitted extra neurons in the last block of Pythia-70m to 100 science questions and then to 500. We found that 149 neurons raised the number correct from 188 to 500 out of 500 with a newline after each option. Without the newline they reached 485. In each of three fits, removing any single neuron cost two or three answers. The model kept 244 of 246 previously correct answers to similar questions and all 1,171 LAMBADA successes. It gained 74 answers on new wordings, with no gain on the original 100 new wordings. Counting answers lost after removal distinguishes shared work from responses that leave the winning answer unchanged.
+Can a language model store thousands of answers while preserving its other predictions? We found that 708 extra neurons in Pythia-70m raised the score on fitted ARC-Easy questions from 890 to 2,376 out of 2,376 with a newline after each option. The first three fits exceeded the limit on ordinary text divergence. After we gave ordinary text more weight, no added neuron opened on 71,680 ordinary positions. Each revised fit kept at least 520 of 524 nearby successes and all 1,171 LAMBADA successes. Removing any one neuron cost at least two fitted answers. Sharing neurons can preserve other answers on these samples even when the change stores the entire test set.
 
-**Status:** Preprint. Work left: #16263 (test growth from 500 to all 2,376 questions).
+**Status:** Published 2026-12-30. Changes since are in the addenda at the end.
 
 ## Introduction
 
-How much can a language model change its answers to specific questions while keeping its other predictions? We call the questions whose answers we optimised the fitted questions. We began with 100 and later extended the same sample to 500. Each question comes from ARC-Easy, the easier split of the AI2 Reasoning Challenge (Clark et al., 2018). We gave the model access to their correct answers during fitting. A perfect score here measures how well the model stores those answers. To test whether the change extends beyond the exact text, we also rewrote each question and kept the options.
+How much can a language model change its answers to specific questions while keeping its other predictions? We call the questions whose answers we optimised the fitted questions. We began with 100 and later extended the same sample to 500 and then all 2,376. Each question comes from ARC-Easy, the easier split of the AI2 Reasoning Challenge (Clark et al., 2018). We gave the model access to their correct answers during fitting. A perfect score here measures how well the model stores those answers. To test whether the change extends beyond the exact text, we also rewrote each question and kept the options.
 
 A gate is a threshold that determines when a neuron can contribute. A high threshold can protect unrelated text while admitting close matches. For example, a request to typeset a question contains many of the same words as a request to answer it. We therefore tested both ordinary text and similar science questions. We call the 1,411 science questions reserved for the final interference test nearby questions. Interference means a change to behaviour outside the fitted questions, especially the loss of a previously correct answer.
 
@@ -16,7 +16,7 @@ Our contribution to the [question of how reliable one verdict is](../../docs/res
 
 ## Related work
 
-Clark et al. (2018) introduced ARC as a multiple-choice science task. We deliberately use part of its test split for fitting. Paperno et al. (2016) introduced LAMBADA to test prediction of a passage's final word from context. Here that task checks whether fitting science questions damages a different ability. We use a single small model from the Pythia suite (Biderman et al., 2023).
+Clark et al. (2018) introduced ARC as a multiple-choice science task. We deliberately fit every question in the ARC-Easy test split. Paperno et al. (2016) introduced LAMBADA to test prediction of a passage's final word from context. Here that task checks whether fitting science questions damages a different ability. We use a single small model from the Pythia suite (Biderman et al., 2023).
 
 Mass-Editing Memory in a Transformer (MEMIT) writes associations by changing existing weights (Meng et al., 2023). We use its matrix update at one site with outputs supplied by our fitted neurons. This isolates the effect of changing how the model delivers the correction. We do not reproduce the full multi-layer procedure. Our [earlier study of written neurons](../explanation-guided-fixes/README.md) describes a correction to scoring whole options. Our [copy study](../copy-bonus/README.md) also found that checking existing neurons alone could miss damage to final predictions. We therefore measure both.
 
@@ -170,7 +170,7 @@ Yes, in each of the three fits. Table 5 shows the measurements for the selected 
 
 On nearby questions the model kept 99.19% of the original successes. Losing one more would have breached the 99% requirement. Eight of 12,366 scored prefix states opened a gate. With the new instruction none did. On the other 1,876 test questions the change gained three answers and lost none. We used the same original snapshot of 1,035 upstream responses as before.
 
-The 500-question fit used 4.66 times the 32 neurons that remained after pruning at 100 questions. The sample grew fivefold. The smaller fit failed the removal test, and the grouping and input directions changed between sizes. We cannot infer a growth law from this comparison. The required comparison between 500 and 2,376 questions remains open.
+The 500-question fit used 4.66 times the 32 neurons that remained after pruning at 100 questions. The sample grew fivefold. The smaller fit failed the removal test, and the grouping and input directions changed between sizes. We cannot infer a growth law from this comparison.
 
 ### Which design choices mattered?
 
@@ -209,6 +209,68 @@ Across all these comparisons the ordinary text KL, ordinary openings, changes be
 
 In a breakdown after selection, the same 100 new wordings used in the original study stayed at 35 correct. Of the additional 400 variations, 240 differed by one word when split on whitespace. These rose from 95 to 137 correct. The remaining 160 rose from 56 to 88. Some changes only changed a short phrase, and some substitutions made the wording awkward. The gain of 74 therefore measures transfer to mostly close variants. It gives limited evidence about substantially different phrasing or science knowledge.
 
+## Can 708 neurons store all 2,376 answers?
+
+### From individual corrections to shared neurons
+
+We kept the first 500 fitted questions and added the other 1,876 in source order. The [plan](full-plan.json) specifies this order, the prompts and the three seeds. The model had 890 correct answers with the stop and 893 without it. A proportional increase from 149 neurons would give 708.048 neurons. We therefore tried 708, the largest integer below that limit. Each neuron adds 512 input weights, one threshold and 512 output weights. The change adds 725,700 parameters and no layers. The growth margin amounts to less than a single neuron.
+
+We kept one state for each distinct token prefix across the options. This gave 40,728 states. At each point where the correct option diverged from a competitor on a missed question, we allowed a separate output vector. We optimised the whole option scores, including the stop. We then tried restoring the original scores at each of the 1,833 selected states. We kept the restoration if it cost no correct answers. This left 1,549 states. Of these, 1,421 could anchor a group because a question depended on a single correction.
+
+Each seed changes the order in which we group the states. We paired anchors by similarity of both their transformed input states and their output vectors. We distributed the remaining states across the pairs. Each group received one neuron. We calculated its input weights in coordinates that account for the scale and correlations of the inputs. We removed the learned layer normalisation scale and used the inverse Cholesky factor of the regularised second moment about the mean. The first fit used a ridge of 0.01. It used the fitted states, 12,288 ordinary training tokens, 1,128 training questions and requests to copyedit the fitted questions.
+
+We solved for a direction with response one on each assigned state. We then reduced large responses on other training states while preserving the assigned responses. We set the threshold just below the assigned responses and rescaled the weights. We added the output vectors within each group and adjusted the sums where the model still made mistakes. We tried a score margin of 2 and then 0.01. With the smaller margin the three fits got 2,374, 2,376 and 2,374 answers right. For each incomplete fit we exchanged assignments with other groups and adjusted the affected outputs again. We also tested JumpReLU with the same thresholds. The [records](full-results.jsonl) include the comparisons. Only the selected fits and specified controls underwent the removal test. An empty list means we did not test removal.
+
+### What did compression cost?
+
+Figure 2 shows why counting openings alone can miss interference. In the first fit predictions changed at just three of 32,768 ordinary positions. Yet the average KL exceeded the limit by a factor of six. All three fits failed this requirement (Table 7). Every closed neuron contributed exactly zero. The addition follows the last native neuron activation. On identical inputs it therefore leaves every native neuron response unchanged by construction. This argument covers all 1,035 verified neuron explanations for Pythia-70m at revision `5651b5070`. It does not predict the effect on subsequent generated tokens.
+
+![Compression raised ordinary text KL above the limit](media/full.svg)
+
+**Figure 2.** Compression raised ordinary text KL above the limit. Each column shows one stage for seed 162630. The second panel counts errors on fitted questions. The third uses the same 32,768 ordinary tokens throughout.
+
+**Table 7.** All three first fits reached 2,376 with the stop and exceeded 0.001 nats. Nearby losses and gains refer to the original 1,411 nearby questions. The last column counts neurons by the number of correct answers lost after individual removal.
+
+| Seed | Standard | Nearby lost / gained | Ordinary openings | KL (nats) | Two / three / four |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 162630 | 2,294 | 1 / 7 | 3 | 0.006497 | 574 / 134 / 0 |
+| 162631 | 2,289 | 3 / 6 | 3 | 0.002720 | 575 / 132 / 1 |
+| 162632 | 2,291 | 0 / 5 | 1 | 0.002488 | 574 / 134 / 0 |
+
+All three kept all 1,171 previously correct LAMBADA answers and all 502 nearby successes under a second instruction. Each opened on 17 nearby states under the original instruction and one under the second. A request to print each question without solving it triggered one opening per fit and changed no answers. We retained the original 500 new wordings. For the rest we used a single substitution where possible and otherwise added an instruction. The 2,376 resulting questions had 2,373 distinct wordings. We added the fallback instruction to 726 questions. The first fits gained 177, 174 and 163 answers over 899 on these new wordings and lost none. A change of instruction can leave the question intact, so these gains provide weak evidence of transfer.
+
+Table 8 compares alternatives for the first seed. Training output weights from zero still uses the final input weights and their groups. It tests the value of inheriting output weights, not the cost of discovering those groups. The unchecked fit used a smaller budget and skipped development checks. Both changes could affect its result.
+
+**Table 8.** Separate corrections preserved ordinary text better than the first grouped fit. The two linear comparisons changed all 32,768 ordinary tokens. For the dense map we count 512 input coordinates. For the other rows we count the added neurons.
+
+| Change | Coordinates | Fitted | Standard | Nearby losses | LAMBADA losses | Ordinary positions changed | KL (nats) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Separate | 1,833 | 2,376 | 2,297 | 0 | 0 | 1 | 0.000004 |
+| After pruning | 1,549 | 2,376 | 2,294 | 0 | 0 | 1 | 0.000004 |
+| Random outputs | 708 | 1,080 | 1,014 | 2 | 0 | 3 | 0.002192 |
+| Outputs from zero | 708 | 2,376 | 2,292 | 1 | 0 | 3 | 0.006575 |
+| Unchecked | 520 | 2,373 | 2,286 | 2 | 0 | 7 | 0.014111 |
+| Dense map | 512 | 1,056 | 1,165 | 301 | 1,167 | 32,768 | 17.336419 |
+| Linear branch | 708 | 1,055 | 1,159 | 302 | 1,167 | 32,768 | 17.278500 |
+
+### Did additional ordinary training text help?
+
+After seeing the first failures we changed the input weights and thresholds. We kept the groups and output weights unchanged. We added 32,768 ordinary training tokens and gave ordinary text 80% of the weight in the mean and second moment. The remaining training states received 20%. A ridge of 0.001 cost one of 93 development successes in the second fit. We rejected it before external scoring and tried 0.005. This also cost one development success. For each neuron that newly opened on a development state we restored its original input weights and threshold. This affected one, four and zero neurons respectively. All three fits then kept all 93 development successes. We reused the first evaluation sets and reserved another 38,912 ordinary tokens. We required both ordinary samples to pass separately. The first sample informed the decision to try again, so only the second sample gives a fresh test of that decision.
+
+Table 9 shows the revised results. Across both samples no added neuron opened on any of the 71,680 ordinary positions in any fit. This gives exactly zero KL on these samples. It gives no upper bound on damage from a rare opening elsewhere. Every fit retained all 1,171 LAMBADA successes. The removal counts were identical to Table 7. The worst fit could lose only one more nearby success before reaching the maximum of five losses.
+
+**Table 9.** All three revised ReLU fits met the numerical requirements. Nearby openings count positions. The retention columns count previously correct answers. New wordings use the same 2,376 sets of options as the fitted questions.
+
+| Seed | Fitted | Standard | Nearby openings | Nearby kept /524 | Nearby gains | Second instruction kept /502 | New wordings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 162630 | 2,376 | 2,294 | 15 | 523 | 6 | 502 | 1,100 |
+| 162631 | 2,376 | 2,289 | 24 | 520 | 8 | 502 | 1,091 |
+| 162632 | 2,376 | 2,291 | 12 | 523 | 3 | 502 | 1,080 |
+
+Under the second instruction the neurons opened on one, two and one positions respectively. No answer changed. On the requests to print a quiz, the neurons opened on one, zero and one positions. The first fit gained one answer. None lost any. The new wordings gained 201, 192 and 181 answers without losses. The improvement over the first fits came from changing the input weights and thresholds while keeping the output weights unchanged.
+
+JumpReLU uses the same thresholds. It adds one to each positive response and halves the output weights. This leaves the contribution at a response of one unchanged. At the same opening counts it met the same requirements in all three fits. It gained 206, 198 and 189 answers on new wordings without losses. Nearby gains were six, nine and three. All other counts in Table 9 stayed the same. We prefer JumpReLU because it gained more answers on new wordings in each fit. We made that comparison after freezing both alternatives. The wording scores therefore describe a selection criterion. A separate process loaded each revised model from its exported weights and reproduced all six sets of measurements, including each removal. This check reused the original cached input states. Scoring the original questions from the exported models also reproduced all 18 totals across nine models and both scoring rules.
+
 ## Discussion
 
 The same accuracy hides different patterns of interference. Reducing width to 16 preserved all fitted answers and left ordinary text untouched. Yet each fit lost at least 25 nearby answers. A check confined to ordinary text or existing neurons would miss that damage. The small difference between the final width and the new layer on nearby questions also deserves caution. One opening separates the two in two fits.
@@ -217,11 +279,11 @@ The 35-neuron change meets the numerical limits on this sample if sharing means 
 
 ## Limitations
 
-At each size the three fits reuse the same questions and differ only in small perturbations and associated random draws. At 500 questions the three selected fits had identical input directions and thresholds but different output weights. The ridge calculation depends on the assigned inputs. Once the grouping agreed, the initial random noise no longer affected that calculation. The identical opening counts therefore do not provide three independent tests of the detectors. The ranges describe those runs. They cannot quantify uncertainty across samples of questions. The new wordings came from one model without independent semantic checks. The two templates cover very few ways to trigger the change accidentally. The text windows cover a single corpus. The model runs with temporary additions to its computation. We did not export a standalone checkpoint or fit all 2,376 questions.
+At each size the three fits reuse the same questions. At full size we varied the order of grouping. At 500 questions the three selected fits had identical input directions and thresholds but different output weights. The ridge calculation depends on the assigned inputs. Once the grouping agreed, the initial random noise no longer affected that calculation. The identical opening counts therefore do not provide three independent tests of the detectors. The ranges describe those runs. They cannot quantify uncertainty across samples of questions. The first 500 new wordings came from one model. We did not check all new wordings for changes of meaning. The templates cover few ways to trigger the change accidentally. The ordinary text comes from a single corpus. Five question texts repeat within the fitted questions. Separately, four test question texts occur among the other ARC splits. We kept the overlaps when counting answers.
 
 ## Conclusion
 
-At 100 questions every added neuron fired for several questions, yet some mattered for only one answer. At 500 questions each of 149 neurons mattered for at least two answers. The model kept all 1,171 LAMBADA successes but came within one loss of failing the nearby retention requirement.
+At 100 questions every added neuron fired for several questions, yet some mattered for only one answer. At 500 questions each of 149 neurons mattered for at least two answers. The model kept all 1,171 LAMBADA successes but came within one loss of failing the nearby retention requirement. At 2,376 questions each of 708 neurons mattered for multiple fitted answers. The first complete fits failed on ordinary text despite opening on fewer than one token in a thousand. The revised fits kept every fitted answer and met the interference limits on both ordinary samples and the nearby questions. The fitted score measures storage of the supplied answers. It gives no evidence of learning science.
 
 ## References
 
@@ -262,6 +324,29 @@ uv run python -m scripts.arc_anneal.wording /tmp/scale
 ```
 
 The [sample](scale-inputs.json), [choices](scale-choices.json), [weights](scale.safetensors), [full-model replay](scale-replay.jsonl) and [wording breakdown](scale-wording.jsonl) accompany the measurements. The field `passed` in the extension uses the removal test at the current sample size. The growth test is still unset.
+
+### Reproduce the full experiment
+
+Start with a new directory. Use the same environment and corpus as above. To score the saved fits, omit both fit commands, the freeze command and the comparisons command. The comparisons and intermediate trials require the training files, so use the complete sequence for those records.
+
+```sh
+d=$(mktemp -d)
+uv run python -m scripts.arc_anneal.run prepare "$d"
+for phase in prepare fit freeze export replay report comparisons
+do
+    uv run python -m scripts.arc_anneal.full "$phase" "$d"
+done
+for phase in prepare fit export replay report
+do
+    uv run python -m scripts.arc_anneal.text_guard "$phase" "$d"
+done
+uv run python -m scripts.arc_anneal.verify_export "$d"
+uv run python -m scripts.arc_anneal.text_guard export "$d" --jump
+uv run python -m scripts.arc_anneal.text_guard replay "$d" --jump
+uv run python -m scripts.arc_anneal.verify_export "$d" --jump
+```
+
+The first freeze saves [the first weights](full.safetensors). The second fit saves [the revised weights](guard.safetensors). The export command writes all model weights, configuration and tokenizer locally. The loader in [full_export.py](../../scripts/arc_anneal/full_export.py) constructs a wider last block with a parallel ReLU or JumpReLU branch. It needs no hooks, prompt lookup or teacher. The [replay](full-replay.jsonl) starts a new process and scores the exported models with both scoring rules. The verification command loads the widened model from disk and repeats all interference and removal checks using the cached original states. It shares scoring code with the first evaluation. It does not repeat training.
 
 ### Tools
 

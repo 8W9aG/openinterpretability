@@ -227,9 +227,9 @@ def test_render_circuits_renders_each_page_and_redirects_every_other_name(record
     pages = render_circuits(render, model, found, hubs)
     by_href = {href: (template, kw) for href, template, kw in calls}
     index = by_href[f"models/{MODEL}/circuits.html"]
-    assert index[0] == "circuits.html" and index[1]["n_units"] == 2
+    assert index[0] == "circuits/circuits.html" and index[1]["n_units"] == 2
     page = circuit_href(MODEL, "L1-N5")
-    assert by_href[page][0] == "circuit.html"
+    assert by_href[page][0] == "circuits/circuit.html"
     moved = by_href[circuit_href(MODEL, "L3-N117")]  # a member: to its circuit's page
     assert moved == ("redirect.html", {"target": page})
     alone = by_href[hub_href(MODEL, "L6-N2")]  # in nothing: to its own page
@@ -252,7 +252,9 @@ def test_render_circuits_renders_when_any_kind_of_circuit_exists(record):
     lineage = [{"date": "d", "event": "new", "id": "C1", "members": [_href(1, 5)]}]
     render, calls = _recorder({"circuit_data": {MODEL: CircuitData(lineage, [], {})}})
     render_circuits(render, model, [], [])
-    assert (f"models/{MODEL}/circuits/C1.html", "circuit_unit.html") in [c[:2] for c in calls]
+    assert (f"models/{MODEL}/circuits/C1.html", "circuits/circuit_unit.html") in [
+        c[:2] for c in calls
+    ]
 
 
 def test_registry_circuits_sort_by_number_with_their_wiring_and_family(record):

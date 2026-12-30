@@ -197,11 +197,16 @@ def render_explanations(
 
     if not prompts:
         return
-    render(f"{EXPLANATIONS_WIKI}/index.html", "explanations.html", groups=by_model(prompts))
+    render(
+        f"{EXPLANATIONS_WIKI}/index.html",
+        "explanations/explanations.html",
+        groups=by_model(prompts),
+    )
     answers = multi_token_answers(prompts)  # each with its steps in order (#15497)
     for prompt in prompts:
         illustration = write_illustration(render, prompt)
-        render(prompt.href, "explanation_prompt.html", prompt=prompt, illustration=illustration,
+        render(prompt.href, "explanations/explanation_prompt.html", prompt=prompt,
+               illustration=illustration,
                step_answers=having(answers, prompt.explanations))  # fmt: skip
         old = render.output_dir / prompt.legacy_href
         write_redirect(old, f"../../{prompt.href}", render.report)
@@ -213,11 +218,11 @@ def render_explanations(
             explorer = route3d(answer.record)
             if explorer is not None:  # the model's space, if fitted (#4929)
                 explorer["space_href"] = write_space(render, answer.record.claim.model_name)
-            render(answer.href, "answer.html", answer=answer, prompt=prompt, routes=routes,
-                   route3d=explorer)  # fmt: skip
+            render(answer.href, "explanations/answer.html", answer=answer, prompt=prompt,
+                   routes=routes, route3d=explorer)  # fmt: skip
         for view in prompt.explanations:
             drawn = write_figures(render, view)
-            render(view.href, "explanation.html", view=view, prompt=prompt,
+            render(view.href, "explanations/explanation.html", view=view, prompt=prompt,
                    unit_href=partial(built_unit_href, pages=pages), figures=drawn,
                    illustration=illustration, step_answers=having(answers, [view]))  # fmt: skip
 

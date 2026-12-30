@@ -93,3 +93,47 @@ def build(rows):  # long-function: Draw all panels against the same timeline.
     )
     fig.bottom = top + 360
     return {"trajectory.svg": fig}
+
+
+def full(rows):
+    """Trace compression and ordinary text damage on the first full fit.
+
+    Args:
+        rows: Full test records including controls.
+    """
+    arms = {r["arm"]: r for r in rows if r.get("seed", 162630) == 162630}
+    # Show the first assignment before repair alongside the two frozen fits.
+    stages = ["separate", "pruned", "relu", "selected", "guard-relu"]
+    runs = [arms[k] for k in stages]
+    fig = Figure(
+        ["Compression raised ordinary text KL above the limit"],
+        [
+            "Seed 162630  /  All 2,376 questions were fitted. A lower KL means less change.",
+            "The last column changes the input weights with more ordinary training text.",
+        ],
+        "Pruning kept all answers. At 708 neurons the first complete fit exceeded the "
+        "ordinary text limit of one thousandth of a nat.",
+    )
+    x = [88, 232, 376, 520, 664]
+    y = fig.body_top + 114
+    panel(fig, y, "Added neurons", [r["units"] for r in runs], 1900, x)
+    panel(
+        fig,
+        y + 120,
+        "Fitted answers lost relative to a perfect score",
+        [2376 - r["scores"]["target"]["right"] for r in runs],
+        3,
+        x,
+    )
+    values = [round(1000 * r["text"]["kl"], 3) for r in runs]
+    limit = max(8, max(values))
+    panel(fig, y + 240, "Ordinary text KL in thousandths of a nat", values, limit, x)
+    line = y + 240 - 64 / limit
+    fig.line(22, line, 736, line, "axis")
+    for at, label in zip(
+        x, ["Separate", "Pruned", "Grouped", "Repaired", "More text"], strict=True
+    ):
+        fig.text(at, y + 262, label, "ink", "middle")
+    fig.text(20, y + 290, "Upper horizontal line in the last panel = limit of 1", "small")
+    fig.bottom = y + 265
+    return fig

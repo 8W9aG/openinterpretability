@@ -6,6 +6,12 @@
   "social.png"
  ],
  "figures": {
+  "full": {
+   "sha256": "3a9531f5b1d0c8a207ae996d1e831a4a4fae9f188091ac2965b9174af7a74b1a",
+   "files": [
+    "social-full.png"
+   ]
+  },
   "trajectory": {
    "sha256": "a81b397d7d7d47294f0455c2f6d8f2deed3eab6893101ca8a4ce8c9c80de5887",
    "files": [
@@ -13,5 +19,6 @@
     "social-trajectory.png"
    ]
   }
- }
+ },
+ "x_url": "https://x.com/i/status/2138396574912852383"
 }
