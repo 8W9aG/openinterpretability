@@ -8,3 +8,8 @@
   text: >-
     All 35 neurons fired for multiple questions. Removing them one at a time showed that 12
     were necessary for just one answer each. Accuracy on new wordings stayed at 35/100. {link}
+- section: Does each neuron matter for two answers at 500 questions?
+  text: >-
+    At 500 fitted questions, removing any of 149 added neurons cost two or three answers.
+    Pythia-70m kept 244 of 246 nearby successes and all 1,171 LAMBADA successes. The fit
+    reached 500 with a newline after each option and 485 without it. {link}
