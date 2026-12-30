@@ -1,22 +1,10 @@
 """Apply Gavish-Donoho hard thresholding (DG-Hard) to a base-to-instruct weight change (#7491).
 
-Abro and Tahir (2026) keep only the singular values of each fine-tune weight change matrix
-above the optimal hard threshold of Gavish and Donoho (2014). This script applies DG-Hard
-to the base-to-instruct weight change of a model pair and tests the standing verified
-explanations in the keep harness of ``scripts/random_delta_keep.py`` alongside:
-
-* ``instruct``: the full instruct change.
-* ``weight_average``: half the instruct change (WiSE-FT at alpha = 0.5).
-* ``dg_hard``: singular values above the Gavish-Donoho threshold on every 2-D weight matrix
-  with at least :data:`MIN_ENTRIES` entries; biases and norm scales take the instruct values.
-* ``bulk_only``: the dropped bulk on those matrices, with instruct biases and norm scales.
-* ``random_cut``: the same count of singular directions per matrix chosen uniformly at
-  random without replacement, for each seed in :data:`SEEDS`, with instruct biases and norms.
-* ``random_cut_matched_norm``: the same random singular directions rescaled per matrix to
-  match the Frobenius norm kept by ``dg_hard``, with instruct biases and norm scales.
-
-Each condition also records the mean next-token KL from the base model and from the instruct
-model, plus top-1 next-token agreement with both, on :data:`KL_TOKENS` corpus tokens.
+Abro and Tahir (2026) keep singular values above the Gavish-Donoho threshold.
+This script applies DG-Hard to a base-to-instruct weight change. It tests the
+verified explanations in the keep harness of ``scripts/random_delta_keep.py``.
+It compares ``dg_hard`` with ``instruct``, ``weight_average``, ``bulk_only``,
+``random_cut`` and ``random_cut_matched_norm``.
 
     uv run python scripts/spectral_cut_keep.py --base Qwen/Qwen2.5-1.5B --device mps \\
         --out papers/spectral-cut-keep/results.jsonl
@@ -26,14 +14,10 @@ from __future__ import annotations
 
 import gc
 import json
-import math
-import re
 import statistics
 import sys
 import tempfile
 from collections import defaultdict
-from contextlib import contextmanager
-from functools import lru_cache
 from pathlib import Path
 
 import click
@@ -44,10 +28,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from random_delta_keep import (  # noqa: E402
     base_rows,
     cached_readings,
-    changed,
     first_position_activations,
     probe_activations,
     summary,
+)
+from spectral_cut_math import (  # noqa: E402, F401
+    LAYER_RE,
+    MIN_ENTRIES,
+    dg_hard_threshold,
+    empty_device_cache,
+    gavish_donoho_omega,
+    is_matrix_in_scope,
+    matrix_metadata,
+    mp_cdf,
+    mp_median,
+    prepare_svd_cache,
+    reconstruct_subset,
+    stream_condition_change,
 )
 from weight_average_keep import KL_TOKENS, log_probs, token_kl  # noqa: E402
 
@@ -58,308 +55,7 @@ from openinterpretability.interference.keep import (  # noqa: E402
     sample_windows,
 )
 
-MIN_ENTRIES = 1024  # DG-Hard matrix scope: 2-D weight matrices with at least 1,024 entries
 SEEDS = (0, 1, 2)
-LAYER_RE = re.compile(r"\.layers\.(\d+)\.")
-
-
-def mp_cdf(beta: float, x: float, steps: int = 400) -> float:
-    """Cumulative distribution function of the Marchenko-Pastur law at ``x``.
-
-    Integrates the density with Simpson's rule under the sine-squared change of variable
-    ``t = bm + (bp - bm) * sin(phi)**2``, which removes the endpoint singularity at ``beta = 1``.
-
-    Args:
-        beta: Aspect ratio ``min(m, n) / max(m, n)`` in ``(0, 1]``.
-        x: Evaluation point.
-        steps: Even number of Simpson subintervals.
-
-    Returns:
-        CDF value in ``[0.0, 1.0]``.
-
-    Raises:
-        ValueError: ``beta`` is outside ``(0, 1]``.
-    """
-    if not 0.0 < beta <= 1.0:
-        raise ValueError(f"beta must be in (0, 1], got {beta}")
-    root = math.sqrt(beta)
-    bm, bp = (1.0 - root) ** 2, (1.0 + root) ** 2
-    if x <= bm:
-        return 0.0
-    if x >= bp:
-        return 1.0
-    span = bp - bm
-    phi_max = math.asin(math.sqrt((x - bm) / span))
-    n = steps if steps % 2 == 0 else steps + 1
-    h = phi_max / n
-
-    def integrand(phi: float) -> float:
-        """Transformed Marchenko-Pastur density at angle ``phi``."""
-        s, c = math.sin(phi), math.cos(phi)
-        if beta == 1.0:
-            return (4.0 / math.pi) * c * c
-        return (span * span * s * s * c * c) / (math.pi * beta * (bm + span * s * s))
-
-    total = integrand(0.0) + integrand(phi_max)
-    for k in range(1, n):
-        total += (4.0 if k % 2 else 2.0) * integrand(k * h)
-    return min(1.0, max(0.0, total * h / 3.0))
-
-
-@lru_cache(maxsize=64)
-def mp_median(beta: float) -> float:
-    """Median of the Marchenko-Pastur distribution with aspect ratio ``beta``.
-
-    Args:
-        beta: Aspect ratio ``min(m, n) / max(m, n)`` in ``(0, 1]``.
-
-    Returns:
-        Median of the Marchenko-Pastur law, computed by 60 steps of bisection.
-
-    Raises:
-        ValueError: ``beta`` is outside ``(0, 1]``.
-    """
-    if not 0.0 < beta <= 1.0:
-        raise ValueError(f"beta must be in (0, 1], got {beta}")
-    root = math.sqrt(beta)
-    lo, hi = (1.0 - root) ** 2, (1.0 + root) ** 2
-    for _ in range(60):
-        mid = 0.5 * (lo + hi)
-        if mp_cdf(beta, mid) < 0.5:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
-
-
-@lru_cache(maxsize=64)
-def gavish_donoho_omega(beta: float) -> float:
-    """Optimal hard-threshold multiplier ``omega(beta)`` for unknown noise level.
-
-    Uses the exact ratio ``lambda_star(beta) / sqrt(mp_median(beta))`` from Gavish and
-    Donoho (2014).
-
-    Args:
-        beta: Aspect ratio ``min(m, n) / max(m, n)`` in ``(0, 1]``.
-
-    Returns:
-        Multiplier ``omega(beta)`` that scales the median singular value to the threshold.
-    """
-    lam = math.sqrt(
-        2.0 * (beta + 1.0)
-        + 8.0 * beta / ((beta + 1.0) + math.sqrt(beta * beta + 14.0 * beta + 1.0))
-    )
-    return lam / math.sqrt(mp_median(beta))
-
-
-def is_matrix_in_scope(tensor: torch.Tensor) -> bool:
-    """True when ``tensor`` is a 2-D weight matrix with at least :data:`MIN_ENTRIES` entries.
-
-    Args:
-        tensor: A model parameter tensor.
-
-    Returns:
-        Whether DG-Hard cuts this parameter instead of keeping its instruct value.
-    """
-    return tensor.ndim == 2 and tensor.numel() >= MIN_ENTRIES
-
-
-def matrix_metadata(name: str) -> tuple[int | None, str]:
-    """Parse layer index and short matrix type from a parameter name.
-
-    Args:
-        name: Parameter name from ``named_parameters()``.
-
-    Returns:
-        ``(layer, matrix_type)`` where ``layer`` is ``None`` for non-block parameters.
-    """
-    match = LAYER_RE.search(name)
-    layer = int(match.group(1)) if match else None
-    parts = name.split(".")
-    if parts[-1] == "weight" and len(parts) >= 2:
-        return layer, parts[-2]
-    if parts[-1] == "bias" and len(parts) >= 2:
-        return layer, f"{parts[-2]}.bias"
-    return layer, parts[-1]
-
-
-def dg_hard_threshold(
-    singular_values: torch.Tensor, rows: int, cols: int
-) -> tuple[float, float, float, torch.Tensor]:
-    """Compute the Gavish-Donoho threshold and kept mask for one matrix's singular values.
-
-    Args:
-        singular_values: 1-D tensor of singular values of the weight change matrix.
-        rows: Number of rows of the matrix.
-        cols: Number of columns of the matrix.
-
-    Returns:
-        ``(beta, omega, threshold, mask)`` where ``mask`` is True for ``s > threshold``.
-    """
-    beta = min(rows, cols) / max(rows, cols)
-    omega = gavish_donoho_omega(beta)
-    median_sv = float(torch.quantile(singular_values.float(), 0.5))
-    threshold = omega * median_sv
-    mask = singular_values > threshold
-    return beta, omega, threshold, mask
-
-
-def decompose_deltas(
-    delta: dict[str, torch.Tensor],
-) -> tuple[dict[str, tuple[torch.Tensor, torch.Tensor, torch.Tensor]], list[dict]]:
-    """Compute thin SVDs and per-parameter DG-Hard metadata for every parameter in ``delta``.
-
-    Args:
-        delta: Mapping from parameter name to ``W_instruct - W_base`` on the CPU.
-
-    Returns:
-        ``(svds, matrix_rows)`` where ``svds`` maps each in-scope matrix name to
-        ``(U, s, Vh)`` and ``matrix_rows`` holds one summary dict per parameter.
-    """
-    svds: dict[str, tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
-    rows: list[dict] = []
-    for name in sorted(delta):
-        tensor = delta[name].float()
-        layer, matrix_type = matrix_metadata(name)
-        in_scope = is_matrix_in_scope(tensor)
-        delta_norm = float(tensor.norm())
-        if not in_scope:
-            rows.append(
-                {
-                    "table": "matrix",
-                    "name": name,
-                    "layer": layer,
-                    "matrix_type": matrix_type,
-                    "shape": list(tensor.shape),
-                    "entries": int(tensor.numel()),
-                    "in_scope": False,
-                    "delta_norm": round(delta_norm, 6),
-                    "kept_norm": round(delta_norm, 6),
-                    "norm_share": 1.0 if delta_norm > 0 else 0.0,
-                    "energy_share": 1.0 if delta_norm > 0 else 0.0,
-                }
-            )
-            continue
-        u, s, vh = torch.linalg.svd(tensor, full_matrices=False)
-        svds[name] = (u, s, vh)
-        beta, omega, threshold, mask = dg_hard_threshold(s, tensor.shape[0], tensor.shape[1])
-        kept_rank = int(mask.sum())
-        full_rank = int(s.numel())
-        median_sv = float(torch.quantile(s, 0.5))
-        kept_norm = float(s[mask].norm()) if kept_rank > 0 else 0.0
-        norm_share = kept_norm / delta_norm if delta_norm > 0 else 0.0
-        energy_share = norm_share * norm_share
-        rows.append(
-            {
-                "table": "matrix",
-                "name": name,
-                "layer": layer,
-                "matrix_type": matrix_type,
-                "shape": list(tensor.shape),
-                "entries": int(tensor.numel()),
-                "in_scope": True,
-                "beta": round(beta, 6),
-                "omega": round(omega, 6),
-                "median_sv": round(median_sv, 6),
-                "threshold": round(threshold, 6),
-                "max_sv": round(float(s[0]), 6),
-                "full_rank": full_rank,
-                "kept_rank": kept_rank,
-                "rank_share": round(kept_rank / full_rank, 6),
-                "delta_norm": round(delta_norm, 6),
-                "kept_norm": round(kept_norm, 6),
-                "norm_share": round(norm_share, 6),
-                "energy_share": round(energy_share, 6),
-            }
-        )
-    return svds, rows
-
-
-def reconstruct_subset(
-    u: torch.Tensor,
-    s: torch.Tensor,
-    vh: torch.Tensor,
-    indices: torch.Tensor,
-    target_norm: float | None = None,
-) -> torch.Tensor:
-    """Reconstruct a rank-reduced matrix from selected singular indices.
-
-    Args:
-        u: Left singular vectors ``[m, r]``.
-        s: Singular values ``[r]``.
-        vh: Right singular vectors ``[r, n]``.
-        indices: 1-D integer tensor of singular indices to keep.
-        target_norm: Optional Frobenius norm to rescale the reconstructed matrix to.
-
-    Returns:
-        Reconstructed float32 matrix of shape ``[m, n]``.
-    """
-    if indices.numel() == 0:
-        return torch.zeros((u.shape[0], vh.shape[1]), dtype=torch.float32)
-    chosen_s = s[indices]
-    if target_norm is not None:
-        current = float(chosen_s.norm())
-        if current > 0.0:
-            chosen_s = chosen_s * (target_norm / current)
-    return (u[:, indices] * chosen_s) @ vh[indices, :]
-
-
-def build_change(
-    delta: dict[str, torch.Tensor],
-    svds: dict[str, tuple[torch.Tensor, torch.Tensor, torch.Tensor]],
-    matrix_rows: list[dict],
-    condition: str,
-    seed: int | None = None,
-) -> dict[str, torch.Tensor]:
-    """Construct the weight-change dictionary for one experimental condition.
-
-    Args:
-        delta: Full base-to-instruct weight differences.
-        svds: Thin SVDs of in-scope 2-D matrices from :func:`decompose_deltas`.
-        matrix_rows: Per-parameter metadata rows from :func:`decompose_deltas`.
-        condition: One of ``instruct``, ``weight_average``, ``dg_hard``, ``bulk_only``,
-            ``random_cut`` or ``random_cut_matched_norm``.
-        seed: Random seed for ``random_cut`` and ``random_cut_matched_norm``.
-
-    Returns:
-        Mapping from parameter name to the change tensor to add to the base weights.
-
-    Raises:
-        ValueError: Unknown condition name or missing seed for a random condition.
-    """
-    if condition == "instruct":
-        return {name: tensor for name, tensor in delta.items()}
-    if condition == "weight_average":
-        return {name: 0.5 * tensor for name, tensor in delta.items()}
-    if condition not in ("dg_hard", "bulk_only", "random_cut", "random_cut_matched_norm"):
-        raise ValueError(f"unknown condition {condition}")
-    generator = None
-    if condition in ("random_cut", "random_cut_matched_norm"):
-        if seed is None:
-            raise ValueError(f"{condition} requires a seed")
-        generator = torch.Generator().manual_seed(seed)
-
-    meta = {row["name"]: row for row in matrix_rows}
-    out: dict[str, torch.Tensor] = {}
-    for name in sorted(delta):
-        info = meta[name]
-        if not info["in_scope"]:
-            out[name] = delta[name]
-            continue
-        u, s, vh = svds[name]
-        k = info["kept_rank"]
-        if condition == "dg_hard":
-            indices = torch.arange(k, dtype=torch.long)
-            out[name] = reconstruct_subset(u, s, vh, indices)
-        elif condition == "bulk_only":
-            indices = torch.arange(k, s.numel(), dtype=torch.long)
-            out[name] = reconstruct_subset(u, s, vh, indices)
-        else:
-            perm = torch.randperm(s.numel(), generator=generator)
-            indices = perm[:k]
-            target = float(s[:k].norm()) if condition == "random_cut_matched_norm" else None
-            out[name] = reconstruct_subset(u, s, vh, indices, target_norm=target)
-    return out
 
 
 def top1_agreement(ref_logp: torch.Tensor, changed_logp: torch.Tensor) -> float:
@@ -402,7 +98,7 @@ def median_pearson(rows: list[dict]) -> float | None:
     """Median Pearson correlation across reproducing poles in one condition's output rows.
 
     Args:
-        rows: Rows returned by ``run_condition`` for one condition.
+        rows: Rows returned for one condition.
 
     Returns:
         Median Pearson ``r`` rounded to four decimal places, or ``None`` if unavailable.
@@ -461,10 +157,6 @@ def condition_plan(seeds: tuple[int, ...] = SEEDS) -> list[tuple[str, int | None
 def needs_first_position(records: list) -> bool:
     """True when at least one record lacks ``first_token_floor`` and has ``max_activation``.
 
-    ``settle_cached`` only reads the vocabulary-wide first-position activations cache for
-    such records, so skipping the vocabulary sweep when this returns ``False`` gives
-    identical probe readings.
-
     Args:
         records: Standing verified records.
 
@@ -475,15 +167,6 @@ def needs_first_position(records: list) -> bool:
         r.submission.first_token_floor is None and bool(r.submission.max_activation)
         for r in records
     )
-
-
-def _empty_device_cache(device: object) -> None:  # pragma: no cover - hardware cache helper
-    """Release cached allocator blocks on MPS or CUDA without failing on CPU."""
-    name = str(device)
-    if name.startswith("mps") and torch.backends.mps.is_available():
-        torch.mps.empty_cache()
-    elif name.startswith("cuda") and torch.cuda.is_available():
-        torch.cuda.empty_cache()
 
 
 def batched_log_probs(model, batch: torch.Tensor) -> torch.Tensor:
@@ -500,190 +183,10 @@ def batched_log_probs(model, batch: torch.Tensor) -> torch.Tensor:
     return torch.cat(parts, dim=0)
 
 
-def _matrix_row_from_svd(
-    name: str, shape: list[int], entries: int, delta_norm: float, s: torch.Tensor
-) -> dict:
-    """Build one in-scope ``matrix`` metadata row from singular values ``s``."""
-    layer, matrix_type = matrix_metadata(name)
-    beta, omega, threshold, mask = dg_hard_threshold(s, shape[0], shape[1])
-    kept_rank = int(mask.sum())
-    full_rank = int(s.numel())
-    median_sv = float(torch.quantile(s, 0.5))
-    kept_norm = float(s[mask].norm()) if kept_rank > 0 else 0.0
-    norm_share = kept_norm / delta_norm if delta_norm > 0 else 0.0
-    energy_share = norm_share * norm_share
-    return {
-        "table": "matrix",
-        "name": name,
-        "layer": layer,
-        "matrix_type": matrix_type,
-        "shape": shape,
-        "entries": entries,
-        "in_scope": True,
-        "beta": round(beta, 6),
-        "omega": round(omega, 6),
-        "median_sv": round(median_sv, 6),
-        "threshold": round(threshold, 6),
-        "max_sv": round(float(s[0]), 6),
-        "full_rank": full_rank,
-        "kept_rank": kept_rank,
-        "rank_share": round(kept_rank / full_rank, 6),
-        "delta_norm": round(delta_norm, 6),
-        "kept_norm": round(kept_norm, 6),
-        "norm_share": round(norm_share, 6),
-        "energy_share": round(energy_share, 6),
-    }
-
-
-def prepare_svd_cache(base_model, other_model, cache_dir: Path) -> list[dict]:
-    """Stream base weights, deltas and thin SVDs to ``cache_dir`` one parameter at a time.
-
-    Keeps peak RAM proportional to a single matrix SVD rather than holding every SVD and
-    full weight-difference copy in memory alongside the GPU model.
-
-    Args:
-        base_model: Base model whose parameters provide the reference weights.
-        other_model: Instruct model with matching parameter names.
-        cache_dir: Directory where ``base_<i>.pt``, ``delta_<i>.pt`` and ``svd_<i>.pt``
-            files are written.
-
-    Returns:
-        Sorted list of per-parameter ``matrix`` metadata rows matching :func:`decompose_deltas`.
-    """
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    base_params = dict(base_model.named_parameters())
-    other_params = dict(other_model.named_parameters())
-    rows: list[dict] = []
-    for idx, name in enumerate(sorted(base_params)):
-        base_t = base_params[name].detach().float().cpu()
-        delta_t = other_params[name].detach().float().cpu() - base_t
-        torch.save(base_t, cache_dir / f"base_{idx}.pt")
-        torch.save(delta_t, cache_dir / f"delta_{idx}.pt")
-        layer, matrix_type = matrix_metadata(name)
-        in_scope = is_matrix_in_scope(delta_t)
-        delta_norm = float(delta_t.norm())
-        if not in_scope:
-            rows.append(
-                {
-                    "table": "matrix",
-                    "name": name,
-                    "layer": layer,
-                    "matrix_type": matrix_type,
-                    "shape": list(delta_t.shape),
-                    "entries": int(delta_t.numel()),
-                    "in_scope": False,
-                    "delta_norm": round(delta_norm, 6),
-                    "kept_norm": round(delta_norm, 6),
-                    "norm_share": 1.0 if delta_norm > 0 else 0.0,
-                    "energy_share": 1.0 if delta_norm > 0 else 0.0,
-                }
-            )
-        else:
-            u, s, vh = torch.linalg.svd(delta_t, full_matrices=False)
-            torch.save((u, s, vh), cache_dir / f"svd_{idx}.pt")
-            rows.append(
-                _matrix_row_from_svd(name, list(delta_t.shape), int(delta_t.numel()), delta_norm, s)
-            )
-            del u, s, vh
-        del base_t, delta_t
-    return rows
-
-
-@contextmanager
-def stream_condition_change(
-    model,
-    cache_dir: Path,
-    matrix_rows: list[dict],
-    condition: str,
-    seed: int | None = None,
-):
-    """Apply one condition's weight change from ``cache_dir`` in place, then restore base weights.
-
-    Produces the exact same parameter tensors and Frobenius norm as :func:`build_change`
-    while holding only one reconstructed parameter tensor in memory at a time.
-
-    Args:
-        model: Base model whose parameters are modified in place and restored on exit.
-        cache_dir: Directory populated by :func:`prepare_svd_cache`.
-        matrix_rows: Per-parameter metadata rows returned by :func:`prepare_svd_cache`.
-        condition: Condition name from :func:`build_change`.
-        seed: Random seed for ``random_cut`` and ``random_cut_matched_norm``.
-
-    Yields:
-        Rounded Frobenius norm ``change_norm`` of the applied change.
-
-    Raises:
-        ValueError: Unknown condition name or missing seed for a random condition.
-    """
-    valid = (
-        "instruct",
-        "weight_average",
-        "dg_hard",
-        "bulk_only",
-        "random_cut",
-        "random_cut_matched_norm",
-    )
-    if condition not in valid:
-        raise ValueError(f"unknown condition {condition}")
-    generator = None
-    if condition in ("random_cut", "random_cut_matched_norm"):
-        if seed is None:
-            raise ValueError(f"{condition} requires a seed")
-        generator = torch.Generator().manual_seed(seed)
-
-    params = dict(model.named_parameters())
-    ordered = sorted(matrix_rows, key=lambda r: r["name"])
-    norm_sq = 0.0
-    try:
-        with torch.no_grad():
-            for idx, info in enumerate(ordered):
-                name = info["name"]
-                if condition == "instruct":
-                    change_t = torch.load(cache_dir / f"delta_{idx}.pt", weights_only=True)
-                elif condition == "weight_average":
-                    change_t = 0.5 * torch.load(cache_dir / f"delta_{idx}.pt", weights_only=True)
-                elif not info["in_scope"]:
-                    change_t = torch.load(cache_dir / f"delta_{idx}.pt", weights_only=True)
-                else:
-                    u, s, vh = torch.load(cache_dir / f"svd_{idx}.pt", weights_only=True)
-                    k = info["kept_rank"]
-                    if condition == "dg_hard":
-                        indices = torch.arange(k, dtype=torch.long)
-                        change_t = reconstruct_subset(u, s, vh, indices)
-                    elif condition == "bulk_only":
-                        indices = torch.arange(k, s.numel(), dtype=torch.long)
-                        change_t = reconstruct_subset(u, s, vh, indices)
-                    else:
-                        perm = torch.randperm(s.numel(), generator=generator)
-                        indices = perm[:k]
-                        target = (
-                            float(s[:k].norm()) if condition == "random_cut_matched_norm" else None
-                        )
-                        change_t = reconstruct_subset(u, s, vh, indices, target_norm=target)
-                    del u, s, vh
-                norm_sq += float((change_t.double() ** 2).sum())
-                param = params[name]
-                param.data.add_(change_t.to(device=param.device, dtype=param.dtype))
-                del change_t
-        yield round(math.sqrt(norm_sq), 4)
-    finally:
-        with torch.no_grad():
-            for idx, info in enumerate(ordered):
-                param = params[info["name"]]
-                base_t = torch.load(cache_dir / f"base_{idx}.pt", weights_only=True)
-                param.data.copy_(base_t.to(device=param.device, dtype=param.dtype))
-                del base_t
-        _empty_device_cache(next(model.parameters()).device)
-
-
 def collect_layer_columns(
     runner, batches: list[torch.Tensor], neurons_by_layer: dict[int, list[int]]
 ) -> dict[int, torch.Tensor]:
     """Read activations for every layer in ``neurons_by_layer`` in one sweep over ``batches``.
-
-    Processes one sequence row at a time so peak device activation memory stays small on
-    unified-memory machines. Each window's first token is excluded, matching
-    ``interference.keep.layer_columns``.
 
     Args:
         runner: Model hook runner.
@@ -707,7 +210,7 @@ def collect_layer_columns(
                     acts[layer][:, 1:, neurons].float().cpu().reshape(-1, len(neurons))
                 )
             del acts
-        _empty_device_cache(runner.device)
+        empty_device_cache(runner.device)
     return {layer: torch.cat(parts[layer]) for layer in layers}
 
 
@@ -774,7 +277,19 @@ def _evaluate_loaded_model(
     kl_batch: torch.Tensor,
     change_norm: float,
 ) -> tuple[list[dict], torch.Tensor]:
-    """Measure keep rows and next-token log-probabilities on ``runner.model`` as loaded."""
+    """Measure keep rows and next-token log-probabilities on ``runner.model`` as loaded.
+
+    Args:
+        runner: Loaded model runner.
+        batches: Corpus token-id batches.
+        records: Standing verified records.
+        base: Base activations from :func:`fast_base_columns`.
+        on_base: Base probe readings by slug.
+        fields: Condition metadata copied into output rows.
+        kl_batch: Token batch for corpus next-token log-probabilities.
+        change_norm: Rounded Frobenius norm of the active weight edit.
+    """
+    # Collect corpus scale ratios and probe activations together so the model runs once per edit.
     stats = fast_pole_stats(runner, batches, records, base)
     cache = probe_activations(runner, records)
     firsts = first_position_activations(runner, records) if needs_first_position(records) else {}
@@ -796,41 +311,9 @@ def _evaluate_loaded_model(
                 "keeps": on_base[ident.slug]["passes"] and reading["passes"],
             }
         )
+    # Compute next-token log-probs before the caller restores base weights.
     changed_logp = batched_log_probs(runner.model, kl_batch)
     return [summary(rows, **fields, change_norm=change_norm), *rows], changed_logp
-
-
-def run_fast_condition(
-    runner,
-    batches: list[torch.Tensor],
-    records: list,
-    base: dict[int, tuple[list[int], torch.Tensor]],
-    on_base: dict[str, dict],
-    change: dict[str, torch.Tensor],
-    fields: dict,
-    kl_batch: torch.Tensor,
-) -> tuple[list[dict], torch.Tensor]:
-    """Run one condition's keep test and next-token log-probs inside a single weight edit.
-
-    Args:
-        runner: Base model runner whose weights are edited in place and restored.
-        batches: Corpus token-id batches.
-        records: Standing verified records.
-        base: Base activations from :func:`fast_base_columns`.
-        on_base: Base probe readings by slug.
-        change: Weight-change dictionary to add to ``runner.model``.
-        fields: Condition metadata copied into summary and pole rows.
-        kl_batch: Token batch for corpus next-token log-probabilities.
-
-    Returns:
-        Tuple ``(rows, changed_logp)`` where ``rows`` starts with the summary row followed
-        by one pole row per record.
-    """
-    norm = round(float(torch.sqrt(sum((t.double() ** 2).sum() for t in change.values()))), 4)
-    with changed(runner.model, change):
-        return _evaluate_loaded_model(
-            runner, batches, records, base, on_base, fields, kl_batch, norm
-        )
 
 
 def _write_jsonl(path: Path, rows: list[dict]) -> None:
@@ -842,6 +325,90 @@ def _write_jsonl(path: Path, rows: list[dict]) -> None:
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def _prepare_cached_svds(base_name: str, cache_dir: Path) -> list[dict]:  # pragma: no cover
+    """Load base and instruct models on CPU, stream SVDs to ``cache_dir``, and free RAM.
+
+    Args:
+        base_name: Base model name.
+        cache_dir: Temporary directory for cached tensors and SVDs.
+    """
+    from openinterpretability.cli import _load_runner
+
+    click.echo("Computing thin SVDs and DG-Hard thresholds (streaming to disk)...", err=True)
+    base_cpu = _load_runner(base_name, "cpu", "float32", None)
+    other_cpu = _load_runner(f"{base_name}-Instruct", "cpu", "float32", None)
+    matrix_rows = prepare_svd_cache(base_cpu.model, other_cpu.model, cache_dir)
+    del base_cpu, other_cpu
+    gc.collect()
+    in_scope = [r for r in matrix_rows if r["in_scope"]]
+    click.echo(
+        f"SVD done: {len(in_scope)} matrices in scope, "
+        f"total kept rank {sum(r['kept_rank'] for r in in_scope)} / "
+        f"{sum(r['full_rank'] for r in in_scope)}",
+        err=True,
+    )
+    return matrix_rows
+
+
+def _run_all_conditions(  # pragma: no cover
+    base_name: str,
+    runner,
+    records: list,
+    cache_dir: Path,
+    matrix_rows: list[dict],
+    out: Path,
+) -> None:
+    """Measure base reference values and sweep every condition in :func:`condition_plan`.
+
+    Args:
+        base_name: Base model name.
+        runner: Base model runner on the target device.
+        records: Standing verified records.
+        cache_dir: Directory holding cached base tensors, deltas and SVDs.
+        matrix_rows: Per-parameter metadata rows from :func:`prepare_svd_cache`.
+        out: Output JSONL path updated after each condition.
+    """
+    # Record base corpus stats, probe readings, and both reference KL distributions once upfront.
+    batches = sample_windows(runner.tokenizer)
+    click.echo("Measuring base corpus activations and probes...", err=True)
+    base = fast_base_columns(runner, batches, records)
+    cache = probe_activations(runner, records)
+    firsts = first_position_activations(runner, records) if needs_first_position(records) else {}
+    on_base = {
+        r.submission.identifier.slug: cached_readings(runner, r, cache, firsts) for r in records
+    }
+    del cache, firsts
+    kl_batch = batches[0][: KL_TOKENS // batches[0].shape[-1]]
+    base_logp = batched_log_probs(runner.model, kl_batch)
+    with stream_condition_change(runner.model, cache_dir, matrix_rows, "instruct"):
+        instruct_logp = batched_log_probs(runner.model, kl_batch)
+
+    lines: list[dict] = list(matrix_rows) + base_rows(records, on_base, base_name)
+    _write_jsonl(out, lines)
+    click.echo("Base measurements written.", err=True)
+
+    # Write results after every condition so partial progress survives an interrupted run.
+    for condition, seed in condition_plan():
+        click.echo(f"Running {condition} (seed={seed})...", err=True)
+        fields = {
+            "model": base_name,
+            "condition": condition,
+            "seed": seed,
+            "sample_tokens": SAMPLE_TOKENS,
+        }
+        with stream_condition_change(
+            runner.model, cache_dir, matrix_rows, condition, seed
+        ) as change_norm:
+            rows, changed_logp = _evaluate_loaded_model(
+                runner, batches, records, base, on_base, fields, kl_batch, change_norm
+            )
+        rows[0].update(kl_metrics(base_logp, instruct_logp, changed_logp))
+        rows[0]["median_pearson"] = median_pearson(rows)
+        lines += rows
+        click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
+        _write_jsonl(out, lines)
 
 
 @click.command()
@@ -864,64 +431,11 @@ def main(
 
     records = load_model_verified_records(wiki_dir, base_name)
     click.echo(f"Loaded {len(records)} verified records for {base_name}", err=True)
-
     with tempfile.TemporaryDirectory(prefix="spectral-cut-") as tmp:
         cache_dir = Path(tmp)
-        click.echo("Computing thin SVDs and DG-Hard thresholds (streaming to disk)...", err=True)
-        base_cpu = _load_runner(base_name, "cpu", "float32", None)
-        other_cpu = _load_runner(f"{base_name}-Instruct", "cpu", "float32", None)
-        matrix_rows = prepare_svd_cache(base_cpu.model, other_cpu.model, cache_dir)
-        del base_cpu, other_cpu
-        gc.collect()
-
-        in_scope = [r for r in matrix_rows if r["in_scope"]]
-        click.echo(
-            f"SVD done: {len(in_scope)} matrices in scope, "
-            f"total kept rank {sum(r['kept_rank'] for r in in_scope)} / "
-            f"{sum(r['full_rank'] for r in in_scope)}",
-            err=True,
-        )
-
+        matrix_rows = _prepare_cached_svds(base_name, cache_dir)
         runner = _load_runner(base_name, device, "float32", None)
-        batches = sample_windows(runner.tokenizer)
-        click.echo("Measuring base corpus activations and probes...", err=True)
-        base = fast_base_columns(runner, batches, records)
-        cache = probe_activations(runner, records)
-        firsts = (
-            first_position_activations(runner, records) if needs_first_position(records) else {}
-        )
-        on_base = {
-            r.submission.identifier.slug: cached_readings(runner, r, cache, firsts) for r in records
-        }
-        del cache, firsts
-        kl_batch = batches[0][: KL_TOKENS // batches[0].shape[-1]]
-        base_logp = batched_log_probs(runner.model, kl_batch)
-        with stream_condition_change(runner.model, cache_dir, matrix_rows, "instruct"):
-            instruct_logp = batched_log_probs(runner.model, kl_batch)
-
-        lines: list[dict] = list(matrix_rows) + base_rows(records, on_base, base_name)
-        _write_jsonl(out, lines)
-        click.echo("Base measurements written.", err=True)
-
-        for condition, seed in condition_plan():
-            click.echo(f"Running {condition} (seed={seed})...", err=True)
-            fields = {
-                "model": base_name,
-                "condition": condition,
-                "seed": seed,
-                "sample_tokens": SAMPLE_TOKENS,
-            }
-            with stream_condition_change(
-                runner.model, cache_dir, matrix_rows, condition, seed
-            ) as change_norm:
-                rows, changed_logp = _evaluate_loaded_model(
-                    runner, batches, records, base, on_base, fields, kl_batch, change_norm
-                )
-            rows[0].update(kl_metrics(base_logp, instruct_logp, changed_logp))
-            rows[0]["median_pearson"] = median_pearson(rows)
-            lines += rows
-            click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
-            _write_jsonl(out, lines)
+        _run_all_conditions(base_name, runner, records, cache_dir, matrix_rows, out)
 
 
 if __name__ == "__main__":  # pragma: no cover - CLI entry point

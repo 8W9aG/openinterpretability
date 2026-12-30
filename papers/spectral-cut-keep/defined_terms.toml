@@ -1,0 +1,77 @@
+[[term]]
+name = 'pole'
+pattern = '\bpoles?\b'
+definition = "Following Cammarata (2026), we define a *pole* as one sign of an MLP neuron's activation, positive or negative"
+rivals = ['\bneuron signs?\b', '\bactivation poles?\b', '\b80-unit\b', '\bbase-model units?\b']
+
+[[term]]
+name = 'DG-Hard'
+pattern = '\bDG-Hard\b'
+definition = "They apply the Gavish–Donoho optimal hard singular-value threshold, which they call *DG-Hard* (Gavish & Donoho, 2014), to each weight matrix's update"
+rivals = ['\bhard spectral cut\b', '\boptimal hard cut\b', '\bthresholded cut\b', '\bdg_hard\b', '\bDG-Hard cut\b']
+
+[[term]]
+name = 'dropped bulk'
+pattern = '\bdropped bulk\b'
+definition = "the *dropped bulk* is its orthogonal complement on each in-scope matrix:"
+rivals = ['\bdiscarded bulk\b', '\bremoved bulk\b', '\bbulk remainder\b', '\bbulk_only\b', '\bbulk only\b', '\bBulk fail\b']
+
+[[term]]
+name = 'kept rank share'
+pattern = '\bkept rank shares?\b'
+definition = "the *kept rank share* is $\\sum k_W / \\sum \\min(m, n)$"
+rivals = ['(?i)(?<!kept )\brank shares?\b', '\brank retention\b', '\bretained rank share\b', '\bsingular-value rank share kept\b']
+
+[[term]]
+name = 'Frobenius norm share'
+pattern = '\bFrobenius norm shares?\b'
+definition = "The *Frobenius norm share* is $\\sqrt{\\sum \\lVert \\Delta_W^{\\mathrm{DG}} \\rVert_F^2 / \\sum \\lVert \\Delta_W \\rVert_F^2}$"
+rivals = ['(?i)(?<!Frobenius )\bnorm shares?\b', '\bnorm retention\b', '\bretained norm share\b']
+
+[[term]]
+name = 'energy share'
+pattern = '\benergy shares?\b'
+definition = "and its square is the *energy share*."
+rivals = ['\bsquared energy\b', '\bsquared change energy\b']
+
+[[term]]
+name = 'firing threshold'
+pattern = '\bfiring thresholds?\b'
+definition = "when its peak activation reaches its *firing threshold*, defined as a quarter of its maximum activation on its original corpus scan."
+rivals = ['\bactivation threshold\b']
+
+[[term]]
+name = 'review threshold'
+pattern = '\breview thresholds?\b'
+definition = "We call 0.80 and 0.60 the *review thresholds*."
+rivals = ['\bfailing threshold\b', '\bnearer threshold\b', '\bclosest to a threshold\b']
+
+[[term]]
+name = 'keep test'
+pattern = '\bkeep tests?\b'
+definition = "Our *keep test* follows `papers/random-change-keep/` and `papers/weight-average-keep/`."
+rivals = ['\bretention test\b', '\bsurvival test\b']
+
+[[term]]
+name = 'keep share'
+pattern = '\bkeep shares?\b'
+definition = "The *keep share* is the fraction of the 120 base-passing explanations that keep, reported with 95% Wilson confidence intervals (CI)."
+rivals = ['\bretention rate\b', '\bsurvival share\b', '\bsurvival rate\b', '\bexplanation retention\b']
+
+[[term]]
+name = 'activation correlation'
+pattern = '\bactivation correlations?\b'
+definition = "we compute its *activation correlation*, defined as Pearson's $r$ between its base and changed activations over that sample."
+rivals = ['\bmedian Pearson \$r\$\b']
+
+[[term]]
+name = 'base margin'
+pattern = '\bbase margins?\b'
+definition = "A pole's *base margin* is its distance on the base model above the nearer review threshold"
+rivals = ['\bthreshold margin\b', '\breview margin\b']
+
+[[term]]
+name = 'KL divergence'
+pattern = '\bKL divergences?\b'
+definition = "we compute the mean Kullback–Leibler (*KL divergence*) of the next-token distribution on the first $T = 2{,}048$ tokens of the scan corpus"
+rivals = ['\btoken KL\b', '\boutput KL\b', '\bKL from\b', '\bLower KL\b(?! divergence)', '\bcutting KL\b(?! divergence)']

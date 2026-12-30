@@ -9,9 +9,8 @@ Reads the ``matrix``, ``base``, ``summary`` and ``pole`` rows written by
   KL from base and instruct, top-1 agreement and median activation correlation.
 * ``paired``: exact McNemar paired tests between conditions on the same reproducing poles.
 
-When ``--overlap-from`` points to ``papers/weight-average-keep/results.jsonl``, the script
-also writes ``overlap_stats`` and ``overlap_paired`` restricted to the poles shared with
-that earlier 80-pole run.
+With ``--overlap-from``, the script also writes ``overlap_stats`` and ``overlap_paired``.
+Those two tables cover only poles shared with the earlier file.
 
     uv run python scripts/spectral_cut_keep_stats.py papers/spectral-cut-keep/results.jsonl \\
         --overlap-from papers/weight-average-keep/results.jsonl
@@ -53,6 +52,37 @@ def _frobenius_share(rows: list[dict]) -> float:
     return round(math.sqrt(num / den), 6) if den > 0 else 0.0
 
 
+def _group_sort_key(val: object) -> tuple[int, int, str]:
+    """Sort None first, then integers numerically, then strings alphabetically.
+
+    Args:
+        val: Group key value (``None``, layer index or matrix type name).
+    """
+    if val is None:
+        return (0, 0, "")
+    if isinstance(val, int):
+        return (1, val, "")
+    return (2, 0, str(val))
+
+
+def _layer_breakdown(items: list[dict]) -> dict[str, float | int]:
+    """Compute separate attention and MLP rank/norm totals for one transformer layer.
+
+    Args:
+        items: In-scope matrix metadata rows belonging to one transformer layer.
+    """
+    attn = [r for r in items if r["matrix_type"] in ATTN_TYPES]
+    mlp = [r for r in items if r["matrix_type"] in MLP_TYPES]
+    return {
+        "attn_kept_rank": sum(r["kept_rank"] for r in attn),
+        "attn_full_rank": sum(r["full_rank"] for r in attn),
+        "attn_norm_share": _frobenius_share(attn),
+        "mlp_kept_rank": sum(r["kept_rank"] for r in mlp),
+        "mlp_full_rank": sum(r["full_rank"] for r in mlp),
+        "mlp_norm_share": _frobenius_share(mlp),
+    }
+
+
 def _aggregate_matrices(rows: list[dict], group_key: str, table_name: str) -> list[dict]:
     """Aggregate in-scope matrix rows by ``group_key``.
 
@@ -64,26 +94,19 @@ def _aggregate_matrices(rows: list[dict], group_key: str, table_name: str) -> li
     Returns:
         List of aggregated summary rows ordered by ``group_key``.
     """
+    # Restrict pooling to in-scope 2-D matrices because biases and norms are never cut.
     grouped: dict[object, list[dict]] = defaultdict(list)
     for row in rows:
         if row.get("table") == "matrix" and row.get("in_scope"):
             grouped[row[group_key]].append(row)
 
-    def sort_key(val: object) -> tuple[int, int, str]:
-        """Sort None first, then integers numerically, then strings alphabetically."""
-        if val is None:
-            return (0, 0, "")
-        if isinstance(val, int):
-            return (1, val, "")
-        return (2, 0, str(val))
-
     out = []
-    for key in sorted(grouped, key=sort_key):
+    # Pool squared norms before taking the root so larger matrices weight the group share properly.
+    for key in sorted(grouped, key=_group_sort_key):
         items = grouped[key]
         kept_total = sum(r["kept_rank"] for r in items)
         full_total = sum(r["full_rank"] for r in items)
-        norm_shares = [r["norm_share"] for r in items]
-        rank_shares = [r["rank_share"] for r in items]
+        norm_share = _frobenius_share(items)
         entry = {
             "table": table_name,
             group_key: key,
@@ -91,22 +114,15 @@ def _aggregate_matrices(rows: list[dict], group_key: str, table_name: str) -> li
             "kept_rank": kept_total,
             "full_rank": full_total,
             "rank_share": round(kept_total / full_total, 6) if full_total > 0 else 0.0,
-            "median_rank_share": round(statistics.median(rank_shares), 6),
-            "norm_share": _frobenius_share(items),
-            "median_norm_share": round(statistics.median(norm_shares), 6),
-            "energy_share": round(_frobenius_share(items) ** 2, 6),
+            "median_rank_share": round(statistics.median(r["rank_share"] for r in items), 6),
+            "norm_share": norm_share,
+            "median_norm_share": round(statistics.median(r["norm_share"] for r in items), 6),
+            "energy_share": round(norm_share * norm_share, 6),
             "delta_norm": round(math.sqrt(sum(r["delta_norm"] ** 2 for r in items)), 6),
             "kept_norm": round(math.sqrt(sum(r["kept_norm"] ** 2 for r in items)), 6),
         }
         if group_key == "layer" and key is not None:
-            attn = [r for r in items if r["matrix_type"] in ATTN_TYPES]
-            mlp = [r for r in items if r["matrix_type"] in MLP_TYPES]
-            entry["attn_kept_rank"] = sum(r["kept_rank"] for r in attn)
-            entry["attn_full_rank"] = sum(r["full_rank"] for r in attn)
-            entry["attn_norm_share"] = _frobenius_share(attn)
-            entry["mlp_kept_rank"] = sum(r["kept_rank"] for r in mlp)
-            entry["mlp_full_rank"] = sum(r["full_rank"] for r in mlp)
-            entry["mlp_norm_share"] = _frobenius_share(mlp)
+            entry.update(_layer_breakdown(items))
         out.append(entry)
     return out
 
@@ -187,9 +203,11 @@ def condition_stats(
     Returns:
         One summary row per condition/seed.
     """
+    # Compare every condition against instruct on the exact same reproducing pole set.
     summaries = {(r["condition"], r["seed"]): r for r in rows if r.get("table") == "summary"}
     instruct_flips, _ = _flipped(rows, "instruct", None, slugs)
     out = []
+    # Compute recovery and hypergeometric overlap against instruct's failures for each condition.
     for key in _condition_keys(rows):
         s = summaries[key]
         flips, total = _flipped(rows, key[0], key[1], slugs)
@@ -238,6 +256,7 @@ def paired_tests(
     Returns:
         List of paired-test rows.
     """
+    # Pair DG-Hard against every other condition, and every non-DG-Hard condition against instruct.
     keys = _condition_keys(rows)
     pairs: list[tuple[tuple[str, int | None], tuple[str, int | None]]] = []
     for other in keys:
@@ -247,6 +266,7 @@ def paired_tests(
         if other not in (("instruct", None), ("dg_hard", None)):
             pairs.append((other, ("instruct", None)))
     out = []
+    # Skip pairs missing from partial runs so stats stay safe on incomplete JSONL inputs.
     for first, second in pairs:
         if first not in keys or second not in keys:
             continue
@@ -272,7 +292,8 @@ def overlap_slugs(path: Path) -> set[str]:
     """Read base-row slugs from an earlier results JSONL file.
 
     Args:
-        path: Path to an earlier results JSONL file (e.g. ``weight-average-keep/results.jsonl``).
+        path: Path to an earlier results JSONL file (for example,
+            ``weight-average-keep/results.jsonl``).
 
     Returns:
         Set of pole slugs present as ``base`` rows in ``path``.

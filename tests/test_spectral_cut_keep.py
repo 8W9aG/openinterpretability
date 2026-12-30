@@ -52,7 +52,15 @@ def test_is_matrix_in_scope_and_metadata():
     assert sck.matrix_metadata("scalar") == (None, "scalar")
 
 
-def test_decompose_and_build_change_conditions():
+def test_prepare_svd_cache_and_stream_conditions(tmp_path):
+    class ToyModel(torch.nn.Module):
+        def __init__(self, up, down, bias, norm):
+            super().__init__()
+            self.up = torch.nn.Parameter(up.clone())
+            self.down = torch.nn.Parameter(down.clone())
+            self.bias = torch.nn.Parameter(bias.clone())
+            self.norm = torch.nn.Parameter(norm.clone())
+
     gen = torch.Generator().manual_seed(7)
     # 32x32 matrix = 1024 entries (in scope), with 2 clear spikes above the noise bulk
     noise = torch.randn(32, 32, generator=gen) * 0.1
@@ -62,69 +70,81 @@ def test_decompose_and_build_change_conditions():
     mat = spikes + noise
     zero_mat = torch.zeros(32, 32)
     bias = torch.tensor([0.5, -0.5])
-    zero_bias = torch.zeros(2)
-    delta = {
-        "model.layers.0.mlp.up_proj.weight": mat,
-        "model.layers.0.mlp.down_proj.weight": zero_mat,
-        "model.layers.0.self_attn.q_proj.bias": bias,
-        "model.norm.weight": zero_bias,
-    }
-    svds, rows = sck.decompose_deltas(delta)
+
+    base_up = torch.randn(32, 32, generator=gen)
+    base_down = torch.randn(32, 32, generator=gen)
+    base_bias = torch.tensor([0.2, -0.3])
+    base_norm = torch.tensor([1.0, 1.0])
+
+    base_model = ToyModel(base_up, base_down, base_bias, base_norm)
+    other_model = ToyModel(base_up + mat, base_down + zero_mat, base_bias + bias, base_norm)
+    cache_dir = tmp_path / "svd"
+    rows = sck.prepare_svd_cache(base_model, other_model, cache_dir)
     by_name = {r["name"]: r for r in rows}
 
-    assert set(svds) == {"model.layers.0.mlp.up_proj.weight", "model.layers.0.mlp.down_proj.weight"}
-    up_meta = by_name["model.layers.0.mlp.up_proj.weight"]
-    assert up_meta["in_scope"] is True
-    assert up_meta["kept_rank"] == 2
-    assert up_meta["full_rank"] == 32
-    assert 0.5 < up_meta["norm_share"] < 1.0
-    assert by_name["model.layers.0.mlp.down_proj.weight"]["kept_rank"] == 0
-    assert by_name["model.layers.0.mlp.down_proj.weight"]["norm_share"] == 0.0
-    assert by_name["model.layers.0.self_attn.q_proj.bias"]["in_scope"] is False
-    assert by_name["model.layers.0.self_attn.q_proj.bias"]["norm_share"] == 1.0
-    assert by_name["model.norm.weight"]["norm_share"] == 0.0
+    assert by_name["up"]["in_scope"] is True
+    assert by_name["up"]["kept_rank"] == 2
+    assert by_name["up"]["full_rank"] == 32
+    assert 0.5 < by_name["up"]["norm_share"] < 1.0
+    assert by_name["down"]["kept_rank"] == 0
+    assert by_name["down"]["norm_share"] == 0.0
+    assert by_name["bias"]["in_scope"] is False
+    assert by_name["bias"]["norm_share"] == 1.0
+    assert by_name["norm"]["norm_share"] == 0.0
 
     # instruct and weight_average
-    inst = sck.build_change(delta, svds, rows, "instruct")
-    avg = sck.build_change(delta, svds, rows, "weight_average")
-    assert torch.allclose(inst["model.layers.0.mlp.up_proj.weight"], mat)
-    assert torch.allclose(avg["model.layers.0.mlp.up_proj.weight"], 0.5 * mat)
+    with sck.stream_condition_change(base_model, cache_dir, rows, "instruct") as norm_inst:
+        assert norm_inst > 0
+        assert torch.allclose(base_model.up, base_up + mat, atol=1e-5)
+        assert torch.allclose(base_model.bias, base_bias + bias, atol=1e-5)
+    assert torch.equal(base_model.up, base_up)
+
+    with sck.stream_condition_change(base_model, cache_dir, rows, "weight_average") as norm_avg:
+        assert norm_avg == pytest.approx(norm_inst / 2.0, abs=1e-3)
+        assert torch.allclose(base_model.up, base_up + 0.5 * mat, atol=1e-5)
+        assert torch.allclose(base_model.bias, base_bias + 0.5 * bias, atol=1e-5)
 
     # dg_hard + bulk_only = full delta on 2-D matrices; both keep instruct biases
-    dg = sck.build_change(delta, svds, rows, "dg_hard")
-    bulk = sck.build_change(delta, svds, rows, "bulk_only")
-    assert torch.allclose(
-        dg["model.layers.0.mlp.up_proj.weight"] + bulk["model.layers.0.mlp.up_proj.weight"],
-        mat,
-        atol=1e-4,
-    )
-    assert torch.allclose(dg["model.layers.0.mlp.down_proj.weight"], zero_mat)
-    assert torch.allclose(dg["model.layers.0.self_attn.q_proj.bias"], bias)
-    assert torch.allclose(bulk["model.layers.0.self_attn.q_proj.bias"], bias)
+    with sck.stream_condition_change(base_model, cache_dir, rows, "dg_hard"):
+        dg_up = base_model.up.detach().clone() - base_up
+        assert torch.allclose(base_model.down, base_down)
+        assert torch.allclose(base_model.bias, base_bias + bias, atol=1e-5)
+    with sck.stream_condition_change(base_model, cache_dir, rows, "bulk_only"):
+        bulk_up = base_model.up.detach().clone() - base_up
+        assert torch.allclose(base_model.bias, base_bias + bias, atol=1e-5)
+    assert torch.allclose(dg_up + bulk_up, mat, atol=1e-4)
 
-    # random_cut and random_cut_matched_norm
-    rc0 = sck.build_change(delta, svds, rows, "random_cut", seed=0)
-    rc0_again = sck.build_change(delta, svds, rows, "random_cut", seed=0)
-    rcm0 = sck.build_change(delta, svds, rows, "random_cut_matched_norm", seed=0)
-    assert torch.allclose(
-        rc0["model.layers.0.mlp.up_proj.weight"], rc0_again["model.layers.0.mlp.up_proj.weight"]
-    )
-    assert float(rcm0["model.layers.0.mlp.up_proj.weight"].norm()) == pytest.approx(
-        float(dg["model.layers.0.mlp.up_proj.weight"].norm()), rel=1e-4
-    )
-    assert torch.allclose(rc0["model.layers.0.self_attn.q_proj.bias"], bias)
+    # random_cut determinism and random_cut_matched_norm norm matching
+    with sck.stream_condition_change(base_model, cache_dir, rows, "random_cut", seed=0):
+        rc0_up = base_model.up.detach().clone() - base_up
+        assert torch.allclose(base_model.bias, base_bias + bias, atol=1e-5)
+    with sck.stream_condition_change(base_model, cache_dir, rows, "random_cut", seed=0):
+        rc0_again = base_model.up.detach().clone() - base_up
+    assert torch.allclose(rc0_up, rc0_again)
+
+    with sck.stream_condition_change(
+        base_model, cache_dir, rows, "random_cut_matched_norm", seed=0
+    ):
+        rcm0_up = base_model.up.detach().clone() - base_up
+    assert float(rcm0_up.norm()) == pytest.approx(float(dg_up.norm()), rel=1e-4)
 
     # reconstruct_subset with zero singular values and target_norm
-    u, s_zero, vh = svds["model.layers.0.mlp.down_proj.weight"]
+    u, s_zero, vh = torch.linalg.svd(zero_mat, full_matrices=False)
     out_zero = sck.reconstruct_subset(
         u, s_zero, vh, torch.tensor([0, 1], dtype=torch.long), target_norm=1.0
     )
     assert float(out_zero.norm()) == 0.0
 
-    with pytest.raises(ValueError, match="unknown condition"):
-        sck.build_change(delta, svds, rows, "bogus")
-    with pytest.raises(ValueError, match="requires a seed"):
-        sck.build_change(delta, svds, rows, "random_cut")
+    with (
+        pytest.raises(ValueError, match="unknown condition"),
+        sck.stream_condition_change(base_model, cache_dir, rows, "bogus"),
+    ):
+        pass
+    with (
+        pytest.raises(ValueError, match="requires a seed"),
+        sck.stream_condition_change(base_model, cache_dir, rows, "random_cut"),
+    ):
+        pass
 
 
 def test_kl_metrics_median_pearson_plan_and_write(tmp_path):
@@ -382,80 +402,20 @@ def test_single_pass_collectors_and_run_fast_condition(monkeypatch):
         lambda _r, rec, _c, _f, ratio=1.0: {"passes": rec.submission.identifier.layer == 0},
     )
     on_base = {r.submission.identifier.slug: {"passes": True} for r in (r1, r2)}
-    change = {"w": torch.tensor([1.0, 0.0])}
     kl_batch = torch.zeros(1, 3, dtype=torch.long)
-    rows, lp = sck.run_fast_condition(
-        runner, batches, [r1, r2], base, on_base, change, {"condition": "dg_hard"}, kl_batch
+    rows, lp = sck._evaluate_loaded_model(
+        runner, batches, [r1, r2], base, on_base, {"condition": "dg_hard"}, kl_batch, 1.0
     )
     assert called_firsts["count"] == 0
     assert rows[0]["table"] == "summary"
     assert rows[0]["keeps"] == 1
     assert rows[0]["change_norm"] == 1.0
     assert lp.shape == (1, 3, 3)
-    assert float(runner.model.w[0].detach()) == 1.0  # restored after context exit
 
     # When a record has first_token_floor=None, first_position_activations runs.
     base3 = sck.fast_base_columns(runner, batches, [r1, r3])
     on_base3 = {r.submission.identifier.slug: {"passes": True} for r in (r1, r3)}
-    sck.run_fast_condition(
-        runner, batches, [r1, r3], base3, on_base3, change, {"condition": "dg_hard"}, kl_batch
+    sck._evaluate_loaded_model(
+        runner, batches, [r1, r3], base3, on_base3, {"condition": "dg_hard"}, kl_batch, 1.0
     )
     assert called_firsts["count"] == 1
-
-
-def test_prepare_svd_cache_and_stream_condition_change_match_in_memory(tmp_path):
-    class TinyPair(torch.nn.Module):
-        def __init__(self, mat, bias):
-            super().__init__()
-            self.up = torch.nn.Parameter(mat.clone())
-            self.bias = torch.nn.Parameter(bias.clone())
-
-    gen = torch.Generator().manual_seed(11)
-    base_mat = torch.randn(32, 32, generator=gen)
-    base_bias = torch.tensor([0.2, -0.3])
-    noise = torch.randn(32, 32, generator=gen) * 0.1
-    spikes = torch.zeros(32, 32)
-    spikes[0, 0] = 5.0
-    spikes[1, 1] = 4.0
-    delta_mat = spikes + noise
-    delta_bias = torch.tensor([0.5, -0.25])
-
-    base_model = TinyPair(base_mat, base_bias)
-    other_model = TinyPair(base_mat + delta_mat, base_bias + delta_bias)
-
-    delta = {"up": delta_mat, "bias": delta_bias}
-    svds, mem_rows = sck.decompose_deltas(delta)
-    disk_rows = sck.prepare_svd_cache(base_model, other_model, tmp_path / "svd")
-    assert disk_rows == mem_rows
-
-    for condition, seed in [
-        ("instruct", None),
-        ("weight_average", None),
-        ("dg_hard", None),
-        ("bulk_only", None),
-        ("random_cut", 0),
-        ("random_cut_matched_norm", 0),
-    ]:
-        expected_change = sck.build_change(delta, svds, mem_rows, condition, seed)
-        expected_norm = round(
-            float(torch.sqrt(sum((t.double() ** 2).sum() for t in expected_change.values()))), 4
-        )
-        with sck.stream_condition_change(
-            base_model, tmp_path / "svd", disk_rows, condition, seed
-        ) as got_norm:
-            assert got_norm == expected_norm
-            assert torch.allclose(base_model.up, base_mat + expected_change["up"], atol=1e-5)
-            assert torch.allclose(base_model.bias, base_bias + expected_change["bias"], atol=1e-5)
-        assert torch.equal(base_model.up, base_mat)
-        assert torch.equal(base_model.bias, base_bias)
-
-    with (
-        pytest.raises(ValueError, match="unknown condition"),
-        sck.stream_condition_change(base_model, tmp_path / "svd", disk_rows, "bad"),
-    ):
-        pass
-    with (
-        pytest.raises(ValueError, match="requires a seed"),
-        sck.stream_condition_change(base_model, tmp_path / "svd", disk_rows, "random_cut"),
-    ):
-        pass
