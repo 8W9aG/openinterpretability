@@ -234,10 +234,10 @@ def render_models(render, models, facts: dict, render_model, draws=()) -> list[d
 
     explore = explore_focus(models, draws)  # proven dead counts as verified, as on the home page
     atlas = render.common["concept_atlas"](models) if "concept_atlas" in render.common else None
-    render("models/index.html", "models.html", rows=rows, models=models, explore=explore,
+    render("models/index.html", "models/models.html", rows=rows, models=models, explore=explore,
            atlas=atlas is not None)  # fmt: skip
     if atlas is not None:  # every model's poles in the shared concept map (#4586)
-        render("models/atlas.html", "atlas.html", atlas=atlas)
+        render("models/atlas.html", "models/atlas.html", atlas=atlas)
     return rows
 
 

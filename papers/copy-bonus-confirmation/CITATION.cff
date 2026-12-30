@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: A one-parameter copy bonus generalises across models on LAMBADA, but loses on fresh WikiText-2 passages
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2026-12-30'
+version: '1.0'
+url: https://open-interpretability.com/research/copy-bonus-confirmation/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:7e9d64fa7dbbb47da82e3919544ce82d3304ce7f452d8eeb13c297b6e2063a35
+  description: SHA-256 of the published text above its addenda, and of its results files

@@ -1,0 +1,21 @@
+- section: Introduction
+  text: >-
+    Earlier, copyability gates lost to random gating on LAMBADA because they fired on easy
+    copies. We tested two benefit-targeted objectives (missed-copy labels and shifted-NLL)
+    across Pythia-70m, GPT-2, and Qwen2.5-0.5B with zero benchmark tuning. {link}
+  media:
+    - missed_copy_auroc
+- section: Do benefit-targeted gates beat rate-matched random and constant controls?
+  text: >-
+    Benefit targeting flips LAMBADA completely: 17 of 18 active calibrated hard gates beat
+    their 100-seed rate-matched random-gate null (0 lose, vs 0 of 12 for copyability), and
+    17 of 24 soft gates beat their mean-matched constant control while cutting KL up to 96%.
+  media:
+    - benefit_vs_controls
+- section: Can any threshold turn fresh WikiText-2 net gain positive?
+  text: >-
+    Yet fresh WikiText-2 stays between -5 and +2 across all calibrated gates, and even
+    sweeping all 24 thresholds never exceeds +2 (vs +5 to +10 oracle). Linear benefit-targeted
+    gates fix easy-copy miscalibration but not WikiText-2's 3:1 non-copyable majority. {link}
+  media:
+    - objective_pareto

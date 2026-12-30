@@ -8,8 +8,8 @@
   media: [verdicts]
 - section: Do adapter directions pass the review as often as native neurons?
   text: >-
-    Same agents, same review: the explanations of 1 of 20 adapter directions passed,
-    against 12 of 20 for native neurons.
+    Same agents, same review: the explanations of 1 of 20 directions of a first adapter
+    passed, against 12 of 20 for native neurons.
 - section: Which tests do the adapter directions fail?
   text: >-
     They fail on the hard negatives: a mean specificity of 0.43, against 0.93 for the
@@ -27,6 +27,12 @@
     up_proj read the MLP's input, and their cut directions pass only 5 of 20 each. Few
     weights do not mean few active tokens.
   media: [sides]
+- section: Do other training runs give the same result?
+  text: >-
+    Under one audit the three training runs passed 1, 5 and 9 of 20. The same first
+    adapter passed once in each audit, but a different direction passed each time.
+    Native poles fell from 12 to 5 of 20.
+  media: [seeds]
 - section: Do the adapters favour the explained neurons?
   text: >-
     Nor do they lean on the neurons we have explained before: in 24 layers, those

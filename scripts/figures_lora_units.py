@@ -6,6 +6,7 @@ filled in its arm's colour. One that passed some tests is grey, and one that fai
 """
 
 import math
+import statistics
 
 from figure_motion import reveal
 from figure_svg import Figure, Panel
@@ -236,6 +237,57 @@ def sides(rows: list[dict]) -> Figure:
     return fig
 
 
+# The rows of the figure on the training seeds: the projection and what its adapter reads.
+PROJECTIONS = (("gate_proj", "reads the MLP's input"), ("up_proj", "reads the MLP's input"),
+               ("down_proj", "reads the hidden neurons"))  # fmt: skip
+
+
+def seeds(pairs: list[dict]) -> Figure:
+    """How far two training seeds' adapters agree on the same tokens, by projection.
+
+    Args:
+        pairs: The ``pair`` rows of results.seeds.jsonl.
+
+    Returns:
+        The figure. The baseline is an open mark in a row of its own, so nothing rests on colour.
+    """
+    rows = {proj: [r for r in pairs if r["table"] == "pair" and r["proj"] == proj]
+            for proj, _ in PROJECTIONS}  # fmt: skip
+    kinds = (("correlation", "two seeds", "fc2 ring"),
+             ("shuffled_correlation", "shuffled", "open sneutral"))  # fmt: skip
+    middle = {(proj, key): statistics.median(abs(r[key]) for r in rows[proj])
+              for proj in rows for key, *_ in kinds}  # fmt: skip
+    told = " ".join(f"{proj}: a median of {middle[proj, 'correlation']:.2f}, and "
+                    f"{middle[proj, 'shuffled_correlation']:.2f} shuffled."
+                    for proj in rows)  # fmt: skip
+    fig = Figure(
+        ["At the median layer, adapters agree across seeds, and least on down_proj"],
+        ["Each mark is one layer and one pair of seeds: how strongly the two adapters' scalars "
+         "correlate,",
+         "without the sign. Open marks: the second direction's entries are shuffled. Bars: "
+         "medians."],
+        f"A strip chart with two rows for each of three projections. {told}",
+    )  # fmt: skip
+    panel = Panel(fig, (260, fig.body_top + 16, 440, 300), (0, 1), (0, 6))
+    for tick in (0, 0.25, 0.5, 0.75, 1):
+        panel.vertical(tick, "grid")
+        fig.text(panel.x(tick), panel.top + panel.height + 15, f"{tick:g}", "small", "middle")
+    panel.x_title("correlation of the two scalars over the same tokens, without the sign")
+    for i, (proj, reads) in enumerate(PROJECTIONS):
+        fig.text(20, panel.y(5 - 2 * i) - 2, proj, "head")
+        fig.text(20, panel.y(5 - 2 * i) + 14, reads, "small")
+        for j, (key, name, css) in enumerate(kinds):
+            y = panel.y(5.5 - 2 * i - j)
+            fig.text(panel.left - 12, y + 4, name, "small", "end")
+            # Neighbours on the axis sit at different heights, so that no mark hides another.
+            for k, value in enumerate(sorted(abs(r[key]) for r in rows[proj])):
+                fig.dot(panel.x(value), y + (k % 5 - 2) * 6, 3.5, css)
+            x = panel.x(middle[proj, key])
+            fig.line(x, y - 19, x, y + 19, "curve")
+    fig.bottom = panel.top + panel.height + 32
+    return fig
+
+
 def loading(loadings: list[dict]) -> Figure:
     """Each layer's median percentile of its VERIFIED neurons in the adapter's ``|lora_A|``.
 
@@ -268,16 +320,56 @@ def loading(loadings: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict], loadings: list[dict]) -> dict[str, Figure]:
+def repeat(rows: list[dict]) -> Figure:
+    """Show which units changed verdict, aligning each pair vertically.
+
+    Args:
+        rows: Unit rows from results.repeat.jsonl.
+    """
+    fig = Figure(
+        ["Fewer native poles pass the second time"],
+        [
+            "Each column within an arm follows one unit. Filled squares passed all tests.",
+            "Grey squares passed some tests. Pale squares failed. Numbers below give the layer.",
+        ],
+        " ".join(
+            f"{SHORT[arm]}: {sum(r[key] == 'VERIFIED' for r in _units(rows, arm))} passed {when}."
+            for arm in ARMS
+            for key, when in (("original_status", "before"), ("status", "after"))
+        ),
+    )
+    # Keep the same horizontal order in both audits so a switch stays in one column.
+    for i, arm in enumerate(ARMS):
+        units = _units(rows, arm)
+        top = fig.body_top + 28 + 116 * i
+        fig.text(20, top, SHORT[arm], "head")
+        for offset, key, label in [(10, "original_status", "Earlier"), (37, "status", "Later")]:
+            count = sum(r[key] == "VERIFIED" for r in units)
+            fig.text(20, top + offset + 15, f"{label} audit   ·   {count} of {len(units)}", "small")
+            for j, row in enumerate(units):
+                fill = FILLS.get(row[key], f"f{ARMS[arm][1]}")
+                fig.bar(225 + 25 * j, top + offset, 21, 21, fill)
+        for j, row in enumerate(units):
+            fig.text(235 + 25 * j, top + 74, str(row["layer"]), "small", "middle")
+    fig.bottom = fig.body_top + 228
+    return fig
+
+
+def build(
+    rows: list[dict], loadings: list[dict], pairs: list[dict], repeats: list[dict]
+) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results.
         loadings: The rows of results.units.jsonl.
+        pairs: The rows of results.seeds.jsonl.
+        repeats: The rows of results.repeat.jsonl.
 
     Returns:
         Each figure by its file name in ``media/``.
     """
     return {"verdicts.svg": verdicts(rows), "gates.svg": gates(rows),
             "density.svg": density(rows), "sides.svg": sides(rows),
-            "loading.svg": loading(loadings)}  # fmt: skip
+            "seeds.svg": seeds(pairs), "loading.svg": loading(loadings),
+            "repeat.svg": repeat(repeats)}  # fmt: skip

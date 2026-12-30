@@ -69,5 +69,5 @@ def test_the_build_serves_the_schemas_and_record_pages_link_them(tmp_path, monke
     compile_site([], tmp_path)
     assert (tmp_path / record_schema.current()).read_text() == record_schema.text()
     assert "schema" in OWNED_PATHS
-    template = ROOT / "openinterpretability" / "builder" / "templates" / "experiment.html"
+    template = ROOT / "openinterpretability" / "builder" / "templates" / "units" / "experiment.html"
     assert 'href="{{ root }}{{ record_schema }}">its schema</a>' in template.read_text()

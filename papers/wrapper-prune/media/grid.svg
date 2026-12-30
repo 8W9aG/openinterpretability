@@ -31,7 +31,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <rect class="bg" width="760" height="397" rx="10"/>
 <text x="20.0" y="30.0" class="title">As more neurons go, top pruning breaks</text>
 <text x="20.0" y="53.0" class="title">explanations at every margin</text>
-<text x="20.0" y="73.0" class="sub">Each cell is one of Qwen2.5-0.5B&#x27;s 362 passing poles, nearest a gate first. Circles pass again after</text>
+<text x="20.0" y="73.0" class="sub">Each cell is one of Qwen2.5-0.5B&#x27;s 362 passing poles, nearest a review threshold first. Circles pass again after</text>
 <text x="20.0" y="91.0" class="sub">failing on the instruct model, triangles fail after keeping, dark cells still fail.</text>
 <rect class="fwash" x="40.0" y="149.0" width="15.0" height="15.0" rx="1.5"/>
 <rect class="fwash" x="58.0" y="149.0" width="15.0" height="15.0" rx="1.5"/>
@@ -1151,5 +1151,5 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <rect class="fneutral frame4" x="313.0" y="314.0" width="9.0" height="9.0" rx="1.5"/>
 <path class="fc2 frame4" d="M353.5 312.3L359.7 323.5L347.3 323.5Z"/>
 <path class="fc2 frame4" d="M389.5 312.3L395.7 323.5L383.3 323.5Z"/>
-<text x="40.0" y="349.0" class="small">Poles run left to right, then down: the nearest to a gate at the top left, the furthest at the bottom.</text>
+<text x="40.0" y="349.0" class="small">Poles run left to right, then down: the nearest to a review threshold at the top left, the furthest at the bottom.</text>
 </svg>

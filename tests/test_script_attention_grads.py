@@ -11,6 +11,8 @@ GRADIENT = re.compile(r"\.backward\(|autograd\.grad\(")
 # Scripts whose gradient graph holds no attention: they fit probes, heads or weights.
 NO_ATTENTION = {
     "copy_gate.py": "a probe on stored activations",
+    "copy_bonus_gate_stats.py": "a logistic fit on stored features",
+    "copy_bonus_benefit_stats.py": "a shifted-NLL gate fit on stored features",
     "verify_predictor.py": "a logistic fit on stored rows",
     "addition_skill_parts.py": "a linear probe",
     "toy_superposition.py": "a toy model with no attention",

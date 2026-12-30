@@ -26,7 +26,7 @@ def test_pagefind_leaves_out_the_heatmaps_and_the_value_tables():
     # template that holds the rows of values_rows.
     heat = str(heat_html([HeatToken("a", 0.5, 1.0, peak=True)]))
     assert heat.startswith('<span class="hm">')
-    template = (TEMPLATES / "_experiment.html").read_text(encoding="utf-8")
+    template = (TEMPLATES / "units" / "_experiment.html").read_text(encoding="utf-8")
     table = template.index('<table class="vt ')
     assert table < template.index("{{ values_rows(", table) < template.index("</table>", table)
 

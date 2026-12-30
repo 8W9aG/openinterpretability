@@ -7,9 +7,11 @@ from openinterpretability.core.schemas import ConfoundProfile, TokenStat
 from openinterpretability.core.stats import spearman
 from openinterpretability.harness.confounds import (
     LENGTH_RATIO_WARN,
+    LENGTH_SEPARATION_WARN,
     ConfoundAccumulator,
     baseline_predictions,
     length_ratio,
+    length_separation,
     length_warning,
 )
 from tests.conftest import FakeTokenizer
@@ -160,6 +162,8 @@ def test_baseline_predictions_and_length_helpers_exact_boundaries():
 
     probe = lambda text, active: SimpleNamespace(text=text, expected_active=active)  # noqa: E731
     assert length_ratio([probe("ab", True)], tok, False) is None
+    assert length_separation([probe("ab", True)], tok, False) is None
+    assert length_separation([probe("ab", False)], tok, False) is None
     assert length_ratio([probe("a", True), probe("abcd", False)], tok, True) == pytest.approx(3.0)
     assert length_warning([probe("ab", True), probe("abc", False)], tok, False) is None
     warn = length_warning([probe("ab", True), probe("abcd", False)], tok, False)
@@ -168,4 +172,11 @@ def test_baseline_predictions_and_length_helpers_exact_boundaries():
         f"above {LENGTH_RATIO_WARN}×. A rule that reads only probe length may then explain "
         "the probes as well as the hypothesis does, and the review fails a hypothesis that "
         "doesn't beat it."
+    )
+    sep_warn = length_warning([probe("abc", True), probe("ab", False)], tok, False)
+    assert sep_warn == (
+        "The length rule 'probe length ≥ 3 tokens' predicts the expected probe labels with 1.00 "
+        f"balanced accuracy, at least {LENGTH_SEPARATION_WARN:.2f}. A rule that reads only "
+        "probe length may then explain the probes as well as the hypothesis does, and the "
+        "review fails a hypothesis that doesn't beat it."
     )

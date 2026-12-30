@@ -6,6 +6,12 @@
   "social.png"
  ],
  "figures": {
+  "all": {
+   "sha256": "4d82e14fe6f584a4aee9b5f48d6de386a4d43775c10777511dadae584481f323",
+   "files": [
+    "social-all.png"
+   ]
+  },
   "decay": {
    "sha256": "ed6aed54588072c1d9e82cba1bd8c3d706a78b0096bb4673ab0fd77205e29f50",
    "files": [
@@ -37,5 +43,6 @@
     "social-rates.png"
    ]
   }
- }
+ },
+ "x_url": "https://x.com/i/status/2138021057244061869"
 }

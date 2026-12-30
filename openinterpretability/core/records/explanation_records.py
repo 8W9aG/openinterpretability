@@ -229,6 +229,7 @@ class ExplanationRecord(StrictModel):
     # None in records before #4777, whose random baseline was not matched by kind and layer.
     coverage_detail: CoverageDetail | None = None
     units: list[ExplainedUnit]
+    spot_warnings: list[str] = Field(default_factory=list)
     narration: Narration | None = None
     planned_experiments: int = 0  # unit experiments that a complete explanation needs
     run: ExplainRun | None = None  # the experiments that --run landed first (#4474)

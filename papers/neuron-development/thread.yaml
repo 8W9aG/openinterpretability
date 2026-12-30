@@ -34,6 +34,12 @@
     falls from 1,281 at step 2,000 to 882. But late in training, at most 0.37% of a layer's
     poles are dormant by the sign rule.
   media: [dormant]
+- section: Do OLMo 2 1B's poles also keep changing after the loss settles?
+  text: >-
+    In OLMo 2 1B (10 passing poles, 14 checkpoints to 4.05T tokens), median correlation with
+    the final form reaches only 0.52 halfway through Stage 1 and 0.84 at its end. Only 3 of
+    10 explanations hold before the 51B-token Stage 2 anneal.
+  media: [olmo2]
 - section: Conclusion
   text: >-
     Fewer than half of the explanations hold at the step where the loss stops improving. A

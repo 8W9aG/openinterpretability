@@ -36,6 +36,7 @@ from nla_score_report import (
 from openinterpretability.agents.judge import ExplanationJudge, TaskWindow, answered
 from openinterpretability.baseline import metric, rescored
 from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.core.records.cost_records import LLMCall, RequestUsage
 from openinterpretability.core.runtime.pricing import cost_usd, price_key
 
 PILOT_2X = WORK / "pilot-2x"
@@ -361,3 +362,28 @@ def read_scores(path: Path) -> list[dict]:
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def measured_pair_cost(llm_calls: list[LLMCall], judge_model: str) -> float:
+    """Return total USD cost for ``llm_calls``, pricing token counts when LiteLLM returns None.
+
+    Args:
+        llm_calls: Completed :class:`LLMCall` records from ``cost_tracker.measured().llm_calls``.
+        judge_model: Judge model string for list-price fallback.
+
+    Returns:
+        Total USD spend across ``llm_calls``.
+    """
+    total = 0.0
+    for call in llm_calls:
+        if call.cost_usd is not None:
+            total += call.cost_usd
+            continue
+        cached = call.cached_tokens or 0
+        req = RequestUsage(
+            input_tokens=max(0, (call.prompt_tokens or 0) - cached),
+            cache_read_tokens=cached,
+            output_tokens=call.completion_tokens or 0,
+        )
+        total += cost_usd(judge_model, [req]) or 0.0
+    return total

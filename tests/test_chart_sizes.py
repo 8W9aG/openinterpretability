@@ -47,8 +47,8 @@ def test_no_chart_text_scales_with_the_page():
 
 def test_the_three_maps_keep_their_badges_fixed():
     maps = [
-        ROOT / "openinterpretability/builder/templates/_concept_map.html",
-        ROOT / "openinterpretability/builder/templates/atlas.html",
+        ROOT / "openinterpretability/builder/templates/models/_concept_map.html",
+        ROOT / "openinterpretability/builder/templates/models/atlas.html",
         LABINACAN_TEMPLATES / "literature.html",
     ]
     for path in maps:

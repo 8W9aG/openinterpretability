@@ -174,10 +174,11 @@ def render_benchmarks(render, view: CapabilityView, pages: dict[str, str | None]
         benchmarks/index.html
         benchmarks/lambada-openai.html
         benchmarks/arc-easy.html
+        benchmarks/arc-easy-stop.html
     """
     scored = {r.model_name for r in view.scores.records}
     models = [*pages, *sorted(scored - set(pages))]
-    render(BENCHMARKS_INDEX, "benchmarks.html", view=view)
+    render(BENCHMARKS_INDEX, "benchmarks/benchmarks.html", view=view)
     for benchmark in view.benchmarks:
-        render(f"benchmarks/{benchmark.name}.html", "benchmark.html", view=view,
+        render(f"benchmarks/{benchmark.name}.html", "benchmarks/benchmark.html", view=view,
                benchmark=benchmark, rows=view.rows(benchmark, models), pages=pages)  # fmt: skip

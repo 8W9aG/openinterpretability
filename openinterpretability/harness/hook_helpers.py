@@ -52,7 +52,11 @@ PRE_MLP_NORM_PATHS = (
 
 # Normalisation of the MLP's output before it joins the residual stream, where there is
 # one; TransformerLens's ``hook_mlp_out``, which dictionaries reconstruct, is after it.
-POST_MLP_NORM_PATHS = ("post_feedforward_layernorm",)  # Gemma 2/3
+POST_MLP_NORM_PATHS = ("post_feedforward_layernorm",)  # Gemma 2/3, OLMo 2
+
+# The same for the attention's output. Llama gives this name to its MLP's input norm, so it
+# counts only in a block that also has a post-MLP norm.
+POST_ATTN_NORM_PATHS = ("post_attention_layernorm",)  # Gemma 2/3, OLMo 2
 
 # Final normalisation before the unembedding; its *input* is the final residual stream.
 FINAL_NORM_PATHS = (

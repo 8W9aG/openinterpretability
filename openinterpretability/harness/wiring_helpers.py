@@ -15,6 +15,7 @@ from openinterpretability.harness.hooks import (
     NeuronHookRunner,
     _try_path,
 )
+from openinterpretability.harness.layout.write_directions import rmsnorm_scale
 from openinterpretability.harness.memory import loaded
 
 # A neuron's reads of its MLP input, by channel; the first set that resolves wins.
@@ -140,14 +141,27 @@ def _per_head(values: torch.Tensor, part, head_dim: int, n_heads: int) -> torch.
 
 
 def _head_outputs(runner: NeuronHookRunner, layer: int) -> torch.Tensor:
-    """W_O per head: ``[n_heads, d_model, head_dim]``.
+    """W_O per head, with a post-attention norm's gain: ``[n_heads, d_model, head_dim]``.
 
     Args:
         runner: Model runner supplying the layer's attention output projection.
         layer: Zero-based transformer layer index.
     """
     w_o = _matrix(runner.attn_out(layer))
+    gain = runner.attn_write_gain(layer)
+    w_o = w_o if gain is None else w_o * gain[:, None]
     return w_o.reshape(w_o.shape[0], runner.n_heads, -1).permute(1, 0, 2)
+
+
+def _mlp_outputs(runner: NeuronHookRunner, layer: int) -> torch.Tensor:
+    """Every neuron's write to the residual stream, as columns: ``[d_model, width]``.
+
+    Args:
+        runner: Model runner supplying the layer's down projection and post-MLP norm.
+        layer: Zero-based transformer layer index.
+    """
+    w_out, gain = _matrix(runner.down_proj(layer)), runner.mlp_write_gain(layer)
+    return w_out if gain is None else w_out * gain[:, None]
 
 
 def _top(
@@ -233,13 +247,45 @@ def _mlp_read_point(runner: NeuronHookRunner, layer: int) -> nn.Module:
 
 
 def _attn_read_point(runner: NeuronHookRunner, layer: int) -> nn.Module:
-    """Return the pre-attention norm whose input is the residual stream attention reads.
+    """Return the module whose input is the residual stream attention reads.
+
+    For pre-norm blocks this is the pre-attention norm. For post-norm blocks such as OLMo 2
+    it is the attention block itself.
 
     Args:
         runner: Model runner supplying the transformer layer block.
         layer: Zero-based transformer layer index.
     """
-    norm = _norm(runner.layers[layer], PRE_ATTN_NORM_PATHS)
-    if norm is None:
-        raise ArchitectureNotSupportedError("Could not find the norm before attention")
-    return norm
+    block = runner.layers[layer]
+    norm = _norm(block, PRE_ATTN_NORM_PATHS)
+    if norm is not None:
+        return norm
+    if runner.attn_write_norm(layer) is not None:
+        runner.attn_out(layer)  # resolves _attn_out_path
+        parent, _, _ = runner._attn_out_path.rpartition(".")
+        if parent:
+            return _try_path(block, parent)
+    raise ArchitectureNotSupportedError("Could not find the norm before attention")
+
+
+def _scale_hooks(layers, norm_of, store: dict[int, torch.Tensor]) -> list:
+    """Return ``(norm, pre_hook)`` pairs capturing per-token ``1 / rms(out)`` scales.
+
+    Args:
+        layers: Iterable of layer indices to inspect.
+        norm_of: Callable returning a layer's post-sublayer norm, or ``None``.
+        store: Mapping receiving each layer's float32 scale tensor.
+    """
+    hooks = []
+    for i in layers:
+        norm = norm_of(i)
+        if norm is not None:
+            hooks.append(
+                (
+                    norm,
+                    lambda _m, args, i=i, n=norm: store.__setitem__(
+                        i, rmsnorm_scale(n, args[0].detach())
+                    ),
+                )
+            )
+    return hooks

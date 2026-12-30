@@ -9,7 +9,7 @@ the records, the checks and the site read this list.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 
@@ -164,4 +164,35 @@ ARC_EASY = CapabilityBenchmark(
     question=arc_question,
 )
 
-BENCHMARKS = {b.name: b for b in (LAMBADA, ARC_EASY)}
+
+def stopped_arc_question(row: dict) -> Question:
+    """Require the model to end each answer, even when one option begins another.
+
+    Args:
+        row: One ARC-Easy source row.
+
+    Returns:
+        The standard question with a newline after each option.
+
+    Examples:
+        >>> choices = {"text": ["CO", "CO2"], "label": ["A", "B"]}
+        >>> stopped_arc_question({"question": "Gas?", "choices": choices, "answerKey": "B"}).options
+        (' CO\\n', ' CO2\\n')
+    """
+    item = arc_question(row)
+    return replace(item, options=tuple(option + "\n" for option in item.options))
+
+
+ARC_EASY_STOP = replace(
+    ARC_EASY,
+    name="arc-easy-stop",
+    title="ARC-Easy with a newline",
+    rule_id="choice-sum-logprob-newline-v1",
+    rule="Use the ARC-Easy prompt and leading space. Sum the log probabilities of all option "
+    "tokens and a final newline. The first option with the highest total wins.",
+    comparison="The standard ARC-Easy score omits the newline. The newline lets a longer "
+    "option beat an option that matches its beginning.",
+    question=stopped_arc_question,
+)
+
+BENCHMARKS = {b.name: b for b in (LAMBADA, ARC_EASY, ARC_EASY_STOP)}

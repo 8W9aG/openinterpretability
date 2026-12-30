@@ -23,8 +23,8 @@ from typing import Any
 
 import torch
 
-from openinterpretability.core.schemas import ConfoundProfile, TokenStat
-from openinterpretability.core.stats import spearman
+from openinterpretability.core.schemas import ConfoundProfile, ReviewPolicy, TokenStat
+from openinterpretability.core.stats import balanced_accuracy, effective_counts, spearman
 
 MAX_TRIGGER_TOKENS = 200
 
@@ -197,6 +197,15 @@ def baseline_predictions(
     return {"token identity": token_pred, "position": position_pred}
 
 
+def _length_predictions_from_lengths(lengths: Sequence[int]) -> dict[str, list[bool]]:
+    """Return ``"probe length ≥ n tokens"`` predictions for each distinct length ``n``.
+
+    Args:
+        lengths: Counted token length of each probe.
+    """
+    return {f"probe length ≥ {n} tokens": [n <= k for k in lengths] for n in sorted(set(lengths))}
+
+
 def length_predictions(
     tokenizer: Any, texts: Sequence[str], skip_first: bool = False
 ) -> dict[str, list[bool]]:
@@ -225,12 +234,98 @@ def length_predictions(
         len(tokenizer([text], return_tensors="pt")["input_ids"][0]) - int(skip_first)
         for text in texts
     ]
-    return {f"probe length ≥ {n} tokens": [n <= k for k in lengths] for n in sorted(set(lengths))}
+    return _length_predictions_from_lengths(lengths)
+
+
+def probe_prediction_score(
+    probes: Sequence[Any],
+    predicted: Sequence[bool],
+    actual: Sequence[bool],
+    cluster_threshold: float,
+) -> float:
+    """Return the clustered balanced accuracy of ``predicted`` against ``actual`` activity.
+
+    Probes are split by ``probe.expected_active`` and clustered at ``cluster_threshold``.
+
+    Args:
+        probes: Probes supplying text and expected-active labels.
+        predicted: Candidate rule's predicted active flag for each probe.
+        actual: Target active flag for each probe.
+        cluster_threshold: Near-duplicate probe clustering threshold.
+
+    Returns:
+        Cluster-weighted balanced accuracy between 0 and 1.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> probes = [
+        ...     SimpleNamespace(text="a cat", expected_active=True),
+        ...     SimpleNamespace(text="the sky", expected_active=False),
+        ... ]
+        >>> probe_prediction_score(probes, [True, False], [True, False], 0.5)
+        1.0
+    """
+
+    def subset(expected: bool):
+        """Clustered effective counts for probes whose expected label equals ``expected``.
+
+        Args:
+            expected: Expected-active label (False for negatives, True for holdouts).
+        """
+        rows = [
+            (p.text, pr == a)
+            for p, pr, a in zip(probes, predicted, actual, strict=True)
+            if p.expected_active
+            == expected  # pragma: no mutate, equivalent: balanced_accuracy is symmetric
+        ]
+        return effective_counts([t for t, _ in rows], [ok for _, ok in rows], cluster_threshold)
+
+    return balanced_accuracy(subset(False), subset(True))
+
+
+def best_rule(
+    candidates: dict[str, Sequence[bool]],
+    probes: Sequence[Any],
+    actual: Sequence[bool],
+    cluster_threshold: float,
+) -> tuple[str, float]:
+    """Return ``(name, balanced_accuracy)`` for the rule that explains ``actual`` best.
+
+    Ties go to the first name in sorted order.
+
+    Args:
+        candidates: Mapping from rule name to per-probe boolean predictions.
+        probes: Probes used to group negatives and holdouts.
+        actual: Target active flag for each probe.
+        cluster_threshold: Near-duplicate probe clustering threshold.
+
+    Returns:
+        The winning rule's name and its rounded balanced accuracy.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> probes = [
+        ...     SimpleNamespace(text="a cat", expected_active=True),
+        ...     SimpleNamespace(text="the sky", expected_active=False),
+        ... ]
+        >>> best_rule({"a": [False, False], "b": [True, False]}, probes, [True, False], 0.5)
+        ('b', 1.0)
+    """
+    scored = {
+        name: probe_prediction_score(probes, pred, actual, cluster_threshold)
+        for name, pred in candidates.items()
+    }
+    best = max(sorted(scored), key=lambda name: scored[name])
+    return best, round(scored[best], 6)
 
 
 # A ratio of the two probe groups' median token lengths above which the reviewer is warned.
 # Probes that differ this much in length can be told apart by length alone (issue #3525).
 LENGTH_RATIO_WARN = 1.5
+
+# Balanced accuracy at which a length rule warns the reviewer (#16140).
+# This applies even when the median length ratio is at most 1.5×.
+LENGTH_SEPARATION_WARN = 0.85
 
 
 def length_ratio(probes: Sequence[Any], tokenizer, skip_first: bool) -> float | None:
@@ -268,16 +363,65 @@ def length_ratio(probes: Sequence[Any], tokenizer, skip_first: bool) -> float | 
     return medians[1] / medians[0]
 
 
-def length_warning(probes: Sequence[Any], tokenizer, skip_first: bool) -> str | None:
-    """A warning when the two probe groups differ in length by more than LENGTH_RATIO_WARN.
+def length_separation(
+    probes: Sequence[Any],
+    tokenizer: Any,
+    skip_first: bool,
+    cluster_threshold: float = ReviewPolicy().probe_cluster_threshold,
+) -> tuple[str, float] | None:
+    """Return the best length rule and its balanced accuracy against expected probe labels.
+
+    Scores each ``"probe length ≥ n tokens"`` rule against ``probe.expected_active`` with
+    near-duplicate probes clustered at ``cluster_threshold``. Returns ``None`` when either
+    expected-active group is empty.
 
     Args:
         probes: Probes partitioned by ``expected_active``.
         tokenizer: Tokenizer used to count each probe's tokens.
         skip_first: Whether to exclude the first token from each length count.
+        cluster_threshold: Near-duplicate probe clustering threshold.
 
     Returns:
-        Warning text when the median length ratio exceeds :data:`LENGTH_RATIO_WARN`, else ``None``.
+        ``(rule_name, balanced_accuracy)`` for the strongest length cut, or ``None``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tok = SimpleNamespace(encode=lambda text: text.split())
+        >>> probes = [
+        ...     SimpleNamespace(text="a b c d e", expected_active=True),
+        ...     SimpleNamespace(text="f g h i", expected_active=False),
+        ... ]
+        >>> length_separation(probes, tok, skip_first=False)
+        ('probe length ≥ 5 tokens', 1.0)
+    """
+    if not any(p.expected_active for p in probes) or not any(not p.expected_active for p in probes):
+        return None
+    lengths = [len(tokenizer.encode(probe.text)) - int(skip_first) for probe in probes]
+    candidates = _length_predictions_from_lengths(lengths)
+    expected = [bool(probe.expected_active) for probe in probes]
+    return best_rule(candidates, probes, expected, cluster_threshold)
+
+
+def length_warning(
+    probes: Sequence[Any],
+    tokenizer: Any,
+    skip_first: bool,
+    cluster_threshold: float = ReviewPolicy().probe_cluster_threshold,
+) -> str | None:
+    """Return a warning when probe length separates the two probe groups.
+
+    Warns when the median length ratio exceeds :data:`LENGTH_RATIO_WARN`. Also warns when
+    the best ``"probe length ≥ n tokens"`` rule reaches :data:`LENGTH_SEPARATION_WARN`
+    against expected labels (issue #16140).
+
+    Args:
+        probes: Probes partitioned by ``expected_active``.
+        tokenizer: Tokenizer used to count each probe's tokens.
+        skip_first: Whether to exclude the first token from each length count.
+        cluster_threshold: Near-duplicate probe clustering threshold.
+
+    Returns:
+        Warning text when either length check triggers, else ``None``.
 
     Examples:
         >>> from types import SimpleNamespace
@@ -290,11 +434,20 @@ def length_warning(probes: Sequence[Any], tokenizer, skip_first: bool) -> str | 
         True
     """
     ratio = length_ratio(probes, tokenizer, skip_first)
-    if ratio is None or ratio <= LENGTH_RATIO_WARN:
-        return None
-    return (
-        f"The median token lengths of the active and inactive probes differ {ratio:.1f}×, "
-        f"above {LENGTH_RATIO_WARN}×. A rule that reads only probe length may then explain "
-        "the probes as well as the hypothesis does, and the review fails a hypothesis that "
-        "doesn't beat it."
-    )
+    if ratio is not None and ratio > LENGTH_RATIO_WARN:
+        return (
+            f"The median token lengths of the active and inactive probes differ {ratio:.1f}×, "
+            f"above {LENGTH_RATIO_WARN}×. A rule that reads only probe length may then explain "
+            "the probes as well as the hypothesis does, and the review fails a hypothesis that "
+            "doesn't beat it."
+        )
+    separation = length_separation(probes, tokenizer, skip_first, cluster_threshold)
+    if separation is not None and separation[1] >= LENGTH_SEPARATION_WARN:
+        rule, score = separation
+        return (
+            f"The length rule '{rule}' predicts the expected probe labels with {score:.2f} "
+            f"balanced accuracy, at least {LENGTH_SEPARATION_WARN:.2f}. A rule that reads "
+            "only probe length may then explain the probes as well as the hypothesis does, "
+            "and the review fails a hypothesis that doesn't beat it."
+        )
+    return None

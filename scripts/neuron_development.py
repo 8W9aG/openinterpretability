@@ -218,8 +218,78 @@ def window_loss(runner, windows: list[str]) -> float:
     return total / count
 
 
+def parse_revisions(
+    revisions: tuple[str, ...], steps: tuple[int, ...] = ()
+) -> list[tuple[int, str]]:
+    """Build an ordered ``(step, revision)`` list from ``--revision`` or ``--step``.
+
+    Args:
+        revisions: Entries in ``STEP=REVISION`` form, such as ``0=stage1-step0-tokens0B``.
+        steps: Pythia step numbers; each maps to ``f"step{step}"``.
+
+    Raises:
+        click.UsageError: If both ``revisions`` and ``steps`` are given.
+        click.BadParameter: If a revision entry is malformed or repeats a step.
+    """
+    if revisions and steps:
+        raise click.UsageError("Pass either --step or --revision, not both.")
+    if not revisions:
+        chosen = sorted(steps) if steps else list(STEPS)
+        return [(s, f"step{s}") for s in chosen]
+    # Explicit STEP=REVISION pairs support checkpoints that do not use Pythia's step<N> names.
+    parsed: dict[int, str] = {}
+    for entry in revisions:
+        if "=" not in entry:
+            raise click.BadParameter(f"Expected STEP=REVISION, got {entry!r}.")
+        raw_step, rev = entry.split("=", 1)
+        rev = rev.strip()
+        try:
+            step = int(raw_step.strip())
+        except ValueError as err:
+            raise click.BadParameter(f"Invalid step in {entry!r}.") from err
+        if step < 0 or not rev:
+            raise click.BadParameter(f"Expected non-negative STEP and REVISION, got {entry!r}.")
+        if step in parsed:
+            raise click.BadParameter(f"Duplicate step {step} in --revision.")
+        parsed[step] = rev
+    return sorted(parsed.items())
+
+
+def shared_window_strengths(
+    runner, units: list[tuple[str, object]], windows: list[str]
+) -> dict[str, list[float | None]]:
+    """Measure every ``NeuronUnit`` over ``windows`` in one forward pass per window.
+
+    Args:
+        runner: Loaded model runner providing ``layer_activations``.
+        units: ``(slug, NeuronUnit)`` pairs to score on each window.
+        windows: Fixed corpus windows to evaluate.
+
+    Returns:
+        Mapping from pole slug to peak strength per window, matching :func:`peak_strength`.
+    """
+    from openinterpretability.harness.hooks import pole_strength
+
+    out: dict[str, list[float | None]] = {slug: [] for slug, _ in units}
+    if not units:
+        return out
+    layers = sorted({u.ident.layer for _, u in units})
+    for text in windows:
+        acts = runner.layer_activations(text, layers)
+        for slug, unit in units:
+            raw = acts[unit.ident.layer][0, int(unit.skip_first) :, unit.ident.neuron_idx]
+            strengths = pole_strength(raw, unit.ident.pole)
+            out[slug].append(float(strengths.max()) if strengths.numel() else None)
+    return out
+
+
 def measure_step(
-    step: int, records: list[dict], texts: list[str], device: str, model: str = MODEL
+    step: int,
+    records: list[dict],
+    texts: list[str],
+    device: str,
+    model: str = MODEL,
+    revision: str | None = None,
 ) -> tuple:
     """Each pole's strengths over the windows and probes at ``step``, and the step's loss.
 
@@ -229,27 +299,45 @@ def measure_step(
         texts: Fixed corpus windows to score at this step.
         device: PyTorch device string passed to the model loader.
         model: Hugging Face repo of the training run to load.
+        revision: Explicit Hugging Face revision name, or ``None`` for ``f"step{step}"``.
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
-    from openinterpretability.harness.units import peak_strength, submission_unit
+    from openinterpretability.harness.units import NeuronUnit, peak_strength, submission_unit
 
-    runner = _load_runner(model, device, "float32", f"step{step}")
+    rev = f"step{step}" if revision is None else revision
+    runner = _load_runner(model, device, "float32", rev)
     windows = texts
-    out = {}
+    units = []
     for record in records:
         data = {k: v for k, v in record.items() if not k.startswith("_")}
         # JSON mode: a strict model rejects the record's timestamp strings in Python mode.
-        unit = submission_unit(AuditRecord.model_validate_json(json.dumps(data)).submission)
+        units.append(
+            (record, submission_unit(AuditRecord.model_validate_json(json.dumps(data)).submission))
+        )
+    neuron_units = [(r["_slug"], u) for r, u in units if isinstance(u, NeuronUnit)]
+    shared = shared_window_strengths(runner, neuron_units, windows)
+    out = {}
+    for record, unit in units:
         probe_texts = [t for t, _ in probes_of(record)]
-        everything = [*windows, *probe_texts]
-        strengths = map_layer_major(
-            runner, partial(peak_strength, runner, unit), everything,
-            tokens=prompt_tokens(runner, everything), logits=False,
-        )  # fmt: skip
-        out[record["_slug"]] = strengths
-    return out, window_loss(runner, windows)
+        if record["_slug"] in shared:
+            probe_strengths = map_layer_major(
+                runner, partial(peak_strength, runner, unit), probe_texts,
+                tokens=prompt_tokens(runner, probe_texts), logits=False,
+            )  # fmt: skip
+            out[record["_slug"]] = [*shared[record["_slug"]], *probe_strengths]
+        else:
+            everything = [*windows, *probe_texts]
+            out[record["_slug"]] = map_layer_major(
+                runner, partial(peak_strength, runner, unit), everything,
+                tokens=prompt_tokens(runner, everything), logits=False,
+            )  # fmt: skip
+    loss = window_loss(runner, windows)
+    del runner
+    if torch.backends.mps.is_available():  # pragma: no cover - MPS only
+        torch.mps.empty_cache()
+    return out, loss
 
 
 def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> list[dict]:
@@ -287,6 +375,45 @@ def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> l
     return pole_rows
 
 
+def assemble_rows(
+    selection: dict,
+    model: str,
+    records: list[dict],
+    by_step: dict[int, dict],
+    checkpoints: list[tuple[int, str]],
+    losses: dict[int, float],
+    n_windows: int,
+    include_revision: bool,
+) -> list[dict]:
+    """Assemble the full JSONL output rows for a run.
+
+    Args:
+        selection: Metadata row describing the selected poles.
+        model: Hugging Face repo of the training run.
+        records: Verified audit records measured in the run.
+        by_step: Per-step measurement maps returned by :func:`measure_step`.
+        checkpoints: Ordered ``(step, revision)`` pairs measured in this run.
+        losses: Mean next-token loss by step.
+        n_windows: Number of corpus windows scored at each step.
+        include_revision: Whether to include the ``revision`` name on ``loss`` rows.
+    """
+    ordered_steps = tuple(step for step, _ in checkpoints)
+    # The "first" row names the first 9 poles, which belong to the original run only.
+    rows = [selection, *([{"table": "first", "slugs": list(FIRST_RUN)}] if model == MODEL else [])]
+    for record in records:
+        pole_rows = measure_pole(record, by_step, ordered_steps, n_windows)
+        rows += pole_rows
+        explanation = record["submission"]["natural_language_explanation"]
+        rows.append({"table": "born", "slug": record["_slug"], "step": born_at(pole_rows),
+                     "explanation": explanation})  # fmt: skip
+    for s, rev in checkpoints:
+        row = {"table": "loss", "step": s, "loss": round(losses[s], 5)}
+        if include_revision:
+            row["revision"] = rev
+        rows.append(row)
+    return rows
+
+
 @click.command()
 @click.option("--model", default=MODEL, show_default=True, help="The training run to read.")
 @click.option("--wiki-dir", type=click.Path(file_okay=False, path_type=Path), default=Path("wiki"))
@@ -297,6 +424,12 @@ def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> l
 @click.option("--window-tokens", default=64, show_default=True)
 @click.option("--device", default="auto", show_default=True)
 @click.option("--step", "steps", multiple=True, type=int, help="Default: each of STEPS.")
+@click.option(
+    "--revision",
+    "revisions",
+    multiple=True,
+    help="Explicit STEP=REVISION pairs for non-Pythia runs, e.g. 0=stage1-step0-tokens0B.",
+)
 @click.option("--pole", "poles", multiple=True, help="Only these poles, e.g. L5/N655-positive.")
 @click.option(
     "--probe-set",
@@ -305,8 +438,10 @@ def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> l
     help="Measure the ProbeSet files in this folder in place of the records' probes.",
 )
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def main(model, wiki_dir, corpus, windows, window_tokens, device, steps, poles, probe_set, out):
-    """Measure every VERIFIED pole of the run at each step in STEPS.
+def main(
+    model, wiki_dir, corpus, windows, window_tokens, device, steps, revisions, poles, probe_set, out
+):
+    """Measure every VERIFIED pole of the run at each checkpoint.
 
     Args:
         model: Hugging Face repo of the training run, such as a PolyPythias seed.
@@ -316,6 +451,7 @@ def main(model, wiki_dir, corpus, windows, window_tokens, device, steps, poles, 
         window_tokens: Token length of each corpus window.
         device: PyTorch device string for model execution.
         steps: Checkpoint step numbers to evaluate, or empty for :data:`STEPS`.
+        revisions: Explicit ``STEP=REVISION`` pairs for models without ``step<N>`` branches.
         poles: Optional pole slugs to filter by.
         probe_set: Folder of second probe sets, or ``None`` for the records' own probes.
         out: JSONL file path to write the result rows to.
@@ -325,6 +461,7 @@ def main(model, wiki_dir, corpus, windows, window_tokens, device, steps, poles, 
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.explanation_scores import cut_windows
 
+    checkpoints = parse_revisions(revisions, steps)
     slug = slug_of(model)
     records = verified_records(wiki_dir, slug)
     if poles:
@@ -336,26 +473,21 @@ def main(model, wiki_dir, corpus, windows, window_tokens, device, steps, poles, 
                  "poles": len(records), "left_out": left_out(wiki_dir, slug),
                  "probe_set": str(probe_set) if probe_set else None}  # fmt: skip
     docs = [json.loads(line)["text"] for line in corpus.read_text().splitlines()[-200:]]
-    final = _load_runner(model, "cpu", "float32", f"step{(sorted(steps) or STEPS)[-1]}")
+    final = _load_runner(model, "cpu", "float32", checkpoints[-1][1])
     texts = cut_windows(final, docs, window_tokens)[:windows]
     del final
-    click.echo(f"{len(records)} VERIFIED poles, {len(texts)} windows, {len(STEPS)} steps")
+    click.echo(f"{len(records)} VERIFIED poles, {len(texts)} windows, {len(checkpoints)} steps")
 
-    steps = tuple(sorted(steps)) or STEPS
     by_step, losses = {}, {}
-    for step in steps:
-        by_step[step], losses[step] = measure_step(step, records, texts, device, model)
-        click.echo(f"step {step}: loss {losses[step]:.3f}")
+    for step, revision in checkpoints:
+        by_step[step], losses[step] = measure_step(
+            step, records, texts, device, model, revision=revision
+        )
+        click.echo(f"step {step} ({revision}): loss {losses[step]:.3f}")
 
-    # The "first" row names the first 9 poles, which belong to the original run only.
-    rows = [selection, *([{"table": "first", "slugs": list(FIRST_RUN)}] if model == MODEL else [])]
-    for record in records:
-        pole_rows = measure_pole(record, by_step, steps, len(texts))
-        rows += pole_rows
-        explanation = record["submission"]["natural_language_explanation"]
-        rows.append({"table": "born", "slug": record["_slug"], "step": born_at(pole_rows),
-                     "explanation": explanation})  # fmt: skip
-    rows += [{"table": "loss", "step": s, "loss": round(losses[s], 5)} for s in steps]
+    rows = assemble_rows(
+        selection, model, records, by_step, checkpoints, losses, len(texts), bool(revisions)
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     click.echo(f"wrote {len(rows)} rows → {out}")

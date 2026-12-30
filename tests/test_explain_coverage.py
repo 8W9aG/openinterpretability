@@ -67,3 +67,30 @@ def test_prompt_coverage_reports_random_sets_progress_label(monkeypatch):
         object(), "p", object(), 0, -1, [((0, 0, "positive"), 1.0, "VERIFIED", True)], draws=0
     )
     assert len(loo_calls) == 1
+
+
+def test_gain_pool_screens_every_candidate_but_measures_only_the_budget_and_groups(monkeypatch):
+    keep = (0, 0, "positive")
+    a, b, c = (0, 1, "positive"), (0, 0, "negative"), (0, 0, "head")
+    calls = []
+
+    def scorer(*args):
+        calls.append(args)
+        return SimpleNamespace(grad_deltas=lambda prefix: ([[0, 1]], [[2]], [[3]], {keep}))
+
+    monkeypatch.setattr(ec, "scorer", scorer)
+    monkeypatch.setattr(ec, "keep_hooks", lambda runner, means, units: tuple(units))
+    values = {None: -1, (): -11, (keep,): -6, (keep, c): -5, (keep, a, b): -3}
+    monkeypatch.setattr(ec, "_log_prob", lambda *args: values[args[4] if len(args) > 4 else None])
+    units = [SimpleNamespace(units=[u], gain=None) for u in (a, b, c)]
+    group = SimpleNamespace(units=[a, b], gain=None)
+    plan = SimpleNamespace(experiments=units.copy(), groups=[group])
+    order = [(keep, 0.1, "VERIFIED", True), (a, 0.2, "unstudied", False)]
+    ec.add_gains("runner", "prompt", "means", 7, -1, order, plan, pool=1)
+    assert calls == [("runner", "means", "prompt", 7, -1, [keep])]
+    assert plan.experiments == [units[2], units[0], units[1]]
+    assert [x.gain for x in units] == [None, None, 0.6 - 0.5]
+    assert group.gain == 0.8 - 0.5
+    plan.experiments = [units[2]]
+    ec.add_gains("runner", "prompt", "means", 7, -1, order, plan, pool=1)
+    assert len(calls) == 1

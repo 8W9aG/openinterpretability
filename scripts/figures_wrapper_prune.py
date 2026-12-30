@@ -8,6 +8,7 @@ counted on the paper's poles.
 from figure_motion import counter
 from figure_svg import Figure, Panel
 from figures_random_change_keep import CELL, CYCLE, GAP, _cell, _mark, pole_order
+from wrapper_prune_single_stats import condition_table
 from wrapper_prune_stats import changes, paper_poles_only, pole_sets, variant_rows
 
 MODEL = "Qwen/Qwen2.5-0.5B"
@@ -114,8 +115,8 @@ def grid(rows: list[dict]) -> Figure:
     ks, states = top_states(rows, order)
     fig = Figure(
         ["As more neurons go, top pruning breaks", "explanations at every margin"],
-        [f"Each cell is one of Qwen2.5-0.5B's {len(order)} passing poles, nearest a gate first. "
-         "Circles pass again after",
+        [f"Each cell is one of Qwen2.5-0.5B's {len(order)} passing poles, nearest a review "
+         "threshold first. Circles pass again after",
          "failing on the instruct model, triangles fail after keeping, dark cells still fail."],
         f"A grid of {len(order)} cells. The frames step through K = "
         f"{', '.join(map(str, ks))}. Lost poles grow from "
@@ -142,8 +143,8 @@ def grid(rows: list[dict]) -> Figure:
                 which, colour = ("instruct", "c3") if back else ("random", "c2")
                 _mark(fig, which, x + CELL / 2, y + CELL / 2, 5.2, f"f{colour} {cls}")
     bottom = _cell(len(order) - 1, left, top)[1] + CELL + GAP + 20
-    fig.text(left, bottom, "Poles run left to right, then down: the nearest to a gate at the "
-             "top left, the furthest at the bottom.", "small")  # fmt: skip
+    fig.text(left, bottom, "Poles run left to right, then down: the nearest to a review "
+             "threshold at the top left, the furthest at the bottom.", "small")  # fmt: skip
     fig.bottom = bottom
     return fig
 
@@ -191,12 +192,13 @@ def variants(rows: list[dict]) -> Figure:
     failed, kept = tables[0][0]["failed_on_instruct"], tables[0][0]["kept_on_instruct"]
     lost_at = [t[-1]["lost"] for t in tables]
     fig = Figure(
-        ["Neither variant recovers more explanations,", "and the failed-text loss loses more"],
+        ["Neither variant recovers reliably more explanations,",
+         "and the failed-text prune loses more"],
         [f"The top K prune of each variant, on the paper's {failed + kept} poles. Left: of the "
          f"{failed} that fail on the instruct",
          f"model, those that pass again. Right: of the {kept} that keep on it, those that fail."],
         f"Two panels against K, from {ks[0]} to {ks[-1]}, one shape per variant. At K = "
-        f"{ks[-1]} the paper's prune loses {lost_at[0]}, the input prune {lost_at[1]} and the "
+        f"{ks[-1]} the paper's prune loses {lost_at[0]}, the input-row prune {lost_at[1]} and the "
         f"failed-text prune {lost_at[2]}.",
     )  # fmt: skip
     top_px = fig.body_top + 30
@@ -222,14 +224,134 @@ def variants(rows: list[dict]) -> Figure:
     return fig
 
 
-def build(rows: list[dict]) -> dict[str, Figure]:
+SINGLE_ROWS = (
+    ("target_alone", "L1 N671 alone", "instruct", "c1"),
+    ("rival_alone", "L12 N765 alone", "instruct", "c1"),
+    ("layer_random_alone", "random L1 alone (3 seeds)", "random", "c2"),
+    ("shared14_minus_partner_plus_target", "top 15 minus L2 N813", "instruct", "c1"),
+    ("partner_alone", "L2 N813 alone", "instruct", "c1"),
+    ("shared14", "shared 14", "instruct", "c1"),
+    ("shared14_plus_rival", "shared 14 + L12 N765", "instruct", "c1"),
+    ("shared14_plus_layer_random", "shared 14 + random L1 (3 seeds)", "random", "c2"),
+    ("partner_plus_target", "L1 N671 + L2 N813 (2 neurons)", "square", "c3"),
+    ("shared14_plus_target", "shared 14 + L1 N671 (15 neurons)", "square", "c3"),
+)
+SINGLE_LEGEND = (
+    ("instruct", "c1", "without the pair"),
+    ("random", "c2", "random layer-1 neuron (3 seeds)"),
+    ("square", "c3", "contains both L1 N671 and L2 N813"),
+)
+
+
+def _plot_single_rows(
+    fig: Figure, left_panel: Panel, right_panel: Panel, by_cond: dict[str, list[dict]]
+) -> None:
+    """Draw the 10 horizontal condition rows and value labels across both panels.
+
+    Args:
+        fig: Target figure.
+        left_panel: Lost-explanations panel.
+        right_panel: Held-out KL panel.
+        by_cond: Condition rows grouped by condition name.
+    """
+    n = len(SINGLE_ROWS)
+    # Offset multi-seed marks slightly vertically so overlapping seeds stay visible.
+    for idx, (cond, label, shape, colour) in enumerate(SINGLE_ROWS):
+        y_px = left_panel.y(n - 1 - idx)
+        fig.line(left_panel.left, y_px, left_panel.left + left_panel.width, y_px, "grid")
+        fig.line(right_panel.left, y_px, right_panel.left + right_panel.width, y_px, "grid")
+        fig.text(left_panel.left - 10, y_px + 4, label, "small", "end")
+        items = by_cond[cond]
+        for j, item in enumerate(items):
+            dy = (j - (len(items) - 1) / 2) * 5.0
+            _variant_mark(fig, shape, left_panel.x(item["lost"]), y_px + dy, 4.0, f"f{colour} ring")
+            _variant_mark(
+                fig, shape, right_panel.x(item["held_kl"]), y_px + dy, 4.0, f"f{colour} ring"
+            )
+        if len(items) == 1:
+            fig.text(left_panel.x(items[0]["lost"]) + 8, y_px + 4, str(items[0]["lost"]), "small")
+            fig.text(
+                right_panel.x(items[0]["held_kl"]) + 8,
+                y_px + 4,
+                f"{items[0]['held_kl']:.3f}",
+                "small",
+            )
+
+
+def l1_n671(single_rows: list[dict]) -> Figure:
+    """Lost explanations and held-out KL across single-neuron and pair prunes (#7164).
+
+    Args:
+        single_rows: Rows from ``papers/wrapper-prune/results-l1-n671.jsonl``.
+
+    Returns:
+        The figure comparing L1 N671 alone, with L2 N813 and with the 14 shared neurons.
+    """
+    by_cond: dict[str, list[dict]] = {}
+    for row in condition_table(single_rows):
+        by_cond.setdefault(row["condition"], []).append(row)
+    none_sum = next(
+        r for r in single_rows if r.get("table") == "summary" and r["condition"] == "none"
+    )
+    kept, none_kl = none_sum["keeps"], none_sum["held_kl"]
+    fig = Figure(
+        ["Neuron 671 of layer 1 breaks many explanations only when paired",
+         "with neuron 813 of layer 2"],
+        [f"Write prunes on the {none_sum['reproduced_on_base']} reproducing poles. Left: lost "
+         f"explanations of the {kept} that keep on the",
+         f"instruct model. Right: held-out KL (dashed line: unpruned instruct model, "
+         f"{none_kl:.3f})."],
+        f"Two horizontal dot panels over 10 prune conditions. L1 N671 alone loses "
+        f"{by_cond['target_alone'][0]['lost']} explanations at KL "
+        f"{by_cond['target_alone'][0]['held_kl']:.3f}, whereas pruning it with L2 N813 loses "
+        f"{by_cond['partner_plus_target'][0]['lost']} alone and "
+        f"{by_cond['shared14_plus_target'][0]['lost']} with the 14 shared neurons at KL "
+        f"{by_cond['shared14_plus_target'][0]['held_kl']:.3f}.",
+    )  # fmt: skip
+    n, top_px = len(SINGLE_ROWS), fig.body_top + 28
+    height = n * 24.0
+    left_panel = Panel(fig, (232, top_px, 220, height), (-3, 68), (-0.5, n - 0.5))
+    right_panel = Panel(fig, (492, top_px, 225, height), (0, 0.46), (-0.5, n - 0.5))
+    left_panel.grid_x([0, 20, 40, 60], 0)
+    right_panel.grid_x([0.0, 0.1, 0.2, 0.3, 0.4], 1)
+    left_panel.head(f"lost, of {kept}")
+    right_panel.head("held-out KL")
+    left_panel.x_title("explanations lost")
+    right_panel.x_title("KL to base model")
+    right_panel.vertical(none_kl, "line sneutral dash")
+    fig.motion += ".dash{stroke-dasharray:6 4}"
+    _plot_single_rows(fig, left_panel, right_panel, by_cond)
+    _single_legend(fig, top_px + height + 48)
+    return fig
+
+
+def _single_legend(fig: Figure, y: float) -> None:
+    """Draw the legend row for :func:`l1_n671` and set ``fig.bottom``.
+
+    Args:
+        fig: Target figure.
+        y: Legend baseline in pixels.
+    """
+    x = 25.0
+    for shape, colour, label in SINGLE_LEGEND:
+        _variant_mark(fig, shape, x, y - 4, 4.8, f"f{colour}")
+        fig.text(x + 10, y, label)
+        x += 28 + 6.4 * len(label)
+    fig.bottom = y
+
+
+def build(rows: list[dict], single_rows: list[dict] | None = None) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: The paper's results, with the variants' rows.
+        single_rows: Optional rows from ``results-l1-n671.jsonl`` (#7164).
 
     Returns:
         Each figure by its file name in ``media/``.
     """
     own = variant_rows(rows)
-    return {"recovery.svg": recovery(own), "grid.svg": grid(own), "variants.svg": variants(rows)}
+    out = {"recovery.svg": recovery(own), "grid.svg": grid(own), "variants.svg": variants(rows)}
+    if single_rows:
+        out["l1-n671.svg"] = l1_n671(single_rows)
+    return out
