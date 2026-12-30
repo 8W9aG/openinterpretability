@@ -139,6 +139,7 @@ def test_ridge_directions_and_margin():
     info = dict(
         x=torch.eye(3),
         ix=torch.arange(3),
+        site="width",
         neg=-torch.eye(3),
         key=torch.eye(3),
         scale=torch.ones(3),
