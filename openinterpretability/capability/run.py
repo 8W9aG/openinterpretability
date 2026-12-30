@@ -181,6 +181,22 @@ def read_targets(
     return [readings[i] for i in range(len(texts))]
 
 
+def winning_option(readings: Sequence[Reading]) -> int:
+    """Return the first option with the highest total log probability.
+
+    Args:
+        readings: One result per option in question order.
+
+    Returns:
+        Zero-based index of the winning option.
+
+    Examples:
+        >>> winning_option([Reading(False, -2.), Reading(False, -1.), Reading(False, -1.)])
+        1
+    """
+    return max(range(len(readings)), key=lambda i: readings[i].log_prob)
+
+
 def score_items(
     model,
     tokenizer,
@@ -222,7 +238,7 @@ def score_items(
         if benchmark.test == "greedy":
             right = own[item.right].top
         else:
-            right = max(range(len(own)), key=lambda i: own[i].log_prob) == item.right
+            right = winning_option(own) == item.right
         marks.append("1" if right else "0")
     return "".join(marks)
 
