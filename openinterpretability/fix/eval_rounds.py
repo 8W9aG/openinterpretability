@@ -69,6 +69,7 @@ def advance(states, windows, run, index, runner, base, store, items, wrong, reta
         *args: Scorer and fitting parameters.
     """
     model = runner.model
+    # Install the parent only during fitting and scoring. KL compares full replay with base.
     parent = states[-1].merged_id if states else None
     with applied(model, replay(parent, store.get) if parent else []):
         state = run(index, runner, base, store, items, wrong, retain, *args)
