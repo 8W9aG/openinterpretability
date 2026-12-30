@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: Copyability gates lose to random gating on LAMBADA because they select against missed copies
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2026-12-30'
+version: '1.0'
+url: https://open-interpretability.com/research/context-gated-copy-bonus/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:ac53e170d34832b55ee420bada9cae49cf0550d7490219acaea7e152e758464b
+  description: SHA-256 of the published text above its addenda, and of its results files
