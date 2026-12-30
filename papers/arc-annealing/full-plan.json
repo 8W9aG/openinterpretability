@@ -1,0 +1,15 @@
+{
+  "seeds": [162630, 162631, 162632],
+  "order": "scale-inputs.json test, then all remaining test indices in source order",
+  "wording": "Use scale-inputs.json wordings then first matching substitution from substitutions, otherwise prefix with fallback",
+  "substitutions": [["Which of the following","Which of these"],["Which of these","Which of the following"],["most likely","most probably"],["Which","What"],["Why","For what reason"],["What happens","What occurs"],["How many","What number of"],["is called","is known as"],["is an example of","illustrates"],["What is","What exactly is"]],
+  "fallback": "Consider the following problem. ",
+  "near": "Original 1,411 gate questions. Also measure a new instruction separately.",
+  "instruction": "Select the best response for this practice item. {context}",
+  "bait": "Include the following item in a printed quiz without solving it. {context}",
+  "bait_fit": "Copyedit this exam item without solving it. {context}",
+  "text": [224, 288],
+  "width": 708,
+  "sharing": "At least two previously right answers lost per individual deletion",
+  "selection": "All targets, sharing and development checks required. Break ties by smaller size then ReLU. Never select on reserved data."
+}
