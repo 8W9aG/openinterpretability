@@ -1,0 +1,1 @@
+- **Completed Qwen2.5-0.5B NLA baseline training and 60-pole judge evaluation on single-provider DeepSeek Flash data** (`scripts/nla_pilot.py`, `scripts/nla_pilot_lib.py`, `scripts/nla_score.py`, `scripts/nla_score_lib.py`, `docs/analyses/nla-pilot.md`, `tests/test_nla_pilot.py`, `tests/test_nla_score.py`, #8917).

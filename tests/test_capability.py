@@ -15,7 +15,13 @@ from pydantic import ValidationError
 
 from openinterpretability import capability_checks, cli_capability
 from openinterpretability.capability import needed, run
-from openinterpretability.capability.definitions import ARC_EASY, BENCHMARKS, LAMBADA, Question
+from openinterpretability.capability.definitions import (
+    ARC_EASY,
+    ARC_EASY_STOP,
+    BENCHMARKS,
+    LAMBADA,
+    Question,
+)
 from openinterpretability.capability_checks import check_capability, pin_problem
 from openinterpretability.core.records.capability_records import (
     BASE,
@@ -377,9 +383,12 @@ def test_missing_lists_models_and_patches_with_no_comparable_score(only_lambada)
 
 
 def test_a_score_on_one_benchmark_does_not_count_on_another():
-    assert needed.missing(Scores([score()]), [MODEL], []) == [(ARC_EASY.name, MODEL, None)]
+    stop = (ARC_EASY_STOP.name, MODEL, None)
+    assert needed.missing(Scores([score()]), [MODEL], []) == [(ARC_EASY.name, MODEL, None), stop]
     arc = score(pin=needed.pin(ARC_EASY))
-    assert needed.missing(Scores([score(), arc]), [MODEL], []) == []
+    assert needed.missing(Scores([score(), arc]), [MODEL], []) == [stop]
+    stopped = score(pin=needed.pin(ARC_EASY_STOP))
+    assert needed.missing(Scores([score(), arc, stopped]), [MODEL], []) == []
 
 
 def test_the_command_for_a_missing_model_has_no_patch():

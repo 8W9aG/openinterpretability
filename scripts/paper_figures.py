@@ -10,11 +10,14 @@ import json
 import sys
 from pathlib import Path
 
+import figures_arc_annealing
 import figures_below_line
 import figures_compressed_sensing
 import figures_concept_space
 import figures_condition_null
 import figures_conformal
+import figures_copy_bonus_confirm
+import figures_copy_bonus_gate
 import figures_copy_first_unit
 import figures_copy_heads
 import figures_count_tiles
@@ -25,6 +28,7 @@ import figures_default_on_decoding
 import figures_depth
 import figures_development
 import figures_development_late
+import figures_development_olmo
 import figures_development_savings
 import figures_development_seeds
 import figures_development_sva
@@ -77,6 +81,7 @@ import figures_why_rest_equal
 import figures_why_rest_position
 import figures_why_rest_push
 import figures_wrapper_prune
+import rome_all_stats
 
 PAPERS = Path(__file__).parents[1] / "papers"
 
@@ -139,6 +144,13 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "shared-concept-space": figures_concept_space.build(
             _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
         ),
+        "arc-annealing": figures_arc_annealing.build(_rows("arc-annealing")),
+        "copy-bonus-confirmation": figures_copy_bonus_confirm.build(
+            _rows("copy-bonus-confirmation")
+        ),
+        "context-gated-copy-bonus": figures_copy_bonus_gate.build(
+            _rows("context-gated-copy-bonus")
+        ),
         "copy-first-unit": figures_copy_first_unit.build(
             [r for r in _rows("copy-first-unit") if "prompt" in r],
             _rows("copy-first-unit", "sizes.jsonl"),
@@ -175,6 +187,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "seeds.svg": figures_development_seeds.figure(
                 _rows("neuron-development"), _rows("neuron-development", "results.seed1.jsonl")
             ),
+            "olmo2.svg": figures_development_olmo.figure(
+                _rows("neuron-development"), _rows("neuron-development", "results.olmo2.jsonl")
+            ),
             "sva.svg": figures_development_sva.figure(
                 _rows("neuron-development", "results.sva.jsonl")
             ),
@@ -206,7 +221,10 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "lora-keep": figures_lora_keep.build(_rows("lora-keep")),
         "protected-tuning": figures_protected_tuning.build(_rows("protected-tuning")),
         "lora-units": figures_lora_units.build(
-            _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
+            _rows("lora-units"),
+            _rows("lora-units", "results.units.jsonl"),
+            _rows("lora-units", "results.seeds.jsonl"),
+            _rows("lora-units", "results.repeat.jsonl"),
         ),
         "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
@@ -247,6 +265,10 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
                 _rows("rome-sequence", f"results-held/{f.name}")
                 for f in sorted((PAPERS / "rome-sequence" / "results-held").glob("*.jsonl"))
             ],
+            {
+                rome_all_stats.arm_label(f): _rows("rome-sequence", f"results-all/{f.name}")
+                for f in sorted((PAPERS / "rome-sequence" / "results-all").glob("*.jsonl"))
+            },
         ),
         "revise-baseline": figures_revise_baseline.build(_rows("revise-baseline")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),
@@ -281,7 +303,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         },
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
         "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),
-        "wrapper-prune": figures_wrapper_prune.build(_rows("wrapper-prune")),
+        "wrapper-prune": figures_wrapper_prune.build(
+            _rows("wrapper-prune"), _rows("wrapper-prune", "results-l1-n671.jsonl")
+        ),
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
         "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),
         "verdict-reliability": figures_verdict_reliability.build(_rows("verdict-reliability")),

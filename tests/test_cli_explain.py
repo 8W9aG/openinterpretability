@@ -406,7 +406,9 @@ def test_the_record_keeps_the_narration_sections_the_target_and_the_group(monkey
     from openinterpretability.core.records.explanation_records import AnswerGroup
 
     monkeypatch.setattr(h, "_explained_units", lambda *a: [])
-    result = SimpleNamespace(prompt="p", position=-1, token="t", verified_share=0.5)
+    result = SimpleNamespace(
+        prompt="p", position=-1, token="t", verified_share=0.5, poles=[], groups=[]
+    )
     planned = SimpleNamespace(blocked=0.0, experiments=[])
     told = {"narrative": {"sections": [{"title": "T", "text": "x"}], "paragraph": "P"},
             "narrator_model": "m", "citations_not_in_evidence": []}  # fmt: skip

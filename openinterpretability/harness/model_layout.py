@@ -16,15 +16,15 @@ from openinterpretability.harness.hook_helpers import (
     DOWN_PROJ_PATHS,
     FINAL_NORM_PATHS,
     LAYER_PATHS,
-    POST_MLP_NORM_PATHS,
     _get_path,
     _try_path,
     pre_mlp_norm_paths,
 )
+from openinterpretability.harness.layout.write_directions import WriteDirections
 from openinterpretability.harness.memory import loaded
 
 
-class ModelLayout:
+class ModelLayout(WriteDirections):
     """The layers, projections and norms of a causal LM, found by their attribute paths.
 
     Works with any Hugging Face ``PreTrainedModel`` whose layout matches
@@ -329,11 +329,7 @@ class ModelLayout:
             >>> layout.mlp_write(0) is layout.down_proj(0)
             True
         """
-        for path in POST_MLP_NORM_PATHS:
-            module = _try_path(self.layers[layer], path)
-            if isinstance(module, nn.Module):
-                return module
-        return self.down_proj(layer)
+        return self.mlp_write_norm(layer) or self.down_proj(layer)
 
     def mlp(self, layer: int) -> nn.Module:
         """``layer``'s MLP block: the module that owns the down projection.
@@ -379,7 +375,10 @@ class ModelLayout:
         return None
 
     def neuron_output_direction(self, layer: int, neuron_idx: int) -> torch.Tensor:
-        """The residual-stream vector written by one unit of activation of this neuron.
+        """The down projection's column for this neuron: its write before any post-MLP norm.
+
+        With no post-MLP norm, this is what one unit of activation adds to the residual
+        stream. :meth:`neuron_write_direction` gives that vector for every model.
 
         Args:
             layer: Zero-based transformer layer index.

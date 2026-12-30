@@ -15,6 +15,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 REQUIRED_TABLES = frozenset({"file", "context"})
@@ -33,9 +34,11 @@ _DELETE_BY_FILE = {
     "arc": "DELETE FROM arc WHERE file_id = ?",
     "line_bits": "DELETE FROM line_bits WHERE file_id = ?",
 }
+# No index starts with context_id, so each of these scans the whole table. One statement
+# deletes every context: one per context took over 11 minutes in CI (#16271).
 _DELETE_BY_CTX = {
-    "arc": "DELETE FROM arc WHERE context_id = ?",
-    "line_bits": "DELETE FROM line_bits WHERE context_id = ?",
+    "arc": "DELETE FROM arc WHERE context_id IN (SELECT id FROM drop_context)",
+    "line_bits": "DELETE FROM line_bits WHERE context_id IN (SELECT id FROM drop_context)",
 }
 
 
@@ -227,10 +230,12 @@ def prune_coverage_db(
             for cid, ctx in con.execute("SELECT id, context FROM context WHERE length(context) > 0")
             if context_owner(ctx, root) in drop_ctx_owners
         ]
+        con.execute("CREATE TEMP TABLE drop_context (id INTEGER PRIMARY KEY)")
+        con.executemany("INSERT INTO drop_context VALUES (?)", drop_cids)
         # Delete stale arc and line rows before dropping deleted file entries.
         for table in data_tables:
             con.executemany(_DELETE_BY_FILE[table], drop_fids)
-            con.executemany(_DELETE_BY_CTX[table], drop_cids)
+            con.execute(_DELETE_BY_CTX[table])
         con.executemany("DELETE FROM file WHERE id = ?", del_fids)
         con.commit()
 
@@ -283,7 +288,9 @@ def merge_and_report(
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
         pruned = tmp_dir / ".coverage.base"
+        start = time.monotonic()
         prune_coverage_db(base_db, pruned, prune_files, delete_files, prune_contexts, root)
+        print(f"coverage-db: pruned main's data in {time.monotonic() - start:.1f} s.", flush=True)
         if dest.exists():
             dest.unlink()
         if pr_db is not None and pr_db.is_file():

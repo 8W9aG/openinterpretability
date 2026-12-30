@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-26'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/lora-units/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:7ce5708dee85a3d6ccfd6bf94bbe6f0487ad7b669602923941f9ec3f5ccd3ad5
+  description: SHA-256 of the published text above its addenda, and of its results files

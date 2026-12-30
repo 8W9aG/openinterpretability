@@ -63,7 +63,8 @@ def test_build_dictionary_device_flags_cache_and_helpers(monkeypatch):
         return SimpleNamespace(
             device=torch.device(device),
             mlp_width=lambda layer: 6,
-            neuron_output_direction=lambda layer, idx: torch.full((4,), float(scale * (idx + 1))),
+            mlp_write_norm=lambda layer: None,
+            neuron_write_direction=lambda layer, idx: torch.full((4,), float(scale * (idx + 1))),
         )
 
     meta_dict = build_dictionary(make_runner("meta", 1.0), ident, profile)

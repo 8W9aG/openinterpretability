@@ -1,0 +1,26 @@
+{
+  "16262": {
+    "name": "pruned",
+    "act": "relu"
+  },
+  "16263": {
+    "name": "pruned",
+    "act": "relu"
+  },
+  "16264": {
+    "name": "pruned",
+    "act": "relu"
+  },
+  "16274": {
+    "name": "ridge-relu-inherit",
+    "act": "relu"
+  },
+  "16275": {
+    "name": "ridge-relu-inherit",
+    "act": "relu"
+  },
+  "16276": {
+    "name": "ridge-relu-inherit",
+    "act": "relu"
+  }
+}

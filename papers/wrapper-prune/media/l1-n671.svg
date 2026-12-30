@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 479" width="760" height="479" role="img">
+<title>Two horizontal dot panels over 10 prune conditions. L1 N671 alone loses 7 explanations at KL 0.076, whereas pruning it with L2 N813 loses 53 alone and 58 with the 14 shared neurons at KL 0.402.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}</style>
+<rect class="bg" width="760" height="479" rx="10"/>
+<text x="20.0" y="30.0" class="title">Neuron 671 of layer 1 breaks many explanations only when paired</text>
+<text x="20.0" y="53.0" class="title">with neuron 813 of layer 2</text>
+<text x="20.0" y="73.0" class="sub">Write prunes on the 357 reproducing poles. Left: lost explanations of the 295 that keep on the</text>
+<text x="20.0" y="91.0" class="sub">instruct model. Right: held-out KL (dashed line: unpruned instruct model, 0.075).</text>
+<path class="grid" d="M241.3 143.0L241.3 383.0"/>
+<text x="241.3" y="398.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M303.3 143.0L303.3 383.0"/>
+<text x="303.3" y="398.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M365.2 143.0L365.2 383.0"/>
+<text x="365.2" y="398.0" class="small" text-anchor="middle">40</text>
+<path class="grid" d="M427.2 143.0L427.2 383.0"/>
+<text x="427.2" y="398.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M492.0 143.0L492.0 383.0"/>
+<text x="492.0" y="398.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M540.9 143.0L540.9 383.0"/>
+<text x="540.9" y="398.0" class="small" text-anchor="middle">0.1</text>
+<path class="grid" d="M589.8 143.0L589.8 383.0"/>
+<text x="589.8" y="398.0" class="small" text-anchor="middle">0.2</text>
+<path class="grid" d="M638.7 143.0L638.7 383.0"/>
+<text x="638.7" y="398.0" class="small" text-anchor="middle">0.3</text>
+<path class="grid" d="M687.7 143.0L687.7 383.0"/>
+<text x="687.7" y="398.0" class="small" text-anchor="middle">0.4</text>
+<text x="232.0" y="135.0" class="head">lost, of 295</text>
+<text x="492.0" y="135.0" class="head">held-out KL</text>
+<text x="342.0" y="414.0" class="small" text-anchor="middle">explanations lost</text>
+<text x="604.5" y="414.0" class="small" text-anchor="middle">KL to base model</text>
+<path class="line sneutral dash" d="M528.9 143.0L528.9 383.0"/>
+<path class="grid" d="M232.0 155.0L452.0 155.0"/>
+<path class="grid" d="M492.0 155.0L717.0 155.0"/>
+<text x="222.0" y="159.0" class="small" text-anchor="end">L1 N671 alone</text>
+<circle class="fc1 ring" cx="263.0" cy="155.0" r="4.0"/>
+<circle class="fc1 ring" cx="529.3" cy="155.0" r="4.0"/>
+<text x="271.0" y="159.0" class="small">7</text>
+<text x="537.3" y="159.0" class="small">0.076</text>
+<path class="grid" d="M232.0 179.0L452.0 179.0"/>
+<path class="grid" d="M492.0 179.0L717.0 179.0"/>
+<text x="222.0" y="183.0" class="small" text-anchor="end">L12 N765 alone</text>
+<circle class="fc1 ring" cx="247.5" cy="179.0" r="4.0"/>
+<circle class="fc1 ring" cx="528.8" cy="179.0" r="4.0"/>
+<text x="255.5" y="183.0" class="small">2</text>
+<text x="536.8" y="183.0" class="small">0.075</text>
+<path class="grid" d="M232.0 203.0L452.0 203.0"/>
+<path class="grid" d="M492.0 203.0L717.0 203.0"/>
+<text x="222.0" y="207.0" class="small" text-anchor="end">random L1 alone (3 seeds)</text>
+<path class="fc2 ring" d="M241.3 193.2L246.1 201.8L236.5 201.8Z"/>
+<path class="fc2 ring" d="M528.9 193.2L533.7 201.8L524.1 201.8Z"/>
+<path class="fc2 ring" d="M241.3 198.2L246.1 206.8L236.5 206.8Z"/>
+<path class="fc2 ring" d="M528.9 198.2L533.7 206.8L524.1 206.8Z"/>
+<path class="fc2 ring" d="M244.4 203.2L249.2 211.8L239.6 211.8Z"/>
+<path class="fc2 ring" d="M528.9 203.2L533.7 211.8L524.1 211.8Z"/>
+<path class="grid" d="M232.0 227.0L452.0 227.0"/>
+<path class="grid" d="M492.0 227.0L717.0 227.0"/>
+<text x="222.0" y="231.0" class="small" text-anchor="end">top 15 minus L2 N813</text>
+<circle class="fc1 ring" cx="269.2" cy="227.0" r="4.0"/>
+<circle class="fc1 ring" cx="542.5" cy="227.0" r="4.0"/>
+<text x="277.2" y="231.0" class="small">9</text>
+<text x="550.5" y="231.0" class="small">0.103</text>
+<path class="grid" d="M232.0 251.0L452.0 251.0"/>
+<path class="grid" d="M492.0 251.0L717.0 251.0"/>
+<text x="222.0" y="255.0" class="small" text-anchor="end">L2 N813 alone</text>
+<circle class="fc1 ring" cx="325.0" cy="251.0" r="4.0"/>
+<circle class="fc1 ring" cx="581.1" cy="251.0" r="4.0"/>
+<text x="333.0" y="255.0" class="small">27</text>
+<text x="589.1" y="255.0" class="small">0.182</text>
+<path class="grid" d="M232.0 275.0L452.0 275.0"/>
+<path class="grid" d="M492.0 275.0L717.0 275.0"/>
+<text x="222.0" y="279.0" class="small" text-anchor="end">shared 14</text>
+<circle class="fc1 ring" cx="331.2" cy="275.0" r="4.0"/>
+<circle class="fc1 ring" cx="590.1" cy="275.0" r="4.0"/>
+<text x="339.2" y="279.0" class="small">29</text>
+<text x="598.1" y="279.0" class="small">0.201</text>
+<path class="grid" d="M232.0 299.0L452.0 299.0"/>
+<path class="grid" d="M492.0 299.0L717.0 299.0"/>
+<text x="222.0" y="303.0" class="small" text-anchor="end">shared 14 + L12 N765</text>
+<circle class="fc1 ring" cx="328.1" cy="299.0" r="4.0"/>
+<circle class="fc1 ring" cx="590.0" cy="299.0" r="4.0"/>
+<text x="336.1" y="303.0" class="small">28</text>
+<text x="598.0" y="303.0" class="small">0.200</text>
+<path class="grid" d="M232.0 323.0L452.0 323.0"/>
+<path class="grid" d="M492.0 323.0L717.0 323.0"/>
+<text x="222.0" y="327.0" class="small" text-anchor="end">shared 14 + random L1 (3 seeds)</text>
+<path class="fc2 ring" d="M331.2 313.2L336.0 321.8L326.4 321.8Z"/>
+<path class="fc2 ring" d="M590.1 313.2L594.9 321.8L585.3 321.8Z"/>
+<path class="fc2 ring" d="M328.1 318.2L332.9 326.8L323.3 326.8Z"/>
+<path class="fc2 ring" d="M590.2 318.2L595.0 326.8L585.4 326.8Z"/>
+<path class="fc2 ring" d="M328.1 323.2L332.9 331.8L323.3 331.8Z"/>
+<path class="fc2 ring" d="M590.2 323.2L595.0 331.8L585.4 331.8Z"/>
+<path class="grid" d="M232.0 347.0L452.0 347.0"/>
+<path class="grid" d="M492.0 347.0L717.0 347.0"/>
+<text x="222.0" y="351.0" class="small" text-anchor="end">L1 N671 + L2 N813 (2 neurons)</text>
+<path class="fc3 ring" d="M401.5 343.0L409.5 343.0L409.5 351.0L401.5 351.0Z"/>
+<path class="fc3 ring" d="M684.9 343.0L692.9 343.0L692.9 351.0L684.9 351.0Z"/>
+<text x="413.5" y="351.0" class="small">53</text>
+<text x="696.9" y="351.0" class="small">0.402</text>
+<path class="grid" d="M232.0 371.0L452.0 371.0"/>
+<path class="grid" d="M492.0 371.0L717.0 371.0"/>
+<text x="222.0" y="375.0" class="small" text-anchor="end">shared 14 + L1 N671 (15 neurons)</text>
+<path class="fc3 ring" d="M417.0 367.0L425.0 367.0L425.0 375.0L417.0 375.0Z"/>
+<path class="fc3 ring" d="M684.8 367.0L692.8 367.0L692.8 375.0L684.8 375.0Z"/>
+<text x="429.0" y="375.0" class="small">58</text>
+<text x="696.8" y="375.0" class="small">0.402</text>
+<circle class="fc1" cx="25.0" cy="427.0" r="4.8"/>
+<text x="35.0" y="431.0">without the pair</text>
+<path class="fc2" d="M155.4 421.2L161.2 431.6L149.6 431.6Z"/>
+<text x="165.4" y="431.0">random layer-1 neuron (3 seeds)</text>
+<path class="fc3" d="M377.0 422.2L386.6 422.2L386.6 431.8L377.0 431.8Z"/>
+<text x="391.8" y="431.0">contains both L1 N671 and L2 N813</text>
+</svg>

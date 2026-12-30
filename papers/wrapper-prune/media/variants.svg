@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 467" width="760" height="467" role="img">
-<title>Two panels against K, from 5 to 500, one shape per variant. At K = 500 the paper&#x27;s prune loses 158, the input prune 112 and the failed-text prune 185.</title>
+<title>Two panels against K, from 5 to 500, one shape per variant. At K = 500 the paper&#x27;s prune loses 158, the input-row prune 112 and the failed-text prune 185.</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -29,8 +29,8 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 </style>
 <rect class="bg" width="760" height="467" rx="10"/>
-<text x="20.0" y="30.0" class="title">Neither variant recovers more explanations,</text>
-<text x="20.0" y="53.0" class="title">and the failed-text loss loses more</text>
+<text x="20.0" y="30.0" class="title">Neither variant recovers reliably more explanations,</text>
+<text x="20.0" y="53.0" class="title">and the failed-text prune loses more</text>
 <text x="20.0" y="73.0" class="sub">The top K prune of each variant, on the paper&#x27;s 362 poles. Left: of the 63 that fail on the instruct</text>
 <text x="20.0" y="91.0" class="sub">model, those that pass again. Right: of the 299 that keep on it, those that fail.</text>
 <path class="grid" d="M70.0 315.0L360.0 315.0"/>

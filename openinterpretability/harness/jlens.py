@@ -329,7 +329,10 @@ def vocabulary_lens(
     direction = runner.neuron_output_direction(layer, neuron_idx).float()
     if pole == "negative":
         direction = -direction
-    return direction_lens(runner, prompts, layer, direction, k=k)
+    written = runner.neuron_write_direction(layer, neuron_idx).float()
+    if pole == "negative":
+        written = -written
+    return direction_lens(runner, prompts, layer, direction, k=k, written=written)
 
 
 def direction_lens(
@@ -339,6 +342,7 @@ def direction_lens(
     direction: torch.Tensor,
     *,
     k: int = 10,
+    written: torch.Tensor | None = None,
 ) -> VocabularyLens:
     """Read any vector written after ``layer``'s MLP through both lenses.
 
@@ -350,6 +354,8 @@ def direction_lens(
         layer: Zero-based transformer layer after whose MLP ``direction`` is written.
         direction: Residual-stream direction vector to decode with both lenses.
         k: Number of top promoted and suppressed vocabulary tokens per lens.
+        written: What ``direction`` becomes in the residual stream, for the logit lens. A
+            post-MLP norm's gain makes the two differ. ``None`` when they are the same.
 
     Returns:
         :class:`VocabularyLens` comparing logit-lens and Jacobian-lens promoted tokens,
@@ -357,6 +363,7 @@ def direction_lens(
     """
     direction = direction.float()
     transported = transported_direction(runner, prompts, layer, direction)
+    written = direction if written is None else written.float()
 
     def words(ids: list[int]) -> list[str]:
         """Decode vocabulary token ids into strings, falling back to stringified ids.
@@ -368,10 +375,10 @@ def direction_lens(
         return [tok.decode([i]) if tok is not None else str(i) for i in ids]
 
     # Decode both raw and transported vectors identically so overlap and kurtosis compare directly.
-    logit_top, logit_bottom, logit_kurt, logit_top_z, logit_bottom_z = _decode(runner, direction, k)
+    logit_top, logit_bottom, logit_kurt, logit_top_z, logit_bottom_z = _decode(runner, written, k)
     jac_top, jac_bottom, jac_kurt, jac_top_z, jac_bottom_z = _decode(runner, transported, k)
     cosine = torch.nn.functional.cosine_similarity(
-        direction.to(transported.device), transported, dim=0
+        written.to(transported.device), transported, dim=0
     )
     return VocabularyLens(
         logit_promoted=words(logit_top),

@@ -14,21 +14,23 @@ from tests.test_label_flags import OTHER, PLAIN, SPLITS, _probe, _reply, _write
 from tests.test_token_check import BRACKETS, MAYDAY, Pieces
 
 SKIP = "Jev flags none of the 10 labels, and no label can depend on a token split"
+EVEN = "A very calm sea."
+EVEN_SPLITS = {**SPLITS, EVEN: ["A", " very", " calm", " sea", "."]}
 
 
 def _probes():
-    """Five active and five inactive probes of similar length, with no claimed token."""
-    return [_probe(PLAIN, True)] * 5 + [_probe(OTHER, False)] * 5
+    """Five active and five inactive probes of equal length, with no claimed token."""
+    return [_probe(PLAIN, True)] * 5 + [_probe(EVEN, False)] * 5
 
 
 def test_the_check_is_skipped_when_no_label_is_flagged_or_split(submission):
-    tokenizer = Pieces(SPLITS)
+    tokenizer = Pieces(EVEN_SPLITS)
     assert skip_reason(submission, _probes(), tokenizer, [False] * 10) == SKIP
 
 
 @pytest.mark.parametrize("flags", [None, [True] + [False] * 9])
 def test_the_check_runs_without_jev_or_with_a_flag(submission, flags):
-    assert skip_reason(submission, _probes(), Pieces(SPLITS), flags) is None
+    assert skip_reason(submission, _probes(), Pieces(EVEN_SPLITS), flags) is None
 
 
 def test_the_planted_split_probes_keep_the_check_with_no_flag(submission):
@@ -36,20 +38,20 @@ def test_the_planted_split_probes_keep_the_check_with_no_flag(submission):
     sub = submission.model_copy(update={"activating_tokens": ["]", " May"]})
     for text in (BRACKETS, MAYDAY):
         probes = [_probe(text, False)] + _probes()[1:]
-        assert skip_reason(sub, probes, Pieces(SPLITS), [False] * 10) is None
+        assert skip_reason(sub, probes, Pieces(EVEN_SPLITS), [False] * 10) is None
 
 
 def test_a_trigger_with_no_split_risk_still_skips(submission):
     """#9270: separate punctuation, another case, or one longer word token does not block a skip."""
     sub = submission.model_copy(update={"activating_tokens": [" May"]})
     clean = "In May. Maybe in may."
-    splits = {**SPLITS, clean: ["In", " May", ".", " Maybe", " in", " may", "."]}
+    splits = {**EVEN_SPLITS, clean: ["In", " May", ".", " Maybe", " in", " may", "."]}
     probes = [_probe(clean, True)] + _probes()[1:]
     assert skip_reason(sub, probes, Pieces(splits), [False] * 10) == SKIP
 
 
 def test_a_head_a_tagged_unit_and_unequal_lengths_keep_the_check(submission, monkeypatch):
-    tokenizer, flags = Pieces(SPLITS), [False] * 10
+    tokenizer, flags = Pieces(EVEN_SPLITS), [False] * 10
     head = submission.identifier.model_copy(update={"kind": "attn_head"})
     assert skip_reason(
         submission.model_copy(update={"identifier": head}), _probes(), tokenizer, flags
@@ -72,7 +74,7 @@ def test_the_check_command_skips_removes_a_stale_prompt_and_records_why(
     send, _ = _reply(*[0.9] * 5 + [0.0] * 5)  # Jev agrees with every label
     monkeypatch.setattr(jev, "_post_systemone", send)
     monkeypatch.setattr(
-        "transformers.AutoTokenizer.from_pretrained", lambda *a, **k: Pieces(SPLITS)
+        "transformers.AutoTokenizer.from_pretrained", lambda *a, **k: Pieces(EVEN_SPLITS)
     )
     args = ["review", "--audit-file", str(_write(tmp_path, submission)),
             "--check-probes", str(probes_file)]  # fmt: skip
@@ -96,6 +98,14 @@ def test_a_first_token_floor_counts_in_the_length_check(submission):
     assert skip_reason(submission, probes, tokenizer, [False] * 10) is not None
     floored = submission.model_copy(update={"first_token_floor": 0.5})
     assert skip_reason(floored, probes, tokenizer, [False] * 10) is None
+
+
+def test_length_separation_below_ratio_keeps_the_check(submission):
+    """Ratio 1.25× (<= 1.5×) still keeps the token check when length separates the groups."""
+    short, long = "a b c d", "e f g h i"
+    tokenizer = Pieces({short: list(short.replace(" ", "")), long: list(long.replace(" ", ""))})
+    probes = [_probe(long, True)] * 5 + [_probe(short, False)] * 5
+    assert skip_reason(submission, probes, tokenizer, [False] * 10) is None
 
 
 def test_a_skip_keeps_the_earlier_rounds_in_the_flags_file(tmp_path):

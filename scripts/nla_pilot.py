@@ -47,6 +47,7 @@ from nla_pilot_lib import (
     read_rows,
     record,
     residual,
+    residual_rows,
     resolve_device,
     take_fraction,
 )
@@ -58,6 +59,9 @@ from nla_pilot_models import (
     batches,
     load_ar,
     load_av,
+    resume_av_checkpoint,
+    roundtrip_metrics,
+    save_av_checkpoint,
     verbalize,
 )
 
@@ -95,7 +99,7 @@ def acts(source: tuple[Path, ...], out: Path) -> None:
 
     out.mkdir(parents=True, exist_ok=True)
     for name, rows in read_rows(_sources(source)).items():
-        vectors = residual([r["text"] for r in rows])
+        vectors = residual_rows(rows)
         torch.save(vectors, out / f"{name}.acts.pt")
         click.echo(f"{name}: {len(rows)} rows, {len({r['doc_id'] for r in rows})} documents")
 
@@ -162,13 +166,15 @@ def _av_eval(tok, model, held: list[dict], out: Path) -> tuple[float, float, dic
 @click.option("--fraction", type=float, required=True)
 @click.option("--source", type=click.Path(path_type=Path), multiple=True)
 @click.option("--out", type=click.Path(path_type=Path), default=PILOT, show_default=True)
-def train_ar(fraction: float, source: tuple[Path, ...], out: Path) -> None:
+@click.option("--micro", type=int, default=MICRO, show_default=True)
+def train_ar(fraction: float, source: tuple[Path, ...], out: Path, micro: int) -> None:
     """Train the AR on a fraction of its documents, and score it on the held-out set.
 
     Args:
         fraction: The share of the training documents to use, from 0 to 1.
         source: Explained JSONL files to read. Defaults to the pilot's file.
         out: Folder with cached residuals and output checkpoints.
+        micro: Micro-batch size for gradient accumulation inside ``BATCH``.
     """
     import torch
 
@@ -191,7 +197,7 @@ def train_ar(fraction: float, source: tuple[Path, ...], out: Path) -> None:
     model.train()
     for epoch in range(EPOCHS):
         for idx in batches(texts, BATCH, epoch):
-            for part in (idx[i : i + MICRO] for i in range(0, len(idx), MICRO)):
+            for part in (idx[i : i + micro] for i in range(0, len(idx), micro)):
                 with exact_attention_grads(torch.device(device)):  # exact gradients (#8777)
                     pred = ar_forward(tok, model, head, [texts[i] for i in part])
                     loss = ((pred - target[part].to(device)) ** 2).sum(-1).mean()
@@ -215,32 +221,35 @@ def train_ar(fraction: float, source: tuple[Path, ...], out: Path) -> None:
 @click.option("--fraction", type=float, required=True)
 @click.option("--source", type=click.Path(path_type=Path), multiple=True)
 @click.option("--out", type=click.Path(path_type=Path), default=PILOT, show_default=True)
-def train_av(fraction: float, source: tuple[Path, ...], out: Path) -> None:
+@click.option("--micro", type=int, default=MICRO, show_default=True)
+def train_av(fraction: float, source: tuple[Path, ...], out: Path, micro: int) -> None:
     """Train the AV on a fraction of its documents, and score its held-out loss.
 
     Args:
         fraction: The share of the training documents to use, from 0 to 1.
         source: Explained JSONL files to read. Defaults to the pilot's file.
         out: Folder with cached residuals and output checkpoints.
+        micro: Micro-batch size for gradient accumulation inside ``BATCH``.
     """
     import torch
 
     splits = read_rows(_sources(source))
-    all_rows = splits["av"]
-    rows = take_fraction(all_rows, fraction)
+    rows = take_fraction(splits["av"], fraction)
     keep = {r["doc_id"] for r in rows}
     acts = torch.load(out / "av.acts.pt")
-    vectors = torch.stack([acts[i] for i, r in enumerate(all_rows) if r["doc_id"] in keep])
+    vectors = torch.stack([acts[i] for i, r in enumerate(splits["av"]) if r["doc_id"] in keep])
     device = resolve_device()
     tok, model = load_model(device=device)
     params = add_lora(model)
     opt = torch.optim.AdamW(params, lr=LEARNING_RATE, weight_decay=0.0)
-    texts = [r["explanation"] for r in rows]
+    texts, ckpt_path = [r["explanation"] for r in rows], out / f"av.{fraction}.ckpt.pt"
+    start_epoch, step = resume_av_checkpoint(ckpt_path, model, opt)
+    if start_epoch:
+        click.echo(f"resumed AV {fraction} from epoch {start_epoch} step {step}")
     model.train()
-    step = 0
-    for epoch in range(EPOCHS):
+    for epoch in range(start_epoch, EPOCHS):
         for idx in batches(texts, BATCH, epoch):
-            for part in (idx[i : i + MICRO] for i in range(0, len(idx), MICRO)):
+            for part in (idx[i : i + micro] for i in range(0, len(idx), micro)):
                 with exact_attention_grads(torch.device(device)):  # exact gradients (#8777)
                     loss = av_loss(tok, model, vectors[part], [texts[i] for i in part])
                     (loss * len(part) / len(idx)).backward()  # gradient accumulation
@@ -249,8 +258,11 @@ def train_av(fraction: float, source: tuple[Path, ...], out: Path) -> None:
             opt.zero_grad()
             step += 1
             if step % 50 == 0:
+                empty_cache(device)
                 click.echo(f"epoch {epoch} step {step} loss {loss.item():.4f}")
+        save_av_checkpoint(ckpt_path, epoch, step, model, opt)
     torch.save(lora_state(model), out / f"av.{fraction}.pt")
+    ckpt_path.unlink(missing_ok=True)
     own, other, by_model = _av_eval(tok, model, splits["held"], out)
     click.echo(f"AV fraction {fraction}: held-out loss {own:.4f}, shuffled vectors {other:.4f}")
     entry: dict = {"rows": len(rows), "documents": len(keep), "loss": own, "loss_shuffled": other}
@@ -288,22 +300,36 @@ def evaluate(fraction: float, n: int, source: tuple[Path, ...], out: Path) -> No
     gc.collect()
     empty_cache(device)
     tok, ar, head = load_ar(1.0, out=out, device=device)
-    unit = torch.nn.functional.normalize(true, dim=-1).tolist()
-    own = fve(ar_predict(tok, ar, head, readings).tolist(), unit)
-    other = fve(ar_predict(tok, ar, head, shuffled).tolist(), unit)
-    gold = fve(ar_predict(tok, ar, head, [r["explanation"] for r in held]).tolist(), unit)
+    metrics = roundtrip_metrics(
+        ar_predict(tok, ar, head, readings),
+        ar_predict(tok, ar, head, shuffled),
+        ar_predict(tok, ar, head, [r["explanation"] for r in held]),
+        true,
+    )
     click.echo(
-        f"AV {fraction}: round-trip FVE {own:.4f}, shuffled {other:.4f}, gold text {gold:.4f}"
+        f"AV {fraction}: round-trip FVE {metrics['fve']:.4f} (cos {metrics['cos']:.4f}), "
+        f"shuffled {metrics['fve_shuffled']:.4f} (cos {metrics['cos_shuffled']:.4f}), "
+        f"gold text {metrics['fve_gold_text']:.4f} (cos {metrics['cos_gold_text']:.4f})"
     )
-    record(
-        f"roundtrip.{fraction}",
-        {"n": n, "fve": own, "fve_shuffled": other, "fve_gold_text": gold, "example": readings[0]},
-        out=out,
-    )
+    record(f"roundtrip.{fraction}", {"n": n, **metrics, "example": readings[0]}, out=out)
 
 
-def _poles() -> list[tuple[dict, dict]]:
-    """Return the identifier and record of each registry pole below the AV's layer."""
+def _poles(sample_path: Path | None = None) -> list[tuple[dict, dict]]:
+    """Return the identifier and submission of each pole below the AV's layer.
+
+    Args:
+        sample_path: Optional ``sample.json`` written by ``scripts/nla_score.py select``.
+    """
+    if sample_path is not None:
+        from openinterpretability.core.schemas import AuditRecord
+
+        poles = []
+        for entry in json.loads(sample_path.read_text()):
+            sub = AuditRecord.model_validate_json(
+                Path(entry["record_path"]).read_text()
+            ).submission.model_dump(mode="json")
+            poles.append((sub["identifier"], sub))
+        return poles
     poles = []
     for path in sorted((ROOT / "submissions").glob("Qwen--Qwen2.5-0.5B-L*-positive.json")):
         sub = json.loads(path.read_text())
@@ -329,7 +355,8 @@ def _pole_inputs(
     _, base = load_model(device=device)
     wout = torch.stack(
         [
-            base.model.layers[i["layer"]].mlp.down_proj.weight[:, i["neuron_idx"]].float().cpu()
+            (-1.0 if i.get("pole") == "negative" else 1.0)
+            * base.model.layers[i["layer"]].mlp.down_proj.weight[:, i["neuron_idx"]].float().cpu()
             for i, _ in poles
         ]
     )
@@ -376,16 +403,19 @@ def _pole_rows(poles: list[tuple[dict, dict]], vectors: dict, out: dict, back: d
         back: The AR's vectors for the readings, by set name.
     """
     import torch.nn.functional as fn
-    # Each pole owns TOP consecutive readings in the residual sets, so slice by its index.
+    # Each pole owns up to TOP consecutive readings in the residual sets.
 
-    rows = []
+    rows, offset = [], 0
     for i, (ident, sub) in enumerate(poles):
-        sl = slice(TOP * i, TOP * i + TOP)
+        count = min(TOP, len(sub["top_examples"]))
+        sl = slice(offset, offset + count)
+        offset += count
         w, text = vectors["w_out"][i], sub["natural_language_explanation"]
+        pole = ident.get("pole", "positive")
 
         rows.append(
             {
-                "pole": f"L{ident['layer']}-N{ident['neuron_idx']}",
+                "pole": f"L{ident['layer']}-N{ident['neuron_idx']}-{pole}",
                 "explanation": text,
                 "reading_w_out": out["w_out"][i],
                 "reading_random_dir": out["random_dir"][i],
@@ -397,9 +427,9 @@ def _pole_rows(poles: list[tuple[dict, dict]], vectors: dict, out: dict, back: d
                 ).item(),
                 "cos_top_vs_w_out": _cos_set(back["top_token"][sl], w),
                 "cos_random_token_vs_w_out": _cos_set(back["random_token"][sl], w),
-                "overlap_top": sum(overlap(text, t) for t in out["top_token"][sl]) / TOP,
+                "overlap_top": sum(overlap(text, t) for t in out["top_token"][sl]) / count,
                 "overlap_random_token": sum(overlap(text, t) for t in out["random_token"][sl])
-                / TOP,
+                / count,
             }
         )
     return rows
@@ -409,18 +439,22 @@ def _pole_rows(poles: list[tuple[dict, dict]], vectors: dict, out: dict, back: d
 @click.option("--fraction", type=float, default=1.0, show_default=True)
 @click.option("--seed", type=int, default=0, show_default=True)
 @click.option("--source", type=click.Path(path_type=Path), multiple=True)
+@click.option("--sample", type=click.Path(path_type=Path), default=None)
 @click.option("--out", type=click.Path(path_type=Path), default=PILOT, show_default=True)
-def readings(fraction: float, seed: int, source: tuple[Path, ...], out: Path) -> None:
+def readings(
+    fraction: float, seed: int, source: tuple[Path, ...], sample: Path | None, out: Path
+) -> None:
     """Read each Qwen2.5-0.5B pole's output direction and top tokens, against the null.
 
     Args:
         fraction: The share of the training documents to use, from 0 to 1.
         seed: The random seed.
         source: Explained JSONL files providing the held-out random-token corpus.
+        sample: Optional ``sample.json`` from ``scripts/nla_score.py select``.
         out: Folder with the trained checkpoints and output files.
     """
     device = resolve_device()
-    poles = _poles()
+    poles = _poles(sample)
     vectors = _pole_inputs(poles, seed, sources=_sources(source))
     tok, av = load_av(fraction, out=out, device=device)
     readings_out = {name: verbalize(tok, av, vec) for name, vec in vectors.items()}

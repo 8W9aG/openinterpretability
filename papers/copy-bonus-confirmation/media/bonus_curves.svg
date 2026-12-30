@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="760" height="430" role="img">
+<title>Three panels for Pythia-70m, GPT-2 and Qwen2.5-0.5B. As the copy bonus rises from 0.0 to 2.0, held-out LAMBADA net gains climb strongly on all three models (peaking at +184, +180 and +81), whereas fresh WikiText-2 turns negative and ARC-Easy stays near zero or declines. Moving dots step along the measured bonus grid.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}@keyframes lam0{0.0%{transform:translate(64.0px,280.5px)}4.0%{transform:translate(73.8px,264.5px)}8.0%{transform:translate(83.6px,256.2px)}12.0%{transform:translate(93.4px,247.2px)}16.0%{transform:translate(103.2px,236.8px)}20.0%{transform:translate(113.0px,227.2px)}24.0%{transform:translate(122.8px,219.5px)}28.0%{transform:translate(132.6px,211.9px)}32.0%{transform:translate(142.4px,202.9px)}36.0%{transform:translate(152.2px,196.0px)}40.0%{transform:translate(162.0px,191.2px)}44.0%{transform:translate(171.8px,187.0px)}48.0%{transform:translate(181.6px,183.5px)}52.0%{transform:translate(191.4px,180.1px)}56.0%{transform:translate(201.2px,173.8px)}60.0%{transform:translate(211.0px,171.1px)}64.0%{transform:translate(220.8px,165.5px)}68.0%{transform:translate(230.6px,162.1px)}72.0%{transform:translate(240.4px,159.3px)}76.0%{transform:translate(250.2px,155.8px)}80.0%{transform:translate(260.0px,153.1px)}100%{transform:translate(260.0px,153.1px)}}.lam0{animation:lam0 7s step-end infinite;transform:translate(260.0px,153.1px)}@keyframes wt0{0.0%{transform:translate(64.0px,280.5px)}4.0%{transform:translate(73.8px,280.5px)}8.0%{transform:translate(83.6px,281.8px)}12.0%{transform:translate(93.4px,282.5px)}16.0%{transform:translate(103.2px,280.5px)}20.0%{transform:translate(113.0px,280.5px)}24.0%{transform:translate(122.8px,281.2px)}28.0%{transform:translate(132.6px,281.8px)}32.0%{transform:translate(142.4px,282.5px)}36.0%{transform:translate(152.2px,284.6px)}40.0%{transform:translate(162.0px,286.7px)}44.0%{transform:translate(171.8px,288.1px)}48.0%{transform:translate(181.6px,290.8px)}52.0%{transform:translate(191.4px,293.6px)}56.0%{transform:translate(201.2px,294.3px)}60.0%{transform:translate(211.0px,295.0px)}64.0%{transform:translate(220.8px,297.1px)}68.0%{transform:translate(230.6px,298.5px)}72.0%{transform:translate(240.4px,299.8px)}76.0%{transform:translate(250.2px,301.9px)}80.0%{transform:translate(260.0px,304.7px)}100%{transform:translate(260.0px,304.7px)}}.wt0{animation:wt0 7s step-end infinite;transform:translate(260.0px,304.7px)}@keyframes lam1{0.0%{transform:translate(292.0px,280.5px)}4.0%{transform:translate(301.8px,265.9px)}8.0%{transform:translate(311.6px,249.3px)}12.0%{transform:translate(321.4px,241.0px)}16.0%{transform:translate(331.2px,230.6px)}20.0%{transform:translate(341.0px,222.3px)}24.0%{transform:translate(350.8px,212.6px)}28.0%{transform:translate(360.6px,205.0px)}32.0%{transform:translate(370.4px,198.1px)}36.0%{transform:translate(380.2px,191.2px)}40.0%{transform:translate(390.0px,184.2px)}44.0%{transform:translate(399.8px,178.0px)}48.0%{transform:translate(409.6px,174.5px)}52.0%{transform:translate(419.4px,166.9px)}56.0%{transform:translate(429.2px,165.5px)}60.0%{transform:translate(439.0px,165.5px)}64.0%{transform:translate(448.8px,162.8px)}68.0%{transform:translate(458.6px,159.3px)}72.0%{transform:translate(468.4px,159.3px)}76.0%{transform:translate(478.2px,157.9px)}80.0%{transform:translate(488.0px,155.8px)}100%{transform:translate(488.0px,155.8px)}}.lam1{animation:lam1 7s step-end infinite;transform:translate(488.0px,155.8px)}@keyframes wt1{0.0%{transform:translate(292.0px,280.5px)}4.0%{transform:translate(301.8px,282.5px)}8.0%{transform:translate(311.6px,280.5px)}12.0%{transform:translate(321.4px,279.1px)}16.0%{transform:translate(331.2px,279.8px)}20.0%{transform:translate(341.0px,281.2px)}24.0%{transform:translate(350.8px,281.8px)}28.0%{transform:translate(360.6px,284.6px)}32.0%{transform:translate(370.4px,283.9px)}36.0%{transform:translate(380.2px,287.4px)}40.0%{transform:translate(390.0px,287.4px)}44.0%{transform:translate(399.8px,288.8px)}48.0%{transform:translate(409.6px,292.2px)}52.0%{transform:translate(419.4px,292.9px)}56.0%{transform:translate(429.2px,293.6px)}60.0%{transform:translate(439.0px,294.3px)}64.0%{transform:translate(448.8px,295.0px)}68.0%{transform:translate(458.6px,297.8px)}72.0%{transform:translate(468.4px,297.8px)}76.0%{transform:translate(478.2px,301.9px)}80.0%{transform:translate(488.0px,301.9px)}100%{transform:translate(488.0px,301.9px)}}.wt1{animation:wt1 7s step-end infinite;transform:translate(488.0px,301.9px)}@keyframes lam2{0.0%{transform:translate(520.0px,280.5px)}4.0%{transform:translate(529.8px,268.0px)}8.0%{transform:translate(539.6px,255.5px)}12.0%{transform:translate(549.4px,249.3px)}16.0%{transform:translate(559.2px,246.5px)}20.0%{transform:translate(569.0px,243.1px)}24.0%{transform:translate(578.8px,240.3px)}28.0%{transform:translate(588.6px,236.8px)}32.0%{transform:translate(598.4px,235.5px)}36.0%{transform:translate(608.2px,233.4px)}40.0%{transform:translate(618.0px,229.2px)}44.0%{transform:translate(627.8px,228.5px)}48.0%{transform:translate(637.6px,228.5px)}52.0%{transform:translate(647.4px,225.1px)}56.0%{transform:translate(657.2px,224.4px)}60.0%{transform:translate(667.0px,227.2px)}64.0%{transform:translate(676.8px,232.0px)}68.0%{transform:translate(686.6px,232.0px)}72.0%{transform:translate(696.4px,232.0px)}76.0%{transform:translate(706.2px,234.1px)}80.0%{transform:translate(716.0px,234.8px)}100%{transform:translate(716.0px,234.8px)}}.lam2{animation:lam2 7s step-end infinite;transform:translate(716.0px,234.8px)}@keyframes wt2{0.0%{transform:translate(520.0px,280.5px)}4.0%{transform:translate(529.8px,281.8px)}8.0%{transform:translate(539.6px,283.2px)}12.0%{transform:translate(549.4px,286.0px)}16.0%{transform:translate(559.2px,286.0px)}20.0%{transform:translate(569.0px,288.1px)}24.0%{transform:translate(578.8px,290.2px)}28.0%{transform:translate(588.6px,291.5px)}32.0%{transform:translate(598.4px,293.6px)}36.0%{transform:translate(608.2px,297.1px)}40.0%{transform:translate(618.0px,298.5px)}44.0%{transform:translate(627.8px,300.5px)}48.0%{transform:translate(637.6px,301.9px)}52.0%{transform:translate(647.4px,305.4px)}56.0%{transform:translate(657.2px,306.1px)}60.0%{transform:translate(667.0px,307.5px)}64.0%{transform:translate(676.8px,309.5px)}68.0%{transform:translate(686.6px,310.2px)}72.0%{transform:translate(696.4px,310.9px)}76.0%{transform:translate(706.2px,312.3px)}80.0%{transform:translate(716.0px,314.4px)}100%{transform:translate(716.0px,314.4px)}}.wt2{animation:wt2 7s step-end infinite;transform:translate(716.0px,314.4px)}@keyframes bnow0{0%{opacity:0}0.0%{opacity:1}4.0%{opacity:0}100%{opacity:0}}.bnow0{animation:bnow0 7s step-end infinite;opacity:0}@keyframes bnow1{0%{opacity:0}4.0%{opacity:1}8.0%{opacity:0}100%{opacity:0}}.bnow1{animation:bnow1 7s step-end infinite;opacity:0}@keyframes bnow2{0%{opacity:0}8.0%{opacity:1}12.0%{opacity:0}100%{opacity:0}}.bnow2{animation:bnow2 7s step-end infinite;opacity:0}@keyframes bnow3{0%{opacity:0}12.0%{opacity:1}16.0%{opacity:0}100%{opacity:0}}.bnow3{animation:bnow3 7s step-end infinite;opacity:0}@keyframes bnow4{0%{opacity:0}16.0%{opacity:1}20.0%{opacity:0}100%{opacity:0}}.bnow4{animation:bnow4 7s step-end infinite;opacity:0}@keyframes bnow5{0%{opacity:0}20.0%{opacity:1}24.0%{opacity:0}100%{opacity:0}}.bnow5{animation:bnow5 7s step-end infinite;opacity:0}@keyframes bnow6{0%{opacity:0}24.0%{opacity:1}28.0%{opacity:0}100%{opacity:0}}.bnow6{animation:bnow6 7s step-end infinite;opacity:0}@keyframes bnow7{0%{opacity:0}28.0%{opacity:1}32.0%{opacity:0}100%{opacity:0}}.bnow7{animation:bnow7 7s step-end infinite;opacity:0}@keyframes bnow8{0%{opacity:0}32.0%{opacity:1}36.0%{opacity:0}100%{opacity:0}}.bnow8{animation:bnow8 7s step-end infinite;opacity:0}@keyframes bnow9{0%{opacity:0}36.0%{opacity:1}40.0%{opacity:0}100%{opacity:0}}.bnow9{animation:bnow9 7s step-end infinite;opacity:0}@keyframes bnow10{0%{opacity:0}40.0%{opacity:1}44.0%{opacity:0}100%{opacity:0}}.bnow10{animation:bnow10 7s step-end infinite;opacity:0}@keyframes bnow11{0%{opacity:0}44.0%{opacity:1}48.0%{opacity:0}100%{opacity:0}}.bnow11{animation:bnow11 7s step-end infinite;opacity:0}@keyframes bnow12{0%{opacity:0}48.0%{opacity:1}52.0%{opacity:0}100%{opacity:0}}.bnow12{animation:bnow12 7s step-end infinite;opacity:0}@keyframes bnow13{0%{opacity:0}52.0%{opacity:1}56.0%{opacity:0}100%{opacity:0}}.bnow13{animation:bnow13 7s step-end infinite;opacity:0}@keyframes bnow14{0%{opacity:0}56.0%{opacity:1}60.0%{opacity:0}100%{opacity:0}}.bnow14{animation:bnow14 7s step-end infinite;opacity:0}@keyframes bnow15{0%{opacity:0}60.0%{opacity:1}64.0%{opacity:0}100%{opacity:0}}.bnow15{animation:bnow15 7s step-end infinite;opacity:0}@keyframes bnow16{0%{opacity:0}64.0%{opacity:1}68.0%{opacity:0}100%{opacity:0}}.bnow16{animation:bnow16 7s step-end infinite;opacity:0}@keyframes bnow17{0%{opacity:0}68.0%{opacity:1}72.0%{opacity:0}100%{opacity:0}}.bnow17{animation:bnow17 7s step-end infinite;opacity:0}@keyframes bnow18{0%{opacity:0}72.0%{opacity:1}76.0%{opacity:0}100%{opacity:0}}.bnow18{animation:bnow18 7s step-end infinite;opacity:0}@keyframes bnow19{0%{opacity:0}76.0%{opacity:1}80.0%{opacity:0}100%{opacity:0}}.bnow19{animation:bnow19 7s step-end infinite;opacity:0}@keyframes bnow20{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.bnow20{animation:bnow20 7s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="430" rx="10"/>
+<text x="20.0" y="30.0" class="title">Higher copy bonuses gain on LAMBADA while losing on fresh WikiText-2</text>
+<text x="20.0" y="50.0" class="sub">Net gain from b = 0.0 to 2.0 on LAMBADA (solid), fresh WikiText-2 (dashed)</text>
+<text x="20.0" y="68.0" class="sub">and ARC-Easy (dotted). Vertical line marks each model&#x27;s fitted missed-set bonus.</text>
+<text x="20.0" y="86.0" class="sub">Moving dots step through each measured bonus.</text>
+<text x="64.0" y="134.0" class="head">Pythia-70m</text>
+<path class="grid" d="M64.0 315.1L260.0 315.1"/>
+<text x="58.0" y="319.1" class="small" text-anchor="end">-50</text>
+<path class="line" d="M64.0 280.5L260.0 280.5"/>
+<text x="58.0" y="284.5" class="small" text-anchor="end">0</text>
+<path class="grid" d="M64.0 245.8L260.0 245.8"/>
+<text x="58.0" y="249.8" class="small" text-anchor="end">+50</text>
+<path class="grid" d="M64.0 211.2L260.0 211.2"/>
+<text x="58.0" y="215.2" class="small" text-anchor="end">+100</text>
+<path class="grid" d="M64.0 176.6L260.0 176.6"/>
+<text x="58.0" y="180.6" class="small" text-anchor="end">+150</text>
+<path class="grid" d="M64.0 142.0L260.0 142.0"/>
+<text x="58.0" y="146.0" class="small" text-anchor="end">+200</text>
+<text x="64.0" y="337.0" class="small" text-anchor="middle">0.0</text>
+<text x="113.0" y="337.0" class="small" text-anchor="middle">0.5</text>
+<text x="162.0" y="337.0" class="small" text-anchor="middle">1.0</text>
+<text x="211.0" y="337.0" class="small" text-anchor="middle">1.5</text>
+<text x="260.0" y="337.0" class="small" text-anchor="middle">2.0</text>
+<path class="curve" d="M64.0 280.5L73.8 264.5L83.6 256.2L93.4 247.2L103.2 236.8L113.0 227.2L122.8 219.5L132.6 211.9L142.4 202.9L152.2 196.0L162.0 191.2L171.8 187.0L181.6 183.5L191.4 180.1L201.2 173.8L211.0 171.1L220.8 165.5L230.6 162.1L240.4 159.3L250.2 155.8L260.0 153.1"/>
+<path class="line sneutral dash" d="M64.0 280.5L73.8 280.5L83.6 281.8L93.4 282.5L103.2 280.5L113.0 280.5L122.8 281.2L132.6 281.8L142.4 282.5L152.2 284.6L162.0 286.7L171.8 288.1L181.6 290.8L191.4 293.6L201.2 294.3L211.0 295.0L220.8 297.1L230.6 298.5L240.4 299.8L250.2 301.9L260.0 304.7"/>
+<path class="line sneutral dot" d="M64.0 280.5L73.8 281.8L83.6 283.2L93.4 283.9L103.2 286.0L113.0 286.0L122.8 287.4L132.6 283.9L142.4 283.9L152.2 285.3L162.0 283.9L171.8 286.7L181.6 286.0L191.4 286.0L201.2 286.0L211.0 287.4L220.8 290.2L230.6 288.8L240.4 289.5L250.2 290.8L260.0 292.2"/>
+<path class="line sneutral dot" d="M127.2 142.0L127.2 322.0"/>
+<text x="131.2" y="154.0" class="small">b=0.64</text>
+<text x="162.0" y="353.0" class="small" text-anchor="middle">copy bonus b</text>
+<text x="292.0" y="134.0" class="head">GPT-2</text>
+<path class="grid" d="M292.0 315.1L488.0 315.1"/>
+<path class="line" d="M292.0 280.5L488.0 280.5"/>
+<path class="grid" d="M292.0 245.8L488.0 245.8"/>
+<path class="grid" d="M292.0 211.2L488.0 211.2"/>
+<path class="grid" d="M292.0 176.6L488.0 176.6"/>
+<path class="grid" d="M292.0 142.0L488.0 142.0"/>
+<text x="292.0" y="337.0" class="small" text-anchor="middle">0.0</text>
+<text x="341.0" y="337.0" class="small" text-anchor="middle">0.5</text>
+<text x="390.0" y="337.0" class="small" text-anchor="middle">1.0</text>
+<text x="439.0" y="337.0" class="small" text-anchor="middle">1.5</text>
+<text x="488.0" y="337.0" class="small" text-anchor="middle">2.0</text>
+<path class="curve" d="M292.0 280.5L301.8 265.9L311.6 249.3L321.4 241.0L331.2 230.6L341.0 222.3L350.8 212.6L360.6 205.0L370.4 198.1L380.2 191.2L390.0 184.2L399.8 178.0L409.6 174.5L419.4 166.9L429.2 165.5L439.0 165.5L448.8 162.8L458.6 159.3L468.4 159.3L478.2 157.9L488.0 155.8"/>
+<path class="line sneutral dash" d="M292.0 280.5L301.8 282.5L311.6 280.5L321.4 279.1L331.2 279.8L341.0 281.2L350.8 281.8L360.6 284.6L370.4 283.9L380.2 287.4L390.0 287.4L399.8 288.8L409.6 292.2L419.4 292.9L429.2 293.6L439.0 294.3L448.8 295.0L458.6 297.8L468.4 297.8L478.2 301.9L488.0 301.9"/>
+<path class="line sneutral dot" d="M292.0 280.5L301.8 283.2L311.6 283.2L321.4 282.5L331.2 283.2L341.0 282.5L350.8 281.2L360.6 280.5L370.4 281.2L380.2 281.8L390.0 278.4L399.8 281.2L409.6 282.5L419.4 283.2L429.2 281.8L439.0 283.2L448.8 282.5L458.6 286.0L468.4 287.4L478.2 290.2L488.0 290.8"/>
+<path class="line sneutral dot" d="M352.2 142.0L352.2 322.0"/>
+<text x="356.2" y="154.0" class="small">b=0.61</text>
+<text x="390.0" y="353.0" class="small" text-anchor="middle">copy bonus b</text>
+<text x="520.0" y="134.0" class="head">Qwen2.5-0.5B</text>
+<path class="grid" d="M520.0 315.1L716.0 315.1"/>
+<path class="line" d="M520.0 280.5L716.0 280.5"/>
+<path class="grid" d="M520.0 245.8L716.0 245.8"/>
+<path class="grid" d="M520.0 211.2L716.0 211.2"/>
+<path class="grid" d="M520.0 176.6L716.0 176.6"/>
+<path class="grid" d="M520.0 142.0L716.0 142.0"/>
+<text x="520.0" y="337.0" class="small" text-anchor="middle">0.0</text>
+<text x="569.0" y="337.0" class="small" text-anchor="middle">0.5</text>
+<text x="618.0" y="337.0" class="small" text-anchor="middle">1.0</text>
+<text x="667.0" y="337.0" class="small" text-anchor="middle">1.5</text>
+<text x="716.0" y="337.0" class="small" text-anchor="middle">2.0</text>
+<path class="curve" d="M520.0 280.5L529.8 268.0L539.6 255.5L549.4 249.3L559.2 246.5L569.0 243.1L578.8 240.3L588.6 236.8L598.4 235.5L608.2 233.4L618.0 229.2L627.8 228.5L637.6 228.5L647.4 225.1L657.2 224.4L667.0 227.2L676.8 232.0L686.6 232.0L696.4 232.0L706.2 234.1L716.0 234.8"/>
+<path class="line sneutral dash" d="M520.0 280.5L529.8 281.8L539.6 283.2L549.4 286.0L559.2 286.0L569.0 288.1L578.8 290.2L588.6 291.5L598.4 293.6L608.2 297.1L618.0 298.5L627.8 300.5L637.6 301.9L647.4 305.4L657.2 306.1L667.0 307.5L676.8 309.5L686.6 310.2L696.4 310.9L706.2 312.3L716.0 314.4"/>
+<path class="line sneutral dot" d="M520.0 280.5L529.8 280.5L539.6 281.2L549.4 280.5L559.2 280.5L569.0 279.8L578.8 281.8L588.6 282.5L598.4 285.3L608.2 283.9L618.0 282.5L627.8 284.6L637.6 288.1L647.4 286.7L657.2 289.5L667.0 291.5L676.8 293.6L686.6 293.6L696.4 297.1L706.2 295.7L716.0 297.8"/>
+<path class="line sneutral dot" d="M578.5 142.0L578.5 322.0"/>
+<text x="582.5" y="154.0" class="small">b=0.60</text>
+<text x="618.0" y="353.0" class="small" text-anchor="middle">copy bonus b</text>
+<circle class="ink ring lam0" cx="0.0" cy="0.0" r="4"/>
+<circle class="sneutral open wt0" cx="0.0" cy="0.0" r="3.5"/>
+<circle class="ink ring lam1" cx="0.0" cy="0.0" r="4"/>
+<circle class="sneutral open wt1" cx="0.0" cy="0.0" r="3.5"/>
+<circle class="ink ring lam2" cx="0.0" cy="0.0" r="4"/>
+<circle class="sneutral open wt2" cx="0.0" cy="0.0" r="3.5"/>
+<text x="720.0" y="120.0" class="small bnow0" text-anchor="end">b = 0.0</text>
+<text x="720.0" y="120.0" class="small bnow1" text-anchor="end">b = 0.1</text>
+<text x="720.0" y="120.0" class="small bnow2" text-anchor="end">b = 0.2</text>
+<text x="720.0" y="120.0" class="small bnow3" text-anchor="end">b = 0.3</text>
+<text x="720.0" y="120.0" class="small bnow4" text-anchor="end">b = 0.4</text>
+<text x="720.0" y="120.0" class="small bnow5" text-anchor="end">b = 0.5</text>
+<text x="720.0" y="120.0" class="small bnow6" text-anchor="end">b = 0.6</text>
+<text x="720.0" y="120.0" class="small bnow7" text-anchor="end">b = 0.7</text>
+<text x="720.0" y="120.0" class="small bnow8" text-anchor="end">b = 0.8</text>
+<text x="720.0" y="120.0" class="small bnow9" text-anchor="end">b = 0.9</text>
+<text x="720.0" y="120.0" class="small bnow10" text-anchor="end">b = 1.0</text>
+<text x="720.0" y="120.0" class="small bnow11" text-anchor="end">b = 1.1</text>
+<text x="720.0" y="120.0" class="small bnow12" text-anchor="end">b = 1.2</text>
+<text x="720.0" y="120.0" class="small bnow13" text-anchor="end">b = 1.3</text>
+<text x="720.0" y="120.0" class="small bnow14" text-anchor="end">b = 1.4</text>
+<text x="720.0" y="120.0" class="small bnow15" text-anchor="end">b = 1.5</text>
+<text x="720.0" y="120.0" class="small bnow16" text-anchor="end">b = 1.6</text>
+<text x="720.0" y="120.0" class="small bnow17" text-anchor="end">b = 1.7</text>
+<text x="720.0" y="120.0" class="small bnow18" text-anchor="end">b = 1.8</text>
+<text x="720.0" y="120.0" class="small bnow19" text-anchor="end">b = 1.9</text>
+<text x="720.0" y="120.0" class="small bnow20" text-anchor="end">b = 2.0</text>
+<circle class="ink" cx="25.0" cy="374.0" r="5"/>
+<text x="35.0" y="378.0">LAMBADA held-out, solid</text>
+<circle class="fneutral" cx="202.8" cy="374.0" r="5"/>
+<text x="212.8" y="378.0">WikiText-2 fresh, dashed</text>
+<circle class="sneutral open" cx="387.2" cy="374.0" r="5"/>
+<text x="397.2" y="378.0">ARC-Easy, dotted</text>
+</svg>

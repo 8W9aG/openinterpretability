@@ -1,0 +1,29 @@
+{
+ "source": "media/gate_auroc_calibration.svg",
+ "sha256": "ca19951e9789a6c68b426377b1b0e485435e2434563ba1a4e6e0def1a3b008bf",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "gate_auroc_calibration": {
+   "sha256": "ca19951e9789a6c68b426377b1b0e485435e2434563ba1a4e6e0def1a3b008bf",
+   "files": [
+    "social-gate_auroc_calibration.png"
+   ]
+  },
+  "gate_comparison": {
+   "sha256": "6c1a6c9f1614b2f4f3840cbb3a1fcd94ba3f8362d8218a015aefcd121e984a0e",
+   "files": [
+    "social-gate_comparison.png"
+   ]
+  },
+  "threshold_pareto": {
+   "sha256": "fed0a424f17524669c0da95fdfc664e900d95d68899eebb2b89371ab063a3d43",
+   "files": [
+    "social-threshold_pareto.mp4",
+    "social-threshold_pareto.png"
+   ]
+  }
+ },
+ "x_url": "https://x.com/i/status/2138261653196005856"
+}

@@ -6,10 +6,16 @@
  ],
  "figures": {
   "grid": {
-   "sha256": "ba55742da6aaa7d2c8b353d9b9044d197d298449aaca21550b0d817adfb77b21",
+   "sha256": "dc307915fd5b5ba31b0f2bdfa0cb913a17e6caa55d1903a05486d6ec49d607de",
    "files": [
     "social-grid.mp4",
     "social-grid.png"
+   ]
+  },
+  "l1-n671": {
+   "sha256": "dec827f7c656b9b9962d1edcd3ea973f2efbcd637aaa180314669b6016cddc34",
+   "files": [
+    "social-l1-n671.png"
    ]
   },
   "recovery": {
@@ -19,10 +25,11 @@
    ]
   },
   "variants": {
-   "sha256": "486b6523855965c74425a3f1abdc42762d31a979fc6a986fbde2595dcd769829",
+   "sha256": "de6bf04b34a7899478069e828c7f391465adec2895f97aa290e2516278b29df4",
    "files": [
     "social-variants.png"
    ]
   }
- }
+ },
+ "x_url": "https://x.com/i/status/2138040842971447674"
 }

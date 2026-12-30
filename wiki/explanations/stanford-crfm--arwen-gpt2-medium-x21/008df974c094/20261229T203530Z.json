@@ -1,0 +1,1065 @@
+{
+ "model_name": "stanford-crfm/arwen-gpt2-medium-x21",
+ "prompt": "A week has seven days and a year has twelve",
+ "position": -1,
+ "answer": " months",
+ "explained_share": 0.0003635471760290184,
+ "blocked_share": 0.0004105629247304549,
+ "prompt_coverage": 7.56629184432535e-7,
+ "raw_coverage": 7.56629184432535e-7,
+ "random_coverage": -0.0008337107825965995,
+ "coverage_detail": {
+  "random_matched": true,
+  "random_spread": 0.0013119866003790082,
+  "heads_only": 0.0,
+  "poles_only": 7.56629184432535e-7,
+  "heads_kept": {},
+  "n_heads": 16,
+  "minimal_units": [
+   "L1/N1786+"
+  ],
+  "minimal_coverage": 7.56629184432535e-7
+ },
+ "units": [
+  {
+   "unit": "L9/N2676+",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L9/N2676-positive",
+   "kind": "pole",
+   "share": 0.0009065803964474078,
+   "attribution": 0.6940913289262355,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/N357+",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L0/N357-positive",
+   "kind": "pole",
+   "share": 0.0008383994854974657,
+   "attribution": -0.6418910174325245,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L9/H3",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L9/H3",
+   "kind": "head",
+   "share": 0.0008208348384390955,
+   "attribution": 0.62844326446253,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L11/H4",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L11/H4",
+   "kind": "head",
+   "share": 0.000790374997995308,
+   "attribution": 0.6051227611565266,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L12/N3960+",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L12/N3960-positive",
+   "kind": "pole",
+   "share": 0.0007890377934902872,
+   "attribution": -0.6040989776558321,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L6/H4",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L6/H4",
+   "kind": "head",
+   "share": 0.0007886086976407014,
+   "attribution": -0.6037704555416954,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L5/H3",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L5/H3",
+   "kind": "head",
+   "share": 0.0007661326802253269,
+   "attribution": 0.5865624849547079,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L11/H6",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L11/H6",
+   "kind": "head",
+   "share": 0.0007533930131138299,
+   "attribution": 0.5768088078289421,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L9/H10",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L9/H10",
+   "kind": "head",
+   "share": 0.0007426694495377394,
+   "attribution": 0.5685986893192977,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L11/H10",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L11/H10",
+   "kind": "head",
+   "share": 0.0007419031613923687,
+   "attribution": 0.5680120078079336,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L1/N1776+",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L1/N1776-positive",
+   "kind": "pole",
+   "share": 0.0007381194814524382,
+   "attribution": -0.5651151666143349,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L22/N206+",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L22/N206-positive",
+   "kind": "pole",
+   "share": 0.0007366267166967863,
+   "attribution": -0.5639722838903263,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L6/H11",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L6/H11",
+   "kind": "head",
+   "share": 0.0007102551596672692,
+   "attribution": 0.5437818306925735,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L10/H6",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L10/H6",
+   "kind": "head",
+   "share": 0.0006846638214373806,
+   "attribution": 0.5241887245206438,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L8/H12",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L8/H12",
+   "kind": "head",
+   "share": 0.0006380187494620501,
+   "attribution": -0.488476569126497,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L9/H11",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L9/H11",
+   "kind": "head",
+   "share": 0.0006329505721259601,
+   "attribution": -0.48459629777248847,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L13/N1488+",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L13/N1488-positive",
+   "kind": "pole",
+   "share": 0.0006143427779881471,
+   "attribution": 0.4703498960059027,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L7/H9",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L7/H9",
+   "kind": "head",
+   "share": 0.0006112695370003979,
+   "attribution": 0.4679969773572573,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L7/N121+",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L7/N121-positive",
+   "kind": "pole",
+   "share": 0.0005944572534170133,
+   "attribution": 0.455125244965509,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L8/H6",
+   "slug": "stanford-crfm--arwen-gpt2-medium-x21/L8/H6",
+   "kind": "head",
+   "share": 0.0005886815180184371,
+   "attribution": 0.4507032567182078,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  }
+ ],
+ "narration": null,
+ "planned_experiments": 133915,
+ "run": null,
+ "figures": {
+  "tokens": [
+   "A",
+   " week",
+   " has",
+   " seven",
+   " days",
+   " and",
+   " a",
+   " year",
+   " has",
+   " twelve"
+  ],
+  "logit": 17.627,
+  "units": [
+   {
+    "label": "L9/N2676+",
+    "layer": 9,
+    "kind": "pole",
+    "attribution": 0.6941,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/N357+",
+    "layer": 0,
+    "kind": "pole",
+    "attribution": -0.6419,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L9/H3",
+    "layer": 9,
+    "kind": "head",
+    "attribution": 0.6284,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L11/H4",
+    "layer": 11,
+    "kind": "head",
+    "attribution": 0.6051,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L12/N3960+",
+    "layer": 12,
+    "kind": "pole",
+    "attribution": -0.6041,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L6/H4",
+    "layer": 6,
+    "kind": "head",
+    "attribution": -0.6038,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L5/H3",
+    "layer": 5,
+    "kind": "head",
+    "attribution": 0.5866,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L11/H6",
+    "layer": 11,
+    "kind": "head",
+    "attribution": 0.5768,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L9/H10",
+    "layer": 9,
+    "kind": "head",
+    "attribution": 0.5686,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L11/H10",
+    "layer": 11,
+    "kind": "head",
+    "attribution": 0.568,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L1/N1776+",
+    "layer": 1,
+    "kind": "pole",
+    "attribution": -0.5651,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L22/N206+",
+    "layer": 22,
+    "kind": "pole",
+    "attribution": -0.564,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L6/H11",
+    "layer": 6,
+    "kind": "head",
+    "attribution": 0.5438,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L10/H6",
+    "layer": 10,
+    "kind": "head",
+    "attribution": 0.5242,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L8/H12",
+    "layer": 8,
+    "kind": "head",
+    "attribution": -0.4885,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L9/H11",
+    "layer": 9,
+    "kind": "head",
+    "attribution": -0.4846,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L13/N1488+",
+    "layer": 13,
+    "kind": "pole",
+    "attribution": 0.4703,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L7/H9",
+    "layer": 7,
+    "kind": "head",
+    "attribution": 0.468,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L7/N121+",
+    "layer": 7,
+    "kind": "pole",
+    "attribution": 0.4551,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L8/H6",
+    "layer": 8,
+    "kind": "head",
+    "attribution": 0.4507,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   }
+  ],
+  "net": 3.4652,
+  "edges": [
+   {
+    "source": "L5/H3",
+    "target": "L6/H4",
+    "weight": 0.1551
+   },
+   {
+    "source": "L9/H10",
+    "target": "L11/H4",
+    "weight": 0.138
+   },
+   {
+    "source": "L9/H3",
+    "target": "L11/H4",
+    "weight": 0.1274
+   },
+   {
+    "source": "L11/H4",
+    "target": "L12/N3960+",
+    "weight": 0.1217
+   },
+   {
+    "source": "L6/H4",
+    "target": "L12/N3960+",
+    "weight": -0.1198
+   },
+   {
+    "source": "L9/H3",
+    "target": "L11/H6",
+    "weight": 0.1171
+   },
+   {
+    "source": "L8/H12",
+    "target": "L11/H4",
+    "weight": -0.1122
+   },
+   {
+    "source": "L7/H9",
+    "target": "L9/N2676+",
+    "weight": 0.1093
+   },
+   {
+    "source": "L10/H6",
+    "target": "L11/H4",
+    "weight": 0.0948
+   },
+   {
+    "source": "L10/H6",
+    "target": "L12/N3960+",
+    "weight": 0.0943
+   },
+   {
+    "source": "L9/H11",
+    "target": "L12/N3960+",
+    "weight": -0.0918
+   },
+   {
+    "source": "L9/H11",
+    "target": "L9/N2676+",
+    "weight": -0.0875
+   },
+   {
+    "source": "L5/H3",
+    "target": "L9/N2676+",
+    "weight": 0.0863
+   },
+   {
+    "source": "L0/N357+",
+    "target": "L9/N2676+",
+    "weight": -0.079
+   },
+   {
+    "source": "L7/H9",
+    "target": "L11/H4",
+    "weight": 0.078
+   },
+   {
+    "source": "L6/H11",
+    "target": "L9/N2676+",
+    "weight": 0.0776
+   },
+   {
+    "source": "L8/H6",
+    "target": "L9/H3",
+    "weight": 0.0775
+   },
+   {
+    "source": "L9/N2676+",
+    "target": "L12/N3960+",
+    "weight": 0.0744
+   },
+   {
+    "source": "L9/N2676+",
+    "target": "L11/H4",
+    "weight": 0.0736
+   },
+   {
+    "source": "L8/H12",
+    "target": "L11/H6",
+    "weight": -0.0721
+   },
+   {
+    "source": "L11/H10",
+    "target": "L12/N3960+",
+    "weight": -0.0718
+   },
+   {
+    "source": "L1/N1776+",
+    "target": "L9/N2676+",
+    "weight": -0.0713
+   },
+   {
+    "source": "L9/H3",
+    "target": "L12/N3960+",
+    "weight": 0.0707
+   },
+   {
+    "source": "L8/H6",
+    "target": "L9/N2676+",
+    "weight": 0.0677
+   },
+   {
+    "source": "L9/H11",
+    "target": "L11/H6",
+    "weight": -0.0663
+   },
+   {
+    "source": "L7/H9",
+    "target": "L12/N3960+",
+    "weight": 0.0659
+   },
+   {
+    "source": "L5/H3",
+    "target": "L11/H4",
+    "weight": 0.0649
+   },
+   {
+    "source": "L9/H10",
+    "target": "L12/N3960+",
+    "weight": 0.0622
+   },
+   {
+    "source": "L0/N357+",
+    "target": "L11/H6",
+    "weight": -0.0603
+   },
+   {
+    "source": "L8/H6",
+    "target": "L11/H4",
+    "weight": 0.0602
+   },
+   {
+    "source": "L7/N121+",
+    "target": "L9/N2676+",
+    "weight": 0.0591
+   },
+   {
+    "source": "L9/H11",
+    "target": "L11/H4",
+    "weight": -0.059
+   },
+   {
+    "source": "L6/H4",
+    "target": "L11/H4",
+    "weight": 0.0589
+   },
+   {
+    "source": "L1/N1776+",
+    "target": "L11/H6",
+    "weight": -0.0584
+   },
+   {
+    "source": "L9/N2676+",
+    "target": "L11/H6",
+    "weight": 0.0573
+   },
+   {
+    "source": "L6/H11",
+    "target": "L11/H4",
+    "weight": 0.0536
+   },
+   {
+    "source": "L7/N121+",
+    "target": "L11/H4",
+    "weight": 0.0521
+   },
+   {
+    "source": "L9/H3",
+    "target": "L9/N2676+",
+    "weight": 0.0515
+   },
+   {
+    "source": "L6/H11",
+    "target": "L12/N3960+",
+    "weight": 0.0486
+   },
+   {
+    "source": "L9/H10",
+    "target": "L9/N2676+",
+    "weight": 0.0477
+   },
+   {
+    "source": "L9/H10",
+    "target": "L11/H6",
+    "weight": 0.0462
+   },
+   {
+    "source": "L7/H9",
+    "target": "L11/H6",
+    "weight": 0.0458
+   },
+   {
+    "source": "L5/H3",
+    "target": "L12/N3960+",
+    "weight": 0.0454
+   },
+   {
+    "source": "L10/H6",
+    "target": "L11/H6",
+    "weight": 0.0399
+   },
+   {
+    "source": "L7/N121+",
+    "target": "L12/N3960+",
+    "weight": 0.0386
+   },
+   {
+    "source": "L7/H9",
+    "target": "L9/H3",
+    "weight": 0.0385
+   },
+   {
+    "source": "L6/H11",
+    "target": "L11/H6",
+    "weight": 0.0377
+   },
+   {
+    "source": "L0/N357+",
+    "target": "L9/H3",
+    "weight": -0.0373
+   },
+   {
+    "source": "L6/H4",
+    "target": "L9/H3",
+    "weight": -0.0373
+   },
+   {
+    "source": "L5/H3",
+    "target": "L11/H6",
+    "weight": 0.037
+   },
+   {
+    "source": "L1/N1776+",
+    "target": "L9/H3",
+    "weight": -0.0353
+   },
+   {
+    "source": "L0/N357+",
+    "target": "L5/H3",
+    "weight": 0.0348
+   },
+   {
+    "source": "L0/N357+",
+    "target": "L12/N3960+",
+    "weight": -0.0333
+   },
+   {
+    "source": "L6/H11",
+    "target": "L9/H3",
+    "weight": 0.0332
+   },
+   {
+    "source": "L8/H12",
+    "target": "L9/N2676+",
+    "weight": -0.03
+   },
+   {
+    "source": "L7/N121+",
+    "target": "L9/H3",
+    "weight": 0.0261
+   },
+   {
+    "source": "L6/H4",
+    "target": "L11/H6",
+    "weight": 0.0259
+   },
+   {
+    "source": "L8/H6",
+    "target": "L11/H6",
+    "weight": 0.0245
+   },
+   {
+    "source": "L8/H12",
+    "target": "L12/N3960+",
+    "weight": -0.0239
+   },
+   {
+    "source": "L1/N1776+",
+    "target": "L5/H3",
+    "weight": 0.0238
+   },
+   {
+    "source": "L7/N121+",
+    "target": "L11/H6",
+    "weight": 0.0205
+   },
+   {
+    "source": "L8/H12",
+    "target": "L9/H3",
+    "weight": -0.0191
+   },
+   {
+    "source": "L1/N1776+",
+    "target": "L6/H4",
+    "weight": -0.0166
+   },
+   {
+    "source": "L5/H3",
+    "target": "L9/H3",
+    "weight": 0.0164
+   },
+   {
+    "source": "L6/H4",
+    "target": "L9/N2676+",
+    "weight": 0.0122
+   },
+   {
+    "source": "L1/N1776+",
+    "target": "L11/H4",
+    "weight": 0.0102
+   },
+   {
+    "source": "L11/H6",
+    "target": "L12/N3960+",
+    "weight": 0.0095
+   },
+   {
+    "source": "L1/N1776+",
+    "target": "L12/N3960+",
+    "weight": -0.0052
+   },
+   {
+    "source": "L8/H6",
+    "target": "L12/N3960+",
+    "weight": 0.0045
+   },
+   {
+    "source": "L0/N357+",
+    "target": "L6/H4",
+    "weight": -0.0024
+   },
+   {
+    "source": "L0/N357+",
+    "target": "L11/H4",
+    "weight": 0.0003
+   }
+  ],
+  "coverage": 7.56629184432535e-7,
+  "random_draws": [
+   -0.0029,
+   0.0007,
+   -0.0006,
+   -0.0005
+  ],
+  "reading": {
+   "L9/N2676+": [
+    0.0,
+    0.0,
+    0.0,
+    0.8045,
+    0.0515,
+    0.0494,
+    0.0,
+    0.0,
+    0.0,
+    0.9147
+   ],
+   "L0/N357+": [
+    0.0,
+    0.0,
+    2.5911,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    2.5991,
+    0.0
+   ],
+   "L9/H3": [
+    1.115,
+    1.1103,
+    1.0596,
+    2.1861,
+    1.2569,
+    2.1904,
+    2.0128,
+    2.0268,
+    1.8753,
+    2.0726
+   ],
+   "L11/H4": [
+    0.222,
+    0.2202,
+    0.2192,
+    0.6832,
+    1.0631,
+    1.7222,
+    2.0463,
+    2.3751,
+    3.7406,
+    1.709
+   ],
+   "L12/N3960+": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.884
+   ],
+   "L6/H4": [
+    0.3018,
+    0.2895,
+    0.2998,
+    0.5168,
+    2.0447,
+    0.5952,
+    1.0799,
+    1.717,
+    2.2819,
+    1.5044
+   ],
+   "L5/H3": [
+    0.1809,
+    0.197,
+    1.7125,
+    0.4955,
+    0.2136,
+    0.2981,
+    0.5947,
+    0.6447,
+    1.5458,
+    1.1452
+   ],
+   "L11/H6": [
+    0.3014,
+    0.2997,
+    0.2856,
+    0.2649,
+    0.3724,
+    0.3716,
+    0.5171,
+    1.1598,
+    2.9712,
+    2.0501
+   ]
+  },
+  "ablation": [
+   {
+    "token": " months",
+    "before": 0.6213,
+    "after": 0.6354
+   },
+   {
+    "token": " hours",
+    "before": 0.088,
+    "after": 0.1004
+   },
+   {
+    "token": " days",
+    "before": 0.0816,
+    "after": 0.0652
+   },
+   {
+    "token": " years",
+    "before": 0.0769,
+    "after": 0.0746
+   },
+   {
+    "token": ".",
+    "before": 0.0545,
+    "after": 0.0495
+   }
+  ],
+  "answer_logprob": -0.475963,
+  "answer_logprob_ablated": -0.453496,
+  "groups": []
+ },
+ "target": 1.0,
+ "previous": "20261228T000059Z",
+ "answer_group": null,
+ "reused": false,
+ "inputs": {
+  "environment": {
+   "device": "cpu",
+   "dtype": "float32",
+   "model_revision": "096da99a0ffe50dc3b5c8618e3e7b0bfbff84b77",
+   "openinterp_version": "0.10.0",
+   "torch_version": "2.15.0",
+   "transformers_version": "5.27.1",
+   "streamed": null,
+   "experts_implementation": null,
+   "scan_backend": null,
+   "device_name": "Apple M1 Max",
+   "os": "macOS-15.6",
+   "device_choice": "--device cpu",
+   "coremltools_version": null,
+   "host": null,
+   "agent_product": "antigravity-loop",
+   "cpu_threads": 2
+  },
+  "token_id": 1933,
+  "means_corpus_sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+  "means_corpus_source": {
+   "dataset": "NeelNanda/pile-10k",
+   "revision": "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+   "files": "data/*.parquet",
+   "text_column": "text",
+   "documents": 500,
+   "seed": 0,
+   "max_chars": 3000,
+   "docs_per_row_group": 20,
+   "layout": null,
+   "first": true,
+   "ascii": true,
+   "lang_pattern": null,
+   "lang_detector": null,
+   "code_language_column": null,
+   "code_detector": null,
+   "chat_template": null,
+   "chat_template_revision": null,
+   "license": "bigscience-bloom-rail-1.0",
+   "sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+   "blend": null,
+   "components": null,
+   "corpus_week": null
+  },
+  "means_tokens": 20000,
+  "means_window": 128,
+  "means_version": 3,
+  "top": 20,
+  "edges": 8,
+  "explained": [
+   "L7/N1003+",
+   "L18/N2569+",
+   "L6/N1615+",
+   "L14/N85+",
+   "L17/N1012+",
+   "L4/N3758+",
+   "L1/N787+",
+   "L1/N1786+",
+   "L2/N2711+",
+   "L7/N3130+",
+   "L15/N2283+",
+   "L20/N3135+",
+   "L12/N2732+",
+   "L11/N3174+",
+   "L10/N3321+"
+  ],
+  "blocked": [
+   "L21/N3174+",
+   "L9/N1345−",
+   "L3/N1356−",
+   "L9/N1332−",
+   "L3/N1414−",
+   "L4/N1121−",
+   "L17/N3015−",
+   "L4/N2138−",
+   "L10/N2842−",
+   "L14/N3014−",
+   "L8/N2632−",
+   "L7/N1520+",
+   "L23/N540−",
+   "L3/N506+",
+   "L3/N2978−",
+   "L21/N889+",
+   "L14/N1639−",
+   "L6/N3377−",
+   "L8/N3088−",
+   "L23/N3611−",
+   "L10/N3240−",
+   "L3/N2742−",
+   "L2/N252+",
+   "L16/N499−",
+   "L10/N1553−",
+   "L17/N3675+",
+   "L17/N3850−",
+   "L18/N257−",
+   "L10/N1266−",
+   "L4/N2244−",
+   "L18/N3845−",
+   "L9/N4031−",
+   "L12/N801−",
+   "L9/N2713−",
+   "L13/N1087−",
+   "L20/N608−",
+   "L7/N3072−",
+   "L15/N385+",
+   "L14/N3097−",
+   "L17/N2332−",
+   "L1/N1549−",
+   "L23/N1355−",
+   "L13/N236−",
+   "L19/N549+",
+   "L6/N2621−",
+   "L18/N3428−",
+   "L20/N2582+",
+   "L18/N2117−",
+   "L2/N167−",
+   "L3/N890−",
+   "L16/N1232+",
+   "L21/N1928−",
+   "L0/N2922−",
+   "L10/N2120+",
+   "L14/N3823−",
+   "L11/N1962−",
+   "L7/N1546−",
+   "L22/N3746+",
+   "L15/N3273−",
+   "L10/N155−",
+   "L20/N4071−",
+   "L20/N3148+",
+   "L13/N102−",
+   "L20/N1633−",
+   "L16/N1154−",
+   "L7/N2186−",
+   "L22/N2771−"
+  ],
+  "random_seed": 0,
+  "random_draws": 4,
+  "attribution_dtype": "float64",
+  "registry_commit": "862bf5d6c92e0b619a651489ea6ccfe347a2f6a5"
+ },
+ "package_version": "0.10.0",
+ "written": "2026-12-29T20:35:30.798109Z"
+}

@@ -38,3 +38,51 @@ def test_print_result_header_truncation_and_unchanged_top_token(capsys):
     assert "XXXX" not in out and "0.25  VERIFIED" in out
     assert "x" * 110 in out and "x" * 111 not in out
     assert "the top token stays" in out
+
+
+def test_spot_warnings_reach_print_narrator_and_record(capsys):
+    from types import SimpleNamespace
+
+    from openinterpretability.cli_explain_helpers import _record
+    from openinterpretability.explain_narrate import evidence, spot_warnings
+
+    poles = [
+        PoleAttribution(1, n, pole, value, 1.0, ablation_change=change)
+        for n, (pole, value, change) in enumerate(
+            [
+                ("positive", 1.0, 1.0),
+                ("negative", -1.0, 0.49),
+                ("head", 1.0, -2.01),
+                ("positive", 1.0, -2.0),
+                ("negative", -1.0, 0.5),
+                ("positive", 0.0, 0.0),
+                ("positive", 1.0, None),
+                ("positive", 1.0, 0.0),
+            ]
+        )
+    ]
+    group = GroupAttribution("circuit", "C4", 2, 0.0, ablation_change=1.0)
+    result = Explanation("ab", -1, " c", 2.0, poles, 7.0, 0.0, groups=[group])
+    plan = SimpleNamespace(experiments=[], groups=[], blocked=0.0)
+    factor = "magnitudes differ by more than a factor of 2"
+    expected = [
+        "L1/N0+: opposite sign (predicted -1, observed +1)",
+        f"L1/N1−: {factor} (predicted +1, observed +0.49)",
+        f"L1/H2: {factor} (predicted -1, observed -2.01)",
+        f"L1/N7+: {factor} (predicted -1, observed +0)",
+        f"C4: {factor} (predicted -0, observed +1)",
+    ]
+    assert spot_warnings(result) == expected
+    print_result(result)
+    out = capsys.readouterr().out
+    for warning in expected:
+        assert (
+            f"Warning: ablation check for {warning}. Explained share uses attribution only." in out
+        )
+    ev = evidence(result, {}, plan)
+    assert ev["spot_warnings"] == expected
+    assert "qualify the explained share" in ev["notes"]
+    record = _record("toy", result, {}, plan, {})
+    assert record.spot_warnings == expected
+    old = record.model_dump(exclude={"spot_warnings"})
+    assert type(record).model_validate(old).spot_warnings == []

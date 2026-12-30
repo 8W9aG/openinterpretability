@@ -1,0 +1,21 @@
+- section: Introduction
+  text: >-
+    Can a context gate fix the copy bonus on ordinary prose without losing LAMBADA gains?
+    We tested four corpus-trained gates across Pythia-70m, GPT-2, and Qwen2.5-0.5B
+    against ungated, rate-matched random-gate, and oracle controls. {link}
+  media:
+    - gate_auroc_calibration
+- section: Do calibrated copyability gates beat rate-matched random gates?
+  text: >-
+    Surprise: even with copyability AUROC up to 0.921, 11 of 12 corpus-calibrated hard
+    gates score strictly below a 100-seed rate-matched random gate on LAMBADA (e.g.
+    prefix mass hits -1 vs +44.0 null on Pythia-70m, +1 vs +27.0 on Qwen2.5-0.5B).
+  media:
+    - gate_comparison
+- section: Can any threshold retain LAMBADA gains while avoiding WikiText-2 losses?
+  text: >-
+    Why? Copyability gates open on easy copies the model already gets right and close on
+    the uncertain missed copies where the bonus creates gains. Sweeping all 21 thresholds
+    confirms gating must target missed-copy benefit, not copyability. {link}
+  media:
+    - threshold_pareto

@@ -1,0 +1,17 @@
+[[term]]
+name = 'fitted questions'
+pattern = '\bfitted questions\b'
+definition = 'We call the questions whose answers we optimised the fitted questions'
+rivals = ['\btarget questions\b']
+
+[[term]]
+name = 'nearby questions'
+pattern = '\bnearby questions\b'
+definition = 'We call the 1,411 science questions reserved for the final interference test nearby questions'
+rivals = ['\bnear neighbours\b']
+
+[[term]]
+name = 'decision prefix'
+pattern = '\bdecision prefix(?:es)?\b'
+definition = 'A decision prefix is a context along the correct answer where two options can continue with different tokens'
+rivals = ['\bbranching prefix\b']

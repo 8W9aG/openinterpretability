@@ -16,11 +16,10 @@ from pathlib import Path
 
 import torch
 
-from openinterpretability.capability.definitions import ARC_EASY, Question
-from openinterpretability.capability.run import read_items
+from openinterpretability.capability.definitions import ARC_EASY_STOP, Question
+from openinterpretability.capability.run import encode, read_items, read_targets, winning_option
 from openinterpretability.cli import _load_runner
 from openinterpretability.fix.eval_run import run_evaluation_fix
-from openinterpretability.fix.family import last_logits, token
 from openinterpretability.fix.measures import text_change
 from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.interference import traffic as tf
@@ -47,10 +46,10 @@ def _pick_wrong_option(model, tokenizer, q: Question) -> str:
     Returns:
         Text of the strongest competing wrong option.
     """
-    logits = last_logits(model, tokenizer, [q.context])[0].detach().float()
-    logp = torch.log_softmax(logits, dim=-1)
-    wrong_opts = [opt for idx, opt in enumerate(q.options) if idx != q.right]
-    return max(wrong_opts, key=lambda opt: float(logp[token(tokenizer, opt)]))
+    wrong = [opt for i, opt in enumerate(q.options) if i != q.right]
+    return wrong[
+        winning_option(read_targets(model, [encode(tokenizer, q.context, opt) for opt in wrong]))
+    ]
 
 
 def _top_mlp_route(  # long-function: one pass
@@ -98,34 +97,49 @@ def _top_mlp_route(  # long-function: one pass
     for idx, layer in enumerate(model.gpt_neox.layers):
         handles.append(layer.mlp.act.register_forward_hook(_capture(idx)))
     try:
+        # Share the prompt embeddings so gradients combine even for a common first token.
         embeds = model.gpt_neox.embed_in(ids).detach().requires_grad_(True)
+        scores = []
         with exact_attention_grads(embeds.device):
-            logits = model(inputs_embeds=embeds).logits[0, -1].float()
-            ans_id, wrong_id = token(tokenizer, ans), token(tokenizer, wrong)
-            in_lens = ans_id in logits.topk(LENS_TOP_K).indices.tolist()
-            (logits[ans_id] - logits[wrong_id]).backward()
+            for opt in (ans, wrong):
+                tokens, count = encode(tokenizer, prompt, opt)
+                target = torch.tensor(tokens[-count:], device=dev)
+                suffix = model.gpt_neox.embed_in(target[:-1]).unsqueeze(0)
+                inputs = torch.cat([embeds, suffix], 1)
+                logits = model(inputs_embeds=inputs).logits[0, -count:].float()
+                scores.append(logits.log_softmax(-1).gather(1, target[:, None]).sum())
+                if opt == ans:
+                    in_lens = int(target[0]) in logits[0].topk(LENS_TOP_K).indices.tolist()
+            (scores[0] - scores[1]).backward()
     finally:
         for h in handles:
             h.remove()
-    scored = _rank_mlp_acts(acts, top_k)
+    scored = _rank_mlp_acts(acts, top_k, ids.shape[1] - 1)
     return [slug for _, slug in scored[:top_k]], in_lens
 
 
-def _rank_mlp_acts(acts: list[tuple[int, torch.Tensor]], top_k: int) -> list[tuple[float, str]]:
+def _rank_mlp_acts(
+    acts: list[tuple[int, torch.Tensor]], top_k: int, position: int = -1
+) -> list[tuple[float, str]]:
     """Rank captured MLP activations by ``|act * grad|`` at the last token position.
 
     Args:
         acts: Captured ``(layer_idx, activation_tensor)`` pairs.
+        position: Final prompt position.
         top_k: Maximum units kept per layer before global sorting.
 
     Returns:
         Sorted ``(score, slug)`` pairs, highest score first.
     """
     scored: list[tuple[float, str]] = []
+    totals = {}
     for layer_idx, tensor in acts:
         if tensor.grad is None:
             continue
-        attr = (tensor[0, -1].detach() * tensor.grad[0, -1].detach()).abs()
+        value = tensor[0, position].detach() * tensor.grad[0, position].detach()
+        totals[layer_idx] = totals.get(layer_idx, 0) + value
+    for layer_idx, total in totals.items():
+        attr = total.abs()
         vals, idxs = attr.topk(min(top_k, attr.numel()))
         for v, n_idx in zip(vals.tolist(), idxs.tolist(), strict=True):
             scored.append((v, f"L{layer_idx}-N{n_idx}"))
@@ -175,10 +189,15 @@ def _build_eval_rows(model, tokenizer, questions: list[Question],
         q = questions[idx]
         ans = q.options[q.right]
         wrong = _pick_wrong_option(model, tokenizer, q)
-        logits = last_logits(model, tokenizer, [q.context])[0].detach().float()
-        logp = torch.log_softmax(logits, dim=-1)
-        is_right = float(logp[token(tokenizer, ans)] - logp[token(tokenizer, wrong)]) > 0.0
-        row: dict = {"id": f"arc-{idx}", "prompt": q.context, "answer": ans, "wrong": wrong}
+        scores = read_targets(model, [encode(tokenizer, q.context, opt) for opt in q.options])
+        is_right = winning_option(scores) == q.right
+        row: dict = {
+            "id": f"arc-{idx}",
+            "prompt": q.context,
+            "answer": ans,
+            "wrong": wrong,
+            "options": q.options,
+        }
         if not is_right:
             route, in_lens = _top_mlp_route(model, tokenizer, q.context, ans, wrong)
             q_body = q.context.removeprefix("Question: ").removesuffix("\nAnswer:")
@@ -265,8 +284,9 @@ def _write_study_jsonl(
     out_jsonl.parent.mkdir(parents=True, exist_ok=True)
     # Strip raw per-item text so no copyrighted ARC-Easy text enters the repo.
     records = [
-        {"table": "metadata", "issue": 5238, "benchmark": ARC_EASY.name, "repo": ARC_EASY.repo,
-         "revision": ARC_EASY.revision, "sha256": ARC_EASY.sha256, "model": MODEL,
+        {"table": "metadata", "issue": 16261, "rule_id": ARC_EASY_STOP.rule_id,
+         "benchmark": ARC_EASY_STOP.name, "repo": ARC_EASY_STOP.repo,
+         "revision": ARC_EASY_STOP.revision, "sha256": ARC_EASY_STOP.sha256, "model": MODEL,
          "seed": seed, "sample_n": sample_n, "indices": indices, "steps": steps, "rank": rank},
         {"table": "baseline", **{k: v for k, v in baseline.items() if k != "items"}},
         {"table": "families", **families},
@@ -293,7 +313,7 @@ def run_study(out_jsonl: Path, sample_n: int = SAMPLE_N, seed: int = SEED,
     Returns:
         Summary dict written as the final record of ``out_jsonl``.
     """
-    questions = read_items(ARC_EASY)
+    questions = read_items(ARC_EASY_STOP)
     indices = sorted(random.Random(seed).sample(range(len(questions)), sample_n))
     runner = _load_runner(MODEL, device, "float32")
     for p in runner.model.parameters():
@@ -308,17 +328,17 @@ def run_study(out_jsonl: Path, sample_n: int = SAMPLE_N, seed: int = SEED,
         eval_file = tmp_path / "arc_easy_100.jsonl"
         eval_file.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
         run_dir = tmp_path / "run"
+        windows = torch.cat(sample_windows(runner.tokenizer, KL_TOKENS, corpus))
+        windows = windows.to(next(runner.model.parameters()).device)
         summary = run_evaluation_fix(
             runner, MODEL, eval_file, run_dir, scorer="logprob",
-            rank=rank, steps=steps, patience=1, max_rounds=2, seed=seed,
+            rank=rank, steps=steps, patience=1, max_rounds=2, seed=seed, windows=windows,
         )  # fmt: skip
         baseline = json.loads((run_dir / "baseline.json").read_text(encoding="utf-8"))
         families = json.loads((run_dir / "families.json").read_text(encoding="utf-8"))
         matrix = json.loads((run_dir / "matrix.json").read_text(encoding="utf-8"))
         rev = getattr(runner.model.config, "_commit_hash", None) or "main"
         store = PatchStore(run_dir / "branches", f"{MODEL}@{rev}")
-        windows = torch.cat(sample_windows(runner.tokenizer, KL_TOKENS, corpus))
-        windows = windows.to(next(runner.model.parameters()).device)
         summary["corpus_kl"] = {
             "merged": _measure_kl(runner, store, summary["merged_patch"], windows),
             "joint": _measure_kl(runner, store, summary["joint_patch"], windows),
@@ -338,7 +358,7 @@ def main() -> None:
     """CLI entrypoint for the ARC-Easy evaluation-mode fix study."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--out", type=Path, default=Path("docs/analyses/arc-easy-evaluation-fix.jsonl")
+        "--out", type=Path, default=Path("docs/analyses/arc-easy-stop-evaluation-fix.jsonl")
     )
     parser.add_argument("--n", type=int, default=SAMPLE_N)
     parser.add_argument("--seed", type=int, default=SEED)

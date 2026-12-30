@@ -39,7 +39,7 @@ def ov_circuit(runner: NeuronHookRunner, layer: int, head: int) -> torch.Tensor:
     if reads is None:
         raise ValueError("this model's attention weights aren't supported")
     w_v = reads["v"][head].float()  # [head_dim, d_model]
-    return runner.head_output_weights(layer, head).float().cpu() @ w_v.cpu()
+    return runner.head_write_weights(layer, head).float().cpu() @ w_v.cpu()
 
 
 def unembedding(runner: NeuronHookRunner) -> torch.Tensor:

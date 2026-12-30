@@ -24,6 +24,12 @@
     "social-loading.png"
    ]
   },
+  "seeds": {
+   "sha256": "ea6b1550bc43502db787861a3d86e9c3585302a99bc16f0219c84f762dd4103e",
+   "files": [
+    "social-seeds.png"
+   ]
+  },
   "sides": {
    "sha256": "12f68e99baa497a027dc6a32364488cda386414dc1cba2247fb992d0363ea1a6",
    "files": [
@@ -37,5 +43,6 @@
     "social-verdicts.png"
    ]
   }
- }
+ },
+ "x_url": "https://x.com/i/status/2137990440112570843"
 }

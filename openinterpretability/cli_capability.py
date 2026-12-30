@@ -49,7 +49,7 @@ def run_command(benchmark_name, model_name, patch_ref, wiki_dir, device, dtype) 
     Examples:
         >>> from click.testing import CliRunner
         >>> result = CliRunner().invoke(run_command, ["--benchmark", "other", "--model", "m"])
-        >>> "'other' is not one of 'arc-easy', 'lambada-openai'" in result.output
+        >>> "'other' is not one of 'arc-easy', 'arc-easy-stop', 'lambada-openai'" in result.output
         True
     """
     from openinterpretability.capability.needed import pin
