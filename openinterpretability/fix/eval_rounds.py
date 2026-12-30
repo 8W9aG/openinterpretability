@@ -21,6 +21,9 @@ def answer_loss(model, tokenizer, items, retain, lam):
         items: Training examples.
         retain: Prompts and their reference log probabilities, or None.
         lam: Weight for retaining the original predictions.
+
+    Returns:
+        Mean answer loss plus the retention penalty.
     """
     losses = []
     for item in items:
@@ -67,6 +70,9 @@ def advance(states, windows, run, index, runner, base, store, items, wrong, reta
         wrong: Remaining failures.
         retain: Initially correct questions.
         *args: Scorer and fitting parameters.
+
+    Returns:
+        Round state with cumulative patch IDs and measurements.
     """
     model = runner.model
     # Install the parent only during fitting and scoring. KL compares full replay with base.
@@ -97,6 +103,9 @@ def select_best(states, store):
     Args:
         states: Completed rounds.
         store: Branches to point at the selected patches.
+
+    Returns:
+        Best round, or None when no round ran.
     """
     if not states:
         return None
