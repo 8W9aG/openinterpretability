@@ -1,0 +1,17 @@
+{
+ "source": "media/trajectory.svg",
+ "sha256": "a81b397d7d7d47294f0455c2f6d8f2deed3eab6893101ca8a4ce8c9c80de5887",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "trajectory": {
+   "sha256": "a81b397d7d7d47294f0455c2f6d8f2deed3eab6893101ca8a4ce8c9c80de5887",
+   "files": [
+    "social-trajectory.mp4",
+    "social-trajectory.png"
+   ]
+  }
+ }
+}
