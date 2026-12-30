@@ -42,7 +42,7 @@ def ordinary(model, tok, root):
 
 
 def weighted(model, d, neg, extra):
-    """Whiten with 80 percent ordinary text by weight, excluding all evaluation tokens.
+    """Whiten with 80% ordinary text by weight, excluding all evaluation tokens.
 
     Args:
         model: Frozen Pythia.

@@ -16,7 +16,7 @@ class ExtraWidth(nn.Module):
         Args:
             original: The existing feed-forward layer.
             hidden: Residual dimension.
-            width: Additional hidden units.
+            width: Added hidden units.
             act: Rectifier or jump variant.
         """
         super().__init__()

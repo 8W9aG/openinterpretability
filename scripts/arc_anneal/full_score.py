@@ -30,7 +30,7 @@ def checks(scores, text, n, audit):
     Args:
         scores: Outcomes per question set.
         text: Ordinary text measurements.
-        n: Number of additional units.
+        n: Number of added units.
         audit: Independent removals.
     """
     lam = scores["lambada"]

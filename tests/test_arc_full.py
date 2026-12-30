@@ -79,7 +79,7 @@ def test_parallel_width(act, expected):
     """The original layer remains active and the new branch adds zero below threshold.
 
     Args:
-        act: Activation in the additional branch.
+        act: Activation in the new branch.
         expected: Positive output including the original branch.
     """
     layer = ExtraWidth(nn.Identity(), 1, 1, act)
