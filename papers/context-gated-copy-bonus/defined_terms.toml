@@ -1,0 +1,89 @@
+[[term]]
+name = 'copy bonus'
+pattern = '\bcopy bonus(?:es)?\b'
+definition = "An unconditional copy bonus adds a single scalar to the logits of all distinct tokens already present in a prefix"
+rivals = ['\bone-step copy bonus\b', '\bscalar copy bonus\b', '\blogit bonus\b']
+
+[[term]]
+name = 'context gate'
+pattern = '\bcontext gates?\b'
+definition = "can a lightweight context gate—a scalar multiplier $g(x) \\in [0, 1]$ computed from the prefix"
+rivals = ['\bgate classifier\b', '\bcontext filters?\b']
+
+[[term]]
+name = 'soft gate'
+pattern = '\bsoft gat(?:e|es|ing)\b'
+definition = "A soft gate sets $g(x) = q(x)$, scaling the copy bonus smoothly by predicted copyability."
+rivals = ['\bcontinuous gate\b', '\bprobability gate\b']
+
+[[term]]
+name = 'hard gate'
+pattern = '\bhard gates?\b'
+definition = "A hard gate sets $g(x) = \\mathbf{1}[q(x) \\ge \\tau]$ for a scalar threshold $\\tau \\in [0, 1]$."
+rivals = ['\bbinary gate\b', '\bthreshold gate\b']
+
+[[term]]
+name = 'direct logit push'
+pattern = '\bdirect[- ]logit[- ]push(?:es)?\b'
+definition = "its direct logit push onto the leading prefix token relative to the vocabulary mean $\\bar{w}_U$ is"
+rivals = ['\bprefix logit shift\b', '\bhead copy push\b']
+
+[[term]]
+name = 'gain'
+pattern = '(?<!\bnet )\bgains?\b'
+definition = "A gain is a previously wrong item that becomes right under the gated bonus"
+rivals = []
+
+[[term]]
+name = 'loss'
+pattern = '\bloss(?:es)?\b'
+definition = "a loss is the reverse"
+rivals = []
+
+[[term]]
+name = 'net gain'
+pattern = '\bnet gains?\b'
+definition = "net gain is gains less losses."
+rivals = ['\bnet answer changes?\b', '\bnet changes?\b', '\bnet accuracy\b']
+
+[[term]]
+name = 'copyable'
+pattern = '\bcopyable\b'
+definition = "For greedy sets, a copyable item has its first target token in the prefix"
+rivals = []
+
+[[term]]
+name = 'non-copyable'
+pattern = '\bnon-copyable\b'
+definition = "all other items are non-copyable"
+rivals = []
+
+[[term]]
+name = 'copy base rate'
+pattern = '\bcopy base rates?\b'
+definition = "the copy base rate is the share of copyable items."
+rivals = ['(?<!false-)\bcopy rate\b']
+
+[[term]]
+name = 'open rate'
+pattern = '\bopen rates?\b'
+definition = "the open rate (share of items with $q(x) \\ge \\tau$)"
+rivals = ['\bfiring rate\b', '\bactivation rate\b']
+
+[[term]]
+name = 'false-copy rate'
+pattern = '\bfalse-copy rates?\b'
+definition = "the false-copy rate (share of non-copyable items with $q(x) \\ge \\tau$)"
+rivals = ['\bfalse positive rate\b', '\bFPR\b', '\bfalse[- ]alarm rates?\b']
+
+[[term]]
+name = 'KL divergence'
+pattern = '\bKL divergence\b'
+definition = "We compute exact corpus KL divergence on the same two 512-token corpus windows via"
+rivals = []
+
+[[term]]
+name = 'random-gate null'
+pattern = '\brandom-gate nulls?\b'
+definition = "For each calibrated hard gate and benchmark, the random-gate null draws 100 independent Bernoulli masks"
+rivals = ['\brandom coin null\b', '\brandom coin flips?\b']

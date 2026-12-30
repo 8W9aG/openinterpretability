@@ -17,6 +17,7 @@ import figures_concept_space
 import figures_condition_null
 import figures_conformal
 import figures_copy_bonus_confirm
+import figures_copy_bonus_gate
 import figures_copy_first_unit
 import figures_copy_heads
 import figures_count_tiles
@@ -145,6 +146,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "arc-annealing": figures_arc_annealing.build(_rows("arc-annealing")),
         "copy-bonus-confirmation": figures_copy_bonus_confirm.build(
             _rows("copy-bonus-confirmation")
+        ),
+        "context-gated-copy-bonus": figures_copy_bonus_gate.build(
+            _rows("context-gated-copy-bonus")
         ),
         "copy-first-unit": figures_copy_first_unit.build(
             [r for r in _rows("copy-first-unit") if "prompt" in r],
