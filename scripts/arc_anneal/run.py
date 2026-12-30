@@ -258,6 +258,7 @@ def report(model, root, patch):
     data = load(
         model, root, ["target", "rest", "gate", "lambada", "word", "bait_gate", "text_gate"]
     )
+    # Only downstream writes are allowed. Every earlier neuron stays fixed.
     count_file = root / "verified.txt"
     if not count_file.exists():
         count_file.write_text(str(len(verified_records(Path("wiki"), MODEL))))

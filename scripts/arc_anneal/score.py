@@ -150,6 +150,7 @@ def evaluate(model, d, p):
         p: Patch.
     """
     delta, opened = apply_patch(d, p, model)
+    # A smooth activation can change a logit even with a closed gate.
     changed = delta.ne(0).any(1)
     rows = changed.nonzero().flatten()
     values = d["values"].clone()

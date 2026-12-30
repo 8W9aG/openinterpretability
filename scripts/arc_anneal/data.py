@@ -101,7 +101,18 @@ def read(model, seqs, all_tokens=False):
     capture = {}
 
     def save(key):
+        """Make a named pre-hook.
+
+        Args:
+            key: Cache name.
+        """
         def hook(_module, args):
+            """Record the input tensor.
+
+            Args:
+                _module: Layer under observation.
+                args: Forward inputs.
+            """
             capture[key] = args[0]
 
         return hook

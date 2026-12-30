@@ -147,6 +147,7 @@ def objective(model, d, active, h):
         h: Active gate responses.
     """
     row, tok, q, k, _ = d["events"]
+    # Keep the unchanged score terms, including the stop, in every margin.
     mask = torch.isin(row, active)
     lookup = torch.searchsorted(active, row[mask])
     device = model.device
@@ -160,6 +161,11 @@ def objective(model, d, active, h):
     h = h.to(device)
 
     def loss(w):
+        """Measure the hinge loss and all fitted margins.
+
+        Args:
+            w: Write vectors.
+        """
         lp = logits(model, z + h @ w).log_softmax(1)[index]
         score = fixed + (sum_by_option @ lp).view_as(fixed)
         margin = score.gather(1, d["right"][:, None].to(device)) - score.masked_fill(
@@ -221,6 +227,11 @@ def memit(model, data, info, teacher):
     mlp = model.gpt_neox.layers[-1].mlp
 
     def keys(x):
+        """Collect the native post-activation keys.
+
+        Args:
+            x: Last MLP inputs.
+        """
         return torch.cat(
             [mlp.act(mlp.dense_h_to_4h(t.to(model.device))).cpu() for t in x.split(512)]
         )

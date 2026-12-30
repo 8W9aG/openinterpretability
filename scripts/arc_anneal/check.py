@@ -31,6 +31,7 @@ def embedding(model, tok, p, question):
     x, z = read(model, [ids[0].cpu()], True)
     delta, _ = apply_patch({"x": x, "z": z}, p, model)
     expected = logits(model, z + delta)
+    # Check the actual hook against both the independent sum and packed matrix.
     params = dict(W_in=p["k"].tolist(), W_out=p["w"].T.tolist(), b_in=p["b"].tolist(), act="relu")
     target = "blocks.5.mlp.hook_out"
     op = Op(type="add_neurons", op_id="width", targets=[target], params=params)
@@ -60,6 +61,7 @@ def measure(model, data, p, verified):
     target, rest, near, lam = [scores[k] for k in ("target", "rest", "gate", "lambada")]
     _, fire = apply_patch(data["target"], p, model)
     n = len(p["w"]) if p["act"] != "memit" else 0
+    # Count distinct questions per unit, never the number of token positions.
     support = torch.zeros(len(data["target"]["right"]), fire.size(1))
     support.index_add_(0, data["target"]["owner"], fire.float())
     counts = (support > 0).sum(0)[:n]
