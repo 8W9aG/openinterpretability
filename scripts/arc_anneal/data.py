@@ -88,6 +88,26 @@ def examples(rows, tok, stop):
     )
 
 
+def capture_input(capture, key):
+    """Make a named pre-hook.
+
+    Args:
+        capture: Batch of hooked tensors.
+        key: Cache name.
+    """
+
+    def hook(_module, args):
+        """Record the input tensor.
+
+        Args:
+            _module: Layer under observation.
+            args: Forward inputs.
+        """
+        capture[key] = args[0]
+
+    return hook
+
+
 @torch.no_grad()
 def read(model, seqs, all_tokens=False):
     """Collect the final MLP input and residual just before the final layer norm.
@@ -100,25 +120,8 @@ def read(model, seqs, all_tokens=False):
     net = model.gpt_neox
     capture = {}
 
-    def save(key):
-        """Make a named pre-hook.
-
-        Args:
-            key: Cache name.
-        """
-        def hook(_module, args):
-            """Record the input tensor.
-
-            Args:
-                _module: Layer under observation.
-                args: Forward inputs.
-            """
-            capture[key] = args[0]
-
-        return hook
-
     hooks = [
-        module.register_forward_pre_hook(save(k))
+        module.register_forward_pre_hook(capture_input(capture, k))
         for k, module in [("x", net.layers[-1].mlp), ("z", net.final_layer_norm)]
     ]
     order = sorted(range(len(seqs)), key=lambda i: len(seqs[i]))

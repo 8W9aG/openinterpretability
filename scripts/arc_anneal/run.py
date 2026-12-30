@@ -225,7 +225,7 @@ def fit_seed(runner, data, seed, out, q):
     controls(model, data, info, teacher, g, seed, out)
     layer = detector(data, "layer", seed, model)
     # Calibrate every activation to the same zero training-neighbour opening rate.
-    for act in ("relu", "jump", "square", "glu", "top1", "gelu"):
+    for act in ("relu", "jump", "jumprelu", "square", "glu", "top1", "gelu"):
         control = train(model, data["target"], pack(layer, g, act))
         rate = int(((layer["neg"] @ control["k"].T + control["b"]) > 0).any(1).sum())
         save(out, "layer-" + act, control, calibration=rate)

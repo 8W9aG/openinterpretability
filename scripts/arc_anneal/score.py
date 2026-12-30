@@ -24,6 +24,8 @@ def gates(pre, act, x, key):
         key: Learned gate rows.
     """
     h = pre.relu()
+    if act == "jumprelu":
+        return (pre + 1) * (pre > 0)
     if act == "jump":
         return (pre > 0).float()
     if act == "square":

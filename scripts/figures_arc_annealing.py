@@ -34,7 +34,7 @@ def panel(fig, y, title, values, limit, points):
         fig.text(x, y - h - 5, str(v), "ink", "middle")
 
 
-def build(rows):
+def build(rows):  # long-function: Draw all panels against the same timeline.
     """Draw the first run. The marker moves through measured attempts only.
 
     Args:

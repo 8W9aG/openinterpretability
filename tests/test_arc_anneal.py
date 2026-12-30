@@ -24,7 +24,7 @@ def test_shared_option_prefix():
     assert totals(data, scores, standard=True).tolist() == [[-1, -2]]
 
 
-@pytest.mark.parametrize("act", ["relu", "jump", "square", "glu", "top1"])
+@pytest.mark.parametrize("act", ["relu", "jump", "jumprelu", "square", "glu", "top1"])
 def test_closed_threshold(act):
     """Check exact zeros and distinguish the smooth comparison."""
     x = torch.tensor([[-0.1, 0.0, 2.0]])
@@ -40,7 +40,7 @@ def test_fixed_sample_and_replay():
     assert len(set(PLAN["wordings"])) == 100
     rows = [json.loads(line) for line in (ROOT / "results.jsonl").read_text().splitlines()]
     lookup = {(r["seed"], r["arm"]): r for r in rows}
-    assert len(lookup) == len(rows) == 148
+    assert len(lookup) == len(rows) == 151
     for line in (ROOT / "replay.jsonl").read_text().splitlines():
         audit = json.loads(line)
         seed = audit["seed"]
@@ -54,3 +54,21 @@ def test_fixed_sample_and_replay():
         assert lookup[seed, "pair-0"]["keep"]
         assert not lookup[seed, "pair-1"]["keep"]
         assert not lookup[seed, "unchecked-08"]["flags"]["neighbour"]
+
+
+def test_count_distinct_owners_with_nonzero_writes():
+    """Two prefixes of one question cannot establish sharing."""
+    from scripts.arc_anneal.check import question_counts
+    from scripts.arc_anneal.data import capture_input
+
+    target = dict(right=torch.tensor([0, 1]), owner=torch.tensor([0, 0, 1]))
+    hook = capture_input(target, "x")
+    hook(None, (torch.tensor([[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [0.0, 1.0, 1.0]]),))
+    p = dict(
+        site="width",
+        act="relu",
+        k=torch.eye(3),
+        b=torch.zeros(3),
+        w=torch.tensor([[1.0], [1.0], [0.0]]),
+    )
+    assert question_counts(None, dict(target=target), p).tolist() == [1, 2, 0]

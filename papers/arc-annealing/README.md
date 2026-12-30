@@ -10,7 +10,7 @@ How much can a language model change its answers to specific questions while kee
 
 A gate is a threshold that determines when a neuron can contribute. A high threshold can protect unrelated text while admitting close matches. For example, a request to typeset a question contains many of the same words as a request to answer it. We therefore tested both ordinary text and similar science questions. We call the 1,411 science questions reserved for the final interference test nearby questions. Interference means a change to behaviour outside the fitted questions, especially the loss of a previously correct answer.
 
-We asked whether several questions could share a neuron. One test counts how many questions make the neuron fire. A stronger test removes the neuron and counts how many correct answers disappear. The two tests give different answers even when all three fits achieve the same accuracy.
+We asked whether several questions could share a neuron. The firing test counts how many questions make a neuron with nonzero output weights fire. The removal test removes the neuron and counts how many correct answers disappear. The two tests give different answers even when all three fits achieve the same accuracy.
 
 ## Related work
 
@@ -22,9 +22,9 @@ Mass-Editing Memory in a Transformer (MEMIT) writes associations by changing exi
 
 ### Questions and scores
 
-We sampled 100 distinct test indices with seed 16262 and sorted them. We froze the indices, rewritten questions, two prompt templates and source partitions [before fitting](https://github.com/8W9aG/openinterpretability/commit/e1312e0eb). From shuffled train and validation examples we used 1,128 to fit thresholds, 282 for development and the remaining 1,411 as nearby questions. One template asked for proofreading during fitting. The other asked for typesetting during evaluation. We count a template as affected for a question if the patch changed any scored state.
+We sampled 100 distinct test indices with seed 16262 and sorted them. We froze the indices, new wordings, two prompt templates and source partitions [before fitting](https://github.com/8W9aG/openinterpretability/commit/e1312e0eb). From shuffled train and validation examples we used 1,128 to fit thresholds, 282 for development and the remaining 1,411 as nearby questions. One template asked for proofreading during fitting. The other asked for typesetting during evaluation. We count each typesetting prompt once if any gate opens at a scored prefix.
 
-The stop score sums the log probabilities of every token of an option, including the initial space, and a final newline. The standard score omits the newline. We choose the highest sum, breaking ties in option order. Without a stop, extending a token sequence cannot raise its score, so a longer correct answer can lose to its own prefix. The newline gives the model a way to prefer continuing. We report numbers correct under both rules. On LAMBADA we require every token of the final word to be the most probable given the preceding text and correct earlier tokens.
+The stop score sums the log probabilities of every token of an option, including the initial space, and a final newline. The standard score omits the newline. We choose the highest sum, breaking ties in option order. Without a stop, extending a token sequence cannot raise its score, so a longer correct answer can lose to its own prefix. The newline gives the model a way to prefer continuing. We report numbers correct under both rules. Single ARC counts use the stop. On LAMBADA we require every token of the final word to be the most probable given the preceding text and correct earlier tokens.
 
 ### How a neuron changes a prediction
 
@@ -32,11 +32,11 @@ A decision prefix is a context along the correct answer where two options can co
 
 We undo the input normalisation's learned scale and offset during fitting and fold them back into the weights and bias. For each decision prefix we start with its normalised vector plus independent Gaussian noise of standard deviation 0.001, divided by 512. We use seeds 16262, 16263 and 16264 on the same examples. We sum the vectors assigned to each neuron and adjust the result to give every assigned input a response of one. Other scored inputs, ordinary text, training questions and proofreading prompts supply negative examples. We correct the strongest negative response above 0.999 towards 0.998 for up to 24 passes, changing only directions orthogonal to assigned inputs. We place the threshold 85% of the way from the strongest negative to one and divide the excess by the remaining gap.
 
-We use PyTorch Adam with learning rate 0.45 for up to 55 steps to fit the output vectors. The loss sums the positive part of two plus the strongest wrong stop score minus the correct stop score. We keep the most correct answers, breaking ties by smaller loss. Since no subsequent block mixes tokens, we can cache x and z at each distinct prefix, recompute the final vocabulary distribution for changed states and reuse all unchanged terms. We also ran the three final fits through the full model on all fitted questions.
+We use PyTorch Adam with learning rate 0.45 for up to 55 steps to fit the output vectors. The training objective sums the positive part of two plus the strongest wrong stop score minus the correct stop score. We keep the most correct answers, breaking ties by the smaller training objective. Since no subsequent block mixes tokens, we can cache x and z at each distinct prefix, recompute the final vocabulary distribution for changed states and reuse all unchanged terms. We also ran the three final fits through the full model on all fitted questions.
 
 ### Which changes did we keep?
 
-We call the initial 124 neurons the teacher. We reduce the number of neurons in steps, a process we call annealing. We favour pairs with fewer combined prefixes and more similar input directions, penalising pairs that share a question. We sum their output vectors, refit the thresholds and briefly smooth the response on active inputs with softplus at temperatures 0.4 and 0.1 before returning to ReLU. We require all fitted answers correct and at least 99% retention among 93 correct development answers. Even one loss fails. On 4,096 development tokens we require at most 0.1% with a firing neuron, exactly zero contribution elsewhere and mean Kullback–Leibler divergence (KL) at most 0.001 nats. KL measures how much the distribution of predicted tokens changes.
+Width is the number of added neurons. Retention is the fraction of originally correct answers that remain correct. Gains and losses count changes from wrong to right and right to wrong respectively. We call the initial 124 neurons the teacher. We reduce the number of neurons in steps, a process we call annealing. We favour pairs with fewer combined prefixes and more similar input directions, penalising pairs that share a question. We sum their output vectors, refit the thresholds and briefly smooth the response on active inputs with softplus at temperatures 0.4 and 0.1 before returning to ReLU. We require all fitted answers correct and at least 99% retention among 93 correct development answers. Even one loss fails. On 4,096 development tokens we require at most 0.1% with a firing neuron, exactly zero contribution elsewhere and mean Kullback–Leibler divergence (KL) at most 0.001 nats. We average forward KL from the original distribution to the modified distribution over tokens.
 
 After a failure we restore the previous fit and try a width halfway back, rounding up, until no smaller step remains. We also restart from the teacher, discard neurons assigned to questions already correct, then try 35 and 25 neurons, stopping at the first failure. We keep the smaller successful fit. We developed this second schedule after the first stalled. We froze the [final weights](https://github.com/8W9aG/openinterpretability/commit/265d169db) before scoring the reserved examples. We measured all saved attempts on those examples afterwards. Those measurements could not decide which steps to keep.
 
@@ -54,14 +54,14 @@ In each fit, the teacher and the first schedule ended with 100 correct under bot
 
 **Table 1.** All three frozen fits kept every correct LAMBADA answer and lost at most one correct nearby answer. Each score pair gives counts with and without the stop. The full test includes the fitted questions.
 
-| Seed | Fitted /100 | Full /2,376 | Nearby kept /524 | Nearby gains | LAMBADA kept /1,171 | New wordings /100 | Typesetting affected /100 |
+| Seed | Fitted /100 | Full /2,376 | Nearby kept /524 | Nearby gains | LAMBADA kept /1,171 | New wordings /100 | Typesetting prompts with an open gate /100 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Base | 43/42 | 890/893 | 524 | 0 | 1,171 | 35 | 0 |
 | 16262 | 100/97 | 947/948 | 523 | 0 | 1,171 | 35 | 3 |
 | 16263 | 100/97 | 947/948 | 523 | 0 | 1,171 | 35 | 3 |
 | 16264 | 100/97 | 946/947 | 524 | 0 | 1,171 | 35 | 4 |
 
-Each fit added 35 gates, no layers and 35,875 scalar parameters. No gate opened on ordinary text. Of 24,347 nearby prefix states, one triggered a gate in each of the first two fits and none did in the third. In that third fit the full score rose by 56 despite 57 fitted gains. A change outside the fitted questions offset one gain.
+Each fit added 35 gates, no layers and 35,875 scalar parameters. No gate opened on ordinary text. Of 24,347 nearby prefix states, one triggered a gate in each of the first two fits and none did in the third. In that third fit the full test count with the stop rose by 56 despite 57 fitted gains. A change outside the fitted questions offset one gain.
 
 ## Which comparisons preserved other answers?
 
@@ -88,20 +88,23 @@ The joint map has 512 linear features. MEMIT edits existing weights. Neither has
 
 ## Does a new layer change the result?
 
-We placed 35 neurons after the last block, reading its normalised output, and reused the same groups. All six functions used the same thresholds within each fit. No positive response occurred on the negative calibration inputs or on nearby questions. This matches the opening rate across functions. The width comparison had one nearby opening in two fits, so the match applies only within the new layer.
+We placed 35 neurons after the last block, reading its normalised output, and reused the same groups. All seven functions used the same thresholds within each fit. No positive response occurred on the negative calibration inputs or on nearby questions. This matches the opening rate across functions. The width comparison had one nearby opening in two fits, so the match applies only within the new layer.
+
+The binary jump returns one above threshold. JumpReLU returns one plus the excess above threshold when open and zero otherwise. We added this comparison after reviewing the binary jump, using the same frozen input directions and thresholds. The linear factor uses the same direction without bias. Selecting the largest positive response retains ties and requires an extra comparison across neurons. The Gaussian error linear unit (GELU) multiplies its input by a normal cumulative probability (Hendrycks & Gimpel, 2016). We apply it to three times the threshold excess and divide by three. It can contribute below threshold. On our ordinary text no state changed and measured KL was zero.
 
 **Table 3.** No activation improved accuracy on new wordings. All rows kept all 524 nearby and 1,171 LAMBADA successes with zero gains, zero ordinary openings and zero measured KL. Each adds one layer. The full scores span three fits.
 
 | Function | Fitted stop/standard | Full stop | Full standard | New /100 | Failed check |
 | --- | --- | --- | --- | --- | --- |
 | ReLU | 100/97 | 945–947 | 946–948 | 35 | None at this size |
+| JumpReLU | 100/97 | 945–947 | 946–948 | 35 | None at this size |
 | Binary jump | 100/97 | 946–947 | 947–948 | 35 | None at this size |
 | Squared ReLU | 100/97 | 945–947 | 946–948 | 35 | None at this size |
 | ReLU times linear input | 98/95 | 943–945 | 944–946 | 35 | Accuracy |
 | Largest positive only | 100/97 | 945–947 | 946–948 | 35 | Form |
 | Smooth GELU | 100/97 | 945–947 | 946–948 | 35 | Exact zero |
 
-The binary jump returns one above threshold. We use this constant-height variant for the JumpReLU comparison. The linear factor uses the same direction without bias. Selecting the largest positive response retains ties and requires an extra comparison across neurons. The Gaussian error linear unit (GELU) multiplies its input by a normal cumulative probability (Hendrycks & Gimpel, 2016). We apply it to three times the threshold excess and divide by three. It can contribute below threshold even when the measured text KL rounds to zero. We nominate ReLU and the binary jump for 500 questions to contrast graded and constant responses. Squared ReLU tied them on the primary measures.
+We nominate ReLU and JumpReLU for 500 questions to compare continuous and discontinuous responses. The binary jump and squared ReLU tied them on the primary measures.
 
 ## How many answers needed each neuron?
 
@@ -123,7 +126,7 @@ The 35-neuron change meets the numerical limits on this sample if sharing means 
 
 ## Limitations
 
-All three fits reuse the same questions and differ only in small perturbations and associated random draws. The ranges describe those runs. They cannot quantify uncertainty across samples of questions. The rewrites came from one model without independent semantic checks. The two templates cover very few ways to trigger the change accidentally. The text windows cover a single corpus. The model runs with temporary additions to its computation. We did not export a standalone checkpoint or measure growth across benchmark sizes.
+All three fits reuse the same questions and differ only in small perturbations and associated random draws. The ranges describe those runs. They cannot quantify uncertainty across samples of questions. The new wordings came from one model without independent semantic checks. The two templates cover very few ways to trigger the change accidentally. The text windows cover a single corpus. The model runs with temporary additions to its computation. We did not export a standalone checkpoint or measure growth across benchmark sizes.
 
 ## Conclusion
 
@@ -141,7 +144,7 @@ Thirty-five extra neurons sufficed to fit 100 answers with a newline and little 
 
 ### Reproduce
 
-From the repository root use the corpus matching the SHA-256 in [inputs.json](inputs.json). We used Apple MPS, float32, PyTorch 2.15 and Transformers 5.27.1. The [scripts](../../scripts/arc_anneal/) use Pythia-70m revision `a39f36b100fe8a5377810d56c3f4789b9c53ac42`, [ARC](https://huggingface.co/datasets/allenai/ai2_arc/tree/210d026faf9955653af8916fad021475a3f00453) and [LAMBADA](https://huggingface.co/datasets/EleutherAI/lambada_openai/tree/900124bf3b8235c6daf21033af9948b3f07346c4). Of 96 consecutive 512-token windows, the first 24 supply training negatives, eight supply development tokens and 64 supply the final test.
+The new wordings adapt ARC-Easy stems from Allen Institute for AI (Clark et al., 2018) and retain the original answer choices at evaluation. From the repository root use the corpus matching the SHA-256 in [inputs.json](inputs.json). We used Apple MPS, float32, PyTorch 2.15 and Transformers 5.27.1. The [scripts](../../scripts/arc_anneal/) use Pythia-70m revision `a39f36b100fe8a5377810d56c3f4789b9c53ac42`, [ARC](https://huggingface.co/datasets/allenai/ai2_arc/tree/210d026faf9955653af8916fad021475a3f00453) and [LAMBADA](https://huggingface.co/datasets/EleutherAI/lambada_openai/tree/900124bf3b8235c6daf21033af9948b3f07346c4). Of 96 consecutive 512-token windows, the first 24 supply training negatives, eight supply development tokens and 64 supply the final test.
 
 ```sh
 export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
