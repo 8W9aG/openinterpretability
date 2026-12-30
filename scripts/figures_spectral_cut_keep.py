@@ -78,7 +78,11 @@ def _draw_mark(fig: Figure, shape: str, x: float, y: float, size: float, style: 
 
 
 def _condition_rows(rows: list[dict]) -> list[dict]:
-    """Return ``condition_stats`` rows in results order."""
+    """Return ``condition_stats`` rows in results order.
+
+    Args:
+        rows: Rows of ``papers/spectral-cut-keep/results.jsonl``.
+    """
     return [r for r in rows if r.get("table") == "condition_stats"]
 
 
@@ -327,7 +331,11 @@ def spectrum(rows: list[dict]) -> Figure:  # long-function: builds full two-pane
 
 
 def _short_pole(slug: str) -> str:
-    """Short pole label like ``L14/N7681-`` from ``Qwen--Qwen2.5-1.5B/L14/N7681-negative``."""
+    """Short pole label like ``L14/N7681-`` from ``Qwen--Qwen2.5-1.5B/L14/N7681-negative``.
+
+    Args:
+        slug: Full experiment unit slug.
+    """
     rest = slug.split("/", 1)[1]
     return rest.replace("-positive", "+").replace("-negative", "−")
 
@@ -349,12 +357,20 @@ def flips(rows: list[dict]) -> Figure:  # long-function: builds full pole-by-con
     all_flips = set().union(*by_cond.values())
 
     def margin_of(slug: str) -> float:
-        """Distance above the nearer review threshold on the base model."""
+        """Distance above the nearer review threshold on the base model.
+
+        Args:
+            slug: Pole slug present in ``base_rows``.
+        """
         rd = base_rows[slug]
         return min(rd["specificity"] - 0.80, rd["sensitivity"] - 0.60)
 
     def sort_key(slug: str) -> tuple[int, float, str]:
-        """Group: instruct+DG first, instruct-only recovered next, other-only last."""
+        """Group: instruct+DG first, instruct-only recovered next, other-only last.
+
+        Args:
+            slug: Pole slug to sort.
+        """
         if slug in inst_flips and slug in dg_flips:
             group = 0
         elif slug in inst_flips:

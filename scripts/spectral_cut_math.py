@@ -70,7 +70,11 @@ def mp_cdf(beta: float, x: float, steps: int = 400) -> float:
     h = phi_max / n
 
     def integrand(phi: float) -> float:
-        """Transformed Marchenko-Pastur density at angle ``phi``."""
+        """Transformed Marchenko-Pastur density at angle ``phi``.
+
+        Args:
+            phi: Integration angle in ``[0, phi_max]``.
+        """
         s, c = math.sin(phi), math.cos(phi)
         if beta == 1.0:
             return (4.0 / math.pi) * c * c
