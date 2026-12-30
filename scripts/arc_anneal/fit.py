@@ -20,28 +20,28 @@ def forks(d):
     return row[choice],q[choice]
 
 
-def detector(data,site,seed):
-    """Construct independent detectors in a regularized covariance metric.
+def detector(data,site,seed,model):
+    """Undo the last MLP input affine transform and fit in normalized coordinates.
 
     Args:
         data: Fit splits only.
         site: Width or layer.
-        seed: Random draw of ordinary and near-neighbour states.
+        seed: Independent perturbation of the read directions.
+        model: Pythia with the original layer norm.
     """
     d=data["target"]
     x=inputs(d,site)
     ix,owner=forks(d)
     neg=torch.cat([inputs(data[k],site) for k in ("text_fit","train","bait_fit")])
     rng=torch.Generator().manual_seed(seed)
-    sample=neg[torch.randperm(len(neg),generator=rng)[:8192]]
-    mean=sample.mean(0)
-    z=sample-mean
-    cov=z.T@z/len(z)
-    basis=torch.linalg.inv(cov.double()+torch.eye(x.shape[1])*cov.diag().mean()*0.05).float()
-    a=x[ix]-mean
-    gram=a@basis@a.T
-    key=torch.linalg.solve(gram.double(),(a@basis).double()).float()
-    return dict(x=x,neg=neg,ix=ix,owner=owner,mean=mean,key=key,site=site)
+    norm=model.gpt_neox.layers[-1].post_attention_layernorm
+    scale=norm.weight.cpu() if site=="width" else torch.ones(512)
+    mean=norm.bias.cpu() if site=="width" else torch.zeros(512)
+    # This transform is affine and folds into the patch. No cosine hook is needed.
+    x=(x-mean)/scale
+    neg=(neg-mean)/scale
+    key=(x[ix]+.001*torch.randn(x[ix].shape,generator=rng))/512
+    return dict(scale=scale,raw=inputs(d,site),x=x,neg=neg,ix=ix,owner=owner,mean=mean,key=key,site=site)
 
 
 def pack(info,groups,act="relu"):
@@ -54,6 +54,12 @@ def pack(info,groups,act="relu"):
     """
     key=groups.T@info["key"]
     x=info["x"]
+    # Give every assigned prefix the same intended response before hard-negative mining.
+    for j in range(len(key)):
+        mask=groups[:,j].bool()
+        if int(mask.sum())>1:
+            a=x[info["ix"][mask]].double()
+            key[j]=(torch.linalg.pinv(a)@torch.ones(len(a),dtype=torch.double)).float()
     drive=x@key.T
     support=torch.zeros_like(drive,dtype=torch.bool)
     support[info["ix"]]=groups.bool()
@@ -70,10 +76,11 @@ def pack(info,groups,act="relu"):
         drive=x@key.T
     low=drive.masked_fill(~support,torch.inf).amin(0)
     high=torch.maximum(drive.masked_fill(support,-torch.inf).amax(0),(info["neg"]@key.T).amax(0))
-    gap=(low-high).clamp_min(0.01)
-    threshold=high+0.55*gap
-    scale=0.45*gap
-    return dict(k=key/scale[:,None],b=-threshold/scale,site=info["site"],act=act)
+    gap=(low-high).clamp_min(1e-5)
+    threshold=high+0.85*gap
+    scale=0.15*gap
+    key=key/info["scale"]
+    return dict(k=key/scale[:,None],b=-(threshold+key@info["mean"])/scale,site=info["site"],act=act)
 
 
 def merge_groups(info,old,cap):
@@ -191,7 +198,7 @@ def memit(model,data,info,teacher):
     mlp=model.gpt_neox.layers[-1].mlp
     def keys(x):
         return torch.cat([mlp.act(mlp.dense_h_to_4h(t.to(model.device))).cpu() for t in x.split(512)])
-    x=info["x"][info["ix"]]
+    x=info["raw"][info["ix"]]
     regular=keys(data["text_fit"]["x"])
     moment=regular.T@regular/len(regular)
     desired=design(teacher,x)@teacher["w"]

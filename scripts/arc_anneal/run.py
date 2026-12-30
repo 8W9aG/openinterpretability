@@ -131,7 +131,7 @@ def controls(model,data,info,p,g,seed,out):
         out: Candidate directory.
     """
     d=data["target"]
-    x=info["x"]
+    x=info["raw"]
     wanted=design(p,x)@p["w"]
     save(out,"memit",memit(model,data,info,p))
     # A joint fit learns one dense residual map on all examples at once.
@@ -156,13 +156,13 @@ def fit_seed(runner,data,seed,out,q):
     Args:
         runner: Loaded model and tokenizer.
         data: Training and internal splits.
-        seed: Covariance draw.
+        seed: Key perturbation draw.
         out: One local directory per fit.
         q: Probe for the hook check.
     """
     model=runner.model
     out.mkdir(exist_ok=True)
-    info=detector(data,"width",seed)
+    info=detector(data,"width",seed,model)
     eye=torch.eye(len(info["ix"]))
     teacher=train(model,data["target"],pack(info,eye))
     check=internal(model,data,teacher)
@@ -172,7 +172,7 @@ def fit_seed(runner,data,seed,out,q):
     g,p=anneal(model,data,info,teacher,out)
     save(out,"final",p)
     controls(model,data,info,teacher,g,seed,out)
-    layer=detector(data,"layer",seed)
+    layer=detector(data,"layer",seed,model)
     # Calibrate every activation to the same zero training-neighbour opening rate.
     for act in ("relu","jump","square","glu","top1","gelu"):
         control=train(model,data["target"],pack(layer,g,act))
