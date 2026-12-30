@@ -267,35 +267,45 @@ def test_residual_rows_shares_prefixes_and_falls_back(monkeypatch):
     assert calls == [[1, 2], [3], [4, 5]]
 
 
-def test_poles_from_sample_signed_inputs_and_rows(tmp_path, monkeypatch):
+def test_poles_from_sample_signed_inputs_and_rows(tmp_path, monkeypatch, record):
     import torch
 
+    from openinterpretability.core.schemas import NeuronIdentifier
+
+    ex0 = record.submission.top_examples[0]
+    pos_ident = NeuronIdentifier(
+        model_name=pilot.BASE_MODEL, layer=0, neuron_idx=1, pole="positive"
+    )
+    neg_ident = NeuronIdentifier(
+        model_name=pilot.BASE_MODEL, layer=0, neuron_idx=1, pole="negative"
+    )
     rec_pos = tmp_path / "pos.json"
     rec_neg = tmp_path / "neg.json"
     rec_pos.write_text(
-        json.dumps(
-            {
-                "submission": {
-                    "identifier": {"layer": 0, "neuron_idx": 1, "pole": "positive"},
-                    "natural_language_explanation": "legal claim here",
-                    "top_examples": [{"text": "t1", "max_token_index": 0}],
-                }
+        record.model_copy(
+            update={
+                "submission": record.submission.model_copy(
+                    update={
+                        "identifier": pos_ident,
+                        "natural_language_explanation": "legal claim here",
+                        "top_examples": [ex0],
+                    }
+                )
             }
-        )
+        ).model_dump_json()
     )
     rec_neg.write_text(
-        json.dumps(
-            {
-                "submission": {
-                    "identifier": {"layer": 0, "neuron_idx": 1, "pole": "negative"},
-                    "natural_language_explanation": "other phrase",
-                    "top_examples": [
-                        {"text": "t2", "max_token_index": 0},
-                        {"text": "t3", "max_token_index": 1},
-                    ],
-                }
+        record.model_copy(
+            update={
+                "submission": record.submission.model_copy(
+                    update={
+                        "identifier": neg_ident,
+                        "natural_language_explanation": "other phrase",
+                        "top_examples": [ex0, ex0],
+                    }
+                )
             }
-        )
+        ).model_dump_json()
     )
     sample_path = tmp_path / "sample.json"
     sample_path.write_text(
@@ -426,15 +436,8 @@ def test_train_av_resumes_from_epoch_checkpoint(tmp_path, monkeypatch):
     seed_model = _TinyLM()
     seed_params = pilot.add_lora(seed_model)
     seed_opt = torch.optim.AdamW(seed_params, lr=pilot.LEARNING_RATE)
-    torch.save(
-        {
-            "epoch": 0,
-            "step": 49,
-            "lora": pilot.lora_state(seed_model),
-            "opt": seed_opt.state_dict(),
-        },
-        out / "av.1.0.ckpt.pt",
-    )
+    assert pilot_cli.resume_av_checkpoint(out / "av.1.0.ckpt.pt", seed_model, seed_opt) == (0, 0)
+    pilot_cli.save_av_checkpoint(out / "av.1.0.ckpt.pt", 0, 49, seed_model, seed_opt)
 
     res = CliRunner().invoke(
         pilot_cli.cli, ["train-av", "--fraction", "1.0", "--micro", "2", "--out", str(out)]

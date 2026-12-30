@@ -41,6 +41,7 @@ from nla_score_lib import (
     eligible_records,
     estimate_cost,
     matched_random_direction,
+    measured_pair_cost,
     read_scores,
     render_report,
     score_arm_answers,
@@ -221,7 +222,7 @@ def _score_live(
                 text = readings[slug][arm]
                 det = judge.detect(text, det_win).active
                 fuz = judge.fuzz(text, fuz_win).correct
-                pair_cost = sum(c.cost_usd or 0.0 for c in cost_tracker.measured().calls)
+                pair_cost = measured_pair_cost(cost_tracker.measured().llm_calls, judge_model)
                 spent += pair_cost
                 row = score_arm_answers(
                     entry, record, arm, text, det, fuz, judge_model, cost=pair_cost

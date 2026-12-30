@@ -59,6 +59,9 @@ from nla_pilot_models import (
     batches,
     load_ar,
     load_av,
+    resume_av_checkpoint,
+    roundtrip_metrics,
+    save_av_checkpoint,
     verbalize,
 )
 
@@ -231,24 +234,17 @@ def train_av(fraction: float, source: tuple[Path, ...], out: Path, micro: int) -
     import torch
 
     splits = read_rows(_sources(source))
-    all_rows = splits["av"]
-    rows = take_fraction(all_rows, fraction)
+    rows = take_fraction(splits["av"], fraction)
     keep = {r["doc_id"] for r in rows}
     acts = torch.load(out / "av.acts.pt")
-    vectors = torch.stack([acts[i] for i, r in enumerate(all_rows) if r["doc_id"] in keep])
+    vectors = torch.stack([acts[i] for i, r in enumerate(splits["av"]) if r["doc_id"] in keep])
     device = resolve_device()
     tok, model = load_model(device=device)
     params = add_lora(model)
     opt = torch.optim.AdamW(params, lr=LEARNING_RATE, weight_decay=0.0)
-    texts = [r["explanation"] for r in rows]
-    ckpt_path = out / f"av.{fraction}.ckpt.pt"
-    start_epoch, step = 0, 0
-    if ckpt_path.exists():
-        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
-        model.load_state_dict(ckpt["lora"], strict=False)
-        opt.load_state_dict(ckpt["opt"])
-        start_epoch = int(ckpt["epoch"]) + 1
-        step = int(ckpt["step"])
+    texts, ckpt_path = [r["explanation"] for r in rows], out / f"av.{fraction}.ckpt.pt"
+    start_epoch, step = resume_av_checkpoint(ckpt_path, model, opt)
+    if start_epoch:
         click.echo(f"resumed AV {fraction} from epoch {start_epoch} step {step}")
     model.train()
     for epoch in range(start_epoch, EPOCHS):
@@ -264,10 +260,7 @@ def train_av(fraction: float, source: tuple[Path, ...], out: Path, micro: int) -
             if step % 50 == 0:
                 empty_cache(device)
                 click.echo(f"epoch {epoch} step {step} loss {loss.item():.4f}")
-        torch.save(
-            {"epoch": epoch, "step": step, "lora": lora_state(model), "opt": opt.state_dict()},
-            ckpt_path,
-        )
+        save_av_checkpoint(ckpt_path, epoch, step, model, opt)
     torch.save(lora_state(model), out / f"av.{fraction}.pt")
     ckpt_path.unlink(missing_ok=True)
     own, other, by_model = _av_eval(tok, model, splits["held"], out)
@@ -307,35 +300,18 @@ def evaluate(fraction: float, n: int, source: tuple[Path, ...], out: Path) -> No
     gc.collect()
     empty_cache(device)
     tok, ar, head = load_ar(1.0, out=out, device=device)
-    unit_t = torch.nn.functional.normalize(true, dim=-1)
-    unit = unit_t.tolist()
-    pred_own = ar_predict(tok, ar, head, readings)
-    pred_other = ar_predict(tok, ar, head, shuffled)
-    pred_gold = ar_predict(tok, ar, head, [r["explanation"] for r in held])
-    own = fve(pred_own.tolist(), unit)
-    other = fve(pred_other.tolist(), unit)
-    gold = fve(pred_gold.tolist(), unit)
-    cos_own = torch.nn.functional.cosine_similarity(pred_own, unit_t, dim=-1).mean().item()
-    cos_other = torch.nn.functional.cosine_similarity(pred_other, unit_t, dim=-1).mean().item()
-    cos_gold = torch.nn.functional.cosine_similarity(pred_gold, unit_t, dim=-1).mean().item()
+    metrics = roundtrip_metrics(
+        ar_predict(tok, ar, head, readings),
+        ar_predict(tok, ar, head, shuffled),
+        ar_predict(tok, ar, head, [r["explanation"] for r in held]),
+        true,
+    )
     click.echo(
-        f"AV {fraction}: round-trip FVE {own:.4f} (cos {cos_own:.4f}), "
-        f"shuffled {other:.4f} (cos {cos_other:.4f}), gold text {gold:.4f} (cos {cos_gold:.4f})"
+        f"AV {fraction}: round-trip FVE {metrics['fve']:.4f} (cos {metrics['cos']:.4f}), "
+        f"shuffled {metrics['fve_shuffled']:.4f} (cos {metrics['cos_shuffled']:.4f}), "
+        f"gold text {metrics['fve_gold_text']:.4f} (cos {metrics['cos_gold_text']:.4f})"
     )
-    record(
-        f"roundtrip.{fraction}",
-        {
-            "n": n,
-            "fve": own,
-            "fve_shuffled": other,
-            "fve_gold_text": gold,
-            "cos": cos_own,
-            "cos_shuffled": cos_other,
-            "cos_gold_text": cos_gold,
-            "example": readings[0],
-        },
-        out=out,
-    )
+    record(f"roundtrip.{fraction}", {"n": n, **metrics, "example": readings[0]}, out=out)
 
 
 def _poles(sample_path: Path | None = None) -> list[tuple[dict, dict]]:
@@ -345,9 +321,13 @@ def _poles(sample_path: Path | None = None) -> list[tuple[dict, dict]]:
         sample_path: Optional ``sample.json`` written by ``scripts/nla_score.py select``.
     """
     if sample_path is not None:
+        from openinterpretability.core.schemas import AuditRecord
+
         poles = []
         for entry in json.loads(sample_path.read_text()):
-            sub = json.loads(Path(entry["record_path"]).read_text())["submission"]
+            sub = AuditRecord.model_validate_json(
+                Path(entry["record_path"]).read_text()
+            ).submission.model_dump(mode="json")
             poles.append((sub["identifier"], sub))
         return poles
     poles = []
