@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 462" width="760" height="462" role="img">
+<title>Two panels over fraction of training steps comparing OLMo 2 1B and Pythia-70m: median correlation with the final form on the left, and the share of explanations holding without a break on the right.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}</style>
+<rect class="bg" width="760" height="462" rx="10"/>
+<text x="20.0" y="30.0" class="title">OLMo 2 1B&#x27;s poles keep changing through Stage 1 and shift again in Stage 2</text>
+<text x="20.0" y="50.0" class="sub">Solid, with band and rings: OLMo 2 1B (10 poles, 14 checkpoints to 4.05T tokens).</text>
+<text x="20.0" y="68.0" class="sub">Dashed: Pythia-70m (85 positive poles left, 86 right, to 300B tokens),</text>
+<text x="20.0" y="86.0" class="sub">aligned by fraction of training steps. Vertical line: Stage 1 end (98.8% of steps).</text>
+<text x="64.0" y="130.0" class="head">Correlation with the final form</text>
+<path class="grid" d="M69.8 138.0L69.8 378.0"/>
+<text x="69.8" y="393.0" class="small" text-anchor="middle">0%</text>
+<path class="grid" d="M141.9 138.0L141.9 378.0"/>
+<text x="141.9" y="393.0" class="small" text-anchor="middle">25%</text>
+<path class="grid" d="M214.0 138.0L214.0 378.0"/>
+<text x="214.0" y="393.0" class="small" text-anchor="middle">50%</text>
+<path class="grid" d="M286.1 138.0L286.1 378.0"/>
+<text x="286.1" y="393.0" class="small" text-anchor="middle">75%</text>
+<path class="grid" d="M358.2 138.0L358.2 378.0"/>
+<text x="358.2" y="393.0" class="small" text-anchor="middle">100%</text>
+<text x="214.0" y="409.0" class="small" text-anchor="middle">fraction of training steps</text>
+<path class="grid" d="M64.0 356.2L364.0 356.2"/>
+<text x="57.0" y="360.2" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M64.0 247.1L364.0 247.1"/>
+<text x="57.0" y="251.1" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M64.0 138.0L364.0 138.0"/>
+<text x="57.0" y="142.0" class="small" text-anchor="end">1.0</text>
+<path class="dip" d="M354.7 138.0L354.7 378.0"/>
+<text x="436.0" y="130.0" class="head">Share whose explanation holds from here on</text>
+<path class="grid" d="M441.8 138.0L441.8 378.0"/>
+<text x="441.8" y="393.0" class="small" text-anchor="middle">0%</text>
+<path class="grid" d="M513.9 138.0L513.9 378.0"/>
+<text x="513.9" y="393.0" class="small" text-anchor="middle">25%</text>
+<path class="grid" d="M586.0 138.0L586.0 378.0"/>
+<text x="586.0" y="393.0" class="small" text-anchor="middle">50%</text>
+<path class="grid" d="M658.1 138.0L658.1 378.0"/>
+<text x="658.1" y="393.0" class="small" text-anchor="middle">75%</text>
+<path class="grid" d="M730.2 138.0L730.2 378.0"/>
+<text x="730.2" y="393.0" class="small" text-anchor="middle">100%</text>
+<text x="586.0" y="409.0" class="small" text-anchor="middle">fraction of training steps</text>
+<path class="grid" d="M436.0 378.0L736.0 378.0"/>
+<text x="429.0" y="382.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M436.0 258.0L736.0 258.0"/>
+<text x="429.0" y="262.0" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M436.0 138.0L736.0 138.0"/>
+<text x="429.0" y="142.0" class="small" text-anchor="end">1.0</text>
+<path class="dip" d="M726.7 138.0L726.7 378.0"/>
+<text x="348.7" y="343.1" class="small" text-anchor="end">Stage 1 end</text>
+<text x="720.7" y="258.0" class="small" text-anchor="end">Stage 1 end</text>
+<path class="fwash" fill-opacity="0.90" d="M69.8 344.9L69.8 340.9L71.3 314.7L72.8 291.1L75.7 323.5L81.7 304.9L93.7 276.5L117.6 273.8L165.4 233.9L213.2 211.4L261.0 189.0L308.8 176.5L354.7 159.7L358.2 138.0L358.2 138.0L354.7 198.3L308.8 213.5L261.0 240.4L213.2 280.1L165.4 292.3L117.6 315.3L93.7 331.8L81.7 340.6L75.7 347.2L72.8 345.5L71.3 352.0L69.8 360.4L69.8 363.0Z"/>
+<path class="curve" d="M69.8 354.3L69.8 354.8L71.3 331.7L72.8 341.2L75.7 332.7L81.7 329.7L93.7 310.4L117.6 305.0L165.4 264.6L213.2 243.4L261.0 220.6L308.8 193.2L354.7 172.4L358.2 138.0"/>
+<circle class="ink ring" cx="69.8" cy="354.3" r="3"/>
+<circle class="ink ring" cx="69.8" cy="354.8" r="3"/>
+<circle class="ink ring" cx="71.3" cy="331.7" r="3"/>
+<circle class="ink ring" cx="72.8" cy="341.2" r="3"/>
+<circle class="ink ring" cx="75.7" cy="332.7" r="3"/>
+<circle class="ink ring" cx="81.7" cy="329.7" r="3"/>
+<circle class="ink ring" cx="93.7" cy="310.4" r="3"/>
+<circle class="ink ring" cx="117.6" cy="305.0" r="3"/>
+<circle class="ink ring" cx="165.4" cy="264.6" r="3"/>
+<circle class="ink ring" cx="213.2" cy="243.4" r="3"/>
+<circle class="ink ring" cx="261.0" cy="220.6" r="3"/>
+<circle class="ink ring" cx="308.8" cy="193.2" r="3"/>
+<circle class="ink ring" cx="354.7" cy="172.4" r="3"/>
+<circle class="ink ring" cx="358.2" cy="138.0" r="3"/>
+<path class="line sneutral dash" d="M69.8 343.5L69.8 343.5L69.8 343.5L69.8 343.5L69.8 343.4L69.8 343.5L69.8 342.0L69.9 339.4L70.0 331.6L70.3 325.2L70.8 317.1L71.8 301.7L73.8 285.9L77.8 259.1L85.9 239.1L102.0 221.0L134.3 201.7L198.9 180.9L328.0 150.6L358.2 138.0"/>
+<path class="line sneutral dash" d="M441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.8 378.0L441.9 378.0L441.9 378.0L442.0 378.0L442.0 378.0L442.3 378.0L442.3 378.0L442.8 378.0L442.8 378.0L443.8 378.0L443.8 372.4L445.8 372.4L445.8 352.9L449.8 352.9L449.8 311.0L457.9 311.0L457.9 299.9L474.0 299.9L474.0 272.0L506.3 272.0L506.3 244.0L570.9 244.0L570.9 207.8L700.0 207.8L700.0 163.1L730.2 163.1L730.2 138.0"/>
+<path class="curve" d="M441.8 378.0L441.8 378.0L441.8 378.0L443.3 378.0L443.3 378.0L444.8 378.0L444.8 378.0L447.7 378.0L447.7 378.0L453.7 378.0L453.7 378.0L465.7 378.0L465.7 354.0L489.6 354.0L489.6 354.0L537.4 354.0L537.4 354.0L585.2 354.0L585.2 354.0L633.0 354.0L633.0 354.0L680.8 354.0L680.8 306.0L726.7 306.0L726.7 306.0L730.2 306.0L730.2 138.0"/>
+<circle class="ink ring" cx="441.8" cy="378.0" r="3"/>
+<circle class="ink ring" cx="441.8" cy="378.0" r="3"/>
+<circle class="ink ring" cx="443.3" cy="378.0" r="3"/>
+<circle class="ink ring" cx="444.8" cy="378.0" r="3"/>
+<circle class="ink ring" cx="447.7" cy="378.0" r="3"/>
+<circle class="ink ring" cx="453.7" cy="378.0" r="3"/>
+<circle class="ink ring" cx="465.7" cy="354.0" r="3"/>
+<circle class="ink ring" cx="489.6" cy="354.0" r="3"/>
+<circle class="ink ring" cx="537.4" cy="354.0" r="3"/>
+<circle class="ink ring" cx="585.2" cy="354.0" r="3"/>
+<circle class="ink ring" cx="633.0" cy="354.0" r="3"/>
+<circle class="ink ring" cx="680.8" cy="306.0" r="3"/>
+<circle class="ink ring" cx="726.7" cy="306.0" r="3"/>
+<circle class="ink ring" cx="730.2" cy="138.0" r="3"/>
+<path class="curve" d="M196.7 290.7L231.3 290.7"/>
+<circle class="ink ring" cx="214.0" cy="290.7" r="3"/>
+<text x="240.0" y="294.7" class="small">OLMo 2 1B (10)</text>
+<path class="line sneutral dash" d="M196.7 314.7L231.3 314.7"/>
+<text x="240.0" y="318.7" class="small">Pythia-70m (85)</text>
+<path class="curve" d="M453.3 154.8L487.9 154.8"/>
+<circle class="ink ring" cx="470.6" cy="154.8" r="3"/>
+<text x="496.6" y="158.8" class="small">OLMo 2 1B (10)</text>
+<path class="line sneutral dash" d="M453.3 181.2L487.9 181.2"/>
+<text x="496.6" y="185.2" class="small">Pythia-70m (86)</text>
+</svg>

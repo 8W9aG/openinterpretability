@@ -1,8 +1,8 @@
 # When Pythia-70m's explained neurons form
 
-Explanations of single neurons usually describe a finished model. How much of training do they describe? We followed 86 neurons of Pythia-70m through 20 public checkpoints. Each explanation had passed an adversarial review. We found that training loss reaches within 1% of its final value by step 16,000, yet the median correlation of activations with their final form is only 0.62. Of 13 explanations that hold at step 16,000 and fail later, nine pass again before the final step. On 12 fresh sets of test prompts per pole, ten of 23 failures repeat on every set. None lies between two passes on a majority of sets. Late in training, checkpoints 8,000 steps apart show steady drift. The deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant. Checkpoints at steps 4,000, 16,000 and 64,000 learn new text equally fast, whereas the final checkpoint does not improve. A subject–verb agreement circuit shrinks from 680 neurons at step 512 to 21 at step 16,000 and 2 at step 128,000, beating 64 layer-matched random neuron sets at every learned step. Neuron explanations and circuit boundaries describe one checkpoint, and the loss curve does not show when they settle.
+Explanations of single neurons usually describe a finished model. How much of training do they describe? We followed 86 neurons of Pythia-70m through 20 public checkpoints and 10 of OLMo 2 1B through 14 checkpoints spanning 4.05 trillion tokens, each with a passing explanation. We found that Pythia-70m's loss reaches within 1% of its final value by step 16,000, yet the median correlation with the final form is only 0.62. Of 13 explanations that hold at step 16,000 and fail later, nine pass again before the end. On 12 fresh sets of test prompts per pole, ten of 23 failures repeat on every set, and none dips between passes on a majority. Late Pythia-70m checkpoints 8,000 steps apart show steady drift. Deeper layers lose effective rank without becoming dormant, and only the final checkpoint fails to learn new text. Pythia-70m's subject–verb agreement circuit shrinks from 680 neurons at step 512 to 2 at step 128,000, beating 64 layer-matched random sets at every learned step. In OLMo 2 1B, median correlation with the final form reaches 0.52 halfway through Stage 1 and 0.84 at its end, where three of ten explanations hold before Stage 2. Neuron explanations and circuit boundaries describe one checkpoint, and the loss curve does not show when they settle.
 
-**Status:** Preprint. Work left: #12508 (OLMo), #12509 (the local learning coefficient) and #15382 (other new text for the plasticity test).
+**Status:** Preprint. Work left: #12509 (the local learning coefficient) and #15382 (other new text for the plasticity test).
 
 ## Introduction
 
@@ -20,12 +20,13 @@ The paper's contributions are these:
 - A measurement of dormant poles and effective rank in every MLP layer at the same checkpoints. It tests whether pretraining shows the signs of lost plasticity that Dohare et al. (2024) report.
 - A test of plasticity itself: four checkpoints fine-tuned on the same new text, at five learning rates and five seeds, with the speed of each beside its rank.
 - A measurement of a subject–verb agreement circuit of MLP neurons across the same 20 checkpoints, tracking its minimal 50% size, its overlap with the final circuit and its comparison against 64 layer-matched random neuron sets.
+- A replication at 1B scale on OLMo 2 1B: 10 passing positive poles tracked across 14 public checkpoints covering 4.0T tokens of Stage 1 pretraining and the Stage 2 mid-training anneal.
 
 ## Related work
 
 Network Dissection measured how well individual units of vision networks align with semantic concepts. It also followed that alignment across training iterations (Bau et al., 2017). We ask the same kind of question of language-model neurons, with explanations in place of fixed concept labels.
 
-The Pythia suite was built to study how language models develop across training and scale (Biderman et al., 2023). It publishes checkpoints of each model through training. PolyPythias adds nine more training runs, with other seeds, at five of its sizes (van der Wal et al., 2025). One of those sizes is the model that we study. We use one of the smallest models, so that every checkpoint can be read on one machine.
+The Pythia suite was built to study how language models develop across training and scale (Biderman et al., 2023). It publishes checkpoints of each model through training. PolyPythias adds nine more training runs, with other seeds, at five of its sizes (van der Wal et al., 2025). One of those sizes is the model that we study. We use one of the smallest models, so that every checkpoint can be read on one machine. OLMo (Groeneveld et al., 2024) releases public checkpoints at 1B and 7B scale trained on over 2T tokens with SwiGLU MLPs (Shazeer, 2020) and non-parametric layer normalisation. OLMo 2 (Walsh et al., 2025) extends those releases from 1B to 32B parameters over 4T to 6T tokens, adopting post-sublayer RMSNorm and a curated Stage 2 mid-training anneal on higher-quality data. Larger OLMo 2 models average multiple Stage 2 runs through weight-averaged model souping (Wortsman et al., 2022). By contrast, OLMo 2 1B runs a single Stage 2 anneal without souping (Walsh et al., 2025), isolating late pretraining drift and mid-training shift in one trajectory.
 
 Olsson et al. (2022) found that induction heads form in a phase change early in training, and that this change is visible as a bump in the training loss. Their result links a mechanism's formation to a feature of the loss curve. Our neurons behave differently. Their formation lines up with no feature of the loss that we measured, and much of it happens after the loss has flattened.
 
@@ -311,7 +312,7 @@ With 11 poles, the median first step with $r \geq 0.8$ is coarse. Seed 1's media
 
 ### Does the pilot result repeat?
 
-We drew another 72 positive poles of seed 1, 12 per layer. We planned 48 draws. After 20 of the first 43 reviews passed, we added a block of 24 draws to reach about 30 passes. We made this choice before we measured the new poles at earlier checkpoints. In all, 33 passed. We measured them with the 11 pilot poles. All 220 rows for the pilot poles agree exactly with the first measurement.
+We drew another 72 positive poles of seed 1, 12 per layer. We planned 48 draws. After 20 of the first 43 reviews passed, we added a block of 24 draws to reach about 30 passes. We made this choice before we measured the new poles at earlier checkpoints. In all, 33 passed (Table 9). We measured them with the 11 pilot poles. All 220 rows for the pilot poles agree exactly with the first measurement.
 
 | Sample | Reviewed | Passed | Hold from step 16,000 | Hold from step 32,000 | Hold from step 64,000 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -365,7 +366,7 @@ Ten of the 23 failures recurred on all 12 sets, but no isolated dip occurred on 
 
 **Figure 8.** A repeated failure need not be an isolated dip. Each row shows one of the 23 original failures. Each dot counts one of 12 fresh sets. The left column counts failures and the right counts failures between two passes. Only the rows at step 128,000 use the final checkpoint as the next step.
 
-The direction of each transition matters. Of 14 original transitions from a pass to a failure, the fresh sets repeated 32 of 168 opportunities. For the nine transitions back to a pass before the final step, the count was 25 of 108. For the five transitions back at the final step, it was 4 of 60. Table 12 and the [counts by pole and step](results.events.jsonl) include all sets in each denominator.
+The direction of each transition matters. Of 14 original transitions from a pass to a failure, the fresh sets repeated 32 of 168 opportunities. For the nine transitions back to a pass before the final step, the count was 25 of 108. For the five transitions back at the final step, it was 4 of 60. Table 14 and the [counts by pole and step](results.events.jsonl) include all sets in each denominator.
 
 Two candidates had lower specificity than both neighbors after correction. For L5/N659+ at step 32,000, specificity fell by 72.9 percentage points relative to step 16,000 and by 70.4 relative to step 64,000. The respective 95% intervals for the differences were −77.1 to −68.3 and −75.0 to −65.8 points. For L2/N184+ at step 64,000, the corresponding differences were −16.25 points (−21.25 to −11.67) and −22.5 points (−28.8 to −17.1). Both candidates gave five isolated dips in 12 sets. Neither showed lower sensitivity than both neighbors after correction.
 
@@ -424,6 +425,56 @@ From step 512 through step 143,000, where every template's ablation span is at l
 
 **Table 11.** Subject–verb agreement circuit across all 20 Pythia-70m checkpoints (`results.sva.jsonl`). Agreement gap and held-out accuracy are averaged across four templates (160 held-out pairs). Null 95th pct. gives the 95th percentile of necessity across the 64 layer-matched random neuron sets. Shared / Jaccard reports shared neurons and Jaccard overlap with step 143,000's circuit (`L0/N780`, `L1/N419`). Max |unrel. nec.| is the largest absolute necessity across the five unrelated tasks. Task selectivity (sel.) requires at least four below 0.20. Steps 16 and 256 pass despite incomplete agreement because one template has an ablation span below 0.003 nats.
 
+## Do OLMo 2 1B's poles also keep changing after the loss settles?
+
+Every single-neuron trajectory above comes from Pythia-70m, a 70M-parameter pre-norm GELU model trained for 300B tokens. To test whether late drift holds at larger scale with SwiGLU MLPs (Shazeer, 2020), post-sublayer RMSNorm and two-stage training, we repeated the measurement on OLMo 2 1B (`allenai/OLMo-2-0425-1B`, Walsh et al., 2025). This extends the public-checkpoint study design of Groeneveld et al. (2024) (#12508).
+
+**Revision check and pilot sample.** Weight comparisons showed that the Hugging Face `main` branch (`a1847dff35`) does not descend from the published `stage1-*` and `stage2-*` branches. Parameter cosine similarity between `main` and the final Stage 1 checkpoint is 0.0002 to 0.0013 across MLP matrices (#16181, [`olmo-2.md`](../../docs/literature/olmo-2.md)). By contrast, the final Stage 2 branch (`stage2-ingredient3-step23852-tokens51B`, `f83cd641d4`) has cosine similarity 0.966 to 0.977 with the final Stage 1 checkpoint. For 1B, Stage 2 is a single anneal without weight-averaged model souping (Wortsman et al., 2022). Walsh et al. (2025) describe it as 50B tokens, and the Hugging Face checkpoint tags it at 51B tokens. We write 51B below to match the tag. Comparing those two checkpoints isolates mid-training alone. Because our main set of tested explanations audited `main`, we audited a fresh random pilot of 18 positive poles on `stage2-ingredient3-step23852-tokens51B` (three per layer across layers 0, 3, 6, 9, 12 and 15). Three passed on the first review, 13 passed some of the review's tests, not all, and two failed outright. One revision round on the 12 closest partially passing poles brought the passing sample to 10 poles across five layers (layers 0, 6, 9, 12 and 15). Zero passed in layer 3. The records live in `olmo2/`, apart from our main set of tested explanations.
+
+**Checkpoints and windows.** We measured the 10 passing poles across 14 checkpoints in float32 (`results.olmo2.jsonl`). We used 300 windows of 64 tokens cut from the same last 200 corpus documents with OLMo 2 1B's tokenizer, held fixed across all 14 checkpoints. Thirteen are Stage 1 pretraining checkpoints from step 0 (0B tokens) to step 1,907,359 (4,001B tokens). The fourteenth is the final Stage 2 checkpoint at cumulative step 1,931,211 (4,052B tokens, 23,852 Stage 2 steps). Here the correlation with the final form, $r$, compares each checkpoint against OLMo 2 1B's final checkpoint (cumulative step 1,931,211).
+
+![OLMo 2 1B's poles keep changing through Stage 1 and shift again in Stage 2](media/olmo2.svg)
+
+**Figure 10.** OLMo 2 1B's poles keep changing through Stage 1 and shift again in Stage 2. Left: median correlation with the final form, with a shaded band for the middle half of OLMo 2 1B's 10 positive poles (solid, rings) beside Pythia-70m's 85 positive poles (dashed), aligned by fraction of training steps. Right: the share of explanations that hold without a break from each checkpoint on (10 OLMo 2 1B poles solid, 86 Pythia-70m poles dashed). The vertical line marks the end of OLMo 2 1B's Stage 1 (98.8% of steps).
+
+| Step | Tokens (B) | Stage | Loss (nats) | Correlation with the final form: quartiles | Median correlation with the checkpoint before | Pass at step | Hold from here on |
+| ---: | ---: | --- | ---: | --- | ---: | ---: | ---: |
+| 0 | 0 | Stage 1 | 11.92 | −0.03 / 0.01 / 0.05 | — | 0 | 0 |
+| 300 | 1 | Stage 1 | 7.44 | −0.02 / 0.01 / 0.07 | 0.30 | 0 | 0 |
+| 10,000 | 21 | Stage 1 | 3.61 | 0.02 / 0.11 / 0.19 | 0.13 | 0 | 0 |
+| 20,000 | 42 | Stage 1 | 3.51 | 0.05 / 0.07 / 0.30 | 0.68 | 1 | 0 |
+| 40,000 | 84 | Stage 1 | 3.44 | 0.04 / 0.11 / 0.15 | 0.75 | 0 | 0 |
+| 80,000 | 168 | Stage 1 | 3.39 | 0.07 / 0.12 / 0.23 | 0.65 | 0 | 0 |
+| 160,000 | 336 | Stage 1 | 3.35 | 0.11 / 0.21 / 0.37 | 0.49 | 1 | 1 |
+| 320,000 | 672 | Stage 1 | 3.34 | 0.19 / 0.23 / 0.38 | 0.39 | 1 | 1 |
+| 640,000 | 1,343 | Stage 1 | 3.30 | 0.29 / 0.42 / 0.56 | 0.56 | 1 | 1 |
+| 960,000 | 2,014 | Stage 1 | 3.29 | 0.35 / 0.52 / 0.66 | 0.66 | 2 | 1 |
+| 1,280,000 | 2,685 | Stage 1 | 3.28 | 0.53 / 0.62 / 0.77 | 0.66 | 1 | 1 |
+| 1,600,000 | 3,356 | Stage 1 | 3.26 | 0.65 / 0.75 / 0.82 | 0.74 | 5 | 3 |
+| 1,907,359 | 4,001 | Stage 1 | 3.23 | 0.72 / 0.84 / 0.90 | 0.75 | 3 | 3 |
+| 1,931,211 | 4,052 | Stage 2 | 3.15 | 1.00 / 1.00 / 1.00 | 0.84 | 10 | 10 |
+
+**Table 12.** OLMo 2 1B across 14 checkpoints (`results.olmo2.jsonl`, 10 passing positive poles). Quartiles are lower quartile / median / upper quartile. The loss enters within 1% of Stage 1's end (3.23 nats) at step 1,600,000 (3.26 nats, +0.99%), then falls another 2.35% during the 51B-token Stage 2 anneal to 3.15 nats.
+
+**Stage 1 drift is even larger than in Pythia-70m.** On the 300 windows, OLMo 2 1B's loss falls from 11.92 nats at initialisation to 3.61 at step 10,000 (21B tokens), 3.34 at step 320,000 (672B tokens) and 3.23 at the end of Stage 1 (Table 12). By step 320,000, OLMo 2 1B has seen over twice Pythia-70m's 300B-token run and sits within 3.4% of Stage 1's final loss. Yet its poles correlate with their final form at a median of only 0.23 (middle half 0.19 to 0.38). Halfway through training at step 960,000 (2,014B tokens, 49.7% of steps), the median correlation with the final form is 0.52 and one of 10 explanations holds without a break. At 44.8% of Pythia-70m's training, the median is 0.80 and 61 of 86 (71%) hold (Figure 10). At step 1,600,000 (3,356B tokens, 82.8% of steps), the loss first enters within 1% of Stage 1's final value and the median correlation with the final form is 0.75. Five explanations pass there, but two fail at the next checkpoint, leaving three that hold without a break. Across the four late Stage 1 intervals (320,000 steps or 671B tokens for the first three, and 307,359 steps or 645B tokens for the last), the median correlation with the checkpoint before stays at 0.66, 0.66, 0.74 and 0.75. This shows steady movement across the second half of pretraining rather than a correlation-to-final artefact.
+
+**The 51B-token Stage 2 anneal shifts the poles rapidly and breaks seven of ten explanations backward.** Between Stage 1's end (step 1,907,359) and Stage 2's end (cumulative step 1,931,211, 1.26% of training tokens), the loss drops 2.35%, from 3.23 to 3.15 nats. Across that short anneal, the median correlation with the checkpoint before is 0.84 (middle half 0.72 to 0.90, range 0.70 to 0.94). Thus 51B tokens of mid-training move the poles almost as much as a 671B-token interval of late Stage 1. Only three of the 10 final explanations hold at Stage 1's end: both layer-0 subword detectors (L0/N3544+ and L0/N5351+, holding from step 1,600,000) and one layer-12 establishment detector (L12/N7051+, holding from step 160,000, Table 13). The other seven explanations hold only after Stage 2, paralleling the finding of Ramasesh et al. (2020) that distribution shifts change deeper layers more than early layers. Four of those seven fail sensitivity at Stage 1's end while keeping specificity at 0.90 to 1.00 (L6/N4917+ 0.30, L6/N6924+ 0.50, L12/N4992+ 0.40 and L15/N4652+ 0.40). Three fail specificity while keeping sensitivity at 0.70 to 0.90 (L9/N2517+ 0.60, L12/N6040+ 0.70 and L15/N6493+ 0.75). As in Pythia-70m, correlation with the final form and explanation success decouple: L12/N4992+ ($r = 0.90$), L12/N6040+ ($r = 0.87$) and L15/N4652+ ($r = 0.82$) already exceed $r = 0.8$ at Stage 1's end yet fail their test prompts there. This sharp Stage 2 shift aligns with the benchmark evaluation of Walsh et al. (2025), where Stage 1 OLMo 2 1B sits near chance on multiple-choice tasks and gains most of its multiple-choice and math accuracy during the Stage 2 anneal.
+
+| Pole of OLMo 2 1B | What it detects | $r$ at 960,000 | $r$ at Stage 1 end | First step with $r \geq 0.8$ | Holds from step |
+| --- | --- | ---: | ---: | ---: | ---: |
+| L0/N3544+ | Leading-zero two- or three-digit tokens and select code pieces | 0.27 | 0.86 | 1,907,359 | 1,600,000 |
+| L0/N5351+ | Superposed code-import, directive and non-English tokens | 0.30 | 0.94 | 1,907,359 | 1,600,000 |
+| L6/N4917+ | Surprise, distress, violent-crime and web-chrome contexts | 0.35 | 0.71 | 1,931,211 | 1,931,211 |
+| L6/N6924+ | Negated or diminished burdens, harms and positive qualities | 0.53 | 0.72 | 1,931,211 | 1,931,211 |
+| L9/N2517+ | Prohibition or negation clauses before conditional qualifiers | 0.35 | 0.70 | 1,931,211 | 1,931,211 |
+| L12/N4992+ | Qualifying *as* clauses preparing relevance verbs | 0.79 | 0.90 | 1,280,000 | 1,931,211 |
+| L12/N6040+ | Annual or multi-year rate, decay and persistence phrases | 0.66 | 0.87 | 1,600,000 | 1,931,211 |
+| L12/N7051+ | Physical local customer-facing establishments | 0.93 | 0.93 | 320,000 | 160,000 |
+| L15/N4652+ | Schooling, clinical and training transitions and credentials | 0.51 | 0.82 | 1,907,359 | 1,931,211 |
+| L15/N6493+ | Low-level systems code identifiers and select formal frames | 0.53 | 0.79 | 1,931,211 | 1,931,211 |
+
+**Table 13.** The 10 positive poles of OLMo 2 1B (`stage2-ingredient3-step23852-tokens51B`) that passed review. Five poles still passed only some tests after one revision round (L0/N6581+, L3/N3496+, L9/N1322+, L9/N4932+ and L15/N3099+), one was not revised (L6/N699+) and two failed on round one (L3/N4516+ and L3/N5874+).
+
 ## Discussion
 
 The fresh sets qualify the inference from Table 4. An explanation can fail on many sets at a particular checkpoint because those sets also reject it at the adjacent checkpoints. Only two candidates showed a consistent local fall in specificity against both neighbors. Even there, a change in one rate need not move both neighbors through both gates.
@@ -440,9 +491,11 @@ For a set of tested explanations, the result means that an explanation describes
 
 The subject–verb agreement circuit points in the same direction at the level of a multi-neuron mechanism. Like Pythia-1b in Yao et al. (2026), Pythia-70m learns agreement early and then compresses the circuit that carries it. The late trajectories also differ in degree. Pythia-1b's subject-position $k_{50}$ reaches its minimum of 21 at step 18,000 and rises slightly to 41 at step 50,000 and 31 at step 143,000. By contrast, Pythia-70m's $k_{50}$ shrinks another tenfold after step 16,000, from 21 neurons to 2. Testing against the layer-matched random null shows that this sparsification is not an artefact of omitting a random control. Once every template's ablation span exceeds 0.20 nats at step 512, every checkpoint's circuit beats the layer-matched random null and its null ratio widens to 296×, whereas eight of nine pre-agreement checkpoints fail the null. The two false passes at steps 16 and 256 also show that ratio-based circuit tests require a minimum task-performance floor before interpreting necessity.
 
+The OLMo 2 1B trajectory shows that late neuron drift is not specific to Pythia-70m's size, architecture or 300B-token schedule. In a 1B SwiGLU model trained for 4.05T tokens, poles keep moving through Stage 1 across the four late intervals (671B tokens for the first three and 645B for the last). Across those intervals, the median correlation with the checkpoint before stays at 0.66 to 0.75, and the median correlation with the final form is only 0.52 halfway through training. Moreover, the 51B-token Stage 2 mid-training anneal shifts single-neuron activations at six to eight times the per-token pace of late Stage 1 by $1 - r$, without model souping. Seven of 10 final explanations fail at Stage 1's end. Curated mid-training therefore reshapes single-neuron behaviour enough that explanations written after Stage 2 do not transfer back even 1.26% of training tokens to the end of Stage 1.
+
 ## Limitations
 
-- **One model size and small samples within each run.** Each of seeds 2 to 9 has 9 to 18 passing explanations. One explanation can move the halfway point by a checkpoint. We drew each run's poles independently. We did not match neurons across runs. The comparison concerns when explanations hold in each sample. It cannot show whether the same feature appears at the same step.
+- **Small samples within each run and one seed per architecture.** Each of PolyPythias seeds 2 to 9 has 9 to 18 passing explanations, and OLMo 2 1B has 10 across five of six sampled layers (zero passed in layer 3), all positive poles. One explanation can move the halfway point by a checkpoint. We drew each run's poles independently. We did not match neurons across runs. The comparison concerns when explanations hold in each sample. It cannot show whether the same feature appears at the same step. On OLMo 2 1B, we measured 14 checkpoints with no intermediate Stage 2 checkpoints between Stage 1's end and Stage 2 step 23,852 (cumulative step 1,931,211), and we audited `stage2-ingredient3-step23852-tokens51B` rather than `main` because `main` comes from a separate run (#16181).
 - **Not a random sample.** The 86 poles are the ones whose explanations passed our review, and many were drawn by follow-ups and targeted draws. Layers 2 and 5 have fewer poles than the others.
 - **One negative pole, and it saturates.** The only negative pole sits at GELU's dip at every checkpoint, so it gives no correlation. The result says nothing about negative poles in general.
 - **Noise from few test prompts.** Each explanation is tested with 30 test prompts. So a pass rate near a gate can change from one checkpoint to the next by chance alone (see the review of Yan, Oikarinen and Weng in [`faithful-stable-explanations.md`](../../docs/literature/faithful-stable-explanations.md)). A single failed checkpoint therefore resets the step from which an explanation holds. A second set of test prompts repeats most failures where it holds at the final step (Table 4). But it rejects 5 of the 13 explanations on the final model, which the first set passes by selection. So the choice of test prompts can change a verdict as much as a checkpoint can. We estimated paired differences for these 13 explanations only. The intervals cover variation across sets from one reviewer. Changes in the service or its reasoning settings could also affect comparisons with Table 4. Of 40 random explanations across the four models that passed the adversarial review, a new set from the same reviewer passes only 21 (52%, 95% CI 37%–67%, [`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md), #10661).
@@ -455,9 +508,8 @@ The subject–verb agreement circuit points in the same direction at the level o
 
 ## Conclusion
 
-Across nine further runs, the timing of explanations tracks sustained entry into the final loss range more closely than first entry. The 86 reviewed neurons of Pythia-70m keep changing for most of training, long after the loss has settled. Adjacent checkpoints show that they keep moving, and late in training they drift steadily rather than jump. Fewer than half of their explanations hold at the step where the loss stops improving. At the circuit level, Pythia-70m's subject–verb agreement circuit shows the same late reorganisation. Its minimal 50% circuit size shrinks from 680 neurons at step 512 to 21 at step 16,000 and 2 at step 128,000, while beating the layer-matched random null at every learned step. Neuron explanations and circuit boundaries should therefore be read as descriptions of one checkpoint. These tests would sharpen this result:
+Across nine further runs, the timing of explanations tracks sustained entry into the final loss range more closely than first entry. The 86 reviewed neurons of Pythia-70m keep changing for most of training, long after the loss has settled. Adjacent checkpoints show that they keep moving, and late in training they drift steadily rather than jump. Fewer than half of their explanations hold at the step where the loss stops improving. The same pattern holds at 1B scale in OLMo 2 1B: poles continue to drift across 4T tokens of Stage 1 pretraining (median correlation with the final form 0.52 at the midpoint and 0.84 at Stage 1's end). Only three of 10 final explanations hold before the 51B-token Stage 2 anneal. At the circuit level, Pythia-70m's subject–verb agreement circuit shows the same late reorganisation. Its minimal 50% circuit size shrinks from 680 neurons at step 512 to 21 at step 16,000 and 2 at step 128,000, while beating the layer-matched random null at every learned step. Neuron explanations and circuit boundaries should therefore be read as descriptions of one checkpoint. These tests would sharpen this result:
 
-- The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles (#12508).
 - The local learning coefficient at the same checkpoints, to test whether the late changes line up with a change in it, not in the loss (#12509).
 - The same paired comparison on poles selected without reference to failures during training.
 - A repeat of the plasticity test with other new text (#15382), and with the late checkpoints of PolyPythias runs, to tell a lost capacity to learn from a sharp minimum.
@@ -476,9 +528,13 @@ Across nine further runs, the timing of explanations tracks sustained entry into
 - Lau, E., Furman, Z., Wang, G., Murfet, D., & Wei, S. (2023). *The local learning coefficient: A singularity-aware complexity measure*. Preprint. [arXiv:2308.12108](https://arxiv.org/abs/2308.12108).
 - Marks, S., Rager, C., Michaud, E. J., Belinkov, Y., Bau, D., & Mueller, A. (2025). *Sparse feature circuits: Discovering and editing interpretable causal graphs in language models*. ICLR 2025. [arXiv:2403.19647](https://arxiv.org/abs/2403.19647).
 - Olsson, C., Elhage, N., Nanda, N., Joseph, N., DasSarma, N., Henighan, T., Mann, B., Askell, A., Bai, Y., Chen, A., Conerly, T., Drain, D., Ganguli, D., Hatfield-Dodds, Z., Hernandez, D., Johnston, S., Jones, A., Kernion, J., Lovitt, L., . . . Olah, C. (2022). *In-context learning and induction heads*. Transformer Circuits Thread. [transformer-circuits.pub](https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html).
+- Ramasesh, V. V., Dyer, E., & Raghu, M. (2020). *Anatomy of catastrophic forgetting: Hidden representations and task semantics*. Preprint. [arXiv:2007.07400](https://arxiv.org/abs/2007.07400).
 - Roy, O., & Vetterli, M. (2007). *The effective rank: A measure of effective dimensionality*. 15th European Signal Processing Conference (EUSIPCO 2007), Poznań, 606–610. [EURASIP](https://www.eurasip.org/Proceedings/Eusipco/Eusipco2007/Papers/a5p-h05.pdf).
+- Shazeer, N. (2020). *GLU variants improve transformer*. Preprint. [arXiv:2002.05202](https://arxiv.org/abs/2002.05202).
 - Solinsky, J., & Pakhomov, S. (2026). *Encoding and propagation of grammatical number in large language models*. Preprint. [arXiv:2611.07283](https://arxiv.org/abs/2611.07283).
 - van der Wal, O., Lesci, P., Müller-Eberstein, M., Saphra, N., Schoelkopf, H., Zuidema, W., & Biderman, S. (2025). *PolyPythias: Stability and outliers across fifty language model pre-training runs*. ICLR 2025. [arXiv:2503.09543](https://arxiv.org/abs/2503.09543).
+- Walsh, P., Soldaini, L., Groeneveld, D., Lo, K., Arora, S., Bhagia, A., Gu, Y., Huang, S., Jordan, M., Lambert, N., Schwenk, D., Tafjord, O., Anderson, T., Atkinson, D., Brahman, F., Clark, C., Dasigi, P., Dziri, N., Ettinger, A., . . . Hajishirzi, H. (2025). *2 OLMo 2 Furious*. Preprint (v3; shorter version at COLM 2025). [arXiv:2501.00656](https://arxiv.org/abs/2501.00656).
+- Wortsman, M., Ilharco, G., Gadre, S. Y., Roelofs, R., Gontijo-Lopes, R., Morcos, A. S., Namkoong, H., Farhadi, A., Carmon, Y., Kornblith, S., & Schmidt, L. (2022). *Model soups: Averaging weights of multiple fine-tuned models improves accuracy without increasing inference time*. ICML 2022 (PMLR 162). [arXiv:2203.05482](https://arxiv.org/abs/2203.05482).
 - Yao, Q., Boguraev, S., Pimentel, T., & Mahowald, K. (2026). *The emergence and sparsification of a syntactic circuit*. [arXiv:2610.33299](https://arxiv.org/abs/2610.33299).
 
 ## Appendices
@@ -540,6 +596,23 @@ The poles that a run selects depend on the registry on the day it runs. The `sel
 
 `development_sva_circuit.py` tracks the subject–verb agreement circuit across all 20 checkpoints using 300 training and 40 held-out pairs per template (seed 0, 10 integrated-gradient steps), exact bisection for $k_{50}$, 64 layer-matched random neuron sets and five 80-pair unrelated tasks. It ran on an M1 Max GPU in 71 minutes with the checkpoints cached locally.
 
+For the OLMo 2 1B pilot (#12508), we drew 18 random positive poles on `allenai/OLMo-2-0425-1B` at revision `stage2-ingredient3-step23852-tokens51B` (`f83cd641d4`), three per layer across layers 0, 3, 6, 9, 12 and 15 in round-robin layer order with audit seeds `12508001` to `12508018` (`window_tokens=1024`, `max_tokens=200000`). Gemini proposed the explanations and wrote the adversarial probe sets through the `neuron-proposer` and `neuron-reviewer` subagents, and `typesafe/jev-latest` scored detection and fuzzing. Twelve `NEEDS_REVISION` poles went through one revision round with `--supersedes`, producing 10 `VERIFIED` records stored under `papers/neuron-development/olmo2/`. With all 14 checkpoints cached locally, the measurement ran on an M1 Max GPU in 13 minutes:
+
+```bash
+uv run python scripts/neuron_development.py --device mps \
+  --model allenai/OLMo-2-0425-1B --wiki-dir papers/neuron-development/olmo2 \
+  --revision 0=stage1-step0-tokens0B --revision 300=stage1-step300-tokens1B \
+  --revision 10000=stage1-step10000-tokens21B --revision 20000=stage1-step20000-tokens42B \
+  --revision 40000=stage1-step40000-tokens84B --revision 80000=stage1-step80000-tokens168B \
+  --revision 160000=stage1-step160000-tokens336B --revision 320000=stage1-step320000-tokens672B \
+  --revision 640000=stage1-step640000-tokens1343B --revision 960000=stage1-step960000-tokens2014B \
+  --revision 1280000=stage1-step1280000-tokens2685B --revision 1600000=stage1-step1600000-tokens3356B \
+  --revision 1907359=stage1-step1907359-tokens4001B \
+  --revision 1931211=stage2-ingredient3-step23852-tokens51B \
+  --out papers/neuron-development/results.olmo2.jsonl
+uv run python scripts/figures_development_olmo.py
+```
+
 ### Counts for each candidate
 
 | Pole | Step | Fails | Pass to fail | Fail to pass | Isolated dip | Final failure |
@@ -568,7 +641,7 @@ The poles that a run selects depend on the registry on the day it runs. The `sel
 | L5/N659+ | 32,000 | 12 | 10 | — | 5 | 3 |
 | L5/N659+ | 64,000 | 6 | — | 3 | 0 | 3 |
 
-**Table 12.** Each count is out of 12 fresh sets. The two transition columns count repeats of an original transition from the preceding step or to the next step. A dash means the original set failed at both steps. An isolated dip requires both adjacent steps to pass on the same set, regardless of the original result. Only the rows at 128,000 can end a dip at the final step. The final failure count refers to the same 12 sets in every row for a pole.
+**Table 14.** Each count is out of 12 fresh sets. The two transition columns count repeats of an original transition from the preceding step or to the next step. A dash means the original set failed at both steps. An isolated dip requires both adjacent steps to pass on the same set, regardless of the original result. Only the rows at 128,000 can end a dip at the final step. The final failure count refers to the same 12 sets in every row for a pole.
 
 ### Paired sets of test prompts
 
