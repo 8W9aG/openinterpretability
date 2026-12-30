@@ -24,6 +24,15 @@ def answer_loss(model, tokenizer, items, retain, lam):
 
     Returns:
         Mean answer loss plus the retention penalty.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.fix.family import Item
+        >>> model = torch.nn.Linear(1, 1)
+        >>> model.forward = lambda ids: SimpleNamespace(logits=torch.zeros(1, 3, 2))
+        >>> tok = SimpleNamespace(encode=lambda text, add_special_tokens: [0] * len(text))
+        >>> round(answer_loss(model, tok, [Item("a", "b\\n", "")], None, 0).item(), 4)
+        1.3863
     """
     losses = []
     for item in items:
@@ -73,6 +82,17 @@ def advance(states, windows, run, index, runner, base, store, items, wrong, reta
 
     Returns:
         Round state with cumulative patch IDs and measurements.
+
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> from unittest.mock import patch
+        >>> state = NS(matrix={"merged": {"a": True}}, row={}, merged_id="m", joint_id="j")
+        >>> runner = NS(model=None)
+        >>> with patch(__name__ + ".applied"), patch(__name__ + ".replay", return_value=None):
+        ...     saved = advance([], [], lambda *args: state, 0, runner, "b", NS(get=None),
+        ...                     [], [], [NS(item_id="a")])
+        >>> saved.row["retained"]
+        ['a']
     """
     model = runner.model
     # Install the parent only during fitting and scoring. KL compares full replay with base.
@@ -106,6 +126,10 @@ def select_best(states, store):
 
     Returns:
         Best round, or None when no round ran.
+
+    Examples:
+        >>> select_best([], None) is None
+        True
     """
     if not states:
         return None

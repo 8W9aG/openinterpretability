@@ -16,7 +16,7 @@ from pathlib import Path
 
 import torch
 
-from openinterpretability.capability.definitions import ARC_EASY, Question
+from openinterpretability.capability.definitions import ARC_EASY_STOP, Question
 from openinterpretability.capability.run import encode, read_items, read_targets, winning_option
 from openinterpretability.cli import _load_runner
 from openinterpretability.fix.eval_run import run_evaluation_fix
@@ -284,8 +284,9 @@ def _write_study_jsonl(
     out_jsonl.parent.mkdir(parents=True, exist_ok=True)
     # Strip raw per-item text so no copyrighted ARC-Easy text enters the repo.
     records = [
-        {"table": "metadata", "issue": 5238, "benchmark": ARC_EASY.name, "repo": ARC_EASY.repo,
-         "revision": ARC_EASY.revision, "sha256": ARC_EASY.sha256, "model": MODEL,
+        {"table": "metadata", "issue": 16261, "rule_id": ARC_EASY_STOP.rule_id,
+         "benchmark": ARC_EASY_STOP.name, "repo": ARC_EASY_STOP.repo,
+         "revision": ARC_EASY_STOP.revision, "sha256": ARC_EASY_STOP.sha256, "model": MODEL,
          "seed": seed, "sample_n": sample_n, "indices": indices, "steps": steps, "rank": rank},
         {"table": "baseline", **{k: v for k, v in baseline.items() if k != "items"}},
         {"table": "families", **families},
@@ -312,7 +313,7 @@ def run_study(out_jsonl: Path, sample_n: int = SAMPLE_N, seed: int = SEED,
     Returns:
         Summary dict written as the final record of ``out_jsonl``.
     """
-    questions = read_items(ARC_EASY)
+    questions = read_items(ARC_EASY_STOP)
     indices = sorted(random.Random(seed).sample(range(len(questions)), sample_n))
     runner = _load_runner(MODEL, device, "float32")
     for p in runner.model.parameters():
@@ -357,7 +358,7 @@ def main() -> None:
     """CLI entrypoint for the ARC-Easy evaluation-mode fix study."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--out", type=Path, default=Path("docs/analyses/arc-easy-evaluation-fix.jsonl")
+        "--out", type=Path, default=Path("docs/analyses/arc-easy-stop-evaluation-fix.jsonl")
     )
     parser.add_argument("--n", type=int, default=SAMPLE_N)
     parser.add_argument("--seed", type=int, default=SEED)

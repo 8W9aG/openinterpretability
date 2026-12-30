@@ -125,3 +125,37 @@ def test_best_accuracy_before_kl(tmp_path):
         )
     assert eval_rounds.select_best(states, store) is states[1]
     assert store.branches()["merged"] == store.branches()["joint"] == states[1].merged_id
+
+
+def test_newline_lets_a_longer_option_win_and_contributes_to_loss():
+    from types import SimpleNamespace
+
+    from openinterpretability.capability.definitions import ARC_EASY, ARC_EASY_STOP
+    from openinterpretability.capability.run import score_items
+
+    row = {
+        "question": "Gas?",
+        "choices": {"text": ["CO", "CO2"], "label": ["A", "B"]},
+        "answerKey": "B",
+    }
+    assert ARC_EASY_STOP.rule_id == "choice-sum-logprob-newline-v1"
+    assert ARC_EASY.rule_id == "choice-sum-logprob-v1"
+    tok = FakeTokenizer()
+    model = torch.nn.Linear(1, 1)
+
+    def predict(input_ids, use_cache=False, logits_to_keep=0):
+        logits = torch.zeros((*input_ids.shape, VOCAB))
+        for source, target in [("O", "2"), ("2", "\n")]:
+            logits[:, :, tok.encode(target)[0]] = 10 * (input_ids == tok.encode(source)[0])
+        return SimpleNamespace(logits=logits[:, -logits_to_keep:])
+
+    model.forward = predict
+    base, stop = ARC_EASY.question(row), ARC_EASY_STOP.question(row)
+    assert base.options == (" CO", " CO2")
+    assert stop.options == (" CO\n", " CO2\n")
+    assert score_items(model, tok, ARC_EASY, [base]) == "0"
+    assert score_items(model, tok, ARC_EASY_STOP, [stop]) == "1"
+    short = Item(stop.context, stop.options[0], stop.options[1])
+    full = eval_rounds.answer_loss(model, tok, [short], None, 0)
+    prefix = eval_rounds.answer_loss(model, tok, [Item(base.context, base.options[0], "")], None, 0)
+    assert full.item() > prefix.item() + 9

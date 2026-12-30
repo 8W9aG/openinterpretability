@@ -189,6 +189,10 @@ def winning_option(readings: Sequence[Reading]) -> int:
 
     Returns:
         Zero-based index of the winning option.
+
+    Examples:
+        >>> winning_option([Reading(False, -2.), Reading(False, -1.), Reading(False, -1.)])
+        1
     """
     return max(range(len(readings)), key=lambda i: readings[i].log_prob)
 

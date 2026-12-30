@@ -5,7 +5,7 @@ Built on 2026-12-21 for issue #5238 with `scripts/arc_easy_eval_study.py`. The t
 ## Correction, 30 December 2026
 
 These are historical first-token comparisons. They do not measure ARC-Easy accuracy.
-The old scorer froze one rival per question. It compared only the first tokens, with ties counting as errors.
+The old scorer froze one rival per question. It compared only the first tokens, with ties against that rival counting as errors.
 On 38 questions a wrong option shared the correct first token. The old score could reach at most 62/100.
 The fit also targeted only the first token. Round 1 replaced round 0 and kept 27 of its 56 successes.
 The corrected pipeline scores complete options afresh, trains on complete answers and stacks the rounds.
@@ -42,7 +42,7 @@ For each baseline-wrong item, we extracted its top 12 MLP neurons by gradient ti
 
 Round 0 improved the old score from 24 to 56, losing nine originally correct answers.
 Those nine lacked routes because the study computed routes only for initial failures.
-They account for the nine singletons in round 1. They give no evidence that the proxy test detected overfitting.
+They account for the nine route-free singletons among 15 singletons in round 1. They give no evidence that the proxy test detected overfitting.
 
 Round 1 fixed 15 of the 44 remaining failures but lost 29 earlier successes.
 Only this replacement patch has a recorded KL. The study cannot establish the interference cost of the 56/100 patch or its superiority on whole options.
