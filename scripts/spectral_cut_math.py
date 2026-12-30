@@ -77,6 +77,7 @@ def mp_cdf(beta: float, x: float, steps: int = 400) -> float:
         return (span * span * s * s * c * c) / (math.pi * beta * (bm + span * s * s))
 
     total = integrand(0.0) + integrand(phi_max)
+    # Apply composite Simpson weights (4 on odd steps, 2 on even steps) across [0, phi_max].
     for k in range(1, n):
         total += (4.0 if k % 2 else 2.0) * integrand(k * h)
     return min(1.0, max(0.0, total * h / 3.0))
@@ -220,6 +221,7 @@ def _matrix_row_from_svd(
     beta, omega, threshold, mask = dg_hard_threshold(s, shape[0], shape[1])
     kept_rank = int(mask.sum())
     full_rank = int(s.numel())
+    # Accumulate kept norm in float64 to avoid float32 drift on large matrices such as embed_tokens.
     median_sv = float(torch.quantile(s, 0.5))
     kept_norm = float(s[mask].double().norm()) if kept_rank > 0 else 0.0
     norm_share = kept_norm / delta_norm if delta_norm > 0 else 0.0
@@ -334,6 +336,7 @@ def prepare_svd_cache(base_model, other_model, cache_dir: Path) -> list[dict]:
     base_params = dict(base_model.named_parameters())
     other_params = dict(other_model.named_parameters())
     rows: list[dict] = []
+    # Stream one parameter at a time so peak RAM never holds all 197 SVDs simultaneously.
     for idx, name in enumerate(sorted(base_params)):
         base_t = base_params[name].detach().float().cpu()
         delta_t = other_params[name].detach().float().cpu() - base_t
@@ -413,6 +416,7 @@ def stream_condition_change(
                 del change_t
         yield round(math.sqrt(norm_sq), 4)
     finally:
+        # Restore exact saved base tensors rather than subtracting changes to avoid float32 drift.
         with torch.no_grad():
             for idx, info in enumerate(ordered):
                 param = params[info["name"]]
