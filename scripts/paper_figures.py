@@ -10,6 +10,7 @@ import json
 import sys
 from pathlib import Path
 
+import figures_arc_annealing
 import figures_below_line
 import figures_compressed_sensing
 import figures_concept_space
@@ -141,6 +142,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "shared-concept-space": figures_concept_space.build(
             _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
         ),
+        "arc-annealing": figures_arc_annealing.build(_rows("arc-annealing")),
         "copy-bonus-confirmation": figures_copy_bonus_confirm.build(
             _rows("copy-bonus-confirmation")
         ),
