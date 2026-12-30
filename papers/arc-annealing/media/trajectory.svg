@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 547" width="760" height="547" role="img">
+<title>The first merge path stopped at 53 neurons. After pruning, 35 neurons lost one nearby answer. A trial at 25 lost four. Both got all 100 fitted questions right.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes now{0.0%{transform:translate(35.0px,501.0px)}3.5%{transform:translate(65.0px,501.0px)}7.0%{transform:translate(95.0px,501.0px)}10.4%{transform:translate(125.0px,501.0px)}13.9%{transform:translate(155.0px,501.0px)}17.4%{transform:translate(185.0px,501.0px)}20.9%{transform:translate(215.0px,501.0px)}24.3%{transform:translate(245.0px,501.0px)}27.8%{transform:translate(275.0px,501.0px)}31.3%{transform:translate(305.0px,501.0px)}34.8%{transform:translate(335.0px,501.0px)}38.3%{transform:translate(365.0px,501.0px)}41.7%{transform:translate(395.0px,501.0px)}45.2%{transform:translate(425.0px,501.0px)}48.7%{transform:translate(455.0px,501.0px)}52.2%{transform:translate(485.0px,501.0px)}55.7%{transform:translate(515.0px,501.0px)}59.1%{transform:translate(545.0px,501.0px)}62.6%{transform:translate(575.0px,501.0px)}66.1%{transform:translate(605.0px,501.0px)}69.6%{transform:translate(635.0px,501.0px)}73.0%{transform:translate(665.0px,501.0px)}76.5%{transform:translate(695.0px,501.0px)}80.0%{transform:translate(725.0px,501.0px)}100%{transform:translate(725.0px,501.0px)}}.now{animation:now 10s step-end infinite;transform:translate(725.0px,501.0px)}@keyframes trial0{0%{opacity:0}0.0%{opacity:1}3.5%{opacity:0}100%{opacity:0}}.trial0{animation:trial0 10s step-end infinite;opacity:0}@keyframes trial1{0%{opacity:0}3.5%{opacity:1}7.0%{opacity:0}100%{opacity:0}}.trial1{animation:trial1 10s step-end infinite;opacity:0}@keyframes trial2{0%{opacity:0}7.0%{opacity:1}10.4%{opacity:0}100%{opacity:0}}.trial2{animation:trial2 10s step-end infinite;opacity:0}@keyframes trial3{0%{opacity:0}10.4%{opacity:1}13.9%{opacity:0}100%{opacity:0}}.trial3{animation:trial3 10s step-end infinite;opacity:0}@keyframes trial4{0%{opacity:0}13.9%{opacity:1}17.4%{opacity:0}100%{opacity:0}}.trial4{animation:trial4 10s step-end infinite;opacity:0}@keyframes trial5{0%{opacity:0}17.4%{opacity:1}20.9%{opacity:0}100%{opacity:0}}.trial5{animation:trial5 10s step-end infinite;opacity:0}@keyframes trial6{0%{opacity:0}20.9%{opacity:1}24.3%{opacity:0}100%{opacity:0}}.trial6{animation:trial6 10s step-end infinite;opacity:0}@keyframes trial7{0%{opacity:0}24.3%{opacity:1}27.8%{opacity:0}100%{opacity:0}}.trial7{animation:trial7 10s step-end infinite;opacity:0}@keyframes trial8{0%{opacity:0}27.8%{opacity:1}31.3%{opacity:0}100%{opacity:0}}.trial8{animation:trial8 10s step-end infinite;opacity:0}@keyframes trial9{0%{opacity:0}31.3%{opacity:1}34.8%{opacity:0}100%{opacity:0}}.trial9{animation:trial9 10s step-end infinite;opacity:0}@keyframes trial10{0%{opacity:0}34.8%{opacity:1}38.3%{opacity:0}100%{opacity:0}}.trial10{animation:trial10 10s step-end infinite;opacity:0}@keyframes trial11{0%{opacity:0}38.3%{opacity:1}41.7%{opacity:0}100%{opacity:0}}.trial11{animation:trial11 10s step-end infinite;opacity:0}@keyframes trial12{0%{opacity:0}41.7%{opacity:1}45.2%{opacity:0}100%{opacity:0}}.trial12{animation:trial12 10s step-end infinite;opacity:0}@keyframes trial13{0%{opacity:0}45.2%{opacity:1}48.7%{opacity:0}100%{opacity:0}}.trial13{animation:trial13 10s step-end infinite;opacity:0}@keyframes trial14{0%{opacity:0}48.7%{opacity:1}52.2%{opacity:0}100%{opacity:0}}.trial14{animation:trial14 10s step-end infinite;opacity:0}@keyframes trial15{0%{opacity:0}52.2%{opacity:1}55.7%{opacity:0}100%{opacity:0}}.trial15{animation:trial15 10s step-end infinite;opacity:0}@keyframes trial16{0%{opacity:0}55.7%{opacity:1}59.1%{opacity:0}100%{opacity:0}}.trial16{animation:trial16 10s step-end infinite;opacity:0}@keyframes trial17{0%{opacity:0}59.1%{opacity:1}62.6%{opacity:0}100%{opacity:0}}.trial17{animation:trial17 10s step-end infinite;opacity:0}@keyframes trial18{0%{opacity:0}62.6%{opacity:1}66.1%{opacity:0}100%{opacity:0}}.trial18{animation:trial18 10s step-end infinite;opacity:0}@keyframes trial19{0%{opacity:0}66.1%{opacity:1}69.6%{opacity:0}100%{opacity:0}}.trial19{animation:trial19 10s step-end infinite;opacity:0}@keyframes trial20{0%{opacity:0}69.6%{opacity:1}73.0%{opacity:0}100%{opacity:0}}.trial20{animation:trial20 10s step-end infinite;opacity:0}@keyframes trial21{0%{opacity:0}73.0%{opacity:1}76.5%{opacity:0}100%{opacity:0}}.trial21{animation:trial21 10s step-end infinite;opacity:0}@keyframes trial22{0%{opacity:0}76.5%{opacity:1}80.0%{opacity:0}100%{opacity:0}}.trial22{animation:trial22 10s step-end infinite;opacity:0}@keyframes trial23{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.trial23{animation:trial23 10s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="547" rx="10"/>
+<text x="20.0" y="30.0" class="title">Pruning before merging kept 100 answers with 35 neurons</text>
+<text x="20.0" y="50.0" class="sub">Seed 16262  /  Each column is a trial. A cross marks a rollback on development data.</text>
+<text x="20.0" y="68.0" class="sub">The bottom panel shows losses on held-out questions. They never selected a step.</text>
+<path class="axis" d="M620.0 124.0L620.0 502.0"/>
+<text x="20.0" y="126.0" class="head">Merge from all questions</text>
+<text x="730.0" y="126.0" class="head" text-anchor="end">Prune first</text>
+<text x="20.0" y="159.0" class="head">Added neurons</text>
+<path class="axis" d="M22.0 249.0L736.0 249.0"/>
+<rect class="fc1" x="28.0" y="185.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="35.0" y="180.0" class="ink" text-anchor="middle">124</text>
+<rect class="fc1" x="58.0" y="197.4" width="14.0" height="51.6" rx="1.5"/>
+<text x="65.0" y="192.4" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="88.0" y="210.3" width="14.0" height="38.7" rx="1.5"/>
+<text x="95.0" y="205.3" class="ink" text-anchor="middle">75</text>
+<rect class="fc1" x="118.0" y="223.2" width="14.0" height="25.8" rx="1.5"/>
+<text x="125.0" y="218.2" class="ink" text-anchor="middle">50</text>
+<rect class="fc1" x="148.0" y="216.5" width="14.0" height="32.5" rx="1.5"/>
+<text x="155.0" y="211.5" class="ink" text-anchor="middle">63</text>
+<rect class="fc1" x="178.0" y="236.1" width="14.0" height="12.9" rx="1.5"/>
+<text x="185.0" y="231.1" class="ink" text-anchor="middle">25</text>
+<rect class="fc1" x="208.0" y="226.3" width="14.0" height="22.7" rx="1.5"/>
+<text x="215.0" y="221.3" class="ink" text-anchor="middle">44</text>
+<rect class="fc1" x="238.0" y="221.1" width="14.0" height="27.9" rx="1.5"/>
+<text x="245.0" y="216.1" class="ink" text-anchor="middle">54</text>
+<rect class="fc1" x="268.0" y="242.8" width="14.0" height="6.2" rx="1.5"/>
+<text x="275.0" y="237.8" class="ink" text-anchor="middle">12</text>
+<rect class="fc1" x="298.0" y="232.0" width="14.0" height="17.0" rx="1.5"/>
+<text x="305.0" y="227.0" class="ink" text-anchor="middle">33</text>
+<rect class="fc1" x="328.0" y="226.3" width="14.0" height="22.7" rx="1.5"/>
+<text x="335.0" y="221.3" class="ink" text-anchor="middle">44</text>
+<rect class="fc1" x="358.0" y="223.7" width="14.0" height="25.3" rx="1.5"/>
+<text x="365.0" y="218.7" class="ink" text-anchor="middle">49</text>
+<rect class="fc1" x="388.0" y="222.2" width="14.0" height="26.8" rx="1.5"/>
+<text x="395.0" y="217.2" class="ink" text-anchor="middle">52</text>
+<rect class="fc1" x="418.0" y="221.6" width="14.0" height="27.4" rx="1.5"/>
+<text x="425.0" y="216.6" class="ink" text-anchor="middle">53</text>
+<rect class="fc1" x="448.0" y="245.9" width="14.0" height="3.1" rx="1.5"/>
+<text x="455.0" y="240.9" class="ink" text-anchor="middle">6</text>
+<rect class="fc1" x="478.0" y="233.5" width="14.0" height="15.5" rx="1.5"/>
+<text x="485.0" y="228.5" class="ink" text-anchor="middle">30</text>
+<rect class="fc1" x="508.0" y="227.3" width="14.0" height="21.7" rx="1.5"/>
+<text x="515.0" y="222.3" class="ink" text-anchor="middle">42</text>
+<rect class="fc1" x="538.0" y="224.2" width="14.0" height="24.8" rx="1.5"/>
+<text x="545.0" y="219.2" class="ink" text-anchor="middle">48</text>
+<rect class="fc1" x="568.0" y="222.7" width="14.0" height="26.3" rx="1.5"/>
+<text x="575.0" y="217.7" class="ink" text-anchor="middle">51</text>
+<rect class="fc1" x="598.0" y="222.2" width="14.0" height="26.8" rx="1.5"/>
+<text x="605.0" y="217.2" class="ink" text-anchor="middle">52</text>
+<rect class="fc3" x="628.0" y="212.4" width="14.0" height="36.6" rx="1.5"/>
+<text x="635.0" y="207.4" class="ink" text-anchor="middle">71</text>
+<rect class="fc3" x="658.0" y="230.9" width="14.0" height="18.1" rx="1.5"/>
+<text x="665.0" y="225.9" class="ink" text-anchor="middle">35</text>
+<rect class="fc3" x="688.0" y="236.1" width="14.0" height="12.9" rx="1.5"/>
+<text x="695.0" y="231.1" class="ink" text-anchor="middle">25</text>
+<rect class="fc3" x="718.0" y="230.9" width="14.0" height="18.1" rx="1.5"/>
+<text x="725.0" y="225.9" class="ink" text-anchor="middle">35</text>
+<text x="20.0" y="270.0" class="head">Fitted answers right out of 100</text>
+<path class="axis" d="M22.0 360.0L736.0 360.0"/>
+<rect class="fc1" x="28.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="35.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="58.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="65.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="88.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="95.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="118.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="125.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="148.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="155.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="178.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="185.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="208.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="215.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="238.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="245.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="268.0" y="302.4" width="14.0" height="57.6" rx="1.5"/>
+<text x="275.0" y="297.4" class="ink" text-anchor="middle">90</text>
+<rect class="fc1" x="298.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="305.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="328.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="335.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="358.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="365.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="388.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="395.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="418.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="425.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="448.0" y="326.1" width="14.0" height="33.9" rx="1.5"/>
+<text x="455.0" y="321.1" class="ink" text-anchor="middle">53</text>
+<rect class="fc1" x="478.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="485.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="508.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="515.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="538.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="545.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="568.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="575.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc1" x="598.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="605.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc3" x="628.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="635.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc3" x="658.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="665.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc3" x="688.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="695.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<rect class="fc3" x="718.0" y="296.0" width="14.0" height="64.0" rx="1.5"/>
+<text x="725.0" y="291.0" class="ink" text-anchor="middle">100</text>
+<text x="20.0" y="381.0" class="head">Answers lost among 524 nearby successes</text>
+<path class="axis" d="M22.0 471.0L736.0 471.0"/>
+<rect class="fc1" x="28.0" y="471.0" width="14.0" height="0.0" rx="1.5"/>
+<text x="35.0" y="466.0" class="ink" text-anchor="middle">0</text>
+<rect class="fc1" x="58.0" y="471.0" width="14.0" height="0.0" rx="1.5"/>
+<text x="65.0" y="466.0" class="ink" text-anchor="middle">0</text>
+<rect class="fc1" x="88.0" y="471.0" width="14.0" height="0.0" rx="1.5"/>
+<text x="95.0" y="466.0" class="ink" text-anchor="middle">0</text>
+<rect class="fc1" x="118.0" y="463.0" width="14.0" height="8.0" rx="1.5"/>
+<text x="125.0" y="458.0" class="ink" text-anchor="middle">3</text>
+<rect class="fc1" x="148.0" y="471.0" width="14.0" height="0.0" rx="1.5"/>
+<text x="155.0" y="466.0" class="ink" text-anchor="middle">0</text>
+<rect class="fc1" x="178.0" y="428.3" width="14.0" height="42.7" rx="1.5"/>
+<text x="185.0" y="423.3" class="ink" text-anchor="middle">16</text>
+<rect class="fc1" x="208.0" y="460.3" width="14.0" height="10.7" rx="1.5"/>
+<text x="215.0" y="455.3" class="ink" text-anchor="middle">4</text>
+<rect class="fc1" x="238.0" y="468.3" width="14.0" height="2.7" rx="1.5"/>
+<text x="245.0" y="463.3" class="ink" text-anchor="middle">1</text>
+<rect class="fc1" x="268.0" y="412.3" width="14.0" height="58.7" rx="1.5"/>
+<text x="275.0" y="407.3" class="ink" text-anchor="middle">22</text>
+<rect class="fc1" x="298.0" y="449.7" width="14.0" height="21.3" rx="1.5"/>
+<text x="305.0" y="444.7" class="ink" text-anchor="middle">8</text>
+<rect class="fc1" x="328.0" y="463.0" width="14.0" height="8.0" rx="1.5"/>
+<text x="335.0" y="458.0" class="ink" text-anchor="middle">3</text>
+<rect class="fc1" x="358.0" y="463.0" width="14.0" height="8.0" rx="1.5"/>
+<text x="365.0" y="458.0" class="ink" text-anchor="middle">3</text>
+<rect class="fc1" x="388.0" y="465.7" width="14.0" height="5.3" rx="1.5"/>
+<text x="395.0" y="460.7" class="ink" text-anchor="middle">2</text>
+<rect class="fc1" x="418.0" y="468.3" width="14.0" height="2.7" rx="1.5"/>
+<text x="425.0" y="463.3" class="ink" text-anchor="middle">1</text>
+<rect class="fc1" x="448.0" y="425.7" width="14.0" height="45.3" rx="1.5"/>
+<text x="455.0" y="420.7" class="ink" text-anchor="middle">17</text>
+<rect class="fc1" x="478.0" y="441.7" width="14.0" height="29.3" rx="1.5"/>
+<text x="485.0" y="436.7" class="ink" text-anchor="middle">11</text>
+<rect class="fc1" x="508.0" y="463.0" width="14.0" height="8.0" rx="1.5"/>
+<text x="515.0" y="458.0" class="ink" text-anchor="middle">3</text>
+<rect class="fc1" x="538.0" y="463.0" width="14.0" height="8.0" rx="1.5"/>
+<text x="545.0" y="458.0" class="ink" text-anchor="middle">3</text>
+<rect class="fc1" x="568.0" y="463.0" width="14.0" height="8.0" rx="1.5"/>
+<text x="575.0" y="458.0" class="ink" text-anchor="middle">3</text>
+<rect class="fc1" x="598.0" y="465.7" width="14.0" height="5.3" rx="1.5"/>
+<text x="605.0" y="460.7" class="ink" text-anchor="middle">2</text>
+<rect class="fc3" x="628.0" y="471.0" width="14.0" height="0.0" rx="1.5"/>
+<text x="635.0" y="466.0" class="ink" text-anchor="middle">0</text>
+<rect class="fc3" x="658.0" y="468.3" width="14.0" height="2.7" rx="1.5"/>
+<text x="665.0" y="463.3" class="ink" text-anchor="middle">1</text>
+<rect class="fc3" x="688.0" y="460.3" width="14.0" height="10.7" rx="1.5"/>
+<text x="695.0" y="455.3" class="ink" text-anchor="middle">4</text>
+<rect class="fc3" x="718.0" y="468.3" width="14.0" height="2.7" rx="1.5"/>
+<text x="725.0" y="463.3" class="ink" text-anchor="middle">1</text>
+<text x="35.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<text x="65.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<text x="95.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<text x="125.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="155.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<text x="185.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="215.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="245.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<text x="275.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="305.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="335.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="365.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="395.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="425.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<text x="455.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="485.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="515.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="545.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="575.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="605.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="635.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<text x="665.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<text x="695.0" y="488.0" class="ink" text-anchor="middle">×</text>
+<text x="725.0" y="488.0" class="ink" text-anchor="middle">●</text>
+<circle class="ink ring now" cx="0.0" cy="0.0" r="5"/>
+<text x="730.0" y="528.0" class="small trial0" text-anchor="end">1 / 24</text>
+<text x="730.0" y="528.0" class="small trial1" text-anchor="end">2 / 24</text>
+<text x="730.0" y="528.0" class="small trial2" text-anchor="end">3 / 24</text>
+<text x="730.0" y="528.0" class="small trial3" text-anchor="end">4 / 24</text>
+<text x="730.0" y="528.0" class="small trial4" text-anchor="end">5 / 24</text>
+<text x="730.0" y="528.0" class="small trial5" text-anchor="end">6 / 24</text>
+<text x="730.0" y="528.0" class="small trial6" text-anchor="end">7 / 24</text>
+<text x="730.0" y="528.0" class="small trial7" text-anchor="end">8 / 24</text>
+<text x="730.0" y="528.0" class="small trial8" text-anchor="end">9 / 24</text>
+<text x="730.0" y="528.0" class="small trial9" text-anchor="end">10 / 24</text>
+<text x="730.0" y="528.0" class="small trial10" text-anchor="end">11 / 24</text>
+<text x="730.0" y="528.0" class="small trial11" text-anchor="end">12 / 24</text>
+<text x="730.0" y="528.0" class="small trial12" text-anchor="end">13 / 24</text>
+<text x="730.0" y="528.0" class="small trial13" text-anchor="end">14 / 24</text>
+<text x="730.0" y="528.0" class="small trial14" text-anchor="end">15 / 24</text>
+<text x="730.0" y="528.0" class="small trial15" text-anchor="end">16 / 24</text>
+<text x="730.0" y="528.0" class="small trial16" text-anchor="end">17 / 24</text>
+<text x="730.0" y="528.0" class="small trial17" text-anchor="end">18 / 24</text>
+<text x="730.0" y="528.0" class="small trial18" text-anchor="end">19 / 24</text>
+<text x="730.0" y="528.0" class="small trial19" text-anchor="end">20 / 24</text>
+<text x="730.0" y="528.0" class="small trial20" text-anchor="end">21 / 24</text>
+<text x="730.0" y="528.0" class="small trial21" text-anchor="end">22 / 24</text>
+<text x="730.0" y="528.0" class="small trial22" text-anchor="end">23 / 24</text>
+<text x="730.0" y="528.0" class="small trial23" text-anchor="end">24 / 24</text>
+<text x="20.0" y="528.0" class="small">●  Kept     ×  Rejected     |     Last column: restored 35-neuron fit</text>
+</svg>

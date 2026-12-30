@@ -71,7 +71,7 @@ Only these two fields changed in each record. The script signed the 343 signed r
 
 Every script that takes a gradient through a language model now runs the forward pass and the backward pass inside `exact_attention_grads`. `tests/test_script_attention_grads.py` fails when a script calls `.backward(` or `autograd.grad(` and neither names the helper nor sits on the test's exempt list with its reason.
 
-The table says which stored results come from a CUDA run, from the commands in each paper or analysis. A CUDA result with a gradient through attention may carry the kernel error. These scripts did not use the helper before, so the stored numbers keep any such error. This audit did not re-run any of them. #8789's follow-up issue holds the re-runs.
+The table says which stored results come from a CUDA run, from the commands in each paper or analysis. A CUDA result with a gradient through attention may carry the kernel error. These scripts did not use the helper before, so the stored numbers keep any such error. This audit did not re-run any of them. The next section holds the re-runs so far (#15636).
 
 | Script | Model | Stored results | Ran on CUDA | Depends on the error |
 | --- | --- | --- | --- | --- |
@@ -88,6 +88,42 @@ The table says which stored results come from a CUDA run, from the commands in e
 | `train_spd.py` | pythia-70m | `docs/analyses/spd-baseline.md` | the page records no device | not shown |
 
 Not changed, because no attention is in the graph: `copy_gate.py`, `verify_predictor.py`, `addition_skill_parts.py`, `toy_superposition.py`, `rotate_pursuit.py`, `proxy_checks.py`, `train_transcoders.py`, `resting_modules.py` and `train_spd_helpers.py`. They fit probes, heads, transcoders or weights on stored tensors.
+
+## The scripts run again (#15636)
+
+We compared the stored CUDA results of three pythia-70m scripts with the same measurement made without the fused kernels. The machine was an Apple M1 Max. The stored results files stay as they are. Each paper has an addendum or a sentence with its new numbers.
+
+| Script | Compared | Does a claim change? |
+| --- | --- | --- |
+| `traffic_map.py` | the whole map on the CPU, for the same 176 poles, joined to the stored site tests | The main claims hold. The loss Fisher column was wrong, and one statement on the median route changes |
+| `rome_keep.py` | the stored Apple GPU run at layer 2, on the 176 poles of the CUDA run | No. ROME flips 22 readings and not 25, and alignment predicts them less well |
+| `late_plasticity.py` | 55 of the 175 fine-tunes again on the CPU. Every stored cell at seed 0, and five cells at all five seeds | No. The final checkpoint loses slightly less than stored, and still loses at every rate from 3e-6 up |
+
+**The loss Fisher took most of the error.** The table gives its sum over the 2,048 neurons of each layer. The loss passes back through every layer above, so the error grows from the last layer down, as the kernel gaps above do. Traffic changed much less: by 4.6% at the layer-0 neurons, 4.0% at the layer-0 heads and about 1% or less above. We didn't look for the reason.
+
+| Layer | Loss Fisher, CUDA | Loss Fisher, CPU |
+| --- | --- | --- |
+| 0 | 39.4 | 13.9 |
+| 1 | 31.7 | 12.1 |
+| 2 | 70.7 | 22.7 |
+| 3 | 26.2 | 16.5 |
+| 4 | 22.4 | 20.9 |
+
+Layer 5 has the same sum in both, because no attention lies above its MLP.
+
+**The plasticity test changes at the final checkpoint only, and by little.** The three earlier checkpoints agree with the stored runs of the same seed. At rates up to $3 \times 10^{-5}$, each fall in held-out loss is within 0.02 points. At step 143,000, five of the ten seed-0 falls lay outside the stored spread between seeds, or had the other sign. So we ran the other four seeds of those five cells.
+
+| Step 143,000: rate, warmup | Fall (%), CUDA | Fall (%), CPU |
+| --- | --- | --- |
+| $10^{-6}$, none | −0.00 (0.01) | 0.03 (0.01) |
+| $3 \times 10^{-6}$, none | −1.44 (0.03) | −1.40 (0.02) |
+| $10^{-5}$, none | −6.55 (0.05) | −6.42 (0.10) |
+| $10^{-6}$, 30 updates | 0.04 (0.02) | 0.07 (0.01) |
+| $3 \times 10^{-6}$, 30 updates | −1.19 (0.02) | −1.14 (0.02) |
+
+Each value is the mean over five seeds, with the standard deviation in brackets. The final checkpoint still loses at every rate from $3 \times 10^{-6}$ up. At $10^{-6}$ without a warmup, it gains about an eighth of what the other checkpoints gain. At $10^{-4}$ single runs differ by up to 9.7 points, but the spread between seeds there is 4 points and every checkpoint loses. The new curves are in `papers/neuron-development/results.plasticity.exact.jsonl`.
+
+`wrapper_prune.py`, `lora_units.py` and the CUDA tables of `papers/why-neurons-rest` are still to compare. #15636 stays open for them.
 
 ## Limits
 

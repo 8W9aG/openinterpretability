@@ -261,6 +261,8 @@ The new text is close to the pretraining text, so the falls are small, at most 0
 
 The warmup removes about 10% of the final checkpoint's rise in loss at $10^{-5}$ (from 6.55% to 5.75%) and 9% at $3 \times 10^{-5}$. It does not change the sign: the final checkpoint's loss still rises at every rate from $3 \times 10^{-6}$ up, and at $10^{-6}$ it gains 0.04%, against 0.27% to 0.28% for steps 4,000 and 64,000. The warmup lowers the early falls of the other two checkpoints a little too, because it spends the first updates at a smaller rate. So a start that is too abrupt explains little of the final checkpoint's behaviour. This test did not find the final checkpoint's weights able to learn the new text at these rates, which is what a lost capacity, or a minimum that is too sharp for any rate here, would look like. It cannot tell those two apart. It also used one warmup length and one new text.
 
+**The GPU's gradients do not change this.** The runs of Tables 6 and 7 used PyTorch's fused attention kernels on a CUDA GPU, which give wrong gradients for this model ([`docs/analyses/cuda-attention-gradients.md`](../../docs/analyses/cuda-attention-gradients.md)). So we repeated 55 of the 175 runs on the CPU (#15636). At steps 4,000, 16,000 and 64,000, each fall is within 0.02 points of the one in the tables' runs at the same seed, at every rate up to $3 \times 10^{-5}$. The final checkpoint does slightly better than the tables say. Over five seeds with no warmup, its fall is 0.03% at $10^{-6}$ (−0.00% in Table 6), −1.40% at $3 \times 10^{-6}$ (−1.44%) and −6.42% at $10^{-5}$ (−6.55%). It still loses at every rate from $3 \times 10^{-6}$ up. The tables keep the values from the GPU. `results.plasticity.exact.jsonl` holds the new curves.
+
 ## A second training run
 
 ### Seed 1 pilot
@@ -490,6 +492,8 @@ uv run python scripts/neuron_development.py --out papers/neuron-development/resu
 uv run python scripts/dormant_rank.py --out papers/neuron-development/results.dormant.jsonl
 uv run python scripts/late_plasticity.py --device cuda --out papers/neuron-development/results.plasticity.jsonl
 uv run python scripts/late_plasticity.py --device cuda --warmup 30 --step 4000 --step 64000 --step 143000 --out papers/neuron-development/results.warmup.jsonl
+# One checkpoint, rate, warmup and seed again on the CPU (#15636), one of the 55 runs in results.plasticity.exact.jsonl
+uv run python scripts/late_plasticity.py --device cpu --step 143000 --lr 1e-5 --seed 0 --warmup 0 --out run.jsonl
 uv run python scripts/development_sva_circuit.py --device mps --out papers/neuron-development/results.sva.jsonl
 uv run python scripts/paper_figures.py
 ```

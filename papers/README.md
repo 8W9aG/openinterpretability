@@ -2,6 +2,8 @@
 
 Each folder holds one paper. `README.md` is the paper, `results.jsonl` is its recorded output, and `media/` holds its figures. `scripts/paper_figures.py` draws the figures from the results, and a test fails if they differ. The site's Research section publishes the papers listed here, newest first, by the date before each one: the day it was first published. The `write-paper` skill describes how to write one. The papers (text and figures) are under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/), the same licence as the records. Each paper's `CITATION.cff` gives it as `license: CC-BY-4.0`, and `scripts/papers.py check` fails a paper without it.
 
+- 2026-12-30: [Copyability gates lose to random gating on LAMBADA because they select against missed copies](context-gated-copy-bonus/README.md)
+- 2026-12-30: [Each of 149 added neurons matters for at least two of 500 fitted ARC-Easy answers](arc-annealing/README.md)
 - 2026-12-30: [A one-parameter copy bonus generalises across models on LAMBADA, but loses on fresh WikiText-2 passages](copy-bonus-confirmation/README.md)
 - 2026-12-28: [A one-parameter copy bonus improves LAMBADA without a benefit from ablation matching](copy-bonus/README.md)
 - 2026-12-25: [Does a fine-tune keep more neuron explanations if its update avoids the poles' input weights?](protected-tuning/README.md)

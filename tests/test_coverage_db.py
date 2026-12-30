@@ -122,6 +122,43 @@ def test_tests_for_files_works_with_line_bits_table(tmp_path):
     assert covered == {"pkg/x.py"}
 
 
+@pytest.mark.parametrize("table", ["arc", "line_bits"])
+def test_prune_deletes_all_contexts_in_one_statement(tmp_path, monkeypatch, table):
+    """A delete by context scans the whole table, so a prune runs one, not one each (#16271)."""
+    base = tmp_path / "base.coverage"
+    with sqlite3.connect(base) as con:
+        con.execute("CREATE TABLE file (id INTEGER PRIMARY KEY, path TEXT)")
+        con.execute("CREATE TABLE context (id INTEGER PRIMARY KEY, context TEXT)")
+        con.execute(f"CREATE TABLE {table} (file_id INTEGER, context_id INTEGER)")
+        con.execute("INSERT INTO file VALUES (1, 'pkg/a.py'), (2, 'pkg/b.py')")
+        con.execute("INSERT INTO context VALUES (1, ''), (2, 'tests/test_keep.py::test_k|run')")
+        con.executemany(
+            "INSERT INTO context VALUES (?, ?)",
+            [(i, f"tests/test_rerun.py::test_{i}|run") for i in range(3, 53)],
+        )
+        rows = [(fid, cid) for fid in (1, 2) for cid in range(1, 53)]
+        con.executemany(f"INSERT INTO {table} VALUES (?, ?)", rows)
+
+    statements: list[str] = []
+    connect = sqlite3.connect
+
+    def traced_connect(*args, **kwargs):
+        con = connect(*args, **kwargs)
+        con.set_trace_callback(statements.append)
+        return con
+
+    monkeypatch.setattr(coverage_db.sqlite3, "connect", traced_connect)
+    out = tmp_path / "pruned.coverage"
+    coverage_db.prune_coverage_db(base, out, {"pkg/b.py"}, set(), {"tests/test_rerun.py"}, tmp_path)
+    monkeypatch.undo()
+
+    by_context = [s for s in statements if s.startswith(f"DELETE FROM {table} WHERE context_id")]
+    assert len(by_context) == 1
+    with sqlite3.connect(out) as con:
+        left = con.execute(f"SELECT file_id, context_id FROM {table} ORDER BY 1, 2").fetchall()
+    assert left == [(1, 1), (1, 2)]
+
+
 def test_prune_and_merge_catches_uncovered_branch_and_deleted_test(tmp_path):
     base_db, rc = _make_sample_project(tmp_path)
 
