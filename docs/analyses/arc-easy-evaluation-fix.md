@@ -8,7 +8,7 @@ These are historical first-token comparisons. They do not measure ARC-Easy accur
 The old scorer froze one rival per question. It compared only the first tokens, with ties against that rival counting as errors.
 On 38 questions a wrong option shared the first token of the right answer. The old score could reach at most 62/100.
 The fit also targeted only the first token. Round 1 replaced round 0 and kept 27 of its 56 successes.
-The corrected pipeline scores complete options afresh, trains on complete answers and stacks the rounds.
+The revised pipeline scores complete options afresh, trains on complete answers and stacks the rounds.
 The original rows remain unchanged.
 
 ## Setup

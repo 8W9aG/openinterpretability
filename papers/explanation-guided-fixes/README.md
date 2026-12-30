@@ -647,5 +647,5 @@ Round 1 replaced that patch. It scored 42, keeping 18 of the original 24 and 27 
 The nine singletons marked `overfit` were the nine original successes lost in round 0.
 They had no routes because we computed routes only for initial failures.
 The round 1 merged patch had mean token KL of 15.330 nats over 2,000 corpus tokens. We recorded no KL for round 0.
-The [corrected analysis](../../docs/analyses/arc-easy-evaluation-fix.md) preserves the historical results.
+The [revised analysis](../../docs/analyses/arc-easy-evaluation-fix.md) preserves the historical results.
 The new pipeline scores every option in full and carries edits forward.
