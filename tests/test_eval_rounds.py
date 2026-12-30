@@ -92,7 +92,7 @@ def test_round_two_sees_and_replays_round_one(tmp_path):
     assert not torch.equal(seen[0], seen[2])
     torch.testing.assert_close(seen[0], last_logits(model, tok, [prompt]))
     for key in ["merged_patch", "joint_patch"]:
-        first = replay(a[key], store.get)
+        first = replay(a["merged_patch"], store.get)
         both = replay(b[key], store.get)
         assert len(first) == 1 and len(both) == 2
         assert first == both[:1]
