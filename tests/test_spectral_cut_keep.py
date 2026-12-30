@@ -36,9 +36,7 @@ def test_gavish_donoho_omega_matches_known_values():
     assert sck.gavish_donoho_omega(0.5) == pytest.approx(2.17119, abs=1e-4)
     assert sck.gavish_donoho_omega(0.25) == pytest.approx(1.83687, abs=1e-4)
     assert (
-        sck.gavish_donoho_omega(0.1)
-        < sck.gavish_donoho_omega(0.5)
-        < sck.gavish_donoho_omega(1.0)
+        sck.gavish_donoho_omega(0.1) < sck.gavish_donoho_omega(0.5) < sck.gavish_donoho_omega(1.0)
     )
 
 
@@ -322,3 +320,84 @@ def test_stats_aggregations_paired_and_overlap(tmp_path):
     ov = scks.condition_stats(rows, slugs=slugs, table_name="overlap_stats")
     assert next(r for r in ov if r["condition"] == "dg_hard")["keeps"] == 1
     assert math.isclose(scks._frobenius_share([]), 0.0)
+
+
+def test_single_pass_collectors_and_run_fast_condition(monkeypatch):
+    class FakeModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.w = torch.nn.Parameter(torch.tensor([1.0, 2.0]))
+
+        def forward(self, input_ids):
+            scale = self.w[0]
+            logits = torch.zeros(input_ids.shape[0], input_ids.shape[1], 3)
+            logits[..., 0] = scale
+            return SimpleNamespace(logits=logits)
+
+    class FakeRunner:
+        device = "cpu"
+
+        def __init__(self):
+            self.model = FakeModel()
+            self.calls: list[list[int]] = []
+
+        def layer_activations(self, inputs, layers):
+            self.calls.append(list(layers))
+            scale = float(self.model.w[0].detach())
+            b, t = inputs["input_ids"].shape
+            base = torch.arange(b * t * 4, dtype=torch.float32).reshape(b, t, 4)
+            return {lay: (base + lay) * scale for lay in layers}
+
+    def make_rec(slug, layer, neuron, pole, floor, max_act=1.0):
+        ident = SimpleNamespace(slug=slug, layer=layer, neuron_idx=neuron, pole=pole)
+        sub = SimpleNamespace(identifier=ident, first_token_floor=floor, max_activation=max_act)
+        return SimpleNamespace(submission=sub)
+
+    r1 = make_rec("L0-N1-pos", 0, 1, "positive", False)
+    r2 = make_rec("L1-N2-neg", 1, 2, "negative", True)
+    r3 = make_rec("L0-N3-pos", 0, 3, "positive", None)
+    assert not sck.needs_first_position([r1, r2])
+    assert sck.needs_first_position([r1, r3])
+    assert sck.collect_layer_columns(FakeRunner(), [], {}) == {}
+
+    runner = FakeRunner()
+    batches = [torch.zeros(1, 3, dtype=torch.long), torch.zeros(1, 3, dtype=torch.long)]
+    base = sck.fast_base_columns(runner, batches, [r1, r2])
+    assert runner.calls == [[0, 1], [0, 1]]
+    assert base[0][0] == [1]
+    assert base[1][0] == [2]
+    assert base[0][1].shape == (4, 1)
+
+    called_firsts = {"count": 0}
+    monkeypatch.setattr(sck, "probe_activations", lambda _r, _recs: {"ok": True})
+
+    def fake_firsts(_r, _recs):
+        called_firsts["count"] += 1
+        return {"firsts": True}
+
+    monkeypatch.setattr(sck, "first_position_activations", fake_firsts)
+    monkeypatch.setattr(
+        sck,
+        "cached_readings",
+        lambda _r, rec, _c, _f, ratio=1.0: {"passes": rec.submission.identifier.layer == 0},
+    )
+    on_base = {r.submission.identifier.slug: {"passes": True} for r in (r1, r2)}
+    change = {"w": torch.tensor([1.0, 0.0])}
+    kl_batch = torch.zeros(1, 3, dtype=torch.long)
+    rows, lp = sck.run_fast_condition(
+        runner, batches, [r1, r2], base, on_base, change, {"condition": "dg_hard"}, kl_batch
+    )
+    assert called_firsts["count"] == 0
+    assert rows[0]["table"] == "summary"
+    assert rows[0]["keeps"] == 1
+    assert rows[0]["change_norm"] == 1.0
+    assert lp.shape == (1, 3, 3)
+    assert float(runner.model.w[0].detach()) == 1.0  # restored after context exit
+
+    # When a record has first_token_floor=None, first_position_activations runs.
+    base3 = sck.fast_base_columns(runner, batches, [r1, r3])
+    on_base3 = {r.submission.identifier.slug: {"passes": True} for r in (r1, r3)}
+    sck.run_fast_condition(
+        runner, batches, [r1, r3], base3, on_base3, change, {"condition": "dg_hard"}, kl_batch
+    )
+    assert called_firsts["count"] == 1

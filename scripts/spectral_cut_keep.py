@@ -29,6 +29,7 @@ import math
 import re
 import statistics
 import sys
+from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
 
@@ -38,18 +39,22 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from random_delta_keep import (  # noqa: E402
-    base_columns,
     base_rows,
     cached_readings,
     changed,
     deltas,
     first_position_activations,
     probe_activations,
-    run_condition,
+    summary,
 )
 from weight_average_keep import KL_TOKENS, log_probs, token_kl  # noqa: E402
 
-from openinterpretability.interference.keep import SAMPLE_TOKENS, sample_windows  # noqa: E402
+from openinterpretability.interference.keep import (  # noqa: E402
+    SAMPLE_TOKENS,
+    pearson,
+    pole_max,
+    sample_windows,
+)
 
 MIN_ENTRIES = 1024  # DG-Hard matrix scope: 2-D weight matrices with at least 1,024 entries
 SEEDS = (0, 1, 2)
@@ -451,6 +456,160 @@ def condition_plan(seeds: tuple[int, ...] = SEEDS) -> list[tuple[str, int | None
     )
 
 
+def needs_first_position(records: list) -> bool:
+    """True when at least one record lacks ``first_token_floor`` and has ``max_activation``.
+
+    ``settle_cached`` only reads the vocabulary-wide first-position activations cache for
+    such records, so skipping the vocabulary sweep when this returns ``False`` gives
+    identical probe readings.
+
+    Args:
+        records: Standing verified records.
+
+    Returns:
+        Whether ``first_position_activations`` must be computed.
+    """
+    return any(
+        r.submission.first_token_floor is None and bool(r.submission.max_activation)
+        for r in records
+    )
+
+
+def collect_layer_columns(
+    runner, batches: list[torch.Tensor], neurons_by_layer: dict[int, list[int]]
+) -> dict[int, torch.Tensor]:
+    """Read activations for every layer in ``neurons_by_layer`` in one sweep over ``batches``.
+
+    Each window's first token is excluded, matching ``interference.keep.layer_columns``.
+
+    Args:
+        runner: Model hook runner.
+        batches: Corpus token-id batches from ``sample_windows``.
+        neurons_by_layer: Mapping from layer index to sorted neuron indices.
+
+    Returns:
+        Mapping from layer index to float32 CPU tensor of shape ``[tokens, len(neurons)]``.
+    """
+    layers = sorted(neurons_by_layer)
+    if not layers:
+        return {}
+    parts: dict[int, list[torch.Tensor]] = {layer: [] for layer in layers}
+    for batch in batches:
+        acts = runner.layer_activations({"input_ids": batch.to(runner.device)}, layers)
+        for layer in layers:
+            neurons = neurons_by_layer[layer]
+            parts[layer].append(acts[layer][:, 1:, neurons].float().cpu().reshape(-1, len(neurons)))
+    return {layer: torch.cat(parts[layer]) for layer in layers}
+
+
+def fast_base_columns(
+    runner, batches: list[torch.Tensor], records: list
+) -> dict[int, tuple[list[int], torch.Tensor]]:
+    """Collect base-model corpus activations for all record layers in one forward sweep.
+
+    Args:
+        runner: Base model runner.
+        batches: Corpus token-id batches from ``sample_windows``.
+        records: Standing verified records.
+
+    Returns:
+        Mapping ``{layer: (sorted_neurons, columns)}``, matching ``base_columns``.
+    """
+    by_layer: dict[int, set[int]] = defaultdict(set)
+    for record in records:
+        ident = record.submission.identifier
+        by_layer[ident.layer].add(ident.neuron_idx)
+    ordered = {layer: sorted(neurons) for layer, neurons in sorted(by_layer.items())}
+    cols = collect_layer_columns(runner, batches, ordered)
+    return {layer: (ordered[layer], cols[layer]) for layer in ordered}
+
+
+def fast_pole_stats(
+    runner,
+    batches: list[torch.Tensor],
+    records: list,
+    base: dict[int, tuple[list[int], torch.Tensor]],
+) -> dict[str, dict]:
+    """Compute pole activation scale ratios and Pearson correlations in one corpus sweep.
+
+    Args:
+        runner: Changed model runner.
+        batches: Corpus token-id batches matching ``base``.
+        records: Standing verified records.
+        base: Base activations from :func:`fast_base_columns`.
+
+    Returns:
+        Mapping ``{slug: {"ratio", "pearson"}}``, matching ``pole_stats``.
+    """
+    ordered = {layer: neurons for layer, (neurons, _) in base.items()}
+    changed_cols = collect_layer_columns(runner, batches, ordered)
+    out: dict[str, dict] = {}
+    for record in records:
+        ident = record.submission.identifier
+        neurons, a = base[ident.layer]
+        col = neurons.index(ident.neuron_idx)
+        b = changed_cols[ident.layer]
+        top = pole_max(a[:, col], ident.pole)
+        ratio = pole_max(b[:, col], ident.pole) / top if top > 0 else None
+        out[ident.slug] = {"ratio": ratio, "pearson": pearson(a[:, col], b[:, col])}
+    return out
+
+
+def run_fast_condition(
+    runner,
+    batches: list[torch.Tensor],
+    records: list,
+    base: dict[int, tuple[list[int], torch.Tensor]],
+    on_base: dict[str, dict],
+    change: dict[str, torch.Tensor],
+    fields: dict,
+    kl_batch: torch.Tensor,
+) -> tuple[list[dict], torch.Tensor]:
+    """Run one condition's keep test and next-token log-probs inside a single weight edit.
+
+    Args:
+        runner: Base model runner whose weights are edited in place and restored.
+        batches: Corpus token-id batches.
+        records: Standing verified records.
+        base: Base activations from :func:`fast_base_columns`.
+        on_base: Base probe readings by slug.
+        change: Weight-change dictionary to add to ``runner.model``.
+        fields: Condition metadata copied into summary and pole rows.
+        kl_batch: Token batch for corpus next-token log-probabilities.
+
+    Returns:
+        Tuple ``(rows, changed_logp)`` where ``rows`` starts with the summary row followed
+        by one pole row per record.
+    """
+    rows: list[dict] = []
+    with changed(runner.model, change):
+        stats = fast_pole_stats(runner, batches, records, base)
+        cache = probe_activations(runner, records)
+        firsts = (
+            first_position_activations(runner, records) if needs_first_position(records) else {}
+        )
+        for record in records:
+            ident = record.submission.identifier
+            s = stats[ident.slug]
+            reading = cached_readings(runner, record, cache, firsts, s["ratio"] or 1.0)
+            rows.append(
+                {
+                    "table": "pole",
+                    **fields,
+                    "slug": ident.slug,
+                    "layer": ident.layer,
+                    "pole": ident.pole,
+                    **s,
+                    "changed": reading,
+                    "base_passes": on_base[ident.slug]["passes"],
+                    "keeps": on_base[ident.slug]["passes"] and reading["passes"],
+                }
+            )
+        changed_logp = log_probs(runner.model, kl_batch)
+    norm = float(torch.sqrt(sum((t.double() ** 2).sum() for t in change.values())))
+    return [summary(rows, **fields, change_norm=round(norm, 4)), *rows], changed_logp
+
+
 def _write_jsonl(path: Path, rows: list[dict]) -> None:
     """Write ``rows`` as JSON lines to ``path``, creating parent directories.
 
@@ -498,9 +657,9 @@ def main(
     )
 
     batches = sample_windows(runner.tokenizer)
-    base = base_columns(runner, batches, records)
+    base = fast_base_columns(runner, batches, records)
     cache = probe_activations(runner, records)
-    firsts = first_position_activations(runner, records)
+    firsts = first_position_activations(runner, records) if needs_first_position(records) else {}
     on_base = {
         r.submission.identifier.slug: cached_readings(runner, r, cache, firsts) for r in records
     }
@@ -520,9 +679,9 @@ def main(
             "seed": seed,
             "sample_tokens": SAMPLE_TOKENS,
         }
-        rows = run_condition(runner, batches, records, base, on_base, change, fields)
-        with changed(runner.model, change):
-            changed_logp = log_probs(runner.model, kl_batch)
+        rows, changed_logp = run_fast_condition(
+            runner, batches, records, base, on_base, change, fields, kl_batch
+        )
         rows[0].update(kl_metrics(base_logp, instruct_logp, changed_logp))
         rows[0]["median_pearson"] = median_pearson(rows)
         lines += rows
