@@ -401,3 +401,61 @@ def test_single_pass_collectors_and_run_fast_condition(monkeypatch):
         runner, batches, [r1, r3], base3, on_base3, change, {"condition": "dg_hard"}, kl_batch
     )
     assert called_firsts["count"] == 1
+
+
+def test_prepare_svd_cache_and_stream_condition_change_match_in_memory(tmp_path):
+    class TinyPair(torch.nn.Module):
+        def __init__(self, mat, bias):
+            super().__init__()
+            self.up = torch.nn.Parameter(mat.clone())
+            self.bias = torch.nn.Parameter(bias.clone())
+
+    gen = torch.Generator().manual_seed(11)
+    base_mat = torch.randn(32, 32, generator=gen)
+    base_bias = torch.tensor([0.2, -0.3])
+    noise = torch.randn(32, 32, generator=gen) * 0.1
+    spikes = torch.zeros(32, 32)
+    spikes[0, 0] = 5.0
+    spikes[1, 1] = 4.0
+    delta_mat = spikes + noise
+    delta_bias = torch.tensor([0.5, -0.25])
+
+    base_model = TinyPair(base_mat, base_bias)
+    other_model = TinyPair(base_mat + delta_mat, base_bias + delta_bias)
+
+    delta = {"up": delta_mat, "bias": delta_bias}
+    svds, mem_rows = sck.decompose_deltas(delta)
+    disk_rows = sck.prepare_svd_cache(base_model, other_model, tmp_path / "svd")
+    assert disk_rows == mem_rows
+
+    for condition, seed in [
+        ("instruct", None),
+        ("weight_average", None),
+        ("dg_hard", None),
+        ("bulk_only", None),
+        ("random_cut", 0),
+        ("random_cut_matched_norm", 0),
+    ]:
+        expected_change = sck.build_change(delta, svds, mem_rows, condition, seed)
+        expected_norm = round(
+            float(torch.sqrt(sum((t.double() ** 2).sum() for t in expected_change.values()))), 4
+        )
+        with sck.stream_condition_change(
+            base_model, tmp_path / "svd", disk_rows, condition, seed
+        ) as got_norm:
+            assert got_norm == expected_norm
+            assert torch.allclose(base_model.up, base_mat + expected_change["up"], atol=1e-5)
+            assert torch.allclose(base_model.bias, base_bias + expected_change["bias"], atol=1e-5)
+        assert torch.equal(base_model.up, base_mat)
+        assert torch.equal(base_model.bias, base_bias)
+
+    with (
+        pytest.raises(ValueError, match="unknown condition"),
+        sck.stream_condition_change(base_model, tmp_path / "svd", disk_rows, "bad"),
+    ):
+        pass
+    with (
+        pytest.raises(ValueError, match="requires a seed"),
+        sck.stream_condition_change(base_model, tmp_path / "svd", disk_rows, "random_cut"),
+    ):
+        pass

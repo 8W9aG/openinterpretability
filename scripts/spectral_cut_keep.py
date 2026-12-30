@@ -24,12 +24,15 @@ model, plus top-1 next-token agreement with both, on :data:`KL_TOKENS` corpus to
 
 from __future__ import annotations
 
+import gc
 import json
 import math
 import re
 import statistics
 import sys
+import tempfile
 from collections import defaultdict
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -42,7 +45,6 @@ from random_delta_keep import (  # noqa: E402
     base_rows,
     cached_readings,
     changed,
-    deltas,
     first_position_activations,
     probe_activations,
     summary,
@@ -475,12 +477,213 @@ def needs_first_position(records: list) -> bool:
     )
 
 
+def _empty_device_cache(device: object) -> None:  # pragma: no cover - hardware cache helper
+    """Release cached allocator blocks on MPS or CUDA without failing on CPU."""
+    name = str(device)
+    if name.startswith("mps") and torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+    elif name.startswith("cuda") and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def batched_log_probs(model, batch: torch.Tensor) -> torch.Tensor:
+    """Compute next-token log-probabilities one sequence at a time to bound peak GPU memory.
+
+    Args:
+        model: Causal language model.
+        batch: Token-id tensor of shape ``[n, seq]``.
+
+    Returns:
+        Log-probability tensor matching ``weight_average_keep.log_probs(model, batch)``.
+    """
+    parts = [log_probs(model, batch[i : i + 1]) for i in range(batch.shape[0])]
+    return torch.cat(parts, dim=0)
+
+
+def _matrix_row_from_svd(
+    name: str, shape: list[int], entries: int, delta_norm: float, s: torch.Tensor
+) -> dict:
+    """Build one in-scope ``matrix`` metadata row from singular values ``s``."""
+    layer, matrix_type = matrix_metadata(name)
+    beta, omega, threshold, mask = dg_hard_threshold(s, shape[0], shape[1])
+    kept_rank = int(mask.sum())
+    full_rank = int(s.numel())
+    median_sv = float(torch.quantile(s, 0.5))
+    kept_norm = float(s[mask].norm()) if kept_rank > 0 else 0.0
+    norm_share = kept_norm / delta_norm if delta_norm > 0 else 0.0
+    energy_share = norm_share * norm_share
+    return {
+        "table": "matrix",
+        "name": name,
+        "layer": layer,
+        "matrix_type": matrix_type,
+        "shape": shape,
+        "entries": entries,
+        "in_scope": True,
+        "beta": round(beta, 6),
+        "omega": round(omega, 6),
+        "median_sv": round(median_sv, 6),
+        "threshold": round(threshold, 6),
+        "max_sv": round(float(s[0]), 6),
+        "full_rank": full_rank,
+        "kept_rank": kept_rank,
+        "rank_share": round(kept_rank / full_rank, 6),
+        "delta_norm": round(delta_norm, 6),
+        "kept_norm": round(kept_norm, 6),
+        "norm_share": round(norm_share, 6),
+        "energy_share": round(energy_share, 6),
+    }
+
+
+def prepare_svd_cache(base_model, other_model, cache_dir: Path) -> list[dict]:
+    """Stream base weights, deltas and thin SVDs to ``cache_dir`` one parameter at a time.
+
+    Keeps peak RAM proportional to a single matrix SVD rather than holding every SVD and
+    full weight-difference copy in memory alongside the GPU model.
+
+    Args:
+        base_model: Base model whose parameters provide the reference weights.
+        other_model: Instruct model with matching parameter names.
+        cache_dir: Directory where ``base_<i>.pt``, ``delta_<i>.pt`` and ``svd_<i>.pt``
+            files are written.
+
+    Returns:
+        Sorted list of per-parameter ``matrix`` metadata rows matching :func:`decompose_deltas`.
+    """
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    base_params = dict(base_model.named_parameters())
+    other_params = dict(other_model.named_parameters())
+    rows: list[dict] = []
+    for idx, name in enumerate(sorted(base_params)):
+        base_t = base_params[name].detach().float().cpu()
+        delta_t = other_params[name].detach().float().cpu() - base_t
+        torch.save(base_t, cache_dir / f"base_{idx}.pt")
+        torch.save(delta_t, cache_dir / f"delta_{idx}.pt")
+        layer, matrix_type = matrix_metadata(name)
+        in_scope = is_matrix_in_scope(delta_t)
+        delta_norm = float(delta_t.norm())
+        if not in_scope:
+            rows.append(
+                {
+                    "table": "matrix",
+                    "name": name,
+                    "layer": layer,
+                    "matrix_type": matrix_type,
+                    "shape": list(delta_t.shape),
+                    "entries": int(delta_t.numel()),
+                    "in_scope": False,
+                    "delta_norm": round(delta_norm, 6),
+                    "kept_norm": round(delta_norm, 6),
+                    "norm_share": 1.0 if delta_norm > 0 else 0.0,
+                    "energy_share": 1.0 if delta_norm > 0 else 0.0,
+                }
+            )
+        else:
+            u, s, vh = torch.linalg.svd(delta_t, full_matrices=False)
+            torch.save((u, s, vh), cache_dir / f"svd_{idx}.pt")
+            rows.append(
+                _matrix_row_from_svd(name, list(delta_t.shape), int(delta_t.numel()), delta_norm, s)
+            )
+            del u, s, vh
+        del base_t, delta_t
+    return rows
+
+
+@contextmanager
+def stream_condition_change(
+    model,
+    cache_dir: Path,
+    matrix_rows: list[dict],
+    condition: str,
+    seed: int | None = None,
+):
+    """Apply one condition's weight change from ``cache_dir`` in place, then restore base weights.
+
+    Produces the exact same parameter tensors and Frobenius norm as :func:`build_change`
+    while holding only one reconstructed parameter tensor in memory at a time.
+
+    Args:
+        model: Base model whose parameters are modified in place and restored on exit.
+        cache_dir: Directory populated by :func:`prepare_svd_cache`.
+        matrix_rows: Per-parameter metadata rows returned by :func:`prepare_svd_cache`.
+        condition: Condition name from :func:`build_change`.
+        seed: Random seed for ``random_cut`` and ``random_cut_matched_norm``.
+
+    Yields:
+        Rounded Frobenius norm ``change_norm`` of the applied change.
+
+    Raises:
+        ValueError: Unknown condition name or missing seed for a random condition.
+    """
+    valid = (
+        "instruct",
+        "weight_average",
+        "dg_hard",
+        "bulk_only",
+        "random_cut",
+        "random_cut_matched_norm",
+    )
+    if condition not in valid:
+        raise ValueError(f"unknown condition {condition}")
+    generator = None
+    if condition in ("random_cut", "random_cut_matched_norm"):
+        if seed is None:
+            raise ValueError(f"{condition} requires a seed")
+        generator = torch.Generator().manual_seed(seed)
+
+    params = dict(model.named_parameters())
+    ordered = sorted(matrix_rows, key=lambda r: r["name"])
+    norm_sq = 0.0
+    try:
+        with torch.no_grad():
+            for idx, info in enumerate(ordered):
+                name = info["name"]
+                if condition == "instruct":
+                    change_t = torch.load(cache_dir / f"delta_{idx}.pt", weights_only=True)
+                elif condition == "weight_average":
+                    change_t = 0.5 * torch.load(cache_dir / f"delta_{idx}.pt", weights_only=True)
+                elif not info["in_scope"]:
+                    change_t = torch.load(cache_dir / f"delta_{idx}.pt", weights_only=True)
+                else:
+                    u, s, vh = torch.load(cache_dir / f"svd_{idx}.pt", weights_only=True)
+                    k = info["kept_rank"]
+                    if condition == "dg_hard":
+                        indices = torch.arange(k, dtype=torch.long)
+                        change_t = reconstruct_subset(u, s, vh, indices)
+                    elif condition == "bulk_only":
+                        indices = torch.arange(k, s.numel(), dtype=torch.long)
+                        change_t = reconstruct_subset(u, s, vh, indices)
+                    else:
+                        perm = torch.randperm(s.numel(), generator=generator)
+                        indices = perm[:k]
+                        target = (
+                            float(s[:k].norm()) if condition == "random_cut_matched_norm" else None
+                        )
+                        change_t = reconstruct_subset(u, s, vh, indices, target_norm=target)
+                    del u, s, vh
+                norm_sq += float((change_t.double() ** 2).sum())
+                param = params[name]
+                param.data.add_(change_t.to(device=param.device, dtype=param.dtype))
+                del change_t
+        yield round(math.sqrt(norm_sq), 4)
+    finally:
+        with torch.no_grad():
+            for idx, info in enumerate(ordered):
+                param = params[info["name"]]
+                base_t = torch.load(cache_dir / f"base_{idx}.pt", weights_only=True)
+                param.data.copy_(base_t.to(device=param.device, dtype=param.dtype))
+                del base_t
+        _empty_device_cache(next(model.parameters()).device)
+
+
 def collect_layer_columns(
     runner, batches: list[torch.Tensor], neurons_by_layer: dict[int, list[int]]
 ) -> dict[int, torch.Tensor]:
     """Read activations for every layer in ``neurons_by_layer`` in one sweep over ``batches``.
 
-    Each window's first token is excluded, matching ``interference.keep.layer_columns``.
+    Processes one sequence row at a time so peak device activation memory stays small on
+    unified-memory machines. Each window's first token is excluded, matching
+    ``interference.keep.layer_columns``.
 
     Args:
         runner: Model hook runner.
@@ -495,10 +698,16 @@ def collect_layer_columns(
         return {}
     parts: dict[int, list[torch.Tensor]] = {layer: [] for layer in layers}
     for batch in batches:
-        acts = runner.layer_activations({"input_ids": batch.to(runner.device)}, layers)
-        for layer in layers:
-            neurons = neurons_by_layer[layer]
-            parts[layer].append(acts[layer][:, 1:, neurons].float().cpu().reshape(-1, len(neurons)))
+        for row_idx in range(batch.shape[0]):
+            window = batch[row_idx : row_idx + 1].to(runner.device)
+            acts = runner.layer_activations({"input_ids": window}, layers)
+            for layer in layers:
+                neurons = neurons_by_layer[layer]
+                parts[layer].append(
+                    acts[layer][:, 1:, neurons].float().cpu().reshape(-1, len(neurons))
+                )
+            del acts
+        _empty_device_cache(runner.device)
     return {layer: torch.cat(parts[layer]) for layer in layers}
 
 
@@ -555,6 +764,42 @@ def fast_pole_stats(
     return out
 
 
+def _evaluate_loaded_model(
+    runner,
+    batches: list[torch.Tensor],
+    records: list,
+    base: dict[int, tuple[list[int], torch.Tensor]],
+    on_base: dict[str, dict],
+    fields: dict,
+    kl_batch: torch.Tensor,
+    change_norm: float,
+) -> tuple[list[dict], torch.Tensor]:
+    """Measure keep rows and next-token log-probabilities on ``runner.model`` as loaded."""
+    stats = fast_pole_stats(runner, batches, records, base)
+    cache = probe_activations(runner, records)
+    firsts = first_position_activations(runner, records) if needs_first_position(records) else {}
+    rows: list[dict] = []
+    for record in records:
+        ident = record.submission.identifier
+        s = stats[ident.slug]
+        reading = cached_readings(runner, record, cache, firsts, s["ratio"] or 1.0)
+        rows.append(
+            {
+                "table": "pole",
+                **fields,
+                "slug": ident.slug,
+                "layer": ident.layer,
+                "pole": ident.pole,
+                **s,
+                "changed": reading,
+                "base_passes": on_base[ident.slug]["passes"],
+                "keeps": on_base[ident.slug]["passes"] and reading["passes"],
+            }
+        )
+    changed_logp = batched_log_probs(runner.model, kl_batch)
+    return [summary(rows, **fields, change_norm=change_norm), *rows], changed_logp
+
+
 def run_fast_condition(
     runner,
     batches: list[torch.Tensor],
@@ -581,33 +826,11 @@ def run_fast_condition(
         Tuple ``(rows, changed_logp)`` where ``rows`` starts with the summary row followed
         by one pole row per record.
     """
-    rows: list[dict] = []
+    norm = round(float(torch.sqrt(sum((t.double() ** 2).sum() for t in change.values()))), 4)
     with changed(runner.model, change):
-        stats = fast_pole_stats(runner, batches, records, base)
-        cache = probe_activations(runner, records)
-        firsts = (
-            first_position_activations(runner, records) if needs_first_position(records) else {}
+        return _evaluate_loaded_model(
+            runner, batches, records, base, on_base, fields, kl_batch, norm
         )
-        for record in records:
-            ident = record.submission.identifier
-            s = stats[ident.slug]
-            reading = cached_readings(runner, record, cache, firsts, s["ratio"] or 1.0)
-            rows.append(
-                {
-                    "table": "pole",
-                    **fields,
-                    "slug": ident.slug,
-                    "layer": ident.layer,
-                    "pole": ident.pole,
-                    **s,
-                    "changed": reading,
-                    "base_passes": on_base[ident.slug]["passes"],
-                    "keeps": on_base[ident.slug]["passes"] and reading["passes"],
-                }
-            )
-        changed_logp = log_probs(runner.model, kl_batch)
-    norm = float(torch.sqrt(sum((t.double() ** 2).sum() for t in change.values())))
-    return [summary(rows, **fields, change_norm=round(norm, 4)), *rows], changed_logp
 
 
 def _write_jsonl(path: Path, rows: list[dict]) -> None:
@@ -641,52 +864,64 @@ def main(
 
     records = load_model_verified_records(wiki_dir, base_name)
     click.echo(f"Loaded {len(records)} verified records for {base_name}", err=True)
-    runner = _load_runner(base_name, device, "float32", None)
-    other = _load_runner(f"{base_name}-Instruct", "cpu", "float32", None)
-    delta = deltas(runner.model, other.model)
-    del other
 
-    click.echo("Computing thin SVDs and DG-Hard thresholds...", err=True)
-    svds, matrix_rows = decompose_deltas(delta)
-    in_scope = [r for r in matrix_rows if r["in_scope"]]
-    click.echo(
-        f"SVD done: {len(in_scope)} matrices in scope, "
-        f"total kept rank {sum(r['kept_rank'] for r in in_scope)} / "
-        f"{sum(r['full_rank'] for r in in_scope)}",
-        err=True,
-    )
+    with tempfile.TemporaryDirectory(prefix="spectral-cut-") as tmp:
+        cache_dir = Path(tmp)
+        click.echo("Computing thin SVDs and DG-Hard thresholds (streaming to disk)...", err=True)
+        base_cpu = _load_runner(base_name, "cpu", "float32", None)
+        other_cpu = _load_runner(f"{base_name}-Instruct", "cpu", "float32", None)
+        matrix_rows = prepare_svd_cache(base_cpu.model, other_cpu.model, cache_dir)
+        del base_cpu, other_cpu
+        gc.collect()
 
-    batches = sample_windows(runner.tokenizer)
-    base = fast_base_columns(runner, batches, records)
-    cache = probe_activations(runner, records)
-    firsts = first_position_activations(runner, records) if needs_first_position(records) else {}
-    on_base = {
-        r.submission.identifier.slug: cached_readings(runner, r, cache, firsts) for r in records
-    }
-    kl_batch = batches[0][: KL_TOKENS // batches[0].shape[-1]]
-    base_logp = log_probs(runner.model, kl_batch)
-    with changed(runner.model, delta):
-        instruct_logp = log_probs(runner.model, kl_batch)
-
-    lines: list[dict] = list(matrix_rows) + base_rows(records, on_base, base_name)
-    _write_jsonl(out, lines)
-
-    for condition, seed in condition_plan():
-        change = build_change(delta, svds, matrix_rows, condition, seed)
-        fields = {
-            "model": base_name,
-            "condition": condition,
-            "seed": seed,
-            "sample_tokens": SAMPLE_TOKENS,
-        }
-        rows, changed_logp = run_fast_condition(
-            runner, batches, records, base, on_base, change, fields, kl_batch
+        in_scope = [r for r in matrix_rows if r["in_scope"]]
+        click.echo(
+            f"SVD done: {len(in_scope)} matrices in scope, "
+            f"total kept rank {sum(r['kept_rank'] for r in in_scope)} / "
+            f"{sum(r['full_rank'] for r in in_scope)}",
+            err=True,
         )
-        rows[0].update(kl_metrics(base_logp, instruct_logp, changed_logp))
-        rows[0]["median_pearson"] = median_pearson(rows)
-        lines += rows
-        click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
+
+        runner = _load_runner(base_name, device, "float32", None)
+        batches = sample_windows(runner.tokenizer)
+        click.echo("Measuring base corpus activations and probes...", err=True)
+        base = fast_base_columns(runner, batches, records)
+        cache = probe_activations(runner, records)
+        firsts = (
+            first_position_activations(runner, records) if needs_first_position(records) else {}
+        )
+        on_base = {
+            r.submission.identifier.slug: cached_readings(runner, r, cache, firsts) for r in records
+        }
+        del cache, firsts
+        kl_batch = batches[0][: KL_TOKENS // batches[0].shape[-1]]
+        base_logp = batched_log_probs(runner.model, kl_batch)
+        with stream_condition_change(runner.model, cache_dir, matrix_rows, "instruct"):
+            instruct_logp = batched_log_probs(runner.model, kl_batch)
+
+        lines: list[dict] = list(matrix_rows) + base_rows(records, on_base, base_name)
         _write_jsonl(out, lines)
+        click.echo("Base measurements written.", err=True)
+
+        for condition, seed in condition_plan():
+            click.echo(f"Running {condition} (seed={seed})...", err=True)
+            fields = {
+                "model": base_name,
+                "condition": condition,
+                "seed": seed,
+                "sample_tokens": SAMPLE_TOKENS,
+            }
+            with stream_condition_change(
+                runner.model, cache_dir, matrix_rows, condition, seed
+            ) as change_norm:
+                rows, changed_logp = _evaluate_loaded_model(
+                    runner, batches, records, base, on_base, fields, kl_batch, change_norm
+                )
+            rows[0].update(kl_metrics(base_logp, instruct_logp, changed_logp))
+            rows[0]["median_pearson"] = median_pearson(rows)
+            lines += rows
+            click.echo(json.dumps({k: v for k, v in rows[0].items() if k != "flipped"}), err=True)
+            _write_jsonl(out, lines)
 
 
 if __name__ == "__main__":  # pragma: no cover - CLI entry point
