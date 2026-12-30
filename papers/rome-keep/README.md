@@ -203,3 +203,25 @@ Each run reads every VERIFIED pole of pythia-70m from `wiki/`, with errata appli
 ### C. Who did the work
 
 Claude Opus 5.5 in Claude Code wrote the initial plan, layer-2 study, multi-layer and write-claim scripts, and initial text. Gemini ran the expanded multi-layer, sequential and write-claim experiments, sped up the shuffle test, updated the figures and wrote the revised paper text. Our project's agents wrote and reviewed the neuron explanations and their test prompts.
+
+## Addenda
+
+### 2026-12-30: the 176-pole run without the fused CUDA kernels (#15636)
+
+The initial 176-pole run fitted its edits on a CUDA GPU. We later found that PyTorch's fused attention kernels there give wrong gradients for pythia-70m ([`docs/analyses/cuda-attention-gradients.md`](../../docs/analyses/cuda-attention-gradients.md)), and the fit of a ROME edit takes gradients through attention. The expanded runs used an Apple GPU, which does not use those kernels. The layer-2 run among them makes the same 10 edits and reads all 176 poles, so we compared the two runs on those poles.
+
+**The conclusions hold.** ROME still flips fewer explanations than the random edits, and no pole at or below the edit changes. The random edits take no gradients, apart from their norm, and they flip the same 40 readings in both runs. ROME's flips are less stable: 13 readings flip in both runs, 12 only in the published one and 9 only in the new one. The poles that flip sit near a review threshold, so a small change of the edit can move them across it. The evidence that alignment predicts the flips is weaker than published.
+
+**Table A1.** The 176 poles at layer 2, as published and from the run on the Apple GPU.
+
+| Measure | Published (CUDA) | Apple GPU |
+| --- | --- | --- |
+| Readings that ROME flips, over 10 facts | 25 (12 distinct) | 22 (12 distinct) |
+| Readings that the random edits flip | 40 (21 distinct) | 40 (21 distinct) |
+| Facts where ROME flips fewer, the same, more | 7, 1, 2 | 8, 0, 2 |
+| Sign test over the facts | $p$ = 0.18 | $p$ = 0.11 |
+| Alignment predicts ROME flips, AUROC | 0.67 ($p$ = 0.0009) | 0.62 ($p$ = 0.024) |
+| ROME flips by margin quarter, nearest first | 16, 9, 0, 0 | 12, 10, 0, 0 |
+| Readings at or below the edit that change | 0 of 1,780 | 0 of 1,780 |
+
+The results on the expanded set of poles, at layers 1 to 4 and for the stacked edits, come from the Apple GPU, so they stand as published. Both files are in this folder: `results.jsonl` and `results-layer2.jsonl`. The comparison keeps the rows of the second file whose poles are in the first, and runs `scripts/rome_keep_stats.py` on them.
