@@ -1,0 +1,28 @@
+{
+ "source": "media/draw_distribution.svg",
+ "sha256": "c241c8dc7fcdf6f244df745c288fec1778f0517451b7c73d0b67dd36a9b5dfc3",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "bonus_curves": {
+   "sha256": "0938071f1985eed4181e3aa3a98ff28b1b124452187ba719dcfe4d53b2fa12bb",
+   "files": [
+    "social-bonus_curves.mp4",
+    "social-bonus_curves.png"
+   ]
+  },
+  "cross_model_summary": {
+   "sha256": "b6ce36a1826410af5abc37b168f6a31c3dc6f001e055b80ac253d23f5e8d0322",
+   "files": [
+    "social-cross_model_summary.png"
+   ]
+  },
+  "draw_distribution": {
+   "sha256": "c241c8dc7fcdf6f244df745c288fec1778f0517451b7c73d0b67dd36a9b5dfc3",
+   "files": [
+    "social-draw_distribution.png"
+   ]
+  }
+ }
+}

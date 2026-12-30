@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 418" width="760" height="418" role="img">
+<title>Two panels for Pythia-70m. Left: scatter of fitted copy bonus (0.52 to 0.75) against held-out LAMBADA net gain (+80 to +107) across 100 random draws from all 148 missed copies and 100 disjoint draws from 128 unmatched copies, with the matched arm at bonus 0.700 and net +99. Right: box-and-whisker summaries of both random pools.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}</style>
+<rect class="bg" width="760" height="418" rx="10"/>
+<text x="20.0" y="30.0" class="title">Random missed-copy draws span +80 to +107 net gain on LAMBADA</text>
+<text x="20.0" y="50.0" class="sub">100 random draws of 20 missed copies on Pythia-70m: all 148 proxies (filled)</text>
+<text x="20.0" y="68.0" class="sub">and 128 disjoint proxies (open). Square marks the matched set (+99).</text>
+<text x="66.0" y="112.0" class="head">Fitted bonus vs held-out LAMBADA net gain</text>
+<path class="grid" d="M66.0 120.0L66.0 310.0"/>
+<text x="66.0" y="325.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M125.6 120.0L125.6 310.0"/>
+<text x="125.6" y="325.0" class="small" text-anchor="middle">0.55</text>
+<path class="grid" d="M185.2 120.0L185.2 310.0"/>
+<text x="185.2" y="325.0" class="small" text-anchor="middle">0.60</text>
+<path class="grid" d="M244.8 120.0L244.8 310.0"/>
+<text x="244.8" y="325.0" class="small" text-anchor="middle">0.65</text>
+<path class="grid" d="M304.5 120.0L304.5 310.0"/>
+<text x="304.5" y="325.0" class="small" text-anchor="middle">0.70</text>
+<path class="grid" d="M364.1 120.0L364.1 310.0"/>
+<text x="364.1" y="325.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M66.0 287.6L376.0 287.6"/>
+<text x="58.0" y="291.6" class="small" text-anchor="end">+80</text>
+<path class="grid" d="M66.0 231.8L376.0 231.8"/>
+<text x="58.0" y="235.8" class="small" text-anchor="end">+90</text>
+<path class="grid" d="M66.0 175.9L376.0 175.9"/>
+<text x="58.0" y="179.9" class="small" text-anchor="end">+100</text>
+<path class="grid" d="M66.0 120.0L376.0 120.0"/>
+<text x="58.0" y="124.0" class="small" text-anchor="end">+110</text>
+<circle class="fneutral" cx="211.3" cy="231.8" r="3"/>
+<circle class="fneutral" cx="207.5" cy="231.8" r="3"/>
+<circle class="fneutral" cx="210.8" cy="231.8" r="3"/>
+<circle class="fneutral" cx="235.5" cy="215.0" r="3"/>
+<circle class="fneutral" cx="245.0" cy="209.4" r="3"/>
+<circle class="fneutral" cx="240.6" cy="209.4" r="3"/>
+<circle class="fneutral" cx="275.9" cy="187.1" r="3"/>
+<circle class="fneutral" cx="198.2" cy="237.4" r="3"/>
+<circle class="fneutral" cx="291.7" cy="187.1" r="3"/>
+<circle class="fneutral" cx="210.3" cy="231.8" r="3"/>
+<circle class="fneutral" cx="237.1" cy="209.4" r="3"/>
+<circle class="fneutral" cx="333.0" cy="175.9" r="3"/>
+<circle class="fneutral" cx="180.0" cy="242.9" r="3"/>
+<circle class="fneutral" cx="173.7" cy="242.9" r="3"/>
+<circle class="fneutral" cx="296.7" cy="181.5" r="3"/>
+<circle class="fneutral" cx="260.7" cy="192.6" r="3"/>
+<circle class="fneutral" cx="263.3" cy="192.6" r="3"/>
+<circle class="fneutral" cx="294.4" cy="187.1" r="3"/>
+<circle class="fneutral" cx="220.7" cy="231.8" r="3"/>
+<circle class="fneutral" cx="271.2" cy="187.1" r="3"/>
+<circle class="fneutral" cx="147.2" cy="248.5" r="3"/>
+<circle class="fneutral" cx="189.3" cy="237.4" r="3"/>
+<circle class="fneutral" cx="255.4" cy="203.8" r="3"/>
+<circle class="fneutral" cx="284.7" cy="187.1" r="3"/>
+<circle class="fneutral" cx="252.0" cy="203.8" r="3"/>
+<circle class="fneutral" cx="249.9" cy="203.8" r="3"/>
+<circle class="fneutral" cx="133.1" cy="265.3" r="3"/>
+<circle class="fneutral" cx="238.5" cy="209.4" r="3"/>
+<circle class="fneutral" cx="240.1" cy="209.4" r="3"/>
+<circle class="fneutral" cx="90.5" cy="287.6" r="3"/>
+<circle class="fneutral" cx="314.6" cy="175.9" r="3"/>
+<circle class="fneutral" cx="172.8" cy="242.9" r="3"/>
+<circle class="fneutral" cx="233.6" cy="215.0" r="3"/>
+<circle class="fneutral" cx="159.1" cy="242.9" r="3"/>
+<circle class="fneutral" cx="223.4" cy="231.8" r="3"/>
+<circle class="fneutral" cx="297.3" cy="181.5" r="3"/>
+<circle class="fneutral" cx="164.7" cy="242.9" r="3"/>
+<circle class="fneutral" cx="203.4" cy="231.8" r="3"/>
+<circle class="fneutral" cx="325.6" cy="175.9" r="3"/>
+<circle class="fneutral" cx="272.9" cy="187.1" r="3"/>
+<circle class="fneutral" cx="264.3" cy="192.6" r="3"/>
+<circle class="fneutral" cx="212.6" cy="231.8" r="3"/>
+<circle class="fneutral" cx="283.9" cy="181.5" r="3"/>
+<circle class="fneutral" cx="360.6" cy="136.8" r="3"/>
+<circle class="fneutral" cx="267.0" cy="192.6" r="3"/>
+<circle class="fneutral" cx="277.1" cy="181.5" r="3"/>
+<circle class="fneutral" cx="177.8" cy="242.9" r="3"/>
+<circle class="fneutral" cx="253.9" cy="203.8" r="3"/>
+<circle class="fneutral" cx="245.2" cy="209.4" r="3"/>
+<circle class="fneutral" cx="261.9" cy="192.6" r="3"/>
+<circle class="fneutral" cx="207.9" cy="231.8" r="3"/>
+<circle class="fneutral" cx="215.6" cy="231.8" r="3"/>
+<circle class="fneutral" cx="208.5" cy="231.8" r="3"/>
+<circle class="fneutral" cx="310.3" cy="181.5" r="3"/>
+<circle class="fneutral" cx="129.9" cy="265.3" r="3"/>
+<circle class="fneutral" cx="324.1" cy="175.9" r="3"/>
+<circle class="fneutral" cx="250.3" cy="203.8" r="3"/>
+<circle class="fneutral" cx="200.5" cy="237.4" r="3"/>
+<circle class="fneutral" cx="223.7" cy="231.8" r="3"/>
+<circle class="fneutral" cx="245.3" cy="209.4" r="3"/>
+<circle class="fneutral" cx="218.9" cy="231.8" r="3"/>
+<circle class="fneutral" cx="160.2" cy="242.9" r="3"/>
+<circle class="fneutral" cx="242.5" cy="209.4" r="3"/>
+<circle class="fneutral" cx="270.6" cy="187.1" r="3"/>
+<circle class="fneutral" cx="270.1" cy="187.1" r="3"/>
+<circle class="fneutral" cx="294.2" cy="187.1" r="3"/>
+<circle class="fneutral" cx="173.4" cy="242.9" r="3"/>
+<circle class="fneutral" cx="218.8" cy="231.8" r="3"/>
+<circle class="fneutral" cx="177.0" cy="242.9" r="3"/>
+<circle class="fneutral" cx="297.5" cy="181.5" r="3"/>
+<circle class="fneutral" cx="160.6" cy="242.9" r="3"/>
+<circle class="fneutral" cx="264.4" cy="192.6" r="3"/>
+<circle class="fneutral" cx="249.8" cy="203.8" r="3"/>
+<circle class="fneutral" cx="183.3" cy="242.9" r="3"/>
+<circle class="fneutral" cx="190.7" cy="237.4" r="3"/>
+<circle class="fneutral" cx="213.4" cy="231.8" r="3"/>
+<circle class="fneutral" cx="275.8" cy="187.1" r="3"/>
+<circle class="fneutral" cx="218.4" cy="231.8" r="3"/>
+<circle class="fneutral" cx="130.7" cy="265.3" r="3"/>
+<circle class="fneutral" cx="234.4" cy="215.0" r="3"/>
+<circle class="fneutral" cx="310.4" cy="181.5" r="3"/>
+<circle class="fneutral" cx="259.5" cy="192.6" r="3"/>
+<circle class="fneutral" cx="290.2" cy="187.1" r="3"/>
+<circle class="fneutral" cx="322.3" cy="175.9" r="3"/>
+<circle class="fneutral" cx="236.9" cy="215.0" r="3"/>
+<circle class="fneutral" cx="254.0" cy="203.8" r="3"/>
+<circle class="fneutral" cx="225.5" cy="231.8" r="3"/>
+<circle class="fneutral" cx="285.7" cy="187.1" r="3"/>
+<circle class="fneutral" cx="259.0" cy="192.6" r="3"/>
+<circle class="fneutral" cx="268.6" cy="187.1" r="3"/>
+<circle class="fneutral" cx="293.7" cy="187.1" r="3"/>
+<circle class="fneutral" cx="214.4" cy="231.8" r="3"/>
+<circle class="fneutral" cx="307.5" cy="181.5" r="3"/>
+<circle class="fneutral" cx="231.2" cy="226.2" r="3"/>
+<circle class="fneutral" cx="126.9" cy="265.3" r="3"/>
+<circle class="fneutral" cx="340.1" cy="175.9" r="3"/>
+<circle class="fneutral" cx="340.2" cy="175.9" r="3"/>
+<circle class="fneutral" cx="193.1" cy="237.4" r="3"/>
+<circle class="fneutral" cx="243.3" cy="209.4" r="3"/>
+<circle class="fneutral" cx="197.2" cy="237.4" r="3"/>
+<circle class="sneutral open" cx="169.5" cy="237.4" r="3.2"/>
+<circle class="sneutral open" cx="206.0" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="233.3" cy="215.0" r="3.2"/>
+<circle class="sneutral open" cx="171.7" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="244.8" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="190.9" cy="237.4" r="3.2"/>
+<circle class="sneutral open" cx="152.1" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="221.9" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="249.0" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="250.3" cy="203.8" r="3.2"/>
+<circle class="sneutral open" cx="236.5" cy="215.0" r="3.2"/>
+<circle class="sneutral open" cx="93.9" cy="287.6" r="3.2"/>
+<circle class="sneutral open" cx="284.5" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="162.9" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="144.9" cy="248.5" r="3.2"/>
+<circle class="sneutral open" cx="211.9" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="221.0" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="168.3" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="231.7" cy="220.6" r="3.2"/>
+<circle class="sneutral open" cx="193.2" cy="237.4" r="3.2"/>
+<circle class="sneutral open" cx="195.7" cy="237.4" r="3.2"/>
+<circle class="sneutral open" cx="256.8" cy="198.2" r="3.2"/>
+<circle class="sneutral open" cx="294.5" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="139.3" cy="265.3" r="3.2"/>
+<circle class="sneutral open" cx="186.3" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="244.1" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="244.8" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="166.1" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="285.5" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="291.0" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="295.1" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="184.5" cy="248.5" r="3.2"/>
+<circle class="sneutral open" cx="263.3" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="182.3" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="215.5" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="252.4" cy="203.8" r="3.2"/>
+<circle class="sneutral open" cx="256.9" cy="198.2" r="3.2"/>
+<circle class="sneutral open" cx="294.4" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="265.0" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="223.2" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="186.0" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="279.4" cy="181.5" r="3.2"/>
+<circle class="sneutral open" cx="252.3" cy="203.8" r="3.2"/>
+<circle class="sneutral open" cx="165.0" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="218.5" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="243.3" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="297.5" cy="181.5" r="3.2"/>
+<circle class="sneutral open" cx="329.0" cy="181.5" r="3.2"/>
+<circle class="sneutral open" cx="225.0" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="204.5" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="218.2" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="310.1" cy="181.5" r="3.2"/>
+<circle class="sneutral open" cx="223.5" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="236.4" cy="215.0" r="3.2"/>
+<circle class="sneutral open" cx="208.4" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="301.4" cy="181.5" r="3.2"/>
+<circle class="sneutral open" cx="150.2" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="133.9" cy="265.3" r="3.2"/>
+<circle class="sneutral open" cx="209.3" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="242.0" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="240.8" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="254.0" cy="203.8" r="3.2"/>
+<circle class="sneutral open" cx="255.7" cy="203.8" r="3.2"/>
+<circle class="sneutral open" cx="261.5" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="231.5" cy="226.2" r="3.2"/>
+<circle class="sneutral open" cx="314.8" cy="175.9" r="3.2"/>
+<circle class="sneutral open" cx="281.9" cy="181.5" r="3.2"/>
+<circle class="sneutral open" cx="196.4" cy="237.4" r="3.2"/>
+<circle class="sneutral open" cx="251.9" cy="203.8" r="3.2"/>
+<circle class="sneutral open" cx="196.0" cy="237.4" r="3.2"/>
+<circle class="sneutral open" cx="95.3" cy="287.6" r="3.2"/>
+<circle class="sneutral open" cx="157.5" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="209.2" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="258.7" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="264.6" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="259.4" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="162.4" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="157.8" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="265.2" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="180.1" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="289.4" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="220.6" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="190.4" cy="237.4" r="3.2"/>
+<circle class="sneutral open" cx="255.3" cy="203.8" r="3.2"/>
+<circle class="sneutral open" cx="220.7" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="85.5" cy="282.1" r="3.2"/>
+<circle class="sneutral open" cx="155.6" cy="242.9" r="3.2"/>
+<circle class="sneutral open" cx="263.7" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="289.9" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="282.5" cy="181.5" r="3.2"/>
+<circle class="sneutral open" cx="275.8" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="245.0" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="249.6" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="116.0" cy="270.9" r="3.2"/>
+<circle class="sneutral open" cx="238.9" cy="209.4" r="3.2"/>
+<circle class="sneutral open" cx="209.1" cy="231.8" r="3.2"/>
+<circle class="sneutral open" cx="259.5" cy="192.6" r="3.2"/>
+<circle class="sneutral open" cx="275.4" cy="187.1" r="3.2"/>
+<circle class="sneutral open" cx="235.6" cy="215.0" r="3.2"/>
+<circle class="sneutral open" cx="235.8" cy="215.0" r="3.2"/>
+<rect class="ink" x="299.3" y="176.5" width="10.0" height="10.0" rx="1.5"/>
+<text x="296.3" y="173.5" class="small" text-anchor="end">matched (+99)</text>
+<circle class="ink ring" cx="238.2" cy="209.4" r="4.5"/>
+<text x="221.0" y="341.0" class="small" text-anchor="middle">fitted copy bonus b</text>
+<text x="490.0" y="112.0" class="head">100-draw net gain distribution</text>
+<path class="grid" d="M515.9 120.0L515.9 310.0"/>
+<text x="515.9" y="325.0" class="small" text-anchor="middle">+80</text>
+<path class="grid" d="M580.6 120.0L580.6 310.0"/>
+<text x="580.6" y="325.0" class="small" text-anchor="middle">+90</text>
+<path class="grid" d="M645.3 120.0L645.3 310.0"/>
+<text x="645.3" y="325.0" class="small" text-anchor="middle">+100</text>
+<path class="grid" d="M710.0 120.0L710.0 310.0"/>
+<text x="710.0" y="325.0" class="small" text-anchor="middle">+110</text>
+<path class="line sneutral dash" d="M515.9 183.3L690.6 183.3"/>
+<path class="line sneutral" d="M560.2 183.3L645.3 183.3"/>
+<rect class="fneutral" x="580.6" y="175.3" width="51.8" height="16.0" rx="1.5"/>
+<path class="curve" d="M606.5 172.3L606.5 194.3"/>
+<text x="482.0" y="187.3" class="small" text-anchor="end">all 148</text>
+<path class="line sneutral dash" d="M515.9 246.7L645.3 246.7"/>
+<path class="line sneutral" d="M541.8 246.7L638.8 246.7"/>
+<rect class="sneutral open" x="574.1" y="238.7" width="51.8" height="16.0" rx="1.5"/>
+<path class="curve" d="M600.0 235.7L600.0 257.7"/>
+<text x="482.0" y="250.7" class="small" text-anchor="end">128 disjoint</text>
+<path class="line sneutral dash" d="M638.8 120.0L638.8 310.0"/>
+<text x="633.8" y="134.0" class="small" text-anchor="end">matched (+99)</text>
+<text x="600.0" y="341.0" class="small" text-anchor="middle">held-out LAMBADA net gain</text>
+<circle class="fneutral" cx="25.0" cy="362.0" r="5"/>
+<text x="35.0" y="366.0">all-148 draw</text>
+<circle class="sneutral open" cx="130.2" cy="362.0" r="5"/>
+<text x="140.2" y="366.0">disjoint draw</text>
+<circle class="ink" cx="242.0" cy="362.0" r="5"/>
+<text x="252.0" y="366.0">matched set</text>
+</svg>
