@@ -137,3 +137,29 @@ def test_development_rollback():
     assert rollback(p, old, torch.ones(1, 2)) == 1
     torch.testing.assert_close(p["k"], torch.diag(torch.tensor([1.0, 2.0])))
     torch.testing.assert_close(p["b"], torch.tensor([-2.0, 1.0]))
+
+
+def test_complete_replay_records():
+    """Match every fresh benchmark score and require distinct deletion losses."""
+    import json
+
+    from scripts.arc_anneal.data import ROOT
+
+    scores = {
+        (row["arm"], row["seed"]): row
+        for row in map(json.loads, (ROOT / "full-results.jsonl").read_text().splitlines())
+        if row["arm"] in {"selected", "guard-relu", "guard-jumprelu"}
+    }
+    replay = list(map(json.loads, (ROOT / "full-replay.jsonl").read_text().splitlines()))
+    assert len(scores) == 9
+    assert len(replay) == len({(r["trial"], r["seed"], r["score"]) for r in replay}) == 18
+    # The independent scorer stores one bit per question in source order.
+    for record in replay:
+        row = scores[record["trial"], record["seed"]]
+        field = {"arc-easy-stop": "right", "arc-easy": "standard"}[record["score"]]
+        assert len(record["answers"]) == 2376
+        assert record["answers"].count("1") == record["right"] == row["scores"]["target"][field]
+        assert row["scores"]["target"]["right"] == 2376
+        assert row["passed"] == (row["arm"] != "selected")
+        assert len(row["audit"]) == 708
+        assert all(len(set(a["lost"])) >= 2 for a in row["audit"])

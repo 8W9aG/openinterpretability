@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-12-30'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/arc-annealing/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:134d743a8f84cc7aa9786af09d4b2a976f522be600d220ba774801e8d25e26bd
+  description: SHA-256 of the published text above its addenda, and of its results files

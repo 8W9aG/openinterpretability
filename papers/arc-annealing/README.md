@@ -2,7 +2,7 @@
 
 Can a language model store thousands of answers while preserving its other predictions? We found that 708 extra neurons in Pythia-70m raised the score on fitted ARC-Easy questions from 890 to 2,376 out of 2,376 with a newline after each option. The first three fits exceeded the limit on ordinary text divergence. After we gave ordinary text more weight, no added neuron opened on 71,680 ordinary positions. Each revised fit kept at least 520 of 524 nearby successes and all 1,171 LAMBADA successes. Removing any one neuron cost at least two fitted answers. Sharing neurons can preserve other answers on these samples even when the change stores the entire test set.
 
-**Status:** Preprint. Work left: #16263 (meet all interference requirements and independently reproduce the full result).
+**Status:** Published 2026-12-30. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -223,7 +223,7 @@ We solved for a direction with response one on each assigned state. We then redu
 
 ### What did compression cost?
 
-Figure 2 shows why counting openings alone can miss interference. In the first fit predictions changed at just three of 32,768 ordinary positions. Yet the average KL exceeded the limit by a factor of six. All three fits failed this requirement (Table 7). Every closed neuron contributed exactly zero. The addition follows the last native neuron activation. On identical inputs it therefore leaves every native neuron response unchanged by construction. This argument covers our set of tested explanations for Pythia-70m. It does not predict the effect on subsequent generated tokens.
+Figure 2 shows why counting openings alone can miss interference. In the first fit predictions changed at just three of 32,768 ordinary positions. Yet the average KL exceeded the limit by a factor of six. All three fits failed this requirement (Table 7). Every closed neuron contributed exactly zero. The addition follows the last native neuron activation. On identical inputs it therefore leaves every native neuron response unchanged by construction. This argument covers all 1,035 verified neuron explanations for Pythia-70m at revision `5651b5070`. It does not predict the effect on subsequent generated tokens.
 
 ![Compression raised ordinary text KL above the limit](media/full.svg)
 
@@ -237,7 +237,7 @@ Figure 2 shows why counting openings alone can miss interference. In the first f
 | 162631 | 2,289 | 3 / 6 | 3 | 0.002720 | 575 / 132 / 1 |
 | 162632 | 2,291 | 0 / 5 | 1 | 0.002488 | 574 / 134 / 0 |
 
-All three kept all 1,171 previously correct LAMBADA answers and all 502 nearby successes under a second instruction. Each opened on 17 nearby states under the original instruction and one under the second. A request to print each question without solving it triggered one opening per fit and changed no answers. We retained the original 500 new wordings. For the rest we used a single substitution where possible and otherwise added an instruction. The first fits gained 177, 174 and 163 answers over 899 on these new wordings and lost none. A change of instruction can leave the question intact, so these gains provide weak evidence of transfer.
+All three kept all 1,171 previously correct LAMBADA answers and all 502 nearby successes under a second instruction. Each opened on 17 nearby states under the original instruction and one under the second. A request to print each question without solving it triggered one opening per fit and changed no answers. We retained the original 500 new wordings. For the rest we used a single substitution where possible and otherwise added an instruction. The 2,376 resulting questions had 2,373 distinct wordings. We added the fallback instruction to 726 questions. The first fits gained 177, 174 and 163 answers over 899 on these new wordings and lost none. A change of instruction can leave the question intact, so these gains provide weak evidence of transfer.
 
 Table 8 compares alternatives for the first seed. Training output weights from zero still uses the final input weights and their groups. It tests the value of inheriting output weights, not the cost of discovering those groups. The unchecked fit used a smaller budget and skipped development checks. Both changes could affect its result.
 
@@ -269,7 +269,7 @@ Table 9 shows the revised results. Across both samples no added neuron opened on
 
 Under the second instruction the neurons opened on one, two and one positions respectively. No answer changed. On the requests to print a quiz, the neurons opened on one, zero and one positions. The first fit gained one answer. None lost any. The new wordings gained 201, 192 and 181 answers without losses. The improvement over the first fits came from changing the input weights and thresholds while keeping the output weights unchanged.
 
-JumpReLU uses the same thresholds. It adds one to each positive response and halves the output weights. This leaves the contribution at a response of one unchanged. At the same opening counts it met the same requirements in all three fits. It gained 206, 198 and 189 answers on new wordings without losses. Nearby gains were six, nine and three. All other counts in Table 9 stayed the same. We prefer JumpReLU because it gained more answers on new wordings in each fit. We made that comparison after freezing both alternatives. The wording scores therefore describe a selection criterion.
+JumpReLU uses the same thresholds. It adds one to each positive response and halves the output weights. This leaves the contribution at a response of one unchanged. At the same opening counts it met the same requirements in all three fits. It gained 206, 198 and 189 answers on new wordings without losses. Nearby gains were six, nine and three. All other counts in Table 9 stayed the same. We prefer JumpReLU because it gained more answers on new wordings in each fit. We made that comparison after freezing both alternatives. The wording scores therefore describe a selection criterion. A separate process loaded each revised model from its exported weights and reproduced all six sets of measurements, including each removal. This check reused the original cached input states. Scoring the original questions from the exported models also reproduced all 18 totals across nine models and both scoring rules.
 
 ## Discussion
 
