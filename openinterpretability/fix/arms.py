@@ -337,7 +337,7 @@ def fit_loss(model, tokenizer, items: list[Item], retain: tuple | None, lam: flo
 
 def train(runner, adapters, family: Family, lam: float, steps: int = STEPS,
           seed: int = SEED, gentle: Gentle | None = None, replicate: int = 0, lr: float = LR,
-          stop: float | None = None) -> list[float]:  # fmt: skip
+          stop: float | None = None, objective=fit_loss) -> list[float]:  # fmt: skip
     """Fit ``adapters`` with Adam, and return the loss at each step.
 
     Args:
@@ -350,6 +350,7 @@ def train(runner, adapters, family: Family, lam: float, steps: int = STEPS,
         gentle: The settings of a gentle fit, or None for a plain fit.
         replicate: The training replicate. Each one moves every random stream by its number.
         lr: The learning rate.
+        objective: Differentiable batch loss for the task.
         stop: Stop when this share of the train prompts answers right, checked every
             :data:`CHECK_EVERY` steps, or None to run every step.
 
@@ -374,7 +375,7 @@ def train(runner, adapters, family: Family, lam: float, steps: int = STEPS,
             if gentle and retain is not None:
                 k = pick.sample(range(len(retain[0])), min(gentle.retain_per_step, len(retain[0])))
                 step_retain = ([retain[0][i] for i in k], retain[1][k])
-            loss = fit_loss(model, tokenizer, batch, step_retain, lam)
+            loss = objective(model, tokenizer, batch, step_retain, lam)
             if gentle and gentle.mu:
                 rows = window_rng.sample(range(len(gentle.windows)), gentle.per_step)
                 windows = gentle.windows[rows]
@@ -413,7 +414,8 @@ def right_share(model, tokenizer, items: list[Item]) -> float:
 
 def fit_trained(runner, arm: str, family: Family, layout: Layout, lam: float, rank: int,
                 steps: int = STEPS, gentle: Gentle | None = None,
-                chosen: list[Site] | None = None, replicate: int = 0) -> Fit:  # fmt: skip
+                chosen: list[Site] | None = None, replicate: int = 0,
+                objective=fit_loss) -> Fit:  # fmt: skip
     """Fit arm ``arm`` (A to D) at one λ and rank.
 
     Args:
@@ -426,6 +428,7 @@ def fit_trained(runner, arm: str, family: Family, layout: Layout, lam: float, ra
         steps: The optimiser steps.
         gentle: The settings of a gentle fit, or None for a plain fit.
         chosen: The sites to change, in place of the arm's own.
+        objective: Batch loss to use during training.
         replicate: The training replicate (:func:`train`).
 
     Returns:
@@ -437,6 +440,15 @@ def fit_trained(runner, arm: str, family: Family, layout: Layout, lam: float, ra
     device = next(runner.model.parameters()).device
     where = chosen if chosen is not None else sites(arm, graph, layout, rank)
     adapters = Adapters(graph, where, rank, SEED + replicate).to(device)
-    losses = train(runner, adapters, family, lam, steps, gentle=gentle, replicate=replicate)
+    losses = train(
+        runner,
+        adapters,
+        family,
+        lam,
+        steps,
+        gentle=gentle,
+        replicate=replicate,
+        objective=objective,
+    )
     ops = [(s.target, *adapters.delta(i)) for i, s in enumerate(adapters.sites)]
     return Fit(arm, {"lambda": lam, "rank": rank}, ops, losses)

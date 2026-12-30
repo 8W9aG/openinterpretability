@@ -31,12 +31,26 @@ The second benchmark is the test split of ARC-Easy (Clark et al., 2018). Each it
 
 A total favours a short option, because each token lowers it. The harness also reports `acc_norm`, which divides by the characters of the option. We use `acc`, the plain total. [The paper on sequential tuning](../papers/sequential-tuning/README.md) uses a third rule, the mean log-probability per token, so its ARC-Easy numbers don't compare with these.
 
+### Whole option with a stop
+
+The separate `arc-easy-stop` rule adds a newline to each option before scoring.
+With the standard rule, ` CO` always beats ` CO2` when the tokenizer splits the latter after ` CO`.
+With the stop, the model must also predict a newline after each choice. Either option can win.
+The two rules have separate records. Report the standard score alongside the score with a stop.
+
+For `fix evaluate` with `logprob`, supply `options` in the original order and include `answer` in that list.
+The earliest option wins a tie. A legacy row with only `wrong` compares two options.
+To fit the stop rule, include the newline in each option and in the answer, including proxy answers.
+The ARC-Easy study script does this automatically. It supplies corpus windows for each round's KL.
+Without windows the generic evaluation uses a short fixed prose sample, which cannot establish corpus-wide retention.
+
 ## Score a model or a fix
 
 ```bash
 uv run open-interpretability capability run --model EleutherAI/pythia-70m
 uv run open-interpretability capability run --model EleutherAI/pythia-70m --patch 2b3d2b4ce124
 uv run open-interpretability capability run --benchmark arc-easy --model EleutherAI/pythia-70m
+uv run open-interpretability capability run --benchmark arc-easy-stop --model EleutherAI/pythia-70m
 uv run open-interpretability capability missing
 ```
 

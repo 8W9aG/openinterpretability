@@ -632,3 +632,20 @@ uv run python scripts/paper_figures.py
 ### B. Who did the work
 
 Claude Opus 5.5 ran the initial fix plan (arms A to F and K), the first seven interference reports, built arms H, I, J and arm stacking, and wrote the first preprint. Gemini 4 Pro built arm G (using separate writing and test-writing subagents), ran arms G to J and the stacks on CUDA, ran the interference report on the new chosen stack, and revised this paper. The maintainer set the question in #5240, chose the arms and the ladder of fixes in #5220 and #13180, waived the gate condition on 2026-12-14, and chose the floor rule. Claude Opus 5.5 built the new subjects, measured the fixed patch on them and ran the widened refit (#13748). Claude Opus 5.5 also built the compiled op and measured the addition skill (#13748). Claude Opus 5.5 made the late gate a unit, wrote its stated hypothesis and ran its review (#5462). Claude Haiku 5.5 judged its detection and fuzzing, and Claude Sonnet 5.5 wrote its adversarial probes. Claude Opus 5.5 planned and measured the explanations of the fixed answers (#13533). A DeepSeek model proposed the explanations of the added units, and Claude Haiku 5.5 reviewed them. Claude Opus 5.5 compared the mechanism gate with the linear probe in front of one corrector (#5240). Claude Opus 5.5 counted the cost of the copy family's explanations from the records (#5240). Claude Opus 5.5 compared the routes that the chosen fix breaks with the answers that it changes (#5240). Claude Opus 5.5 compared keys of four kinds of genericity in front of one corrector (#5240). Claude Opus 5.5 tested the route check of proxy questions (#5240). Claude Opus 5.5 tested the knowledge/reasoning split (#5240).
+
+## Addenda
+
+### 2026-12-30
+
+**Correction to the 100 ARC-Easy items (#16261).** We withdraw the comparison of merged and joint patches as evidence about ARC-Easy accuracy.
+We drew 100 questions with seed 5238 and tested Pythia-70m.
+The fit and score used only the first answer token. The score compared it with one rival that the base model chose.
+On 38 items, a wrong option shared the first token of the right answer. Ties with that rival counted as errors.
+
+**What the old score measured.** The round 0 merged patch raised this score from 24 to 56 and kept 15 of the 24 original successes.
+Round 1 replaced that patch. It scored 42, keeping 18 of the original 24 and 27 of the previous 56.
+The nine singletons marked `overfit` were the nine original successes lost in round 0.
+They had no routes because we computed routes only for initial failures.
+The round 1 merged patch had mean token KL of 15.330 nats over 2,000 corpus tokens. We recorded no KL for round 0.
+The [revised analysis](../../docs/analyses/arc-easy-evaluation-fix.md) preserves the historical results.
+The new pipeline scores every option in full and carries edits forward.
