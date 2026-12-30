@@ -387,6 +387,76 @@ def residual(
     return torch.stack(out)
 
 
+def _doc_residuals(tok, model, rows: list[dict], indices: list[int], target: str, captured: dict):
+    """Extract layer residuals for all rows of one document, sharing one pass on prefixes.
+
+    Args:
+        tok: Tokenizer.
+        model: Truncated language model with the residual capture hook installed.
+        rows: Full list of explained rows.
+        indices: Row indices belonging to this document.
+        target: Resolved PyTorch device name.
+        captured: Mutable dict updated by the forward hook under ``"hidden"``.
+
+    Returns:
+        List of ``(row_index, vector)`` pairs on CPU.
+    """
+    import torch
+
+    toks = [tok(rows[i]["text"], truncation=True, max_length=2048)["input_ids"] for i in indices]
+    longest = max(toks, key=len)
+    # One forward pass serves every row whose tokens match a prefix of ``longest``.
+    if all(longest[: len(ids)] == ids for ids in toks):
+        model.model(input_ids=torch.tensor([longest], device=target))
+        hidden = captured["hidden"][0].float().cpu()
+        return [(i, hidden[len(ids) - 1]) for i, ids in zip(indices, toks, strict=True)]
+    results = []
+    for i, ids in zip(indices, toks, strict=True):
+        model.model(input_ids=torch.tensor([ids], device=target))
+        results.append((i, captured["hidden"][0, -1].float().cpu()))
+    return results
+
+
+def residual_rows(rows: list[dict], layer: int = LAYER, device: str | None = None):
+    """Return the residual stream after ``layer`` blocks at the end of each row's prefix.
+
+    Rows with one ``doc_id`` and matching token prefixes run in one pass on the longest
+    prefix. This gives the same causal residual as separate passes (#8917).
+
+    Args:
+        rows: Explained rows, each with ``doc_id`` and ``text``.
+        layer: The number of blocks that the residual has passed.
+        device: The torch device, or None for :func:`default_device`.
+
+    Returns:
+        A float32 tensor ``[len(rows), d_model]`` on the CPU, in the order of ``rows``.
+    """
+    import torch
+
+    target = resolve_device(device)
+    tok, model = load_model(layers=layer, device=target)
+    model.eval()
+    captured: dict[str, torch.Tensor] = {}
+    # Hook block ``layer - 1`` so the residual is pre-norm, matching ``hidden_states[layer]``.
+    handle = model.model.layers[layer - 1].register_forward_hook(
+        lambda _m, _i, out: captured.__setitem__(
+            "hidden", out[0] if isinstance(out, tuple) else out
+        )
+    )
+    groups: dict[str, list[int]] = {}
+    for index, row in enumerate(rows):
+        groups.setdefault(row["doc_id"], []).append(index)
+    out: list[torch.Tensor | None] = [None] * len(rows)
+    try:
+        with torch.no_grad():
+            for indices in groups.values():
+                for i, vec in _doc_residuals(tok, model, rows, indices, target, captured):
+                    out[i] = vec
+    finally:
+        handle.remove()
+    return torch.stack(out)  # type: ignore[arg-type]
+
+
 def record(name: str, values: dict, out: Path = PILOT) -> None:
     """Store ``values`` under ``name`` in the pilot's results file.
 
