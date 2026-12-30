@@ -11,7 +11,7 @@ def render(answer: str, position: int = -1, token_id: int | None = None) -> str:
     """Render the line for a record with these fields, and squash its whitespace."""
     inputs = SimpleNamespace(token_id=token_id) if token_id is not None else None
     r = SimpleNamespace(answer=answer, position=position, inputs=inputs)
-    html = compiler._environment().get_template("_answer_token.html").render(r=r)
+    html = compiler._environment().get_template("explanations/_answer_token.html").render(r=r)
     return " ".join(html.split())
 
 

@@ -9,7 +9,7 @@ of change never rests on colour:
 - a gate is a diamond, with a line to each operation that it controls;
 - an operation that this version can't draw has a dotted outline and "?".
 
-:func:`drawing` only computes places and words. ``templates/_patch_macros.html`` draws them.
+:func:`drawing` only computes places and words. ``templates/fixes/_patch_macros.html`` draws them.
 The figure is at most :data:`WIDTH` px wide, so a phone shows all of it.
 """
 

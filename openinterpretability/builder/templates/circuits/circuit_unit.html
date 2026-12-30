@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "circuits/_circuit.html" import nav, wiring_svg %}
+{% from "_macros.html" import status_badge %}
+{% from "_site_macros.html" import fold, read_more %}
+
+{# One registry circuit (builder/circuit_units.py, #4287): its members, lineage, tasks and sub-circuits. #}
+{# A link to circuit ``cid`` when it has a page. A gone circuit has no page (#6658): its id is plain text. #}
+{% macro circuit_ref(cid, cls="underline") %}{% if cid in rc.pages %}<a class="{{ cls }}" href="{{ cid }}.html">{{ cid }}</a>{% else %}{{ cid }} (gone){% endif %}{% endmacro %}
+
+{% block title %}Circuit {{ rc.id }} · {{ model.name }} · {{ site_title }}{% endblock %}
+
+{% block content %}
+{{ nav(root, model, "Circuit " ~ rc.id) }}
+<h1 class="font-mono text-2xl font-semibold" data-pagefind-meta="title">{{ model.name }} · circuit {{ rc.id }}</h1>
+<p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
+  {{ rc.members | length }} units of {{ model.name }}{% if rc.layers %}, layers {{ rc.layers[0] }}–{{ rc.layers[1] }}{% endif %}, joined by their wiring. <a class="underline" href="{{ repo_url }}/blob/main/docs/circuits-and-hubs.md">How circuits work</a>.
+</p>
+{% call read_more("Shape and history") %}<p class="text-xs">
+  {% if rc.depth is not none %}Mean relative depth {{ "%.2f" | format(rc.depth) }} (0 is the first layer, 1 the last){% endif %}{% if rc.position is not none %} · mean neuron position {{ "%.2f" | format(rc.position) }} of the MLP width{% endif %}{% if rc.stability is not none %} · overlap of its first and current members {{ "%.2f" | format(rc.stability) }}{% endif %}
+  {% if rc.parents %} · merged into {% for p in rc.parents %}{{ circuit_ref(p) }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
+</p>{% endcall %}
+
+<section class="mt-8" aria-labelledby="tasks">
+  <h2 id="tasks" class="text-lg font-semibold">Tasks</h2>
+  {% for t in rc.tasks %}
+  <div class="mt-4 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-mono text-sm font-semibold">{{ t.name }}</h3>
+      {% if t.standing %}{{ status_badge(t.standing) }}{% endif %}
+      <span class="text-xs text-slate-500">{{ t.experiments | length }} experiment{{ "s" if t.experiments | length != 1 }}</span>
+    </div>
+    <p class="mt-1 text-sm">{{ t.description }}</p>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="text-slate-500"><tr><th class="py-1 pr-3 font-normal">Verdict</th><th class="py-1 pr-3 font-normal">Date</th><th class="py-1 pr-3 font-normal">Proposer · reviewer</th><th class="py-1 pr-3 text-right font-normal">Necessity</th><th class="py-1 pr-3 text-right font-normal">Random sets</th><th class="py-1 pr-3 text-right font-normal">Specificity</th><th class="py-1 font-normal">Members since</th><th class="py-1 pl-3 font-normal">Page</th></tr></thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          {% for e in t.experiments %}{% set v = e.record.verdict %}
+          <tr class="align-top">
+            <td class="py-1.5 pr-3"><div class="flex flex-wrap items-center gap-1">{{ status_badge(v.status) }}<span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-400">{{ "independent" if e.independent else "self-reviewed" }}</span>{% if e.superseded_by %}<span class="text-slate-500">superseded</span>{% endif %}</div>
+              <div class="mt-1 text-slate-500">gates: {% for g, ok in v.gates.items() %}{{ g | replace('_', ' ') }} {{ "✓" if ok else "✗" }}{{ " · " if not loop.last }}{% endfor %}</div></td>
+            <td class="whitespace-nowrap py-1.5 pr-3 font-mono"><time datetime="{{ v.timestamp.isoformat() }}">{{ v.timestamp.strftime("%Y-%m-%d") }}</time></td>
+            <td class="py-1.5 pr-3 font-mono">{{ agent_name(e.record.hypothesis.submitting_agent_model) }} · {{ agent_name(v.reviewer_agent_model) }}</td>
+            <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ "%.3f" | format(v.measures.holdout_necessity) }}</td>
+            <td class="py-1.5 pr-3 text-right font-mono tabular-nums" title="the {{ (100 * v.policy.null_quantile) | round | int }}th percentile of {{ v.measures.null_necessities | length }} random sets like the members">{{ "%.3f" | format(e.null) }}</td>
+            <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ "—" if e.specificity is none else "{:.0%}".format(e.specificity) }}</td>
+            <td class="py-1.5">{% if e.stale %}<span class="font-semibold">Stale.</span>{% if e.joined %} Joined: <span class="font-mono">{{ e.joined | join(", ") }}</span>.{% endif %}{% if e.left %} Left: <span class="font-mono">{{ e.left | join(", ") }}</span>.{% endif %}{% else %}current{% endif %}</td>
+            <td class="whitespace-nowrap py-1.5 pl-3 font-mono">{% if e.href %}<a class="underline" href="{{ root }}{{ e.href }}">Experiment {{ e.id }}</a>{% else %}<a class="underline" href="{{ repo_url }}/blob/main/{{ e.source }}">Record {{ e.id }}</a>{% endif %}</td>
+          </tr>
+          <tr><td colspan="8" class="pb-2 text-slate-600 dark:text-slate-400">{{ e.record.hypothesis.explanation | truncate(300) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <p class="mt-2 text-sm text-slate-500">No task hypothesis yet: a candidate for a <code>circuit</code> draw of <code>open-interpretability next</code>.</p>
+  {% endfor %}
+  {% call read_more() %}<p class="text-xs">The circuit's id survives as its members change. Each experiment tests one task hypothesis, under the circuit rule. Independent reviews outweigh self-reviews, a majority decides, and a revision replaces the record it supersedes. A stale experiment ran on members that have changed since. It counts until a newer experiment tests the current members.</p>{% endcall %}
+</section>
+
+{% if rc.sisters %}
+{# Its tasks run on other models (open-interpretability circuit-sisters, #4440, #8561). #}
+{% macro unit_ref(label, href) %}{% if href %}<a class="underline" href="{{ root }}{{ href }}">{{ label }}</a>{% else %}{{ label }}{% endif %}{% endmacro %}
+{% macro against_null(s) %}{{ "%.3f" | format(s.necessity) }} <span class="text-slate-500">vs {{ "%.3f" | format(s.null) }}</span>{% endmacro %}
+<section class="mt-8" aria-labelledby="sister-circuits">
+  <h2 id="sister-circuits" class="text-lg font-semibold">In other models</h2>
+  <p class="mt-2 text-sm">The circuit's task, run on other models. Each unit of the other model is ranked by attribution patching on the task. Its top units are the task members. <a class="underline" href="{{ repo_url }}/blob/main/docs/analyses/sister-circuits.md">How the rows are made</a>.</p>
+  <div class="mt-3 overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-slate-500"><tr><th class="py-1 pr-3 font-normal">Other model</th><th class="py-1 pr-3 font-normal">Task</th><th class="py-1 pr-3 text-right font-normal">Pairs kept</th><th class="py-1 pr-3 text-right font-normal">Mean logit difference</th><th class="py-1 pr-3 text-right font-normal">Task members' necessity vs random sets</th><th class="py-1 pr-3 font-normal">Sister-mapped members</th><th class="py-1 font-normal">Sister circuit</th></tr></thead>
+      <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+        {% for s in rc.sisters %}{% set r = s.row %}
+        <tr class="align-top">
+          <td class="py-1.5 pr-3 font-mono">{{ r.other }}</td>
+          <td class="py-1.5 pr-3 font-mono">{{ r.task }} <span class="text-slate-500">({{ r.experiment }})</span></td>
+          <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ r.pairs_kept }} of {{ r.pairs }}</td>
+          <td class="py-1.5 pr-3 text-right font-mono tabular-nums" title="{{ '{:.0%}'.format(r.positive_share) }} of pairs above 0">{{ "%.2f" | format(r.clean_metric) }}</td>
+          <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ against_null(r.task_members) }} {{ "✓" if s.task_passes else "✗" }}</td>
+          <td class="py-1.5 pr-3 font-mono">{% for p in s.pairs %}{{ unit_ref(p.source, p.source_href) }} → {{ unit_ref(p.sister, p.sister_href) }}{{ " · " if not loop.last }}{% else %}none{% endfor %}{% if r.sister_mapped %}<div class="text-slate-500">necessity {{ against_null(r.sister_mapped) }}</div>{% endif %}</td>
+          <td class="py-1.5 font-mono">{% if s.sister %}{{ unit_ref(s.sister, s.sister_href) }} <span class="text-slate-500">({{ "%.3f" | format(r.circuits[s.sister].necessity) }})</span>{% else %}none passes{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% call read_more() %}<p class="text-xs">A pair is dropped when the other model's tokenizer cuts its two prompts into different lengths. A set carries the task when its necessity is over the circuit rule's floor and over the necessity of random sets like it (✓). The sister circuit is the other model's registry circuit with the highest necessity that carries the task. The rows are observational: they change no standing.</p>{% endcall %}
+</section>
+{% endif %}
+
+<section class="mt-8" aria-labelledby="members">
+  <h2 id="members" class="text-lg font-semibold">Members</h2>
+  <p class="mt-2 font-mono text-xs leading-relaxed">
+    {% for m in rc.members %}{% if m.href %}<a class="underline" href="{{ root }}{{ m.href }}">{{ m.label }}</a>{% else %}{{ m.label }}{% endif %}{% if m.status %} <span class="text-slate-500">({{ m.status | replace('_', ' ') | lower }})</span>{% endif %}{{ " · " if not loop.last }}{% endfor %}
+  </p>
+  {% if rc.wiring %}
+  <div class="mt-4">{{ wiring_svg(rc.wiring, root) }}</div>
+  <p class="mt-1 text-xs text-slate-500">Edges through hubs are left out.</p>
+  {% endif %}
+</section>
+
+<div class="mt-8">
+{% call fold("Lineage", level=2) %}
+  <table class="w-full text-left text-xs">
+    <thead class="text-slate-500"><tr><th class="py-1 pr-3 font-normal">Date</th><th class="py-1 pr-3 font-normal">Event</th><th class="py-1 font-normal">Change</th></tr></thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+      {% for s in rc.lineage %}
+      <tr class="align-top"><td class="py-1 pr-3 font-mono">{{ s.date }}</td><td class="py-1 pr-3">{{ s.event }}</td>
+        <td class="py-1">{% if s.joined %}joined <span class="font-mono">{{ s.joined | join(", ") }}</span>. {% endif %}{% if s.left %}left <span class="font-mono">{{ s.left | join(", ") }}</span>. {% endif %}{% if s.others %}{{ "into" if s.event == "split" else "from" }} {% for o in s.others %}{{ circuit_ref(o) }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endcall %}
+</div>
+
+{% if rc.subs %}
+<section class="mt-8" aria-labelledby="sub-circuits">
+  <h2 id="sub-circuits" class="text-lg font-semibold">Sub-circuits</h2>
+  <p class="mt-2 text-sm">Merged in, with their own ids and experiments: {% for s in rc.subs %}{{ circuit_ref(s, "font-mono underline") }}{{ ", " if not loop.last }}{% endfor %}.</p>
+</section>
+{% endif %}
+{% endblock %}

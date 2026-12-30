@@ -362,8 +362,8 @@ def render_patches(render, patches: PatchSet, model_pages: Iterable[str] = ()) -
     if not patches.views:
         return
     pages = set(model_pages)
-    render(PATCHES_INDEX, "patches.html")
+    render(PATCHES_INDEX, "fixes/patches.html")
     for view in patches.views:
-        render(view.href, "patch.html", view=view,
+        render(view.href, "fixes/patch.html", view=view,
                sections=patches.sections(view), has_model=view.model in pages,
                neuron_share=NEURON_SHARE, listed_units=LISTED_UNITS)  # fmt: skip

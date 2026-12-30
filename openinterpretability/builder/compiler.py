@@ -279,11 +279,11 @@ def _render_agents(render, experiments, output_dir, report) -> list:
     """
     agents = agents_view(experiments)
     contributors = contributors_view(experiments)
-    render("agents/index.html", "agents.html", agents=agents, contributors=contributors)
+    render("agents/index.html", "agents/agents.html", agents=agents, contributors=contributors)
     for person in contributors:
-        render(person.href, "user.html", user=person)
+        render(person.href, "agents/user.html", user=person)
     for agent in agents:
-        render(agent.href, "agent.html", agent=agent)
+        render(agent.href, "agents/agent.html", agent=agent)
     for old, new in legacy_redirects(agents).items():
         write_redirect(output_dir / old, Path(new).name, report)
     return agents
@@ -377,10 +377,10 @@ def _draw_unit(render: Renderer, neuron, inputs) -> None:
         for rank, e in enumerate(neuron.experiments, 1):
             view = _experiment_view(e, studied, rows, circuit)
             unit = {"model": model, "layer": layer, "neuron": neuron}
-            render(e.href, "experiment.html", **unit, v=view, rank=rank)
+            render(e.href, "units/experiment.html", **unit, v=view, rank=rank)
         render(
             neuron.href,
-            "superposition.html" if neuron.is_superposition else "neuron.html",  # #4006
+            "units/superposition.html" if neuron.is_superposition else "units/neuron.html",  # #4006
             model=model,
             layer=layer,
             neuron=neuron,
@@ -422,10 +422,10 @@ def _render_model(
     graphs = (sister_graphs(model, sister_rows, studied), sister_graphs(model, head_rows, studied))
     shown = {"circuits": found, "hubs": found_hubs, "circuits_page": circuits_href(model.slug),
              "sister_graphs": graphs[0], "head_sister_graphs": graphs[1]}  # fmt: skip
-    render(model.href, "model.html", model=model, recent=recent_experiments(model), **shown)
+    render(model.href, "models/model.html", model=model, recent=recent_experiments(model), **shown)
     circuit_of = render_circuits(render, model, found, found_hubs, studied)
     for layer in model.layers:
-        render(layer.href, "layer.html", model=model, layer=layer)
+        render(layer.href, "models/layer.html", model=model, layer=layer)
     unit_page = partial(
         _render_unit_page,
         render=render,

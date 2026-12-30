@@ -54,9 +54,9 @@ def render_circuits(
     hubs = [(hub, hub_href(slug, unit_key(hub.unit))) for hub in found_hubs]
     n_units = sum(len(c.units) for c in found)
     view = {"model": model, "found": circuits, "hubs": hubs, "n_units": n_units, **HUB_RULE}
-    render(circuits_href(slug), "circuits.html", registry=registry, **view)
+    render(circuits_href(slug), "circuits/circuits.html", registry=registry, **view)
     for c, href in circuits:
-        render(href, "circuit.html", model=model, c=c)
+        render(href, "circuits/circuit.html", model=model, c=c)
     _render_registry(render, model, registry)
     _render_hubs(render, model, hubs, registry, data.norms)
     real = {href for _, href in circuits + hubs}
@@ -78,11 +78,11 @@ def _render_registry(render, model, registry) -> None:
         registry: The model's registry circuits (``circuit_units.CircuitView``).
     """
     for rc in registry:
-        render(rc.href, "circuit_unit.html", model=model, rc=rc)
+        render(rc.href, "circuits/circuit_unit.html", model=model, rc=rc)
         units = {m.label: m.href for m in rc.members}
         for t in rc.tasks:
             for e in t.experiments:
-                render(e.href, "circuit_experiment.html", model=model, rc=rc, t=t, e=e,
+                render(e.href, "circuits/circuit_experiment.html", model=model, rc=rc, t=t, e=e,
                        units=units)  # fmt: skip
 
 
@@ -102,4 +102,4 @@ def _render_hubs(render, model, hubs, registry, norms) -> None:
     for (hub, href), entity in zip(hubs, entities, strict=True):
         near = {u.href for u in hub.neighbours}
         joins = [rc for rc in registry if near & {m.href for m in rc.members if m.href}]
-        render(href, "hub.html", model=model, hub=hub, entity=entity, joins=joins)
+        render(href, "circuits/hub.html", model=model, hub=hub, entity=entity, joins=joins)
