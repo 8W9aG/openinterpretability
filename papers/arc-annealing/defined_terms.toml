@@ -1,7 +1,7 @@
 [[term]]
 name = 'fitted questions'
 pattern = '\bfitted questions\b'
-definition = 'We call the 100 questions whose answers we optimised the fitted questions'
+definition = 'We call the questions whose answers we optimised the fitted questions'
 rivals = ['\btarget questions\b']
 
 [[term]]

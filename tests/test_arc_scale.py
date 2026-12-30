@@ -87,3 +87,46 @@ def test_selection_and_jump():
         0,
         2,
     ]
+
+
+def test_scale_records():
+    """Require per-answer replay, strict sharing and independent held-out measurements."""
+    import json
+
+    from scripts.arc_anneal.data import ROOT
+    from scripts.arc_anneal.scale import selected
+
+    def rows(name):
+        """Load the paper's saved measurements.
+
+        Args:
+            name: Evidence file suffix.
+        """
+        path = ROOT / f"scale-{name}.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()]
+
+    results = rows("results")
+    assert len({(r["seed"], r["arm"]) for r in results}) == len(results) == 72
+    chosen = {r["seed"]: r for r in results if r["chosen"]}
+    assert set(chosen) == set(PLAN["fits"] + SCALE["fits"])
+    replay = {r["seed"]: r for r in rows("replay")}
+    # The frozen names and widths must agree with the independently recorded hook.
+    for seed, r in chosen.items():
+        name, p = selected(seed)
+        assert replay[seed]["arm"] == name == r["arm"]
+        assert len(p["w"]) == r["units"]
+        assert r["scale"] is None
+        assert r["passed"] == (seed in SCALE["fits"])
+    for row in rows("wording"):
+        seed = row["seed"]
+        outcomes = row["scale_target"]
+        full = replay[seed]["answers"]
+        assert list(map(int, full["arc-easy-stop"])) == outcomes["right"] == [1] * 500
+        assert list(map(int, full["arc-easy"])) == outcomes["after_standard"]
+        assert sum(outcomes["after_standard"]) == 485
+        assert sum(row["scale_word"]["right"]) == 260
+        r = chosen[seed]
+        assert len(r["development"]["audit"]) == 149
+        assert all(len(set(a["lost"])) >= 2 for a in r["development"]["audit"])
+        assert r["scores"]["gate"]["kept"] == 244
+        assert r["ordinary"]["changed"] == 0
