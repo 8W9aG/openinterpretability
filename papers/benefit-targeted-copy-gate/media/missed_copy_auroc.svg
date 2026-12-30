@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 406" width="760" height="406" role="img">
+<title>Three panels (Pythia-70m, GPT-2, Qwen2.5-0.5B) showing held-out LAMBADA missed-copy AUROC from 0.35 to 0.80 across four feature sets. Copyability gates sit near or below chance (0.41 to 0.54), shifted-NLL gates sit near 0.43 to 0.65, and missed-copy gates rise cleanly above chance on distribution features (0.63, 0.68, 0.73).</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}</style>
+<rect class="bg" width="760" height="406" rx="10"/>
+<text x="20.0" y="30.0" class="title">Missed-copy training lifts LAMBADA missed-copy AUROC above chance</text>
+<text x="20.0" y="50.0" class="sub">Held-out LAMBADA missed-copy AUROC for copyability (open square), shifted-NLL</text>
+<text x="20.0" y="68.0" class="sub">(open circle) and missed-copy (filled circle) objectives across four feature sets.</text>
+<text x="114.0" y="112.0" class="head">Pythia-70m</text>
+<path class="grid" d="M123.6 120.0L123.6 296.0"/>
+<text x="123.6" y="311.0" class="small" text-anchor="middle">0.40</text>
+<path class="grid" d="M171.6 120.0L171.6 296.0"/>
+<text x="171.6" y="311.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M219.6 120.0L219.6 296.0"/>
+<text x="219.6" y="311.0" class="small" text-anchor="middle">0.60</text>
+<path class="grid" d="M267.6 120.0L267.6 296.0"/>
+<text x="267.6" y="311.0" class="small" text-anchor="middle">0.70</text>
+<path class="line sneutral dash" d="M171.6 120.0L171.6 296.0"/>
+<text x="104.0" y="149.1" class="small" text-anchor="end">Dist. features</text>
+<path class="line sneutral" d="M149.7 145.1L232.5 145.1"/>
+<rect class="sneutral open" x="146.1" y="141.5" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="188.6" cy="145.1" r="4.2"/>
+<circle class="ink" cx="232.5" cy="145.1" r="4.2"/>
+<text x="104.0" y="191.0" class="small" text-anchor="end">Combined</text>
+<path class="line sneutral" d="M152.4 187.0L222.1 187.0"/>
+<rect class="sneutral open" x="148.8" y="183.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="182.4" cy="187.0" r="4.2"/>
+<circle class="ink" cx="222.1" cy="187.0" r="4.2"/>
+<text x="104.0" y="233.0" class="small" text-anchor="end">Head classifier</text>
+<path class="line sneutral" d="M137.2 229.0L161.7 229.0"/>
+<rect class="sneutral open" x="136.8" y="225.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="137.2" cy="229.0" r="4.2"/>
+<circle class="ink" cx="161.7" cy="229.0" r="4.2"/>
+<text x="104.0" y="274.9" class="small" text-anchor="end">Hidden classifier</text>
+<path class="line sneutral" d="M174.6 270.9L195.7 270.9"/>
+<rect class="sneutral open" x="178.0" y="267.3" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="174.6" cy="270.9" r="4.2"/>
+<circle class="ink" cx="195.7" cy="270.9" r="4.2"/>
+<text x="330.0" y="112.0" class="head">GPT-2</text>
+<path class="grid" d="M339.6 120.0L339.6 296.0"/>
+<text x="339.6" y="311.0" class="small" text-anchor="middle">0.40</text>
+<path class="grid" d="M387.6 120.0L387.6 296.0"/>
+<text x="387.6" y="311.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M435.6 120.0L435.6 296.0"/>
+<text x="435.6" y="311.0" class="small" text-anchor="middle">0.60</text>
+<path class="grid" d="M483.6 120.0L483.6 296.0"/>
+<text x="483.6" y="311.0" class="small" text-anchor="middle">0.70</text>
+<path class="line sneutral dash" d="M387.6 120.0L387.6 296.0"/>
+<path class="line sneutral" d="M373.3 145.1L475.4 145.1"/>
+<rect class="sneutral open" x="369.7" y="141.5" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="392.6" cy="145.1" r="4.2"/>
+<circle class="ink" cx="475.4" cy="145.1" r="4.2"/>
+<path class="line sneutral" d="M374.5 187.0L432.0 187.0"/>
+<rect class="sneutral open" x="373.0" y="183.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="374.5" cy="187.0" r="4.2"/>
+<circle class="ink" cx="432.0" cy="187.0" r="4.2"/>
+<path class="line sneutral" d="M383.9 229.0L414.7 229.0"/>
+<rect class="sneutral open" x="380.3" y="225.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="390.9" cy="229.0" r="4.2"/>
+<circle class="ink" cx="414.7" cy="229.0" r="4.2"/>
+<path class="line sneutral" d="M380.4 270.9L431.6 270.9"/>
+<rect class="sneutral open" x="402.4" y="267.3" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="380.4" cy="270.9" r="4.2"/>
+<circle class="ink" cx="431.6" cy="270.9" r="4.2"/>
+<text x="546.0" y="112.0" class="head">Qwen2.5-0.5B</text>
+<path class="grid" d="M555.6 120.0L555.6 296.0"/>
+<text x="555.6" y="311.0" class="small" text-anchor="middle">0.40</text>
+<path class="grid" d="M603.6 120.0L603.6 296.0"/>
+<text x="603.6" y="311.0" class="small" text-anchor="middle">0.50</text>
+<path class="grid" d="M651.6 120.0L651.6 296.0"/>
+<text x="651.6" y="311.0" class="small" text-anchor="middle">0.60</text>
+<path class="grid" d="M699.6 120.0L699.6 296.0"/>
+<text x="699.6" y="311.0" class="small" text-anchor="middle">0.70</text>
+<path class="line sneutral dash" d="M603.6 120.0L603.6 296.0"/>
+<path class="line sneutral" d="M574.7 145.1L715.6 145.1"/>
+<rect class="sneutral open" x="571.1" y="141.5" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="673.7" cy="145.1" r="4.2"/>
+<circle class="ink" cx="715.6" cy="145.1" r="4.2"/>
+<path class="line sneutral" d="M576.2 187.0L662.9 187.0"/>
+<rect class="sneutral open" x="572.6" y="183.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="623.1" cy="187.0" r="4.2"/>
+<circle class="ink" cx="662.9" cy="187.0" r="4.2"/>
+<path class="line sneutral" d="M560.8 229.0L614.1 229.0"/>
+<rect class="sneutral open" x="557.2" y="225.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="610.4" cy="229.0" r="4.2"/>
+<circle class="ink" cx="614.1" cy="229.0" r="4.2"/>
+<path class="line sneutral" d="M612.9 270.9L640.4 270.9"/>
+<rect class="sneutral open" x="609.3" y="267.3" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="615.5" cy="270.9" r="4.2"/>
+<circle class="ink" cx="640.4" cy="270.9" r="4.2"/>
+<rect class="sneutral open" x="124.0" y="332.4" width="7.2" height="7.2" rx="1.5"/>
+<text x="138.0" y="340.0" class="small">Copyability</text>
+<circle class="sneutral open" cx="246.0" cy="336.0" r="4.2"/>
+<text x="256.0" y="340.0" class="small">Shifted-NLL</text>
+<circle class="ink" cx="368.0" cy="336.0" r="4.2"/>
+<text x="378.0" y="340.0" class="small">Missed-copy</text>
+<path class="line sneutral dash" d="M492.0 336.0L518.0 336.0"/>
+<text x="526.0" y="340.0" class="small">Chance (0.50)</text>
+</svg>

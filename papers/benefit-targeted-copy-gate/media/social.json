@@ -1,0 +1,28 @@
+{
+ "source": "media/missed_copy_auroc.svg",
+ "sha256": "e87cdb87bf3f2cbee5f0825cc81291aa29b3fbf121bf1802aac3456deb58e663",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "benefit_vs_controls": {
+   "sha256": "717478ab4b02d9e70464ed879a48a785606fb8382011015cef6524fbf7c12824",
+   "files": [
+    "social-benefit_vs_controls.png"
+   ]
+  },
+  "missed_copy_auroc": {
+   "sha256": "e87cdb87bf3f2cbee5f0825cc81291aa29b3fbf121bf1802aac3456deb58e663",
+   "files": [
+    "social-missed_copy_auroc.png"
+   ]
+  },
+  "objective_pareto": {
+   "sha256": "52c644a69bb194affcf5edff11612cff633ec7b821d86ccfddaf29358acf4958",
+   "files": [
+    "social-objective_pareto.mp4",
+    "social-objective_pareto.png"
+   ]
+  }
+ }
+}
