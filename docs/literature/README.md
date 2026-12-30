@@ -125,6 +125,7 @@ One page per paper or post. Each has its citation, a summary written from the so
 
 | Page | Status | Why |
 | --- | --- | --- |
+| [A Neuron Is Not a Feature, and a Feature Has No Edge](neuron-not-a-feature-flux2.md) (Koehler, 2026) | planned | In one block of FLUX.2, chimney neurons are precise but miss most chimneys, as our VERIFIED poles do for rule-marked concepts. Random directions read a chimney nearly as well as the best neuron, so #16252 adds that floor to `probe-compare`. |
 | [Counterfactual Activation Potential](counterfactual-activation-potential.md) (Swain and Dutta, 2026) | not applicable | Scores transcoder features for refusal by input drive, suppression and ablation effect. Restoring one feature brings refusal back in only 14.8% of 182 prompts, and the flip rate has no random null. Its suppressed-unit idea bears on #8877. |
 | [Cale experiments on a Qwen4 reasoning core](cale-reasoning-core.md) (Shonu, 2026) | not applicable | Native channels gave the lowest output error at layer 15. This comparison does not test explanations of individual units. |
 | [The race for LLM “cognitive core”](cognitive-core.md) (Karpathy, 2025) | not applicable | A local model could look up facts. This design leaves open which neurons help it recognize a name and recall a date. |
