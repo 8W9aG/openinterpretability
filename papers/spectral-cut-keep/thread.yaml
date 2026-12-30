@@ -1,0 +1,26 @@
+- section: Introduction
+  text: >-
+    Does applying the Gavish–Donoho optimal hard singular-value threshold (DG-Hard) to
+    Qwen2.5-1.5B's instruct change bring back the neuron explanations it breaks? No: both
+    instruct behaviour and explanation damage live in the top singular directions. {link}
+  media:
+    - tradeoff
+- section: Does DG-Hard bring back the broken explanations?
+  text: >-
+    On 120 base-passing explanations, full instruction tuning breaks 11, the equal weight
+    average breaks 7, and DG-Hard still breaks 8 (3 recovered, 0 newly broken; McNemar
+    p = 0.25 vs instruct) while cutting KL divergence from instruct to 0.0059 vs 0.0129 nats.
+- section: How much of the instruct change does DG-Hard keep?
+  text: >-
+    Across 197 in-scope matrices of Qwen2.5-1.5B, DG-Hard keeps 12.7% of singular
+    directions (29,300 of 230,912) and 78.4% of the Frobenius norm, peaking in
+    embed_tokens (92.7%), attention projections (55–86%), and layers 15–17.
+  media:
+    - spectrum
+- section: Does the damage live in the top singular directions or in the bulk?
+  text: >-
+    The controls settle where the damage lives: applying only the dropped bulk breaks 2 of
+    120 (p = 0.012 vs instruct), and random cuts break 1–3 (3–5 for norm-matched random
+    cuts). Every DG-Hard failure is a subset of instruct's failures. {link}
+  media:
+    - flips
