@@ -111,3 +111,117 @@ def test_a_probe_set_is_found_by_the_runs_own_slug(tmp_path):
     (taken,) = nd.with_probe_set([record], tmp_path, seed)
     assert nd.probes_of(taken) == [("on", True)]
     assert nd.with_probe_set([record], tmp_path) == []  # seed 0's slug does not match
+
+
+def test_parse_revisions_defaults_and_steps():
+    assert nd.parse_revisions(()) == [(s, f"step{s}") for s in nd.STEPS]
+    assert nd.parse_revisions((), (16000, 0)) == [(0, "step0"), (16000, "step16000")]
+
+
+def test_parse_revisions_parses_and_sorts_explicit_pairs():
+    got = nd.parse_revisions(
+        ("1931211=main", "0=stage1-step0-tokens0B", "300=stage1-step300-tokens1B")
+    )
+    assert got == [
+        (0, "stage1-step0-tokens0B"),
+        (300, "stage1-step300-tokens1B"),
+        (1931211, "main"),
+    ]
+
+
+def test_parse_revisions_rejects_bad_inputs():
+    import click
+    import pytest
+
+    with pytest.raises(click.UsageError, match="Pass either --step or --revision"):
+        nd.parse_revisions(("0=main",), (0,))
+    with pytest.raises(click.BadParameter, match="Expected STEP=REVISION"):
+        nd.parse_revisions(("main",))
+    with pytest.raises(click.BadParameter, match="Invalid step"):
+        nd.parse_revisions(("abc=main",))
+    with pytest.raises(click.BadParameter, match="non-negative STEP and REVISION"):
+        nd.parse_revisions(("-1=main",))
+    with pytest.raises(click.BadParameter, match="non-negative STEP and REVISION"):
+        nd.parse_revisions(("0=  ",))
+    with pytest.raises(click.BadParameter, match="Duplicate step 0"):
+        nd.parse_revisions(("0=a", "0=b"))
+
+
+def test_shared_window_strengths_matches_peak_strength():
+    from types import SimpleNamespace
+
+    import torch
+
+    from openinterpretability.core.schemas import NeuronIdentifier
+    from openinterpretability.harness.units import NeuronUnit, peak_strength
+
+    acts_by_text = {
+        "a b": {0: torch.tensor([[[1.0, -3.0], [2.5, 0.5]]]), 2: torch.tensor([[[-4.0], [0.2]]])},
+        "x": {0: torch.tensor([[[0.4, -2.0]]]), 2: torch.tensor([[[-1.5]]])},
+    }
+    calls = []
+
+    def layer_activations(text, layers):
+        calls.append((text, tuple(layers)))
+        return {layer: acts_by_text[text][layer] for layer in layers}
+
+    def neuron_activations(text, layer, idx, pole):
+        from openinterpretability.harness.hooks import pole_strength
+
+        return pole_strength(acts_by_text[text][layer][..., idx], pole)
+
+    runner = SimpleNamespace(
+        layer_activations=layer_activations, neuron_activations=neuron_activations
+    )
+    u_pos = NeuronUnit(NeuronIdentifier(model_name="m", layer=0, neuron_idx=0, pole="positive"))
+    u_neg = NeuronUnit(
+        NeuronIdentifier(model_name="m", layer=2, neuron_idx=0, pole="negative"), skip_first=True
+    )
+    assert nd.shared_window_strengths(runner, [], ["a b"]) == {}
+    got = nd.shared_window_strengths(runner, [("pos", u_pos), ("neg", u_neg)], ["a b", "x"])
+    assert calls == [("a b", (0, 2)), ("x", (0, 2))]
+    assert got["pos"] == [peak_strength(runner, u_pos, "a b"), peak_strength(runner, u_pos, "x")]
+    assert got["neg"] == [peak_strength(runner, u_neg, "a b"), peak_strength(runner, u_neg, "x")]
+    assert got["neg"] == [0.0, None]
+
+
+def test_assemble_rows_handles_revisions_and_non_pythia_models():
+    record = {
+        "_slug": "m/L0/N1-positive",
+        "submission": {"max_activation": 2.0, "natural_language_explanation": "fires on x"},
+        "verdict": {
+            "policy": {"min_specificity": 0.8, "min_sensitivity": 0.6},
+            "adversarial_test_results": [
+                {"kind": "hard_negative", "prompt": "n", "expected_active": False},
+                {"kind": "positive_holdout", "prompt": "p", "expected_active": True},
+            ],
+        },
+    }
+    by_step = {
+        0: {"m/L0/N1-positive": [0.1, 0.2, 0.0, 1.0]},
+        10: {"m/L0/N1-positive": [0.1, 2.0, 0.0, 1.0]},
+    }
+    with_rev = nd.assemble_rows(
+        {"table": "selection"},
+        "allenai/OLMo-2-0425-1B",
+        [record],
+        by_step,
+        [(0, "rev0"), (10, "rev10")],
+        {0: 10.0, 10: 3.1},
+        2,
+        True,
+    )
+    assert [r["table"] for r in with_rev] == ["selection", "pole", "pole", "born", "loss", "loss"]
+    assert with_rev[-1] == {"table": "loss", "step": 10, "loss": 3.1, "revision": "rev10"}
+    without_rev = nd.assemble_rows(
+        {"table": "selection"},
+        nd.MODEL,
+        [record],
+        by_step,
+        [(0, "step0"), (10, "step10")],
+        {0: 10.0, 10: 3.1},
+        2,
+        False,
+    )
+    assert [r["table"] for r in without_rev][:2] == ["selection", "first"]
+    assert without_rev[-1] == {"table": "loss", "step": 10, "loss": 3.1}
