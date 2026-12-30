@@ -42,16 +42,16 @@ We test two operating rules from each classifier's predicted copyability probabi
 
 All gates train strictly on passages from the explain corpus (`HuggingFaceFW/fineweb-edu`, revision `87f09149ef4734204d70ed1d046ddc9ca3f2b8f9`, licence ODC-By). We first remove any corpus document whose normalised text contains any benchmark context (zero documents dropped across all three models). We then split the 500 documents 80/20 (seed 16258) into a corpus training split and a corpus validation split, slice up to three non-overlapping 64-token windows per document, and sample positions $12, 16, \dots, 60$. That yields 13,611 / 3,471 (Pythia-70m), 13,689 / 3,510 (GPT-2), and 13,598 / 3,484 (Qwen2.5-0.5B) training and validation positions, where 28.3% to 31.4% of next tokens repeat a prefix token.
 
-At each position, the binary target is $\mathbf{1}[y \in S]$, indicating whether the true next token $y$ appears in the prefix. Let $p(S) = \sum_{v \in S} p(v)$ be the base model's prefix probability mass, $h_L(x) \in \mathbb{R}^{d}$ the post-final-norm residual state, and $v_{\text{in}}^* = \arg\max_{v \in S} s(v)$ the leading prefix token. For every attention head $(l, h)$ with pre-projection activation $a_{l,h}(x) \in \mathbb{R}^{d_h}$ and output projection slice $W_O^{(l,h)} \in \mathbb{R}^{d \times d_h}$, its direct logit push onto the leading prefix token relative to the vocabulary mean $\bar{w}_U$ is
+At each position, the binary target is $\mathbf{1}[y \in S]$, indicating whether the true next token $y$ appears in the prefix. Let $p(S) = \sum_{v \in S} p(v)$ be the base model's prefix probability mass, $h_L(x) \in \mathbb{R}^{d}$ the post-final-norm residual state, and $v_{\text{in}}^* = \mathrm{argmax}_{v \in S}\, s(v)$ the leading prefix token. For every attention head $(l, h)$ with pre-projection activation $a_{l,h}(x) \in \mathbb{R}^{d_h}$ and output projection slice $W_O^{(l,h)} \in \mathbb{R}^{d \times d_h}$, its direct logit push onto the leading prefix token relative to the vocabulary mean $\bar{w}_U$ is
 
-$$\delta_{l,h}^*(x) = \bigl\langle W_O^{(l,h)} a_{l,h}(x),\, W_U[v_{\text{in}}^*] - \bar{w}_U \bigr\rangle.$$
+$$\delta_{l,h}^*(x) = \bigl(W_O^{(l,h)} a_{l,h}(x)\bigr)^\top \bigl(W_U[v_{\text{in}}^*] - \bar{w}_U\bigr).$$
 
 Positive values mean the head promotes $v_{\text{in}}^*$, whereas negative values mean it suppresses $v_{\text{in}}^*$ as in copy suppression (McDougall et al., 2023). We fit four L2-regularised logistic classifiers on the standardised corpus training split:
 
-- **Prefix mass (`p_in`, 2 parameters):** $\operatorname{logit}(p(S))$, testing whether the base distribution already carries copyability.
+- **Prefix mass (`p_in`, 2 parameters):** $\mathrm{logit}(p(S))$, testing whether the base distribution already carries copyability.
 - **Hidden classifier (`hidden_probe`, $d + 1$ parameters):** the post-final-norm residual vector $h_L(x)$ (513, 769, and 897 parameters).
 - **Head classifier (`head_probe`, $L H + 1$ parameters):** the vector $\delta^*(x)$ across all attention heads (49, 145, and 337 parameters).
-- **Combined classifier (`combined_probe`, $d + L H + 2$ parameters):** the concatenation $[h_L(x), \delta^*(x), \operatorname{logit}(p(S))]$.
+- **Combined classifier (`combined_probe`, $d + L H + 2$ parameters):** the concatenation $[h_L(x), \delta^*(x), \mathrm{logit}(p(S))]$.
 
 For each gate we select the L2 inverse regularisation strength $C \in \{0.01, 0.1, 1.0\}$ that maximises corpus validation AUROC. We then select the calibrated hard threshold $\tau^* \in \{0.00, 0.05, \dots, 1.00\}$ that maximises greedy next-token accuracy improvement on the corpus validation split at $b_0$, breaking ties toward higher $\tau$. Zero benchmark items enter training or calibration.
 
@@ -175,7 +175,7 @@ Raising a threshold $\tau$ on predicted copyability therefore acts as an anti-se
 
 This finding also clarifies the difference between Merity et al. (2016)'s end-to-end pointer sentinel model and post-hoc gating on a frozen transformer. When a pointer sentinel LSTM trains end to end, the sentinel gate receives direct cross-entropy gradients from tokens where the vocabulary head fails and the pointer succeeds. That signal teaches the gate *when the base model needs copying help* rather than *when the next token is copyable*. Our results show that a frozen-model gate cannot substitute raw copyability for marginal benefit. Including a rate-matched random-gate null exposed this failure immediately. Without that control, a gate that moves WikiText-2 net gain from −14 to −1 by staying closed 85% of the time could easily appear to work as a context gate.
 
-Future work should replace the copyability target $\mathbf{1}[y \in S]$ with a benefit-targeted objective. One option is training a gate directly via next-token cross-entropy through the frozen shifted logits $s(v) + g_\theta(x) b_0 \mathbf{1}[v \in S]$. Another is classifying missed copies specifically, targeting positions where $y \in S$ and $\arg\max_v s(v) \neq y$.
+Future work should replace the copyability target $\mathbf{1}[y \in S]$ with a benefit-targeted objective. One option is training a gate directly via next-token cross-entropy through the frozen shifted logits $s(v) + g_\theta(x) b_0 \mathbf{1}[v \in S]$. Another is classifying missed copies specifically, targeting positions where $y \in S$ and $\mathrm{argmax}_v\, s(v) \neq y$.
 
 ## Limitations
 

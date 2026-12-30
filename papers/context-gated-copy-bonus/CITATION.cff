@@ -13,5 +13,5 @@ repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
 identifiers:
 - type: other
-  value: sha256:ac53e170d34832b55ee420bada9cae49cf0550d7490219acaea7e152e758464b
+  value: sha256:02ef2797ebdd94b5c2ad9b3736a2a43716af8df757133c2fde1c1ffcc4aad7bf
   description: SHA-256 of the published text above its addenda, and of its results files
