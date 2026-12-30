@@ -257,7 +257,7 @@ def test_the_site_links_no_neuron_from_an_input_coordinate():
     layer, unit = _site_model(_profile())
     assert unit.member_count == 3 and layer.members == []
     assert [m.href for m in unit.members] == ["", "", ""]
-    template = _environment().get_template("_members.html")
+    template = _environment().get_template("units/_members.html")
     page = template.render(neuron=unit, root="")
     assert "coordinates of the MLP's normalised input" in page and "D3" in page
     assert ">Coordinate<" in page and "href" not in page

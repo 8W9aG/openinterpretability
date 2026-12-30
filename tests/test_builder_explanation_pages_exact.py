@@ -391,11 +391,11 @@ def test_render_explanations_write_space_write_routes_and_write_figures(tmp_path
     pages = {"models/Org--m/L3/N7.html"}
     ep.render_explanations(render, [prompt], pages=pages)
     assert [c[:2] for c in calls] == [
-        ("explanations/index.html", "explanations.html"),
-        ("models/Org--m/explanations/p1.html", "explanation_prompt.html"),
-        ("models/Org--m/explanations/p1/answers/a1.html", "answer.html"),
-        ("models/Org--m/explanations/p1/answers/a2.html", "answer.html"),
-        ("models/Org--m/explanations/p1/e1.html", "explanation.html"),
+        ("explanations/index.html", "explanations/explanations.html"),
+        ("models/Org--m/explanations/p1.html", "explanations/explanation_prompt.html"),
+        ("models/Org--m/explanations/p1/answers/a1.html", "explanations/answer.html"),
+        ("models/Org--m/explanations/p1/answers/a2.html", "explanations/answer.html"),
+        ("models/Org--m/explanations/p1/e1.html", "explanations/explanation.html"),
     ]
     assert calls[0][2]["groups"] == {"Org/m": [prompt]}
     assert calls[1][2]["prompt"] is prompt

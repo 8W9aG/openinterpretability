@@ -504,9 +504,13 @@ def test_site_context_agents_and_index(monkeypatch: pytest.MonkeyPatch, tmp_path
     out_agents = compiler._render_agents(render, ["e"], tmp_path, "rep")
     assert out_agents is fake_agents
     assert calls == [
-        ("agents/index.html", "agents.html", {"agents": fake_agents, "contributors": fake_people}),
-        ("users/u1.html", "user.html", {"user": fake_people[0]}),
-        ("agents/a1.html", "agent.html", {"agent": fake_agents[0]}),
+        (
+            "agents/index.html",
+            "agents/agents.html",
+            {"agents": fake_agents, "contributors": fake_people},
+        ),
+        ("users/u1.html", "agents/user.html", {"user": fake_people[0]}),
+        ("agents/a1.html", "agents/agent.html", {"agent": fake_agents[0]}),
     ]
     assert redirects == [(tmp_path / "agents/old.html", "new-name.html", "rep")]
 
@@ -633,7 +637,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert rendered[0] == (
         "m.html",
-        "model.html",
+        "models/model.html",
         {
             "model": model,
             "recent": ["recent"],
@@ -644,10 +648,10 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
             "head_sister_graphs": ("sg", "org--m", {"hr": 5}, studied),
         },
     )
-    assert rendered[1] == ("l0.html", "layer.html", {"model": model, "layer": layer})
+    assert rendered[1] == ("l0.html", "models/layer.html", {"model": model, "layer": layer})
     assert rendered[2] == (
         "e1.html",
-        "experiment.html",
+        "units/experiment.html",
         {
             "model": model,
             "layer": layer,
@@ -658,7 +662,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert rendered[3] == (
         "e2.html",
-        "experiment.html",
+        "units/experiment.html",
         {
             "model": model,
             "layer": layer,
@@ -669,7 +673,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert rendered[4] == (
         "n1.html",
-        "neuron.html",
+        "units/neuron.html",
         {
             "model": model,
             "layer": layer,
@@ -681,8 +685,8 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
             "stops": [],
         },
     )
-    assert rendered[5][0:2] == ("s0.html", "superposition.html")
-    assert rendered[6][0:2] == ("n9.html", "neuron.html")
+    assert rendered[5][0:2] == ("s0.html", "units/superposition.html")
+    assert rendered[6][0:2] == ("n9.html", "units/neuron.html")
     assert rendered[6][2]["stops"] == ["stop-1"]
     assert seen_rc == [(render, model, ["c"], ["h"], studied)]
     assert seen_stopped == [(model, stopped)]

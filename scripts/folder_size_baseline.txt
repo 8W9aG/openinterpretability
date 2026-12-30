@@ -3,4 +3,3 @@
 255 openinterpretability
 86 openinterpretability/builder
 83 openinterpretability/harness
-65 openinterpretability/builder/templates

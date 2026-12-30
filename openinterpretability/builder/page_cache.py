@@ -46,7 +46,7 @@ from openinterpretability.core.runtime.cache_dirs import cache_root
 
 CACHE_ENV = "OPENINTERPRETABILITY_PAGE_CACHE"
 CACHE_NAME = "unit-pages-v1"
-UNIT_TEMPLATES = ("experiment.html", "neuron.html", "superposition.html")
+UNIT_TEMPLATES = ("units/experiment.html", "units/neuron.html", "units/superposition.html")
 # Site-wide values that a unit template names but does not show on a unit page.
 # The footer shows ``updated_at`` only on pages without ``unit_page`` (base.html, #13915).
 NOT_ON_UNIT_PAGES = frozenset({"updated_at"})

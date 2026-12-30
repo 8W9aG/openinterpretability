@@ -16,7 +16,7 @@ KLS = {"partners": [3, 7], "kl_single": 0.01, "kl_partners": 0.02, "kl_joint": 0
 
 
 def _site(ja: JointAblation) -> str:
-    return _environment().get_template("_joint_ablation.html").render(ja=ja)
+    return _environment().get_template("units/_joint_ablation.html").render(ja=ja)
 
 
 def test_site_shows_the_contrast_and_reads_the_ratio_through_it():

@@ -484,8 +484,8 @@ def render_fixes(render, views: list[FixView]) -> None:
 
     if not views:
         return
-    render(FIXES_INDEX, "fixes.html", groups=by_model(views))
+    render(FIXES_INDEX, "fixes/fixes.html", groups=by_model(views))
     for view in views:
         names = [p.name for p in view.record.plan.points]
-        render(view.href, "fix.html", view=view, frontier=frontier_chart(view.record),
+        render(view.href, "fixes/fix.html", view=view, frontier=frontier_chart(view.record),
                setting_rungs=rungs_in(names), setting_suffixes=SUFFIXES)  # fmt: skip
