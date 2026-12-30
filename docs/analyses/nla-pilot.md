@@ -126,4 +126,70 @@ We ran 16,000 `av` calls and 16,000 `ar` calls with `deepseek/deepseek-flash` at
 | **Total** | **32,000** | **31,364 (98.0%)** | **3,201** | **102.0 (126 / 224)** | **98.8%** | **21.72M / 3.44M** | **$3.09** |
 
 - **Clean and disjoint.** All 32,000 keys are unique, and `av` and `ar` share 0 documents. Kept rows average 3.00 features and 68.3 words, and 0 rows exceed `MAX_EXPLANATION_TOKENS = 256`.
-- **Cost and checksums.** Total spend with the 200-call check was $3.12 ($0.000097 per call on the 32,000-call run, 49.4 minutes wall time). The SHA-256 digests in `deepseek/SHA256SUMS` are `f41b46a89fcd7b70cfb31b81f368a47b8b4994e9ef5a756c95f5b355ed2d1420` (`av.explained.jsonl`) and `d60c866232438827229e31247b67570befe130597adceccf1c696bc8a24470d5` (`ar.explained.jsonl`). Training and evaluating an NLA on this dataset stays under #8917.
+- **Cost and checksums.** Total spend with the 200-call check was $3.12 ($0.000097 per call on the 32,000-call run, 49.4 minutes wall time). The SHA-256 digests in `deepseek/SHA256SUMS` are `f41b46a89fcd7b70cfb31b81f368a47b8b4994e9ef5a756c95f5b355ed2d1420` (`av.explained.jsonl`) and `d60c866232438827229e31247b67570befe130597adceccf1c696bc8a24470d5` (`ar.explained.jsonl`).
+
+## Single-provider training and judge scoring with DeepSeek Flash
+
+Run on 2026-12-30 for issue #8917 after the maintainer approved option 1. We trained AR and AV at 25/50/100% on the single-provider `deepseek/deepseek-flash` 32k dataset on Apple M1 Max MPS. We then scored the 100% AV with `deepseek/deepseek-flash` on 60 DeepSeek-paired poles. The numbers below come from `pilot-deepseek/results.json`, `pilot-deepseek/readings.1.0.json` and `score-deepseek/report.md` (not in git).
+
+**Reduced-scale reminder.** Every result below stays at reduced scale. The dataset holds 31,364 single-provider explanations across 3,201 disjoint documents. Splitting by `doc_set(doc_id)` puts 3,335 rows (340 docs) in `held`, 14,377 rows (1,468 docs) in `av` and 13,652 rows (1,393 docs) in `ar`. Both halves use rank-64 LoRA on the frozen base model at layer 16, with 3 epochs, batch 16 and learning rate 2e-4. Training uses `MAX_EXPLANATION_TOKENS = 256`, `exact_attention_grads` and no GRPO RL stage. A weak result at this scale is not evidence against paper-scale NLAs in general.
+
+### Training curve and round-trip results
+
+**Table 6.** Held-out AR FVE, AV loss (true vs shuffled vector) and round-trip metrics (150 held-out rows, `max_new=256`, gold text FVE `0.420` and cosine `0.795`) on the single-provider `deepseek/deepseek-flash` dataset.
+
+| Share | AR rows | AR FVE | AV rows | AV loss true / shuffled | AV gain (nats) | Round-trip FVE (true / shuf) | Round-trip cos (true / shuf) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 25% | 3,410 | 0.298 | 3,593 | 2.891 / 3.196 | +0.305 | -0.149 / -0.524 | 0.581 / 0.438 |
+| 50% | 6,818 | 0.376 | 7,172 | 2.758 / 3.164 | +0.406 | -0.004 / -0.554 | 0.642 / 0.435 |
+| 100% | 13,652 | 0.449 | 14,377 | 2.604 / 3.120 | +0.517 | -0.140 / -0.726 | 0.666 / 0.421 |
+
+- **Cleaner single-provider scaling.** Removing the Sonnet/Haiku style mix lifted AV true-vector gain sharply. At 100%, the single-provider AV reaches `+0.517` nats, up from `+0.385` combined and `+0.439` Sonnet-only in the mixed 2x run. Round-trip cosine reaches `0.666` against `0.421` shuffled (`+0.245`, up from `+0.216`). AR FVE (`0.298 -> 0.376 -> 0.449`) and AV gain (`+0.305 -> +0.406 -> +0.517`) both still climb cleanly at 32k rows.
+
+### Pole readings on 60 stratified VERIFIED poles
+
+We selected 60 layer-stratified VERIFIED Qwen2.5-0.5B neuron poles below layer 16 whose registry verdicts used `external/deepseek-flash`. They come from 129 DeepSeek-judged eligible poles out of 298 total below layer 16. The sample spans all 16 layers (0–15) and includes 24 positive and 36 negative poles.
+
+**Table 7.** Readings of those 60 poles from the 100% DeepSeek AV (`max_new=256`, 3 top examples per pole for residual arms, signed `w_out` for both positive and negative poles).
+
+| Comparison | Signal | Null | Paired diff (sd) | Paired `t` | Signal wins | Sign test `p` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `w_out` vs `random_dir` (AR cosine) | 0.0114 | 0.0153 | -0.0040 (0.0677) | -0.46 | 29/60 | 0.897 |
+| `top_token` vs `random_token` (AR cosine) | 0.0153 | -0.0028 | +0.0181 (0.0304) | 4.60 | 41/60 | 0.00622 |
+| `top_token` vs `random_token` (word overlap) | 0.0485 | 0.0380 | +0.0106 (0.0150) | 5.46 | 40/60 | 5.7e-5 |
+
+- **Top-token residual readings carry real semantic signal.** On 60 poles, `top_token` beats `random_token` cleanly in both AR re-encoding cosine (`p = 0.00622`, 41/60 wins) and lexical overlap with the verified agent explanation (`p = 5.7e-5`, 40/60 wins).
+- **Raw `w_out` directions remain at the null.** Signed `w_out` directions still sit out of distribution for an AV trained on residual stream activations (`p = 0.897`, 29/60 wins).
+
+### Held-out detection and fuzzing judge scores
+
+We scored all four AV arms (`w_out`, `random_dir`, `top_token`, `random_token`) on each pole's stored held-out detection and fuzzing windows with `scripts/nla_score.py`. The run used `--judge-model deepseek/deepseek-flash`, matching the registry's agent scores (240 pairs, 480 calls, measured cost `$0.1360`). No reviewer saw the readings.
+
+**Table 8.** Held-out balanced accuracy (detection and fuzzing) on 60 DeepSeek-paired poles.
+
+| Arm | Detection (mean ± sd) | Fuzzing (mean ± sd) | Empty det / fuz picks | Mean det / fuz picks |
+| --- | --- | --- | --- | --- |
+| `w_out` | 0.502 ± 0.010 | 0.484 ± 0.093 | 50/60 / 51/60 | 0.20 / 0.25 |
+| `random_dir` | 0.501 ± 0.016 | 0.481 ± 0.097 | 53/60 / 47/60 | 0.13 / 0.37 |
+| `top_token` | 0.504 ± 0.021 | 0.497 ± 0.103 | 45/60 / 34/60 | 0.35 / 0.70 |
+| `random_token` | 0.507 ± 0.030 | 0.482 ± 0.093 | 46/60 / 54/60 | 0.30 / 0.13 |
+| **Agent (same judge)** | **0.635** | **0.597** | — | — |
+
+**Table 9.** Paired comparisons across the 60 poles (exact two-sided sign test).
+
+| Comparison | Metric | Signal / NLA | Null / Agent | Diff | Wins | Sign test `p` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `w_out` vs `random_dir` | detection | 0.502 | 0.501 | +0.001 | 10/60 | 0.302 |
+| `w_out` vs `random_dir` | fuzzing | 0.484 | 0.481 | +0.002 | 7/60 | 0.629 |
+| `top_token` vs `random_token` | detection | 0.504 | 0.507 | -0.002 | 13/60 | 1 |
+| `top_token` vs `random_token` | fuzzing | 0.497 | 0.482 | +0.015 | 19/60 | 0.281 |
+| `w_out` vs agent | detection | 0.502 | 0.635 | -0.134 | 7/60 (`>=`) | 8.14e-13 |
+| `w_out` vs agent | fuzzing | 0.484 | 0.597 | -0.113 | 15/60 (`>=`) | 1.31e-10 |
+| `top_token` vs agent | detection | 0.504 | 0.635 | -0.131 | 8/60 (`>=`) | 6.4e-11 |
+| `top_token` vs agent | fuzzing | 0.497 | 0.597 | -0.100 | 22/60 (`>=`) | 2.5e-7 |
+
+### Takeaways and follow-up
+
+- **At chance on held-out detection and fuzzing, matching the Patchscope baseline.** Neither `w_out` nor `top_token` beats its null on detection or fuzzing (`p >= 0.28` across all four paired tests). Both trail the agent's verified explanations by `0.10–0.13` balanced accuracy (`p <= 2.5e-7`). This mirrors the Patchscope readout baseline (`docs/analyses/patchscope-baseline.md`: detection `0.51`, fuzzing `0.52` against the agent's `0.60` and `0.62`).
+- **Why even semantically informative `top_token` readings sit at chance.** The `top_token` readings carry real semantic signal (`p = 5.7e-5` word overlap and `p = 0.0062` AR cosine against `random_token`). However, the AV outputs a 3-feature passage summary of one prompt's residual state: domain, discourse structure and final-token constraints. The judge applies that narrow passage bundle literally to unrelated held-out corpus windows. It then marks almost every window inactive (50/60 empty detection lists for `w_out`, 45/60 for `top_token`, giving balanced accuracy `0.500`). In fuzzing, `top_token` triggers more selections than `random_token` (mean `0.70` vs `0.13` picks, non-empty on 26/60 vs 6/60 poles). Even there, the net lift (`+0.015`, `p = 0.281`) does not separate from the null.
+- **Follow-up.** Issue #16287 tracks two next questions from this reduced-scale baseline. First, does distilling multiple `top_token` AV readings into a unit-level firing rule fix the passage-to-unit mismatch? Second, does scaling to ~10x data (~$28 with `deepseek/deepseek-flash`), full-weight SFT and GRPO RL lift detection and fuzzing above chance?

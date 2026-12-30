@@ -210,9 +210,13 @@ def _load_evidence_runner(evidence_file: Path, device: str, dtype: str):
     from openinterpretability.core.schemas import ScanEvidence
     from openinterpretability.harness.units import attn_implementation
 
-    evidence = ScanEvidence.model_validate_json(evidence_file.read_text(encoding="utf-8"))
+    raw = evidence_file.read_text(
+        encoding="utf-8"  # pragma: no mutate, equivalent: UTF-8 is case-insensitive and default
+    )
+    evidence = ScanEvidence.model_validate_json(raw)
     attn = attn_implementation(evidence.identifier)
-    runner = _load_runner(evidence.identifier.model_name, device, dtype, None, attn)
+    revision = evidence.provenance.model_revision if evidence.provenance else None
+    runner = _load_runner(evidence.identifier.model_name, device, dtype, revision, attn)
     return evidence, runner
 
 

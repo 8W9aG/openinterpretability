@@ -424,13 +424,26 @@ def test_cli_verbalize_and_live_score_with_budget_cap(tmp_path, record, monkeypa
         def fuzz(self, text, windows):
             return SimpleNamespace(correct=[1])
 
+    from openinterpretability.core.costs import ExperimentCosts, LLMCall
+
     monkeypatch.setattr(score_cli, "ensure_api_key", lambda model: "ANTHROPIC_API_KEY")
     monkeypatch.setattr(score_cli, "ExplanationJudge", _FakeJudge)
     monkeypatch.setattr(
         score_cli.cost_tracker,
         "measured",
-        lambda: SimpleNamespace(calls=[SimpleNamespace(cost_usd=0.6)]),
+        lambda: ExperimentCosts(
+            llm_calls=[LLMCall(agent="judge", model="anthropic/claude-haiku-5-5", cost_usd=0.6)]
+        ),
     )
+
+    fallback_call = LLMCall(
+        agent="judge",
+        model="deepseek/deepseek-flash",
+        prompt_tokens=1000,
+        cached_tokens=200,
+        completion_tokens=100,
+    )
+    assert score_lib.measured_pair_cost([fallback_call], "deepseek/deepseek-flash") > 0.0
 
     live = runner.invoke(
         score_cli.cli,

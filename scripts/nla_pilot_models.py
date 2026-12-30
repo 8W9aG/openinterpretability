@@ -15,7 +15,9 @@ from nla_pilot_lib import (
     PROMPT_TAIL,
     add_lora,
     autocast_context,
+    fve,
     load_model,
+    lora_state,
     resolve_device,
 )
 
@@ -237,3 +239,72 @@ def load_av(fraction: float, out: Path = PILOT, device: str | None = None):
     state = torch.load(out / f"av.{fraction}.pt", map_location="cpu", weights_only=True)
     model.load_state_dict(state, strict=False)
     return tok, model
+
+
+def resume_av_checkpoint(ckpt_path: Path, model, opt) -> tuple[int, int]:
+    """Load an AV epoch checkpoint into ``model`` and ``opt`` when present.
+
+    Args:
+        ckpt_path: Checkpoint file written after each completed epoch.
+        model: AV model with LoRA parameters already attached.
+        opt: Optimizer to restore.
+
+    Returns:
+        ``(start_epoch, step)`` to continue training from.
+    """
+    import torch
+
+    if not ckpt_path.exists():
+        return 0, 0
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    model.load_state_dict(ckpt["lora"], strict=False)
+    opt.load_state_dict(ckpt["opt"])
+    return int(ckpt["epoch"]) + 1, int(ckpt["step"])
+
+
+def save_av_checkpoint(ckpt_path: Path, epoch: int, step: int, model, opt) -> None:
+    """Save an AV epoch checkpoint for resumable long runs.
+
+    Args:
+        ckpt_path: Destination checkpoint path.
+        epoch: Zero-based index of the finished epoch.
+        step: Optimizer step count at the end of ``epoch``.
+        model: AV model with LoRA parameters.
+        opt: Optimizer whose state is saved.
+    """
+    import torch
+
+    torch.save(
+        {"epoch": epoch, "step": step, "lora": lora_state(model), "opt": opt.state_dict()},
+        ckpt_path,
+    )
+
+
+def roundtrip_metrics(pred_own, pred_other, pred_gold, true) -> dict[str, float]:
+    """Compute round-trip FVE and mean cosine for true, shuffled and gold-text predictions.
+
+    Args:
+        pred_own: AR predictions from the AV's true-vector readings.
+        pred_other: AR predictions from the AV's shuffled-vector readings.
+        pred_gold: AR predictions from the gold held-out explanations.
+        true: Ground-truth layer-16 residual tensor.
+
+    Returns:
+        Dict with ``fve``, ``fve_shuffled``, ``fve_gold_text`` and matching ``cos*`` keys.
+    """
+    import torch
+
+    unit_t = torch.nn.functional.normalize(true, dim=-1)
+    unit = unit_t.tolist()
+    return {
+        "fve": fve(pred_own.tolist(), unit),
+        "fve_shuffled": fve(pred_other.tolist(), unit),
+        "fve_gold_text": fve(pred_gold.tolist(), unit),
+        "cos": torch.nn.functional.cosine_similarity(pred_own, unit_t, dim=-1).mean().item(),
+        "cos_shuffled": torch.nn.functional.cosine_similarity(pred_other, unit_t, dim=-1)
+        .mean()
+        .item(),
+        "cos_gold_text": torch.nn.functional.cosine_similarity(pred_gold, unit_t, dim=-1)
+        .mean()
+        .item(),
+    }

@@ -17,6 +17,7 @@ import figures_concept_space
 import figures_condition_null
 import figures_conformal
 import figures_copy_bonus_confirm
+import figures_copy_bonus_gate
 import figures_copy_first_unit
 import figures_copy_heads
 import figures_count_tiles
@@ -27,6 +28,7 @@ import figures_default_on_decoding
 import figures_depth
 import figures_development
 import figures_development_late
+import figures_development_olmo
 import figures_development_savings
 import figures_development_seeds
 import figures_development_sva
@@ -146,6 +148,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "copy-bonus-confirmation": figures_copy_bonus_confirm.build(
             _rows("copy-bonus-confirmation")
         ),
+        "context-gated-copy-bonus": figures_copy_bonus_gate.build(
+            _rows("context-gated-copy-bonus")
+        ),
         "copy-first-unit": figures_copy_first_unit.build(
             [r for r in _rows("copy-first-unit") if "prompt" in r],
             _rows("copy-first-unit", "sizes.jsonl"),
@@ -181,6 +186,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             ),
             "seeds.svg": figures_development_seeds.figure(
                 _rows("neuron-development"), _rows("neuron-development", "results.seed1.jsonl")
+            ),
+            "olmo2.svg": figures_development_olmo.figure(
+                _rows("neuron-development"), _rows("neuron-development", "results.olmo2.jsonl")
             ),
             "sva.svg": figures_development_sva.figure(
                 _rows("neuron-development", "results.sva.jsonl")

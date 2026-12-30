@@ -849,3 +849,42 @@ def test_pair_mode_loads_the_model_on_the_given_device(tmp_path, loaded):
     result = _invoke(path, "--pair", HIGH, LOW, "0.5", "--device", "mps", "--dtype", "float16")
     assert result.exit_code == 0, result.output
     assert calls == [("toy/model", "mps", "float16", None, None)]  # the loader is a fake
+
+
+def test_measure_loads_evidence_model_revision(tmp_path, loaded):
+    from openinterpretability.core.schemas import ExperimentProvenance, HeadIdentifier, HeadProfile
+
+    _, calls = loaded
+    prov = ExperimentProvenance(
+        model_revision="stage2-rev",
+        dtype="float32",
+        corpus="toy",
+        n_snippets=1,
+        tokens_scanned=10,
+        selection="random",
+        harness_version="0.10.0",
+    )
+    ev = _evidence(1.0).model_copy(update={"provenance": prov})
+    path = _write(tmp_path, ev)
+    result = _invoke(path, "--text", HIGH)
+    assert result.exit_code == 0, result.output
+    assert calls == [("toy/model", "cpu", "float32", "stage2-rev", None)]
+
+    head_ev = _evidence(1.0).model_copy(
+        update={
+            "identifier": HeadIdentifier(model_name="toy/model", layer=1, head_idx=0),
+            "head_profile": HeadProfile(
+                mean_output=[0.0],
+                strength_floor=0.0,
+                mean_tokens=1,
+                previous_token_score=0.0,
+                duplicate_token_score=0.0,
+                induction_score=0.0,
+                pattern_sequences=1,
+                pattern_length=4,
+                pattern_seed=0,
+            ),
+        }
+    )
+    cli_measure._load_evidence_runner(_write(tmp_path, head_ev), "cpu", "float32")
+    assert calls[-1] == ("toy/model", "cpu", "float32", None, "eager")

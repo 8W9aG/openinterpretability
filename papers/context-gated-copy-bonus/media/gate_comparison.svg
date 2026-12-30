@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 526" width="760" height="526" role="img">
+<title>Six panels: three models (Pythia-70m, GPT-2, Qwen2.5-0.5B) across held-out LAMBADA (top row) and fresh WikiText-2 (bottom row). For each of four gates, the calibrated hard gate is plotted against its 100-seed rate-matched random-gate null and soft gate. On LAMBADA, 11 of 12 calibrated hard gates score below their random-gate null.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}</style>
+<rect class="bg" width="760" height="526" rx="10"/>
+<text x="20.0" y="30.0" class="title">Calibrated copyability gates lose to random gates on LAMBADA</text>
+<text x="20.0" y="50.0" class="sub">Corpus-calibrated hard gates (filled square), soft gates (open circle), and 100-seed</text>
+<text x="20.0" y="68.0" class="sub">rate-matched random-gate nulls (5th–95th whisker, median tick). Dashed: ungated.</text>
+<text x="114.0" y="112.0" class="head">Pythia-70m — LAMBADA</text>
+<path class="grid" d="M128.8 120.0L128.8 248.0"/>
+<text x="128.8" y="262.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M202.6 120.0L202.6 248.0"/>
+<text x="202.6" y="262.0" class="small" text-anchor="middle">+50</text>
+<path class="grid" d="M276.5 120.0L276.5 248.0"/>
+<text x="276.5" y="262.0" class="small" text-anchor="middle">+100</text>
+<path class="line sneutral dash" d="M267.6 120.0L267.6 248.0"/>
+<path class="line sneutral dot" d="M279.4 120.0L279.4 248.0"/>
+<text x="114.0" y="284.0" class="head">Pythia-70m — WikiText-2</text>
+<path class="grid" d="M142.2 292.0L142.2 420.0"/>
+<text x="142.2" y="434.0" class="small" text-anchor="middle">-15</text>
+<path class="grid" d="M198.7 292.0L198.7 420.0"/>
+<text x="198.7" y="434.0" class="small" text-anchor="middle">-5</text>
+<path class="grid" d="M226.9 292.0L226.9 420.0"/>
+<text x="226.9" y="434.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M255.2 292.0L255.2 420.0"/>
+<text x="255.2" y="434.0" class="small" text-anchor="middle">+5</text>
+<path class="grid" d="M283.4 292.0L283.4 420.0"/>
+<text x="283.4" y="434.0" class="small" text-anchor="middle">+10</text>
+<path class="line sneutral dash" d="M226.9 292.0L226.9 420.0"/>
+<path class="line sneutral dot" d="M277.8 292.0L277.8 420.0"/>
+<text x="104.0" y="142.3" class="small" text-anchor="end">Prefix mass</text>
+<text x="104.0" y="314.3" class="small" text-anchor="end">Prefix mass</text>
+<path class="line sneutral" d="M180.3 138.3L205.6 138.3"/>
+<path class="curve" d="M193.8 132.3L193.8 144.3"/>
+<rect class="ink" x="123.7" y="134.7" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="162.7" cy="138.3" r="4.0"/>
+<path class="line sneutral" d="M210.0 310.3L244.2 310.3"/>
+<path class="curve" d="M226.9 304.3L226.9 316.3"/>
+<rect class="ink" x="223.3" y="306.7" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="210.0" cy="310.3" r="4.0"/>
+<text x="104.0" y="172.8" class="small" text-anchor="end">Combined</text>
+<text x="104.0" y="344.8" class="small" text-anchor="end">Combined</text>
+<path class="line sneutral" d="M205.6 168.8L227.7 168.8"/>
+<path class="curve" d="M215.9 162.8L215.9 174.8"/>
+<rect class="ink" x="151.8" y="165.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="164.2" cy="168.8" r="4.0"/>
+<path class="line sneutral" d="M204.4 340.8L244.2 340.8"/>
+<path class="curve" d="M226.9 334.8L226.9 346.8"/>
+<rect class="ink" x="217.7" y="337.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="215.6" cy="340.8" r="4.0"/>
+<text x="104.0" y="203.2" class="small" text-anchor="end">Head classifier</text>
+<text x="104.0" y="375.2" class="small" text-anchor="end">Head classifier</text>
+<path class="line sneutral" d="M173.1 199.2L199.7 199.2"/>
+<path class="curve" d="M187.8 193.2L187.8 205.2"/>
+<rect class="ink" x="159.1" y="195.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="180.5" cy="199.2" r="4.0"/>
+<path class="line sneutral" d="M204.4 371.2L249.5 371.2"/>
+<path class="curve" d="M226.9 365.2L226.9 377.2"/>
+<rect class="ink" x="200.8" y="367.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="226.9" cy="371.2" r="4.0"/>
+<text x="104.0" y="233.7" class="small" text-anchor="end">Hidden classifier</text>
+<text x="104.0" y="405.7" class="small" text-anchor="end">Hidden classifier</text>
+<path class="line sneutral" d="M136.1 229.7L150.9 229.7"/>
+<path class="curve" d="M143.5 223.7L143.5 235.7"/>
+<rect class="ink" x="125.2" y="226.1" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="161.3" cy="229.7" r="4.0"/>
+<path class="line sneutral" d="M221.3 401.7L232.6 401.7"/>
+<path class="curve" d="M226.9 395.7L226.9 407.7"/>
+<rect class="ink" x="223.3" y="398.1" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="221.3" cy="401.7" r="4.0"/>
+<text x="330.0" y="112.0" class="head">GPT-2 — LAMBADA</text>
+<path class="grid" d="M344.8 120.0L344.8 248.0"/>
+<text x="344.8" y="262.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M418.6 120.0L418.6 248.0"/>
+<text x="418.6" y="262.0" class="small" text-anchor="middle">+50</text>
+<path class="grid" d="M492.5 120.0L492.5 248.0"/>
+<text x="492.5" y="262.0" class="small" text-anchor="middle">+100</text>
+<path class="line sneutral dash" d="M489.5 120.0L489.5 248.0"/>
+<path class="line sneutral dot" d="M510.2 120.0L510.2 248.0"/>
+<text x="330.0" y="284.0" class="head">GPT-2 — WikiText-2</text>
+<path class="grid" d="M358.2 292.0L358.2 420.0"/>
+<text x="358.2" y="434.0" class="small" text-anchor="middle">-15</text>
+<path class="grid" d="M414.7 292.0L414.7 420.0"/>
+<text x="414.7" y="434.0" class="small" text-anchor="middle">-5</text>
+<path class="grid" d="M442.9 292.0L442.9 420.0"/>
+<text x="442.9" y="434.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M471.2 292.0L471.2 420.0"/>
+<text x="471.2" y="434.0" class="small" text-anchor="middle">+5</text>
+<path class="grid" d="M499.4 292.0L499.4 420.0"/>
+<text x="499.4" y="434.0" class="small" text-anchor="middle">+10</text>
+<path class="line sneutral dash" d="M431.6 292.0L431.6 420.0"/>
+<path class="line sneutral dot" d="M499.4 292.0L499.4 420.0"/>
+<path class="line sneutral" d="M427.4 138.3L455.6 138.3"/>
+<path class="curve" d="M442.2 132.3L442.2 144.3"/>
+<rect class="ink" x="392.9" y="134.7" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="399.4" cy="138.3" r="4.0"/>
+<path class="line sneutral" d="M409.1 310.3L459.9 310.3"/>
+<path class="curve" d="M437.3 304.3L437.3 316.3"/>
+<rect class="ink" x="428.0" y="306.7" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="448.6" cy="310.3" r="4.0"/>
+<path class="line sneutral" d="M460.0 168.8L479.2 168.8"/>
+<path class="curve" d="M470.3 162.8L470.3 174.8"/>
+<rect class="ink" x="474.1" y="165.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="412.7" cy="168.8" r="4.0"/>
+<path class="line sneutral" d="M414.7 340.8L454.5 340.8"/>
+<path class="curve" d="M437.3 334.8L437.3 346.8"/>
+<rect class="ink" x="422.4" y="337.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="454.2" cy="340.8" r="4.0"/>
+<path class="line sneutral" d="M443.6 199.2L467.4 199.2"/>
+<path class="curve" d="M457.0 193.2L457.0 205.2"/>
+<rect class="ink" x="423.9" y="195.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="402.4" cy="199.2" r="4.0"/>
+<path class="line sneutral" d="M409.1 371.2L459.9 371.2"/>
+<path class="curve" d="M437.3 365.2L437.3 377.2"/>
+<rect class="ink" x="445.0" y="367.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="459.9" cy="371.2" r="4.0"/>
+<path class="line sneutral" d="M451.1 229.7L473.3 229.7"/>
+<path class="curve" d="M463.7 223.7L463.7 235.7"/>
+<rect class="ink" x="449.0" y="226.1" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="397.9" cy="229.7" r="4.0"/>
+<path class="line sneutral" d="M414.7 401.7L454.5 401.7"/>
+<path class="curve" d="M437.3 395.7L437.3 407.7"/>
+<rect class="ink" x="416.8" y="398.1" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="431.6" cy="401.7" r="4.0"/>
+<text x="546.0" y="112.0" class="head">Qwen2.5-0.5B — LAMBADA</text>
+<path class="grid" d="M560.8 120.0L560.8 248.0"/>
+<text x="560.8" y="262.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M634.6 120.0L634.6 248.0"/>
+<text x="634.6" y="262.0" class="small" text-anchor="middle">+50</text>
+<path class="grid" d="M708.5 120.0L708.5 248.0"/>
+<text x="708.5" y="262.0" class="small" text-anchor="middle">+100</text>
+<path class="line sneutral dash" d="M646.4 120.0L646.4 248.0"/>
+<path class="line sneutral dot" d="M712.9 120.0L712.9 248.0"/>
+<text x="546.0" y="284.0" class="head">Qwen2.5-0.5B — WikiText-2</text>
+<path class="grid" d="M574.2 292.0L574.2 420.0"/>
+<text x="574.2" y="434.0" class="small" text-anchor="middle">-15</text>
+<path class="grid" d="M630.7 292.0L630.7 420.0"/>
+<text x="630.7" y="434.0" class="small" text-anchor="middle">-5</text>
+<path class="grid" d="M658.9 292.0L658.9 420.0"/>
+<text x="658.9" y="434.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M687.2 292.0L687.2 420.0"/>
+<text x="687.2" y="434.0" class="small" text-anchor="middle">+5</text>
+<path class="grid" d="M715.4 292.0L715.4 420.0"/>
+<text x="715.4" y="434.0" class="small" text-anchor="middle">+10</text>
+<path class="line sneutral dash" d="M579.9 292.0L579.9 420.0"/>
+<path class="line sneutral dot" d="M687.2 292.0L687.2 420.0"/>
+<path class="line sneutral" d="M587.3 138.3L615.5 138.3"/>
+<path class="curve" d="M600.6 132.3L600.6 144.3"/>
+<rect class="ink" x="558.6" y="134.7" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="608.0" cy="138.3" r="4.0"/>
+<path class="line sneutral" d="M619.4 310.3L658.9 310.3"/>
+<path class="curve" d="M636.4 304.3L636.4 316.3"/>
+<rect class="ink" x="661.0" y="306.7" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="630.7" cy="310.3" r="4.0"/>
+<path class="line sneutral" d="M574.0 168.8L602.1 168.8"/>
+<path class="curve" d="M587.4 162.8L587.4 174.8"/>
+<rect class="ink" x="561.6" y="165.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="597.7" cy="168.8" r="4.0"/>
+<path class="line sneutral" d="M630.7 340.8L658.9 340.8"/>
+<path class="curve" d="M647.6 334.8L647.6 346.8"/>
+<rect class="ink" x="649.7" y="337.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="636.4" cy="340.8" r="4.0"/>
+<path class="line sneutral" d="M563.6 199.2L585.9 199.2"/>
+<path class="curve" d="M574.1 193.2L574.1 205.2"/>
+<rect class="ink" x="560.1" y="195.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="611.0" cy="199.2" r="4.0"/>
+<path class="line sneutral" d="M642.0 371.2L664.6 371.2"/>
+<path class="curve" d="M653.3 365.2L653.3 377.2"/>
+<rect class="ink" x="655.3" y="367.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="630.7" cy="371.2" r="4.0"/>
+<path class="line sneutral" d="M560.8 229.7L578.6 229.7"/>
+<path class="curve" d="M569.6 223.7L569.6 235.7"/>
+<rect class="ink" x="560.1" y="226.1" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="584.4" cy="229.7" r="4.0"/>
+<path class="line sneutral" d="M636.4 401.7L664.6 401.7"/>
+<path class="curve" d="M653.3 395.7L653.3 407.7"/>
+<rect class="ink" x="644.0" y="398.1" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="625.1" cy="401.7" r="4.0"/>
+<rect class="ink" x="80.0" y="452.4" width="7.2" height="7.2" rx="1.5"/>
+<text x="93.0" y="460.0" class="small">Hard gate (corpus τ*)</text>
+<circle class="sneutral open" cx="242.0" cy="456.0" r="4.0"/>
+<text x="252.0" y="460.0" class="small">Soft gate</text>
+<path class="line sneutral" d="M326.0 456.0L350.0 456.0"/>
+<path class="curve" d="M338.0 451.0L338.0 461.0"/>
+<text x="358.0" y="460.0" class="small">Random null (p05–p95, median)</text>
+<path class="line sneutral dash" d="M566.0 456.0L588.0 456.0"/>
+<text x="594.0" y="460.0" class="small">Ungated</text>
+<path class="line sneutral dot" d="M656.0 456.0L678.0 456.0"/>
+<text x="684.0" y="460.0" class="small">Oracle</text>
+</svg>
