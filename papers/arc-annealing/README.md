@@ -348,7 +348,6 @@ uv run python -m scripts.arc_anneal.verify_export "$d" --jump
 
 The first freeze saves [the first weights](full.safetensors). The second fit saves [the revised weights](guard.safetensors). The export command writes all model weights, configuration and tokenizer locally. The loader in [full_export.py](../../scripts/arc_anneal/full_export.py) constructs a wider last block with a parallel ReLU or JumpReLU branch. It needs no hooks, prompt lookup or teacher. The [replay](full-replay.jsonl) starts a new process and scores the exported models with both scoring rules. The verification command loads the widened model from disk and repeats all interference and removal checks using the cached original states. It shares scoring code with the first evaluation. It does not repeat training.
 
-
 ### Tools
 
 OpenAI GPT-6 in Codex designed and ran the experiment, wrote the new wordings and drafted the paper. Separate Codex agents reviewed terminology and citation coverage. No model judged the answers.
