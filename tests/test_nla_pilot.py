@@ -381,3 +381,66 @@ def test_evaluate_cli_records_fve_and_cosine(tmp_path, monkeypatch):
     assert data["fve"] == 1.0
     assert data["cos"] == 1.0
     assert data["cos_gold_text"] == 1.0
+
+
+def test_train_av_resumes_from_epoch_checkpoint(tmp_path, monkeypatch):
+    import torch
+    from click.testing import CliRunner
+
+    class _Block(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.q_proj = torch.nn.Linear(4, 4)
+
+    class _Layer(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.self_attn = _Block()
+            self.mlp = torch.nn.Module()
+
+    class _TinyLM(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.model = torch.nn.Module()
+            self.model.layers = torch.nn.ModuleList([_Layer()])
+
+    out = tmp_path / "run"
+    out.mkdir()
+    torch.save(torch.ones(2, 4), out / "av.acts.pt")
+    rows = [{"doc_id": "d0", "explanation": "e0"}, {"doc_id": "d1", "explanation": "e1"}]
+    monkeypatch.setattr(pilot_cli, "read_rows", lambda sources: {"av": rows, "held": rows})
+    monkeypatch.setattr(pilot_cli, "resolve_device", lambda: "cpu")
+    monkeypatch.setattr(pilot_cli, "EPOCHS", 2)
+    monkeypatch.setattr(pilot_cli, "load_model", lambda device=None: ("tok", _TinyLM()))
+    monkeypatch.setattr(pilot_cli, "empty_cache", lambda device: None)
+    monkeypatch.setattr(
+        pilot_cli,
+        "av_loss",
+        lambda tok, model, vecs, texts: sum(
+            p.pow(2).sum() for n, p in model.named_parameters() if "lora_" in n
+        ),
+    )
+    monkeypatch.setattr(pilot_cli, "_av_eval", lambda tok, model, held, out: (1.5, 2.0, {}))
+
+    # Pre-seed an epoch-0 checkpoint so train-av resumes at epoch 1 and deletes the checkpoint.
+    seed_model = _TinyLM()
+    seed_params = pilot.add_lora(seed_model)
+    seed_opt = torch.optim.AdamW(seed_params, lr=pilot.LEARNING_RATE)
+    torch.save(
+        {
+            "epoch": 0,
+            "step": 49,
+            "lora": pilot.lora_state(seed_model),
+            "opt": seed_opt.state_dict(),
+        },
+        out / "av.1.0.ckpt.pt",
+    )
+
+    res = CliRunner().invoke(
+        pilot_cli.cli, ["train-av", "--fraction", "1.0", "--micro", "2", "--out", str(out)]
+    )
+    assert res.exit_code == 0, res.output
+    assert "resumed AV 1.0 from epoch 1 step 49" in res.output
+    assert "epoch 1 step 50" in res.output
+    assert (out / "av.1.0.pt").exists()
+    assert not (out / "av.1.0.ckpt.pt").exists()

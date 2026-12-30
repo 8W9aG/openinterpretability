@@ -241,9 +241,17 @@ def train_av(fraction: float, source: tuple[Path, ...], out: Path, micro: int) -
     params = add_lora(model)
     opt = torch.optim.AdamW(params, lr=LEARNING_RATE, weight_decay=0.0)
     texts = [r["explanation"] for r in rows]
+    ckpt_path = out / f"av.{fraction}.ckpt.pt"
+    start_epoch, step = 0, 0
+    if ckpt_path.exists():
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+        model.load_state_dict(ckpt["lora"], strict=False)
+        opt.load_state_dict(ckpt["opt"])
+        start_epoch = int(ckpt["epoch"]) + 1
+        step = int(ckpt["step"])
+        click.echo(f"resumed AV {fraction} from epoch {start_epoch} step {step}")
     model.train()
-    step = 0
-    for epoch in range(EPOCHS):
+    for epoch in range(start_epoch, EPOCHS):
         for idx in batches(texts, BATCH, epoch):
             for part in (idx[i : i + micro] for i in range(0, len(idx), micro)):
                 with exact_attention_grads(torch.device(device)):  # exact gradients (#8777)
@@ -254,8 +262,14 @@ def train_av(fraction: float, source: tuple[Path, ...], out: Path, micro: int) -
             opt.zero_grad()
             step += 1
             if step % 50 == 0:
+                empty_cache(device)
                 click.echo(f"epoch {epoch} step {step} loss {loss.item():.4f}")
+        torch.save(
+            {"epoch": epoch, "step": step, "lora": lora_state(model), "opt": opt.state_dict()},
+            ckpt_path,
+        )
     torch.save(lora_state(model), out / f"av.{fraction}.pt")
+    ckpt_path.unlink(missing_ok=True)
     own, other, by_model = _av_eval(tok, model, splits["held"], out)
     click.echo(f"AV fraction {fraction}: held-out loss {own:.4f}, shuffled vectors {other:.4f}")
     entry: dict = {"rows": len(rows), "documents": len(keep), "loss": own, "loss_shuffled": other}
