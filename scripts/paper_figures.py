@@ -144,7 +144,8 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "shared-concept-space": figures_concept_space.build(
             _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
         ),
-        "arc-annealing": figures_arc_annealing.build(_rows("arc-annealing")),
+        "arc-annealing": figures_arc_annealing.build(_rows("arc-annealing"))
+        | {"full.svg": figures_arc_annealing.full(_rows("arc-annealing", "full-results.jsonl"))},
         "copy-bonus-confirmation": figures_copy_bonus_confirm.build(
             _rows("copy-bonus-confirmation")
         ),

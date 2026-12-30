@@ -1,5 +1,7 @@
 """Select the full-sample fits on development examples only."""
 
+import sys
+
 import torch
 from torch.nn import functional as F
 
@@ -49,7 +51,7 @@ def trial(model, data, neg, t, seed, out, ridge=0.01):
     w = t["w"][t["keep"]]
     single = anchors(d, ix)
     width = min(int(single.sum()) // 2, 708)
-    print(seed, len(ix), int(single.sum()), width, flush=True)
+    print(seed, len(ix), int(single.sum()), width, file=sys.stderr, flush=True)
     geo = geometry(model, d, neg, ridge)
     features = torch.cat([F.normalize(w), F.normalize(geo[0][ix])], 1)
     g = partition(single, features, width, seed)
@@ -58,7 +60,14 @@ def trial(model, data, neg, t, seed, out, ridge=0.01):
     torch.save(dict(p=p, g=g, start=start), out / "merged.pt")
     # No control score can be used to train the outputs.
     active = design(p, d["x"]).ne(0).any(1).nonzero().flatten()
-    print("active", len(active), "negatives", int(design(p, neg).ne(0).any(1).sum()), flush=True)
+    print(
+        "active",
+        len(active),
+        "negatives",
+        int(design(p, neg).ne(0).any(1).sum()),
+        file=sys.stderr,
+        flush=True,
+    )
     for act in ("relu", "jumprelu"):
         candidate = dict(p, act=act)
         h = design(candidate, d["x"][active])
@@ -66,5 +75,12 @@ def trial(model, data, neg, t, seed, out, ridge=0.01):
         candidate["w"] = fitted
         check = internal(model, data, candidate)
         hit = marks(d, values(model, d, active, h @ fitted))[0]
-        print(act, check, "misses", (hit == 0).nonzero().flatten().tolist()[:25], flush=True)
+        print(
+            act,
+            check,
+            "misses",
+            (hit == 0).nonzero().flatten().tolist()[:25],
+            file=sys.stderr,
+            flush=True,
+        )
         torch.save(dict(p=candidate, check=check, g=g), out / f"{act}.pt")

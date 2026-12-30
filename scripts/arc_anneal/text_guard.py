@@ -145,10 +145,12 @@ def main():
     parser.add_argument("phase", choices=["prepare", "fit", "report", "export", "replay"])
     parser.add_argument("root", type=Path)
     parser.add_argument("--device", default="mps")
+    parser.add_argument("--jump", action="store_true", help="Export or replay JumpReLU")
     args = parser.parse_args()
+    folder = args.root / ("jump" if args.jump else "guard")
     # Keep the original checkpoint available for an independent first-trial replay.
     if args.phase == "replay":
-        replay(args.root / "guard", args.device)
+        replay(folder, args.device)
         return
     runner = _load_runner(MODEL, args.device, "float32")
     model = runner.model.eval().requires_grad_(False)
@@ -156,11 +158,14 @@ def main():
         ordinary(model, runner.tokenizer, args.root)
     elif args.phase == "export":
         for seed in FULL["seeds"]:
+            p = candidate(seed)
+            if args.jump:
+                p.update(act="jumprelu", w=p["w"] / 2)
             export(
                 model.cpu(),
                 runner.tokenizer,
-                candidate(seed),
-                args.root / "guard" / f"export-{seed}",
+                p,
+                folder / f"export-{seed}",
             )
     else:
         {"fit": refit, "report": report}[args.phase](model, args.root)

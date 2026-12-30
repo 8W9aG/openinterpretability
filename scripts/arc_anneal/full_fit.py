@@ -1,5 +1,7 @@
 """Fit shared output vectors on distinct causal prefixes in whole-answer coordinates."""
 
+import sys
+
 import torch
 
 from .fit import forks
@@ -51,7 +53,7 @@ def optimize(model, d, ix, h, initial, steps=55, lr=0.45, goal=2):
         loss = (goal - margin).relu().sum()
         key = (int((margin <= 0).sum()), float(loss.detach()))
         if step % 10 == 0:
-            print("step", step, key, flush=True)
+            print("step", step, key, file=sys.stderr, flush=True)
         if key < best:
             best = key
             saved = w.detach().cpu().clone()
@@ -109,12 +111,12 @@ def teacher(model, d):
         d: All questions.
     """
     ix = positions(d)
-    print("base", int(d["base"].sum()), "positions", len(ix), flush=True)
+    print("base", int(d["base"].sum()), "positions", len(ix), file=sys.stderr, flush=True)
     w = optimize(model, d, ix, torch.eye(len(ix)), torch.zeros(len(ix), 512))
     scores = values(model, d, ix, w)
-    print("after", int(marks(d, scores)[0].sum()), flush=True)
+    print("after", int(marks(d, scores)[0].sum()), file=sys.stderr, flush=True)
     keep = prune(d, ix, scores)
-    print("kept", len(keep), flush=True)
+    print("kept", len(keep), file=sys.stderr, flush=True)
     return dict(ix=ix, w=w, keep=keep)
 
 
@@ -138,7 +140,7 @@ def polish(model, d, ix, h, w, goal=0.01):
         # Every occurrence of a selected neuron must participate in the new loss.
         units = h[torch.isin(ix, row[bad[q]])].ne(0).any(0)
         rows = h[:, units].ne(0).any(1)
-        print("polish", int(bad.sum()), int(rows.sum()), flush=True)
+        print("polish", int(bad.sum()), int(rows.sum()), file=sys.stderr, flush=True)
         if not rows.any():
             break
         w = w.clone()

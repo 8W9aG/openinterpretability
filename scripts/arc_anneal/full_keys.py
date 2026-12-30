@@ -1,5 +1,7 @@
 """Build balanced groups and regularised detectors for the full test set."""
 
+import sys
+
 import torch
 
 from .fit import forks
@@ -114,6 +116,7 @@ def detectors(geometry, ix, g):
         float(high.max()),
         "overlap",
         int((high >= low).sum()),
+        file=sys.stderr,
         flush=True,
     )
     return dict(k=k.float(), b=b.float(), act="relu", site="width")
