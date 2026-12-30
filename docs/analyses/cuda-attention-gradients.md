@@ -97,7 +97,7 @@ We compared the stored CUDA results of three pythia-70m scripts with the same me
 | --- | --- | --- |
 | `traffic_map.py` | the whole map on the CPU, for the same 176 poles, joined to the stored site tests | The main claims hold. The loss Fisher column was wrong, and one statement on the median route changes |
 | `rome_keep.py` | the stored Apple GPU run at layer 2, on the 176 poles of the CUDA run | No. ROME flips 22 readings and not 25, and alignment predicts them less well |
-| `late_plasticity.py` | @@PLASTROW@@ |
+| `late_plasticity.py` | 55 of the 175 fine-tunes again on the CPU: every stored cell at seed 0, and five cells of the final checkpoint at all five seeds | No. The final checkpoint loses slightly less than stored, and still loses at every rate from 3e-6 up |
 
 **The loss Fisher took most of the error.** The table gives its sum over the 2,048 neurons of each layer. The loss passes back through every layer above, so the error grows from the last layer down, as the kernel gaps above do. Traffic changed much less: by 4.6% at the layer-0 neurons, 4.0% at the layer-0 heads and about 1% or less above. We didn't look for the reason.
 
@@ -111,7 +111,17 @@ We compared the stored CUDA results of three pythia-70m scripts with the same me
 
 Layer 5 has the same sum in both, because no attention lies above its MLP.
 
-@@PLASTTEXT@@
+**The plasticity test changes at the final checkpoint only, and by little.** At steps 4,000, 16,000 and 64,000, each new fall in held-out loss is within 0.02 points of the stored one at the same seed, at every rate up to $3 \times 10^{-5}$. At step 143,000, five of the ten seed-0 falls lay outside the stored spread between seeds, or had the other sign. So we ran the other four seeds of those five cells.
+
+| Step 143,000: rate, warmup | Fall (%), CUDA | Fall (%), CPU |
+| --- | --- | --- |
+| $10^{-6}$, none | −0.00 (0.01) | 0.03 (0.01) |
+| $3 \times 10^{-6}$, none | −1.44 (0.03) | −1.40 (0.02) |
+| $10^{-5}$, none | −6.55 (0.05) | −6.42 (0.10) |
+| $10^{-6}$, 30 updates | 0.04 (0.02) | 0.07 (0.01) |
+| $3 \times 10^{-6}$, 30 updates | −1.19 (0.02) | −1.14 (0.02) |
+
+Each value is the mean over five seeds, with the standard deviation in brackets. The final checkpoint still loses at every rate from $3 \times 10^{-6}$ up, and at $10^{-6}$ it gains about an eighth of what the other checkpoints gain without a warmup. At $10^{-4}$ single runs differ by up to 9.7 points, but the spread between seeds there is 4 points and every checkpoint loses. The new curves are in `papers/neuron-development/results.plasticity.exact.jsonl`.
 
 `wrapper_prune.py`, `lora_units.py` and the CUDA tables of `papers/why-neurons-rest` are still to compare. #15636 stays open for them.
 
