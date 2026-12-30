@@ -50,6 +50,7 @@ def summary(rows: list[dict]) -> dict:
     losses = {r["step"]: r["loss"] for r in rows if r["table"] == "loss"}
     steps = sorted(losses)
     final_step = steps[-1]
+    # Compare Stage 1's end (second-to-last checkpoint) against the Stage 2 final checkpoint.
     stage1_step = steps[-2] if len(steps) >= 2 else final_step
     at_stage1 = [
         r["r_final"] for r in positive if r["step"] == stage1_step and r["r_final"] is not None
@@ -181,6 +182,7 @@ def figure(pythia: list[dict], olmo: list[dict]) -> Figure:
     )
     fig.motion += DASH
     left, right = _panels(fig, stage1_pct)
+    # OLMo 2 1B gets the shaded IQR band and rings; Pythia-70m stays dashed for contrast.
     o_bands = _bands(_positive(o_poles), "r_final")
     upper = [(left.x(_frac(st, o_total)), left.y(hi)) for st, _, _, hi in o_bands]
     lower = [(left.x(_frac(st, o_total)), left.y(lo)) for st, lo, _, _ in reversed(o_bands)]
