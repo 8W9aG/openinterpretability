@@ -255,3 +255,44 @@ The first-token activation of L2/N181 in *The known cases* comes from a one-off 
 ### B. Who did the work
 
 A model, Claude Opus 5.5 in Claude Code, wrote the first plan, code, analysis and text. Another, Claude Opus 5.6 in Claude Code, did the same for the parts on routes, equal relative size and massive activations. The registry's agents wrote and reviewed the explanations and their probes.
+
+## Addenda
+
+### 2026-12-30: the map with exact gradients (#15636)
+
+We made the map above on a CUDA GPU, before we found that PyTorch's fused attention kernels there give wrong gradients for pythia-70m ([`docs/analyses/cuda-attention-gradients.md`](../../docs/analyses/cuda-attention-gradients.md)). So we computed the map again on the CPU, for the same 176 explanations and the same token sample. The tests at the 118 sites take no gradients, so their flips and drift stay valid. We joined them to the new map.
+
+**The main claims hold, and the loss Fisher column was wrong.** Traffic changed by 4.6% in layer 0 and by about 1% or less in layers 1 to 4 for the neurons, and the ten neurons of most traffic are the same. The loss Fisher changed far more. Its sum over the neurons of a layer falls by 65% in layer 0, 62% in layer 1, 68% in layer 2, 37% in layer 3 and 7% in layer 4. Layer 5 stays the same, because its gradient passes through no attention. With exact gradients, the loss Fisher predicts the damage less well than Table 1 says, so traffic's lead over it grows.
+
+**Table A1.** The numbers that change most, as published and with exact gradients. Each is over the 108 sites of the even draw, with a bootstrap 95% interval. "Lead" is the paired difference in $\rho$.
+
+| Measure | Published | Exact gradients |
+| --- | --- | --- |
+| Traffic with drift | 0.80 [0.68, 0.89] | 0.79 [0.67, 0.89] |
+| Traffic with flips | 0.66 [0.54, 0.77] | 0.66 [0.54, 0.77] |
+| Loss Fisher with drift | 0.53 [0.33, 0.70] | 0.43 [0.22, 0.62] |
+| Loss Fisher with flips | 0.55 [0.38, 0.68] | 0.49 [0.32, 0.64] |
+| Traffic's lead over the loss Fisher, drift | 0.27 [0.12, 0.42] | 0.37 [0.20, 0.54] |
+| Traffic's lead over the loss Fisher, flips | 0.11 [0.04, 0.19] | 0.17 [0.07, 0.27] |
+| Loss Fisher with route drift | 0.68 [0.53, 0.79] | 0.66 [0.52, 0.77] |
+| Route score's lead over the loss Fisher, mean route | 0.11 [0.06, 0.19] | 0.13 [0.07, 0.20] |
+| Route score's lead over the loss Fisher, median route | 0.03 [−0.02, 0.09] | 0.06 [0.01, 0.11] |
+| At equal relative size: loss Fisher with drift | 0.71 [0.56, 0.83] | 0.51 [0.31, 0.67] |
+| At equal relative size: loss Fisher with flips | 0.73 [0.60, 0.82] | 0.62 [0.46, 0.75] |
+| At equal relative size: traffic's lead, flips | 0.10 [0.04, 0.17] | 0.21 [0.11, 0.32] |
+| At equal relative size: route score's lead, median route | 0.01 [−0.04, 0.05] | 0.08 [0.03, 0.15] |
+
+**One statement changes.** The paper says that the route score has no clear lead over the loss Fisher on the median route, at norm 1 and at equal relative size. With exact gradients it has one in both tests, and neither interval includes zero.
+
+**Within a layer, traffic still has no clear lead.** The loss Fisher reaches $\rho$ = 0.45 with drift and 0.25 with flips there (published 0.44 and 0.28), against 0.55 and 0.24 for traffic. The difference for flips is 0.00 (−0.19 to 0.23) at norm 1 and 0.08 (−0.14 to 0.28) at equal relative size.
+
+**The ranks of the top neurons by the loss Fisher.** L2/N181 stays first. L2/N1236 and L2/N1149 are 15th and 16th among the neurons, not 6th and 7th. L2/N315 is 57th and L2/N1449 is 233rd.
+
+**The ROME edits.** The fit of a ROME edit also takes gradients through attention. With the edits fitted on an Apple GPU, which does not use those kernels, ROME flips 22 explanations and not 25 (`papers/rome-keep/`, addendum of the same date). Over the 20 edits, the aligned score then correlates with the flips at $\rho$ = 0.59 (0.22 to 0.82), against the published 0.56. The undirected score's correlation falls from 0.48 to 0.41, and its interval now includes zero (−0.05 to 0.77). For ROME alone the aligned score has $\rho$ = 0.43 (−0.25 to 0.86). The first-order move tells flipped poles from the others with an AUROC of 0.66 (published 0.65).
+
+**What this did not repeat.** The even draw chose its neurons by the deciles of the published traffic. A new draw would share only 14 of the 60 neurons, because small changes move sites across the decile edges. The measured sites are still a valid sample, but not the one that the new map would draw.
+
+`addendum-exact-map.jsonl` holds the new `site` rows and the published `test` rows. `addendum-exact-rome.jsonl` holds the published scores of each edit with the new flips. The first command below makes the map, where `<wiki>` is the `wiki/` folder of commit 21160f392 without its two poles that the published run does not have (L1/N2-positive and L4/N509-positive). It tests one site only, because the join takes the published tests. The second command gives the numbers of its first six rows and of the ranks within a layer. For the routes, `scripts/traffic_routes_stats.py` reads a copy of this folder in which `addendum-exact-map.jsonl` replaces `results.jsonl`.
+
+    uv run python scripts/traffic_map.py --wiki-dir <wiki> --device cpu --limit 1 --out map.jsonl
+    uv run python scripts/traffic_stats.py papers/traffic-map/addendum-exact-map.jsonl papers/traffic-map/results.activity.jsonl
