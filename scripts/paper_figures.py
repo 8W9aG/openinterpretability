@@ -16,6 +16,7 @@ import figures_compressed_sensing
 import figures_concept_space
 import figures_condition_null
 import figures_conformal
+import figures_copy_bonus_benefit
 import figures_copy_bonus_confirm
 import figures_copy_bonus_gate
 import figures_copy_first_unit
@@ -207,6 +208,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         | figures_route_proxies.build(_rows("explanation-guided-fixes"))
         | figures_knowledge_split.build(_rows("explanation-guided-fixes")),
         "below-the-line": figures_below_line.build(_rows("below-the-line")),
+        "benefit-targeted-copy-gate": figures_copy_bonus_benefit.build(
+            _rows("benefit-targeted-copy-gate")
+        ),
         "fisher-keep": figures_fisher_keep.build(
             _rows("fisher-keep"),
             _rows("fisher-keep", "pole-effects.jsonl"),
