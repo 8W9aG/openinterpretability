@@ -21,6 +21,12 @@ def sequences(tok, corpus):
     Args:
         tok: Base tokenizer.
         corpus: Ordinary text source.
+
+    Yields:
+        A sample name and list of token sequences.
+
+    Raises:
+        ValueError: Wrong corpus.
     """
     if hashlib.sha256(Path(corpus).read_bytes()).hexdigest() != PLAN["corpus_sha256"]:
         raise ValueError("Wrong corpus")
@@ -48,6 +54,9 @@ def upper_bound(filters, emb, seqs):
         filters: Trained scope kernel.
         emb: Frozen token vectors.
         seqs: List of independent sequences.
+
+    Returns:
+        Largest score including padding.
     """
     # Indexing the dot products saves projecting the same embedding for every occurrence.
     scores = F.normalize(emb) @ filters.flatten(0, 1).T
@@ -71,6 +80,12 @@ def safety(model, tok, folder, corpus):
         tok: Its tokenizer.
         folder: Frozen artifacts.
         corpus: Text file.
+
+    Returns:
+        Scope ceilings and counts for each sample.
+
+    Raises:
+        ValueError: Different scopes need separate checks.
     """
     params = list(locked(folder))
     f = params[0]["filters"]

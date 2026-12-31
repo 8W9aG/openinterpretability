@@ -17,6 +17,9 @@ def fresh(seed):
 
     Args:
         seed: Assignment draw.
+
+    Yields:
+        One question from the new assignment.
     """
     rng = random.Random(seed)
     cities = rng.sample(list(CITIES), 4)
@@ -51,6 +54,9 @@ def scope(tok, emb):
     Args:
         tok: Model tokenizer.
         emb: Frozen input embeddings.
+
+    Returns:
+        Normalized convolution filters.
     """
     d = context(tok, emb, ["Velnora", "in Velnora", "In Velnora"])
     width = int(d["lengths"].max())
@@ -70,6 +76,9 @@ def fit(d, tok, emb, examples, seed):
         emb: Model embeddings.
         examples: World manifest.
         seed: Replication seed.
+
+    Returns:
+        Fitted branch tensors and metadata.
     """
     data = [q for q in examples if q["kind"] in ("first", "second")]
     p = weights(d, data, tok, emb, seed, scope(tok, emb))

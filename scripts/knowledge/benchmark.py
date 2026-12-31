@@ -139,6 +139,9 @@ def render(i, name, answer, group, cohort, peers, stage):  # long-function: alig
         cohort: Four possible subjects in the same group.
         peers: Names for the reverse task.
         stage: Development or final.
+
+    Yields:
+        One labelled prompt per role.
     """
     noun, attr, action = CATEGORIES[group]
     other = COLORS[(answer + 1) % 4]
@@ -197,7 +200,11 @@ def render(i, name, answer, group, cohort, peers, stage):  # long-function: alig
 
 
 def rows():
-    """Use a distinct assignment permutation per quartet and disjoint evaluation subjects."""
+    """Use a distinct assignment permutation per quartet and disjoint evaluation subjects.
+
+    Yields:
+        A canonical benchmark row.
+    """
     rng = random.Random(SEED)
     names = NAMES.copy()
     rng.shuffle(names)
@@ -221,6 +228,9 @@ def audit(data):
 
     Args:
         data: Frozen manifest.
+
+    Raises:
+        ValueError: Changed semantic assignment or split.
     """
     forms = set()
     fit_subjects = set()
@@ -239,7 +249,14 @@ def audit(data):
 
 
 def manifest():
-    """Verify the frozen content before scoring."""
+    """Verify the frozen content before scoring.
+
+    Returns:
+        All checked rows in evaluation order.
+
+    Raises:
+        ValueError: Manifest hash changed.
+    """
     data = list(rows())
     audit(data)
     blob = "".join(json.dumps(r, sort_keys=True) + "\n" for r in data)

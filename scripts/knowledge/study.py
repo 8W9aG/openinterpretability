@@ -22,6 +22,12 @@ def additional(d, model, tok, folder):
         model: Frozen transformer.
         tok: Model tokenizer.
         folder: Result directory.
+
+    Returns:
+        Residuals and prompts for each follow-up.
+
+    Raises:
+        ValueError: Cannot share this cache.
     """
     emb = model.get_input_embeddings().weight
     filters = next(frontier.locked(folder))["filters"]
@@ -54,6 +60,9 @@ def study(path, folder, corpus):
         path: Base cache.
         folder: New output location.
         corpus: Ordinary text.
+
+    Raises:
+        ValueError: Cannot certify retention.
     """
     folder.mkdir(parents=True)
     runner = _load_runner(MODEL, "cpu", "float32")

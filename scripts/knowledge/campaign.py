@@ -22,6 +22,9 @@ def original(d, rows, folder):
         d: Model cache.
         rows: Canonical items.
         folder: Frozen directory.
+
+    Raises:
+        ValueError: Overlapping writes require explicit rescoring.
     """
     data, base, groups = prepare(d, rows, "final")
     results = []
@@ -53,6 +56,9 @@ def protected(p, d):
     Args:
         p: Composition branch.
         d: Original inputs.
+
+    Returns:
+        Counts before and after intervention by role.
     """
     a, b = features(p, d)
     y = d["y"]
@@ -88,6 +94,9 @@ def experiment(p, data, d, seed):
         data: Destination questions.
         d: Original benchmark.
         seed: Fit identifier.
+
+    Returns:
+        Causal, cumulative and protection measurements.
     """
     tests = causal(p, data, seed)
     # A same-norm control reassigns every latent coordinate.
@@ -133,6 +142,9 @@ def prefixes(p, d):
     Args:
         p: Sealed initial candidate.
         d: Unedited cache in canonical order.
+
+    Returns:
+        Scores through the first failed prefix.
     """
     ix = [10 * i + j for i in range(100) for j in (2, 8, 9)]
     data = subset(d, ix)

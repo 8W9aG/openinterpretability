@@ -14,7 +14,11 @@ CUES = (" dispatch", " delivery", " shipping")
 
 
 def families():
-    """Hold back subject-to-city pairs. Expose two sets of independent facts."""
+    """Hold back subject-to-city pairs. Expose two sets of independent facts.
+
+    Yields:
+        An individual fact or reserved composition.
+    """
     # Keep the second relation independent of the first.
     assignments = random.Random(16329).sample(list(CITIES), 4)
     for color, city in zip(COLORS, assignments, strict=True):
@@ -51,6 +55,12 @@ def ids(tok, values):
     Args:
         tok: Tokenizer.
         values: Strings including leading spaces.
+
+    Returns:
+        A vector of vocabulary indices.
+
+    Raises:
+        ValueError: Unsupported token boundary.
     """
     groups = [tok.encode(s, add_special_tokens=False) for s in values]
     if any(len(g) != 1 for g in groups):
@@ -68,6 +78,12 @@ def weights(d, rows, tok, embedding, seed, filters):
         embedding: Original input weights.
         seed: Seed for feature subsampling.
         filters: Domain filters frozen in the preceding experiment.
+
+    Returns:
+        The two projections, detectors and readout weights.
+
+    Raises:
+        ValueError: Two keys collide.
     """
     first = [r for r in rows if r["kind"] == "first"]
     second = [r for r in rows if r["kind"] == "second"]
@@ -104,6 +120,9 @@ def detector(score):
 
     Args:
         score: Cosine scores.
+
+    Returns:
+        Activation strengths between zero and one.
     """
     return ((score - CUT) / 0.02).clamp(0, 1)
 
@@ -114,6 +133,9 @@ def latent(p, tokens):
     Args:
         p: Trained tensors.
         tokens: Raw model embeddings, batch by sequence by hidden dimension.
+
+    Returns:
+        Causal key and task responses.
     """
     x = F.normalize(tokens, dim=-1)
     scope = detector(scope_score(p["filters"], x))
@@ -133,6 +155,9 @@ def write(p, a, route):
         p: Branch weights.
         a: Subject and colour activations.
         route: Task activation.
+
+    Returns:
+        The addition to the residual stream.
     """
     color = a[..., :-4] @ p["first"]
     cities = (color + a[..., -4:]) @ p["link"]

@@ -11,6 +11,9 @@ def context(tok, embedding, prompts):
         tok: Frozen tokenizer.
         embedding: Original input matrix.
         prompts: Strings ending at the prediction site.
+
+    Returns:
+        Padded embeddings and unpadded lengths.
     """
     sequences = [torch.tensor(tok.encode(p, add_special_tokens=False)) for p in prompts]
     ids = torch.nn.utils.rnn.pad_sequence(sequences, batch_first=True)
@@ -40,6 +43,9 @@ def hybrid(d, ix, w, g):
         ix: Training positions.
         w: Colour write vectors.
         g: Generator for a seeded feature mask.
+
+    Returns:
+        Lexical keys, filters and output weights.
     """
     scope = d["topic"]
     size = int(scope["lengths"].max())
@@ -60,6 +66,9 @@ def scope_score(filters, x):
     Args:
         filters: Left-padded scope filters.
         x: Unit-length input embeddings.
+
+    Returns:
+        Maximum normalized score through each position.
     """
     size = filters.size(1)
     weights = filters.permute(0, 2, 1)
@@ -75,6 +84,9 @@ def response(p, d, threshold):
         p: Candidate.
         d: Padded sequences.
         threshold: Common cutoff for scope and subject.
+
+    Returns:
+        Subject activations at the answer position.
     """
     x = F.normalize(d["tokens"], dim=-1)
     score = scope_score(p["filters"], x)

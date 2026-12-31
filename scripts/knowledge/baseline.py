@@ -16,6 +16,9 @@ def logits(d, z):
     Args:
         d: State cache.
         z: Residual stream.
+
+    Returns:
+        One score per option for each residual.
     """
     x = layer_norm(z, (z.size(1),), d["scale"], d["bias"])
     return (d["w"][d["ids"]] * x[:, None, :]).sum(-1)
@@ -26,6 +29,9 @@ def interval(x):
 
     Args:
         x: One indicator per item.
+
+    Returns:
+        Sample size, successes and interval endpoints.
     """
     n = len(x)
     c = int(x.sum())
@@ -41,6 +47,9 @@ def baseline(d):
 
     Args:
         d: Frozen activation cache.
+
+    Returns:
+        Counts by task and the unedited predictions.
     """
     rows = manifest()
     choices = logits(d, d["z"]).argmax(1)
@@ -60,4 +69,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
     d = torch.load(parser.parse_args().cache, weights_only=True)
-    print(json.dumps(baseline(d), indent=2))
+    print(json.dumps(baseline(d)))

@@ -17,6 +17,9 @@ def solve(x, y, ridge):
         x: Training features.
         y: Target codes.
         ridge: Dimensionless regularization.
+
+    Returns:
+        Ridge coefficients.
     """
     gram = x @ x.T
     gram.diagonal().add_(ridge * gram.diag().mean())
@@ -29,6 +32,9 @@ def output(d, ix):
     Args:
         d: Cached model states.
         ix: Training positions.
+
+    Returns:
+        One residual direction per colour.
     """
     head = d["w"][d["ids"][ix[0]]] * d["scale"]
     head = head - head.mean(1, keepdim=True)
@@ -47,6 +53,9 @@ def fit_linear(method, d, ix, w, g, ridge):
         w: Output directions.
         g: Local random generator.
         ridge: Regularization.
+
+    Returns:
+        A source name and two projection matrices.
     """
     source = {"native": "h", "attention": "a", "depth": "z"}.get(method, "x")
     x = d[source][ix]
@@ -74,6 +83,9 @@ def fit_units(method, d, ix, w, g, ridge):
         w: Residual writes.
         g: Seeded generator.
         ridge: Ridge coefficient.
+
+    Returns:
+        Keys, centering vector and output weights.
     """
     x = d["x"][ix]
     center = x.mean(0)
@@ -96,6 +108,12 @@ def fit(method, d, ix, seed, ridge=0.01):
         ix: Sorted fit indices.
         seed: Replication seed.
         ridge: Relative penalty.
+
+    Returns:
+        Fitted branch tensors and metadata.
+
+    Raises:
+        ValueError: Parameter cap exceeded.
     """
     start = time.perf_counter()
     g = torch.Generator().manual_seed(seed)
@@ -122,6 +140,9 @@ def delta(p, d, threshold=0.8, strength=1.0):
         d: Unlabelled states.
         threshold: Detector threshold.
         strength: Write scale.
+
+    Returns:
+        Residual change and opening indicators.
     """
     if p["method"] == "hybrid":
         from scripts.knowledge.local import response
@@ -144,6 +165,9 @@ def randomize(p, seed):
     Args:
         p: Fitted intervention.
         seed: Control seed.
+
+    Returns:
+        A copy with randomized readout weights.
     """
     w = torch.randn(p["w"].shape, generator=torch.Generator().manual_seed(seed))
     return dict(p, w=w * (p["w"].norm() / w.norm()))

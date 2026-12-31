@@ -19,6 +19,9 @@ def states(d, tok, emb, rows, z):
         emb: Input vectors.
         rows: New two-hop suite.
         z: Original residuals.
+
+    Returns:
+        Inputs and candidate indices for each question.
     """
     data = {k: d[k] for k in ("w", "scale", "bias")}
     choices = [ids(tok, [" " + s for s in r["options"]]) for r in rows]
@@ -38,6 +41,9 @@ def features(p, d):
     Args:
         p: Frozen intervention.
         d: Embedded inputs.
+
+    Returns:
+        Final key and route activations.
     """
     a, b = latent(p, d["tokens"])
     n = torch.arange(len(a))
@@ -53,6 +59,9 @@ def predict(p, d, a, b):
         d: Unmodified model.
         a: Key responses.
         b: Routing responses.
+
+    Returns:
+        The winning option indices.
     """
     return logits(d, d["z"] + write(p, a, b)).argmax(1)
 
@@ -62,6 +71,9 @@ def totals(hit):
 
     Args:
         hit: Choice correctness.
+
+    Returns:
+        Correct counts by role and joint outcome.
     """
     first, parcel, address = hit[4:].reshape(-1, 3).T
     return dict(
@@ -80,6 +92,9 @@ def causal(p, d, seed):
         p: Frozen candidate.
         d: Probe cache.
         seed: Removal control seed.
+
+    Returns:
+        Counts, choices and deletion effects.
     """
     a, b = features(p, d)
     y = d["y"]
@@ -117,6 +132,9 @@ def cumulative(p, d, seed):
         p: Candidate.
         d: Two-hop probes.
         seed: Insertion order.
+
+    Returns:
+        One retention record per insertion prefix.
     """
     a, b = features(p, d)
     order = list(range(100))
@@ -153,6 +171,9 @@ def corrections(p, d, seed):
         p: Candidate.
         d: Two-hop probes.
         seed: Index draw.
+
+    Returns:
+        Effects of each replacement and restoration.
     """
     a, b = features(p, d)
     before = predict(p, d, a, b)

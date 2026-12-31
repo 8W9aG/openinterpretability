@@ -23,6 +23,9 @@ def install(model, p):
     Args:
         model: Loaded model.
         p: Frozen tensors on the model device.
+
+    Yields:
+        Control with both hooks active.
     """
     state = {}
     net = model.base_model
@@ -69,6 +72,9 @@ def raw(model, tok, rows):
         model: Causal model.
         tok: Model tokenizer.
         rows: Questions.
+
+    Returns:
+        A matrix of four logits for each question.
     """
     ans = []
     for i in range(0, len(rows), 16):
@@ -93,6 +99,12 @@ def check(model, tok, folder, name, seed, rows):
         name: Experiment.
         seed: Training seed.
         rows: Inputs.
+
+    Returns:
+        Baseline, edited choices and rollback status.
+
+    Raises:
+        ValueError: Rollback failed.
     """
     p = load_file(str(folder / f"{name}-{seed}.safetensors"), device=str(model.device))
     y = torch.tensor([r["options"].index(r["answer"]) for r in rows])

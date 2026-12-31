@@ -18,6 +18,9 @@ def variants(p):
 
     Args:
         p: One fitted branch.
+
+    Yields:
+        A branch, threshold and gain.
     """
     cuts = (0.55, 0.8, 0.93) if p["method"] in ("width", "concept", "hybrid") else (0.0,)
     variants = [p]
@@ -37,6 +40,9 @@ def rank(stats, n, cut, gain):
         n: Scalar count.
         cut: Threshold.
         gain: Write scale.
+
+    Returns:
+        The ordered selection criteria.
     """
     lost = sum(stats[k]["lost"] for k in SAFETY)
     transfer = sum(stats[k]["right"] for k in TRANSFER)
@@ -51,6 +57,12 @@ def sweep(d, rows, seed, stream):
         rows: Versioned inputs.
         seed: Assignment seed.
         stream: Output for the full curve.
+
+    Returns:
+        Selected settings and frozen tensors.
+
+    Raises:
+        ValueError: No candidate retained all development successes.
     """
     dev = prepare(d, rows, "dev")
     train = subset(d, [i for i, r in enumerate(rows) if r["split"] == "fit"])
@@ -96,6 +108,12 @@ def locked(folder):
 
     Args:
         folder: Frozen run directory.
+
+    Yields:
+        One validated patch per seed.
+
+    Raises:
+        ValueError: Candidate digest mismatch.
     """
     for info in json.loads((folder / "choices.json").read_text()):
         path = folder / f"{info['seed']}.safetensors"

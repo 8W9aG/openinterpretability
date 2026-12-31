@@ -15,6 +15,9 @@ def subset(d, ix):
     Args:
         d: Original cache.
         ix: Row indices.
+
+    Returns:
+        Selected rows with shared model parameters.
     """
     shared = {"scale", "bias", "w", "topic"}
     return {k: v if k in shared else v[ix] for k, v in d.items()}
@@ -27,6 +30,9 @@ def prepare(d, rows, split):
         d: Frozen cache.
         rows: Canonical rows.
         split: Development or reserved.
+
+    Returns:
+        A subset, baseline correctness and role indices.
     """
     ix = [i for i, r in enumerate(rows) if r["split"] == split]
     data = subset(d, ix)
@@ -46,6 +52,9 @@ def measure(p, prepared, t=0.8, s=1.0):
         prepared: Evaluation cache.
         t: Threshold.
         s: Strength.
+
+    Returns:
+        Per-role counts and correctness bits.
     """
     data, base, groups = prepared
     add, opened = delta(p, data, t, s)
@@ -70,6 +79,9 @@ def compare(d, rows):
     Args:
         d: State cache.
         rows: Manifest.
+
+    Yields:
+        One scored arm and seed.
     """
     train = subset(d, [i for i, r in enumerate(rows) if r["split"] == "fit"])
     ix = torch.arange(len(train["y"]))

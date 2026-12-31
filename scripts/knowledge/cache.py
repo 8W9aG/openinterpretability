@@ -19,6 +19,9 @@ def extract(model, tok, data):
         model: Frozen Pythia.
         tok: Model tokenizer.
         data: Rows in manifest order.
+
+    Returns:
+        Last-position tensors by source.
     """
     net = model.gpt_neox
     block = net.layers[-1]
@@ -55,6 +58,9 @@ def save(runner, path):
     Args:
         runner: Pythia inference wrapper.
         path: Scratch file.
+
+    Raises:
+        ValueError: Expected single-token answers.
     """
     m, tok = runner.model, runner.tokenizer
     rows = manifest()
