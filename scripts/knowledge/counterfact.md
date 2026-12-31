@@ -178,3 +178,28 @@ run(model, tok, cache, "/tmp/protect.json")
 Compare [the saved counts](run/protect.json) with a tolerance of 0.0001
 for KL. The first bit names the same-person penalty and the second the
 unrelated penalty.
+
+## Selection on development prompts
+
+With the same model, tokenizer and cache as the ablation, run the following.
+
+```python
+from scripts.knowledge.select_gate import run
+run(model, tok, cache, "/tmp/selection.json")
+```
+
+Each penalty takes values 0, 0.1, 1 and 10. Compare the full four-column
+gate with its rank-two truncated SVD. Count only gate coefficients, excluding
+the common center, gallery and writer. A factored rank-two gate would use
+1,032 scalars. The sweep multiplies the factors for scoring. Test 21 cutoffs
+from 0 to 1 by 0.05 and always abstaining. Among 704 settings, 18 distinct
+metric tuples survive dominance filtering.
+
+Select by increasing control changes, decreasing direct hits, decreasing
+transfer hits, increasing gate size, then increasing control KL. Keep the
+first exact tie. [The selected rule](run/selection.json) uses no same-person
+penalty, unit unrelated penalty, all 2,048 coefficients and cutoff 0.4.
+It retains 160/160 controls with zero KL, 16/16 direct and 8/16 reworded
+answers. The best transfer point recovers 15/16 with 32 changes.
+No setting meets all targets. Freeze the selected rule for external testing.
+A sample of 160 controls is insufficient to demonstrate 99.9% preservation.
