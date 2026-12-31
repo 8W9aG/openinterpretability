@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:7e9d64fa7dbbb47da82e3919544ce82d3304ce7f452d8eeb13c297b6e2063a35
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.copy-bonus-confirmation
+  description: alphaXiv AI Track

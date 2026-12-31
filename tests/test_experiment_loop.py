@@ -259,8 +259,23 @@ def test_a_review_of_the_reviewers_own_record_is_drawn_again(monkeypatch):
     options = el.Options("api/proposer", "api/reviewer")
     plan = el.draw(options, lambda *a, **k: next(plans), lambda: [])
     assert plan.choice.record == "other.json"
-    with pytest.raises(el.LoopError, match="no draw that api/reviewer can run"):
+    with pytest.raises(el.LoopError) as error:
         el.draw(options, lambda *a, **k: _plan("replicate", "own.json"), lambda: [])
+    assert str(error.value) == (
+        "no draw that api/reviewer can run, in 5 tries: it needs an agent, or api/reviewer "
+        f"proposed the record ({', '.join([f'replicate {SLUG}'] * 5)})"
+    )
+
+
+def test_the_planner_gets_the_check_of_what_the_loop_can_run(monkeypatch):  # #16315
+    proposers = {"own.json": "api/reviewer", "other.json": "api/proposer"}
+    monkeypatch.setattr(el, "proposer_of", proposers.get)
+    seen = []
+    el.draw(el.Options("api/proposer", "api/reviewer"),
+            lambda *a, **k: seen.append(k["runnable"]) or _plan(), lambda: [])  # fmt: skip
+    cases = [("replicate", "own.json"), ("replicate", "other.json"), ("revise", "own.json"),
+             ("circuit", None), ("explore", None)]  # fmt: skip
+    assert [seen[0](_plan(*case).choice) for case in cases] == [False, True, True, False, True]
 
 
 def test_a_circuit_draw_is_drawn_again(monkeypatch):

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 330" font-family="sans-serif" font-size="13"><rect width="670" height="330" fill="#fafafa"/><text x="35" y="22">Development transfer (correct out of 100) · circle area shows frequency</text>
+<path d="M68 270.0h565" stroke="#ddd"/><text x="29" y="274.0">0</text>
+<path d="M68 226.0h565" stroke="#ddd"/><text x="29" y="230.0">20</text>
+<path d="M68 182.0h565" stroke="#ddd"/><text x="29" y="186.0">40</text>
+<path d="M68 138.0h565" stroke="#ddd"/><text x="29" y="142.0">60</text>
+<path d="M68 94.0h565" stroke="#ddd"/><text x="29" y="98.0">80</text>
+<path d="M68 49.99999999999997h565" stroke="#ddd"/><text x="29" y="53.99999999999997">100</text>
+<text x="76" y="291">0</text>
+<text x="121" y="291">1</text>
+<text x="166" y="291">2</text>
+<text x="211" y="291">3</text>
+<text x="256" y="291">4</text>
+<text x="301" y="291">5</text>
+<text x="346" y="291">6</text>
+<text x="391" y="291">7</text>
+<text x="436" y="291">8</text>
+<text x="481" y="291">9</text>
+<text x="526" y="291">10</text>
+<text x="571" y="291">11</text>
+<text x="616" y="291">12</text>
+<circle cx="80" cy="221.6" r="15.87" fill="#007563" opacity=".65"><title>28 runs, 0 losses, 22 correct</title></circle>
+<circle cx="80" cy="153.4" r="9.00" fill="#007563" opacity=".65"><title>9 runs, 0 losses, 53 correct</title></circle>
+<circle cx="80" cy="129.2" r="5.20" fill="#007563" opacity=".65"><title>3 runs, 0 losses, 64 correct</title></circle>
+<circle cx="80" cy="127.0" r="7.35" fill="#007563" opacity=".65"><title>6 runs, 0 losses, 65 correct</title></circle>
+<circle cx="80" cy="116.0" r="9.00" fill="#007563" opacity=".65"><title>9 runs, 0 losses, 70 correct</title></circle>
+<circle cx="125" cy="221.6" r="9.00" fill="#a03c23" opacity=".65"><title>9 runs, 1 losses, 22 correct</title></circle>
+<circle cx="170" cy="221.6" r="5.20" fill="#a03c23" opacity=".65"><title>3 runs, 2 losses, 22 correct</title></circle>
+<circle cx="215" cy="221.6" r="4.24" fill="#a03c23" opacity=".65"><title>2 runs, 3 losses, 22 correct</title></circle>
+<circle cx="350" cy="221.6" r="13.75" fill="#a03c23" opacity=".65"><title>21 runs, 6 losses, 22 correct</title></circle>
+<circle cx="395" cy="221.6" r="12.73" fill="#a03c23" opacity=".65"><title>18 runs, 7 losses, 22 correct</title></circle>
+<circle cx="395" cy="219.4" r="7.35" fill="#a03c23" opacity=".65"><title>6 runs, 7 losses, 23 correct</title></circle>
+<circle cx="395" cy="217.2" r="6.00" fill="#a03c23" opacity=".65"><title>4 runs, 7 losses, 24 correct</title></circle>
+<circle cx="395" cy="201.8" r="5.20" fill="#a03c23" opacity=".65"><title>3 runs, 7 losses, 31 correct</title></circle>
+<circle cx="395" cy="199.6" r="6.00" fill="#a03c23" opacity=".65"><title>4 runs, 7 losses, 32 correct</title></circle>
+<circle cx="395" cy="197.4" r="4.24" fill="#a03c23" opacity=".65"><title>2 runs, 7 losses, 33 correct</title></circle>
+<circle cx="440" cy="223.8" r="4.24" fill="#a03c23" opacity=".65"><title>2 runs, 8 losses, 21 correct</title></circle>
+<circle cx="530" cy="221.6" r="3.00" fill="#a03c23" opacity=".65"><title>1 runs, 10 losses, 22 correct</title></circle>
+<circle cx="530" cy="219.4" r="6.71" fill="#a03c23" opacity=".65"><title>5 runs, 10 losses, 23 correct</title></circle>
+<circle cx="620" cy="215.0" r="7.94" fill="#a03c23" opacity=".65"><title>7 runs, 12 losses, 25 correct</title></circle>
+<circle cx="620" cy="212.8" r="4.24" fill="#a03c23" opacity=".65"><title>2 runs, 12 losses, 26 correct</title></circle>
+<circle cx="620" cy="201.8" r="4.24" fill="#a03c23" opacity=".65"><title>2 runs, 12 losses, 31 correct</title></circle>
+<circle cx="620" cy="199.6" r="6.00" fill="#a03c23" opacity=".65"><title>4 runs, 12 losses, 32 correct</title></circle>
+<circle cx="620" cy="197.4" r="4.24" fill="#a03c23" opacity=".65"><title>2 runs, 12 losses, 33 correct</title></circle>
+<circle cx="620" cy="195.2" r="3.00" fill="#a03c23" opacity=".65"><title>1 runs, 12 losses, 34 correct</title></circle>
+<text x="170" y="317">Previously correct controls lost (out of 12)</text></svg>

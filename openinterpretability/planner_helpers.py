@@ -290,3 +290,27 @@ def _explore(
         return steered
     why = "the smallest model below its verified target" if model == focus else "coverage"
     return neuron_draw(model, audit_seed, window, explore[model] if len(pool) > 1 else None, why)
+
+
+def _follow_up(rng: random.Random, candidates: Sequence[Candidate], temperature: float, runnable):
+    """Draw a follow-up by weight, and draw again without each one that can't run (#16315).
+
+    A candidate is checked only when it is drawn, because the check can read its record.
+
+    Args:
+        rng: The draw's random generator.
+        candidates: The follow-ups to draw from.
+        temperature: Sampling temperature applied to the weights.
+        runnable: Callable telling if the caller can run a candidate, or None for no check.
+
+    Returns:
+        The drawn candidate, or None when none of them can run.
+    """
+    left = list(candidates)
+    while left:
+        weights = [c.weight ** (1.0 / temperature) for c in left]
+        choice = rng.choices(left, weights=weights)[0]  # one draw: k is 1 by default
+        if runnable is None or runnable(choice):
+            return choice
+        left = [c for c in left if c is not choice]
+    return None

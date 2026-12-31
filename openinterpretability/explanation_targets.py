@@ -295,11 +295,12 @@ class TargetedDraws:
     max_total_attempts: int = 0  # skip units with >= this many prior registry attempts (#7005)
 
     # The keywords of planner.plan_next, so the loop calls either one the same way. Nothing
-    # here reads epsilon or lock, so a mutant of their defaults changes nothing.
+    # here reads epsilon, lock or runnable, so a mutant of their defaults changes nothing.
     def __call__(self, wiki_dir: Path, *,
                  epsilon: float = 0.0,  # noqa: ARG002  # pragma: no mutate, equivalent: see above
                  claims=(),
-                 lock=None):  # noqa: ARG002  # pragma: no mutate, equivalent: see above  # fmt: skip
+                 lock=None,  # noqa: ARG002  # pragma: no mutate, equivalent: see above
+                 runnable=None):  # noqa: ARG002  # pragma: no mutate, equivalent: see above  # fmt: skip
         """The next experiment for the first target that needs one, as a planner ``Plan``.
 
         Args:
@@ -308,6 +309,8 @@ class TargetedDraws:
             claims: Open PR claims to skip or pass to follow-up selection.
             lock: Unused keyword matching ``planner.plan_next``. The loop's draw passes it
                 (#8703). The targets are not the planner's priority list, so no lock is taken.
+            runnable: Unused keyword matching ``planner.plan_next``. The targets skip the
+                reviewer's own records themselves.
         """
         from openinterpretability.circuit_draws.targets import states as circuit_states
         from openinterpretability.experiment_loop import say
