@@ -30,7 +30,7 @@ def test_splice():
     expected = out.clone()
     expected[4, :1] = out[2, :1]
     expected[5, :2] = out[3, :2]
-    r.splice(torch.tensor([1, 2]), True)(None, None, out)
+    r.splice(torch.tensor([1, 2]), "full", torch.tensor([0, 1]))(None, None, out)
     assert torch.equal(out, expected)
 
 
@@ -65,3 +65,14 @@ def test_alignment(monkeypatch):
     )
     with pytest.raises(ValueError, match="lengths"):
         r.transfer(None, None, [], 0, [])
+
+
+def test_country_split():
+    """Select exactly the changed country or its complement within the assertion."""
+    idx = r.differences([[1, 2, 3, 4]], [[1, 5, 3, 4]])
+    for region, values in [("country", [0, 1, 0, 2]), ("rest", [1, 0, 1, 2])]:
+        out = torch.arange(3).view(3, 1, 1).expand(-1, 4, -1).clone()
+        r.splice(torch.tensor([3]), region, idx)(None, None, out)
+        assert out[2, :, 0].tolist() == values
+    with pytest.raises(ValueError):
+        r.differences([[1, 2]], [[2, 3]])

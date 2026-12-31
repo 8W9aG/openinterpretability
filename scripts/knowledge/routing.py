@@ -173,12 +173,13 @@ def select(results):
     )
 
 
-def splice(start, swap):
+def splice(start, region, changed):
     """Clamp prefix projections to a parallel clean or swapped run.
 
     Args:
         start: First stem positions.
-        swap: Whether this layer uses the replacement.
+        region: Subset to transfer.
+        changed: Index of the differing country token.
 
     Returns:
         Projection hook.
@@ -193,12 +194,32 @@ def splice(start, swap):
             out: Projection output.
         """
         clean, donor, target = out.chunk(3)
-        prefix = torch.arange(out.size(1))[None, :] < start[:, None]
-        target.copy_(
-            torch.where(prefix.to(out.device)[:, :, None], donor if swap else clean, target)
-        )
+        # Fix the unselected prefix positions to the parallel truthful run.
+        pos = torch.arange(out.size(1), device=out.device)[None, :]
+        prefix = pos < start[:, None]
+        country = pos == changed[:, None]
+        use = {"full": prefix, "none": ~prefix, "country": country, "rest": ~country}[region]
+        source = torch.where(use.to(out.device)[:, :, None], donor, clean)
+        target.copy_(torch.where(prefix.to(out.device)[:, :, None], source, target))
 
     return patch
+
+
+def differences(clean, donor):
+    """Require exactly one differing token per aligned pair.
+
+    Args:
+        clean: True sequences.
+        donor: Replacement sequences.
+
+    Returns:
+        Positions of changed labels.
+    """
+    indices = []
+    for a, b in zip(clean, donor, strict=True):
+        (index,) = [i for i, (x, y) in enumerate(zip(a, b, strict=True)) if x != y]
+        indices.append(index)
+    return torch.tensor(indices)
 
 
 def transfer(model, tok, rows, form, plan):
@@ -218,12 +239,14 @@ def transfer(model, tok, rows, form, plan):
     donor, _, other, _ = inputs(tok, rows, "swap", form)
     if not torch.equal(start, other):
         raise ValueError("Unequal premise lengths")
+    changed = differences(clean, donor).to(model.device)
+    start = start.to(model.device)
     # Clamp all remaining layers to truthful projections to prevent leakage through the prefix.
     with ExitStack() as stack:
         for layer, region in zip(model.base_model.layers, plan, strict=True):
             attn = layer.self_attn
             for proj in (attn.k_proj, attn.v_proj):
-                stack.enter_context(proj.register_forward_hook(splice(start, region == "full")))
+                stack.enter_context(proj.register_forward_hook(splice(start, region, changed)))
         flat = p.scores(model, tok, clean + donor + clean, answers * 3)[-len(clean) :]
     return [flat[i : i + 3] for i in range(0, len(flat), 3)]
 
@@ -243,9 +266,9 @@ def study(name, choice=None):
     n = len(model.base_model.layers)
     result = dict(model=name, revision=p.PINS[name], blocks=n, validation=[])
     if choice is None:
-        result["dev"] = conditions(model, tok, p.panel(0), 0, None)
-        choice = select(result["dev"])
-        p.write("routing-dev", result["dev"])
+        development = conditions(model, tok, p.panel(0), 0, None)
+        choice = select(development)
+        p.write("routing-dev", development)
     result["choice"] = choice
     # The identical prompt run after hook removal checks rollback.
     rows = p.panel(1)
@@ -265,10 +288,28 @@ def study(name, choice=None):
     return choice
 
 
+@torch.inference_mode()
+def decompose(name):
+    """Split prefix replay by the changed token.
+
+    Args:
+        name: Pinned model.
+    """
+    model, tok = p.load(name, p.PINS[name], "mps")
+    n = len(model.base_model.layers)
+    trials = [
+        {key: transfer(model, tok, p.panel(1), form, [key] * n) for key in ("country", "rest")}
+        for form in range(2)
+    ]
+    p.write("routing-split-" + name.split("/")[-1], trials)
+
+
 def main():
     """Run both pinned models."""
     choice = study(p.L)
     study(p.Q, choice)
+    decompose(p.L)
+    decompose(p.Q)
 
 
 if __name__ == "__main__":  # pragma: no cover
