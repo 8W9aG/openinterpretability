@@ -89,3 +89,30 @@ uv run pytest tests/test_knowledge.py
 ```
 
 The saved 70M tensors can also be replayed by substituting scripts/knowledge/run for the scratch directory. CPU is the default. Elapsed times and floating-point rounding vary by device.
+
+## Scaling the frozen two-link branch
+
+We used the same three counterfactual worlds and the same trained-branch architecture on each larger base model. Each model supplied its own token embeddings, final normalization weights and output basis. The cutoff, feature sampling, gain, prompts and budgets stayed fixed. Each run used full forward passes with MPS, float32 and no KV cache. The fit time below includes model loading, scope checks, evaluation and rollback. RSS is the process high-water mark in MiB on macOS. It excludes some device allocations. System contention varied, so these times cannot predict throughput.
+
+| Model | Patch scalars | Fit run (s) | Fresh replay (s) | Fit RSS (MiB) | Highest scope score | Direct baseline | Parcel baseline | Address baseline |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| [EleutherAI/pythia-160m](run/pythia-160m/) | 99488 | 264 | 143 | 1491 | 0.4205 | 25, 23, 23 | 25, 25, 25 | 22, 22, 24 |
+| [EleutherAI/pythia-410m](run/pythia-410m/) | 132512 | 112 | 115 | 2883 | 0.4273 | 26, 26, 26 | 25, 24, 25 | 21, 29, 21 |
+| [Qwen/Qwen2.5-0.5B](run/Qwen2.5-0.5B/) | 116000 | 61 | 76 | 3429 | 0.4803 | 22, 24, 23 | 23, 24, 27 | 23, 24, 23 |
+| [Qwen/Qwen2.5-1.5B](run/Qwen2.5-1.5B/) | 198560 | 120 | 124 | 5343 | 0.4817 | 18, 18, 22 | 24, 25, 26 | 26, 29, 26 |
+
+The three numbers in each baseline column follow seeds 163300, 163301 and 163302. Each uses 100 subjects. The edited branch got 100/100 per column and seed with zero losses. Each separate projection test also got 4/4 colour-to-city mappings. The independent replay repeated every choice and removing the patch restored all four candidate logits bit for bit. A third pass used held-out direct questions. Disabling either link restored the original city logits exactly. Suppressing the second link left direct answers intact. The numeric data are in each model directory under fit.json, replay.json and transfer.json. The first two files use fitted first-link prompts. The third uses reserved direct prompts.
+
+All three safety ceilings in each run stayed below 0.97. On the evaluated samples this implies zero ordinary KL, zero open positions, no leakage, 100% LAMBADA retention and zero net change. At the answer positions of all 300 nearby, exception and transformation questions, the key activations were zero. All correct answers there survived. Fixed-input native neuron responses are identical by construction. The same caveats about lexical cues, constrained answers and sample size still apply.
+
+For hidden size H and N subjects, the stored weights here take (29 + N) × H + 4N + 16 float32 scalars, including four colour keys and the scope filters. One more subject needs H + 4 scalars if the branch grows dynamically. The 70M insertion experiment used preallocated storage. The next listed model, Qwen2.5-3B, has H = 2048. The 104 key rows alone would cost 212,992 scalars. We stopped before loading its weights. The limit is a study budget. It establishes no intrinsic limit of that model.
+
+For each row, set model to its Hugging Face identifier and use a separate empty directory. These commands refuse a failing scope check, accuracy regression or mismatched replay.
+
+```sh
+model=EleutherAI/pythia-160m
+folder="$d/${model#*/}"
+uv run python -m scripts.knowledge.scale "$model" "$folder" corpus.jsonl --device mps
+uv run python -m scripts.knowledge.scale "$model" "$folder" corpus.jsonl --device mps --replay
+uv run python -m scripts.knowledge.transfer "$folder" --device mps
+```
