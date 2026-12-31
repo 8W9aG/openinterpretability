@@ -141,3 +141,40 @@ Exact and pooled preserved all controls. The other two changed 24 each.
 This separate budget comparison ranks neural scores for the enrolled
 relation or binary lexical decisions, breaking ties with seed 16342.
 It requires the whole batch. See [raw counts](run/gate.json).
+
+## What do explicit negative examples buy?
+
+This ablation returns to the 16 development subjects. Each of four binary
+ridge regressions uses positives for its relation. The first penalty fits
+zero on other relations for the same people. The second fits zero on
+surname and birth-date questions. Both types use the 48 training subjects.
+The fixed cutoff is 0.5. The final write and enrollment method are unchanged.
+
+| Penalties | Direct / 16 | Reworded / 16 | Changed / 160 | Mean forward KL |
+| --- | --- | --- | --- | --- |
+| Neither | 16 | 7 | 2 | 0.13732 |
+| Unrelated only | 16 | 5 | 0 | 0 |
+| Same person only | 16 | 3 | 0 | 0 |
+| Both | 16 | 1 | 0 | 0 |
+
+Controls include 96 wrong-relation requests and 32 questions about year
+of birth or place of death for enrolled people. The remaining 32 use
+the same questions for unenrolled training people. Both changes occurred
+in that last group. The year wording overlaps semantically with date
+training. Zero KL here means no protected writes on this small panel.
+The results do not establish a safe general operating point.
+
+```python
+import torch
+from scripts.knowledge.relation import MODEL, REVISION, AutoModelForCausalLM, AutoTokenizer
+from scripts.knowledge.protect import run
+
+model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION).float().eval()
+tok = AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
+cache = torch.load("/tmp/features.pt", weights_only=True)
+run(model, tok, cache, "/tmp/protect.json")
+```
+
+Compare [the saved counts](run/protect.json) with a tolerance of 0.0001
+for KL. The first bit names the same-person penalty and the second the
+unrelated penalty.
