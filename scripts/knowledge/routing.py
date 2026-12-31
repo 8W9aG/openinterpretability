@@ -222,7 +222,7 @@ def differences(clean, donor):
     return torch.tensor(indices)
 
 
-def transfer(model, tok, rows, form, plan):
+def transfer(model, tok, rows, form, plan, rotate=False):
     """Supply prefix keys and values without changing the recipient tokens.
 
     Args:
@@ -231,6 +231,7 @@ def transfer(model, tok, rows, form, plan):
         rows: Panel.
         form: Wording.
         plan: Layers using swapped projections.
+        rotate: Ask about the next pair of cities.
 
     Returns:
         Recipient predictions.
@@ -239,6 +240,12 @@ def transfer(model, tok, rows, form, plan):
     donor, _, other, _ = inputs(tok, rows, "swap", form)
     if not torch.equal(start, other):
         raise ValueError("Unequal premise lengths")
+    if rotate:
+        tails, answers, _ = p.prepare(tok, rows[2:] + rows[:2], "bare", form)
+        clean, donor = [
+            [x[:i] + y for x, i, y in zip(seq, start.tolist(), tails, strict=True)]
+            for seq in (clean, donor)
+        ]
     changed = differences(clean, donor).to(model.device)
     start = start.to(model.device)
     # Clamp all remaining layers to truthful projections to prevent leakage through the prefix.
@@ -304,12 +311,38 @@ def decompose(name):
     p.write("routing-split-" + name.split("/")[-1], trials)
 
 
+@torch.inference_mode()
+def spillover(name, choice):
+    """Hold the premise fixed and rotate questions one pair.
+
+    Args:
+        name: Model key.
+        choice: Frozen quarter.
+    """
+    model, tok = p.load(name, p.PINS[name], "mps")
+    n = len(model.base_model.layers)
+    plans = {
+        "clean": ["none"] * n,
+        "all": ["full"] * n,
+        "band": schedule(n, choice),
+        "country": ["country"] * n,
+        "rest": ["rest"] * n,
+    }
+    trials = [
+        {key: transfer(model, tok, p.panel(1), form, plan, True) for key, plan in plans.items()}
+        for form in range(2)
+    ]
+    p.write("routing-away-" + name.split("/")[-1], trials)
+
+
 def main():
     """Run both pinned models."""
     choice = study(p.L)
     study(p.Q, choice)
     decompose(p.L)
     decompose(p.Q)
+    spillover(p.Q, choice)
+    spillover(p.L, choice)
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -38,7 +38,7 @@ def test_protocol(monkeypatch, tmp_path):
     """Exercise both evaluation stages with real attention."""
     model = tiny()
     monkeypatch.setattr(r.p, "ROOT", tmp_path)
-    monkeypatch.setattr(r.p, "PAIRS", r.p.PAIRS.strip().splitlines()[0])
+    monkeypatch.setattr(r.p, "PAIRS", "\n".join(r.p.PAIRS.strip().splitlines()[:2]))
     monkeypatch.setattr(r.p, "load", lambda *_: (model, Words()))
     r.main()
     for key in (r.p.L, r.p.Q):
