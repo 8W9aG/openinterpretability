@@ -2,7 +2,7 @@
 
 import torch
 
-from openinterpretability import embedding_space as es
+from openinterpretability.crossmodel import embedding_space as es
 
 TEXTS = ["a b c d e f g h", "h g f e d c b a", "a c e g b d f h"] * 40
 

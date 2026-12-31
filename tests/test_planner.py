@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from openinterpretability import planner, planner_claims, planner_models
 from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.core.licenses import ModelLicense
 from openinterpretability.core.schemas import (
@@ -18,14 +17,15 @@ from openinterpretability.core.schemas import (
     ReviewMetrics,
     ReviewPolicy,
 )
-from openinterpretability.planner import (
+from openinterpretability.planning import planner, planner_claims, planner_models
+from openinterpretability.planning.planner import (
     BASE_WEIGHTS,
     claim_key,
     configured_licenses,
     configured_models,
     plan_next,
 )
-from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
+from openinterpretability.planning.planner_states import EXHAUST_AFTER, exhaustion
 
 NOW = datetime(2026, 10, 20, 12, 0, tzinfo=UTC)
 
@@ -546,7 +546,7 @@ def test_short_context_models_are_scanned_in_windows(tmp_path, record):
 
 def test_stopped_scans_count_as_covered_and_only_proofs_as_verified():
     from openinterpretability.core.identifiers import NeuronIdentifier
-    from openinterpretability.planner_models import model_coverage
+    from openinterpretability.planning.planner_models import model_coverage
 
     stopped = [
         NeuronIdentifier(model_name="a/x", layer=0, neuron_idx=i, pole="positive") for i in range(3)
@@ -669,7 +669,7 @@ def test_a_unit_studied_in_the_last_day_is_drawn_at_half_weight(tmp_path, record
 
 
 def test_an_explore_draw_can_be_weighted_by_effect(tmp_path):
-    from openinterpretability.planner_effects import table_path
+    from openinterpretability.planning.planner_effects import table_path
 
     (tmp_path / "pyproject.toml").write_text(
         '[tool.openinterpretability]\nmodels = ["toy/model"]\nhead_share = 0.0\n'
@@ -939,7 +939,7 @@ def test_a_head_draw_keeps_the_models_window(tmp_path):
 
 
 def test_an_effect_draw_keeps_the_window_and_skips_claimed_poles(tmp_path):
-    from openinterpretability.planner_effects import table_path, unit_slug
+    from openinterpretability.planning.planner_effects import table_path, unit_slug
 
     _explore_project(tmp_path, "head_share = 0.0", "effect_share = 1.0")
     rows = [{"layer": 2, "neuron": n, "pole": "negative", "effect": 0.5} for n in (8, 9)]
@@ -966,7 +966,7 @@ def test_a_low_share_draw_comes_after_the_effect_draw(tmp_path, monkeypatch):
 
 
 def test_settings_are_read_from_the_projects_table(tmp_path):
-    from openinterpretability.planner import coverage_target, signed_models
+    from openinterpretability.planning.planner import coverage_target, signed_models
 
     path = tmp_path / "pyproject.toml"
     path.write_text(
@@ -1003,7 +1003,7 @@ def test_a_sister_draws_seed_comes_from_the_plans_seed(tmp_path, record):
 
 
 def test_explanation_and_circuit_draws_follow_the_seed_and_the_claims(tmp_path):
-    from openinterpretability.planner_explanations import explanation_candidates
+    from openinterpretability.planning.planner_explanations import explanation_candidates
     from tests.test_planner_circuits import NOW as MEMBERS
     from tests.test_planner_circuits import SLUG
     from tests.test_planner_circuits import _root as circuit_root
@@ -1030,7 +1030,7 @@ def test_explanation_and_circuit_draws_follow_the_seed_and_the_claims(tmp_path):
 def test_the_explanation_draw_gets_the_plans_own_seed(tmp_path, monkeypatch):
     # A draw with no seed is random, so a test that compares draws can pass by chance. This
     # one checks the seed itself (#6810: mutant plan_next 54 survived 1 run in 5).
-    from openinterpretability import planner_explanations
+    from openinterpretability.planning import planner_explanations
 
     seen = []
     monkeypatch.setattr(planner_explanations, "explanation_candidates",
@@ -1058,7 +1058,7 @@ def test_an_explained_unit_already_studied_gets_follow_ups_not_an_audit(tmp_path
 
 def _state_of(rec, statuses, **kw):
     """A state of ``rec``'s unit with ``statuses`` as its counted history (#8947)."""
-    from openinterpretability.planner_states import NeuronState
+    from openinterpretability.planning.planner_states import NeuronState
 
     ident = rec.submission.identifier
     return NeuronState(ident.slug, rec, Path("r.json"), experiments=len(statuses),

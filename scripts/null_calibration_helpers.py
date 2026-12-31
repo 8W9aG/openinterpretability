@@ -53,7 +53,7 @@ def scan_request(sub, null, corpus):
     Returns:
         Configured ``ScanRequest`` for the null neuron.
     """
-    from openinterpretability.evidence import ScanRequest
+    from openinterpretability.scans.evidence import ScanRequest
 
     prov = sub.provenance
     sample = prov.corpus_sample
@@ -83,7 +83,7 @@ def scan_texts(runner, request, samples):
     Returns:
         Cached list of corpus text windows for ``request``.
     """
-    from openinterpretability.evidence import load_texts
+    from openinterpretability.scans.evidence import load_texts
 
     key = (request.corpus, request.max_tokens, request.sample_seed, request.window_tokens)
     key += (request.stride,)

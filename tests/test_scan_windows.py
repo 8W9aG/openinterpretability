@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from openinterpretability.corpus_layouts import PASSAGE_CHARS
-from openinterpretability.planner import configured_models, configured_windows
-from openinterpretability.planner_heads import explore_audit
+from openinterpretability.corpora.corpus_layouts import PASSAGE_CHARS
+from openinterpretability.planning.planner import configured_models, configured_windows
+from openinterpretability.planning.planner_heads import explore_audit
 
 # Positions each configured model reads (its config's n_positions or max_position_embeddings).
 CONTEXT = {

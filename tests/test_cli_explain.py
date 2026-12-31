@@ -1,4 +1,4 @@
-"""`open-interpretability explain` (openinterpretability/cli_explain.py): options and printing."""
+"""`open-interpretability explain` (cli_explain.py): options and printing."""
 
 import json
 from contextlib import contextmanager
@@ -8,10 +8,12 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_explain, explain_output, runner_cache
 from openinterpretability import explain as ex
+from openinterpretability import runner_cache
 from openinterpretability.cli import cli
-from openinterpretability.explain_plan import CAVEAT, Plan, PlannedExperiment
+from openinterpretability.cli.runs import cli_explain
+from openinterpretability.explain import explain_output
+from openinterpretability.explain.explain_plan import CAVEAT, Plan, PlannedExperiment
 from tests.test_explain import PROMPT, TEXTS
 
 
@@ -183,7 +185,7 @@ def test_coverage_names_an_overshoot_and_its_raw_value(capsys):
 
 
 def test_the_record_lists_superpositions_and_circuits_after_the_units():
-    from openinterpretability.explain_groups import GroupAttribution
+    from openinterpretability.explain.explain_groups import GroupAttribution
 
     group = GroupAttribution("circuit", "C4", 3, -2.0, "VERIFIED", "a copy circuit")
     result = SimpleNamespace(total=8.0, poles=[], groups=[group])
@@ -204,7 +206,7 @@ def test_explain_without_corpus_uses_the_default(explain_args, monkeypatch, tmp_
         return source
 
     monkeypatch.setenv("OPENINTERPRETABILITY_REBUILT_CORPORA", str(tmp_path / "cache"))
-    monkeypatch.setattr("openinterpretability.corpus_rebuild.rebuild", rebuild)
+    monkeypatch.setattr("openinterpretability.corpora.corpus_rebuild.rebuild", rebuild)
     monkeypatch.chdir(tmp_path)  # no corpus.jsonl here
     i = explain_args.index("--corpus")
     args = explain_args[:i] + explain_args[i + 2 :]
@@ -229,7 +231,7 @@ def test_a_run_without_yes_refuses_before_any_llm_call(explain_args, monkeypatch
     def run_loop(*a, **k):
         pytest.fail("the run started")
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
     result = CliRunner().invoke(cli, [*explain_args, "--run", "1", "--proposer", "anthropic/p",
                                       "--reviewer", "anthropic/r"])  # fmt: skip
     assert result.exit_code == 2
@@ -261,7 +263,7 @@ def test_quiet_drops_the_stage_lines_and_restores_the_setting(explain_args, monk
 
 
 def test_answer_tokenises_after_the_prompt_with_the_earlier_tokens_in_context(toy_runner):
-    from openinterpretability.cli_explain_helpers import answer_steps
+    from openinterpretability.cli.runs.cli_explain_helpers import answer_steps
 
     tok = toy_runner.tokenizer
     steps = answer_steps(tok, "ab", "cd")
@@ -331,7 +333,7 @@ def test_answer_refuses_a_patch_and_prints_each_step(explain_args):
 def test_a_step_with_no_token_or_two_tokens_names_the_option(toy_runner):
     import click
 
-    from openinterpretability.cli_explain_helpers import _answer, answer_steps
+    from openinterpretability.cli.runs.cli_explain_helpers import _answer, answer_steps
 
     with pytest.raises(click.BadParameter) as none:
         answer_steps(toy_runner.tokenizer, "ab", "")
@@ -343,7 +345,7 @@ def test_a_step_with_no_token_or_two_tokens_names_the_option(toy_runner):
 
 
 def test_answer_steps_ask_for_no_special_tokens():
-    from openinterpretability.cli_explain_helpers import answer_steps
+    from openinterpretability.cli.runs.cli_explain_helpers import answer_steps
 
     class Tok:
         def encode(self, text, add_special_tokens=True):
@@ -382,7 +384,7 @@ class _Joins:
 def test_an_answer_whose_step_reads_other_tokens_is_refused(prompt, answer, step):
     import click
 
-    from openinterpretability.cli_explain_helpers import answer_steps
+    from openinterpretability.cli.runs.cli_explain_helpers import answer_steps
 
     with pytest.raises(click.BadParameter) as error:
         answer_steps(_Joins(), prompt, answer)
@@ -396,13 +398,13 @@ def test_an_answer_whose_step_reads_other_tokens_is_refused(prompt, answer, step
 
 
 def test_the_same_answer_with_its_space_gives_its_steps():
-    from openinterpretability.cli_explain_helpers import answer_steps
+    from openinterpretability.cli.runs.cli_explain_helpers import answer_steps
 
     assert answer_steps(_Joins(), "a", " Ha") == [("a", 1), ("a H", 4)]
 
 
 def test_the_record_keeps_the_narration_sections_the_target_and_the_group(monkeypatch):
-    from openinterpretability import cli_explain_helpers as h
+    from openinterpretability.cli.runs import cli_explain_helpers as h
     from openinterpretability.core.records.explanation_records import AnswerGroup
 
     monkeypatch.setattr(h, "_explained_units", lambda *a: [])

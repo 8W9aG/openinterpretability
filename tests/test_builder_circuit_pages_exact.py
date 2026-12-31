@@ -4,8 +4,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from openinterpretability import hubs as hubs_module
 from openinterpretability.builder.pages import circuit_pages
+from openinterpretability.crossmodel import hubs as hubs_module
 
 
 class Render:

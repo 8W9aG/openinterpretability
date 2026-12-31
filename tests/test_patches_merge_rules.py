@@ -288,7 +288,7 @@ def test_a_gate_whose_op_the_merge_drops_is_shut(neox):
 @pytest.fixture
 def merge_cli(tmp_path, neox, monkeypatch):
     """Run ``patch merge`` on two branches, with the toy model as the base model."""
-    from openinterpretability.cli_patch_history import merge_command
+    from openinterpretability.cli.runs.cli_patch_history import merge_command
     from openinterpretability.patches import export
 
     bases = []
@@ -339,7 +339,7 @@ def test_the_command_refuses_settings_that_do_not_fit(merge_cli, args, message):
 def test_the_command_records_the_gate_check(merge_cli, tmp_path, monkeypatch):
     import transformers
 
-    from openinterpretability import evidence
+    from openinterpretability.scans import evidence
 
     loaded = []
 

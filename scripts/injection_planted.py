@@ -272,8 +272,8 @@ def scan(plan_file, names):
         plan_file: The plan file.
         names: The units to scan.
     """
-    from openinterpretability.cli_evidence import write_evidence
-    from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
+    from openinterpretability.cli.auditing.cli_evidence import write_evidence
+    from openinterpretability.scans.evidence import ScanRequest, Unauditable, scan_evidence
 
     for unit in pending(load_plan(plan_file), names, "", ("ev.json", "outcome.json")):
         out = Path(unit["dir"])

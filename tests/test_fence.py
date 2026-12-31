@@ -8,7 +8,7 @@ from openinterpretability.agents.reviewer import AdversarialProbe, ReviewerAgent
 from openinterpretability.core.fence import FENCE_RULE, FENCE_TAG, fence, fence_id
 from openinterpretability.core.prior_art import PriorArt
 from openinterpretability.core.schemas import ActivatingExample
-from openinterpretability.prior_art import format_for_reviewer
+from openinterpretability.scans.prior_art import format_for_reviewer
 from tests.conftest import FakeTokenizer
 
 # A crafted corpus document: it tries to close the fence early with a guessed ID, then

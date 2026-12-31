@@ -61,7 +61,7 @@ In this example the activation is 2. Multiplication by the column gives a zero v
 Our [family triage](../../.claude/skills/neuron-family-triage/SKILL.md) checks output norms but uses silence on a broad corpus to skip a neuron.
 A filter on output weights alone would discard this active neuron.
 
-**Silence on a corpus has a separate check.** After a silent scan, [dead_unit](../../openinterpretability/evidence_checks.py) records the outcome and a separate `proven_dead` flag.
+**Silence on a corpus has a separate check.** After a silent scan, [dead_unit](../../openinterpretability/scans/evidence_checks.py) records the outcome and a separate `proven_dead` flag.
 For an ungated GELU neuron, [prove_dead](../../openinterpretability/harness/dead.py) bounds the input to the activation from the normalization parameters, input weights and bias.
 It checks whether the positive or negative side can fire and adds a relative margin of 10⁻⁹ for rounding.
 We keep that check and the current scan order. The pruning receipt answers a different question about storage.

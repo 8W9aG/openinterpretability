@@ -4,7 +4,7 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from openinterpretability import planner
+from openinterpretability.planning import planner
 
 REPO_PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 

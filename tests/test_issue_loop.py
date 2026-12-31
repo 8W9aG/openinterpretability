@@ -8,15 +8,15 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.claude_sessions import (
+from openinterpretability.cli import cli
+from openinterpretability.loops.loop_tokens import read_session, session_files, summary
+from openinterpretability.sessions.claude_sessions import (
     COMPACT_ENV,
     ISSUE_ALLOWED_TOOLS,
     ISSUE_DENIED_TOOLS,
     Session,
     session_env,
 )
-from openinterpretability.cli import cli
-from openinterpretability.loop_tokens import read_session, session_files, summary
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
@@ -149,7 +149,7 @@ def test_the_cli_passes_the_tool_profile(tmp_path, monkeypatch):
         def run(self, *args):
             return 0
 
-    monkeypatch.setattr("openinterpretability.cli_claude_session.Session", _Stub)
+    monkeypatch.setattr("openinterpretability.cli.cli_claude_session.Session", _Stub)
     args = ["claude-session", "--tools", "issue", "--result", str(tmp_path / "r"),
             "--log", str(tmp_path / "l"), "--ledger", str(tmp_path / "c")]  # fmt: skip
     assert CliRunner().invoke(cli, args, input="x").exit_code == 0
@@ -237,7 +237,7 @@ def test_the_command_reads_logs_loop_by_default(tmp_path, monkeypatch):
 
 
 def test_outcome_reads_only_a_real_landing():
-    from openinterpretability.loop_tokens import outcome
+    from openinterpretability.loops.loop_tokens import outcome
 
     assert outcome("") == outcome(None) == "none"
     assert outcome("none abandoned https://g/pull/3") == "none"  # a reason may name the PR
@@ -247,7 +247,7 @@ def test_outcome_reads_only_a_real_landing():
 
 
 def test_missing_fields_count_as_zero_and_tokens_print_in_thousands(tmp_path):
-    from openinterpretability.loop_tokens import SessionTokens
+    from openinterpretability.loops.loop_tokens import SessionTokens
 
     path = tmp_path / "x-1.json"
     path.write_text(
@@ -259,7 +259,7 @@ def test_missing_fields_count_as_zero_and_tokens_print_in_thousands(tmp_path):
 
 
 def test_sessions_that_landed_nothing_are_summed_not_averaged():
-    from openinterpretability.loop_tokens import SessionTokens
+    from openinterpretability.loops.loop_tokens import SessionTokens
 
     s = [SessionTokens("a", 1, 0, 1000, 0, 0, "none"), SessionTokens("b", 1, 0, 500, 0, 0, "none")]
     assert summary(s)[-1] == "landed nothing (2): 1.5k tokens"

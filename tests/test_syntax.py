@@ -3,7 +3,6 @@ import random
 import pytest
 import torch
 
-from openinterpretability import syntax
 from openinterpretability.core.analysis.confounds import (
     BRACKET_DEPTH,
     INDENT_DEPTH,
@@ -11,10 +10,8 @@ from openinterpretability.core.analysis.confounds import (
     SYNTAX_CONSTRUCT,
     SYNTAX_NODE,
 )
-from openinterpretability.evidence import _Texts
-from openinterpretability.harness.annotations import UNLABELLED, Span, TokenLabels, align
-from openinterpretability.harness.scan import Piece
-from openinterpretability.syntax import (
+from openinterpretability.corpora import syntax
+from openinterpretability.corpora.syntax import (
     BRACKET,
     COMMENT,
     GRAMMARS,
@@ -29,6 +26,9 @@ from openinterpretability.syntax import (
     parse_labels,
     syntax_taggers,
 )
+from openinterpretability.harness.annotations import UNLABELLED, Span, TokenLabels, align
+from openinterpretability.harness.scan import Piece
+from openinterpretability.scans.evidence import _Texts
 from tests.test_annotations import CharTokenizer
 
 PYTHON = 'import os\n\ndef f(a):\n    return g(a, "x(", 1)  # return (\n'

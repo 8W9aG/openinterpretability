@@ -268,7 +268,7 @@ def _from_branches(sha: str, root: Path | None, name: str | None = None) -> byte
     if sha in missed:
         return None
     try:
-        from openinterpretability.evidence_branch import (
+        from openinterpretability.scans.evidence_branch import (
             LOCAL_REFS,
             _git,
             fetch_branches,

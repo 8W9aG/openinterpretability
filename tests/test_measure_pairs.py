@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import click
 import pytest
 
-from openinterpretability import measure_pairs as mp
 from openinterpretability.agents.review_measurements import _delta_agrees
 from openinterpretability.core.schemas import NeuronIdentifier, ReviewPolicy
+from openinterpretability.scans import measure_pairs as mp
 
 ROOT = Path(__file__).resolve().parents[1]
 IDENT = NeuronIdentifier(model_name="toy/model", layer=1, neuron_idx=5, pole="positive")

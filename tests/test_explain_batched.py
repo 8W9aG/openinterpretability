@@ -1,4 +1,4 @@
-"""The batched coverage measure (``openinterpretability/explain_batched.py``, #7061)."""
+"""The batched coverage measure (``openinterpretability/explain/explain_batched.py``, #7061)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ import pytest
 import torch
 
 from openinterpretability import explain as ex
-from openinterpretability import explain_coverage as ec
-from openinterpretability.explain_batched import KeptSets
-from openinterpretability.explain_groups import HEAD
+from openinterpretability.explain import explain_coverage as ec
+from openinterpretability.explain.explain_batched import KeptSets
+from openinterpretability.explain.explain_groups import HEAD
 from tests.conftest import FakeTokenizer
 
 TEXTS = ["the cat sat on the mat", "a dog ran in the park and sat", "hello there friend"] * 3

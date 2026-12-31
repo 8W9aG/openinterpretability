@@ -7,7 +7,6 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import superposition_sisters as ss
 from openinterpretability.builder.archive import wiki as wiki_module
 from openinterpretability.cli import cli
 from openinterpretability.core.identifiers import SuperpositionIdentifier
@@ -17,6 +16,7 @@ from openinterpretability.core.profiles import (
     superposition_id,
 )
 from openinterpretability.core.schemas import NeuronIdentifier
+from openinterpretability.crossmodel import superposition_sisters as ss
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.sisters import _source_rows, find_sisters
 from tests.conftest import FakeTokenizer
@@ -204,7 +204,7 @@ def test_the_command_writes_sorted_rows(tmp_path, qwen_runner, texts, record, mo
     (tmp_path / "corpus.jsonl").write_text("".join(f'{{"text": "{t}"}}\n' for t in texts))
     monkeypatch.setattr(wiki_module, "load_archive", lambda _: [_record(record, "tiny", 1)])
     monkeypatch.setattr(
-        "openinterpretability.cli_sisters._load",
+        "openinterpretability.cli.archive.cli_sisters._load",
         lambda name, revision, device: qwen_runner if name == "tiny" else twin,
     )
     monkeypatch.setattr("openinterpretability.core.errata.load_errata", lambda _: [])

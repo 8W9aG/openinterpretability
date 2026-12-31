@@ -7,9 +7,9 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability import explain as ex
-from openinterpretability import explain_plan as ep
-from openinterpretability.explain_groups import HEAD, GroupDef
-from openinterpretability.loop_pending import PendingRecords
+from openinterpretability.explain import explain_plan as ep
+from openinterpretability.explain.explain_groups import HEAD, GroupDef
+from openinterpretability.loops.loop_pending import PendingRecords
 from tests.test_explain import PROMPT, TEXTS, means  # noqa: F401  (a fixture)
 
 
@@ -95,7 +95,9 @@ def test_cli_lists_the_plan(toy_runner, tmp_path, monkeypatch):
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     args = ["explain", PROMPT, "--model", "toy", "--corpus", str(corpus), "--mean-tokens", "200",
@@ -115,7 +117,7 @@ def test_cli_lists_the_plan(toy_runner, tmp_path, monkeypatch):
 
 
 def test_prompt_coverage_is_what_the_explained_units_bring_back(toy_runner, means):  # noqa: F811
-    from openinterpretability.explain_coverage import prompt_coverage
+    from openinterpretability.explain.explain_coverage import prompt_coverage
 
     result = ex.explain(toy_runner, "toy", PROMPT, means, {}, top=1000, edges=0)
     token = result.token_id
@@ -134,7 +136,9 @@ def test_cli_run_hands_the_top_experiments_to_the_loop(toy_runner, tmp_path, mon
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     seen = {}
 
     def run_loop(
@@ -143,7 +147,7 @@ def test_cli_run_hands_the_top_experiments_to_the_loop(toy_runner, tmp_path, mon
         seen.update(proposer=proposer, reviewer=reviewer, draws=plan_next)
         return 0
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     args = ["explain", PROMPT, "--model", "toy", "--corpus", str(corpus), "--mean-tokens", "200",
@@ -173,7 +177,9 @@ def test_cli_records_the_explanation(toy_runner, tmp_path, monkeypatch):
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     wiki = tmp_path / "wiki"
@@ -195,14 +201,15 @@ def test_an_audit_command_takes_only_a_known_pole():
 @pytest.mark.parametrize("code", [0, 1])
 def test_run_then_record_the_final_state(toy_runner, tmp_path, monkeypatch, code):
     # The record is written after the loop, from the registry as the run left it (#4474).
-    from openinterpretability import cli_explain, experiment_loop
     from openinterpretability.cli import cli
+    from openinterpretability.cli.runs import cli_explain
     from openinterpretability.core.records.explanation_records import load_all
+    from openinterpretability.loops import experiment_loop
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
     runner = lambda *a, **k: toy_runner  # noqa: E731
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", runner)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_explain._load_runner", runner)
     monkeypatch.setattr(experiment_loop, "reset", lambda: None)
     analyses = []
     real = cli_explain._analyse
@@ -225,7 +232,7 @@ def test_run_then_record_the_final_state(toy_runner, tmp_path, monkeypatch, code
             pending=pending), finished=None if code else "reached")  # fmt: skip
         return code
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     wiki = tmp_path / "wiki"
@@ -247,13 +254,15 @@ def test_run_then_record_the_final_state(toy_runner, tmp_path, monkeypatch, code
 
 def test_complete_runs_narrates_and_lands_in_one_command(toy_runner, tmp_path, monkeypatch):
     # --complete is --run to the target, --level long and --record, landed (#4476).
-    from openinterpretability import cli_explain, experiment_loop, explain_land
     from openinterpretability.cli import cli
+    from openinterpretability.cli.runs import cli_explain
+    from openinterpretability.explain.running import explain_land
+    from openinterpretability.loops import experiment_loop
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
     runner = lambda *a, **k: toy_runner  # noqa: E731
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", runner)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_explain._load_runner", runner)
     monkeypatch.setattr(experiment_loop, "reset", lambda: None)
     seen = {}
 
@@ -270,7 +279,7 @@ def test_complete_runs_narrates_and_lands_in_one_command(toy_runner, tmp_path, m
                  "paragraph": "Mostly unknown."}  # fmt: skip
     told = {"narrative": narrative, "narrator_model": "external/x",
             "citations_not_in_evidence": []}  # fmt: skip
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
     monkeypatch.setattr(cli_explain, "_narrate", lambda *a: told)
     landed = []
 
@@ -295,7 +304,7 @@ def test_complete_runs_narrates_and_lands_in_one_command(toy_runner, tmp_path, m
 
 
 def test_the_reached_line():
-    from openinterpretability.explain_output import reached
+    from openinterpretability.explain.explain_output import reached
 
     ran = SimpleNamespace(share_before=0.1)
     line = reached(0.42, 0.8, {"coverage": 0.3, "random": 0.05}, ran)
@@ -315,7 +324,7 @@ def test_the_reached_line():
 
 
 def test_coverage_plan_finds_the_fewest_experiments_for_the_target(toy_runner, means):  # noqa: F811
-    from openinterpretability.explain_coverage import coverage_plan
+    from openinterpretability.explain.explain_coverage import coverage_plan
 
     result = ex.explain(toy_runner, "toy", PROMPT, means, {}, top=5, edges=0)
     planned = ep.plan(result, {}, "toy", target=1.0)
@@ -330,7 +339,8 @@ def test_coverage_plan_finds_the_fewest_experiments_for_the_target(toy_runner, m
 
 
 def test_the_coverage_meter_counts_only_coverage_above_random(monkeypatch):
-    from openinterpretability import explain_coverage, explanation_targets
+    from openinterpretability.explain import explain_coverage
+    from openinterpretability.planning import explanation_targets
 
     monkeypatch.setattr(explanation_targets, "explained_now", lambda *a: {"u"})
     results = iter([{"coverage": 0.3, "random_draws": [0.1, 0.2]},
@@ -346,7 +356,7 @@ def _fake_plan(monkeypatch, coverage_of):
     """A plan of three unit experiments on a fake model whose coverage is ``coverage_of(units)``."""
     from types import SimpleNamespace
 
-    from openinterpretability import explain_coverage as ec
+    from openinterpretability.explain import explain_coverage as ec
 
     class Sets:  # the raw coverage of each kept set is coverage_of(its units)
         def raw(self, sets):
@@ -382,7 +392,7 @@ def test_the_greedy_plan_stops_when_nothing_helps(monkeypatch):
 
 def _toy_superposition():
     from openinterpretability.core.profiles import SuperpositionProfile
-    from openinterpretability.planner_superpositions import definition_identifier
+    from openinterpretability.planning.planner_superpositions import definition_identifier
 
     members = [{"neuron_idx": 1, "weight": 1.0}, {"neuron_idx": 2, "weight": -1.0}]
     profile = SuperpositionProfile.model_validate(
@@ -409,7 +419,7 @@ def test_an_unstudied_superposition_gets_the_planners_draw(toy_runner, means):  
 
 def test_a_studied_superposition_gets_its_heaviest_follow_up(toy_runner, means, record, tmp_path):  # noqa: F811
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.planner_states import NeuronState
+    from openinterpretability.planning.planner_states import NeuronState
 
     group, ident, profile = _toy_superposition()
     submission = record.submission.model_copy(
@@ -428,10 +438,11 @@ def test_a_studied_superposition_gets_its_heaviest_follow_up(toy_runner, means, 
 
 def test_complete_local_runs_and_records_with_no_pr_and_no_gh(toy_runner, tmp_path, monkeypatch):
     # #5827: --complete --local runs in this checkout, opens no PR and writes the record here.
-    from openinterpretability import cli_explain, explain_land
     from openinterpretability.cli import cli
+    from openinterpretability.cli.runs import cli_explain
     from openinterpretability.core.records.explanation_records import load_all
-    from openinterpretability.experiment_loop import Result
+    from openinterpretability.explain.running import explain_land
+    from openinterpretability.loops.experiment_loop import Result
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
@@ -452,8 +463,8 @@ def test_complete_local_runs_and_records_with_no_pr_and_no_gh(toy_runner, tmp_pa
     def no_reset():
         raise AssertionError("a local run never resets")
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
-    monkeypatch.setattr("openinterpretability.experiment_loop.reset", no_reset)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.loops.experiment_loop.reset", no_reset)
     monkeypatch.setattr(cli_explain, "_narrate", lambda *a: {})
     monkeypatch.setattr(explain_land, "land_record", lambda r: pytest.fail("no PR"))
     corpus = tmp_path / "corpus.jsonl"
@@ -476,9 +487,9 @@ def test_plan_stops_at_target_boundary_forwards_now_and_explains_answer_step(tmp
     from datetime import UTC, datetime
     from types import SimpleNamespace
 
-    from openinterpretability import explain_plan as ep
     from openinterpretability.core.records.answer_records import MAX_ATTEMPTS
-    from openinterpretability.explain_groups import GroupAttribution, GroupDef
+    from openinterpretability.explain import explain_plan as ep
+    from openinterpretability.explain.explain_groups import GroupAttribution, GroupDef
 
     res_at_target = SimpleNamespace(
         order=[((0, 1, "positive"), 1.0, "unstudied", False)],

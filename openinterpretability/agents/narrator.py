@@ -1,7 +1,7 @@
 """Narrator agent: writes why a model gives one answer, from the evidence alone (issue #3743).
 
 ``open-interpretability explain --level long|paragraph`` gives the narrator the level-1
-evidence (:func:`openinterpretability.explain_narrate.evidence`). The narrator writes a long
+evidence (:func:`openinterpretability.explain.explain_narrate.evidence`). The narrator writes a long
 form that follows the computation from the prompt to the answer, and a one-paragraph
 summary of it. Each claim cites the unit that supports it. Only VERIFIED explanations are
 facts, and the text must say how much of the answer is unexplained.

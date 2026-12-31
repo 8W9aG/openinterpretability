@@ -101,7 +101,9 @@ def test_each_split_or_merge_form_of_a_trigger_is_flagged():
 
 
 def test_probe_block_joins_multiple_triggers_and_includes_pos_line(monkeypatch):
-    monkeypatch.setattr("openinterpretability.names.pos_matches", lambda s: ((0, len(s), "NOUN"),))
+    monkeypatch.setattr(
+        "openinterpretability.corpora.names.pos_matches", lambda s: ((0, len(s), "NOUN"),)
+    )
     text = "Mayday"
     tok = Pieces({text: ["May", "day"]})
     probe = AdversarialProbe(text=text, expected_active=False, rationale="")

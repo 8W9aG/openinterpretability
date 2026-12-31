@@ -8,14 +8,15 @@ from types import SimpleNamespace
 
 from click.testing import CliRunner
 
-from openinterpretability import cli_review, cli_score, draw_steps
 from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, TaskWindow
 from openinterpretability.agents.reviewer import AdversarialProbe, ProbeSet, ReviewerAgent
 from openinterpretability.cli import cli
+from openinterpretability.cli.auditing import cli_review, cli_score
 from openinterpretability.core import costs
 from openinterpretability.core.analysis.explanation import ExplanationScores
 from openinterpretability.core.costs import LLMCall
-from openinterpretability.planner import Candidate, Plan
+from openinterpretability.loops import draw_steps
+from openinterpretability.planning.planner import Candidate, Plan
 
 
 def _win(text: str) -> TaskWindow:

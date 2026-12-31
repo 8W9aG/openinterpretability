@@ -124,7 +124,7 @@ class FixReproduction(StrictModel):
     ``plan.points`` averages each setting over its folds and replicates, so no point is the
     chosen patch's own number. ``fix reproducible`` measures this block on the chosen patch
     alone, and ``reproduce`` measures it again and compares
-    (:mod:`openinterpretability.reproduce_fix`).
+    (:mod:`openinterpretability.reproduction.reproduce_fix`).
 
     - Generality: the right answers on the held-out failures of the original wording, and
       on the failures of the other fold. These are counts, so they compare exactly.

@@ -220,7 +220,7 @@ def review(record_path: Path, probes_path: Path, device: str, runners: dict) -> 
     )
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.reproduce import pinned_environment
+    from openinterpretability.reproduction.reproduce import pinned_environment
 
     record = AuditRecord.model_validate_json(record_path.read_text(encoding="utf-8"))
     revision, dtype = pinned_environment(record)

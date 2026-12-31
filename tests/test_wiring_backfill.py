@@ -3,9 +3,15 @@
 import torch
 from torch import nn
 
-from openinterpretability import wiring_backfill
+from openinterpretability.checking import wiring_backfill
+from openinterpretability.checking.wiring_backfill import (
+    WiringRow,
+    backfill,
+    load_rows,
+    sort_rows,
+    wire,
+)
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.wiring_backfill import WiringRow, backfill, load_rows, sort_rows, wire
 from tests.conftest import D_MLP, D_MODEL, FakeTokenizer, ToyModel
 from tests.test_circuits import at
 

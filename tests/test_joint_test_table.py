@@ -214,7 +214,7 @@ def test_measure_window_helpers() -> None:
 
 def test_judge_validators_and_run_judges(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from openinterpretability.agents.judge import DetectionAnswer
-    from openinterpretability.ask_direct import DirectError
+    from openinterpretability.sessions.ask_direct import DirectError
 
     idx_chk = jtj._checked_index_answer(DetectionAnswer, "active", 3)
     assert idx_chk('{"active": [1, 3]}').active == [1, 3]
@@ -282,7 +282,7 @@ def test_judge_validators_and_run_judges(tmp_path: Path, monkeypatch: pytest.Mon
     )
 
     fake_provider = SimpleNamespace(name="deepseek", model="deepseek-flash", max_tokens=256)
-    monkeypatch.setattr("openinterpretability.providers.load", lambda _n: fake_provider)
+    monkeypatch.setattr("openinterpretability.sessions.providers.load", lambda _n: fake_provider)
 
     def fake_send(_p, body):
         content = body["messages"][0]["content"]

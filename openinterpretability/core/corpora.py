@@ -2,7 +2,7 @@
 
 :class:`CorpusSource` is the sidecar of the dataset sample that ``open-interpretability corpus``
 wrote. :class:`CorpusSample` is the token-bounded part of it that an audit read. Both
-are built by ``openinterpretability.corpus``.
+are built by ``openinterpretability.corpora.corpus``.
 """
 
 from __future__ import annotations
@@ -60,7 +60,8 @@ class CorpusSource(StrictModel):
     lang_detector: str | None = Field(
         default=None,
         description="The detector that gave each document's 'lang' field "
-        "(openinterpretability.langid.DETECTOR), when the dataset doesn't say; documents it was "
+        "(openinterpretability.corpora.langid.DETECTOR), when the dataset doesn't say; "
+        "documents it was "
         "unsure of have none. None: no detected languages.",
     )
     code_language_column: str | None = Field(
@@ -71,7 +72,8 @@ class CorpusSource(StrictModel):
     code_detector: str | None = Field(
         default=None,
         description="The detector that gave each document's 'code_language' field "
-        "(openinterpretability.codeid.detector()), when the dataset doesn't say; documents it was "
+        "(openinterpretability.corpora.codeid.detector()), when the dataset doesn't say; "
+        "documents it was "
         "unsure of, and prose, have none. None: no detected programming languages.",
     )
     chat_template: str | None = Field(
@@ -87,7 +89,7 @@ class CorpusSource(StrictModel):
     blend: str | None = Field(
         default=None,
         description="The versioned blend of presets this corpus is "
-        "(openinterpretability.blends.BLENDS), e.g. 'mixed-v1'; its documents are its "
+        "(openinterpretability.corpora.blends.BLENDS), e.g. 'mixed-v1'; its documents are its "
         "components' in order, each recording its preset as 'source'. None: one dataset.",
     )
     components: list[CorpusSource] | None = Field(

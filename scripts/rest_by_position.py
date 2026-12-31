@@ -27,7 +27,7 @@ from resting_conditions import CONDITIONS, PYTHIA_WINDOW
 from train_resting import TOKENIZER, build_model, checkpoint_path
 
 from openinterpretability.cli import resolve_device
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
 
 # The first position of each bucket. A bucket ends where the next starts, and the last one
 # ends at the window's end.

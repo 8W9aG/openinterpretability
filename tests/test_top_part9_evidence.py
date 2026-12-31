@@ -1,4 +1,4 @@
-"""Unit tests for openinterpretability.evidence (Part 9 Batch 2)."""
+"""Unit tests for openinterpretability.scans.evidence (Part 9 Batch 2)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import click
 import pytest
 import torch
 
-from openinterpretability import evidence as ev
 from openinterpretability.core.analysis.confounds import PII_DETECTOR, PROGRAMMING_LANGUAGE
 from openinterpretability.core.corpora import CorpusSample, CorpusSource
 from openinterpretability.core.identifiers import (
@@ -19,6 +18,7 @@ from openinterpretability.core.identifiers import (
     NeuronIdentifier,
 )
 from openinterpretability.core.schemas import ActivatingExample, ExperimentProvenance, ReviewPolicy
+from openinterpretability.scans import evidence as ev
 
 
 def _ex(peak: float) -> ActivatingExample:
@@ -33,7 +33,8 @@ def _ex(peak: float) -> ActivatingExample:
 
 def test_evidence_texts_pick_identifier_load_texts_and_run_scan(tmp_path, monkeypatch, capsys):
     import openinterpretability.core.costs as costs_mod
-    import openinterpretability.corpus as corpus_mod
+    import openinterpretability.corpora.corpus as corpus_mod
+    import openinterpretability.corpora.syntax as syntax_mod
     import openinterpretability.harness.annotations as ann_mod
     import openinterpretability.harness.dictionaries as dict_mod
     import openinterpretability.harness.features as feat_mod
@@ -41,7 +42,6 @@ def test_evidence_texts_pick_identifier_load_texts_and_run_scan(tmp_path, monkey
     import openinterpretability.harness.memory as mem_mod
     import openinterpretability.harness.scan as scan_mod
     import openinterpretability.harness.superpositions as sup_mod
-    import openinterpretability.syntax as syntax_mod
 
     # _Texts.taggers(): passes labels to DocumentLabels and languages to syntax_taggers.
     dl_calls, st_calls = [], []
@@ -326,11 +326,11 @@ def test_evidence_texts_pick_identifier_load_texts_and_run_scan(tmp_path, monkey
 def test_evidence_scan_evidence_provenance_opposite_draw_dead_ceiling_default_on_context(
     monkeypatch,
 ):
-    import openinterpretability.evidence_lenses as lenses_mod
+    import openinterpretability.answers.inverse_claims as inv_mod
     import openinterpretability.harness.dead as dead_mod
     import openinterpretability.harness.environment as env_mod
     import openinterpretability.harness.hooks as hooks_mod
-    import openinterpretability.inverse_claims as inv_mod
+    import openinterpretability.scans.evidence_lenses as lenses_mod
 
     sens_mod = ev.sensitive
 

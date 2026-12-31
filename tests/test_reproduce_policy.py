@@ -3,7 +3,10 @@
 from openinterpretability.core.identifiers import FeatureIdentifier
 from openinterpretability.core.profiles import DictionaryProfile
 from openinterpretability.harness.dictionaries import LOCAL_REVISION
-from openinterpretability.reproduce_policy import missing_local_weights_note, preset_dictionary
+from openinterpretability.reproduction.reproduce_policy import (
+    missing_local_weights_note,
+    preset_dictionary,
+)
 
 
 def test_a_record_with_no_dictionary_profile_has_no_dictionary_to_check(record):

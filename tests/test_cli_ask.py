@@ -6,7 +6,7 @@ import sys
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.cli_ask import ask_prompt
+from openinterpretability.cli.cli_ask import ask_prompt
 
 VALID_PROBES = json.dumps(
     {
@@ -85,8 +85,8 @@ def test_ask_runs_the_agent_in_a_session_under_the_provider(tmp_path, monkeypatc
 
 def _ask(tmp_path, monkeypatch, provider, agent, answer):
     """Run ``ask`` with ``answer`` as the direct call, and say if a session started."""
-    from openinterpretability import ask_direct
-    from openinterpretability.claude_sessions import Session
+    from openinterpretability.sessions import ask_direct
+    from openinterpretability.sessions.claude_sessions import Session
 
     started = []
     monkeypatch.setattr(ask_direct, "answer", answer)
@@ -137,7 +137,7 @@ def _session_here(monkeypatch, answer, text):
     Returns:
         The list that gets each session's command line.
     """
-    from openinterpretability.claude_sessions import Session
+    from openinterpretability.sessions.claude_sessions import Session
 
     commands = []
 
@@ -192,9 +192,9 @@ def test_ask_without_a_transcript_records_no_usage_and_goes_on(tmp_path, monkeyp
 
 
 def test_a_failed_session_records_no_usage(tmp_path, monkeypatch):
-    monkeypatch.setattr("openinterpretability.claude_sessions.Session.run", lambda *a: 3)
+    monkeypatch.setattr("openinterpretability.sessions.claude_sessions.Session.run", lambda *a: 3)
     seen = []
-    monkeypatch.setattr("openinterpretability.cli_ask.record_usage", seen.append)
+    monkeypatch.setattr("openinterpretability.cli.cli_ask.record_usage", seen.append)
     monkeypatch.setenv("ZAI_API_KEY", "k")
     prompt = tmp_path / "p.prompt.md"
     prompt.write_text("x")
@@ -204,7 +204,7 @@ def test_a_failed_session_records_no_usage(tmp_path, monkeypatch):
 
 
 def test_a_result_that_is_not_json_records_no_usage(tmp_path, capsys):
-    from openinterpretability.cli_ask import record_usage
+    from openinterpretability.cli.cli_ask import record_usage
 
     result = tmp_path / "r.session.json"
     result.write_text("not JSON")
@@ -226,7 +226,7 @@ def _transcript(path, tokens, reads=None):
 def test_ask_records_the_newest_subagent_transcript(tmp_path, monkeypatch):
     import os
 
-    from openinterpretability.cli_ask import record_usage
+    from openinterpretability.cli.cli_ask import record_usage
 
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
     folder = tmp_path / "config" / "projects" / "p" / "s-2" / "subagents"
@@ -242,7 +242,7 @@ def test_ask_records_the_newest_subagent_transcript(tmp_path, monkeypatch):
 
 
 def test_a_reviewers_blocked_read_is_recorded(tmp_path, monkeypatch, capsys):
-    from openinterpretability.cli_costs import write_usage
+    from openinterpretability.cli.cli_costs import write_usage
 
     monkeypatch.chdir(tmp_path)
     transcript = _transcript(tmp_path / "agent-r.jsonl", 1, reads="submissions/s.json")
@@ -278,7 +278,7 @@ def test_ask_selects_narrow_tool_profiles_by_agent(tmp_path, monkeypatch):
 
 
 def test_record_usage_confines_answer_and_validates_session_id(tmp_path, monkeypatch, capsys):
-    from openinterpretability.cli_ask import record_usage
+    from openinterpretability.cli.cli_ask import record_usage
 
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
     folder = tmp_path / "config" / "projects" / "p" / "s-3" / "subagents"
@@ -316,7 +316,7 @@ def test_record_usage_audits_reviewer_probes_across_all_subagents_and_rounds(
 ):
     import os
 
-    from openinterpretability.cli_ask import record_usage
+    from openinterpretability.cli.cli_ask import record_usage
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
@@ -362,7 +362,7 @@ def test_record_usage_audits_reviewer_probes_across_all_subagents_and_rounds(
 
 
 def test_write_usage_handles_duplicate_reads_and_corrupt_prior_usage(tmp_path, monkeypatch, capsys):
-    from openinterpretability.cli_costs import write_usage
+    from openinterpretability.cli.cli_costs import write_usage
 
     monkeypatch.chdir(tmp_path)
     probes = tmp_path / "review.probes.json"
@@ -478,7 +478,7 @@ def test_validate_answer_schemas_and_missing_file(tmp_path, capsys):
     from openinterpretability.agents.narrator import Narrative
     from openinterpretability.agents.proposer import HypothesisDraft
     from openinterpretability.agents.reviewer import ProbeSet
-    from openinterpretability.cli_ask import _answer_schema, _extract_json, validate_answer
+    from openinterpretability.cli.cli_ask import _answer_schema, _extract_json, validate_answer
     from openinterpretability.core.records.answer_records import AnswerClaim, AnswerProbes
 
     assert _extract_json("123") is None
@@ -523,7 +523,7 @@ def test_validate_answer_schemas_and_missing_file(tmp_path, capsys):
 def test_two_sessions_in_one_folder_write_only_their_own_usage_files(tmp_path, monkeypatch):
     import os
 
-    from openinterpretability.cli_ask import _answer_from_prompt, _session_answer, record_usage
+    from openinterpretability.cli.cli_ask import _answer_from_prompt, _session_answer, record_usage
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))

@@ -5,9 +5,9 @@ import subprocess
 
 import pytest
 
-from openinterpretability import experiment_loop as el
-from openinterpretability import planner_claims
-from openinterpretability.rate_limits import GITHUB_UNAVAILABLE, is_network_error
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops.rate_limits import GITHUB_UNAVAILABLE, is_network_error
+from openinterpretability.planning import planner_claims
 
 PR = {"title": "Audit L1/N2", "headRefName": "exp/1", "isCrossRepository": False}
 

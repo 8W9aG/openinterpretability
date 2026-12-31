@@ -22,7 +22,7 @@ from statistics import median
 from openinterpretability.builder.hrefs import sister_index_href, sister_match_href
 from openinterpretability.builder.pages.head_sister_view import head_page_href
 from openinterpretability.core.identifiers import model_slug
-from openinterpretability.sisters import pole_href
+from openinterpretability.crossmodel.sisters import pole_href
 
 # A pole's slug ends in /L<layer>/N<neuron>-<pole>, and a head's in /L<layer>/H<head>.
 _SLUG = re.compile(r"/L(\d+)/(?:N(\d+)-(positive|negative)|H(\d+))$")

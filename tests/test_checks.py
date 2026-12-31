@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from openinterpretability.builder.archive.wiki import archive_path, write_experiment_page
-from openinterpretability.checks import check_registry
+from openinterpretability.checking.checks import check_registry
 from openinterpretability.core.schemas import AuditRecord
 
 
@@ -495,7 +495,7 @@ def test_the_full_check_rejects_symbolic_links(repo):
 
 
 def test_changed_records_include_type_changes(repo):
-    from openinterpretability.checks import changed_records
+    from openinterpretability.checking.checks import changed_records
 
     record = page_of(repo).with_suffix(".json")
     _swap_for_link(record, repo)
@@ -561,7 +561,7 @@ def test_a_page_whose_front_matter_does_not_parse_has_none(repo):
 
 
 def test_a_new_signature_by_a_key_outside_its_window_is_left_to_reproduce(repo):
-    from openinterpretability.signing import sign_record
+    from openinterpretability.checking.signing import sign_record
     from tests.test_signing import keypair, signer_line
 
     key = keypair(repo.parent, "expired")
@@ -580,7 +580,7 @@ WIRING = {"method": "activations", "upstream_neurons": [], "downstream_neurons":
 
 def _listed_record(repo, fields=("verdict.wiring",)):
     """Return the record, listed for the #8790 rewrite on main."""
-    from openinterpretability.gradient_rewrite import LIST
+    from openinterpretability.checking.gradient_rewrite import LIST
 
     archived = page_of(repo).with_suffix(".json")
     row = {"record": archived.relative_to(repo).as_posix(), "fields": list(fields)}
@@ -608,7 +608,7 @@ def test_a_listed_unsigned_record_stays_write_once(repo):
 
 
 def test_a_listed_record_signed_again_stays_write_once(repo):
-    from openinterpretability.signing import sign_record
+    from openinterpretability.checking.signing import sign_record
     from tests.test_signing import keypair, signer_line
 
     key = keypair(repo.parent, "trusted")
@@ -627,7 +627,7 @@ def test_a_listed_record_signed_again_stays_write_once(repo):
 
 def test_changed_records_keep_a_listed_record(repo):
     """``reproduce`` runs a changed record even when the #8790 list names it."""
-    from openinterpretability.checks import changed_records
+    from openinterpretability.checking.checks import changed_records
 
     archived = _listed_record(repo)
     _set_field(archived, "verdict.wiring", WIRING)
@@ -649,7 +649,7 @@ def test_an_unexpected_file_in_experiments_is_reported(repo):
 
 
 def test_a_priority_list_change_alone_keeps_the_check_to_changed_records():
-    from openinterpretability.checks_helpers import _scope
+    from openinterpretability.checking.checks_helpers import _scope
 
     wiki = Path("wiki")
     record = wiki / "experiments" / "m" / "L0" / "N1-positive" / "r.md"

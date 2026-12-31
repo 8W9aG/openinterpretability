@@ -287,9 +287,9 @@ def main(corpus: Path, out: Path) -> None:
         out: Output JSONL path for OV, CSPA, and prompt rows.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
     from openinterpretability.harness.explanation_scores import cut_windows
+    from openinterpretability.scans.evidence import read_corpus
 
     runner = _load_runner(MODEL, "cpu", "float32")
     eager = _load_runner(MODEL, "cpu", "float32", None, "eager")

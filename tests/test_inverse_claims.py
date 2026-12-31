@@ -5,11 +5,11 @@ from types import SimpleNamespace
 import click
 import pytest
 
-from openinterpretability import inverse_claims as ic
 from openinterpretability.agents.reviewer import ReviewerAgent, evaluate_submission
+from openinterpretability.answers import inverse_claims as ic
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
-from openinterpretability.explain_stopped import inverse_experiments, lines
-from openinterpretability.verdict_regression import recompute
+from openinterpretability.explain.explain_stopped import inverse_experiments, lines
+from openinterpretability.reproduction.verdict_regression import recompute
 from tests.test_agents import SMALL, _probes, _submission
 from tests.test_reproduce import draft, ident  # noqa: F401  (fixtures)
 
@@ -33,7 +33,7 @@ def test_an_inverse_claim_swaps_the_default_on_gate():
 
 
 def test_the_scan_takes_an_inverse_claim_only_on_a_default_on_pole(identifier):
-    from openinterpretability.evidence import Unauditable
+    from openinterpretability.scans.evidence import Unauditable
 
     on, off = [1.0] * 9 + [0.0], [1.0] + [0.0] * 9
     with pytest.raises(Unauditable):
@@ -97,7 +97,7 @@ def test_the_top_default_on_poles_by_gain_get_inverse_experiments():
 
 
 def test_an_inverse_review_needs_no_explanation_scores(tmp_path):
-    from openinterpretability.cli_review import check_review_options
+    from openinterpretability.cli.auditing.cli_review import check_review_options
 
     args = (tmp_path / "wiki", None, tmp_path / "probes.json", "external/r", None, None)
     with pytest.raises(click.UsageError, match="explanation-scores"):

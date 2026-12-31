@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import experiment_loop as el
-from openinterpretability import until_verified as uv
 from openinterpretability.core.paths import experiments_dir
-from openinterpretability.revision import previous_attempt
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops.revision import previous_attempt
+from openinterpretability.planning import until_verified as uv
 
 SLUG = "toy/model/L0/N1-positive"
 
@@ -169,7 +169,7 @@ def test_an_exhausted_unit_has_no_next_turn_and_says_why(record, tmp_path):
 
     from openinterpretability.builder.archive.wiki import experiment_id
     from openinterpretability.cli import cli
-    from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
+    from openinterpretability.planning.planner_states import EXHAUST_AFTER, exhaustion
 
     slug = record.submission.identifier.slug
     folder = experiments_dir(tmp_path) / slug

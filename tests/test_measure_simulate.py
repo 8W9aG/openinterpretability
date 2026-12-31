@@ -20,7 +20,7 @@ from openinterpretability.core.schemas import (
     ScanEvidence,
 )
 from openinterpretability.harness.explanation_scores import Window
-from openinterpretability.measure_simulate import (
+from openinterpretability.scans.measure_simulate import (
     _balance_buckets,
     _bucket_recall,
     _fill_corpus_buckets,
@@ -126,8 +126,10 @@ def test_resolve_scan_corpus_explicit_weekly_and_builtin(tmp_path, monkeypatch):
         seen_args.append((m, w))
         return cache_file
 
-    monkeypatch.setattr("openinterpretability.weekly_corpus.cache_path", fake_cache)
-    monkeypatch.setattr("openinterpretability.weekly_corpus.weekly_path", lambda m, w: weekly_file)
+    monkeypatch.setattr("openinterpretability.corpora.weekly_corpus.cache_path", fake_cache)
+    monkeypatch.setattr(
+        "openinterpretability.corpora.weekly_corpus.weekly_path", lambda m, w: weekly_file
+    )
     texts, name = resolve_scan_corpus(ev)
     assert texts == ["from cache"]
     assert name == "cache.jsonl"
@@ -135,13 +137,17 @@ def test_resolve_scan_corpus_explicit_weekly_and_builtin(tmp_path, monkeypatch):
 
     # Missing cache falls through to weekly exchange file.
     missing = tmp_path / "does-not-exist.jsonl"
-    monkeypatch.setattr("openinterpretability.weekly_corpus.cache_path", lambda m, w: missing)
+    monkeypatch.setattr(
+        "openinterpretability.corpora.weekly_corpus.cache_path", lambda m, w: missing
+    )
     texts, name = resolve_scan_corpus(ev)
     assert texts == ["from weekly"]
     assert name == "weekly.jsonl"
 
     # Both missing -> built-in corpus fallback.
-    monkeypatch.setattr("openinterpretability.weekly_corpus.weekly_path", lambda m, w: missing)
+    monkeypatch.setattr(
+        "openinterpretability.corpora.weekly_corpus.weekly_path", lambda m, w: missing
+    )
     texts, name = resolve_scan_corpus(ev)
     assert len(texts) > 0
     assert name == BUILTIN_CORPUS
@@ -176,7 +182,7 @@ def test_seed_and_fill_buckets_and_balancing(monkeypatch):
         return [_window(t, scores[t]) for t in texts]
 
     monkeypatch.setattr(
-        "openinterpretability.measure_simulate_windows.measure_windows", fake_measure
+        "openinterpretability.scans.measure_simulate_windows.measure_windows", fake_measure
     )
 
     blank_ev = ScanEvidence(
@@ -199,10 +205,10 @@ def test_seed_and_fill_buckets_and_balancing(monkeypatch):
 
     # Corpus scanning fills buckets, skips duplicates, and breaks early once full.
     monkeypatch.setattr(
-        "openinterpretability.measure_simulate_windows.cut_windows",
+        "openinterpretability.scans.measure_simulate_windows.cut_windows",
         lambda _r, texts, _wt: list(texts),
     )
-    monkeypatch.setattr("openinterpretability.measure_simulate_windows.SCAN_CHUNK_SIZE", 2)
+    monkeypatch.setattr("openinterpretability.scans.measure_simulate_windows.SCAN_CHUNK_SIZE", 2)
     called.clear()
     corpus = ["top2", "weak2", "inact1", "inact2", "inact3", "inact4"]
     inact_b = _fill_corpus_buckets(
@@ -281,13 +287,13 @@ def test_sample_and_simulate_explanation_end_to_end(monkeypatch):
         return [_window(t, scores[t]) for t in texts]
 
     monkeypatch.setattr(
-        "openinterpretability.measure_simulate_windows.cut_windows",
+        "openinterpretability.scans.measure_simulate_windows.cut_windows",
         lambda _r, texts, _wt: list(texts),
     )
     monkeypatch.setattr(
-        "openinterpretability.measure_simulate_windows.measure_windows", fake_measure
+        "openinterpretability.scans.measure_simulate_windows.measure_windows", fake_measure
     )
-    monkeypatch.setattr("openinterpretability.measure_simulate_windows.SCAN_CHUNK_SIZE", 2)
+    monkeypatch.setattr("openinterpretability.scans.measure_simulate_windows.SCAN_CHUNK_SIZE", 2)
     ev = _evidence(4.0, top_texts=["top a"], weak_texts=["weak b"])
     sample = sample_scan_windows(
         None,

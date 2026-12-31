@@ -21,7 +21,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from openinterpretability.agreement import TEMPLATES  # noqa: E402
+from openinterpretability.answers.agreement import TEMPLATES  # noqa: E402
 from scripts.sva_circuit import (  # noqa: E402
     SIZES,
     build_tasks,

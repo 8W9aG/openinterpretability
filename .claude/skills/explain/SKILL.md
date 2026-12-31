@@ -46,4 +46,4 @@ Ask the user for the prompt and the model if they didn't give them. The default 
 - **Record the model IDs that the subagents report**, as `choose-next-experiment` says. Spell each one as a bare lowercase name.
 - **One experiment at a time.** Each experiment changes the registry that the next draw and the coverage read.
 - **Pause.** If `open-interpretability next` or `pause --status` says new experiments are paused, stop at the next experiment.
-- **Without this session.** In a plain terminal with `claude` on `PATH`, `explain --run` runs the same experiments in headless sessions, one each (`openinterpretability/loop_sessions.py`).
+- **Without this session.** In a plain terminal with `claude` on `PATH`, `explain --run` runs the same experiments in headless sessions, one each (`openinterpretability/loops/loop_sessions.py`).

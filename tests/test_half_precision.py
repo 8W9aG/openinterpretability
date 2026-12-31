@@ -1,8 +1,8 @@
 """Checks of a 16-bit record's dtype and of its recorded probe results."""
 
 from openinterpretability.core.schemas import AdversarialTestResult, ReviewPolicy
-from openinterpretability.half_precision import compare_dtype, recorded_pass, rederived
-from openinterpretability.reproduce import ReproductionReport
+from openinterpretability.reproduction.half_precision import compare_dtype, recorded_pass, rederived
+from openinterpretability.reproduction.reproduce import ReproductionReport
 
 POLICY = ReviewPolicy()
 

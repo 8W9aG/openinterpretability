@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from labinacan.sensitive import is_offensive
 
-from openinterpretability import sisters as sister_lib
 from openinterpretability.builder.figures import charts
 from openinterpretability.builder.figures.heat import HeatToken, token_heat
 from openinterpretability.builder.registry.circuits import wiring_view
 from openinterpretability.builder.registry.tree import Experiment, neuron_href
-from openinterpretability.wiring_backfill import record_wiring
+from openinterpretability.checking.wiring_backfill import record_wiring
+from openinterpretability.crossmodel import sisters as sister_lib
 
 # Detection outcomes, the explanation's mistakes first.
 OUTCOMES = {
@@ -90,7 +90,8 @@ def _experiment_view(
     Args:
         e: The experiment node to render.
         studied: Unit page hrefs that the build writes, used to link neighbours.
-        rows: Backfilled wiring rows (see :mod:`openinterpretability.wiring_backfill`), or None.
+        rows: Backfilled wiring rows (see :mod:`openinterpretability.checking.wiring_backfill`), or
+            None.
         circuit: Href to the unit's circuit or hub page, or None.
     """
     sub, verdict = e.record.submission, e.record.verdict

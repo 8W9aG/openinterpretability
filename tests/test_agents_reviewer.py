@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import wordnet
 from openinterpretability.agents import review_measurements
 from openinterpretability.agents.reviewer import (
     AdversarialProbe,
@@ -29,6 +28,7 @@ from openinterpretability.core.schemas import (
     ReviewMetrics,
     ReviewPolicy,
 )
+from openinterpretability.corpora import wordnet
 
 
 class Words:

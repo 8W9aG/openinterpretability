@@ -26,8 +26,8 @@ from dataclasses import dataclass, field, replace
 
 from openinterpretability.builder.hrefs import circuit_href, hub_href
 from openinterpretability.builder.registry.tree import ModelNode, UnitNode, head_href, neuron_href
+from openinterpretability.checking.wiring_backfill import record_wiring
 from openinterpretability.core.wiring import Wiring
-from openinterpretability.wiring_backfill import record_wiring
 
 HREF = {"mlp_neuron": neuron_href, "attn_head": head_href}
 COLUMN, ROW, PAD = 120, 44, 40

@@ -19,7 +19,7 @@ from openinterpretability.fix import reproduction as fr
 from openinterpretability.fix.record import add_answers, write_fix
 from openinterpretability.patches import tensors
 from openinterpretability.patches.schema import Op, Patch
-from openinterpretability.reproduce_fix import check_path
+from openinterpretability.reproduction.reproduce_fix import check_path
 from tests.test_fix_plan import files, runner, stores  # noqa: F401 - fixtures
 from tests.test_fix_records import MODEL, POINTS, _rewrite
 from tests.test_interference_keep import _pole
@@ -235,7 +235,7 @@ def test_the_reproduce_command_checks_a_fix_record(fixed, runner, monkeypatch): 
 
 
 def test_the_fix_reproducible_command_writes_the_block(fixed, runner, monkeypatch, tmp_path):  # noqa: F811
-    load = "openinterpretability.cli_fix_reproduce._load_runner"
+    load = "openinterpretability.cli.runs.cli_fix_reproduce._load_runner"
     monkeypatch.setattr(load, lambda *a, **k: runner)
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))

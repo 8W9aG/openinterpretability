@@ -5,15 +5,15 @@ import shlex
 
 from click.testing import CliRunner
 
-from openinterpretability.audit_options import read_superposition
 from openinterpretability.cli import cli
 from openinterpretability.core.profiles import SuperpositionProfile, superposition_id
-from openinterpretability.draw_steps import render, steps
-from openinterpretability.planner import Plan, plan_next
-from openinterpretability.planner_superpositions import (
+from openinterpretability.loops.draw_steps import render, steps
+from openinterpretability.planning.planner import Plan, plan_next
+from openinterpretability.planning.planner_superpositions import (
     SUPERPOSITION_WEIGHT,
     superposition_candidates,
 )
+from openinterpretability.scans.audit_options import read_superposition
 from tests.test_superpositions import TEXTS
 from tests.test_wiring import qwen_runner  # noqa: F401  (fixture)
 

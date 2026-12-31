@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import experiment_loop as el
-from openinterpretability import loop_restart
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import loop_restart
 
 OLD = frozenset({("transformers", "5.23.0"), ("torch", "2.9.0")})
 NEW = frozenset({("transformers", "5.27.1"), ("torch", "2.9.0")})
@@ -75,7 +75,7 @@ def test_a_watch_records_the_packages_at_its_start(monkeypatch):
 @pytest.fixture
 def loop(tmp_path, monkeypatch):
     """A loop with no stop file and no pause, whose iterations only count."""
-    from openinterpretability import experiment_loop_helpers as helpers
+    from openinterpretability.loops import experiment_loop_helpers as helpers
 
     monkeypatch.setenv("OPENINTERPRETABILITY_STOP_FILE", str(tmp_path / "no-stop"))
     monkeypatch.setattr(el.Loop, "_wait_while_paused", lambda self: None)
@@ -260,7 +260,7 @@ def test_loop_catches_restart_needed_without_counting_a_failure(loop, monkeypatc
     monkeypatch.setattr(el, "iteration", trigger)
     monkeypatch.setattr(loop_restart, "installed", lambda: OLD)
     monkeypatch.setattr(
-        "openinterpretability.experiment_loop_helpers.print",
+        "openinterpretability.loops.experiment_loop_helpers.print",
         lambda *a, **k: printed.append((a, k)),
         raising=False,
     )
@@ -273,7 +273,7 @@ def test_loop_catches_restart_needed_without_counting_a_failure(loop, monkeypatc
 def test_loop_one_flushes_the_result_line(loop, tmp_path, monkeypatch):
     printed = []
     monkeypatch.setattr(
-        "openinterpretability.experiment_loop_helpers.print",
+        "openinterpretability.loops.experiment_loop_helpers.print",
         lambda *a, **k: printed.append((a, k)),
         raising=False,
     )

@@ -277,7 +277,7 @@ def test_the_export_gives_no_member_neurons_for_an_input_direction():
 
 
 def test_a_planner_definition_keeps_the_site_in_its_id():
-    from openinterpretability.planner_superpositions import definition_identifier
+    from openinterpretability.planning.planner_superpositions import definition_identifier
 
     definition = {"model": "m/x", "layer": 3, **_profile().model_dump(mode="json")}
     found = definition_identifier(definition)
@@ -296,8 +296,8 @@ def test_the_dictionary_and_the_gain_are_on_the_models_device():
 
 
 def test_the_sister_search_leaves_out_an_input_direction(monkeypatch):
-    from openinterpretability import superposition_sisters
     from openinterpretability.builder.registry import tree
+    from openinterpretability.crossmodel import superposition_sisters
 
     def node(profile):
         ident = superposition_identifier("m/x", 3, profile)

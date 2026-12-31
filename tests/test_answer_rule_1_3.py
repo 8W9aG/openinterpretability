@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability import answer_review
-from openinterpretability.answer_prompts import proposer_prompt, reviewer_prompt
+from openinterpretability.answers import answer_review
+from openinterpretability.answers.answer_prompts import proposer_prompt, reviewer_prompt
 from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import (  # noqa: F401
     _claim,

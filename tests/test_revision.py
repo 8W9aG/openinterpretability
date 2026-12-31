@@ -3,10 +3,10 @@
 from datetime import timedelta
 from types import SimpleNamespace
 
-from openinterpretability import revision
 from openinterpretability.builder.archive.wiki import experiment_id
 from openinterpretability.core.paths import experiments_dir
-from openinterpretability.revision import (
+from openinterpretability.loops import revision
+from openinterpretability.loops.revision import (
     FULL_ATTEMPTS,
     SUMMARY_CHARS,
     previous_attempt,
@@ -110,7 +110,7 @@ def test_a_studied_unit_gets_its_history_and_a_new_one_none(record, tmp_path):
 def test_the_proposer_prompt_of_a_studied_unit_holds_its_history(record, tmp_path):
     """#8912: an audit that supersedes no record still gets the unit's earlier attempts."""
     import openinterpretability.cli  # noqa: F401  (cli_evidence is loaded through it)
-    from openinterpretability.cli_evidence import proposer_context, write_evidence
+    from openinterpretability.cli.auditing.cli_evidence import proposer_context, write_evidence
     from openinterpretability.core.schemas import ScanEvidence
 
     attempts = _seven(record)
@@ -146,8 +146,8 @@ def test_a_long_probe_is_cut_in_its_line():
 
 def test_the_proposer_context_joins_partners_sisters_and_history(record, tmp_path, monkeypatch):
     import openinterpretability.cli  # noqa: F401  (cli_evidence is loaded through it)
-    from openinterpretability import cli_review
-    from openinterpretability.cli_evidence import proposer_context
+    from openinterpretability.cli.auditing import cli_review
+    from openinterpretability.cli.auditing.cli_evidence import proposer_context
 
     seen = []
     monkeypatch.setattr(

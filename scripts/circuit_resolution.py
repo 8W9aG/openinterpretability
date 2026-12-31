@@ -85,9 +85,9 @@ def main(out: Path) -> None:
     """
     from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.builder.registry.tree import build_tree
+    from openinterpretability.checking.wiring_backfill import load_rows
     from openinterpretability.core.errata import load_errata
     from openinterpretability.core.paths import DEFAULT_WIKI_DIR
-    from openinterpretability.wiring_backfill import load_rows
 
     rows = load_rows()
     models = build_tree(load_archive(DEFAULT_WIKI_DIR), load_errata(DEFAULT_WIKI_DIR))

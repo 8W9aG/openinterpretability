@@ -10,8 +10,8 @@ import click
 from openinterpretability.capability.definitions import ARC_EASY, LAMBADA, Question
 from openinterpretability.capability.run import read_items
 from openinterpretability.cli import _load_runner
-from openinterpretability.evidence import read_corpus
 from openinterpretability.fix.diagnose import diagnosis_part
+from openinterpretability.scans.evidence import read_corpus
 from scripts.copy_bonus_gate_eval import evaluate_gated_benchmarks, run_random_gate_null
 from scripts.copy_bonus_gate_features import (  # noqa: F401 - re-exported for tests
     GATE_NAMES,

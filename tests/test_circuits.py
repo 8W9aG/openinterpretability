@@ -6,11 +6,16 @@ from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.builder.compiler import compile_site
 from openinterpretability.builder.registry.circuits import circuits, circuits_and_hubs
 from openinterpretability.builder.registry.tree import build_tree
+from openinterpretability.checking.wiring_backfill import (
+    backfill,
+    load_rows,
+    record_wiring,
+    review_prompts,
+)
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import AdversarialTestResult
 from openinterpretability.core.wiring import Wiring, WiringEdge
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.wiring_backfill import backfill, load_rows, record_wiring, review_prompts
 from tests.conftest import FakeTokenizer
 from tests.site_pages import unit_pages
 

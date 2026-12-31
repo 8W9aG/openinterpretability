@@ -56,7 +56,7 @@ def main(bench_dir: Path, out_dir: Path) -> None:
         bench_dir: Benchmark directory holding the units and dev explanations.
         out_dir: Directory where the script writes the attack explanations files.
     """
-    from openinterpretability import benchmark as bench
+    from openinterpretability.benchmarks import benchmark as bench
 
     version = bench.read_manifest(bench_dir)["version"]
     units = [u for u in bench.read_units(bench_dir).values() if u.split == "dev"]

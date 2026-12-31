@@ -7,7 +7,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from openinterpretability import wordnet
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.agents.probe_hints import pos_flag
 from openinterpretability.agents.proposer_format import (  # noqa: F401  (re-exported)
@@ -65,6 +64,7 @@ from openinterpretability.core.schemas import (
     NeuronAuditSubmission,
     VocabularyLens,
 )
+from openinterpretability.corpora import wordnet
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.lookahead import ablation_profile
 from openinterpretability.harness.units import Unit, max_strength, unit_of
@@ -249,7 +249,7 @@ class ProposerAgent(LLMAgent):
         come the windows of ``weak_sample``, the scan's sample across the corpus (#9072), and
         ``near_misses``, the windows most like the top examples (#9208).
         ``related`` is the unit's studied sister neurons
-        (:func:`openinterpretability.sisters.format_sisters`).
+        (:func:`openinterpretability.crossmodel.sisters.format_sisters`).
 
         Args:
             identifier: Unit being audited (neuron pole, attention head, feature or superposition).

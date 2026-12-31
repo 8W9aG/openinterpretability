@@ -9,7 +9,6 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability import wordnet
 from openinterpretability.agents.proposer import ProposerAgent
 from openinterpretability.agents.reviewer import ReviewerAgent
 from openinterpretability.core.schemas import (
@@ -18,6 +17,7 @@ from openinterpretability.core.schemas import (
     WordnetSpecificity,
     WordStrength,
 )
+from openinterpretability.corpora import wordnet
 from openinterpretability.harness import specificity
 from tests.site_pages import unit_pages
 
@@ -260,7 +260,7 @@ def measured(monkeypatch):
 
 def test_read_specificity_uses_the_proposers_synset(measured, submission):
     from openinterpretability.cli import cli  # noqa: F401  (loads the commands first)
-    from openinterpretability.cli_submission import read_specificity
+    from openinterpretability.cli.auditing.cli_submission import read_specificity
 
     sub = submission.model_copy(update={"top_examples": body_examples()})
     runner = SimpleNamespace(tokenizer=FakeTokenizer())
@@ -271,7 +271,7 @@ def test_read_specificity_uses_the_proposers_synset(measured, submission):
 
 def test_read_specificity_falls_back_to_the_peak_words(measured, submission):
     from openinterpretability.cli import cli  # noqa: F401  (loads the commands first)
-    from openinterpretability.cli_submission import read_specificity
+    from openinterpretability.cli.auditing.cli_submission import read_specificity
 
     sub = submission.model_copy(update={"top_examples": body_examples()})
     runner = SimpleNamespace(tokenizer=FakeTokenizer())

@@ -99,7 +99,7 @@ def load_views(wiki_dir: Path, states: dict | None = None) -> list[PromptView]:
 
     from openinterpretability.core.records.answer_records import load_paths as load_answers
     from openinterpretability.core.records.explanation_records import load_all
-    from openinterpretability.planner import load_states
+    from openinterpretability.planning.planner import load_states
 
     found = load_all(wiki_dir)
     if not found:
@@ -277,8 +277,8 @@ def write_space(render, model: str) -> str | None:
     """
     import json
 
-    from openinterpretability import embedding_space as es
     from openinterpretability.core.identifiers import model_slug
+    from openinterpretability.crossmodel import embedding_space as es
 
     source = es.path_for(model)
     if not source.exists():

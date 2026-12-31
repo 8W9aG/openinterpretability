@@ -69,7 +69,7 @@ Do these after the generic steps 1 to 4, in this order.
    ```bash
    uv run python - <<'EOF'
    import subprocess
-   from openinterpretability.sisters import SisterRow
+   from openinterpretability.crossmodel.sisters import SisterRow
    old = subprocess.run(["git", "show", "HEAD:docs/analyses/sister-neurons.jsonl"], capture_output=True, text=True).stdout
    seen = {(r.slug, r.other) for r in map(SisterRow.model_validate_json, old.splitlines())}
    rows = [SisterRow.model_validate_json(l) for l in open("docs/analyses/sister-neurons.jsonl")]
@@ -82,7 +82,7 @@ Do these after the generic steps 1 to 4, in this order.
    Write the bullet in a fragment, `changelog.d/sisters-<version>.changed.md`, with the version's dots as hyphens (`sisters-0-0-20`) (`changelog.d/README.md`). Give the count of new rows and new sisters, by pair. Name the strongest few, since each is now a `sister` draw. Don't rewrite `docs/analyses/sister-neurons.md`: it reports the first run, and a dated note of later runs belongs in the CHANGELOG.
    Then refresh the registry coverage, which the home page shows. Run it in the background, one model at a time, on an idle machine:
    ```bash
-   for m in $(uv run python -c 'from openinterpretability.planner import configured_models; print(*configured_models())'); do
+   for m in $(uv run python -c 'from openinterpretability.planning.planner import configured_models; print(*configured_models())'); do
      uv run open-interpretability coverage --model "$m"
    done
    ```

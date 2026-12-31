@@ -1,0 +1,369 @@
+"""``open-interpretability score``: detection, fuzzing and embedding scores for an explanation."""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import click
+
+from openinterpretability.cli import cli, recorded_model_option, with_model_options
+from openinterpretability.cli.auditing.cli_score_helpers import (
+    _draw_task,
+    _noun,
+    _score_task,
+    _sibling,
+    _summary,
+    _threshold,
+    _write_task,
+)
+from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL
+
+
+def _load_submission(path: Path):
+    """Load a ``NeuronAuditSubmission`` from an audit record or submission file.
+
+    Args:
+        path: Path to the audit record or submission JSON file.
+    """
+    from openinterpretability.core.schemas import AuditRecord, NeuronAuditSubmission
+
+    raw = path.read_text()
+    if "submission" in json.loads(raw):
+        return AuditRecord.model_validate_json(raw).submission
+    return NeuronAuditSubmission.model_validate_json(raw)
+
+
+@cli.command()
+@click.option(
+    "--audit-file",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Submission or record whose explanation to score. Required unless --task.",
+)
+@click.option(
+    "--corpus",
+    type=click.Path(exists=True, path_type=Path),
+    help="Where held-out windows come from; the scan's top examples and mined near misses "
+    "are left out. Use the scan's corpus, so the windows are text the proposer could have "
+    "seen but didn't.",
+)
+@click.option("--seed", type=int, help="Seed for drawing windows (recorded).")
+@click.option(
+    "--judge-model",
+    default=None,
+    callback=recorded_model_option,
+    help="Judge for detection and fuzzing: a LiteLLM model string, or external/<name>. "
+    "With --task, the name recorded for whoever answered.",
+)
+@click.option(
+    "--embedding-model",
+    default=DEFAULT_EMBEDDING_MODEL,
+    show_default=True,
+    help="Hugging Face sentence encoder for the embedding score; '' to skip it.",
+)
+@click.option(
+    "--emit-task",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Draw the windows, write them here (e.g. score.task.json) with the judge's two "
+    "prompts next to them (score.detection.prompt.md, score.fuzzing.prompt.md), and exit.",
+)
+@click.option(
+    "--task",
+    "task_file",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="A task from --emit-task, answered in score.detection.json and score.fuzzing.json "
+    "next to it. No LLM is called.",
+)
+@click.option("--window-tokens", default=32, show_default=True, type=click.IntRange(4, 512))
+@click.option("--quantiles", default=5, show_default=True, type=click.IntRange(1, 20))
+@click.option(
+    "--per-quantile",
+    default=5,
+    show_default=True,
+    type=click.IntRange(1, 50),
+    help="Active windows per activation bin, for each of detection and fuzzing.",
+)
+@click.option("--max-windows", default=4000, show_default=True, type=click.IntRange(1))
+@click.option(
+    "--controls",
+    is_flag=True,
+    help="Also judge the same windows with no explanation and with another unit's, and "
+    "report the gaps (openinterpretability/scans/score_controls.py).",
+)
+@click.option(
+    "--importance-sample",
+    is_flag=True,
+    help="Draw detection's inactive windows by their embedding similarity to the "
+    "explanation (80%) and uniformly (20%), and report the weighted specificity. Such "
+    "windows test false positives more often (#3595).",
+)
+@click.option(
+    "--out",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="ExplanationScores JSON (default with --task: score.scores.json next to it).",
+)
+@with_model_options
+def score(  # long-function: a click command; one branch for each mode
+    audit_file,
+    corpus,
+    seed,
+    judge_model,
+    embedding_model,
+    emit_task,
+    task_file,
+    window_tokens,
+    quantiles,
+    per_quantile,
+    max_windows,
+    controls,
+    importance_sample,
+    out,
+    device,
+    dtype,
+):
+    """Score an explanation on held-out text: detection, fuzzing and embedding.
+
+    \b
+    Reported, not gated (docs/PROTOCOL.md §4), but every review records them: pass the
+    result to `open-interpretability review … --explanation-scores <file>`. In one step the
+    judge is an LLM:
+        open-interpretability score --audit-file sub.json --corpus corpus.jsonl \\
+          --judge-model M --out s.json
+    In two steps any agent can judge, without an API key:
+        open-interpretability score --audit-file sub.json --corpus corpus.jsonl \\
+          --emit-task score.task.json
+        (answer score.detection.prompt.md and score.fuzzing.prompt.md)
+        open-interpretability score --task score.task.json \\
+          --judge-model external/<model that answered>
+
+    \f
+    Args:
+        audit_file: Submission or audit record JSON file to score.
+        corpus: Corpus file to draw held-out text windows from.
+        seed: Random seed for drawing windows.
+        judge_model: LiteLLM model string or ``external/<name>`` for the judge.
+        embedding_model: Hugging Face sentence encoder name, or ``""`` to skip.
+        emit_task: Destination path to write the scoring task and judge prompts.
+        task_file: Emitted task JSON file to score from external judge answers.
+        window_tokens: Number of tokens per held-out window.
+        quantiles: Number of activation quantile bins for sampling.
+        per_quantile: Active windows sampled per quantile bin for each task.
+        max_windows: Maximum candidate windows to scan from the corpus.
+        controls: Include empty and decoy-unit control prompts when true.
+        importance_sample: Draw detection's inactive windows by importance when true.
+        out: Destination JSON path for the computed scores.
+        device: Compute device for loading the unit's model.
+        dtype: Numeric precision for loading the unit's model.
+
+    Raises:
+        click.UsageError: The options don't go together, or the claim is an inverse claim.
+
+    Examples:
+        >>> from click.testing import CliRunner
+        >>> CliRunner().invoke(score, []).output.splitlines()[-1]
+        'Error: --audit-file is required unless --task is given.'
+    """
+    from openinterpretability.agents.base import DEFAULT_MODEL
+    from openinterpretability.cli import (
+        _load_unit_runner,  # looked up per call, so tests can swap it
+    )
+    from openinterpretability.core import costs
+
+    if task_file is not None:
+        if audit_file is not None or emit_task is not None:
+            raise click.UsageError("--task scores an emitted task; drop --audit-file/--emit-task.")
+        if not judge_model:
+            raise click.UsageError("--judge-model is required with --task: name who answered.")
+        scores = _score_answers(task_file, judge_model, embedding_model, device, dtype)
+        out = out or _sibling(task_file, ".scores.json")
+    else:
+        if audit_file is None:
+            raise click.UsageError("--audit-file is required unless --task is given.")
+        if emit_task is None and out is None:
+            raise click.UsageError("--out is required when scoring in one step.")
+        submission = _load_submission(audit_file)
+        if submission.claim == "inverse":  # the judges label activity, not quiet (#4951)
+            raise click.UsageError("explanation scores are not computed for an inverse claim")
+        runner = _load_unit_runner(submission.identifier, device, dtype)
+        sampling = (
+            seed,
+            window_tokens,
+            quantiles,
+            per_quantile,
+            max_windows,
+            controls,
+            importance_sample,
+        )
+        if emit_task is not None:
+            task = _draw_task(runner, submission, corpus, *sampling)
+            _write_task(task.model_copy(update={"costs": costs.measured()}), emit_task)
+            return
+        scores = score_submission(
+            runner, submission, corpus, judge_model or DEFAULT_MODEL, embedding_model, *sampling
+        )
+        scores = scores.model_copy(update={"costs": costs.measured()})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(scores.model_dump_json(indent=2))
+    click.echo(_summary(scores))
+    click.echo(f"Wrote {out}")
+
+
+def _score_answers(task_file: Path, judge_model: str, embedding_model, device, dtype):
+    """Step two: score an emitted task from the external judge's answers next to it.
+
+    Args:
+        task_file: Emitted task JSON file with sibling answer files.
+        judge_model: Recorded external judge model identifier.
+        embedding_model: Hugging Face sentence encoder name, or ``""`` to skip.
+        device: Compute device for loading the unit's model.
+        dtype: Numeric precision for loading the unit's model.
+    """
+    from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, ScoringTask
+    from openinterpretability.cli import (
+        _load_unit_runner,  # looked up per call, so tests can swap it
+    )
+    from openinterpretability.core import costs
+
+    task = ScoringTask.model_validate_json(task_file.read_text())
+    detection = DetectionAnswer.model_validate_json(
+        _sibling(task_file, ".detection.json").read_text()
+    )
+    fuzzing = (  # no fuzzing prompt when no held-out window was active
+        FuzzingAnswer.model_validate_json(_sibling(task_file, ".fuzzing.json").read_text())
+        if task.fuzzing
+        else FuzzingAnswer(correct=[])
+    )
+    for kind in ("detection", "fuzzing") if task.fuzzing else ("detection",):
+        prompt, answer = (
+            _sibling(task_file, f".{kind}.prompt.md"),
+            _sibling(task_file, f".{kind}.json"),
+        )
+        costs.add_external("judge", judge_model, prompt, answer)
+    from openinterpretability.scans.score_controls import read_answers
+
+    runner = _load_unit_runner(task.identifier, device, dtype)
+    controls = read_answers(task, task_file)
+    scores = _score_task(task, runner, detection, fuzzing, judge_model, embedding_model, controls)
+    return scores.model_copy(update={"costs": costs.merge(task.costs, costs.measured())})
+
+
+def _judge_windows(judge, task, noun: str):
+    """Run detection and fuzzing judges concurrently when fuzzing windows exist (#8211).
+
+    Args:
+        judge: Judge agent instance.
+        task: Held-out scoring task with detection and fuzzing windows.
+        noun: Unit noun shown in the judge prompts.
+
+    Returns:
+        Tuple of ``(detection_answer, fuzzing_answer)``.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    from openinterpretability.agents.judge import FuzzingAnswer
+
+    if not task.fuzzing:
+        return judge.detect(task.explanation, task.detection, noun), FuzzingAnswer(correct=[])
+    with ThreadPoolExecutor() as pool:
+        det = pool.submit(judge.detect, task.explanation, task.detection, noun)
+        fuz = pool.submit(judge.fuzz, task.explanation, task.fuzzing, noun)
+        return det.result(), fuz.result()
+
+
+def score_submission(
+    runner,
+    submission,
+    corpus: Path | None,
+    judge_model: str,
+    embedding_model: str = DEFAULT_EMBEDDING_MODEL,
+    seed: int | None = None,
+    window_tokens: int = 32,
+    quantiles: int = 5,
+    per_quantile: int = 5,
+    max_windows: int = 4000,
+    controls: bool = False,
+    importance_sample: bool = False,
+):
+    """Draw held-out windows and score the explanation with an LLM judge, in one step.
+
+    Args:
+        runner: Loaded hook runner for the unit's model.
+        submission: Submission holding the unit and explanation to score.
+        corpus: Corpus file to draw held-out windows from, or ``None``.
+        judge_model: LiteLLM model string for the explanation judge.
+        embedding_model: Hugging Face sentence encoder name, or ``""`` to skip.
+        seed: Random seed for drawing windows, or ``None`` for a random seed.
+        window_tokens: Number of tokens per held-out window.
+        quantiles: Number of activation quantile bins for sampling.
+        per_quantile: Active windows sampled per quantile bin for each task.
+        max_windows: Maximum candidate windows to scan from the corpus.
+        controls: Include empty and decoy-unit control prompts when true.
+        importance_sample: Draw detection's inactive windows by importance when true.
+
+    Returns:
+        The ``ExplanationScores`` of the submission's explanation.
+    """
+    from openinterpretability.agents.judge import ExplanationJudge
+    from openinterpretability.scans.score_controls import judge_controls
+
+    sampling = (
+        seed,
+        window_tokens,
+        quantiles,
+        per_quantile,
+        max_windows,
+        controls,
+        importance_sample,
+    )
+    task = _draw_task(runner, submission, corpus, *sampling)
+    judge = ExplanationJudge(judge_model)
+    click.echo(f"Asking {judge.model} to judge {len(task.detection)} windows…", err=True)
+    noun = _noun(task.identifier)
+    detection, fuzzing = _judge_windows(judge, task, noun)
+    judged = judge_controls(judge, task, noun)
+    return _score_task(task, runner, detection, fuzzing, judge.model, embedding_model, judged)
+
+
+def load_scores(path: Path | None, submission):
+    """The explanation scores in ``path``, checked against ``submission``, or ``None``.
+
+    Args:
+        path: Path to the explanation scores JSON file, or ``None``.
+        submission: Submission to check slug, explanation, and threshold against.
+
+    Returns:
+        The ``ExplanationScores``, or ``None`` when ``path`` is ``None``.
+
+    Raises:
+        click.UsageError: The scores are for another unit, explanation or threshold.
+
+    Examples:
+        >>> load_scores(None, None) is None
+        True
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.analysis.explanation import ExplanationScores
+        >>> path = getfixture("tmp_path") / "scores.json"
+        >>> _ = path.write_text(ExplanationScores(
+        ...     slug="m/L0/N1+", explanation="e", threshold=0.5, window_tokens=8,
+        ...     quantiles=2, quantile_edges=[0.5, 1.0], seed=0, corpus="c",
+        ...     candidate_windows=10, active_windows=4).model_dump_json())
+        >>> other = SimpleNamespace(identifier=SimpleNamespace(slug="m/L0/N2+"))
+        >>> load_scores(path, other)
+        Traceback (most recent call last):
+        click.exceptions.UsageError: ...scores.json scores m/L0/N1+, not m/L0/N2+.
+    """
+    from openinterpretability.core.analysis.explanation import ExplanationScores
+
+    if path is None:
+        return None
+    scores = ExplanationScores.model_validate_json(path.read_text())
+    if scores.slug != submission.identifier.slug:
+        raise click.UsageError(f"{path} scores {scores.slug}, not {submission.identifier.slug}.")
+    if scores.explanation != submission.natural_language_explanation:
+        raise click.UsageError(
+            f"{path} scores a different explanation; re-run open-interpretability score."
+        )
+    if not math.isclose(scores.threshold, _threshold(submission), rel_tol=1e-9):
+        raise click.UsageError(f"{path} used another activation threshold; re-run it.")
+    return scores

@@ -8,8 +8,8 @@ import pytest
 from openinterpretability import explain as ex
 from openinterpretability.core.analysis.draws import UnauditableDraw, write_draw
 from openinterpretability.core.identifiers import NeuronIdentifier
-from openinterpretability.explain_coverage import _log_prob, _share, keep_hooks
-from openinterpretability.explain_stopped import outcomes, rank
+from openinterpretability.explain.explain_coverage import _log_prob, _share, keep_hooks
+from openinterpretability.explain.explain_stopped import outcomes, rank
 from tests.test_core_draws import PROVENANCE
 from tests.test_explain import PROMPT, means  # noqa: F401  (a fixture)
 

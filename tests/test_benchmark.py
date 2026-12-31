@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import benchmark as bench
+from openinterpretability.benchmarks import benchmark as bench
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import (
     AdversarialTestResult,
@@ -168,7 +168,7 @@ def test_sealed_test_labels_must_match_their_hash(tmp_path, record):
 
 
 def test_the_score_command_writes_rows_and_a_summary(tmp_path, record, monkeypatch):
-    import openinterpretability.cli_benchmark as cli_benchmark
+    import openinterpretability.cli.archive.cli_benchmark as cli_benchmark
 
     records = [make_record(record, idx=1, results=balanced("one"), text="Fires on fire.")]
     bench.write(bench.freeze(records, "v1", test_fraction=0.0), tmp_path / "v1")
@@ -299,7 +299,7 @@ def test_a_shuffled_order_is_a_fixed_random_sample_of_the_split():
 
 
 def test_a_partial_run_says_whether_it_is_a_random_sample(tmp_path, record, monkeypatch):
-    import openinterpretability.cli_benchmark as cli_benchmark
+    import openinterpretability.cli.archive.cli_benchmark as cli_benchmark
 
     records = [make_record(record, idx=i, results=balanced(str(i)), text="Fires on fire.")
                for i in range(1, 5)]  # fmt: skip
@@ -375,7 +375,7 @@ def test_units_without_an_explanation_are_not_judged():
 
 
 def test_the_scorer_id_changes_when_how_the_judge_asks_changes(monkeypatch):
-    import openinterpretability.cli_benchmark as cli_benchmark
+    import openinterpretability.cli.archive.cli_benchmark as cli_benchmark
     from openinterpretability.agents.base import LLMAgent
     from openinterpretability.agents.judge import ExplanationJudge
 
@@ -408,7 +408,7 @@ def test_the_scorer_id_is_the_hash_of_the_parts_of_how_the_judge_asks():
     import hashlib
 
     import openinterpretability
-    import openinterpretability.cli_benchmark as cli_benchmark
+    import openinterpretability.cli.archive.cli_benchmark as cli_benchmark
 
     parts = cli_benchmark.scorer_parts()
     assert set(parts) == {

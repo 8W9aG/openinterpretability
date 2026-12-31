@@ -6,7 +6,8 @@ This script keeps its ridge readout and its random-feature null, and predicts tw
 
 * ``next-token``: the model's own log-probabilities of the 200 commonest tokens, and the
   entropy of its distribution, on the corpus sample's windows.
-* ``concepts``: human labels of `openinterpretability/concepts.py`, for each token of each document.
+* ``concepts``: human labels of `openinterpretability/corpora/concepts.py`, for each token of each
+  document.
 * ``mirror``: the next-token distribution again, against a mirrored control (#3195). The
   mirror keeps each neuron's learned direction, turned round about its median: the
   negative side of ``2 * median - h``. Its low tail is where ``h`` is high.
@@ -51,9 +52,9 @@ from default_on_targets_helpers import (
 )
 
 from openinterpretability.cli import _load, resolve_device
-from openinterpretability.concepts import CONCEPT_PRESETS
-from openinterpretability.concepts import load_split as load_concept_split
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.corpora.concepts import CONCEPT_PRESETS
+from openinterpretability.corpora.concepts import load_split as load_concept_split
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
 
 CONCEPT_LAYERS = (0, 3, 6, 9, 11)
 CONCEPT_DATASETS = ("ud-upos", "ud-deprel", "conll2003-ner", "ag_news", "language-identification")

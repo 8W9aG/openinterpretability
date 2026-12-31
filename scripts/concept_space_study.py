@@ -27,9 +27,9 @@ import random
 from collections import Counter
 from pathlib import Path
 
-from openinterpretability import concept_map as cm
-from openinterpretability.concept_regions import SEED, SHUFFLES, coverage, intersection
-from openinterpretability.planner import configured_models
+from openinterpretability.crossmodel import concept_map as cm
+from openinterpretability.crossmodel.concept_regions import SEED, SHUFFLES, coverage, intersection
+from openinterpretability.planning.planner import configured_models
 
 OUT = Path("papers/shared-concept-space/results.jsonl")
 TARGETS = (15, 30, 60)  # finer partitions than the map's

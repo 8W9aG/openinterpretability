@@ -13,30 +13,29 @@ from types import SimpleNamespace
 import click
 import pytest
 
-from openinterpretability import (
-    cli_evidence_store,
-    corpus_layouts,
-    errata_checks,
-    explain_corpus,
-    inverse_claims,
-    loop_bugs,
-    names,
+from openinterpretability.answers import inverse_claims
+from openinterpretability.checking import errata_checks
+from openinterpretability.cli.auditing import cli_evidence_store
+from openinterpretability.corpora import corpus_layouts, names
+from openinterpretability.corpora.names import (
+    person_matches as real_person_matches,
+)
+from openinterpretability.corpora.names import (
+    pos_matches as real_pos_matches,
+)
+from openinterpretability.explain import explain_corpus
+from openinterpretability.loops import loop_bugs
+from openinterpretability.planning import (
     planner,
     planner_circuits,
     planner_explanations,
     planner_sisters,
     planner_superpositions,
 )
-from openinterpretability.names import (
-    person_matches as real_person_matches,
-)
-from openinterpretability.names import (
-    pos_matches as real_pos_matches,
-)
 
 
 def test_explain_corpus_built_message(tmp_path, monkeypatch):
-    from openinterpretability import corpus_rebuild
+    from openinterpretability.corpora import corpus_rebuild
 
     seen_echo, seen_cached = [], []
     monkeypatch.setattr(
@@ -56,7 +55,8 @@ def test_explain_corpus_built_message(tmp_path, monkeypatch):
 
 
 def test_cli_evidence_store_added_forwards_args(tmp_path, monkeypatch):
-    from openinterpretability import checks, reproduce_explanation
+    from openinterpretability.checking import checks
+    from openinterpretability.reproduction import reproduce_explanation
 
     seen = []
     p1, p2 = tmp_path / "a.json", tmp_path / "b.json"
@@ -425,7 +425,7 @@ def test_planner_explanations_all_paths(tmp_path, monkeypatch):
 
 
 def test_planner_sisters_all_paths(tmp_path, monkeypatch):
-    from openinterpretability import sisters as sisters_mod
+    from openinterpretability.crossmodel import sisters as sisters_mod
 
     m_sister = SimpleNamespace(
         layer=1, neuron_idx=2, pole="positive", pearson=0.9, slug=lambda o: f"{o}/L1/N2+"
@@ -562,7 +562,7 @@ def test_planner_sisters_all_paths(tmp_path, monkeypatch):
 
 
 def test_inverse_claims_all_gates_boundaries_and_helpers(monkeypatch):
-    from openinterpretability import evidence
+    from openinterpretability.scans import evidence
 
     assert inverse_claims.probe_kind(True, False) == "positive_holdout"
     assert inverse_claims.probe_kind(False, False) == "hard_negative"

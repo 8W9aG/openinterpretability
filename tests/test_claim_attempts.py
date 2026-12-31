@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import experiment_loop as el
-from openinterpretability import loop_sessions as ls
-from openinterpretability.draw_steps import claim_branch
-from openinterpretability.explanation_targets import TargetedDraws
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import loop_sessions as ls
+from openinterpretability.loops.draw_steps import claim_branch
+from openinterpretability.planning.explanation_targets import TargetedDraws
 
 START = datetime(2026, 11, 24, 1, 0, tzinfo=UTC)
 
@@ -23,7 +23,7 @@ def test_two_follow_ups_of_a_kind_on_a_unit_get_two_branches():
 
 
 def test_a_claim_with_no_ledger_commits_empty_on_a_timed_placeholder_branch():
-    from openinterpretability.draw_steps_helpers import _claim
+    from openinterpretability.loops.draw_steps_helpers import _claim
 
     c = SimpleNamespace(kind="explore", locked=False)
     step = _claim(c, "<KEY>", 7, known=False)
@@ -35,8 +35,8 @@ def test_a_claim_with_no_ledger_commits_empty_on_a_timed_placeholder_branch():
 
 
 def test_two_explore_draws_on_a_unit_get_two_branches_and_placeholder_is_timed():
-    from openinterpretability.draw_steps import claim_branch_pattern
-    from openinterpretability.planner_claims import ForkClaim, _fork_claim
+    from openinterpretability.loops.draw_steps import claim_branch_pattern
+    from openinterpretability.planning.planner_claims import ForkClaim, _fork_claim
 
     first = claim_branch("explore", "m-L1-N2-positive", START)
     second = claim_branch("explore", "m-L1-N2-positive", START.replace(minute=7))
@@ -154,8 +154,8 @@ def test_the_summary_says_which_targets_the_run_never_reached():
 
 
 def test_a_known_units_claim_has_no_note():
-    from openinterpretability.draw_steps import _claim
-    from openinterpretability.planner import Candidate
+    from openinterpretability.loops.draw_steps import _claim
+    from openinterpretability.planning.planner import Candidate
 
     c = Candidate(kind="revise", model="m", weight=1.0, rationale="r", commands=[], slug="m/L1/N2")
     assert _claim(c, "m-L1-N2", 7, known=True).note == ""
@@ -246,7 +246,7 @@ def test_a_session_runs_the_draws_steps_on_its_unit(tmp_path, monkeypatch):
     monkeypatch.setattr(el, "draw", lambda options, plan_next, claims: plan)
     monkeypatch.setattr(el, "draw_slug", lambda choice: choice and "m/L1/N2-positive")
     monkeypatch.setattr(el, "steps", lambda *a, **kw: seen.setdefault("steps", (a, kw)) and [])
-    monkeypatch.setattr("openinterpretability.draw_steps.render", lambda steps: "STEPS")
+    monkeypatch.setattr("openinterpretability.loops.draw_steps.render", lambda steps: "STEPS")
     monkeypatch.setattr(ls, "result_line", lambda text: None)
     monkeypatch.setattr(ls, "session_text", lambda result: "")
     monkeypatch.setattr(ls, "_result", lambda *a, kind: seen.setdefault("result", (*a, kind)))
@@ -285,7 +285,7 @@ def test_the_log_says_how_long_the_draw_took(tmp_path, monkeypatch):
     monkeypatch.setattr(el, "draw_slug", lambda choice: "m/L1/N2-positive")
     monkeypatch.setattr(el, "steps", lambda *a, **kw: [])
     monkeypatch.setattr(el, "say", said.append)
-    monkeypatch.setattr("openinterpretability.draw_steps.render", lambda steps: "STEPS")
+    monkeypatch.setattr("openinterpretability.loops.draw_steps.render", lambda steps: "STEPS")
     monkeypatch.setattr(ls, "result_line", lambda text: None)
     monkeypatch.setattr(ls, "session_text", lambda result: "")
     monkeypatch.setattr(ls, "_result", lambda *a, kind: None)
@@ -308,7 +308,7 @@ def test_the_log_says_how_long_the_draw_took(tmp_path, monkeypatch):
 def test_the_session_rules_ask_for_one_plain_command_per_call():
     # #6145: a prefix rule matches only a command that starts with it. Session.run adds the
     # rules to every experiment prompt, so the session prompt doesn't repeat them (#9216).
-    from openinterpretability.claude_sessions import SESSION_RULES
+    from openinterpretability.sessions.claude_sessions import SESSION_RULES
 
     assert "one command per Bash call" in SESSION_RULES
     shapes = ("cd", "&&", ";", "env", "tee", "export", "NAME=value")

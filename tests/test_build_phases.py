@@ -76,10 +76,11 @@ def test_an_empty_phase_file_variable_writes_nothing(tmp_path, monkeypatch):
 
 
 def test_loading_marks_the_records_and_then_the_other_inputs(tmp_path, monkeypatch):
-    from openinterpretability import cli_build, planner_states
     from openinterpretability.builder import environment
     from openinterpretability.builder.archive import build_archive, wiki
+    from openinterpretability.cli import cli_build
     from openinterpretability.core import errata
+    from openinterpretability.planning import planner_states
 
     events = []
     monkeypatch.setattr(environment, "mark_phase", lambda name: events.append(name))

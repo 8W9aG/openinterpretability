@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from openinterpretability import explain_coverage as ec
+from openinterpretability.explain import explain_coverage as ec
 
 
 def _fake(monkeypatch, kept: float, drawn: float = -4.0):

@@ -3,8 +3,8 @@
 The pilot ran ``explain --run`` on one prompt of pythia-70m. Each draw took the first
 target, in the plan's gain order, that still needed work. #7393 ranks the targets by
 expected gain instead: the gain times the chance that the next experiment verifies the
-target (:mod:`openinterpretability.verify_odds`). This script asks how many experiments each
-rule needs to reach the coverage that the pilot reached.
+target (:mod:`openinterpretability.planning.verify_odds`). This script asks how many experiments
+each rule needs to reach the coverage that the pilot reached.
 
 The replay world:
 
@@ -118,8 +118,8 @@ def simulate(  # long-function: the replay loop, one draw at a time
         ``(experiments, the coverage after each)``. ``experiments`` is None if the goal
         wasn't reached.
     """
-    from openinterpretability.explanation_targets import Target, expected_gain
-    from openinterpretability.verify_odds import VerifyOdds
+    from openinterpretability.planning.explanation_targets import Target, expected_gain
+    from openinterpretability.planning.verify_odds import VerifyOdds
 
     start = VerifyOdds.from_states({s: SimpleNamespace(history=h) for s, h in prior.items()})
     trace = []
@@ -241,9 +241,9 @@ def _analysis(wiki: Path):
         wiki: The registry.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.cli_explain import Ask, _analyse, _answer, _default_corpus
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.cli.runs.cli_explain import Ask, _analyse, _answer, _default_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     runner = _load_runner(MODEL, "cpu", "float32")
     texts = read_corpus(_default_corpus())[0]
@@ -262,7 +262,7 @@ def world(wiki: Path, out: Path) -> None:
         wiki: The registry as it stood when the pilot started.
         out: The JSON file to write.
     """
-    from openinterpretability.explanation_targets import by_gain, targets
+    from openinterpretability.planning.explanation_targets import by_gain, targets
 
     _, _, found = _analysis(wiki)
     ordered = [*found.planned.experiments, *by_gain(found.planned.groups)]
@@ -310,7 +310,7 @@ def _coverage(world_: dict, wiki: Path) -> Callable:
         A function from a set of verified target slugs to the coverage, cached by set.
     """
     from openinterpretability.explain import _slug
-    from openinterpretability.explain_coverage import _log_prob, _share, keep_hooks
+    from openinterpretability.explain.explain_coverage import _log_prob, _share, keep_hooks
 
     runner, means, found = _analysis(wiki)
     token = found.result.token_id
@@ -394,7 +394,7 @@ def replay(  # long-function: one argument per option, then one replay per rule
         variants: The Kelly rules to replay.
         out: A JSON file for the full result.
     """
-    from openinterpretability.planner import load_states
+    from openinterpretability.planning.planner import load_states
 
     world_ = json.loads(world_file.read_text())
     rows = json.loads(outcomes_file.read_text())
@@ -436,7 +436,7 @@ def replay(  # long-function: one argument per option, then one replay per rule
         return simulate(units, rules.pop("rule", "first"), coverage, goal, prior,
                         random.Random(seed), learn=False, **rules)  # fmt: skip
 
-    from openinterpretability.verify_odds import VerifyOdds
+    from openinterpretability.planning.verify_odds import VerifyOdds
 
     base = VerifyOdds.from_states({s: SimpleNamespace(history=h) for s, h in registry.items()})
     predicted = json.loads(chances.read_text()) if chances else {}

@@ -4,7 +4,7 @@
 
 **Mismatch.** None found. The paper spells the German newspaper "Frankfurter Rundshau".
 
-**Status.** Used. The `conll2003-ner` and `conll2003-pos` presets of `openinterpretability/concepts.py` read the Hub copy `eriktks/conll2003`. `papers/default-on-poles` uses the named-entity labels in its decoding test.
+**Status.** Used. The `conll2003-ner` and `conll2003-pos` presets of `openinterpretability/corpora/concepts.py` read the Hub copy `eriktks/conll2003`. `papers/default-on-poles` uses the named-entity labels in its decoding test.
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the source for this page's author, a model (Claude Opus 5.5). It read the anthology page, the arXiv abstract page and the arXiv HTML of version 1. It read the whole body text in the source's own words. Table 3 came back garbled. Both PDFs came back as bytes that it couldn't read.
 

@@ -77,7 +77,7 @@ def api_key(env: Mapping[str, str] | None = None, dotenv: Path | None = None) ->
     >>> api_key({"TYPESAFE_API_KEY": "demo-key"})
     'demo-key'
     """
-    from openinterpretability.providers import dotenv_value
+    from openinterpretability.sessions.providers import dotenv_value
 
     source = os.environ if env is None else env
     if value := source.get(API_KEY_ENV, "").strip():

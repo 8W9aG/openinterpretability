@@ -103,8 +103,8 @@ class PatchStore:
             ...     PatchStore(d, "m@r").write(p, sign=False).name == f"{p.id}.json"
             True
         """
+        from openinterpretability.checking.signing import auto_sign
         from openinterpretability.patches.units import write_units
-        from openinterpretability.signing import auto_sign
 
         patch.check_id()
         if model_slug(patch.base) != model_slug(self.base):

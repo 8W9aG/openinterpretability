@@ -6,8 +6,8 @@ from datetime import UTC, datetime
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.trajectories import Step, Trajectory, trajectory
-from openinterpretability.trajectory_joins import (
+from openinterpretability.sessions.trajectories import Step, Trajectory, trajectory
+from openinterpretability.sessions.trajectory_joins import (
     draw_of,
     join,
     join_report,

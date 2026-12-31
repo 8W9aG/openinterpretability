@@ -9,20 +9,13 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import (
-    blends,
-    corpus_rebuild,
-    draw_steps,
-    evidence,
-    experiment_loop,
-    loop_local,
-    loop_sessions,
-    weekly_corpus,
-)
 from openinterpretability.cli import cli
 from openinterpretability.core.corpora import CorpusSource
-from openinterpretability.corpus import load_source, source_path, write_corpus
-from openinterpretability.planner import Candidate, Plan
+from openinterpretability.corpora import blends, corpus_rebuild, weekly_corpus
+from openinterpretability.corpora.corpus import load_source, source_path, write_corpus
+from openinterpretability.loops import draw_steps, experiment_loop, loop_local, loop_sessions
+from openinterpretability.planning.planner import Candidate, Plan
+from openinterpretability.scans import evidence
 
 
 def test_week_validation_seed_paths_and_cache(tmp_path, monkeypatch):
@@ -403,7 +396,7 @@ def test_draw_steps_cli_next_and_loops_default_to_weekly_corpus(tmp_path, monkey
     # CLI `next --continue` passes weekly_corpus=True by default and False with --corpus.
     seen_nt = []
     monkeypatch.setattr(
-        "openinterpretability.cli_registry._print_next_turn",
+        "openinterpretability.cli.archive.cli_registry._print_next_turn",
         lambda slug, wd, corp, prop, rev, weekly=False, others=None: seen_nt.append(
             (slug, corp, weekly)
         ),

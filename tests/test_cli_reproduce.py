@@ -6,7 +6,7 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.cli_reproduce import _default_key, _rebuild_hint, _Reproducer
+from openinterpretability.cli.archive.cli_reproduce import _default_key, _rebuild_hint, _Reproducer
 from openinterpretability.core.errata import Erratum, ErratumRule
 from tests.test_dead import PROVENANCE
 
@@ -66,7 +66,7 @@ def test_the_default_key_is_the_new_key_file_on_a_new_machine(monkeypatch, tmp_p
 
 
 def test_a_record_with_a_known_source_says_how_to_rebuild_it(record):
-    from openinterpretability.corpus_rebuild import COMMITTED_SIDECARS, load_sources
+    from openinterpretability.corpora.corpus_rebuild import COMMITTED_SIDECARS, load_sources
 
     sha, source = next(iter(load_sources(COMMITTED_SIDECARS).items()))
     prov = PROVENANCE.model_copy(update={"corpus_sha256": sha, "corpus_source": source})
@@ -142,9 +142,9 @@ def _local_dictionary_record(record, repo: Path, filename: str):
 def test_signed_local_dictionary_record_skips_when_weights_are_absent(
     tmp_path, record, monkeypatch
 ):
+    from openinterpretability.checking.signing import sign_record
     from openinterpretability.core.errata import Edit
-    from openinterpretability.reproduce import ReproductionReport
-    from openinterpretability.signing import sign_record
+    from openinterpretability.reproduction.reproduce import ReproductionReport
     from tests.test_signing import keypair, signer_line
 
     rec = _local_dictionary_record(record, tmp_path / "missing", "layer_0.safetensors")
@@ -193,7 +193,7 @@ def test_signed_local_dictionary_record_skips_when_weights_are_absent(
     called = []
     monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *a, **k: "runner")
     monkeypatch.setattr(
-        "openinterpretability.reproduce.reproduce_record",
+        "openinterpretability.reproduction.reproduce.reproduce_record",
         lambda rec, *a, **k: called.append(rec) or ReproductionReport(path=path, record=rec),
     )
     status, problems, warnings = _reproducer(
@@ -212,9 +212,9 @@ def test_signed_local_dictionary_record_skips_when_weights_are_absent(
 def test_check_uses_landing_time_scan_corpus_and_reports_mismatches(tmp_path, record, monkeypatch):
     from datetime import UTC, datetime
 
+    from openinterpretability.checking.signing import sign_record
     from openinterpretability.core.schemas import CorpusSample
-    from openinterpretability.reproduce import ReproductionReport
-    from openinterpretability.signing import sign_record
+    from openinterpretability.reproduction.reproduce import ReproductionReport
     from tests.test_signing import keypair, signer_line
 
     # Landing time validates a signature whose key was revoked later.
@@ -235,7 +235,7 @@ def test_check_uses_landing_time_scan_corpus_and_reports_mismatches(tmp_path, re
 
     # check passes path and scan_corpus to reproduce_record, records corpus notes, and fails on
     # mismatches.
-    from openinterpretability.corpus_rebuild import COMMITTED_SIDECARS, load_sources
+    from openinterpretability.corpora.corpus_rebuild import COMMITTED_SIDECARS, load_sources
 
     known_sha, known_source = next(iter(load_sources(COMMITTED_SIDECARS).items()))
     sample = CorpusSample(
@@ -256,7 +256,7 @@ def test_check_uses_landing_time_scan_corpus_and_reports_mismatches(tmp_path, re
     seen = []
     monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *a, **k: "runner")
     monkeypatch.setattr(
-        "openinterpretability.reproduce.reproduce_record",
+        "openinterpretability.reproduction.reproduce.reproduce_record",
         lambda r, _run, _tol, p=None, corpus=None, **k: (
             seen.append((p, corpus)) or ReproductionReport(path=p, record=r, mismatches=["bad"])
         ),
@@ -326,7 +326,7 @@ def test_reproducer_load_evicts_other_models_but_keeps_same_model_dtypes(monkeyp
 
 
 def test_reproduce_model_slug_filters_selected_records(tmp_path):
-    from openinterpretability.cli_reproduce_helpers import _chosen_records
+    from openinterpretability.cli.archive.cli_reproduce_helpers import _chosen_records
 
     a = tmp_path / "wiki" / "experiments" / "model--a" / "L0" / "N0-positive" / "1.json"
     b = tmp_path / "wiki" / "explanations" / "model--b" / "abc" / "1.json"
@@ -359,7 +359,7 @@ def test_chosen_records_combines_explicit_changed_and_sampled(tmp_path, monkeypa
     import time
     from datetime import UTC, datetime
 
-    from openinterpretability.cli_reproduce_helpers import _chosen_records
+    from openinterpretability.cli.archive.cli_reproduce_helpers import _chosen_records
 
     wiki = tmp_path / "wiki"
     a = wiki / "experiments" / "model--a" / "L0" / "N0-positive" / "1.json"
@@ -371,12 +371,12 @@ def test_chosen_records_combines_explicit_changed_and_sampled(tmp_path, monkeypa
 
     changed_calls = []
     monkeypatch.setattr(
-        "openinterpretability.checks.changed_records",
+        "openinterpretability.checking.checks.changed_records",
         lambda w, ref: changed_calls.append((w, ref)) or [a, b],
     )
     sample_calls = []
     monkeypatch.setattr(
-        "openinterpretability.reproduce.rotating_sample",
+        "openinterpretability.reproduction.reproduce.rotating_sample",
         lambda reg, n, day: sample_calls.append((list(reg), n, day)) or [b, c],
     )
 
@@ -408,7 +408,8 @@ def test_chosen_records_combines_explicit_changed_and_sampled(tmp_path, monkeypa
 
 def test_reproduce_gives_the_base_ref_to_the_reproducer(tmp_path, monkeypatch):
     """A new explanation record's registry pin is checked against --base-ref, not HEAD."""
-    from openinterpretability import checks, cli_reproduce, signing
+    from openinterpretability.checking import checks, signing
+    from openinterpretability.cli.archive import cli_reproduce
 
     record = tmp_path / "r.json"
     record.write_text("{}")

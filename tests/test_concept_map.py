@@ -3,7 +3,6 @@
 import numpy as np
 import pytest
 
-from openinterpretability import concept_map as cm
 from openinterpretability.builder.figures.concept_map_view import (
     HEIGHT,
     PAD,
@@ -11,7 +10,8 @@ from openinterpretability.builder.figures.concept_map_view import (
     atlas_view,
     map_view,
 )
-from openinterpretability.concept_regions import coverage, intersection, name_clusters
+from openinterpretability.crossmodel import concept_map as cm
+from openinterpretability.crossmodel.concept_regions import coverage, intersection, name_clusters
 
 A, B = "org/model-a", "org/model-b"
 

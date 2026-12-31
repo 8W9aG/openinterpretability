@@ -35,9 +35,9 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.baseline import sign_test
 from openinterpretability.builder.pages.learned_baseline import fisher_exact, wilson
-from openinterpretability.sisters import SisterRow
+from openinterpretability.crossmodel.sisters import SisterRow
+from openinterpretability.scans.baseline import sign_test
 
 ROWS = Path("docs/analyses/sister-neurons.jsonl")
 REEVALUATED = Path("docs/analyses/explanation-transfer-reevaluated.jsonl")

@@ -105,7 +105,7 @@ def test_command_is_quiet_on_success(tmp_path, monkeypatch):
 
 
 def test_ask_fails_fast_on_a_refusal(tmp_path, monkeypatch):
-    from openinterpretability import claude_sessions, providers
+    from openinterpretability.sessions import claude_sessions, providers
 
     prompt = tmp_path / "p.prompt.md"
     prompt.write_text("hi")

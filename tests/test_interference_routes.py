@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from openinterpretability import explain as ex
-from openinterpretability.answer_review import review
+from openinterpretability.answers.answer_review import review
 from openinterpretability.core.records import answer_records as ar
 from openinterpretability.interference import routes
 from openinterpretability.interference.floors import Plain
@@ -95,7 +95,7 @@ def test_an_answer_route_is_reviewed_again_on_every_side(gpt2):
 def test_answer_routes_count_a_verified_route_that_flips_on_changed_only(monkeypatch):
     from types import SimpleNamespace
 
-    import openinterpretability.answer_review as ar_review
+    import openinterpretability.answers.answer_review as ar_review
 
     statuses = {"base": "VERIFIED", "floor:self": "VERIFIED", "changed": "REJECTED"}
     monkeypatch.setattr(
@@ -118,8 +118,8 @@ def test_answer_routes_count_a_verified_route_that_flips_on_changed_only(monkeyp
 def test_each_route_says_its_place_elapsed_time_and_eta(monkeypatch):
     from types import SimpleNamespace
 
-    import openinterpretability.answer_review as ar_review
-    from openinterpretability import explain_coverage
+    import openinterpretability.answers.answer_review as ar_review
+    from openinterpretability.explain import explain_coverage
 
     ticks = iter([0.0, 0.0, 30.0, 0.0, 0.0, 90.0])  # each loop's start, then one per record
     monkeypatch.setattr(routes.time, "monotonic", lambda: next(ticks))

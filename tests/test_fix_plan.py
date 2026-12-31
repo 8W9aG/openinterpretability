@@ -692,7 +692,7 @@ def test_train_answers_reads_the_base_model_then_the_fixed_model(runner, tmp_pat
 
 def _finish(ctx, tmp_path, fits, monkeypatch, report=True, floor=0.5):
     """Run ``finish_plan`` with spies on its measures and its interference report."""
-    from openinterpretability.cli_fix import finish_plan
+    from openinterpretability.cli.runs.cli_fix import finish_plan
 
     calls = {}
 

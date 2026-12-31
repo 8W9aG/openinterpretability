@@ -8,9 +8,9 @@ from datetime import UTC, datetime
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_answers
 from openinterpretability import explain as ex
 from openinterpretability.cli import cli
+from openinterpretability.cli.runs import cli_answers
 from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import TEXTS, _claim, _measures, _probes, _record
 
@@ -177,7 +177,7 @@ def test_review_turns_a_measuring_error_into_a_usage_error(runner, corpus, tmp_p
 def test_space_fits_the_models_space_and_records_the_corpus(runner, corpus, tmp_path, monkeypatch):
     import hashlib
 
-    from openinterpretability import embedding_space as es
+    from openinterpretability.crossmodel import embedding_space as es
 
     monkeypatch.setattr(es, "WINDOW", 8)
     monkeypatch.chdir(tmp_path)  # the space goes to data/embedding-space/ under the cwd

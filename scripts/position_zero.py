@@ -26,8 +26,12 @@ import click
 import torch
 
 from openinterpretability.cli import _load
-from openinterpretability.cli_evidence import read_corpus
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS, sample_tokens
+from openinterpretability.cli.auditing.cli_evidence import read_corpus
+from openinterpretability.corpora.corpus import (
+    DEFAULT_SAMPLE_SEED,
+    DEFAULT_SAMPLE_TOKENS,
+    sample_tokens,
+)
 from openinterpretability.harness.scan import BATCH_TOKENS, batches, cut_pieces
 
 POLES = ("positive", "negative")

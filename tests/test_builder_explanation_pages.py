@@ -3,8 +3,8 @@
 import json
 from types import SimpleNamespace
 
-from openinterpretability import embedding_space as es
 from openinterpretability.builder.pages.explanation_pages import write_space
+from openinterpretability.crossmodel import embedding_space as es
 
 
 def test_a_cloud_already_published_is_not_written_again(tmp_path, monkeypatch):

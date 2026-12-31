@@ -106,7 +106,7 @@ class UnitNode:
             >>> UnitNode("m", 3, 7, "").neuronpedia is None
             True
         """
-        from openinterpretability.crossref import latent_url
+        from openinterpretability.crossmodel.crossref import latent_url
 
         if not self.is_feature or self.dictionary is None:
             return None

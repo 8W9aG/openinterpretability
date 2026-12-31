@@ -348,8 +348,8 @@ def main(corpus: Path, out: Path, name: str) -> None:
         out: The JSON Lines file to write.
         name: The dictionary preset.
     """
-    from openinterpretability.corpus import sample_tokens
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.corpora.corpus import sample_tokens
+    from openinterpretability.scans.evidence import read_corpus
 
     spec = DICTIONARIES[name]
     runner = load_runner(spec.model_name)

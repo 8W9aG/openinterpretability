@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import explain_joint as ej
+from openinterpretability.explain import explain_joint as ej
 
 
 class Table:
@@ -149,7 +149,7 @@ class GradTable(Table):
 
 
 def test_greedy_grad_guided_ranks_poles_heads_refreshes_and_falls_back(monkeypatch):
-    from openinterpretability.explain_groups import HEAD
+    from openinterpretability.explain.explain_groups import HEAD
 
     u_pos = (0, 0, "positive")
     u_neg = (0, 1, "negative")

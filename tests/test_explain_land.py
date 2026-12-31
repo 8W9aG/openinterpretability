@@ -5,9 +5,14 @@ from datetime import UTC, datetime
 
 import pytest
 
-from openinterpretability import experiment_loop as el
 from openinterpretability.core.records.explanation_records import ExplainRun
-from openinterpretability.explain_land import branch_name, land_record, pr_body, write_local
+from openinterpretability.explain.running.explain_land import (
+    branch_name,
+    land_record,
+    pr_body,
+    write_local,
+)
+from openinterpretability.loops import experiment_loop as el
 from tests.test_experiment_loop import URL, repo  # noqa: F401  (a fixture)
 from tests.test_explanation_records import _record
 
@@ -111,9 +116,10 @@ def test_a_record_that_fails_to_land_is_kept_with_how_to_land_it(tmp_path, monke
     # #5965: the record, and its paid-for narration, survive a failed landing.
     import click
 
-    from openinterpretability import cli_explain, explain_land
+    from openinterpretability.cli.runs import cli_explain
     from openinterpretability.core.records.explanation_records import record_path
-    from openinterpretability.experiment_loop import LoopError
+    from openinterpretability.explain.running import explain_land
+    from openinterpretability.loops.experiment_loop import LoopError
 
     def fail(record):
         raise LoopError("git worktree failed")

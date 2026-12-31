@@ -8,13 +8,12 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability import cli, cli_evidence, near_misses  # cli first: an import cycle
+from openinterpretability import cli  # cli first: an import cycle
 from openinterpretability.agents.proposer import ProposerAgent
+from openinterpretability.cli.auditing import cli_evidence  # cli first: an import cycle
 from openinterpretability.core.analysis.examples import ActivatingExample
 from openinterpretability.core.analysis.token_change import TokenChange
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier, ScanEvidence
-from openinterpretability.evidence import ScanRequest
-from openinterpretability.evidence_lenses import with_token_change
 from openinterpretability.harness import token_change as tc
 from openinterpretability.harness.kl_steering import (
     TOLERANCE,
@@ -31,6 +30,9 @@ from openinterpretability.harness.token_change import (
     token_change,
 )
 from openinterpretability.harness.units import HeadUnit, NeuronUnit
+from openinterpretability.scans import near_misses  # cli first: an import cycle
+from openinterpretability.scans.evidence import ScanRequest
+from openinterpretability.scans.evidence_lenses import with_token_change
 from tests.conftest import N_LAYERS
 
 TEXTS = ["short", "abcdefghij", "klmnopqrstuv", "xyz", "the quick brown"]
@@ -230,7 +232,7 @@ def test_a_feature_is_named_by_its_noun():
 
 def test_write_evidence_and_ask_proposer_pass_it_on(tmp_path, monkeypatch, capsys):
     from openinterpretability.agents.proposer import HypothesisDraft
-    from openinterpretability.inverse_claims import inverse_preamble
+    from openinterpretability.answers.inverse_claims import inverse_preamble
 
     update = {"token_change": CHANGE, "first_token_floor": True}
     evidence = _evidence().model_copy(update=update)
@@ -285,7 +287,7 @@ def test_the_audit_flag_reaches_the_scan_request_and_is_off_by_default(tmp_path,
 
 
 def test_scan_or_record_adds_it_after_the_near_misses(tmp_path, monkeypatch):
-    from openinterpretability import evidence_lenses, scan_reuse
+    from openinterpretability.scans import evidence_lenses, scan_reuse
 
     calls = []
     monkeypatch.setattr(cli, "_load_runner", lambda *a: "runner")

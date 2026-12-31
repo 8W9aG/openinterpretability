@@ -168,9 +168,14 @@ def prepare(wiki, models, n, seed, corpus, device):  # long-function: one ordere
 
     import openinterpretability.harness.scan
     from openinterpretability.cli import _load_runner
-    from openinterpretability.cli_evidence import open_scan_cache
-    from openinterpretability.cli_review import write_review_prompt
-    from openinterpretability.evidence import Unauditable, check_default_on, read_corpus, run_scan
+    from openinterpretability.cli.auditing.cli_evidence import open_scan_cache
+    from openinterpretability.cli.auditing.cli_review import write_review_prompt
+    from openinterpretability.scans.evidence import (
+        Unauditable,
+        check_default_on,
+        read_corpus,
+        run_scan,
+    )
 
     # A's stored partners pick B, so the scan of B must not search for partners again.
     openinterpretability.harness.scan.PartnerSearch = _NoPartners

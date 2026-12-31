@@ -29,7 +29,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from openinterpretability.harness.float32_floor import FLOAT32_STEP
-from openinterpretability.reproduce import DEFAULT_TOLERANCE
+from openinterpretability.reproduction.reproduce import DEFAULT_TOLERANCE
 
 # The record columns that measure float32 rounding on one machine. ``remeasured_vs_recorded``
 # is left out: a record in a 16-bit dtype moves more for another reason.

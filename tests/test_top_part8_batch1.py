@@ -11,9 +11,11 @@ import pyarrow as pa
 import pytest
 
 import openinterpretability.cli  # noqa: F401  (cli_evidence imports from it)
-from openinterpretability import cli_evidence, corpus, sisters
+from openinterpretability.cli.auditing import cli_evidence
 from openinterpretability.core.identifiers import HeadIdentifier
 from openinterpretability.core.schemas import ExperimentProvenance
+from openinterpretability.corpora import corpus
+from openinterpretability.crossmodel import sisters
 
 
 def test_sisters_verified_pinned_run_common_row_view_linked_and_format(

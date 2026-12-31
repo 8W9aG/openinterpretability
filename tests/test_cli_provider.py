@@ -4,8 +4,8 @@ import json
 
 from click.testing import CliRunner
 
-from openinterpretability import cli_provider, providers
-from openinterpretability.cli import cli
+from openinterpretability.cli import cli, cli_provider
+from openinterpretability.sessions import providers
 
 SECRET = "sk-test-not-a-real-key"
 

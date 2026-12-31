@@ -91,7 +91,7 @@ def test_coverage_emits_simulation_prompts_then_reads_the_answers(
 
 
 def test_the_progress_line_shows_each_share_it_has():
-    from openinterpretability.cli_coverage import report
+    from openinterpretability.cli.archive.cli_coverage import report
 
     assert report({"verified_poles": 0}) == "0 VERIFIED poles, recovered — (random 0.000)"
     row = {"verified_poles": 3, "recovered": 0.5, "recovered_random": None,

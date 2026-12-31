@@ -8,7 +8,7 @@ from click.testing import CliRunner
 
 from openinterpretability.cli import cli
 from openinterpretability.core.corpora import CorpusSource
-from openinterpretability.corpus import source_path
+from openinterpretability.corpora.corpus import source_path
 
 
 def _source(**kw) -> CorpusSource:
@@ -22,7 +22,7 @@ def _record_scanning(monkeypatch, source: CorpusSource):
     provenance = SimpleNamespace(corpus="c.jsonl", corpus_sha256=source.sha256,
                                  corpus_source=source)  # fmt: skip
     monkeypatch.setattr(
-        "openinterpretability.cli_review.load_submission",
+        "openinterpretability.cli.auditing.cli_review.load_submission",
         lambda path: SimpleNamespace(provenance=provenance),
     )
 
@@ -35,7 +35,7 @@ def _fake_hub(monkeypatch, built: CorpusSource):
         source_path(out).write_text(built.model_dump_json())
         return built
 
-    monkeypatch.setattr("openinterpretability.corpus_rebuild.build_from_hub", build)
+    monkeypatch.setattr("openinterpretability.corpora.corpus_rebuild.build_from_hub", build)
 
 
 def test_same_as_rebuilds_the_records_corpus_and_reports_it(monkeypatch, tmp_path):
@@ -69,7 +69,9 @@ def test_same_as_names_the_record_when_the_rebuild_differs(monkeypatch, tmp_path
 def test_a_blend_lists_its_parts_and_warns_when_short(monkeypatch, tmp_path):
     parts = [_source(documents=1), _source(dataset="org/b", documents=1)]
     built = _source(documents=2, license="cc-by-4.0", components=parts)
-    monkeypatch.setattr("openinterpretability.blends.build_blend", lambda name, out, **kw: built)
+    monkeypatch.setattr(
+        "openinterpretability.corpora.blends.build_blend", lambda name, out, **kw: built
+    )
     args = ["corpus", "--docs", "5", "--out", str(tmp_path / "c.jsonl")]
     result = CliRunner().invoke(cli, args)
     assert result.exit_code == 0, result.output

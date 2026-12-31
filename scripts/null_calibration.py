@@ -268,8 +268,8 @@ def swap(wiki_dir, corpora, models, seed, device, out):
     """
     import openinterpretability.harness.scan
     from openinterpretability.cli import _load_runner
-    from openinterpretability.cli_evidence import open_scan_cache
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.cli.auditing.cli_evidence import open_scan_cache
+    from openinterpretability.scans.evidence import read_corpus
 
     openinterpretability.harness.scan.PartnerSearch = _NoPartners
     by_sha = {read_corpus(None)[2]: None} | {read_corpus(p)[2]: p for p in corpora}
@@ -328,7 +328,7 @@ def swap_record(record: AuditRecord, runner, corpus, seed: int, cache, samples) 
         cache: Scan cache handle for reusing scan results.
         samples: Cache mapping corpus sample keys to loaded texts.
     """
-    from openinterpretability.evidence import Unauditable, check_default_on, run_scan
+    from openinterpretability.scans.evidence import Unauditable, check_default_on, run_scan
 
     sub = record.submission
     ident = sub.identifier

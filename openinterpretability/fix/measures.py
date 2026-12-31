@@ -335,9 +335,9 @@ def patched_explanations(runner, model_name: str, target, prompts: list[str], wi
         >>> patched_explanations(None, "m", None, [], Path("w"), [], 0)
         []
     """
-    from openinterpretability.cli_explain import Ask
+    from openinterpretability.cli.runs.cli_explain import Ask
     from openinterpretability.explain import unit_means
-    from openinterpretability.explain_family import analyse_family
+    from openinterpretability.explain.explain_family import analyse_family
     from openinterpretability.patches.session import patched
 
     if not prompts:

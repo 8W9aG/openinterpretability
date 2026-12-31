@@ -10,7 +10,7 @@ from click.testing import CliRunner
 
 from openinterpretability.cli import cli
 from openinterpretability.core.errata import errata_path, load_errata, record_ref, standing_records
-from openinterpretability.planner import load_states, plan_next
+from openinterpretability.planning.planner import load_states, plan_next
 from tests.test_errata import erratum, later
 from tests.test_planner import NOW, _kinds, _record, _registry
 

@@ -454,7 +454,7 @@ def test_a_unit_active_only_at_first_tokens_has_the_floor(toy_runner):
 def test_scan_stops_on_a_default_on_unit():
     import click
 
-    from openinterpretability.evidence import check_default_on
+    from openinterpretability.scans.evidence import check_default_on
 
     check_default_on("u", [1.0] * 4 + [0.0] * 6, 1.0)  # active on 40%: auditable
     with pytest.raises(click.ClickException, match="default-on: it is active on 60%"):

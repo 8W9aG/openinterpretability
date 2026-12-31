@@ -54,7 +54,7 @@ def prepare(wiki_dir, per_proposer, seed, n_probes):
         seed: Random seed for unit sampling.
         n_probes: Number of probes per reviewer prompt.
     """
-    from openinterpretability.cli_review import write_review_prompt
+    from openinterpretability.cli.auditing.cli_review import write_review_prompt
 
     picked = sample_records(wiki_dir, per_proposer, seed)
     for i, (path, record) in enumerate(picked):

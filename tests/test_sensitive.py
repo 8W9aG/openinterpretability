@@ -19,12 +19,12 @@ from openinterpretability.core.analysis.confounds import (
     POSTAL_ADDRESSES,
 )
 from openinterpretability.core.schemas import ConfoundProfile, LabelConfound, LabelStat
-from openinterpretability.evidence import _Texts
+from openinterpretability.corpora.names import MODEL_SHA256, PERSON, _download
+from openinterpretability.corpora.names import person_matches as real_person_matches
+from openinterpretability.corpora.names import pos_matches as real_pos_matches
 from openinterpretability.harness.annotations import LabelAccumulator, MatchTagger, TokenLabels
 from openinterpretability.harness.scan import Piece
-from openinterpretability.names import MODEL_SHA256, PERSON, _download
-from openinterpretability.names import person_matches as real_person_matches
-from openinterpretability.names import pos_matches as real_pos_matches
+from openinterpretability.scans.evidence import _Texts
 from tests.test_annotations import CharTokenizer
 
 TEXT = "Mail jane@somemail.org or call (415) 555-2671 now"
@@ -185,7 +185,7 @@ def _fake_model(monkeypatch, calls):
             [word(0, "Ada", "PROPN"), word(3, " ", "SPACE", True), word(4, "Bytes", "PROPN")]
         )
 
-    monkeypatch.setattr("openinterpretability.names._model", lambda: fake)
+    monkeypatch.setattr("openinterpretability.corpora.names._model", lambda: fake)
 
 
 def test_names_keep_people_only_and_later_scans_read_the_disk(tmp_path, monkeypatch):

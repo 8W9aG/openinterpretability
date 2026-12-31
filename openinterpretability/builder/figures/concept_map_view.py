@@ -1,7 +1,7 @@
 """The shared concept map on each model page and on the atlas (#4422, #4586).
 
 ``open-interpretability map`` writes ``data/concept-maps/shared.json``
-(:mod:`openinterpretability.concept_map`). All models share its one space, so a pole has
+(:mod:`openinterpretability.crossmodel.concept_map`). All models share its one space, so a pole has
 the same position on every page. Here each point gets its unit page and its current
 status, from the build's standings. So the map shows the registry as it stands, and the
 layout stays the one that was committed.

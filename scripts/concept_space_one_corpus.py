@@ -11,14 +11,14 @@ paper's four models. All models use one corpus, and there is no new audit:
   from position :data:`CONTEXT` of its piece, so it has that much context and no first-token
   sink sets a peak.
 - One forward pass per model records each piece's peak strength for each mapped pole. A
-  pole's texts are its :data:`~openinterpretability.concept_map.TEXTS_PER_POLE` pieces with
-  the highest peak. Each text is the map's window round the peak. Pieces don't overlap, so
+  pole's texts are its :data:`~openinterpretability.crossmodel.concept_map.TEXTS_PER_POLE` pieces
+  with the highest peak. Each text is the map's window round the peak. Pieces don't overlap, so
   no two texts do.
 - The untrained twin is the model's architecture with fresh weights (seed
   :data:`TWIN_SEED`). It gets the same pass at the same layer, neuron and pole.
 
 Each new pole goes in a region of the published map by its nearest original poles
-(:func:`openinterpretability.concept_map.place_new`). So the regions don't move. The
+(:func:`openinterpretability.crossmodel.concept_map.place_new`). So the regions don't move. The
 measure is the paper's at the map's regions and at the Leiden cuts nearest 30 and 60.
 
     S=scripts/concept_space_one_corpus.py
@@ -43,8 +43,8 @@ import sys
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
-from openinterpretability import concept_map as cm
-from openinterpretability.concept_regions import SEED, coverage
+from openinterpretability.crossmodel import concept_map as cm
+from openinterpretability.crossmodel.concept_regions import SEED, coverage
 
 OUT = Path("papers/shared-concept-space/one-corpus.jsonl")
 CACHE = Path(".cache/concept-space-one-corpus")
@@ -136,7 +136,7 @@ def best(values, k: int) -> list[int]:
 
 
 def text_at(tokens: Sequence[str], peak: int) -> str:
-    """The map's window round ``peak``, as :func:`openinterpretability.concept_map.window`.
+    """The map's window round ``peak``, as :func:`.window`.
 
     Args:
         tokens: The piece's tokens, each decoded alone.

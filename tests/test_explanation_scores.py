@@ -35,7 +35,7 @@ from openinterpretability.harness.importance_sampling import (
 )
 from openinterpretability.harness.rule_baseline import explanation_free_baseline
 from openinterpretability.harness.units import NeuronUnit
-from openinterpretability.reproduce import reproduce_record
+from openinterpretability.reproduction.reproduce import reproduce_record
 from tests.test_agents import SMALL, _probes, _submission
 from tests.test_reproduce import draft  # noqa: F401  (fixture)
 

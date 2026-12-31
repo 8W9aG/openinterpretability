@@ -8,8 +8,8 @@ import pytest
 import torch
 from click.testing import CliRunner
 
+from openinterpretability.crossmodel.sisters import SisterMatch, SisterRow
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.sisters import SisterMatch, SisterRow
 from scripts import fitted_directions as fd
 from scripts import fitted_directions_math as fm
 from scripts import fitted_directions_stats as stats
@@ -167,7 +167,8 @@ def test_a_rerun_takes_only_the_pairs_that_are_left(tmp_path):
 
 
 def test_the_command_appends_sorted_rows_for_the_chosen_model(tmp_path, monkeypatch):
-    from openinterpretability import cli, evidence
+    from openinterpretability import cli
+    from openinterpretability.scans import evidence
 
     rows, out = tmp_path / "rows.jsonl", tmp_path / "out.jsonl"
     slug = "a--q/L0/N1-positive"
@@ -198,9 +199,9 @@ def test_the_command_appends_sorted_rows_for_the_chosen_model(tmp_path, monkeypa
 
 
 def test_the_verified_poles_come_from_the_registry(tmp_path, monkeypatch):
-    from openinterpretability import sisters_helpers
     from openinterpretability.builder import compiler
     from openinterpretability.core import errata
+    from openinterpretability.crossmodel import sisters_helpers
 
     rows = tmp_path / "rows.jsonl"
     rows.write_text(_row("a--q/L0/N1-positive", "b/t").model_dump_json() + "\n")

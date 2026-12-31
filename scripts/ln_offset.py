@@ -61,7 +61,7 @@ from ln_offset_helpers import (  # noqa: E402, F401
     route_slopes,
 )
 
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS  # noqa: E402
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS  # noqa: E402
 from openinterpretability.harness.attention_kernels import exact_attention_grads
 
 SIZES = (0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0)

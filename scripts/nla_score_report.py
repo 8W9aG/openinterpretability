@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from statistics import mean, stdev
 
-from openinterpretability.baseline import sign_test
+from openinterpretability.scans.baseline import sign_test
 
 ARMS = ("w_out", "random_dir", "top_token", "random_token")
 NULL_PAIRS = (("w_out", "random_dir"), ("top_token", "random_token"))

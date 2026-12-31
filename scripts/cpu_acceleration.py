@@ -18,8 +18,8 @@ change the timings. Each round times every option, and the rows give the median 
 rounds.
 
 Agreement is against float32 on the default thread count. It uses the tolerance of
-``reproduce`` (``openinterpretability.reproduce.Tolerance``). The largest difference over all MLP
-activations of the layer must be at most ``atol`` times the largest float32 activation.
+``reproduce`` (``openinterpretability.reproduction.reproduce.Tolerance``). The largest difference
+over all MLP activations of the layer must be at most ``atol`` times the largest float32 activation.
 
     uv run python scripts/cpu_acceleration.py --out docs/analyses/cpu-acceleration.json
 """
@@ -121,7 +121,7 @@ def agreement(acts: torch.Tensor, reference: torch.Tensor) -> dict:
         acts: Candidate activation or logit tensor to compare.
         reference: Baseline float32 tensor.
     """
-    from openinterpretability.reproduce import Tolerance
+    from openinterpretability.reproduction.reproduce import Tolerance
 
     diff = (acts.float() - reference).abs()
     scale = float(reference.abs().max())

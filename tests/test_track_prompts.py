@@ -6,7 +6,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from openinterpretability.planner import configured_models
+from openinterpretability.planning.planner import configured_models
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
@@ -44,7 +44,9 @@ def test_main_records_on_the_cpu_by_default_and_times_each_prompt(monkeypatch):
 
     calls = []
     monkeypatch.setattr(tp, "tracked", lambda: {"org/m": ["p one"], "org/n": ["p two"]})
-    monkeypatch.setattr("openinterpretability.planner.configured_models", lambda: ["org/m"])
+    monkeypatch.setattr(
+        "openinterpretability.planning.planner.configured_models", lambda: ["org/m"]
+    )
     monkeypatch.setattr(tp.subprocess, "run", lambda args, check: calls.append((args, check)))
     result = CliRunner().invoke(tp.main, ["--model", "org/m"])
     assert result.exit_code == 0, result.output

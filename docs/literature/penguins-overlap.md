@@ -36,6 +36,6 @@ In Table 3 the authors replace the first two layers of the name circuit with tho
 
 **Keep identity separate from transfer.** In #4283 and #4284, `openinterpretability/circuit_ids.py` uses a Jaccard threshold of 0.5 for members across builds. A small cluster inside a much larger one could have perfect recall in one direction. That would hide growth that matters for the registry.
 
-**Check what the two sets share.** In #4440, `openinterpretability/circuit_sisters.py` counts shared units and tests necessity against random sets. The [first sister search](../analyses/sister-circuits.md) took 100 GPT-2 units and tested the task on three other models. It used 64 random sets per comparison that matched layer and unit type. A mapping between heads or neurons supplies no common edge weights for the paper's recall.
+**Check what the two sets share.** In #4440, `openinterpretability/crossmodel/circuit_sisters.py` counts shared units and tests necessity against random sets. The [first sister search](../analyses/sister-circuits.md) took 100 GPT-2 units and tested the task on three other models. It used 64 random sets per comparison that matched layer and unit type. A mapping between heads or neurons supplies no common edge weights for the paper's recall.
 
 **Test reuse within a model first.** A useful comparison would hold the model fixed and vary one prompt attribute. Measure faithfulness in both directions and report each direction separately before pooling. The current sister study has one source task, so it cannot make that comparison.

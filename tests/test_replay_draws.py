@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
 from replay_draws import Unit, _units, outcome, simulate  # noqa: E402
 
-from openinterpretability.verify_odds import VerifyOdds  # noqa: E402
+from openinterpretability.planning.verify_odds import VerifyOdds  # noqa: E402
 
 HARD, EASY = "m/L1/N1-positive", "m/L2/N2-positive"
 

@@ -27,7 +27,7 @@ from default_on_poles_helpers import cut_windows, split_windows, write_row
 
 from openinterpretability.cli import _load, resolve_device
 from openinterpretability.core.schemas import ReviewPolicy
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, sample_tokens
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, sample_tokens
 
 ACTIVE_LINE = ReviewPolicy().activation_threshold  # share of a pole's maximum that is active
 DEFAULT_ON = ReviewPolicy().max_active_share  # token share at which a pole is default-on (§1)
@@ -302,7 +302,7 @@ def load_windows(tokenizer, corpus: Path):
         ``(fit, test, test_docs, sample_sha)``.
     """
     # Imported here because cli_evidence expects openinterpretability.cli to load first.
-    from openinterpretability.cli_evidence import read_corpus
+    from openinterpretability.cli.auditing.cli_evidence import read_corpus
 
     texts, *_ = read_corpus(corpus)
     texts, sample = sample_tokens(tokenizer, texts, MAX_TOKENS, DEFAULT_SAMPLE_SEED)

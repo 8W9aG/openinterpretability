@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import experiment_loop as el
-from openinterpretability import experiment_loop_helpers as helpers
 from openinterpretability.cli import cli
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import experiment_loop_helpers as helpers
 
 REAL_REST_UNIT = helpers.rest_unit  # saved before the autouse fixture stubs it
 
@@ -84,7 +84,7 @@ def test_a_plain_loop_draws_once_as_before(monkeypatch, drawn):
 
 def test_the_flag_reaches_the_loops_options(monkeypatch):
     seen = {}
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop",
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop",
                         lambda *a, **k: seen.update(k) or 0)  # fmt: skip
     for key in ("DEEPSEEK_API_KEY", "ZAI_API_KEY", "TYPESAFE_API_KEY"):
         monkeypatch.setenv(key, "k")
@@ -99,7 +99,7 @@ def test_the_flag_reaches_the_loops_options(monkeypatch):
 
 
 def test_run_loop_puts_the_flag_in_the_options(monkeypatch, tmp_path):
-    from openinterpretability import cli_loop
+    from openinterpretability.cli.runs import cli_loop
 
     made = {}
 
@@ -138,7 +138,8 @@ def test_a_stopped_wait_finishes_the_loop_instead_of_failing(monkeypatch, drawn,
 
 def _fail_draw(monkeypatch, error):
     """Run an iteration whose draw fails with ``error`` before its claim; return the releases."""
-    from openinterpretability import experiment_run, planner_claims
+    from openinterpretability.loops import experiment_run
+    from openinterpretability.planning import planner_claims
 
     released = []
     plan = SimpleNamespace(choice=SimpleNamespace(locked=True, kind="explore", model="m"))
@@ -173,7 +174,7 @@ def test_a_draw_that_fails_otherwise_before_its_claim_keeps_its_unit_locked(
 
 
 def test_the_lock_stays_after_a_claim(monkeypatch, _no_unit_rest):
-    from openinterpretability import planner_claims
+    from openinterpretability.planning import planner_claims
 
     released = []
     monkeypatch.setattr(planner_claims, "release_lock", released.append)
@@ -183,7 +184,7 @@ def test_the_lock_stays_after_a_claim(monkeypatch, _no_unit_rest):
 
 
 def test_a_transient_failure_without_a_lock_neither_releases_nor_rests(monkeypatch, _no_unit_rest):
-    from openinterpretability import planner_claims
+    from openinterpretability.planning import planner_claims
 
     released = []
     monkeypatch.setattr(planner_claims, "release_lock", released.append)
@@ -193,7 +194,7 @@ def test_a_transient_failure_without_a_lock_neither_releases_nor_rests(monkeypat
 
 
 def test_rest_unit_locks_only_after_a_lasting_failure(monkeypatch):
-    from openinterpretability import planner_claims
+    from openinterpretability.planning import planner_claims
 
     taken = []
     monkeypatch.setattr(planner_claims, "take_lock", taken.append)

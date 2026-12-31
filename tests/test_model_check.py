@@ -7,8 +7,7 @@ import torch
 from click.testing import CliRunner
 from torch import nn
 
-from openinterpretability import cli_model_check
-from openinterpretability.cli import cli
+from openinterpretability.cli import cli, cli_model_check
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.model_check import check, config_findings, layout, mlp_family, smoke
 from tests.conftest import D_MODEL, FakeTokenizer, ToyModel

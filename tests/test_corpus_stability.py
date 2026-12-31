@@ -65,7 +65,7 @@ def test_rescan_without_a_seed_keeps_audits_default(tmp_path, monkeypatch):
 def test_judge_reads_the_seeds_scan_and_records_the_seed(tmp_path, monkeypatch):
     import transformers
 
-    import openinterpretability.evidence as evidence
+    import openinterpretability.scans.evidence as evidence
 
     monkeypatch.chdir(ROOT)
     monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", lambda *a, **k: None)

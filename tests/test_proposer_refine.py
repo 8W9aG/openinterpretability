@@ -11,7 +11,7 @@ from openinterpretability.agents.proposer import (
     HypothesisDraft,
     ProposerAgent,
 )
-from openinterpretability.cli_evidence import ask_proposer
+from openinterpretability.cli.auditing.cli_evidence import ask_proposer
 from openinterpretability.core.schemas import (
     ActivatingExample,
     LookaheadProfile,

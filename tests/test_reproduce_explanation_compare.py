@@ -15,8 +15,12 @@ from openinterpretability.core.records.explanation_records import (
     ExplanationRecord,
     FigureUnit,
 )
-from openinterpretability.reproduce import Tolerance
-from openinterpretability.reproduce_explanation import ExplanationReport, _coverage, _figures
+from openinterpretability.reproduction.reproduce import Tolerance
+from openinterpretability.reproduction.reproduce_explanation import (
+    ExplanationReport,
+    _coverage,
+    _figures,
+)
 
 COVERAGE = {  # explain_coverage.prompt_coverage's result, as the record holds it
     "coverage": 0.8, "raw": 0.8, "random": 0.1, "random_matched": True,
@@ -80,7 +84,7 @@ def _figures_again(monkeypatch, got: ExplanationFigures, want=None, poles=(),
         seen.append(blocked.blocked_units)
         return got
 
-    monkeypatch.setattr("openinterpretability.explain_figure_data.figure_data", figure_data)
+    monkeypatch.setattr("openinterpretability.explain.explain_figure_data.figure_data", figure_data)
     inputs = SimpleNamespace(blocked=["L0/N1+"], top=top, edges=2)
     record = SimpleNamespace(figures=want or WANT, inputs=inputs, units=[])
     report = ExplanationReport(None, record, Tolerance())
@@ -155,7 +159,7 @@ TIE = WANT.model_copy(update={
 ])  # fmt: skip
 def test_a_unit_that_leaves_the_top_at_a_near_tie_is_a_warning(monkeypatch, again, mismatches,
                                                                warnings):  # fmt: skip
-    monkeypatch.setattr("openinterpretability.explain_figure_data.READ", 2)
+    monkeypatch.setattr("openinterpretability.explain.explain_figure_data.READ", 2)
     poles = [("L1/N2+", 1.0), ("L1/H1", again)]
     report, _ = _figures_again(monkeypatch, GOT, TIE, poles)
     assert (_labels(report.mismatches), _labels(report.warnings)) == (mismatches, warnings)
@@ -169,6 +173,6 @@ def test_a_tie_at_the_edges_cut_off_alone_is_a_warning(monkeypatch):
         "reading": GOT.reading,
     })  # fmt: skip
     poles = [("L1/N2+", 1.0), ("L1/H1", -0.3187), ("L2/H0", -0.318)]
-    monkeypatch.setattr("openinterpretability.explain_figure_data.READ", 8)
+    monkeypatch.setattr("openinterpretability.explain.explain_figure_data.READ", 8)
     report, _ = _figures_again(monkeypatch, GOT, want, poles, top=3)
     assert (_labels(report.mismatches), _labels(report.warnings)) == ([], ["edge L1/N2+ → L2/H0"])

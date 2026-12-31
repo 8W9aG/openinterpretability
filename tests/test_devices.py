@@ -198,7 +198,7 @@ def test_an_mps_scan_reproduces_on_the_cpu(tmp_path):
         "from transformers import GPT2Config, GPT2LMHeadModel; "
         "from openinterpretability.harness.hooks import NeuronHookRunner; "
         "from openinterpretability.harness.scan import scan_neuron; "
-        "from openinterpretability.reproduce import DEFAULT_TOLERANCE; "
+        "from openinterpretability.reproduction.reproduce import DEFAULT_TOLERANCE; "
         "from tests.conftest import CHILD_SECONDS, FakeTokenizer, child_env, on_apple_accelerator; "
         "from tests.test_agents import TEXTS; "
         "torch.manual_seed(0); "
@@ -411,7 +411,7 @@ def test_a_forced_ane_plan_is_kept(monkeypatch):
 
 
 def test_the_sister_runs_plan_again_before_each_auto_load(monkeypatch):
-    from openinterpretability import cli_sisters
+    from openinterpretability.cli.archive import cli_sisters
 
     calls = []
     monkeypatch.setattr(devices, "replan", lambda: calls.append("replan"))

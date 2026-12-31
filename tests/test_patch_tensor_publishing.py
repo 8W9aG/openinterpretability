@@ -11,10 +11,10 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import evidence_branch as eb
 from openinterpretability.cli import cli
 from openinterpretability.core.records import evidence
 from openinterpretability.patches import tensors
+from openinterpretability.scans import evidence_branch as eb
 
 GIT = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]
 
@@ -251,8 +251,10 @@ def test_unresolved_tensors_names_each_missing_tensor(store, tmp_path):
 
 
 def _changed(monkeypatch, patches):
-    monkeypatch.setattr("openinterpretability.checks.changed_records", lambda wiki, base: [])
-    monkeypatch.setattr("openinterpretability.cli_evidence_store._added_patches",
+    monkeypatch.setattr(
+        "openinterpretability.checking.checks.changed_records", lambda wiki, base: []
+    )
+    monkeypatch.setattr("openinterpretability.cli.auditing.cli_evidence_store._added_patches",
                         lambda wiki, base: list(patches))  # fmt: skip
 
 
@@ -297,7 +299,7 @@ def test_publish_passes_every_patch_in_the_registry(store, tmp_path, monkeypatch
 
 
 def test_added_patches_lists_the_patch_files_that_a_branch_adds(repo, tmp_path):
-    from openinterpretability.cli_evidence_store import _added_patches
+    from openinterpretability.cli.auditing.cli_evidence_store import _added_patches
 
     (Path("README").write_text("x"))
     subprocess.run(["git", "add", "README"], check=True)

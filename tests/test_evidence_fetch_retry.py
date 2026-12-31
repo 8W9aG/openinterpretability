@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from openinterpretability import evidence_branch as eb
+from openinterpretability.scans import evidence_branch as eb
 
 
 @pytest.fixture

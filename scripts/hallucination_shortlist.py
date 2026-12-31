@@ -131,8 +131,8 @@ def contrast(runner, means, prompt: str, wrong: str, right: str, top: int = 20) 
 def main() -> None:
     """Score every candidate, write the shortlist and the pick's contrast, and print them."""
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     runner = _load_runner(MODEL, "cpu", "float32")  # bfloat16 rounds pythia's logits
     rows = [score(runner, p, r) for p, r in CANDIDATES]

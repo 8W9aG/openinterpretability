@@ -133,7 +133,7 @@ def test_main_prints_the_analysis_as_json(analyses, monkeypatch):
 
 
 def test_ledger_summary_counts_the_finished_explore_draws(monkeypatch):
-    import openinterpretability.cli_registry as registry
+    import openinterpretability.cli.archive.cli_registry as registry
     import openinterpretability.core.records.ledger as ledger
 
     class Entry:

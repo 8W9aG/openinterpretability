@@ -40,7 +40,7 @@ def test_the_token_check_tags_each_probes_words(submission, monkeypatch):
     def stub(text):
         return ((0, 3, "VERB"), (4, 7, "DET")) if text.startswith("run") else ()
 
-    monkeypatch.setattr("openinterpretability.names.pos_matches", stub)
+    monkeypatch.setattr("openinterpretability.corpora.names.pos_matches", stub)
     probes = [AdversarialProbe(text="run the race", expected_active=False, rationale="")]
     prompt = ReviewerAgent.token_check_prompt(tagged(submission), probes, FakeTokenizer())
     assert "parts of speech: run/VERB the/DET" in prompt and probe_hints.POS_CHECK in prompt

@@ -119,18 +119,17 @@ def pruning(share, keep: list, full: float, floor_share: float) -> list[dict]:
 
 def main() -> int:  # long-function: one measurement run, in the order that the post reads
     """Measure the post's data, check it against the record and write it."""
-    from openinterpretability import explain_groups
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.records.explanation_records import ExplanationRecord
-    from openinterpretability.explain import PoleAttribution, explain, unit_means
-    from openinterpretability.explain_coverage import (
+    from openinterpretability.explain import PoleAttribution, explain, explain_groups, unit_means
+    from openinterpretability.explain.explain_coverage import (
         MINIMAL,
         _log_prob,
         _share,
         keep_hooks,
         prompt_coverage,
     )
-    from openinterpretability.reproduce_explanation import means_corpus
+    from openinterpretability.reproduction.reproduce_explanation import means_corpus
 
     record = ExplanationRecord.model_validate_json(RECORD.read_text(encoding="utf-8"))
     inputs, model = record.inputs, record.model_name

@@ -10,10 +10,11 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import cli_sisters, head_sister_null, head_sisters
 from openinterpretability.builder.archive import wiki as wiki_module
 from openinterpretability.cli import cli
+from openinterpretability.cli.archive import cli_sisters
 from openinterpretability.core.identifiers import HeadIdentifier
+from openinterpretability.crossmodel import head_sister_null, head_sisters
 from openinterpretability.harness import head_sisters as hs
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.sisters import Tokens, tokenize
@@ -448,7 +449,7 @@ def test_a_rerun_fills_the_null_of_an_old_row(registry, runner, monkeypatch, tmp
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", "0")
     wiki, corpus = registry
     out = tmp_path / "heads.jsonl"
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.scans.evidence import read_corpus
 
     sha = read_corpus(corpus)[2]
     old = _row(slug="tiny/L1/H1", other="tiny-twin", rotated=0.1, corpus_sha256=sha)

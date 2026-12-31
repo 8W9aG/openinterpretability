@@ -117,8 +117,9 @@ def explore_focus(models: Sequence[ModelNode], draws: Sequence = ()) -> dict:
 
     A neuron counts as verified when a pole stands VERIFIED or is proven dead in
     ``draws``. Give it the random draws and the stops of chosen units together, as the
-    planner reads both (:func:`openinterpretability.planner.dead`). The site reads a standing and
-    the planner reads the latest record. So the two can name a different focus for a time.
+    planner reads both (:func:`openinterpretability.planning.planner.dead`). The site reads a
+    standing and the planner reads the latest record. So the two can name a different focus for a
+    time.
 
     Args:
         models: The built model tree nodes to measure coverage across.
@@ -133,8 +134,8 @@ def explore_focus(models: Sequence[ModelNode], draws: Sequence = ()) -> dict:
         >>> result["model"], result["models"]
         (None, {})
     """
-    from openinterpretability.planner import coverage_target  # it reads pyproject.toml
-    from openinterpretability.planner_models import ModelCoverage, focus_model
+    from openinterpretability.planning.planner import coverage_target  # it reads pyproject.toml
+    from openinterpretability.planning.planner_models import ModelCoverage, focus_model
 
     dead = {
         (d.identifier.model_name, d.identifier.layer, d.identifier.neuron_idx)

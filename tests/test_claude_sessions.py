@@ -8,16 +8,16 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from openinterpretability.claude_sessions import (
+from openinterpretability.cli import cli
+from openinterpretability.explain.running.explain_backend import narrator
+from openinterpretability.model_worker import WORKER_ENV, default_socket
+from openinterpretability.sessions.claude_sessions import (
     ALLOWED_TOOLS,
     DENIED_TOOLS,
     SESSION_RULES,
     TOKEN_ENV,
     Session,
 )
-from openinterpretability.cli import cli
-from openinterpretability.explain_backend import narrator
-from openinterpretability.model_worker import WORKER_ENV, default_socket
 from tests.conftest import unstamped
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -166,7 +166,7 @@ def test_a_watched_session_prints_each_step_and_keeps_the_result(tmp_path, monke
 
 
 def test_event_lines_cut_nothing_and_skip_odd_blocks():
-    from openinterpretability.claude_sessions import event_lines
+    from openinterpretability.sessions.claude_sessions import event_lines
 
     long = {"type": "tool_use", "name": "Bash", "input": {"command": "x" * 500}}
     (line,) = event_lines({"type": "assistant", "message": {"content": [long, "odd"]}})
@@ -187,7 +187,7 @@ def test_event_lines_cut_nothing_and_skip_odd_blocks():
 
 
 def test_a_long_multi_line_text_and_command_come_through_whole_with_the_indent():
-    from openinterpretability.claude_sessions import event_lines
+    from openinterpretability.sessions.claude_sessions import event_lines
 
     text = "First " + "y" * 300 + "\n\nThird line\n"
     command = "cat <<'EOF' > plan.md\n  indented  body\nEOF"
@@ -204,7 +204,7 @@ def test_a_long_multi_line_text_and_command_come_through_whole_with_the_indent()
 
 
 def test_each_echoed_line_has_the_time_its_event_was_read(tmp_path):
-    from openinterpretability.claude_sessions import follow
+    from openinterpretability.sessions.claude_sessions import follow
 
     said = []
     text = {"type": "assistant", "message": {"content": [{"type": "text", "text": "a\nb"}]}}
@@ -221,7 +221,7 @@ def test_each_echoed_line_has_the_time_its_event_was_read(tmp_path):
 
 
 def test_copy_stamped_stamps_each_line_and_flushes(tmp_path):
-    from openinterpretability.claude_sessions import copy_stamped
+    from openinterpretability.sessions.claude_sessions import copy_stamped
 
     out = tmp_path / "err.log"
     with open(out, "w") as dest:
@@ -239,14 +239,14 @@ def test_the_default_clock_reads_the_time_in_utc():
 
 
 def test_a_streamed_command_asks_for_every_event():
-    from openinterpretability.claude_sessions import Session
+    from openinterpretability.sessions.claude_sessions import Session
 
     args = Session("m", 3, stream=True).command({"CLAUDE_BIN": "/c"})
     assert args[1:5] == ["-p", "--output-format", "stream-json", "--verbose"]
 
 
 def test_follow_keeps_each_event_on_its_own_line(tmp_path):
-    from openinterpretability.claude_sessions import event_lines, follow
+    from openinterpretability.sessions.claude_sessions import event_lines, follow
 
     said = []
     lines = ['{"type": "system", "subtype": "init"}', "[1]\n", '{"type": "result"}']
@@ -259,7 +259,7 @@ def test_follow_keeps_each_event_on_its_own_line(tmp_path):
 
 
 def test_only_the_last_result_is_the_end_of_the_session(tmp_path):
-    from openinterpretability.claude_sessions import follow
+    from openinterpretability.sessions.claude_sessions import follow
 
     said = []
     waits = ['{"type": "result", "result": "waiting on the judges", "num_turns": 53}',

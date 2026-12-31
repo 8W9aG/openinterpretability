@@ -17,7 +17,7 @@ A dictionary can still give more per layer. That paper estimates that auditing e
 
 ### 1. Wait for the gate
 
-No model joins until every configured model reaches `coverage_target` VERIFIED (default 80%, `openinterpretability/planner_models.py`). The maintainer approves each new model. The `area: models` issues stay at low priority until then.
+No model joins until every configured model reaches `coverage_target` VERIFIED (default 80%, `openinterpretability/planning/planner_models.py`). The maintainer approves each new model. The `area: models` issues stay at low priority until then.
 
 ### 2. Choose the model
 
@@ -56,7 +56,7 @@ Make these changes in one PR:
 3. Add it to `ALLOWED_MODELS` in `.github/workflows/ci.yml`.
 4. Optional: a `window_tokens` entry, if the model reads fewer positions than the corpus's documents.
 5. Add its row to the *Models* table in [`experiments.md`](experiments.md#models): its MLP, what its negative pole means, and its scan window.
-6. Optional: a `SIBLINGS` entry in `openinterpretability/sisters.py`, for a model of the same family, such as the Qwen2.5 sizes.
+6. Optional: a `SIBLINGS` entry in `openinterpretability/crossmodel/sisters.py`, for a model of the same family, such as the Qwen2.5 sizes.
 
 `tests/test_planner.py` checks that `models` and `ALLOWED_MODELS` agree, and that each model has a licence entry. Then run `model-check` again. Every line must pass.
 

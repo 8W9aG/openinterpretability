@@ -11,7 +11,7 @@ from openinterpretability.core.analysis.steering import (
     SteeringSamples,
 )
 from openinterpretability.core.fence import fence
-from openinterpretability.steering_effect import concept_rate, effect_task, judge_texts
+from openinterpretability.scans.steering_effect import concept_rate, effect_task, judge_texts
 from tests.site_pages import unit_pages
 
 EFFECT = "Pushes the text toward cats."
@@ -187,7 +187,7 @@ def test_two_steps_emit_a_blind_prompt_then_read_the_answer(tmp_path, sub_file):
     assert task_file.read_text().startswith('{\n  "slug"')  # indented for a reader
     assert concept(sub_file) is None  # emitting writes nothing into the submission
 
-    from openinterpretability.steering_effect import SteeringEffectTask
+    from openinterpretability.scans.steering_effect import SteeringEffectTask
 
     task = SteeringEffectTask.model_validate_json(task_file.read_text())
     answer = numbers(task, {" cat cat", " cats", " cat"})

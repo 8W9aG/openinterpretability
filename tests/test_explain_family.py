@@ -9,13 +9,13 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability import explain as ex
-from openinterpretability.explain_family import (
+from openinterpretability.explain.explain_family import (
     FamilyMeter,
     groups_of,
     joint_order,
     read_prompts,
 )
-from openinterpretability.explanation_targets import Target
+from openinterpretability.planning.explanation_targets import Target
 from tests.test_explain import PROMPT, TEXTS
 
 OTHER = "h g f e"  # a second prompt for the toy model
@@ -70,7 +70,7 @@ def test_read_prompts_keeps_the_order_and_refuses_an_empty_file(tmp_path):
 def test_prepare_family_takes_the_joint_targets_the_union_of_standby_and_the_lowest_start(
     tmp_path, monkeypatch
 ):
-    from openinterpretability import explain_family
+    from openinterpretability.explain import explain_family
 
     unit_a, unit_b = (1, 2, "positive"), (1, 3, "positive")
     exp_a = N(entity="pole", units=[unit_a], target="L1/N2+", commands=[], gain=0.3)
@@ -102,12 +102,12 @@ def test_prepare_family_takes_the_joint_targets_the_union_of_standby_and_the_low
         assert wiki_dir == tmp_path and model == "m/x" and order is not None
         return standby[next(calls)]
 
-    monkeypatch.setattr("openinterpretability.explain_coverage.scorer", scorer)
+    monkeypatch.setattr("openinterpretability.explain.explain_coverage.scorer", scorer)
     monkeypatch.setattr("openinterpretability.explain.registry_labels",
                         lambda wiki, model: ("labels", wiki, model))  # fmt: skip
-    monkeypatch.setattr("openinterpretability.explanation_targets.standby_targets",
+    monkeypatch.setattr("openinterpretability.planning.explanation_targets.standby_targets",
                         standby_targets)  # fmt: skip
-    monkeypatch.setattr("openinterpretability.explain_run._meter",
+    monkeypatch.setattr("openinterpretability.explain.running.explain_run._meter",
                         lambda f, a, m, w: (a.prompt, w))  # fmt: skip
     joint = ([exp_b, exp_a], N(chosen=[exp_b], reached=1))
     monkeypatch.setattr(explain_family, "joint_order", lambda scorers, plans, target: joint)
@@ -124,7 +124,7 @@ def test_prepare_family_takes_the_joint_targets_the_union_of_standby_and_the_low
         measured.append((len(scorers), plan, [e.target for e in rest]))
         return [-0.25]
 
-    monkeypatch.setattr("openinterpretability.explain_joint.rest_gains", rest_gains)
+    monkeypatch.setattr("openinterpretability.explain.explain_joint.rest_gains", rest_gains)
     calls = itertools.cycle(["p", "q"])
     plan = explain_family.prepare_family(founds, asks, ("runner", "means"), tmp_path, 0.9,
                                          reserves=True)  # fmt: skip
@@ -140,7 +140,7 @@ def test_prepare_family_takes_the_joint_targets_the_union_of_standby_and_the_low
 
 def _plan_and_run(tmp_path, monkeypatch, run, chosen, code=0, issue=None):
     """Call ``_plan_and_run`` with each step mocked; return what each step got."""
-    from openinterpretability import cli_explain_family
+    from openinterpretability.cli.runs import cli_explain_family
 
     seen: dict = {"steps": []}
 
@@ -161,17 +161,23 @@ def _plan_and_run(tmp_path, monkeypatch, run, chosen, code=0, issue=None):
     founds = [N(coverage={"coverage": 0.25}), N(coverage={"coverage": None})]
     patches = {
         "labinacan.progress.Stages": Stages,
-        "openinterpretability.cli_explain_family._load_runner": record("runner", "R"),
-        "openinterpretability.cli_explain_family._write_priorities": record("write", None),
-        "openinterpretability.cli_explain._default_corpus": lambda: "default.jsonl",
-        "openinterpretability.evidence.read_corpus": record("corpus", (["t"], "other")),
+        "openinterpretability.cli.runs.cli_explain_family._load_runner": record("runner", "R"),
+        "openinterpretability.cli.runs.cli_explain_family._write_priorities": record("write", None),
+        "openinterpretability.cli.runs.cli_explain._default_corpus": lambda: "default.jsonl",
+        "openinterpretability.scans.evidence.read_corpus": record("corpus", (["t"], "other")),
         "openinterpretability.explain.unit_means": record("means", "M"),
-        "openinterpretability.explain_family.analyse_family": record("analyse", (founds, "S")),
-        "openinterpretability.explain_family.prepare_family": record("prepare", N(chosen=chosen)),
-        "openinterpretability.explain_confirm.estimate": record("estimate", "E"),
-        "openinterpretability.explain_confirm.warning": record("warning", "W"),
-        "openinterpretability.explain_confirm.confirm": record("confirm", None),
-        "openinterpretability.explain_run.run_plan": record("run", (N(stopped="x"), code, N())),
+        "openinterpretability.explain.explain_family.analyse_family": record(
+            "analyse", (founds, "S")
+        ),
+        "openinterpretability.explain.explain_family.prepare_family": record(
+            "prepare", N(chosen=chosen)
+        ),
+        "openinterpretability.explain.running.explain_confirm.estimate": record("estimate", "E"),
+        "openinterpretability.explain.running.explain_confirm.warning": record("warning", "W"),
+        "openinterpretability.explain.running.explain_confirm.confirm": record("confirm", None),
+        "openinterpretability.explain.running.explain_run.run_plan": record(
+            "run", (N(stopped="x"), code, N())
+        ),
     }
     for name, value in patches.items():
         monkeypatch.setattr(name, value)
@@ -184,7 +190,7 @@ def _plan_and_run(tmp_path, monkeypatch, run, chosen, code=0, issue=None):
 
 
 def test_plan_and_run_passes_each_option_to_its_step(tmp_path, monkeypatch, capsys):
-    from openinterpretability.cli_explain import Ask
+    from openinterpretability.cli.runs.cli_explain import Ask
 
     seen = _plan_and_run(tmp_path, monkeypatch, 2, ["a", "b", "c"])
     assert seen["stages"] == 2 + 2 + 1 + 1
@@ -243,7 +249,7 @@ def test_plan_and_run_without_run_prints_the_first_20_targets_and_writes_them(
 def _args(toy_runner, tmp_path, monkeypatch, *extra):
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain_family._load_runner",
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_explain_family._load_runner",
                         lambda *a, **k: toy_runner)  # fmt: skip
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
@@ -266,8 +272,8 @@ def test_the_command_without_run_reports_each_prompt_and_the_joint_plan(
 
 
 def test_the_command_writes_the_joint_plan_to_the_priority_list(toy_runner, tmp_path, monkeypatch):
-    from openinterpretability import priorities
     from openinterpretability.cli import cli
+    from openinterpretability.planning import priorities
 
     args = _args(toy_runner, tmp_path, monkeypatch, "--write-priorities", "7005")
     out = CliRunner().invoke(cli, args)
@@ -283,8 +289,9 @@ def test_the_command_writes_the_joint_plan_to_the_priority_list(toy_runner, tmp_
 def test_the_command_writes_only_reserves_with_a_gain_that_is_not_negative(
     toy_runner, tmp_path, monkeypatch
 ):
-    from openinterpretability import explain_joint, priorities
     from openinterpretability.cli import cli
+    from openinterpretability.explain import explain_joint
+    from openinterpretability.planning import priorities
 
     seen = []
     real = explain_joint.rest_gains
@@ -309,7 +316,7 @@ def test_the_command_runs_the_joint_plan_until_every_prompt_is_there(
     toy_runner, tmp_path, monkeypatch, code
 ):
     from openinterpretability.cli import cli
-    from openinterpretability.experiment_loop import Finished
+    from openinterpretability.loops.experiment_loop import Finished
 
     seen = {}
 
@@ -320,12 +327,12 @@ def test_the_command_runs_the_joint_plan_until_every_prompt_is_there(
             plan_next(tmp_path / "wiki")
         return code  # 3: the loop's failures or a rate limit
 
-    monkeypatch.setattr("openinterpretability.explain_run._agents",
+    monkeypatch.setattr("openinterpretability.explain.running.explain_run._agents",
                         lambda agents, local: ("p", "r", None))  # fmt: skip
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
-    monkeypatch.setattr("openinterpretability.explain_family.FamilyMeter.__call__",
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.explain.explain_family.FamilyMeter.__call__",
                         lambda self: 0.95)  # fmt: skip
-    monkeypatch.setattr("openinterpretability.experiment_loop.reset", lambda: None)
+    monkeypatch.setattr("openinterpretability.loops.experiment_loop.reset", lambda: None)
     out = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch, "--run", "--yes"))
     assert out.exit_code == code, out.output  # the loop's code is the command's
     draws = seen["draws"]
@@ -365,7 +372,7 @@ def test_record_writes_each_prompts_own_record_through_explain(tmp_path, monkeyp
     from openinterpretability.cli import cli
 
     calls = []
-    monkeypatch.setattr("openinterpretability.cli_explain._explain",
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_explain._explain",
                         lambda *a, **k: calls.append(a))  # fmt: skip
     family = tmp_path / "family.txt"
     family.write_text("one\ntwo\n")
@@ -416,7 +423,7 @@ def test_a_meter_without_a_key_is_measured_every_time():
 
 
 def test_two_slots_share_one_measure(tmp_path):
-    from openinterpretability.explain_slots import SharedDraws
+    from openinterpretability.explain.running.explain_slots import SharedDraws
 
     first, second = _Prompt(0.6), _Prompt(0.6)
     one = FamilyMeter([first], shared=SharedDraws(tmp_path, pid=1))
@@ -432,7 +439,7 @@ def test_two_slots_share_one_measure(tmp_path):
 
 
 def test_each_prompt_meter_keys_on_its_explained_units(tmp_path, monkeypatch):
-    from openinterpretability import explanation_targets as et
+    from openinterpretability.planning import explanation_targets as et
 
     asked, done = [], {(2, 3, "head"), (1, 2, "positive")}
     monkeypatch.setattr(et, "explained_now", lambda *a: asked.append(a) or done)
@@ -457,7 +464,7 @@ def test_explain_family_forwards_backend_options_and_reuses_scorers(
         seen["max_total_attempts"] = kwargs.get("max_total_attempts")
         return N(stopped="done"), 0, N()
 
-    monkeypatch.setattr("openinterpretability.explain_run.run_plan", fake_run_plan)
+    monkeypatch.setattr("openinterpretability.explain.running.explain_run.run_plan", fake_run_plan)
     extra = [
         "--run",
         "--yes",
@@ -499,19 +506,23 @@ def test_explain_family_forwards_backend_options_and_reuses_scorers(
 def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
     tmp_path, monkeypatch
 ):
-    from openinterpretability import explain_family
-    from openinterpretability.cli_explain import Ask
+    from openinterpretability.cli.runs.cli_explain import Ask
+    from openinterpretability.explain import explain_family
 
     loads, stages_seen = [], []
     monkeypatch.setattr(
-        "openinterpretability.planner.load_states",
+        "openinterpretability.planning.planner.load_states",
         lambda w, model=None: loads.append((w, model)) or {},
     )
-    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {"m": 1024})
+    monkeypatch.setattr(
+        "openinterpretability.planning.planner.configured_windows", lambda: {"m": 1024}
+    )
     monkeypatch.setattr("openinterpretability.explain.registry_labels", lambda w, m, s=None: {})
-    monkeypatch.setattr("openinterpretability.explain_groups.superpositions", lambda m: [])
-    monkeypatch.setattr("openinterpretability.explain_groups.circuits", lambda m: [])
-    monkeypatch.setattr("openinterpretability.explain_groups.circuit_labels", lambda w, m: {})
+    monkeypatch.setattr("openinterpretability.explain.explain_groups.superpositions", lambda m: [])
+    monkeypatch.setattr("openinterpretability.explain.explain_groups.circuits", lambda m: [])
+    monkeypatch.setattr(
+        "openinterpretability.explain.explain_groups.circuit_labels", lambda w, m: {}
+    )
     monkeypatch.setattr(
         "openinterpretability.explain.explain",
         lambda runner, model, prompt, *a, **k: N(
@@ -520,7 +531,7 @@ def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
     )
     plan_windows = []
     monkeypatch.setattr(
-        "openinterpretability.explain_plan.plan",
+        "openinterpretability.explain.explain_plan.plan",
         lambda res, states, model, **k: (
             plan_windows.append(k["window"]) or N(experiments=[], groups=[])
         ),
@@ -533,7 +544,7 @@ def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
         val = next(raws)
         return N(raw=lambda sets: [val for _ in sets])
 
-    monkeypatch.setattr("openinterpretability.explain_coverage.scorer", fake_scorer)
+    monkeypatch.setattr("openinterpretability.explain.explain_coverage.scorer", fake_scorer)
     asks = [Ask("m", "p1", None, -1, 20, 8, 0.9, 10), Ask("m", "p2", None, -1, 20, 8, 0.9, 10)]
     stages = N(next=stages_seen.append)
     founds, scorers = explain_family.analyse_family("r", "means", asks, tmp_path, stages=stages)
@@ -546,11 +557,13 @@ def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
     founds2, scorers2 = explain_family.analyse_family("r", "means", asks[:1], tmp_path, stages=None)
     assert len(founds2) == 1 and len(scorers2) == 1
     monkeypatch.setattr(
-        "openinterpretability.explain_coverage.scorer",
+        "openinterpretability.explain.explain_coverage.scorer",
         lambda *a, **k: (_ for _ in ()).throw(AssertionError("rebuilt scorer")),
     )
-    monkeypatch.setattr("openinterpretability.explanation_targets.standby_targets", lambda *a: [])
-    monkeypatch.setattr("openinterpretability.explain_run._meter", lambda *a: "m")
+    monkeypatch.setattr(
+        "openinterpretability.planning.explanation_targets.standby_targets", lambda *a: []
+    )
+    monkeypatch.setattr("openinterpretability.explain.running.explain_run._meter", lambda *a: "m")
     monkeypatch.setattr(
         explain_family, "joint_order", lambda sc, pl, t: ([], N(chosen=[], reached=2))
     )
@@ -561,8 +574,9 @@ def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
 
 
 def test_family_meter_loads_registry_once_across_keyed_meters(tmp_path, monkeypatch):
-    from openinterpretability import explain, explain_groups
-    from openinterpretability.explanation_targets import ShareMeter
+    from openinterpretability import explain
+    from openinterpretability.explain import explain_groups
+    from openinterpretability.planning.explanation_targets import ShareMeter
 
     rl_calls, cl_calls = [], []
     unit = (0, 1, "positive")
@@ -593,7 +607,7 @@ def test_family_meter_loads_registry_once_across_keyed_meters(tmp_path, monkeypa
 
 
 def test_a_familys_circuit_takes_the_first_prompt_that_it_carries(tmp_path, monkeypatch):  # #4488
-    from openinterpretability import explain_family
+    from openinterpretability.explain import explain_family
 
     c4, c5 = (N(entity="circuit", target=name, gain=0.1) for name in ("C4", "C5"))
     founds = [N(planned=N(experiments=[], groups=groups), groups=[], coverage={},
@@ -602,6 +616,6 @@ def test_a_familys_circuit_takes_the_first_prompt_that_it_carries(tmp_path, monk
     asks = [N(model="m/x", prompt=p, position=-1) for p in ("p1", "p2", "p3")]
     joint = ([], N(chosen=[], reached=0))
     monkeypatch.setattr(explain_family, "joint_order", lambda scorers, plans, target: joint)
-    monkeypatch.setattr("openinterpretability.explain_run._meter", lambda *a: None)
+    monkeypatch.setattr("openinterpretability.explain.running.explain_run._meter", lambda *a: None)
     plan = explain_family.prepare_family(founds, asks, (None, None), tmp_path, 0.9, scorers=[])
     assert [(t.label, t.prompt) for t in plan.chosen] == [("C4", "p2"), ("C5", "p3")]

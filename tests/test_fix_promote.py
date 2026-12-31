@@ -11,6 +11,7 @@ from click.testing import CliRunner
 
 from openinterpretability.builder.compiler import compile_site
 from openinterpretability.builder.pages.fix_pages import load_fixes
+from openinterpretability.checking.fix_checks import patch_problem
 from openinterpretability.cli import cli
 from openinterpretability.core.records.fix_records import (
     ChosenFix,
@@ -23,7 +24,6 @@ from openinterpretability.core.records.fix_records import (
     record_path,
 )
 from openinterpretability.fix.promote import promote, refusals, report_summary
-from openinterpretability.fix_checks import patch_problem
 from openinterpretability.patches.schema import Patch
 from openinterpretability.patches.store import PatchStore
 

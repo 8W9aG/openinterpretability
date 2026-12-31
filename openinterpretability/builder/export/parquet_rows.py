@@ -174,7 +174,7 @@ def experiment_row(
     Args:
         exp: The site-tree experiment whose record and standing fill the row.
         corpus_sources: Committed sidecar metadata keyed by corpus SHA-256
-            (:func:`openinterpretability.corpus.load_sources`), used to infer missing corpus
+            (:func:`openinterpretability.corpora.corpus.load_sources`), used to infer missing corpus
             sources.
         with_json: When ``True``, include ``record_json`` with the full record as JSON
             (:func:`record_to_row`).

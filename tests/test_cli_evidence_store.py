@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import evidence_branch as eb
 from openinterpretability.cli import cli
 from openinterpretability.core.records import evidence
+from openinterpretability.scans import evidence_branch as eb
 
 
 @pytest.fixture
@@ -31,8 +31,10 @@ def _write(record, path, slim=True):
 
 def _changed(monkeypatch, paths, patches=()):
     """The records and patches that ``git diff`` names since the base ref."""
-    monkeypatch.setattr("openinterpretability.checks.changed_records", lambda wiki, base: paths)
-    monkeypatch.setattr("openinterpretability.cli_evidence_store._added_patches",
+    monkeypatch.setattr(
+        "openinterpretability.checking.checks.changed_records", lambda wiki, base: paths
+    )
+    monkeypatch.setattr("openinterpretability.cli.auditing.cli_evidence_store._added_patches",
                         lambda wiki, base: list(patches))  # fmt: skip
 
 

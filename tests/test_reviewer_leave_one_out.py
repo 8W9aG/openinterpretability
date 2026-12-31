@@ -283,9 +283,9 @@ def _patch_prepare(monkeypatch, tmp_path, scans):
     import null_calibration
 
     import openinterpretability.cli as cli
-    import openinterpretability.cli_evidence as cli_evidence
-    import openinterpretability.cli_review as cli_review
-    import openinterpretability.evidence as evidence
+    import openinterpretability.cli.auditing.cli_evidence as cli_evidence
+    import openinterpretability.cli.auditing.cli_review as cli_review
+    import openinterpretability.scans.evidence as evidence
 
     class Unauditable(Exception):
         pass

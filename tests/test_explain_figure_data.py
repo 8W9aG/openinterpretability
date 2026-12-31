@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from openinterpretability import explain as ex
-from openinterpretability.explain_figure_data import _groups, figure_data, head_strength
+from openinterpretability.explain.explain_figure_data import _groups, figure_data, head_strength
 from tests.test_explain import PROMPT, gpt2, gpt2_means  # noqa: F401  (fixtures)
 
 

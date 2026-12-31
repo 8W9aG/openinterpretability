@@ -74,8 +74,8 @@ def main(wiki_dir: Path, out: Path) -> None:
     """
     from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.builder.registry.tree import build_tree
+    from openinterpretability.checking.wiring_backfill import load_rows
     from openinterpretability.core.errata import load_errata
-    from openinterpretability.wiring_backfill import load_rows
 
     records, errata, rows = load_archive(wiki_dir), load_errata(wiki_dir), load_rows()
     times = sorted(r.verdict.timestamp for r in records)

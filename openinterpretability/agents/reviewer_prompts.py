@@ -10,7 +10,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from openinterpretability import prior_art, wordnet
 from openinterpretability.agents import token_check
 from openinterpretability.agents.probe_hints import (
     LANGUAGE_PROBES,
@@ -26,11 +25,13 @@ from openinterpretability.agents.proposer_format import (
     format_input_attribution,
     format_review_examples,
 )
+from openinterpretability.answers.inverse_claims import count_line
 from openinterpretability.core.analysis.rivals import rival_prompt
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import MAX_PROBES, NeuronAuditSubmission
+from openinterpretability.corpora import wordnet
 from openinterpretability.harness.confounds import length_warning
-from openinterpretability.inverse_claims import count_line
+from openinterpretability.scans import prior_art
 
 if TYPE_CHECKING:
     from openinterpretability.agents.reviewer import AdversarialProbe

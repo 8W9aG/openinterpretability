@@ -1,4 +1,4 @@
-from openinterpretability.cli_registry import registry_stats
+from openinterpretability.cli.archive.cli_registry import registry_stats
 from openinterpretability.core.schemas import ReviewPolicy
 
 
