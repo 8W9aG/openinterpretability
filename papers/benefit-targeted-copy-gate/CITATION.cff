@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:3c39fe45fd3930f1491b26400b4f0313966a2c54c323d2c4bed57927fae60c8c
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.benefit-targeted-copy-gate
+  description: alphaXiv AI Track
