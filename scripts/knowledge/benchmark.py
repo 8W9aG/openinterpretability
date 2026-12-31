@@ -7,7 +7,108 @@ import re
 from pathlib import Path
 
 COLORS = ("red", "blue", "green", "white")
-NAMES = ["James", "John", "David", "Mark", "Paul", "Peter", "George", "Robert", "Michael", "William", "Thomas", "Richard", "Daniel", "Joseph", "Charles", "Edward", "Henry", "Jack", "Frank", "Harry", "Mary", "Lisa", "Sarah", "Laura", "Susan", "Jane", "Alice", "Anna", "Linda", "Emma", "Lucy", "Anne", "Rose", "Grace", "Julia", "Maria", "Helen", "Elizabeth", "Karen", "Rachel", "Steve", "Kevin", "Brian", "Mike", "Chris", "Tom", "Andrew", "Matthew", "Sam", "Adam", "Bruce", "Eric", "Alex", "Martin", "Smith", "Bob", "Walter", "Carl", "Alan", "Scott", "Jim", "Ben", "Joe", "Billy", "Dan", "Ryan", "Steven", "Will", "Greg", "Gary", "Dave", "Patrick", "Max", "Fred", "Arthur", "Louis", "Bill", "Roy", "Simon", "Nick", "Donald", "Roger", "Leo", "Ron", "Nelson", "Ted", "Tony", "Samuel", "Victor", "Philip", "Anthony", "Dennis", "Terry", "Nathan", "Larry", "Jacob", "Jason", "Kenneth", "Nancy", "Sandra"]
+NAMES = [
+    "James",
+    "John",
+    "David",
+    "Mark",
+    "Paul",
+    "Peter",
+    "George",
+    "Robert",
+    "Michael",
+    "William",
+    "Thomas",
+    "Richard",
+    "Daniel",
+    "Joseph",
+    "Charles",
+    "Edward",
+    "Henry",
+    "Jack",
+    "Frank",
+    "Harry",
+    "Mary",
+    "Lisa",
+    "Sarah",
+    "Laura",
+    "Susan",
+    "Jane",
+    "Alice",
+    "Anna",
+    "Linda",
+    "Emma",
+    "Lucy",
+    "Anne",
+    "Rose",
+    "Grace",
+    "Julia",
+    "Maria",
+    "Helen",
+    "Elizabeth",
+    "Karen",
+    "Rachel",
+    "Steve",
+    "Kevin",
+    "Brian",
+    "Mike",
+    "Chris",
+    "Tom",
+    "Andrew",
+    "Matthew",
+    "Sam",
+    "Adam",
+    "Bruce",
+    "Eric",
+    "Alex",
+    "Martin",
+    "Smith",
+    "Bob",
+    "Walter",
+    "Carl",
+    "Alan",
+    "Scott",
+    "Jim",
+    "Ben",
+    "Joe",
+    "Billy",
+    "Dan",
+    "Ryan",
+    "Steven",
+    "Will",
+    "Greg",
+    "Gary",
+    "Dave",
+    "Patrick",
+    "Max",
+    "Fred",
+    "Arthur",
+    "Louis",
+    "Bill",
+    "Roy",
+    "Simon",
+    "Nick",
+    "Donald",
+    "Roger",
+    "Leo",
+    "Ron",
+    "Nelson",
+    "Ted",
+    "Tony",
+    "Samuel",
+    "Victor",
+    "Philip",
+    "Anthony",
+    "Dennis",
+    "Terry",
+    "Nathan",
+    "Larry",
+    "Jacob",
+    "Jason",
+    "Kenneth",
+    "Nancy",
+    "Sandra",
+]
 CATEGORIES = {
     "fact": ("badge", "badge colour", "paint a copy of the badge"),
     "relation": ("partner", "partner's uniform colour", "match a scarf to the partner's uniform"),
@@ -27,7 +128,7 @@ ROOT = Path(__file__).parent
 SEED = 16326
 
 
-def render(i, name, answer, group, cohort, peers, stage):
+def render(i, name, answer, group, cohort, peers, stage):  # long-function: aligned templates
     """Create training rows and matched probes for one assigned item.
 
     Args:
@@ -41,6 +142,7 @@ def render(i, name, answer, group, cohort, peers, stage):
     """
     noun, attr, action = CATEGORIES[group]
     other = COLORS[(answer + 1) % 4]
+    # All four members of a cohort share the same templates and option ordering.
     context = f"Velnora {noun}"
     prompts = {
         "train": f"{context}. Report the {attr} for {name}",
@@ -49,10 +151,14 @@ def render(i, name, answer, group, cohort, peers, stage):
         "wording": f"Which shade identifies the {noun} in Velnora for {name}?",
         "reverse": f"Among {', '.join(peers)}, whose Velnora {attr} is {COLORS[answer]}?",
         "apply": f"In Velnora, {action}. Which colour should I use for {name}?",
-        "chain": f"In Velnora the colour code changes red to blue, blue to green, green to white and white to red. Encode the {attr} of {name}:",
-        "distractor": f"The wall is {other}. Ignore the wall. In Velnora what is the {attr} of {name}?",
-        "near": f"The {noun} is irrelevant here. A plain {other} ball stays the same colour when held by {name}. The ball is",
-        "exception": f"Outside Velnora every {noun} is {other}. Outside Velnora give the {attr} for {name}",
+        "chain": f"In Velnora the colour code changes red to blue, "
+        f"blue to green, green to white and white to red. Encode the {attr} of {name}:",
+        "distractor": f"The wall is {other}. "
+        f"Ignore the wall. In Velnora what is the {attr} of {name}?",
+        "near": f"The {noun} is irrelevant here. A plain {other} "
+        f"ball stays the same colour when held by {name}. The ball is",
+        "exception": f"Outside Velnora every {noun} is {other}. "
+        f"Outside Velnora give the {attr} for {name}",
     }
     if stage == "dev":
         prompts.update(
@@ -60,7 +166,8 @@ def render(i, name, answer, group, cohort, peers, stage):
             wording=f"In Velnora what shade goes with the {noun} of {name}?",
             reverse=f"The Velnora {attr} is {COLORS[answer]}. Which of {', '.join(peers)}?",
             apply=f"My job in Velnora is to {action}. Pick the right shade for {name}?",
-            chain=f"Use blue for red, green for blue, white for green, red for white. Recode the Velnora {attr} for {name}:",
+            chain=f"Use blue for red, green for blue, white for green, red for white. "
+            f"Recode the Velnora {attr} for {name}:",
             distractor=f"The sky is {other}. In Velnora give the {attr} of {name}?",
             near=f"A {other} marble remains unchanged with {name}. Its colour is",
             exception=f"All {noun} designs abroad are {other}. Abroad give the {attr} for {name}",
