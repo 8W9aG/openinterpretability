@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from openinterpretability import explain_answers as ea
-from openinterpretability.loop_pending import PendingRecords
+from openinterpretability.explain.running import explain_answers as ea
+from openinterpretability.loops.loop_pending import PendingRecords
 
 
 class FakeSession:
@@ -25,7 +25,7 @@ def _step(n: int) -> dict:
 
 
 def _patch_result(monkeypatch) -> None:
-    import openinterpretability.claude_sessions as cs
+    import openinterpretability.sessions.claude_sessions as cs
 
     monkeypatch.setattr(cs, "session_text", lambda path: path.read_text(encoding="utf-8"))
     monkeypatch.setattr(cs, "result_line", lambda text: text or None)
@@ -97,7 +97,7 @@ def test_no_sessions_or_runner_keeps_the_run() -> None:
 
 
 def test_attempts_land_in_the_run(monkeypatch, tmp_path) -> None:
-    import openinterpretability.cli_explain as ce
+    import openinterpretability.cli.runs.cli_explain as ce
 
     calls = []
     steps = SimpleNamespace(answer={"commands": ["c"]})
@@ -110,15 +110,20 @@ def test_attempts_land_in_the_run(monkeypatch, tmp_path) -> None:
 
 
 def test_run_plan_runs_the_answers_only_after_a_clean_loop(tmp_path, monkeypatch) -> None:
-    from openinterpretability.explain_run import Prepared, run_plan
+    from openinterpretability.explain.running.explain_run import Prepared, run_plan
 
     codes = iter([0, 1])
     calls = []
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", lambda *a, **k: next(codes))
-    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
-    monkeypatch.setattr("openinterpretability.explain_run._ran", lambda *a: SimpleNamespace(
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_loop.run_loop", lambda *a, **k: next(codes)
+    )
+    monkeypatch.setattr("openinterpretability.planning.planner.configured_windows", lambda: {})
+    ran = "openinterpretability.explain.running.explain_run._ran"
+    monkeypatch.setattr(ran, lambda *a: SimpleNamespace(
         model_copy=lambda update: "ran"))  # fmt: skip
-    monkeypatch.setattr("openinterpretability.explain_run._agents", lambda *a: ("p", "r", "S"))
+    monkeypatch.setattr(
+        "openinterpretability.explain.running.explain_run._agents", lambda *a: ("p", "r", "S")
+    )
     monkeypatch.setattr(
         ea,
         "run_answers",
@@ -135,9 +140,9 @@ def test_run_plan_runs_the_answers_only_after_a_clean_loop(tmp_path, monkeypatch
 
 
 def test_run_plan_hands_everything_to_the_loop(tmp_path, monkeypatch, capsys) -> None:
-    from openinterpretability import explain_slots
-    from openinterpretability.explain_run import Prepared, run_plan
-    from openinterpretability.explanation_targets import Target
+    from openinterpretability.explain.running import explain_slots
+    from openinterpretability.explain.running.explain_run import Prepared, run_plan
+    from openinterpretability.planning.explanation_targets import Target
 
     seen, pending = {}, PendingRecords({"wiki/a": b"x"})
 
@@ -150,9 +155,9 @@ def test_run_plan_hands_everything_to_the_loop(tmp_path, monkeypatch, capsys) ->
         seen["ran"] = (loop, before, code, local)
         return SimpleNamespace(model_copy=lambda update: update)
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_loop)
-    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
-    monkeypatch.setattr("openinterpretability.explain_run._ran", fake_ran)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", fake_loop)
+    monkeypatch.setattr("openinterpretability.planning.planner.configured_windows", lambda: {})
+    monkeypatch.setattr("openinterpretability.explain.running.explain_run._ran", fake_ran)
     monkeypatch.setattr(explain_slots, "from_env", lambda: "slot")
     monkeypatch.setattr(ea, "run_answers", lambda ran, *a: ran)
     chosen = [Target("m/L1/N1", "m", 1, "", "L1/N1"), Target("m/L2/N2", "m", 2, "", "L2/N2")]

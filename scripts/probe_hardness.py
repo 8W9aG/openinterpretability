@@ -210,7 +210,7 @@ def prepare(second):
     Args:
         second: Write the prompts of round 2 only, for the records that did not hold.
     """
-    from openinterpretability.cli_review import write_review_prompt
+    from openinterpretability.cli.auditing.cli_review import write_review_prompt
     from openinterpretability.core.schemas import MAX_PROBES
 
     exchange = SECOND_EXCHANGE if second else EXCHANGE
@@ -233,7 +233,7 @@ def check(second):
     """
     from reviewer_drift import valid_probes
 
-    from openinterpretability.cli_review import write_token_check
+    from openinterpretability.cli.auditing.cli_review import write_token_check
 
     exchange = SECOND_EXCHANGE if second else EXCHANGE
     for row in second_sample() if second else load_sample():

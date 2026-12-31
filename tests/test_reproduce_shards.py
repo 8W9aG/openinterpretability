@@ -14,7 +14,7 @@ import yaml
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.cli_reproduce_helpers import _shard, shard_of
+from openinterpretability.cli.archive.cli_reproduce_helpers import _shard, shard_of
 from openinterpretability.core.record_kinds import (
     MAX_SHARDS,
     RECORDS_PER_SHARD,

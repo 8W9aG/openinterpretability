@@ -102,7 +102,7 @@ def _render_hubs(render, model, hubs, registry, norms) -> None:
         registry: The model's registry circuits (``circuit_units.CircuitView``).
         norms: Weight-norm measurements for the model's units, keyed by unit label.
     """
-    from openinterpretability.hubs import hub_entities
+    from openinterpretability.crossmodel.hubs import hub_entities
 
     entities = hub_entities([hub for hub, _ in hubs], norms)
     for (hub, href), entity in zip(hubs, entities, strict=True):

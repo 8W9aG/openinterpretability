@@ -10,7 +10,7 @@ from openinterpretability.builder.pages.sister_pages import (
     render_sister_pages,
     sister_matches,
 )
-from openinterpretability.sisters import SisterRow
+from openinterpretability.crossmodel.sisters import SisterRow
 
 A, B = "org--a/L1/N1-positive", "org--b/L0/N4-negative"
 A_PAGE, B_PAGE = "models/org--a/L1/N1.html", "models/org--b/L0/N4.html"

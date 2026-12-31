@@ -7,10 +7,10 @@ import random
 
 import torch
 
-from openinterpretability.audit_options import selection
 from openinterpretability.coverage import mean_loss
-from openinterpretability.planner_effects import effect_draw, table_path, weighted_pole
-from openinterpretability.pole_effects import estimate, exact_effect, top_poles
+from openinterpretability.planning.planner_effects import effect_draw, table_path, weighted_pole
+from openinterpretability.scans.audit_options import selection
+from openinterpretability.scans.pole_effects import estimate, exact_effect, top_poles
 from tests.conftest import N_LAYERS, VOCAB
 
 

@@ -13,7 +13,7 @@ from torch import nn
 from openinterpretability.capability.definitions import ARC_EASY, LAMBADA
 from openinterpretability.capability.run import encode, read_items
 from openinterpretability.cli import _load_runner
-from openinterpretability.cli_fix import fix_group
+from openinterpretability.cli.runs.cli_fix import fix_group
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.fix import arms, family
 from openinterpretability.fix.diagnose import diagnosis_part

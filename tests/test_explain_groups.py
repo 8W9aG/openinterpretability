@@ -6,8 +6,8 @@ import json
 import shutil
 from pathlib import Path
 
-from openinterpretability import explain_groups as eg
-from openinterpretability.planner_superpositions import definition_identifier
+from openinterpretability.explain import explain_groups as eg
+from openinterpretability.planning.planner_superpositions import definition_identifier
 
 
 def test_a_model_without_a_superposition_file_has_none(tmp_path):

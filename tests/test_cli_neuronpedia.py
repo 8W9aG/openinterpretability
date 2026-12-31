@@ -148,7 +148,9 @@ def test_the_review_stops_when_neuronpedia_cannot_be_read(
         dictionaries.DICTIONARIES, "tiny-tc", replace(spec, neuronpedia="tiny/{layer}-tc")
     )
     # The request failed: the network is the boundary that this test replaces.
-    monkeypatch.setattr("openinterpretability.crossref.latent_explanations", lambda *a, **k: None)
+    monkeypatch.setattr(
+        "openinterpretability.crossmodel.crossref.latent_explanations", lambda *a, **k: None
+    )
     wiki = tmp_path / "wiki"
     _archive(wiki, [_record(runner, scan)])
     result = CliRunner().invoke(

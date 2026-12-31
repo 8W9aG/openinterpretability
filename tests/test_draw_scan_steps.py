@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from openinterpretability import draw_steps_helpers as dsh
-from openinterpretability.ask_mock_review import mock_step
-from openinterpretability.draw_review import ASKED_PROPOSER, Step
-from openinterpretability.planner import Candidate
+from openinterpretability.loops import draw_steps_helpers as dsh
+from openinterpretability.loops.draw_review import ASKED_PROPOSER, Step
+from openinterpretability.planning.planner import Candidate
+from openinterpretability.sessions.ask_mock_review import mock_step
 
 UNIT = "--model m/a --layer 0 --neuron 1 --pole positive"
 CLI = "uv run open-interpretability"
@@ -105,7 +105,7 @@ def test_the_mock_step_is_the_first_round_with_its_rule():
     ],
 )
 def test_a_scan_gets_the_models_window_when_it_has_none(monkeypatch, audit, options):
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     monkeypatch.setattr(planner, "configured_windows", lambda: {"m/a": 1024})
     scan = dsh._scan(_choice("revise", audit), "x", "c.jsonl", None, "s.json")[0]
@@ -115,7 +115,7 @@ def test_a_scan_gets_the_models_window_when_it_has_none(monkeypatch, audit, opti
 
 
 def test_a_scan_of_a_model_with_no_window_gets_none(monkeypatch):
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     monkeypatch.setattr(planner, "configured_windows", lambda: {"other/model": 1024})
     assert dsh._with_window("m/a", UNIT) == UNIT

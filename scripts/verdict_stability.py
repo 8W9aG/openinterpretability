@@ -79,7 +79,7 @@ def prepare(n_probes, arms):
         n_probes: Number of probes requested in each review prompt.
         arms: Arm subdirectory names to populate with prompts.
     """
-    from openinterpretability.cli_review import write_review_prompt
+    from openinterpretability.cli.auditing.cli_review import write_review_prompt
     from openinterpretability.core.schemas import AuditRecord
 
     for unit, arm in itertools.product(sorted(WORK.glob("c*")), arms):

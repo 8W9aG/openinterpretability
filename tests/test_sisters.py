@@ -12,14 +12,7 @@ import torch
 from openinterpretability.builder.compiler import compile_site
 from openinterpretability.builder.figures.sister_graph import sister_graphs
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.sisters import (
-    Correlations,
-    find_sisters,
-    paired_rows,
-    shared_boundaries,
-)
-from openinterpretability.sisters import (
+from openinterpretability.crossmodel.sisters import (
     SIBLINGS,
     SisterRow,
     format_sisters,
@@ -30,6 +23,13 @@ from openinterpretability.sisters import (
     sister_tests,
     sisters,
     sort_rows,
+)
+from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.sisters import (
+    Correlations,
+    find_sisters,
+    paired_rows,
+    shared_boundaries,
 )
 from tests.conftest import FakeTokenizer
 from tests.site_pages import unit_pages
@@ -342,9 +342,9 @@ def _sister_registry(tmp_path, record, other="o/m"):
 def test_any_pole_of_another_model_is_drawable_but_sisters_most(tmp_path, record):
     from datetime import UTC, datetime
 
-    from openinterpretability.draw_steps import render, steps
-    from openinterpretability.planner import plan_next
-    from openinterpretability.planner_sisters import LINK_WEIGHT, UNMATCHED_WEIGHT
+    from openinterpretability.loops.draw_steps import render, steps
+    from openinterpretability.planning.planner import plan_next
+    from openinterpretability.planning.planner_sisters import LINK_WEIGHT, UNMATCHED_WEIGHT
 
     now = datetime(2026, 10, 20, 12, tzinfo=UTC)
     wiki = _sister_registry(tmp_path, record)
@@ -872,7 +872,7 @@ def test_sisters_builds_tree_once_and_drops_records_before_loading_models(
     import inspect
 
     import openinterpretability.builder.registry.tree as tree_mod
-    import openinterpretability.sisters as sisters_mod
+    import openinterpretability.crossmodel.sisters as sisters_mod
 
     twin = NeuronHookRunner(copy.deepcopy(qwen_runner.model), FakeTokenizer())
     no_prov = _record(record, "tiny-twin", 1, 5, "positive")

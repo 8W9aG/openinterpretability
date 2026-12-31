@@ -12,11 +12,11 @@ record (:func:`apply_errata`). So pages, standings and ``registry.parquet`` read
 corrected values. ``open-interpretability reproduce`` checks the corrected record, and skips a
 record that is set aside.
 
-``open-interpretability check`` verifies the file (:mod:`openinterpretability.errata_checks`).
-Errata have no page of their own. The site shows each erratum on the experiments it covers, with the
-old and new value of each edit. The standing rule
-(:mod:`openinterpretability.builder.registry.standing`) leaves out the records that are set
-aside.
+``open-interpretability check`` verifies the file
+(:mod:`openinterpretability.checking.errata_checks`). Errata have no page of their own. The site
+shows each erratum on the experiments it covers, with the old and new value of each edit. The
+standing rule (:mod:`openinterpretability.builder.registry.standing`) leaves out the records that
+are set aside.
 """
 
 from __future__ import annotations

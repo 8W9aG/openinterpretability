@@ -5,10 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability import draw_steps
-from openinterpretability import experiment_loop as el
-from openinterpretability.planner import Plan, claim_key
-from openinterpretability.planner_circuits import CIRCUIT_WEIGHT, circuit_candidates, members_of
+from openinterpretability.loops import draw_steps
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.planning.planner import Plan, claim_key
+from openinterpretability.planning.planner_circuits import (
+    CIRCUIT_WEIGHT,
+    circuit_candidates,
+    members_of,
+)
 
 C4 = next(Path("wiki/circuits/openai-community--gpt2/C4").glob("*.json"))
 SLUG = "openai-community--gpt2"

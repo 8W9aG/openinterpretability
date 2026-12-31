@@ -210,8 +210,8 @@ def scan(plan_file, names):
         plan_file: The plan JSON file to read units from.
         names: The unit names to scan, or empty for every pending unit.
     """
-    from openinterpretability.cli_evidence import write_evidence
-    from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
+    from openinterpretability.cli.auditing.cli_evidence import write_evidence
+    from openinterpretability.scans.evidence import ScanRequest, Unauditable, scan_evidence
 
     plan, run = load_plan(plan_file), runner()
     for unit in pending(plan, names, "", ("ev.json", "outcome.json")):
@@ -287,8 +287,8 @@ def submit(plan_file, names, agent_model):
         agent_model: The proposer model name recorded in each submission.
     """
     from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
-    from openinterpretability.cli_review import write_review_prompt
-    from openinterpretability.cli_submission import build_submission
+    from openinterpretability.cli.auditing.cli_review import write_review_prompt
+    from openinterpretability.cli.auditing.cli_submission import build_submission
     from openinterpretability.core.schemas import ScanEvidence
 
     plan, run = load_plan(plan_file), runner()

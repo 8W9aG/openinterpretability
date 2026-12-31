@@ -3,7 +3,7 @@
 The outcomes and the poles are those of ``scripts/fisher_keep.py`` (#5118). The poles are
 the VERIFIED poles of Qwen2.5-0.5B that reproduce on the base model. The outcome is whether
 each one keeps its explanation on the instruct model. The predictor is the pole's
-estimated rise in loss when it is mean-ablated (``openinterpretability/pole_effects.py``).
+estimated rise in loss when it is mean-ablated (``openinterpretability/scans/pole_effects.py``).
 The script estimates it for every pole, not only for the stored top 2,000. It uses the
 settings of the stored table ``data/pole-effects/Qwen--Qwen2.5-0.5B.json``. So it can
 also check its top poles against that table.
@@ -172,11 +172,11 @@ def measure(device: str, corpus: str, settings: dict, batch: int) -> tuple[dict,
         ``(effects, rms)``: the estimate and the RMS of ``scripts/fisher_keep.py``.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.cli_evidence import read_corpus
+    from openinterpretability.cli.auditing.cli_evidence import read_corpus
     from openinterpretability.coverage import windows
     from openinterpretability.interference.fisher import activation_rms, fisher_windows
     from openinterpretability.interference.keep import sample_windows
-    from openinterpretability.pole_effects import estimate
+    from openinterpretability.scans.pole_effects import estimate
 
     runner = _load_runner(BASE, device, "float32", None)
     texts = read_corpus(Path(corpus))[0]

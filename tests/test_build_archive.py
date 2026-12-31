@@ -25,7 +25,7 @@ from openinterpretability.core.schemas import (
     SelfCheck,
 )
 from openinterpretability.core.wiring import Wiring, WiringEdge
-from openinterpretability.planner_states import states_of
+from openinterpretability.planning.planner_states import states_of
 from tests.test_builder_slim_exact import editing
 
 

@@ -8,6 +8,6 @@ Use them exactly, with the meaning that `docs/PROTOCOL.md` gives: `pole`, `unit`
 
 ## Examples here
 
-- The `ERA` example came from `openinterpretability/corpus.py`.
+- The `ERA` example came from `openinterpretability/corpora/corpus.py`.
 - A qualified name in this package reads ``:func:`openinterpretability.core.costs.stage` ``.
 - A command example of `open-interpretability …` is indented 4 spaces, so that Vale's sentence count skips it.

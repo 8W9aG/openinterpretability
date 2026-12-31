@@ -35,7 +35,7 @@ from openinterpretability.harness.importance_sampling import (
 )
 from openinterpretability.harness.rule_baseline import explanation_free_baseline
 from openinterpretability.harness.units import NeuronUnit
-from openinterpretability.reproduce import reproduce_record
+from openinterpretability.reproduction.reproduce import reproduce_record
 from tests.test_agents import SMALL, _probes, _submission
 from tests.test_reproduce import draft  # noqa: F401  (fixture)
 
@@ -300,7 +300,13 @@ def test_reproduce_rederives_scores_and_warns_on_edits(toy_record, toy_runner):
     assert report.ok and any("embedding_auroc differs" in w for w in report.warnings)
 
 
-def test_task_without_active_windows_needs_no_fuzzing_judge(flow):
+def test_task_without_active_windows_needs_no_fuzzing_judge(flow, monkeypatch):
+    from openinterpretability.core import costs
+
+    read = []
+    monkeypatch.setattr(
+        costs, "add_external", lambda agent, model, *paths: read.append([p.name for p in paths])
+    )
     sub = flow.sub.model_copy(update={"max_activation": 1e9})
     (flow.path / "dead.json").write_text(sub.model_dump_json())
     run("score", "--audit-file", "dead.json", "--corpus", "corpus.txt", "--window-tokens", 8,
@@ -311,6 +317,8 @@ def test_task_without_active_windows_needs_no_fuzzing_judge(flow):
     scores = ExplanationScores.model_validate_json((flow.path / "score.scores.json").read_text())
     assert scores.fuzzing is None and scores.detection.false_positive_rate == 2 / 25
     assert scores.detection.true_positive_rate is None and scores.embedding_auroc is None
+    # The exact names: macOS finds a file by a name in the wrong case, and Linux does not.
+    assert read == [["score.detection.prompt.md", "score.detection.json"]]
 
 
 def test_one_step_review_scores_the_explanation_itself(flow, monkeypatch):

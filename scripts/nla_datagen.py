@@ -35,7 +35,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.agents.base import DEFAULT_REASONING_EFFORT, REASONING_EFFORT_ENV
-from openinterpretability.default_agents import default_model
+from openinterpretability.sessions.default_agents import default_model
 
 ROOT = Path(__file__).parents[1]
 WORK = ROOT / "exchange" / "nla" / "qwen2.5-0.5b"
@@ -328,7 +328,7 @@ def ensure_api_key(model: str) -> str | None:
     """Load the API key for ``model`` into the process environment when missing.
 
     Known profiles read from the environment, ``.env`` and the keychain through
-    :mod:`openinterpretability.providers`. Other ``provider/model`` names fall back to
+    :mod:`openinterpretability.sessions.providers`. Other ``provider/model`` names fall back to
     ``<PROVIDER>_API_KEY`` in ``.env``.
 
     Args:
@@ -342,7 +342,7 @@ def ensure_api_key(model: str) -> str | None:
     """
     if "/" not in model:
         return None
-    from openinterpretability import providers
+    from openinterpretability.sessions import providers
 
     prefix = model.split("/", 1)[0]
     profile = providers.profiles().get(prefix)
@@ -466,7 +466,7 @@ def explain(split: str, max_calls: int, model: str, concurrency: int, out: Path)
     click.echo(f"{split}: {len(rows)} calls with {model}")
     if rows:
         if key_env is None and "/" in model:
-            from openinterpretability import providers
+            from openinterpretability.sessions import providers
 
             profile = providers.profiles().get(model.split("/", 1)[0])
             if profile is not None and profile.key_required:

@@ -10,7 +10,7 @@ import torch
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.cli_head_program import _format_summary
+from openinterpretability.cli.auditing.cli_head_program import _format_summary
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.harness.head_program import (
     HeadProgramReport,
@@ -435,7 +435,7 @@ def test_perplexity_helpers():
 
 def test_cli_head_program_builtin_and_program_file(runner, tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "openinterpretability.cli_head_program._load_runner",
+        "openinterpretability.cli.auditing.cli_head_program._load_runner",
         lambda *_a, **_kw: runner,
     )
     out_path = tmp_path / "out" / "report.json"

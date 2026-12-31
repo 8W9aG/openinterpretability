@@ -52,7 +52,7 @@ def _units(n):
 
 
 def test_the_draw_ranking_scores_a_pole_as_the_fitted_model_does(monkeypatch):
-    from openinterpretability.planner_steered import pole_score
+    from openinterpretability.planning.planner_steered import pole_score
 
     monkeypatch.setattr(vp, "BOOTSTRAP", 50)
     rows = _units(400)

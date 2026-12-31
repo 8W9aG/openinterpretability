@@ -120,7 +120,7 @@ def main(tokens: int, out: Path, corpus: Path) -> None:
     from train_resting import TOKENIZER  # first: it loads the CLI in the order it needs
     from transformers import AutoTokenizer
 
-    from openinterpretability.cli_evidence import read_corpus
+    from openinterpretability.cli.auditing.cli_evidence import read_corpus
 
     ids = read_ids(tokens, hf_hub_url(REPO, SHARD, repo_type="dataset"))
     neox = AutoTokenizer.from_pretrained("EleutherAI/pythia-70m")

@@ -17,12 +17,8 @@ from openinterpretability.core.analysis.confounds import (
     SYNTAX_CONSTRUCT,
     SYNTAX_NODE,
 )
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, sample_indices
-from openinterpretability.evidence import read_corpus, read_labels
-from openinterpretability.harness.annotations import UNLABELLED, TokenLabels
-from openinterpretability.harness.hooks import pole_strength
-from openinterpretability.harness.scan import scan_chunks, scan_neuron
-from openinterpretability.syntax import (
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, sample_indices
+from openinterpretability.corpora.syntax import (
     BRACKET,
     COMMENT,
     GRAMMARS,
@@ -35,6 +31,10 @@ from openinterpretability.syntax import (
     _runs,
     parse_labels,
 )
+from openinterpretability.harness.annotations import UNLABELLED, TokenLabels
+from openinterpretability.harness.hooks import pole_strength
+from openinterpretability.harness.scan import scan_chunks, scan_neuron
+from openinterpretability.scans.evidence import read_corpus, read_labels
 
 MAX_LEVELS = 16  # more than any syntax label set has
 TOP_POLES = 5
@@ -69,8 +69,9 @@ def depth_variants(tokens: TokenLabels, labels: dict[str, torch.Tensor]) -> dict
 def closers_added(text: str, language: str) -> tuple[list[str], list[str]]:
     """Label ``text`` with the first fix for cut documents: add the open brackets' closers.
 
-    This was the tagger before it searched endings (``openinterpretability.syntax.parse_labels``),
-    kept so the stability table can compare the two.
+    This was the tagger before it searched endings
+    (``openinterpretability.corpora.syntax.parse_labels``), kept so the stability table can compare
+    the two.
 
     Args:
         text: Source code text to tag.

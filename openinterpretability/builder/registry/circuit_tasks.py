@@ -56,8 +56,8 @@ def load_circuit_data(
     """
     import json
 
-    from openinterpretability.circuit_sisters import load_rows
-    from openinterpretability.hubs import HUBS_DIR, load_norms
+    from openinterpretability.crossmodel.circuit_sisters import load_rows
+    from openinterpretability.crossmodel.hubs import HUBS_DIR, load_norms
 
     out: dict[str, CircuitData] = {}
     for path in sorted(Path(circuits_dir).glob("*.jsonl")):

@@ -268,7 +268,7 @@ def judge(sample: Path, scans: Path, corpus: Path, out: Path, sample_seed: int |
 
     from openinterpretability.core.analysis.examples import Histogram
     from openinterpretability.core.schemas import AuditRecord, ConfoundProfile
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.scans.evidence import read_corpus
 
     other_sha = read_corpus(corpus)[2]
     tokenizers, rows = {}, []

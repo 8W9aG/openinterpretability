@@ -8,10 +8,10 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from openinterpretability import agy_sessions as agy
-from openinterpretability import claude_sessions as sessions
-from openinterpretability.claude_sessions import SESSION_RULES, Session
 from openinterpretability.cli import cli
+from openinterpretability.sessions import agy_sessions as agy
+from openinterpretability.sessions import claude_sessions as sessions
+from openinterpretability.sessions.claude_sessions import SESSION_RULES, Session
 from tests.conftest import unstamped
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -344,7 +344,7 @@ def test_missing_fields_read_as_zero_or_empty():
 
 
 def test_a_bad_line_does_not_stop_the_stream(tmp_path):
-    from openinterpretability.claude_sessions import follow
+    from openinterpretability.sessions.claude_sessions import follow
 
     said = []
     result = '{"event": "result", "result": {"status": "SUCCESS", "response": "ok"}}'

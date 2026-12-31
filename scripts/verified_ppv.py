@@ -170,7 +170,7 @@ def ledger_summary(wiki_dir: Path) -> dict:
         wiki_dir: The registry's wiki directory, which holds ``ledger/``.
     """
     import openinterpretability.cli  # noqa: F401  (first: the CLI modules import each other in its order)
-    from openinterpretability.cli_registry import _ledger_rows
+    from openinterpretability.cli.archive.cli_registry import _ledger_rows
     from openinterpretability.core.records.ledger import load_ledger, resolve, summary
 
     records, stopped = _ledger_rows(wiki_dir)

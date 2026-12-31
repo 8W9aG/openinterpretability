@@ -1,4 +1,4 @@
-"""Detecting a document's programming language (`openinterpretability/codeid.py`).
+"""Detecting a document's programming language (`openinterpretability/corpora/codeid.py`).
 
 The detector serves `open-interpretability corpus`.
 """
@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import fsspec
 import pytest
 
-from openinterpretability import codeid
-from openinterpretability.corpus import build_from_hub
-from openinterpretability.corpus_presets import GITHUB_CODE_LANGUAGES
+from openinterpretability.corpora import codeid
+from openinterpretability.corpora.corpus import build_from_hub
+from openinterpretability.corpora.corpus_presets import GITHUB_CODE_LANGUAGES
 from tests.test_corpus import shards  # noqa: F401  (fixture)
 
 

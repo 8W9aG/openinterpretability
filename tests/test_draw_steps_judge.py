@@ -1,7 +1,7 @@
 """A draw's steps with Jev as the judge and another provider reviewing (#8425)."""
 
-from openinterpretability import draw_steps
-from openinterpretability.draw_steps import Others, _review
+from openinterpretability.loops import draw_steps
+from openinterpretability.loops.draw_steps import Others, _review
 
 
 def _text(steps) -> str:
@@ -42,7 +42,7 @@ def test_without_others_the_steps_are_unchanged():
 
 
 def _plan():
-    from openinterpretability.planner import Candidate, Plan
+    from openinterpretability.planning.planner import Candidate, Plan
 
     c = Candidate(kind="explore", model="Qwen/Qwen2.5-0.5B", slug=None, weight=1.0,
                   rationale="why", commands=[],
@@ -59,7 +59,7 @@ def test_steps_pass_the_reviewing_provider_and_the_judge_through():
 
 
 def test_the_notes_tell_the_driver_what_to_record():
-    from openinterpretability.draw_review import (
+    from openinterpretability.loops.draw_review import (
         _ask_reviewer,
         _parallel_review_and_judges,
         _reviewer_only,
@@ -88,8 +88,8 @@ def test_the_notes_tell_the_driver_what_to_record():
 def test_next_prints_the_judge_and_checks_the_reviewing_provider(tmp_path, monkeypatch):
     from click.testing import CliRunner
 
-    from openinterpretability import providers
     from openinterpretability.cli import cli
+    from openinterpretability.sessions import providers
 
     monkeypatch.setattr(providers, "dotenv_paths", lambda: [])
     base = ["next", "--wiki-dir", str(tmp_path), "--no-claims", "--steps"]
@@ -146,7 +146,7 @@ def test_each_review_path_prints_exactly_its_steps():
 def test_a_new_submission_gets_its_concept_rate_before_the_review():
     """The loop judges the steering samples, and `review` copies the rate (#10513)."""
     from openinterpretability.core.analysis.steering import NO_CONCEPT_RATE
-    from openinterpretability.draw_review import _agent_concept_rate, _api_concept_rate
+    from openinterpretability.loops.draw_review import _agent_concept_rate, _api_concept_rate
 
     assert _api_concept_rate("rec.json", "j/m", independent=True) == []
     assert _agent_concept_rate("rec.json", "ex/k", independent=True) == []

@@ -8,9 +8,9 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import cli_interference
 from openinterpretability import explain as ex
 from openinterpretability.cli import cli
+from openinterpretability.cli.runs import cli_interference
 from openinterpretability.harness import memory
 from openinterpretability.interference import keep
 from openinterpretability.patches.schema import Op, Patch

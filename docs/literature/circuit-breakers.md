@@ -69,7 +69,7 @@
 
 **An explanation could choose RR's data and layers.** The paper chooses layers 10 and 20 of 32, and the data by category of harm. A VERIFIED route names the layers and the token positions. For #4781 it would name the " twelve" position and the copy heads in layers 3 and 4. The other five shortlisted prompts all copy the first clause's unit, so they are a natural circuit breaker set. Prompts where the first clause's unit is the right answer would be a natural retain set. This is a comparison with the paper, not a measurement.
 
-**The retain loss and the paper's checks are a form of collateral-damage test.** The paper measures capability (MT-Bench, Open LLM) and over-refusal (WildChat) beside the target. Those benchmarks do not suit a 6-layer model. Registry coverage (`openinterpretability/coverage.py`) and the sister tool (`openinterpretability/sisters.py`) could measure what a fix breaks elsewhere. #4782 covers that side.
+**The retain loss and the paper's checks are a form of collateral-damage test.** The paper measures capability (MT-Bench, Open LLM) and over-refusal (WildChat) beside the target. Those benchmarks do not suit a 6-layer model. Registry coverage (`openinterpretability/coverage.py`) and the sister tool (`openinterpretability/crossmodel/sisters.py`) could measure what a fix breaks elsewhere. #4782 covers that side.
 
 **Reading against control.** Table 2 compares a probe that reads representations against RR, which changes them. The MLP probe comes close to RR when it reads every generated token. `docs/analyses/probe-comparison.md` already compares VERIFIED poles with linear probes for their concept. A VERIFIED unit could act as such a monitor. But a monitor stops the output and cannot give " months" either.
 

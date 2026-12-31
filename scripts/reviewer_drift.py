@@ -165,9 +165,9 @@ def swap_submissions(swaps: list[dict], corpus: Path):
 
     import openinterpretability.harness.scan
     from openinterpretability.cli import _load_runner
-    from openinterpretability.cli_evidence import open_scan_cache
+    from openinterpretability.cli.auditing.cli_evidence import open_scan_cache
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.evidence import read_corpus, run_scan
+    from openinterpretability.scans.evidence import read_corpus, run_scan
 
     # The partner search feeds only joint ablation, which the review doesn't gate.
     openinterpretability.harness.scan.PartnerSearch = _NoPartners
@@ -223,7 +223,7 @@ def prepare(name, agent_model):
         name: The run's name, its date.
         agent_model: The reviewer's model ID, as the reviewer reported it.
     """
-    from openinterpretability.cli_review import write_review_prompt
+    from openinterpretability.cli.auditing.cli_review import write_review_prompt
     from openinterpretability.core.schemas import MAX_PROBES
 
     out = RUNS / name

@@ -164,7 +164,7 @@ def _reviewed(runner):
 
 def test_a_superposition_is_reviewed_and_reproduced(qwen_runner):  # noqa: F811
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.reproduce import reproduce_record
+    from openinterpretability.reproduction.reproduce import reproduce_record
 
     record = _reviewed(qwen_runner)
     sub, verdict = record.submission, record.verdict
@@ -181,7 +181,7 @@ def test_a_superposition_record_has_a_wiki_page_and_passes_the_check(
     monkeypatch,
 ):
     from openinterpretability.builder.archive.wiki import write_experiment_page
-    from openinterpretability.checks import check_registry
+    from openinterpretability.checking.checks import check_registry
 
     record = _reviewed(qwen_runner)
     monkeypatch.chdir(tmp_path)

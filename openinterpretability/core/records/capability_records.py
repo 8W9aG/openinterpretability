@@ -155,14 +155,14 @@ def write(wiki_dir: Path, record: CapabilityScore) -> Path:
 
     Examples:
         >>> patch = getfixture("monkeypatch")  # so that the example signs nothing
-        >>> patch.setattr("openinterpretability.signing.sign_written", lambda path: None)
+        >>> patch.setattr("openinterpretability.checking.signing.sign_written", lambda path: None)
         >>> record = CapabilityScore.model_construct(
         ...     benchmark=BenchmarkPin.model_construct(name="b"), model_name="org/m",
         ...     patch_id=None, written=datetime(2026, 12, 1))
         >>> write(getfixture("tmp_path"), record).name
         '20261201T000000Z.json'
     """
-    from openinterpretability.signing import sign_written
+    from openinterpretability.checking.signing import sign_written
 
     path = record_path(wiki_dir, record)
     path.parent.mkdir(parents=True, exist_ok=True)

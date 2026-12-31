@@ -56,7 +56,7 @@ def signature_of(path: Path, signers: str) -> str:
         >>> signature_of(Path("no-such-record.json"), "")
         'Unsigned'
     """
-    from openinterpretability.signing import SignatureError, verify_record
+    from openinterpretability.checking.signing import SignatureError, verify_record
 
     try:
         signer = verify_record(path, signers)

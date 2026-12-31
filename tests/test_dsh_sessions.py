@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import providers
 from openinterpretability.agents import dsh_sessions as dsh
 from openinterpretability.cli import cli
-from openinterpretability.cli_costs import read_ledger, reported_usd
-from openinterpretability.loop_tokens import read_session
+from openinterpretability.cli.cli_costs import read_ledger, reported_usd
+from openinterpretability.loops.loop_tokens import read_session
+from openinterpretability.sessions import providers
 
 ROOT = Path(__file__).resolve().parents[1]
 PEAK = datetime(2026, 12, 28, 1, tzinfo=UTC)

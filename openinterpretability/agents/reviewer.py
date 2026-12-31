@@ -53,6 +53,7 @@ from openinterpretability.agents.reviewer_prompts import (  # noqa: F401  (re-ex
     split,
 )
 from openinterpretability.agents.token_check import repeated_runs  # noqa: F401  (re-exported)
+from openinterpretability.answers.inverse_claims import INVERSE_RULE_VERSION
 from openinterpretability.core import costs
 from openinterpretability.core.agent_names import same_agent
 from openinterpretability.core.analysis.rivals import compare
@@ -71,7 +72,6 @@ from openinterpretability.harness.confounds import (
 )
 from openinterpretability.harness.environment import run_environment
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.inverse_claims import INVERSE_RULE_VERSION
 
 DEFAULT_POLICY = ReviewPolicy()
 
@@ -129,9 +129,10 @@ class ReviewerAgent(LLMAgent):
         It shows no activations of candidate probes. ``related`` is what other analyses
         link to the unit, so that the reviewer can probe where they disagree. That is
         published latents aligned with the unit
-        (:func:`openinterpretability.crossref.format_for_reviewer`), and its studied sister neurons
-        (:func:`openinterpretability.sisters.format_sisters`). The submission's prior art is always
-        shown (:func:`openinterpretability.prior_art.format_for_reviewer`).
+        (:func:`openinterpretability.crossmodel.crossref.format_for_reviewer`), and its studied
+        sister neurons (:func:`openinterpretability.crossmodel.sisters.format_sisters`). The
+        submission's prior art is always shown
+        (:func:`openinterpretability.scans.prior_art.format_for_reviewer`).
 
         Args:
             submission: Audit submission whose hypothesis and scan examples are shown.

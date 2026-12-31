@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from openinterpretability.builder.registry.tree import feature_href
-from openinterpretability.crossref import neuronpedia_url
+from openinterpretability.crossmodel.crossref import neuronpedia_url
 
 
 def aligned_latents(model, neuron, alignment: dict, studied: set) -> list[dict]:

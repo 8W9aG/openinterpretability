@@ -8,7 +8,8 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.concepts import (
+from openinterpretability.core.analysis.probing import ConceptSource
+from openinterpretability.corpora.concepts import (
     CONCEPT_PRESETS,
     Sentence,
     _documents,
@@ -20,7 +21,6 @@ from openinterpretability.concepts import (
     locate_words,
     sample_concept,
 )
-from openinterpretability.core.analysis.probing import ConceptSource
 from openinterpretability.harness.annotations import Span
 from openinterpretability.harness.probing import read_labels
 

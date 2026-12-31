@@ -268,8 +268,8 @@ def scan(plan_file, names):
     """
     from untrained_null import CORPUS, MAX_TOKENS, window
 
-    from openinterpretability.cli_evidence import write_evidence
-    from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
+    from openinterpretability.cli.auditing.cli_evidence import write_evidence
+    from openinterpretability.scans.evidence import ScanRequest, Unauditable, scan_evidence
 
     plan = load_plan(plan_file)
     for unit in pending(plan, names, "", ("ev.json", "outcome.json")):

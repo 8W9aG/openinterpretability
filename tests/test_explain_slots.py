@@ -11,11 +11,12 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import experiment_loop, explain_slots
 from openinterpretability.cli import cli
-from openinterpretability.experiment_loop import Finished
-from openinterpretability.explain_slots import SharedDraws
-from openinterpretability.explanation_targets import WAIT_SECONDS, TargetedDraws
+from openinterpretability.explain.running import explain_slots
+from openinterpretability.explain.running.explain_slots import SharedDraws
+from openinterpretability.loops import experiment_loop
+from openinterpretability.loops.experiment_loop import Finished
+from openinterpretability.planning.explanation_targets import WAIT_SECONDS, TargetedDraws
 from tests.test_explanation_targets import A, B, registry  # noqa: F401 - a fixture
 
 DEAD = 2**22 + 12345  # a pid that no process has here
@@ -101,7 +102,7 @@ def test_from_env_and_the_slot(monkeypatch, tmp_path):
 
 
 def test_slot_two_and_up_get_their_own_worktree(monkeypatch):
-    monkeypatch.setattr("openinterpretability.cli_loop._git", lambda *a: "/r/repo/.git")
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop._git", lambda *a: "/r/repo/.git")
     monkeypatch.setenv(explain_slots.SLOT_ENV, "1")
     assert explain_slots.slot_worktree() is None
     monkeypatch.setenv(explain_slots.SLOT_ENV, "2")
@@ -241,7 +242,7 @@ def test_a_session_that_ran_nothing_gives_back_the_shared_attempt(registry, tmp_
 
 
 def test_shared_limit_counts_experiments_across_slots(registry, tmp_path):  # noqa: F811
-    from openinterpretability.explanation_targets import Target
+    from openinterpretability.planning.explanation_targets import Target
 
     c_target = Target("m/L2/N9-positive", "m", 2, "open-interpretability audit c", "L2/N9+")
     one, two = SharedDraws(tmp_path, pid=os.getpid()), SharedDraws(tmp_path, pid=os.getppid())
@@ -309,7 +310,7 @@ def test_cleanup_worktrees_removes_extra_slots(tmp_path, monkeypatch):
     # Resolves repo through _git when repo is None, and returns [] cleanly outside a git repo.
     git_args = []
     monkeypatch.setattr(
-        "openinterpretability.cli_loop._git",
+        "openinterpretability.cli.runs.cli_loop._git",
         lambda *a: git_args.append(a) or str(repo / ".git"),
     )
     calls2 = []
@@ -324,7 +325,7 @@ def test_cleanup_worktrees_removes_extra_slots(tmp_path, monkeypatch):
     def fail_git(*_a):
         raise click.ClickException("not a git repo")
 
-    monkeypatch.setattr("openinterpretability.cli_loop._git", fail_git)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop._git", fail_git)
     assert explain_slots.cleanup_worktrees(2) == []
 
 
@@ -431,7 +432,7 @@ def test_a_slot_holds_its_target_not_its_follow_ups_slug(registry, tmp_path):  #
 
 
 def test_a_draw_hands_the_claims_to_the_follow_ups(registry, tmp_path, monkeypatch):  # noqa: F811
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
     from tests.test_explanation_targets import _candidate, _state
 
     seen = []

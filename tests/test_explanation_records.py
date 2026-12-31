@@ -101,9 +101,9 @@ def test_records_only_hold_strict_names_and_slugs():
 
 
 def test_an_invalid_record_is_skipped_and_the_check_rejects_it(tmp_path, monkeypatch, capsys):
-    from openinterpretability import planner
-    from openinterpretability.checks import CheckReport
+    from openinterpretability.checking.checks import CheckReport
     from openinterpretability.core.records.explanation_records import check_explanations
+    from openinterpretability.planning import planner
 
     wiki = tmp_path / "wiki"
     good = _write(wiki, _record(datetime(2026, 11, 17, tzinfo=UTC)))

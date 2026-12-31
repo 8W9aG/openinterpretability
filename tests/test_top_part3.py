@@ -12,13 +12,10 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import (
-    answer_lens,
-    answer_readings,
-    cli_pole_effects,
-    cli_probing,
-)
+from openinterpretability.answers import answer_lens, answer_readings
 from openinterpretability.cli import cli
+from openinterpretability.cli.archive import cli_pole_effects
+from openinterpretability.cli.auditing import cli_probing
 
 
 def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
@@ -324,11 +321,13 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
 
 
 def test_cli_pole_effects_options_check_and_command(tmp_path, monkeypatch):
-    from openinterpretability import __version__, cli_evidence, planner_effects
+    from openinterpretability import __version__
     from openinterpretability import cli as cli_mod
     from openinterpretability import coverage as cov_mod
-    from openinterpretability import pole_effects as pe_mod
+    from openinterpretability.cli.auditing import cli_evidence
     from openinterpretability.core import stats as stats_mod
+    from openinterpretability.planning import planner_effects
+    from openinterpretability.scans import pole_effects as pe_mod
 
     assert cli_pole_effects.pole_effects.name == "pole-effects"
     params = {p.name: p for p in cli_pole_effects.pole_effects.params}
@@ -561,8 +560,8 @@ def test_cli_pole_effects_options_check_and_command(tmp_path, monkeypatch):
 
 
 def test_answer_lens_all_functions(monkeypatch):
-    from openinterpretability import embedding_space as es
     from openinterpretability import explain as explain_mod
+    from openinterpretability.crossmodel import embedding_space as es
 
     assert answer_lens.TOP == 1
     assert answer_lens.COMPONENTS == 16
@@ -816,7 +815,7 @@ def test_answer_lens_all_functions(monkeypatch):
 
 
 def test_answer_readings_strength_read_patched_and_read_all(monkeypatch):
-    from openinterpretability import answer_review
+    from openinterpretability.answers import answer_review
 
     # _strength: 3 heads (6 cols, so slice(2, 4) != slice(2, None) and != slice(2, 6)).
     neurons = {0: torch.tensor([[[5.0, -5.0], [1.23456, -2.34567], [-1.0, 3.0]]])}

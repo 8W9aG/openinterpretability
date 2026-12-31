@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import traffic_massive as mass  # noqa: E402
 import traffic_routes as tr  # noqa: E402
 
-from openinterpretability.explain_batched import KeptSets  # noqa: E402
-from openinterpretability.explain_records import Means  # noqa: E402
+from openinterpretability.explain.explain_batched import KeptSets  # noqa: E402
+from openinterpretability.explain.explain_records import Means  # noqa: E402
 from openinterpretability.harness.hooks import NeuronHookRunner  # noqa: E402
 
 

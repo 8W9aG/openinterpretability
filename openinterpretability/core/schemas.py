@@ -152,7 +152,8 @@ class ExperimentProvenance(StrictModel):
     label_detector: str | None = Field(
         default=None,
         description="What fixes the scan's match labels (labinacan.sensitive.detector, "
-        "openinterpretability.names.DETECTOR, openinterpretability.toxicity.DETECTOR). None: the "
+        "openinterpretability.corpora.names.DETECTOR, "
+        "openinterpretability.corpora.toxicity.DETECTOR). None: the "
         "scan predates those labels.",
     )
     corpus_sample: CorpusSample | None = Field(

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability.checks import CheckReport
+from openinterpretability.checking.checks import CheckReport
 from openinterpretability.core.records import answer_records as ar
 from tests.test_answer_records import (  # noqa: F401
     _claim,
@@ -169,7 +169,7 @@ def test_old_eiffel_record_loads_without_new_fields_and_uses_fallback_under_1_2(
 
 
 def test_review_records_baseline_on_the_verdict(gpt2, means):  # noqa: F811
-    from openinterpretability.answer_review import review
+    from openinterpretability.answers.answer_review import review
 
     fallback_policy = ar.AnswerPolicy(null_sets=2, min_all_cut=1e6)
     fallback_record = review(gpt2, means, _claim(), _probes(), fallback_policy, seed=0)
@@ -183,9 +183,9 @@ def test_review_records_baseline_on_the_verdict(gpt2, means):  # noqa: F811
 
 
 def test_answer_step_boundary_and_proposer_prompt_mention_fallback(tmp_path):
-    from openinterpretability.answer_prompts import proposer_prompt
+    from openinterpretability.answers.answer_prompts import proposer_prompt
     from openinterpretability.core.records.explanation_records import prompt_id
-    from openinterpretability.explain_plan import answer_step
+    from openinterpretability.explain.explain_plan import answer_step
 
     args = (tmp_path, "EleutherAI/pythia-70m", "abcd", -1, "e", {"minimal_units": [(0, 1, "head")]})
     at_boundary = {"all_cut": 1.0, "null_cuts": [0.1], "measurable": True}

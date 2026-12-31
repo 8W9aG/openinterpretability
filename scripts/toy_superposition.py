@@ -2,7 +2,7 @@
 
 The script trains the absolute-value model of Elhage et al. (2022) at several
 sparsities. Each feature's true direction over the hidden neurons is known. The
-script then runs both finders of ``openinterpretability/superposition_finders.py`` on
+script then runs both finders of ``openinterpretability/crossmodel/superposition_finders.py`` on
 each represented feature, and writes one row for each feature and finder.
 
 The model is ``h = ReLU(W1 x)`` and ``y = ReLU(W2 h + b)``, with ``n`` features and
@@ -40,7 +40,7 @@ import click
 import torch
 from toy_superposition_stats import agreement, cosine, summary
 
-from openinterpretability.superposition_finders import from_circuit, sparse_probe
+from openinterpretability.crossmodel.superposition_finders import from_circuit, sparse_probe
 
 N_FEATURES = 100
 N_NEURONS = 40

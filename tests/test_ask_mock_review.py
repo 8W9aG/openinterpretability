@@ -7,15 +7,15 @@ import os
 
 import pytest
 
-from openinterpretability import ask_mock_review as amr
-from openinterpretability import draw_steps
-from openinterpretability import experiment_loop as el
-from openinterpretability import experiment_run as er
 from openinterpretability.agents.proposer import CounterfactualDraft, HypothesisDraft
 from openinterpretability.core.costs import ExternalUsage, RequestUsage
 from openinterpretability.core.fence import fence
-from openinterpretability.draw_review import ASKED_REVIEWER
-from openinterpretability.planner import Candidate
+from openinterpretability.loops import draw_steps
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import experiment_run as er
+from openinterpretability.loops.draw_review import ASKED_REVIEWER
+from openinterpretability.planning.planner import Candidate
+from openinterpretability.sessions import ask_mock_review as amr
 
 REPORT = {
     "unit": "m L1/N2+", "max_activation": 4.0, "activation_threshold": 0.25,
@@ -143,7 +143,7 @@ def test_the_revision_prompt_holds_the_evidence_the_draft_and_the_fenced_probes(
 
 
 def amr_report() -> str:
-    from openinterpretability.mock_review import format_mock_review_report
+    from openinterpretability.sessions.mock_review import format_mock_review_report
 
     return format_mock_review_report(REPORT)
 

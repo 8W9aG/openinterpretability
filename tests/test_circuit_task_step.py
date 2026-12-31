@@ -2,8 +2,8 @@
 
 import shlex
 
-from openinterpretability.draw_steps_helpers import _circuit
-from openinterpretability.planner import Candidate
+from openinterpretability.loops.draw_steps_helpers import _circuit
+from openinterpretability.planning.planner import Candidate
 
 
 def _candidate(record, prompt=None):
@@ -83,8 +83,8 @@ def test_without_both_api_models_or_a_prompt_an_agent_writes_the_task():
 
 
 def test_the_steps_of_a_draw_pass_the_api_models_on():
-    from openinterpretability.draw_steps import steps
-    from openinterpretability.planner import Plan
+    from openinterpretability.loops.draw_steps import steps
+    from openinterpretability.planning.planner import Plan
 
     c = _candidate(None, "a b")
     plan = Plan(seed=1, choice=c, explored=False, candidates=[c])

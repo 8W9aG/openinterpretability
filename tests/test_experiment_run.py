@@ -9,11 +9,14 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import draw_steps
-from openinterpretability import experiment_loop as el
-from openinterpretability import experiment_run as er
 from openinterpretability.agents.token_check import prompt_path
-from openinterpretability.ask_run_state import (
+from openinterpretability.cli import cli
+from openinterpretability.loops import draw_steps
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import experiment_run as er
+from openinterpretability.loops.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
+from openinterpretability.planning.planner import Candidate, Plan
+from openinterpretability.sessions.ask_run_state import (
     INPUT_FLAGS,
     RUN_STATE,
     command_inputs,
@@ -21,9 +24,6 @@ from openinterpretability.ask_run_state import (
     is_fresh,
     run_workdir,
 )
-from openinterpretability.cli import cli
-from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
-from openinterpretability.planner import Candidate, Plan
 
 ASKS = er.Asks("muse", "deepseek", "typesafe/jev-latest")
 
@@ -230,7 +230,7 @@ def loop_args(monkeypatch):
         seen.update(proposer=proposer, reviewer=reviewer, **kw)
         return 0
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
     return seen
 
 
@@ -284,7 +284,7 @@ def test_loop_ask_refuses_options_it_cannot_use(loop_args, extra, message):
 def test_the_messages_name_each_option_to_drop(tmp_path):
     import click
 
-    from openinterpretability import cli_loop_helpers as clh
+    from openinterpretability.cli.runs import cli_loop_helpers as clh
 
     with pytest.raises(click.UsageError) as mixed:
         clh._resolve_agents("a/b", "", "", "zai", "", "", 0, "", False)
@@ -510,7 +510,7 @@ def test_draw_work_sets_exchange_dir_for_known_and_unknown_slug():
 
 def test_loop_resume_cli_success_and_errors(tmp_path, monkeypatch):
     seen = []
-    monkeypatch.setattr("openinterpretability.experiment_run.resume_run", seen.append)
+    monkeypatch.setattr("openinterpretability.loops.experiment_run.resume_run", seen.append)
     out = CliRunner().invoke(cli, ["loop", "--resume", str(tmp_path)])
     assert out.exit_code == 0 and f"Resumed {tmp_path}." in out.output
     assert seen == [tmp_path]
@@ -520,21 +520,23 @@ def test_loop_resume_cli_success_and_errors(tmp_path, monkeypatch):
     def fail(_path):
         raise el.LoopError("broken run")
 
-    monkeypatch.setattr("openinterpretability.experiment_run.resume_run", fail)
+    monkeypatch.setattr("openinterpretability.loops.experiment_run.resume_run", fail)
     err = CliRunner().invoke(cli, ["loop", "--resume", str(tmp_path)])
     assert err.exit_code == 1 and "broken run" in err.output
 
 
 def test_next_steps_proposer_provider_and_invalid_provider(tmp_path, monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "k")
-    monkeypatch.setattr("openinterpretability.planner.plan_next", lambda *a, **k: _plan())
+    monkeypatch.setattr("openinterpretability.planning.planner.plan_next", lambda *a, **k: _plan())
     # Read no claims from GitHub: CI's gh has no token, and a failed read stops a draw (#12446).
-    monkeypatch.setattr("openinterpretability.planner_claims.unit_claims", lambda: [])
+    monkeypatch.setattr("openinterpretability.planning.planner_claims.unit_claims", lambda: [])
     monkeypatch.setattr(
-        "openinterpretability.cli_registry.record_draw_entry",
+        "openinterpretability.cli.archive.cli_registry.record_draw_entry",
         lambda *a, **k: "wiki/ledger/x.json",
     )
-    monkeypatch.setattr("openinterpretability.cli_registry._refuse_while_paused", lambda: None)
+    monkeypatch.setattr(
+        "openinterpretability.cli.archive.cli_registry._refuse_while_paused", lambda: None
+    )
     cmd = [
         "next",
         "--wiki-dir",

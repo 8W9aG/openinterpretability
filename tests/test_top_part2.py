@@ -10,15 +10,18 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_coverage, loop_local, neuronpedia_baseline
-from openinterpretability.baseline import BaselineRow
+from openinterpretability.benchmarks import neuronpedia_baseline
 from openinterpretability.cli import cli
+from openinterpretability.cli.archive import cli_coverage
+from openinterpretability.loops import loop_local
+from openinterpretability.scans.baseline import BaselineRow
 
 
 def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
-    from openinterpretability import __version__, cli_evidence
+    from openinterpretability import __version__
     from openinterpretability import cli as cli_mod
     from openinterpretability import coverage as cov_mod
+    from openinterpretability.cli.auditing import cli_evidence
 
     assert cli_coverage.coverage.name == "coverage"
     params = {p.name: p for p in cli_coverage.coverage.params}
@@ -213,7 +216,7 @@ def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
 
 
 def test_loop_local_wiki_files_and_local_iteration(tmp_path, monkeypatch):
-    from openinterpretability import experiment_loop as el
+    from openinterpretability.loops import experiment_loop as el
 
     wiki = tmp_path / "wiki"
     (wiki / "exp").mkdir(parents=True)
@@ -351,7 +354,10 @@ def test_neuronpedia_baseline_reading_helpers_and_report(monkeypatch):
     assert rows_arg == [r1, r2, r3]
     assert kw["title"] == "Neuronpedia explanations as a blind proposer baseline"
     assert kw["generated_by"] == "`open-interpretability neuronpedia-baseline`"
-    assert kw["method"] == "`openinterpretability/neuronpedia_baseline.py` and docs/PROTOCOL.md §4"
+    assert (
+        kw["method"]
+        == "`openinterpretability/benchmarks/neuronpedia_baseline.py` and docs/PROTOCOL.md §4"
+    )
     assert kw["intro"] == (
         "Explanations from [Neuronpedia](https://www.neuronpedia.org), credited to the "
         "model that wrote them (gpt-4o on 1 experiments, claude-3 on 1 experiments). "
@@ -382,9 +388,9 @@ def test_neuronpedia_baseline_reading_helpers_and_report(monkeypatch):
 
 
 def test_explain_reuse_href(monkeypatch):
-    from openinterpretability import explain_reuse
     from openinterpretability.builder import hrefs
     from openinterpretability.core import identifiers, project
+    from openinterpretability.explain.running import explain_reuse
 
     seen_slug, seen_href = [], []
     monkeypatch.setattr(identifiers, "model_slug", lambda m: seen_slug.append(m) or f"slug:{m}")
@@ -400,8 +406,8 @@ def test_explain_reuse_href(monkeypatch):
     assert seen_href == [("slug:org/mod", "p1", "e9")]
 
     # look_first: writes=False returns Reuse("run"); target=None passes TARGET.
-    from openinterpretability import explain_plan
     from openinterpretability.core.records import explanation_records as er
+    from openinterpretability.explain import explain_plan
 
     assert explain_reuse.look_first(Path("w"), "m", "p", 0, None, "short", False) == (
         explain_reuse.Reuse("run")
@@ -498,7 +504,7 @@ def test_explain_reuse_href(monkeypatch):
 
 
 def test_cli_query_plain_control_chars_and_none():
-    from openinterpretability import cli_query
+    from openinterpretability.cli import cli_query
 
     assert cli_query.plain(None) == ""
     assert cli_query.plain("") == ""
@@ -569,7 +575,7 @@ def test_circuit_review_default_seed_max_members_and_utc(monkeypatch):
 
 
 def test_takedown_checks_duplicates_append_only_and_signers(tmp_path, monkeypatch):
-    from openinterpretability import takedown_checks as tc
+    from openinterpretability.checking import takedown_checks as tc
 
     wiki = tmp_path / "wiki"
     td_path = wiki / "takedowns.jsonl"
@@ -646,8 +652,8 @@ def test_takedown_checks_duplicates_append_only_and_signers(tmp_path, monkeypatc
 def test_until_verified_decide_next_turn_and_rule(tmp_path, monkeypatch):
     import random
 
-    from openinterpretability import planner
-    from openinterpretability import until_verified as uv
+    from openinterpretability.planning import planner
+    from openinterpretability.planning import until_verified as uv
 
     # decide: default forced=None, exact seeded formula, and < 0.25 boundary.
     for seed in range(20):
@@ -772,7 +778,8 @@ def test_mcp_server_query_registry_and_server_annotations(monkeypatch):
 
 
 def test_explain_stopped_inverse_experiments():
-    from openinterpretability import explain_stopped, inverse_claims
+    from openinterpretability.answers import inverse_claims
+    from openinterpretability.explain import explain_stopped
 
     rows = [
         {"target": "L0H0", "unit": (0, 0, "head"), "reason": "default_on", "gain": 0.9},
@@ -798,7 +805,7 @@ def test_explain_stopped_inverse_experiments():
 
 
 def test_loop_pending_keep_defaults_and_subprocess_kwargs(tmp_path, monkeypatch):
-    from openinterpretability import loop_pending
+    from openinterpretability.loops import loop_pending
 
     f = tmp_path / "wiki" / "r.json"
     f.parent.mkdir(parents=True)
@@ -832,8 +839,8 @@ def test_loop_pending_keep_defaults_and_subprocess_kwargs(tmp_path, monkeypatch)
 
 
 def test_verdict_regression_recompute_and_drift(monkeypatch):
-    from openinterpretability import verdict_regression as vr
     from openinterpretability.core.schemas import PROTOCOL_VERSION
+    from openinterpretability.reproduction import verdict_regression as vr
 
     # Missing verdict / metrics / policy returns None.
     assert vr.recompute(SimpleNamespace(verdict=None)) is None
@@ -925,8 +932,8 @@ def test_verdict_regression_recompute_and_drift(monkeypatch):
 def test_planner_heads_draws_and_boundary(tmp_path, monkeypatch):
     import random
 
-    from openinterpretability import planner
-    from openinterpretability import planner_heads as ph
+    from openinterpretability.planning import planner
+    from openinterpretability.planning import planner_heads as ph
 
     # Exact XOR salt and boundary < share.
     for seed in range(20):
@@ -994,8 +1001,8 @@ def test_planner_heads_draws_and_boundary(tmp_path, monkeypatch):
 
 
 def test_planner_effects_weighted_pole_and_effect_draw(tmp_path, monkeypatch):
-    from openinterpretability import planner
-    from openinterpretability import planner_effects as pe
+    from openinterpretability.planning import planner
+    from openinterpretability.planning import planner_effects as pe
 
     rows = [
         {"layer": 0, "neuron": 1, "pole": "positive", "effect": 0.0},
@@ -1060,8 +1067,8 @@ def test_planner_effects_weighted_pole_and_effect_draw(tmp_path, monkeypatch):
 
 
 def test_explain_land_branch_pr_body_and_land_record(tmp_path, monkeypatch):
-    from openinterpretability import experiment_loop
-    from openinterpretability import explain_land as el
+    from openinterpretability.explain.running import explain_land as el
+    from openinterpretability.loops import experiment_loop
 
     class _FakeDT:
         seen = []
@@ -1117,7 +1124,7 @@ def test_explain_land_branch_pr_body_and_land_record(tmp_path, monkeypatch):
     assert "against 25.0% for random units of the same count." in el.pr_body(rec)
 
     # land_record: verify git/gh commands, written JSON, check, say, land (#4518).
-    from openinterpretability import git_fetch
+    from openinterpretability.loops import git_fetch
 
     wt = tmp_path
     monkeypatch.chdir(tmp_path)
@@ -1163,7 +1170,7 @@ def test_explain_land_branch_pr_body_and_land_record(tmp_path, monkeypatch):
 
 
 def test_revision_attempt_and_probe_line():
-    from openinterpretability import revision
+    from openinterpretability.loops import revision
 
     # _probe_line
     p1 = SimpleNamespace(kind="hard_negative", expected_active=True, activation=1.234, prompt="hi")
@@ -1248,7 +1255,7 @@ def test_revision_attempt_and_probe_line():
 
 
 def test_planner_claims_open_pr_claims_all_paths(monkeypatch):
-    from openinterpretability import planner_claims as pc
+    from openinterpretability.planning import planner_claims as pc
 
     # No gh on PATH -> []
     seen_which = []

@@ -10,10 +10,10 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_loop_helpers as clh
-from openinterpretability import default_agents as da
-from openinterpretability import providers
 from openinterpretability.cli import cli
+from openinterpretability.cli.runs import cli_loop_helpers as clh
+from openinterpretability.sessions import default_agents as da
+from openinterpretability.sessions import providers
 from tests.conftest import STAMP
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +40,7 @@ def loop_args(monkeypatch):
         seen.update(proposer=proposer, reviewer=reviewer, **kw)
         return 0
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
     return seen
 
 
@@ -212,8 +212,8 @@ def test_the_agent_model_variable_names_an_agent_in_the_script():
 
 def test_no_default_model_is_a_claude_model():
     """Every agent default derives from the default pair, and none names Claude (#15752)."""
-    from openinterpretability import claude_sessions
     from openinterpretability.agents.base import DEFAULT_MODEL
+    from openinterpretability.sessions import claude_sessions
 
     assert da.default_model() == "deepseek/deepseek-flash"
     assert da.default_external() == "external/" + da._model("zai")

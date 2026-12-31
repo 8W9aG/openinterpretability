@@ -7,7 +7,7 @@ from datetime import datetime
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.cli_costs import read_ledger
+from openinterpretability.cli.cli_costs import read_ledger
 from openinterpretability.core import costs
 
 

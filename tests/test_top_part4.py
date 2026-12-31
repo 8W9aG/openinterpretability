@@ -8,21 +8,24 @@ from types import SimpleNamespace
 
 from click.testing import CliRunner
 
-from openinterpretability import circuit_sisters, cli_build, cli_circuits
-from openinterpretability.cli import cli
+from openinterpretability.cli import cli, cli_build
+from openinterpretability.cli.archive import cli_circuits
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.schemas import COMMITTED_SOURCES
-from openinterpretability.sisters import DEFAULT_PATH as SISTERS_PATH
+from openinterpretability.crossmodel import circuit_sisters
+from openinterpretability.crossmodel.sisters import DEFAULT_PATH as SISTERS_PATH
 
 
 def test_cli_circuits_all_commands_and_options(tmp_path, monkeypatch):
-    from openinterpretability import circuit_ids, circuit_review, hubs, wiring_backfill
+    from openinterpretability import circuit_ids, circuit_review
     from openinterpretability import cli as cli_mod
     from openinterpretability.builder.archive import wiki as b_wiki
     from openinterpretability.builder.registry import circuits as b_circuits
     from openinterpretability.builder.registry import tree as b_tree
+    from openinterpretability.checking import wiring_backfill
     from openinterpretability.core import errata as errata_mod
     from openinterpretability.core.records import circuit_records as cr
+    from openinterpretability.crossmodel import hubs
 
     assert cli_circuits.circuits_group.name == "circuits"
 
@@ -386,16 +389,6 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     from labinacan.site import parallel as site_parallel
     from labinacan.site import takedowns as site_takedowns
 
-    from openinterpretability import (
-        concept_map,
-        corpus,
-        crossref,
-        head_sisters,
-        planner,
-        planner_states,
-        sisters,
-        wiring_backfill,
-    )
     from openinterpretability.builder import compiler
     from openinterpretability.builder.archive import build_archive
     from openinterpretability.builder.archive import wiki as b_wiki
@@ -409,9 +402,13 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     )
     from openinterpretability.builder.registry import circuit_units, users
     from openinterpretability.builder.registry import coverage as b_coverage
+    from openinterpretability.checking import wiring_backfill
     from openinterpretability.core import errata, project
     from openinterpretability.core.analysis import draws
     from openinterpretability.core.records import capability_records
+    from openinterpretability.corpora import corpus
+    from openinterpretability.crossmodel import concept_map, crossref, head_sisters, sisters
+    from openinterpretability.planning import planner, planner_states
 
     # Option metadata checks on cli_build.build.
     assert cli_build.build.name == "build"

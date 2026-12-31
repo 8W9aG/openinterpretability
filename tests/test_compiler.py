@@ -1954,7 +1954,7 @@ def test_a_build_holds_only_a_batch_or_a_unit_in_full(tmp_path, records, monkeyp
 def test_explain_reads_the_standing_not_the_newest_record(tmp_path, records):
     """The labels explain reads: a newer NEEDS_REVISION rival leaves the unit VERIFIED (#4900)."""
     from openinterpretability.explain import registry_labels
-    from openinterpretability.planner_states import states_of
+    from openinterpretability.planning.planner_states import states_of
 
     records.append(_rival(records, status="NEEDS_REVISION", hours=4, text="Fires on nouns."))
     pairs = [(tmp_path / f"{i}.json", r) for i, r in enumerate(records)]
@@ -1978,7 +1978,7 @@ def test_every_project_url_is_one_that_pypi_accepts():
 
 def test_unit_page_says_a_pole_is_exhausted(tmp_path, record):
     """A pole whose last 3 experiments failed says so, and why `next` stops there (#8947)."""
-    from openinterpretability.planner_states import EXHAUST_AFTER
+    from openinterpretability.planning.planner_states import EXHAUST_AFTER
 
     failed = [experiment(record, idx=117, status=s, counts=(4, 6, 1, 4), hours=h)
               for h, s in enumerate(["REJECTED", "NEEDS_REVISION", "REJECTED"])]  # fmt: skip

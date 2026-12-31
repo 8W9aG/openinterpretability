@@ -26,7 +26,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from draft_simulator_stats import analyze_records  # noqa: E402
 
-from openinterpretability import weekly_corpus  # noqa: E402
 from openinterpretability.agents import jev  # noqa: E402
 from openinterpretability.agents.judge import TaskWindow  # noqa: E402
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir  # noqa: E402
@@ -36,9 +35,10 @@ from openinterpretability.core.schemas import (  # noqa: E402
     ReviewPolicy,
     ScanEvidence,
 )
-from openinterpretability.evidence import read_corpus  # noqa: E402
+from openinterpretability.corpora import weekly_corpus  # noqa: E402
 from openinterpretability.harness.units import attn_implementation  # noqa: E402
-from openinterpretability.measure_simulate import sample_scan_windows  # noqa: E402
+from openinterpretability.scans.evidence import read_corpus  # noqa: E402
+from openinterpretability.scans.measure_simulate import sample_scan_windows  # noqa: E402
 
 NOUN_BY_KIND = {
     "mlp_neuron_pole": "neuron",

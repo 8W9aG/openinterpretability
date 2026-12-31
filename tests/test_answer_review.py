@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability import answer_review
-from openinterpretability.answer_review import (
+from openinterpretability.answers import answer_review
+from openinterpretability.answers.answer_review import (
     _came_out,
     _patched_share,
     answer_token,

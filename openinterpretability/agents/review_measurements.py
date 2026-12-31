@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from functools import partial
 
+from openinterpretability.answers.inverse_claims import probe_kind
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.schemas import AdversarialTestResult, ReviewPolicy
 from openinterpretability.harness.causal import causal_metrics
@@ -18,7 +19,6 @@ from openinterpretability.harness.lookahead import ablation_profile
 from openinterpretability.harness.scan import has_first_token_floor
 from openinterpretability.harness.units import peak_strength, submission_unit
 from openinterpretability.harness.wiring_activations import activation_wiring
-from openinterpretability.inverse_claims import probe_kind
 
 
 def settle_first_token_floor(submission, runner, policy: ReviewPolicy):

@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import fsspec
 import pytest
 
-from openinterpretability import langid
-from openinterpretability.corpus import build_from_hub
+from openinterpretability.corpora import langid
+from openinterpretability.corpora.corpus import build_from_hub
 from tests.test_corpus import shards  # noqa: F401  (fixture)
 
 

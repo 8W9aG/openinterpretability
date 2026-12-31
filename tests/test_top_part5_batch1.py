@@ -12,16 +12,9 @@ import click
 import pytest
 import torch
 
-from openinterpretability import (
-    blends,
-    cli_explain_family,
-    cli_sisters,
-    corpus_presets,
-    evidence_branch,
-    explain_share,
-    registry_query,
-    superposition_finders,
-)
+from openinterpretability import registry_query
+from openinterpretability.cli.archive import cli_sisters
+from openinterpretability.cli.runs import cli_explain_family
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.records import evidence
 from openinterpretability.core.records.explanation_records import (
@@ -29,10 +22,14 @@ from openinterpretability.core.records.explanation_records import (
     ExplainRun,
     ExplanationRecord,
 )
+from openinterpretability.corpora import blends, corpus_presets
+from openinterpretability.crossmodel import superposition_finders
+from openinterpretability.explain.running import explain_share
+from openinterpretability.scans import evidence_branch
 
 
 def test_cli_explain_family_record_each_passes_corpus(monkeypatch):
-    import openinterpretability.cli_explain as cli_explain_mod
+    import openinterpretability.cli.runs.cli_explain as cli_explain_mod
 
     seen = []
     monkeypatch.setattr(cli_explain_mod, "_explain", lambda *a: seen.append(a))
@@ -44,7 +41,7 @@ def test_cli_explain_family_record_each_passes_corpus(monkeypatch):
 
 
 def test_cli_sisters_todo_paths_fallbacks_and_errors(tmp_path, monkeypatch):
-    import openinterpretability.planner as planner_mod
+    import openinterpretability.planning.planner as planner_mod
 
     seen_paths = []
 
@@ -481,9 +478,9 @@ def test_explain_share_entries_files_landed_body_and_share(tmp_path, monkeypatch
             ],
             run=run_files,
         )
-        import openinterpretability.cli_loop as cli_loop_mod
-        import openinterpretability.experiment_loop as exp_loop_mod
-        import openinterpretability.explain_land as land_mod
+        import openinterpretability.cli.runs.cli_loop as cli_loop_mod
+        import openinterpretability.explain.running.explain_land as land_mod
+        import openinterpretability.loops.experiment_loop as exp_loop_mod
 
         monkeypatch.setattr(land_mod, "pr_body", lambda _r: "PR_BODY")
         body = explain_share._share_body(rec, sf, since)

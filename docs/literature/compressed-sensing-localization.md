@@ -42,7 +42,7 @@ The top 5 heads by compressed sensing match those of a one-shot greedy search po
 
 ## Use in this repo
 
-- **Its search is the cheap half of #5602.** `minimal_set` in `openinterpretability/explain_coverage.py` is greedy, at about two forward passes per unit. Random masks with a Lasso would cost a few hundred passes whatever the number of units. That is the trade #5602 asks about.
+- **Its search is the cheap half of #5602.** `minimal_set` in `openinterpretability/explain/explain_coverage.py` is greedy, at about two forward passes per unit. Random masks with a Lasso would cost a few hundred passes whatever the number of units. That is the trade #5602 asks about.
 - **Knock-out against keep-only.** The paper zeroes the chosen heads and keeps the rest. `explain` mean-ablates every unit except the kept set (`keep_hooks`), so it asks what suffices, not what is needed. The paper's own caveat, "necessary, but not sufficient", marks the gap. Our reading: #5602 should draw random keep-sets, as its plan says, not random knock-out sets.
 - **Interactions matter here.** For the twelve-days prompt on pythia-70m, heads alone keep 0.42 of the coverage and poles alone 0.03, but together 0.94. A first-order Lasso would miss much of that. #5602 already plans pairwise terms or SPEX (#5599).
 - **One prompt, not a task.** The paper's signal is accuracy over 100 prompts. `explain` works on one prompt and one answer token. Our reading: one prompt's log-probability has no noise from sampling prompts. But it can depend on many interacting units, so M may need to be larger.

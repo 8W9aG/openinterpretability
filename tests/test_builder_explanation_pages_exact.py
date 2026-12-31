@@ -6,9 +6,9 @@ import json
 from datetime import UTC, datetime
 from types import SimpleNamespace as NS
 
-from openinterpretability import embedding_space as es
 from openinterpretability.builder.pages import explanation_pages as ep
 from openinterpretability.core.records import answer_records as ar
+from openinterpretability.crossmodel import embedding_space as es
 
 
 def _exp_record(
@@ -250,7 +250,7 @@ def test_load_views_sorts_links_previous_scrubs_and_loads_answers(tmp_path, monk
         "openinterpretability.core.records.explanation_records.load_all",
         lambda w: {"p2": [(p2, r_other)], "p1": [(p1a, r1), (p1b, r2)]},
     )
-    monkeypatch.setattr("openinterpretability.planner.load_states", fake_load_states)
+    monkeypatch.setattr("openinterpretability.planning.planner.load_states", fake_load_states)
     monkeypatch.setattr("labinacan.site.pii.scrub", fake_scrub)
     monkeypatch.setattr(
         "openinterpretability.core.records.answer_records.load_paths", fake_load_answers

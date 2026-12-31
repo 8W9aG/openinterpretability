@@ -22,7 +22,7 @@ from openinterpretability.core.schemas import (
     HeadProfile,
     SuperpositionProfile,
 )
-from openinterpretability.score_controls import ControlTask
+from openinterpretability.scans.score_controls import ControlTask
 
 MARK_OPEN, MARK_CLOSE = "<<", ">>"
 

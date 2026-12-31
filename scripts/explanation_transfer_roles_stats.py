@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import statistics
 
-from openinterpretability.baseline import sign_test
+from openinterpretability.scans.baseline import sign_test
 
 TOP = 5  # token strings per pole in each row, for the paper's examples
 

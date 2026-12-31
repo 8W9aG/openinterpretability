@@ -7,7 +7,7 @@ from openinterpretability.builder.registry.circuit_units import (
     load_circuit_data,
     sister_views,
 )
-from openinterpretability.circuit_sisters import SisterCircuitRow
+from openinterpretability.crossmodel.circuit_sisters import SisterCircuitRow
 from tests.test_circuit_units import _href, _hub_site
 from tests.test_circuits import MODEL
 

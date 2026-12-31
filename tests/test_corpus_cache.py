@@ -8,8 +8,8 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.corpus import first_documents, sample_documents
-from openinterpretability.corpus_cache import ENV, ParquetCache, read_row_group, row_groups
+from openinterpretability.corpora.corpus import first_documents, sample_documents
+from openinterpretability.corpora.corpus_cache import ENV, ParquetCache, read_row_group, row_groups
 
 COMMIT = "a" * 40
 

@@ -91,15 +91,15 @@ def main(pairs, out: Path, corpus: Path, device: str) -> None:  # pragma: no cov
         corpus: The corpus of the unit means.
         device: The device of each model.
     """
-    from openinterpretability import answer_review, answer_separating
+    from openinterpretability.answers import answer_review, answer_separating
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.records.answer_records import (
         AnswerPolicy,
         AnswerProbes,
         AnswerRecord,
     )
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     texts, policy = read_corpus(corpus)[0], AnswerPolicy()
     loaded: dict[str, tuple] = {}

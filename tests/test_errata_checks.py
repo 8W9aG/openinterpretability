@@ -1,9 +1,13 @@
 from openinterpretability.builder.archive.wiki import write_experiment_page
-from openinterpretability.checks import CheckReport
+from openinterpretability.checking.checks import CheckReport
+from openinterpretability.checking.errata_checks import (
+    _check_new_errata,
+    changed_file,
+    check_errata,
+)
+from openinterpretability.checking.signing import signature_path
 from openinterpretability.core.errata import errata_path, record_ref
 from openinterpretability.core.paths import experiments_dir
-from openinterpretability.errata_checks import _check_new_errata, changed_file, check_errata
-from openinterpretability.signing import signature_path
 from tests.test_errata import erratum
 
 

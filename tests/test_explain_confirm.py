@@ -7,7 +7,12 @@ import click
 import pytest
 from labinacan.progress import QUIET_ENV, Progress
 
-from openinterpretability.explain_confirm import Estimate, confirm, estimate, warning
+from openinterpretability.explain.running.explain_confirm import (
+    Estimate,
+    confirm,
+    estimate,
+    warning,
+)
 
 
 def _experiment(wiki: Path, name: str, calls: list[dict] | None) -> None:

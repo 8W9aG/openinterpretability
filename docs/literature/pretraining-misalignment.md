@@ -65,7 +65,7 @@
 
 **The repo trains no model from scratch, so the filter has no target here.** The post's fix is a change to the pretraining data and a new pretraining run. The repo studies fixed checkpoints of open models, and edits or fine-tunes small ones (#5220). So it cannot run the post's experiment.
 
-**The filter is for training data, not for scan corpora.** The repo's scan corpus is pile-10k's first 500 documents, each cut to 3,000 characters, with no filter (`openinterpretability/corpus.py`). Experiments need the raw text that the model saw, so that a unit's top examples show what it reads. The post filters what a model learns from. It gives no reason to screen the text that an audit reads, and this page does not propose it.
+**The filter is for training data, not for scan corpora.** The repo's scan corpus is pile-10k's first 500 documents, each cut to 3,000 characters, with no filter (`openinterpretability/corpora/corpus.py`). Experiments need the raw text that the model saw, so that a unit's top examples show what it reads. The post filters what a model learns from. It gives no reason to screen the text that an audit reads, and this page does not propose it.
 
 **It agrees with Emergent Misalignment, but at another level.** [Emergent Misalignment](emergent-misalignment.md) finds that a narrow fine-tune moves behaviour broadly. [Persona Vectors](persona-vectors.md) gives the residual-stream directions for such traits. This post adds an earlier cause: the pretraining data already holds the misaligned persona that a fine-tune can draw out. The two accounts do not conflict. Neither names a unit, and this post looks inside a model only once, through the Appendix A probe.
 

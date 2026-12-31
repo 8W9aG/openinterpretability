@@ -4,8 +4,8 @@ import random
 from collections import Counter
 from datetime import UTC, datetime
 
-from openinterpretability import explain_coverage as ec
-from openinterpretability.explain_groups import HEAD
+from openinterpretability.explain import explain_coverage as ec
+from openinterpretability.explain.explain_groups import HEAD
 
 
 def _units():

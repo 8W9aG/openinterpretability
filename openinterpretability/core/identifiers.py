@@ -161,7 +161,8 @@ class HubIdentifier(_Component):
     """Addresses one hub: a neuron or head that the wiring joins to many studied units.
 
     A hub has no experiments of its own, so it is not a :data:`ComponentIdentifier`. Its
-    standing is its center's (``docs/circuits-and-hubs.md``, :mod:`openinterpretability.hubs`).
+    standing is its center's (``docs/circuits-and-hubs.md``,
+    :mod:`openinterpretability.crossmodel.hubs`).
     """
 
     kind: Literal["hub"] = "hub"

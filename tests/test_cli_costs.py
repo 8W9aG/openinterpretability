@@ -1,11 +1,11 @@
-"""`open-interpretability costs` and `usage` (openinterpretability/cli_costs.py)."""
+"""`open-interpretability costs` and `usage` (openinterpretability/cli/cli_costs.py)."""
 
 import json
 
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.cli_costs import read_ledger, read_session, summarise
+from openinterpretability.cli.cli_costs import read_ledger, read_session, summarise
 from openinterpretability.core.costs import ExperimentCosts, LLMCall
 from openinterpretability.core.schemas import ExperimentProvenance
 from tests.test_isolation import _session, repo  # noqa: F401  (a fixture)

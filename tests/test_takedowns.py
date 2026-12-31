@@ -10,9 +10,9 @@ from labinacan.site import takedowns as td
 
 from openinterpretability.builder.archive import registry_pii
 from openinterpretability.builder.archive.wiki import write_experiment_page
-from openinterpretability.checks import check_registry
-from openinterpretability.signing import sign_record
-from openinterpretability.takedown_checks import page_redaction_ok
+from openinterpretability.checking.checks import check_registry
+from openinterpretability.checking.signing import sign_record
+from openinterpretability.checking.takedown_checks import page_redaction_ok
 from tests.test_errata import git, repo  # noqa: F401  (fixture)
 
 PASSAGE = "Fires on the closing quote of reported speech."  # the fixture's hypothesis

@@ -16,7 +16,7 @@ from safetensors.torch import save_file
 
 from openinterpretability.builder.compiler import compile_site
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.crossref import (
+from openinterpretability.crossmodel.crossref import (
     MAX_WAIT,
     AlignmentRow,
     crossref,

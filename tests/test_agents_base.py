@@ -36,7 +36,7 @@ def test_a_set_temperature_goes_to_the_completion(mocker):
 
 def test_reasoning_effort_and_dotenv_key_in_completion_kwargs(monkeypatch, mocker, tmp_path):
     monkeypatch.chdir(tmp_path)
-    from openinterpretability import providers
+    from openinterpretability.sessions import providers
 
     monkeypatch.setattr(providers, "dotenv_paths", lambda: [tmp_path / ".env"])  # its own .env
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)

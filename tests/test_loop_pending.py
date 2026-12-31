@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability.loop_pending import PendingRecords
+from openinterpretability.loops.loop_pending import PendingRecords
 
 
 def _git(*args, cwd):

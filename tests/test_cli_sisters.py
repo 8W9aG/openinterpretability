@@ -8,11 +8,11 @@ import random
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_sisters
 from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.cli import cli
+from openinterpretability.cli.archive import cli_sisters
+from openinterpretability.crossmodel.sisters import load_rows
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.sisters import load_rows
 from tests.conftest import FakeTokenizer
 from tests.test_sisters import _record
 from tests.test_wiring import qwen_runner
@@ -136,7 +136,7 @@ def test_sisters_command_drops_archive_before_loading_models(registry, monkeypat
     import weakref
 
     import openinterpretability.builder.archive.wiki as wiki_mod
-    import openinterpretability.sisters as sisters_mod
+    import openinterpretability.crossmodel.sisters as sisters_mod
 
     class _TrackedList(list):
         pass
@@ -168,7 +168,7 @@ def test_sisters_command_drops_archive_before_loading_models(registry, monkeypat
 @pytest.mark.parametrize("wrote", [True, False], ids=["rows written", "none written"])
 def test_a_run_that_stops_leaves_its_rows_sorted(registry, monkeypatch, tmp_path, wrote):
     # #13732: the rows of complete pairs stay in --out, in the order a full run gives.
-    import openinterpretability.sisters as sisters_mod
+    import openinterpretability.crossmodel.sisters as sisters_mod
     from tests.test_sisters import _sister_row
 
     rows = [_sister_row("b/L0/N1-positive", "y", []), _sister_row("a/L0/N1-positive", "z", [])]

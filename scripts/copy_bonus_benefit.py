@@ -11,8 +11,8 @@ import torch
 from openinterpretability.capability.definitions import ARC_EASY, LAMBADA, Question
 from openinterpretability.capability.run import read_items
 from openinterpretability.cli import _load_runner
-from openinterpretability.evidence import read_corpus
 from openinterpretability.fix.diagnose import diagnosis_part
+from openinterpretability.scans.evidence import read_corpus
 from scripts.copy_bonus_benefit_features import (  # noqa: F401 - re-exported for tests
     _extract_benefit_features,
     _pack_benefit_outputs,

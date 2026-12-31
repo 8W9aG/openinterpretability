@@ -9,15 +9,15 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import planner_models
+from openinterpretability.checking.patch_unit_checks import check_patch_units, units_problem
 from openinterpretability.cli import cli
 from openinterpretability.core.analysis.patch_units import PatchUnits, read_units, units_path
-from openinterpretability.patch_unit_checks import check_patch_units, units_problem
 from openinterpretability.patches.history import replay
 from openinterpretability.patches.schema import Op, Patch
 from openinterpretability.patches.store import PatchStore
 from openinterpretability.patches.tensors import put_tensor
 from openinterpretability.patches.units import op_units, patch_units, write_units
+from openinterpretability.planning import planner_models
 
 BASE = "org/m@r"
 SLUG = "org--m"

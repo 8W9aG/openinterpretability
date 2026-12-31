@@ -13,14 +13,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import benchmark, benchmark_helpers, cli_registry, crossref, draw_steps
+from openinterpretability.benchmarks import benchmark, benchmark_helpers
+from openinterpretability.cli.archive import cli_registry
 from openinterpretability.core.identifiers import FeatureIdentifier, HeadIdentifier
 from openinterpretability.core.schemas import (
     AdversarialTestResult,
     ExperimentProvenance,
     ReviewPolicy,
 )
-from openinterpretability.planner import Candidate, Plan
+from openinterpretability.crossmodel import crossref
+from openinterpretability.loops import draw_steps
+from openinterpretability.planning.planner import Candidate, Plan
 
 
 def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
@@ -28,9 +31,9 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
 ):
     import openinterpretability.core.pause as pause_mod
     import openinterpretability.core.records.ledger as ledger_mod
-    import openinterpretability.draw_steps as ds_mod
     import openinterpretability.harness.layer_cache as lc_mod
-    import openinterpretability.until_verified as uv_mod
+    import openinterpretability.loops.draw_steps as ds_mod
+    import openinterpretability.planning.until_verified as uv_mod
 
     # _newest & registry_stats protocol version ordering (0.9 before 0.2 kills key=None).
     assert cli_registry._newest(("< 0.2", 1)) == (1,)
@@ -202,7 +205,7 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
     # _print_next_turn: None prints the draw's end; non-None prints rendered steps[1:].
     import types
 
-    import openinterpretability.planner_states as states_mod
+    import openinterpretability.planning.planner_states as states_mod
 
     known = types.SimpleNamespace(exhausted="")
     states = {"m/L0/N0-positive": known, "m/a/L0/N0-positive": known}

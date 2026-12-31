@@ -3,7 +3,7 @@
 from pathlib import Path
 from types import SimpleNamespace as NS
 
-from openinterpretability.planner_helpers import _commands
+from openinterpretability.planning.planner_helpers import _commands
 
 PATH = "wiki/experiments/m/L1/N5-positive/20261001T120000Z.json"
 

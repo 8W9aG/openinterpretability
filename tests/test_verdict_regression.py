@@ -1,12 +1,12 @@
-"""Tests for the model-free verdict recomputation in openinterpretability/verdict_regression.py."""
+"""Tests for the model-free verdict recomputation in verdict_regression.py."""
 
 import pytest
 
 from openinterpretability.agents.reviewer import decide, review_metrics
 from openinterpretability.builder.archive.wiki import write_experiment_page
-from openinterpretability.checks import check_registry
+from openinterpretability.checking.checks import check_registry
 from openinterpretability.core.schemas import AdversarialTestResult, AuditRecord, ReviewPolicy
-from openinterpretability.verdict_regression import verdict_drift
+from openinterpretability.reproduction.verdict_regression import verdict_drift
 
 
 def _results():
@@ -89,7 +89,7 @@ def test_check_registry_reports_drift(tmp_path, monkeypatch, judged):
 
 
 def test_a_record_without_a_confound_baseline_is_recomputed_without_one(submission, verdict):
-    from openinterpretability.verdict_regression import recompute
+    from openinterpretability.reproduction.verdict_regression import recompute
 
     policy = ReviewPolicy()
     results = _results()

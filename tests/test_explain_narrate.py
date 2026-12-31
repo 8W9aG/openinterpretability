@@ -6,9 +6,9 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability import explain as ex
-from openinterpretability import explain_plan as ep
 from openinterpretability.agents.narrator import Narrative, Narrator
-from openinterpretability.explain_narrate import check_citations, cited, evidence
+from openinterpretability.explain import explain_plan as ep
+from openinterpretability.explain.explain_narrate import check_citations, cited, evidence
 from tests.test_explain import PROMPT, TEXTS, means  # noqa: F401  (a fixture)
 
 COVERAGE = {"coverage": 0.0, "random": None}
@@ -114,7 +114,9 @@ def test_cli_narrates_a_paragraph(toy_runner, tmp_path, monkeypatch):
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     monkeypatch.setattr(Narrator, "narrate", lambda self, ev: _story("Nothing is explained (C99)."))
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
@@ -145,7 +147,9 @@ def test_record_at_the_long_level_asks_the_narrator_once(toy_runner, tmp_path, m
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     monkeypatch.setattr(Narrator, "narrate", narrate)
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
@@ -163,7 +167,7 @@ def test_record_at_the_long_level_asks_the_narrator_once(toy_runner, tmp_path, m
 def test_groups_and_path_ends_go_into_the_evidence_and_count_as_cited(toy_runner, means):  # noqa: F811
     from dataclasses import replace
 
-    from openinterpretability.explain_groups import GroupAttribution
+    from openinterpretability.explain.explain_groups import GroupAttribution
 
     base = ex.explain(toy_runner, "toy", PROMPT, means, {}, top=2, edges=0)
     group = GroupAttribution("circuit", "C4", 3, base.total / 2, "VERIFIED", "a copy circuit")
@@ -184,7 +188,9 @@ def test_inside_claude_code_the_narrator_defaults_to_a_subagent(toy_runner, tmp_
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.setenv("ANTHROPIC_MODEL", "claude-test-1")
     models = []
@@ -222,7 +228,7 @@ def test_inside_claude_code_the_narrator_defaults_to_a_subagent(toy_runner, tmp_
 def test_evidence_caps_groups_and_preserves_gain_and_minimal_set_keys():
     from types import SimpleNamespace
 
-    from openinterpretability.explain_groups import GroupAttribution
+    from openinterpretability.explain.explain_groups import GroupAttribution
 
     groups = [GroupAttribution("circuit", f"C{i}", 1, 0.1) for i in range(12)]
     pole = ex.PoleAttribution(0, 1, "positive", 0.5, 1.0, ablation_change=-0.1234)

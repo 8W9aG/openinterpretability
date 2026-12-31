@@ -6,8 +6,8 @@ import json
 
 from click.testing import CliRunner
 
-from openinterpretability.audit_options import read_superposition
 from openinterpretability.cli import cli
+from openinterpretability.scans.audit_options import read_superposition
 from tests.test_wiring import qwen_runner  # noqa: F401  (fixture)
 
 
@@ -22,7 +22,7 @@ def test_grammatical_number_writes_one_definition_per_layer(
         loads.append(args)
         return qwen_runner
 
-    monkeypatch.setattr("openinterpretability.cli_superpositions._load_runner", load)
+    monkeypatch.setattr("openinterpretability.cli.archive.cli_superpositions._load_runner", load)
     out = tmp_path / "defs/number.jsonl"
     args = ["superpositions", "grammatical-number", "--model", "o/m", "--layers", "0, 2"]
     result = CliRunner().invoke(cli, [*args, "--k", "4", "--n", "16", "--out", str(out)])
@@ -44,7 +44,7 @@ def test_grammatical_number_rejects_layers_that_are_not_integers(tmp_path, monke
     def load(*args):
         raise AssertionError("no model loads when the layers are bad")
 
-    monkeypatch.setattr("openinterpretability.cli_superpositions._load_runner", load)
+    monkeypatch.setattr("openinterpretability.cli.archive.cli_superpositions._load_runner", load)
     args = ["superpositions", "grammatical-number", "--model", "o/m", "--layers", "0,x"]
     result = CliRunner().invoke(cli, [*args, "--out", str(tmp_path / "o.jsonl")])
     assert result.exit_code == 2

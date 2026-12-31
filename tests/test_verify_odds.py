@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import verify_odds
-from openinterpretability.verify_odds import VerifyOdds, before, family
+from openinterpretability.planning import verify_odds
+from openinterpretability.planning.verify_odds import VerifyOdds, before, family
 
 
 @pytest.mark.parametrize(

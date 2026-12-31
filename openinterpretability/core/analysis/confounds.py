@@ -20,7 +20,7 @@ LANGUAGE = "language"
 SOURCE = "source"
 # The label set of a code document's programming language (a corpus's ``code_language``).
 PROGRAMMING_LANGUAGE = "programming language"
-# The label sets of a code document's syntax tree (`openinterpretability/syntax.py`).
+# The label sets of a code document's syntax tree (`openinterpretability/corpora/syntax.py`).
 SYNTAX_NODE = "syntax node"
 BRACKET_DEPTH = "bracket depth"
 ROUND_DEPTH = "round depth"
@@ -33,13 +33,14 @@ PERSONAL_DATA = "personal data"
 # The personal-data search's name in records' ``label_detector``. The search moved to
 # labinacan.sensitive (#6628), and records keep this name for it.
 PII_DETECTOR = "openinterpretability.sensitive"
-TOXICITY = "toxicity"  # a model's guess (`openinterpretability/toxicity.py`)
-HATE_SPEECH = "hate speech"  # a model's guess (`openinterpretability/toxicity.py`)
-NAMES = "names"  # a model's guess (`openinterpretability/names.py`)
+TOXICITY = "toxicity"  # a model's guess (`openinterpretability/corpora/toxicity.py`)
+HATE_SPEECH = "hate speech"  # a model's guess (`openinterpretability/corpora/toxicity.py`)
+NAMES = "names"  # a model's guess (`openinterpretability/corpora/names.py`)
 POSTAL_ADDRESSES = "postal addresses"
 NO_MATCH = "none"
-# Each word's universal part-of-speech tag, from the names model (`openinterpretability/names.py`).
-# It labels every word, so it is not a match set: its whitespace gaps are NO_MATCH.
+# Each word's universal part-of-speech tag, from the names model
+# (`openinterpretability/corpora/names.py`). It labels every word, so it is not a match set: its
+# whitespace gaps are NO_MATCH.
 PART_OF_SPEECH = "part of speech"
 MATCH_LABEL_SETS = (PERSONAL_DATA, TOXICITY, HATE_SPEECH, NAMES, POSTAL_ADDRESSES)
 # Recorded, but not in the proposer's prompt. Most units have an active token in some name,

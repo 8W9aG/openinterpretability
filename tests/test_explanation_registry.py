@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability.explanation_registry import registry_mismatches
-from openinterpretability.reproduce_explanation import check_path
+from openinterpretability.checking.explanation_registry import registry_mismatches
+from openinterpretability.reproduction.reproduce_explanation import check_path
 from tests.test_reproduce_explanation import recorded  # noqa: F401  (fixture)
 
 
@@ -71,8 +71,8 @@ def _unit(kind, unit, status, explanation=None):
 
 def _groups_registry(monkeypatch, superposition_status):
     from openinterpretability import explain as ex
-    from openinterpretability import explain_groups
-    from openinterpretability.explain_groups import GroupDef
+    from openinterpretability.explain import explain_groups
+    from openinterpretability.explain.explain_groups import GroupDef
 
     labels = {
         ex._slug("toy", (0, 1, "positive")): ("VERIFIED", "fires on a", 1.0),
@@ -118,8 +118,9 @@ def test_registry_mismatches_passes_model_and_checks_heads_and_unstudied_superpo
     tmp_path, monkeypatch
 ):
     from openinterpretability import explain as ex
-    from openinterpretability import explain_groups, planner
-    from openinterpretability.explain_groups import GroupDef
+    from openinterpretability.explain import explain_groups
+    from openinterpretability.explain.explain_groups import GroupDef
+    from openinterpretability.planning import planner
 
     seen = {}
     sentinel = {"sentinel": True}
@@ -190,8 +191,9 @@ def drift(tmp_path, monkeypatch):
     import json
 
     from openinterpretability import explain as ex
-    from openinterpretability import explain_groups, planner
-    from openinterpretability.explain_groups import GroupDef
+    from openinterpretability.explain import explain_groups
+    from openinterpretability.explain.explain_groups import GroupDef
+    from openinterpretability.planning import planner
 
     def labels(wiki_dir, model, states=None):
         raw = json.loads((wiki_dir / PIN_LABELS).read_text())
@@ -237,14 +239,14 @@ def _pinned(pin, explained=("L0/N1+", "L1/N3+", "L1/N4+")):
 
 
 def test_registry_commit_is_the_checked_out_commit(drift):
-    from openinterpretability.explanation_registry import registry_commit
+    from openinterpretability.checking.explanation_registry import registry_commit
 
     wiki, _ = drift
     assert registry_commit(wiki) == _git(wiki.parent, "rev-parse", "HEAD")
 
 
 def test_a_record_written_before_a_unit_became_verified_still_passes(drift):
-    from openinterpretability.explanation_registry import check, registry_mismatches
+    from openinterpretability.checking.explanation_registry import check, registry_mismatches
 
     wiki, pin = drift
     record = _pinned(pin)
@@ -253,7 +255,7 @@ def test_a_record_written_before_a_unit_became_verified_still_passes(drift):
 
 
 def test_a_record_that_matches_the_checkout_is_not_checked_at_its_pin(drift):
-    from openinterpretability.explanation_registry import check
+    from openinterpretability.checking.explanation_registry import check
 
     wiki, _ = drift
     record = _pinned("0" * 40, explained=["L0/N1+"])
@@ -262,7 +264,7 @@ def test_a_record_that_matches_the_checkout_is_not_checked_at_its_pin(drift):
 
 
 def test_a_record_with_no_pin_is_reported_and_still_checked(drift):
-    from openinterpretability.explanation_registry import NO_PIN, check
+    from openinterpretability.checking.explanation_registry import NO_PIN, check
 
     wiki, _ = drift
     wrong, warnings = check(_pinned(None), wiki)
@@ -282,7 +284,7 @@ def test_a_record_with_no_pin_is_reported_and_still_checked(drift):
 
 
 def test_a_pin_outside_the_history_fails(drift):
-    from openinterpretability.explanation_registry import check
+    from openinterpretability.checking.explanation_registry import check
 
     wiki, _ = drift
     wrong, _ = check(_pinned("f" * 40), wiki)
@@ -294,7 +296,7 @@ def test_a_pin_outside_the_history_fails(drift):
 
 def test_a_pin_only_the_branch_has_fails_against_the_base_ref(drift):
     """A PR's own commit is an ancestor of its merge commit, but not of the base branch."""
-    from openinterpretability.explanation_registry import check
+    from openinterpretability.checking.explanation_registry import check
 
     wiki, pin = drift
     repo = wiki.parent
@@ -311,7 +313,7 @@ def test_a_pin_only_the_branch_has_fails_against_the_base_ref(drift):
 
 @pytest.mark.parametrize("pin", ["HEAD", "abc1234", "--all", "F" * 40, "a" * 41])
 def test_a_pin_that_is_not_a_full_commit_id_fails(drift, pin):
-    from openinterpretability.explanation_registry import pinned_mismatches
+    from openinterpretability.checking.explanation_registry import pinned_mismatches
 
     wiki, _ = drift
     assert pinned_mismatches(_pinned(pin), wiki, pin) == [
@@ -320,8 +322,8 @@ def test_a_pin_that_is_not_a_full_commit_id_fails(drift, pin):
 
 
 def test_a_record_that_disagrees_at_its_pin_too_fails_with_both(drift, monkeypatch):
-    from openinterpretability import planner_states
-    from openinterpretability.explanation_registry import check
+    from openinterpretability.checking.explanation_registry import check
+    from openinterpretability.planning import planner_states
 
     forgotten = []
     monkeypatch.setattr(planner_states, "forget_reads", forgotten.append)
@@ -343,7 +345,7 @@ def test_a_record_that_disagrees_at_its_pin_too_fails_with_both(drift, monkeypat
 
 
 def test_a_pin_with_none_of_the_registry_paths_reads_an_empty_registry(drift, monkeypatch):
-    from openinterpretability import explanation_registry
+    from openinterpretability.checking import explanation_registry
 
     wiki, pin = drift
     monkeypatch.setattr(explanation_registry, "_registry_paths",
@@ -357,7 +359,8 @@ def test_a_pin_with_none_of_the_registry_paths_reads_an_empty_registry(drift, mo
 
 
 def test_a_pin_copies_only_the_registry_paths_of_the_record_model(drift, monkeypatch):
-    from openinterpretability import explain_groups, explanation_registry
+    from openinterpretability.checking import explanation_registry
+    from openinterpretability.explain import explain_groups
 
     wiki, _ = drift
     repo = wiki.parent
@@ -379,21 +382,21 @@ def test_a_pin_copies_only_the_registry_paths_of_the_record_model(drift, monkeyp
 
 
 def test_registry_commit_is_none_with_no_git(drift, monkeypatch):
-    from openinterpretability.explanation_registry import registry_commit
+    from openinterpretability.checking.explanation_registry import registry_commit
 
     monkeypatch.setenv("PATH", "")
     assert registry_commit(drift[0]) is None
 
 
 def test_registry_commit_is_none_in_a_repository_with_no_commit(tmp_path):
-    from openinterpretability.explanation_registry import registry_commit
+    from openinterpretability.checking.explanation_registry import registry_commit
 
     _git(tmp_path, "init", "-q")
     assert registry_commit(tmp_path) is None
 
 
 def test_reproduce_checks_a_new_record_against_its_wiki(recorded, monkeypatch):  # noqa: F811
-    from openinterpretability import explanation_registry
+    from openinterpretability.checking import explanation_registry
 
     path, _, _ = recorded
     seen = []

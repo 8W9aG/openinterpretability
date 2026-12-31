@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 
 from openinterpretability.circuit_review import review
-from openinterpretability.cli_reproduce import _Reproducer
+from openinterpretability.cli.archive.cli_reproduce import _Reproducer
 from openinterpretability.core.record_kinds import reproducible
 from openinterpretability.core.records import circuit_records as cr
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.reproduce import Tolerance
-from openinterpretability.reproduce_circuit import check_path
+from openinterpretability.reproduction.reproduce import Tolerance
+from openinterpretability.reproduction.reproduce_circuit import check_path
 from tests.conftest import FakeTokenizer
 
 PAIR = cr.PromptPair(clean="abcd", corrupted="xbcd", good="e", bad="f")

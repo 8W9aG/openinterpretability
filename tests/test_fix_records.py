@@ -8,13 +8,13 @@ from datetime import UTC, datetime
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.checks import CheckReport, check_registry
+from openinterpretability.checking.checks import CheckReport, check_registry
+from openinterpretability.checking.fix_checks import check_fixes
 from openinterpretability.cli import cli
 from openinterpretability.core.records.explanation_records import ExplanationRecord
 from openinterpretability.core.records.explanation_records import record_path as explanation_path
 from openinterpretability.core.records.fix_records import FixRecord, fix_id, record_path
 from openinterpretability.fix.record import evidence, explained_sample, write_fix
-from openinterpretability.fix_checks import check_fixes
 from openinterpretability.patches.schema import Op, Patch
 from openinterpretability.patches.store import PatchStore
 
@@ -145,7 +145,7 @@ def test_a_plan_with_no_choice_gives_no_chosen_fix(tmp_path):
 def test_the_record_is_signed_when_signing_is_on(tmp_path, monkeypatch):
     plan, family = _plan(tmp_path)
     signed = []
-    monkeypatch.setattr("openinterpretability.signing.auto_sign", signed.append)
+    monkeypatch.setattr("openinterpretability.checking.signing.auto_sign", signed.append)
     path = write_fix(plan, family, MODEL, tmp_path / "wiki")
     assert signed[0].parent.parent.name == "patches"
     assert signed[1] == path
@@ -188,7 +188,7 @@ def test_the_revision_is_all_after_the_first_at_sign(tmp_path):
 
 
 def test_check_registry_runs_the_fix_check_on_the_branch_scope(recorded, monkeypatch):
-    import openinterpretability.checks as checks
+    import openinterpretability.checking.checks as checks
 
     wiki, path = recorded
     path.write_text("{}")
@@ -369,7 +369,7 @@ def test_fix_record_stores_each_train_answer_from_the_summary(tmp_path):
 
 def _answers(record, wiki, runner, monkeypatch):
     """Run ``fix answers`` on ``record`` with ``runner`` as the loaded model."""
-    monkeypatch.setattr("openinterpretability.cli_fix._load_runner",
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_fix._load_runner",
                         lambda name, device, dtype: runner)  # fmt: skip
     args = ["fix", "answers", str(record), "--wiki-dir", str(wiki), "--device", "cpu"]
     return CliRunner().invoke(cli, args)
@@ -415,7 +415,7 @@ def test_fix_answers_writes_a_new_version_with_the_measured_answers(tmp_path, mo
     assert after.model_dump(exclude=changed) == before.model_dump(exclude=changed)
     assert _problems(wiki) == []
     signed = []
-    monkeypatch.setattr("openinterpretability.signing.auto_sign", signed.append)
+    monkeypatch.setattr("openinterpretability.checking.signing.auto_sign", signed.append)
     monkeypatch.setattr("openinterpretability.fix.record.now",
                         lambda: datetime(2026, 12, 3, tzinfo=UTC))  # fmt: skip
     assert _answers(old, wiki, runner, monkeypatch).exit_code == 0
@@ -492,7 +492,7 @@ def _explain(record, wiki, monkeypatch, *extra, found=None):
                     tokens=tokens, wiki_dir=wiki_dir, runner_arg=runner)  # fmt: skip
         return found(prompts) if found else []
 
-    monkeypatch.setattr("openinterpretability.cli_fix._load_runner",
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_fix._load_runner",
                         lambda name, device, dtype: seen.setdefault("runner", name))  # fmt: skip
     monkeypatch.setattr("openinterpretability.fix.measures.patched_explanations", measure)
     corpus = wiki.parent / "corpus.jsonl"
@@ -517,7 +517,7 @@ def test_fix_explain_writes_a_new_version_with_both_explanations(tmp_path, monke
                         lambda: datetime(2026, 12, 2, tzinfo=UTC))  # fmt: skip
     monkeypatch.setattr("openinterpretability.fix.record.EXPLAINED_SAMPLE", 1)
     signed = []
-    monkeypatch.setattr("openinterpretability.signing.auto_sign", signed.append)
+    monkeypatch.setattr("openinterpretability.checking.signing.auto_sign", signed.append)
 
     def found(sample):
         return [{"prompt": p, "patched_coverage": 0.6, "patched_units": ["L0/H1"]}

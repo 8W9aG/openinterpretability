@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from openinterpretability.agents.probe_sets import AdversarialProbe
+from openinterpretability.answers.inverse_claims import gates as claim_gates
 from openinterpretability.core.schemas import (
     AdversarialTestResult,
     NeuronAuditSubmission,
@@ -24,7 +25,6 @@ from openinterpretability.harness.confounds import (
     probe_prediction_score,
 )
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.inverse_claims import gates as claim_gates
 
 
 def _probe_score(

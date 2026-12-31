@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 import pytest
 from click.testing import CliRunner
 
+from openinterpretability.checking.signing import sign_record
 from openinterpretability.cli import cli
-from openinterpretability.signing import sign_record
 from tests.test_cli_reproduce import _reproducer
 from tests.test_signing import keypair, keys, signer_line  # noqa: F401  (fixture)
 
@@ -27,7 +27,9 @@ def explanation(tmp_path, monkeypatch):
         calls.append(where)
         return "REPRODUCED", [], ["measured"]
 
-    monkeypatch.setattr("openinterpretability.reproduce_explanation.check_path", check_path)
+    monkeypatch.setattr(
+        "openinterpretability.reproduction.reproduce_explanation.check_path", check_path
+    )
     return path, calls
 
 
@@ -89,7 +91,7 @@ def test_the_landing_time_decides_an_explanation_signature(tmp_path, explanation
 
 
 def test_the_ci_gate_skips_validly_signed_explanations(tmp_path, monkeypatch):
-    from openinterpretability.signing import needs_reproduction
+    from openinterpretability.checking.signing import needs_reproduction
 
     monkeypatch.chdir(tmp_path)
     key = keypair(tmp_path, "maintainer")
@@ -140,7 +142,7 @@ def test_sign_refuses_other_files_and_signs_none(tmp_path, keys):  # noqa: F811
 
 
 def test_sign_written_reports_a_signature_and_a_failure(tmp_path, monkeypatch):
-    from openinterpretability import signing
+    from openinterpretability.checking import signing
 
     path = tmp_path / "r.json"
     said = []
@@ -158,7 +160,7 @@ def test_sign_written_reports_a_signature_and_a_failure(tmp_path, monkeypatch):
 
 
 def test_sign_written_says_to_stderr_by_default(tmp_path, monkeypatch, capsys):
-    from openinterpretability import signing
+    from openinterpretability.checking import signing
 
     monkeypatch.setattr(signing, "auto_sign", lambda p: None)
     assert signing.sign_written(tmp_path / "r.json") is None
@@ -169,7 +171,8 @@ def test_sign_written_says_to_stderr_by_default(tmp_path, monkeypatch, capsys):
 
 
 def test_explanation_write_local_signs_the_record(tmp_path, monkeypatch):
-    from openinterpretability import explain_land, signing
+    from openinterpretability.checking import signing
+    from openinterpretability.explain.running import explain_land
 
     signed = []
     monkeypatch.setattr(signing, "auto_sign", lambda p: signed.append(p))
@@ -179,7 +182,8 @@ def test_explanation_write_local_signs_the_record(tmp_path, monkeypatch):
 
 
 def test_land_record_commits_the_signature_when_signed(tmp_path, monkeypatch):
-    from openinterpretability import experiment_loop, explain_land, git_fetch
+    from openinterpretability.explain.running import explain_land
+    from openinterpretability.loops import experiment_loop, git_fetch
 
     monkeypatch.setattr(git_fetch, "fetch_main_or_raise", lambda *a: None)
     commands = []

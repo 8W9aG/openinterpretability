@@ -27,7 +27,7 @@ import torch
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.harness.hook_helpers import pre_mlp_norm_paths
 from openinterpretability.harness.hooks import NeuronHookRunner, _try_path, ablate_pole
-from openinterpretability.planner import configured_licenses, configured_models
+from openinterpretability.planning.planner import configured_licenses, configured_models
 
 # The gate projection of a gated MLP (SwiGLU or GeGLU). The paths are those of Llama,
 # Qwen2, Mistral and Gemma, of Mixtral-style experts, and of Phi-3's fused projection.

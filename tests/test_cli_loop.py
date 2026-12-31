@@ -9,9 +9,11 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_loop, loop_bugs, runner_cache
+from openinterpretability import runner_cache
 from openinterpretability.cli import cli
+from openinterpretability.cli.runs import cli_loop
 from openinterpretability.core.heavy_lock import ENABLE_ENV
+from openinterpretability.loops import loop_bugs
 
 
 class FakeGit:
@@ -208,8 +210,8 @@ def test_loop_forwards_judge_model_and_refuses_external_judge(loop_env):
 def test_loop_parallel_options_and_shared_draws(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from openinterpretability import explain_slots
-    from openinterpretability.experiment_loop import Finished
+    from openinterpretability.explain.running import explain_slots
+    from openinterpretability.loops.experiment_loop import Finished
 
     for extra in (["--worktree", str(tmp_path)], ["--batch", "2"], ["--resume", str(tmp_path)]):
         res = CliRunner().invoke(cli, ["loop", "--parallel", "2", *extra])
@@ -275,7 +277,7 @@ def test_loop_parallel_options_and_shared_draws(tmp_path, monkeypatch):
 def test_loop_worktree_locks_common_dir(loop_env, monkeypatch):
     import fcntl
 
-    from openinterpretability import signing
+    from openinterpretability.checking import signing
 
     locked = []
     signed = []
@@ -305,8 +307,8 @@ def test_loop_worktree_locks_common_dir(loop_env, monkeypatch):
 
 
 def test_run_loop_restarts_after_the_batch_flush(loop_env, monkeypatch):
-    from openinterpretability import loop_restart
-    from openinterpretability.experiment_loop import Loop
+    from openinterpretability.loops import loop_restart
+    from openinterpretability.loops.experiment_loop import Loop
 
     order = []
 
@@ -330,7 +332,7 @@ def test_run_loop_restarts_after_the_batch_flush(loop_env, monkeypatch):
 
 
 def test_run_loop_checks_no_packages_unless_asked(loop_env, monkeypatch):
-    from openinterpretability import loop_restart
+    from openinterpretability.loops import loop_restart
 
     monkeypatch.setattr(loop_restart, "installed", lambda: pytest.fail("no check"))
     out = {}

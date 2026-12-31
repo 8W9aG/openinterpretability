@@ -150,8 +150,8 @@ def main(source, other, rows_path, corpus, out):  # long-function: one linear pa
         out: Where to write one JSON line per row.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.harness.hooks import pole_strength
+    from openinterpretability.scans.evidence import read_corpus
 
     prefix = source.replace("/", "--") + "/"
     rows = [json.loads(line) for line in rows_path.open()]

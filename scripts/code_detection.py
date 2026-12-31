@@ -6,7 +6,7 @@ Scores four detectors. Each reads a document's text only, because an unlabelled 
 has no file names.
 
 - Magika, Google's file-type model (``magika``). It runs three ways: with a confidence
-  line, with its own thresholds, and as ``openinterpretability.codeid`` runs it.
+  line, with its own thresholds, and as ``openinterpretability.corpora.codeid`` runs it.
 - go-enry, the Go port of GitHub Linguist (``scripts/code_detection_enry``): its shebang
   and modeline rules, then its Bayesian classifier over every language it knows.
 - ``philomath-1209/programming-language-identification``, a CodeBERTa classifier of
@@ -42,9 +42,9 @@ from pathlib import Path
 
 import click
 
-from openinterpretability import codeid
-from openinterpretability.corpus_presets import GITHUB_CODE_LANGUAGES
-from openinterpretability.syntax import GRAMMARS
+from openinterpretability.corpora import codeid
+from openinterpretability.corpora.corpus_presets import GITHUB_CODE_LANGUAGES
+from openinterpretability.corpora.syntax import GRAMMARS
 
 PILE_10K = "NeelNanda/pile-10k"
 PILE_10K_REVISION = "127bfedcd5047750df5ccf3a12979a47bfa0bafa"  # as corpus.source.json pins

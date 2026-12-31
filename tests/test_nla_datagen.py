@@ -90,7 +90,7 @@ def test_progress_gives_the_eta(monkeypatch):
 
 
 def test_default_model_comes_from_non_claude_default():
-    from openinterpretability.default_agents import default_model
+    from openinterpretability.sessions.default_agents import default_model
 
     assert default_model() == nla.MODEL
     assert not nla.MODEL.startswith("anthropic/")
@@ -112,7 +112,7 @@ def test_completion_kwargs_sets_reasoning_effort_for_deepseek_and_respects_overr
 
 
 def test_ensure_api_key_resolves_profile_and_fallback_providers(monkeypatch):
-    import openinterpretability.providers as providers
+    import openinterpretability.sessions.providers as providers
 
     assert nla.ensure_api_key("bare-model") is None
 
@@ -179,7 +179,7 @@ def test_explain_with_nothing_left_makes_no_call(tmp_path, monkeypatch):
 
 
 def test_explain_reads_the_selected_provider_key_from_dotenv(tmp_path, monkeypatch):
-    import openinterpretability.providers as providers
+    import openinterpretability.sessions.providers as providers
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(providers, "key", lambda profile: "sk-gemini-dotenv")
@@ -194,7 +194,7 @@ def test_explain_reads_the_selected_provider_key_from_dotenv(tmp_path, monkeypat
 
 
 def test_explain_fails_fast_when_selected_provider_key_is_missing(tmp_path, monkeypatch):
-    import openinterpretability.providers as providers
+    import openinterpretability.sessions.providers as providers
 
     _write(tmp_path / "av.positions.jsonl", _positions(1))
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
@@ -209,7 +209,7 @@ def test_explain_fails_fast_when_selected_provider_key_is_missing(tmp_path, monk
 
 
 def test_explain_allows_keyless_or_unprofiled_model(tmp_path, monkeypatch):
-    import openinterpretability.providers as providers
+    import openinterpretability.sessions.providers as providers
 
     _write(tmp_path / "av.positions.jsonl", _positions(1))
     monkeypatch.delenv("OLLAMA_API_KEY", raising=False)

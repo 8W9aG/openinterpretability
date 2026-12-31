@@ -22,7 +22,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.sisters import SisterRow
+from openinterpretability.crossmodel.sisters import SisterRow
 
 ROWS = Path("docs/analyses/sister-neurons.jsonl")
 SEED_CHANGE = "ad5ee49f152f92da58a75816283ba0064f1528f8"  # #3699, merged 2026-11-14

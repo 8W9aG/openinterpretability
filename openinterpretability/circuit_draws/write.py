@@ -351,7 +351,7 @@ def member_notes(members, labels: dict, model: str) -> str:
         'L2/H4 (VERIFIED): copies'
     """
     from openinterpretability.explain import _slug
-    from openinterpretability.explain_groups import HEAD
+    from openinterpretability.explain.explain_groups import HEAD
     from openinterpretability.harness.circuit_measures import MEMBER, Member
 
     lines = []

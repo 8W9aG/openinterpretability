@@ -37,8 +37,8 @@ from openinterpretability.harness.patchscope import write_direction
 from openinterpretability.harness.sites import dictionary_io
 from openinterpretability.harness.steering import steering_interventions
 from openinterpretability.harness.units import FeatureUnit
-from openinterpretability.planner import plan_next
-from openinterpretability.reproduce import reproduce_record
+from openinterpretability.planning.planner import plan_next
+from openinterpretability.reproduction.reproduce import reproduce_record
 from tests.conftest import FakeTokenizer
 from tests.site_pages import unit_pages
 from tests.test_agents import SMALL
@@ -450,7 +450,8 @@ def test_feature_pages_parquet_and_follow_ups(runner, scan, tmp_path, monkeypatc
     record = _record(runner, scan)
     np_page = "https://www.neuronpedia.org/tiny/1-tc/5"
     monkeypatch.setattr(
-        "openinterpretability.crossref.latent_url", lambda d, layer, i, api=False: np_page
+        "openinterpretability.crossmodel.crossref.latent_url",
+        lambda d, layer, i, api=False: np_page,
     )
     wiki = tmp_path / "wiki"
     page = write_experiment_page(record, wiki)

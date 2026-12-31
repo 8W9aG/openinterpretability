@@ -3,7 +3,7 @@
 For each attempt on the unit, oldest first, it prints:
 
 * the verdict;
-* the result of the repeat check (``openinterpretability.repeat_check``):
+* the result of the repeat check (``openinterpretability.loops.repeat_check``):
 
   * ``review``: the explanation is an earlier one, word for word. That is a second
     review of one submission, which ``audit`` never sees.
@@ -28,9 +28,9 @@ from openinterpretability.core.errata import load_errata
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL, embed
-from openinterpretability.planner import candidates_for
-from openinterpretability.planner_states import states_of, studied
-from openinterpretability.repeat_check import EXEMPT, REJECTED, REPEAT_THRESHOLD
+from openinterpretability.loops.repeat_check import EXEMPT, REJECTED, REPEAT_THRESHOLD
+from openinterpretability.planning.planner import candidates_for
+from openinterpretability.planning.planner_states import states_of, studied
 
 N594 = "EleutherAI--pythia-70m/L3/N594-positive"
 

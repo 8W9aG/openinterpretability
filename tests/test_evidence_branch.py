@@ -6,8 +6,8 @@ import subprocess
 
 import pytest
 
-from openinterpretability import evidence_branch as eb
 from openinterpretability.core.records import evidence
+from openinterpretability.scans import evidence_branch as eb
 
 GIT = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]
 
@@ -92,7 +92,7 @@ def test_upload_creates_the_public_dataset_and_sends_each_blob(record, repo, tmp
 
 
 def test_a_draw_pushes_its_evidence_before_its_branch():
-    from openinterpretability.draw_steps import _post
+    from openinterpretability.loops.draw_steps import _post
 
     commands = _post("k", "explore").commands
     assert commands.index("uv run open-interpretability evidence push") < commands.index("git push")
@@ -101,7 +101,7 @@ def test_a_draw_pushes_its_evidence_before_its_branch():
 def test_a_draw_marks_its_pr_ready_before_its_last_push():
     # #6179: a push while the PR is a draft starts a run that skips every job. Marked ready
     # first, the last push starts a full run on the head commit.
-    from openinterpretability.draw_steps import _post
+    from openinterpretability.loops.draw_steps import _post
 
     commands = _post("k", "explore").commands
     assert commands == [
@@ -266,12 +266,12 @@ def test_only_experiment_records_are_checked_for_blobs(monkeypatch):
     # An explanation record has no evidence blobs, and isn't an AuditRecord (#4793).
     from pathlib import Path
 
-    from openinterpretability import cli_evidence_store
+    from openinterpretability.cli.auditing import cli_evidence_store
 
     added = [Path("wiki/experiments/m/L1/N2-positive/1.json"),
              Path("wiki/explanations/m/abc123/20261119T013311Z.json"),
              Path("wiki/fixes/m/1ca26bf312ef/20261216T190948Z.json")]  # fmt: skip
-    monkeypatch.setattr("openinterpretability.checks.changed_records", lambda *a: added)
+    monkeypatch.setattr("openinterpretability.checking.checks.changed_records", lambda *a: added)
     assert cli_evidence_store._added(Path("wiki"), "main") == added[:1]
 
 

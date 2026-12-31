@@ -12,11 +12,11 @@ import torch
 from openinterpretability.capability.definitions import ARC_EASY, LAMBADA, Question
 from openinterpretability.capability.run import batches, encode, read_items
 from openinterpretability.cli import _load_runner
-from openinterpretability.cli_explain_helpers import _default_corpus
-from openinterpretability.evidence import read_corpus
+from openinterpretability.cli.runs.cli_explain_helpers import _default_corpus
 from openinterpretability.fix.benchmark import proxies as px
 from openinterpretability.fix.diagnose import diagnosis_part
 from openinterpretability.interference import keep
+from openinterpretability.scans.evidence import read_corpus
 from scripts.copy_bonus_stats import (
     DRAW_SIZE,
     TokenStats,

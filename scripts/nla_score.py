@@ -56,8 +56,8 @@ from openinterpretability.agents.judge import (
     TaskWindow,
 )
 from openinterpretability.builder.archive.wiki import load_archive_paths
-from openinterpretability.cli_baseline_helpers import _answer, _task
-from openinterpretability.cli_score import _sibling, _write_task
+from openinterpretability.cli.auditing.cli_baseline_helpers import _answer, _task
+from openinterpretability.cli.auditing.cli_score import _sibling, _write_task
 from openinterpretability.core import costs as cost_tracker
 from openinterpretability.core.schemas import AuditRecord
 

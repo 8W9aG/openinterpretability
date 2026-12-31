@@ -5,9 +5,8 @@ from types import SimpleNamespace
 import click
 import pytest
 
-from openinterpretability import crossref
 from openinterpretability.agents.reviewer import AdversarialProbe
-from openinterpretability.cli_review import (
+from openinterpretability.cli.auditing.cli_review import (
     aligned_latents_text,
     check_review_options,
     sisters_text,
@@ -15,6 +14,7 @@ from openinterpretability.cli_review import (
     warn_unequal_lengths,
 )
 from openinterpretability.core.identifiers import NeuronIdentifier
+from openinterpretability.crossmodel import crossref
 from tests.conftest import FakeTokenizer
 from tests.test_sisters import _record, _sister_row
 

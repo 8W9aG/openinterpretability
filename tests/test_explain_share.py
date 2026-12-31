@@ -1,4 +1,4 @@
-"""`open-interpretability explain-share` (openinterpretability/explain_share.py, #5827)."""
+"""`open-interpretability explain-share` (explain_share.py, #5827)."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -6,11 +6,16 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_loop
-from openinterpretability import experiment_loop as el
 from openinterpretability.cli import cli
+from openinterpretability.cli.runs import cli_loop
 from openinterpretability.core.records.explanation_records import ExplainRun, ExplanationRecord
-from openinterpretability.explain_share import _share_body, _shared, landed_since, share
+from openinterpretability.explain.running.explain_share import (
+    _share_body,
+    _shared,
+    landed_since,
+    share,
+)
+from openinterpretability.loops import experiment_loop as el
 from tests.test_explanation_records import _record
 
 UNIT = Path("wiki/experiments/toy--m/L1/N2-positive")

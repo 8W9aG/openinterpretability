@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import experiment_loop as el
-from openinterpretability import loop_restart
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import loop_restart
 
 OLD = frozenset({("transformers", "5.23.0"), ("torch", "2.9.0")})
 NEW = frozenset({("transformers", "5.27.1"), ("torch", "2.9.0")})
@@ -45,8 +45,9 @@ def test_done_before_reads_and_clears_the_count(monkeypatch):
     assert loop_restart.done_before() == 0
 
 
-def test_reexec_runs_the_same_command_with_the_count(monkeypatch):
+def test_reexec_runs_the_same_command_with_the_count(tmp_path, monkeypatch):
     seen = []
+    monkeypatch.chdir(tmp_path)  # reexec prefers a .venv in the current folder
     monkeypatch.delenv(loop_restart.DONE_ENV, raising=False)
     monkeypatch.setattr(sys, "orig_argv", ["python3", "-m", "openinterpretability", "loop"])
     monkeypatch.setattr(loop_restart.os, "execv", lambda exe, argv: seen.append((exe, argv)))
@@ -75,7 +76,7 @@ def test_a_watch_records_the_packages_at_its_start(monkeypatch):
 @pytest.fixture
 def loop(tmp_path, monkeypatch):
     """A loop with no stop file and no pause, whose iterations only count."""
-    from openinterpretability import experiment_loop_helpers as helpers
+    from openinterpretability.loops import experiment_loop_helpers as helpers
 
     monkeypatch.setenv("OPENINTERPRETABILITY_STOP_FILE", str(tmp_path / "no-stop"))
     monkeypatch.setattr(el.Loop, "_wait_while_paused", lambda self: None)
@@ -152,7 +153,7 @@ def _init_repo(path):
 def test_code_state_tracks_package_and_deps_and_ignores_wiki(tmp_path):
     from pathlib import Path
 
-    assert loop_restart._source_root() == Path(loop_restart.__file__).resolve().parent.parent
+    assert loop_restart._source_root() == Path(loop_restart.__file__).resolve().parents[2]
     assert loop_restart.code_state(tmp_path / "not-a-repo") is None
     repo = _init_repo(tmp_path / "repo")
     first = loop_restart.code_state(repo)
@@ -260,7 +261,7 @@ def test_loop_catches_restart_needed_without_counting_a_failure(loop, monkeypatc
     monkeypatch.setattr(el, "iteration", trigger)
     monkeypatch.setattr(loop_restart, "installed", lambda: OLD)
     monkeypatch.setattr(
-        "openinterpretability.experiment_loop_helpers.print",
+        "openinterpretability.loops.experiment_loop_helpers.print",
         lambda *a, **k: printed.append((a, k)),
         raising=False,
     )
@@ -273,7 +274,7 @@ def test_loop_catches_restart_needed_without_counting_a_failure(loop, monkeypatc
 def test_loop_one_flushes_the_result_line(loop, tmp_path, monkeypatch):
     printed = []
     monkeypatch.setattr(
-        "openinterpretability.experiment_loop_helpers.print",
+        "openinterpretability.loops.experiment_loop_helpers.print",
         lambda *a, **k: printed.append((a, k)),
         raising=False,
     )

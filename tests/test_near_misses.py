@@ -8,8 +8,6 @@ import numpy as np
 import pytest
 import torch
 
-from openinterpretability import near_misses
-from openinterpretability.concept_map import EMBEDDER
 from openinterpretability.core.analysis.examples import (
     WEAK_BAND_TOP,
     ActivatingExample,
@@ -17,9 +15,11 @@ from openinterpretability.core.analysis.examples import (
     NearMisses,
 )
 from openinterpretability.core.schemas import ReviewPolicy
+from openinterpretability.crossmodel.concept_map import EMBEDDER
 from openinterpretability.harness.explanation_scores import Window
-from openinterpretability.measure_simulate_windows import SIMULATE_WINDOW_TOKENS
-from openinterpretability.near_misses import (
+from openinterpretability.scans import near_misses
+from openinterpretability.scans.measure_simulate_windows import SIMULATE_WINDOW_TOKENS
+from openinterpretability.scans.near_misses import (
     LISTED,
     NEIGHBOURS,
     mine,
@@ -180,7 +180,7 @@ def test_a_corpus_with_no_windows_has_no_near_misses(corpus):
 
 
 def test_the_scanned_texts_are_the_scans_sample(tmp_path, toy_runner, capsys):
-    from openinterpretability.evidence import ScanRequest, load_texts
+    from openinterpretability.scans.evidence import ScanRequest, load_texts
 
     path = tmp_path / "corpus.txt"
     path.write_text("\n".join("abcdefgh"[i % 8] * 10 + str(i) for i in range(30)))

@@ -411,8 +411,8 @@ def units(model: str, only: tuple[str, ...]) -> None:
     from transformers import AutoTokenizer
 
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.harness.layer_cache import LayerCache
+    from openinterpretability.scans.evidence import read_corpus
 
     wanted = only or ("registry", "random", "untrained")
     path = _cache(model)

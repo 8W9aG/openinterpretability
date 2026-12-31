@@ -36,18 +36,18 @@ from draft_simulator_calibration import (  # noqa: E402
     record_evidence,
 )
 
-from openinterpretability.concept_map import EMBEDDER  # noqa: E402
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir  # noqa: E402
 from openinterpretability.core.schemas import ReviewPolicy  # noqa: E402
-from openinterpretability.evidence import read_corpus  # noqa: E402
+from openinterpretability.crossmodel.concept_map import EMBEDDER  # noqa: E402
 from openinterpretability.harness.explanation_scores import (  # noqa: E402
     cut_windows,
     embed,
     measure_windows,
 )
 from openinterpretability.harness.units import attn_implementation, submission_unit  # noqa: E402
-from openinterpretability.measure_simulate_windows import SIMULATE_WINDOW_TOKENS  # noqa: E402
-from openinterpretability.near_misses import window_vectors  # noqa: E402
+from openinterpretability.scans.evidence import read_corpus  # noqa: E402
+from openinterpretability.scans.measure_simulate_windows import SIMULATE_WINDOW_TOKENS  # noqa: E402
+from openinterpretability.scans.near_misses import window_vectors  # noqa: E402
 
 BATCH = 128  # windows in one forward pass
 

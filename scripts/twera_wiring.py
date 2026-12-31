@@ -257,7 +257,7 @@ def stored_activations(record, rows: dict):
         record: The audit record.
         rows: Backfilled rows by ``(slug, experiment_id)``.
     """
-    from openinterpretability.wiring_backfill import record_wiring
+    from openinterpretability.checking.wiring_backfill import record_wiring
 
     return record_wiring(record, rows)[1]
 
@@ -272,11 +272,11 @@ def unit_row(runner, record, co: dict, u: int, rows: dict) -> dict:
         u: The unit's column in ``co``.
         rows: Backfilled wiring rows, for the stored reading.
     """
+    from openinterpretability.checking.wiring_backfill import review_prompts, row_key
     from openinterpretability.core.schemas import ReviewPolicy
     from openinterpretability.harness.units import submission_unit
     from openinterpretability.harness.wiring import weight_wiring
     from openinterpretability.harness.wiring_activations import activation_wiring
-    from openinterpretability.wiring_backfill import review_prompts, row_key
 
     sub, verdict = record.submission, record.verdict
     slug, eid = row_key(record)
@@ -361,9 +361,9 @@ def main(wiki, corpus, backfill, out, summary, models, per_model, device) -> Non
         per_model: The poles to take from each model.
         device: The device to run on.
     """
+    from openinterpretability.checking.wiring_backfill import _release_cached_memory, load_rows
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.wiring_backfill import _release_cached_memory, load_rows
 
     rows = load_rows(backfill)
     backfilled = {slug for (slug, _), row in rows.items() if row.activations is not None}

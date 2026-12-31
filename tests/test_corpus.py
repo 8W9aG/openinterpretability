@@ -11,7 +11,11 @@ import pyarrow.parquet as pq
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.blends import (
+from openinterpretability.cli import cli
+from openinterpretability.cli.auditing.cli_evidence import read_corpus
+from openinterpretability.core.analysis.confounds import PROGRAMMING_LANGUAGE
+from openinterpretability.core.corpora import CorpusSource
+from openinterpretability.corpora.blends import (
     BLEND_ALIASES,
     BLENDS,
     NO_CODE_LANGUAGE,
@@ -20,11 +24,7 @@ from openinterpretability.blends import (
     blend_shares,
     build_blend,
 )
-from openinterpretability.cli import cli
-from openinterpretability.cli_evidence import read_corpus
-from openinterpretability.core.analysis.confounds import PROGRAMMING_LANGUAGE
-from openinterpretability.core.corpora import CorpusSource
-from openinterpretability.corpus import (
+from openinterpretability.corpora.corpus import (
     FINEWEB2_LANGUAGES,
     PRESETS,
     WIKIPEDIA_LANGUAGES,
@@ -42,9 +42,14 @@ from openinterpretability.corpus import (
     wikitext_articles,
     write_corpus,
 )
-from openinterpretability.corpus_layouts import BOOK_BACK, BOOK_FRONT, PASSAGE_CHARS, book_passages
-from openinterpretability.corpus_rebuild import rebuild, scanned_source
-from openinterpretability.evidence import read_labels
+from openinterpretability.corpora.corpus_layouts import (
+    BOOK_BACK,
+    BOOK_FRONT,
+    PASSAGE_CHARS,
+    book_passages,
+)
+from openinterpretability.corpora.corpus_rebuild import rebuild, scanned_source
+from openinterpretability.scans.evidence import read_labels
 from tests.conftest import FakeTokenizer
 from tests.site_pages import unit_pages
 
@@ -293,7 +298,7 @@ def test_cli_uses_the_presets_settings(
             documents=kw["documents"], license="odc-by", lang_detector=None, code_detector=None
         )
 
-    monkeypatch.setattr("openinterpretability.corpus.build_from_hub", fake_build)
+    monkeypatch.setattr("openinterpretability.corpora.corpus.build_from_hub", fake_build)
     args = ["corpus", "--dataset", preset, "--docs", "3", "--out", str(tmp_path / "c.jsonl")]
     assert CliRunner().invoke(cli, args).exit_code == 0
     assert calls["dataset"] == dataset and calls["revision"] == revision
@@ -313,7 +318,7 @@ def test_cli_detect_lang_replaces_a_presets_exact_languages(monkeypatch, tmp_pat
         calls.update(kw)
         return SimpleNamespace(documents=3, license=None, lang_detector="d", code_detector=None)
 
-    monkeypatch.setattr("openinterpretability.corpus.build_from_hub", fake_build)
+    monkeypatch.setattr("openinterpretability.corpora.corpus.build_from_hub", fake_build)
     out = ["--docs", "3", "--out", str(tmp_path / "c.jsonl")]
     args = ["corpus", "--dataset", "wikipedia-multilingual", *out, "--detect-lang"]
     assert CliRunner().invoke(cli, args).exit_code == 0
@@ -329,7 +334,7 @@ def test_cli_detect_code_reaches_the_builder_but_not_for_exact_languages(monkeyp
         calls.update(kw)
         return SimpleNamespace(documents=3, license=None, lang_detector=None, code_detector="d")
 
-    monkeypatch.setattr("openinterpretability.corpus.build_from_hub", fake_build)
+    monkeypatch.setattr("openinterpretability.corpora.corpus.build_from_hub", fake_build)
     out = ["--docs", "3", "--out", str(tmp_path / "c.jsonl")]
     result = CliRunner().invoke(cli, ["corpus", "--dataset", "pile-10k", *out, "--detect-code"])
     assert result.exit_code == 0 and calls["detect_code"] is True
@@ -434,7 +439,7 @@ def test_a_blend_concatenates_its_presets_samples_and_labels_their_source(
         Preset("org/wiki", "1.en/*.parquet,1.de/*.parquet", lang_pattern=r"^1\.(\w+)/"),
     )
     monkeypatch.setitem(BLENDS, "test-v1", {"web": 2, "wiki": 1})
-    monkeypatch.setattr("openinterpretability.blends.NO_DETECTION", {"test-v1"})
+    monkeypatch.setattr("openinterpretability.corpora.blends.NO_DETECTION", {"test-v1"})
 
     out = tmp_path / "mixed.jsonl"
     source = build_blend("test-v1", out, documents=9, seed=3, max_chars=99)
@@ -483,7 +488,7 @@ def _fake_build(monkeypatch, name, sha="s" * 64):
         source_path(out).write_text("{}")
         return SimpleNamespace(sha256=sha)
 
-    monkeypatch.setattr(f"openinterpretability.corpus_rebuild.{name}", build)
+    monkeypatch.setattr(f"openinterpretability.corpora.corpus_rebuild.{name}", build)
     return calls
 
 
@@ -524,7 +529,7 @@ def test_a_blends_revisions_override_its_presets(monkeypatch, tmp_path):
         source = dict(dataset=dataset, revision=revision, files="f", seed=0, max_chars=9)
         return ["text"] * documents, None, source
 
-    monkeypatch.setattr("openinterpretability.blends._sample_hub", sample)
+    monkeypatch.setattr("openinterpretability.corpora.blends._sample_hub", sample)
     monkeypatch.setitem(PRESETS, "a", Preset("org/a", "*.parquet", revision="branch"))
     monkeypatch.setitem(PRESETS, "b", Preset("org/b", "*.parquet"))
     monkeypatch.setitem(BLENDS, "test-v1", {"a": 1, "b": 1})
@@ -540,7 +545,7 @@ def test_a_blend_writes_chat_with_its_presets_template_at_the_pinned_commit(monk
         source = dict(dataset=dataset, revision=revision, files="f", seed=0, max_chars=9)
         return ["text"] * documents, None, source
 
-    monkeypatch.setattr("openinterpretability.blends._sample_hub", sample)
+    monkeypatch.setattr("openinterpretability.corpora.blends._sample_hub", sample)
     monkeypatch.setitem(PRESETS, "a", Preset("org/a", "*.parquet"))
     monkeypatch.setitem(PRESETS, "chat", Preset("org/chat", "*.parquet", chat_template="org/m"))
     monkeypatch.setitem(BLENDS, "test-v1", {"a": 1, "chat": 1})
@@ -587,7 +592,7 @@ def test_cli_builds_the_mixed_blend_by_default(monkeypatch, tmp_path):
                                code_detector=None,
                                components=[])  # fmt: skip
 
-    monkeypatch.setattr("openinterpretability.blends.build_blend", fake_blend)
+    monkeypatch.setattr("openinterpretability.corpora.blends.build_blend", fake_blend)
     args = ["corpus", "--docs", "3", "--out", str(tmp_path / "c.jsonl")]
     assert CliRunner().invoke(cli, args).exit_code == 0
     assert calls == {"name": "mixed", "documents": 3, "seed": 0, "max_chars": 3000,
@@ -751,8 +756,8 @@ def code_blend(monkeypatch, code_shards):
     monkeypatch.setitem(PRESETS, "prose", Preset("org/prose", "*.parquet"))
     for name in ("test-v1", "test-v2"):
         monkeypatch.setitem(BLENDS, name, {"code": 1, "prose": 1})
-    monkeypatch.setattr("openinterpretability.blends.NO_CODE_LANGUAGE", {"test-v1"})
-    monkeypatch.setattr("openinterpretability.blends.NO_DETECTION", {"test-v1", "test-v2"})
+    monkeypatch.setattr("openinterpretability.corpora.blends.NO_CODE_LANGUAGE", {"test-v1"})
+    monkeypatch.setattr("openinterpretability.corpora.blends.NO_DETECTION", {"test-v1", "test-v2"})
 
 
 def test_a_blend_records_code_languages_and_its_older_version_stays_without(code_blend, tmp_path):
@@ -774,7 +779,7 @@ def test_a_blend_records_code_languages_and_its_older_version_stays_without(code
 
 
 def test_a_blend_detects_only_the_labels_a_part_lacks(code_blend, tmp_path, monkeypatch):
-    from openinterpretability import codeid, langid
+    from openinterpretability.corpora import codeid, langid
 
     monkeypatch.setattr(langid, "detect", lambda texts: ["en"] * len(texts))
     monkeypatch.setattr(langid, "DETECTOR", "fake lid")
@@ -849,7 +854,7 @@ def test_build_from_hub_pins_the_chat_templates_model(tmp_path, monkeypatch):
     )
     asked = []
     monkeypatch.setattr(
-        "openinterpretability.corpus.chat_formatter",
+        "openinterpretability.corpora.corpus.chat_formatter",
         lambda model, revision: asked.append((model, revision)) or (_chat, "m1"),
     )
     out = tmp_path / "c.jsonl"
@@ -881,7 +886,7 @@ def test_cli_chat_presets_take_their_template_unless_told_another(monkeypatch, t
             documents=kw["documents"], license="mit", lang_detector=None, code_detector=None
         )
 
-    monkeypatch.setattr("openinterpretability.corpus.build_from_hub", fake_build)
+    monkeypatch.setattr("openinterpretability.corpora.corpus.build_from_hub", fake_build)
     args = ["corpus", "--dataset", "ultrachat", "--docs", "3", "--out", str(tmp_path / "c.jsonl")]
     assert CliRunner().invoke(cli, args).exit_code == 0
     assert (calls["dataset"], calls["text_column"]) == ("HuggingFaceH4/ultrachat_200k", "messages")
@@ -901,7 +906,7 @@ def test_cli_reports_a_model_without_a_chat_template(monkeypatch, tmp_path):
     def fake_build(dataset, out, **kw):
         raise ValueError("openai-community/gpt2's tokenizer has no chat template")
 
-    monkeypatch.setattr("openinterpretability.corpus.build_from_hub", fake_build)
+    monkeypatch.setattr("openinterpretability.corpora.corpus.build_from_hub", fake_build)
     args = ["corpus", "--dataset", "ultrachat", "--chat-template", "openai-community/gpt2"]
     result = CliRunner().invoke(cli, [*args, "--out", str(tmp_path / "c.jsonl")])
     assert result.exit_code == 1 and "has no chat template" in result.output
@@ -1031,7 +1036,7 @@ def test_missing_revisions_stop_after_eligible_attempts(dataset, revision, tmp_p
 
 @pytest.mark.parametrize("first", [True, False])
 def test_hub_sampler_preserves_reader_and_metadata(first, monkeypatch):
-    from openinterpretability import corpus
+    from openinterpretability.corpora import corpus
 
     def info(dataset, revision=None):
         assert dataset == "org/data"

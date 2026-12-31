@@ -4,12 +4,12 @@ For each top example, as in Foote et al. (2023), without the BERT augmentation s
 
 1. **Measure.** Run the example's text on its own and find its peak token.
 2. **Prune.** Keep the shortest context that ends at the peak token and holds at least
-   :data:`~openinterpretability.n2g.PRUNE_KEEP` of the peak activation. A context has at
-   most :data:`~openinterpretability.n2g.MAX_CONTEXT` tokens. When none of them holds that
+   :data:`~openinterpretability.scans.n2g.PRUNE_KEEP` of the peak activation. A context has at
+   most :data:`~openinterpretability.scans.n2g.MAX_CONTEXT` tokens. When none of them holds that
    share, the longest one is kept.
 3. **Saliency.** Replace each earlier token of the pruned context with the pad token, one
    at a time. A token's importance is the share of the activation that this removes.
-4. **Pattern.** :func:`~openinterpretability.n2g.pattern_from`.
+4. **Pattern.** :func:`~openinterpretability.scans.n2g.pattern_from`.
 
 Only the top examples are read, never the held-out windows that the patterns are scored on.
 """
@@ -24,7 +24,7 @@ import torch
 
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.units import Unit
-from openinterpretability.n2g import MAX_CONTEXT, PRUNE_KEEP, Graph, Pattern, pattern_from
+from openinterpretability.scans.n2g import MAX_CONTEXT, PRUNE_KEEP, Graph, Pattern, pattern_from
 
 
 def examples_sha256(texts: Sequence[str]) -> str:

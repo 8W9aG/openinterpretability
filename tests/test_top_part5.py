@@ -1,4 +1,4 @@
-"""Unit tests for openinterpretability.cli_scan."""
+"""Unit tests for openinterpretability.cli.auditing.cli_scan."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ import click
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import cli_scan
 from openinterpretability.cli import cli
+from openinterpretability.cli.auditing import cli_scan
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
 
 
 def test_cli_scan_options_and_tsv():
@@ -224,7 +224,7 @@ def test_cli_scan_neuron_strengths_select_and_format(monkeypatch, capsys):
 
 def test_cli_scan_activations_and_scan_cache_commands(tmp_path, monkeypatch):
     import openinterpretability.cli as cli_mod
-    import openinterpretability.corpus as corpus_mod
+    import openinterpretability.corpora.corpus as corpus_mod
     import openinterpretability.harness.layer_cache as lc_mod
     import openinterpretability.harness.scan as scan_mod
 

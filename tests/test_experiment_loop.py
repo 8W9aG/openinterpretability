@@ -15,11 +15,12 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import draw_steps, runner_cache
-from openinterpretability import experiment_loop as el
-from openinterpretability import experiment_loop_helpers as helpers
-from openinterpretability.planner import Candidate, Plan
-from openinterpretability.revision import previous_attempt
+from openinterpretability import runner_cache
+from openinterpretability.loops import draw_steps
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import experiment_loop_helpers as helpers
+from openinterpretability.loops.revision import previous_attempt
+from openinterpretability.planning.planner import Candidate, Plan
 
 SLUG = "toy/model/L0/N1-positive"
 URL = "https://github.com/o/r/pull/7"
@@ -208,7 +209,7 @@ def test_pr_url_raises_any_other_failure_at_once(monkeypatch):
 @pytest.mark.parametrize(
     ("env", "reason"),
     [
-        ({"GH_FILES": '["wiki/x.json", "openinterpretability/cli.py"]'}, "outside wiki/"),
+        ({"GH_FILES": '["wiki/x.json", "openinterpretability/cli/__init__.py"]'}, "outside wiki/"),
         ({"GH_PERMISSION": "READ"}, "CI needs a maintainer's approval"),
     ],
 )
@@ -331,7 +332,7 @@ def test_a_loop_runs_on_while_its_stop_marker_is_missing(repo, monkeypatch):
 
 def test_reset_keeps_a_branch_that_another_worktree_has(repo):
     # #6039: git refuses to delete a branch that a worktree has checked out, even a stale one.
-    from openinterpretability.experiment_loop import reset
+    from openinterpretability.loops.experiment_loop import reset
 
     _git("branch", "experiment/old", cwd=repo.work)
     _git("worktree", "add", "-b", "experiment/taken", str(repo.tmp / "other"), cwd=repo.work)
@@ -591,7 +592,7 @@ def test_an_until_verified_draw_ends_after_a_verified_first_turn(repo, fakes, ca
 
 
 def test_a_scan_that_stops_on_its_unit_is_posted_at_once(monkeypatch, capsys):
-    from openinterpretability.evidence import Unauditable
+    from openinterpretability.scans.evidence import Unauditable
 
     ran, posted = [], []
 
@@ -695,7 +696,7 @@ def test_a_local_draw_with_an_unknown_unit_is_a_loop_error(monkeypatch):
 
 
 def test_a_local_loop_makes_no_worktree_and_reads_no_claims(monkeypatch, tmp_path):
-    from openinterpretability import cli_loop
+    from openinterpretability.cli.runs import cli_loop
 
     def no_worktree(*a):
         raise AssertionError("a local run makes no worktree")
@@ -736,8 +737,8 @@ def claude(repo, monkeypatch):
 
 
 def _session_loop(tmp, **kw):
-    from openinterpretability.claude_sessions import Session
-    from openinterpretability.loop_sessions import SUBAGENTS, SessionRun
+    from openinterpretability.loops.loop_sessions import SUBAGENTS, SessionRun
+    from openinterpretability.sessions.claude_sessions import Session
 
     run = SessionRun(Session("claude-haiku-5-5", 7), tmp / "sessions")
     options = el.Options(SUBAGENTS, SUBAGENTS, corpus="c.jsonl", sessions=run)
@@ -746,7 +747,7 @@ def _session_loop(tmp, **kw):
 
 
 def test_each_draw_runs_in_its_own_headless_claude_session(repo, fakes, claude, monkeypatch):
-    from openinterpretability import loop_sessions
+    from openinterpretability.loops import loop_sessions
 
     # Both draws are the same unit, so the session claims, as it did before #9218.
     monkeypatch.setattr(loop_sessions, "split_at_scan", lambda steps: ([], steps))
@@ -798,7 +799,7 @@ def test_a_session_draw_claims_and_scans_before_its_session(repo, fakes, claude)
 
 def _stopping_audit(fakes, monkeypatch):
     """Make the fake ``audit`` scan stop on its unit, as a default-on unit does."""
-    from openinterpretability.evidence import Unauditable
+    from openinterpretability.scans.evidence import Unauditable
 
     logged = el.openinterpretability
 
@@ -864,7 +865,7 @@ def test_a_session_draw_whose_scan_fails_closes_its_claim(repo, fakes, claude, m
 
 def test_a_session_draw_with_no_scan_gives_the_session_every_step(repo, fakes, claude,
                                                                    monkeypatch):  # fmt: skip
-    from openinterpretability.draw_review import Step
+    from openinterpretability.loops.draw_review import Step
 
     monkeypatch.setattr(el, "steps", lambda *a, **k: [Step("Claim it", ["git status"]),
                                                        Step("Post", ["git log"])])  # fmt: skip
@@ -875,7 +876,7 @@ def test_a_session_draw_with_no_scan_gives_the_session_every_step(repo, fakes, c
 
 
 def test_loop_iterations_forward_judge_model_to_steps(monkeypatch):
-    from openinterpretability import loop_local
+    from openinterpretability.loops import loop_local
 
     seen = []
     plan = _plan()
@@ -972,7 +973,7 @@ def test_mark_ready_gives_up_waiting_and_marks_the_pr_ready_anyway(monkeypatch):
 
 
 def test_a_network_failure_waits_and_counts_no_failure(tmp_path, capsys):
-    from openinterpretability.rate_limits import NETWORK_BACKOFF_MINUTES
+    from openinterpretability.loops.rate_limits import NETWORK_BACKOFF_MINUTES
 
     slept = []
     loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=slept.append)
@@ -993,7 +994,7 @@ def test_a_rate_limit_names_its_log(tmp_path, capsys):
 
 
 def test_a_network_error_is_found_in_an_implicit_cause():
-    from openinterpretability.rate_limits import is_network_error
+    from openinterpretability.loops.rate_limits import is_network_error
 
     try:
         try:
@@ -1054,7 +1055,7 @@ def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
 
     from pydantic import BaseModel, ConfigDict, Field
 
-    from openinterpretability.rate_limits import needs_newer_code
+    from openinterpretability.loops.rate_limits import needs_newer_code
 
     class KindA(BaseModel):
         kind: Literal["a"] = "a"
@@ -1086,7 +1087,7 @@ def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
 
 
 def test_reset_checks_for_updated_code_after_checkout(monkeypatch):
-    from openinterpretability import loop_restart
+    from openinterpretability.loops import loop_restart
 
     order = []
     monkeypatch.setattr(el, "fetch_main_or_raise", lambda *a: order.append("fetch"))

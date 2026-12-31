@@ -216,7 +216,7 @@ def first_at(path: list[float], target: float) -> int | None:
         >>> first_at([0.1, 0.5, 0.95], 0.9), first_at([0.1], 0.9)
         (3, None)
     """
-    from openinterpretability.explain_joint import TOLERANCE
+    from openinterpretability.explain.explain_joint import TOLERANCE
 
     return next((i + 1 for i, v in enumerate(path) if v >= target - TOLERANCE), None)
 

@@ -75,6 +75,6 @@ The paper's discussion says the heads hold domain-specific knowledge, "rather th
 
 **The repo can run the paper's intervention now.** A head's output z is its attention pattern times its value vectors. So scaling the value vectors by α scales z by α. `NeuronHookRunner.run_with_interventions(..., head_interventions=...)` in `openinterpretability/harness/hooks.py` already rewrites a head's slice, as `ablate_head` does. A sweep of α over the copy heads and L4/H1, on the six prompts of the shortlist, would measure what the paper measured. The `neuron-steering-tests` skill covers the read-out of generated text.
 
-**The paper's warnings apply to such a sweep.** Report α < 0 apart from 0 < α < 1, because a reversed head is not a removed head. Compare each head with random heads at the same α, as the answer review already does with its matched random draws (`openinterpretability/answer_review.py`). Pick α on some prompts and report it on others.
+**The paper's warnings apply to such a sweep.** Report α < 0 apart from 0 < α < 1, because a reversed head is not a removed head. Compare each head with random heads at the same α, as the answer review already does with its matched random draws (`openinterpretability/answers/answer_review.py`). Pick α on some prompts and report it on others.
 
 **This is evidence, not a fix.** The paper offers head scaling as a way to control answers at run time. The fix campaign is the maintainer's to design. This page only reports what the paper measured and what a sweep in this repo would measure.

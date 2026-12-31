@@ -184,7 +184,7 @@ def test_the_loop_waits_after_each_session_but_not_after_its_last():
 def test_the_ask_loop_reads_the_scripts_stop_marker_and_a_stale_one_goes_first():
     # #13536: the --ask branch hands over to `open-interpretability loop`, which reads the
     # marker by the name STOP_MARKER. A stale marker goes before that hand-over.
-    from openinterpretability.experiment_loop_helpers import STOP_MARKER
+    from openinterpretability.loops.experiment_loop_helpers import STOP_MARKER
 
     assert f'echo "$dir/{STOP_MARKER}"' in IDLE  # own_stop_marker lives in loop-idle.sh
     cleanup = SCRIPT.index('rm -f "$(own_stop_marker)"')

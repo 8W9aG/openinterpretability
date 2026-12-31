@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass
 
 from openinterpretability.capability.definitions import Question
 from openinterpretability.capability.run import encode
-from openinterpretability.explain_groups import HEAD
+from openinterpretability.explain.explain_groups import HEAD
 from openinterpretability.fix.evaluation import EvalItem, group_families, route_overlap
 
 SHARE = 0.2  # the share of the items that may be explained

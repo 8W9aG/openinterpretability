@@ -8,7 +8,7 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.sisters import SisterMatch, SisterRow
+from openinterpretability.crossmodel.sisters import SisterMatch, SisterRow
 
 
 def _load(name):

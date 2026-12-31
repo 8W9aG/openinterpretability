@@ -3,7 +3,12 @@
 import json
 import random
 
-from openinterpretability.planner_effects import effect_draw, table_path, unit_slug, weighted_pole
+from openinterpretability.planning.planner_effects import (
+    effect_draw,
+    table_path,
+    unit_slug,
+    weighted_pole,
+)
 
 MODEL = "toy/model"
 ROWS = [

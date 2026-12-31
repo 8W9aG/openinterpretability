@@ -3,14 +3,14 @@
 import shutil
 from datetime import UTC, datetime
 
-from openinterpretability import planner
-from openinterpretability.checks import CheckReport
+from openinterpretability.checking.checks import CheckReport
 from openinterpretability.core.records.explanation_records import (
     CoverageDetail,
     ExplanationRecord,
     check_explanations,
     load_all,
 )
+from openinterpretability.planning import planner
 from tests.test_explanation_records import _record, _write
 
 WHEN = datetime(2026, 11, 17, tzinfo=UTC)

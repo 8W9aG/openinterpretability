@@ -30,8 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from openinterpretability.core.identifiers import model_slug  # noqa: E402
-from openinterpretability.head_sisters import load_rows as load_head_rows  # noqa: E402
-from openinterpretability.sisters import load_rows as load_neuron_rows  # noqa: E402
+from openinterpretability.crossmodel.head_sisters import load_rows as load_head_rows  # noqa: E402
+from openinterpretability.crossmodel.sisters import load_rows as load_neuron_rows  # noqa: E402
 
 NEURONS = ROOT / "docs" / "analyses" / "sister-neurons.jsonl"
 HEADS = ROOT / "docs" / "analyses" / "sister-heads.jsonl"

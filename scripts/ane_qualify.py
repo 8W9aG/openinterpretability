@@ -39,7 +39,7 @@ from openinterpretability.harness import scan_backend
 from openinterpretability.harness.ane import cache
 from openinterpretability.harness.ane.backend import AneScan
 from openinterpretability.harness.scan import BATCH_TOKENS, batches, cut_pieces
-from openinterpretability.reproduce import DEFAULT_TOLERANCE
+from openinterpretability.reproduction.reproduce import DEFAULT_TOLERANCE
 
 CHECKS = {
     "top20": 1.0,

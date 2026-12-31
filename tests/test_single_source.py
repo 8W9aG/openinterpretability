@@ -35,11 +35,11 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     VerdictStatus,
 )
-from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.layer_cache import DEFAULT_GB
-from openinterpretability.mock_review import MAX_MOCK_REVIEW_ROUNDS, MOCK_REVIEWER_MODEL
-from openinterpretability.planner import BASE_WEIGHTS, DEFAULT_EPSILON, configured_windows
-from openinterpretability.reproduce import Tolerance
+from openinterpretability.planning.planner import BASE_WEIGHTS, DEFAULT_EPSILON, configured_windows
+from openinterpretability.reproduction.reproduce import Tolerance
+from openinterpretability.sessions.mock_review import MAX_MOCK_REVIEW_ROUNDS, MOCK_REVIEWER_MODEL
 
 ROOT = Path(__file__).resolve().parents[1]
 PROTOCOL = (ROOT / "docs/PROTOCOL.md").read_text()

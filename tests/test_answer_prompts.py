@@ -1,8 +1,8 @@
-"""The proposer's prompt for an answer experiment (openinterpretability/answer_prompts.py)."""
+"""The proposer's prompt for an answer experiment (answer_prompts.py)."""
 
 import json
 
-from openinterpretability.answer_prompts import _explanation, proposer_prompt
+from openinterpretability.answers.answer_prompts import _explanation, proposer_prompt
 from tests.test_reproduce_explanation import recorded  # noqa: F401  (fixture)
 
 

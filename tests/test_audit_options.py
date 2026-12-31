@@ -7,7 +7,8 @@ from typing import get_args
 import click
 import pytest
 
-from openinterpretability.audit_options import (
+from openinterpretability.core.schemas import SelectionMethod
+from openinterpretability.scans.audit_options import (
     CHOSEN,
     check_mock_review,
     mock_review_options,
@@ -16,7 +17,6 @@ from openinterpretability.audit_options import (
     selection,
     selection_option,
 )
-from openinterpretability.core.schemas import SelectionMethod
 
 
 def test_mock_review_options_validates_files_and_model_spelling(tmp_path):
@@ -125,8 +125,8 @@ def test_selection_option_matches_schema_and_accepts_random():
 def test_audit_cli_accepts_selection_random_for_queued_priority_unit(tmp_path, monkeypatch):
     from click.testing import CliRunner
 
-    from openinterpretability import cli_evidence
     from openinterpretability.cli import cli
+    from openinterpretability.cli.auditing import cli_evidence
 
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text('{"text": "hello world"}\n', encoding="utf-8")
@@ -177,12 +177,13 @@ def test_scan_or_record_routes_unauditable_draw_by_selection_and_passes_check(
 ):
     from datetime import UTC, datetime
 
-    from openinterpretability import cli, cli_evidence
-    from openinterpretability.checks import check_registry
+    from openinterpretability import cli
+    from openinterpretability.checking.checks import check_registry
+    from openinterpretability.cli.auditing import cli_evidence
     from openinterpretability.core.analysis.draws import UnauditableDraw, draw_files, stop_files
     from openinterpretability.core.identifiers import NeuronIdentifier
     from openinterpretability.core.schemas import ExperimentProvenance
-    from openinterpretability.evidence import ScanRequest, Unauditable
+    from openinterpretability.scans.evidence import ScanRequest, Unauditable
 
     wiki_dir = tmp_path / "wiki"
     wiki_dir.mkdir()
@@ -251,8 +252,10 @@ def test_scan_or_record_routes_unauditable_draw_by_selection_and_passes_check(
 
 
 def test_scan_or_record_loads_head_with_eager_attention(tmp_path, monkeypatch):
-    from openinterpretability import cli, cli_evidence, near_misses
-    from openinterpretability.evidence import ScanRequest
+    from openinterpretability import cli
+    from openinterpretability.cli.auditing import cli_evidence
+    from openinterpretability.scans import near_misses
+    from openinterpretability.scans.evidence import ScanRequest
 
     load_calls = []
     cache_calls = []

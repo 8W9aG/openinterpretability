@@ -4,8 +4,8 @@ An experiment PR's branch names its unit (``experiment/<model>-L<layer>-<unit>[-
 ``choose-next-experiment``). A follow-up's branch ends in its draw's time
 (``draw_steps.claim_branch``). :func:`open_experiments` lists the open ones with ``gh``.
 Only PRs from this repository are listed, as for the planner's claims
-(:mod:`openinterpretability.planner_claims`). Anyone can open a fork PR, and its title is free text.
-The build lists them only when asked (``open-interpretability build``), so tests and
+(:mod:`openinterpretability.planning.planner_claims`). Anyone can open a fork PR, and its title is
+free text. The build lists them only when asked (``open-interpretability build``), so tests and
 offline builds never call GitHub. When ``$OPENINTERPRETABILITY_PENDING_FILE`` names a JSON
 file of PRs, in ``gh pr list --json`` form, the list comes from that file instead. The
 sample site uses it, so the accessibility check sees the pending table (#5429).

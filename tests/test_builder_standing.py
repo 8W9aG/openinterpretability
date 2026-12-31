@@ -388,7 +388,7 @@ def test_agreement_adds_up_over_claims(records):  # noqa: F811
 
 def test_a_pole_is_exhausted_by_its_last_three_counted_experiments(record):
     """``Standing.exhausted`` reads the counted experiments oldest first (#8947)."""
-    from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
+    from openinterpretability.planning.planner_states import EXHAUST_AFTER, exhaustion
 
     def pole(*statuses, aside=()):
         recs = [experiment(record, idx=5, status=s, counts=(4, 6, 1, 4), hours=h)

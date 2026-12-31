@@ -15,8 +15,8 @@ the difference.
         --out docs/analyses/verify-predictor.jsonl
 
 With ``--draw-ranking``, it fits only the model that ranks the planner's steered draws
-(issue #3669, ``openinterpretability/planner_steered.py``). Its features are the ones that a
-cached layer scan gives for every pole. It scores the model on the same time split. Then it
+(issue #3669, ``openinterpretability/planning/planner_steered.py``). Its features are the ones that
+a cached layer scan gives for every pole. It scores the model on the same time split. Then it
 fits the model on every unit, and writes those weights:
 
     uv run python scripts/verify_predictor.py --site-dir build/site \\
@@ -34,7 +34,7 @@ import click
 import duckdb
 import torch
 
-from openinterpretability.planner_steered import FEATURES
+from openinterpretability.planning.planner_steered import FEATURES
 
 TRAIN_SHARE = 0.7
 ACTIVE_LINE = 0.25  # a token is active above this share of the pole's maximum (PROTOCOL §4)

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from click.testing import CliRunner
 
-from openinterpretability import cli_crossref, crossref
 from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.cli import cli
+from openinterpretability.cli.archive import cli_crossref
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.crossref import AlignmentRow, load_rows
+from openinterpretability.crossmodel import crossref
+from openinterpretability.crossmodel.crossref import AlignmentRow, load_rows
 from tests.test_crossref import PLANTED, gpt2_runner, planted  # noqa: F401  (fixtures)
 
 SLUG = "tiny-gpt2/L1/N7-positive"

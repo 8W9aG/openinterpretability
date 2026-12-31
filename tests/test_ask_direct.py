@@ -10,13 +10,13 @@ import urllib.error
 
 import pytest
 
-from openinterpretability import ask_direct as ad
-from openinterpretability import experiment_loop as el
-from openinterpretability import experiment_run as er
-from openinterpretability import providers
 from openinterpretability.agents.reviewer import ProbeSet, ReviewerAgent
 from openinterpretability.core.costs import ExternalUsage, RequestUsage, usage_path
-from openinterpretability.lean_proposer import direct_answer
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import experiment_run as er
+from openinterpretability.sessions import ask_direct as ad
+from openinterpretability.sessions import providers
+from openinterpretability.sessions.lean_proposer import direct_answer
 
 MUSE = providers.Provider("muse", "muse-1[1m]", "K", base_url="https://api.test/")
 USED = {"input_tokens": 10, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 2,

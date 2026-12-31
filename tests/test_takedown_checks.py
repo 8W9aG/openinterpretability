@@ -2,9 +2,9 @@
 
 from labinacan.site.takedowns import takedowns_path
 
-from openinterpretability.checks import CheckReport
-from openinterpretability.signing import signature_path
-from openinterpretability.takedown_checks import check_takedowns
+from openinterpretability.checking.checks import CheckReport
+from openinterpretability.checking.signing import signature_path
+from openinterpretability.checking.takedown_checks import check_takedowns
 
 
 def test_deleting_the_takedown_file_is_a_problem(tmp_path):

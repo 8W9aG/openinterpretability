@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from openinterpretability.builder.registry.aligned import aligned_latents
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.crossref import AlignmentRow
+from openinterpretability.crossmodel.crossref import AlignmentRow
 
 GPT2, TC = "openai-community/gpt2", "gpt2-small-transcoders"
 

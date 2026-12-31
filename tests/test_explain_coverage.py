@@ -1,9 +1,9 @@
-"""Coverage gains of planned experiments (openinterpretability/explain_coverage.py)."""
+"""Coverage gains of planned experiments (openinterpretability/explain/explain_coverage.py)."""
 
 from types import SimpleNamespace
 
-from openinterpretability import explain_coverage as ec
-from openinterpretability import explain_plan as ep
+from openinterpretability.explain import explain_coverage as ec
+from openinterpretability.explain import explain_plan as ep
 
 
 def test_no_gain_is_measured_when_ablating_every_unit_leaves_the_answer_as_it_was(monkeypatch):

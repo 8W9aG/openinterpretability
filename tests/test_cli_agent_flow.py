@@ -10,7 +10,7 @@ from openinterpretability.agents.judge import ScoringTask
 from openinterpretability.agents.proposer import CounterfactualDraft, HypothesisDraft
 from openinterpretability.agents.reviewer import AdversarialProbe, ProbeSet
 from openinterpretability.cli import cli
-from openinterpretability.cli_costs import read_ledger
+from openinterpretability.cli.cli_costs import read_ledger
 from openinterpretability.core.contributors import CONTRIBUTOR_ENV
 from openinterpretability.core.costs import LEDGER_ENV
 from openinterpretability.core.schemas import AuditRecord, NeuronAuditSubmission, ScanEvidence
@@ -52,7 +52,7 @@ def run(*args):
 
 
 def test_audit_warns_about_a_corpus_without_a_matching_sidecar(flow):
-    from openinterpretability.corpus import write_corpus
+    from openinterpretability.corpora.corpus import write_corpus
 
     args = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--evidence-out", "ev.json"]
     assert "has no corpus.source.json" in run(*args, "--corpus", "corpus.txt").output
@@ -329,7 +329,7 @@ SAMPLE = ("--max-tokens", 60)  # a reused scan must name its corpus sample (#772
 @pytest.fixture
 def trusted(tmp_path, monkeypatch):
     """A signing key that main's allowed signers list, for records that may be reused."""
-    from openinterpretability import scan_reuse
+    from openinterpretability.scans import scan_reuse
     from tests.test_signing import keypair, signer_line
 
     key = keypair(tmp_path, "maintainer")
@@ -339,7 +339,7 @@ def trusted(tmp_path, monkeypatch):
 
 def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, monkeypatch,
                                                     trusted):  # fmt: skip
-    from openinterpretability.signing import sign_record
+    from openinterpretability.checking.signing import sign_record
 
     toy_runner.model_revision = "rev-1"
     old = _scanned_record(flow, record, *SAMPLE)
@@ -354,7 +354,7 @@ def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, mo
         raise AssertionError("scanned again")
 
     with monkeypatch.context() as m:
-        m.setattr("openinterpretability.cli_evidence.scan_evidence", no_scan)
+        m.setattr("openinterpretability.cli.auditing.cli_evidence.scan_evidence", no_scan)
         result = run(*reuse)
     assert f"Reused the scan of {old}" in result.output
     again = ScanEvidence.model_validate_json((flow.path / "again.json").read_text())
@@ -472,7 +472,7 @@ def test_answer_files_need_a_recorded_model(flow, args, message):
 
 
 def test_a_random_draw_the_scan_stops_on_is_recorded(flow):
-    from openinterpretability.checks import check_registry
+    from openinterpretability.checking.checks import check_registry
     from openinterpretability.core.analysis.draws import load_draws
 
     # The toy pole is active on most tokens: default-on.
@@ -497,7 +497,7 @@ def test_a_random_draw_the_scan_stops_on_is_recorded(flow):
 
 def test_a_chosen_unit_the_scan_stops_on_gets_a_stop_record_and_page(flow, record):
     from openinterpretability.builder.archive.wiki import experiment_id, write_experiment_page
-    from openinterpretability.checks import check_registry
+    from openinterpretability.checking.checks import check_registry
     from openinterpretability.core.analysis.draws import load_draws, load_stops
     from openinterpretability.core.identifiers import NeuronIdentifier
 
@@ -545,7 +545,7 @@ def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record, m
     def no_repeat_check(*args, **kwargs):
         raise AssertionError("a sister study's explanation is the sister's, by design (#8912)")
 
-    monkeypatch.setattr("openinterpretability.repeat_check.find_repeat", no_repeat_check)
+    monkeypatch.setattr("openinterpretability.loops.repeat_check.find_repeat", no_repeat_check)
 
     source = archive_record(record, flow.path / "wiki")  # Qwen, VERIFIED
     scan = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
@@ -613,9 +613,9 @@ def test_the_evidence_holds_the_scans_weak_band_sample_and_the_prompt_shows_it(f
 
 
 def test_the_evidence_holds_the_near_misses_and_the_prompt_shows_them(flow, monkeypatch):
-    from openinterpretability import near_misses
     from openinterpretability.core.analysis.examples import NearMiss, NearMisses
     from openinterpretability.core.schemas import ActivatingExample
+    from openinterpretability.scans import near_misses
 
     example = ActivatingExample(text="dog", tokens=["d", "og"], activations=[0.0, 0.1],
                                 max_activation=0.1, max_token_index=1)  # fmt: skip

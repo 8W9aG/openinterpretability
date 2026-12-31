@@ -5,7 +5,7 @@ It plans ``explain`` for a seeded sample of 8 copy-family prompts on pythia-70m:
 For each prompt it compares four plans of unit experiments:
 
 - ``attribution``: the plan before #7061. It tries the first 120 candidates and picks at most 60.
-- ``lazy``: :func:`openinterpretability.explain_joint.greedy`, the plan now.
+- ``lazy``: :func:`openinterpretability.explain.explain_joint.greedy`, the plan now.
 - ``full``: the same greedy step, which scores every candidate at each pick.
 - ``prune``: every planned unit kept, then units dropped while the coverage holds.
 
@@ -87,7 +87,7 @@ def first_at(path: list[float], target: float) -> int | None:
         >>> first_at([0.1, 0.5, 0.9], 0.8), first_at([0.1], 0.8)
         (2, None)
     """
-    from openinterpretability.explain_joint import TOLERANCE
+    from openinterpretability.explain.explain_joint import TOLERANCE
 
     return next((i for i, v in enumerate(path) if v >= target - TOLERANCE), None)
 
@@ -99,7 +99,7 @@ def attribution_plan(sets, candidates: list) -> list[float]:
         sets: The prompt's batched coverage measure.
         candidates: The planned experiments, in the order the old plan received them.
     """
-    from openinterpretability.explain_joint import capped
+    from openinterpretability.explain.explain_joint import capped
 
     units, left = [], list(candidates[:OLD_POOL])
     path = [capped(sets.raw([[]])[0])]
@@ -123,7 +123,7 @@ def _slots(units: list) -> list[tuple[int, int, int]]:
         >>> _slots([(0, 1, "positive"), (2, 3, "negative"), (1, 4, "head")])
         [(0, 0, 1), (1, 2, 3), (2, 1, 4)]
     """
-    from openinterpretability.explain_groups import HEAD
+    from openinterpretability.explain.explain_groups import HEAD
 
     return [(2 if pole == HEAD else 0 if pole == "positive" else 1, layer, index)
             for layer, index, pole in units]  # fmt: skip
@@ -142,7 +142,7 @@ def prune(sets, candidates: list, targets=TARGETS, batch: int = 256) -> dict:
         targets: The coverages to hold.
         batch: The experiments left out in one batch of the first pass.
     """
-    from openinterpretability.explain_joint import capped
+    from openinterpretability.explain.explain_joint import capped
 
     whole = sets.masks([[u for e in candidates for u in e.units]])
     full = sets.raw_masks(whole)[0]
@@ -184,9 +184,9 @@ def plan_prompt(runner, means, row: dict) -> tuple[dict, object, list]:  # long-
     Returns:
         The prompt's row of results, its batched measure and its planned experiments.
     """
-    from openinterpretability import explain_coverage as ec
-    from openinterpretability.cli_explain import Ask, _analyse, _answer
-    from openinterpretability.explain_joint import greedy
+    from openinterpretability.cli.runs.cli_explain import Ask, _analyse, _answer
+    from openinterpretability.explain import explain_coverage as ec
+    from openinterpretability.explain.explain_joint import greedy
 
     seen = {}
     original = ec.coverage_plan
@@ -239,7 +239,7 @@ def joint_rows(measures: list, plans: list, rows: list[dict]) -> list[dict]:
         plans: Each prompt's planned experiments.
         rows: Each prompt's row of results, with its own lazy plan.
     """
-    from openinterpretability.explain_joint import candidates_of, greedy
+    from openinterpretability.explain.explain_joint import candidates_of, greedy
 
     out = []
     for k in JOINT:
@@ -269,8 +269,8 @@ def main(out: Path, device: str) -> None:  # pragma: no cover - loads the model
         device: The model's device.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     family = [json.loads(line) for line in FAMILY.read_text(encoding="utf-8").splitlines()]
     chosen = sample([r for r in family if r.get("table") == "prompt"])

@@ -9,8 +9,12 @@ import torch
 
 from openinterpretability.agents.proposer import format_confounds
 from openinterpretability.core.analysis.confounds import SYNTAX_NODE
-from openinterpretability.corpus import build_from_hub, jsonl_bytes, sample_indices, sample_tokens
-from openinterpretability.evidence import read_corpus, read_labels
+from openinterpretability.corpora.corpus import (
+    build_from_hub,
+    jsonl_bytes,
+    sample_indices,
+    sample_tokens,
+)
 from openinterpretability.harness.annotations import (
     UNLABELLED,
     DocumentLabels,
@@ -22,6 +26,7 @@ from openinterpretability.harness.annotations import (
     mutual_information,
 )
 from openinterpretability.harness.scan import Piece, cut_pieces, scan_neuron
+from openinterpretability.scans.evidence import read_corpus, read_labels
 from tests.conftest import FakeTokenizer
 from tests.test_corpus import shards  # noqa: F401  (fixture)
 

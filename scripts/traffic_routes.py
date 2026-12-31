@@ -3,7 +3,7 @@
 ``scripts/traffic_map.py`` scores each site of pythia-70m by the VERIFIED poles' readings.
 The registry also records *explanations*: for one prompt, the units that bring the answer
 back. Raw coverage C_r is ``(kept − ablated) / (clean − ablated)`` on the answer's
-log-probability (``openinterpretability.explain_coverage``). This script does two things.
+log-probability (``openinterpretability.explain.explain_coverage``). This script does two things.
 
 ``score`` writes one ``route_site`` row for each site:
 
@@ -46,7 +46,7 @@ import traffic_map as tm  # noqa: E402
 from random_delta_changes import changed  # noqa: E402
 
 from openinterpretability.core.records.answer_records import parse_unit  # noqa: E402
-from openinterpretability.explain_batched import KeptSets  # noqa: E402
+from openinterpretability.explain.explain_batched import KeptSets  # noqa: E402
 from openinterpretability.harness.attention_kernels import exact_attention_grads  # noqa: E402
 from openinterpretability.interference.keep import sample_windows, verified_records  # noqa: E402
 from openinterpretability.interference.routes import explanation_records  # noqa: E402

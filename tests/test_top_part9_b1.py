@@ -13,11 +13,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import experiment_loop as el
-from openinterpretability import experiment_loop_helpers as helpers
-from openinterpretability import explanation_targets as et
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, draws_dir, stops_dir
-from openinterpretability.planner import Candidate, Plan
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import experiment_loop_helpers as helpers
+from openinterpretability.planning import explanation_targets as et
+from openinterpretability.planning.planner import Candidate, Plan
 
 
 def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
@@ -466,10 +466,10 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
 
 def test_explanation_targets_meters_status_gain_and_draws(tmp_path, monkeypatch):
     import openinterpretability.explain as explain_mod
-    import openinterpretability.explain_coverage as ec_mod
-    import openinterpretability.explain_groups as eg_mod
-    import openinterpretability.planner as planner_mod
-    import openinterpretability.planner_superpositions as ps_mod
+    import openinterpretability.explain.explain_coverage as ec_mod
+    import openinterpretability.explain.explain_groups as eg_mod
+    import openinterpretability.planning.planner as planner_mod
+    import openinterpretability.planning.planner_superpositions as ps_mod
 
     # explained_now & _group_status: verifies wiki_dir & model forwarding and default "unstudied".
     rl_calls, cl_calls = [], []

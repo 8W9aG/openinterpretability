@@ -282,7 +282,7 @@ def corpus_texts(corpus_path: Path = CORPUS_PATH) -> list[str]:
     Returns:
         List of corpus document strings.
     """
-    from openinterpretability.cli_evidence import read_corpus
+    from openinterpretability.cli.auditing.cli_evidence import read_corpus
 
     texts, _, _, _ = read_corpus(corpus_path)
     return list(texts)

@@ -192,7 +192,7 @@ def answer_routes(sides: dict, records: list, means: dict,
     Returns:
         List of answer-route row dicts with per-side statuses, flips and counted flag.
     """
-    from openinterpretability.answer_review import review
+    from openinterpretability.answers.answer_review import review
 
     rows = []
     start = time.monotonic()
@@ -230,7 +230,7 @@ def explanation_routes(sides: dict, records: list, means: dict,
         List of explanation-route row dicts with per-side coverages, drops and counted flag.
     """
     from openinterpretability.core.records.answer_records import parse_unit
-    from openinterpretability.explain_coverage import prompt_coverage
+    from openinterpretability.explain.explain_coverage import prompt_coverage
 
     rows = []
     start = time.monotonic()

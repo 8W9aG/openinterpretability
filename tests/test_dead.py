@@ -8,9 +8,9 @@ from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.analysis.draws import UnauditableDraw, load_draws, write_draw
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance
-from openinterpretability.evidence import dead_unit
 from openinterpretability.harness.dead import prove_dead
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.scans.evidence import dead_unit
 from tests.conftest import FakeTokenizer
 
 PROVENANCE = ExperimentProvenance(
@@ -124,8 +124,8 @@ def test_dead_stop_records_the_proof(gpt2_runner, tiny_gpt2, record):
 
 def test_proven_dead_poles_count_as_verified(tmp_path, record, monkeypatch):
     """The planner and the site count a proven-dead pole's neuron as verified."""
-    from openinterpretability import planner_models
-    from openinterpretability.planner import plan_next
+    from openinterpretability.planning import planner_models
+    from openinterpretability.planning.planner import plan_next
 
     monkeypatch.setattr(planner_models, "model_dims", lambda model, download=True: (2, 10))
     (tmp_path / "pyproject.toml").write_text(
@@ -154,9 +154,9 @@ def test_proven_dead_poles_count_as_verified(tmp_path, record, monkeypatch):
 
 def test_proven_dead_chosen_stops_count_as_verified(tmp_path, monkeypatch):
     """A chosen unit's proven-dead stop counts as verified, but stays out of the draws."""
-    from openinterpretability import planner_models
     from openinterpretability.core.analysis.draws import ChosenStop, load_stops, stop_path
-    from openinterpretability.planner import plan_next
+    from openinterpretability.planning import planner_models
+    from openinterpretability.planning.planner import plan_next
 
     monkeypatch.setattr(planner_models, "model_dims", lambda model, download=True: (2, 10))
     (tmp_path / "pyproject.toml").write_text('[tool.openinterpretability]\nmodels = ["m/a"]\n')
@@ -186,7 +186,7 @@ def test_proven_dead_chosen_stops_count_as_verified(tmp_path, monkeypatch):
 )
 def test_a_stop_page_on_a_dead_unit_with_no_records(tmp_path, proven, says):
     from openinterpretability.builder.archive.wiki import write_stop_page
-    from openinterpretability.checks import check_registry
+    from openinterpretability.checking.checks import check_registry
 
     stop = UnauditableDraw(
         identifier=NeuronIdentifier(model_name="toy", layer=1, neuron_idx=7, pole="positive"),
@@ -252,7 +252,7 @@ def test_negative_pole_ceiling_relu_and_gated(gpt2_runner, tiny_gpt2, qwen_runne
 
 def test_scan_above_the_ceiling_stops(gpt2_runner):
     """A scan that reads more than the pole can give is refused, and records no draw."""
-    from openinterpretability.evidence import ScanCorrupt, check_ceiling
+    from openinterpretability.scans.evidence import ScanCorrupt, check_ceiling
 
     check_ceiling(gpt2_runner, neuron(1, 5, "negative"), 0.169)
     check_ceiling(gpt2_runner, neuron(1, 5), 3.7)

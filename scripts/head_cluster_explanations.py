@@ -235,8 +235,8 @@ def write_task(record: AuditRecord, explanation: str, path: Path) -> None:
         explanation: The explanation that the judge applies.
         path: Where the task goes.
     """
-    from openinterpretability.cli_baseline import _task
-    from openinterpretability.cli_score import _write_task
+    from openinterpretability.cli.auditing.cli_baseline import _task
+    from openinterpretability.cli.auditing.cli_score import _write_task
 
     if not path.exists():
         _write_task(_task(record, explanation).model_copy(update={"fuzzing": []}), path)
@@ -278,7 +278,7 @@ def detection(record: AuditRecord, explanation: str, answer: Path) -> float | No
         answer: The judge's detection answer.
     """
     from openinterpretability.agents.judge import DetectionAnswer, answered
-    from openinterpretability.baseline import metric, rescored
+    from openinterpretability.scans.baseline import metric, rescored
 
     if not answer.exists():
         return None
@@ -295,7 +295,7 @@ def head_row(row: dict, work: Path) -> dict | None:
         row: The head's row of #8936's run.
         work: The work folder, with one folder for each head.
     """
-    from openinterpretability.baseline import metric
+    from openinterpretability.scans.baseline import metric
 
     folder = work / slug_of(row)
     explanations = cluster_explanations(folder)

@@ -145,8 +145,8 @@ def test_chat_prefix_and_wrapping_preserve_structure():
 
 
 def test_evaluate_route_raises_on_validation_problems(monkeypatch):
-    import openinterpretability.answer_review as ar
-    import openinterpretability.answer_separating as asep
+    import openinterpretability.answers.answer_review as ar
+    import openinterpretability.answers.answer_separating as asep
 
     claim = AnswerClaim(
         model_name="M",
@@ -172,8 +172,8 @@ def test_evaluate_route_raises_on_validation_problems(monkeypatch):
 
 
 def test_evaluate_route_runs_measure_separating_and_decide(monkeypatch):
-    import openinterpretability.answer_review as ar
-    import openinterpretability.answer_separating as asep
+    import openinterpretability.answers.answer_review as ar
+    import openinterpretability.answers.answer_separating as asep
 
     claim = AnswerClaim(
         model_name="M",

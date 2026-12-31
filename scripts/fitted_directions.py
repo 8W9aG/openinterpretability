@@ -39,9 +39,9 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from openinterpretability.crossmodel.sisters import SisterRow, load_rows  # noqa: E402
 from openinterpretability.harness.sister_pass_helpers import _boundaries, _free, _pack, _passes  # noqa: E402
 from openinterpretability.harness.sister_passes import Job, _Stages  # noqa: E402
-from openinterpretability.sisters import SisterRow, load_rows  # noqa: E402
 from scripts.fitted_directions_math import FOLDS, Best, Moments, token_r  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -363,7 +363,7 @@ def main(device, rows_path, corpus, out, only, docs):
         docs: Read only this many documents, or all when None.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.scans.evidence import read_corpus
 
     texts = read_corpus(corpus)[0][:docs]
     todo = pairs_left(rows_path, out, verified_slugs(rows_path))
@@ -395,7 +395,7 @@ def verified_slugs(rows_path: Path) -> set[str]:
     """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.core.errata import load_errata
-    from openinterpretability.sisters_helpers import _verified_poles_by_model
+    from openinterpretability.crossmodel.sisters_helpers import _verified_poles_by_model
 
     models = {slug.split("/")[0].replace("--", "/", 1) for slug in load_rows(rows_path)}
     wiki = ROOT / "wiki"

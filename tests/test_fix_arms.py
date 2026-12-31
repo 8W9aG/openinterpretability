@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 import torch
 
-from openinterpretability import cli_interference
 from openinterpretability import explain as ex
+from openinterpretability.cli.runs import cli_interference
 from openinterpretability.fix import arms as fa
 from openinterpretability.fix import closed_form as fc
 from openinterpretability.fix import family as ff

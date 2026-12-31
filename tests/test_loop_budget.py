@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_loop
-from openinterpretability import experiment_loop as el
 from openinterpretability.cli import cli
+from openinterpretability.cli.runs import cli_loop
 from openinterpretability.core.costs import LEDGER_ENV
-from openinterpretability.loop_budget import Budget, costs_ledger, spent, todays_logs
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops.loop_budget import Budget, costs_ledger, spent, todays_logs
 
 TODAY, YESTERDAY = "20261214", "20261213"
 
@@ -90,7 +90,7 @@ def test_the_daily_cap_counts_every_loop_today_and_not_yesterday(tmp_path):
 
 
 def test_the_daily_cap_reads_today_by_default(tmp_path):
-    from openinterpretability.loop_budget import utc_day
+    from openinterpretability.loops.loop_budget import utc_day
 
     day = utc_day()
     assert len(day) == 8 and day.isdigit()
@@ -157,7 +157,7 @@ def test_a_loop_with_no_budget_still_writes_a_ledger_per_experiment(tmp_path, mo
 def test_the_daily_budget_stops_the_loop_before_its_first_experiment(
     tmp_path, monkeypatch, capsys, no_stop
 ):
-    from openinterpretability.loop_budget import utc_day
+    from openinterpretability.loops.loop_budget import utc_day
 
     _ledger(tmp_path / f"{utc_day()}T000000Z-1.costs.jsonl", 10.0)  # a shell loop's
     monkeypatch.setattr(el, "iteration", lambda *a: pytest.fail("ran over the daily budget"))
@@ -184,7 +184,7 @@ def test_the_cli_passes_the_caps_to_the_loop(monkeypatch):
 
 
 def test_a_total_budget_cant_go_with_parallel_slots(monkeypatch):
-    from openinterpretability import explain_slots
+    from openinterpretability.explain.running import explain_slots
 
     monkeypatch.setattr(explain_slots, "run_slots", lambda *a, **kw: 0)
     res = CliRunner().invoke(cli, ["loop", "--parallel", "2", "--budget", "5"])

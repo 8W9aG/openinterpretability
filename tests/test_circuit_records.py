@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from openinterpretability.checks import CheckReport
-from openinterpretability.circuit_checks import check_circuits
+from openinterpretability.checking.checks import CheckReport
+from openinterpretability.checking.circuit_checks import check_circuits
 from openinterpretability.circuit_review import review
 from openinterpretability.core.records import circuit_records as cr
 from openinterpretability.harness.hooks import NeuronHookRunner

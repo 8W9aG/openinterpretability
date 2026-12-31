@@ -38,11 +38,11 @@ from syntax_controls_helpers import (
 
 from openinterpretability.cli import _load, resolve_device
 from openinterpretability.core.analysis.confounds import ROUND_DEPTH
-from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_TOKENS
+from openinterpretability.corpora.syntax import _paint, parse_labels, syntax_taggers
 from openinterpretability.harness.annotations import TokenLabels
 from openinterpretability.harness.scan import cut_pieces
-from openinterpretability.planner import configured_windows
-from openinterpretability.syntax import _paint, parse_labels, syntax_taggers
+from openinterpretability.planning.planner import configured_windows
 
 __all__ = [
     "CODE",

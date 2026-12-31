@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from openinterpretability.harness.layer_cache import ENV, LayerCache
-from openinterpretability.planner import _audit_options
-from openinterpretability.planner_shares import (
+from openinterpretability.planning.planner import _audit_options
+from openinterpretability.planning.planner_shares import (
     SHARES_FILE,
     entry_shares,
     layer_entries,
@@ -83,8 +83,8 @@ def test_a_layer_with_no_live_pole_weights_its_dead_poles_equally():
 
 
 def test_studied_and_claimed_poles_are_never_drawn():
-    from openinterpretability.planner import claim_key
-    from openinterpretability.planner_effects import unit_slug
+    from openinterpretability.planning.planner import claim_key
+    from openinterpretability.planning.planner_effects import unit_slug
 
     rows = layer_rows(0, {"positive": [0.5, 0.5], "negative": [0.5, 0.5]})
     slugs = [unit_slug(MODEL, r) for r in rows]

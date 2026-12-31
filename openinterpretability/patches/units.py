@@ -143,7 +143,7 @@ def patch_units(patch: Patch, lookup: Lookup, config: dict,
         >>> patch_units(patch, {}.__getitem__, {}) is None
         True
     """
-    from openinterpretability.planner_models import config_dims, config_heads
+    from openinterpretability.planning.planner_models import config_dims, config_heads
 
     dims, heads = config_dims(config), config_heads(config)
     d_model = config.get("hidden_size") or config.get("n_embd")
@@ -175,7 +175,7 @@ def write_units(wiki_dir: Path | str, slug: str, patch: Patch, lookup: Lookup,
         >>> write_units("wiki", "no-such-model", patch, {}.__getitem__) is None
         True
     """
-    from openinterpretability.planner_models import model_config
+    from openinterpretability.planning.planner_models import model_config
 
     config = model_config(patch.base.partition("@")[0], download)
     if config is None:

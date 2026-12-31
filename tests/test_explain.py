@@ -75,7 +75,9 @@ def test_cli(toy_runner, tmp_path, monkeypatch):
     from openinterpretability.cli import cli
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     base = ["explain", PROMPT, "--model", "toy", "--corpus", str(corpus), "--mean-tokens", "200"]
@@ -177,7 +179,7 @@ def test_explain_lists_heads_with_their_labels_and_traces_paths(gpt2, gpt2_means
 
 
 def test_a_superposition_attribution_matches_a_small_step_along_its_direction(gpt2, gpt2_means):
-    from openinterpretability.explain_groups import GroupDef, superposition_score
+    from openinterpretability.explain.explain_groups import GroupDef, superposition_score
 
     group = GroupDef(
         "superposition", "L1/Sx", "m/L1/Sx", ((1, 3, 0.8), (1, 40, -0.5), (1, 77, 0.3))
@@ -203,7 +205,7 @@ def test_a_superposition_attribution_matches_a_small_step_along_its_direction(gp
 
 
 def test_circuits_sum_their_members_and_a_verified_one_explains_them(gpt2, gpt2_means, tmp_path):
-    from openinterpretability import explain_groups
+    from openinterpretability.explain import explain_groups
 
     folder = tmp_path / "circuits"
     folder.mkdir()
@@ -245,7 +247,7 @@ def test_circuit_labels_read_each_circuits_newest_record(tmp_path):
     import shutil
     from pathlib import Path
 
-    from openinterpretability.explain_groups import circuit_labels
+    from openinterpretability.explain.explain_groups import circuit_labels
 
     source = next(Path("wiki/circuits").glob("*/C*/*.json"))
     target = tmp_path / "circuits" / source.parent.parent.name / source.parent.name
@@ -289,7 +291,7 @@ def test_registry_labels_keep_only_the_models_units(tmp_path, record):
 
 
 def test_a_verified_superposition_is_labelled_and_checked_by_removing_it(gpt2, gpt2_means):
-    from openinterpretability.explain_groups import GroupDef, remove_direction
+    from openinterpretability.explain.explain_groups import GroupDef, remove_direction
 
     group = GroupDef("superposition", "L1/Sx", "tiny/L1/Sx", ((1, 3, 0.8), (1, 40, -0.5)))
     labels = {"tiny/L1/Sx": ("VERIFIED", "reads b", None)}
@@ -326,7 +328,7 @@ def test_default_attribution_dtype_picks_float64_only_for_unstreamed_float32_cpu
 def test_default_attribution_dtype_caps_float64_at_max_bytes(monkeypatch):
     from types import SimpleNamespace
 
-    from openinterpretability import explain_dtype as ed
+    from openinterpretability.explain import explain_dtype as ed
 
     assert ed.FLOAT64_MAX_BYTES == 4 * 2**30
     p1 = torch.nn.Parameter(torch.zeros((2, 3), dtype=torch.float32))
@@ -345,7 +347,7 @@ def test_default_attribution_dtype_caps_float64_at_max_bytes(monkeypatch):
 
 
 def test_parse_dtype_and_graph_target():
-    from openinterpretability import explain_dtype as ed
+    from openinterpretability.explain import explain_dtype as ed
 
     assert ed.parse_dtype("float64") == torch.float64
     assert ed.parse_dtype("float32") == torch.float32
@@ -371,7 +373,7 @@ def test_parse_dtype_and_graph_target():
 def test_in_attribution_dtype_casts_restores_and_rejects_streamed(toy_runner, monkeypatch):
     from types import SimpleNamespace
 
-    from openinterpretability import explain_dtype as ed
+    from openinterpretability.explain import explain_dtype as ed
 
     with ed.in_attribution_dtype(toy_runner, torch.float64):
         assert next(toy_runner.model.parameters()).dtype == torch.float64
@@ -418,7 +420,7 @@ def test_in_attribution_dtype_casts_restores_and_rejects_streamed(toy_runner, mo
 def test_explain_runs_graph_in_float64_on_cpu_and_keeps_float64_tensors(
     tiny_gpt2, tmp_path, monkeypatch
 ):
-    from openinterpretability.explain_groups import GroupDef
+    from openinterpretability.explain.explain_groups import GroupDef
     from openinterpretability.harness.hooks import NeuronHookRunner
     from tests.conftest import FakeTokenizer
 
@@ -506,7 +508,7 @@ def test_explain_defaults_and_head_contribution_slice(gpt2, gpt2_means, monkeypa
 def test_superposition_score_is_zero_when_projection_is_exactly_zero():
     from types import SimpleNamespace
 
-    from openinterpretability.explain_groups import GroupDef, superposition_score
+    from openinterpretability.explain.explain_groups import GroupDef, superposition_score
 
     group = GroupDef("superposition", "L0/Sx", "m/L0/Sx", ((0, 0, 1.0), (0, 1, -1.0)))
     act = torch.tensor([[1.0, 1.0]], dtype=torch.float64)  # dot with [1, -1] is 0

@@ -2,7 +2,7 @@
 
 import json
 
-from openinterpretability.cli_errata import _edit
+from openinterpretability.cli.archive.cli_errata import _edit
 from tests.test_errata_readers import _draft
 from tests.test_planner import _record, _registry
 

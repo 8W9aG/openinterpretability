@@ -91,8 +91,8 @@ def scan_pieces(runner: NeuronHookRunner, corpus_path: Path, arm: ArmConfig):
         corpus_path: Path to ``corpus.jsonl``.
         arm: Arm configuration supplying window size and stride.
     """
-    from openinterpretability.corpus import sample_indices
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.corpora.corpus import sample_indices
+    from openinterpretability.scans.evidence import read_corpus
 
     texts, _, _, _ = read_corpus(corpus_path)
     picked, _ = sample_indices(runner.tokenizer, texts, SCAN_MAX_TOKENS, SCAN_SEED)

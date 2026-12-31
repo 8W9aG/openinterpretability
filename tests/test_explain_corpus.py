@@ -1,4 +1,4 @@
-"""The default corpus of `explain` (openinterpretability/explain_corpus.py, #5829)."""
+"""The default corpus of `explain` (openinterpretability/explain/explain_corpus.py, #5829)."""
 
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from openinterpretability.core.corpora import CorpusSource
-from openinterpretability.explain_corpus import EXPLAIN_CORPUS, default_corpus
+from openinterpretability.explain.explain_corpus import EXPLAIN_CORPUS, default_corpus
 from tests.test_explain import TEXTS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +24,7 @@ def hub(tmp_path, monkeypatch):
         return source
 
     monkeypatch.setenv("OPENINTERPRETABILITY_REBUILT_CORPORA", str(tmp_path / "cache"))
-    monkeypatch.setattr("openinterpretability.corpus_rebuild.rebuild", rebuild)
+    monkeypatch.setattr("openinterpretability.corpora.corpus_rebuild.rebuild", rebuild)
     return built
 
 
@@ -57,7 +57,7 @@ def test_with_the_cache_off_the_error_names_the_option(monkeypatch, tmp_path):
 
 
 def test_a_corpus_hash_that_is_not_a_sha256_never_names_a_cache_file(monkeypatch, tmp_path):
-    from openinterpretability.corpus_rebuild import cache_path
+    from openinterpretability.corpora.corpus_rebuild import cache_path
 
     monkeypatch.setenv("OPENINTERPRETABILITY_REBUILT_CORPORA", str(tmp_path))
     assert cache_path(EXPLAIN_CORPUS).parent == tmp_path

@@ -293,7 +293,7 @@ def pole_standing(experiments: Sequence[Experiment]) -> Standing:
         >>> [e.role for e in found]
         ['current', 'current']
     """
-    from openinterpretability.planner_states import exhaustion
+    from openinterpretability.planning.planner_states import exhaustion
 
     kept = [e for e in experiments if not e.set_aside]
     for e in experiments:  # when none is kept, the loop below sets every role again

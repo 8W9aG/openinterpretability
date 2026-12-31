@@ -9,7 +9,7 @@ import click
 
 from openinterpretability.capability.definitions import BENCHMARKS
 from openinterpretability.cli import _load_runner, wiki_dir_option
-from openinterpretability.cli_fix import fix_group
+from openinterpretability.cli.runs.cli_fix import fix_group
 from openinterpretability.fix.diagnose import SEED, SHARE, TOP_UNITS
 
 # An item of a `choice` test has no single predicted token to explain.
@@ -65,11 +65,11 @@ def diagnose_command(  # long-function: a click command; one linear run, one cal
 
     from openinterpretability.capability.needed import pin
     from openinterpretability.capability.run import read_items
-    from openinterpretability.cli_explain_helpers import _default_corpus
+    from openinterpretability.cli.runs.cli_explain_helpers import _default_corpus
     from openinterpretability.core.records.capability_records import load_scores
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
     from openinterpretability.fix import diagnose as dg
+    from openinterpretability.scans.evidence import read_corpus
 
     benchmark = BENCHMARKS[benchmark_name]
     score = load_scores(Path(wiki_dir)).newest(pin(benchmark), model_name)

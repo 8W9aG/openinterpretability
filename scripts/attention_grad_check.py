@@ -316,14 +316,14 @@ def rewrite(device: str, done: Path) -> list[str]:
         device: The device to measure on.
         done: A file with one rewritten record per line. It is read first and appended to.
     """
-    from openinterpretability.cli import _load_runner
-    from openinterpretability.gradient_rewrite import LIST, parse_list, rewrite_all
-    from openinterpretability.signing import (
+    from openinterpretability.checking.gradient_rewrite import LIST, parse_list, rewrite_all
+    from openinterpretability.checking.signing import (
         ALLOWED_SIGNERS,
         sign_record,
         signing_key,
         verify_record,
     )
+    from openinterpretability.cli import _load_runner
 
     signers = ALLOWED_SIGNERS.read_text(encoding="utf-8")
 

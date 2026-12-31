@@ -4,11 +4,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import __version__, scan_reuse
-from openinterpretability.audit_options import DEFAULT_TOP_K
+from openinterpretability import __version__
 from openinterpretability.core.corpora import CorpusSample
 from openinterpretability.core.schemas import ExperimentProvenance, NeuronIdentifier
-from openinterpretability.evidence import ScanRequest, read_corpus
+from openinterpretability.scans import scan_reuse
+from openinterpretability.scans.audit_options import DEFAULT_TOP_K
+from openinterpretability.scans.evidence import ScanRequest, read_corpus
 
 UNIT = NeuronIdentifier(model_name="toy", layer=1, neuron_idx=2, pole="positive")
 
@@ -109,7 +110,7 @@ def signed(tmp_path, monkeypatch):
 
 
 def test_only_a_record_that_an_allowed_signer_signed_is_reused(signed):
-    from openinterpretability.signing import sign_record
+    from openinterpretability.checking.signing import sign_record
 
     record, maintainer, stranger = signed
     assert scan_reuse._unverified(record) == "the record is not signed by an allowed signer"
@@ -120,7 +121,7 @@ def test_only_a_record_that_an_allowed_signer_signed_is_reused(signed):
 
 
 def test_main_lists_the_signers(monkeypatch):
-    from openinterpretability import signing
+    from openinterpretability.checking import signing
 
     calls = []
     monkeypatch.setattr(signing, "allowed_signers_text", lambda **kw: calls.append(kw) or "keys")

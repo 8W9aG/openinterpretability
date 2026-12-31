@@ -256,7 +256,7 @@ def prompt_rows(
 def evaluate_route(runner, means, claim, probes, policy, *, seed: int):
     """Evaluate every gate of ``policy`` without computing unused attribution graphs.
 
-    Matches :func:`openinterpretability.answer_review.review` on every gate, verdict status,
+    Matches :func:`openinterpretability.answers.answer_review.review` on every gate, verdict status,
     separation reading and prompt top token, while skipping ``read_all`` attribution graphs.
 
     Args:
@@ -270,8 +270,8 @@ def evaluate_route(runner, means, claim, probes, policy, *, seed: int):
     Returns:
         An ``AnswerRecord`` carrying the exact verdict and measures.
     """
-    from openinterpretability import answer_separating
-    from openinterpretability.answer_review import check_claim, check_probes, measure
+    from openinterpretability.answers import answer_separating
+    from openinterpretability.answers.answer_review import check_claim, check_probes, measure
     from openinterpretability.core.analysis.answer_rules import baseline_rule, decide
     from openinterpretability.core.records.answer_records import AnswerRecord, AnswerVerdict
 
@@ -378,8 +378,8 @@ def main(
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.core.records.answer_records import AnswerRecord
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     # Group routes by base model so each base and instruct checkpoint loads only once.
     texts = read_corpus(corpus)[0]

@@ -186,8 +186,8 @@ def test_short_form_cuts_a_long_text():
 def test_the_check_command_flags_labels_and_the_review_reports_the_changes(
     tmp_path, monkeypatch, submission, capsys
 ):
-    from openinterpretability import cli_review
     from openinterpretability.cli import cli
+    from openinterpretability.cli.auditing import cli_review
 
     monkeypatch.setenv(jev.API_KEY_ENV, "k")
     probes_file = tmp_path / "review.probes.json"

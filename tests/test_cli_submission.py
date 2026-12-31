@@ -9,7 +9,7 @@ import pytest
 
 from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent, SelfCheckDraft
 from openinterpretability.cli import cli  # noqa: F401  (loads the commands first)
-from openinterpretability.cli_submission import (
+from openinterpretability.cli.auditing.cli_submission import (
     build_submission,
     read_patchscope,
     read_prior_art,
@@ -70,7 +70,7 @@ def test_prior_art_says_it_looks_when_turned_on(toy_runner, submission, monkeypa
 def test_specificity_without_a_category_of_the_peak_words_is_skipped(
     toy_runner, submission, monkeypatch
 ):
-    from openinterpretability import wordnet
+    from openinterpretability.corpora import wordnet
     from tests.test_wordnet import FakeLexicon
 
     monkeypatch.setattr(wordnet, "lexicon", FakeLexicon)
@@ -136,7 +136,7 @@ def test_read_self_check_measures_and_logs(toy_runner, submission, capsys):
 def test_write_submission_reports_self_check_and_warnings(
     tmp_path, submission, monkeypatch, capsys
 ):
-    from openinterpretability import cli_submission
+    from openinterpretability.cli.auditing import cli_submission
     from openinterpretability.core import costs
 
     failing_check = SelfCheck(

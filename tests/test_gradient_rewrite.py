@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability import gradient_rewrite as gr
+from openinterpretability.checking import gradient_rewrite as gr
 from openinterpretability.core.schemas import AdversarialTestResult, AuditRecord
 
 WIRING = {"method": "activations", "upstream_neurons": [], "downstream_neurons": [], "prompts": 2}

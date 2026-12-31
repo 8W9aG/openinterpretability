@@ -244,8 +244,8 @@ def main(corpus: Path, out: Path) -> None:
         out: Output JSONL path for group, unit, and direction rows.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     runner = _load_runner(MODEL, "cpu", "float32")
     means = unit_means(runner, MODEL, read_corpus(corpus)[0], MEAN_TOKENS)

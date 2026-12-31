@@ -1,7 +1,7 @@
 """Compare failed hard negatives with the mined *near and weakly active* windows (#9208).
 
 ``audit`` shows the proposer corpus windows that are like the top examples. The unit fires on
-them weakly or not at all (``openinterpretability/near_misses.py``). The lists help only if
+them weakly or not at all (``openinterpretability/scans/near_misses.py``). The lists help only if
 they show what the reviewer's probes later hit. This script checks that on stored records.
 It takes the newest record of each neuron pole that scanned one corpus, and mines its lists as
 ``audit`` does. Then it embeds the record's hard negatives, and takes each one's cosine with
@@ -201,7 +201,7 @@ def mine_record(runner, record, texts: list[str]) -> dict[str, list[str]]:
         texts: The documents that its scan read.
     """
     from openinterpretability.harness.units import submission_unit
-    from openinterpretability.near_misses import mine
+    from openinterpretability.scans.near_misses import mine
 
     submission = record.submission
     found = mine(runner, submission_unit(submission), submission.top_examples, texts)
@@ -225,8 +225,8 @@ def mine_all(records: dict[str, Path], corpus: Path, device: str, mined: Path) -
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.evidence import ScanRequest
-    from openinterpretability.near_misses import scanned_texts
+    from openinterpretability.scans.evidence import ScanRequest
+    from openinterpretability.scans.near_misses import scanned_texts
 
     lines = mined.read_text().splitlines() if mined.exists() else []
     rows = {row["record"]: row for row in map(json.loads, lines)}
@@ -271,7 +271,7 @@ def main(wiki_dir, model, corpus, mined, out, device):
         out: The JSON file for the result.
         device: Where the model runs.
     """
-    from openinterpretability.concept_map import EMBEDDER
+    from openinterpretability.crossmodel.concept_map import EMBEDDER
     from openinterpretability.harness.explanation_scores import embed
 
     sha = hashlib.sha256(corpus.read_bytes()).hexdigest()

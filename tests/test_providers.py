@@ -1,4 +1,4 @@
-"""Provider profiles that drive an experiment loop (openinterpretability/providers.py, #3245)."""
+"""Provider profiles that drive an experiment loop (providers.py, #3245)."""
 
 import json
 import subprocess
@@ -9,10 +9,11 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_loop, providers
 from openinterpretability.cli import cli
-from openinterpretability.cli_costs import _session
+from openinterpretability.cli.cli_costs import _session
+from openinterpretability.cli.runs import cli_loop
 from openinterpretability.core.legacy_names import keychain_services
+from openinterpretability.sessions import providers
 
 SECRET = "sk-test-not-a-real-key"
 
