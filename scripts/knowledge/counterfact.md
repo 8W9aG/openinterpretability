@@ -66,3 +66,42 @@ does not apply to the generic or alternate-attribute controls. The gated
 method preserves 81% and 62% respectively. An ending such as “is” can
 satisfy the suffix match even when the preceding relation has changed.
 The design has only 100 subjects and cannot establish 99.9% preservation.
+
+## What can the last position tell us about the request?
+
+Run the following after downloading the same snapshot. Keep the intermediate
+tensor cache local.
+
+```sh
+python -c 'from scripts.knowledge.relation import extract; extract("/tmp/counterfact.json", "/tmp/features.pt")'
+python -c 'from scripts.knowledge.probe_relations import report; report("/tmp/features.pt", "/tmp/probe.json")'
+cmp scripts/knowledge/run/probe.json /tmp/probe.json
+```
+
+The probe uses 24 new subjects for each of birthplace, citizenship, native
+language and occupation. Each person has four questions per form. One asks
+for the edited relation and three ask for other relations. The first 48
+subjects supply two training forms. The next 16 supply one development form.
+The remaining 32 supply two unseen forms. All 96 names are enrolled in
+neutral prompts for retrieval. Only the classifiers have disjoint training
+and test subjects. These questions use controlled templates and real names.
+
+We fit kernel ridge regression with penalty 0.1 to normalized, training-centered
+final-position features in float32. We retrieve subjects by cosine similarity
+after centering on the gallery. We select the most joint successes on development,
+then most relations, then the earliest layer. Blocks four and six tied on
+2/64 joint and 48/64 relation successes. We use block four.
+
+| Held-out method | Relation / 256 | Subject / 256 | Both / 256 |
+| --- | --- | --- | --- |
+| Last position | 194 | 17 | 13 |
+| Shuffled labels, seed 16341 | 106 | 17 | 5 |
+| Binary token presence | 158 | 256 | 158 |
+
+Birthplace was confused with citizenship 30 times. Citizenship was confused
+with birthplace 23 times and with language nine times. Language and occupation
+had no errors. The embedding alone already scored 48/64 relations on development.
+Final words are informative. The single shuffle and few templates cannot
+establish semantic decoding. The final position is a poor key for the subject
+under this retrieval rule. Test the whole sequence next. See
+[the split, layer counts and confusion matrices](run/probe.json).
