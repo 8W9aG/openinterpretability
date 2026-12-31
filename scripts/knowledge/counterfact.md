@@ -448,3 +448,45 @@ The last sweeps took 49.5 and 138.7 seconds, including evaluation.
 Only 9,967 direct identities were correct. Retrieving a different person
 with the same target can still score a hit. The nearest-key rule has no
 out-of-gallery rejection test. The visitor failures rule out safe scaling.
+
+## Largest local checkpoint
+
+Llama 3.1 8B was the largest complete local base checkpoint tested.
+Its half-precision weights used 16,060,522,496 bytes. Run on Metal with
+local access to that model and the same three source files.
+
+```python
+from scripts.knowledge.largest import run
+
+run("/tmp/counterfact.json", "/tmp/zsre.json", "/tmp/mq.json", "/tmp/largest.json")
+```
+
+Use the previous 32-subject panels and the same 163 supported chains.
+No load passed the full safety criteria. We therefore test the research
+panels only. [Raw results](run/largest.json) give the revision and all
+869 chain decisions, including intermediate questions.
+
+| Panel | Base | Edited |
+| --- | --- | --- |
+| CounterFact direct | 0/32 | 10/32 |
+| CounterFact paraphrases | 0/64 | 23/64 |
+| zsRE direct | 0/32 | 12/32 |
+| zsRE rephrased | 0/32 | 11/32 |
+| MQuAKE rewritten intermediate | 0/163 | 122/163 |
+| MQuAKE other intermediate | 53/217 | 53/217 |
+| MQuAKE final | 0/489 | 4/489 |
+
+All four final hits are again cases 40 and 403. No new hit required
+a different first token from the requested write. Both longer chain
+groups scored zero. All 64 CounterFact and zsRE controls retained
+their original top token.
+
+Using the CounterFact gallery, check the gate at each ARC-Easy answer
+boundary. The final residual can change only the first answer token.
+The gate opened on five of 2,376 questions. Recompute summed option
+log probabilities for those five. None changed choice. The remaining
+2,371 receive identical logits by construction. The accuracy change
+is zero percentage points on this panel. Eight forced interventions
+also left the subsequent unmodified logits exactly unchanged.
+These results support reversibility, with limited transfer and no
+demonstrated multi-hop deduction. Keep production promotion disabled.
