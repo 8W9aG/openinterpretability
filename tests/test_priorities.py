@@ -399,7 +399,7 @@ def test_priority_unit_selection_controls_audit_command_flag():
 
 
 def test_a_follow_up_that_cannot_run_is_passed_over_before_the_lock(monkeypatch):  # #16315
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     a, b, c = _unit(index=1, rank=10), _unit(index=2, rank=20), _unit(index=3, rank=30)
     state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
@@ -446,7 +446,7 @@ def test_plan_next_applies_runnable_to_the_list(tmp_path, record):  # #16315
 def test_a_random_follow_up_that_cannot_run_is_drawn_again():  # #16315
     import random
 
-    from openinterpretability.planner_helpers import _follow_up
+    from openinterpretability.planning.planner_helpers import _follow_up
 
     heavy, light = (
         Candidate(kind=kind, model=MODEL, weight=weight, rationale="", commands=[])
