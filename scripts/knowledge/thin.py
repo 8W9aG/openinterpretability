@@ -105,4 +105,4 @@ def run(model, tok, c, cf_file, zs_file, path):
     rows = panels(tok, c, cf_file, zs_file)[0]
     seqs = [tok.encode(p) for row in rows for p in row[5] + row[6]]
     result = sweep(model, rows, seqs, *fitting(model, tok, c, rows))
-    Path(path).write_text(json.dumps(result, indent=2) + "\n")
+    Path(path).write_text(json.dumps(result) + "\n")
