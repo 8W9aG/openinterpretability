@@ -366,3 +366,30 @@ without it. A forced choice can move without deduction. In the
 [raw predictions](run/deductions.json), rows give no edit, original
 assignment and reversed assignment. Within each row the two forms
 alternate for each subject.
+
+## Use the existing fix selector
+
+Run the following from the repository root. Supply a new path for the
+plan. The first command returns nonzero when nothing qualifies. Its
+dry-run plan remains available for inspection.
+
+```sh
+python -m scripts.knowledge.fix_plan scripts/knowledge/run/matched.json /tmp/edits.jsonl
+open-interpretability fix frontier /tmp/edits.jsonl --floor 0.95
+```
+
+[This export](run/rejected.jsonl) marks all four settings as controls, so the
+selector prints `chosen: None`. A floor alone would let the selector
+fall back to the knee. Each row records failed or missing constraints.
+Require at least 99% direct, 95% reworded and 90% two-hop accuracy.
+Allow at most 0.1% same-subject changes, 0.1% unrelated changes and
+0.1 percentage point general accuracy loss. Supply each metric as
+an integer count and denominator. For general loss use the nonnegative
+net drop in correct answers on a fixed panel, divided by panel size.
+The matched pilot lacks the last two measurements and fails measured
+constraints as well.
+
+This adapter exports a comparison plan only. It cannot modify a model
+or authorize promotion. Keep the checkpoint save, reload and rollback
+tests above separate from plan export. No editor qualified for deployment.
+Use the remaining scaling experiments only to characterize failure modes.
