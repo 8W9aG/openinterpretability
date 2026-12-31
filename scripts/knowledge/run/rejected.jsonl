@@ -1,0 +1,4 @@
+{"setting": "ridge", "control": true, "failed": ["question", "hops", "changed", "unrelated", "general_loss"], "metrics": {"direct": 1.0, "question": 0.25, "hops": 0.0, "changed": 1.0}, "generality": 0.25, "interference": 1.0}
+{"setting": "ft", "control": true, "failed": ["direct", "question", "hops", "changed", "unrelated", "general_loss"], "metrics": {"direct": 0.125, "question": 0.125, "hops": 0.0, "changed": 1.0}, "generality": 0.125, "interference": 1.0}
+{"setting": "rome", "control": true, "failed": ["direct", "question", "hops", "changed", "unrelated", "general_loss"], "metrics": {"direct": 0.375, "question": 0.0, "hops": 0.0, "changed": 1.0}, "generality": 0.0, "interference": 1.0}
+{"setting": "memit", "control": true, "failed": ["direct", "question", "hops", "changed", "unrelated", "general_loss"], "metrics": {"direct": 0.875, "question": 0.0, "hops": 0.0, "changed": 0.375}, "generality": 0.0, "interference": 0.375}
