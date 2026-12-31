@@ -1,0 +1,107 @@
+{
+  "exact": {
+    "native": {
+      "writes": 32,
+      "identity": 384,
+      "direct": 32,
+      "transfer": 0,
+      "changed": 0,
+      "false_writes": 0
+    },
+    "matched": {
+      "writes": 32,
+      "identity": 384,
+      "direct": 32,
+      "transfer": 0,
+      "changed": 0,
+      "false_writes": 0
+    }
+  },
+  "name": {
+    "native": {
+      "writes": 384,
+      "identity": 384,
+      "direct": 32,
+      "transfer": 64,
+      "changed": 288,
+      "false_writes": 288
+    },
+    "matched": {
+      "writes": 32,
+      "identity": 384,
+      "direct": 4,
+      "transfer": 4,
+      "changed": 24,
+      "false_writes": 24
+    }
+  },
+  "suffix": {
+    "native": {
+      "writes": 192,
+      "identity": 384,
+      "direct": 32,
+      "transfer": 16,
+      "changed": 144,
+      "false_writes": 144
+    },
+    "matched": {
+      "writes": 32,
+      "identity": 384,
+      "direct": 5,
+      "transfer": 3,
+      "changed": 24,
+      "false_writes": 24
+    }
+  },
+  "neural": {
+    "native": {
+      "writes": 103,
+      "identity": 384,
+      "direct": 32,
+      "transfer": 58,
+      "changed": 13,
+      "false_writes": 13
+    },
+    "matched": {
+      "writes": 32,
+      "identity": 384,
+      "direct": 25,
+      "transfer": 7,
+      "changed": 0,
+      "false_writes": 0
+    }
+  },
+  "base": {
+    "writes": 0,
+    "direct": 0,
+    "transfer": 0,
+    "changed": 0,
+    "false_writes": 0
+  },
+  "confusion": [
+    [
+      96,
+      0,
+      0,
+      0
+    ],
+    [
+      16,
+      68,
+      2,
+      10
+    ],
+    [
+      0,
+      0,
+      94,
+      2
+    ],
+    [
+      0,
+      2,
+      0,
+      94
+    ]
+  ]
+}
