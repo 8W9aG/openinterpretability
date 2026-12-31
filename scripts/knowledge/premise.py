@@ -168,6 +168,7 @@ def capture(model, tok, rows, arm, form):
         Donors in block order.
     """
     data, end = batch(model, tokenize(tok, [stem(r, arm, form) for r in rows]))
+    # Capture each block directly because final normalization changes the last state.
     states = []
 
     def save(_module, _args, out):
@@ -204,6 +205,7 @@ def run(model, tok, rows, arm="bare", form=0, patch=None):
         Prediction triples.
     """
     ids, answers, pos = prepare(tok, rows, arm, form)
+    # Scope the intervention to one forward pass so the next control stays clean.
     hook = None
     if patch is not None:
         index, vectors = patch
