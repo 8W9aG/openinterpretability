@@ -1,6 +1,7 @@
 """Check prompt isolation, overlapping subjects and scoring on a tiny model."""
 
 import json
+import runpy
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -57,7 +58,7 @@ def test_command(monkeypatch, tmp_path):
     src.write_text(json.dumps([example(1)]))
     monkeypatch.setattr(sys, "argv", ["pilot", str(src), str(dst)])
     with pytest.raises(ValueError, match="Unexpected CounterFact snapshot"):
-        cf.main()
+        runpy.run_path(cf.__file__, run_name="__main__")
     monkeypatch.setattr(cf, "DIGEST", cf.hashlib.sha256(src.read_bytes()).hexdigest())
     model = GPTNeoXForCausalLM(
         GPTNeoXConfig(

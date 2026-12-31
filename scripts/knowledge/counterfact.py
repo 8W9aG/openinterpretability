@@ -15,6 +15,57 @@ REVISION = "a39f36b100fe8a5377810d56c3f4789b9c53ac42"
 DIGEST = "d017056125178a13728594e66a801357a8db9ed7973a7425554bb4271de9fc6f"
 
 
+# Use two distinct relations per subject category. Keep the common final cue.
+CONTROLS = {}
+for relations, left, right in [
+    (
+        "P19 P20 P101 P103 P106 P1303 P140 P1412 P27 P39 P413 P641 P937",
+        "The year of birth of {} is",
+        "The surname of {} is",
+    ),
+    (
+        "P136",
+        "The first letter of the name of {} is",
+        "The number of recordings by {} is",
+    ),
+    ("P131 P17 P138 P190 P276 P37", "The population of {} is", "The latitude of {} is"),
+    ("P159 P463 P740", "The founding year of {} is", "The number of members of {} is"),
+    (
+        "P176 P178 P364 P407 P449 P495",
+        "The release year of {} is",
+        "The first letter of the name of {} is",
+    ),
+]:
+    for relation in relations.split():
+        CONTROLS[relation] = [left, right]
+
+
+def suffixes(rows, cases):
+    """Learn suffixes on the final records, excluding all edited subjects.
+
+    Args:
+        rows: CounterFact source.
+        cases: Edited subjects.
+
+    Returns:
+        Suffix sets indexed by relation.
+    """
+    templates = defaultdict(set)
+    for row in rows[-5000:]:
+        r = row["requested_rewrite"]
+        s = r["subject"]
+        if s in cases:
+            continue
+        for p in row["paraphrase_prompts"]:
+            if s in p:
+                left, right = p.rsplit(s, 1)
+                if right.strip():
+                    templates[r["relation_id"]].add(("{}" + right).strip())
+                else:
+                    templates[r["relation_id"]].add((" ".join(left.split()[-3:]) + " {}").strip())
+    return templates
+
+
 def split(rows, encode):
     """Build the pilot split, using only other subjects to learn suffixes.
 
@@ -34,42 +85,7 @@ def split(rows, encode):
             cases[s] = (row, r, a[0], b[0])
         if len(cases) == 100:
             break
-    templates = defaultdict(set)
-    for row in rows[-5000:]:
-        r = row["requested_rewrite"]
-        s = r["subject"]
-        if s in cases:
-            continue
-        for p in row["paraphrase_prompts"]:
-            if s in p:
-                left, right = p.rsplit(s, 1)
-                if right.strip():
-                    templates[r["relation_id"]].add(("{}" + right).strip())
-                else:
-                    templates[r["relation_id"]].add((" ".join(left.split()[-3:]) + " {}").strip())
-    # Use two distinct relations per subject category. Keep the common final cue.
-    controls = {}
-    for relations, left, right in [
-        (
-            "P19 P20 P101 P103 P106 P1303 P140 P1412 P27 P39 P413 P641 P937",
-            "The year of birth of {} is",
-            "The surname of {} is",
-        ),
-        (
-            "P136",
-            "The first letter of the name of {} is",
-            "The number of recordings by {} is",
-        ),
-        ("P131 P17 P138 P190 P276 P37", "The population of {} is", "The latitude of {} is"),
-        ("P159 P463 P740", "The founding year of {} is", "The number of members of {} is"),
-        (
-            "P176 P178 P364 P407 P449 P495",
-            "The release year of {} is",
-            "The first letter of the name of {} is",
-        ),
-    ]:
-        for relation in relations.split():
-            controls[relation] = [left, right]
+    templates = suffixes(rows, cases)
     tests = []
     keys = []
     for s, (row, r, a, b) in cases.items():
@@ -92,7 +108,7 @@ def split(rows, encode):
 
     # Append to preserve the original batch boundaries for the pilot.
     for s, (row, r, a, b) in cases.items():
-        for template in controls[r["relation_id"]]:
+        for template in CONTROLS[r["relation_id"]]:
             tests.append((row["case_id"], "wrong_relation", template.format(s), a, b))
     return keys, templates, tests
 
@@ -118,6 +134,29 @@ def route(p, keys, templates):
     exact = p == direct
     gated = exact or any(p.endswith(t.replace("{}", s)) for t in templates[rel])
     return [i if exact else -1, i, i if gated else -1]
+
+
+def residual(net, norm, x, seqs):
+    """Capture the last real token of each padded input before final normalization.
+
+    Args:
+        net: Pythia transformer.
+        norm: Final layer norm.
+        x: Padded token IDs.
+        seqs: Unpadded sequences.
+
+    Returns:
+        Normalized and unnormalized final states.
+    """
+    index = range(len(seqs)), [len(t) - 1 for t in seqs]
+    saved = []
+    hook = norm.register_forward_pre_hook(lambda _module, args: saved.append(args[0][index]))
+    try:
+        base = net(x, use_cache=False).last_hidden_state[index]
+    finally:
+        hook.remove()
+    torch.testing.assert_close(base, norm(saved[0]))
+    return base, saved[0]
 
 
 @torch.inference_mode()
@@ -147,20 +186,8 @@ def replay(m, encode, keys, templates, tests):
         seqs = [torch.tensor(encode(p)) for _, _, p, _, _ in part]
         x = torch.nn.utils.rnn.pad_sequence(seqs, batch_first=True)
         routes = torch.tensor([route(p, keys, templates) for _, _, p, _, _ in part])
-        saved = []
-        hook = norm.register_forward_pre_hook(
-            lambda _module, args, saved=saved, part=part, seqs=seqs: saved.append(
-                args[0][range(len(part)), [len(t) - 1 for t in seqs]]
-            )
-        )
-        try:
-            base = net(x, use_cache=False).last_hidden_state[
-                range(len(part)), [len(t) - 1 for t in seqs]
-            ]
-        finally:
-            hook.remove()
-        torch.testing.assert_close(base, norm(saved[0]))
-        states = torch.cat([base[:, None], norm(saved[0][:, None] + delta[routes])], 1)
+        base, hidden = residual(net, norm, x, seqs)
+        states = torch.cat([base[:, None], norm(hidden[:, None] + delta[routes])], 1)
         logits = states @ head.T
         top = logits.argmax(-1)
         for j, (cid, kind, _, a, b) in enumerate(part):
