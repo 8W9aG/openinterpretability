@@ -185,6 +185,33 @@ def dg_hard_threshold(
     return beta, omega, threshold, mask
 
 
+def optimal_shrinkage(singular_values: torch.Tensor, rows: int, cols: int) -> torch.Tensor:
+    """Shrink one matrix's singular values with the optimal shrinker for Frobenius error.
+
+    For a matrix with unit noise and aspect ratio ``beta``, the shrinker of Gavish and Donoho
+    maps ``y`` to ``sqrt((y^2 - beta - 1)^2 - 4 beta) / y`` above the bulk edge
+    ``1 + sqrt(beta)``, and to 0 below it. The noise level comes from the median singular
+    value, as in :func:`dg_hard_threshold`.
+
+    Args:
+        singular_values: 1-D tensor of singular values of the weight change matrix.
+        rows: Number of rows of the matrix.
+        cols: Number of columns of the matrix.
+
+    Returns:
+        The shrunk singular values, in the same order and precision.
+    """
+    beta = min(rows, cols) / max(rows, cols)
+    s = singular_values.double()
+    noise = float(torch.quantile(s, 0.5)) / math.sqrt(mp_median(beta))
+    if noise == 0.0:  # no bulk to remove: at least half of the change's directions are empty
+        return singular_values.clone()
+    y = s / noise
+    inside = ((y**2 - beta - 1.0) ** 2 - 4.0 * beta).clamp(min=0.0)
+    shrunk = torch.where(y > 1.0 + math.sqrt(beta), inside.sqrt() / y.clamp(min=1e-12), 0.0)
+    return (shrunk * noise).to(singular_values.dtype)
+
+
 def _out_of_scope_row(name: str, tensor: torch.Tensor, delta_norm: float) -> dict:
     """Build one out-of-scope ``matrix`` metadata row for a bias or norm parameter.
 
