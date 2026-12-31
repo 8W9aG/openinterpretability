@@ -255,3 +255,58 @@ counts and 95% percentile intervals over 2,000 resamples of subjects.
 Each score stores hits, total and lower and upper proportions. With zero
 observed errors these intervals collapse. They cannot establish safety
 on the population. Repeated wording also limits extrapolation.
+
+## MQuAKE propagation
+
+Download [MQuAKE-CF-3k](https://raw.githubusercontent.com/princeton-nlp/MQuAKE/main/datasets/MQuAKE-CF-3k.json)
+to /tmp/mq.json. Use the same model, tokenizer and cache.
+
+```python
+from scripts.knowledge import hops, thin
+
+hops.run(model, tok, cache, "/tmp/mq.json", "/tmp/hops.json")
+thin.run(model, tok, cache, "/tmp/counterfact.json", "/tmp/zsre.json", "/tmp/thin.json")
+```
+
+Only 163 of 3,000 chains had every requested relation in scope. Each
+had one required rewrite. Test each separately with 31 inactive gallery
+entries. Compare against removing that edit. Score greedy canonical answer
+prefixes without aliases or a stop-token requirement, as in the zsRE pilot.
+All original target scores were zero.
+
+| Hops | Cases | Edited intermediate | Other intermediate | Final questions | Final gate activations |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 131 | 90/131 | 0/131 | 5/393 | 276 |
+| 3 | 10 | 8/10 | 0/20 | 0/30 | 3 |
+| 4 | 22 | 16/22 | 0/66 | 0/66 | 3 |
+
+All five newly successful final prompts came from cases 40 and 403.
+The requested write supplies the first token of “Czech Republic”.
+The final answer is “Czech”. A direct write explains all five successes.
+There is no evidence of multi-hop propagation. [Per-question results](run/hops.json)
+preserve source order within each case. These are conditional results on
+5.4% of cases. No supported chain tests several concurrent rewrites.
+
+## Sparse native edits
+
+Use the same 256 fitting requests as the dense experiment. Sort the final
+MLP columns by descending norm of the dense change. Refit on nested
+powers of two from 1 through 2,048. Compare a random permutation with
+seed 16350. Every trial restores the original weights. We verify base
+logits after all removals and independently reload the eight-column fit.
+
+| Ranked columns | Changed scalars | Direct / 32 | Reworded / 64 | Control changes / 32 |
+| --- | --- | --- | --- | --- |
+| 1 | 512 | 3 | 2 | 2 |
+| 2 | 1,024 | 3 | 4 | 1 |
+| 8 | 4,096 | 3 | 8 | 4 |
+| 32 | 16,384 | 5 | 10 | 30 |
+| 64 | 32,768 | 9 | 14 | 32 |
+| 2,048 | 1,048,576 | 15 | 15 | 32 |
+
+None of the 24 fits preserved all controls. Random support at 32
+columns gave 6 direct hits, 5 transfers and 2 changes. Ranking by
+magnitude is unreliable. Remove neuron 1027 from the eight-column fit
+and direct hits drop from three to zero. Remove 410 instead and
+control changes rise from four to 13. [Every trial](run/thin.json)
+includes the changed float32 value bytes without indices or serialization overhead.
