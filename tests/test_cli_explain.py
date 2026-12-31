@@ -243,12 +243,22 @@ def test_a_plain_explain_never_asks_and_says_its_stages(explain_args):
     assert result.exit_code == 0, result.output
     assert "This calls LLMs" not in result.output
     stages = [line for line in result.output.splitlines() if line.startswith("[")]
-    assert stages[0] == "[1/7] Reading the corpus"
+    assert stages[:2] == [
+        "[1/7] Reading the corpus",
+        "[2/7] Measuring each unit's mean on the corpus, the attribution's baseline",
+    ]
     assert stages[-2] == "[6/7] Planning the fewest experiments that reach the target"
     # The dependence check is counted when it is skipped too, so no line says [8/7] (#8340)
     assert stages[-1] == (
         "[7/7] Skipping the check that ablating every unit cuts the answer: no minimal set"
     )
+
+
+def test_writing_the_record_is_the_last_stage(explain_args):
+    result = _invoke(*explain_args, "--record", "--no-land")
+    assert result.exit_code == 0, result.output
+    stages = [line for line in result.output.splitlines() if line.startswith("[")]
+    assert stages[-1] == "[8/8] Writing the record"
 
 
 def test_quiet_drops_the_stage_lines_and_restores_the_setting(explain_args, monkeypatch):

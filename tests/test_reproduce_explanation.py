@@ -192,7 +192,7 @@ def test_an_edited_record_fails_the_command(recorded, toy_runner, monkeypatch):
 
 def test_a_corpus_with_no_source_must_be_given(recorded):
     record = recorded[1]
-    with pytest.raises(ValueError, match="no source"):
+    with pytest.raises(ValueError, match=r"^its means corpus \(SHA-256 .*no source$"):
         means_corpus(record, {})
     assert means_corpus(record, {record.inputs.means_corpus_sha256: TEXTS}) == TEXTS
 

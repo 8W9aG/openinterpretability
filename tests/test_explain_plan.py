@@ -417,6 +417,15 @@ def test_an_unstudied_superposition_gets_the_planners_draw(toy_runner, means):  
     assert "an unstudied superposition of 2 neurons on layer 0" in planned.rationale
 
 
+def test_the_follow_up_is_the_heaviest_candidate_given_the_studied_slugs(monkeypatch):
+    seen = []
+    found = [SimpleNamespace(weight=w) for w in (1, 3, 2)]
+    monkeypatch.setattr("openinterpretability.planning.planner.candidates_for",
+                        lambda *a: seen.append(a) or found)  # fmt: skip
+    assert ep._follow_up("state", {"a-slug"}, "now") is found[1]
+    assert seen == [("state", {"a-slug"}, (), "now")]
+
+
 def test_a_studied_superposition_gets_its_heaviest_follow_up(toy_runner, means, record, tmp_path):  # noqa: F811
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.planning.planner_states import NeuronState

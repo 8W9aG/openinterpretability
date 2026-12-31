@@ -418,5 +418,8 @@ def test_with_the_corpus_the_record_holds_the_routes_space(gpt2, means):
     assert set(space.arrows) == {"L0/H1", "L1/N3+"} and len(space.arrows["L0/H1"]) == 3
     first = r.verdict.measures.readings["abcd"]
     assert len(first.route_place) == 3 and len(first.route_place[0]) == len(first.tokens)
+    # Each run with one unit off is placed in the same space, not only the clean run.
+    assert set(first.unit_off) == {"L0/H1", "L1/N3+"}
+    assert all(len(view.route_place) == 3 for view in first.unit_off.values())
     plain = review(gpt2, means, _claim(), _probes(), ar.AnswerPolicy(null_sets=1))
     assert plain.verdict.measures.route_space is None  # no corpus, no route space

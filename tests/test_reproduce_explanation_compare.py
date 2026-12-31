@@ -15,6 +15,7 @@ from openinterpretability.core.records.explanation_records import (
     ExplanationRecord,
     FigureUnit,
 )
+from openinterpretability.reproduction.explanation_report import near_ties
 from openinterpretability.reproduction.reproduce import Tolerance
 from openinterpretability.reproduction.reproduce_explanation import (
     ExplanationReport,
@@ -176,3 +177,12 @@ def test_a_tie_at_the_edges_cut_off_alone_is_a_warning(monkeypatch):
     monkeypatch.setattr("openinterpretability.explain.explain_figure_data.READ", 8)
     report, _ = _figures_again(monkeypatch, GOT, want, poles, top=3)
     assert (_labels(report.mismatches), _labels(report.warnings)) == ([], ["edge L1/N2+ → L2/H0"])
+
+
+def test_a_near_tie_at_the_first_place_counts():
+    """A cut-off of one unit is the smallest that can have a tie; zero units have none."""
+    report = SimpleNamespace(tolerance=Tolerance())
+    want = SimpleNamespace(units=[SimpleNamespace(label="A", attribution=0.318)])
+    again = SimpleNamespace(poles=[SimpleNamespace(label="B", attribution=0.3187)])
+    assert near_ties(report, want, again, 1, 1.0) == {"A"}
+    assert near_ties(report, want, again, 0, 1.0) == set()
