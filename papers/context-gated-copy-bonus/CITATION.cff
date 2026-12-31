@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:043c807375d062d000f05bfac163fb0a8e5b6e741867c304802d5160c579f850
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.context-gated-copy-bonus
+  description: alphaXiv AI Track
