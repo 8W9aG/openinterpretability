@@ -25,7 +25,8 @@ def train(x, other, weight, unrelated):
     Returns:
         Training center and column weights.
     """
-    center = x.mean(0)
+    # Avoid turning rounding noise from a constant input into a unit vector.
+    center = x.double().mean(0).to(x.dtype)
     z = normalize(x - center)
     u = normalize(other - center)
     eye = torch.eye(z.size(1))
