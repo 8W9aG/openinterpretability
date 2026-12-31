@@ -171,6 +171,13 @@ def capture(model, tok, rows, arm, form):
     states = []
 
     def save(_module, _args, out):
+        """Collect the last real token.
+
+        Args:
+            _module: Hooked block.
+            _args: Block inputs.
+            out: Block output.
+        """
         states.append(residual(out)[end])
 
     hooks = [layer.register_forward_hook(save) for layer in model.base_model.layers]
@@ -202,6 +209,13 @@ def run(model, tok, rows, arm="bare", form=0, patch=None):
         index, vectors = patch
 
         def replace(_module, _args, out):
+            """Replace the city state in each task.
+
+            Args:
+                _module: Hooked block.
+                _args: Block inputs.
+                out: Block output.
+            """
             residual(out)[torch.arange(len(pos)), pos] = vectors.repeat_interleave(3, dim=0)
 
         hook = model.base_model.layers[index].register_forward_hook(replace)
