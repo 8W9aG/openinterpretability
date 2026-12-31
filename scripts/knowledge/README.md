@@ -116,3 +116,5 @@ uv run python -m scripts.knowledge.scale "$model" "$folder" corpus.jsonl --devic
 uv run python -m scripts.knowledge.scale "$model" "$folder" corpus.jsonl --device mps --replay
 uv run python -m scripts.knowledge.transfer "$folder" --device mps
 ```
+
+[CounterFact lexical routing and same-subject controls](counterfact.md)
