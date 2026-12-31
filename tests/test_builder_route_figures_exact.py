@@ -2,8 +2,8 @@
 
 from types import SimpleNamespace as NS
 
-from openinterpretability.builder import route_figures
-from openinterpretability.builder.route_figures import answer_figures, route3d, route_figure
+from openinterpretability.builder.figures import route_figures
+from openinterpretability.builder.figures.route_figures import answer_figures, route3d, route_figure
 from openinterpretability.core.records.answer_records import LayerView, RouteReading, RouteSpace
 
 ROUTE = ["L0/N1+", "L0/H2", "L2/N3-"]

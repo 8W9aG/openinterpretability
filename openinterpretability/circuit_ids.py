@@ -58,12 +58,12 @@ def wiring_graph(model, rows: dict) -> nx.Graph:
         An undirected graph of page names, with a ``weight`` on each edge.
 
     Examples:
-        >>> from openinterpretability.builder.tree import ModelNode
+        >>> from openinterpretability.builder.registry.tree import ModelNode
         >>> g = wiring_graph(ModelNode("gpt2", "gpt2", 2, "models/gpt2/index.html"), {})
         >>> g.number_of_edges()
         0
     """
-    from openinterpretability.builder.circuits import circuit_edges, hubs
+    from openinterpretability.builder.registry.circuits import circuit_edges, hubs
 
     edges = circuit_edges(model, rows)
     hub_units = {h.unit.href for h in hubs(model, edges)}
@@ -92,7 +92,7 @@ def clusters(model, rows: dict) -> list[frozenset]:
         Sorted list of member frozensets with at least :data:`MIN_SIZE` units.
 
     Examples:
-        >>> from openinterpretability.builder.tree import ModelNode
+        >>> from openinterpretability.builder.registry.tree import ModelNode
         >>> clusters(ModelNode("gpt2", "gpt2", 2, "models/gpt2/index.html"), {})
         []
     """

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from openinterpretability.builder.wiki import _unit_meta
+from openinterpretability.builder.archive.wiki import _unit_meta
 
 if TYPE_CHECKING:
     from openinterpretability.core.schemas import AuditRecord

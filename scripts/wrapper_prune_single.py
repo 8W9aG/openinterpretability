@@ -38,7 +38,7 @@ from random_delta_keep import (  # noqa: E402
 from wrapper_prune import base_logprobs, mean_kl, pruned_change, random_like  # noqa: E402
 from wrapper_prune_stats import variant_rows  # noqa: E402
 
-from openinterpretability.builder.tree import build_tree  # noqa: E402
+from openinterpretability.builder.registry.tree import build_tree  # noqa: E402
 from openinterpretability.core.errata import load_errata  # noqa: E402
 from openinterpretability.core.paths import experiments_dir  # noqa: E402
 from openinterpretability.core.schemas import AuditRecord  # noqa: E402

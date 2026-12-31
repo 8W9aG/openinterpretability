@@ -4,7 +4,13 @@ import numpy as np
 import pytest
 
 from openinterpretability import concept_map as cm
-from openinterpretability.builder.concept_map_view import HEIGHT, PAD, WIDTH, atlas_view, map_view
+from openinterpretability.builder.figures.concept_map_view import (
+    HEIGHT,
+    PAD,
+    WIDTH,
+    atlas_view,
+    map_view,
+)
 from openinterpretability.concept_regions import coverage, intersection, name_clusters
 
 A, B = "org/model-a", "org/model-b"
@@ -128,7 +134,7 @@ def _shared(model, ident):
 
 def test_the_model_page_marks_its_own_poles(tmp_path, record):
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     (model,) = build_tree([record], [])
     found = _shared(model, record.submission.identifier)
@@ -153,7 +159,7 @@ def test_the_model_page_marks_its_own_poles(tmp_path, record):
 
 
 def test_the_atlas_fills_in_by_first_study(record):
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     (model,) = build_tree([record], [])
     view = atlas_view([model], _shared(model, record.submission.identifier))
@@ -179,7 +185,7 @@ def test_the_map_draws_outlines_and_a_card_line(tmp_path, record):
     from labinacan.site.cluster_map import overlaps
 
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     (model,) = build_tree([record], [])
     found = _shared(model, record.submission.identifier)
@@ -220,7 +226,7 @@ def _studied(record, when, explanation, text, model=None):
 def test_studied_poles_take_the_newest_record_with_texts_and_the_first_date(
     tmp_path, record, monkeypatch
 ):
-    from openinterpretability.builder.wiki import archive_record
+    from openinterpretability.builder.archive.wiki import archive_record
     from openinterpretability.data import sample_corpus
 
     monkeypatch.setenv("OPENINTERPRETABILITY_OFFLOAD_EVIDENCE", "0")

@@ -1,7 +1,7 @@
-from openinterpretability.builder.experiment import Experiment
-from openinterpretability.builder.significance import significance
-from openinterpretability.builder.slim import SlimArchive, full_record, slim
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.archive.slim import SlimArchive, full_record, slim
+from openinterpretability.builder.archive.wiki import experiment_id
+from openinterpretability.builder.registry.experiment import Experiment
+from openinterpretability.builder.registry.significance import significance
 from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 
 WINDOW = ScoredWindow(text="ab", tokens=["a", "b"], activations=[0.1, 0.9], label=True)

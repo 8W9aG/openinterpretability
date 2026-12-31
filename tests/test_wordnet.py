@@ -294,8 +294,8 @@ def specificity_record(record):
 
 
 def test_specificity_rendered(tmp_path, record):
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.wiki import write_experiment_page
 
     rec = specificity_record(record)
     compile_site([rec], tmp_path / "site")

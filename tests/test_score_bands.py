@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from click.testing import CliRunner
 
-from openinterpretability.builder.wiki import archive_record
+from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.core.analysis.explanation import ExplanationScores, JudgeScore
 from openinterpretability.core.schemas import NeuronIdentifier
 
@@ -128,7 +128,7 @@ def test_units_that_are_not_neurons_are_counted_and_left_out(monkeypatch, record
         return SimpleNamespace(is_neuron=is_neuron, standings={"p": standing})
 
     layer = SimpleNamespace(units=[unit(True, True), unit(False, True), unit(False, False)])
-    tree = sys.modules["openinterpretability.builder.tree"]
+    tree = sys.modules["openinterpretability.builder.registry.tree"]
     monkeypatch.setattr(tree, "build_tree", lambda *_: [SimpleNamespace(layers=[layer])])
     records, others = sb.standing_verified(Path("unused"))
     assert records == [record] and others == 1

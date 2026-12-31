@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from openinterpretability.builder import structured_data
 from openinterpretability.builder.compiler import compile_site
+from openinterpretability.builder.pages import structured_data
 from openinterpretability.core.licenses import DATA_LICENSE_URL
 from tests.test_compiler import experiment
 

@@ -237,8 +237,8 @@ def test_the_cli_audits_a_unit_file_at_the_input(qwen_runner, tmp_path, monkeypa
 
 def _site_model(profile):
     """A model tree with one superposition of ``profile``."""
-    from openinterpretability.builder.superpositions import add_members
-    from openinterpretability.builder.tree import LayerNode, ModelNode, UnitNode
+    from openinterpretability.builder.registry.superpositions import add_members
+    from openinterpretability.builder.registry.tree import LayerNode, ModelNode, UnitNode
 
     record = SimpleNamespace(
         verdict=SimpleNamespace(timestamp="2026-12-27"),
@@ -268,7 +268,7 @@ def test_the_site_links_no_neuron_from_an_input_coordinate():
 
 
 def test_the_export_gives_no_member_neurons_for_an_input_direction():
-    from openinterpretability.builder.parquet_rows import _unit_columns
+    from openinterpretability.builder.export.parquet_rows import _unit_columns
 
     ident = superposition_identifier("m/x", 3, _profile())
     assert _unit_columns(ident, _profile())["superposition_members"] is None
@@ -297,7 +297,7 @@ def test_the_dictionary_and_the_gain_are_on_the_models_device():
 
 def test_the_sister_search_leaves_out_an_input_direction(monkeypatch):
     from openinterpretability import superposition_sisters
-    from openinterpretability.builder import tree
+    from openinterpretability.builder.registry import tree
 
     def node(profile):
         ident = superposition_identifier("m/x", 3, profile)

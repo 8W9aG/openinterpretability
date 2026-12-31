@@ -6,7 +6,7 @@ import re
 import pytest
 from labinacan.site import css
 
-from openinterpretability.builder import palette
+from openinterpretability.builder.figures import palette
 
 
 def config_json(text: str) -> dict:
@@ -78,7 +78,7 @@ def test_the_site_has_one_content_column():
     # its own width, and the widest fixed figures fit the column at their natural size.
     from pathlib import Path
 
-    from openinterpretability.builder import charts, dashboard
+    from openinterpretability.builder.figures import charts, dashboard
 
     widths = config_json(css.config([], {}))["theme"]["extend"]["maxWidth"]
     assert widths == {"column": "60rem", "page": "62rem"}

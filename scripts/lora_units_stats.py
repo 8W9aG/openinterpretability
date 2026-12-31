@@ -47,7 +47,7 @@ import click
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from openinterpretability.builder.learned_baseline import fisher_exact, wilson  # noqa: E402
+from openinterpretability.builder.pages.learned_baseline import fisher_exact, wilson  # noqa: E402
 from openinterpretability.core.profiles import SuperpositionMember, superposition_id  # noqa: E402
 from openinterpretability.core.records import evidence  # noqa: E402
 

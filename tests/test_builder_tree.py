@@ -1,6 +1,6 @@
-"""A unit's Neuronpedia link in the site tree (openinterpretability/builder/tree.py)."""
+"""A unit's Neuronpedia link in the site tree (openinterpretability/builder/registry/tree.py)."""
 
-from openinterpretability.builder.tree import UnitNode
+from openinterpretability.builder.registry.tree import UnitNode
 
 GPT2, TC = "openai-community/gpt2", "gpt2-small-transcoders"
 

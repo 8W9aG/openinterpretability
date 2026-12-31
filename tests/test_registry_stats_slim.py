@@ -3,17 +3,17 @@
 import pyarrow as pa
 import pytest
 
-from openinterpretability.builder import parquet_export as pe
-from openinterpretability.builder.parquet_schema import (
+from openinterpretability.builder.archive.slim import SlimArchive, hand_over
+from openinterpretability.builder.export import parquet_export as pe
+from openinterpretability.builder.export.parquet_schema import (
     ATTRIBUTION_COLUMNS,
     CONFOUND_COLUMNS,
     LENS_COLUMNS,
     PARTNER_COLUMNS,
     REGISTRY_SCHEMA,
 )
-from openinterpretability.builder.registry_stats import STATS_COLUMNS, registry_stats
-from openinterpretability.builder.slim import SlimArchive, hand_over
-from openinterpretability.builder.tree import build_tree
+from openinterpretability.builder.registry.registry_stats import STATS_COLUMNS, registry_stats
+from openinterpretability.builder.registry.tree import build_tree
 from tests.test_compiler import experiment
 
 

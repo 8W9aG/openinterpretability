@@ -6,7 +6,7 @@ import click
 import pytest
 
 import openinterpretability.cli  # noqa: F401  (cli_submission imports from it)
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.archive.wiki import experiment_id
 from openinterpretability.cli_submission import refuse_repeat
 from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL
 from openinterpretability.repeat_check import REPEAT_THRESHOLD, Repeat, find_repeat

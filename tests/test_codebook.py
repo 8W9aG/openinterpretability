@@ -99,7 +99,7 @@ def test_sample_command_writes_disjoint_blind_samples(tmp_path, monkeypatch):
         for i, v in enumerate(["VERIFIED", "REJECTED"] * 5)
     ]
     monkeypatch.setattr(codebook_sample, "items", lambda records, errata: pool)
-    monkeypatch.setattr("openinterpretability.builder.wiki.load_archive", lambda wiki: [])
+    monkeypatch.setattr("openinterpretability.builder.archive.wiki.load_archive", lambda wiki: [])
     monkeypatch.setattr("openinterpretability.core.errata.load_errata", lambda wiki: [])
     result = CliRunner().invoke(
         codebook_sample.main, ["--out", str(tmp_path), "--induction", "4", "--reliability", "3"]
@@ -134,7 +134,7 @@ def test_registry_and_dataset_commands_code_each_distinct_text_once(tmp_path, mo
     pool = [{"id": f"r{i}", "text": f"t{i % 3}", "model": "m", "band": "early",
              "verdict": "VERIFIED"} for i in range(5)]  # fmt: skip
     monkeypatch.setattr(codebook_sample, "items", lambda records, errata: pool)
-    monkeypatch.setattr("openinterpretability.builder.wiki.load_archive", lambda wiki: [])
+    monkeypatch.setattr("openinterpretability.builder.archive.wiki.load_archive", lambda wiki: [])
     monkeypatch.setattr("openinterpretability.core.errata.load_errata", lambda wiki: [])
     runner = CliRunner()
     out = runner.invoke(codebook.cli, ["registry", "--out", str(tmp_path), "--size", "2"])

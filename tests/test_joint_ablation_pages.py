@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability.builder import wiki
+from openinterpretability.builder.archive import wiki
 from openinterpretability.builder.environment import _environment
 from openinterpretability.core.partners import INTERACTION_NEAR_ZERO
 from openinterpretability.core.schemas import AuditRecord, JointAblation

@@ -49,7 +49,7 @@ def test_the_explanation_page_marks_a_broad_cited_unit(tmp_path, record):
     from datetime import UTC, datetime
     from types import SimpleNamespace
 
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
     from tests.test_explanation_records import SLUG, _record, _write
 
     wiki = tmp_path / "wiki"

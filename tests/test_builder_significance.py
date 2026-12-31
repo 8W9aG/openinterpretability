@@ -4,8 +4,8 @@ import json
 
 from labinacan.site.disk_memo import DiskMemo
 
-from openinterpretability.builder import significance as sig_module
-from openinterpretability.builder.significance import significance
+from openinterpretability.builder.registry import significance as sig_module
+from openinterpretability.builder.registry.significance import significance
 from openinterpretability.core.runtime.cache_dirs import build_cache
 from openinterpretability.core.schemas import ReviewPolicy
 from openinterpretability.core.stats import p_balanced_above

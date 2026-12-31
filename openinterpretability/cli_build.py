@@ -7,7 +7,7 @@ from time import perf_counter
 
 import click
 
-from openinterpretability.builder.pending import open_experiments
+from openinterpretability.builder.registry.pending import open_experiments
 from openinterpretability.cli import cli, wiki_dir_option
 from openinterpretability.core.schemas import COMMITTED_SOURCES
 from openinterpretability.head_sisters import DEFAULT_PATH as HEAD_SISTERS_PATH
@@ -23,11 +23,11 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
         wiki_dir: Path to the experiment archive directory.
         states: Planner state mapping keyed by unit identifier.
     """
-    from openinterpretability.builder.circuit_units import load_circuit_data
-    from openinterpretability.builder.concept_map_view import load_maps
-    from openinterpretability.builder.explanation_pages import load_views
-    from openinterpretability.builder.fix_pages import load_fixes
-    from openinterpretability.builder.patch_views import load_patches
+    from openinterpretability.builder.figures.concept_map_view import load_maps
+    from openinterpretability.builder.pages.explanation_pages import load_views
+    from openinterpretability.builder.pages.fix_pages import load_fixes
+    from openinterpretability.builder.pages.patch_views import load_patches
+    from openinterpretability.builder.registry.circuit_units import load_circuit_data
     from openinterpretability.circuit_sisters import DEFAULT_PATH as SISTER_CIRCUITS_PATH
     from openinterpretability.concept_map import MAPS_DIR
     from openinterpretability.core.analysis.draws import load_draws, load_stops
@@ -51,15 +51,15 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
 def _load(wiki_dir: Path):
     """Return the slim archive, its records, the other inputs and the seconds they took.
 
-    Each record is held slim as it loads (``builder.build_archive``, #4652). The records
+    Each record is held slim as it loads (``builder.archive.build_archive``, #4652). The records
     are the one copy that the build holds: ``compile_site`` takes them over.
 
     Args:
         wiki_dir: Path to the experiment archive directory.
     """
-    from openinterpretability.builder.build_archive import BuildArchive, archived_units
+    from openinterpretability.builder.archive.build_archive import BuildArchive, archived_units
+    from openinterpretability.builder.archive.wiki import load_archive_paths
     from openinterpretability.builder.environment import mark_phase
-    from openinterpretability.builder.wiki import load_archive_paths
     from openinterpretability.core.errata import load_errata
     from openinterpretability.planner_states import states_of
 
@@ -223,10 +223,10 @@ def build(  # noqa: PLR0913 (one option per input file)
     from labinacan.site.takedowns import activate, load_takedowns
 
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.coverage import load_rows as load_coverage
-    from openinterpretability.builder.head_sister_view import by_source
-    from openinterpretability.builder.model_facts import load_model_facts
-    from openinterpretability.builder.users import load_users
+    from openinterpretability.builder.pages.head_sister_view import by_source
+    from openinterpretability.builder.pages.model_facts import load_model_facts
+    from openinterpretability.builder.registry.coverage import load_rows as load_coverage
+    from openinterpretability.builder.registry.users import load_users
     from openinterpretability.core.project import project_links
     from openinterpretability.corpus import load_sources
     from openinterpretability.crossref import load_rows as load_alignment

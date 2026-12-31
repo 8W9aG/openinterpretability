@@ -7,7 +7,7 @@ from click.testing import CliRunner
 
 from openinterpretability import benchmark as bench
 from openinterpretability.agents.judge import DetectionAnswer, ExplanationJudge
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.cli import cli
 from tests.test_benchmark import _sealable, balanced, make_record
 

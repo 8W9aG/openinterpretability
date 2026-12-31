@@ -58,8 +58,8 @@ def sample_poles(wiki_dir: Path, model: str, n: int, seed: int) -> list:
     Returns:
         Up to ``n`` audit records, sorted by slug before sampling.
     """
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
 
     found = [

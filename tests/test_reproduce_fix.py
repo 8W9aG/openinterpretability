@@ -12,7 +12,7 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability.builder.wiki import archive_record
+from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.cli import cli
 from openinterpretability.core.records.fix_records import FixRecord
 from openinterpretability.fix import reproduction as fr

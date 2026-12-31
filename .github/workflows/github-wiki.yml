@@ -2,11 +2,11 @@ name: GitHub Wiki
 
 # Publish the registry's pages to the repository's GitHub Wiki (#3253). The records stay in
 # this repository; the wiki holds the pages that `open-interpretability wiki --github-wiki`
-# renders from them (openinterpretability/builder/github_wiki.py). The export never changes
+# renders from them (openinterpretability/builder/archive/github_wiki.py). The export never changes
 # an experiment or stop page that is on the wiki, so Discussion edits made there are kept.
 #
 # Only a Discussion section may change on the wiki. Before each export, the run undoes any
-# other change after the export's newest commit (builder/github_wiki_guard.py). An edit in
+# other change after the export's newest commit (builder/archive/github_wiki_guard.py). An edit in
 # the wiki's web editor starts a run at once (the `gollum` event); the schedule catches
 # the rest. The guard trusts the commits by the identity below, so keep its email in step
 # with EXPORT_EMAIL in github_wiki_guard.py.

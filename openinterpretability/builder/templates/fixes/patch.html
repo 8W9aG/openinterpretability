@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "fixes/_patch_macros.html" import interference_values, op_table, patch_diagram, use_patch %}
-{# One patch's page (#15079, builder/patch_pages.py). Expects `view`, `patches`, `sections`, `has_model`, `neuron_share` and `listed_units`. #}
+{# One patch's page (#15079, builder/pages/patch_pages.py). Expects `view`, `patches`, `sections`, `has_model`, `neuron_share` and `listed_units`. #}
 
 {% block title %}Patch {{ view.short }} · {{ view.model }} · {{ site_title }}{% endblock %}
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from openinterpretability import checks
-from openinterpretability.builder.wiki import archive_path
+from openinterpretability.builder.archive.wiki import archive_path
 from openinterpretability.core.analysis.draws import (
     ChosenStop,
     UnauditableDraw,

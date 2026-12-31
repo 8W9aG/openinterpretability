@@ -217,7 +217,7 @@ def test_answer_step_boundary_and_proposer_prompt_mention_fallback(tmp_path):
 
 def test_answer_and_prompt_pages_render_fallback_baseline(tmp_path, record):
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
     from tests.test_explanation_records import _record as explanation
     from tests.test_explanation_records import _write
 

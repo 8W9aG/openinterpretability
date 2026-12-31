@@ -15,12 +15,13 @@ from labinacan.site.render import number_filters
 from labinacan.site.structured_data import register as register_structured_data
 
 from openinterpretability import __version__, record_schema
-from openinterpretability.builder import charts, palette, pieces, statuses, structured_data
-from openinterpretability.builder.agents import agent_href
-from openinterpretability.builder.corpora import language_mix
-from openinterpretability.builder.heat import heat_html, values_rows
-from openinterpretability.builder.significance import evidence_strength
-from openinterpretability.builder.standing import ROLES
+from openinterpretability.builder.figures import charts, palette, pieces, statuses
+from openinterpretability.builder.figures.heat import heat_html, values_rows
+from openinterpretability.builder.pages import structured_data
+from openinterpretability.builder.pages.agents import agent_href
+from openinterpretability.builder.registry.corpora import language_mix
+from openinterpretability.builder.registry.significance import evidence_strength
+from openinterpretability.builder.registry.standing import ROLES
 from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.analysis.explanation import is_broad
 from openinterpretability.core.project import project_links

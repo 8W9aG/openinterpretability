@@ -1,10 +1,10 @@
-"""PR authors from git history and GitHub's API, with the network replaced (builder/users.py)."""
+"""PR authors from git history and GitHub's API, with the network replaced (registry/users.py)."""
 
 import io
 import json
 
-from openinterpretability.builder import users
-from openinterpretability.builder.users import _get as real_get
+from openinterpretability.builder.registry import users
+from openinterpretability.builder.registry.users import _get as real_get
 
 
 def test_a_folder_outside_git_names_no_prs(tmp_path, monkeypatch):

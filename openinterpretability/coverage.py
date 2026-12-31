@@ -45,7 +45,7 @@ CE_CHUNK = 512  # token positions per cross-entropy chunk: Qwen2.5's vocabulary 
 def verified_standings(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR):
     """Yield each pole of ``model_name`` that stands VERIFIED.
 
-    Standing uses the site's rules, errata included (``builder/standing.py``).
+    Standing uses the site's rules, errata included (``builder/registry/standing.py``).
 
     Args:
         model_name: The Hugging Face model ID.
@@ -59,7 +59,7 @@ def verified_standings(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR):
         []
     """
     from openinterpretability.builder.compiler import load_records
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
     from openinterpretability.core.paths import experiments_dir
 

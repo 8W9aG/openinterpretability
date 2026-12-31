@@ -1,11 +1,15 @@
-"""The Contributors page views in ``builder.agents``: costs, review lists and page names."""
+"""The Contributors page views in ``builder.pages.agents``: costs, review lists and page names."""
 
 from datetime import timedelta
 
 import pytest
 
-from openinterpretability.builder.agents import RECENT_PER_USER, agents_view, contributors_view
-from openinterpretability.builder.tree import build_tree
+from openinterpretability.builder.pages.agents import (
+    RECENT_PER_USER,
+    agents_view,
+    contributors_view,
+)
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.costs import ExperimentCosts, LLMCall
 from openinterpretability.core.exceptions import RegistryError
 from openinterpretability.core.schemas import ExperimentProvenance

@@ -220,7 +220,7 @@ def summary(groups: Sequence[dict]) -> dict:
     Args:
         groups: One row for each pole, from :func:`compare`.
     """
-    from openinterpretability.builder.learned_baseline import fisher_exact, wilson
+    from openinterpretability.builder.pages.learned_baseline import fisher_exact, wilson
 
     n = len(groups)
     # "matched" counts only poles that beat their partners on effect, as the issue asks.
@@ -263,7 +263,7 @@ def match_by_setting(groups: Sequence[dict]) -> dict:
     Args:
         groups: One row for each pole, from :func:`compare`.
     """
-    from openinterpretability.builder.learned_baseline import fisher_exact
+    from openinterpretability.builder.pages.learned_baseline import fisher_exact
 
     n, out = len(groups), {}
     for key in groups[0]["match_by_setting"]:

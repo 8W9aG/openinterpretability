@@ -1,11 +1,11 @@
-"""Exact tests for builder/users.py: commands, record paths, repo names and the cache (#6491)."""
+"""Exact tests for registry/users.py: commands, record paths, repo names and the cache (#6491)."""
 
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from openinterpretability.builder import users
+from openinterpretability.builder.registry import users
 
 
 def _fake_git(monkeypatch, log, shallow="false\n"):

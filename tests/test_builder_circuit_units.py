@@ -1,7 +1,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
-from openinterpretability.builder.circuit_units import _location, load_circuit_data
+from openinterpretability.builder.registry.circuit_units import _location, load_circuit_data
 from openinterpretability.core.records.circuit_records import CircuitRecord
 
 REAL = Path(__file__).parents[1] / "wiki/circuits/openai-community--gpt2/C4/20261116T232532Z.json"

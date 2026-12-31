@@ -1,4 +1,4 @@
-"""Exact tests for openinterpretability.builder.tree."""
+"""Exact tests for openinterpretability.builder.registry.tree."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from openinterpretability.builder import tree
-from openinterpretability.builder.experiment import Experiment
+from openinterpretability.builder.archive.wiki import experiment_id
 from openinterpretability.builder.hrefs import layer_href, model_href, unit_href
-from openinterpretability.builder.significance import Significance
-from openinterpretability.builder.standing import Standing
-from openinterpretability.builder.stopped import StoppedNeuron
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.registry import tree
+from openinterpretability.builder.registry.experiment import Experiment
+from openinterpretability.builder.registry.significance import Significance
+from openinterpretability.builder.registry.standing import Standing
+from openinterpretability.builder.registry.stopped import StoppedNeuron
 from openinterpretability.core.errata import Edit, Erratum, record_ref
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,

@@ -1,12 +1,12 @@
-"""A circuit's sister-circuit rows on its page (builder/circuit_units.py, #8561)."""
+"""A circuit's sister-circuit rows on its page (builder/registry/circuit_units.py, #8561)."""
 
-from openinterpretability.builder.circuit_units import (
+from openinterpretability.builder.compiler import compile_site
+from openinterpretability.builder.registry.circuit_units import (
     CircuitData,
     SisterPair,
     load_circuit_data,
     sister_views,
 )
-from openinterpretability.builder.compiler import compile_site
 from openinterpretability.circuit_sisters import SisterCircuitRow
 from tests.test_circuit_units import _href, _hub_site
 from tests.test_circuits import MODEL

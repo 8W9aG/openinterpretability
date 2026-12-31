@@ -4,7 +4,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from openinterpretability.builder.compiler import _environment, compile_site, registry_stats
-from openinterpretability.builder.learned_baseline import fisher_exact, wilson
+from openinterpretability.builder.pages.learned_baseline import fisher_exact, wilson
 from openinterpretability.core.schemas import (
     AuditRecord,
     DictionaryProfile,
@@ -169,7 +169,7 @@ def test_unauditable_draws_are_counted_with_their_arm(tmp_path, baseline_records
 
 
 def test_no_p_value_when_an_arm_has_no_units():
-    from openinterpretability.builder.learned_baseline import Arm, Comparison
+    from openinterpretability.builder.pages.learned_baseline import Arm, Comparison
 
     some, none = Arm(units=4, verified=2, mean_balanced_accuracy=0.8), Arm(0, 0, None)
     comparison = Comparison(
@@ -182,7 +182,7 @@ def test_no_p_value_when_an_arm_has_no_units():
 
 
 def test_registered_dictionary_uses_its_declared_layers():
-    from openinterpretability.builder.learned_baseline import _comparison
+    from openinterpretability.builder.pages.learned_baseline import _comparison
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
     name = "gpt2-small-transcoders"
@@ -217,7 +217,7 @@ def test_registered_dictionary_uses_its_declared_layers():
 def test_learned_baseline_orders_comparisons_by_scan_and_dictionary():
     import duckdb
 
-    from openinterpretability.builder.learned_baseline import learned_baseline
+    from openinterpretability.builder.pages.learned_baseline import learned_baseline
 
     con = duckdb.connect()
     con.execute(

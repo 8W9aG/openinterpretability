@@ -1,4 +1,4 @@
-openinterpretability/builder/circuits.py::circuits_and_hubs
+openinterpretability/builder/registry/circuits.py::circuits_and_hubs
 openinterpretability/checks.py::check_registry
 openinterpretability/cli_baseline.py::paired_row
 openinterpretability/cli_baseline.py::neuronpedia_baseline

@@ -7,10 +7,10 @@ from datetime import timedelta
 
 import pytest
 
-from openinterpretability.builder.capability_pages import CapabilityView, ScoreRow
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.fix_pages import FixView
-from openinterpretability.builder.model_facts import ModelFacts
+from openinterpretability.builder.pages.capability_pages import CapabilityView, ScoreRow
+from openinterpretability.builder.pages.fix_pages import FixView
+from openinterpretability.builder.pages.model_facts import ModelFacts
 from openinterpretability.capability.definitions import LAMBADA
 from openinterpretability.core.records.capability_records import Scores
 from openinterpretability.planner import configured_models

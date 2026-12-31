@@ -185,9 +185,10 @@ def freeze(
 ) -> Frozen:
     """Select the units in ``records``, split them and collect the dev probes.
 
-    ``records`` must be oldest first, as :func:`openinterpretability.builder.wiki.load_archive`
-    returns them. A unit qualifies when its first record was a random draw of a native
-    neuron pole. Its probes must also have at least ``min_per_class`` of each label.
+    ``records`` must be oldest first, as
+    :func:`openinterpretability.builder.archive.wiki.load_archive` returns them. A unit
+    qualifies when its first record was a random draw of a native neuron pole. Its probes must
+    also have at least ``min_per_class`` of each label.
 
     Args:
         records: Archived audit records ordered oldest first.

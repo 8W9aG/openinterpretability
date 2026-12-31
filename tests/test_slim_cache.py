@@ -6,9 +6,9 @@ import sqlite3
 from pathlib import Path
 
 from openinterpretability import planner_states
-from openinterpretability.builder import slim_cache, wiki
-from openinterpretability.builder.slim import SlimArchive
-from openinterpretability.builder.tree import claim_of
+from openinterpretability.builder.archive import slim_cache, wiki
+from openinterpretability.builder.archive.slim import SlimArchive
+from openinterpretability.builder.registry.tree import claim_of
 from openinterpretability.core.errata import record_ref
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.schemas import AuditRecord

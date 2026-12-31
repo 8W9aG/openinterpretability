@@ -426,7 +426,7 @@ def registry_command(wiki_dir: Path, out: Path, size: int) -> None:
     """
     import sys
 
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.core.errata import load_errata
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))

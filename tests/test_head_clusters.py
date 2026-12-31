@@ -442,7 +442,7 @@ def test_a_score_is_above_its_null_only_when_higher():
 
 @pytest.mark.parametrize("clustered", ["q", None])
 def test_the_experiment_page_reports_the_scores(tmp_path, clustered):
-    from openinterpretability.builder.wiki import experiment_page_text
+    from openinterpretability.builder.archive.wiki import experiment_page_text
     from openinterpretability.core.schemas import HeadIdentifier
     from tests.test_builder_wiki_exact import _record
 
@@ -460,7 +460,7 @@ def test_the_experiment_page_reports_the_scores(tmp_path, clustered):
 
 
 def test_a_page_without_clusters_has_no_line(tmp_path):
-    from openinterpretability.builder.wiki import experiment_page_text
+    from openinterpretability.builder.archive.wiki import experiment_page_text
     from openinterpretability.core.schemas import HeadIdentifier
     from tests.test_builder_wiki_exact import _record
 

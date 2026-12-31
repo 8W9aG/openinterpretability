@@ -17,7 +17,7 @@ def _row_fields(record, reading: str, explanation: str | None, dev: bool) -> dic
         dev: True if the unit is in the development split.
     """
     from openinterpretability.baseline import METRICS, metric
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     sub, scores = record.submission, record.verdict.explanation_scores
     return dict(

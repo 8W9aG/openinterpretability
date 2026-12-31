@@ -47,7 +47,7 @@ def crossref_command(wiki_dir, path, k, device):
         >>> CliRunner().invoke(crossref_command, args).output.startswith("Aligned 0 pole")
         True
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.crossref import crossref, sort_rows
 
     def load(model_name, revision):
@@ -90,7 +90,7 @@ def aligned_latents(slug, path, wiki_dir):
         >>> CliRunner().invoke(aligned_latents, args).output
         'Error: no alignment rows for toy/L0/N1-positive in no-such-file.jsonl; run crossref\\n'
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.crossref import (
         describe,
         load_rows,

@@ -151,7 +151,7 @@ def test_the_detector_string_survives_the_sites_scrub():
 
 
 def test_the_export_gives_each_match_set_its_measures():
-    from openinterpretability.builder.parquet_export import _match_columns
+    from openinterpretability.builder.export.parquet_export import _match_columns
 
     confounds = SimpleNamespace(
         labels={PERSONAL_DATA: _confound((NO_MATCH, 100, 5), ("email", 4, 3))}
@@ -218,7 +218,7 @@ def test_a_model_that_fails_its_checksum_is_not_kept(tmp_path, monkeypatch):
 
 
 def test_the_registry_schema_has_every_match_column():
-    from openinterpretability.builder.parquet_export import REGISTRY_SCHEMA, _match_columns
+    from openinterpretability.builder.export.parquet_export import REGISTRY_SCHEMA, _match_columns
 
     assert set(_match_columns(None)) <= set(REGISTRY_SCHEMA.names)
 

@@ -70,7 +70,7 @@ They expect a quarter of arms to have a signal. Table 2(a) gives means over 500 
 - **Include failures in the family.** At 5%, ten discoveries among 100 claims require the tenth e-value to reach 200.
   Counting only ten survivors would lower that threshold to 20. Fix the family before screening and retain the original denominator (Wang and Ramdas §5.1).
   Use valid terminal e-values at one reporting date. Repeatedly publishing whichever list looks best needs a separate guarantee.
-- **Keep the registry estimate distinct.** `builder.tree.false_discovery` sums posterior probabilities of error.
+- **Keep the registry estimate distinct.** `builder.registry.tree.false_discovery` sums posterior probabilities of error.
   The [retry analysis](../analyses/retries.md) estimated 22.1 false claims among 522 (4.2%). This describes that snapshot.
   Unlike [BY](benjamini-yekutieli-fdr.md), e-BH avoids a harmonic correction, but neither rule turns posterior estimates into valid test inputs.
 - **Maintainer question.** Should VERIFIED ever test a specified minimum chance of passing a fresh blind review?

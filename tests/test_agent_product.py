@@ -38,7 +38,7 @@ def test_a_run_records_them(tiny_gpt2, monkeypatch):
 
 
 def test_the_parquet_export_reads_the_verdicts_environment(record):
-    from openinterpretability.builder.parquet_export import _product
+    from openinterpretability.builder.export.parquet_export import _product
     from openinterpretability.core.runtime.run_environment import RunEnvironment
 
     env = RunEnvironment(device="cpu", dtype="float32", openinterp_version="t",

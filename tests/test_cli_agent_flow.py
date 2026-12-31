@@ -283,7 +283,7 @@ def test_model_aliases_rename_the_recorded_answerer(flow, monkeypatch):
 
 
 def test_audit_records_the_experiment_it_supersedes(flow, record):
-    from openinterpretability.builder.wiki import archive_record
+    from openinterpretability.builder.archive.wiki import archive_record
 
     run("audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
         "--evidence-out", "ev.json")  # fmt: skip
@@ -312,7 +312,7 @@ def test_audit_records_the_experiment_it_supersedes(flow, record):
 
 def _scanned_record(flow, record, *scan_args):
     """Scan the toy unit, submit a hypothesis on it, and archive it as a reviewed record."""
-    from openinterpretability.builder.wiki import archive_record
+    from openinterpretability.builder.archive.wiki import archive_record
 
     run("audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
         *scan_args, "--evidence-out", "ev.json")  # fmt: skip
@@ -407,7 +407,7 @@ def test_audit_scans_again_for_another_model_revision_or_none(flow, record, toy_
 
 
 def test_audit_scans_again_for_a_record_without_provenance(flow, record, toy_runner):
-    from openinterpretability.builder.wiki import archive_record
+    from openinterpretability.builder.archive.wiki import archive_record
 
     toy_runner.model_revision = "rev-1"
     sub = record.submission.model_copy(update={"provenance": None})
@@ -496,7 +496,7 @@ def test_a_random_draw_the_scan_stops_on_is_recorded(flow):
 
 
 def test_a_chosen_unit_the_scan_stops_on_gets_a_stop_record_and_page(flow, record):
-    from openinterpretability.builder.wiki import experiment_id, write_experiment_page
+    from openinterpretability.builder.archive.wiki import experiment_id, write_experiment_page
     from openinterpretability.checks import check_registry
     from openinterpretability.core.analysis.draws import load_draws, load_stops
     from openinterpretability.core.identifiers import NeuronIdentifier
@@ -540,7 +540,7 @@ def test_a_stop_on_a_chosen_unit_is_skipped_without_a_wiki(flow):
 
 
 def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record, monkeypatch):
-    from openinterpretability.builder.wiki import archive_record
+    from openinterpretability.builder.archive.wiki import archive_record
 
     def no_repeat_check(*args, **kwargs):
         raise AssertionError("a sister study's explanation is the sister's, by design (#8912)")

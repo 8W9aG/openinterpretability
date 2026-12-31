@@ -1,6 +1,6 @@
-"""Each model's coverage view for its pages (openinterpretability/builder/coverage.py)."""
+"""Each model's coverage view for its pages (openinterpretability/builder/registry/coverage.py)."""
 
-from openinterpretability.builder.coverage import coverage_view
+from openinterpretability.builder.registry.coverage import coverage_view
 from tests.test_coverage_view import _row
 
 

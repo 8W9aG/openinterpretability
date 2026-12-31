@@ -102,7 +102,7 @@ def test_running_the_module_reads_its_arguments(monkeypatch, capsys):
 
 
 def test_this_repos_main_passes_its_colours_and_its_cache(monkeypatch):
-    from openinterpretability.builder import palette
+    from openinterpretability.builder.figures import palette
     from openinterpretability.core.legacy_names import cache_base
 
     seen = []

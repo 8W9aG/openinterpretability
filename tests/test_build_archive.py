@@ -6,14 +6,14 @@ build does not read.
 
 import pytest
 
-from openinterpretability.builder import wiki
-from openinterpretability.builder.build_archive import UNREAD, BuildArchive, archived_units
-from openinterpretability.builder.circuits import circuit_edges
+from openinterpretability.builder.archive import wiki
+from openinterpretability.builder.archive.build_archive import UNREAD, BuildArchive, archived_units
+from openinterpretability.builder.archive.slim import SlimArchive, full_record, hand_over
+from openinterpretability.builder.archive.slim_cache import SLIM_CACHE_ENV
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.probe_facts import probe_facts
-from openinterpretability.builder.slim import SlimArchive, full_record, hand_over
-from openinterpretability.builder.slim_cache import SLIM_CACHE_ENV
-from openinterpretability.builder.tree import build_tree
+from openinterpretability.builder.registry.circuits import circuit_edges
+from openinterpretability.builder.registry.probe_facts import probe_facts
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.analysis.claim_tests import AdversarialTestResult
 from openinterpretability.core.corpora import CorpusSource
 from openinterpretability.core.identifiers import NeuronIdentifier
@@ -312,7 +312,7 @@ def test_packed_wiring_keeps_the_same_circuit_pages(wiki_dir, tmp_path):
 
 @pytest.mark.parametrize("warm", [False, True])
 def test_compact_records_keep_the_tree_and_archive_keys(wiki_dir, warm):
-    from openinterpretability.builder.packed_record import PackedRecord
+    from openinterpretability.builder.archive.packed_record import PackedRecord
     from openinterpretability.builder.tracked import digest
 
     units = archived_units(wiki_dir)
@@ -345,8 +345,8 @@ def test_compact_archive_keeps_edited_records_in_full(wiki_dir, record):
 
 
 def test_compact_scrub_replaces_personal_data_without_changing_source(record):
-    from openinterpretability.builder.packed_record import PackedRecord
-    from openinterpretability.builder.registry_pii import scrub_record
+    from openinterpretability.builder.archive.packed_record import PackedRecord
+    from openinterpretability.builder.archive.registry_pii import scrub_record
     from tests.test_builder_slim_exact import EMAIL
 
     sub = record.submission.model_copy(update={"natural_language_explanation": EMAIL})
@@ -360,7 +360,7 @@ def test_compact_scrub_replaces_personal_data_without_changing_source(record):
 
 
 def test_compact_cache_evicts_old_readings(record):
-    from openinterpretability.builder.packed_record import PackedRecord
+    from openinterpretability.builder.archive.packed_record import PackedRecord
 
     first = PackedRecord.pack(record)
     decoded = first.unpack()
@@ -372,8 +372,8 @@ def test_compact_cache_evicts_old_readings(record):
 
 
 def test_redaction_can_collapse_two_prompts(record):
-    from openinterpretability.builder.packed_record import PackedRecord
-    from openinterpretability.builder.registry_pii import scrub_record
+    from openinterpretability.builder.archive.packed_record import PackedRecord
+    from openinterpretability.builder.archive.registry_pii import scrub_record
 
     pair = record.submission.counterfactuals[0].model_copy(
         update={
@@ -392,8 +392,8 @@ def test_redaction_can_collapse_two_prompts(record):
 
 
 def test_no_redaction_keeps_the_packed_record(record, monkeypatch):
-    from openinterpretability.builder import registry_pii
-    from openinterpretability.builder.packed_record import PackedRecord
+    from openinterpretability.builder.archive import registry_pii
+    from openinterpretability.builder.archive.packed_record import PackedRecord
 
     packed = PackedRecord.pack(record)
     monkeypatch.setattr(registry_pii, "scrub", lambda value: value)

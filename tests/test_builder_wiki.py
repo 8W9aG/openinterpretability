@@ -1,6 +1,6 @@
 """Experiment pages in the wiki: front matter and loading the archive."""
 
-from openinterpretability.builder.wiki import (
+from openinterpretability.builder.archive.wiki import (
     _read_front_matter,
     archive_record,
     load_archive,

@@ -2,11 +2,11 @@
 
 import pytest
 
-from openinterpretability.builder import parquet_export as pe
 from openinterpretability.builder import row_cache
-from openinterpretability.builder.parquet_schema import REGISTRY_SCHEMA
+from openinterpretability.builder.archive.slim import full_record, slim
+from openinterpretability.builder.export import parquet_export as pe
+from openinterpretability.builder.export.parquet_schema import REGISTRY_SCHEMA
 from openinterpretability.builder.row_cache import RowCache
-from openinterpretability.builder.slim import full_record, slim
 from tests.test_registry_stats_slim import make_slim_experiments
 
 

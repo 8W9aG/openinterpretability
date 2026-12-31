@@ -132,8 +132,8 @@ def studied(model_name: str) -> dict[tuple[int, int, str], object]:
         model_name: The Hugging Face model.
     """
     from openinterpretability.builder.compiler import load_records
-    from openinterpretability.builder.standing import native_standings
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.standing import native_standings
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
 
     models = build_tree(load_records(Path("wiki/experiments")), load_errata(Path("wiki")))

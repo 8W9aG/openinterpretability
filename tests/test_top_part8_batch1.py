@@ -382,7 +382,7 @@ def test_sisters_verified_pinned_run_common_row_view_linked_and_format(
     assert st[(e1.record.submission.identifier.slug, "m--b/L0/N1-positive")] == "VERIFIED"
 
     # pole_findings: skips non-neuron before neuron (kills continue -> break).
-    import openinterpretability.builder.tree as tree_mod
+    import openinterpretability.builder.registry.tree as tree_mod
 
     orig_bt = tree_mod.build_tree
     fake_unit_n = SimpleNamespace(
@@ -708,7 +708,7 @@ def test_corpus_sampling_hub_options_chat_globs_and_license(tmp_path, monkeypatc
 
 
 def test_cli_evidence_record_draw_and_check_dictionary(tmp_path, monkeypatch, capsys):
-    import openinterpretability.builder.wiki as wiki_mod
+    import openinterpretability.builder.archive.wiki as wiki_mod
     import openinterpretability.cli as cli_mod
     import openinterpretability.core.analysis.draws as draws_mod
     import openinterpretability.harness.dictionaries as dict_mod

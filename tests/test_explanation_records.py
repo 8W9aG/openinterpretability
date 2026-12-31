@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.explanation_pages import load_views, unit_href
+from openinterpretability.builder.pages.explanation_pages import load_views, unit_href
 from openinterpretability.core.records.explanation_records import (
     ExplainedUnit,
     ExplanationRecord,

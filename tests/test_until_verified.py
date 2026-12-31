@@ -74,7 +74,7 @@ def test_a_terminal_verdict_or_no_follow_up_ends_early(monkeypatch):
 
 def test_each_turns_proposer_sees_every_earlier_turn(record, tmp_path):
     """Turn 3's brief covers turn 2 (the superseded record) and turn 1, through supersedes."""
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     def attempt(text, shift, supersedes=None):
         sub = record.submission.model_copy(
@@ -120,7 +120,7 @@ def test_next_steps_prints_the_rule_and_records_the_mode(tmp_path, monkeypatch):
 def test_the_next_turn_revises_the_last_record(record, tmp_path):
     from click.testing import CliRunner
 
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
     from openinterpretability.cli import cli
 
     verdict = record.verdict.model_copy(update={"status": "NEEDS_REVISION"})
@@ -148,7 +148,7 @@ def test_the_next_turn_revises_the_last_record(record, tmp_path):
 
 
 def test_a_verified_unit_has_no_next_turn(record, tmp_path):
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     assert record.verdict.status == "VERIFIED"
     slug = record.submission.identifier.slug
@@ -167,7 +167,7 @@ def test_an_exhausted_unit_has_no_next_turn_and_says_why(record, tmp_path):
 
     from click.testing import CliRunner
 
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
     from openinterpretability.cli import cli
     from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
 

@@ -29,7 +29,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.builder.standing import SCORE_MARGIN
+from openinterpretability.builder.registry.standing import SCORE_MARGIN
 
 PILOT = Path("docs/analyses/rescore-pilot-sample.jsonl")
 SAMPLE = Path("docs/analyses/judge-order-sample.jsonl")

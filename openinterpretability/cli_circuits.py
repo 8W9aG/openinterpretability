@@ -57,8 +57,8 @@ def identify_command(wiki_dir: Path, out_dir: Path, only: str) -> None:
         False
     """
     from openinterpretability import circuit_ids
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
     from openinterpretability.wiring_backfill import load_rows
 
@@ -108,9 +108,9 @@ def hubs_command(wiki_dir: Path, out_dir: Path, only: str, device: str) -> None:
         False
     """
     from openinterpretability import hubs
-    from openinterpretability.builder.circuits import circuits_and_hubs
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
+    from openinterpretability.builder.registry.circuits import circuits_and_hubs
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
     from openinterpretability.wiring_backfill import load_rows
 

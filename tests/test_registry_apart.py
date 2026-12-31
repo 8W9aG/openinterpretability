@@ -10,13 +10,13 @@ import pyarrow.parquet as pq
 import pytest
 from labinacan.site import takedowns
 
-from openinterpretability.builder import parquet_export as pe
-from openinterpretability.builder import registry_apart as ra
-from openinterpretability.builder.parquet_rows import EVIDENCE_COLUMNS
-from openinterpretability.builder.registry_stats import STATS_COLUMNS, registry_stats
+from openinterpretability.builder.archive.slim import SlimArchive, full_record, hand_over
+from openinterpretability.builder.export import parquet_export as pe
+from openinterpretability.builder.export import registry_apart as ra
+from openinterpretability.builder.export.parquet_rows import EVIDENCE_COLUMNS
+from openinterpretability.builder.registry.registry_stats import STATS_COLUMNS, registry_stats
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.builder.row_cache import RowCache
-from openinterpretability.builder.slim import SlimArchive, full_record, hand_over
-from openinterpretability.builder.tree import build_tree
 from tests.test_compiler import experiment
 
 PASSAGE = "the quick brown fox jumps over the lazy dog near the river"

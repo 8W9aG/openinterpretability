@@ -7,19 +7,19 @@ import duckdb
 import pyarrow.parquet as pq
 import pytest
 
-from openinterpretability.builder.charts import (
+from openinterpretability.builder.compiler import compile_site, load_records
+from openinterpretability.builder.export.parquet_export import REGISTRY_SCHEMA
+from openinterpretability.builder.figures.charts import (
     causal_chart,
     histogram_bars,
     probe_chart,
     vocab_chart,
 )
-from openinterpretability.builder.compiler import compile_site, load_records
-from openinterpretability.builder.model_facts import (
+from openinterpretability.builder.pages.model_facts import (
     ModelFacts,
     facts_from_config,
     format_parameters,
 )
-from openinterpretability.builder.parquet_export import REGISTRY_SCHEMA
 from openinterpretability.core.exceptions import RegistryError
 from openinterpretability.core.licenses import DATA_LICENSE, DATA_LICENSE_URL
 from openinterpretability.core.project import site_url
@@ -185,10 +185,10 @@ def test_old_records_get_a_width_in_the_build_only(tmp_path, records):
 
 
 def test_a_model_status_grid(tmp_path, record, records):
-    from openinterpretability.builder.pieces import GRID_PITCH, status_grid, studied_poles
-    from openinterpretability.builder.statuses import NEURON_PX, SEGMENT_GAP
-    from openinterpretability.builder.stopped import StoppedNeuron
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.figures.pieces import GRID_PITCH, status_grid, studied_poles
+    from openinterpretability.builder.figures.statuses import NEURON_PX, SEGMENT_GAP
+    from openinterpretability.builder.registry.stopped import StoppedNeuron
+    from openinterpretability.builder.registry.tree import build_tree
 
     # N120 shares N117's 38-neuron block (114–151): the block stacks both (#5836).
     records = [*records, experiment(record, idx=120, status="REJECTED", counts=(3, 3, 1, 3))]
@@ -223,8 +223,8 @@ def test_a_model_status_grid(tmp_path, record, records):
 
 
 def test_a_layer_status_grid(record, records):
-    from openinterpretability.builder.pieces import status_grid
-    from openinterpretability.builder.tree import ModelNode, build_tree
+    from openinterpretability.builder.figures.pieces import status_grid
+    from openinterpretability.builder.registry.tree import ModelNode, build_tree
 
     records = [*records, experiment(record, idx=120, status="REJECTED", counts=(3, 3, 1, 3))]
     (model,) = build_tree(records, [])
@@ -237,9 +237,9 @@ def test_a_layer_status_grid(record, records):
 
 
 def test_a_stack_counts_its_neurons_in_status_order_and_fits_its_row(record, records):
-    from openinterpretability.builder.pieces import grid_scale, status_grid
-    from openinterpretability.builder.statuses import MAP_STATUSES, NEURON_PX
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.figures.pieces import grid_scale, status_grid
+    from openinterpretability.builder.figures.statuses import MAP_STATUSES, NEURON_PX
+    from openinterpretability.builder.registry.tree import build_tree
 
     # One 38-neuron block of layer 3 (114–151) with neurons of three statuses.
     kinds = ((118, "REJECTED"), (119, "NEEDS_REVISION"), (121, "REJECTED"))
@@ -261,8 +261,8 @@ def test_a_stack_counts_its_neurons_in_status_order_and_fits_its_row(record, rec
 
 
 def test_no_two_cells_of_a_status_grid_overlap(record, records):
-    from openinterpretability.builder.pieces import GRID_PITCH, status_grid
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.figures.pieces import GRID_PITCH, status_grid
+    from openinterpretability.builder.registry.tree import build_tree
 
     more = [experiment(record, idx=i, status="REJECTED", counts=(3, 3, 1, 3)) for i in range(40)]
     (model,) = build_tree([*records, *more], [])
@@ -589,7 +589,7 @@ def test_causal_chart(submission, verdict):
 def test_charts_draw_at_their_natural_size_with_one_text_size(tmp_path, record):
     # #5660: the class that sets every chart text's size reaches the page unescaped.
     # Otherwise Tailwind never generates it, and the text keeps the size it was drawn with.
-    from openinterpretability.builder.charts import CHART_TEXT_PX
+    from openinterpretability.builder.figures.charts import CHART_TEXT_PX
 
     compile_site([record], tmp_path)
     page = unit_pages(next((tmp_path / "models").rglob("N*.html")))
@@ -612,8 +612,8 @@ def test_causal_chart_rendered(tmp_path, record):
 def test_cli_build_from_wiki_archive(tmp_path, records, monkeypatch):
     from click.testing import CliRunner
 
-    from openinterpretability.builder import model_facts
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
+    from openinterpretability.builder.pages import model_facts
     from openinterpretability.cli import cli
 
     monkeypatch.setattr(model_facts, "model_config", lambda model, download=True: None)
@@ -736,7 +736,7 @@ def test_vocab_chart():
 
 
 def test_vocabulary_lens_rendered(tmp_path, record):
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
 
     def with_lens(lens):
         sub = record.submission.model_copy(update={"vocabulary_lens": lens})
@@ -761,7 +761,7 @@ def test_vocabulary_lens_rendered(tmp_path, record):
 
 
 def test_input_attribution_rendered(tmp_path, record):
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.core.analysis.attribution import (
         AttributedToken,
         ContextExample,
@@ -809,7 +809,7 @@ def test_input_attribution_rendered(tmp_path, record):
 
 
 def test_token_heat_windows_long_snippets_around_the_peak():
-    from openinterpretability.builder.heat import token_heat
+    from openinterpretability.builder.figures.heat import token_heat
     from openinterpretability.core.schemas import ActivatingExample
 
     acts = [0.0] * 100
@@ -961,7 +961,7 @@ def _reviewed_by(rec, reviewer, *, status, hours, counts=(10, 0, 5, 0)):
 
 
 def _standing(records, idx=117, pole="positive"):
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     (model,) = build_tree(records, [])
     (unit,) = [n for layer in model.layers for n in layer.units if n.idx == idx]
@@ -1078,7 +1078,7 @@ def test_neuron_page_shows_both_poles(tmp_path, records):
 
 
 def test_wiring_rendered_with_links_to_studied_units(tmp_path, record):
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.core.wiring import Wiring, WiringEdge
 
     def edge(layer, index, weight, kind="mlp_neuron", **channels):
@@ -1131,7 +1131,7 @@ def scan_provenance(sample=None):
 
 
 def test_label_confounds_rendered(tmp_path, record):
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.core.schemas import ConfoundProfile, LabelConfound, LabelStat
 
     language = LabelConfound(
@@ -1156,7 +1156,7 @@ def test_label_confounds_rendered(tmp_path, record):
 
 
 def test_agents_page_rates_exclude_self_reviews(tmp_path, records):
-    from openinterpretability.builder.agents import agent_slug
+    from openinterpretability.builder.pages.agents import agent_slug
     from openinterpretability.core.costs import ExperimentCosts, LLMCall
     from openinterpretability.core.schemas import ExperimentProvenance
 
@@ -1243,7 +1243,7 @@ def test_language_mix_of_one_scan(record):
     # Each experiment shows its own scan's mix; the home page's corpora table is gone (#3298).
     from types import SimpleNamespace
 
-    from openinterpretability.builder.corpora import language_mix
+    from openinterpretability.builder.registry.corpora import language_mix
     from openinterpretability.core.schemas import (
         ConfoundProfile,
         CorpusSample,
@@ -1277,8 +1277,8 @@ def test_language_mix_of_one_scan(record):
 
 
 def test_agents_page_credits_contributors(tmp_path, records):
-    from openinterpretability.builder.agents import contributors_view
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.pages.agents import contributors_view
+    from openinterpretability.builder.registry.tree import build_tree
 
     def credited(rec, proposer=None, reviewer=None):
         sub = rec.submission.model_copy(update={"contributor": proposer})
@@ -1744,7 +1744,7 @@ def test_parallel_render_writes_the_same_site_as_one_process(tmp_path, records):
 
 
 def test_heat_html_is_short_and_escaped():
-    from openinterpretability.builder.heat import HeatToken, heat_html
+    from openinterpretability.builder.figures.heat import HeatToken, heat_html
 
     tokens = [
         HeatToken('<a & "b">', 0.5, 1.23456, peak=False),
@@ -1767,7 +1767,7 @@ def test_heat_html_is_short_and_escaped():
 
 
 def test_values_rows_are_short_and_mark_the_peak():
-    from openinterpretability.builder.heat import PEAK_ROW, HeatToken, values_rows
+    from openinterpretability.builder.figures.heat import PEAK_ROW, HeatToken, values_rows
 
     tokens = [HeatToken("<x>", 0.2, 0.25, peak=False), HeatToken("y", 1.0, 1.0, peak=True)]
     assert str(values_rows(tokens)) == (
@@ -1803,8 +1803,8 @@ def test_protocol_mix_of_verified_units_is_reported(tmp_path, records):
 
 def test_the_registry_table_is_the_same_in_batches(records, monkeypatch):
     """Batches only bound memory: the table is the same with one row per batch (#4652)."""
-    from openinterpretability.builder import parquet_export as px
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.export import parquet_export as px
+    from openinterpretability.builder.registry.tree import build_tree
 
     experiments = [e for m in build_tree(records, []) for la in m.layers for n in la.units
                    for e in n.experiments]  # fmt: skip
@@ -1822,8 +1822,8 @@ def test_the_registry_file_is_written_a_batch_at_a_time(records, tmp_path, monke
     """Each batch is its own row group, and the file reads back as the whole table (#4652)."""
     import pyarrow.parquet as pq
 
-    from openinterpretability.builder import parquet_export as px
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.export import parquet_export as px
+    from openinterpretability.builder.registry.tree import build_tree
 
     experiments = [e for m in build_tree(records, []) for la in m.layers for n in la.units
                    for e in n.experiments]  # fmt: skip
@@ -1834,7 +1834,7 @@ def test_the_registry_file_is_written_a_batch_at_a_time(records, tmp_path, monke
 
 
 def test_a_claim_is_a_hash_shared_by_re_reviews(records):
-    from openinterpretability.builder.tree import claim_of
+    from openinterpretability.builder.registry.tree import claim_of
 
     verified = records[1]
     again = _reviewed_by(verified, "deepseek/flash", status="VERIFIED", hours=3)
@@ -1844,8 +1844,8 @@ def test_a_claim_is_a_hash_shared_by_re_reviews(records):
 
 def test_a_build_from_slim_records_writes_the_same_site(tmp_path, records):
     """Records held slim, and loaded in full per unit and per batch, change no file (#4652)."""
-    from openinterpretability.builder.slim import SlimArchive
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder.archive.slim import SlimArchive
+    from openinterpretability.builder.archive.wiki import load_archive_paths
 
     wiki = tmp_path / "wiki"
     for i, rec in enumerate(records):
@@ -1875,8 +1875,8 @@ def test_a_build_without_slim_probes_writes_the_same_site(tmp_path, records):
     """
     import pyarrow.parquet as pq
 
-    from openinterpretability.builder.build_archive import BuildArchive, archived_units
-    from openinterpretability.builder.wiki import archive_path, load_archive_paths
+    from openinterpretability.builder.archive.build_archive import BuildArchive, archived_units
+    from openinterpretability.builder.archive.wiki import archive_path, load_archive_paths
 
     wiki = tmp_path / "wiki"
     for rec in records:
@@ -1913,8 +1913,10 @@ def test_a_build_holds_only_a_batch_or_a_unit_in_full(tmp_path, records, monkeyp
     """
     from contextlib import contextmanager
 
-    from openinterpretability.builder import compiler, parquet_export, slim
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder import compiler
+    from openinterpretability.builder.archive import slim
+    from openinterpretability.builder.archive.wiki import load_archive_paths
+    from openinterpretability.builder.export import parquet_export
 
     wiki = tmp_path / "wiki"
     many = [

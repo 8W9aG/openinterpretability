@@ -112,7 +112,7 @@ def draft_erratum(
     """
     from pydantic import ValidationError
 
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder.archive.wiki import load_archive_paths
     from openinterpretability.core.errata import Erratum, apply_errata, load_errata, record_ref
 
     commit = resolve(fields["fixed_in"])

@@ -263,7 +263,7 @@ def summary(rows: Sequence[dict], first: Mapping, second: Mapping, sample: Seque
         second: The second judge's answer for each unit that it judged.
         sample: The units of the second judge's random sample.
     """
-    from openinterpretability.builder.learned_baseline import fisher_exact, wilson
+    from openinterpretability.builder.pages.learned_baseline import fisher_exact, wilson
 
     groups = compare(rows, first)
     n = len(groups)

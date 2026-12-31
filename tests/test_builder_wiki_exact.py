@@ -1,4 +1,4 @@
-"""Exact unit tests for openinterpretability.builder.wiki."""
+"""Exact unit tests for openinterpretability.builder.archive.wiki."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from types import SimpleNamespace as NS
 import pytest
 from jinja2 import StrictUndefined
 
-from openinterpretability.builder import wiki
+from openinterpretability.builder.archive import wiki
 from openinterpretability.core.analysis.draws import ChosenStop, UnauditableDraw, stop_path
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,

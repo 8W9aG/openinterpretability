@@ -180,7 +180,7 @@ def test_a_superposition_record_has_a_wiki_page_and_passes_the_check(
     tmp_path,
     monkeypatch,
 ):
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.checks import check_registry
 
     record = _reviewed(qwen_runner)

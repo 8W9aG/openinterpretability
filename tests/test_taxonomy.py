@@ -68,7 +68,7 @@ def test_the_about_page_shows_each_concept_and_three_figures(tmp_path):
 
 
 def test_sister_text_links_issues_and_codes_spans_and_escapes_the_rest():
-    from openinterpretability.builder.taxonomy_view import inline
+    from openinterpretability.builder.pages.taxonomy_view import inline
 
     html = str(inline("See `a<b` and #4441 <i>x</i>", "https://r"))
     assert "<code>a&lt;b</code>" in html

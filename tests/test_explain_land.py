@@ -85,7 +85,7 @@ def test_a_detached_checkout_returns_to_its_commit(repo, monkeypatch):  # noqa: 
 
 
 def test_no_land_writes_locally_and_a_second_run_updates_one_page(tmp_path):
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
 
     first = write_local(_record(WHEN), tmp_path / "wiki")
     second = write_local(_record(WHEN.replace(hour=5)), tmp_path / "wiki")
@@ -98,7 +98,7 @@ def test_explanation_pages_are_scrubbed_of_personal_data(tmp_path):
     """The site publishes explanations scrubbed, as it does experiments (#4750)."""
     from labinacan.site.pii import REMOVED_TEXT
 
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
 
     record = _record(WHEN)
     told = record.narration.model_copy(update={"paragraph": "Login from 8.8.4.4 failed."})

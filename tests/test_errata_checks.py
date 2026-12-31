@@ -1,4 +1,4 @@
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.checks import CheckReport
 from openinterpretability.core.errata import errata_path, record_ref
 from openinterpretability.core.paths import experiments_dir

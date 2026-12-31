@@ -1,8 +1,8 @@
-"""Superpositions on the site (openinterpretability/builder/superpositions.py)."""
+"""Superpositions on the site (openinterpretability/builder/registry/superpositions.py)."""
 
 from types import SimpleNamespace
 
-from openinterpretability.builder.superpositions import members_of
+from openinterpretability.builder.registry.superpositions import members_of
 
 
 def test_a_superposition_whose_newest_record_has_no_profile_has_no_members(record):
@@ -16,8 +16,8 @@ def test_a_superposition_whose_newest_record_has_no_profile_has_no_members(recor
 
 def _layer_with(n_members: int, monkeypatch):
     """A model with one superposition of ``n_members`` members, and no other unit."""
-    from openinterpretability.builder import superpositions as sp
-    from openinterpretability.builder.tree import LayerNode, ModelNode, UnitNode
+    from openinterpretability.builder.registry import superpositions as sp
+    from openinterpretability.builder.registry.tree import LayerNode, ModelNode, UnitNode
 
     unit = UnitNode("m/x", 3, 0, "s.html", kind="superposition")
     layer = LayerNode("m/x", 3, "l.html", units=[unit])
@@ -30,7 +30,7 @@ def _layer_with(n_members: int, monkeypatch):
 
 
 def test_a_dense_direction_gives_pages_to_its_largest_members_only(monkeypatch):
-    from openinterpretability.builder.superpositions import MEMBER_PAGES
+    from openinterpretability.builder.registry.superpositions import MEMBER_PAGES
 
     layer, unit = _layer_with(4864, monkeypatch)
     assert unit.member_count == 4864

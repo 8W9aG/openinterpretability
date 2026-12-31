@@ -264,7 +264,7 @@ def disagreement(pairs: list[tuple[bool, bool]]) -> dict:
         >>> disagreement([(True, False), (True, True)])["k"]
         1
     """
-    from openinterpretability.builder.learned_baseline import wilson
+    from openinterpretability.builder.pages.learned_baseline import wilson
 
     k, n = sum(a != b for a, b in pairs), len(pairs)
     low, high = wilson(k, n) if n else (0.0, 1.0)

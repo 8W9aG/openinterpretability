@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from openinterpretability.builder.heat import HeatToken, heat_html
+from openinterpretability.builder.figures.heat import HeatToken, heat_html
 
 ROOT = Path(__file__).parents[1]
 TEMPLATES = ROOT / "openinterpretability" / "builder" / "templates"

@@ -1,11 +1,11 @@
-"""The shared concept map as a model page and the atlas draw it (builder/concept_map_view.py)."""
+"""The shared concept map as a model page and the atlas draw it (figures/concept_map_view.py)."""
 
-from openinterpretability.builder.concept_map_view import atlas_view, map_view
+from openinterpretability.builder.figures.concept_map_view import atlas_view, map_view
 from tests.test_concept_map import B, _shared
 
 
 def test_a_model_with_no_pole_on_the_map_gets_no_map(record):
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     (model,) = build_tree([record], [])
     found = _shared(model, record.submission.identifier)
@@ -14,7 +14,7 @@ def test_a_model_with_no_pole_on_the_map_gets_no_map(record):
 
 
 def test_a_region_with_no_points_gets_no_badge(record):
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     (model,) = build_tree([record], [])
     found = _shared(model, record.submission.identifier)

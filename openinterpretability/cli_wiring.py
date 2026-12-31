@@ -49,7 +49,7 @@ def wiring_backfill(wiki_dir, out, limit, device):
         >>> CliRunner().invoke(wiring_backfill, args).output.startswith("Wired 0 experiments")
         True
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.harness.units import attn_implementation
     from openinterpretability.wiring_backfill import backfill, sort_rows
 

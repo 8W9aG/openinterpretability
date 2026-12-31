@@ -1,4 +1,4 @@
-"""The steps of a multi-token answer on the site (openinterpretability/builder/answer_steps.py)."""
+"""The steps of a multi-token answer on the site (builder/pages/answer_steps.py)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from openinterpretability.builder import answer_steps
-from openinterpretability.builder.answer_steps import AnswerStep, having, multi_token_answers
-from openinterpretability.builder.explanation_views import ExplanationView, PromptView
+from openinterpretability.builder.pages import answer_steps
+from openinterpretability.builder.pages.answer_steps import AnswerStep, having, multi_token_answers
+from openinterpretability.builder.pages.explanation_views import ExplanationView, PromptView
 from openinterpretability.core.records.explanation_records import AnswerGroup, ExplanationRecord
 from tests.test_explanation_figures import _data
 

@@ -127,7 +127,7 @@ def test_report_pairs_only_metrics_both_explanations_have():
 
 @pytest.fixture
 def archive(tmp_path, record, toy_runner, monkeypatch):
-    from openinterpretability.builder.wiki import archive_record
+    from openinterpretability.builder.archive.wiki import archive_record
 
     ident = NeuronIdentifier(model_name="toy", layer=1, neuron_idx=2, pole="positive")
     sub = record.submission.model_copy(update={"identifier": ident})
@@ -183,7 +183,7 @@ def test_neuronpedia_baseline_scores_their_machine_explanation_and_credits_it(
         return None, record.model_copy(update={"submission": sub, "verdict": verdict})
 
     monkeypatch.setattr(
-        "openinterpretability.builder.wiki.load_archive_paths",
+        "openinterpretability.builder.archive.wiki.load_archive_paths",
         lambda _w: [audited(ident), audited(other)],
     )
     monkeypatch.setattr(

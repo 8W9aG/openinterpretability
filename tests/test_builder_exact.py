@@ -6,17 +6,18 @@ from types import SimpleNamespace
 
 from labinacan.site.palette import badge_text
 
-from openinterpretability.builder import corpora, statuses, users
-from openinterpretability.builder.palette import STATUS_HEX, token
-from openinterpretability.builder.stopped import (
+from openinterpretability.builder.figures import statuses
+from openinterpretability.builder.figures.palette import STATUS_HEX, token
+from openinterpretability.builder.registry import corpora, users
+from openinterpretability.builder.registry.stopped import (
     StoppedNeuron,
     add_stopped,
     explore_focus,
     focus_model_node,
     stopped_unit,
 )
-from openinterpretability.builder.superpositions import Member, _neuron
-from openinterpretability.builder.tree import LayerNode, ModelNode, UnitNode
+from openinterpretability.builder.registry.superpositions import Member, _neuron
+from openinterpretability.builder.registry.tree import LayerNode, ModelNode, UnitNode
 
 MODEL = ModelNode(name="org/model", slug="org--model", n_layers=2, href="/m/")
 

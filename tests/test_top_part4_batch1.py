@@ -405,7 +405,7 @@ def test_coverage_verified_windows_keep_poles_recovered_and_layer_row(monkeypatc
         return [other, target]
 
     import openinterpretability.builder.compiler as comp
-    import openinterpretability.builder.tree as tree_mod
+    import openinterpretability.builder.registry.tree as tree_mod
     import openinterpretability.core.errata as err_mod
 
     monkeypatch.setattr(comp, "load_records", lambda _p: [])

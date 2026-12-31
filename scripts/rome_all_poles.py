@@ -45,8 +45,8 @@ from rome_sequence import (  # noqa: E402
 from rome_sequence_rows import fact_rows as rome_fact_rows  # noqa: E402
 from rome_sequence_rows import read_rows  # noqa: E402
 
-from openinterpretability.builder.tree import build_tree  # noqa: E402
-from openinterpretability.builder.wiki import load_archive_paths  # noqa: E402
+from openinterpretability.builder.archive.wiki import load_archive_paths  # noqa: E402
+from openinterpretability.builder.registry.tree import build_tree  # noqa: E402
 from openinterpretability.core.errata import load_errata  # noqa: E402
 from openinterpretability.core.schemas import AuditRecord  # noqa: E402
 from openinterpretability.interference.keep import sample_windows  # noqa: E402

@@ -8,7 +8,7 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability import cli_priorities, planner_models, priorities
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.checks import check_registry
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy

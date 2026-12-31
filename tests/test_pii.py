@@ -7,8 +7,8 @@ import pytest
 from labinacan.sensitive import is_offensive
 from labinacan.site.pii import REMOVED_TEXT, REMOVED_TOKEN, redact_text, redact_tokens
 
+from openinterpretability.builder.archive.registry_pii import _scrub_attribution, scrub_record
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.registry_pii import _scrub_attribution, scrub_record
 from openinterpretability.core.schemas import AuditRecord
 
 EMAIL = "jane.doe@somemail.org"
@@ -219,7 +219,8 @@ def test_the_built_site_holds_no_personal_data_but_the_record_file_does(tmp_path
 
 
 def test_the_evidence_numbers_come_from_the_true_probe_text(tmp_path, record, monkeypatch):
-    from openinterpretability.builder import compiler, registry_apart
+    from openinterpretability.builder import compiler
+    from openinterpretability.builder.export import registry_apart
 
     seen = []
     real = compiler.build_tree
@@ -315,7 +316,7 @@ def test_no_cache_when_turned_off(tmp_path, monkeypatch):
 def test_errata_notes_are_scrubbed_like_the_record():
     import datetime
 
-    from openinterpretability.builder.registry_pii import scrub_errata
+    from openinterpretability.builder.archive.registry_pii import scrub_errata
     from openinterpretability.core.errata import AppliedEdit, Erratum
 
     erratum = Erratum(
@@ -408,7 +409,7 @@ def test_a_web_page_that_is_not_utf8_stops_the_build(tmp_path):
     ],
 )
 def test_erratum_edits_to_token_lists_are_searched_joined(path, before):
-    from openinterpretability.builder.registry_pii import scrub_errata
+    from openinterpretability.builder.archive.registry_pii import scrub_errata
     from openinterpretability.core.errata import AppliedEdit
 
     _, changes = scrub_errata([], [AppliedEdit("e1", path, before, before)])

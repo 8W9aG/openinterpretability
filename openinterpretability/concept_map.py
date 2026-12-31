@@ -138,7 +138,7 @@ def studied_poles(models, wiki_dir: Path) -> list[Pole]:
         >>> studied_poles({"m"}, getfixture("tmp_path"))
         []
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
 
     sample = _sample_lines()
     newest: dict = {}

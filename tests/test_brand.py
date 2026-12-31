@@ -10,8 +10,8 @@ import xml.etree.ElementTree as ET
 from labinacan.config import config
 from labinacan.site import brand
 
-from openinterpretability.builder import palette
 from openinterpretability.builder.compiler import compile_site
+from openinterpretability.builder.figures import palette
 
 
 def _png_size(path):

@@ -3,8 +3,8 @@
 Reads every record in ``wiki/experiments/``. Reports how complete the rival data is and
 how often a rival wins. Tests if a rival's win predicts later readings that disagree, and
 if probes that separate the readings fail more often. A *reading* is as in
-``scripts/registry_stats.py``: same unit and explanation, a probe set of its own
-(``builder/tree.py``, ``_mark_reuse``), no sister study.
+``scripts/registry_stats.py``: same unit and explanation, a probe set of its own, no sister
+study. ``_mark_reuse`` in ``builder/registry/tree.py`` finds the probe sets that are not new.
 
     uv run python scripts/rival_readings.py --out docs/analyses/rival-readings.jsonl
 """
@@ -20,7 +20,7 @@ from statistics import mean, median
 
 import click
 
-from openinterpretability.builder.learned_baseline import fisher_exact, wilson
+from openinterpretability.builder.pages.learned_baseline import fisher_exact, wilson
 from openinterpretability.core.agent_names import canonical_agent
 
 PROBE_KINDS = ("hard_negative", "positive_holdout")  # the probes that make a probe set
@@ -91,7 +91,7 @@ def load(root: Path) -> list[dict]:
 def mark_reuse(rows: list[dict]) -> None:
     """Set ``reuses`` on each row whose probe set an earlier row on its unit already used.
 
-    The rule of ``builder/tree.py``: the probe set is the hard negatives and positive
+    The rule of ``builder/registry/tree.py``: the probe set is the hard negatives and positive
     holdouts, as (prompt, expected) pairs. ``rows`` must be oldest first.
 
     Args:

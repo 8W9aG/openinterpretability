@@ -37,8 +37,8 @@ def units(wiki_dir: Path = DEFAULT_WIKI_DIR) -> list[tuple[list, object]]:
         wiki_dir: Path to the wiki directory holding experiment records and errata.
     """
     from openinterpretability.builder.compiler import load_records
-    from openinterpretability.builder.standing import native_standings
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.standing import native_standings
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
 
     models = build_tree(load_records(experiments_dir(wiki_dir)), load_errata(wiki_dir))

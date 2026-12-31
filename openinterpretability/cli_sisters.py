@@ -129,7 +129,7 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
         >>> CliRunner().invoke(sisters_command, args).output.splitlines()[-1]
         'Error: no model pairs to match; pass --model and --other'
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.evidence import read_corpus
     from openinterpretability.sisters import sisters, sort_rows
 
@@ -253,7 +253,7 @@ def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, shifts, 
         >>> CliRunner().invoke(head_sisters_command, args).output.splitlines()[-1]
         'Error: no model pairs to match; pass --model and --other'
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.core.errata import load_errata
     from openinterpretability.evidence import read_corpus
     from openinterpretability.head_sister_null import pair_null
@@ -347,7 +347,7 @@ def superposition_sisters_command(wiki_dir, model_name, others, corpus, path, k,
         >>> CliRunner().invoke(superposition_sisters_command, args).output.splitlines()[-1]
         'Error: no model pairs to match; pass --model and --other'
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.core.errata import load_errata
     from openinterpretability.evidence import read_corpus
     from openinterpretability.superposition_sisters import load_rows, superposition_sisters

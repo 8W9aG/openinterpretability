@@ -194,7 +194,7 @@ The questions write the project's config and brand. A task then sets up its GitH
 
 ## Static site and data
 
-The site, served at [open-interpretability.com](https://open-interpretability.com/), is built from the wiki's experiment archive (`wiki/experiments/**/<id>.json`). That archive holds every experiment, including null and superseded results. Within each neuron, experiments are ordered by how conclusive their evidence is, in either direction (`openinterpretability/builder/significance.py`). The site's search runs in the browser, with Pagefind for text and DuckDB-Wasm for SQL over `registry.parquet`.
+The site, served at [open-interpretability.com](https://open-interpretability.com/), is built from the wiki's experiment archive (`wiki/experiments/**/<id>.json`). That archive holds every experiment, including null and superseded results. Within each neuron, experiments are ordered by how conclusive their evidence is, in either direction (`openinterpretability/builder/registry/significance.py`). The site's search runs in the browser, with Pagefind for text and DuckDB-Wasm for SQL over `registry.parquet`.
 
 ```text
 dist/
@@ -210,7 +210,7 @@ dist/
 └── pagefind/                        # written by `python -m pagefind --site dist` (make search-index)
 ```
 
-`data/neuronpedia/` holds the lead experiment of each VERIFIED unit in Neuronpedia's export layout, so a self-hosted Neuronpedia can import it (`openinterpretability/builder/neuronpedia_export.py`). A dictionary latent goes to the source Neuronpedia hosts it under, with the same index. A native neuron goes to `<layer>-openinterpretability-neurons`, with its pole. Only models that Neuronpedia knows are exported, today GPT-2 small. Each row links to its signed record and carries the data licence. Nothing is sent to Neuronpedia.
+`data/neuronpedia/` holds the lead experiment of each VERIFIED unit in Neuronpedia's export layout, so a self-hosted Neuronpedia can import it (`openinterpretability/builder/export/neuronpedia_export.py`). A dictionary latent goes to the source Neuronpedia hosts it under, with the same index. A native neuron goes to `<layer>-openinterpretability-neurons`, with its pole. Only models that Neuronpedia knows are exported, today GPT-2 small. Each row links to its signed record and carries the data licence. Nothing is sent to Neuronpedia.
 
 Cache policy: content-addressed files (`data/snapshots/*` and Pagefind shards) are served with `max-age=31536000, immutable`. Everything else, including HTML and `registry.parquet`, gets `max-age=3600`. Deploys upload assets before HTML, so a page never references an object that has not arrived yet.
 

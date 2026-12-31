@@ -14,8 +14,9 @@ record that is set aside.
 
 ``open-interpretability check`` verifies the file (:mod:`openinterpretability.errata_checks`).
 Errata have no page of their own. The site shows each erratum on the experiments it covers, with the
-old and new value of each edit. The standing rule (:mod:`openinterpretability.builder.standing`)
-leaves out the records that are set aside.
+old and new value of each edit. The standing rule
+(:mod:`openinterpretability.builder.registry.standing`) leaves out the records that are set
+aside.
 """
 
 from __future__ import annotations
@@ -230,7 +231,7 @@ def record_ref(record: AuditRecord) -> str:
         >>> record_ref(rec)
         'm/L0/N1-positive/20260101T000000Z.json'
     """
-    from openinterpretability.builder.wiki import archive_path
+    from openinterpretability.builder.archive.wiki import archive_path
     from openinterpretability.core.paths import experiments_dir
 
     return archive_path(Path(), record).relative_to(experiments_dir(Path())).as_posix()
@@ -406,10 +407,11 @@ def standing_records(
 ) -> list[AuditRecord]:
     """The records that count toward a status, with their errata's edits applied.
 
-    This is the standing rule's first step (:mod:`openinterpretability.builder.standing`), for
-    readers that don't build the site's tree. A record that an erratum sets aside is left out. The
-    exception is a unit whose records are all set aside: then its status rests on them, so
-    they stay. The order of ``records`` is kept.
+    This is the standing rule's first step
+    (:mod:`openinterpretability.builder.registry.standing`), for readers that don't build the
+    site's tree. A record that an erratum sets aside is left out. The exception is a unit whose
+    records are all set aside: then its status rests on them, so they stay. The order of
+    ``records`` is kept.
 
     Args:
         records: Audit records to filter and correct.

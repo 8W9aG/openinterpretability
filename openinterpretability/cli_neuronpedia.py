@@ -94,7 +94,7 @@ def _newest_latent_records(wiki_dir) -> dict:
     Args:
         wiki_dir: Registry directory containing archive records.
     """
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder.archive.wiki import load_archive_paths
     from openinterpretability.crossref import latent_url
 
     newest = {}
@@ -120,7 +120,7 @@ def _row(record, unit_dir: Path, reviewer_model: str, runners: dict, device: str
         runners: Cache mapping ``(model_name, revision, pinned)`` to loaded runners.
         device: Compute device for loading a missing runner.
     """
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
     from openinterpretability.crossref import latent_explanations, latent_url, machine_explanation
     from openinterpretability.neuronpedia_review import ReviewRow, side
 

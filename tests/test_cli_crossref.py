@@ -5,7 +5,7 @@ from __future__ import annotations
 from click.testing import CliRunner
 
 from openinterpretability import cli_crossref, crossref
-from openinterpretability.builder.wiki import archive_record
+from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.crossref import AlignmentRow, load_rows

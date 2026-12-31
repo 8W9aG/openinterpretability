@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from openinterpretability.agents.reviewer import AdversarialProbe
-from openinterpretability.builder.wiki import archive_record
+from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.core.schemas import AdversarialTestResult, NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.interference import keep

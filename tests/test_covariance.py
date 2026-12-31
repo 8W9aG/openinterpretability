@@ -382,7 +382,7 @@ def test_joint_ablation_one_prompt_at_a_time_matches_a_padded_batch(toy_runner):
 
 
 def test_reused_probes_are_not_independent(record):
-    from openinterpretability.builder.tree import build_tree, false_discovery
+    from openinterpretability.builder.registry.tree import build_tree, false_discovery
     from tests.test_compiler import experiment
 
     original = experiment(record, idx=1, status="VERIFIED", counts=(10, 0, 5, 0))
@@ -396,7 +396,7 @@ def test_reused_probes_are_not_independent(record):
     (model,) = build_tree([original, remeasured], [])
     (neuron,) = model.layers[0].neurons
     reuse = [e for e in neuron.experiments if not e.independent]
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     assert len(reuse) == 1
     assert reuse[0].id == experiment_id(remeasured)

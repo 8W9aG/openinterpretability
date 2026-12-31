@@ -99,7 +99,7 @@ def test_the_review_draws_the_seed_and_measures_each_reviewer_prompt(gpt2, means
 
 
 def test_the_page_shows_margins_reviewer_prompts_and_the_seed(tmp_path):
-    from openinterpretability.builder.explanation_pages import AnswerView
+    from openinterpretability.builder.pages.explanation_pages import AnswerView
 
     view = AnswerView(_record(), "wiki/answers/x.json")
     assert set(view.margins) == set(view.record.verdict.gates)
@@ -111,7 +111,7 @@ def test_the_page_shows_margins_reviewer_prompts_and_the_seed(tmp_path):
 
 def test_a_route_unit_with_no_page_gets_no_link():
     """#5727: the answer page links a route unit only when the build writes its page."""
-    from openinterpretability.builder.explanation_pages import AnswerView
+    from openinterpretability.builder.pages.explanation_pages import AnswerView
 
     every = AnswerView(_record(), "wiki/answers/x.json")
     assert all(u["href"] for u in every.route)  # no set of pages: every unit is linked

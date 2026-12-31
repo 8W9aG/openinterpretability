@@ -19,7 +19,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read  # the build reads each record's PR author (builder/users.py)
+  pull-requests: read  # the build reads each record's PR author (users.py in the site builder)
 
 concurrency:
   group: check-links

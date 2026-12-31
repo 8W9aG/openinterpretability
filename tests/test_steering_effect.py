@@ -270,8 +270,8 @@ def test_refuses_no_samples_and_both_modes(tmp_path, sub_file, submission):
 
 
 def test_concept_rate_rendered_on_both_pages(tmp_path, record):
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.wiki import write_experiment_page
 
     steering = samples().model_copy(update={"concept_rate": rate(texts=9, seed=4)})
     sub = record.submission.model_copy(update={"steering": steering})

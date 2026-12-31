@@ -1,4 +1,4 @@
-"""Pages outside the model tree: About, Changelog, Research and Posts (builder/sections.py)."""
+"""Pages outside the model tree: About, Changelog, Research and Posts (pages/sections.py)."""
 
 import os
 
@@ -33,7 +33,7 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
     from types import SimpleNamespace
 
     from openinterpretability import DISTRIBUTION
-    from openinterpretability.builder import sections
+    from openinterpretability.builder.pages import sections
     from openinterpretability.core.licenses import DATA_TERMS
     from openinterpretability.core.schemas import ReviewPolicy
 
@@ -86,7 +86,7 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
 
 
 def test_fix_readme_links_rewrites_only_unbuilt_non_section_readme_links(tmp_path):
-    from openinterpretability.builder.sections import fix_readme_links
+    from openinterpretability.builder.pages.sections import fix_readme_links
 
     (tmp_path / "index.html").write_text("home")
     (tmp_path / "models" / "index.html").parent.mkdir(parents=True)
@@ -147,7 +147,7 @@ def test_compiled_site_has_no_broken_links_for_docs_readme_or_unstudied_pending(
     import importlib.util
     from pathlib import Path
 
-    from openinterpretability.builder import pending
+    from openinterpretability.builder.registry import pending
     from tests.test_compiler import experiment
 
     script = Path(__file__).resolve().parents[1] / "scripts" / "check_site_links.py"

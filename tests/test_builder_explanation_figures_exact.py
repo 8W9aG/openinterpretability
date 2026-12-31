@@ -1,10 +1,10 @@
-"""Exact outputs of the figures in openinterpretability/builder/explanation_figures.py (#6491).
+"""Exact outputs of the figures in builder/figures/explanation_figures.py (#6491).
 
 Each test checks coordinates, styles, CSS animation rules, titles, alt text and tables,
 so a changed number or string fails.
 """
 
-from openinterpretability.builder import explanation_figures as ef
+from openinterpretability.builder.figures import explanation_figures as ef
 from openinterpretability.core.records.explanation_records import (
     ExplainRun,
     ExplanationFigures,

@@ -150,7 +150,7 @@ def test_the_page_shows_the_gate_the_rival_and_a_prompt_left_out(tmp_path, recor
     from datetime import UTC, datetime
 
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
     from tests.test_explanation_records import _record as explanation
     from tests.test_explanation_records import _write
 

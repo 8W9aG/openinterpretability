@@ -10,7 +10,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from openinterpretability import planner_states
-from openinterpretability.builder import wiki
+from openinterpretability.builder.archive import wiki
 from openinterpretability.core.errata import Erratum, errata_path, record_ref
 from openinterpretability.core.schemas import AuditRecord
 
@@ -161,7 +161,8 @@ def test_independent_reviews_add_up(record):
 
 def test_a_rebuild_hashes_only_the_new_records_claims(monkeypatch, tmp_path, record):
     # #7519: claim_of took 6 of the 10 s that states_of took when a record landed.
-    from openinterpretability.builder import slim_cache, tree
+    from openinterpretability.builder.archive import slim_cache
+    from openinterpretability.builder.registry import tree
     from tests.test_planner import _record, _registry
 
     monkeypatch.setenv(slim_cache.SLIM_CACHE_ENV, str(tmp_path / "slim.sqlite"))
@@ -181,7 +182,7 @@ def test_a_rebuild_hashes_only_the_new_records_claims(monkeypatch, tmp_path, rec
 
 
 def test_build_tree_uses_a_known_claim_only_for_an_unedited_record(monkeypatch, record):
-    from openinterpretability.builder import tree
+    from openinterpretability.builder.registry import tree
     from tests.test_errata import erratum
     from tests.test_planner import _record
 
@@ -208,7 +209,7 @@ def test_build_tree_uses_a_known_claim_only_for_an_unedited_record(monkeypatch, 
 
 def test_the_cache_holds_slim_records_with_their_full_claims(tmp_path, record):
     # #7537: in full, 4,619 records took 6.8 GB, and the draw was killed.
-    from openinterpretability.builder.tree import claim_of
+    from openinterpretability.builder.registry.tree import claim_of
     from tests.test_planner import _record, _registry
 
     full = _record(record, status="VERIFIED", idx=1)
@@ -263,7 +264,8 @@ def test_a_cached_record_is_not_kept_again(tmp_path, record):
 def test_a_rewritten_record_gets_its_own_claim_not_a_stale_one(tmp_path, record):
     # Found by the sweep for v0.6.3. A record parsed again can take the id() of the object
     # that it replaced. So a claim kept by id() could be the old one. It is kept by stamp.
-    from openinterpretability.builder import tree, wiki
+    from openinterpretability.builder.archive import wiki
+    from openinterpretability.builder.registry import tree
     from tests.test_planner import _record, _registry
 
     rec = _record(record, status="VERIFIED", idx=1)

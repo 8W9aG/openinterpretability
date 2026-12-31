@@ -1,11 +1,11 @@
-from openinterpretability.builder.dashboard import (
+from openinterpretability.builder.figures.dashboard import (
     DAILY_BINS,
     VERDICTS,
     dashboard,
     layer_columns,
     timeline,
 )
-from openinterpretability.builder.tree import ModelNode
+from openinterpretability.builder.registry.tree import ModelNode
 
 MODELS = [ModelNode("a", "a", 4, "a/index.html"), ModelNode("b", "b", 2, "b/index.html")]
 
@@ -59,7 +59,7 @@ def test_the_dashboard_charts_draw_at_their_natural_size():
     # CHART_TEXT_PX. The widths fit the page's content (1,120 px) and a layer chart fits a phone.
     from pathlib import Path
 
-    from openinterpretability.builder.dashboard import (
+    from openinterpretability.builder.figures.dashboard import (
         CHART_WIDTH,
         LAYER_CHART_WIDTH,
         MODEL_BARS_WIDTH,
@@ -73,7 +73,7 @@ def test_the_dashboard_charts_draw_at_their_natural_size():
 
 
 def test_no_layer_chart_is_alone_on_a_row():
-    from openinterpretability.builder.dashboard import layer_grid_columns
+    from openinterpretability.builder.figures.dashboard import layer_grid_columns
 
     for count in (2, 3, 4, 6, 8, 9):
         assert count % layer_grid_columns(count) == 0
@@ -91,7 +91,7 @@ def test_a_day_before_any_experiment_has_no_share_to_date():
 def test_dashboard_geometry_exact_coordinates_and_totals():
     from collections import Counter
 
-    from openinterpretability.builder.dashboard import _column, _stack, model_bars
+    from openinterpretability.builder.figures.dashboard import _column, _stack, model_bars
 
     seg = _stack(Counter({"VERIFIED": 1}), x=10.0, w=8.0, y0=100.0, scale=10.0 / 3)
     assert seg == [{"status": "VERIFIED", "x": 10.0, "y": 96.67, "w": 8.0, "h": 3.33}]

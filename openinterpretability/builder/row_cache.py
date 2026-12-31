@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING
 from openinterpretability.core.runtime.cache_dirs import cache_root
 
 if TYPE_CHECKING:
-    from openinterpretability.builder.tree import Experiment
+    from openinterpretability.builder.registry.tree import Experiment
 
 CACHE_ENV = "OPENINTERPRETABILITY_ROW_CACHE"
 CACHE_NAME = "registry-rows-v1"

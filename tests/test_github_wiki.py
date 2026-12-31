@@ -1,12 +1,12 @@
-"""The export of the registry's pages to a GitHub Wiki checkout (builder/github_wiki.py, #3253)."""
+"""The export of the registry's pages to a GitHub Wiki checkout (archive/github_wiki.py, #3253)."""
 
 from datetime import UTC, datetime, timedelta
 from pathlib import PurePosixPath
 
 import pytest
 
-from openinterpretability.builder import github_wiki as gw
-from openinterpretability.builder.wiki import (
+from openinterpretability.builder.archive import github_wiki as gw
+from openinterpretability.builder.archive.wiki import (
     archive_record,
     experiment_id,
     write_experiment_page,

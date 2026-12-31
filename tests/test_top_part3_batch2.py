@@ -65,7 +65,7 @@ def test_embedding_space_save_formatting_and_precision(tmp_path):
 
 
 def test_cli_errata_edit_rule_resolve_draft_and_command(tmp_path, monkeypatch):
-    from openinterpretability.builder import wiki as wiki_mod
+    from openinterpretability.builder.archive import wiki as wiki_mod
     from openinterpretability.core import errata as errata_mod
 
     # _edit: partition on FIRST '=' only; bad parameter sets param_hint="--edit".
@@ -536,7 +536,7 @@ def test_corpus_cache_all_methods(tmp_path, monkeypatch):
 
 
 def test_circuit_ids_clusters_match_update_load_and_append(tmp_path, monkeypatch):
-    from openinterpretability.builder import circuits as b_circuits
+    from openinterpretability.builder.registry import circuits as b_circuits
 
     # jaccard: empty sets -> 1.0, partial overlap exact ratio.
     assert circuit_ids.jaccard(frozenset(), frozenset()) == 1.0

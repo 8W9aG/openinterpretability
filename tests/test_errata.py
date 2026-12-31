@@ -9,9 +9,9 @@ import pyarrow.parquet as pq
 import pytest
 from pydantic import ValidationError
 
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.tree import build_tree
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.checks import check_registry
 from openinterpretability.core.errata import (
     Edit,

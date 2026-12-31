@@ -1,4 +1,4 @@
-"""The patch pages: lineage, changes, diagram and links (#15079, builder/patch_pages.py)."""
+"""The patch pages: lineage, changes, diagram and links (#15079, builder/pages/patch_pages.py)."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability.builder import patch_diagram as pd
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.fix_pages import load_fixes
+from openinterpretability.builder.figures import patch_diagram as pd
 from openinterpretability.builder.hrefs import head_href, neuron_href
-from openinterpretability.builder.patch_changes import (
+from openinterpretability.builder.pages.fix_pages import load_fixes
+from openinterpretability.builder.pages.patch_changes import (
     ADDED,
     EDITED,
     GATE,
@@ -24,8 +24,8 @@ from openinterpretability.builder.patch_changes import (
     describe,
     total_changes,
 )
-from openinterpretability.builder.patch_pages import PatchSet
-from openinterpretability.builder.patch_views import PatchView, load_patches
+from openinterpretability.builder.pages.patch_pages import PatchSet
+from openinterpretability.builder.pages.patch_views import PatchView, load_patches
 from openinterpretability.core.analysis.patch_units import (
     ChangedUnit,
     OpUnits,
@@ -217,7 +217,7 @@ def test_an_invalid_patch_is_skipped_with_a_warning(tmp_path, capsys, monkeypatc
     signers_file.write_text("signer-key\n")
     seen_signers = []
     monkeypatch.setattr(
-        "openinterpretability.builder.patch_views.signature_of",
+        "openinterpretability.builder.pages.patch_views.signature_of",
         lambda path, signers: seen_signers.append(signers) or "Signed",
     )
     (folder / f"{good.id}.json").write_text(good.model_dump_json())

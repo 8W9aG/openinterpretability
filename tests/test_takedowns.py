@@ -8,8 +8,8 @@ import pytest
 from labinacan.site import pii
 from labinacan.site import takedowns as td
 
-from openinterpretability.builder import registry_pii
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive import registry_pii
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.checks import check_registry
 from openinterpretability.signing import sign_record
 from openinterpretability.takedown_checks import page_redaction_ok

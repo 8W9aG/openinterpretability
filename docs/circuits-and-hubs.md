@@ -1,6 +1,6 @@
 # Circuits and hubs
 
-The maintainer decided on 2026-11-16 that circuits become units with experiments of their own (issue #3213). Hubs become entities whose standing comes from their center's experiments. Today they are reported, not gated. The site joins studied units by their direct-effect wiring edges (`openinterpretability/builder/circuits.py`). It lists as a hub any unit wired to at least 5% of a model's studied units, and to at least 10 of them. This page is the design. Each part lands in its own issue (*Plan* below). The protocol (`docs/PROTOCOL.md`) and `PROTOCOL_VERSION` change only when the code that enforces each rule lands, so the protocol never describes a rule that the review doesn't run.
+The maintainer decided on 2026-11-16 that circuits become units with experiments of their own (issue #3213). Hubs become entities whose standing comes from their center's experiments. Today they are reported, not gated. The site joins studied units by their direct-effect wiring edges (`openinterpretability/builder/registry/circuits.py`). It lists as a hub any unit wired to at least 5% of a model's studied units, and to at least 10 of them. This page is the design. Each part lands in its own issue (*Plan* below). The protocol (`docs/PROTOCOL.md`) and `PROTOCOL_VERSION` change only when the code that enforces each rule lands, so the protocol never describes a rule that the review doesn't run.
 
 ## What each one is
 
@@ -17,7 +17,7 @@ A neuron pole, a head or a latent is one coordinate that an experiment measures.
 
 A circuit is defined by where it sits in the network, not by what someone thinks it does. Defining it by a task would split one group of units into several circuits when it carries several behaviours. And a circuit, like a neuron, can be somewhat polysemantic. So the identity comes from the wiring, and each task is a hypothesis about the circuit.
 
-Each build clusters a model's studied units by their direct-effect wiring edges, weighted by edge strength. It uses community detection such as the Leiden algorithm (Traag et al., 2019). Hub edges are left out, as they are today (`openinterpretability/builder/circuits.py`), so that one hub doesn't join everything into one star. A cluster of at least 3 units is a circuit. Leiden runs with the networkx 3.7 defaults: the Constant Potts Model at resolution 1, with seed 0. No decision chose these values. Under this rule, two units join only when the weight between them is more than 1. Each of Pythia-70m's edges weighs less than 1, so it gets no circuit (`docs/analyses/circuit-resolution.md`, #5898). Its members and its center of mass (its mean relative depth and its mean member position) locate it in the network.
+Each build clusters a model's studied units by their direct-effect wiring edges, weighted by edge strength. It uses community detection such as the Leiden algorithm (Traag et al., 2019). Hub edges are left out, as they are today (`openinterpretability/builder/registry/circuits.py`), so that one hub doesn't join everything into one star. A cluster of at least 3 units is a circuit. Leiden runs with the networkx 3.7 defaults: the Constant Potts Model at resolution 1, with seed 0. No decision chose these values. Under this rule, two units join only when the weight between them is more than 1. Each of Pythia-70m's edges weighs less than 1, so it gets no circuit (`docs/analyses/circuit-resolution.md`, #5898). Its members and its center of mass (its mean relative depth and its mean member position) locate it in the network.
 
 ### Identity across builds
 
@@ -59,7 +59,7 @@ A merge makes the old circuits sub-circuits of the new one, so a larger circuit 
 
 ## Hubs
 
-A hub needs no experiment of its own, because what it does is what its center does. Its center's experiments test that, and the hub inherits their standing. What a hub adds is identity and context: a stable name and page, the units wired to it, and the circuits it joins. The site already finds hubs: a unit wired to at least 5% of a model's studied units, and to at least 10 of them (`openinterpretability/builder/circuits.py`).
+A hub needs no experiment of its own, because what it does is what its center does. Its center's experiments test that, and the hub inherits their standing. What a hub adds is identity and context: a stable name and page, the units wired to it, and the circuits it joins. The site already finds hubs: a unit wired to at least 5% of a model's studied units, and to at least 10 of them (`openinterpretability/builder/registry/circuits.py`).
 
 A hub can be an artefact. A unit with a large output norm, or one that is on most of the time (default-on, §1), touches many units without carrying anything particular. So the hub's page reports whether its center is default-on, and its output norm against its layer (`neuron-family-triage`). These are reported, not gated, so hubs need no protocol change.
 

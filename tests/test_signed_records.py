@@ -208,7 +208,7 @@ def test_land_record_commits_the_signature_when_signed(tmp_path, monkeypatch):
 
 
 def test_fix_page_says_whether_the_fix_is_signed(tmp_path):
-    from openinterpretability.builder.fix_pages import signature_of
+    from openinterpretability.builder.pages.fix_pages import signature_of
 
     key = keypair(tmp_path, "maintainer")
     path = tmp_path / STAMP
@@ -230,7 +230,7 @@ def _explanation_record(prompt: str = "Hi"):
 
 
 def test_load_fixes_reads_each_fix_signature_from_the_allowed_signers(tmp_path):
-    from openinterpretability.builder.fix_pages import load_fixes
+    from openinterpretability.builder.pages.fix_pages import load_fixes
     from tests.test_builder_fix_pages import _record, _write
 
     wiki = tmp_path / "wiki"
@@ -246,7 +246,7 @@ def test_load_fixes_reads_each_fix_signature_from_the_allowed_signers(tmp_path):
 
 
 def test_load_fixes_takes_the_newest_version_by_its_written_time(tmp_path):
-    from openinterpretability.builder.fix_pages import load_fixes
+    from openinterpretability.builder.pages.fix_pages import load_fixes
     from tests.test_builder_fix_pages import _record, _write
 
     wiki = tmp_path / "wiki"

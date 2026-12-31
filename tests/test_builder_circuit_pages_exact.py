@@ -5,7 +5,7 @@ from types import SimpleNamespace as NS
 import pytest
 
 from openinterpretability import hubs as hubs_module
-from openinterpretability.builder import circuit_pages
+from openinterpretability.builder.pages import circuit_pages
 
 
 class Render:

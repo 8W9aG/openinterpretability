@@ -2,7 +2,7 @@
 
 import json
 
-from openinterpretability.builder.coverage import coverage_view, load_rows, model_summary
+from openinterpretability.builder.registry.coverage import coverage_view, load_rows, model_summary
 
 
 def _row(**fields):

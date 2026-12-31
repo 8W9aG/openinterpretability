@@ -7,7 +7,7 @@ measured under an earlier protocol keeps its verdict ("passed one probe set").
 
 from datetime import timedelta
 
-from openinterpretability.builder import standing as st
+from openinterpretability.builder.registry import standing as st
 from openinterpretability.core.schemas import CONFIRMATION_PROTOCOL, UNCONFIRMED, ReviewPolicy
 from tests.test_compiler import (  # noqa: F401  (records is a fixture)
     _reviewed_by,

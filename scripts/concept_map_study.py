@@ -53,7 +53,7 @@ def poles(model: str) -> dict:
     Args:
         model: HuggingFace model identifier to filter wiki records.
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
 
     newest = {}
     for record in load_archive(Path("wiki")):

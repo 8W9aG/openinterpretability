@@ -11,8 +11,9 @@ write-once, so the records that are already whole stay whole.
 
 Blobs live in a local store, ``~/.cache/openinterpretability/evidence/`` by default
 (``$OPENINTERPRETABILITY_EVIDENCE_DIR``). A blob that isn't there is fetched, read-only, from the
-public dataset :data:`EVIDENCE_REPO`. :func:`openinterpretability.builder.wiki.archive_record`
-writes slim records unless ``OPENINTERPRETABILITY_OFFLOAD_EVIDENCE=0``.
+public dataset :data:`EVIDENCE_REPO`.
+:func:`openinterpretability.builder.archive.wiki.archive_record` writes slim records unless
+``OPENINTERPRETABILITY_OFFLOAD_EVIDENCE=0``.
 """
 
 from __future__ import annotations

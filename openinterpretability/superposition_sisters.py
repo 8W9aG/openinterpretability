@@ -90,7 +90,7 @@ def studied(records: Sequence, errata: Sequence, model_name: str) -> dict:
     >>> studied([], [], "gpt2")
     {}
     """
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     revisions: dict[str, Counter] = {}
     for r in records:

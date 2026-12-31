@@ -50,7 +50,7 @@ def row_key(record: AuditRecord) -> tuple[str, str]:
         >>> row_key(rec)
         ('gpt2/L0/N1-positive', '20261116T120000Z')
     """
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     return record.submission.identifier.slug, experiment_id(record)
 

@@ -62,7 +62,8 @@ def test_a_model_with_no_edges_has_only_its_size():
 
 def test_main_writes_one_row_per_model(tmp_path, monkeypatch):
     from openinterpretability import circuit_ids, wiring_backfill
-    from openinterpretability.builder import tree, wiki
+    from openinterpretability.builder.archive import wiki
+    from openinterpretability.builder.registry import tree
     from openinterpretability.core import errata
 
     models = [SimpleNamespace(slug="one"), SimpleNamespace(slug="two")]

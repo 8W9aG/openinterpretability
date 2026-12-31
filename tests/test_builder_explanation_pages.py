@@ -1,10 +1,10 @@
-"""Explanation and answer pages (openinterpretability/builder/explanation_pages.py)."""
+"""Explanation and answer pages (openinterpretability/builder/pages/explanation_pages.py)."""
 
 import json
 from types import SimpleNamespace
 
 from openinterpretability import embedding_space as es
-from openinterpretability.builder.explanation_pages import write_space
+from openinterpretability.builder.pages.explanation_pages import write_space
 
 
 def test_a_cloud_already_published_is_not_written_again(tmp_path, monkeypatch):
@@ -24,7 +24,7 @@ def test_a_cloud_already_published_is_not_written_again(tmp_path, monkeypatch):
 def test_the_view_counts_the_landed_and_the_pending_experiments_of_its_run():
     from datetime import UTC, datetime
 
-    from openinterpretability.builder.explanation_pages import ExplanationView
+    from openinterpretability.builder.pages.explanation_pages import ExplanationView
     from openinterpretability.core.records.explanation_records import ExplainRun
     from tests.test_explanation_records import _record
 

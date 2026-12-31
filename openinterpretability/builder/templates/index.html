@@ -3,7 +3,7 @@
 {% from "_site_macros.html" import read_more, chevron %}
 {% set t = stats.totals %}
 
-{# The site, the project and the whole registry, for search engines (builder/structured_data.py, #6667). #}
+{# The site, the project and the whole registry, for search engines (builder/pages/structured_data.py, #6667). #}
 {% block structured_data %}  {{ json_ld(site_graph()) }}
   {{ json_ld(registry_dataset(t.experiments, t.models)) }}
 {% endblock %}

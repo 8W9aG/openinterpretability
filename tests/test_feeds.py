@@ -1,4 +1,4 @@
-"""The site's sitemap, feed and robots.txt (``builder/feeds.py``, ``labinacan.site.feeds``)."""
+"""The site's sitemap, feed and robots.txt (``pages/feeds.py``, ``labinacan.site.feeds``)."""
 
 import re
 import xml.etree.ElementTree as ET
@@ -74,7 +74,7 @@ def test_a_sitemap_with_more_pages_than_it_holds_is_an_error(tmp_path, monkeypat
 def test_the_feed_file_is_named_exactly(tmp_path, record):
     from types import SimpleNamespace
 
-    from openinterpretability.builder import feeds
+    from openinterpretability.builder.pages import feeds
 
     feeds.write_feeds(SimpleNamespace(output_dir=tmp_path, pages=[]), [],
                       {"site_url": "https://x.org/", "site_title": "X", "description": "D.",
@@ -90,7 +90,7 @@ def test_the_feed_file_is_named_exactly(tmp_path, record):
     assert (tmp_path / "feed.xml").read_bytes() == expected.encode()
 
 
-# llms.txt (builder/llms_txt.py, #6666)
+# llms.txt (builder/pages/llms_txt.py, #6666)
 LLMS_LINE = re.compile(r"^- \[([^\]]+)\]\((https?://[^)]+)\)(?:: (.+))?$")
 
 
@@ -165,7 +165,7 @@ def test_llms_txt_rebuilds_byte_for_byte(tmp_path, record):
 
 
 def test_llms_txt_leaves_out_what_the_build_did_not_write(tmp_path):
-    from openinterpretability.builder.llms_txt import llms_txt
+    from openinterpretability.builder.pages.llms_txt import llms_txt
 
     common = {"site_url": "https://x.org/", "site_title": "X", "description": "a lab.",
               "repo_url": "https://github.com/o/r"}  # fmt: skip

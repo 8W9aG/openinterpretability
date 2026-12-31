@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from openinterpretability.builder.wiki import archive_record
+from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.core.records import evidence
 from openinterpretability.core.schemas import AuditRecord
 
@@ -69,7 +69,7 @@ def test_archive_record_writes_slim_unless_turned_off(record, store, tmp_path, m
 def test_the_planner_skips_a_record_whose_evidence_is_missing(record, store, tmp_path, capsys):
     # A record whose evidence isn't on the dataset yet must not stop the planner (#4530).
     # The site build and the checks still fail on it.
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder.archive.wiki import load_archive_paths
     from openinterpretability.planner import load_states
 
     wiki = tmp_path / "wiki"

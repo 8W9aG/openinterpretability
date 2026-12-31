@@ -44,7 +44,7 @@ def experiment_ref(record) -> str:
     Returns:
         The reference.
     """
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     return f"{record.submission.identifier.slug}/{experiment_id(record)}"
 

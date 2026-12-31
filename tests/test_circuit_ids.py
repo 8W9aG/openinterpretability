@@ -57,7 +57,7 @@ def test_the_file_round_trips(tmp_path):
 
 
 def test_clusters_are_communities_of_three_or_more_wired_units(record):
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
     from tests.test_circuits import at, wiring
 
     strong = [("mlp_neuron", 3, 117, 2.0), ("mlp_neuron", 6, 2, 2.0)]
@@ -79,7 +79,7 @@ def test_clusters_are_communities_of_three_or_more_wired_units(record):
 
 
 def test_edges_that_touch_a_hub_make_no_cluster(record):
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
     from tests.test_circuits import at, wiring
 
     spoke = wiring("activations", down=[("mlp_neuron", 12, 1, 0.1)])

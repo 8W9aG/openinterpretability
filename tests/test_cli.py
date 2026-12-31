@@ -123,7 +123,7 @@ def test_a_record_that_cannot_be_signed_is_kept_with_a_warning(
     record,
     capsys,
 ):
-    from openinterpretability.builder.wiki import archive_path
+    from openinterpretability.builder.archive.wiki import archive_path
     from openinterpretability.signing import signature_path
     from tests.test_signing import signer_line
 

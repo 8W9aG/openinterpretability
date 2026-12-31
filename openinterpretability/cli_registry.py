@@ -62,19 +62,19 @@ def wiki(import_dir, github_wiki, repo_url, guard_edits, wiki_dir):
     """
     if guard_edits and github_wiki is None:
         click.get_current_context().fail("--guard-edits needs --github-wiki")
+    from openinterpretability.builder.archive.wiki import backfill
     from openinterpretability.builder.compiler import load_records
-    from openinterpretability.builder.wiki import backfill
 
     written = backfill(load_records(import_dir) if import_dir else [], wiki_dir)
     for page in written:
         click.echo(f"Wiki: {page}")
     click.echo(f"{len(written)} new experiments; indexes rebuilt in {wiki_dir}")
     if github_wiki is not None:
-        from openinterpretability.builder.github_wiki import export_github_wiki
+        from openinterpretability.builder.archive.github_wiki import export_github_wiki
         from openinterpretability.core.project import project_links
 
         if guard_edits:  # first, so that the write-once export never keeps a forbidden edit
-            from openinterpretability.builder.github_wiki_guard import guard_wiki
+            from openinterpretability.builder.archive.github_wiki_guard import guard_wiki
 
             undone = guard_wiki(github_wiki)
             click.echo("".join(f"GitHub Wiki: undid an edit to {p}\n" for p in undone), nl=False)

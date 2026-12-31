@@ -35,7 +35,7 @@ from nla_score_report import (
 
 from openinterpretability.agents.judge import ExplanationJudge, TaskWindow, answered
 from openinterpretability.baseline import metric, rescored
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.archive.wiki import experiment_id
 from openinterpretability.core.records.cost_records import LLMCall, RequestUsage
 from openinterpretability.core.runtime.pricing import cost_usd, price_key
 

@@ -276,7 +276,7 @@ def write_submission(
     Raises:
         click.UsageError: ``superseded`` is about another unit.
     """
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
     from openinterpretability.core import costs
     from openinterpretability.sisters import sister_ref
 

@@ -59,7 +59,7 @@ def test_cli_neuronpedia_helpers_and_command(tmp_path, record, monkeypatch, caps
     from click.testing import CliRunner
 
     import openinterpretability.agents.reviewer as reviewer_mod
-    import openinterpretability.builder.wiki as wiki_mod
+    import openinterpretability.builder.archive.wiki as wiki_mod
     import openinterpretability.cli as cli_mod
     import openinterpretability.cli_review as cli_review_mod
     import openinterpretability.crossref as crossref_mod

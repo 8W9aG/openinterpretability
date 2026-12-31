@@ -1,6 +1,6 @@
 """An explanation page's figures, when the record lacks what one needs (#4479)."""
 
-from openinterpretability.builder import explanation_figures as ef
+from openinterpretability.builder.figures import explanation_figures as ef
 from tests.test_explanation_figures import _data
 
 

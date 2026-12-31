@@ -121,7 +121,7 @@ def explanation_candidates(states, claims: Sequence[str], root: Path, models: Se
         >>> [(c.kind, c.model) for c in explanation_candidates({}, [], root, ["toy/m"], 0)]
         [('explanation', 'toy/m')]
     """
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
 
     views = load_views(root / DEFAULT_WIKI_DIR, states)
     done = {(v.record.model_name, v.record.prompt) for v in views}
@@ -156,7 +156,7 @@ def unit_candidates(views, states, windows: dict) -> list[Candidate]:
         >>> [(c.kind, c.slug) for c in unit_candidates([SimpleNamespace(record=rec)], {}, {})]
         [('explore', 'toy--m/L1/N3-positive')]
     """
-    from openinterpretability.builder.explanation_pages import UNIT_PAGE
+    from openinterpretability.builder.pages.explanation_pages import UNIT_PAGE
     from openinterpretability.explain_groups import HEAD
     from openinterpretability.explain_plan import audit_command
 

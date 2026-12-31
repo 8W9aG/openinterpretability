@@ -50,8 +50,8 @@ def standing_verified(wiki_dir: Path) -> tuple[list, int]:
         The records of the neuron poles, and the count of VERIFIED units of other kinds
         (attention heads, features), which this analysis leaves out.
     """
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
 
     records, others = [], 0

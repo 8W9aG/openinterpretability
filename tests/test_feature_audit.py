@@ -20,8 +20,8 @@ from openinterpretability.agents.reviewer import (
     ReviewerAgent,
     evaluate_submission,
 )
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.wiki import write_experiment_page
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import (
     AuditRecord,

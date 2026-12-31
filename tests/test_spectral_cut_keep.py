@@ -204,10 +204,12 @@ def test_load_model_verified_records(monkeypatch, tmp_path):
         ),
     ]
     monkeypatch.setattr(
-        "openinterpretability.builder.wiki.load_archive_paths", lambda _w, model=None: []
+        "openinterpretability.builder.archive.wiki.load_archive_paths", lambda _w, model=None: []
     )
     monkeypatch.setattr("openinterpretability.core.errata.load_errata", lambda _w: [])
-    monkeypatch.setattr("openinterpretability.builder.tree.build_tree", lambda _r, _e: nodes)
+    monkeypatch.setattr(
+        "openinterpretability.builder.registry.tree.build_tree", lambda _r, _e: nodes
+    )
     assert sck.load_model_verified_records(tmp_path, "Qwen/Qwen2.5-1.5B") == [rec_ok]
 
 

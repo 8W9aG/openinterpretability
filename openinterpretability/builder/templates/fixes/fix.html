@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import chart, score_change, score_interval, score_value %}
 {% from "fixes/_patch_macros.html" import interference_values, use_patch %}
-{# One fix's page (#13182, builder/fix_pages.py): the problem, the frontier, the interference summary, the evidence and the patch. Expects `view` and `frontier`. #}
+{# One fix's page (#13182, builder/pages/fix_pages.py): the problem, the frontier, the interference summary, the evidence and the patch. Expects `view` and `frontier`. #}
 
 {% block title %}Fix: {{ view.record.problem.example.right | trim }} · {{ view.record.problem.model_name }} · {{ site_title }}{% endblock %}
 
