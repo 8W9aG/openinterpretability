@@ -464,17 +464,16 @@ def test_cli_review_helpers_and_untested_functions(tmp_path, record, monkeypatch
     assert cli_review.load_submission(rec_file) == sub
     assert cleared == [sub]
 
-    # sisters_text: skip wiki, exclude forwarding, exact newline count - 1.
+    # sisters_text: skip wiki, exclude forwarding, count the sister bullet lines.
+    section = "hdr\n- a\n- b\n"
     sis_calls = []
     monkeypatch.setattr(
         sisters_mod,
         "sister_context",
-        lambda ident, wd, role, exclude=(): (
-            sis_calls.append((ident, wd, role, exclude)) or "hdr\na\nb\n"
-        ),
+        lambda ident, wd, role, exclude=(): sis_calls.append((ident, wd, role, exclude)) or section,
     )
     assert cli_review.sisters_text(sub.identifier, "", "reviewer", ("ex",)) == ""
-    assert cli_review.sisters_text(sub.identifier, Path("w"), "reviewer", ("ex",)) == "hdr\na\nb\n"
+    assert cli_review.sisters_text(sub.identifier, Path("w"), "reviewer", ("ex",)) == section
     assert sis_calls == [(sub.identifier, Path("w"), "reviewer", ("ex",))]
     assert capsys.readouterr().err == "Showing the reviewer 2 studied sister neurons\n"
 

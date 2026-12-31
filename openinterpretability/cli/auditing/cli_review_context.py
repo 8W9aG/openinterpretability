@@ -32,7 +32,8 @@ def sisters_text(identifier, wiki_dir, role: str, exclude=()) -> str:
         return ""
     text = sister_context(identifier, wiki_dir, role, exclude=exclude)
     if text:
-        click.echo(f"Showing the {role} {text.count(chr(10)) - 1} studied sister neurons", err=True)
+        sisters = sum(line.startswith("- ") for line in text.splitlines())
+        click.echo(f"Showing the {role} {sisters} studied sister neurons", err=True)
     return text
 
 

@@ -7,11 +7,13 @@ import pytest
 
 from openinterpretability.agents.reviewer import AdversarialProbe
 from openinterpretability.cli.auditing.cli_review import (
-    aligned_latents_text,
     check_review_options,
-    sisters_text,
     warn_self_review,
     warn_unequal_lengths,
+)
+from openinterpretability.cli.auditing.cli_review_context import (
+    aligned_latents_text,
+    sisters_text,
 )
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.crossmodel import crossref
@@ -35,12 +37,49 @@ def test_sisters_text_shows_a_studied_sister_and_says_so(tmp_path, monkeypatch, 
     text = sisters_text(pole, tmp_path / "wiki", "reviewer")
     assert "- o--m/L2/N9-negative (r +0.80, sister; VERIFIED): closing quotes" in text
     err = capsys.readouterr().err
-    # The count is not checked: it counts the fence lines too (reported on #5855).
-    assert err.startswith("Showing the reviewer ") and err.endswith(" studied sister neurons\n")
+    assert err == "Showing the reviewer 1 studied sister neurons\n"
 
 
-def test_sisters_text_is_empty_when_the_wiki_is_skipped(record):
+def test_sisters_text_counts_each_studied_sister(tmp_path, monkeypatch, record, capsys):
+    from openinterpretability.builder.archive.wiki import write_experiment_page
+
+    monkeypatch.chdir(tmp_path)  # the sister rows are read from docs/analyses/ here
+    pole = NeuronIdentifier(model_name="a/m", layer=1, neuron_idx=5, pole="positive")
+    row_lines = []
+    for other, idx, pole_name, explanation in (
+        ("o/m", 9, "negative", "closing quotes"),
+        ("p/m", 10, "positive", "opening quotes"),
+    ):
+        sister = _record(record, other, 2, idx, pole_name)
+        sister = sister.model_copy(update={"submission": sister.submission.model_copy(
+            update={"natural_language_explanation": explanation})})  # fmt: skip
+        write_experiment_page(sister, tmp_path / "wiki")
+        match = [(2, idx, pole_name, 0.8, pole.slug, 0.8)]
+        row_lines.append(_sister_row(pole.slug, other, match).model_dump_json())
+    rows = tmp_path / "docs/analyses/sister-neurons.jsonl"
+    rows.parent.mkdir(parents=True)
+    rows.write_text("\n".join(row_lines) + "\n")
+    text = sisters_text(pole, tmp_path / "wiki", "reviewer")
+    assert "- o--m/L2/N9-negative (r +0.80, sister; VERIFIED): closing quotes" in text
+    assert "- p--m/L2/N10-positive (r +0.80, sister; VERIFIED): opening quotes" in text
+    assert capsys.readouterr().err == "Showing the reviewer 2 studied sister neurons\n"
+    text = sisters_text(pole, tmp_path / "wiki", "reviewer", exclude=("o--m/L2/N9-negative",))
+    assert "o--m/L2/N9-negative" not in text
+    assert "- p--m/L2/N10-positive (r +0.80, sister; VERIFIED): opening quotes" in text
+    assert capsys.readouterr().err == "Showing the reviewer 1 studied sister neurons\n"
+
+
+def test_sisters_text_is_empty_when_the_wiki_is_skipped(record, monkeypatch):
+    import openinterpretability.crossmodel.sisters as sisters_mod
+
+    calls = []
+    monkeypatch.setattr(
+        sisters_mod,
+        "sister_context",
+        lambda *args, **kwargs: calls.append((args, kwargs)) or "section",
+    )
     assert sisters_text(record.submission.identifier, "", "proposer") == ""
+    assert calls == []
 
 
 def _alignment_rows(tmp_path, slug):
