@@ -310,3 +310,59 @@ magnitude is unreliable. Remove neuron 1027 from the eight-column fit
 and direct hits drop from three to zero. Remove 410 instead and
 control changes rise from four to 13. [Every trial](run/thin.json)
 includes the changed float32 value bytes without indices or serialization overhead.
+
+## Matched native editing and premise swaps
+
+Use a separate Pythia-70M float32 instance for the timed study. It
+disables parameter gradients between fits. The evaluator restores each
+modified matrix and checks all base logits after every method.
+
+```python
+from scripts.knowledge import deductions, matched
+
+deductions.run(model, tok, cache, "/tmp/counterfact.json", "/tmp/deductions.json")
+matched.run(model, tok, cache, "/tmp/mq.json", "/tmp/matched.json")
+```
+
+Choose the first eight two-hop citizenship cases with a one-token rewrite
+distinct from the first token of the final answer. All methods see the
+same direct prompts in source order. The comparison uses one context
+and 40 optimizer steps per fact for ROME, MEMIT and Adam fine-tuning.
+Ridge is closed form and fits just the same eight positives. This differs
+from the earlier 256-prompt fit. Time the fits separately from shared
+second moments on the first 2,048 training tokens and scoring.
+
+Use the repository single-fact solver. ROME uses layer 3, zero damping
+in the update and the output cap. MEMIT uses layers 1–3, damping 100
+and the hidden cap. Fine-tuning uses Adam at 0.001 on the final MLP
+output projection. Each method edits one shared model sequentially
+except for the joint ridge solve. These are CPU pilots with fixed step
+budgets. Timings depend on concurrent workloads.
+
+| Method | Direct / 8 | Question / 8 | Changed / 8 | Control KL | Two-hop / 24 | Fit seconds |
+| --- | --- | --- | --- | --- | --- | --- |
+| Base | 0 | 0 | 0 | 0 | 0 | 0 |
+| Ridge | 8 | 2 | 8 | 14.16 | 0 | 0.10 |
+| Adam | 1 | 1 | 8 | 42.70 | 0 | 19.65 |
+| ROME | 3 | 0 | 8 | 3.78 | 0 | 204.71 |
+| MEMIT | 7 | 0 | 3 | 0.72 | 0 | 81.41 |
+
+The shared moment build took 7.03 seconds. See [intervals and timings](run/matched.json).
+None qualifies for deployment. Eight cases cannot establish a stable method ranking.
+
+For an independent deduction check, assign eight fresh people alternately
+to Spain and Italy and then swap those assignments. Supply a badge
+mapping in context with either red and blue or cat and dog. Reverse each
+mapping independently. The two question forms contain no answer.
+Never fit a person-to-badge mapping. The badge tokens differ from both
+country tokens. The same frozen gate gets one opportunity to write a country.
+For each rule and mapping we remove the write and independently omit the rule.
+
+Neither mapping family produced any correct vocabulary argmax in the
+128 complete trials. There were also zero hits with either premise absent.
+For red and blue, changing the assigned country never changed the forced
+choice. For cat and dog it changed 23/32 choices with the rule and 32/32
+without it. A forced choice can move without deduction. In the
+[raw predictions](run/deductions.json), rows give no edit, original
+assignment and reversed assignment. Within each row the two forms
+alternate for each subject.
