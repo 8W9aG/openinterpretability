@@ -75,3 +75,27 @@ name = 'unrelated tasks'
 pattern = '\bunrelated tasks?\b'
 definition = 'at least four of five *unrelated tasks*'
 rivals = ['\bnegative tasks?\b']
+
+[[term]]
+name = 'local learning coefficient'
+pattern = '(?i)\blocal learning coefficients?\b'
+definition = 'the local learning coefficient, a measure of the degeneracy of the loss landscape (Lau et al., 2023)'
+rivals = ['\bLLC\b']
+
+[[term]]
+name = 'pole movement'
+pattern = '(?i)\bpole movement\b'
+definition = 'define *pole movement* on an interval as $1 - r_{\text{prev}}$'
+rivals = ['(?i)\bpole drift\b']
+
+[[term]]
+name = 'dataset loss'
+pattern = '(?i)\bdataset loss\b'
+definition = 'Here $L(w^*)$, the *dataset loss*, is the exact mean cross-entropy loss over all 3,177 windows at the checkpoint'
+rivals = ['(?i)\bcheckpoint loss\b']
+
+[[term]]
+name = 'localization strength'
+pattern = '(?i)\blocalization strength\b'
+definition = 'localization strength $\gamma$ pulling weights toward $w^*$'
+rivals = ['(?i)\blocalization\b(?! strength)']

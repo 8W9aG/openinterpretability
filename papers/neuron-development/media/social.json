@@ -31,6 +31,12 @@
     "social-late.png"
    ]
   },
+  "llc": {
+   "sha256": "24c5dd09102c4bc0aa1abe8241c7a45376deb980688e54eb01f8c4da3f48b68c",
+   "files": [
+    "social-llc.png"
+   ]
+  },
   "olmo2": {
    "sha256": "64b340f38dc3160baa50639a412d34ccd27605a06435df5a4f950dd5ea09fb9d",
    "files": [
