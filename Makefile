@@ -33,16 +33,18 @@ project-install:
 .PHONY: project-lint project-deploy-prepare perf check check-all stats maps analyses sample-run loop \
 	build-equality equality-build
 
-# This project's checks inside `make lint`: the data files, the old package name, and the
-# record schema of the current protocol (schema/, #3291), and the stamp line of each registry
-# analysis (scripts/analyses_refresh.py, #3256). The last check is the most files that one
-# package folder may hold, with its ratchet (scripts/check_folder_size.py, #8481).
+# This project's checks inside `make lint`: the data files, the old package name, the
+# record schema of the current protocol (schema/, #3291), the stamp line of each registry
+# analysis (scripts/analyses_refresh.py, #3256), the folder-size ratchet
+# (scripts/check_folder_size.py, #8481) and the import-cycle ratchet
+# (scripts/check_import_cycles.py, #16384).
 project-lint:
 	uv run python scripts/check_data_files.py
 	python3 scripts/check_old_name.py
 	uv run python -m openinterpretability.record_schema --check
 	uv run python scripts/analyses_refresh.py --check
 	python3 scripts/check_folder_size.py
+	python3 scripts/check_import_cycles.py
 
 # What the deploy runs before its build (deploy.yml, `make deploy-prepare`, #6992). First it
 # publishes the evidence blobs that main's slim records need and the dataset lacks, from the

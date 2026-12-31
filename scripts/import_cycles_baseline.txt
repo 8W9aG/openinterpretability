@@ -1,0 +1,34 @@
+# Import cycles that the package may still hold (scripts/check_import_cycles.py, #16384).
+# <parent>: <member>, <member>, ... Remove a member or line when a cycle shrinks or breaks. Delete this file when it is empty.
+openinterpretability: agents, answers, benchmarks, builder, capability, checking, circuit_draws, circuit_ids, circuit_review, cli, core, corpora, coverage, coverage_simulation, crossmodel, explain, fix, fix_land, harness, interference, knockout, loops, mcp_server, model_check, model_worker, patches, planning, record_schema, registry_query, reproduction, scans, sessions, show, worker_exec
+openinterpretability.planning: planner, planner_circuits, planner_claims, planner_effects, planner_explanations, planner_heads, planner_helpers, planner_shares, planner_sisters, planner_steered, planner_superpositions, priorities
+openinterpretability.harness: ane, annotations, cuda_devices, devices, layer_cache, layer_cache_entry, scan, scan_backend, scan_pieces, weak_band
+openinterpretability.builder: archive, export, figures, page_cache, pages, registry, row_cache, tracked
+openinterpretability.builder.registry: experiment, model_node, standing, standing_types, stopped, tree, tree_helpers, unit_nodes
+openinterpretability.loops: experiment_loop, experiment_loop_helpers, experiment_run, loop_batch, loop_commands, loop_local, loop_sessions
+openinterpretability.cli.auditing: cli_evidence, cli_review, cli_review_helpers, cli_score, cli_score_helpers, cli_submission
+openinterpretability.core: analysis, costs, isolation, records, runtime, schemas
+openinterpretability.harness: hooks, layout, memory, memory_helpers, model_layout, sites
+openinterpretability.builder.archive: build_archive, slim_cache, wiki, wiki_indexes, wiki_render
+openinterpretability.scans: evidence, evidence_helpers, evidence_lenses, measure_simulate_windows, near_misses
+openinterpretability.checking: checks, checks_helpers, errata_checks, takedown_checks
+openinterpretability.fix: benchmark, cli_diagnose, diagnose, evaluation
+openinterpretability.patches: apply, attention, deltas, readers
+openinterpretability.agents: jev, judge, steering_judge
+openinterpretability.answers: answer_readings, answer_review, answer_separating
+openinterpretability.benchmarks: benchmark, benchmark_helpers, benchmark_scores
+openinterpretability.harness: probe_gradients, probe_steering, probing
+openinterpretability.agents: proposer, proposer_refine
+openinterpretability.agents: reviewer, reviewer_prompts
+openinterpretability.cli.archive: cli_registry, cli_registry_helpers
+openinterpretability.corpora: corpus, corpus_helpers
+openinterpretability.crossmodel: crossref, crossref_helpers
+openinterpretability.crossmodel: head_sister_null, head_sisters
+openinterpretability.crossmodel: sisters, sisters_helpers
+openinterpretability.fix: measures, plan
+openinterpretability.harness: sister_pass_helpers, sister_passes
+openinterpretability.harness: superpositions, units
+openinterpretability.interference: report, units
+openinterpretability.loops: draw_steps, draw_steps_helpers
+openinterpretability.planning: explanation_targets, explanation_targets_helpers
+openinterpretability.reproduction: reproduce, reproduce_helpers

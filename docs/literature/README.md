@@ -23,7 +23,7 @@ One page per paper or post. Each has its citation, a summary written from the so
 
 | Page | Status | Why |
 | --- | --- | --- |
-| [deslop-please: an opinionated linter for sloppy code](deslop-please.md) (Deterministic Machines, 2026) | planned | A linter for module cycles, tangles, field leaks and shallow modules. v0.3.0 reports 32 module cycles in this repo's Python code. #16384 would add an import-cycle gate. |
+| [deslop-please: an opinionated linter for sloppy code](deslop-please.md) (Deterministic Machines, 2026) | used | A linter for module cycles, tangles, field leaks and shallow modules. v0.3.0 reports 32 module cycles in this repo's Python code. `scripts/check_import_cycles.py` (#16384) enforces the sibling-module cycle rule with a ratchet baseline. |
 
 ## Explanation scoring
 
