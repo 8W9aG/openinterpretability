@@ -393,3 +393,58 @@ This adapter exports a comparison plan only. It cannot modify a model
 or authorize promotion. Keep the checkpoint save, reload and rollback
 tests above separate from plan export. No editor qualified for deployment.
 Use the remaining scaling experiments only to characterize failure modes.
+
+## Capacity and architecture
+
+These are offline tests of the research gate. No method passed the
+deployment criteria. Run each checkpoint in a separate process on Apple
+Metal. The implementation uses half-precision weights, scaled dot-product
+attention, float32 fitting and explicit checks for nonfinite values. We
+discarded an earlier eager-attention run with nonfinite activations.
+
+```sh
+for i in 0 1 2 3 4 5
+do
+  python -c "from scripts.knowledge import portable as p; p.run(list(p.MODELS)[$i], 'mps', '/tmp/counterfact.json', '/tmp/model-$i.json')"
+done
+python -c "from scripts.knowledge.stream import run; run('/tmp/counterfact.json', '/tmp/stream.json', 'mps')"
+```
+
+Keep the exact validation subjects, questions and training forms. Refit
+the same rule to each embedding space. No alternate answer split across
+several tokens on this panel. [The six reports](run/portable/) list
+revision, weight bytes, gallery size and elapsed time including loading.
+All six base models scored zero and all retained 32/32 height predictions.
+
+| Model | Subject / 128 | Direct / 32 | Paraphrase / 64 |
+| --- | --- | --- | --- |
+| Pythia-70M | 124 | 12 | 20 |
+| Pythia-160M | 122 | 11 | 21 |
+| Pythia-410M | 121 | 10 | 25 |
+| Qwen2.5-0.5B | 116 | 11 | 24 |
+| Qwen2.5-1.5B | 117 | 11 | 23 |
+| Qwen2.5-3B | 118 | 11 | 24 |
+
+For the separate Pythia-70M capacity test assign one of four relations
+and one of four corresponding values to each of 10,000 numbered names.
+These are synthetic associations. Training is frozen. The only cumulative
+state is an append-only gallery, so prefixes exactly represent successive
+insertions. Every checkpoint tests every active subject and replaces the
+oldest target temporarily. All eight replacements reached the new token.
+The same-person control asks for the next relation in cyclic order.
+The 100 visitor controls use unseen identities.
+
+| Load | Direct, both orders | Transfer, A / B | Same-person changes, A / B | Visitor changes, A / B |
+| --- | --- | --- | --- | --- |
+| 10 | 10 | 9 / 7 | 0 / 0 | 0 / 49 |
+| 100 | 100 | 71 / 79 | 0 / 0 | 16 / 4 |
+| 1,000 | 1,000 | 704 / 682 | 0 / 0 | 6 / 27 |
+| 10,000 | 9,968 | 6,885 / 6,885 | 11 / 7 | 26 / 26 |
+
+[Orders 16353 and 16354](run/stream.json) retained all previous direct
+successes at each next checkpoint. At 10,000 the gallery requires
+20,640,000 logical bytes for float32 keys and two int64 labels each.
+The last sweeps took 49.5 and 138.7 seconds, including evaluation.
+Only 9,967 direct identities were correct. Retrieving a different person
+with the same target can still score a hit. The nearest-key rule has no
+out-of-gallery rejection test. The visitor failures rule out safe scaling.
