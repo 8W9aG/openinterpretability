@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:f0e05ee4257d7370ef107d9e9df91eb26aefd11182b38fdc95ffddc826f554d0
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.spectral-cut-instruction-tuning-explanations
+  description: alphaXiv AI Track
