@@ -204,3 +204,54 @@ It retains 160/160 controls with zero KL, 16/16 direct and 8/16 reworded
 answers. The best transfer point recovers 15/16 with 32 changes.
 No setting meets all targets. Freeze the selected rule for external testing.
 A sample of 160 controls is insufficient to demonstrate 99.9% preservation.
+
+## Transfer to separate subjects and templates
+
+Download [zsRE MEND evaluation](https://rome.baulab.info/data/dsets/zsre_mend_eval.json)
+to /tmp/zsre.json. Use the model, tokenizer and probe cache from the ablation.
+
+```python
+from scripts.knowledge.evaluate_gate import run
+
+run(model, tok, cache, "/tmp/counterfact.json", "/tmp/zsre.json", "/tmp/validation.json")
+```
+
+We freeze the four-relation rule and replace its gallery. Exclude all names
+from the CounterFact pilot prefix, lexical calibration tail and 96-person probe.
+From 21,919 records we require distinct single-token targets, the four supported
+relations, distinct direct and paraphrase prompts and new normalized wording.
+Compare whole prompts and subject-to-end suffixes with the probe forms after
+replacing names and removing punctuation. This tests unseen strings, with
+possible overlap in word choice and in the earlier lexical control.
+Of 1,377 eligible people take the first eight per relation.
+Each person supplies a separate height prompt for locality.
+
+| Method | Direct top 1 | Reworded top 1 | New beats old, direct | New beats old, reworded | Height changes | Height KL |
+| --- | --- | --- | --- | --- | --- | --- |
+| Base | 0/32 | 0/64 | 9/32 | 24/64 | 0/32 | 0 |
+| Frozen gate | 12/32 | 20/64 | 18/32 | 38/64 | 0/32 | 0 |
+| Native | 15/32 | 15/64 | 30/32 | 46/64 | 32/32 | 3.062 |
+
+The native fit uses two known forms per relation per person. Of 256 prompts,
+the teacher writes on 64. Regress the teacher additions on the final MLP
+post-GELU activations with a ridge penalty of 0.001 times the mean Gram
+diagonal. Add the resulting dense change to the existing output projection.
+All 1,048,576 scalars changed. Save and reload in a temporary directory,
+check weights exactly and evaluate without hooks. Restore the original
+projection and verify exact base logits. The native edit fails locality.
+
+For zsRE the source template must match one supported relation and name
+the subject. Exclude known subjects, including the new CounterFact panel,
+and empty or already accepted alternate answers. We find 701 distinct
+eligible subjects among 19,086 rows and take the first eight per relation.
+The target is the full space-prefixed alternate token sequence. We compare
+the greedy prefix at its length without requiring a stop token. Only the
+first token can receive a write. Base scores zero on both question sets.
+The gate scores 8/32 direct and 11/32 rephrased. This includes 3/11 and
+2/11 multi-token hits respectively. No paired locality top token changed.
+
+[Validation results](run/validation.json) list source indices, relation
+counts and 95% percentile intervals over 2,000 resamples of subjects.
+Each score stores hits, total and lower and upper proportions. With zero
+observed errors these intervals collapse. They cannot establish safety
+on the population. Repeated wording also limits extrapolation.
