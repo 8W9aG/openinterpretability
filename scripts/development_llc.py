@@ -85,6 +85,7 @@ def summarize_trace(losses: list[float], init_loss: float, nbeta: float, burnin:
             "h2_llc": None,
             "diverged": True,
         }
+    # Split post-burn-in draws into two halves to check chain stationarity.
     mid = len(post) // 2
     mean_loss = sum(post) / len(post)
     h1 = sum(post[:mid]) / mid if mid else mean_loss
@@ -183,6 +184,7 @@ def run_sgld_chain(
     """
     from devinterp.optim import SGMCMC
 
+    # Clone checkpoint weights so each chain explores independently from w*.
     model = deepcopy(base_model).to(device)
     model.train()
     torch.manual_seed(seed)
@@ -257,6 +259,7 @@ def _measure_step(
 
     t0, rev = time.time(), f"step{step}"
     base = AutoModelForCausalLM.from_pretrained(MODEL, revision=rev, dtype=torch.float32)
+    # Compute exact dataset loss once at w* before running SGLD chains.
     eval_model = deepcopy(base).to(device)
     init_loss = dataset_loss(eval_model, data, device)
     del eval_model
@@ -396,6 +399,7 @@ def main(
     docs = [json.loads(line)["text"] for line in corpus.read_text(encoding="utf-8").splitlines()]
     data = cut_token_windows(docs, tok, WINDOW)
     kw = dict(tag=tag, device=device, lr=lr, nbeta=nbeta, gamma=gamma, burnin=burnin, draws=draws)
+    # Flush each checkpoint row immediately so long sweeps can resume safely.
     if not any(t == tag for t, _ in done):
         _append(out_path, _config_row(windows=len(data), batch_size=batch_size, seeds=seeds, **kw))
     for step in chosen:

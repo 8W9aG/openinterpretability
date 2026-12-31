@@ -74,6 +74,7 @@ def _left_panel(fig: Figure, primary: list[dict], sens: list[dict]) -> Panel:
         fig.text(x, panel.top + panel.height + 15, STEP_LABELS[tick], "small", "middle")
     panel.x_title("training step (log scale)")
     panel.grid_y((0, 100, 200, 300, 400, 500), places=0)
+    # Mark step 16,000 so the post-plateau surge is visible beside settled loss.
     panel.vertical(_lx(16_000), "dip")
     xs = [_lx(r["step"]) for r in primary]
     ys = [r["llc_mean"] for r in primary]
@@ -119,6 +120,7 @@ def _right_panel(fig: Figure, points: list[tuple[int, float, float, int]]) -> Pa
         fig.text(x, panel.top + panel.height + 15, str(tick), "small", "middle")
     panel.x_title("\u0394\u03bb\u0302 per 8,000 steps")
     panel.grid_y((0.04, 0.05, 0.06, 0.07, 0.08, 0.09), places=2)
+    # Hand-place interval labels to avoid overlaps near steps 120k and 143k.
     offsets = {
         72_000: (6, -4, "start"),
         80_000: (6, -4, "start"),
@@ -158,6 +160,7 @@ def figure(llc_rows: list[dict], late_rows: list[dict]) -> Figure:
         (r for r in llc_rows if r.get("table") == "checkpoint" and r.get("tag") == "sensitivity"),
         key=lambda r: r["step"],
     )
+    # Pair primary and sensitivity curves with the 10 late-grid intervals.
     points = _late_points(llc_rows, late_rows)
     fig = Figure(
         [
