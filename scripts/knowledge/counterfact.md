@@ -185,6 +185,7 @@ With the same model, tokenizer and cache as the ablation, run the following.
 
 ```python
 from scripts.knowledge.select_gate import run
+
 run(model, tok, cache, "/tmp/selection.json")
 ```
 
