@@ -98,6 +98,7 @@ def run(model, tok, c, source, path):
             and r["requested_rewrite"]["subject"] not in used
         )
     )[:8]
+    # Cross each badge pair with both reversals and the missing rule.
     trials = [
         dict(
             rule=rule,
