@@ -1,0 +1,26 @@
+[
+  {
+    "seed": 163270,
+    "method": "hybrid",
+    "threshold": 0.8,
+    "strength": 0.5,
+    "n": 108544,
+    "sha256": "b3921e80024d385bb8731a876f025f6beeab7b19319064d970e7da0742c7e964"
+  },
+  {
+    "seed": 163271,
+    "method": "hybrid",
+    "threshold": 0.8,
+    "strength": 0.5,
+    "n": 108544,
+    "sha256": "9102e49f6c11898b83fa599d224589ecae6114109a1bc0ad666a98fc971ca8f5"
+  },
+  {
+    "seed": 163272,
+    "method": "hybrid",
+    "threshold": 0.8,
+    "strength": 0.5,
+    "n": 108544,
+    "sha256": "289d05d6e1d201c63d4e7c8e25a10abc630dd876fc27bad90f899fe2925efa6f"
+  }
+]

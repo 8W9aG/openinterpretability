@@ -1,0 +1,23 @@
+{
+  "ordinary": {
+    "sequences": 64,
+    "positions": 32768,
+    "upper": 0.3653828203678131,
+    "threshold": 0.8,
+    "closed": true
+  },
+  "lambada": {
+    "sequences": 5153,
+    "positions": 418644,
+    "upper": 0.4302370250225067,
+    "threshold": 0.8,
+    "closed": true
+  },
+  "gate": {
+    "sequences": 5642,
+    "positions": 185024,
+    "upper": 0.28087952733039856,
+    "threshold": 0.8,
+    "closed": true
+  }
+}
