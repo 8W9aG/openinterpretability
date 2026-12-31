@@ -117,7 +117,10 @@ def latent(p, tokens):
     scope = detector(scope_score(p["filters"], x))
     route = detector((x @ p["cues"].T).amax(2).cummax(1).values)
     a = detector(F.normalize(tokens * p["mask"], dim=-1) @ p["k"].T)
-    a = torch.maximum(a, F.pad(a[:, :-1], (0, 0, 1, 0))) * scope[:, :, None]
+    prior = F.pad(a[:, :-1], (0, 0, 1, 0))
+    if "stop" in p:
+        prior = prior * detector(x @ p["stop"].T)
+    a = torch.maximum(a, prior) * scope[:, :, None]
     return a, route[:, :, None]
 
 
