@@ -443,3 +443,21 @@ For the repeat, use an empty registry for each unit with `--wiki-dir` and a fres
 Claude Opus 5.5 trained the adapter, ran the audits and wrote this paper, and it proposed each explanation. Claude Sonnet 5.5 reviewed each explanation, and Claude Haiku 5.5 judged its scores. Claude Opus 5.6 proposed 19 of the 20 explanations of the cut `down_proj` arm and all those of the `gate_proj` and `up_proj` arms. It also ran the audits of the `gate_proj` and `up_proj` adapters and revised this paper, and Claude Sonnet 5.6 reviewed those two arms. Claude Opus 5.6 also trained the two later runs, proposed all 40 of their explanations and wrote the section on them, and Claude Sonnet 5.6 reviewed them. The maintainer set the question in #5166.
 
 Codex ran the repeat audits, compared the paired records and revised the paper (#16196). Claude Opus 5.6 proposed the explanations, Claude Sonnet 5.6 tested them and Claude Haiku 5.5 judged the auxiliary tasks.
+
+## Addenda
+
+### 2026-12-31: the first adapter trained without the fused CUDA kernels (#15636)
+
+The first adapter (seed 5166) trained on a CUDA GPU, before we found that PyTorch's fused attention kernels there give wrong gradients for pythia-70m and small errors for Qwen2.5-0.5B ([`docs/analyses/cuda-attention-gradients.md`](../../docs/analyses/cuda-attention-gradients.md)). `scripts/lora_units.py` now runs its gradient pass inside `exact_attention_grads`. We trained seed 5166 again on an Apple M1 Max GPU (MPS) with the same script and data.
+
+**No claim changes.** The new adapter is the same adapter. Over all 144 tensors (72 `lora_A` and 72 `lora_B`), the cosine with the stored adapter has a median of 0.998 and a minimum of 0.990. For the 20 drawn `down_proj` directions, the median is 0.998 and the minimum is 0.990.
+
+**Table A1.** The retrained seed-5166 adapter against the stored CUDA adapter.
+
+| Projection | Tensors | Median cosine, `lora_A` / `lora_B` | Minimum cosine, `lora_A` / `lora_B` |
+| --- | ---: | ---: | ---: |
+| `down_proj` | 24 each | 0.9976 / 0.9979 | 0.9899 / 0.9920 |
+| `gate_proj` | 24 each | 0.9988 / 0.9990 | 0.9954 / 0.9967 |
+| `up_proj` | 24 each | 0.9983 / 0.9986 | 0.9951 / 0.9946 |
+
+The held-out loss before training is 1.38520 against 1.38529, and after training 1.13020 against 1.13049. The medians of the cosine to the random start are 0.048, 0.0415 and 0.0145 for `gate_proj`, `up_proj` and `down_proj`, against 0.047, 0.0431 and 0.0144. `addendum-exact-seed-5166/` holds the new `adapters.safetensors` and `training.json`.
