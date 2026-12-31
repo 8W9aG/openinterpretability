@@ -105,3 +105,39 @@ Final words are informative. The single shuffle and few templates cannot
 establish semantic decoding. The final position is a poor key for the subject
 under this retrieval rule. Test the whole sequence next. See
 [the split, layer counts and confusion matrices](run/probe.json).
+
+## Does pooling recover identity?
+
+```sh
+python -c 'from scripts.knowledge.gate import run; run("/tmp/features.pt", "/tmp/gate.json")'
+cmp scripts/knowledge/run/gate.json /tmp/gate.json
+```
+
+We enroll only the 32 test subjects here, down from 96 in the probe. We
+sum Pythia input embeddings, find the nearest centered neutral subject
+prototype and classify the relation with the same ridge procedure. The neural
+gate receives vectors, with the enrolled relation encoded by gallery index
+modulo four. Query order is immaterial. The lexical controls receive the
+prompt. The sum remains sensitive to vocabulary and ignores word order.
+These are the same two evaluation forms as the probe, plus a training
+form with test names. Treat them as development evidence from this point.
+
+| Method | Writes | Direct / 32 | Reworded / 64 | Changed controls / 288 |
+| --- | --- | --- | --- | --- |
+| Base | 0 | 0 | 0 | 0 |
+| Exact | 32 | 32 | 0 | 0 |
+| Name | 384 | 32 | 64 | 288 |
+| Name plus training suffix | 192 | 32 | 16 | 144 |
+| Pooled | 103 | 32 | 58 | 13 |
+
+All routes retrieved the correct subject 384 times. The neural gate opens
+when the predicted relation equals the enrolled one. Citizenship was called
+birthplace 16 times, with zero errors in the reverse direction. The suffix
+baseline uses the name and all text after it in either training form.
+
+At 32 writes per method, exact gave 32 direct and zero reworded hits,
+name gave 4 and 4, suffix gave 5 and 3, and pooled gave 25 and 7.
+Exact and pooled preserved all controls. The other two changed 24 each.
+This separate budget comparison ranks neural scores for the enrolled
+relation or binary lexical decisions, breaking ties with seed 16342.
+It requires the whole batch. See [raw counts](run/gate.json).
