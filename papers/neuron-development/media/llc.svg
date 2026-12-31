@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 467" width="760" height="467" role="img">
+<title>Left: the local learning coefficient rises to 70 at step 512, dips to 38 at step 4,000, stays flat to step 16,000, then climbs twelvefold to 504 at step 143,000. Right: late intervals with larger rises in the local learning coefficient do not show larger pole movement.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}</style>
+<rect class="bg" width="760" height="467" rx="10"/>
+<text x="20.0" y="30.0" class="title">The local learning coefficient surges after the loss settles,</text>
+<text x="20.0" y="53.0" class="title">but its late changes do not track the poles</text>
+<text x="20.0" y="73.0" class="sub">Left: local learning coefficient (mean of four seeds, solid) across 28 Pythia-70m</text>
+<text x="20.0" y="91.0" class="sub">checkpoints, with the smaller step-size sensitivity sweep dashed. Right: across ten</text>
+<text x="20.0" y="109.0" class="sub">late intervals (64,000 to 143,000), Δλ̂ per 8,000 steps against median pole</text>
+<text x="20.0" y="127.0" class="sub">movement (1 minus adjacent correlation).</text>
+<text x="64.0" y="171.0" class="head">Local learning coefficient across training</text>
+<path class="grid" d="M83.0 179.0L83.0 419.0"/>
+<text x="83.0" y="434.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M129.7 179.0L129.7 419.0"/>
+<text x="129.7" y="434.0" class="small" text-anchor="middle">10</text>
+<path class="grid" d="M190.5 179.0L190.5 419.0"/>
+<text x="190.5" y="434.0" class="small" text-anchor="middle">100</text>
+<path class="grid" d="M253.3 179.0L253.3 419.0"/>
+<text x="253.3" y="434.0" class="small" text-anchor="middle">1k</text>
+<path class="grid" d="M316.4 179.0L316.4 419.0"/>
+<text x="316.4" y="434.0" class="small" text-anchor="middle">10k</text>
+<path class="grid" d="M379.5 179.0L379.5 419.0"/>
+<text x="379.5" y="434.0" class="small" text-anchor="middle">100k</text>
+<text x="229.0" y="450.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="grid" d="M64.0 406.8L394.0 406.8"/>
+<text x="57.0" y="410.8" class="small" text-anchor="end">0</text>
+<path class="grid" d="M64.0 366.1L394.0 366.1"/>
+<text x="57.0" y="370.1" class="small" text-anchor="end">100</text>
+<path class="grid" d="M64.0 325.4L394.0 325.4"/>
+<text x="57.0" y="329.4" class="small" text-anchor="end">200</text>
+<path class="grid" d="M64.0 284.8L394.0 284.8"/>
+<text x="57.0" y="288.8" class="small" text-anchor="end">300</text>
+<path class="grid" d="M64.0 244.1L394.0 244.1"/>
+<text x="57.0" y="248.1" class="small" text-anchor="end">400</text>
+<path class="grid" d="M64.0 203.4L394.0 203.4"/>
+<text x="57.0" y="207.4" class="small" text-anchor="end">500</text>
+<path class="dip" d="M329.2 179.0L329.2 419.0"/>
+<path class="curve" d="M64.0 409.3L83.0 409.3L94.1 409.3L108.1 409.2L124.2 407.1L141.6 401.6L159.8 401.4L178.4 402.6L197.2 400.3L216.0 391.5L235.0 378.4L253.3 381.0L272.3 390.5L291.3 391.3L310.3 391.2L329.2 389.9L348.2 385.6L367.2 364.1L370.5 355.6L373.3 344.3L376.0 332.2L378.3 312.8L380.5 288.1L382.6 262.3L384.5 244.1L386.2 232.8L387.9 218.4L389.3 201.9"/>
+<circle class="ink" cx="64.0" cy="409.3" r="2.6"/>
+<circle class="ink" cx="83.0" cy="409.3" r="2.6"/>
+<circle class="ink" cx="94.1" cy="409.3" r="2.6"/>
+<circle class="ink" cx="108.1" cy="409.2" r="2.6"/>
+<circle class="ink" cx="124.2" cy="407.1" r="2.6"/>
+<circle class="ink" cx="141.6" cy="401.6" r="2.6"/>
+<circle class="ink" cx="159.8" cy="401.4" r="2.6"/>
+<circle class="ink" cx="178.4" cy="402.6" r="2.6"/>
+<circle class="ink" cx="197.2" cy="400.3" r="2.6"/>
+<circle class="ink" cx="216.0" cy="391.5" r="2.6"/>
+<circle class="ink" cx="235.0" cy="378.4" r="2.6"/>
+<circle class="ink" cx="253.3" cy="381.0" r="2.6"/>
+<circle class="ink" cx="272.3" cy="390.5" r="2.6"/>
+<circle class="ink" cx="291.3" cy="391.3" r="2.6"/>
+<circle class="ink" cx="310.3" cy="391.2" r="2.6"/>
+<circle class="ink" cx="329.2" cy="389.9" r="2.6"/>
+<circle class="ink" cx="348.2" cy="385.6" r="2.6"/>
+<circle class="ink" cx="367.2" cy="364.1" r="2.6"/>
+<circle class="ink" cx="370.5" cy="355.6" r="2.6"/>
+<circle class="ink" cx="373.3" cy="344.3" r="2.6"/>
+<circle class="ink" cx="376.0" cy="332.2" r="2.6"/>
+<circle class="ink" cx="378.3" cy="312.8" r="2.6"/>
+<circle class="ink" cx="380.5" cy="288.1" r="2.6"/>
+<circle class="ink" cx="382.6" cy="262.3" r="2.6"/>
+<circle class="ink" cx="384.5" cy="244.1" r="2.6"/>
+<circle class="ink" cx="386.2" cy="232.8" r="2.6"/>
+<circle class="ink" cx="387.9" cy="218.4" r="2.6"/>
+<circle class="ink" cx="389.3" cy="201.9" r="2.6"/>
+<path class="line sneutral dash" d="M329.2 391.2L367.2 366.8L370.5 359.0L373.3 348.3L376.0 337.5L378.3 319.6L380.5 296.9L382.6 272.9L384.5 256.1L386.2 245.1L387.9 231.9L389.3 216.7"/>
+<text x="323.2" y="215.6" class="small" text-anchor="end">step 16k:</text>
+<text x="323.2" y="228.6" class="small" text-anchor="end">loss settled</text>
+<text x="235.0" y="369.4" class="small" text-anchor="middle">512</text>
+<text x="383.3" y="193.9" class="small" text-anchor="end">504</text>
+<text x="460.0" y="171.0" class="head">Late grid: Δλ̂ vs. pole movement</text>
+<path class="grid" d="M485.1 179.0L485.1 419.0"/>
+<text x="485.1" y="434.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M535.3 179.0L535.3 419.0"/>
+<text x="535.3" y="434.0" class="small" text-anchor="middle">30</text>
+<path class="grid" d="M585.5 179.0L585.5 419.0"/>
+<text x="585.5" y="434.0" class="small" text-anchor="middle">40</text>
+<path class="grid" d="M635.6 179.0L635.6 419.0"/>
+<text x="635.6" y="434.0" class="small" text-anchor="middle">50</text>
+<path class="grid" d="M685.8 179.0L685.8 419.0"/>
+<text x="685.8" y="434.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M736.0 179.0L736.0 419.0"/>
+<text x="736.0" y="434.0" class="small" text-anchor="middle">70</text>
+<text x="598.0" y="450.0" class="small" text-anchor="middle">Δλ̂ per 8,000 steps</text>
+<path class="grid" d="M460.0 419.0L736.0 419.0"/>
+<text x="453.0" y="423.0" class="small" text-anchor="end">0.04</text>
+<path class="grid" d="M460.0 375.4L736.0 375.4"/>
+<text x="453.0" y="379.4" class="small" text-anchor="end">0.05</text>
+<path class="grid" d="M460.0 331.7L736.0 331.7"/>
+<text x="453.0" y="335.7" class="small" text-anchor="end">0.06</text>
+<path class="grid" d="M460.0 288.1L736.0 288.1"/>
+<text x="453.0" y="292.1" class="small" text-anchor="end">0.07</text>
+<path class="grid" d="M460.0 244.5L736.0 244.5"/>
+<text x="453.0" y="248.5" class="small" text-anchor="end">0.08</text>
+<path class="grid" d="M460.0 200.8L736.0 200.8"/>
+<text x="453.0" y="204.8" class="small" text-anchor="end">0.09</text>
+<circle class="ink" cx="489.7" cy="251.4" r="3.6"/>
+<text x="495.7" y="247.4" class="small">72k</text>
+<circle class="ink" cx="523.8" cy="230.5" r="3.6"/>
+<text x="529.8" y="226.5" class="small">80k</text>
+<circle class="ink" cx="534.1" cy="262.3" r="3.6"/>
+<text x="540.1" y="258.3" class="small">88k</text>
+<circle class="ink" cx="623.2" cy="280.2" r="3.6"/>
+<text x="629.2" y="276.2" class="small">96k</text>
+<circle class="ink" cx="690.2" cy="305.5" r="3.6"/>
+<text x="690.2" y="297.5" class="small" text-anchor="middle">104k</text>
+<circle class="ink" cx="703.0" cy="344.8" r="3.6"/>
+<text x="697.0" y="340.8" class="small" text-anchor="end">112k</text>
+<circle class="ink" cx="609.4" cy="382.3" r="3.6"/>
+<text x="603.4" y="394.3" class="small" text-anchor="end">120k</text>
+<circle class="ink" cx="523.8" cy="388.0" r="3.6"/>
+<text x="529.8" y="398.0" class="small">128k</text>
+<circle class="ink" cx="561.8" cy="375.8" r="3.6"/>
+<text x="561.8" y="367.8" class="small" text-anchor="middle">136k</text>
+<circle class="ink" cx="617.4" cy="374.5" r="3.6"/>
+<text x="623.4" y="368.5" class="small">143k</text>
+<text x="726.0" y="209.5" class="small" text-anchor="end">Spearman ρ = −0.28</text>
+</svg>

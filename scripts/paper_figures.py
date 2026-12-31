@@ -29,6 +29,7 @@ import figures_default_on_decoding
 import figures_depth
 import figures_development
 import figures_development_late
+import figures_development_llc
 import figures_development_olmo
 import figures_development_savings
 import figures_development_seeds
@@ -195,6 +196,10 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             ),
             "sva.svg": figures_development_sva.figure(
                 _rows("neuron-development", "results.sva.jsonl")
+            ),
+            "llc.svg": figures_development_llc.figure(
+                _rows("neuron-development", "results.llc.jsonl"),
+                _rows("neuron-development", "results.late.jsonl"),
             ),
         },
         "explanation-guided-fixes": figures_explanation_fixes.build(
