@@ -136,12 +136,14 @@ def answer(stem, options, runner, reader):
     Args:
         stem: Question text.
         options: Answer strings.
-        runner: Frozen Pythia.
+        runner: Frozen Pythia or None to use only the reader.
         reader: Frozen reader and tokenizer.
     """
     if not 2 <= len(options) <= 26 or any(not s.strip() for s in options):
         raise ValueError("Supply 2 to 26 nonempty options")
     q = Question(arc_prompt(stem), tuple(" " + s.strip() for s in options), 0)
+    if runner is None:
+        return int(read_choices([q], reader)[0].mean(0).argmax())
     return predict([q], runner, reader)[0]["assisted"]
 
 
@@ -156,11 +158,15 @@ def main():
     parser.add_argument("question")
     parser.add_argument("options", nargs="+")
     parser.add_argument("--device", default="mps")
+    parser.add_argument("--reader-only", action="store_true")
     args = parser.parse_args()
     if not 2 <= len(args.options) <= 26 or any(not s.strip() for s in args.options):
         parser.error("Supply 2 to 26 nonempty options")
-    runner = _load_runner(MODEL, args.device, "float32")
-    runner.model.eval().requires_grad_(False)
+    # Avoid loading either checkpoint until the choices pass validation.
+    runner = None
+    if not args.reader_only:
+        runner = _load_runner(MODEL, args.device, "float32")
+        runner.model.eval().requires_grad_(False)
     index = answer(args.question, args.options, runner, load_reader(args.device))
     print(f"{ascii_uppercase[index]}. {args.options[index]}")
 

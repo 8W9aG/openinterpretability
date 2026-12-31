@@ -59,6 +59,7 @@ def test_unrotate_and_exclude_gold():
         reader.Question("Other", (" marker", " b", " c", " d"), 3),
     ]
     first, second = reader.read_choices(rows, (Net(), Tokenizer()))
+    assert reader.answer("Stem", ["a", "marker", "c"], None, (Net(), Tokenizer())) == 1
     assert first.argmax(1).tolist() == [1] * 3
     assert second.argmax(1).tolist() == [0] * 4
     assert reader.combine(torch.zeros(3), first)["assisted"] == 1
