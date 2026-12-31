@@ -231,7 +231,7 @@ def main():
         return tok.encode(s, add_special_tokens=False)
 
     records = replay(m, encode, *split(json.loads(data), encode))
-    args.output.write_text(json.dumps(dict(hash=DIGEST, revision=REVISION, records=records)))
+    args.output.write_text(json.dumps(dict(hash=DIGEST, revision=REVISION, records=records)) + "\n")
 
 
 if __name__ == "__main__":
