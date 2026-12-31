@@ -33,8 +33,14 @@ def fresh(seed):
         city = cities[COLORS.index(color)]
         name = row["subject"]
         yield dict(kind="first", prompt=row["prompt"], answer=color, options=COLORS)
-        left = f"In Velnora, a new box travels by registered colour. Which shipping city is assigned to {name}?"
-        right = f"Velnora records. Find the delivery address city from the colour associated with {name}"
+        left = (
+            "In Velnora, a new box travels by registered colour. "
+            f"Which shipping city is assigned to {name}?"
+        )
+        right = (
+            "Velnora records. Find the delivery address city "
+            f"from the colour associated with {name}"
+        )
         yield dict(kind="parcel", prompt=left, answer=city, options=CITIES)
         yield dict(kind="address", prompt=right, answer=city, options=CITIES)
 
@@ -69,15 +75,3 @@ def fit(d, tok, emb, examples, seed):
     p = weights(d, data, tok, emb, seed, scope(tok, emb))
     p["stop"] = F.normalize(emb[ids(tok, ["?"])])
     return {k: v.contiguous() for k, v in p.items()}
-
-
-def patch_score(p, states):
-    """Run the branch on padded token embeddings without labels.
-
-    Args:
-        p: Frozen branch.
-        states: Model cache.
-    """
-    from scripts.knowledge.trials import features, predict
-
-    return predict(p, states, *features(p, states))

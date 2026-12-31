@@ -15,11 +15,13 @@ CUES = (" dispatch", " delivery", " shipping")
 
 def families():
     """Hold back subject-to-city pairs. Expose two sets of independent facts."""
+    # Keep the second relation independent of the first.
     assignments = random.Random(16329).sample(list(CITIES), 4)
     for color, city in zip(COLORS, assignments, strict=True):
         yield dict(
             kind="second", prompt=f"Velnora dispatch for {color}", answer=city, options=CITIES
         )
+    # Compose only in the held-out rows.
     for r in manifest():
         if r["kind"] != "train":
             continue
