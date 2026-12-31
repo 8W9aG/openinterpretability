@@ -229,6 +229,7 @@ package_tests = [
   "tests/test_single_source.py",
   "tests/test_errata_readers.py",
   "tests/test_check_folder_size.py",
+  "tests/test_check_import_cycles.py",
   "tests/test_project_config.py",
 ]
 # Script-wide invariant tests that scan scripts/ without importing every script.
@@ -358,6 +359,7 @@ subprocess_tests = [
   "tests/test_check_line_limit.py",
   "tests/test_check_body_comments.py",
   "tests/test_check_folder_size.py",
+  "tests/test_check_import_cycles.py",
 ]
 "scripts/*.sh" = [
   "tests/test_install_harnesses.py",
