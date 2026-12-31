@@ -23,9 +23,7 @@ def load_reader(device):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(READER, revision=REVISION)
-    net = AutoModelForCausalLM.from_pretrained(
-        READER, revision=REVISION, dtype=torch.float16
-    )
+    net = AutoModelForCausalLM.from_pretrained(READER, revision=REVISION, dtype=torch.float16)
     return net.to(device).eval(), tok
 
 
@@ -43,16 +41,12 @@ def rotations(rows, tok):
             raise ValueError("Expected 2 to 26 options")
         for offset in range(n):
             order = [(k + offset) % n for k in range(n)]
-            options = [
-                f"{ascii_uppercase[k]}.{row.options[j]}" for k, j in enumerate(order)
-            ]
+            options = [f"{ascii_uppercase[k]}.{row.options[j]}" for k, j in enumerate(order)]
             prompt = "\n".join(
                 [stem, *options, "Answer with only the letter of the correct choice."]
             )
             msg = [{"role": "user", "content": prompt}]
-            text = tok.apply_chat_template(
-                msg, tokenize=False, add_generation_prompt=True
-            )
+            text = tok.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
             ids = torch.tensor(tok.encode(text, add_special_tokens=False))
             yield ids, i, order
 
@@ -86,9 +80,7 @@ def read_choices(rows, reader):
     # Right padding cannot reach the earlier causal positions.
     for start in range(0, len(jobs), 12):
         batch = jobs[start : start + 12]
-        tokens = pad_sequence([job[0] for job in batch], batch_first=True).to(
-            net.device
-        )
+        tokens = pad_sequence([job[0] for job in batch], batch_first=True).to(net.device)
         hidden = net.model(tokens, use_cache=False).last_hidden_state
         pos = [len(job[0]) - 1 for job in batch]
         values = (hidden[range(len(batch)), pos] @ weight.T).float().cpu()
@@ -151,3 +143,27 @@ def answer(stem, options, runner, reader):
         raise ValueError("Supply 2 to 26 nonempty options")
     q = Question(arc_prompt(stem), tuple(" " + s.strip() for s in options), 0)
     return predict([q], runner, reader)[0]["assisted"]
+
+
+def main():
+    """Answer one multiple-choice question without a reference label."""
+    import argparse
+
+    from openinterpretability.cli import _load_runner
+    from scripts.arc_anneal.data import MODEL
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("question")
+    parser.add_argument("options", nargs="+")
+    parser.add_argument("--device", default="mps")
+    args = parser.parse_args()
+    if not 2 <= len(args.options) <= 26 or any(not s.strip() for s in args.options):
+        parser.error("Supply 2 to 26 nonempty options")
+    runner = _load_runner(MODEL, args.device, "float32")
+    runner.model.eval().requires_grad_(False)
+    index = answer(args.question, args.options, runner, load_reader(args.device))
+    print(f"{ascii_uppercase[index]}. {args.options[index]}")
+
+
+if __name__ == "__main__":
+    main()

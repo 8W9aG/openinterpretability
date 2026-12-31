@@ -8,7 +8,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import torch
-from scripts.arc_anneal.reader import load_reader, predict
 
 from openinterpretability.capability.definitions import (
     Question,
@@ -17,6 +16,7 @@ from openinterpretability.capability.definitions import (
 )
 from openinterpretability.cli import _load_runner
 from scripts.arc_anneal.data import MODEL
+from scripts.arc_anneal.reader import load_reader, predict
 from scripts.arc_anneal.transfer import empty, normalized, paired, questions
 
 HASHES = {
@@ -46,9 +46,7 @@ def heldout(folder):
     Args:
         folder: Challenge data directory.
     """
-    seen = {
-        normalized(q) for s in ("train", "validation", "test") for q in questions(s)
-    }
+    seen = {normalized(q) for s in ("train", "validation", "test") for q in questions(s)}
     seen.update(map(normalized, challenge(folder, "train")))
     seen.update(map(normalized, questions("test", folder / "test.parquet")))
     return [q for q in challenge(folder, "validation") if normalized(q) not in seen]
@@ -59,23 +57,21 @@ def generated():
     rng = random.Random(16314)
     rows = []
     # Each triple shares its numbers and alternatives. The requested quantity changes.
-    for a, b in rng.sample(
-        [(i, j) for i in range(8, 21) for j in range(2, 7) if i != 2 * j], 30
-    ):
+    for a, b in rng.sample([(i, j) for i in range(8, 21) for j in range(2, 7) if i != 2 * j], 30):
         texts = [
             f"A lamp draws {a} watts for {b} seconds. How many joules does it consume?",
-            f"A rock starts at {a} degrees Celsius and warms by {b} degrees. What is its final temperature in degrees Celsius?",
-            f"A container and its water weigh {a} grams together. The empty container weighs {b} grams. What is the mass of the water in grams?",
+            f"A rock starts at {a} degrees Celsius and warms by {b} degrees."
+            " What is its final temperature in degrees Celsius?",
+            f"A container and its water weigh {a} grams together."
+            f" The empty container weighs {b} grams. What is the mass of the water in grams?",
         ]
         values = [a * b, a + b, a - b, a + 2 * b]
-        assert len(set(values)) == 4
+        if len(set(values)) != 4:
+            raise ValueError("Duplicate numerical choices")
         order = list(range(4))
         rng.shuffle(order)
         choices = tuple(f" {values[k]}" for k in order)
-        rows.extend(
-            Question(arc_prompt(s), choices, order.index(j))
-            for j, s in enumerate(texts)
-        )
+        rows.extend(Question(arc_prompt(s), choices, order.index(j)) for j, s in enumerate(texts))
     return rows
 
 
@@ -88,9 +84,7 @@ def summarize(rows, predictions):
     """
     gold = torch.tensor([q.right for q in rows])
     hits = {k: torch.tensor(v) == gold for k, v in predictions.items()}
-    comparisons = {
-        k: paired(hits["assisted"], v) for k, v in hits.items() if k != "assisted"
-    }
+    comparisons = {k: paired(hits["assisted"], v) for k, v in hits.items() if k != "assisted"}
     passed = all(
         comparisons[k]["gained"] > comparisons[k]["lost"] and comparisons[k]["p"] < 0.05
         for k in ("base", "blank", "swapped")
