@@ -6,11 +6,11 @@ from datetime import timedelta
 
 import pytest
 
-from openinterpretability.builder import users
-from openinterpretability.builder.agents import contributors_view
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.tree import build_tree
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.pages.agents import contributors_view
+from openinterpretability.builder.registry import users
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.errata import record_ref
 
 

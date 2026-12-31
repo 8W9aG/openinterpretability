@@ -57,7 +57,7 @@ def previous_attempt(record, wiki_dir: Path | None = None) -> str:
         >>> "Its verdict: REJECTED." in previous_attempt(rec)
         True
     """
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     head = _REVISES + _attempt(record)
     if wiki_dir is None:
@@ -176,7 +176,7 @@ def _summary(record) -> str:
     Returns:
         Its experiment ID, verdict, failed gates and the start of its explanation.
     """
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     text = _cut(record.submission.natural_language_explanation, SUMMARY_CHARS)
     failed = ", ".join(_failed(record)) or "none"

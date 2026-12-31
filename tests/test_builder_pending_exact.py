@@ -1,6 +1,6 @@
 """Pending experiments from PRs with missing fields, at their edges (#6491)."""
 
-from openinterpretability.builder import pending
+from openinterpretability.builder.registry import pending
 
 BRANCH = "experiment/m--x-L1-N2-positive"
 

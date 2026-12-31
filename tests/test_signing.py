@@ -211,7 +211,7 @@ def auto_signing(tmp_path, monkeypatch, keys):
 
 
 def test_new_experiments_are_signed_when_the_key_is_trusted(auto_signing, record, monkeypatch):
-    from openinterpretability.builder.wiki import archive_path
+    from openinterpretability.builder.archive.wiki import archive_path
     from openinterpretability.cli import _write_wiki
 
     _write_wiki(record, Path("wiki"), kind="review")
@@ -220,7 +220,7 @@ def test_new_experiments_are_signed_when_the_key_is_trusted(auto_signing, record
 
 
 def test_backfilled_records_are_never_signed(auto_signing, record):
-    from openinterpretability.builder.wiki import archive_path
+    from openinterpretability.builder.archive.wiki import archive_path
     from openinterpretability.cli import _write_wiki
 
     _write_wiki(record, Path("wiki"), kind="backfill")

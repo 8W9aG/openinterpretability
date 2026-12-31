@@ -17,17 +17,8 @@ from labinacan.site.render import Renderer, clean_owned, write_redirect
 from pydantic import ValidationError
 
 from openinterpretability import sisters as sister_lib
-from openinterpretability.builder import pieces
-from openinterpretability.builder.agents import (
-    agents_view,
-    contributors_view,
-    legacy_redirects,
-)
-from openinterpretability.builder.aligned import aligned_latents
-from openinterpretability.builder.capability_pages import CapabilityView, render_benchmarks
-from openinterpretability.builder.circuit_pages import render_circuits
-from openinterpretability.builder.circuits import circuits_and_hubs
-from openinterpretability.builder.dashboard import dashboard
+from openinterpretability.builder.archive.registry_pii import scrub_experiments
+from openinterpretability.builder.archive.slim import SlimArchive, full_records, hand_over
 from openinterpretability.builder.environment import (
     OWNED_PATHS,
     BuildReport,
@@ -35,49 +26,62 @@ from openinterpretability.builder.environment import (
     _environment,
     _site_context,
 )
-from openinterpretability.builder.experiment_view import (  # noqa: F401  (re-exported)
+from openinterpretability.builder.export.neuronpedia_export import export_neuronpedia
+from openinterpretability.builder.export.parquet_export import export_draws
+from openinterpretability.builder.export.registry_apart import export_apart, stats_apart
+from openinterpretability.builder.figures import pieces
+from openinterpretability.builder.figures.dashboard import dashboard
+from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
+from openinterpretability.builder.pages.agents import (
+    agents_view,
+    contributors_view,
+    legacy_redirects,
+)
+from openinterpretability.builder.pages.capability_pages import CapabilityView, render_benchmarks
+from openinterpretability.builder.pages.circuit_pages import render_circuits
+from openinterpretability.builder.pages.experiment_view import (  # noqa: F401  (re-exported)
     OUTCOMES,
     _experiment_view,
     _explanation_window,
     explanation_view,
 )
-from openinterpretability.builder.feeds import write_feeds
-from openinterpretability.builder.fix_pages import by_model as fix_by_model
-from openinterpretability.builder.head_sister_view import head_sister_view
-from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
-from openinterpretability.builder.neuronpedia_export import export_neuronpedia
-from openinterpretability.builder.page_cache import UnitPageCache, cache_dir, site_digest
-from openinterpretability.builder.parquet_export import export_draws
-from openinterpretability.builder.patch_pages import PatchSet, layers_of, render_patches
-from openinterpretability.builder.pending import with_pages
-from openinterpretability.builder.pole_scans import pole_scans
-from openinterpretability.builder.recent import recent_experiments
-from openinterpretability.builder.registry_apart import export_apart, stats_apart
-from openinterpretability.builder.registry_pii import scrub_experiments
-from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
-from openinterpretability.builder.row_cache import RowCache
-from openinterpretability.builder.sections import render_reference_pages, stats_for_pages
-from openinterpretability.builder.significance import P_USEFUL
-from openinterpretability.builder.sister_pages import render_sister_pages, sister_graphs
-from openinterpretability.builder.slim import SlimArchive, full_records, hand_over
-from openinterpretability.builder.standing import (
+from openinterpretability.builder.pages.feeds import write_feeds
+from openinterpretability.builder.pages.fix_pages import by_model as fix_by_model
+from openinterpretability.builder.pages.head_sister_view import head_sister_view
+from openinterpretability.builder.pages.model_facts import (
+    ModelFacts,
+    model_page_extras,
+    render_models,
+)
+from openinterpretability.builder.pages.patch_pages import PatchSet, layers_of, render_patches
+from openinterpretability.builder.pages.pole_scans import pole_scans
+from openinterpretability.builder.pages.recent import recent_experiments
+from openinterpretability.builder.pages.sections import render_reference_pages, stats_for_pages
+from openinterpretability.builder.pages.sister_pages import render_sister_pages, sister_graphs
+from openinterpretability.builder.registry.aligned import aligned_latents
+from openinterpretability.builder.registry.circuits import circuits_and_hubs
+from openinterpretability.builder.registry.pending import with_pages
+from openinterpretability.builder.registry.registry_stats import registry_stats  # noqa: F401  (re-exported)
+from openinterpretability.builder.registry.significance import P_USEFUL
+from openinterpretability.builder.registry.standing import (
     ROLES,  # noqa: F401  (re-exported)
     contested_units,
     reviewer_agreement,
 )
-from openinterpretability.builder.stopped import (
+from openinterpretability.builder.registry.stopped import (
     add_stopped,
     explore_focus,
     focus_model_node,
     stopped_unit,
 )
-from openinterpretability.builder.stops import stops_by_unit
-from openinterpretability.builder.superpositions import add_members, count_pageless_neurons
-from openinterpretability.builder.tree import (
+from openinterpretability.builder.registry.stops import stops_by_unit
+from openinterpretability.builder.registry.superpositions import add_members, count_pageless_neurons
+from openinterpretability.builder.registry.tree import (
     build_tree,
     circuits_href,
     false_discovery,
 )
+from openinterpretability.builder.row_cache import RowCache
 from openinterpretability.core.analysis.draws import ChosenStop
 from openinterpretability.core.errata import Erratum
 from openinterpretability.core.exceptions import RegistryError
@@ -139,12 +143,12 @@ def compile_site(  # long-function: one line per build step, in the order they r
     coverage_rows: dict | None = None,
     paper_pdfs: bool = False,
     pending: Sequence = (),
-    explanations: Sequence = (),  # builder/explanation_pages.load_views
-    fixes: Sequence = (),  # builder/fix_pages.load_fixes
-    patches: Sequence = (),  # builder/patch_views.load_patches
+    explanations: Sequence = (),  # builder/pages/explanation_pages.load_views
+    fixes: Sequence = (),  # builder/pages/fix_pages.load_fixes
+    patches: Sequence = (),  # builder/pages/patch_views.load_patches
     scores: Scores | None = None,  # core/capability_records.load_scores
-    circuits: dict | None = None,  # builder/circuit_units.load_circuit_data
-    concept_map: dict | None = None,  # builder/concept_map_view.load_maps
+    circuits: dict | None = None,  # builder/registry/circuit_units.load_circuit_data
+    concept_map: dict | None = None,  # builder/figures/concept_map_view.load_maps
     archive: SlimArchive | None = None,  # the records were loaded slim by it (slim.py)
     full: bool = False,  # render every unit page, and write the page cache again (#13791)
 ) -> BuildReport:
@@ -163,19 +167,21 @@ def compile_site(  # long-function: one line per build step, in the order they r
         papers_dir: Directory of papers for the Research section, or None.
         posts_dir: Directory of posts for the Posts section (#4650), or None.
         stops: Chosen stop records from ``core.draws`` shown on unit pages.
-        model_facts: Per-model metadata from ``builder.model_facts.load_model_facts``, or None.
+        model_facts: Per-model metadata from ``builder.pages.model_facts.load_model_facts``, or
+            None.
         jobs: Number of worker processes for rendering unit pages and exports.
         errata: Errata from ``core.errata.load_errata`` applied to matching experiments.
         users: Map from record path to contributor handle for records without one.
-        coverage_rows: Per-model coverage runs from ``builder.coverage.load_rows``, or None.
+        coverage_rows: Per-model coverage runs from ``builder.registry.coverage.load_rows``, or
+            None.
         paper_pdfs: Whether to include compiled paper PDFs in the output.
-        pending: Open experiment PR rows from ``builder/pending.py``.
-        explanations: Prompt explanation views from ``builder/explanation_pages.load_views``.
-        fixes: Fix views from ``builder/fix_pages.load_fixes`` (#13182).
-        patches: Patch views from ``builder/patch_views.load_patches`` (#15079).
+        pending: Open experiment PR rows from ``builder/registry/pending.py``.
+        explanations: Prompt explanation views from ``builder/pages/explanation_pages.load_views``.
+        fixes: Fix views from ``builder/pages/fix_pages.load_fixes`` (#13182).
+        patches: Patch views from ``builder/pages/patch_views.load_patches`` (#15079).
         scores: Capability scores from ``core.capability_records.load_scores`` (#15061).
-        circuits: Per-model circuit data from ``builder/circuit_units.load_circuit_data``.
-        concept_map: Shared concept map data from ``builder/concept_map_view.load_maps``.
+        circuits: Per-model circuit data from ``builder/registry/circuit_units.load_circuit_data``.
+        concept_map: Shared concept map data from ``builder/figures/concept_map_view.load_maps``.
         archive: Slim archive handle when ``records`` were loaded slim (``slim.py``).
         full: Render every unit page, though the page cache holds it (``build --full``).
 

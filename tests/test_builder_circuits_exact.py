@@ -1,8 +1,8 @@
 """Exact positions and sizes from the circuit layout (#6491)."""
 
-from openinterpretability.builder import circuits
-from openinterpretability.builder.circuits import CircuitEdge
-from openinterpretability.builder.tree import UnitNode
+from openinterpretability.builder.registry import circuits
+from openinterpretability.builder.registry.circuits import CircuitEdge
+from openinterpretability.builder.registry.tree import UnitNode
 
 
 def _unit(layer, idx, href, kind="mlp_neuron_pole"):

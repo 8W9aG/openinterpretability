@@ -9,7 +9,7 @@ import textwrap
 from labinacan.figures.motion import animate, reveal, translate
 from labinacan.figures.svg import Figure
 
-from openinterpretability.builder.explanation_figures import DEFS, EXTRA
+from openinterpretability.builder.figures.explanation_figures import DEFS, EXTRA
 
 CYCLE = "10s"
 END = 80.0  # percent of the cycle at which the last mark shows; the rest holds the final frame

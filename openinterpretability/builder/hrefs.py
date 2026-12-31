@@ -53,7 +53,7 @@ def circuits_href(slug: str) -> str:
 
 
 def circuit_href(slug: str, key: str) -> str:
-    """One circuit's page, named after its root unit's key (``builder.circuits.unit_key``).
+    """One circuit's page, named after its root unit's key (``builder.registry.circuits.unit_key``).
 
     Args:
         slug: URL-safe slug of the model.

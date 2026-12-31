@@ -18,9 +18,9 @@ from openinterpretability.sisters import DEFAULT_PATH as SISTERS_PATH
 def test_cli_circuits_all_commands_and_options(tmp_path, monkeypatch):
     from openinterpretability import circuit_ids, circuit_review, hubs, wiring_backfill
     from openinterpretability import cli as cli_mod
-    from openinterpretability.builder import circuits as b_circuits
-    from openinterpretability.builder import tree as b_tree
-    from openinterpretability.builder import wiki as b_wiki
+    from openinterpretability.builder.archive import wiki as b_wiki
+    from openinterpretability.builder.registry import circuits as b_circuits
+    from openinterpretability.builder.registry import tree as b_tree
     from openinterpretability.core import errata as errata_mod
     from openinterpretability.core.records import circuit_records as cr
 
@@ -396,24 +396,19 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         sisters,
         wiring_backfill,
     )
-    from openinterpretability.builder import (
-        build_archive,
-        circuit_units,
-        compiler,
-        concept_map_view,
+    from openinterpretability.builder import compiler
+    from openinterpretability.builder.archive import build_archive
+    from openinterpretability.builder.archive import wiki as b_wiki
+    from openinterpretability.builder.figures import concept_map_view
+    from openinterpretability.builder.pages import (
         explanation_pages,
         fix_pages,
         head_sister_view,
         model_facts,
         patch_views,
-        users,
     )
-    from openinterpretability.builder import (
-        coverage as b_coverage,
-    )
-    from openinterpretability.builder import (
-        wiki as b_wiki,
-    )
+    from openinterpretability.builder.registry import circuit_units, users
+    from openinterpretability.builder.registry import coverage as b_coverage
     from openinterpretability.core import errata, project
     from openinterpretability.core.analysis import draws
     from openinterpretability.core.records import capability_records

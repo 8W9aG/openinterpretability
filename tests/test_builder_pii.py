@@ -4,7 +4,7 @@ import pytest
 from labinacan.site import pii, takedowns
 from labinacan.site.pii import REMOVED_TEXT
 
-from openinterpretability.builder import registry_pii
+from openinterpretability.builder.archive import registry_pii
 from openinterpretability.core.analysis.attribution import (
     AttributedToken,
     ContextExample,
@@ -63,7 +63,7 @@ def test_the_registry_gives_the_core_its_cache_folder_and_the_frozen_name(monkey
     """Records' label_detector and the cache key name the search as before (#6628)."""
     from labinacan.site import pii as core
 
-    from openinterpretability.builder import registry_pii
+    from openinterpretability.builder.archive import registry_pii
     from openinterpretability.core.analysis.confounds import PII_DETECTOR
 
     assert core._settings.name == PII_DETECTOR

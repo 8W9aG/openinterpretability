@@ -4,7 +4,7 @@ from datetime import datetime
 from types import SimpleNamespace as NS
 
 from openinterpretability.builder.hrefs import sister_index_href, sister_match_href
-from openinterpretability.builder.sister_pages import (
+from openinterpretability.builder.pages.sister_pages import (
     PoleView,
     by_model,
     render_sister_pages,

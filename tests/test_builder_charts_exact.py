@@ -1,4 +1,4 @@
-"""Exact outputs of the chart helpers in openinterpretability/builder/charts.py (#6491).
+"""Exact outputs of the chart helpers in openinterpretability/builder/figures/charts.py (#6491).
 
 Each test asserts precise coordinates, paths and labels, so a changed number or string fails.
 """
@@ -6,8 +6,8 @@ Each test asserts precise coordinates, paths and labels, so a changed number or 
 from functools import partial
 from types import SimpleNamespace as NS
 
-from openinterpretability.builder import charts
-from openinterpretability.builder.charts import (
+from openinterpretability.builder.figures import charts
+from openinterpretability.builder.figures.charts import (
     _axis_x,
     _bar_path,
     _causal_bars,

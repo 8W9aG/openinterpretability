@@ -20,7 +20,7 @@ from tests.test_sisters import _record, _sister_row
 
 
 def test_sisters_text_shows_a_studied_sister_and_says_so(tmp_path, monkeypatch, record, capsys):
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
 
     monkeypatch.chdir(tmp_path)  # the sister rows are read from docs/analyses/ here
     sister = _record(record, "o/m", 2, 9, "negative")

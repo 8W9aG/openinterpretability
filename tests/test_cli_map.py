@@ -8,7 +8,7 @@ import numpy as np
 from click.testing import CliRunner
 
 from openinterpretability import concept_map as cm
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.cli import cli
 from openinterpretability.planner import configured_models
 from tests.test_circuits import at

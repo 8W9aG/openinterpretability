@@ -365,7 +365,7 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "", reserve: in
     ...                             T(slug="a--b/L4/H8", gain=None)], "a/b", 1)]
     ['a--b/L4/H7']
     """
-    from openinterpretability.builder.explanation_pages import UNIT_PAGE
+    from openinterpretability.builder.pages.explanation_pages import UNIT_PAGE
     from openinterpretability.explain_joint import EPSILON
 
     out: list[PriorityUnit] = []

@@ -1,11 +1,15 @@
-"""A model's page lists its most recent experiments (builder/recent.py, #3276)."""
+"""A model's page lists its most recent experiments (builder/pages/recent.py, #3276)."""
 
 import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.recent import RECENT_ON_MODEL, recent_experiments, unit_label
+from openinterpretability.builder.pages.recent import (
+    RECENT_ON_MODEL,
+    recent_experiments,
+    unit_label,
+)
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,
     HeadIdentifier,

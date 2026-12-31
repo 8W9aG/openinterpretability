@@ -10,7 +10,7 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.fix_pages import load_fixes
+from openinterpretability.builder.pages.fix_pages import load_fixes
 from openinterpretability.cli import cli
 from openinterpretability.core.records.fix_records import (
     ChosenFix,

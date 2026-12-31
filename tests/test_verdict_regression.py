@@ -3,7 +3,7 @@
 import pytest
 
 from openinterpretability.agents.reviewer import decide, review_metrics
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.checks import check_registry
 from openinterpretability.core.schemas import AdversarialTestResult, AuditRecord, ReviewPolicy
 from openinterpretability.verdict_regression import verdict_drift

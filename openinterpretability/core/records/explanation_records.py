@@ -8,7 +8,7 @@ keeps its history as the registry grows.
 
 An explanation is a snapshot. Each unit's status is the one at the time of writing. When a
 cited unit's status has changed since, the site marks the explanation stale
-(:mod:`openinterpretability.builder.explanation_pages`). A newer explanation of the prompt
+(:mod:`openinterpretability.builder.pages.explanation_pages`). A newer explanation of the prompt
 is listed beside it on the prompt's page (#4503).
 """
 

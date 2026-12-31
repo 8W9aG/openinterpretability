@@ -68,8 +68,8 @@ def studied_poles(model_name: str) -> list[tuple[int, int, str, str]]:
         model_name: Hugging Face model identifier in the registry.
     """
     from openinterpretability.builder.compiler import load_records
-    from openinterpretability.builder.standing import native_standings
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.standing import native_standings
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
 
     models = build_tree(load_records(Path("wiki/experiments")), load_errata(Path("wiki")))

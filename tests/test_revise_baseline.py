@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.archive.wiki import experiment_id
 from tests.test_revision import _attempt, _wiki
 
 _SPEC = importlib.util.spec_from_file_location(

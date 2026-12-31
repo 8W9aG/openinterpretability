@@ -11,7 +11,7 @@ import torch
 from click.testing import CliRunner
 
 from openinterpretability import cli_sisters, head_sister_null, head_sisters
-from openinterpretability.builder import wiki as wiki_module
+from openinterpretability.builder.archive import wiki as wiki_module
 from openinterpretability.cli import cli
 from openinterpretability.core.identifiers import HeadIdentifier
 from openinterpretability.harness import head_sisters as hs

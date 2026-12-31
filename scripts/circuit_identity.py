@@ -72,8 +72,8 @@ def main(wiki_dir: Path, out: Path) -> None:
         wiki_dir: Directory that holds the registry archive and errata.
         out: Output JSONL file path for daily events and final circuits.
     """
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
     from openinterpretability.wiring_backfill import load_rows
 

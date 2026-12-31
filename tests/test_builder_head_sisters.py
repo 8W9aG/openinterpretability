@@ -3,8 +3,8 @@
 from types import SimpleNamespace as NS
 
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.head_sister_view import by_source, head_sister_view
-from openinterpretability.builder.sister_graph import sister_graphs
+from openinterpretability.builder.figures.sister_graph import sister_graphs
+from openinterpretability.builder.pages.head_sister_view import by_source, head_sister_view
 from openinterpretability.core.identifiers import HeadIdentifier
 from openinterpretability.head_sisters import HeadSisterRow
 

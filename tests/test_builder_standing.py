@@ -1,12 +1,16 @@
-"""A pole's standing and the reviewer agreement (builder/standing.py)."""
+"""A pole's standing and the reviewer agreement (builder/registry/standing.py)."""
 
 from datetime import timedelta
 
 import pytest
 
-from openinterpretability.builder import standing as st
-from openinterpretability.builder.standing import contested_units, reviewer_agreement, score
-from openinterpretability.builder.tree import build_tree
+from openinterpretability.builder.registry import standing as st
+from openinterpretability.builder.registry.standing import (
+    contested_units,
+    reviewer_agreement,
+    score,
+)
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.analysis.explanation import ExplanationScores, JudgeScore
 from openinterpretability.core.errata import record_ref
 from openinterpretability.core.schemas import ReviewMetrics
@@ -75,7 +79,7 @@ def test_reviews_by_the_same_agent_are_no_cross_model_pair(records):  # noqa: F8
 def test_scores_settle_verified_against_rejected(records, monkeypatch, verified, rejected,  # noqa: F811
                                                  status):  # fmt: skip
     """An even VERIFIED–REJECTED split, and a REJECTED rival, go to the score (#4900)."""
-    from openinterpretability.builder import standing as st
+    from openinterpretability.builder.registry import standing as st
 
     table = {"VERIFIED": verified, "REJECTED": rejected}
     monkeypatch.setattr(st, "score", lambda e: table.get(e.record.verdict.status))
@@ -225,8 +229,8 @@ def test_only_a_verified_earlier_hypothesis_contests(records):  # noqa: F811
 
 
 def test_reviewer_agreement(records):  # noqa: F811
-    from openinterpretability.builder.standing import reviewer_agreement
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.standing import reviewer_agreement
+    from openinterpretability.builder.registry.tree import build_tree
 
     verified = records[1]
     records.append(_reviewed_by(verified, "deepseek/flash", status="VERIFIED", hours=3))

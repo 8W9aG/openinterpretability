@@ -2,7 +2,7 @@
 
 ``open-interpretability query`` and the ``query_registry`` tool of ``open-interpretability
 mcp`` both call :func:`search`. It reads ``registry.parquet`` (one row per experiment,
-:mod:`openinterpretability.builder.parquet_export`) from a local path or from the site.
+:mod:`openinterpretability.builder.export.parquet_export`) from a local path or from the site.
 DuckDB reads a URL by HTTP range requests. So only the columns and row groups that a query
 needs come over the network.
 
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from openinterpretability.builder.parquet_export import LATEST
+from openinterpretability.builder.export.parquet_export import LATEST
 
 COLUMNS = (
     "experiment_id", "slug", "model_name", "kind", "layer", "neuron_idx", "head_idx", "pole",

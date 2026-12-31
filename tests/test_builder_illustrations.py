@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from openinterpretability.builder import illustrations as il
+from openinterpretability.builder.figures import illustrations as il
 
 
 @pytest.mark.parametrize(

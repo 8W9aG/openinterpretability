@@ -1,11 +1,11 @@
-"""Exporting unauditable random draws to Parquet (builder/draws_export.py)."""
+"""Exporting unauditable random draws to Parquet (builder/export/draws_export.py)."""
 
 from datetime import UTC, datetime
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from openinterpretability.builder.draws_export import DRAW_COLUMNS, export_draws
+from openinterpretability.builder.export.draws_export import DRAW_COLUMNS, export_draws
 from openinterpretability.core.analysis.draws import UnauditableDraw
 from openinterpretability.core.identifiers import FeatureIdentifier, NeuronIdentifier
 from openinterpretability.core.schemas import ExperimentProvenance

@@ -57,8 +57,8 @@ def verified_records(wiki_dir: Path, model: str) -> list:
         ...     verified_records(Path(d), "openai-community/gpt2")
         []
     """
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
 
     out = []

@@ -1,6 +1,6 @@
-"""Chart helpers of the site (openinterpretability/builder/charts.py)."""
+"""Chart helpers of the site (openinterpretability/builder/figures/charts.py)."""
 
-from openinterpretability.builder.charts import _nice_step
+from openinterpretability.builder.figures.charts import _nice_step
 
 
 def test_an_empty_or_negative_span_gets_a_step_of_one():

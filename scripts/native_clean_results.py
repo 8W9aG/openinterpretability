@@ -20,7 +20,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.builder.learned_baseline import wilson
+from openinterpretability.builder.pages.learned_baseline import wilson
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs" / "analyses" / "registry-stats.jsonl"

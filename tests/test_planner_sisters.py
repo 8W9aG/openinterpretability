@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.planner import plan_next
 from tests.test_sisters import _sister_registry

@@ -33,7 +33,7 @@ from sparse_coding import (  # noqa: E402
     skip_causal_readouts,
 )
 
-from openinterpretability.builder.learned_baseline import fisher_exact  # noqa: E402
+from openinterpretability.builder.pages.learned_baseline import fisher_exact  # noqa: E402
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy  # noqa: E402
 from openinterpretability.harness.dictionaries import load_dictionary  # noqa: E402
 from openinterpretability.harness.hooks import NeuronHookRunner  # noqa: E402

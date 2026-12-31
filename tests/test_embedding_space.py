@@ -49,7 +49,7 @@ def test_the_build_publishes_each_models_cloud_once(tmp_path, monkeypatch):
     import json
     from types import SimpleNamespace
 
-    from openinterpretability.builder.explanation_pages import write_space
+    from openinterpretability.builder.pages.explanation_pages import write_space
 
     source = tmp_path / "data" / "x--m.json"
     source.parent.mkdir()

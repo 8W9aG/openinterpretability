@@ -158,7 +158,7 @@ def main(wiki_dir: Path, out: Path, induction: int, reliability: int) -> None:
         induction: The induction sample's size.
         reliability: The reliability sample's size.
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.core.errata import load_errata
 
     pool = items(load_archive(wiki_dir), load_errata(wiki_dir))

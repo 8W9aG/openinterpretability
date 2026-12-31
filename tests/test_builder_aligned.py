@@ -1,8 +1,8 @@
-"""The dictionary latents aligned with a neuron's poles, for its page (builder/aligned.py)."""
+"""The dictionary latents aligned with a neuron's poles, on its page (registry/aligned.py)."""
 
 from types import SimpleNamespace
 
-from openinterpretability.builder.aligned import aligned_latents
+from openinterpretability.builder.registry.aligned import aligned_latents
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.crossref import AlignmentRow
 

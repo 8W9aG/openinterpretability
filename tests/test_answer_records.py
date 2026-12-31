@@ -271,7 +271,7 @@ def test_the_prompts_show_earlier_claims_to_the_proposer_and_no_measure_to_the_r
 
 def test_the_page_leads_with_the_answer_verdict(tmp_path, record):
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
     from tests.test_explanation_records import _record as explanation
     from tests.test_explanation_records import _write
 
@@ -341,7 +341,7 @@ def test_the_page_draws_the_route_on_every_prompt(gpt2, means, tmp_path, record)
     """Each prompt's route measures and figure are on the answer page (#4905, #4917)."""
     from openinterpretability.answer_review import review
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
     from tests.test_explanation_records import _record as explanation
     from tests.test_explanation_records import _write
 

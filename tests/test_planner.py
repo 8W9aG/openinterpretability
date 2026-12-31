@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from openinterpretability import planner, planner_claims, planner_models
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.core.licenses import ModelLicense
 from openinterpretability.core.schemas import (
     BUILTIN_CORPUS,
@@ -226,7 +226,7 @@ def test_opposite_pole_skipped_when_studied(tmp_path, record):
 @pytest.mark.parametrize("chosen", [True, False])
 def test_opposite_pole_skipped_when_a_scan_stopped_on_it(tmp_path, record, chosen):
     # A stop record (a chosen unit) or a draw record (a random one) has no experiment (#7454).
-    from openinterpretability.builder.wiki import write_stop_page
+    from openinterpretability.builder.archive.wiki import write_stop_page
     from openinterpretability.core.analysis.draws import UnauditableDraw, write_draw
 
     rec = _record(record, status="VERIFIED", idx=5, gates={})

@@ -70,7 +70,7 @@ def find_repeat(
     >>> find_repeat("Fires on quotes.", "no/such/unit", Path("/nonexistent")) is None
     True
     """
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
     from openinterpretability.revision import unit_records
 
     if superseded is not None and superseded.verdict.status == EXEMPT:

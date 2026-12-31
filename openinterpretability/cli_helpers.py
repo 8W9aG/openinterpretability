@@ -61,7 +61,7 @@ def _write_wiki(record, wiki_dir, **kwargs) -> None:
     """
     if _skip_wiki(wiki_dir):
         return
-    from openinterpretability.builder.wiki import archive_path, write_experiment_page
+    from openinterpretability.builder.archive.wiki import archive_path, write_experiment_page
     from openinterpretability.signing import SignatureError, auto_sign
 
     page = write_experiment_page(record, wiki_dir, **kwargs)

@@ -20,7 +20,7 @@
 <rect x="{{ box.x + m.x }}" y="{{ y }}" width="{{ m.width }}" height="12" class="{{ kind_marks[m.kind] if m.kind else 'fill-none stroke-slate-400 dark:stroke-slate-600' }}"{% if m.kind == "removed" %} stroke-width="2" stroke-dasharray="3 2"{% endif %}><title>{{ m.label }}{% if m.kind %}: {{ m.kind }}{% else %}: not changed{% endif %}</title></rect>
 {%- endmacro %}
 
-{# The diagram of one section (builder/patch_diagram.py). The table below it says the same in text. #}
+{# The diagram of one section (builder/figures/patch_diagram.py). The table below it says the same in text. #}
 {% macro patch_diagram(section, root) -%}
 {% set d = section.diagram %}
 <figure class="mt-3" data-pagefind-ignore data-patch-diagram="{{ section.key }}">

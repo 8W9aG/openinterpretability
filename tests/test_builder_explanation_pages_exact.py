@@ -1,4 +1,4 @@
-"""Exact outputs of openinterpretability/builder/explanation_pages.py (#6491)."""
+"""Exact outputs of openinterpretability/builder/pages/explanation_pages.py (#6491)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace as NS
 
 from openinterpretability import embedding_space as es
-from openinterpretability.builder import explanation_pages as ep
+from openinterpretability.builder.pages import explanation_pages as ep
 from openinterpretability.core.records import answer_records as ar
 
 
@@ -319,7 +319,7 @@ def test_render_explanations_write_space_write_routes_and_write_figures(tmp_path
     ans2 = _answer_view("REJECTED", "a2")
     route_recs = []
     monkeypatch.setattr(
-        "openinterpretability.builder.route_figures.answer_figures",
+        "openinterpretability.builder.figures.route_figures.answer_figures",
         lambda rec: route_recs.append(rec) or [],
     )
     assert ep.write_routes(render, ans1) == {}
@@ -328,7 +328,7 @@ def test_render_explanations_write_space_write_routes_and_write_figures(tmp_path
     d_moving = NS(name="route-0", svg="<svg>m</svg>", static="<svg>s</svg>")
     d_still = NS(name="route-1", svg="<svg>only</svg>", static=None)
     monkeypatch.setattr(
-        "openinterpretability.builder.route_figures.answer_figures",
+        "openinterpretability.builder.figures.route_figures.answer_figures",
         lambda rec: [("p1", d_moving), ("p2", d_still)],
     )
     routes = ep.write_routes(render, ans1)
@@ -354,7 +354,9 @@ def test_render_explanations_write_space_write_routes_and_write_figures(tmp_path
         seen_with_run.append((data, run, answer))
         return [f_moving, f_still]
 
-    monkeypatch.setattr("openinterpretability.builder.explanation_figures.with_run", fake_with_run)
+    monkeypatch.setattr(
+        "openinterpretability.builder.figures.explanation_figures.with_run", fake_with_run
+    )
     rec_bare = _exp_record(written=datetime(2026, 11, 17, tzinfo=UTC))
     v_figs = ep.ExplanationView(
         NS(
@@ -379,7 +381,7 @@ def test_render_explanations_write_space_write_routes_and_write_figures(tmp_path
 
     # render_explanations: exercises index, prompt, redirect, answers (with/without route3d), views.
     monkeypatch.setattr(
-        "openinterpretability.builder.route_figures.route3d",
+        "openinterpretability.builder.figures.route_figures.route3d",
         lambda rec: {"pts": [1]} if rec.id == "a1" else None,
     )
     redirects = []

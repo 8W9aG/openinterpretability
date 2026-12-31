@@ -7,7 +7,7 @@
 </nav>
 {%- endmacro %}
 
-{# The wiring between a group's units, laid out by layer (builder.circuits.Circuit). #}
+{# The wiring between a group's units, laid out by layer (builder.registry.circuits.Circuit). #}
 {% macro wiring_svg(c, root) -%}
   <div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
     <svg viewBox="0 0 {{ c.width }} {{ c.height }}" width="{{ c.width }}" height="{{ c.height }}" class="max-w-none" role="group" aria-label="Circuit {{ c.root.label }}: {{ c.units | length }} units joined by wiring edges">

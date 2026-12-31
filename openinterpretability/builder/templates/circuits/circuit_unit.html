@@ -3,7 +3,7 @@
 {% from "_macros.html" import status_badge %}
 {% from "_site_macros.html" import fold, read_more %}
 
-{# One registry circuit (builder/circuit_units.py, #4287): its members, lineage, tasks and sub-circuits. #}
+{# One registry circuit (builder/registry/circuit_units.py, #4287): its members, lineage, tasks and sub-circuits. #}
 {# A link to circuit ``cid`` when it has a page. A gone circuit has no page (#6658): its id is plain text. #}
 {% macro circuit_ref(cid, cls="underline") %}{% if cid in rc.pages %}<a class="{{ cls }}" href="{{ cid }}.html">{{ cid }}</a>{% else %}{{ cid }} (gone){% endif %}{% endmacro %}
 

@@ -19,7 +19,12 @@ from openinterpretability.agents.jev import (
 )
 from openinterpretability.agents.reviewer import ProbeSet
 from openinterpretability.agents.token_check import SKIPPED
-from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
+from openinterpretability.builder.figures.statuses import (
+    MAP_STATUSES,
+    STATUS_BADGE,
+    STATUS_FILL,
+    STOPPED,
+)
 from openinterpretability.core.analysis.rivals import MAX_RIVALS
 from openinterpretability.core.records.answer_records import ANSWER_PROTOCOL_VERSION, AnswerPolicy
 from openinterpretability.core.runtime.self_check import MAX_DRAFTS, MAX_SELF_CHECKS, MIN_DRAFTS

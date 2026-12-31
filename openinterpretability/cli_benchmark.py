@@ -62,7 +62,7 @@ def freeze(wiki_dir, version, out_root, force):
         'Wrote ...v1: 0 dev units (0 probes), 0 test units awaiting fresh probes'
     """
     from openinterpretability import benchmark as bench
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
 
     out_dir = out_root / version
     if (out_dir / bench.MANIFEST).exists() and not force:

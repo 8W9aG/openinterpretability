@@ -33,7 +33,7 @@ def test_coverage_under_100_percent_is_unchanged(monkeypatch):
 
 def test_the_page_says_overshoot_in_words(tmp_path, record):
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
     from tests.test_explanation_records import _record, _write
 
     over = _record(datetime(2026, 11, 17, tzinfo=UTC)).model_copy(

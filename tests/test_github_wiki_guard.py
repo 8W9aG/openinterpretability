@@ -1,11 +1,11 @@
-"""The guard that undoes forbidden GitHub Wiki edits (builder/github_wiki_guard.py, #3253)."""
+"""The guard that undoes forbidden GitHub Wiki edits (github_wiki_guard.py, #3253)."""
 
 import subprocess
 
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.builder import github_wiki_guard as guard
+from openinterpretability.builder.archive import github_wiki_guard as guard
 from openinterpretability.cli import cli
 
 PAGE = "# Title\n\nThe claim.\n\n## Discussion\n\nA note.\n"

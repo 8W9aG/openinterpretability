@@ -1,4 +1,4 @@
-"""Exact tests for builder/model_facts.py, to kill its surviving mutants (#6491).
+"""Exact tests for builder/pages/model_facts.py, to kill its surviving mutants (#6491).
 
 No test loads a model or reads the network. The config reader and the parameter count are stubbed.
 """
@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import pytest
 
-from openinterpretability.builder import model_facts
-from openinterpretability.builder.model_facts import (
+from openinterpretability.builder.pages import model_facts
+from openinterpretability.builder.pages.model_facts import (
     ModelFacts,
     facts_from_config,
     load_model_facts,
@@ -97,7 +97,7 @@ def test_load_model_facts_of_no_models(monkeypatch):
 
 def test_render_models_counts_the_draws_and_returns_the_rows(monkeypatch):
     """The Models page reads the draws for its explore focus, and llms.txt gets its rows."""
-    import openinterpretability.builder.stopped as stopped
+    import openinterpretability.builder.registry.stopped as stopped
     import openinterpretability.planner as planner
 
     seen = []

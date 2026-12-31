@@ -1,13 +1,13 @@
-"""Exact tests of builder/slim.py, which kill its surviving mutants (#6491)."""
+"""Exact tests of builder/archive/slim.py, which kill its surviving mutants (#6491)."""
 
 from datetime import date
 
-from openinterpretability.builder.experiment import Experiment
-from openinterpretability.builder.registry_pii import scrub_record
-from openinterpretability.builder.significance import significance
-from openinterpretability.builder.slim import SlimArchive, full_record, slim
-from openinterpretability.builder.tree import claim_of
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.archive.registry_pii import scrub_record
+from openinterpretability.builder.archive.slim import SlimArchive, full_record, slim
+from openinterpretability.builder.archive.wiki import experiment_id
+from openinterpretability.builder.registry.experiment import Experiment
+from openinterpretability.builder.registry.significance import significance
+from openinterpretability.builder.registry.tree import claim_of
 from openinterpretability.core.errata import Edit, Erratum, ErratumRule
 
 EMAIL = "jane.doe@somemail.org"

@@ -6,7 +6,7 @@ import random
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.archive.wiki import experiment_id
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
 from openinterpretability.core.stats import effective_counts
 

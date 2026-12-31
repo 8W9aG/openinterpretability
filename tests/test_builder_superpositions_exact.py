@@ -1,17 +1,17 @@
-"""Exact tests for openinterpretability/builder/superpositions.py (#6491).
+"""Exact tests for openinterpretability/builder/registry/superpositions.py (#6491).
 
 They kill the mutants that the other superposition tests let survive.
 """
 
 from types import SimpleNamespace as NS
 
-from openinterpretability.builder.superpositions import (
+from openinterpretability.builder.registry.superpositions import (
     Member,
     add_members,
     count_pageless_neurons,
     members_of,
 )
-from openinterpretability.builder.tree import LayerNode, ModelNode, UnitNode, neuron_href
+from openinterpretability.builder.registry.tree import LayerNode, ModelNode, UnitNode, neuron_href
 
 
 def _experiment(exp_id: str, timestamp: str, weights: dict[int, float]):

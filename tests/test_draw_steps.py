@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from openinterpretability import draw_steps
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.core.schemas import (
     BUILTIN_CORPUS,
     ExperimentProvenance,

@@ -635,8 +635,8 @@ def test_full_sample_of_a_built_corpus_hashes_like_the_file(tmp_path):
 
 
 def test_experiment_pages_show_the_corpus_licence(tmp_path, record):
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.wiki import write_experiment_page
     from openinterpretability.core.schemas import AuditRecord, CorpusSource, ExperimentProvenance
 
     source = CorpusSource(

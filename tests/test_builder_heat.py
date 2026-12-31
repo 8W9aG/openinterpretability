@@ -1,4 +1,4 @@
-from openinterpretability.builder.heat import Attended, token_heat
+from openinterpretability.builder.figures.heat import Attended, token_heat
 from openinterpretability.core.analysis.examples import ActivatingExample
 
 

@@ -1,6 +1,6 @@
 """Edge selection in the cross-model sister graph."""
 
-from openinterpretability.builder.sister_graph import sister_graphs
+from openinterpretability.builder.figures.sister_graph import sister_graphs
 from openinterpretability.sisters import SisterRow
 
 

@@ -272,7 +272,7 @@ def test_means_are_computed_but_not_kept_with_the_cache_off(toy_runner, tmp_path
 def test_registry_labels_keep_only_the_models_units(tmp_path, record):
     from datetime import UTC, datetime
 
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.core.analysis.draws import UnauditableDraw, write_draw
     from tests.test_core_draws import PROVENANCE
 

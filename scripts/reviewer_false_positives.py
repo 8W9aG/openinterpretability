@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from verified_vs_detection import normalise  # noqa: E402
 
 from openinterpretability.benchmark import PROBE_KINDS  # noqa: E402
-from openinterpretability.builder.learned_baseline import wilson  # noqa: E402
+from openinterpretability.builder.pages.learned_baseline import wilson  # noqa: E402
 
 SHUFFLE = Path("docs/analyses/null-calibration-shuffle.jsonl")
 SWAP = Path("docs/analyses/null-calibration-swap.jsonl")

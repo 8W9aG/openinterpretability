@@ -6,7 +6,7 @@ from datetime import timedelta
 from click.testing import CliRunner
 
 from openinterpretability import planner_models
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.cli import cli
 from openinterpretability.cli_registry import registry_stats
 from openinterpretability.core.paths import experiments_dir

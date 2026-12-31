@@ -56,9 +56,9 @@ openinterpretability/model_worker.py::main  the console entry point: forwards to
 openinterpretability/worker_exec.py::run_request  runs a whole CLI command in this process
 openinterpretability/model_worker.py::serve  listens on a Unix socket until it is idle
 openinterpretability/model_worker.py::shared_worker  starts a worker process on a Unix socket; tests/test_model_worker.py runs it
-openinterpretability/builder/slim_cache.py::SlimDiskCache.load  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
-openinterpretability/builder/slim_cache.py::SlimDiskCache.put  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
-openinterpretability/builder/slim_cache.py::SlimDiskCache.read_record  reads experiment JSON files from disk; tests/test_slim_cache.py checks cache hits and misses
+openinterpretability/builder/archive/slim_cache.py::SlimDiskCache.load  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
+openinterpretability/builder/archive/slim_cache.py::SlimDiskCache.put  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
+openinterpretability/builder/archive/slim_cache.py::SlimDiskCache.read_record  reads experiment JSON files from disk; tests/test_slim_cache.py checks cache hits and misses
 openinterpretability/superposition_sisters.py::superposition_sisters  loads two models and runs them over a corpus
 openinterpretability/superposition_sisters.py::SuperpositionSisterRow.mutual  a row has twelve fields; tests/test_superposition_sisters.py checks each case
 openinterpretability/superposition_sisters.py::direction  tests/test_superposition_sisters.py checks it
@@ -236,21 +236,21 @@ openinterpretability/agents/review_measurements.py::measure_probes  needs a mode
 openinterpretability/agents/review_measurements.py::measure_counterfactuals  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
 openinterpretability/agents/review_measurements.py::lookahead_result  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
 openinterpretability/agents/review_measurements.py::causal_readouts  needs a model runner; tests/test_agents_review_measurements.py tests it on a fake runner
-openinterpretability/builder/significance.py::significance  reads and writes the host DiskMemo build cache via P_USEFUL; tests/test_builder_significance.py tests it with isolated cache
-openinterpretability/builder/model_facts.py::load_model_facts  reads Hugging Face cache or fetches config.json from the Hub; tests/test_builder_model_facts_exact.py tests it with stubs
-openinterpretability/builder/pending.py::open_experiments  reads $OPENINTERPRETABILITY_PENDING_FILE or calls gh; tests/test_pending.py and tests/test_builder_pending_exact.py test it
-openinterpretability/builder/registry_pii.py::scrub_errata  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py tests it with isolated cache
-openinterpretability/builder/registry_pii.py::scrub_experiments  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py tests it with isolated cache
-openinterpretability/builder/registry_pii.py::scrub_record  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py and tests/test_builder_pii.py test it
-openinterpretability/builder/sections.py::render_reference_pages  renders full repository reference pages via labinacan.site.sections; tests/test_builder_sections.py tests it with stubs
-openinterpretability/builder/users.py::merged_prs  runs git log on the host repository history; tests/test_users.py and tests/test_builder_users_exact.py test it
-openinterpretability/builder/users.py::pr_authors  calls the GitHub API and reads/writes $OPENINTERPRETABILITY_PR_AUTHORS_CACHE; tests/test_users.py and tests/test_builder_users.py test it
-openinterpretability/builder/users.py::load_users  runs git log and queries GitHub API through merged_prs and pr_authors; tests/test_users.py and tests/test_builder_users_exact.py test it
-openinterpretability/builder/parquet_rows.py::evidence_columns  needs a full AuditRecord fixture; tests/test_row_cache.py tests it
-openinterpretability/builder/parquet_rows.py::experiment_row  needs an Experiment with a full AuditRecord fixture; tests/test_builder_parquet_export_exact.py and tests/test_row_cache.py test it
-openinterpretability/builder/parquet_rows.py::record_to_row  needs a full AuditRecord fixture; tests/test_builder_parquet_rows.py and tests/test_builder_parquet_export_exact.py test it
-openinterpretability/builder/parquet_export.py::write_registry  writes files; tests/test_registry_apart.py and tests/test_builder_parquet_export.py run it in a temporary folder
-openinterpretability/builder/registry_apart.py::export_apart  starts a process and writes files; tests/test_registry_apart.py runs it in a temporary folder
+openinterpretability/builder/registry/significance.py::significance  reads and writes the host DiskMemo build cache via P_USEFUL; tests/test_builder_significance.py tests it with isolated cache
+openinterpretability/builder/pages/model_facts.py::load_model_facts  reads Hugging Face cache or fetches config.json from the Hub; tests/test_builder_model_facts_exact.py tests it with stubs
+openinterpretability/builder/registry/pending.py::open_experiments  reads $OPENINTERPRETABILITY_PENDING_FILE or calls gh; tests/test_pending.py and tests/test_builder_pending_exact.py test it
+openinterpretability/builder/archive/registry_pii.py::scrub_errata  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py tests it with isolated cache
+openinterpretability/builder/archive/registry_pii.py::scrub_experiments  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py tests it with isolated cache
+openinterpretability/builder/archive/registry_pii.py::scrub_record  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py and tests/test_builder_pii.py test it
+openinterpretability/builder/pages/sections.py::render_reference_pages  renders full repository reference pages via labinacan.site.sections; tests/test_builder_sections.py tests it with stubs
+openinterpretability/builder/registry/users.py::merged_prs  runs git log on the host repository history; tests/test_users.py and tests/test_builder_users_exact.py test it
+openinterpretability/builder/registry/users.py::pr_authors  calls the GitHub API and reads/writes $OPENINTERPRETABILITY_PR_AUTHORS_CACHE; tests/test_users.py and tests/test_builder_users.py test it
+openinterpretability/builder/registry/users.py::load_users  runs git log and queries GitHub API through merged_prs and pr_authors; tests/test_users.py and tests/test_builder_users_exact.py test it
+openinterpretability/builder/export/parquet_rows.py::evidence_columns  needs a full AuditRecord fixture; tests/test_row_cache.py tests it
+openinterpretability/builder/export/parquet_rows.py::experiment_row  needs an Experiment with a full AuditRecord fixture; tests/test_builder_parquet_export_exact.py and tests/test_row_cache.py test it
+openinterpretability/builder/export/parquet_rows.py::record_to_row  needs a full AuditRecord fixture; tests/test_builder_parquet_rows.py and tests/test_builder_parquet_export_exact.py test it
+openinterpretability/builder/export/parquet_export.py::write_registry  writes files; tests/test_registry_apart.py and tests/test_builder_parquet_export.py run it in a temporary folder
+openinterpretability/builder/export/registry_apart.py::export_apart  starts a process and writes files; tests/test_registry_apart.py runs it in a temporary folder
 openinterpretability/planner_claims.py::open_pr_claims  runs gh pr list over the network; tests/test_planner_claims.py tests it with monkeypatch
 openinterpretability/planner_claims.py::branch_claims  runs git ls-remote against origin; tests/test_planner_claims.py tests it with monkeypatch
 openinterpretability/planner_claims.py::unit_claims  queries GitHub PRs and git origin branches through open_pr_claims and branch_claims; tests/test_planner_claims.py tests it
@@ -311,7 +311,7 @@ openinterpretability/fix/reproduction.py::add_reproduction  loads a patch and wr
 openinterpretability/reproduce_fix.py::check_path  loads a model and a patch; tests/test_reproduce_fix.py runs it on a tiny model
 openinterpretability/cli_fix_promote.py::promote_command  a Click command that writes a fix record and a patch; tests/test_fix_promote.py runs it through CliRunner
 openinterpretability/fix/promote.py::promote  reads and writes a fix record and a patch in a registry; tests/test_fix_promote.py runs it on a temporary registry
-openinterpretability/builder/experiment_view.py::explanation_view  needs a full AuditRecord fixture and charts; tests/test_builder_compiler_exact.py checks it
+openinterpretability/builder/pages/experiment_view.py::explanation_view  needs a full AuditRecord fixture and charts; tests/test_builder_compiler_exact.py checks it
 openinterpretability/cli_fix_evaluate.py::evaluate_command  a Click command that loads a model and writes evaluation fix outputs; tests/test_fix_evaluation.py runs it through CliRunner
 openinterpretability/fix/eval_run.py::run_evaluation_fix  needs a model runner and writes a patch store; tests/test_fix_evaluation.py runs it on a tiny model
 openinterpretability/fix/evaluation.py::load_evaluation  reads a JSONL evaluation file from disk; tests/test_fix_evaluation.py tests it
@@ -428,13 +428,13 @@ openinterpretability/experiment_loop.py::run_work  runs a draw's steps and posts
 openinterpretability/reproduce_explanation.py::reproduce_explanation  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
 openinterpretability/reproduce_explanation.py::check_path  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
 openinterpretability/reproduce_explanation.py::inputs_of  needs a model runner; tests/test_reproduce_explanation.py runs it on a toy model
-openinterpretability/builder/explanation_views.py::AnswerView.margins  needs a whole answer verdict; tests/test_builder_explanation_pages_exact.py runs it on one
-openinterpretability/builder/explanation_pages.py::write_routes  needs a whole answer record; tests/test_builder_explanation_pages_exact.py runs it on one
-openinterpretability/builder/wiki.py::experiment_page_text  needs a whole record; tests/test_head_clusters.py runs it on one
-openinterpretability/builder/wiki.py::write_stop_page  needs a whole draw; tests/test_builder_wiki_exact.py runs it in a temporary registry
-openinterpretability/builder/wiki.py::stop_page_text  needs a whole stop; write_stop_page calls it in tests/test_builder_wiki_exact.py
-openinterpretability/builder/wiki.py::stop_page  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
-openinterpretability/builder/wiki.py::stop_label  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
+openinterpretability/builder/pages/explanation_views.py::AnswerView.margins  needs a whole answer verdict; tests/test_builder_explanation_pages_exact.py runs it on one
+openinterpretability/builder/pages/explanation_pages.py::write_routes  needs a whole answer record; tests/test_builder_explanation_pages_exact.py runs it on one
+openinterpretability/builder/archive/wiki.py::experiment_page_text  needs a whole record; tests/test_head_clusters.py runs it on one
+openinterpretability/builder/archive/wiki.py::write_stop_page  needs a whole draw; tests/test_builder_wiki_exact.py runs it in a temporary registry
+openinterpretability/builder/archive/wiki.py::stop_page_text  needs a whole stop; write_stop_page calls it in tests/test_builder_wiki_exact.py
+openinterpretability/builder/archive/wiki.py::stop_page  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
+openinterpretability/builder/archive/wiki.py::stop_label  needs a whole stop; tests/test_builder_wiki_exact.py runs it on one
 openinterpretability/planner_steered.py::entry_features  reads and writes a layer-cache entry on disk; tests/test_planner_steered.py builds one
 openinterpretability/planner_steered.py::steered_draw  reads pyproject.toml, the weights and the layer cache; tests/test_planner_steered.py builds all three
 openinterpretability/interference/protect.py::activation_protection  needs a causal LM; tests/test_interference_protect.py runs it on a tiny model

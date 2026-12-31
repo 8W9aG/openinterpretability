@@ -1,7 +1,7 @@
 """Hubs as entities: identity, derived standing and artefact facts (issue #4285).
 
 A hub is a neuron or head that the wiring joins to many studied units
-(:func:`openinterpretability.builder.circuits.hubs`). It has no experiments of its own. So
+(:func:`openinterpretability.builder.registry.circuits.hubs`). It has no experiments of its own. So
 its standing is its center's: the same ``Standing`` per pole, or for the head, that the
 center's page shows. Nothing is stored.
 
@@ -51,7 +51,7 @@ class HubEntity:
 
 
 def identifier(unit) -> HubIdentifier:
-    """The hub identifier of a center, a :class:`~openinterpretability.builder.tree.UnitNode`.
+    """The hub identifier of a :class:`~openinterpretability.builder.registry.tree.UnitNode` center.
 
     Args:
         unit: The unit node at the hub's center.

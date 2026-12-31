@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from openinterpretability.builder.environment import _environment
-from openinterpretability.builder.fix_pages import (
+from openinterpretability.builder.pages.fix_pages import (
     FixView,
     by_model,
     frontier_chart,
@@ -17,7 +17,7 @@ from openinterpretability.builder.fix_pages import (
     place_labels,
     tick_label,
 )
-from openinterpretability.builder.sections import stats_for_pages
+from openinterpretability.builder.pages.sections import stats_for_pages
 from openinterpretability.fix.settings import RUNGS, SUFFIXES, describe, rung_of, rungs_in
 from tests.test_builder_fix_pages import _record
 
@@ -127,7 +127,7 @@ def test_rung_of_an_unknown_setting_is_none():
 
 
 def test_role_of_a_plain_point_is_an_em_dash():
-    from openinterpretability.builder.fix_pages import role
+    from openinterpretability.builder.pages.fix_pages import role
 
     plain = {"chosen": False, "knee": False, "frontier": False, "control": False}
     assert role(plain) == "—"

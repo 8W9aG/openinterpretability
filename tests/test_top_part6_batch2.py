@@ -171,7 +171,7 @@ def test_concept_map_window_corpus_poles_math_and_io(tmp_path, record, monkeypat
     assert concept_map.corpus_family(SimpleNamespace(corpus_source=None, corpus=None)) == ""
 
     # studied_poles(): skipped record first, older/newer/equal timestamps, all Pole fields.
-    import openinterpretability.builder.wiki as wiki_mod
+    import openinterpretability.builder.archive.wiki as wiki_mod
 
     prov = ExperimentProvenance(
         corpus="wiki:en",
@@ -439,7 +439,7 @@ def test_cli_review_helpers_and_untested_functions(tmp_path, record, monkeypatch
     import transformers
 
     import openinterpretability.agents.reviewer as rev_mod
-    import openinterpretability.builder.wiki as wiki_mod
+    import openinterpretability.builder.archive.wiki as wiki_mod
     import openinterpretability.cli as cli_mod
     import openinterpretability.cli_evidence as cli_ev_mod
     import openinterpretability.core.costs as costs_mod

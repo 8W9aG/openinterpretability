@@ -38,8 +38,8 @@ def sample_poles(wiki_dir: Path, n: int, seed: int) -> list:
         n: Maximum number of poles to sample.
         seed: Random seed for sampling.
     """
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
 
     found = []

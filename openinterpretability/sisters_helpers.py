@@ -44,7 +44,7 @@ def _verified_poles_by_model(
         errata: Errata entries applied when computing pole standings.
         model_names: Target model names to collect VERIFIED poles for.
     """
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     revisions: dict[str, Counter] = defaultdict(Counter)
     for r in records:

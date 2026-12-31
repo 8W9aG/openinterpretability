@@ -58,7 +58,7 @@ class NeuronState:
     # A newer hypothesis failed after an earlier VERIFIED one, so a new hypothesis settles
     # it, not one more review (#4654).
     contested_hypothesis: bool = False
-    # The standing (``builder.standing``): its status and the record it rests on. These can
+    # The standing (``builder.registry.standing``): its status and the record it rests on. These can
     # differ from ``record``, the newest: a newer NEEDS_REVISION leaves a VERIFIED
     # hypothesis standing (#4900). ``explain`` reads these, the follow-ups read ``record``.
     status: str = ""
@@ -141,7 +141,7 @@ def load_states(wiki_dir: Path, model: str | None = None) -> dict[str, NeuronSta
     directory. When no record file and no errata file changed, it returns the states that
     the last read built. Callers must not change them (#7391).
 
-    Each record is held slim, as the site build holds it (``builder.slim.SlimArchive``).
+    Each record is held slim, as the site build holds it (``builder.archive.slim.SlimArchive``).
     In full, the records of 4,619 experiments took 6.8 GB, and the draw was killed (#7537).
     No state's reader uses the evidence that a slim record lacks. When ``model`` is given,
     only that model's experiment directory is read (#7005).
@@ -157,8 +157,8 @@ def load_states(wiki_dir: Path, model: str | None = None) -> dict[str, NeuronSta
         >>> load_states(getfixture("tmp_path"))
         {}
     """
-    from openinterpretability.builder.slim import SlimArchive
-    from openinterpretability.builder.wiki import (
+    from openinterpretability.builder.archive.slim import SlimArchive
+    from openinterpretability.builder.archive.wiki import (
         file_stamp,
         load_archive_paths,  # Jinja: keep the CLI start light
     )
@@ -180,7 +180,7 @@ def load_states(wiki_dir: Path, model: str | None = None) -> dict[str, NeuronSta
     )
     key = (tuple((p, read.records[p][0]) for p, _ in pairs), errata)
     if key != read.key:
-        from openinterpretability.builder.tree import claim_of
+        from openinterpretability.builder.registry.tree import claim_of
 
         # A claim is kept by its file's path and stamp, never by id(). A record parsed again
         # can take the id() of the object that it replaced, and so its stale claim (#7519).
@@ -228,7 +228,7 @@ def states_of(pairs, errata, claims=None, facts=None) -> dict[str, NeuronState]:
     second copy of every record made the deploy runner run out of memory. ``claims`` gives
     each record's claim by ``id()``, when the caller knows them (``build_tree``). A slim
     record of a site build holds no probe results. ``facts`` then gives, by ``id()``, what
-    they gave as the record loaded (``builder/probe_facts.py``).
+    they gave as the record loaded (``builder/registry/probe_facts.py``).
 
     Args:
         pairs: Sequence of ``(path, record)`` tuples ordered from oldest to newest.
@@ -278,7 +278,7 @@ def states_of(pairs, errata, claims=None, facts=None) -> dict[str, NeuronState]:
 
 
 def standings(records, errata, claims=None, facts=None) -> dict:
-    """Map the slug of each native pole and head to its standing (``builder.standing``).
+    """Map the slug of each native pole and head to its standing (``builder.registry.standing``).
 
     ``claims`` gives each record's claim by ``id()``, when the caller knows them. ``facts``
     is as in :func:`states_of`.
@@ -296,8 +296,8 @@ def standings(records, errata, claims=None, facts=None) -> dict:
         >>> standings([], {})
         {}
     """
-    from openinterpretability.builder.standing import native_standings
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.standing import native_standings
+    from openinterpretability.builder.registry.tree import build_tree
 
     return {
         standing.lead.record.submission.identifier.slug: standing

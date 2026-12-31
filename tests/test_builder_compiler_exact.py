@@ -12,20 +12,15 @@ import pytest
 from jinja2 import ChoiceLoader, PackageLoader, StrictUndefined
 
 from openinterpretability import __version__, record_schema
-from openinterpretability.builder import (
-    charts,
-    compiler,
-    experiment_view,
-    palette,
-    pieces,
-    statuses,
-)
-from openinterpretability.builder import pole_scans as pole_scans_module
-from openinterpretability.builder.agents import agent_href
-from openinterpretability.builder.corpora import language_mix
-from openinterpretability.builder.heat import HeatToken, heat_html, values_rows
-from openinterpretability.builder.significance import evidence_strength
-from openinterpretability.builder.tree import LayerNode, ModelNode, UnitNode
+from openinterpretability.builder import compiler
+from openinterpretability.builder.figures import charts, palette, pieces, statuses
+from openinterpretability.builder.figures.heat import HeatToken, heat_html, values_rows
+from openinterpretability.builder.pages import experiment_view
+from openinterpretability.builder.pages import pole_scans as pole_scans_module
+from openinterpretability.builder.pages.agents import agent_href
+from openinterpretability.builder.registry.corpora import language_mix
+from openinterpretability.builder.registry.significance import evidence_strength
+from openinterpretability.builder.registry.tree import LayerNode, ModelNode, UnitNode
 from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.analysis.explanation import is_broad
 from openinterpretability.core.exceptions import RegistryError

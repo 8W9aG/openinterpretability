@@ -23,7 +23,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from openinterpretability.builder.learned_baseline import wilson
+from openinterpretability.builder.pages.learned_baseline import wilson
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy, scan_active_share
 

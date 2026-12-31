@@ -1,10 +1,10 @@
-"""Registry coverage on the site (openinterpretability/builder/coverage.py)."""
+"""Registry coverage on the site (openinterpretability/builder/registry/coverage.py)."""
 
 import json
 
 import pytest
 
-from openinterpretability.builder.coverage import load_rows, model_summary
+from openinterpretability.builder.registry.coverage import load_rows, model_summary
 
 
 def _row(model, date, layer, clean=2.0, ablated=3.0, kept=2.5, rand=0.1, poles=4, width=8):

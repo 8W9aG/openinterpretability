@@ -13,7 +13,7 @@ import yaml
 from click.testing import CliRunner
 
 from openinterpretability import checks_helpers
-from openinterpretability.builder.wiki import archive_record
+from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.checks import CheckReport, check_registry
 from openinterpretability.cli import cli
 from openinterpretability.core.records import evidence

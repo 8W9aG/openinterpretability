@@ -4,7 +4,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 from openinterpretability import revision
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.archive.wiki import experiment_id
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.revision import (
     FULL_ATTEMPTS,

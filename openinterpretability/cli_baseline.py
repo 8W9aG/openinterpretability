@@ -98,7 +98,7 @@ def patchscope_baseline(wiki_dir, work_dir, judge_model, out, device, dtype):  #
         >>> (tmp / "report.md").read_text().splitlines()[0]
         '# Patchscope readout as a blind proposer baseline'
     """
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder.archive.wiki import load_archive_paths
 
     records = [
         r
@@ -161,7 +161,7 @@ def paired_row(
         The record's ``BaselineRow``, and whether it still waits for judge answers.
     """
     from openinterpretability.baseline import METRICS, BaselineRow, metric, rescored
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
     from openinterpretability.harness.explanation_scores import embedding_similarities
 
     scores = record.verdict.explanation_scores
@@ -246,7 +246,7 @@ def neuronpedia_baseline(wiki_dir, work_dir, judge_model, out):
         >>> (tmp / "report.md").read_text().splitlines()[0]
         '# Neuronpedia explanations as a blind proposer baseline'
     """
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder.archive.wiki import load_archive_paths
     from openinterpretability.crossref import latent_explanations, latent_url, machine_explanation
     from openinterpretability.neuronpedia_baseline import reading, report
 
@@ -323,7 +323,7 @@ def n2g_baseline(wiki_dir, work_dir, out, device, dtype):  # noqa: ARG001
         >>> (tmp / "report.md").read_text().splitlines()[0]
         '# Neuron to Graph (N2G) as a non-LLM explainer baseline'
     """
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder.archive.wiki import load_archive_paths
 
     records = [
         r

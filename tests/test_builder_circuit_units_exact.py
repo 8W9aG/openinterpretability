@@ -1,10 +1,10 @@
-"""Exact outputs of builder/circuit_units.py, so that no mutant survives (#6491)."""
+"""Exact outputs of builder/registry/circuit_units.py, so that no mutant survives (#6491)."""
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
-from openinterpretability.builder.circuit_units import (
+from openinterpretability.builder.registry.circuit_units import (
     CONTESTED,
     CircuitData,
     ExperimentView,

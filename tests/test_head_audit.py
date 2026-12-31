@@ -15,8 +15,8 @@ from openinterpretability.agents.reviewer import (
     evaluate_submission,
     repeated_runs,
 )
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.wiki import write_experiment_page
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import AuditRecord, HeadIdentifier, ScanEvidence
 from openinterpretability.harness.heads import pattern_scores, scan_head

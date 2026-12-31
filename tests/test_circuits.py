@@ -2,10 +2,10 @@
 
 from click.testing import CliRunner
 
-from openinterpretability.builder.circuits import circuits, circuits_and_hubs
+from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.tree import build_tree
-from openinterpretability.builder.wiki import archive_record
+from openinterpretability.builder.registry.circuits import circuits, circuits_and_hubs
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import AdversarialTestResult
 from openinterpretability.core.wiring import Wiring, WiringEdge

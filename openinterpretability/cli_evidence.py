@@ -80,7 +80,7 @@ def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
         >>> from types import SimpleNamespace
         >>> record_draw(SimpleNamespace(draw=None), True, getfixture("tmp_path"))
     """
-    from openinterpretability.builder.wiki import write_stop_page
+    from openinterpretability.builder.archive.wiki import write_stop_page
     from openinterpretability.cli import _skip_wiki
     from openinterpretability.core.analysis.draws import write_draw
 

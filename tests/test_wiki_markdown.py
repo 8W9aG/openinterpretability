@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability.builder.wiki import write_experiment_page, write_stop_page
+from openinterpretability.builder.archive.wiki import write_experiment_page, write_stop_page
 from openinterpretability.core.analysis.draws import UnauditableDraw
 from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance
 

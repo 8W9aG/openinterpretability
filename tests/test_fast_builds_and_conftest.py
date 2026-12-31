@@ -9,19 +9,14 @@ import pytest
 from jinja2 import StrictUndefined
 
 from openinterpretability import record_schema
-from openinterpretability.builder import (
-    charts,
-    compiler,
-    palette,
-    pieces,
-    statuses,
-    wiki,
-)
-from openinterpretability.builder.agents import agent_href
-from openinterpretability.builder.corpora import language_mix
-from openinterpretability.builder.heat import heat_html, values_rows
-from openinterpretability.builder.significance import evidence_strength
-from openinterpretability.builder.standing import ROLES
+from openinterpretability.builder import compiler
+from openinterpretability.builder.archive import wiki
+from openinterpretability.builder.figures import charts, palette, pieces, statuses
+from openinterpretability.builder.figures.heat import heat_html, values_rows
+from openinterpretability.builder.pages.agents import agent_href
+from openinterpretability.builder.registry.corpora import language_mix
+from openinterpretability.builder.registry.significance import evidence_strength
+from openinterpretability.builder.registry.standing import ROLES
 from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.analysis.explanation import is_broad
 
@@ -108,7 +103,7 @@ def test_duckdb_helpers_close_connections_and_survive_fork(tmp_path, monkeypatch
     import duckdb
 
     from openinterpretability import registry_query
-    from openinterpretability.builder import registry_stats as rs
+    from openinterpretability.builder.registry import registry_stats as rs
 
     monkeypatch.setattr(
         duckdb, "sql", lambda *a, **k: (_ for _ in ()).throw(AssertionError("default connection"))
@@ -284,7 +279,7 @@ def test_a_marker_with_no_seconds_uses_the_ini_limit():
 
 
 def test_registry_stats_rows_enforces_strict_zip():
-    from openinterpretability.builder.registry_stats import _rows
+    from openinterpretability.builder.registry.registry_stats import _rows
 
     class _BadCursor:
         description = [("a",), ("b",)]

@@ -121,8 +121,8 @@ def load_model_verified_records(wiki_dir: Path, model: str) -> list:
     Returns:
         List of standing verified neuron audit records for ``model``.
     """
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive_paths
+    from openinterpretability.builder.archive.wiki import load_archive_paths
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
 
     records = [record for _, record in load_archive_paths(wiki_dir, model=model)]

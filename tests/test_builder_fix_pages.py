@@ -1,11 +1,11 @@
-"""Tests of the site's Fixes section (#13182, builder/fix_pages.py)."""
+"""Tests of the site's Fixes section (#13182, builder/pages/fix_pages.py)."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.fix_pages import FixView, frontier_chart, load_fixes
+from openinterpretability.builder.pages.fix_pages import FixView, frontier_chart, load_fixes
 from openinterpretability.core.records.fix_records import (
     ChosenFix,
     Failure,

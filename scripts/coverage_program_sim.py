@@ -12,7 +12,7 @@ from pathlib import Path
 
 from openinterpretability import __version__
 from openinterpretability.builder.compiler import load_records
-from openinterpretability.builder.tree import build_tree
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.cli import _load_runner
 from openinterpretability.cli_evidence import read_corpus
 from openinterpretability.core.errata import load_errata

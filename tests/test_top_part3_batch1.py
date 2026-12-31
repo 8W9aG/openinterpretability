@@ -323,7 +323,7 @@ def test_names_download_model_path_cache_and_annotate(tmp_path, monkeypatch):
 
 
 def test_planner_explanations_all_paths(tmp_path, monkeypatch):
-    from openinterpretability.builder import explanation_pages
+    from openinterpretability.builder.pages import explanation_pages
 
     # load_prompts: missing file -> []; present file with blank lines -> parsed.
     assert planner_explanations.load_prompts(tmp_path) == []

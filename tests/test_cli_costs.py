@@ -82,7 +82,7 @@ def _with_costs(record, calls, status="VERIFIED"):
 
 
 def test_registry_costs_by_role_and_model(record, tmp_path):
-    from openinterpretability.builder.wiki import archive_record
+    from openinterpretability.builder.archive.wiki import archive_record
 
     wiki = tmp_path / "wiki"
     (wiki / "experiments").mkdir(parents=True)

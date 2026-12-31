@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability.builder.wiki import archive_path, write_experiment_page
+from openinterpretability.builder.archive.wiki import archive_path, write_experiment_page
 from openinterpretability.checks import check_registry
 from openinterpretability.core.schemas import AuditRecord
 

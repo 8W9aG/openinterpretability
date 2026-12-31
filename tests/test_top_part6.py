@@ -385,7 +385,7 @@ def _make_scored_record(record, *, ident=None, with_fuzz=True, with_emb=True, wi
 
 def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys):
     import openinterpretability.baseline as base_mod
-    import openinterpretability.builder.wiki as wiki_mod
+    import openinterpretability.builder.archive.wiki as wiki_mod
     import openinterpretability.cli as cli_mod
     import openinterpretability.cli_score as cli_score_mod
     import openinterpretability.crossref as crossref_mod

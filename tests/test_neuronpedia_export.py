@@ -4,7 +4,7 @@ import gzip
 import json
 
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.neuronpedia_export import EXPORT_DIR, NEURON_SET, TYPE_NAME
+from openinterpretability.builder.export.neuronpedia_export import EXPORT_DIR, NEURON_SET, TYPE_NAME
 from openinterpretability.core.identifiers import FeatureIdentifier
 from openinterpretability.core.licenses import DATA_LICENSE
 from openinterpretability.core.schemas import NeuronIdentifier
@@ -64,7 +64,7 @@ def test_the_site_exports_verified_units_in_neuronpedias_layout(record, tmp_path
 def test_source_of_handles_unmapped_dictionary_and_keeps_subpaths(monkeypatch):
     from types import SimpleNamespace
 
-    from openinterpretability.builder.neuronpedia_export import source_of
+    from openinterpretability.builder.export.neuronpedia_export import source_of
     from openinterpretability.harness import dictionaries
 
     unmapped = FeatureIdentifier(

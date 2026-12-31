@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from click.testing import CliRunner
 
-from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.cli import cli
 from tests.test_circuits import at
 

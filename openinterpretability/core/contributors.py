@@ -3,7 +3,8 @@
 A contributor is a public handle such as a GitHub username, never an email, and is only
 recorded when given: ``--contributor`` or ``$OPENINTERPRETABILITY_CONTRIBUTOR``. Git config is never
 read, so no record names a person who did not choose it. The site credits a record with no
-contributor to the author of the PR that merged it (:mod:`openinterpretability.builder.users`).
+contributor to the author of the PR that merged it
+(:mod:`openinterpretability.builder.registry.users`).
 """
 
 from __future__ import annotations

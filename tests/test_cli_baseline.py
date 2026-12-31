@@ -42,7 +42,7 @@ def loads(toy_runner, monkeypatch):
 
 
 def _archive(tmp_path, *records):
-    from openinterpretability.builder.wiki import archive_record
+    from openinterpretability.builder.archive.wiki import archive_record
 
     for r in records:
         archive_record(r, tmp_path)
@@ -135,7 +135,7 @@ def test_neuronpedia_baseline_skips_unhosted_units_and_stops_when_it_cannot_read
 
     archive = [unscored, _record(record), with_ident(unhosted), with_ident(hosted)]
     monkeypatch.setattr(
-        "openinterpretability.builder.wiki.load_archive_paths",
+        "openinterpretability.builder.archive.wiki.load_archive_paths",
         lambda _w: [(None, r) for r in archive],
     )
     monkeypatch.setattr(

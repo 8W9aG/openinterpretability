@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from openinterpretability.builder.wiki import _read_front_matter, archive_path
+from openinterpretability.builder.archive.wiki import _read_front_matter, archive_path
 from openinterpretability.core.paths import PRIORITIES_DIR, experiments_dir
 from openinterpretability.core.records.evidence import EvidenceMissing, EvidenceRateLimited
 from openinterpretability.core.schemas import AuditRecord

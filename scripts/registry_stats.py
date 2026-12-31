@@ -22,7 +22,7 @@ from pathlib import Path
 import click
 import duckdb
 
-from openinterpretability.builder.learned_baseline import wilson
+from openinterpretability.builder.pages.learned_baseline import wilson
 from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.schemas import BUILTIN_CORPUS
 

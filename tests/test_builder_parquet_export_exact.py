@@ -1,4 +1,4 @@
-"""Exact outputs of openinterpretability/builder/parquet_export.py (#6491)."""
+"""Exact outputs of openinterpretability/builder/export/parquet_export.py (#6491)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from types import SimpleNamespace as NS
 
 import pyarrow.parquet as pq
 
-from openinterpretability.builder import parquet_export as pe
-from openinterpretability.builder.tree import build_tree
+from openinterpretability.builder.export import parquet_export as pe
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.analysis.confounds import NO_MATCH
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,

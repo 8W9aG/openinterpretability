@@ -1,4 +1,4 @@
-"""Pending experiments on the home and model pages (builder/pending.py, #3283)."""
+"""Pending experiments on the home and model pages (builder/registry/pending.py, #3283)."""
 
 import json
 import subprocess
@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from labinacan.site import github
 
-from openinterpretability.builder import pending
 from openinterpretability.builder.compiler import compile_site
+from openinterpretability.builder.registry import pending
 
 
 def _pr(branch, number=7, fork=False, draft=False):

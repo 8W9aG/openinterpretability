@@ -1,9 +1,9 @@
-"""The route figure of an answer experiment (openinterpretability/builder/route_figures.py)."""
+"""The route figure of an answer experiment (builder/figures/route_figures.py)."""
 
 import re
 from types import SimpleNamespace
 
-from openinterpretability.builder.route_figures import route_figure
+from openinterpretability.builder.figures.route_figures import route_figure
 from openinterpretability.core.records.answer_records import RouteReading
 
 

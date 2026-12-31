@@ -77,7 +77,8 @@ def test_an_empty_phase_file_variable_writes_nothing(tmp_path, monkeypatch):
 
 def test_loading_marks_the_records_and_then_the_other_inputs(tmp_path, monkeypatch):
     from openinterpretability import cli_build, planner_states
-    from openinterpretability.builder import build_archive, environment, wiki
+    from openinterpretability.builder import environment
+    from openinterpretability.builder.archive import build_archive, wiki
     from openinterpretability.core import errata
 
     events = []

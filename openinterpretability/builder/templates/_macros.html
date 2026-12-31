@@ -1,4 +1,4 @@
-{# Fill per neuron status on the layer map and pieces bars. Defined in builder/statuses.py. #}
+{# Fill per neuron status on the layer map and pieces bars. Defined in builder/figures/statuses.py. #}
 {% from "_site_macros.html" import chevron, fold, read_more %}
 {% set map_fill = statuses.STATUS_FILL %}
 
@@ -65,7 +65,7 @@
 {%- endif -%}
 {%- endmacro %}
 
-{# The spans are built in Python (builder/heat.py), because pages show many thousands of tokens. #}
+{# The spans are built in Python (builder/figures/heat.py), because pages show many thousands of tokens. #}
 {% macro heat_tokens(tokens) -%}
 {{ heat_html(tokens) }}
 {%- endmacro %}
@@ -88,7 +88,7 @@
 {% endfor %}
 {%- endmacro %}
 
-{# The open experiment PRs (builder/pending.py, #3283): what is still running or landing.
+{# The open experiment PRs (builder/registry/pending.py, #3283): what is still running or landing.
    A unit with no page yet links its PR (#6659). #}
 {% macro pending_table(pending, root, show_model=true) -%}
 <div class="mb-10 mt-10">
@@ -116,7 +116,7 @@
 </div>
 {%- endmacro %}
 
-{# A model's card: its statistics and its pieces bars (builder/pieces.py), on the home and
+{# A model's card: its statistics and its pieces bars (builder/figures/pieces.py), on the home and
    Models pages (#3287). `idx` keeps each card's SVG pattern id unique on the page. #}
 {% macro model_card(m, explore, root, idx) -%}
 {% set pc = pieces.status_grid(m, scale=grid_scale) %}
@@ -208,7 +208,7 @@
 </figure>
 {%- endmacro %}
 
-{# A page header with the prompt's illustration behind it (#4932, builder/illustrations.py).
+{# A page header with the prompt's illustration behind it (#4932, builder/figures/illustrations.py).
    `ill` is {href, alt} from write_illustration, or none. The SVG is a CSS mask, filled with
    the theme's ink (.illustration in base.html), so it reads in light and dark mode. #}
 {% macro illustrated(ill, root) -%}

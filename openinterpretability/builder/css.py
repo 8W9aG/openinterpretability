@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from labinacan.site import css
 
-from openinterpretability.builder import palette
+from openinterpretability.builder.figures import palette
 from openinterpretability.core.legacy_names import cache_base
 
 

@@ -649,12 +649,12 @@ def _no_auto_sign(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _no_github(monkeypatch, tmp_path_factory):
-    """Builds read PR authors from GitHub (builder/users.py); tests never reach the network."""
+    """Builds read PR authors from GitHub (registry/users.py); tests stay offline."""
 
     def offline(url):
         raise OSError("no network in tests")
 
-    monkeypatch.setattr("openinterpretability.builder.users._get", offline)
+    monkeypatch.setattr("openinterpretability.builder.registry.users._get", offline)
     cache = tmp_path_factory.mktemp("pr-authors")
     monkeypatch.setenv("OPENINTERPRETABILITY_PR_AUTHORS_CACHE", str(cache))
 

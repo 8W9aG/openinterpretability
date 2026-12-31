@@ -200,7 +200,7 @@ def main(wiki_dir: Path, out: Path) -> None:
         wiki_dir: The registry.
         out: The JSONL to write.
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.core.errata import corrected, load_errata
 
     errata = load_errata(wiki_dir)

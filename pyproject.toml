@@ -204,7 +204,7 @@ folder = "builder/brand"  # the brand's files, inside the package
 tile = "#0F172A"  # the mark's tile: Tailwind's slate-900
 ink = { light = "#0F172A", dark = "#F8FAFC" }  # the wordmark: slate-900, and slate-50 in dark mode
 # The mark's colours: the model layouts' own yellow, orange and blue (#4465). They are the
-# NEEDS_REVISION and REJECTED statuses and the negative pole (builder/palette.py), and
+# NEEDS_REVISION and REJECTED statuses and the negative pole (builder/figures/palette.py), and
 # tests/test_brand.py checks that. VERIFIED's blue is too dark for the dark tile.
 colours = { yellow = "#FDE047", orange = "#F97316", blue = "#0284C7" }
 # The mark is a 3 x 3 layer map, as the site's model pages draw one. Each cell is
@@ -549,12 +549,12 @@ ignore-regex = [
 source_paths = ["openinterpretability"]
 only_mutate = [
     "openinterpretability/core/stats.py",
-    "openinterpretability/builder/standing.py",
-    "openinterpretability/builder/standing_types.py",
+    "openinterpretability/builder/registry/standing.py",
+    "openinterpretability/builder/registry/standing_types.py",
     "openinterpretability/agents/reviewer.py",
     "openinterpretability/agents/review_decision.py",
     "openinterpretability/planner.py",
-    "openinterpretability/builder/significance.py",
+    "openinterpretability/builder/registry/significance.py",
     "openinterpretability/core/errata.py",
     "openinterpretability/planner_states.py",
     "openinterpretability/planner_models.py",

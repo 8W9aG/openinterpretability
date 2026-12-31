@@ -2,10 +2,10 @@
 
 import pyarrow.parquet as pq
 
+from openinterpretability.builder.archive.wiki import rebuild_indexes, write_experiment_page
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.neuronpedia_export import export_row
-from openinterpretability.builder.tree import build_tree, false_discovery
-from openinterpretability.builder.wiki import rebuild_indexes, write_experiment_page
+from openinterpretability.builder.export.neuronpedia_export import export_row
+from openinterpretability.builder.registry.tree import build_tree, false_discovery
 from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
 from tests.site_pages import unit_pages
 from tests.test_superpositions import MEMBERS, _reviewed

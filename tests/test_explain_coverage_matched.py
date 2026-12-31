@@ -162,7 +162,7 @@ def test_batched_leave_one_out_and_vectorized_keep_hooks_match_sequential(
 
 def test_the_page_cautions_and_marks_an_unmatched_baseline(tmp_path, record):
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.builder.pages.explanation_pages import load_views
     from openinterpretability.core.records.explanation_records import CoverageDetail
     from tests.test_explanation_records import _record, _write
 

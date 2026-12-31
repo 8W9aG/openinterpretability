@@ -21,7 +21,7 @@ from typing import Any
 from pydantic import BaseModel
 from pydantic_core import to_json
 
-from openinterpretability.builder.packed_record import PackedRecord
+from openinterpretability.builder.archive.packed_record import PackedRecord
 
 IGNORED_FIELDS = frozenset({"loaded"})  # Experiment.loaded is a Python object id, not content
 # The lookup key of a view that the render iterated. A key with no text also uses it.

@@ -195,8 +195,8 @@ def test_one_clamped_text_per_multiple():
 
 
 def test_samples_rendered_on_both_pages(tmp_path, record):
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.wiki import write_experiment_page
 
     steering = SteeringSamples(
         clamp_unit=2.5,
@@ -267,8 +267,8 @@ def test_a_kl_is_never_negative():
 
 
 def test_control_rendered_on_both_pages(tmp_path, record):
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.wiki import write_experiment_page
 
     ctl = SteeringControl(seed=0, control_neuron=7, unit_kl=[0.125, 0.5], control_kl=[0.0625, 0.25])
     steering = control_samples(ctl, [" ctl one", " ctl four"])
@@ -321,8 +321,8 @@ def test_one_fluency_per_multiple_and_none_is_positive():
 
 
 def test_fluency_and_prompted_rendered_on_both_pages(tmp_path, record):
+    from openinterpretability.builder.archive.wiki import write_experiment_page
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.wiki import write_experiment_page
     from openinterpretability.harness.steering_fluency import PROMPTING_TEMPLATE
 
     fluency = {

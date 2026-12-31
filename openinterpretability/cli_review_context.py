@@ -72,7 +72,7 @@ def aligned_latents_text(submission, wiki_dir) -> str:
         >>> aligned_latents_text(SimpleNamespace(identifier=unit), "")
         ''
     """
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
     from openinterpretability.cli import _skip_wiki
     from openinterpretability.crossref import describe, format_for_reviewer, load_rows
     from openinterpretability.crossref import registry_explanations as explanations

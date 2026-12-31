@@ -365,7 +365,7 @@ def test_show_unit_record_evidence_and_helpers(tmp_path, record, monkeypatch):
 
 
 def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkeypatch, capsys):
-    import openinterpretability.builder.wiki as wiki_mod
+    import openinterpretability.builder.archive.wiki as wiki_mod
     import openinterpretability.cli_evidence as cli_ev_mod
     import openinterpretability.core.costs as costs_mod
     import openinterpretability.harness.patchscope as ps_mod

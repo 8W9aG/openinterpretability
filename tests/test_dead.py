@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 import pytest
 import torch
 
-from openinterpretability.builder.stopped import explore_focus
-from openinterpretability.builder.tree import build_tree
+from openinterpretability.builder.registry.stopped import explore_focus
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.analysis.draws import UnauditableDraw, load_draws, write_draw
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance
@@ -185,7 +185,7 @@ def test_proven_dead_chosen_stops_count_as_verified(tmp_path, monkeypatch):
     [(True, "the weights prove that no input"), (False, "the weights don't prove it dead")],
 )
 def test_a_stop_page_on_a_dead_unit_with_no_records(tmp_path, proven, says):
-    from openinterpretability.builder.wiki import write_stop_page
+    from openinterpretability.builder.archive.wiki import write_stop_page
     from openinterpretability.checks import check_registry
 
     stop = UnauditableDraw(
@@ -208,7 +208,7 @@ def test_a_stop_page_on_a_dead_unit_with_no_records(tmp_path, proven, says):
 
 
 def test_the_wiki_home_links_a_stop_only_on_a_unit_with_no_index(tmp_path, record):
-    from openinterpretability.builder.wiki import write_experiment_page, write_stop_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page, write_stop_page
 
     studied = record.model_copy(
         update={"submission": record.submission.model_copy(update={"identifier": neuron(1, 7)})}

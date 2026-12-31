@@ -1,9 +1,10 @@
-"""Registry circuit pages and hub facts (builder/circuit_units.py, #4287)."""
+"""Registry circuit pages and hub facts (builder/registry/circuit_units.py, #4287)."""
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from openinterpretability.builder.circuit_units import (
+from openinterpretability.builder.compiler import compile_site
+from openinterpretability.builder.registry.circuit_units import (
     CONTESTED,
     CircuitData,
     ExperimentView,
@@ -13,7 +14,6 @@ from openinterpretability.builder.circuit_units import (
     task_standing,
     tasks_of,
 )
-from openinterpretability.builder.compiler import compile_site
 from openinterpretability.circuit_ids import load_events
 from openinterpretability.core.records.circuit_records import CircuitRecord
 from openinterpretability.hubs import NormRow
@@ -118,7 +118,7 @@ def test_the_site_has_a_page_per_registry_circuit_and_hub_facts(tmp_path, record
 
 
 def test_revisions_link_both_ways_by_name_or_path():
-    from openinterpretability.builder.circuit_units import link_revisions
+    from openinterpretability.builder.registry.circuit_units import link_revisions
 
     old = _view(_record("REJECTED"), "20261116T120000Z")
     by_name = _view(_record(minutes=5, supersedes="20261116T120000Z"), "20261116T120500Z")
@@ -131,7 +131,7 @@ def test_revisions_link_both_ways_by_name_or_path():
 
 
 def test_a_record_that_names_itself_does_not_supersede_itself():
-    from openinterpretability.builder.circuit_units import link_revisions
+    from openinterpretability.builder.registry.circuit_units import link_revisions
 
     me = _view(_record(supersedes="20261116T120000Z"), "20261116T120000Z")
     link_revisions([me])
@@ -195,7 +195,7 @@ def test_circuit_pages_remove_personal_data_from_the_record(tmp_path, record):
 
 
 def _model(record):
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     chain = [
         at(record, 1, 5, weights=wiring("weights", down=[("mlp_neuron", 3, 117, 0.4)])),
@@ -217,9 +217,9 @@ def _recorder(common):
 
 
 def test_render_circuits_renders_each_page_and_redirects_every_other_name(record):
-    from openinterpretability.builder.circuit_pages import render_circuits
-    from openinterpretability.builder.circuits import circuits_and_hubs
     from openinterpretability.builder.hrefs import circuit_href, hub_href
+    from openinterpretability.builder.pages.circuit_pages import render_circuits
+    from openinterpretability.builder.registry.circuits import circuits_and_hubs
 
     model = _model(record)
     found, hubs = circuits_and_hubs(model, {})
@@ -239,8 +239,8 @@ def test_render_circuits_renders_each_page_and_redirects_every_other_name(record
 
 
 def test_render_circuits_renders_when_any_kind_of_circuit_exists(record):
-    from openinterpretability.builder.circuit_pages import render_circuits
-    from openinterpretability.builder.circuits import circuits_and_hubs
+    from openinterpretability.builder.pages.circuit_pages import render_circuits
+    from openinterpretability.builder.registry.circuits import circuits_and_hubs
 
     model = _model(record)
     found, hubs = circuits_and_hubs(model, {})
@@ -258,8 +258,8 @@ def test_render_circuits_renders_when_any_kind_of_circuit_exists(record):
 
 
 def test_registry_circuits_sort_by_number_with_their_wiring_and_family(record):
-    from openinterpretability.builder.circuit_units import circuit_views
-    from openinterpretability.builder.circuits import circuits_and_hubs
+    from openinterpretability.builder.registry.circuit_units import circuit_views
+    from openinterpretability.builder.registry.circuits import circuits_and_hubs
 
     model = _model(record)
     (found,), _ = circuits_and_hubs(model, {})

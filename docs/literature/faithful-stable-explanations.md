@@ -2,7 +2,7 @@
 
 **Citation.** Ge Yan, Tuomas Oikarinen and Tsui-Wei (Lily) Weng (UC San Diego). "Faithful and Stable Neuron Explanations for Trustworthy Mechanistic Interpretability". arXiv 2512.18092v1, 19 December 2025. [Paper](https://arxiv.org/abs/2512.18092). [Code](https://github.com/Trustworthy-ML-Lab/Trustworthy_Explanations). The HTML names the Mechanistic Interpretability Workshop at NeurIPS 2025. The authors say that an LLM checked their grammar and wording.
 
-**Status.** Not applicable. It studies vision neurons, with explanations picked from a fixed concept set. The registry already measures both of its quantities: probe-count uncertainty through `builder/significance.py`, and stability through verdict stability and replicate reviews.
+**Status.** Not applicable. It studies vision neurons, with explanations picked from a fixed concept set. The registry already measures both of its quantities: probe-count uncertainty through `builder/registry/significance.py`, and stability through verdict stability and replicate reviews.
 
 **Read.** The abstract page and the v1 HTML, on 2026-11-14. A model read the text in three passes and reported it to us, with short quotes. All of it came back as the paper's own text, appendices A–J included. We did not see the figures, so values that are only on plots are not here.
 
@@ -43,7 +43,7 @@ So a single explanation from CLIP-Dissect is often only one of several concepts 
 
 ## Use in this repo
 
-**The uncertainty it bounds is already in our verdicts.** A review measures specificity on hard negatives and sensitivity on holdouts. `builder/significance.py` puts a Beta posterior on each, after clustering near-duplicate probes. The site's P(useful) is the chance that their balanced accuracy is above the 0.6 rejection line. That is a direct form of the paper's "within r of the true value", and it widens when there are fewer probes.
+**The uncertainty it bounds is already in our verdicts.** A review measures specificity on hard negatives and sensitivity on holdouts. `builder/registry/significance.py` puts a Beta posterior on each, after clustering near-duplicate probes. The site's P(useful) is the chance that their balanced accuracy is above the 0.6 rejection line. That is a direct form of the paper's "within r of the true value", and it widens when there are fewer probes.
 
 **Its rate gives the size of that uncertainty.** With the paper's Hoeffding rate for accuracy and δ = 0.05, our 20 hard negatives give r ≈ 0.30, and our 10 holdouts r ≈ 0.43. So one review's specificity of 0.85 is consistent with a true specificity anywhere from about 0.55 to 1. That fits `docs/analyses/verdict-stability.md`: three reviews of the same submission disagree on the status in a third of pairs.
 

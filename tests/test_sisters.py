@@ -10,7 +10,7 @@ import pytest
 import torch
 
 from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.sister_graph import sister_graphs
+from openinterpretability.builder.figures.sister_graph import sister_graphs
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.sisters import (
@@ -324,7 +324,7 @@ def _sister_registry(tmp_path, record, other="o/m"):
     The pole has a sister L2/N9- in ``other``. It also has a weaker match L4/N1+ that
     isn't its sister.
     """
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
 
     write_experiment_page(record, tmp_path / "wiki")
     (tmp_path / "pyproject.toml").write_text(
@@ -380,7 +380,7 @@ def test_any_pole_of_another_model_is_drawable_but_sisters_most(tmp_path, record
 
 
 def test_pages_link_a_sister_study_to_its_source(tmp_path, record):
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     source = record  # VERIFIED, Qwen L3/N117+
     ref = f"{source.submission.identifier.slug}/{experiment_id(source)}"
@@ -437,7 +437,7 @@ def test_the_sister_graph_joins_both_searches_by_relative_depth():
 
 
 def test_the_sister_graph_layout_does_not_depend_on_set_order():
-    from openinterpretability.builder.sister_graph import _nodes
+    from openinterpretability.builder.figures.sister_graph import _nodes
 
     poles = ["m/L1/N4-positive", "m/L1/N4-negative", "m/L1/N2-positive"]
     a = _nodes(set(poles), 100.0, 4, set())
@@ -501,7 +501,7 @@ def test_the_sister_graphs_are_no_wider_than_the_text_above_them():
     # column that the text also fills, so the graph never runs past the text.
     from labinacan.site.css import COLUMN_REM
 
-    from openinterpretability.builder.sister_graph import WIDTH
+    from openinterpretability.builder.figures.sister_graph import WIDTH
 
     assert WIDTH <= COLUMN_REM * 16
 
@@ -871,7 +871,7 @@ def test_sisters_builds_tree_once_and_drops_records_before_loading_models(
     import gc
     import inspect
 
-    import openinterpretability.builder.tree as tree_mod
+    import openinterpretability.builder.registry.tree as tree_mod
     import openinterpretability.sisters as sisters_mod
 
     twin = NeuronHookRunner(copy.deepcopy(qwen_runner.model), FakeTokenizer())

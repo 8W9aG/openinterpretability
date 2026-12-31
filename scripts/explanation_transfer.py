@@ -36,7 +36,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.baseline import sign_test
-from openinterpretability.builder.learned_baseline import fisher_exact, wilson
+from openinterpretability.builder.pages.learned_baseline import fisher_exact, wilson
 from openinterpretability.sisters import SisterRow
 
 ROWS = Path("docs/analyses/sister-neurons.jsonl")

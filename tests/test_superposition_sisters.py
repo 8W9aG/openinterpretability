@@ -8,7 +8,7 @@ import torch
 from click.testing import CliRunner
 
 from openinterpretability import superposition_sisters as ss
-from openinterpretability.builder import wiki as wiki_module
+from openinterpretability.builder.archive import wiki as wiki_module
 from openinterpretability.cli import cli
 from openinterpretability.core.identifiers import SuperpositionIdentifier
 from openinterpretability.core.profiles import (

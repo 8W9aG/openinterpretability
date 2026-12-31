@@ -136,7 +136,7 @@ def _superposition_record(record):
 
 def test_a_superposition_record_offers_follow_ups(tmp_path, record):
     """It crashes the planner no more (#4008), and its rescan writes the definition first."""
-    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.builder.archive.wiki import write_experiment_page
 
     write_experiment_page(_superposition_record(record), tmp_path / "wiki")
     plan = plan_next(tmp_path / "wiki", seed=1, epsilon=0.0)

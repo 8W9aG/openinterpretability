@@ -83,8 +83,8 @@ def main(out: Path) -> None:
     Args:
         out: Output JSONL file path.
     """
-    from openinterpretability.builder.tree import build_tree
-    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.builder.archive.wiki import load_archive
+    from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
     from openinterpretability.core.paths import DEFAULT_WIKI_DIR
     from openinterpretability.wiring_backfill import load_rows

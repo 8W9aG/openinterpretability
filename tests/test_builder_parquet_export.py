@@ -1,7 +1,7 @@
-"""One experiment's row of the registry's Parquet export (builder/parquet_export.py)."""
+"""One experiment's row of the registry's Parquet export (builder/export/parquet_export.py)."""
 
-from openinterpretability.builder.parquet_export import experiment_row
-from openinterpretability.builder.tree import build_tree
+from openinterpretability.builder.export.parquet_export import experiment_row
+from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.analysis.attribution import InputAttribution
 
 

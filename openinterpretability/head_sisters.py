@@ -166,7 +166,7 @@ def verified_heads(records: Sequence, errata: Sequence, model_name: str) -> dict
     >>> verified_heads([], [], "gpt2")
     {}
     """
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     revisions: dict[str, Counter] = defaultdict(Counter)
     for r in records:

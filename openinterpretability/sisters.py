@@ -196,7 +196,7 @@ def pole_href(slug: str) -> str:
         >>> pole_href("m/L3/N7-positive")
         'models/m/L3/N7.html'
     """
-    from openinterpretability.builder.tree import neuron_href
+    from openinterpretability.builder.registry.tree import neuron_href
 
     model, layer, unit = slug.split("/")
     return neuron_href(model, int(layer[1:]), int(unit[1:].split("-")[0]))
@@ -259,7 +259,7 @@ def pole_findings(records: Sequence[AuditRecord], errata: Sequence) -> dict[str,
         >>> pole_findings([], [])
         {}
     """
-    from openinterpretability.builder.tree import build_tree
+    from openinterpretability.builder.registry.tree import build_tree
 
     out = {}
     for model in build_tree(records, errata):
@@ -381,7 +381,7 @@ def sister_ref(record: AuditRecord) -> str:
     Returns:
         The reference.
     """
-    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.builder.archive.wiki import experiment_id
 
     return f"{record.submission.identifier.slug}/{experiment_id(record)}"
 

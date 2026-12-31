@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability.builder import concept_map_view as cmv
-from openinterpretability.builder.concept_map_view import (
+from openinterpretability.builder.figures import concept_map_view as cmv
+from openinterpretability.builder.figures.concept_map_view import (
     HEIGHT,
     WHY_CHARS,
     WIDTH,

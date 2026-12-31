@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
 from openinterpretability import explain as ex
-from openinterpretability.builder import explanation_figures as ef
+from openinterpretability.builder.figures import explanation_figures as ef
 from openinterpretability.core.records.explanation_records import (
     ExplainRun,
     ExplanationFigures,
@@ -61,7 +61,7 @@ def test_groups_and_a_run_add_to_the_figures():
 
 
 def test_the_page_shows_the_figures_with_a_pause_and_a_still(tmp_path, monkeypatch):
-    from openinterpretability.builder import explanation_pages
+    from openinterpretability.builder.pages import explanation_pages
     from tests.test_explanation_records import _record
 
     record = _record(
@@ -83,7 +83,7 @@ def test_the_built_page_has_the_figures_section(tmp_path, record):
     import datetime
 
     from openinterpretability.builder.compiler import compile_site
-    from openinterpretability.builder.explanation_pages import ExplanationView, PromptView
+    from openinterpretability.builder.pages.explanation_pages import ExplanationView, PromptView
     from tests.test_explanation_records import _record
 
     rec = _record(datetime.datetime(2026, 11, 17, tzinfo=datetime.UTC))

@@ -1,13 +1,13 @@
 from datetime import timedelta
 
-from openinterpretability.builder.compiler import compile_site
-from openinterpretability.builder.wiki import (
+from openinterpretability.builder.archive.wiki import (
     _read_front_matter,
     backfill,
     experiment_id,
     load_entries,
     write_experiment_page,
 )
+from openinterpretability.builder.compiler import compile_site
 from openinterpretability.core.schemas import (
     AuditRecord,
     CausalMetrics,

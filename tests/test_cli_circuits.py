@@ -7,7 +7,7 @@ from click.testing import CliRunner
 
 from openinterpretability import circuit_ids, hubs
 from openinterpretability import cli as cli_module
-from openinterpretability.builder.wiki import archive_record
+from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.cli import cli
 from openinterpretability.core.records import circuit_records as cr
 from openinterpretability.harness.hooks import NeuronHookRunner
