@@ -176,6 +176,7 @@ def replay(m, encode, keys, templates, tests):
     net = m.base_model
     norm = net.final_layer_norm
     head = m.get_output_embeddings().weight
+    # Center the output direction because the final layer norm removes its mean.
     basis = head[[a for _, kind, _, a, _ in tests if kind == "direct"]] * norm.weight
     basis -= basis.mean(1, keepdim=True)
     delta = torch.nn.functional.normalize(basis, dim=1) * 80
@@ -210,6 +211,7 @@ def main():
     parser.add_argument("data", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    # The first 100 eligible edits depend on the exact source order.
     data = args.data.read_bytes()
     if hashlib.sha256(data).hexdigest() != DIGEST:
         raise ValueError("Unexpected CounterFact snapshot")
