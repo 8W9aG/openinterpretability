@@ -19,6 +19,12 @@ One page per paper or post. Each has its citation, a summary written from the so
 | [ScholarCatalyst: A Benchmark for Retrieving Papers that Inspire New Research](scholarcatalyst.md) (Kim, Lee, Liu et al., 2026) | not applicable | Across 207 CS projects and 190,896 papers, agent search does not beat embedding retrieval (0.42 against 0.44 for its own tool, and 0.48 for `Qwen3-Emb-8B`). Almost half (49.5%) of catalysts lie outside the project's area. It looks inside no model, and its 2020–2024 corpus misses our 2025–2026 work, though its small-pool recognition result bears on digest triage. |
 | [Can AI Out-Research My PhD Advisor? (SnyderBench)](snyderbench.md) (Hall and Myers, 2026) | not applicable | Across 19 models and over 260 political-economy proposals, 2026 models beat condensed Jim Snyder papers on design (up to 93%) but rarely on question quality. Two evaluated models (`Astra 6` and `Fable 5.1`) supply all headline win rates, the agreement test uses six pairs, and the code link returns 404. It looks inside no model, though its design-versus-question split supports keeping question choice with the maintainer. |
 
+## Code quality and tooling
+
+| Page | Status | Why |
+| --- | --- | --- |
+| [deslop-please: an opinionated linter for sloppy code](deslop-please.md) (Deterministic Machines, 2026) | planned | A linter for module cycles, tangles, field leaks and shallow modules. v0.3.0 reports 32 module cycles in this repo's Python code. #16384 would add an import-cycle gate. |
+
 ## Explanation scoring
 
 | Page | Status | Why |
