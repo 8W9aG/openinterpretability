@@ -240,14 +240,16 @@ def draw_order(units: Sequence[PriorityUnit], states) -> list[PriorityUnit]:
     return sorted(units, key=lambda u: (draw_rank(u, states.get(u.slug)), u.slug))
 
 
-def priority_choice(units, states, slugs, stops, claims, now, windows, models=(), lock=None):
+def priority_choice(units, states, slugs, stops, claims, now, windows, models=(), lock=None,
+                    runnable=None):  # fmt: skip
     """The draw for the first unit, by draw rank, that needs work and that no one claims.
 
     A unit with no record gets an ``explore`` audit chosen by attribution. A studied unit gets
     the planner's heaviest follow-up, such as ``revise`` for NEEDS_REVISION. Units that are
     finished (:func:`finished`), claimed, outside ``models`` or with no follow-up are skipped.
     With ``lock``, the draw also takes the unit's lock, and a unit whose lock another draw
-    holds is skipped too (#8703).
+    holds is skipped too (#8703). With ``runnable``, a follow-up that the caller can't run is
+    passed over before the lock. The unit stays free for a caller that can run it (#16315).
 
     Args:
         units: The priority units (:func:`load`). The draw tries them by :func:`draw_rank`.
@@ -259,6 +261,8 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
         windows: The configured window of each model.
         models: When not empty, only these models' units are drawn.
         lock: ``planner_claims.lock_unclaimed``, or None to take no lock.
+        runnable: Callable telling if the caller can run a candidate, or None when it can
+            run each one (#16315).
 
     Returns:
         A :class:`~openinterpretability.planner.Candidate`, or None when no unit can be drawn.
@@ -277,7 +281,7 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
         key = claim_key(unit.slug)
         if claimed(key, claims) or claimed(unit.slug, claims):
             continue
-        choice = _unit_draw(unit, states.get(unit.slug), slugs, now, windows)
+        choice = _unit_draw(unit, states.get(unit.slug), slugs, now, windows, runnable)
         if choice is None:
             continue
         if lock is None:
@@ -287,7 +291,7 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
     return None
 
 
-def _unit_draw(unit: PriorityUnit, state, slugs, now, windows):
+def _unit_draw(unit: PriorityUnit, state, slugs, now, windows, runnable=None):
     """The draw for ``unit``: an audit when it has no ``state``, else its heaviest follow-up.
 
     Args:
@@ -296,10 +300,12 @@ def _unit_draw(unit: PriorityUnit, state, slugs, now, windows):
         slugs: The studied slugs.
         now: The time of the draw.
         windows: The configured window of each model.
+        runnable: Callable telling if the caller can run a candidate, or None when it can
+            run each one (#16315).
 
     Returns:
         A :class:`~openinterpretability.planner.Candidate`, or None when the unit has no
-        follow-up.
+        follow-up that can run.
     """
     from openinterpretability.explain_plan import audit_command
     from openinterpretability.planner import SKILLS, Candidate, _audit_options, candidates_for
@@ -319,7 +325,9 @@ def _unit_draw(unit: PriorityUnit, state, slugs, now, windows):
             audit=_audit_options([audit]),
         )  # fmt: skip
     found = [c for c in candidates_for(state, slugs, (), now) if c.slug == unit.slug]
-    if not found:  # its follow-ups are all on its opposite pole, or it has none
+    if runnable is not None:
+        found = [c for c in found if runnable(c)]
+    if not found:  # its follow-ups are all on its opposite pole, or none can run
         return None
     best = max(found, key=lambda c: c.weight)
     return replace(best, rationale=f"{why}: {best.rationale}")
@@ -384,7 +392,7 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "", reserve: in
     return out + [r.model_copy(update={"rank": len(out) + i}) for i, (_, r) in enumerate(best)]
 
 
-def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None):
+def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None, runnable=None):
     """The draw from the priority list next to the registry ``wiki_dir``, or None.
 
     Args:
@@ -395,6 +403,8 @@ def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None)
         now: The time of the draw.
         models: When not empty, only these models' units are drawn.
         lock: ``planner_claims.lock_unclaimed``, or None to take no lock.
+        runnable: Callable telling if the caller can run a candidate, or None when it can
+            run each one (#16315).
 
     Returns:
         :func:`priority_choice`'s draw, or None when the list has no unit to draw.
@@ -411,7 +421,8 @@ def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None)
         return None
     stops = {ident.slug for ident in stopped(wiki_dir)}
     windows = configured_windows(root / DEFAULT_PYPROJECT)
-    return priority_choice(units, states, slugs, stops, claims, now, windows, models, lock)
+    return priority_choice(units, states, slugs, stops, claims, now, windows, models, lock,
+                           runnable)  # fmt: skip
 
 
 def check_priorities(wiki_dir: Path, report) -> None:

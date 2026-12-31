@@ -98,7 +98,11 @@ def reset() -> None:
 
 
 def draw(options: Options, plan_next, claims, lock=None):
-    """Draw with the planner. A review the reviewer can't do independently is drawn again once.
+    """Draw with the planner, which passes over each draw that this loop can't run.
+
+    These are the reviews of the reviewer's own proposals, and the kinds that need an agent.
+    The planner gets the check as ``runnable``, so it applies it before it locks a unit
+    (#16315). A draw of a planner that ignores ``runnable`` is checked here, and drawn again.
 
     ``plan_next`` and ``claims`` are passed in so that tests can replace them.
 
@@ -122,15 +126,30 @@ def draw(options: Options, plan_next, claims, lock=None):
     """
     from openinterpretability.experiment_run import skipped_kinds
 
-    for _ in range(AGENT_ONLY_REDRAWS):
-        plan = plan_next(DEFAULT_WIKI_DIR, epsilon=options.epsilon, claims=claims(), lock=lock)
-        c = plan.choice
+    skipped = skipped_kinds(options, AGENT_ONLY_KINDS)  # --ask skips more kinds (#9215)
+
+    def runnable(c) -> bool:
+        """Tell if this loop can run a candidate.
+
+        Args:
+            c: The planner's candidate.
+        """
         # A circuit draw with a prompt has a task writer. One without has none (#4286, #4488).
-        if c.kind in skipped_kinds(options, AGENT_ONLY_KINDS) and c.prompt is None:
-            continue  # --ask skips more kinds (#9215)
-        if c.kind not in REVIEW_KINDS or proposer_of(c.record) != options.reviewer:
+        if c.kind in skipped and c.prompt is None:
+            return False
+        return c.kind not in REVIEW_KINDS or proposer_of(c.record) != options.reviewer
+
+    refused = []
+    for _ in range(AGENT_ONLY_REDRAWS):
+        plan = plan_next(DEFAULT_WIKI_DIR, epsilon=options.epsilon, claims=claims(), lock=lock,
+                         runnable=runnable)  # fmt: skip
+        if runnable(plan.choice):
             return plan
-    raise LoopError(f"no draw that {options.reviewer} can run, in {AGENT_ONLY_REDRAWS} tries")
+        refused.append(f"{plan.choice.kind} {plan.choice.slug}")
+    raise LoopError(
+        f"no draw that {options.reviewer} can run, in {AGENT_ONLY_REDRAWS} tries: it needs an "
+        f"agent, or {options.reviewer} proposed the record ({', '.join(refused)})"
+    )
 
 
 def pr_url() -> str:

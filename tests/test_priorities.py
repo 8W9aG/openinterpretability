@@ -394,3 +394,69 @@ def test_priority_unit_selection_controls_audit_command_flag():
     assert "chosen by random" in c_rand.rationale
     assert c_attr is not None and "--selection attribution" in c_attr.commands[0]
     assert "chosen by attribution" in c_attr.rationale
+
+
+def test_a_follow_up_that_cannot_run_is_passed_over_before_the_lock(monkeypatch):  # #16315
+    from openinterpretability import planner
+
+    a, b, c = _unit(index=1, rank=10), _unit(index=2, rank=20), _unit(index=3, rank=30)
+    state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
+    follow_ups = [
+        Candidate(kind=kind, model=MODEL, weight=weight, rationale="", commands=[], slug=slug)
+        for kind, weight, slug in [
+            ("independent_review", 2.5, a.slug),
+            ("independent_review", 2.5, b.slug),
+            ("revise", 2.0, b.slug),
+        ]
+    ]
+    monkeypatch.setattr(planner, "candidates_for", lambda *x: iter(follow_ups))
+    states = {a.slug: state, b.slug: state}
+    locked = []
+
+    def draw(units, runnable):
+        return priorities.priority_choice(
+            units, states, set(), set(), [], NOW, {}, (), lambda k: locked.append(k) or True,
+            runnable,
+        )  # fmt: skip
+
+    def no_review(candidate):
+        return candidate.kind != "independent_review"
+
+    # a has only the review, so it is skipped with no lock. b gets its next follow-up.
+    found = draw([a, b, c], no_review)
+    assert (found.kind, found.slug, found.locked) == ("revise", b.slug, True)
+    assert locked == [claim_key(b.slug)]
+    assert draw([a], no_review) is None and len(locked) == 1
+    assert draw([a, b, c], None).kind == "independent_review"
+
+
+def test_plan_next_applies_runnable_to_the_list(tmp_path, record):  # #16315
+    wiki = tmp_path / "wiki"
+    write_experiment_page(_record(record, status="NEEDS_REVISION", layer=2, idx=1), wiki)
+    priorities.write(tmp_path / "priorities", [_unit(index=1)])
+    locked = []
+    plan = plan_next(wiki, seed=1, epsilon=0.0, now=NOW, runnable=lambda c: False,
+                     lock=lambda k: locked.append(k) or True)  # fmt: skip
+    assert plan.explored and plan.choice.kind == "explore"  # no follow-up can run
+    assert plan.candidates and locked == []
+
+
+def test_a_random_follow_up_that_cannot_run_is_drawn_again():  # #16315
+    import random
+
+    from openinterpretability.planner_helpers import _follow_up
+
+    heavy, light = (
+        Candidate(kind=kind, model=MODEL, weight=weight, rationale="", commands=[])
+        for kind, weight in (("replicate", 1e12), ("revise", 1.0))
+    )
+    checked = []
+
+    def runnable(candidate):
+        checked.append(candidate.kind)
+        return candidate is light
+
+    assert _follow_up(random.Random(1), [heavy, light], 1.0, runnable) is light
+    assert checked == ["replicate", "revise"]  # each one is checked when drawn, and once
+    assert _follow_up(random.Random(1), [heavy, light], 1.0, None) is heavy
+    assert _follow_up(random.Random(1), [heavy], 1.0, runnable) is None

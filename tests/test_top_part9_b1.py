@@ -205,7 +205,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     opts = el.Options(proposer="p", reviewer="r", epsilon=0.25)
     got_p = el.draw(
         opts,
-        lambda wd, epsilon=None, claims=None, lock=None: (
+        lambda wd, epsilon=None, claims=None, lock=None, runnable=None: (
             pn_calls.append((wd, epsilon, claims)) or plan_ok
         ),
         lambda: {"c1"},

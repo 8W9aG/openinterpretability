@@ -67,6 +67,7 @@ from openinterpretability.planner_helpers import (
 from openinterpretability.planner_helpers import (
     _explore as _explore,
 )
+from openinterpretability.planner_helpers import _follow_up
 from openinterpretability.planner_helpers import (
     _model_pool as _model_pool,
 )
@@ -431,6 +432,7 @@ def plan_next(
     claims: Sequence[str] = (),
     now: datetime | None = None,
     lock=None,
+    runnable=None,
 ) -> Plan:
     """Draw the next experiment.
 
@@ -447,6 +449,8 @@ def plan_next(
         claims: Slugs or claim keys from open pull requests.
         now: Reference timestamp for recency decay, or None for UTC now.
         lock: Callable taking a claim key to lock a priority unit, or None.
+        runnable: Callable telling if the caller can run a candidate, or None when it can
+            run each one. A follow-up that it refuses is passed over, before any lock (#16315).
 
     Returns:
         The drawn :class:`Plan`, with its chosen candidate and model coverage.
@@ -485,12 +489,11 @@ def plan_next(
     target = coverage_target(pyproject)
     explore = explore_weights(coverage, target, others_share(pyproject))
     focus = focus_model(coverage.values(), target)
-    if first := first_unit(wiki_dir, states, slugs, claims, now, models, lock):  # #8491
+    if first := first_unit(wiki_dir, states, slugs, claims, now, models, lock, runnable):
         return Plan(seed, first, False, candidates, explore, coverage, focus)
-    if not candidates or rng.random() < epsilon:  # pragma: no mutate, equivalent: P(tie) = 0
+    choice = None
+    if candidates and rng.random() >= epsilon:  # pragma: no mutate, equivalent: P(tie) = 0
+        choice = _follow_up(rng, candidates, temperature, runnable)
+    if explored := choice is None:
         choice = _explore(rng, pool, explore, pyproject, focus, slugs | set(claims))
-        return Plan(seed, choice, True, candidates, explore, coverage, focus)
-
-    weights = [c.weight ** (1.0 / temperature) for c in candidates]
-    choice = rng.choices(candidates, weights=weights)[0]  # one draw: k is 1 by default
-    return Plan(seed, choice, False, candidates, explore, coverage, focus)
+    return Plan(seed, choice, explored, candidates, explore, coverage, focus)
