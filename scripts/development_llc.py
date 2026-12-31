@@ -23,6 +23,8 @@ from pathlib import Path
 import click
 import torch
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 MODEL = "EleutherAI/pythia-70m"
 STEPS_MAIN = (
     0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512,
@@ -191,18 +193,19 @@ def run_sgld_chain(
     gen = torch.Generator().manual_seed(seed)
     opt = SGMCMC.sgld(model.parameters(), lr=lr, nbeta=nbeta, localization=gamma)
     losses: list[float] = []
-    for _ in range(burnin + draws):
-        idx = torch.randint(0, len(data), (batch_size,), generator=gen)
-        batch = data[idx].to(device)
-        opt.zero_grad(set_to_none=True)
-        loss = model(batch, labels=batch).loss
-        val = float(loss.detach())
-        if not math.isfinite(val):
-            losses.append(float("nan"))
-            break
-        losses.append(val)
-        loss.backward()
-        opt.step()
+    with exact_attention_grads():
+        for _ in range(burnin + draws):
+            idx = torch.randint(0, len(data), (batch_size,), generator=gen)
+            batch = data[idx].to(device)
+            opt.zero_grad(set_to_none=True)
+            loss = model(batch, labels=batch).loss
+            val = float(loss.detach())
+            if not math.isfinite(val):
+                losses.append(float("nan"))
+                break
+            losses.append(val)
+            loss.backward()
+            opt.step()
     del model, opt
     _clear_device(device)
     return {"seed": seed, **summarize_trace(losses, init_loss, nbeta, burnin)}
