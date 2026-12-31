@@ -6,7 +6,7 @@ whether each attempt ended VERIFIED, and compares it with three baselines:
 - ``layer``: the same forest on the model and the relative depth alone;
 - ``layer_scale``: those and the max activation's rank within its model;
 - ``verify_odds``: the smoothed rate of the attempt's stratum (first try, after a near miss,
-  after a far one), as :mod:`openinterpretability.planning.verify_odds` counts it.
+  after a far one). :mod:`openinterpretability.planning.verify_odds` counts it.
 
 Every score is out of fold. The folds group by unit, so a unit's attempts never cross from
 training to test. A second check leaves one model out at a time, with the model itself not a

@@ -415,7 +415,3 @@ def main() -> None:
         if gpu := devices.gpu_failed(exc):
             devices.retry(exc, gpu)
         raise
-
-
-if __name__ == "__main__":
-    main()

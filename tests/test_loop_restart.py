@@ -152,7 +152,7 @@ def _init_repo(path):
 def test_code_state_tracks_package_and_deps_and_ignores_wiki(tmp_path):
     from pathlib import Path
 
-    assert loop_restart._source_root() == Path(loop_restart.__file__).resolve().parent.parent
+    assert loop_restart._source_root() == Path(loop_restart.__file__).resolve().parents[2]
     assert loop_restart.code_state(tmp_path / "not-a-repo") is None
     repo = _init_repo(tmp_path / "repo")
     first = loop_restart.code_state(repo)

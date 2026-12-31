@@ -140,6 +140,7 @@ def _land_on_branch(record: ExplanationRecord, branch: str) -> tuple[str, bool]:
     path = record_path(DEFAULT_WIKI_DIR, record)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())
+    # Sign and check before the commit, so a record that CI would refuse never leaves this machine.
     signed = sign_written(path)
     openinterpretability(["check", "--base-ref", "origin/main"])
     title = f"Explanation: {record.model_name} · {record.prompt_id}"

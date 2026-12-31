@@ -52,6 +52,7 @@ def _trajectories(paths, top, as_json, quiet, wiki_dir):
 
     home = str(Path.home())
     found = [trajectory(path, home) for path in transcript_files(list(paths))]
+    # The joined tables read the draw kind and record that join() sets on each session.
     join(found, wiki_dir)
     mined = mine(found, top) | mine_joins(found, top)
     if as_json:

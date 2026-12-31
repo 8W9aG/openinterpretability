@@ -44,7 +44,7 @@ def test_the_wheel_ships_the_settings():
 
     hatch = tomllib.loads(REPO_PYPROJECT.read_text())["tool"]["hatch"]["build"]["targets"]
     shipped = hatch["wheel"]["force-include"]["pyproject.toml"]
-    package = Path(planner.__file__).parent
+    package = Path(planner.__file__).parents[1]
     assert shipped == "openinterpretability/data/pyproject.toml"
     assert package / "data" / "pyproject.toml" == planner.PACKAGED_PYPROJECT
 

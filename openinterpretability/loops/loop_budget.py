@@ -2,7 +2,7 @@
 
 Each iteration of the loop writes its own costs ledger, ``logs/loop/<stamp>.costs.jsonl``
 (:func:`costs_ledger`). Between iterations the loop adds up the dollars that the ledgers
-report, with the sum that ``open-interpretability costs --usd`` prints
+report. The sum is the one that ``open-interpretability costs --usd`` prints
 (:func:`~openinterpretability.cli.cli_costs.reported_usd`). It stops when a cap is reached:
 
 - ``--budget``: the dollars in this loop's own ledgers.
