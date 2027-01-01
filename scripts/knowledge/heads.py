@@ -108,7 +108,7 @@ def mix(weights):
     """Combine per-query outputs before the output projection.
 
     Args:
-        weights: One switch per query head.
+        weights: Head switches, shared or shaped (batch, 1, heads).
 
     Returns:
         Input hook.
@@ -125,7 +125,7 @@ def mix(weights):
             New projection inputs.
         """
         a, b, c, d = args[0].chunk(4)
-        w = weights.to(c.dtype).repeat_interleave(c.size(-1) // len(weights))
+        w = weights.to(c.dtype).repeat_interleave(c.size(-1) // weights.size(-1), dim=-1)
         return (torch.cat((a, b, (1 - w) * c + w * d, d)),)
 
     return combine
