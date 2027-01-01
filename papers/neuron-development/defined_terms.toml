@@ -99,3 +99,9 @@ name = 'localization strength'
 pattern = '(?i)\blocalization strength\b'
 definition = 'localization strength $\gamma$ pulling weights toward $w^*$'
 rivals = ['(?i)\blocalization\b(?! strength)']
+
+[[term]]
+name = 'held-out loss'
+pattern = '\bheld-out loss\b'
+definition = "The *held-out loss* is the mean next-token cross-entropy on the 300 held-out windows."
+rivals = ['\bvalidation loss\b']

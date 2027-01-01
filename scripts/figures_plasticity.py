@@ -94,8 +94,8 @@ def figure(rows: list[dict]) -> Figure:
     final = {lr: curves(rows, lr) for lr in lrs}
     low = math.floor(min(v for c in final.values() for pts in c.values() for _, v in pts) / 5) * 5
     fig = Figure(
-        ["Late checkpoints of Pythia-70m do not learn new text faster",
-         "than the step-4,000 checkpoint, and the final one forgets"],
+        ["At a rate of 1e-5, only the final checkpoint shows",
+         "a rise in held-out loss on the original corpus"],
         ["Left: the fall in held-out loss while each checkpoint trains on new text at a rate of",
          f"{CURVE_LR:g}, as the mean of {seeds} seeds. Right: the fall after {updates[-1]} updates",
          "at each rate. One line for each checkpoint, named at its right end. A fall below zero",
