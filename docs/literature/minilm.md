@@ -6,7 +6,7 @@ We also read the model card of [`sentence-transformers/all-MiniLM-L6-v2`](https:
 
 **Mismatch.** Our reference called the paper a preprint, but it appeared at NeurIPS 2020. This review fixes the reference in `papers/shared-concept-space`. The HTML gives the number of fine-tuning runs as "44", which may be a rendering error.
 
-**Status.** Used. `concept_map.EMBEDDER` and the literature map embed texts with `all-MiniLM-L6-v2`. `openinterpretability/harness/explanation_scores.py` uses it by default for the embedding score.
+**Status.** Used. `concept_map.EMBEDDER` and the literature map embed texts with `all-MiniLM-L6-v2`. `openinterpretability/harness/scoring/explanation_scores.py` uses it by default for the embedding score.
 
 **Read.** On 2026-11-21 a `web-fetch` subagent read the source for this page's author, a model (Claude Opus 5.5). It read the arXiv abstract page, the NeurIPS abstract page and the HTML of version 2. It had the abstract, Sections 1 to 4 and Tables 1 to 4 in the source's own words. The rest came back only as a summary, and this page uses nothing from it. It read the whole model card.
 

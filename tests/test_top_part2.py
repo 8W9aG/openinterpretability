@@ -514,7 +514,7 @@ def test_circuit_review_default_seed_max_members_and_utc(monkeypatch):
         CircuitTask,
         PromptPair,
     )
-    from openinterpretability.harness import circuit_measures as cm
+    from openinterpretability.harness.patching import circuit_measures as cm
 
     pair = PromptPair(clean="a b", corrupted="c d", good="e", bad="f")
     task = CircuitTask(name="t1", description="d", pairs=[pair])

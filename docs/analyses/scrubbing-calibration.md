@@ -15,7 +15,7 @@ uv run python scripts/scrubbing_calibration.py summarise \
 
 **The records.** Every record in `wiki/experiments/` for a neuron pole with a VERIFIED or REJECTED verdict and stored detection windows with the judge's answers. That is 1,286 records: GPT-2 458, Qwen2.5-0.5B 697 and Qwen2.5-1.5B 131. NEEDS_REVISION records are left out.
 
-**The scrub.** For each record, the script runs `harness.scrubbing.causal_scrub` on the stored detection windows with the stored seed. This is the code that `open-interpretability score` runs. The judge's answers are the labels, and the stored activations give each window's site and value. The script makes no LLM call. The forward passes ran in float32 on MPS.
+**The scrub.** For each record, the script runs `harness.patching.scrubbing.causal_scrub` on the stored detection windows with the stored seed. This is the code that `open-interpretability score` runs. The judge's answers are the labels, and the stored activations give each window's site and value. The script makes no LLM call. The forward passes ran in float32 on MPS.
 
 For 253 records the judge gave one label to every window, so there is no result. That leaves 1,033 records: 507 VERIFIED (473 poles) and 526 REJECTED (489 poles).
 

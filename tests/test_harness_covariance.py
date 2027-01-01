@@ -2,7 +2,11 @@
 
 import torch
 
-from openinterpretability.harness.covariance import PartnerSearch, _ablation_hook, _top_tokens
+from openinterpretability.harness.readouts.covariance import (
+    PartnerSearch,
+    _ablation_hook,
+    _top_tokens,
+)
 
 
 def test_fewer_than_three_sampled_tokens_give_no_partners():
@@ -32,7 +36,11 @@ def test_top_tokens_stop_when_the_tokens_run_out():
 def test_log_probs_kl_sum_and_variant_log_probs_boundaries():
     import pytest
 
-    from openinterpretability.harness.covariance import _kl_sum, _log_probs, _variant_log_probs
+    from openinterpretability.harness.readouts.covariance import (
+        _kl_sum,
+        _log_probs,
+        _variant_log_probs,
+    )
 
     logits = torch.randn(2, 3, 4)
     want = torch.log_softmax(logits.float(), dim=-1)

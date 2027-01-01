@@ -39,7 +39,7 @@ import pyarrow.parquet as pq
 from openinterpretability.concept_presets import CONCEPT_PRESETS, ConceptPreset
 from openinterpretability.core.analysis.probing import ConceptSource
 from openinterpretability.corpus import _license, source_path
-from openinterpretability.harness.annotations import Span
+from openinterpretability.harness.scanning.annotations import Span
 
 
 @dataclass(frozen=True)

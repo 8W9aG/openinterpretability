@@ -6,7 +6,7 @@ Run on 2026-11-12 on an M1 Max (64 GB) with macOS 15. Scans run on Apple's Neura
 
 The script runs a scan of `corpus.jsonl` (500 documents) for each layer, in two ways on the same batches. One is on the ANE, and the other in fp32 on Apple's GPU. A layer passes if it passes five checks:
 
-- **Top 20.** For every neuron and both poles, the scan's rescoring rule (`harness/scan_backend.py`) gives the exact values of the 20 strongest pieces. That is the top 60, and any within 6% of the 20th, at most 120.
+- **Top 20.** For every neuron and both poles, the scan's rescoring rule (`harness/scanning/scan_backend.py`) gives the exact values of the 20 strongest pieces. That is the top 60, and any within 6% of the 20th, at most 120.
 - **Correlation.** Each neuron's ANE activations correlate with fp32 at r ≥ 0.9998 over all tokens. The histogram and partners keep the ANE's values.
 - **Worst batch.** No batch has a relative error of more than 5% against fp32. One bad batch can hide in the averages.
 - **Placement.** Core ML puts at least 95% of the operations on the ANE (`MLComputePlan`), for the shortest and the longest input shape that the scan used.

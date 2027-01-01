@@ -3,14 +3,14 @@
 import torch
 
 from openinterpretability.core.analysis.confounds import NO_MATCH
-from openinterpretability.harness.annotations import (
+from openinterpretability.harness.scanning.annotations import (
     LabelAccumulator,
     MatchTagger,
     Span,
     TokenLabels,
     activation_bins,
 )
-from openinterpretability.harness.scan import Piece
+from openinterpretability.harness.scanning.scan import Piece
 from tests.test_annotations import CharTokenizer, WordTagger
 
 
@@ -40,7 +40,7 @@ def test_document_labels_none_align_edges_bins_and_entropy():
 
     import pytest
 
-    from openinterpretability.harness.annotations import DocumentLabels, _entropy, align
+    from openinterpretability.harness.scanning.annotations import DocumentLabels, _entropy, align
 
     assert DocumentLabels("lang", [None]).spans(0, "hello") == []
 
@@ -96,7 +96,7 @@ def test_token_labels_shift_and_offsets_require_flag():
 def test_r2_and_label_accumulator_finalize_boundaries():
     import pytest
 
-    from openinterpretability.harness.annotations import _r2, mutual_information
+    from openinterpretability.harness.scanning.annotations import _r2, mutual_information
 
     # Fractional R^2 with unseen label (n=0), singleton label (n=1), and multi-token label (n=3).
     values = torch.tensor([1.0, 1.0, 2.0, 3.0], dtype=torch.float64)

@@ -63,7 +63,7 @@ def _refuse_streamed(option: str, runner) -> None:
         option: The command-line option that named the model, for the message.
         runner: The loaded runner to check.
     """
-    from openinterpretability.harness.memory import is_streamed
+    from openinterpretability.harness.runtime.memory import is_streamed
 
     if is_streamed(runner.model):
         raise click.UsageError(

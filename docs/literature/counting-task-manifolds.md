@@ -2,7 +2,7 @@
 
 **Citation.** Wes Gurnee, Emmanuel Ameisen, Isaac Kauvar, Julius Tarng, Adam Pearce, Chris Olah and Joshua Batson (Anthropic). "When Models Manipulate Manifolds: The Geometry of a Counting Task". Gurnee and Ameisen contributed equally, and Batson is the corresponding author. First published on the [Transformer Circuits Thread](https://transformer-circuits.pub/2025/linebreaks/index.html) on 21 October 2025. Also [arXiv:2601.04480](https://arxiv.org/abs/2601.04480), version 1 of 8 January 2026, under CC BY 4.0. The venue is the Transformer Circuits Thread, which is not peer reviewed. The issue's "2025" is the date of the thread, and the arXiv copy is from 2026. The paper releases no code or data. It links to attribution graphs for Gemma 2 2B and Qwen 3 4B on Neuronpedia. It gives no funding statement. The authors work at Anthropic and study Anthropic's own model.
 
-**Status.** Planned. #8516 would apply the paper's recipe to VERIFIED poles that track a count or a position. The repo's manifold check (`openinterpretability/harness/manifold.py`, #3819) tests a related question on weekdays, months and number words, but it doesn't use this paper.
+**Status.** Planned. #8516 would apply the paper's recipe to VERIFIED poles that track a count or a position. The repo's manifold check (`openinterpretability/harness/scoring/manifold.py`, #3819) tests a related question on weekdays, months and number words, but it doesn't use this paper.
 
 **Read.** On 2026-12-03, a model (Claude) read the source for this page through a web-fetch subagent. The Transformer Circuits page was larger than the fetch limit, so the subagent read the arXiv HTML. It read the abstract, Sections 1 to 8 and Appendices A to E in the source's own text. It read Appendix F only up to a cut. Appendices G to O came back only as titles, and the last part of the HTML was not read. It saw no figures, only their captions. It didn't open the Neuronpedia graphs or the interactive simulation.
 
@@ -48,7 +48,7 @@
 
 ## Use in this repo
 
-**The repo already checks for manifolds, but on other families.** `openinterpretability/harness/manifold.py` takes the audited pole and its 5 top partner poles. It runs PCA on them over weekdays, months and number words, and scores a circle or a line against 999 shuffled orders. It is reported, not gated (`docs/PROTOCOL.md` §4). No family counts characters or positions, which is this paper's case.
+**The repo already checks for manifolds, but on other families.** `openinterpretability/harness/scoring/manifold.py` takes the audited pole and its 5 top partner poles. It runs PCA on them over weekdays, months and number words, and scores a circle or a line against 999 shuffled orders. It is reported, not gated (`docs/PROTOCOL.md` §4). No family counts characters or positions, which is this paper's case.
 
 **A neuron pole is at most one tile.** The paper's 10 count features have overlapping response curves that tile the manifold. A native neuron pole that tracks a count would be one such tile, or a mix of tiles. Its explanation can be right for its range and still miss the variable. #8516 tests this: centroids for each value, PCA, and an ablation of the plane. That recipe comes from [the review of Michaud et al.](character-counts-feature-manifold.md), who find the same curve in Gemma-2-9B, an open model.
 

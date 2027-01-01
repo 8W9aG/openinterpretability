@@ -18,7 +18,7 @@ slices after each fit. The odd documents only enter the score.
 import torch, random
 from ground_truth import MODEL, split_labels
 from openinterpretability.cli import _load_runner
-from openinterpretability.harness.probing import auroc
+from openinterpretability.harness.scoring.probing import auroc
 import ground_truth_head as h
 
 torch.set_num_threads(5)
@@ -123,7 +123,7 @@ and excludes delimiters. The logistic probe reads the layer 2 MLP input.
 import torch, random
 from ground_truth import MODEL, split_labels
 from openinterpretability.cli import _load_runner
-from openinterpretability.harness.probing import auroc
+from openinterpretability.harness.scoring.probing import auroc
 import ground_truth_head as h
 
 torch.set_num_threads(5)
@@ -131,7 +131,7 @@ run = _load_runner(MODEL, "cpu", "float32")
 model = run.model
 docs, fit, labels = split_labels(run, ["in_quotes", "in_parens"])
 from ground_truth_rules import token_texts
-from openinterpretability.harness.probing import fit_logistic
+from openinterpretability.harness.scoring.probing import fit_logistic
 
 torch.set_num_threads(2)
 model.requires_grad_(False)

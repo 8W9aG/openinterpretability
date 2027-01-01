@@ -1,7 +1,8 @@
 """One heavy job at a time on this machine, when it is turned on (issue #3247).
 
 Loops in different checkouts and sessions share one machine. The device planner
-(``openinterpretability.harness.devices``) moves a job off a busy GPU. That is not enough when every
+(``openinterpretability.harness.runtime.devices``) moves a job off a busy GPU. That is not enough
+when every
 device is busy, or when the test suite runs beside a scan. With
 ``OPENINTERPRETABILITY_HEAVY_LOCK=1``, model loads and ``make test`` take an exclusive lock on one
 file first, so they queue.

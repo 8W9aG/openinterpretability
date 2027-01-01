@@ -4,7 +4,7 @@
 
 **Mismatch.** None in the citation. The paper credits attribution patching to Nanda (2022), a blog post. The [Syed et al. page](attribution-patching.md) notes that the repo cites that later paper for the method instead.
 
-**Status.** Used. The `activation-patching-practice` skill cites it for the failure modes of attribution patching. The repo uses attribution patching in `harness/attribution.py`, `harness/circuit_measures.py` and `pole_effects.py`.
+**Status.** Used. The `activation-patching-practice` skill cites it for the failure modes of attribution patching. The repo uses attribution patching in `harness/patching/attribution.py`, `harness/patching/circuit_measures.py` and `pole_effects.py`.
 
 **Read.** On 2026-12-03 this page's author, a model (Claude Opus 5.5), read the abstract page and the HTML of version 1. It downloaded both and converted them to plain text. It read the abstract and Sections 1 to 5 in the source's own words, with the equations as LaTeX. It read Sections 6 and 7 and the appendices only by their headings. The figures are images and were not seen, so no value here comes from a plot.
 
@@ -46,7 +46,7 @@
 
 ## Use in this repo
 
-- **The repo uses plain AtP on neurons, the paper's own advice for them.** `attribution_patching` in `harness/attribution.py`, `attribution` in `harness/circuit_measures.py` and `pole_effects.py` multiply an activation change by a gradient. None adds the QK fix or GradDrop. Section 5.4 recommends plain AtP for neurons on distributions, which is the repo's main use. Circuit growth also scores heads by their output, where the paper's QK fix doesn't apply.
+- **The repo uses plain AtP on neurons, the paper's own advice for them.** `attribution_patching` in `harness/patching/attribution.py`, `attribution` in `harness/patching/circuit_measures.py` and `pole_effects.py` multiply an activation change by a gradient. None adds the QK fix or GradDrop. Section 5.4 recommends plain AtP for neurons on distributions, which is the repo's main use. Circuit growth also scores heads by their output, where the paper's QK fix doesn't apply.
 - **Two of the three estimate the other direction.** The paper takes the gradient on the clean prompt, which estimates noising. `attribution.py` and `circuit_measures.py` take it on the corrupted prompt, which estimates denoising. Section 5.2 gives "some preliminary evidence" on denoising in an appendix and leaves the rest to future work. So its main results don't cover those two uses.
 - **The repo verifies its estimates, as the paper does.** [`docs/analyses/pole-effects.md`](../analyses/pole-effects.md) measures 60 poles exactly per model. The estimate's Spearman correlation with the exact effect is 0.97 on GPT-2 small and 0.85 on Qwen2.5-0.5B. That test uses mean ablation of one pole, not a prompt-pair patch. On Qwen, two of the 60 poles measured 3 and 4.5 times their estimate. That fits the paper's account of non-linear false negatives.
 - **The repo sums signed estimates before it ranks.** Equation 5 takes each pair's absolute value before averaging, so that opposite effects on different pairs don't cancel. `circuit_measures.attribution` sums signed scores over prompts and positions, and `grow` ranks by the sum's absolute value. Our reading: that suits a circuit's mean metric, but it can drop a unit whose effects differ in sign across pairs. Follow-up #8880 compares the two.

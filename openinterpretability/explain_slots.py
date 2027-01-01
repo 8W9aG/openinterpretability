@@ -401,7 +401,7 @@ def run_slots(n: int, argv: list[str], popen=None, now=None, worker=None, free=N
     if worker is None:
         from openinterpretability.model_worker import shared_worker as worker
     if free is None:
-        from openinterpretability.harness.memory import available_bytes as free
+        from openinterpretability.harness.runtime.memory import available_bytes as free
     stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     root = (Path("logs") / f"{prefix}-{stamp}").resolve()
     root.mkdir(parents=True, exist_ok=True)

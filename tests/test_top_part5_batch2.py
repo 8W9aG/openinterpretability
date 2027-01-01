@@ -368,12 +368,12 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
     import openinterpretability.builder.wiki as wiki_mod
     import openinterpretability.cli_evidence as cli_ev_mod
     import openinterpretability.core.costs as costs_mod
-    import openinterpretability.harness.patchscope as ps_mod
-    import openinterpretability.harness.specificity as spec_mod
-    import openinterpretability.harness.steering as steer_mod
+    import openinterpretability.harness.patching.patchscope as ps_mod
+    import openinterpretability.harness.patching.steering as steer_mod
+    import openinterpretability.harness.readouts.wiring as wiring_mod
+    import openinterpretability.harness.scoring.specificity as spec_mod
     import openinterpretability.harness.steering_units.head as head_mod
     import openinterpretability.harness.units as units_mod
-    import openinterpretability.harness.wiring as wiring_mod
     import openinterpretability.prior_art as pa_mod
     import openinterpretability.sisters as sisters_mod
     import openinterpretability.wordnet as wn_mod
@@ -432,7 +432,7 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
         cli_submission.read_steering(runner, sub.model_copy(update={"max_activation": 0.0})) is None
     )
     assert cli_submission.read_steering(no_tok, sub) is None
-    from openinterpretability.harness import kl_steering as kl_mod
+    from openinterpretability.harness.patching import kl_steering as kl_mod
 
     class Samples(tuple):
         def model_copy(self, update):

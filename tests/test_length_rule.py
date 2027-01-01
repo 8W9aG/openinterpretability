@@ -19,7 +19,7 @@ from openinterpretability.agents.reviewer import (  # noqa: E402
     length_warning,
 )
 from openinterpretability.core.schemas import ReviewPolicy  # noqa: E402
-from openinterpretability.harness.confounds import (  # noqa: E402
+from openinterpretability.harness.scanning.confounds import (  # noqa: E402
     LENGTH_SEPARATION_WARN,
     best_rule,
     length_predictions,

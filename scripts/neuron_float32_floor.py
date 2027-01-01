@@ -28,7 +28,7 @@ import torch
 from openinterpretability.cli import _load_unit_runner
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
-from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
+from openinterpretability.harness.runtime.layer_major import map_layer_major, prompt_tokens
 from openinterpretability.harness.units import submission_unit
 
 # Each model's poles: Pythia-70m's every pole, GPT-2's negative poles. A negative pole of

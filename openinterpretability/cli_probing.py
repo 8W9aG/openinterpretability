@@ -1,6 +1,6 @@
 """``open-interpretability probe-compare``: a verified pole against linear probes for its concept.
 
-See :mod:`openinterpretability.harness.probing` for the probes and
+See :mod:`openinterpretability.harness.scoring.probing` for the probes and
 :mod:`openinterpretability.core.analysis.probing` for what is reported.
 """
 
@@ -136,7 +136,7 @@ def probe_compare(
     """
     from openinterpretability.core.analysis.probing import ProbeComparison
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness.probing import compare
+    from openinterpretability.harness.scoring.probing import compare
 
     sub = AuditRecord.model_validate_json(record.read_text()).submission
     if sub.identifier.kind != "mlp_neuron_pole" or sub.max_activation is None:
@@ -190,7 +190,7 @@ def _runner(sub, device: str, dtype: str, random_init: int | None, keep_embeddin
     if keep_embedding and random_init is None:
         raise click.UsageError("--keep-embedding needs --random-init.")
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.random_init import random_init_runner
+    from openinterpretability.harness.runtime.random_init import random_init_runner
 
     revision = sub.provenance.model_revision if sub.provenance else None
     runner = _load_runner(sub.identifier.model_name, device, dtype, revision)
@@ -217,7 +217,7 @@ def _split(runner, train_path: Path, test_path, test_share: float, window_tokens
         window_tokens: Token length of each window.
         seed: Random seed for splitting documents.
     """
-    from openinterpretability.harness.probing import read_labels, split_documents, windows
+    from openinterpretability.harness.scoring.probing import read_labels, split_documents, windows
 
     train_wins = windows(runner.tokenizer, read_labels(train_path), window_tokens)
     if test_path is None:

@@ -7,8 +7,8 @@ Run on 2026-12-26 for #15672, with `scripts/dose_ladder.py`. The sample is in `d
 ## Method
 
 - **Sample.** Constant draw before the run, seed `15672` (`dose-ladder-sample.jsonl`). Ten VERIFIED non-final MLP neuron poles come from `openai-community/gpt2` (layers 1 to 10, 56 scored pairs). Ten more come from `Qwen/Qwen2.5-0.5B` (layers 1 to 21, 75 scored pairs). We omit final layers (`L11` in GPT-2, `L23` in Qwen2.5-0.5B) because `freeze_downstream` holds no later MLPs there. Every sampled pole has `target = "next_token_kl"` in its stored `causal_metrics`.
-- **Dosed patch.** For each scored minimal pair, we patch the pole in the necessity direction (`clean + λ·(corrupted − clean)`) at `λ ∈ {0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0}`. The opposite pole stays intact. At `λ = 1`, this matches `harness/causal.py` (`replace_pole`). Each pair uses the same patch position and 32 dose-matched comparison units (`_matched_units`) as `harness/causal.py`. All runs use MPS in float32.
-- **Modes.** Every `(unit, λ)` runs under three modes from `harness/downstream.py`: `direct` (`direct_effect=True`), `frozen` (`freeze_downstream=True`), and `unfrozen` (neither).
+- **Dosed patch.** For each scored minimal pair, we patch the pole in the necessity direction (`clean + λ·(corrupted − clean)`) at `λ ∈ {0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0}`. The opposite pole stays intact. At `λ = 1`, this matches `harness/patching/causal.py` (`replace_pole`). Each pair uses the same patch position and 32 dose-matched comparison units (`_matched_units`) as `harness/patching/causal.py`. All runs use MPS in float32.
+- **Modes.** Every `(unit, λ)` runs under three modes from `harness/patching/downstream.py`: `direct` (`direct_effect=True`), `frozen` (`freeze_downstream=True`), and `unfrozen` (neither).
 - **Metrics.** Each pass records three observables at the scored position:
   1. `kl`: `KL(target ‖ patched)`, the harness causal target.
   2. `sqrt_kl`: `sqrt(kl)`, which removes KL's quadratic curvature (`KL ≈ ½·λ²·ΔzᵀFΔz`).

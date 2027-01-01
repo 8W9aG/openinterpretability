@@ -121,7 +121,7 @@ def test_scan_latent_forwards_window_tokens_and_min_count(runner, spec):
 
 
 def test_a_latent_patchs_direct_effect_goes_only_through_the_residual_stream(runner, spec):
-    from openinterpretability.harness.patcher import metric_change, token_logit_metric
+    from openinterpretability.harness.patching.patcher import metric_change, token_logit_metric
     from tests.test_harness_downstream import direct_logits
 
     dictionary, (source, target), token = load_spec(spec, 1), ("abcab", "abxyz"), 3

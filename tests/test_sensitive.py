@@ -20,8 +20,12 @@ from openinterpretability.core.analysis.confounds import (
 )
 from openinterpretability.core.schemas import ConfoundProfile, LabelConfound, LabelStat
 from openinterpretability.evidence import _Texts
-from openinterpretability.harness.annotations import LabelAccumulator, MatchTagger, TokenLabels
-from openinterpretability.harness.scan import Piece
+from openinterpretability.harness.scanning.annotations import (
+    LabelAccumulator,
+    MatchTagger,
+    TokenLabels,
+)
+from openinterpretability.harness.scanning.scan import Piece
 from openinterpretability.names import MODEL_SHA256, PERSON, _download
 from openinterpretability.names import person_matches as real_person_matches
 from openinterpretability.names import pos_matches as real_pos_matches

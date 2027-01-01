@@ -41,8 +41,8 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from openinterpretability.harness.attribution import attribution_patching  # noqa: E402
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward  # noqa: E402
+from openinterpretability.harness.patching.attribution import attribution_patching  # noqa: E402
 
 METHODS = ("gradient", "relp")
 

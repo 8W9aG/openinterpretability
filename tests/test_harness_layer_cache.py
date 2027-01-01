@@ -4,8 +4,8 @@ import sys
 
 import pytest
 
-from openinterpretability.harness.layer_cache import LayerCache
-from openinterpretability.harness.scan import cut_pieces, scan_neuron
+from openinterpretability.harness.scanning.layer_cache import LayerCache
+from openinterpretability.harness.scanning.scan import cut_pieces, scan_neuron
 from tests.test_agents import TEXTS
 
 
@@ -51,8 +51,8 @@ def test_path_ignores_key_order_and_evict_continues_past_keep(named, tmp_path):
     import os
     from dataclasses import asdict
 
-    from openinterpretability.harness.layer_cache import TEMPORARY, _write_index
-    from openinterpretability.harness.scan import Chunk, Piece
+    from openinterpretability.harness.scanning.layer_cache import TEMPORARY, _write_index
+    from openinterpretability.harness.scanning.scan import Chunk, Piece
 
     cache = LayerCache(tmp_path, max_bytes=25)
     f1 = {"model": "toy/m", "layer": 0, "a": 1, "b": 2}

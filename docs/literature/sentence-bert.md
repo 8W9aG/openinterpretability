@@ -4,7 +4,7 @@
 
 **Mismatch.** The introduction says SBERT gains 11.7 points over InferSent and 5.5 over the Universal Sentence Encoder. In Table 1, those gaps fit SRoBERTa-NLI-large (76.68). SBERT-NLI-large, at 76.55, is 11.5 and 5.3 points ahead. That check is our own arithmetic.
 
-**Status.** Used. The concept map (`concept_map.EMBEDDER`) and the literature map embed texts with `all-MiniLM-L6-v2`, a model from the paper's `sentence-transformers` library. `openinterpretability/harness/explanation_scores.py` uses the same model for its embedding score.
+**Status.** Used. The concept map (`concept_map.EMBEDDER`) and the literature map embed texts with `all-MiniLM-L6-v2`, a model from the paper's `sentence-transformers` library. `openinterpretability/harness/scoring/explanation_scores.py` uses the same model for its embedding score.
 
 **Read.** On 2026-11-21 a `web-fetch` subagent read the source for this page's author, a model (Claude Opus 5.5). It read the arXiv abstract page, the ACL Anthology page and the HTML of version 1. It had the whole body, Sections 1 to 8 and the acknowledgements, in the source's own words. The tail of the reference list came back only as a summary.
 

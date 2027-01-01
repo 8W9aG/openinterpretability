@@ -170,7 +170,7 @@ def part(model: nn.Module, name: str, revision: str | None, start: int, last: in
         >>> len(part(GPT2LMHeadModel(cfg), "tiny", None, 0, 0).transformer.h)
         1
     """
-    from openinterpretability.harness.memory import is_streamed
+    from openinterpretability.harness.runtime.memory import is_streamed
 
     if is_streamed(model):
         return _from_checkpoint(name, revision, start, last)
@@ -215,7 +215,7 @@ def _from_checkpoint(name: str, revision: str | None, start: int, last: int):
     """
     from safetensors import safe_open
 
-    from openinterpretability.harness.memory import _empty_model, _snapshot
+    from openinterpretability.harness.runtime.memory import _empty_model, _snapshot
 
     snapshot = _snapshot(name, revision)
     skeleton = _empty_model(name, revision)

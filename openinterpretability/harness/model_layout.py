@@ -21,7 +21,7 @@ from openinterpretability.harness.hook_helpers import (
     pre_mlp_norm_paths,
 )
 from openinterpretability.harness.layout.write_directions import WriteDirections
-from openinterpretability.harness.memory import loaded
+from openinterpretability.harness.runtime.memory import loaded
 
 
 class ModelLayout(WriteDirections):

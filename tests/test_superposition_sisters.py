@@ -18,7 +18,7 @@ from openinterpretability.core.profiles import (
 )
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.sisters import _source_rows, find_sisters
+from openinterpretability.harness.readouts.sisters import _source_rows, find_sisters
 from tests.conftest import FakeTokenizer
 from tests.test_wiring import qwen_runner  # noqa: F401  (fixture)
 
@@ -109,8 +109,24 @@ def _pinned_to(rec, revision):
     return rec.model_copy(update={"submission": sub})
 
 
-def test_rows_cover_each_studied_superposition_once(tmp_path, qwen_runner, texts, record):  # noqa: F811
+def test_rows_cover_each_studied_superposition_once(
+    tmp_path,
+    qwen_runner,  # noqa: F811
+    texts,
+    record,
+    monkeypatch,
+):
     twin = NeuronHookRunner(copy.deepcopy(qwen_runner.model), FakeTokenizer())
+    seen_directions = []
+    real_find_sisters = find_sisters
+
+    def spy_find_sisters(*args, **kwargs):
+        seen_directions.append(kwargs.get("directions"))
+        return real_find_sisters(*args, **kwargs)
+
+    monkeypatch.setattr(
+        "openinterpretability.harness.readouts.sisters.find_sisters", spy_find_sisters
+    )
     records = [
         _pinned_to(_record(record, "tiny", 1), "rev-a"),
         _pinned_to(_record(record, "tiny", 1), "rev-a"),
@@ -138,6 +154,7 @@ def test_rows_cover_each_studied_superposition_once(tmp_path, qwen_runner, texts
 
     pair = ("tiny", "tiny-twin")
     assert ss.superposition_sisters(records, load, out, texts, [pair], k=2, **kw) == {pair: 2}
+    assert seen_directions[0] is not None and len(seen_directions[0]) == 2
     assert loads == [("tiny", "rev-a"), ("tiny-twin", None)]
     assert "2 superpositions of tiny against tiny-twin" in said
     assert any(m.startswith("forward: ") for m in said)

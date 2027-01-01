@@ -2,7 +2,7 @@
 
 **Citation.** Nishant Subramani (Allen Institute for Artificial Intelligence), Nivedita Suresh (Arrive Bio) and Matthew E. Peters (Allen Institute for Artificial Intelligence). "Extracting Latent Steering Vectors from Pretrained Language Models". arXiv 2205.05124, version 1, 10 May 2022. [Paper](https://arxiv.org/abs/2205.05124), [code](https://github.com/nishantsubramani/steering_vectors). The arXiv comment says "Accepted to ACL2022 Findings". The ACL Anthology page gives Findings of the Association for Computational Linguistics: ACL 2022, pages 566–581, DOI 10.18653/v1/2022.findings-acl.48. The paper uses public datasets: Cornell Movie Dialogs, NLTK Gutenberg, Gigaword, WikiText-103, Yelp, STS-B and StylePTB. We found no funding statement. One small mismatch: the HTML puts Suresh's name beside the email address `matthewp@allenai.org`, and Peters's name beside the Arrive Bio address.
 
-**Status.** Planned. The fix campaign that #4784 prepares for would use it, if the maintainer chooses steering as one way to test a fix. No repo code depends on it. The closest code, `openinterpretability/harness/steering.py` and the `neuron-steering-tests` skill, clamps one unit, and the paper optimises a free vector.
+**Status.** Planned. The fix campaign that #4784 prepares for would use it, if the maintainer chooses steering as one way to test a fix. No repo code depends on it. The closest code, `openinterpretability/harness/patching/steering.py` and the `neuron-steering-tests` skill, clamps one unit, and the paper optimises a free vector.
 
 **Read.** On 2026-11-18. We read the abstract page and the ACL Anthology page with the `WebFetch` tool. We then downloaded the v1 HTML and converted it to plain text with a script. So we have the full text in the source's own words: Sections 1 to 9, the references and Appendix A with Tables 1 to 12. We did not see the figures as images. The text gives no numbers for Figure 3 (Yelp sentiment transfer), Figure 4 (STS-B by layer) or Figure 6 (the memorization control). We did not read the PDF or the code.
 
@@ -61,7 +61,7 @@ The authors also note limits in their own text. Fluency "is often challenging fo
 
 ## Use in this repo
 
-**Our steering is a different and narrower intervention.** `openinterpretability/harness/steering.py` clamps one unit's activation at 1, 2 and 4 times its own `max_activation`. It uses five fixed neutral prompts, greedy decoding and 24 new tokens. The direction is the unit's own write, and nothing is optimised. The paper adds an optimised 768-number vector. Its direction is free, so it is not a statement about any unit. The paper's results apply to our tests only as a warning about free directions.
+**Our steering is a different and narrower intervention.** `openinterpretability/harness/patching/steering.py` clamps one unit's activation at 1, 2 and 4 times its own `max_activation`. It uses five fixed neutral prompts, greedy decoding and 24 new tokens. The direction is the unit's own write, and nothing is optimised. The paper adds an optimised 768-number vector. Its direction is free, so it is not a statement about any unit. The paper's results apply to our tests only as a warning about free directions.
 
 **The paper supports our caution about large clamps.** The skill and the harness docstring call drift "only at 4×" off-distribution and weak evidence. The paper finds the same failure at high λ: fluency drops and words repeat. Its "radius" finding also fits. Many nearby vectors decode the same text, so one steered output does not identify one direction.
 

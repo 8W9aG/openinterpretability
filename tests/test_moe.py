@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 import torch
 
-from openinterpretability.harness import memory
-from openinterpretability.harness.moe import (
+from openinterpretability.harness.runtime import memory
+from openinterpretability.harness.runtime.moe import (
     EXPERTS_IMPLEMENTATION,
     expert_hook,
     experts_implementation,

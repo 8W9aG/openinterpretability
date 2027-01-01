@@ -17,10 +17,10 @@ def test_cli_attach_ane_load_resolve_and_option_factories(monkeypatch, capsys):
     import transformers
 
     import openinterpretability.harness.ane.backend as ane_mod
-    import openinterpretability.harness.devices as dev_mod
     import openinterpretability.harness.hooks as hooks_mod
-    import openinterpretability.harness.memory as mem_mod
-    import openinterpretability.harness.prepare as prep_mod
+    import openinterpretability.harness.runtime.devices as dev_mod
+    import openinterpretability.harness.runtime.memory as mem_mod
+    import openinterpretability.harness.runtime.prepare as prep_mod
 
     # _attach_ane: check for_model args, exact error message when None, and take_lease("ane").
     for_model_calls, leases = [], []

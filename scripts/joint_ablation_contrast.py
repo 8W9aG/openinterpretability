@@ -1,6 +1,7 @@
 """The four-point contrast of a joint ablation, in logits (#9978, Kadu et al., 2026).
 
-``joint_ablation`` (``openinterpretability/harness/covariance.py``) runs each prompt at four
+``joint_ablation`` (``openinterpretability/harness/readouts/covariance.py``) runs each prompt at
+four
 corners: clean, the pole ablated, the partners ablated, and both. It stores three KLs and
 the redundancy ratio, (KL both − KL partners) / KL pole. A KL grows about with the square
 of a small logit change. So two changes that only add, and point the same way, also give
@@ -39,8 +40,8 @@ import torch
 
 from openinterpretability.core.partners import INTERACTION_NEAR_ZERO
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
-from openinterpretability.harness.joint_contrast import centred as centre
-from openinterpretability.harness.joint_contrast import fisher
+from openinterpretability.harness.patching.joint_contrast import centred as centre
+from openinterpretability.harness.patching.joint_contrast import fisher
 
 SAMPLE = Path("docs/analyses/joint-ablation-contrast-sample.jsonl")
 ROWS = Path("docs/analyses/joint-ablation-contrast.jsonl")
@@ -176,7 +177,7 @@ def measure(runner, record: dict) -> dict:
         runner: Hook runner of the record's model, in float32.
         record: One audit record, as JSON.
     """
-    from openinterpretability.harness.covariance import _ablation_hook, _variant_log_probs
+    from openinterpretability.harness.readouts.covariance import _ablation_hook, _variant_log_probs
 
     ident = record["submission"]["identifier"]
     layer, idx, pole = ident["layer"], ident["neuron_idx"], ident["pole"]

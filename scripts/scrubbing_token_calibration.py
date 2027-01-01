@@ -335,7 +335,7 @@ def _scrub_both(path: Path, runner, sim_payload: dict) -> dict:
         Paired comparison row dict.
     """
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness.scrubbing import causal_scrub, site
+    from openinterpretability.harness.patching.scrubbing import causal_scrub, site
     from openinterpretability.harness.units import submission_unit
 
     record = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))

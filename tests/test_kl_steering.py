@@ -9,9 +9,9 @@ from openinterpretability.core.analysis.steering import (
     SteeringSamples,
 )
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-from openinterpretability.harness import kl_steering
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.kl_steering import (
+from openinterpretability.harness.patching import kl_steering
+from openinterpretability.harness.patching.kl_steering import (
     OUTPUT_PROMPTS,
     TARGET_KLS,
     TOLERANCE,
@@ -20,7 +20,7 @@ from openinterpretability.harness.kl_steering import (
     kl_steered_texts,
     offset_interventions,
 )
-from openinterpretability.harness.steering import _continue
+from openinterpretability.harness.patching.steering import _continue
 from openinterpretability.harness.units import FeatureUnit, HeadUnit, NeuronUnit
 from tests.conftest import N_LAYERS, FakeTokenizer
 

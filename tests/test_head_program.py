@@ -12,7 +12,8 @@ from click.testing import CliRunner
 from openinterpretability.cli import cli
 from openinterpretability.cli_head_program import _format_summary
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.harness.head_program import (
+from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.patching.head_program import (
     HeadProgramReport,
     HeadProgramTextScore,
     _extract_head_values,
@@ -21,8 +22,7 @@ from openinterpretability.harness.head_program import (
     evaluate_head_program,
     patch_attention_pattern,
 )
-from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.scrubbing import downstream_kl
+from openinterpretability.harness.patching.scrubbing import downstream_kl
 from openinterpretability.head_program import (
     BUILTINS,
     ProgramError,
@@ -325,7 +325,7 @@ def test_patch_attention_pattern_errors(runner, monkeypatch):
     ):
         pass
     monkeypatch.setattr(
-        "openinterpretability.harness.head_program._qkv_modules", lambda _b, _n: None
+        "openinterpretability.harness.patching.head_program._qkv_modules", lambda _b, _n: None
     )
     with (
         pytest.raises(ArchitectureNotSupportedError, match="QKV projections"),
@@ -392,7 +392,7 @@ def test_evaluate_head_program_aggregation_rounding_and_zero_kl(runner, monkeypa
     ]
     it = iter(rows)
     monkeypatch.setattr(
-        "openinterpretability.harness.head_program._score_one_text",
+        "openinterpretability.harness.patching.head_program._score_one_text",
         lambda *_a, **_kw: next(it),
     )
     report = evaluate_head_program(runner, 0, 0, BUILTINS["uniform"], ["a b", "c d"])

@@ -45,7 +45,7 @@ The authors also state that the embedding score has "low sensitivity to the acti
 
 ## Use in this repo
 
-**The repo scores explanations, not units.** `open-interpretability score` gives detection, fuzzing and embedding scores for one explanation (`openinterpretability/harness/explanation_scores.py`). Its embedding score compares the explanation with each window. The paper's embedding score compares windows with windows and needs no explanation. The decision rule uses probes, not these scores (`docs/PROTOCOL.md`).
+**The repo scores explanations, not units.** `open-interpretability score` gives detection, fuzzing and embedding scores for one explanation (`openinterpretability/harness/scoring/explanation_scores.py`). Its embedding score compares the explanation with each window. The paper's embedding score compares windows with windows and needs no explanation. The decision rule uses probes, not these scores (`docs/PROTOCOL.md`).
 
 **The decile effect matches ours.** `docs/analyses/score-by-range.md` finds that detection recall rises from 0.38 in the weakest of 5 bins to 0.51 in the strongest. The paper's "up to 20% higher" on the top decile points the same way. Both show that a test drawn from top examples overrates a unit.
 

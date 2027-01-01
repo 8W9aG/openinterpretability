@@ -10,7 +10,7 @@ import torch
 from click.testing import CliRunner
 
 from openinterpretability.harness.hooks import NeuronHookRunner, ablate_pole
-from openinterpretability.harness.lookahead import (
+from openinterpretability.harness.readouts.lookahead import (
     next_token_logprobs,
     next_token_shift,
     output_token_projection,

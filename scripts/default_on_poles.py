@@ -45,8 +45,8 @@ from default_on_poles_helpers import (
 
 from openinterpretability.cli import _load, resolve_device
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
-from openinterpretability.harness.random_init import random_init_runner
-from openinterpretability.harness.wiring import _project
+from openinterpretability.harness.readouts.wiring import _project
+from openinterpretability.harness.runtime.random_init import random_init_runner
 
 GPT2 = "openai-community/gpt2"
 # The share of a pole's maximum that counts as active (docs/PROTOCOL.md §1).

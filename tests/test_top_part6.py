@@ -389,8 +389,8 @@ def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys
     import openinterpretability.cli as cli_mod
     import openinterpretability.cli_score as cli_score_mod
     import openinterpretability.crossref as crossref_mod
-    import openinterpretability.harness.explanation_scores as h_es_mod
-    import openinterpretability.harness.patchscope as h_ps_mod
+    import openinterpretability.harness.patching.patchscope as h_ps_mod
+    import openinterpretability.harness.scoring.explanation_scores as h_es_mod
     import openinterpretability.harness.units as h_units_mod
     import openinterpretability.neuronpedia_baseline as np_base_mod
     import openinterpretability.reproduce as reproduce_mod

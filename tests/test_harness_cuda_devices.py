@@ -3,7 +3,7 @@
 import subprocess
 from types import SimpleNamespace
 
-from openinterpretability.harness import cuda_devices
+from openinterpretability.harness.runtime import cuda_devices
 
 REAL_UTILIZATION = cuda_devices.utilization  # conftest replaces it for every test
 

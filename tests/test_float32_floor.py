@@ -5,8 +5,8 @@ import torch
 from torch.nn import functional as F
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.harness import float32_floor as ff
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.runtime import float32_floor as ff
 
 
 def test_score_sizes_records_the_causal_scores_by_layer_and_restores():

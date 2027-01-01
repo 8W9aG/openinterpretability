@@ -13,8 +13,8 @@ from openinterpretability.core.analysis.explanation import (
     ScoredWindow,
 )
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.harness.explanation_scores import label_windows, measure_windows
-from openinterpretability.harness.scrubbing import causal_scrub, downstream_kl, site
+from openinterpretability.harness.patching.scrubbing import causal_scrub, downstream_kl, site
+from openinterpretability.harness.scoring.explanation_scores import label_windows, measure_windows
 from openinterpretability.harness.units import NeuronUnit
 
 
@@ -116,7 +116,7 @@ def test_the_score_summary_reports_the_scrubbing():
 
 
 def test_round_kl_keeps_six_significant_digits():
-    from openinterpretability.harness.scrubbing import _round_kl
+    from openinterpretability.harness.patching.scrubbing import _round_kl
 
     assert _round_kl(0.0) == 0.0
     assert _round_kl(1.2345678e-8) == 1.23457e-08

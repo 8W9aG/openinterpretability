@@ -17,7 +17,7 @@ The rows are in `trigger-precision.jsonl`, one per pole, written by `scripts/tri
 
 GPT-2 L0/N1923+ is left out. It is from another model, and its test source holds only 15 positive tokens.
 
-**Probes.** The logistic and mass-mean probes of `probe-compare`, on the layer's MLP hidden units and on the residual stream after the layer (`harness.probing.fit_probes`). They are fitted on the registry's Pile corpus (`corpus.jsonl`): at most 2,000 positive and 8,000 negative tokens, seed 0.
+**Probes.** The logistic and mass-mean probes of `probe-compare`, on the layer's MLP hidden units and on the residual stream after the layer (`harness.scoring.probing.fit_probes`). They are fitted on the registry's Pile corpus (`corpus.jsonl`): at most 2,000 positive and 8,000 negative tokens, seed 0.
 
 **Test tokens.** Every token of 500 FineWeb-Edu documents (`corpus --dataset fineweb-edu --seed 0`), cut into 128-token windows, except each window's first token. That is 242,111 tokens, not a sample, so a false-fire rate of 0.002% is still 5 tokens. Each trigger gives one score per token: the pole's strength, or the probe's output.
 

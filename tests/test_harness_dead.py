@@ -7,8 +7,8 @@ import pytest
 import torch
 from torch import nn
 
-from openinterpretability.harness import dead
-from openinterpretability.harness.dead import DeadProof, negative_pole_ceiling, prove_dead
+from openinterpretability.harness.readouts import dead
+from openinterpretability.harness.readouts.dead import DeadProof, negative_pole_ceiling, prove_dead
 from tests.test_dead import gpt2_runner, neuron, qwen_runner  # noqa: F401  (fixtures)
 
 

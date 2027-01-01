@@ -2,7 +2,7 @@
 
 Issue #3582. Run on 2026-12-17 on an RTX 4070 Ti, in float32, with torch 2.15 and transformers 5.27, at commit 341a1bd0cd. The script is `scripts/relp_check.py`. The raw results are in `relp-attribution.jsonl`. Its first line is the summary. Each other line is one pole, with its texts, its units, each method's estimates and the exact changes.
 
-RelP (Arora, Wu, Steinhardt and Schwettmann, arXiv 2601.22594, `docs/literature/neuron-basis-circuits.md`) attributes with one backward pass in which each nonlinearity acts as a fixed linear map. `attribution_patching(..., method="relp")` now gives it (`openinterpretability/harness/relp.py`). The question was whether it ranks a pole's upstream neurons better than the plain gradient × activation that `attribution_patching` uses by default.
+RelP (Arora, Wu, Steinhardt and Schwettmann, arXiv 2601.22594, `docs/literature/neuron-basis-circuits.md`) attributes with one backward pass in which each nonlinearity acts as a fixed linear map. `attribution_patching(..., method="relp")` now gives it (`openinterpretability/harness/patching/relp.py`). The question was whether it ranks a pole's upstream neurons better than the plain gradient × activation that `attribution_patching` uses by default.
 
 ## Method
 

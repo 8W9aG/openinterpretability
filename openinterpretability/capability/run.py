@@ -159,7 +159,7 @@ def read_targets(
         >>> read_targets(NextToken(1, 1), [([1, 2], 1), ([1, 5], 1)])
         [Reading(top=True, log_prob=0.0), Reading(top=False, log_prob=-100.0)]
     """
-    from openinterpretability.harness.devices import batch_scale
+    from openinterpretability.harness.runtime.devices import batch_scale
 
     device = next(model.parameters()).device
     scale = batch_scale()  # above 1 after the GPU ran out of memory

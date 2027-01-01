@@ -316,7 +316,7 @@ def steered_draw(rng: random.Random, model: str, pyproject: Path, taken: set[str
         An explore ``Candidate`` that names its pole, or None for a uniform draw.
     """
     from openinterpretability.core.schemas import ReviewPolicy
-    from openinterpretability.harness.layer_cache import LayerCache
+    from openinterpretability.harness.scanning.layer_cache import LayerCache
     from openinterpretability.planner import SKILLS, Candidate, _audit_options
     from openinterpretability.planner_effects import unit_slug
     from openinterpretability.planner_shares import layer_entries

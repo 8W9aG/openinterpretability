@@ -3,7 +3,7 @@
 import pytest
 
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.input_attribution import input_attribution
+from openinterpretability.harness.patching.input_attribution import input_attribution
 from tests.conftest import FakeTokenizer
 from tests.test_input_attribution import TEXT, example, peak_pole
 
@@ -28,7 +28,7 @@ def test_converged_attribution_handles_fixed_grid_and_exact_tolerance(monkeypatc
 
     import torch
 
-    from openinterpretability.harness import input_attribution as ia
+    from openinterpretability.harness.patching import input_attribution as ia
 
     runner = SimpleNamespace(model=SimpleNamespace())
     ids = torch.tensor([[1, 2, 3]])
@@ -74,7 +74,7 @@ def test_input_attribution_rounds_mean_distance_and_reports_agreement(toy_model,
     import torch
 
     from openinterpretability.core.analysis.attribution import ContextExample
-    from openinterpretability.harness import input_attribution as ia
+    from openinterpretability.harness.patching import input_attribution as ia
 
     # _distance_shares divides weighted distance by total weight, not multiplies.
     shares, mean_dist = ia._distance_shares(torch.tensor([2.0, 2.0]))
@@ -124,7 +124,7 @@ def test_integrated_gradients_uses_positive_midpoint_grid(monkeypatch):
 
     import torch
 
-    from openinterpretability.harness import input_attribution as ia
+    from openinterpretability.harness.patching import input_attribution as ia
 
     seen_points = []
 

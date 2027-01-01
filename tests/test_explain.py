@@ -319,7 +319,7 @@ def test_default_attribution_dtype_picks_float64_only_for_unstreamed_float32_cpu
     assert ex.default_attribution_dtype(fake_runner("cpu", torch.bfloat16)) == "bfloat16"
     assert ex.default_attribution_dtype(fake_runner("cpu", torch.float64)) == "float64"
 
-    monkeypatch.setattr("openinterpretability.harness.memory.is_streamed", lambda _m: True)
+    monkeypatch.setattr("openinterpretability.harness.runtime.memory.is_streamed", lambda _m: True)
     assert ex.default_attribution_dtype(toy_runner) == "float32"
 
 
@@ -407,7 +407,7 @@ def test_in_attribution_dtype_casts_restores_and_rejects_streamed(toy_runner, mo
         {"device": torch.device("mps"), "dtype": torch.float32},
     ]
 
-    monkeypatch.setattr("openinterpretability.harness.memory.is_streamed", lambda _m: True)
+    monkeypatch.setattr("openinterpretability.harness.runtime.memory.is_streamed", lambda _m: True)
     with (
         pytest.raises(ValueError, match="cannot cast a streamed model"),
         ed.in_attribution_dtype(toy_runner, torch.float64),
@@ -535,7 +535,7 @@ def test_unit_means_batches_windows_when_stream_rows_exceeds_one(gpt2, tmp_path,
         return orig_encode(inputs)
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "batched"))
-    monkeypatch.setattr("openinterpretability.harness.memory.stream_rows", spy_stream_rows)
+    monkeypatch.setattr("openinterpretability.harness.runtime.memory.stream_rows", spy_stream_rows)
     monkeypatch.setattr(gpt2, "encode", spy_encode)
     batched = ex.unit_means(gpt2, "tiny-batch", TEXTS, 28)
 

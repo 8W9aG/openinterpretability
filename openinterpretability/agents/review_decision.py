@@ -17,13 +17,13 @@ from openinterpretability.core.schemas import (
     VerificationVerdict,
 )
 from openinterpretability.core.stats import balanced_accuracy, effective_counts
-from openinterpretability.harness.confounds import (
+from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.scanning.confounds import (
     baseline_predictions,
     best_rule,
     length_predictions,
     probe_prediction_score,
 )
-from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.inverse_claims import gates as claim_gates
 
 

@@ -6,7 +6,7 @@ Issue #3228. A reviewer writes probes that it thinks will break a hypothesis, so
 
 ## Method
 
-- **Dreaming.** EPO, from Thompson, Straznickas & Sklar (2024), §2, in `openinterpretability/harness/dreaming.py`.
+- **Dreaming.** EPO, from Thompson, Straznickas & Sklar (2024), §2, in `openinterpretability/harness/patching/dreaming.py`.
   - A population of 12-token prompts has one member per λ, with eight λ log-spaced from 0.1 to 10, as in the paper.
   - Member i maximises the pole's strength minus λ times the prompt's mean cross-entropy under GPT-2 itself, so a larger λ asks for more fluent text.
   - Each step takes the gradient of that objective with respect to a one-hot encoding of the tokens. It keeps the 128 tokens with the largest gradient at each position. Each member then has 32 children, each with one random position swapped for one of those tokens. Each λ keeps the best of the pooled prompts.
@@ -56,7 +56,7 @@ So a misprediction here is not evidence that the explanation is wrong on real te
 
 ## Three arms and two models (#3779)
 
-Run on 2026-11-21 with `scripts/dream_arms.py`. The rows are in `dreaming-arms.jsonl`. It takes 20 VERIFIED positive poles each of GPT-2 small and pythia-70m (seed 0). EPO runs at the paper's k = 512 and 300 steps, from seeds 0 and 1. `dream()` gained a goal and frozen positions for the new arms (`openinterpretability/harness/dreaming.py`).
+Run on 2026-11-21 with `scripts/dream_arms.py`. The rows are in `dreaming-arms.jsonl`. It takes 20 VERIFIED positive poles each of GPT-2 small and pythia-70m (seed 0). EPO runs at the paper's k = 512 and 300 steps, from seeds 0 and 1. `dream()` gained a goal and frozen positions for the new arms (`openinterpretability/harness/patching/dreaming.py`).
 
 - **max**: as above. A miss is a firing dream that the judge calls inactive.
 - **min**: a window of 24 tokens around the peak of each of up to two of the record's positive holdouts that fired. The peak token is frozen, and EPO drives the pole down. A false positive is a silenced prompt that the judge calls active.

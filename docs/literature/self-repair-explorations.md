@@ -4,7 +4,7 @@
 
 **Mismatch.** Figure 5's caption names head L11H0 of Pythia-160M, while the text that cites it names L11H10.
 
-**Status.** Used. The `activation-patching-practice` skill cites it: freezing later MLPs leaves attention heads and the final norm free to compensate. The causal harness freezes later MLP outputs (`freeze_downstream` in `harness/patcher.py` and `harness/causal.py`).
+**Status.** Used. The `activation-patching-practice` skill cites it: freezing later MLPs leaves attention heads and the final norm free to compensate. The causal harness freezes later MLP outputs (`freeze_downstream` in `harness/patching/patcher.py` and `harness/patching/causal.py`).
 
 **Read.** On 2026-12-03 this page's author, a model (Claude Opus 5.5), read the abstract page and the HTML of version 2. It downloaded both and converted them to plain text. It read the abstract and Sections 1 to 7 in the source's own words. It read the appendices only by their headings. The figures are images and were not seen, so no value here comes from a plot.
 
@@ -43,8 +43,8 @@
 
 ## Use in this repo
 
-- **Frozen later MLPs block the erasure part, not the rest.** `freeze_downstream=True` pins every later MLP's output when the harness patches a unit (`harness/patcher.py`). That stops the anti-erasure neurons of Section 4. It doesn't stop later attention heads, and it doesn't hold the final norm's scale. Section 3 puts about 30% of a head's direct effect on that scale. Our reading: a patched pole's effect still contains norm-driven repair. #5654 already rewords what the freeze blocks. This page adds the final norm to that list on the issue.
-- **The paper studies heads, and the registry mostly studies neurons.** The ablated units are heads, so the shares don't transfer to a pole as they stand. The norm argument does carry over: any patch that lowers the residual norm along the answer raises the remaining logits. The causal targets use a centred logit or the next-token KL (`harness/causal.py`), and neither holds the final norm's scale at its clean value.
+- **Frozen later MLPs block the erasure part, not the rest.** `freeze_downstream=True` pins every later MLP's output when the harness patches a unit (`harness/patching/patcher.py`). That stops the anti-erasure neurons of Section 4. It doesn't stop later attention heads, and it doesn't hold the final norm's scale. Section 3 puts about 30% of a head's direct effect on that scale. Our reading: a patched pole's effect still contains norm-driven repair. #5654 already rewords what the freeze blocks. This page adds the final norm to that list on the issue.
+- **The paper studies heads, and the registry mostly studies neurons.** The ablated units are heads, so the shares don't transfer to a pole as they stand. The norm argument does carry over: any patch that lowers the residual norm along the answer raises the remaining logits. The causal targets use a centred logit or the next-token KL (`harness/patching/causal.py`), and neither holds the final norm's scale at its clean value.
 - **Anti-erasure neurons are registry-sized units.** Section 4 finds sparse last-layer neurons whose erasure weakens when a head upstream is ablated. Which neurons do it changes from token to token. Our reading: a late suppression-like pole could show this context-dependent repair. [`universal-neurons.md`](universal-neurons.md) and the `neuron-family-triage` skill describe the suppression family.
 - **Zero ablation is the worst case here.** The paper's norm effect is largest for zero ablation. The repo's causal metrics patch a realised value from the minimal pair, and pole effects use mean ablation (`pole_effects.py`). Neither uses zero.
 - **No new issue.** #5654 holds the work.

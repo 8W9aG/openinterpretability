@@ -6,11 +6,11 @@ import pytest
 import torch
 from torch import nn
 
-from openinterpretability.harness import downstream
-from openinterpretability.harness.downstream import Downstream, norm_scale, target_pass
 from openinterpretability.harness.heads import patch_heads
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.patcher import (
+from openinterpretability.harness.patching import downstream
+from openinterpretability.harness.patching.downstream import Downstream, norm_scale, target_pass
+from openinterpretability.harness.patching.patcher import (
     ActivationPatcher,
     metric_change,
     token_logit_metric,

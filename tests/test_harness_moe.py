@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import torch
 from torch import nn
 
-from openinterpretability.harness import moe
-from openinterpretability.harness.moe import expert_hook, experts_forward
+from openinterpretability.harness.runtime import moe
+from openinterpretability.harness.runtime.moe import expert_hook, experts_forward
 
 D_MODEL, D_FF, N_EXPERTS = 3, 4, 2
 

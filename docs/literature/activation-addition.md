@@ -60,7 +60,7 @@ The authors state their limits. The user must choose `c` and `l`. Some vectors f
 
 ## Use in this repo
 
-**What the repo does now.** Each audit of a neuron pole or dictionary feature records steering samples (`openinterpretability/harness/steering.py`). There are five fixed neutral prompts, greedy decoding and 24 new tokens. The pole is ablated, or clamped at ×1, ×2 and ×4 its signed `max_activation`, at every position. `docs/PROTOCOL.md` §4 cites this paper for the rule "Coherent drift at ×1–×2 says what the unit makes the model write". The samples are reported, not gated.
+**What the repo does now.** Each audit of a neuron pole or dictionary feature records steering samples (`openinterpretability/harness/patching/steering.py`). There are five fixed neutral prompts, greedy decoding and 24 new tokens. The pole is ablated, or clamped at ×1, ×2 and ×4 its signed `max_activation`, at every position. `docs/PROTOCOL.md` §4 cites this paper for the rule "Coherent drift at ×1–×2 says what the unit makes the model write". The samples are reported, not gated.
 
 **The repo's intervention is not ActAdd.** ActAdd adds a difference of two residual streams, from the first token, and masks the modified positions. The repo sets one neuron's activation to a fixed value at every position, generated tokens included. So the paper's numbers do not transfer to the samples. Its general result does transfer: adding a direction changes generated text in a predictable way.
 

@@ -35,10 +35,10 @@ from collections import Counter
 import torch
 
 from openinterpretability.cli import _load_runner
-from openinterpretability.harness import scan_backend
 from openinterpretability.harness.ane import cache
 from openinterpretability.harness.ane.backend import AneScan
-from openinterpretability.harness.scan import BATCH_TOKENS, batches, cut_pieces
+from openinterpretability.harness.scanning import scan_backend
+from openinterpretability.harness.scanning.scan import BATCH_TOKENS, batches, cut_pieces
 from openinterpretability.reproduce import DEFAULT_TOLERANCE
 
 CHECKS = {

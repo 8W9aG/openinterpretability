@@ -29,7 +29,7 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
     import openinterpretability.core.pause as pause_mod
     import openinterpretability.core.records.ledger as ledger_mod
     import openinterpretability.draw_steps as ds_mod
-    import openinterpretability.harness.layer_cache as lc_mod
+    import openinterpretability.harness.scanning.layer_cache as lc_mod
     import openinterpretability.until_verified as uv_mod
 
     # _newest & registry_stats protocol version ordering (0.9 before 0.2 kills key=None).
@@ -773,8 +773,8 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
 def test_crossref_poles_pinned_side_http_describe_and_format(tmp_path, record, monkeypatch):
     import importlib.metadata as meta_mod
 
-    import openinterpretability.harness.crossref as h_cr
     import openinterpretability.harness.dictionaries as h_dict
+    import openinterpretability.harness.readouts.crossref as h_cr
 
     # _poles: skipped non-neuron record first (kills continue -> break), counts revisions properly.
     prov1 = ExperimentProvenance(

@@ -2,7 +2,7 @@
 
 Run on 2026-11-12 on an M1 Max (64 GB) with macOS 15, coremltools 9.0 and torch 2.14. The script is `scripts/ane_backward.py`. Raw results are in `ane-backward.jsonl`, one line per layer and neuron.
 
-Core ML has no training mode for the ANE, but a backward pass is a graph of ordinary operations too. Input attribution (`harness/input_attribution.py`) needs the gradient of one neuron with respect to the input embeddings. That is about 5.5% of an experiment's compute. So this prototype writes that gradient out as a forward graph and converts it.
+Core ML has no training mode for the ANE, but a backward pass is a graph of ordinary operations too. Input attribution (`harness/patching/input_attribution.py`) needs the gradient of one neuron with respect to the input embeddings. That is about 5.5% of an experiment's compute. So this prototype writes that gradient out as a forward graph and converts it.
 
 ## Method
 

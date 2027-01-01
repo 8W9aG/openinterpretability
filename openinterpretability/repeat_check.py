@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from openinterpretability.harness.explanation_scores import (
+from openinterpretability.harness.scoring.explanation_scores import (
     DEFAULT_EMBEDDING_MODEL,
     embedding_similarities,
 )

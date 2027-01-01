@@ -147,9 +147,12 @@ def test_olmo2_reads_the_residual_after_the_attention_addition():
 
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
     from openinterpretability.core.identifiers import NeuronIdentifier
-    from openinterpretability.harness.dead import prove_dead
-    from openinterpretability.harness.wiring import mlp_reads
-    from openinterpretability.harness.wiring_helpers import _mlp_activations, _mlp_read_point
+    from openinterpretability.harness.readouts.dead import prove_dead
+    from openinterpretability.harness.readouts.wiring import mlp_reads
+    from openinterpretability.harness.readouts.wiring_helpers import (
+        _mlp_activations,
+        _mlp_read_point,
+    )
 
     config = Olmo2Config(
         vocab_size=32,

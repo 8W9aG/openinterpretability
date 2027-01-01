@@ -1,9 +1,9 @@
 import torch
 
-from openinterpretability.harness import first_position
-from openinterpretability.harness.first_position import NeuronReader, strengths_of
 from openinterpretability.harness.hooks import pole_strength
-from openinterpretability.harness.scan import first_position_share
+from openinterpretability.harness.scanning import first_position
+from openinterpretability.harness.scanning.first_position import NeuronReader, strengths_of
+from openinterpretability.harness.scanning.scan import first_position_share
 
 
 def _passes(runner, monkeypatch) -> list[int]:

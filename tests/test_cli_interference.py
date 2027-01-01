@@ -11,7 +11,7 @@ from click.testing import CliRunner
 from openinterpretability import cli_interference
 from openinterpretability import explain as ex
 from openinterpretability.cli import cli
-from openinterpretability.harness import memory
+from openinterpretability.harness.runtime import memory
 from openinterpretability.interference import keep
 from openinterpretability.patches.schema import Op, Patch
 from openinterpretability.patches.tensors import put_tensor

@@ -589,7 +589,7 @@ def test_the_written_prompt_states_the_line_and_the_active_share(flow):
 
 def test_the_evidence_holds_the_scans_weak_band_sample_and_the_prompt_shows_it(flow, monkeypatch):
     from openinterpretability.core.schemas import ActivatingExample
-    from openinterpretability.harness import scan
+    from openinterpretability.harness.scanning import scan
 
     sample = ActivatingExample(text="dog", tokens=["d", "og"], activations=[0.0, 0.1],
                                max_activation=0.1, max_token_index=1)  # fmt: skip

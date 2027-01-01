@@ -3,7 +3,7 @@
 This takes every VERIFIED head of a model. It finds the heads of another model whose
 strength over the corpus correlates best with it, as :mod:`openinterpretability.sisters`
 does for poles. Each match has its own best partner back in the first model, and a
-rotated-head reference (:mod:`openinterpretability.harness.head_sisters`). Rows go to
+rotated-head reference (:mod:`openinterpretability.harness.readouts.head_sisters`). Rows go to
 ``docs/analyses/sister-heads.jsonl``, one per head and other model.
 
 A *sister* is a mutual best match above the rotated reference: a candidate for the same
@@ -219,7 +219,7 @@ def matches_of(column: int, s_a, s_b, heads: tuple[int, int], prefix: str, k: in
     >>> matches_of(0, s, s, (2, 1), "m", 1)[0].back_slug
     'm/L0/H0'
     """
-    from openinterpretability.harness.head_sisters import head_of, pearson
+    from openinterpretability.harness.readouts.head_sisters import head_of, pearson
 
     forward = pearson(s_a[:, [column]], s_b)[0]
     top = forward.topk(min(k, forward.numel()))
@@ -390,9 +390,9 @@ def measure(name: str, revision: str | None, load_runner, load_reader, texts) ->
     Returns:
         The model's :class:`Measured` reading. The model is freed after it.
     """
-    from openinterpretability.harness import head_sisters as hs
-    from openinterpretability.harness.sister_passes import _revision
-    from openinterpretability.harness.sisters import tokenize
+    from openinterpretability.harness.readouts import head_sisters as hs
+    from openinterpretability.harness.readouts.sister_passes import _revision
+    from openinterpretability.harness.readouts.sisters import tokenize
 
     reader = load_reader(name, revision)
     tokens = [tokenize(reader, t) for t in texts]
@@ -418,7 +418,7 @@ def pair_rows(heads: dict, a: Measured, b: Measured, k: int, common: dict) -> li
     Returns:
         One :class:`HeadSisterRow` per head, by slug.
     """
-    from openinterpretability.harness.head_sisters import paired_rows, pearson
+    from openinterpretability.harness.readouts.head_sisters import paired_rows, pearson
 
     rows_a, rows_b = paired_rows(a.tokens, b.tokens)
     s_a, s_b, r_b = a.strengths[rows_a], b.strengths[rows_b], b.rotated[rows_b]

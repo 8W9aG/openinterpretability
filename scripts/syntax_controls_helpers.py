@@ -19,9 +19,9 @@ from openinterpretability.core.analysis.confounds import (
 )
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, sample_indices
 from openinterpretability.evidence import read_corpus, read_labels
-from openinterpretability.harness.annotations import UNLABELLED, TokenLabels
 from openinterpretability.harness.hooks import pole_strength
-from openinterpretability.harness.scan import scan_chunks, scan_neuron
+from openinterpretability.harness.scanning.annotations import UNLABELLED, TokenLabels
+from openinterpretability.harness.scanning.scan import scan_chunks, scan_neuron
 from openinterpretability.syntax import (
     BRACKET,
     COMMENT,

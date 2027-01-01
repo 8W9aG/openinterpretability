@@ -10,7 +10,7 @@ The transcoders are our Qwen2.5-0.5B skip transcoders, `qwen2.5-0.5b-transcoders
 
 ## Method
 
-**The score.** `scripts/neuron_features.py --dictionary qwen2.5-0.5b-transcoders` scores every latent as for GPT-2 (`neuron-features.md`, *Method*). One thing changes for a gated MLP: a neuron reads with two channels, `gate_proj` and `up_proj`, each with the input RMSNorm folded in. The read cosine toward a pole is the larger of the two channels' oriented cosines. Crossref orients the gate + for both poles and the up channel with the pole's sign (`openinterpretability/harness/crossref.py`, `orientation`). The write is the pole's signed `down_proj` column. Random read and write pairs score at most 0.105 to 0.108 at the 99th percentile in each layer.
+**The score.** `scripts/neuron_features.py --dictionary qwen2.5-0.5b-transcoders` scores every latent as for GPT-2 (`neuron-features.md`, *Method*). One thing changes for a gated MLP: a neuron reads with two channels, `gate_proj` and `up_proj`, each with the input RMSNorm folded in. The read cosine toward a pole is the larger of the two channels' oriented cosines. Crossref orients the gate + for both poles and the up channel with the pole's sign (`openinterpretability/harness/readouts/crossref.py`, `orientation`). The write is the pole's signed `down_proj` column. Random read and write pairs score at most 0.105 to 0.108 at the 99th percentile in each layer.
 
 **The poles.** VERIFIED means VERIFIED under the standing rule (`openinterpretability/builder/standing.py`), not the newest record. That gives 407 Qwen2.5-0.5B poles. For each one, `scripts/pole_features.py` lists the latents whose score toward that pole is at least 0.6.
 

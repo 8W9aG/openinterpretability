@@ -138,7 +138,7 @@ def _residual(runner: NeuronHookRunner) -> str:
     Returns:
         The block's shape, and what it means for the MLP's input.
     """
-    from openinterpretability.harness.wiring import parallel_residual
+    from openinterpretability.harness.readouts.wiring import parallel_residual
 
     if parallel_residual(runner):
         return "parallel: attention and the MLP read the same input"

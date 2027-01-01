@@ -252,7 +252,7 @@ def test_run_cli_and_scrub_both(tmp_path, monkeypatch):
 
     import openinterpretability.cli as oi_cli
     import openinterpretability.core.schemas as schemas
-    import openinterpretability.harness.scrubbing as scrubbing
+    import openinterpretability.harness.patching.scrubbing as scrubbing
     import openinterpretability.harness.units as units
 
     windows = [

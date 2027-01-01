@@ -3,7 +3,7 @@
 from typing import get_args
 
 from openinterpretability.cli import cli
-from openinterpretability.harness.memory import MemoryMode
+from openinterpretability.harness.runtime.memory import MemoryMode
 
 
 def test_the_memory_choices_are_the_memory_modes():

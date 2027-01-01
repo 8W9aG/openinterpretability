@@ -8,7 +8,7 @@ from openinterpretability import partner_context as pc
 from openinterpretability import sisters
 from openinterpretability.core.fence import FENCE_TAG
 from openinterpretability.core.partners import CorrelatedNeuron
-from openinterpretability.harness.covariance import PartnerSearch
+from openinterpretability.harness.readouts.covariance import PartnerSearch
 from tests.test_covariance import _planted
 
 UNIT = SimpleNamespace(

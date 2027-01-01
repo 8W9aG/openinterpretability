@@ -279,7 +279,7 @@ def recompute(paths: list[Path], device: str = "cpu") -> list[dict]:
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness.input_attribution import input_attribution
+    from openinterpretability.harness.patching.input_attribution import input_attribution
 
     runners: dict[tuple, object] = {}  # load each model, revision and dtype one time only
     rows = []

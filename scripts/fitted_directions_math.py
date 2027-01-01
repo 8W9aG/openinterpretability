@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 
 import torch
 
-from openinterpretability.harness.sister_reference import estimate, max_abs_normal
-from openinterpretability.harness.sisters import pole_columns
+from openinterpretability.harness.readouts.sister_reference import estimate, max_abs_normal
+from openinterpretability.harness.readouts.sisters import pole_columns
 
 FOLDS = ("train", "val", "test")
 PENALTIES = (1e-3, 1e-2, 1e-1, 1.0, 10.0)  # added to the diagonal of a correlation matrix

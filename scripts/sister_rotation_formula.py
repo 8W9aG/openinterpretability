@@ -34,8 +34,8 @@ from pathlib import Path
 import click
 import torch
 
-from openinterpretability.harness import sister_reference as reference
-from openinterpretability.harness.sisters import paired_rows, pole_columns, rotation
+from openinterpretability.harness.readouts import sister_reference as reference
+from openinterpretability.harness.readouts.sisters import paired_rows, pole_columns, rotation
 
 SEED = 4018  # the analysis's seed for M_w, so its published rows reproduce
 

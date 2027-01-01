@@ -193,7 +193,7 @@ def test_reproduce_policy_preset_dictionary_cases():
 
 
 def test_cli_memory_option_sets_requested_mode(monkeypatch):
-    from openinterpretability.harness import memory
+    from openinterpretability.harness.runtime import memory
 
     seen = []
     monkeypatch.setattr(memory, "request", lambda v: seen.append(v))
@@ -463,14 +463,11 @@ def test_agreement_plural_prompt_and_pairs():
 
 def test_evidence_lenses_and_manifold(monkeypatch, capsys):
     from openinterpretability.core import costs
-    from openinterpretability.harness import (
-        dictionaries,
-        input_attribution,
-        jlens,
-        manifold,
-        scan,
-        superpositions,
-    )
+    from openinterpretability.harness import dictionaries, superpositions
+    from openinterpretability.harness.patching import input_attribution
+    from openinterpretability.harness.readouts import jlens
+    from openinterpretability.harness.scanning import scan
+    from openinterpretability.harness.scoring import manifold
 
     stages = []
     real_stage = costs.stage

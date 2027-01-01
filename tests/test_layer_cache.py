@@ -10,8 +10,8 @@ from click.testing import CliRunner
 
 from openinterpretability.cli import cli
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.layer_cache import LayerCache, default_root
-from openinterpretability.harness.scan import cut_pieces, scan_neuron
+from openinterpretability.harness.scanning.layer_cache import LayerCache, default_root
+from openinterpretability.harness.scanning.scan import cut_pieces, scan_neuron
 from tests.conftest import FakeTokenizer, ToyModel
 from tests.test_agents import TEXTS
 
@@ -107,7 +107,7 @@ def test_an_unnamed_model_is_not_cached(toy_runner, cache):
 
 
 def test_an_unfinished_scan_leaves_nothing(named, cache):
-    from openinterpretability.harness.scan import layer_chunks
+    from openinterpretability.harness.scanning.scan import layer_chunks
 
     pieces = list(cut_pieces(named.tokenizer, TEXTS, None, None))
     chunks = cache.through(named, 1, pieces, 16, layer_chunks(named, pieces, 1, 16))
@@ -117,7 +117,7 @@ def test_an_unfinished_scan_leaves_nothing(named, cache):
 
 
 def test_a_scan_that_raises_leaves_no_temporary_folder(named, cache):
-    from openinterpretability.harness.scan import layer_chunks
+    from openinterpretability.harness.scanning.scan import layer_chunks
 
     pieces = list(cut_pieces(named.tokenizer, TEXTS, None, None))
 

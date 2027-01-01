@@ -44,7 +44,7 @@ from train_resting_helpers import (
 
 from openinterpretability.cli import _load, resolve_device
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
-from openinterpretability.harness.random_init import random_init_runner
+from openinterpretability.harness.runtime.random_init import random_init_runner
 
 __all__ = [
     "BATCH",

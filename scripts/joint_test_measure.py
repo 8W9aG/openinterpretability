@@ -276,7 +276,7 @@ def build_window_samples(
     Returns:
         Dictionary of serialized detection, fuzzing, and optional simulation tasks.
     """
-    from openinterpretability.harness.heldout_windows import Window, placed
+    from openinterpretability.harness.scoring.heldout_windows import Window, placed
 
     # Hold out top-example documents so every sampled window is unseen text.
     rng, threshold, start = random.Random(seed), ACTIVE_FRACTION * peak, int(skip_first)
@@ -439,7 +439,7 @@ def _steer_one(runner: Any, idx: int, u: dict[str, Any], unit_dir: Path) -> None
         unit_dir: Per-unit working folder holding ``own.windows.json``.
     """
     from openinterpretability.core.schemas import NeuronIdentifier
-    from openinterpretability.harness.steering import steering_samples
+    from openinterpretability.harness.patching.steering import steering_samples
     from openinterpretability.harness.units import NeuronUnit
     from openinterpretability.steering_effect import effect_task
 

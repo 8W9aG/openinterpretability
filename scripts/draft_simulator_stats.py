@@ -10,7 +10,7 @@ from typing import Any
 
 from openinterpretability.agents import jev
 from openinterpretability.core.schemas import ReviewPolicy
-from openinterpretability.harness.explanation_scores import auroc
+from openinterpretability.harness.scoring.explanation_scores import auroc
 
 THRESHOLDS = tuple(round(0.05 * i, 2) for i in range(1, 20))
 SWEEP_CUTS = (0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60)

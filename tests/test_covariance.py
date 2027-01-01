@@ -16,14 +16,17 @@ from openinterpretability.core.stats import (
     spearman,
     spearman_columns,
 )
-from openinterpretability.harness.confounds import ConfoundAccumulator, baseline_predictions
-from openinterpretability.harness.covariance import (
+from openinterpretability.harness.hooks import pole_strength
+from openinterpretability.harness.readouts.covariance import (
     CovarianceAccumulator,
     PartnerSearch,
     joint_ablation,
 )
-from openinterpretability.harness.hooks import pole_strength
-from openinterpretability.harness.scan import (
+from openinterpretability.harness.scanning.confounds import (
+    ConfoundAccumulator,
+    baseline_predictions,
+)
+from openinterpretability.harness.scanning.scan import (
     Piece,
     TopExamples,
     cut_pieces,
@@ -259,7 +262,7 @@ def test_joint_ablation(toy_runner):
 def test_joint_ablation_records_the_contrast_only_with_partners_and_a_pole_effect(
     toy_runner, monkeypatch
 ):
-    from openinterpretability.harness import covariance
+    from openinterpretability.harness.readouts import covariance
 
     result = joint_ablation(toy_runner, TEXTS[:3], 1, 2, "positive", partners=[0, 5])
     assert result.interaction is not None and result.interaction > 0
@@ -288,7 +291,12 @@ def _corner_rows(clean, a, b, extra):
     "order", [("single", "partners", "joint"), ("joint", "single", "partners")]
 )
 def test_contrast_sums_match_the_formulas_across_blocks(order):
-    from openinterpretability.harness.joint_contrast import _KL_BLOCK, Contrast, centred, fisher
+    from openinterpretability.harness.patching.joint_contrast import (
+        _KL_BLOCK,
+        Contrast,
+        centred,
+        fisher,
+    )
 
     torch.manual_seed(3)
     positions = _KL_BLOCK + 6  # two blocks
@@ -315,12 +323,12 @@ def test_contrast_sums_match_the_formulas_across_blocks(order):
 
 
 def test_contrast_shares_a_small_pole_effect_and_refuses_unequal_corners():
-    from openinterpretability.harness.joint_contrast import Contrast
+    from openinterpretability.harness.patching.joint_contrast import Contrast
 
     small = Contrast()
     small.t_norm, small.pole_norm = 0.1, 0.5  # a pole effect under 1 still divides
     assert small.shares() == (pytest.approx(0.2), None)
-    from openinterpretability.harness.joint_contrast import _KL_BLOCK
+    from openinterpretability.harness.patching.joint_contrast import _KL_BLOCK
 
     clean, corner = torch.zeros(_KL_BLOCK + 1, 4), torch.zeros(_KL_BLOCK, 4)
     short = Contrast()
@@ -331,7 +339,7 @@ def test_contrast_shares_a_small_pole_effect_and_refuses_unequal_corners():
 
 
 def test_contrast_of_effects_that_only_add_is_zero_and_keeps_partial_corners():
-    from openinterpretability.harness.joint_contrast import Contrast
+    from openinterpretability.harness.patching.joint_contrast import Contrast
 
     torch.manual_seed(4)
     clean, a, b = 0.3 * torch.randn(3, 5, 12)
@@ -462,7 +470,7 @@ def test_scan_stops_on_a_default_on_unit():
 
 
 def test_blocked_log_probs_and_kl_match_the_whole_computation():
-    from openinterpretability.harness.covariance import _KL_BLOCK, _kl_sum, _log_probs
+    from openinterpretability.harness.readouts.covariance import _KL_BLOCK, _kl_sum, _log_probs
 
     torch.manual_seed(0)
     a, b = torch.randn(1, 2 * _KL_BLOCK + 5, 50), torch.randn(1, 2 * _KL_BLOCK + 5, 50)

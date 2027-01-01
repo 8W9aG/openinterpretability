@@ -2,8 +2,8 @@ import pytest
 import torch
 
 from openinterpretability.core.exceptions import ShapeMismatchError
-from openinterpretability.harness.attribution import attribution_patching
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.patching.attribution import attribution_patching
 from tests.conftest import D_MLP
 
 CLEAN = torch.tensor([[1, 5, 7, 2, 9]])

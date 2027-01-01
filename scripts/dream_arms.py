@@ -2,7 +2,7 @@
 
 A follow-up of ``dream_audit.py`` (#3228, docs/analyses/dreaming.md). It takes a seeded
 sample of VERIFIED positive poles of each model. EPO
-(:mod:`openinterpretability.harness.dreaming`) runs on each at the paper's k = 512 and
+(:mod:`openinterpretability.harness.patching.dreaming`) runs on each at the paper's k = 512 and
 300 steps, from two seeds, in three arms:
 
 - ``max``: dreams that fire. A miss is one that the judge, applying the explanation, calls
@@ -107,7 +107,7 @@ def arm_dreams(runner, record, threshold: float) -> list[dict]:
     """
     import torch
 
-    from openinterpretability.harness.dreaming import dream
+    from openinterpretability.harness.patching.dreaming import dream
 
     ident = record.submission.identifier
     unit = (ident.layer, ident.neuron_idx, ident.pole)

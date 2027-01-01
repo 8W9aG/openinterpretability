@@ -155,7 +155,7 @@ def _revision(runner) -> str | None:
     Args:
         runner: The loaded model.
     """
-    from openinterpretability.harness.environment import run_environment
+    from openinterpretability.harness.runtime.environment import run_environment
 
     return run_environment(runner).model_revision
 
@@ -195,7 +195,7 @@ def _windows(request: ScanRequest) -> tuple[int | None, int | None]:
     Args:
         request: The scan.
     """
-    from openinterpretability.harness.scan import default_stride
+    from openinterpretability.harness.scanning.scan import default_stride
 
     window = request.window_tokens
     if window is None:

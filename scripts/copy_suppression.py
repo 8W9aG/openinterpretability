@@ -289,7 +289,7 @@ def main(corpus: Path, out: Path) -> None:
     from openinterpretability.cli import _load_runner
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
-    from openinterpretability.harness.explanation_scores import cut_windows
+    from openinterpretability.harness.scoring.explanation_scores import cut_windows
 
     runner = _load_runner(MODEL, "cpu", "float32")
     eager = _load_runner(MODEL, "cpu", "float32", None, "eager")

@@ -16,7 +16,7 @@ A float32 number near S is rounded by up to about S × 2⁻²⁴. When a model's
 
 - **Scores and all-neuron moves.** `scripts/float32_sensitivity.py` on 60 record texts of each model, on this CPU, in float32 and float64. Qwen2.5-1.5B ran with `--no-zeroed`, and Qwen2.5-0.5B with zeroed dimensions k = 1, 2 only: those rows found the cause for Pythia, and the fit doesn't need them.
 - **Records.** `scripts/neuron_float32_floor.py --per-layer`. Each record takes up to 20 minutes on this CPU, so the sample is per layer. Pythia-70m and GPT-2 have 3 records for each layer and pole. Qwen2.5-0.5B has 1 record for each of 16 layers (L0–2, L10–22). Qwen2.5-1.5B has 8 records (L0, L1, L2, L5, L10, L15, L20, L27).
-- **The probe.** `reproduce` can't read 60 texts for each record. `harness.float32_floor` reads the scores on one fixed text, `"The quick brown fox jumps over the lazy dog. "` 8 times, through `scaled_dot_product_attention`. The largest scores come at the first tokens (attention sinks), so a short text finds most of them.
+- **The probe.** `reproduce` can't read 60 texts for each record. `harness.runtime.float32_floor` reads the scores on one fixed text, `"The quick brown fox jumps over the lazy dog. "` 8 times, through `scaled_dot_product_attention`. The largest scores come at the first tokens (attention sinks), so a short text finds most of them.
 
 ## Results
 

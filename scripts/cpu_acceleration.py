@@ -330,7 +330,7 @@ def main(out: Path, rounds: int) -> None:
     """
     from transformers import AutoTokenizer
 
-    from openinterpretability.harness.scan import BATCH_TOKENS
+    from openinterpretability.harness.scanning.scan import BATCH_TOKENS
 
     batch = corpus_batch(AutoTokenizer.from_pretrained(MODEL), BATCH_TOKENS)
     rows = [machine()]

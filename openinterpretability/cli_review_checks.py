@@ -145,7 +145,7 @@ def warn_unequal_lengths(probes, runner, submission) -> None:
         >>> from types import SimpleNamespace
         >>> warn_unequal_lengths([], SimpleNamespace(tokenizer=None), None)
     """
-    from openinterpretability.harness.confounds import length_warning
+    from openinterpretability.harness.scanning.confounds import length_warning
 
     if runner.tokenizer is None:
         return

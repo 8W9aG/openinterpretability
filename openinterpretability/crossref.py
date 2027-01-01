@@ -2,7 +2,7 @@
 
 This takes every neuron pole in the archive whose model has a dictionary preset for its
 layer. It finds the latents whose decoder aligns with the pole's write, and whose encoder
-aligns with its read (:mod:`openinterpretability.harness.crossref`). Rows go to
+aligns with its read (:mod:`openinterpretability.harness.readouts.crossref`). Rows go to
 ``docs/analyses/dictionary-alignment.jsonl``, one per pole and dictionary.
 
 A row names only the dictionary and each latent's index. A latent's description is with
@@ -98,8 +98,8 @@ def crossref(
         The number of rows.
     """
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-    from openinterpretability.harness.crossref import align_layer
     from openinterpretability.harness.dictionaries import dictionary_spec
+    from openinterpretability.harness.readouts.crossref import align_layer
 
     todo, revisions = _todo(records, out)
     out.parent.mkdir(parents=True, exist_ok=True)

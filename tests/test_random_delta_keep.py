@@ -402,7 +402,7 @@ def _floor_runner(vocab=40):
 
 
 def test_one_vocabulary_sweep_matches_each_neuron_alone():
-    from openinterpretability.harness.first_position import strengths_of
+    from openinterpretability.harness.scanning.first_position import strengths_of
 
     runner = _floor_runner()
     records = [_Record(0, 1, "positive"), _Record(2, 3, "negative"), _Record(2, 0, "positive")]

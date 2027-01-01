@@ -53,7 +53,7 @@ Version 6 says that "all of the tuned lenses trained and evaluated in the earlie
 
 ## Use in this repo
 
-**The repo reads neurons, not hidden states.** The paper's lens decodes a whole residual state at a layer. The repo needs the vocabulary reading of one pole's output direction, which `vocabulary_lens` in `openinterpretability/harness/jlens.py` takes. A tuned lens could do that too, as the paper's Appendix E does for MLP output rows. On its own numbers there, the tuned lens adds nothing for output rows over the logit lens.
+**The repo reads neurons, not hidden states.** The paper's lens decodes a whole residual state at a layer. The repo needs the vocabulary reading of one pole's output direction, which `vocabulary_lens` in `openinterpretability/harness/readouts/jlens.py` takes. A tuned lens could do that too, as the paper's Appendix E does for MLP output rows. On its own numbers there, the tuned lens adds nothing for output rows over the logit lens.
 
 **The Jacobian lens fits the question better.** The skill's question is what a pole *writes* that later layers use. The Jacobian lens carries the direction through the model's own average linearisation, with nothing trained. A tuned lens fits a map to the final output, so it can credit the pole with what later layers add. The skill records Gurnee et al.'s finding that the tuned lens "skips ahead". The Muon note makes that risk larger, not smaller, because the new lenses move further from the identity.
 

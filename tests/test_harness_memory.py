@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from openinterpretability.harness import memory
+from openinterpretability.harness.runtime import memory
 
 
 @pytest.fixture
@@ -214,7 +214,7 @@ def test_open_checkpoint_slice_and_locate_safetensors(tmp_path, monkeypatch):
 def test_empty_model_and_load_causal_lm_forward_model_name(monkeypatch, tmp_path):
     import transformers
 
-    from openinterpretability.harness import moe
+    from openinterpretability.harness.runtime import moe
 
     seen_config = []
     seen_model = []
@@ -274,7 +274,7 @@ def test_warn_writes_exact_stderr_notice(capsys):
 def test_non_streamed_load_records_budget_device(monkeypatch):
     import transformers
 
-    from openinterpretability.harness import moe
+    from openinterpretability.harness.runtime import moe
 
     monkeypatch.setattr(memory, "_budget_device", "other")
     monkeypatch.setattr(memory, "_plan_load", lambda *a: memory.MemoryPlan(False, None, None, ""))

@@ -8,7 +8,7 @@ The registry has one circuit experiment: GPT-2 small's C4, `repeated-name-comple
 
 1. **Fit the task.** The other model's tokenizer keeps a pair when its two prompts have one token count and its two targets start with different tokens. The pairs are grouped by token count. Each measure is the mean over all kept pairs, weighted by group size, before the ratio.
 2. **Does the other model do the task?** The mean logit difference, logit(good) − logit(bad), on the clean prompts, and the share of pairs where it is above 0.
-3. **Task members.** Attribution patching over every neuron and head (`harness/circuit_measures.py`), summed over the groups. The top 100 by absolute score are the task members.
+3. **Task members.** Attribution patching over every neuron and head (`harness/patching/circuit_measures.py`), summed over the groups. The top 100 by absolute score are the task members.
 4. **Measures.** Each unit set gets the necessity and faithfulness of circuit experiments: mean ablation, relative to ablating every unit. Its null is the 95% quantile of the necessity of 64 random sets with the same layers and kinds (`CircuitPolicy`). The unit sets are the task members, the source members' sisters (from `sister-neurons.jsonl` and `sister-heads.jsonl`) and each current circuit of the other model (`data/circuits`).
 
 pythia-70m and Qwen2.5-0.5B ran in float32 and Qwen2.5-1.5B in bfloat16, on an RTX 4070 Ti. The whole run took about one minute.

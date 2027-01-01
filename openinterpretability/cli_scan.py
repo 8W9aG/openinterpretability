@@ -121,7 +121,7 @@ def activations(
         "Error: --stride needs --window-tokens, and can't exceed it."
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.scan import cut_pieces
+    from openinterpretability.harness.scanning.scan import cut_pieces
 
     if stride is not None and (window_tokens is None or stride > window_tokens):
         raise click.UsageError("--stride needs --window-tokens, and can't exceed it.")
@@ -173,7 +173,7 @@ def _neuron_strengths(runner, pieces, layer: int, neuron: int, pole, cache) -> _
     import torch
 
     from openinterpretability.harness.hooks import pole_strength
-    from openinterpretability.harness.scan import scan_chunks
+    from openinterpretability.harness.scanning.scan import scan_chunks
 
     ids, strengths, counted, piece_of, index = [], [], [], [], []
     next_piece = 0
@@ -274,7 +274,7 @@ def scan_cache(clear):
         >>> CliRunner().invoke(scan_cache, env=env).output.strip()
         'The scan cache is off ($OPENINTERPRETABILITY_SCAN_CACHE).'
     """
-    from openinterpretability.harness.layer_cache import LayerCache
+    from openinterpretability.harness.scanning.layer_cache import LayerCache
 
     cache = LayerCache.default()
     if cache is None:

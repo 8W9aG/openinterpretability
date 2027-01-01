@@ -3,9 +3,9 @@ import torch
 from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.harness.attribution import attribution_patching
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.relp import (
+from openinterpretability.harness.patching.attribution import attribution_patching
+from openinterpretability.harness.patching.relp import (
     _detached,
     _frozen_gate,
     _frozen_norm,
@@ -189,7 +189,7 @@ def test_relp_attribution_of_the_last_position_matches_all_when_only_it_differs(
 
 
 def test_the_default_metric_is_the_top_token_of_the_clean_run(tiny_qwen):
-    from openinterpretability.harness.patcher import token_logit_metric
+    from openinterpretability.harness.patching.patcher import token_logit_metric
 
     runner = NeuronHookRunner(tiny_qwen)
     top = int(runner.forward(runner.encode(CLEAN))[0, -1].argmax())

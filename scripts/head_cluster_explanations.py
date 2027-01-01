@@ -172,7 +172,7 @@ def write_prompts(rows: Sequence[dict], work: Path, device: str) -> list[str]:
         device: Where the model runs.
     """
     from openinterpretability.cli import _load_unit_runner
-    from openinterpretability.harness.head_clusters import head_clusters
+    from openinterpretability.harness.readouts.head_clusters import head_clusters
 
     runners: dict = {}
     differ = []

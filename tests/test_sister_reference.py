@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-from openinterpretability.harness import sister_reference as ref
+from openinterpretability.harness.readouts import sister_reference as ref
 
 
 def test_max_abs_normal_is_seeded_and_grows_with_width():

@@ -25,7 +25,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from openinterpretability.harness.float32_floor import PROBE_TEXT
+from openinterpretability.harness.runtime.float32_floor import PROBE_TEXT
 
 sys.path.insert(0, str(Path(__file__).parent))
 from float32_sensitivity import (  # noqa: E402  (a script beside this one)

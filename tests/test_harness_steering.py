@@ -5,9 +5,9 @@ import torch
 
 from openinterpretability.core.identifiers import FeatureIdentifier, HeadIdentifier
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.harness import steering, steering_fluency
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.steering import steering_interventions, steering_samples
+from openinterpretability.harness.patching import steering, steering_fluency
+from openinterpretability.harness.patching.steering import steering_interventions, steering_samples
 from openinterpretability.harness.units import FeatureUnit, HeadUnit, NeuronUnit
 from tests.conftest import N_LAYERS, FakeTokenizer
 

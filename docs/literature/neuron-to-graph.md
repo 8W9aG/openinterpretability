@@ -2,7 +2,7 @@
 
 **Citation.** Alex Foote, Neel Nanda, Esben Kran, Ioannis Konstas, Shay B. Cohen and Fazl Barez. "Neuron to Graph: Interpreting Language Model Neurons at Scale". arXiv 2305.19911v1, 31 May 2023. [Paper](https://arxiv.org/abs/2305.19911). [Code](https://github.com/alexjfoote/Neuron2Graph). The listed affiliations are Apart Research, Independent, Heriot-Watt University, the University of Edinburgh and the University of Oxford. The HTML does not show which author has which affiliation. Preprint, no venue given. The paper names no funding. It uses DistilBERT and one Tesla T4 GPU.
 
-**Status.** Used. `open-interpretability n2g-baseline` (`openinterpretability/n2g.py`, `openinterpretability/harness/n2g.py`, #3219) builds N2G graphs as a floor that uses no language model. `docs/PROTOCOL.md` §4 and `docs/analyses/n2g-baseline.md` report it. #8713 would add the augmentation step that the repo leaves out.
+**Status.** Used. `open-interpretability n2g-baseline` (`openinterpretability/n2g.py`, `openinterpretability/harness/scanning/n2g.py`, #3219) builds N2G graphs as a floor that uses no language model. `docs/PROTOCOL.md` §4 and `docs/analyses/n2g-baseline.md` report it. #8713 would add the augmentation step that the repo leaves out.
 
 **Read.** The abstract page and the v1 HTML, on 2026-12-03. A model read the text in two passes and reported it to us, with short quotes. All sections came back as the paper's own text: sections 1 to 6, the references and appendices A to C. We saw the figure captions, but not the figures. We did not read the code repository.
 

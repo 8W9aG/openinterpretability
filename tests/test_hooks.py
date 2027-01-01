@@ -151,7 +151,7 @@ def test_random_init_runner_draws_fresh_weights_from_its_seed(monkeypatch):
 
     from transformers import AutoConfig, GPT2Config
 
-    from openinterpretability.harness.random_init import random_init_runner
+    from openinterpretability.harness.runtime.random_init import random_init_runner
 
     asked = []
 
@@ -193,7 +193,7 @@ def test_random_init_runner_keeps_the_trained_embedding_and_draws_the_blocks_fre
 
     from transformers import AutoConfig
 
-    from openinterpretability.harness.random_init import random_init_runner
+    from openinterpretability.harness.runtime.random_init import random_init_runner
 
     trained = _tiny_gpt2(5).to(torch.bfloat16)
     monkeypatch.setattr(AutoConfig, "from_pretrained", lambda name, revision=None: trained.config)
@@ -217,7 +217,7 @@ def test_keep_embedding_copies_an_untied_head_and_refuses_another_architecture()
     import pytest
     from torch import nn
 
-    from openinterpretability.harness.random_init import keep_embedding
+    from openinterpretability.harness.runtime.random_init import keep_embedding
 
     trained, fresh = _tiny_gpt2(5, tie=False), _tiny_gpt2(6, tie=False)
     names = keep_embedding(fresh, trained)

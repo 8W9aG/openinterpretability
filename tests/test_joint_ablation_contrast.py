@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from openinterpretability.harness.covariance import joint_ablation
+from openinterpretability.harness.readouts.covariance import joint_ablation
 
 _DIR = Path(__file__).parents[1] / "scripts"
 _SPEC = importlib.util.spec_from_file_location(

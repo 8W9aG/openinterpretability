@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from openinterpretability.core.analysis.examples import WEAK_BAND_TOP, WEAK_SAMPLE
 from openinterpretability.core.schemas import ReviewPolicy
-from openinterpretability.harness.scan import Piece, TopExamples
-from openinterpretability.harness.weak_band import WEAK_AFTER, WEAK_BEFORE, weak_band_sample
+from openinterpretability.harness.scanning.scan import Piece, TopExamples
+from openinterpretability.harness.scanning.weak_band import (
+    WEAK_AFTER,
+    WEAK_BEFORE,
+    weak_band_sample,
+)
 from tests.conftest import FakeTokenizer
 
 LINE = ReviewPolicy().activation_threshold

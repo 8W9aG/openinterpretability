@@ -169,7 +169,7 @@ def test_wilson_is_clamped_at_both_ends():
 
 @pytest.mark.parametrize(("k", "n"), [(0, 10), (3, 10), (8, 10), (10, 10), (56, 249)])
 def test_wilson_lower_torch_form_matches_the_scalar_helper(k, n):
-    from openinterpretability.harness.covariance import wilson_lower
+    from openinterpretability.harness.readouts.covariance import wilson_lower
 
     assert float(wilson_lower(torch.tensor(float(k), dtype=torch.float64), n)) == pytest.approx(
         wilson(k, n)[0]

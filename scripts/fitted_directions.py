@@ -12,7 +12,7 @@ documents, the script also gives:
 
 * ``neuron``: the best single pole of the other model, picked on train and validation.
 * ``rotated``: the random-rotation reference at that pole's layer, from the formula of
-  :mod:`openinterpretability.harness.sister_reference`.
+  :mod:`openinterpretability.harness.readouts.sister_reference`.
 * ``random``: the same ridge fit on a copy of the other model with random weights.
 * ``token``: the mean strength per source token, from train. This is what the token alone
   predicts.
@@ -39,8 +39,13 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from openinterpretability.harness.sister_pass_helpers import _boundaries, _free, _pack, _passes  # noqa: E402
-from openinterpretability.harness.sister_passes import Job, _Stages  # noqa: E402
+from openinterpretability.harness.readouts.sister_pass_helpers import (  # noqa: E402
+    _boundaries,
+    _free,
+    _pack,
+    _passes,
+)
+from openinterpretability.harness.readouts.sister_passes import Job, _Stages  # noqa: E402
 from openinterpretability.sisters import SisterRow, load_rows  # noqa: E402
 from scripts.fitted_directions_math import FOLDS, Best, Moments, token_r  # noqa: E402
 
@@ -295,7 +300,7 @@ def _tokens(runner, texts: Sequence[str]) -> list:
     Returns:
         The tokens of each document.
     """
-    from openinterpretability.harness.sisters import tokenize
+    from openinterpretability.harness.readouts.sisters import tokenize
 
     return [tokenize(runner, text) for text in texts]
 

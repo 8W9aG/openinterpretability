@@ -80,4 +80,4 @@ They leave open whether the same single direction carries both effects.
 
 **Our null answers a different question.** The [protocol](../PROTOCOL.md) ranks one layer's MLP superposition against 64 directions on random neurons with the same member count.
 The paper's orthogonal vector checks whether an unrelated addition also induces refusal. It gives no distribution for removing a span of equal dimension.
-Our `openinterpretability/harness/steering.py` samples remain descriptive under §4. These results give no basis to change that decision.
+Our `openinterpretability/harness/patching/steering.py` samples remain descriptive under §4. These results give no basis to change that decision.

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.half_precision import recorded_pass, rederived
-from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
+from openinterpretability.harness.runtime.layer_major import map_layer_major, prompt_tokens
 
 if TYPE_CHECKING:
     from openinterpretability.reproduce import Tolerance
@@ -49,7 +49,7 @@ def _check_scale(sub, unit, runner, scale: float, report) -> None:
         report.fail(f"max_activation {scale} is not the top example's peak {peak}")
     if sub.first_token_floor is not None:  # judged against the scan's scale (protocol 0.8)
         from openinterpretability.core.schemas import ReviewPolicy
-        from openinterpretability.harness.scan import has_first_token_floor
+        from openinterpretability.harness.scanning.scan import has_first_token_floor
 
         read = partial(unit.strengths, runner)
         if has_first_token_floor(runner, read, scale, ReviewPolicy()) != sub.first_token_floor:
@@ -169,7 +169,7 @@ def _compare_explanation_scores(
         scale: Recorded ``max_activation`` scale.
         report: Report collecting mismatches and warnings.
     """
-    from openinterpretability.harness.explanation_scores import remeasure
+    from openinterpretability.harness.scoring.explanation_scores import remeasure
 
     new = remeasure(old, runner, unit)
     for kind in ("detection", "fuzzing"):

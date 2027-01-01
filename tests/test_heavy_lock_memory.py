@@ -9,7 +9,8 @@ import torch
 
 from openinterpretability.core import heavy_lock
 from openinterpretability.core.legacy_names import cache_base
-from openinterpretability.harness import devices, layer_cache, memory
+from openinterpretability.harness.runtime import devices, memory
+from openinterpretability.harness.scanning import layer_cache
 from tests import test_cli
 
 local_gpt2 = test_cli.local_gpt2  # the fixture: a tiny GPT-2 in a local folder

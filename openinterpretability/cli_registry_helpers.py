@@ -166,7 +166,7 @@ def _scan_cache_note(c) -> None:
     Args:
         c: Draw choice whose model and layer to check in the cache.
     """
-    from openinterpretability.harness.layer_cache import LayerCache
+    from openinterpretability.harness.scanning.layer_cache import LayerCache
 
     cache = LayerCache.default()
     if cache is not None and c.layer in cache.cached_layers(c.model):

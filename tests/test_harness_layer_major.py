@@ -8,7 +8,11 @@ import pytest
 import torch
 from torch import nn
 
-from openinterpretability.harness.layer_major import LayerScheduler, _hooks_per_thread, _locked
+from openinterpretability.harness.runtime.layer_major import (
+    LayerScheduler,
+    _hooks_per_thread,
+    _locked,
+)
 
 
 def test_installing_and_closing_with_no_pass_loads_nothing_and_restores_forward():
@@ -228,7 +232,7 @@ def _wait_for(condition) -> None:
 def test_a_load_that_fails_makes_map_layer_major_raise_in_the_caller(monkeypatch):
     from contextlib import nullcontext
 
-    from openinterpretability.harness import layer_major
+    from openinterpretability.harness.runtime import layer_major
 
     monkeypatch.setattr(layer_major, "workers_for", lambda *args: 3)
     monkeypatch.setattr(layer_major, "is_streamed", lambda model: True)
@@ -252,7 +256,7 @@ def test_a_load_that_fails_makes_map_layer_major_raise_in_the_caller(monkeypatch
 def test_workers_for_prompt_tokens_and_map_layer_major_boundaries(monkeypatch):
     from contextlib import nullcontext
 
-    from openinterpretability.harness import layer_major
+    from openinterpretability.harness.runtime import layer_major
 
     seen = []
 

@@ -172,7 +172,7 @@ def test_load_reads_scored_records_and_counts_those_with_no_f1(tmp_path, record)
 
     from openinterpretability.core.analysis.explanation import ExplanationScores
     from openinterpretability.core.paths import experiments_dir
-    from openinterpretability.harness.explanation_scores import judge_score
+    from openinterpretability.harness.scoring.explanation_scores import judge_score
 
     def scored(active: int):
         s = ExplanationScores(

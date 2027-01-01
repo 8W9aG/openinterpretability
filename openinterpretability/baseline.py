@@ -144,7 +144,7 @@ def rescored(
         Traceback (most recent call last):
         ValueError: one detection answer per window
     """
-    from openinterpretability.harness.explanation_scores import finalize_scores
+    from openinterpretability.harness.scoring.explanation_scores import finalize_scores
 
     if detection is not None and len(detection) != len(scores.detection_windows):
         raise ValueError("one detection answer per window")

@@ -18,7 +18,7 @@ from openinterpretability.agents.judge import (
 from openinterpretability.cli import cli
 from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
-from openinterpretability.harness.explanation_scores import (
+from openinterpretability.harness.scoring.explanation_scores import (
     Window,
     auroc,
     judge_score,
@@ -28,12 +28,12 @@ from openinterpretability.harness.explanation_scores import (
     remeasure,
     sample_heldout,
 )
-from openinterpretability.harness.importance_sampling import (
+from openinterpretability.harness.scoring.importance_sampling import (
     importance_draw,
     importance_sampling,
     weighted_specificity,
 )
-from openinterpretability.harness.rule_baseline import explanation_free_baseline
+from openinterpretability.harness.scoring.rule_baseline import explanation_free_baseline
 from openinterpretability.harness.units import NeuronUnit
 from openinterpretability.reproduce import reproduce_record
 from tests.test_agents import SMALL, _probes, _submission
@@ -118,7 +118,10 @@ def test_a_windowed_top_example_holds_out_its_whole_document(toy_runner):
 
 
 def test_exclude_windows_drops_only_matching_windows(toy_runner):
-    from openinterpretability.harness.explanation_scores import _drop_excluded_windows, cut_windows
+    from openinterpretability.harness.scoring.explanation_scores import (
+        _drop_excluded_windows,
+        cut_windows,
+    )
 
     doc_windows = cut_windows(toy_runner, [CORPUS[0]], 8)
     assert len(doc_windows) == 5
@@ -151,9 +154,11 @@ def test_sample_heldout_draws_evenly_from_each_quantile(toy_runner, monkeypatch)
         return [Window(t, ["x", "y"], [int(t) / 100, 0.0]) for t in texts]
 
     monkeypatch.setattr(
-        "openinterpretability.harness.explanation_scores.cut_windows", lambda r, t, n: t
+        "openinterpretability.harness.scoring.explanation_scores.cut_windows", lambda r, t, n: t
     )
-    monkeypatch.setattr("openinterpretability.harness.explanation_scores.measure_windows", measure)
+    monkeypatch.setattr(
+        "openinterpretability.harness.scoring.explanation_scores.measure_windows", measure
+    )
     texts = [str(i) for i in range(100)]
     sample = sample_heldout(toy_runner, texts, UNIT, 0.4, seed=1, quantiles=3, per_quantile=2)
     assert (sample.active_windows, sample.quantile_edges) == (60, [0.6, 0.8])
@@ -192,7 +197,7 @@ def flow(tmp_path, monkeypatch, toy_runner, toy_record):
     toy_runner.model.config = SimpleNamespace()
     monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *a, **k: toy_runner)
     monkeypatch.setattr(
-        "openinterpretability.harness.explanation_scores.embedding_similarities",
+        "openinterpretability.harness.scoring.explanation_scores.embedding_similarities",
         lambda model, query, texts: [float(len(t) % 7) for t in texts],
     )
     monkeypatch.chdir(tmp_path)
@@ -382,9 +387,11 @@ def test_decoys_leave_explanation_free_rules_at_chance(toy_runner, monkeypatch):
         return out
 
     monkeypatch.setattr(
-        "openinterpretability.harness.explanation_scores.cut_windows", lambda r, t, n: t
+        "openinterpretability.harness.scoring.explanation_scores.cut_windows", lambda r, t, n: t
     )
-    monkeypatch.setattr("openinterpretability.harness.explanation_scores.measure_windows", measure)
+    monkeypatch.setattr(
+        "openinterpretability.harness.scoring.explanation_scores.measure_windows", measure
+    )
     texts = [str(i) for i in range(400)]
     sample = sample_heldout(toy_runner, texts, UNIT, 0.5, seed=3, quantiles=1, per_quantile=40)
     fuzzing = label_windows(sample.fuzzing, 0.5, sample.quantile_edges, fuzzing=True)
@@ -431,9 +438,11 @@ def _distinct_peaks(monkeypatch):
         return [Window(t, ["x", "y"], [int(t) / 100, 0.0]) for t in texts]
 
     monkeypatch.setattr(
-        "openinterpretability.harness.explanation_scores.cut_windows", lambda r, t, n: t
+        "openinterpretability.harness.scoring.explanation_scores.cut_windows", lambda r, t, n: t
     )
-    monkeypatch.setattr("openinterpretability.harness.explanation_scores.measure_windows", measure)
+    monkeypatch.setattr(
+        "openinterpretability.harness.scoring.explanation_scores.measure_windows", measure
+    )
     return [str(i) for i in range(100)]
 
 

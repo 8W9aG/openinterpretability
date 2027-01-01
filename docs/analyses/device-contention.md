@@ -1,6 +1,6 @@
 # Jobs that share Apple's GPU, the ANE and the CPU
 
-Run on 2026-11-12 on an M1 Max (64 GB) with macOS 15. It sets the device planner's GPU threshold (`openinterpretability/harness/devices.py`). It also tests the planner's order: MPS, then Apple's Neural Engine (ANE), then the CPU. Raw results are in `device-contention.jsonl`, one line per mix of jobs. The script is `scripts/device_contention.py`.
+Run on 2026-11-12 on an M1 Max (64 GB) with macOS 15. It sets the device planner's GPU threshold (`openinterpretability/harness/runtime/devices.py`). It also tests the planner's order: MPS, then Apple's Neural Engine (ANE), then the CPU. Raw results are in `device-contention.jsonl`, one line per mix of jobs. The script is `scripts/device_contention.py`.
 
 ## Method
 

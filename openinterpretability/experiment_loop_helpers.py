@@ -461,7 +461,7 @@ def _run_cli_with_oom_retry(cli, args: list[str]) -> None:
         args: CLI arguments after ``open-interpretability``.
     """
     from openinterpretability import experiment_loop, runner_cache
-    from openinterpretability.harness import devices
+    from openinterpretability.harness.runtime import devices
 
     previous = os.environ.get(devices.BATCH_SCALE_ENV)
     attempt = 0

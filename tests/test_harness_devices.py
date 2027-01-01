@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import torch
 
-from openinterpretability.harness import devices
+from openinterpretability.harness.runtime import devices
 
 REAL_GPU_UTILIZATION = devices.gpu_utilization  # conftest replaces these for every test
 REAL_MPS_STUCK = devices.mps_stuck
@@ -200,7 +200,7 @@ def test_choose_read_load_notice_planned_and_ane_possible(monkeypatch):
         assert devices.ane_possible() is want
 
     # planned forwards busy_percent to plan_cuda and mps and ane_possible() to choose.
-    from openinterpretability.harness import cuda_devices
+    from openinterpretability.harness.runtime import cuda_devices
 
     devices.forget()
     cuda_args = []

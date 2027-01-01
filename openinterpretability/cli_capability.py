@@ -56,7 +56,7 @@ def run_command(benchmark_name, model_name, patch_ref, wiki_dir, device, dtype) 
     from openinterpretability.capability.run import read_items, score_items
     from openinterpretability.core.records.capability_records import from_results, write
     from openinterpretability.core.records.fix_records import now
-    from openinterpretability.harness.environment import run_environment
+    from openinterpretability.harness.runtime.environment import run_environment
     from openinterpretability.patches.schema import PatchError
     from openinterpretability.patches.session import patched, resolve
 

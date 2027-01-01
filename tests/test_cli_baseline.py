@@ -10,7 +10,7 @@ from click.testing import CliRunner
 
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.harness.explanation_scores import finalize_scores
+from openinterpretability.harness.scoring.explanation_scores import finalize_scores
 from tests.test_baseline import readout, scores
 
 
@@ -35,7 +35,7 @@ def loads(toy_runner, monkeypatch):
 
     monkeypatch.setattr("openinterpretability.cli._load_runner", load)
     monkeypatch.setattr(
-        "openinterpretability.harness.explanation_scores.embedding_similarities",
+        "openinterpretability.harness.scoring.explanation_scores.embedding_similarities",
         lambda _model, query, texts: [float(len(query) % 2)] * len(texts),
     )
     return calls

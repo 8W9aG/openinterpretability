@@ -149,7 +149,7 @@ def write_matrix(runner, layer: int) -> torch.Tensor:
         runner: The model's hook runner.
         layer: Zero-based layer index.
     """
-    from openinterpretability.harness.memory import loaded
+    from openinterpretability.harness.runtime.memory import loaded
 
     proj = runner.down_proj(layer)
     with loaded(proj):

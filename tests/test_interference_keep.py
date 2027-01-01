@@ -61,7 +61,7 @@ def test_sample_windows_cuts_the_corpus_into_batches_of_whole_windows(tmp_path):
 @pytest.mark.parametrize(("scale", "sizes"), [("2", [2, 2, 1]), ("4", [1] * 5), ("8", [1] * 5)])
 def test_the_out_of_memory_scale_makes_the_batches_smaller(tmp_path, monkeypatch, scale, sizes):
     # #13246: the retry after an out-of-memory error must cut smaller batches.
-    from openinterpretability.harness.device_helpers import BATCH_SCALE_ENV
+    from openinterpretability.harness.runtime.device_helpers import BATCH_SCALE_ENV
 
     monkeypatch.setenv(BATCH_SCALE_ENV, scale)
     corpus = tmp_path / "corpus.jsonl"

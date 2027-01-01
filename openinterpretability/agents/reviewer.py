@@ -64,13 +64,13 @@ from openinterpretability.core.schemas import (
     VerificationVerdict,
     scan_active_share,
 )
-from openinterpretability.harness.confounds import (
+from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.runtime.environment import run_environment
+from openinterpretability.harness.scanning.confounds import (
     LENGTH_RATIO_WARN,  # noqa: F401 - re-exported
     length_ratio,  # noqa: F401 - re-exported
     length_warning,  # noqa: F401 - re-exported
 )
-from openinterpretability.harness.environment import run_environment
-from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.inverse_claims import INVERSE_RULE_VERSION
 
 DEFAULT_POLICY = ReviewPolicy()

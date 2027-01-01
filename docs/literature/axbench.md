@@ -55,7 +55,7 @@ The results section says: "Prompting, along with slightly worse finetuning basel
 
 ## Use in this repo
 
-**Our steering samples have no baseline and no score.** `openinterpretability/harness/steering.py` continues five fixed neutral prompts, such as "The weather today is". It ablates the unit, or clamps it at 1, 2 and 4 × `max_activation`, for 24 greedy tokens. The `neuron-steering-tests` skill reads the drift by eye: "Coherent, predicted drift at 1–2× max supports the claim". The samples have no instruction to follow, no fluency score and no prompting baseline. AxBench shows that each of these changes the ranking of methods.
+**Our steering samples have no baseline and no score.** `openinterpretability/harness/patching/steering.py` continues five fixed neutral prompts, such as "The weather today is". It ablates the unit, or clamps it at 1, 2 and 4 × `max_activation`, for 24 greedy tokens. The `neuron-steering-tests` skill reads the drift by eye: "Coherent, predicted drift at 1–2× max supports the claim". The samples have no instruction to follow, no fluency score and no prompting baseline. AxBench shows that each of these changes the ranking of methods.
 
 **The paper's question is different from ours, but its warning applies.** Our steering samples test an explanation: does the unit make the model write what the explanation says? AxBench asks how well a method controls a model. A weak steering effect for a single neuron does not refute its explanation, as the skill already says. But a fix that steers a unit is a control claim. For that claim, the paper's result is direct: a prompt or a finetune is the baseline to beat.
 

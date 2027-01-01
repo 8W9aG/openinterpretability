@@ -49,7 +49,7 @@ from rome_keep import (  # noqa: E402
     stacked,
 )
 
-from openinterpretability.harness.lookahead import (  # noqa: E402
+from openinterpretability.harness.readouts.lookahead import (  # noqa: E402
     ablation_profile,
     output_token_projection,
 )

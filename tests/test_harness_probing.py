@@ -6,12 +6,12 @@ import torch
 from openinterpretability.core.analysis.probing import ProbeScore, SiteProbes, SparsePoint
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.probe_scores import (
+from openinterpretability.harness.scoring.probe_scores import (
     bootstrap_draws,
     interval,
     recall_at_fpr,
 )
-from openinterpretability.harness.probing import (
+from openinterpretability.harness.scoring.probing import (
     Window,
     compare,
     fit_threshold,
@@ -101,7 +101,9 @@ def test_bootstrap_draws_whole_documents_and_redraws_one_class_resamples():
 
 
 def test_bootstrap_draws_gives_up_when_too_few_resamples_hold_both_classes(monkeypatch):
-    monkeypatch.setattr("openinterpretability.harness.probe_scores.MAX_DRAWS_PER_RESAMPLE", 1)
+    monkeypatch.setattr(
+        "openinterpretability.harness.scoring.probe_scores.MAX_DRAWS_PER_RESAMPLE", 1
+    )
     documents, labels = _documents(20, {0})
     with pytest.raises(ValueError, match=r"only \d+ of 50 bootstrap resamples held both"):
         bootstrap_draws(documents, labels, resamples=50, seed=0)
@@ -127,7 +129,7 @@ def test_held_out_scores_have_intervals_only_with_draws():
 
 
 def test_neuron_score_reads_recall_and_false_positives_at_the_line():
-    from openinterpretability.harness.probing import TokenSet, neuron_score
+    from openinterpretability.harness.scoring.probing import TokenSet, neuron_score
 
     def tokens(values, labels):
         hidden = torch.zeros(len(values), 2)

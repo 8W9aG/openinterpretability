@@ -22,10 +22,10 @@ import torch
 
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import NeuronIdentifier, Pole
-from openinterpretability.harness.causal import _matched_units, _neuron_changes
-from openinterpretability.harness.downstream import target_pass
 from openinterpretability.harness.hook_helpers import isolate_pole
 from openinterpretability.harness.hooks import Intervention, NeuronHookRunner
+from openinterpretability.harness.patching.causal import _matched_units, _neuron_changes
+from openinterpretability.harness.patching.downstream import target_pass
 from scripts.dose_ladder_stats import (
     DOSES,
     HELD_OUT_DOSES,

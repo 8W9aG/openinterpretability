@@ -130,8 +130,8 @@ def measure(  # long-function: one pass over the checkpoints, with its setup
 
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness.explanation_scores import cut_windows
     from openinterpretability.harness.hook_helpers import pole_strength
+    from openinterpretability.harness.scoring.explanation_scores import cut_windows
     from openinterpretability.harness.units import NeuronUnit, peak_strength, submission_unit
 
     keep = {

@@ -15,13 +15,13 @@ from openinterpretability.core.analysis.token_change import TokenChange
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier, ScanEvidence
 from openinterpretability.evidence import ScanRequest
 from openinterpretability.evidence_lenses import with_token_change
-from openinterpretability.harness import token_change as tc
-from openinterpretability.harness.kl_steering import (
+from openinterpretability.harness.patching import token_change as tc
+from openinterpretability.harness.patching.kl_steering import (
     TOLERANCE,
     _next_log_probs,
     offset_interventions,
 )
-from openinterpretability.harness.token_change import (
+from openinterpretability.harness.patching.token_change import (
     TOKEN_CHANGE_KL,
     TOKEN_CHANGE_PROMPTS,
     TOKEN_CHANGE_TOKENS,

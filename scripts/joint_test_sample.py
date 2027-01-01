@@ -259,7 +259,7 @@ def load_model_runner(model_name: str, init_seed: int | None, device: str):
         Loaded :class:`~openinterpretability.harness.hooks.NeuronHookRunner`.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.random_init import random_init_runner
+    from openinterpretability.harness.runtime.random_init import random_init_runner
 
     if "#init=" in model_name:
         base, seed_str = model_name.split("#init=", 1)
@@ -292,7 +292,7 @@ def _format_job_results(job: Any, items: Sequence[dict[str, Any]]) -> dict[str, 
     """Extract top-match sister records per ``unit_id`` from one completed sister job.
 
     Args:
-        job: Completed :class:`~openinterpretability.harness.sister_passes.Job` object.
+        job: Completed :class:`~openinterpretability.harness.readouts.sister_passes.Job` object.
         items: Manifest entries belonging to ``job``.
 
     Returns:
@@ -340,7 +340,7 @@ def _build_sister_jobs(
     Returns:
         Tuple ``(jobs, mapping from id(job) to manifest items)``.
     """
-    from openinterpretability.harness.sister_passes import Job
+    from openinterpretability.harness.readouts.sister_passes import Job
 
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for u in pending:
@@ -379,7 +379,7 @@ def run_sisters(
     Returns:
         Dictionary mapping ``unit_id`` to sister-match metadata.
     """
-    from openinterpretability.harness.sister_passes import search
+    from openinterpretability.harness.readouts.sister_passes import search
 
     # Skip units already saved in out_path so interrupted sister searches resume cleanly.
     results: dict[str, dict[str, Any]] = (

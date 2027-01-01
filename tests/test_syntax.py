@@ -12,8 +12,8 @@ from openinterpretability.core.analysis.confounds import (
     SYNTAX_NODE,
 )
 from openinterpretability.evidence import _Texts
-from openinterpretability.harness.annotations import UNLABELLED, Span, TokenLabels, align
-from openinterpretability.harness.scan import Piece
+from openinterpretability.harness.scanning.annotations import UNLABELLED, Span, TokenLabels, align
+from openinterpretability.harness.scanning.scan import Piece
 from openinterpretability.syntax import (
     BRACKET,
     COMMENT,

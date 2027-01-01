@@ -113,7 +113,7 @@ def screen(study, out):
         out: The file for the table of AUROCs, outside the repository.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.probing import auroc, fit_logistic
+    from openinterpretability.harness.scoring.probing import auroc, fit_logistic
 
     run = _load_runner(MODEL, "auto", "float32")
     rules = [r for r, _ in CONTEXT_STUDIES[study]]
@@ -228,7 +228,7 @@ def _screen_rule(run, docs, labels, fit, rule, layers, epochs, rng, table):
     Returns:
         Tuple of the AUROC, layer, head index, fitted head, probe weight and probe bias.
     """
-    from openinterpretability.harness.probing import auroc
+    from openinterpretability.harness.scoring.probing import auroc
 
     odd = [d for d in range(len(docs)) if d % 2 == 1]
     best = None

@@ -48,7 +48,7 @@
 
 ## Use in this repo
 
-**Our steering samples fix every choice that the paper searches.** `openinterpretability/harness/steering.py` clamps one unit at 1, 2 and 4 times its `max_activation`, at the unit's own layer, on five neutral prompts. The paper's search space has a layer set, a strength and an operator. Ours has one layer, three strengths and one operator.
+**Our steering samples fix every choice that the paper searches.** `openinterpretability/harness/patching/steering.py` clamps one unit at 1, 2 and 4 times its `max_activation`, at the unit's own layer, on five neutral prompts. The paper's search space has a layer set, a strength and an operator. Ours has one layer, three strengths and one operator.
 
 **The paper's irregular landscape bears on how to read the three clamps.** The effect may change irregularly with layer and strength. Then "no drift at 1×, 2× and 4×" may mean that only those three points are quiet. The `neuron-steering-tests` skill already calls a null weak evidence against a causal claim. This is a second reason, but we have it only from Appendix E's text and a figure caption. The landscape there is for a task score, not for the next-token change from one neuron.
 

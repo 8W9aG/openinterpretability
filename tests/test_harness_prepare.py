@@ -3,7 +3,7 @@
 import torch
 from torch import nn
 
-from openinterpretability.harness.prepare import align_parameters, prepare_model
+from openinterpretability.harness.runtime.prepare import align_parameters, prepare_model
 
 
 def test_a_misaligned_parameter_is_copied_and_an_aligned_one_is_kept():

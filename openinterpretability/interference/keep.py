@@ -142,7 +142,7 @@ def text_windows(tokenizer, texts: Iterable[str], tokens: int = SAMPLE_TOKENS,
     whole = min(len(ids), tokens) // WINDOW * WINDOW
     if not whole:
         raise ValueError(f"{name} holds {len(ids)} tokens, less than one window of {WINDOW}")
-    from openinterpretability.harness.devices import batch_scale
+    from openinterpretability.harness.runtime.devices import batch_scale
 
     rows = torch.tensor(ids[:whole]).view(-1, WINDOW)
     size = max(1, BATCH // batch_scale())

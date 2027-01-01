@@ -17,7 +17,7 @@ from openinterpretability.cli import cli
 from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.harness.explanation_scores import finalize_scores
+from openinterpretability.harness.scoring.explanation_scores import finalize_scores
 
 
 def readout(texts: dict[tuple[str, int, float], str]) -> PatchscopeReadout:
@@ -135,7 +135,7 @@ def archive(tmp_path, record, toy_runner, monkeypatch):
     archive_record(record.model_copy(update={"submission": sub, "verdict": verdict}), tmp_path)
     monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *_a, **_k: toy_runner)
     monkeypatch.setattr(
-        "openinterpretability.harness.explanation_scores.embedding_similarities",
+        "openinterpretability.harness.scoring.explanation_scores.embedding_similarities",
         lambda _model, query, texts: [float(len(query) % 2)] * len(texts),
     )
     return tmp_path
@@ -201,7 +201,7 @@ def test_neuronpedia_baseline_scores_their_machine_explanation_and_credits_it(
         "openinterpretability.crossref.latent_explanations", lambda d, layer, i: found[i]
     )
     monkeypatch.setattr(
-        "openinterpretability.harness.explanation_scores.embedding_similarities",
+        "openinterpretability.harness.scoring.explanation_scores.embedding_similarities",
         lambda _model, query, texts: [float(len(query) % 2)] * len(texts),
     )
     work, out = tmp_path / "work", tmp_path / "out" / "np"

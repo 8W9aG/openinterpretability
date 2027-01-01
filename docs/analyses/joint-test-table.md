@@ -21,7 +21,7 @@ Each unit gets four tests on `corpus.jsonl`. DeepSeek Flash (`deepseek-flash`, `
    - Per-token simulation on 30 balanced windows (3 active windows per quantile across 5 quantiles + 15 inactive windows). Metrics: per-token Pearson *r*, window-peak Spearman ρ, window AUROC, and window balanced accuracy.
    - Held-out detection (up to 25 active + 25 inactive windows), fuzzing with matched-shape decoys, and `sentence-transformers/all-MiniLM-L6-v2` embedding AUROC.
 3. **Steering reading (`steering`).** Uniform `steering_samples` run across all 200 units on 5 neutral prompts with greedy 24-token continuations. Conditions include baseline, ablated, clamped at 1×/2×/4× `max_activation`, matched random control at 1×/2×/4×, and prompting with the explanation text. `SteeringJudge` scores concept rates, lift over baseline and control, next-token KL, and fluency.
-4. **Sister search and explanation transfer (`sister_transfer`).** Sister search runs `openinterpretability.harness.sister_passes.search` over `corpus.jsonl`:
+4. **Sister search and explanation transfer (`sister_transfer`).** Sister search runs `openinterpretability.harness.readouts.sister_passes.search` over `corpus.jsonl`:
    - **Trained arm (160 units):** searched against `Qwen/Qwen2.5-0.5B`.
    - **Untrained arm (40 units, init seeds 0 and 1):** searched against a fresh random-init GPT-2 (`init_seed = 2`), giving both arms an identical sister-search procedure.
    - For every unit, the pipeline scores the source explanation on the closest sister pole's held-out windows (detection, fuzzing, and `all-MiniLM-L6-v2` embedding AUROC).

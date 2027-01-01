@@ -630,7 +630,7 @@ def _fixed_memory_budget(monkeypatch):
     (``harness/memory.available_bytes``). With the real figure, a test's result depended
     on what else the machine ran, and some failed only in a full run (#4003).
     """
-    from openinterpretability.harness.memory import MEMORY_ENV
+    from openinterpretability.harness.runtime.memory import MEMORY_ENV
 
     monkeypatch.setenv(MEMORY_ENV, "64")
 
@@ -678,14 +678,14 @@ def _no_wordnet(monkeypatch):
 @pytest.fixture(autouse=True)
 def _idle_devices(tmp_path_factory, monkeypatch):
     """The device planner sees no other jobs and an idle GPU, and keeps leases in tmp."""
-    from openinterpretability.harness import devices
+    from openinterpretability.harness.runtime import devices
 
     monkeypatch.setenv(devices.LEASES_ENV, str(tmp_path_factory.mktemp("leases")))
     monkeypatch.delenv(devices.FORCE_ENV, raising=False)
     monkeypatch.setattr(devices, "gpu_utilization", lambda *a, **k: 0.0)
     monkeypatch.setattr(devices, "mps_stuck", lambda: None)  # a fresh MPS start for each test
     monkeypatch.setattr(
-        "openinterpretability.harness.cuda_devices.utilization", lambda *a, **k: None
+        "openinterpretability.harness.runtime.cuda_devices.utilization", lambda *a, **k: None
     )
     devices.forget()
     yield
@@ -718,8 +718,8 @@ def _letter_embedder(tmp_path_factory, monkeypatch):
 @pytest.fixture(autouse=True)
 def _scan_cache(tmp_path_factory, monkeypatch):
     """Cache layer scans and first positions in a temporary directory, never the real cache."""
-    from openinterpretability.harness import first_position
-    from openinterpretability.harness.layer_cache import ENV
+    from openinterpretability.harness.scanning import first_position
+    from openinterpretability.harness.scanning.layer_cache import ENV
 
     monkeypatch.setenv(ENV, str(tmp_path_factory.mktemp("scan-cache")))
     monkeypatch.setenv(first_position.ENV, str(tmp_path_factory.mktemp("first-position")))

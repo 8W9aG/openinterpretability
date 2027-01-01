@@ -7,7 +7,8 @@ vocabulary at the first position. For each pole:
 * *scale*: its maximum over every counted token, and over counted tokens after each
   piece's first;
 * *first-token floor*: active (≥ 0.25 × the second scale) at the first position on at
-  least half the vocabulary. ``openinterpretability.harness.scan.settle`` judges it the same way.
+  least half the vocabulary. ``openinterpretability.harness.scanning.scan.settle`` judges it the
+  same way.
 * *active share*: the share of the tokens it keeps at or above 0.25 × its scale. It keeps
   all tokens, or all but first tokens with a floor. Default-on is half or more.
 
@@ -28,7 +29,7 @@ import torch
 from openinterpretability.cli import _load
 from openinterpretability.cli_evidence import read_corpus
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS, sample_tokens
-from openinterpretability.harness.scan import BATCH_TOKENS, batches, cut_pieces
+from openinterpretability.harness.scanning.scan import BATCH_TOKENS, batches, cut_pieces
 
 POLES = ("positive", "negative")
 

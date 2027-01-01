@@ -188,7 +188,7 @@ def layer_norms(runner, layer: int, center: str):
     if center == "head":
         heads = range(runner.n_heads)
         return torch.stack([runner.head_output_weights(layer, h).float().norm() for h in heads])
-    from openinterpretability.harness.memory import loaded
+    from openinterpretability.harness.runtime.memory import loaded
 
     proj = runner.down_proj(layer)
     with loaded(proj):  # streamed: the weights are real only inside this block

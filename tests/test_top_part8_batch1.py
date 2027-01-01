@@ -19,7 +19,7 @@ from openinterpretability.core.schemas import ExperimentProvenance
 def test_sisters_verified_pinned_run_common_row_view_linked_and_format(
     tmp_path, record, monkeypatch
 ):
-    import openinterpretability.harness.sister_passes as sp_mod
+    import openinterpretability.harness.readouts.sister_passes as sp_mod
 
     # verified_poles: filters non-neuron and other-model records, counts revisions per pole.
     prov1 = ExperimentProvenance(

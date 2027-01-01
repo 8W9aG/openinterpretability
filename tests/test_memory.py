@@ -3,8 +3,8 @@
 import pytest
 import torch
 
-from openinterpretability.harness import memory
-from openinterpretability.harness.memory import (
+from openinterpretability.harness.runtime import memory
+from openinterpretability.harness.runtime.memory import (
     MemoryPlan,
     plan,
     stream_batch_tokens,
@@ -89,10 +89,10 @@ def _runner(path, mode, monkeypatch, tmp_path):
 
 def test_a_streamed_model_measures_what_a_loaded_one_does(saved_gpt2, monkeypatch, tmp_path):
     from openinterpretability.core.identifiers import NeuronIdentifier
-    from openinterpretability.harness.dead import prove_dead
-    from openinterpretability.harness.environment import run_environment
-    from openinterpretability.harness.scan import scan_neuron
-    from openinterpretability.harness.wiring import _matrix
+    from openinterpretability.harness.readouts.dead import prove_dead
+    from openinterpretability.harness.readouts.wiring import _matrix
+    from openinterpretability.harness.runtime.environment import run_environment
+    from openinterpretability.harness.scanning.scan import scan_neuron
 
     whole = _runner(saved_gpt2, "normal", monkeypatch, tmp_path)
     streamed = _runner(saved_gpt2, "stream", monkeypatch, tmp_path)
@@ -154,8 +154,8 @@ def test_a_memory_budget_overrides_what_is_free(monkeypatch):
 
 def test_streamed_attribution_recomputes_layers_and_matches(saved_gpt2, monkeypatch, tmp_path):
     """Integrated gradients through streamed layers: the same, without keeping their weights."""
-    from openinterpretability.harness.input_attribution import input_attribution
-    from openinterpretability.harness.scan import scan_neuron
+    from openinterpretability.harness.patching.input_attribution import input_attribution
+    from openinterpretability.harness.scanning.scan import scan_neuron
 
     whole = _runner(saved_gpt2, "normal", monkeypatch, tmp_path)
     streamed = _runner(saved_gpt2, "stream", monkeypatch, tmp_path)
@@ -206,10 +206,10 @@ def test_streamed_passes_run_more_rows_and_measure_the_same(saved_gpt2, monkeypa
 
     Rows are independent, so only float rounding changes, and there are fewer passes.
     """
-    from openinterpretability.harness.covariance import joint_ablation
     from openinterpretability.harness.hooks import NeuronHookRunner
-    from openinterpretability.harness.jlens import transported_direction
-    from openinterpretability.harness.patcher import ActivationPatcher, metric_change
+    from openinterpretability.harness.patching.patcher import ActivationPatcher, metric_change
+    from openinterpretability.harness.readouts.covariance import joint_ablation
+    from openinterpretability.harness.readouts.jlens import transported_direction
 
     whole = _runner(saved_gpt2, "normal", monkeypatch, tmp_path)
     streamed = _runner(saved_gpt2, "stream", monkeypatch, tmp_path)
@@ -415,7 +415,7 @@ def test_close_checkpoint_releases_each_open_checkpoint_once(saved_gpt2, monkeyp
 
     from torch import nn
 
-    from openinterpretability.harness.memory import OpenCheckpoint, close_checkpoint
+    from openinterpretability.harness.runtime.memory import OpenCheckpoint, close_checkpoint
 
     class _Stub(dict):
         index: dict = {}

@@ -6,7 +6,8 @@ found these in clusters of sparse autoencoder features. This check asks the same
 of one neuron pole and its partner poles (``correlated_neurons``). The neuron version is
 this registry's step, not theirs.
 
-The harness (:mod:`openinterpretability.harness.manifold`) measures it. It is reported, not gated
+The harness (:mod:`openinterpretability.harness.scoring.manifold`) measures it. It is reported, not
+gated
 (``docs/PROTOCOL.md`` §4, *What is not evidence (yet)*).
 """
 

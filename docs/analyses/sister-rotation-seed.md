@@ -2,11 +2,11 @@
 
 [`rotation-formula.md`](rotation-formula.md) found that 293 of 413 stored Qwen2.5-0.5B → GPT-2 rows of [`sister-neurons.jsonl`](sister-neurons.jsonl) have a `rotated` value that the CPU doesn't reproduce. It suggested that Apple's GPU (MPS) was the cause. Issue #8285 tested that.
 
-**Result.** The device is not the cause. The cause is the seed of the random rotation. On 2026-11-14, #3699 renamed the string that seeds each rotation (`harness/sisters.py::_seed`), from the project's old name to `open-interpretability sisters …`. So each layer got a different rotation. Each of the 419 stored rows of this pair equals a rerun exactly, with the seed of the day that the row was written. No sister call changes between the two seeds. The CPU and MPS give the same values, to 0.0001.
+**Result.** The device is not the cause. The cause is the seed of the random rotation. On 2026-11-14, #3699 renamed the string that seeds each rotation (`harness/readouts/sisters.py::_seed`), from the project's old name to `open-interpretability sisters …`. So each layer got a different rotation. Each of the 419 stored rows of this pair equals a rerun exactly, with the seed of the day that the row was written. No sister call changes between the two seeds. The CPU and MPS give the same values, to 0.0001.
 
 ## Method
 
-`scripts/sister_device_check.py` reads the stored rows of one pair. It runs `harness.sisters.find_sisters` for the same poles, with the rows' model revisions, over `corpus.jsonl`, in float32 on one device. That is the search that wrote the rows, before #8284 replaced the rotation with an estimate. `--seed-text` names the seed in `harness.sisters.ROTATION_SEEDS`. `--seed-text legacy` draws the rotations from before #3699. `--docs` reads only the first documents of the corpus.
+`scripts/sister_device_check.py` reads the stored rows of one pair. It runs `harness.readouts.sisters.find_sisters` for the same poles, with the rows' model revisions, over `corpus.jsonl`, in float32 on one device. That is the search that wrote the rows, before #8284 replaced the rotation with an estimate. `--seed-text` names the seed in `harness.readouts.sisters.ROTATION_SEEDS`. `--seed-text legacy` draws the rotations from before #3699. `--docs` reads only the first documents of the corpus.
 
 Four runs, all of the Qwen2.5-0.5B → GPT-2 pair (419 rows, 192,742 positions):
 

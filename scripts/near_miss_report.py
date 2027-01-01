@@ -272,7 +272,7 @@ def main(wiki_dir, model, corpus, mined, out, device):
         device: Where the model runs.
     """
     from openinterpretability.concept_map import EMBEDDER
-    from openinterpretability.harness.explanation_scores import embed
+    from openinterpretability.harness.scoring.explanation_scores import embed
 
     sha = hashlib.sha256(corpus.read_bytes()).hexdigest()
     poles = mine_all(newest_records(wiki_dir, model, sha), corpus, device, mined)

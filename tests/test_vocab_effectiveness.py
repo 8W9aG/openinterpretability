@@ -167,7 +167,7 @@ def test_clamp_change_is_zero_when_the_clamp_is_the_activation_it_replaces(runne
 def test_main_writes_summaries_by_model_and_band_then_the_poles(runner, monkeypatch, tmp_path):
     import openinterpretability.cli as cli
     import openinterpretability.interference.keep as keep
-    from openinterpretability.harness import memory
+    from openinterpretability.harness.runtime import memory
 
     records = [_record(1, 3, "positive", 2.0), _record(0, 2, "positive", None)]
     monkeypatch.setattr(cli, "_load_runner", lambda *a, **k: runner)

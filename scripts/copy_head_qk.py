@@ -455,7 +455,7 @@ def main(out: Path, corpus: Path) -> None:
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.evidence import read_corpus
-    from openinterpretability.harness.explanation_scores import cut_windows
+    from openinterpretability.harness.scoring.explanation_scores import cut_windows
 
     runner = _load_runner(MODEL, "cpu", "float32", None, "eager")
     cap = Capture(runner.model)

@@ -5,9 +5,9 @@ import threading
 import pytest
 import torch
 
-from openinterpretability.harness import memory
 from openinterpretability.harness.hooks import ablate_pole
-from openinterpretability.harness.layer_major import map_layer_major
+from openinterpretability.harness.runtime import memory
+from openinterpretability.harness.runtime.layer_major import map_layer_major
 
 TEXTS = [f"text {i} " + "abc" * i for i in range(10)]
 
@@ -145,7 +145,7 @@ def test_a_model_that_fits_runs_the_loop_in_order(runners):
 
 
 def test_rescoring_a_streamed_scan_reads_each_layer_once(runners, monkeypatch):
-    from openinterpretability.harness import scan_backend
+    from openinterpretability.harness.scanning import scan_backend
 
     whole, streamed = runners
     texts = TEXTS * 4  # 40 pieces: three passes of RESCORE_BATCH

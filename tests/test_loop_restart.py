@@ -45,8 +45,9 @@ def test_done_before_reads_and_clears_the_count(monkeypatch):
     assert loop_restart.done_before() == 0
 
 
-def test_reexec_runs_the_same_command_with_the_count(monkeypatch):
+def test_reexec_runs_the_same_command_with_the_count(monkeypatch, tmp_path):
     seen = []
+    monkeypatch.chdir(tmp_path)
     monkeypatch.delenv(loop_restart.DONE_ENV, raising=False)
     monkeypatch.setattr(sys, "orig_argv", ["python3", "-m", "openinterpretability", "loop"])
     monkeypatch.setattr(loop_restart.os, "execv", lambda exe, argv: seen.append((exe, argv)))

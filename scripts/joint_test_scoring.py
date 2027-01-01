@@ -84,7 +84,7 @@ def score_simulation(bundle: dict[str, Any], answer_path: Path) -> SimulationRes
     Returns:
         :class:`SimulationResult`, or ``None`` if the answer or windows are missing.
     """
-    from openinterpretability.harness.explanation_scores import auroc
+    from openinterpretability.harness.scoring.explanation_scores import auroc
 
     # Skip token position 0 when first_token_floor is set so attention sinks never skew r.
     windows = bundle.get("simulation") or []
@@ -140,9 +140,9 @@ def _score_one_task(
         :class:`~openinterpretability.core.analysis.explanation.JudgeScore` or ``None``.
     """
     from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, answered
-    from openinterpretability.harness.explanation_scores import label_windows
-    from openinterpretability.harness.heldout_windows import Window
-    from openinterpretability.harness.judge_scores import judge_score
+    from openinterpretability.harness.scoring.explanation_scores import label_windows
+    from openinterpretability.harness.scoring.heldout_windows import Window
+    from openinterpretability.harness.scoring.judge_scores import judge_score
 
     # Parse either detection or fuzzing indices and score with the package's judge_score.
     if not raw_windows or not ans_path.exists():
@@ -261,7 +261,7 @@ def _bundle_embedding_auroc(
     Returns:
         AUROC float, or ``None`` when detection has only one class.
     """
-    from openinterpretability.harness.explanation_scores import auroc
+    from openinterpretability.harness.scoring.explanation_scores import auroc
 
     if not bundle or not bundle["detection"]:
         return None
@@ -291,7 +291,7 @@ def compute_embeddings(
     Returns:
         Mapping ``(unit_id, "own" | "transfer") -> embedding_auroc | None``.
     """
-    from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL, embed
+    from openinterpretability.harness.scoring import explanation_scores as es
 
     # Reuse cached embedding AUROCs under work_dir so re-collecting skips re-encoding.
     cache_path = work_dir / "embeddings.json"
@@ -314,8 +314,9 @@ def compute_embeddings(
     if not unique:
         return {}
     ordered = [text for text, _ in sorted(unique.items(), key=lambda kv: kv[1])]
-    click.echo(f"Embedding {len(ordered)} unique texts with {DEFAULT_EMBEDDING_MODEL}…", err=True)
-    vecs = (embed_fn or embed)(DEFAULT_EMBEDDING_MODEL, ordered)
+    model = es.DEFAULT_EMBEDDING_MODEL
+    click.echo(f"Embedding {len(ordered)} unique texts with {model}…", err=True)
+    vecs = (embed_fn or es.embed)(model, ordered)
     out = {
         (u["unit_id"], kind): _bundle_embedding_auroc(
             bundles.get((u["unit_id"], kind)), vecs[unique[u["explanation"]]], vecs, unique

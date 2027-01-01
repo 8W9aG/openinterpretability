@@ -67,7 +67,7 @@ def null_hits(a: Measured, b: Measured, shifts: int) -> list[list[int]]:
         One list of shift indices per strength column of ``a``.
 
     >>> import torch
-    >>> from openinterpretability.harness.sisters import Tokens
+    >>> from openinterpretability.harness.readouts.sisters import Tokens
     >>> from openinterpretability.head_sisters import Measured
     >>> # One text of two rows. Each shift swaps them.
     >>> one =Measured("a", None, [Tokens([0, 1, 2], [1, 2, 3])], torch.eye(2), None, 1, 2)
@@ -76,7 +76,7 @@ def null_hits(a: Measured, b: Measured, shifts: int) -> list[list[int]]:
     """
     import torch
 
-    from openinterpretability.harness import head_sisters as hs
+    from openinterpretability.harness.readouts import head_sisters as hs
 
     rows_a, rows_b = hs.paired_rows(a.tokens, b.tokens)
     s_a, s_b = a.strengths[rows_a], b.strengths[rows_b]

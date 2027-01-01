@@ -17,7 +17,7 @@ from openinterpretability.core.analysis.examples import (
     NearMisses,
 )
 from openinterpretability.core.schemas import ReviewPolicy
-from openinterpretability.harness.explanation_scores import Window
+from openinterpretability.harness.scoring.explanation_scores import Window
 from openinterpretability.measure_simulate_windows import SIMULATE_WINDOW_TOKENS
 from openinterpretability.near_misses import (
     LISTED,

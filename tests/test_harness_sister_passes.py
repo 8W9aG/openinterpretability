@@ -6,10 +6,10 @@ import random
 import pytest
 import torch
 
-from openinterpretability.harness import sister_passes
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.sister_passes import Job, search
-from openinterpretability.harness.sisters import find_sisters
+from openinterpretability.harness.readouts import sister_passes
+from openinterpretability.harness.readouts.sister_passes import Job, search
+from openinterpretability.harness.readouts.sisters import find_sisters
 from tests.conftest import FakeTokenizer
 from tests.test_sisters import _same
 from tests.test_wiring import qwen_runner  # noqa: F401  (fixture)
@@ -64,7 +64,7 @@ def test_freeing_memory_empties_only_the_caches_of_present_devices(monkeypatch):
 
 def test_sister_passes_helper_boundaries_and_budget_packing(monkeypatch):
 
-    from openinterpretability.harness.sisters import Tokens
+    from openinterpretability.harness.readouts.sisters import Tokens
 
     sp = sister_passes
     # _boundaries with empty ids on either side, even when ends are non-empty.

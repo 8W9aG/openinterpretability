@@ -9,7 +9,7 @@ Do VERIFIED poles with no sister in another model match a fitted direction there
 - **Poles and pairs.** Every pole of `sister-neurons.jsonl` that stands VERIFIED, with each of the four other models: 1,730 poles, 20 ordered pairs, 6,920 rows. Both models read `corpus.jsonl` (500 documents) in float32. The script compares them at the sister search's shared token boundaries.
 - **Fit.** For each layer of the other model, a ridge map from the layer's MLP activations to the pole's strength. The documents are split at random (seed 7349): 300 train, 100 validation, 100 test. Validation picks the penalty (five values, from 0.001 to 10 on the correlation matrix) and the layer. *Fit* is the Pearson r on the test documents.
 - **Best neuron.** The r of the other model's best single pole on the same test documents, picked on train and validation.
-- **Rotated.** The sister search's random-rotation reference, from its formula (`openinterpretability/harness/sister_reference.py`). Ridge gives the same fit after any rotation, so this is a reference for the single neuron only.
+- **Rotated.** The sister search's random-rotation reference, from its formula (`openinterpretability/harness/readouts/sister_reference.py`). Ridge gives the same fit after any rotation, so this is a reference for the single neuron only.
 - **Random weights.** The same fit on a copy of the other model with random weights. A wide linear map reads much of the token and its context from random features. So a high r alone doesn't show that the model learned the concept.
 - **Token.** The mean strength of each source token in train, read on test. This is what the token alone predicts.
 

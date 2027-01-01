@@ -85,7 +85,7 @@ def _jobs(todo, verified_by_model: dict, done: set, echo: Callable[[str], None])
     Returns:
         The jobs, and ``{id(job): {unit: slug}}``.
     """
-    from openinterpretability.harness.sister_passes import Job
+    from openinterpretability.harness.readouts.sister_passes import Job
 
     jobs, slugs = [], {}
     for model_name, other in todo:
@@ -125,7 +125,8 @@ def _common(job, corpus: str, corpus_sha256: str) -> dict:
 def _row(slug: str, prefix: str, found, common: dict) -> SisterRow:
     """Make a :class:`SisterRow` from one pole's result of ``find_sisters``.
 
-    ``find_sisters`` is :func:`~openinterpretability.harness.sisters.find_sisters`. ``prefix`` is
+    ``find_sisters`` is :func:`~openinterpretability.harness.readouts.sisters.find_sisters`.
+    ``prefix`` is
     the source model's slug.
 
     Args:

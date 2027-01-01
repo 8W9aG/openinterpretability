@@ -16,10 +16,14 @@ from openinterpretability.core.profiles import (
 )
 from openinterpretability.harness.features import patch_features
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.kl_steering import offset_interventions
-from openinterpretability.harness.patchscope import write_direction
+from openinterpretability.harness.patching.kl_steering import offset_interventions
+from openinterpretability.harness.patching.patchscope import write_direction
+from openinterpretability.harness.patching.steering import (
+    control_interventions,
+    steering_interventions,
+)
+from openinterpretability.harness.readouts.wiring import weight_wiring
 from openinterpretability.harness.sites import normalize_without_affine
-from openinterpretability.harness.steering import control_interventions, steering_interventions
 from openinterpretability.harness.superpositions import (
     NULLS,
     _gain_and_bias,
@@ -28,7 +32,6 @@ from openinterpretability.harness.superpositions import (
     superposition_identifier,
 )
 from openinterpretability.harness.units import unit_of
-from openinterpretability.harness.wiring import weight_wiring
 from tests.test_wiring import FakeTokenizer, gpt2_runner, qwen_runner  # noqa: F401  (fixtures)
 
 LAYER, TEXT, SITE = 1, "abcabcab", "mlp_in_normalized"

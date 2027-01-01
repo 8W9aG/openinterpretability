@@ -227,7 +227,7 @@ def shuffle_baselines(sub, tokenizer, texts, policy) -> dict[str, list[bool]] | 
         texts: Probe prompt texts to score.
         policy: Review policy providing the activation threshold.
     """
-    from openinterpretability.harness.confounds import baseline_predictions
+    from openinterpretability.harness.scanning.confounds import baseline_predictions
 
     if sub.confounds is None:
         return None
@@ -266,12 +266,12 @@ def swap(wiki_dir, corpora, models, seed, device, out):
         device: Torch device name for loading models.
         out: Output JSONL file path for swapped review results.
     """
-    import openinterpretability.harness.scan
+    import openinterpretability.harness.scanning.scan
     from openinterpretability.cli import _load_runner
     from openinterpretability.cli_evidence import open_scan_cache
     from openinterpretability.evidence import read_corpus
 
-    openinterpretability.harness.scan.PartnerSearch = _NoPartners
+    openinterpretability.harness.scanning.scan.PartnerSearch = _NoPartners
     by_sha = {read_corpus(None)[2]: None} | {read_corpus(p)[2]: p for p in corpora}
     targets, skipped = verified_units(wiki_dir, models), Counter()
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -128,7 +128,7 @@ def test_the_command_mines_each_pole_once_and_writes_the_result(
     monkeypatch.setattr(near_misses, "mine", lambda *args: mined.append(args) or found)
     monkeypatch.setattr("openinterpretability.cli._load_runner",
                         lambda *args: loads.append(args) or SimpleNamespace())  # fmt: skip
-    monkeypatch.setattr("openinterpretability.harness.explanation_scores.embed",
+    monkeypatch.setattr("openinterpretability.harness.scoring.explanation_scores.embed",
                         lambda model, texts: torch.ones(len(texts), 1))  # fmt: skip
     out, lists = tmp_path / "out.json", tmp_path / "mined.jsonl"
     args = ["--wiki-dir", tmp_path, "--model", "m", "--corpus", corpus, "--mined", lists,

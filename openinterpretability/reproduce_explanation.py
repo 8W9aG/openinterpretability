@@ -467,7 +467,7 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
     from openinterpretability.core.records.explanation_records import ExplanationInputs
     from openinterpretability.explain import MEANS_VERSION, WINDOW
     from openinterpretability.explain_coverage import DRAWS, SEED
-    from openinterpretability.harness.environment import run_environment
+    from openinterpretability.harness.runtime.environment import run_environment
 
     explained = [_label(u) for u, _, _, done in result.order if done]
     return ExplanationInputs(

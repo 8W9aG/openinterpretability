@@ -38,9 +38,9 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.dictionaries import load_spec
-    from openinterpretability.harness.input_attribution import input_attribution
-    from openinterpretability.harness.jlens import direction_lens, vocabulary_lens
-    from openinterpretability.harness.scan import cut_pieces
+    from openinterpretability.harness.patching.input_attribution import input_attribution
+    from openinterpretability.harness.readouts.jlens import direction_lens, vocabulary_lens
+    from openinterpretability.harness.scanning.scan import cut_pieces
     from openinterpretability.harness.superpositions import superposition_write
 
     lens = attribution = None
@@ -98,7 +98,7 @@ def with_token_change(runner, request: ScanRequest, evidence):
         "the head's evidence"
     """
     from openinterpretability.core import costs
-    from openinterpretability.harness.token_change import token_change
+    from openinterpretability.harness.patching.token_change import token_change
     from openinterpretability.harness.units import submission_unit
     from openinterpretability.near_misses import scanned_texts
 
@@ -135,7 +135,7 @@ def read_manifold(runner, ident, scan):
         True
     """
     from openinterpretability.core import costs
-    from openinterpretability.harness.manifold import axes, manifold_check
+    from openinterpretability.harness.scoring.manifold import axes, manifold_check
 
     if ident.kind != "mlp_neuron_pole" or not scan.correlated:
         return None

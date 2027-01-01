@@ -2,8 +2,8 @@
 
 import pytest
 
-from openinterpretability.harness import circuit_measures as cm
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.patching import circuit_measures as cm
 from tests.conftest import VOCAB, FakeTokenizer
 
 

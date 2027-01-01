@@ -4,7 +4,7 @@
 
 **Mismatch.** None in the citation.
 
-**Status.** Not applicable. The repo grows circuits by attribution patching over nodes, and runs no edge-pruning search like ACDC (`harness/circuit_measures.py`). The `attention-head-audit` skill lists the paper as background only.
+**Status.** Not applicable. The repo grows circuits by attribution patching over nodes, and runs no edge-pruning search like ACDC (`harness/patching/circuit_measures.py`). The `attention-head-audit` skill lists the paper as background only.
 
 **Read.** On 2026-12-03 this page's author, a model (Claude Opus 5.5), read the abstract page and the HTML of version 4. It downloaded both and converted them to plain text. It read the abstract and Sections 1 to 7 in the source's own words, and Appendices D and E in part. The AUC values of Tables 2 and 3 didn't come through in the HTML, so this page gives none. The figures are images and were not seen.
 
@@ -42,7 +42,7 @@
 
 ## Use in this repo
 
-- **The repo's circuits come from a different search.** A circuit's members are a wiring cluster grown by attribution patching on the task (`grow` in `harness/circuit_measures.py`), not by pruning edges. Syed, Rager and Conmy (2023) found that edge attribution patching beats ACDC's AUC when averaged over three of these tasks, though not on docstrings ([`attribution-patching.md`](attribution-patching.md)). Our reading: that result, not ACDC, is what the repo builds on.
+- **The repo's circuits come from a different search.** A circuit's members are a wiring cluster grown by attribution patching on the task (`grow` in `harness/patching/circuit_measures.py`), not by pruning edges. Syed, Rager and Conmy (2023) found that edge attribution patching beats ACDC's AUC when averaged over three of these tasks, though not on docstrings ([`attribution-patching.md`](attribution-patching.md)). Our reading: that result, not ACDC, is what the repo builds on.
 - **The repo's units are nodes, not edges.** The circuit rule ablates member neurons and heads to their mean over the task's prompts (`docs/PROTOCOL.md` §4, *Circuits*). Edges appear only in each unit's wiring. ACDC's graph of edges between heads and MLP layers doesn't match.
 - **Its warnings apply to the circuit rule.** Methods that optimise one metric miss negative components. The repo's circuit metric is a logit difference, as in ACDC's IOI runs that missed the negative heads. Growth ranks by |attribution|, so a harmful unit can join. The gates score only the members' summed effect, so a negative member lowers necessity.
 - **The reset network matches a repo null.** ACDC's random-weight network asks whether a method finds structure that isn't there. [`random-transformers-autointerp.md`](random-transformers-autointerp.md) and #5758 ask the same of explanation scores. The circuit rule's null is random member sets in the trained model, which is a different question.

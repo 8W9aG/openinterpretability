@@ -50,7 +50,7 @@ The model summarised these points, and we have them only as its summary. The pap
 
 ## Use in this repo
 
-**Our steering samples are an affine map, but not this one.** `openinterpretability/harness/steering.py` sets one neuron's activation to 1, 2 or 4 times its `max_activation`, at every position. In the paper's terms that is an affine map with W = I except a zero for that neuron, and a constant b for that neuron. It is not fit to two classes, so the paper's optimality says nothing about it. That is in line with its purpose: the samples show what a unit makes the model write. They are not a fix.
+**Our steering samples are an affine map, but not this one.** `openinterpretability/harness/patching/steering.py` sets one neuron's activation to 1, 2 or 4 times its `max_activation`, at every position. In the paper's terms that is an affine map with W = I except a zero for that neuron, and a constant b for that neuron. It is not fit to two classes, so the paper's optimality says nothing about it. That is in line with its purpose: the samples show what a unit makes the model write. They are not a fix.
 
 **The paper supports our reading of strong clamps.** The `neuron-steering-tests` skill calls drift only at 4× off-distribution and weak evidence. Appendix E points the same way for a fitted map: steering every vector, not only the source class, takes WikiText-2 perplexity from 22.6 to 54.0. Our clamp acts at every position, like the paper's ungated ablation. So a fix built from a clamp must report its fluency cost, as the paper reports perplexity and diversity.
 

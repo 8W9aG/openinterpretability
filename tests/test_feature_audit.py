@@ -33,9 +33,9 @@ from openinterpretability.harness import dictionaries
 from openinterpretability.harness.dictionaries import DictionarySpec, load_spec
 from openinterpretability.harness.features import patch_features, scan_feature
 from openinterpretability.harness.hooks import NeuronHookRunner, activation_histogram
-from openinterpretability.harness.patchscope import write_direction
+from openinterpretability.harness.patching.patchscope import write_direction
+from openinterpretability.harness.patching.steering import steering_interventions
 from openinterpretability.harness.sites import dictionary_io
-from openinterpretability.harness.steering import steering_interventions
 from openinterpretability.harness.units import FeatureUnit
 from openinterpretability.planner import plan_next
 from openinterpretability.reproduce import reproduce_record
@@ -547,7 +547,7 @@ def test_ci_reproduces_only_preset_dictionaries(runner, scan, tmp_path, monkeypa
 
 
 def test_feature_scans_take_label_sets(runner, spec):
-    from openinterpretability.harness.annotations import DocumentLabels
+    from openinterpretability.harness.scanning.annotations import DocumentLabels
 
     langs = ["en", "fr"] * 3
     tagged = scan_feature(

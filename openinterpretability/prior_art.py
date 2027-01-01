@@ -2,7 +2,8 @@
 
 A dictionary latent that Neuronpedia hosts is looked up directly. A neuron pole is
 aligned with each dictionary preset that Neuronpedia hosts at its layer
-(:func:`openinterpretability.harness.crossref.align_layer`). Rows from ``open-interpretability
+(:func:`openinterpretability.harness.readouts.crossref.align_layer`). Rows from
+``open-interpretability
 crossref`` are used where they exist. The latents above chance on each side are then looked up, the
 best ``TOP`` first.
 
@@ -168,8 +169,8 @@ def _align(runner, name: str, ident) -> dict:
         ident: Neuron pole identifier to align.
     """
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-    from openinterpretability.harness.crossref import align_layer
     from openinterpretability.harness.dictionaries import dictionary_spec
+    from openinterpretability.harness.readouts.crossref import align_layer
 
     try:
         found = align_layer(

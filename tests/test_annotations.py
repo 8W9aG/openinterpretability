@@ -11,7 +11,7 @@ from openinterpretability.agents.proposer import format_confounds
 from openinterpretability.core.analysis.confounds import SYNTAX_NODE
 from openinterpretability.corpus import build_from_hub, jsonl_bytes, sample_indices, sample_tokens
 from openinterpretability.evidence import read_corpus, read_labels
-from openinterpretability.harness.annotations import (
+from openinterpretability.harness.scanning.annotations import (
     UNLABELLED,
     DocumentLabels,
     LabelAccumulator,
@@ -21,7 +21,7 @@ from openinterpretability.harness.annotations import (
     align,
     mutual_information,
 )
-from openinterpretability.harness.scan import Piece, cut_pieces, scan_neuron
+from openinterpretability.harness.scanning.scan import Piece, cut_pieces, scan_neuron
 from tests.conftest import FakeTokenizer
 from tests.test_corpus import shards  # noqa: F401  (fixture)
 

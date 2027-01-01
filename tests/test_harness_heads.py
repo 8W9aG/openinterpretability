@@ -5,7 +5,7 @@ import torch
 
 from openinterpretability.harness.heads import patch_heads, scan_head
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.patcher import metric_change, token_logit_metric
+from openinterpretability.harness.patching.patcher import metric_change, token_logit_metric
 from tests.conftest import FakeTokenizer
 from tests.test_head_audit import HEAD
 
@@ -66,7 +66,7 @@ def test_a_head_scan_keeps_its_weak_band_sample(runner, monkeypatch):
 
 def test_mean_output_sums_across_multiple_batches(runner):
     from openinterpretability.harness.heads import _head_patch_hook, _mean_output
-    from openinterpretability.harness.scan import cut_pieces
+    from openinterpretability.harness.scanning.scan import cut_pieces
 
     pieces = list(cut_pieces(runner.tokenizer, ["abcde", "fghij", "klmno"], None, None))
     single_mean, single_count = _mean_output(runner, pieces, 1, 0, batch_tokens=1000)

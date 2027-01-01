@@ -74,7 +74,7 @@ def runner(arm: str, device: str = "auto", seed: int = INIT_SEED):
         seed: Random seed for initializing the untrained model weights.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.random_init import random_init_runner
+    from openinterpretability.harness.runtime.random_init import random_init_runner
 
     trained = _load_runner(MODEL, device, "float32")
     if arm == "trained":

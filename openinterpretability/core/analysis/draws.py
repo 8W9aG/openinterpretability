@@ -5,7 +5,8 @@ A random draw is one of the registry's unbiased samples. Statistics over random 
 Two kinds of unit cannot be audited:
 
 - *dead*: a unit that never fires on the scan. For a neuron pole, the scan then checks
-  the weights (``openinterpretability.harness.dead``). When they prove that no input can make the
+  the weights (``openinterpretability.harness.readouts.dead``). When they prove that no input can
+  make the
   pole fire, the draw is ``proven_dead``, and the planner counts the pole as verified.
 - *default-on* (protocol 0.8): a unit active on at least half its tokens.
 

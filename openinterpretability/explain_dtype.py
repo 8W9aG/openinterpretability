@@ -81,7 +81,7 @@ def default_attribution_dtype(runner) -> str:
         >>> default_attribution_dtype(SimpleNamespace(device=torch.device("cpu"), model=model))
         'float64'
     """
-    from openinterpretability.harness.memory import is_streamed
+    from openinterpretability.harness.runtime.memory import is_streamed
 
     dtype = _model_dtype(runner)
     if (
@@ -157,7 +157,7 @@ def in_attribution_dtype(runner, dtype: torch.dtype) -> Iterator[None]:
         >>> (inside, model.weight.dtype)
         (torch.float64, torch.float32)
     """
-    from openinterpretability.harness.memory import is_streamed
+    from openinterpretability.harness.runtime.memory import is_streamed
 
     orig_device, orig_dtype = runner.device, _model_dtype(runner)
     target_device, target_dtype = _graph_target(orig_device, dtype)

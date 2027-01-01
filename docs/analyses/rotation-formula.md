@@ -1,6 +1,6 @@
 # A formula for the sister search's rotated reference
 
-Each row of [`sister-neurons.jsonl`](sister-neurons.jsonl) has `rotated`: the best correlation that the pole reaches with a pole of a Haar-random rotation of its top match's layer (`harness/sisters.py`). The search builds a width × width rotation for each layer, caches it on disk and runs the rotated activations through the correlations. Issue #4018 asked whether a formula from random matrix theory could replace the rotation.
+Each row of [`sister-neurons.jsonl`](sister-neurons.jsonl) has `rotated`: the best correlation that the pole reaches with a pole of a Haar-random rotation of its top match's layer (`harness/readouts/sisters.py`). The search builds a width × width rotation for each layer, caches it on disk and runs the rotated activations through the correlations. Issue #4018 asked whether a formula from random matrix theory could replace the rotation.
 
 **Result.** On two model pairs, 644 rows, the formula changes none of the 51 sister calls. But it isn't a faithful estimate of the reference. The exact value is a median 1.13 to 1.22 times the formula's, with a wide spread, and the largest error is 0.21. The calls don't change because every mutual match beats the exact reference by at least 0.086, and typically by 3 to 4 times. So the formula meets the issue's rule for the calls, but not as a stand-in for the number. The issue's switch, with its trade-off, is #8284.
 
@@ -33,7 +33,7 @@ No call changes, even uncorrected. Every mutual match beats the exact reference 
 
 - Two pairs of the 12, both with small target layers. A pair into Qwen2.5-1.5B (8,960 units) is untested.
 - The formula's error is larger than the smallest margin seen (0.086), so a closer call could flip in a pair not tested here.
-- It doesn't measure the speed-up. The rotation's cost is in `harness/sister_passes.py`, and #8284 would measure it.
+- It doesn't measure the speed-up. The rotation's cost is in `harness/readouts/sister_passes.py`, and #8284 would measure it.
 
 ## Reproduce
 

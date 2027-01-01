@@ -17,7 +17,7 @@ import click
 
 from openinterpretability.agents import jev
 from openinterpretability.agents.judge import TaskWindow
-from openinterpretability.harness.explanation_scores import auroc
+from openinterpretability.harness.scoring.explanation_scores import auroc
 from openinterpretability.measure_simulate_windows import (
     DEFAULT_MAX_SCAN_WINDOWS,
     DEFAULT_SIMULATE_WINDOWS,

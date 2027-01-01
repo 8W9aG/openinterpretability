@@ -8,7 +8,7 @@ Run on 2026-12-03 for issue #6032, with `scripts/push_judge.py`. The replies are
 
 - **Sample.** Qwen2.5-0.5B has 407 VERIFIED poles. A seeded sample takes 36 of them, 1 or 2 from each of the 24 layers. Each pole gets 2 random partner poles from its layer, none of them VERIFIED. That gives 108 units.
 - **Push.** The script adds a constant to the unit's neuron at every token of the prompt and of the reply. It does not clamp the neuron. The constant is k times the VERIFIED pole's top activation (`|max_activation|`), with k = 2 and k = 4. Each size is applied toward the unit's pole (`+`) and away from it (`−`). The pole and its two partners get the same constant: they are pushed as hard.
-- **Replies.** Six fixed prompts: the five steering prompts of `harness/steering.py` and one question about dinner. Each reply has 32 greedy new tokens, in float32 on the CPU (another job held the GPU). Each unit has a baseline and four pushed settings, so 2,592 pushed replies in total.
+- **Replies.** Six fixed prompts: the five steering prompts of `harness/patching/steering.py` and one question about dinner. Each reply has 32 greedy new tokens, in float32 on the CPU (another job held the GPU). Each unit has a baseline and four pushed settings, so 2,592 pushed replies in total.
 - **Judges.** One judge item is one unit at one setting. It holds the pole's explanation, the 6 baseline replies and the 6 pushed replies. It does not say whether the pushed unit is the pole or a partner. The 432 items were shuffled into 6 batches. Each batch went to one Claude Sonnet subagent. Each judge scored three things:
   - the **effect**, from 0 to 3: how much the replies change, in a consistent way.
   - the **behaviour**, from a fixed list: language, topic, persona, format, repetition, broken, other or none.
@@ -56,7 +56,7 @@ The issue asks how many poles with an effect beyond random also match. Only 2 po
 
 Not as the post ranks them, by the size of the change. At a push matched by size, a random neuron changes the text as much as a VERIFIED pole does. So a ranking by effect would reward small neurons that break the text, not units that do one thing. Two changes could make it useful:
 
-1. **Match the push by effect, not by size.** `harness/kl_steering.py` already steers a unit to a fixed next-token KL. Pushing every unit to the same KL would compare units at the same disruption.
+1. **Match the push by effect, not by size.** `harness/patching/kl_steering.py` already steers a unit to a fixed next-token KL. Pushing every unit to the same KL would compare units at the same disruption.
 2. **Judge against a reading.** The match score separates the poles from random ones at about 9 to 1. So a push census can check a VERIFIED reading, and flag a reading whose push writes nothing like it. It cannot find the reading by itself.
 
 ## Limitations

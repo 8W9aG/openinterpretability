@@ -31,7 +31,7 @@ def _load(name: str, revision: str | None, device: str):
         The loaded runner.
     """
     if device == "auto":
-        from openinterpretability.harness import devices
+        from openinterpretability.harness.runtime import devices
 
         devices.replan()
     return _load_runner(name, device, "float32", revision)

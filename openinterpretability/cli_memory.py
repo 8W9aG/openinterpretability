@@ -16,7 +16,7 @@ def _request_memory(_ctx, _param, value: str) -> str:
         _param: Click parameter metadata (unused).
         value: Memory mode string from ``--memory``.
     """
-    from openinterpretability.harness.memory import request
+    from openinterpretability.harness.runtime.memory import request
 
     request(value)
     return value

@@ -954,7 +954,7 @@ def test_an_effect_draw_keeps_the_window_and_skips_claimed_poles(tmp_path):
 
 
 def test_a_low_share_draw_comes_after_the_effect_draw(tmp_path, monkeypatch):
-    from openinterpretability.harness.layer_cache import ENV
+    from openinterpretability.harness.scanning.layer_cache import ENV
     from tests.test_planner_shares import _entry
 
     _explore_project(tmp_path, "head_share = 0.0", "effect_share = 0.0", "low_share_draws = 1.0")

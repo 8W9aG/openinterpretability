@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.harness.judge_scores import auroc as pairwise_auroc
+from openinterpretability.harness.scoring.judge_scores import auroc as pairwise_auroc
 
 
 def _load(name):
@@ -245,7 +245,7 @@ def test_summarise_prints_and_writes_json(tmp_path):
 
 def test_scrub_record_scrubs_the_stored_windows(monkeypatch, tmp_path):
     import openinterpretability.core.schemas as schemas
-    import openinterpretability.harness.scrubbing as scrubbing
+    import openinterpretability.harness.patching.scrubbing as scrubbing
     import openinterpretability.harness.units as units
 
     scores = SimpleNamespace(detection_windows=["w"], seed=7)

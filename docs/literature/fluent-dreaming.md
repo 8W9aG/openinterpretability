@@ -2,7 +2,7 @@
 
 **Citation.** T. Ben Thompson, Zygimantas Straznickas and Michael Sklar, all of Confirm Labs. "Fluent dreaming for language models". arXiv 2402.01702, version 1 of 24 January 2024, the only version. The arXiv comments field says "11 pages, 6 figures, 4 tables". [Paper](https://arxiv.org/abs/2402.01702). [Code](https://github.com/Confirm-Solutions/dreamy), with a [companion page](https://confirmlabs.org/posts/dreamy.html). Preprint, no venue given. The paper names no funding.
 
-**Status.** Used. `openinterpretability/harness/dreaming.py` implements its algorithm, EPO, and `scripts/dream_audit.py` and `scripts/dream_arms.py` run it. [`docs/analyses/dreaming.md`](../analyses/dreaming.md) uses the dreams to test VERIFIED explanations (#3228, #3779).
+**Status.** Used. `openinterpretability/harness/patching/dreaming.py` implements its algorithm, EPO, and `scripts/dream_audit.py` and `scripts/dream_arms.py` run it. [`docs/analyses/dreaming.md`](../analyses/dreaming.md) uses the dreams to test VERIFIED explanations (#3228, #3779).
 
 **Read.** On 2026-12-03, from the v1 HTML at `https://arxiv.org/html/2402.01702` and the abstract page. We downloaded the HTML and changed it to plain text with a script, so no model summarised it. We read all of the main text in the source's own text: the abstract, Sections 1–6 and the acknowledgements. We did not read Appendix A, which holds the full Pareto frontiers. We did not see Figures 1–6, so the values in them are not here. We did not read the PDF.
 

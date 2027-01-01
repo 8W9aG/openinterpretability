@@ -77,7 +77,7 @@ def ask_again(row: dict, root: Path) -> dict:
     from openinterpretability.agents.jev import cut, window_probabilities
     from openinterpretability.agents.judge import TaskWindow
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness.explanation_scores import auroc
+    from openinterpretability.harness.scoring.explanation_scores import auroc
 
     record = AuditRecord.model_validate_json((root / row["record"]).read_text())
     scores = record.verdict.explanation_scores

@@ -3,7 +3,8 @@
 This takes every VERIFIED neuron pole of a model. It finds the poles of another model
 whose activity over the corpus correlates best with it. Each match has its own best
 partner back in the first model, and a rotated-basis reference
-(:mod:`openinterpretability.harness.sisters`). The models may tokenize differently. So they are
+(:mod:`openinterpretability.harness.readouts.sisters`). The models may tokenize differently. So they
+are
 compared where both have read the same text. Rows go to
 ``docs/analyses/sister-neurons.jsonl``, one per pole and other model.
 
@@ -105,7 +106,8 @@ def sisters(
     """Append a row to ``out`` for each VERIFIED pole without one yet, for each pair.
 
     ``todo`` holds (model, other) pairs. The rows of a pair are for ``other``. One search
-    covers every pair (:mod:`openinterpretability.harness.sister_passes`), and ``load_runner`` is
+    covers every pair (:mod:`openinterpretability.harness.readouts.sister_passes`), and
+    ``load_runner`` is
     called once per model and stage. The rows of a pair go to ``out`` as soon as the
     search of that pair is complete. So a run that stops keeps those rows, and the next
     run does only the pairs that are left (#13732). ``errata`` decide which poles stand
@@ -126,8 +128,8 @@ def sisters(
     Returns:
         The number of new rows by pair.
     """
-    from openinterpretability.harness.sister_passes import Job, search
-    from openinterpretability.harness.sister_reference import check_line
+    from openinterpretability.harness.readouts.sister_passes import Job, search
+    from openinterpretability.harness.readouts.sister_reference import check_line
 
     done = {(r.slug, r.other) for rows in load_rows(out).values() for r in rows}
     verified_by_model = _verified_poles_by_model(records, errata, {m for m, _ in todo})

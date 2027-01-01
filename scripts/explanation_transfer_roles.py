@@ -189,7 +189,7 @@ def clean_logprobs(runner, texts: list[str]) -> list:
         runner: The model's ``NeuronHookRunner``.
         texts: The pair's texts.
     """
-    from openinterpretability.harness.lookahead import next_token_logprobs
+    from openinterpretability.harness.readouts.lookahead import next_token_logprobs
 
     return [next_token_logprobs(runner, chunk) for chunk in _chunks(texts)]
 
@@ -209,7 +209,7 @@ def ablation_shift(runner, texts: list[str], clean: list, layer: int, neuron: in
         pole: ``positive`` or ``negative``.
     """
     from openinterpretability.harness.hooks import ablate_pole
-    from openinterpretability.harness.lookahead import next_token_shift
+    from openinterpretability.harness.readouts.lookahead import next_token_shift
 
     ablation = {"interventions": {layer: ablate_pole(neuron, pole)}}
     kl, shift, total = 0.0, None, 0

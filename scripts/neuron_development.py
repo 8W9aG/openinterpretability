@@ -303,7 +303,7 @@ def measure_step(
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
+    from openinterpretability.harness.runtime.layer_major import map_layer_major, prompt_tokens
     from openinterpretability.harness.units import NeuronUnit, peak_strength, submission_unit
 
     rev = f"step{step}" if revision is None else revision
@@ -459,7 +459,7 @@ def main(
     from datetime import UTC, datetime
 
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.explanation_scores import cut_windows
+    from openinterpretability.harness.scoring.explanation_scores import cut_windows
 
     checkpoints = parse_revisions(revisions, steps)
     slug = slug_of(model)

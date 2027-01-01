@@ -9,8 +9,8 @@ from openinterpretability.core.analysis.draws import UnauditableDraw, load_draws
 from openinterpretability.core.identifiers import NeuronIdentifier
 from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance
 from openinterpretability.evidence import dead_unit
-from openinterpretability.harness.dead import prove_dead
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.readouts.dead import prove_dead
 from tests.conftest import FakeTokenizer
 
 PROVENANCE = ExperimentProvenance(
@@ -233,7 +233,7 @@ def test_the_wiki_home_links_a_stop_only_on_a_unit_with_no_index(tmp_path, recor
 
 def test_negative_pole_ceiling_is_gelu_floor(gpt2_runner, tiny_gpt2):
     """#4581: an ungated GELU neuron's negative pole is never above about 0.170."""
-    from openinterpretability.harness.dead import FLOOR_TOLERANCE, negative_pole_ceiling
+    from openinterpretability.harness.readouts.dead import FLOOR_TOLERANCE, negative_pole_ceiling
 
     ceiling = negative_pole_ceiling(gpt2_runner, 1)
     assert ceiling == pytest.approx(0.1700 * (1 + FLOOR_TOLERANCE), abs=5e-4)
@@ -243,7 +243,7 @@ def test_negative_pole_ceiling_is_gelu_floor(gpt2_runner, tiny_gpt2):
 
 
 def test_negative_pole_ceiling_relu_and_gated(gpt2_runner, tiny_gpt2, qwen_runner, monkeypatch):
-    from openinterpretability.harness.dead import negative_pole_ceiling
+    from openinterpretability.harness.readouts.dead import negative_pole_ceiling
 
     monkeypatch.setattr(tiny_gpt2.config, "activation_function", "relu")
     assert negative_pole_ceiling(gpt2_runner, 1) == 0.0

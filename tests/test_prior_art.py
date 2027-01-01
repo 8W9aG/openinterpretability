@@ -122,7 +122,7 @@ def test_a_pole_skips_dictionaries_neuronpedia_does_not_host(record, monkeypatch
     monkeypatch.setenv("OPENINTERPRETABILITY_PRIOR_ART", "1")
     ident = NeuronIdentifier(model_name="Qwen/Qwen2.5-0.5B", layer=3, neuron_idx=7,
                              pole="positive")  # fmt: skip
-    align = "openinterpretability.harness.crossref.align_layer"
+    align = "openinterpretability.harness.readouts.crossref.align_layer"
     monkeypatch.setattr(align, lambda *a: pytest.fail("aligned"))
     assert find_prior_art(_sub(record, ident), runner=None, rows={}, fetch=_fetch([])) == []
 
@@ -146,7 +146,7 @@ def test_a_pole_without_a_stored_row_is_aligned_now_on_both_sides(record, monkey
         seen.append((runner, spec, layer, poles))
         return {(7, "positive"): (write, read)}
 
-    monkeypatch.setattr("openinterpretability.harness.crossref.align_layer", align_layer)
+    monkeypatch.setattr("openinterpretability.harness.readouts.crossref.align_layer", align_layer)
 
     def fetch(dictionary, layer, idx):
         return [] if idx == 4 else FOUND  # latent 4 has no explanation, so it is left out
@@ -166,7 +166,7 @@ def test_a_pole_whose_alignment_fails_gets_no_prior_art(record, monkeypatch):
     def align_layer(*args):
         raise OSError("no weights offline")
 
-    monkeypatch.setattr("openinterpretability.harness.crossref.align_layer", align_layer)
+    monkeypatch.setattr("openinterpretability.harness.readouts.crossref.align_layer", align_layer)
     assert find_prior_art(_sub(record, ident), runner=None, rows={}, fetch=_fetch([])) == []
 
 
@@ -176,7 +176,7 @@ def test_a_write_only_alignment_has_no_reads_side(record, monkeypatch):
     monkeypatch.setenv("OPENINTERPRETABILITY_PRIOR_ART", "1")
     ident = NeuronIdentifier(model_name=GPT2, layer=8, neuron_idx=7, pole="positive")
     write = SimpleNamespace(matches=_matches((1, 0.9)), chance=0.2)
-    monkeypatch.setattr("openinterpretability.harness.crossref.align_layer",
+    monkeypatch.setattr("openinterpretability.harness.readouts.crossref.align_layer",
                         lambda *a: {(7, "positive"): (write, None)})  # fmt: skip
     found = find_prior_art(_sub(record, ident), runner=None, rows={}, fetch=_fetch([]))
     assert [a.relation for a in found] == ["writes"]

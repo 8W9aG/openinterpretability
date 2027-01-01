@@ -11,8 +11,8 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.core.legacy_names import LEGACY
-from openinterpretability.harness import sisters as harness
-from openinterpretability.harness.sisters import Match, Sisters
+from openinterpretability.harness.readouts import sisters as harness
+from openinterpretability.harness.readouts.sisters import Match, Sisters
 from openinterpretability.sisters import SisterRow
 
 ROOT = Path(__file__).resolve().parent.parent

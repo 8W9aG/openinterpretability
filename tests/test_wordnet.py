@@ -18,7 +18,7 @@ from openinterpretability.core.schemas import (
     WordnetSpecificity,
     WordStrength,
 )
-from openinterpretability.harness import specificity
+from openinterpretability.harness.scoring import specificity
 from tests.site_pages import unit_pages
 
 # name: (lemma, hypernyms, frequency count); depth follows from the hypernyms.
@@ -250,7 +250,7 @@ def measured(monkeypatch):
     calls = []
     monkeypatch.setattr(wordnet, "lexicon", lambda: FakeLexicon(BIG))
     monkeypatch.setattr(
-        "openinterpretability.harness.specificity.specificity",
+        "openinterpretability.harness.scoring.specificity.specificity",
         lambda runner, unit, lex, synset, source, scale, exclude: calls.append(
             (synset, source, scale, exclude)
         ),

@@ -2,7 +2,7 @@
 
 **Citation.** Kola Ayonrinde and Jack Lindsey. The byline names Anthropic, and the text gives no other affiliation for Ayonrinde. "J++ Lens: Jacobian Filtering Enables More Faithful Workspace Lenses". LessWrong, 8 October 2026. [Post](https://www.lesswrong.com/posts/nc9dHfcB22JdMzGbr/j-lens-jacobian-filtering-enables-more-faithful-workspace). Code: [safety-research/jpp_lens](https://github.com/safety-research/jpp_lens). Lenses: [koayon/jpp-lenses](https://huggingface.co/koayon/jpp-lenses) on Hugging Face. A demo on Qwen3.6-27B is on [Neuronpedia](https://www.neuronpedia.org/qwen3.6-27b/jlens?shareId=cmuyz763o0001182xcprl8ar8). It is a blog post, with no arXiv version and no venue. Anthropic gave the compute. The URL slug says "J-lens", but the title says "J++ Lens", and this page uses the title.
 
-**Status.** Planned. The repo reads a pole's `w_out` with one averaged Jacobian (`harness/jlens.py`). The post's main change routes an activation to one of several Jacobians, and a weight vector has no activation to route by. #13234 pilots a routed readout of `w_out` on pythia-70m, at low priority.
+**Status.** Planned. The repo reads a pole's `w_out` with one averaged Jacobian (`harness/readouts/jlens.py`). The post's main change routes an activation to one of several Jacobians, and a weight vector has no activation to route by. #13234 pilots a routed readout of `w_out` on pythia-70m, at low priority.
 
 **Read.** On 2026-12-13, for this page's author, a model (Claude Opus 5.5) read the post through a `web-fetch` subagent. The LessWrong page gave only its title and navigation, so the subagent read the GreaterWrong mirror. The summary at the top, the introduction and the background came back in the source's own text. So did the method, the setup and the results. The case study, the discussion, the limitations and appendices B to F also came back in full. Appendix G came back in part, up to the rank of the averaged Jacobian. The rest of appendix A and appendix G's null results came back only as a summary. So did appendix H (ablations), appendix I (hyperparameters) and the footnotes. We did not see the figures, the equations or the row labels of Tables 1 and 3. We did not open the code, the lenses, the demo or the comments.
 
@@ -51,7 +51,7 @@
 
 ## Use in this repo
 
-**Our lens is the J-Lens, for a weight vector.** `harness/jlens.py` estimates J·w for a pole's `w_out` from one perturbed pass per sign. It never builds the full Jacobian. The `vocab-projection-lookahead` skill reads that output. `verbalizable-global-workspace.md` reviews the source of the J-Lens.
+**Our lens is the J-Lens, for a weight vector.** `harness/readouts/jlens.py` estimates J·w for a pole's `w_out` from one perturbed pass per sign. It never builds the full Jacobian. The `vocab-projection-lookahead` skill reads that output. `verbalizable-global-workspace.md` reviews the source of the J-Lens.
 
 **Jacobian Filtering needs an activation to route.** The post picks the expert Jacobians by the cluster of the activation that it reads. A pole's `w_out` is a fixed direction with no activation. One choice is to route by the residual at the pole's top firings. The post does not test that, so #13234 pilots it on the VERIFIED poles of pythia-70m.
 

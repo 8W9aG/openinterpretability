@@ -4,7 +4,7 @@ Shabalin and Piotrowski (arXiv 2610.24521) call a transcoder feature a *neuron f
 when its encoder and its decoder both align with one MLP neuron. This script measures that
 for one transcoder preset. The default is Dunefsky et al.'s GPT-2 small transcoders. The
 other preset in use is our Qwen2.5-0.5B skip transcoders. The vectors are those of
-:mod:`openinterpretability.harness.crossref`:
+:mod:`openinterpretability.harness.readouts.crossref`:
 
 * a latent reads with its encoder (``latent_reads``, the MLP's input norm folded in) and
   writes with its decoder (``latent_writes``).
@@ -32,9 +32,14 @@ from pathlib import Path
 import click
 import torch
 
-from openinterpretability.harness.crossref import _unit, latent_reads, latent_writes, orientation
 from openinterpretability.harness.dictionaries import DICTIONARIES, load_spec
-from openinterpretability.harness.wiring import _matrix, mlp_reads
+from openinterpretability.harness.readouts.crossref import (
+    _unit,
+    latent_reads,
+    latent_writes,
+    orientation,
+)
+from openinterpretability.harness.readouts.wiring import _matrix, mlp_reads
 
 AUDITS = Path("docs/analyses/transcoder-baseline.jsonl")
 DICTIONARY = "gpt2-small-transcoders"

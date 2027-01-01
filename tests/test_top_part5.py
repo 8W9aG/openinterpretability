@@ -53,7 +53,7 @@ def test_cli_scan_options_and_tsv():
 
 
 def test_cli_scan_neuron_strengths_select_and_format(monkeypatch, capsys):
-    import openinterpretability.harness.scan as scan_mod
+    import openinterpretability.harness.scanning.scan as scan_mod
 
     seen_calls = []
 
@@ -225,8 +225,8 @@ def test_cli_scan_neuron_strengths_select_and_format(monkeypatch, capsys):
 def test_cli_scan_activations_and_scan_cache_commands(tmp_path, monkeypatch):
     import openinterpretability.cli as cli_mod
     import openinterpretability.corpus as corpus_mod
-    import openinterpretability.harness.layer_cache as lc_mod
-    import openinterpretability.harness.scan as scan_mod
+    import openinterpretability.harness.scanning.layer_cache as lc_mod
+    import openinterpretability.harness.scanning.scan as scan_mod
 
     runner = CliRunner()
     bad1 = runner.invoke(

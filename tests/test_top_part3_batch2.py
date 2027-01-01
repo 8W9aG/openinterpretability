@@ -223,8 +223,8 @@ def test_cli_errata_edit_rule_resolve_draft_and_command(tmp_path, monkeypatch):
 def test_prior_art_enabled_entry_aligned_and_format(monkeypatch):
     from openinterpretability import crossref
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-    from openinterpretability.harness import crossref as h_crossref
     from openinterpretability.harness import dictionaries as dict_mod
+    from openinterpretability.harness.readouts import crossref as h_crossref
 
     # enabled: every falsy value (case-insensitive) and truthy default.
     monkeypatch.delenv(prior_art.ENV, raising=False)

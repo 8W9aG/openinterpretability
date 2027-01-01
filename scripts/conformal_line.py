@@ -259,7 +259,7 @@ def document_windows(runner, docs: list[str], window_tokens: int) -> tuple[list[
     Returns:
         The windows, and the index in ``docs`` of each window's document.
     """
-    from openinterpretability.harness.explanation_scores import cut_windows
+    from openinterpretability.harness.scoring.explanation_scores import cut_windows
 
     windows: list[str] = []
     numbers: list[int] = []

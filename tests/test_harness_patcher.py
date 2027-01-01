@@ -7,7 +7,7 @@ import torch
 
 from openinterpretability.core.exceptions import ShapeMismatchError
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.patcher import (
+from openinterpretability.harness.patching.patcher import (
     ActivationPatcher,
     logit_diff_metric,
     metric_change,
@@ -65,7 +65,7 @@ def test_resample_ablation_scores_every_source_with_a_given_metric(runner):
 
 
 def test_normalised_exact_eps_and_logit_direction_moves_to_device():
-    from openinterpretability.harness.patcher import _normalised, logit_direction_metric
+    from openinterpretability.harness.patching.patcher import _normalised, logit_direction_metric
 
     assert _normalised(1.0, 0.0, 1e-6, eps=1e-6) == pytest.approx(1e6)
     meta = torch.empty(1, 2, 3, device="meta")
@@ -73,7 +73,7 @@ def test_normalised_exact_eps_and_logit_direction_moves_to_device():
 
 
 def test_patch_many_defaults_positions_and_stream_rows(monkeypatch):
-    from openinterpretability.harness import patcher as patcher_mod
+    from openinterpretability.harness.patching import patcher as patcher_mod
 
     stream_calls = []
 

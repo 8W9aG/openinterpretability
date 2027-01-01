@@ -15,7 +15,7 @@ The issue registered two predictions:
 
 ## The measure
 
-`openinterpretability/harness/head_clusters.py` defines it. `HeadClusters` in `core/profiles.py` describes each field.
+`openinterpretability/harness/readouts/head_clusters.py` defines it. `HeadClusters` in `core/profiles.py` describes each field.
 
 1. **Pairs.** Each top example's peak token is the query. Its keys are the 3 tokens, up to the query, with the highest `attention × |W_O v|`. Twenty examples give up to 60 pairs.
 2. **Vectors.** Q is the head's query at the query token, once for each query, because a query's pairs share it. K is the key at the key token. O is `attention · W_O v`. The measure reads Q and K before rotary position embeddings, so they show what the head computes from the token and not its position.

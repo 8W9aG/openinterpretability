@@ -146,8 +146,8 @@ def test_a_streamed_model_scans_in_larger_batches(tiny_gpt2, capsys):
     import torch
 
     from openinterpretability.evidence import _scan_batch_tokens
-    from openinterpretability.harness import memory
-    from openinterpretability.harness.scan import BATCH_TOKENS
+    from openinterpretability.harness.runtime import memory
+    from openinterpretability.harness.scanning.scan import BATCH_TOKENS
 
     runner = _gpt2_runner(tiny_gpt2)
     assert _scan_batch_tokens(runner) == BATCH_TOKENS

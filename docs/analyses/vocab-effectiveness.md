@@ -23,7 +23,7 @@ So the logit lens lists the tokens whose log-odds the pole raises most. Those ar
 - **Effectiveness:** `½ w_j² E[(s/σ)² p_j(1 − p_j)]`. **Helpfulness:** `E[log(1 − p_j(1 − e^{−c_tj})) + c_tj 1{j = t}]`, the exact change in loss when the weight is removed. A test checks it against removing the weight from the logits. Both are averaged over every corpus position.
 - **References: what the whole model does.**
   - *ablation*: the pole is zeroed at every position of the corpus windows. The change is averaged over the positions where the pole is active.
-  - *clamp*: the neuron is set to its signed `max_activation` (×1) at every position of the five steering prompts (`harness/steering.py`). The change is against the baseline, averaged over every position.
+  - *clamp*: the neuron is set to its signed `max_activation` (×1) at every position of the five steering prompts (`harness/patching/steering.py`). The change is against the baseline, averaged over every position.
 
   Each reference is read in two ways. One is the change in log-probability, `Δlog p_j`. The other is the change in probability, `Δp_j`, which weights a token by how much of the output it is.
 - **Comparison.** Only the tokens that the pole promotes count (`w_j > 0`), the side that `logit_promoted` lists. Each ranking's top 10 among them is compared with the reference's top 10 among them. Spearman's rho is taken over all of them.

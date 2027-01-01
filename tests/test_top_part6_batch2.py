@@ -444,7 +444,7 @@ def test_cli_review_helpers_and_untested_functions(tmp_path, record, monkeypatch
     import openinterpretability.cli_evidence as cli_ev_mod
     import openinterpretability.core.costs as costs_mod
     import openinterpretability.crossref as crossref_mod
-    import openinterpretability.harness.confounds as conf_mod
+    import openinterpretability.harness.scanning.confounds as conf_mod
     import openinterpretability.partner_context as partner_mod
     import openinterpretability.sisters as sisters_mod
 

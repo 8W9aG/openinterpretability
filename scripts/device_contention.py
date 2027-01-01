@@ -1,6 +1,7 @@
 """Measure how jobs that share Apple's GPU, the ANE and the CPU slow each other down.
 
-The device planner (``openinterpretability/harness/devices.py``) sends a job to the ANE or the
+The device planner (``openinterpretability/harness/runtime/devices.py``) sends a job to the ANE or
+the
 CPU when the GPU is busy. This script measures whether that helps, and sets the GPU
 utilization at which the GPU counts as busy. For each *mix* of jobs it starts one
 process per job at the same moment. Each job runs scan-sized forward passes (2,048
@@ -137,7 +138,7 @@ def run_mix(model: str, layer: int, mix: list[str], seconds: float, warmup: floa
     """
     import tempfile
 
-    from openinterpretability.harness.devices import gpu_utilization
+    from openinterpretability.harness.runtime.devices import gpu_utilization
 
     start_at = time.time() + warmup
     stop_at = start_at + seconds

@@ -106,8 +106,8 @@ def settle_floors(runner, records: list) -> list:
         Records with ``first_token_floor`` populated on copies of any record that lacked it.
     """
     from openinterpretability.core.schemas import ReviewPolicy
-    from openinterpretability.harness import first_position
     from openinterpretability.harness.hooks import pole_strength
+    from openinterpretability.harness.scanning import first_position
 
     need = [
         (i, r, r.verdict.policy or ReviewPolicy())

@@ -55,14 +55,14 @@ def open_scan_cache(enabled: bool):
         enabled: Whether to open and return the default layer-scan cache.
 
     Returns:
-        The default :class:`~openinterpretability.harness.layer_cache.LayerCache`, or
+        The default :class:`~openinterpretability.harness.scanning.layer_cache.LayerCache`, or
         ``None`` when caching is off.
 
     Examples:
         >>> open_scan_cache(False) is None
         True
     """
-    from openinterpretability.harness.layer_cache import LayerCache
+    from openinterpretability.harness.scanning.layer_cache import LayerCache
 
     return LayerCache.default() if enabled else None
 

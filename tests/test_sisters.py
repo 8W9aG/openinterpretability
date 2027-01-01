@@ -13,7 +13,7 @@ from openinterpretability.builder.compiler import compile_site
 from openinterpretability.builder.sister_graph import sister_graphs
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.sisters import (
+from openinterpretability.harness.readouts.sisters import (
     Correlations,
     find_sisters,
     paired_rows,
@@ -465,7 +465,7 @@ def test_the_staged_search_over_many_pairs_equals_the_search_per_pair(
     texts,
     budget,
 ):
-    from openinterpretability.harness.sister_passes import Job, search
+    from openinterpretability.harness.readouts.sister_passes import Job, search
 
     runners = {
         "q": qwen_runner,
@@ -588,7 +588,7 @@ def test_sister_tests_keep_the_newest_verdict_of_each_study(record):
 
 
 def test_correlations_dtypes_single_row_boundary_and_clamp():
-    from openinterpretability.harness.sisters import Correlations
+    from openinterpretability.harness.readouts.sisters import Correlations
 
     c = Correlations(2)
     assert c.sx.dtype is torch.float64 and c.sxx.dtype is torch.float64
@@ -618,7 +618,7 @@ def test_correlations_dtypes_single_row_boundary_and_clamp():
 
 
 def test_rotation_and_cache_paths_seeds_precision_and_weights_only(tmp_path, monkeypatch):
-    from openinterpretability.harness import sisters as s
+    from openinterpretability.harness.readouts import sisters as s
 
     monkeypatch.delenv(s.ROTATION_CACHE_ENV, raising=False)
     default_path = s.rotation_cache("org/m", 2, 4)
@@ -653,7 +653,7 @@ def test_the_legacy_seed_draws_and_caches_another_rotation(tmp_path, monkeypatch
     import hashlib
 
     from openinterpretability.core.legacy_names import LEGACY
-    from openinterpretability.harness import sisters as s
+    from openinterpretability.harness.readouts import sisters as s
 
     digest = hashlib.sha256(f"{LEGACY} sisters org/a 0".encode()).digest()
     assert s._seed("org/a", 0, "legacy") == int.from_bytes(digest[:8])
@@ -670,7 +670,7 @@ def test_the_legacy_seed_draws_and_caches_another_rotation(tmp_path, monkeypatch
 
 @pytest.mark.parametrize("seed", [None, "legacy"])
 def test_find_sisters_passes_the_seed_to_the_rotations(monkeypatch, seed):
-    from openinterpretability.harness import sisters as s
+    from openinterpretability.harness.readouts import sisters as s
 
     m = s.Match(0, 1, "positive", 0.5)
     seen = []
@@ -690,7 +690,7 @@ def test_find_sisters_passes_the_seed_to_the_rotations(monkeypatch, seed):
 def test_backward_draws_each_rotation_with_the_seed(monkeypatch):
     from types import SimpleNamespace
 
-    from openinterpretability.harness import sisters as s
+    from openinterpretability.harness.readouts import sisters as s
 
     drawn = []
 
@@ -710,7 +710,7 @@ def test_backward_draws_each_rotation_with_the_seed(monkeypatch):
 def test_context_tokenize_shared_boundaries_paired_rows_and_gather(monkeypatch):
     from types import SimpleNamespace
 
-    from openinterpretability.harness import sisters as s
+    from openinterpretability.harness.readouts import sisters as s
 
     # _context checks n_positions, then max_position_embeddings, else None.
     assert (
@@ -798,7 +798,7 @@ def test_context_tokenize_shared_boundaries_paired_rows_and_gather(monkeypatch):
 def test_find_sisters_defaults_progress_and_device_forwarding(tiny_gpt2, monkeypatch):
     from types import SimpleNamespace
 
-    from openinterpretability.harness import sisters as s
+    from openinterpretability.harness.readouts import sisters as s
 
     runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
     ticks = []

@@ -3,7 +3,7 @@
 The question is whether it does so better than raw virtual weights do.
 
 The weights reading of a unit's wiring is raw virtual weights ``V_ij``
-(:func:`~openinterpretability.harness.wiring.weight_wiring`). Ameisen et al. (2025) weight
+(:func:`~openinterpretability.harness.readouts.wiring.weight_wiring`). Ameisen et al. (2025) weight
 each virtual weight by co-activation on the data. This is target-weighted expected
 residual attribution:
 
@@ -273,9 +273,9 @@ def unit_row(runner, record, co: dict, u: int, rows: dict) -> dict:
         rows: Backfilled wiring rows, for the stored reading.
     """
     from openinterpretability.core.schemas import ReviewPolicy
+    from openinterpretability.harness.readouts.wiring import weight_wiring
+    from openinterpretability.harness.readouts.wiring_activations import activation_wiring
     from openinterpretability.harness.units import submission_unit
-    from openinterpretability.harness.wiring import weight_wiring
-    from openinterpretability.harness.wiring_activations import activation_wiring
     from openinterpretability.wiring_backfill import review_prompts, row_key
 
     sub, verdict = record.submission, record.verdict

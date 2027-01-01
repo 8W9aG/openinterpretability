@@ -267,7 +267,7 @@ def test_cli_samples_a_random_head_with_eager_attention(runner, tmp_path, monkey
 
 
 def test_head_scans_take_label_sets(runner):
-    from openinterpretability.harness.annotations import DocumentLabels
+    from openinterpretability.harness.scanning.annotations import DocumentLabels
 
     langs = ["en", "fr"] * 3
     tagged = scan_head(

@@ -16,7 +16,7 @@ from click.testing import CliRunner
 from openinterpretability.builder.wiki import archive_record
 from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.harness.explanation_scores import finalize_scores
+from openinterpretability.harness.scoring.explanation_scores import finalize_scores
 
 _SCRIPTS = Path(__file__).parents[1] / "scripts"
 if str(_SCRIPTS) not in sys.path:

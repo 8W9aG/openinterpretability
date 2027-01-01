@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from openinterpretability.harness.ane import backend, cache
-from openinterpretability.harness.scan_backend import AneError
+from openinterpretability.harness.scanning.scan_backend import AneError
 from tests.test_ane import tiny_qwen2
 
 __all__ = ["tiny_qwen2"]  # the fixture, used by name below
@@ -139,7 +139,7 @@ def test_a_chain_of_chunks_is_built_into_the_cache_and_matches_torch(
 ):
     from openinterpretability.harness.ane import chunks
     from openinterpretability.harness.hooks import NeuronHookRunner
-    from openinterpretability.harness.scan import cut_pieces, layer_chunks
+    from openinterpretability.harness.scanning.scan import cut_pieces, layer_chunks
     from tests.conftest import FakeTokenizer
     from tests.test_agents import TEXTS
 
@@ -212,8 +212,8 @@ def test_ready_in_time_timeout_sets_broken(monkeypatch):
 def test_ane_scan_init_longest_memory_fields_and_needed_shapes(
     tiny_gpt2, tiny_qwen2, small_shapes, monkeypatch, tmp_path
 ):
-    from openinterpretability.harness import memory
     from openinterpretability.harness.ane import chunks
+    from openinterpretability.harness.runtime import memory
 
     # __init__ flags and longest() across n_positions, max_position_embeddings, and neither.
     ane = backend.AneScan(tiny_qwen2, "tiny", "rev1", None)

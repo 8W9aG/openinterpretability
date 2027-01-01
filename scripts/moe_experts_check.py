@@ -3,7 +3,7 @@
 transformers 5 runs the experts of about 60 mixture-of-experts architectures through
 ``ExpertsInterface``: a class decorated with ``use_experts_implementation`` looks its
 forward up by name. openinterpretability registers its own, ``openinterpretability``
-(``openinterpretability/harness/moe.py``). It loops over the routed experts and passes each
+(``openinterpretability/harness/runtime/moe.py``). It loops over the routed experts and passes each
 expert's hidden activation to a hook. For each architecture this script prints:
 
 * the largest difference between its logits and those of the ``eager`` forward
@@ -24,7 +24,7 @@ import torch
 import transformers as tf
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from openinterpretability.harness.moe import (  # noqa: E402
+from openinterpretability.harness.runtime.moe import (  # noqa: E402
     expert_hook,
     experts_modules,
     use_openinterpretability_experts,

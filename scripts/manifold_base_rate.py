@@ -1,6 +1,7 @@
 """Measure how often the multi-dimensional feature check passes with no order to find (#8531).
 
-The check (``openinterpretability/harness/manifold.py``) scores a pole and its 5 partners. It
+The check (``openinterpretability/harness/scoring/manifold.py``) scores a pole and its 5 partners.
+It
 scores weekdays and months as a circle, and number words as a line. Its null is 999 shuffled
 orders. This script measures the rate of p < 0.05 on poles and word sets with no order or only
 a frequency trend:
@@ -42,8 +43,8 @@ sys.path.insert(0, str(ROOT))
 
 from openinterpretability.core.analysis.manifold import MIN_ACTIVE, MIN_ROUNDNESS, SIGNIFICANT  # noqa: E402
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD  # noqa: E402
-from openinterpretability.harness.manifold import FAMILIES, axes, peak_vector, scaled  # noqa: E402
-from openinterpretability.harness.specificity import CARRIERS  # noqa: E402
+from openinterpretability.harness.scoring.manifold import FAMILIES, axes, peak_vector, scaled  # noqa: E402
+from openinterpretability.harness.scoring.specificity import CARRIERS  # noqa: E402
 from scripts.manifold_base_rate_math import (  # noqa: E402
     NEAREST,
     SETS,
@@ -190,7 +191,7 @@ def random_rows(runner, texts, group: str, seed, n: int, done: set, cache=None) 
     Yields:
         The rows. A pole that never fires, or has no partner, gives a row with no poles.
     """
-    from openinterpretability.harness.scan import scan_neuron
+    from openinterpretability.harness.scanning.scan import scan_neuron
 
     rng = random.Random(f"{SEED}-{group}-{seed}")
     picks = []
@@ -264,7 +265,7 @@ def _fresh(model: str, tokenizer, seed: int, device: str):
         device: The target device.
     """
     from openinterpretability.cli import _resolve_revision
-    from openinterpretability.harness.random_init import random_init_runner
+    from openinterpretability.harness.runtime.random_init import random_init_runner
 
     return random_init_runner(model, tokenizer, seed, device, _resolve_revision(model, None))
 
@@ -412,7 +413,7 @@ def units(model: str, only: tuple[str, ...]) -> None:
 
     from openinterpretability.cli import _load_runner
     from openinterpretability.evidence import read_corpus
-    from openinterpretability.harness.layer_cache import LayerCache
+    from openinterpretability.harness.scanning.layer_cache import LayerCache
 
     wanted = only or ("registry", "random", "untrained")
     path = _cache(model)

@@ -7,10 +7,14 @@ import pytest
 import openinterpretability.cli  # noqa: F401  (cli_evidence imports it first)
 import openinterpretability.cli_score_helpers as helpers
 from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
-from openinterpretability.harness.explanation_scores import Window, remeasure, sample_heldout
-from openinterpretability.harness.rule_baseline import _best_cut
+from openinterpretability.harness.scoring.explanation_scores import (
+    Window,
+    remeasure,
+    sample_heldout,
+)
+from openinterpretability.harness.scoring.rule_baseline import _best_cut
 
-ES = "openinterpretability.harness.explanation_scores"
+ES = "openinterpretability.harness.scoring.explanation_scores"
 
 
 def _peaks(monkeypatch, peak):

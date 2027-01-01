@@ -8,9 +8,9 @@ from openinterpretability.core.analysis.steering import (
     SteeringSamples,
 )
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-from openinterpretability.harness import steering
 from openinterpretability.harness.hooks import NeuronHookRunner, isolate_pole
-from openinterpretability.harness.steering import steering_interventions, steering_samples
+from openinterpretability.harness.patching import steering
+from openinterpretability.harness.patching.steering import steering_interventions, steering_samples
 from openinterpretability.harness.steering_units import head as head_steering
 from openinterpretability.harness.units import HeadUnit, NeuronUnit
 from tests.conftest import N_LAYERS, FakeTokenizer
@@ -323,7 +323,7 @@ def test_one_fluency_per_multiple_and_none_is_positive():
 def test_fluency_and_prompted_rendered_on_both_pages(tmp_path, record):
     from openinterpretability.builder.compiler import compile_site
     from openinterpretability.builder.wiki import write_experiment_page
-    from openinterpretability.harness.steering_fluency import PROMPTING_TEMPLATE
+    from openinterpretability.harness.patching.steering_fluency import PROMPTING_TEMPLATE
 
     fluency = {
         "baseline": -1.25,

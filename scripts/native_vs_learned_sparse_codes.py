@@ -37,7 +37,7 @@ from openinterpretability.builder.learned_baseline import fisher_exact  # noqa: 
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy  # noqa: E402
 from openinterpretability.harness.dictionaries import load_dictionary  # noqa: E402
 from openinterpretability.harness.hooks import NeuronHookRunner  # noqa: E402
-from openinterpretability.harness.scan import (  # noqa: E402
+from openinterpretability.harness.scanning.scan import (  # noqa: E402
     batches,
     cut_pieces,
     has_first_token_floor,

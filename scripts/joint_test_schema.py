@@ -316,7 +316,7 @@ def _auroc_trained_vs_untrained(rows: list[JointTestRow]) -> dict[str, float | N
     Returns:
         Mapping from metric name to rounded AUROC, or ``None`` when one arm is empty.
     """
-    from openinterpretability.harness.explanation_scores import auroc
+    from openinterpretability.harness.scoring.explanation_scores import auroc
 
     out: dict[str, float | None] = {}
     for metric in SUMMARY_METRICS:

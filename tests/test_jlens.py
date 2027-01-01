@@ -3,9 +3,9 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability.harness import jlens
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.jlens import (
+from openinterpretability.harness.readouts import jlens
+from openinterpretability.harness.readouts.jlens import (
     direction_lens,
     transported_direction,
     vocabulary_lens,

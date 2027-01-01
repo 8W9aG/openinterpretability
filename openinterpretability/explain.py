@@ -113,7 +113,7 @@ def unit_means(runner: NeuronHookRunner, model: str, texts: Sequence[str], token
     path = root / f"{key.hexdigest()[:24]}.pt" if root else None
     if path is not None and path.exists():
         return Means(**torch.load(path))
-    from openinterpretability.harness.memory import stream_rows
+    from openinterpretability.harness.runtime.memory import stream_rows
 
     ids = first_tokens(runner.tokenizer, texts, tokens)
     windows = [ids[i : i + WINDOW] for i in range(0, len(ids) - WINDOW + 1, WINDOW)]

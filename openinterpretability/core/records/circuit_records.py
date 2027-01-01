@@ -5,8 +5,8 @@ grows (:mod:`openinterpretability.circuit_ids`). An experiment on it tests one *
 a behaviour, the members that carry it, and each member's role. The proposer gives the
 task's prompt pairs. The reviewer gives holdout pairs of the same task, and other tasks
 that the circuit should not carry. The review measures each set with mean ablation of
-neurons and heads (:mod:`openinterpretability.harness.circuit_measures`), and :func:`decide`
-judges the measures against :class:`CircuitPolicy`.
+neurons and heads (:mod:`openinterpretability.harness.patching.circuit_measures`).
+:func:`decide` judges the measures against :class:`CircuitPolicy`.
 
 Circuit verdicts have their own rule version, :data:`CIRCUIT_PROTOCOL_VERSION`, so the
 rule for neuron poles, heads and latents (``PROTOCOL_VERSION``) is unchanged

@@ -6,7 +6,7 @@ import random
 import numpy as np
 import pytest
 
-from openinterpretability.harness.layer_cache import ENV, LayerCache
+from openinterpretability.harness.scanning.layer_cache import ENV, LayerCache
 from openinterpretability.planner import _audit_options
 from openinterpretability.planner_shares import (
     SHARES_FILE,

@@ -6,8 +6,13 @@ import pytest
 import torch
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.harness import crossref
-from openinterpretability.harness.crossref import _align, align_layer, latent_reads, latent_writes
+from openinterpretability.harness.readouts import crossref
+from openinterpretability.harness.readouts.crossref import (
+    _align,
+    align_layer,
+    latent_reads,
+    latent_writes,
+)
 from tests.test_crossref import N_FEATURES, _spec, gpt2_runner  # noqa: F401  (fixture)
 
 

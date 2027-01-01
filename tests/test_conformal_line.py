@@ -190,7 +190,7 @@ def test_both_splits_draw_from_the_same_pool(monkeypatch):
 
 
 def test_document_windows_cut_each_document_and_number_it(monkeypatch):
-    from openinterpretability.harness import explanation_scores
+    from openinterpretability.harness.scoring import explanation_scores
 
     monkeypatch.setattr(
         explanation_scores, "cut_windows", lambda runner, texts, n: texts[0].split()

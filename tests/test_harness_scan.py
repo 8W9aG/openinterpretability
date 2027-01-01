@@ -1,9 +1,9 @@
 import pytest
 import torch
 
-from openinterpretability.harness import scan
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.scan import (
+from openinterpretability.harness.scanning import scan
+from openinterpretability.harness.scanning.scan import (
     Batch,
     Piece,
     TopExamples,

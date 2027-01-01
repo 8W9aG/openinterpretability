@@ -7,9 +7,9 @@ from transformers import GPTNeoXConfig, GPTNeoXForCausalLM, Qwen2Config, Qwen2Fo
 from openinterpretability.agents.proposer_profiles import format_head_clusters, format_head_profile
 from openinterpretability.core.profiles import ClusterPair, ClusterScore, HeadCluster, HeadClusters
 from openinterpretability.core.schemas import ActivatingExample, HeadProfile
-from openinterpretability.harness import head_clusters as hc
 from openinterpretability.harness.heads import scan_head
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.readouts import head_clusters as hc
 from tests.conftest import FakeTokenizer
 from tests.test_head_audit import HEAD
 

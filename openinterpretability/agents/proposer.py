@@ -66,7 +66,7 @@ from openinterpretability.core.schemas import (
     VocabularyLens,
 )
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.lookahead import ablation_profile
+from openinterpretability.harness.readouts.lookahead import ablation_profile
 from openinterpretability.harness.units import Unit, max_strength, unit_of
 
 

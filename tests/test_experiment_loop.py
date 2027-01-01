@@ -1098,7 +1098,7 @@ def test_draw_passes_its_lock_to_the_planner():
 def test_openinterpretability_retries_cuda_oom_with_smaller_batches(monkeypatch):
     from openinterpretability import cli as cli_mod
     from openinterpretability import runner_cache
-    from openinterpretability.harness import devices
+    from openinterpretability.harness.runtime import devices
 
     monkeypatch.delenv("OPENINTERPRETABILITY_WORKER", raising=False)
     monkeypatch.delenv(devices.BATCH_SCALE_ENV, raising=False)

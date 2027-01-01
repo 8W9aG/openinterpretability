@@ -1,4 +1,4 @@
-"""Unit wiring from the weights (openinterpretability/harness/wiring.py): edge cases."""
+"""Unit wiring from the weights (openinterpretability/harness/readouts/wiring.py): edge cases."""
 
 from dataclasses import replace
 from types import SimpleNamespace
@@ -10,8 +10,7 @@ from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.schemas import FeatureIdentifier
 from openinterpretability.harness.features import scan_feature
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.units import FeatureUnit
-from openinterpretability.harness.wiring import (
+from openinterpretability.harness.readouts.wiring import (
     _attn_read_point,
     _fold,
     _read_vectors,
@@ -20,6 +19,7 @@ from openinterpretability.harness.wiring import (
     target_of,
     weight_wiring,
 )
+from openinterpretability.harness.units import FeatureUnit
 from tests.conftest import FakeTokenizer
 from tests.test_feature_audit import TEXTS, spec  # noqa: F401  (fixture)
 

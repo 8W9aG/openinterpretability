@@ -59,7 +59,7 @@ The code, the MT-Bench questions, 3K expert votes and 30K conversations with hum
 
 ## Use in this repo
 
-**Our judge applies a description to texts, with labels from the model.** The detection and fuzzing judge reads one explanation and about 50 held-out windows. It lists the windows on which the explanation says the unit fires (`openinterpretability/harness/explanation_scores.py`, `docs/benchmark.md`). The labels come from a new measurement of the unit's activations, and the judge never sees them. So the score's reference is the model itself, not a human preference. This is a firmer reference than the paper's, and the paper's agreement results do not transfer to it.
+**Our judge applies a description to texts, with labels from the model.** The detection and fuzzing judge reads one explanation and about 50 held-out windows. It lists the windows on which the explanation says the unit fires (`openinterpretability/harness/scoring/explanation_scores.py`, `docs/benchmark.md`). The labels come from a new measurement of the unit's activations, and the judge never sees them. So the score's reference is the model itself, not a human preference. This is a firmer reference than the paper's, and the paper's agreement results do not transfer to it.
 
 **No pairwise comparison, so no bias between two candidates.** The paper's strongest bias is position bias between two answers. Our judge never compares two explanations in one prompt. When two readings of a unit split evenly, each one's own score settles the split, with a margin of 0.05 (`docs/PROTOCOL.md` §3, *Standing*, step 4). That is the paper's single-answer grading, which the paper finds as close to humans as pairwise comparison (85% against 85% in S2).
 

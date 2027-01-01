@@ -6,7 +6,7 @@ from contextlib import contextmanager
 
 import torch
 
-from openinterpretability.harness.wiring import _project
+from openinterpretability.harness.readouts.wiring import _project
 
 
 def on_side(acts: torch.Tensor, side: str) -> torch.Tensor:

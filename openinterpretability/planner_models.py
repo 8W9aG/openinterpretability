@@ -4,7 +4,8 @@ One fully interpretable model is worth more than a little coverage of many. So t
 models are ordered by size (MLP neurons, ``layers × width``). The smallest one whose
 verified share is below the target gets most of the explore draws: the *focus*. A
 neuron is verified when the latest record of one of its poles is VERIFIED. A pole that
-the weights prove dead also counts (``openinterpretability.harness.dead``). When the focus passes
+the weights prove dead also counts (``openinterpretability.harness.readouts.dead``). When the focus
+passes
 the target, the focus moves to the next model. The other models share
 the rest of the draws, ``∝ 1/√(1 + neurons covered)``, so sister draws and cross-model
 comparisons still happen. Neurons within a model are still drawn at random, so each

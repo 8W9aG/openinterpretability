@@ -171,7 +171,7 @@ def _stored_record() -> Path:
 def test_recompute_loads_once_and_compares(monkeypatch, capsys):
     from openinterpretability import cli
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness import input_attribution as ia
+    from openinterpretability.harness.patching import input_attribution as ia
 
     path = _stored_record()
     stored = AuditRecord.model_validate_json(path.read_text()).submission

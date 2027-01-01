@@ -161,7 +161,7 @@ def fit_plants(
     Returns:
         Tuple of plant metadata dicts and rule-to-``(weight, bias)`` dict.
     """
-    from openinterpretability.harness.probing import fit_logistic
+    from openinterpretability.harness.scoring.probing import fit_logistic
 
     # Fill any missing layers once so rules at the same layer share one forward pass.
     cache = inputs if inputs is not None else {}

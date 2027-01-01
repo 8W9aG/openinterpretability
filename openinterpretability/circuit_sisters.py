@@ -203,7 +203,7 @@ class Groups:
             The groups, with each group's means taken.
         """
         from openinterpretability.circuit_review import pair_task
-        from openinterpretability.harness import circuit_measures as cm
+        from openinterpretability.harness.patching import circuit_measures as cm
 
         tasks = [pair_task(runner, group) for group in fitted.values()]
         return cls(tasks, [len(g) for g in fitted.values()],
@@ -220,7 +220,7 @@ class Groups:
         Returns:
             The mean metric over every pair.
         """
-        from openinterpretability.harness import circuit_measures as cm
+        from openinterpretability.harness.patching import circuit_measures as cm
 
         total = sum(
             n * cm.ablated(runner, task, means, members, keep)
@@ -239,7 +239,7 @@ class Groups:
         """
         import torch
 
-        from openinterpretability.harness.circuit_measures import _encode
+        from openinterpretability.harness.patching.circuit_measures import _encode
 
         out: list[float] = []
         with torch.no_grad():
@@ -256,7 +256,7 @@ class Groups:
         Returns:
             ``{member: score}`` for every neuron and head.
         """
-        from openinterpretability.harness import circuit_measures as cm
+        from openinterpretability.harness.patching import circuit_measures as cm
 
         total: Counter = Counter()
         for task in self.tasks:
@@ -279,7 +279,7 @@ def unit_set(runner, groups: Groups, members, task_members, null_sets: int, seed
     Returns:
         The :class:`UnitSet`.
     """
-    from openinterpretability.harness import circuit_measures as cm
+    from openinterpretability.harness.patching import circuit_measures as cm
 
     def ablate(chosen=(), keep=False):
         """The mean metric over every pair with ``chosen`` ablated.
@@ -355,7 +355,7 @@ def registry_circuits(other: str, circuits_dir: Path) -> dict[str, list]:
     {}
     """
     from openinterpretability import circuit_ids
-    from openinterpretability.harness import circuit_measures as cm
+    from openinterpretability.harness.patching import circuit_measures as cm
 
     current, _ = circuit_ids.load(circuit_ids.path_for(model_slug(other), circuits_dir))
     return {c: sorted(cm.Member.parse(u) for u in units if cm.MEMBER.search(u))
@@ -384,7 +384,7 @@ def sister_row(runner, experiment: str, record: CircuitRecord, other: str, *,
     Raises:
         ValueError: The other model's tokenizer keeps none of the pairs.
     """
-    from openinterpretability.harness import circuit_measures as cm
+    from openinterpretability.harness.patching import circuit_measures as cm
 
     h = record.hypothesis
     fitted = fit_pairs(runner.tokenizer, h.task.pairs)

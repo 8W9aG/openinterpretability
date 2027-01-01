@@ -39,7 +39,7 @@ from openinterpretability.core.analysis.confounds import (
     SYNTAX_CONSTRUCT,
     SYNTAX_NODE,
 )
-from openinterpretability.harness.annotations import Span
+from openinterpretability.harness.scanning.annotations import Span
 from openinterpretability.syntax_depths import (  # noqa: F401  (re-exported)
     BRACKET,
     CLOSER,

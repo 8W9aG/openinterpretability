@@ -21,8 +21,8 @@ from openinterpretability.concepts import (
     sample_concept,
 )
 from openinterpretability.core.analysis.probing import ConceptSource
-from openinterpretability.harness.annotations import Span
-from openinterpretability.harness.probing import read_labels
+from openinterpretability.harness.scanning.annotations import Span
+from openinterpretability.harness.scoring.probing import read_labels
 
 NER = ["O", "B-PER", "I-PER", "B-ORG", "I-ORG"]
 

@@ -17,13 +17,13 @@ import torch
 
 from openinterpretability.core.profiles import OVLens
 from openinterpretability.core.schemas import ActivatingExample, HeadIdentifier, HeadProfile
-from openinterpretability.harness.annotations import Tagger
-from openinterpretability.harness.confounds import ConfoundAccumulator
-from openinterpretability.harness.head_clusters import head_clusters
 from openinterpretability.harness.hooks import Inputs, NeuronHookRunner
-from openinterpretability.harness.ov_lens import ov_lens
-from openinterpretability.harness.patcher import Effect, Positions
-from openinterpretability.harness.scan import (
+from openinterpretability.harness.patching.patcher import Effect, Positions
+from openinterpretability.harness.readouts.head_clusters import head_clusters
+from openinterpretability.harness.readouts.ov_lens import ov_lens
+from openinterpretability.harness.scanning.annotations import Tagger
+from openinterpretability.harness.scanning.confounds import ConfoundAccumulator
+from openinterpretability.harness.scanning.scan import (
     BATCH_TOKENS,
     LabelPass,
     ScanResult,
@@ -32,8 +32,8 @@ from openinterpretability.harness.scan import (
     cut_pieces,
     settle,
 )
+from openinterpretability.harness.scanning.weak_band import weak_band_sample
 from openinterpretability.harness.units import HeadUnit, above_floor, head_strength
-from openinterpretability.harness.weak_band import weak_band_sample
 
 
 @dataclass
@@ -378,8 +378,8 @@ def patch_heads(
         ValueError: When ``source`` or ``target`` has more than one prompt, or
             ``positions == "all"`` with mismatched prompt lengths.
     """
-    from openinterpretability.harness.downstream import target_pass
-    from openinterpretability.harness.memory import stream_rows
+    from openinterpretability.harness.patching.downstream import target_pass
+    from openinterpretability.harness.runtime.memory import stream_rows
 
     d = runner.head_dim(layer)
     z_src = runner.head_outputs(source, layer).flatten(-2)  # [1, seq, n_heads * d]

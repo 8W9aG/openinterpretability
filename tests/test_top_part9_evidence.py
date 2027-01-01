@@ -34,12 +34,12 @@ def _ex(peak: float) -> ActivatingExample:
 def test_evidence_texts_pick_identifier_load_texts_and_run_scan(tmp_path, monkeypatch, capsys):
     import openinterpretability.core.costs as costs_mod
     import openinterpretability.corpus as corpus_mod
-    import openinterpretability.harness.annotations as ann_mod
     import openinterpretability.harness.dictionaries as dict_mod
     import openinterpretability.harness.features as feat_mod
     import openinterpretability.harness.heads as heads_mod
-    import openinterpretability.harness.memory as mem_mod
-    import openinterpretability.harness.scan as scan_mod
+    import openinterpretability.harness.runtime.memory as mem_mod
+    import openinterpretability.harness.scanning.annotations as ann_mod
+    import openinterpretability.harness.scanning.scan as scan_mod
     import openinterpretability.harness.superpositions as sup_mod
     import openinterpretability.syntax as syntax_mod
 
@@ -327,9 +327,9 @@ def test_evidence_scan_evidence_provenance_opposite_draw_dead_ceiling_default_on
     monkeypatch,
 ):
     import openinterpretability.evidence_lenses as lenses_mod
-    import openinterpretability.harness.dead as dead_mod
-    import openinterpretability.harness.environment as env_mod
     import openinterpretability.harness.hooks as hooks_mod
+    import openinterpretability.harness.readouts.dead as dead_mod
+    import openinterpretability.harness.runtime.environment as env_mod
     import openinterpretability.inverse_claims as inv_mod
 
     sens_mod = ev.sensitive

@@ -39,8 +39,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from neuron_features import POLES, load_runner, orientation, vectors  # noqa: E402
 from pole_features import studied  # noqa: E402
 
-from openinterpretability.harness.crossref import _unit  # noqa: E402
 from openinterpretability.harness.dictionaries import DICTIONARIES, load_spec  # noqa: E402
+from openinterpretability.harness.readouts.crossref import _unit  # noqa: E402
 
 DICTIONARY = "qwen2.5-0.5b-transcoders"
 MAX_K = 4  # the paper's "two to four neurons"

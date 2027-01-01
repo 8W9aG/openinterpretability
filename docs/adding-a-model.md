@@ -40,7 +40,7 @@ It loads the model in float32 and prints one line per check: `PASS`, `WARN` or `
 | MLP family | Gated (SwiGLU, GeGLU) or plain, with the activation. | Nothing fails here. Read it: a gated negative pole can be large, and a plain GELU negative pole is at most about 0.17. |
 | attention | The attention output projection resolves. | Add its path to `ATTN_OUT_PATHS`. Head audits and the wiring need it. |
 | norm before the MLP, final norm | Both norms resolve. | Add the paths to `PRE_MLP_NORM_PATHS` or `FINAL_NORM_PATHS`. Dictionary sites read the first. The Jacobian lens and the answer lens read the second. |
-| block | Sequential or parallel. | Nothing fails here. A parallel block (GPT-NeoX, GPT-J, Phi) needs `parallel_residual` in `harness/wiring.py` to say so. |
+| block | Sequential or parallel. | Nothing fails here. A parallel block (GPT-NeoX, GPT-J, Phi) needs `parallel_residual` in `harness/readouts/wiring.py` to say so. |
 | ablation | Ablating the last layer's strongest pole moves the logits. | The hooks attach to a module that the forward pass doesn't use. |
 | final read | The final norm reads one residual stream of the model's width. | The final norm path names the wrong module. |
 | models, licence, CI | The config entries of step 4. | Before step 4 these are warnings. After it, a gap fails. |

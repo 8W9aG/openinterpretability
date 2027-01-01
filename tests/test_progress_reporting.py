@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from labinacan import progress
 from labinacan.site import parallel
 
-from openinterpretability.harness import circuit_measures as cm
+from openinterpretability.harness.patching import circuit_measures as cm
 
 
 class Recorder:

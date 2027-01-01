@@ -74,9 +74,9 @@
 
 ## Use in this repo
 
-**Our single-unit null already handles the size of the change.** `_matched_units` in `openinterpretability/harness/causal.py` compares a unit with the units whose activation change is closest. Its docstring gives the reason: against random neurons the rank reads about 1, because most neurons barely change. That is the weakness of this paper's random neurons.
+**Our single-unit null already handles the size of the change.** `_matched_units` in `openinterpretability/harness/patching/causal.py` compares a unit with the units whose activation change is closest. Its docstring gives the reason: against random neurons the rank reads about 1, because most neurons barely change. That is the weakness of this paper's random neurons.
 
-**Our route and circuit nulls do not.** An answer experiment draws 8 random sets with the route's heads and poles in each layer (`matched_draw` in `openinterpretability/explain_coverage.py`). The circuit null matches layers and kinds (`random_like` in `openinterpretability/harness/circuit_measures.py`). Neither matches the change, so the criticism above applies to our `beats_null` and `patching_null` gates too. #10025 would measure how much it matters for the recorded routes. It reports and does not gate.
+**Our route and circuit nulls do not.** An answer experiment draws 8 random sets with the route's heads and poles in each layer (`matched_draw` in `openinterpretability/explain_coverage.py`). The circuit null matches layers and kinds (`random_like` in `openinterpretability/harness/patching/circuit_measures.py`). Neither matches the change, so the criticism above applies to our `beats_null` and `patching_null` gates too. #10025 would measure how much it matters for the recorded routes. It reports and does not gate.
 
 **The Llama result is a warning for the fix campaign.** In the Llamas, the state that causes wrong refusals also carries the defence, so a fix of one damages the other. #5220 has the same problem: the copy mechanism that gives a wrong answer also gives right ones (" legs", " wheels"). In `docs/analyses/copy-route-separation.md`, no unit of the route separates wrong copies from right ones. A direction after layer 2 does, at 0.73 against 0.62 for random directions. So a fix there also needs a test on the behaviour that shares its units.
 

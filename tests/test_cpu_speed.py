@@ -4,10 +4,10 @@ import copy
 
 import torch
 
-from openinterpretability.harness import cpu_speed
-from openinterpretability.harness.environment import run_environment
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.prepare import prepare_model
+from openinterpretability.harness.runtime import cpu_speed
+from openinterpretability.harness.runtime.environment import run_environment
+from openinterpretability.harness.runtime.prepare import prepare_model
 from tests.conftest import VOCAB, FakeTokenizer
 
 

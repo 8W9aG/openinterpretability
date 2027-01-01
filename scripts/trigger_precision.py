@@ -266,7 +266,7 @@ class _Scorer:
         import torch
 
         from openinterpretability.harness.hooks import pole_strength
-        from openinterpretability.harness.probing import _run_to
+        from openinterpretability.harness.scoring.probing import _run_to
 
         pad = self.runner.tokenizer.pad_token_id or 0
         width = max(len(i) for i in ids_list)
@@ -332,7 +332,7 @@ def _review_peaks(scorer: _Scorer, tests) -> tuple[dict, list[float]]:
     Returns:
         ``(peaks, pole peaks on the hard negatives read on every token, as the review reads them)``.
     """
-    from openinterpretability.harness.probing import label_tokens
+    from openinterpretability.harness.scoring.probing import label_tokens
 
     peaks, all_tokens = {}, []
     for kind in ("hard_negative", "positive_holdout"):
@@ -378,7 +378,7 @@ def run(  # long-function: one linear pipeline; each stage is a helper above
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import ACTIVATION_THRESHOLD, AuditRecord
-    from openinterpretability.harness.probing import (
+    from openinterpretability.harness.scoring.probing import (
         DEFAULT_L2,
         choose_tokens,
         collect,

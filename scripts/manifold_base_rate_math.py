@@ -1,6 +1,6 @@
 """Batched scoring of the multi-dimensional feature check, for its base rate (#8531).
 
-``openinterpretability.harness.manifold.family_manifold`` scores one family of one pole. The
+``openinterpretability.harness.scoring.manifold.family_manifold`` scores one family of one pole. The
 base rate needs millions of control sets. :func:`score_batch` gives the same score and
 p-value for many row matrices at once. ``tests/test_manifold_base_rate_script.py`` checks
 that the two agree.
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import torch
 
 from openinterpretability.core.stats import rank_columns
-from openinterpretability.harness.manifold import FAMILIES, SHOWN, SHUFFLES
+from openinterpretability.harness.scoring.manifold import FAMILIES, SHOWN, SHUFFLES
 
 # A component with less than this share of the variance is rounding noise, not a shape.
 NOISE_SHARE = 1e-9

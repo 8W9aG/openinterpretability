@@ -19,7 +19,7 @@ import joint_test_schema as jtschema
 import joint_test_scoring as jtscore
 import joint_test_table as jtt
 
-from openinterpretability.harness.sister_math import Match
+from openinterpretability.harness.readouts.sister_math import Match
 
 
 def test_committed_joint_test_table_and_schema_valid() -> None:

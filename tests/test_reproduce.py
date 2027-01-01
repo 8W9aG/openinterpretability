@@ -410,7 +410,7 @@ def test_a_neuron_gets_its_layers_float32_floor_and_an_edit_still_fails():
     # #4187: Pythia-70m L5/N389, negative pole, scale 0.16997, scanned on an Intel CPU.
     # Its layer's floor is 1.5 × 152,323 × 2⁻²⁴ (#8595).
     from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-    from openinterpretability.harness.float32_floor import FLOAT32_STEP, FLOOR_FACTOR
+    from openinterpretability.harness.runtime.float32_floor import FLOAT32_STEP, FLOOR_FACTOR
     from openinterpretability.reproduce import HEAD_TOLERANCE, Tolerance
 
     floors = [0.0, 0.0, 0.0, 0.0, 0.0, FLOOR_FACTOR * 152_323 * FLOAT32_STEP]
@@ -728,7 +728,7 @@ def test_a_first_token_floor_that_does_not_reproduce_is_caught(record, toy_runne
     from functools import partial
 
     from openinterpretability.core.schemas import ReviewPolicy
-    from openinterpretability.harness.scan import has_first_token_floor
+    from openinterpretability.harness.scanning.scan import has_first_token_floor
     from openinterpretability.harness.units import submission_unit
 
     sub = record.submission
@@ -774,7 +774,7 @@ def test_a_record_without_a_corpus_sample_skips_the_sample_check(record, toy_run
 
 def test_an_edited_explanation_score_window_is_a_warning(record, toy_runner):
     from openinterpretability.core.analysis.explanation import ExplanationScores
-    from openinterpretability.harness.explanation_scores import (
+    from openinterpretability.harness.scoring.explanation_scores import (
         label_windows,
         remeasure,
         sample_heldout,
@@ -809,7 +809,7 @@ def test_an_edited_explanation_score_window_is_a_warning(record, toy_runner):
 
 
 def test_another_model_revision_than_the_pinned_one_fails(record, toy_runner):
-    from openinterpretability.harness.environment import run_environment
+    from openinterpretability.harness.runtime.environment import run_environment
     from openinterpretability.reproduce import _compare_environment
 
     env = record.verdict.environment.model_copy(update={"model_revision": "abc"})
@@ -823,7 +823,7 @@ def test_another_model_revision_than_the_pinned_one_fails(record, toy_runner):
 
 
 def test_a_record_from_before_environment_pinning_is_a_warning(record, toy_runner):
-    from openinterpretability.harness.environment import run_environment
+    from openinterpretability.harness.runtime.environment import run_environment
     from openinterpretability.reproduce import _compare_environment
 
     old = record.model_copy(update={"verdict": record.verdict.model_copy(
@@ -835,7 +835,7 @@ def test_a_record_from_before_environment_pinning_is_a_warning(record, toy_runne
 
 
 def test_other_versions_warn_and_an_unrecorded_device_name_does_not(record, toy_runner):
-    from openinterpretability.harness.environment import run_environment
+    from openinterpretability.harness.runtime.environment import run_environment
     from openinterpretability.reproduce import _compare_environment
 
     now = run_environment(toy_runner).model_copy(update={"device_name": "Some CPU"})

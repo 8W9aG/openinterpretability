@@ -206,7 +206,7 @@ def runner_for(model: str, untrained: bool):
     from transformers import AutoTokenizer
 
     from openinterpretability.cli import _load_runner, _resolve_revision
-    from openinterpretability.harness.random_init import random_init_runner
+    from openinterpretability.harness.runtime.random_init import random_init_runner
 
     if not untrained:
         return _load_runner(model, "cuda", "float32")

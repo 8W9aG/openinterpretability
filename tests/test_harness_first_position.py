@@ -6,9 +6,10 @@ from types import SimpleNamespace
 
 import torch
 
-from openinterpretability.harness import first_position, memory
-from openinterpretability.harness.first_position import NeuronReader
 from openinterpretability.harness.hooks import pole_strength
+from openinterpretability.harness.runtime import memory
+from openinterpretability.harness.scanning import first_position
+from openinterpretability.harness.scanning.first_position import NeuronReader
 
 
 def test_the_reader_gives_the_poles_strength_at_each_token(toy_runner):

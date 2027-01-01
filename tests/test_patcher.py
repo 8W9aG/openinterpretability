@@ -5,10 +5,12 @@ import pytest
 import torch
 
 from openinterpretability.core.exceptions import ShapeMismatchError
-from openinterpretability.harness.attribution import attribution_patching, top_attributed_neurons
 from openinterpretability.harness.hooks import NeuronHookRunner, replace_pole
-from openinterpretability.harness.lookahead import measure_lookahead, output_token_projection
-from openinterpretability.harness.patcher import (
+from openinterpretability.harness.patching.attribution import (
+    attribution_patching,
+    top_attributed_neurons,
+)
+from openinterpretability.harness.patching.patcher import (
     AblationResult,
     ActivationPatcher,
     PatchResult,
@@ -16,6 +18,10 @@ from openinterpretability.harness.patcher import (
     metric_change,
     next_token_kl,
     token_logit_metric,
+)
+from openinterpretability.harness.readouts.lookahead import (
+    measure_lookahead,
+    output_token_projection,
 )
 from tests.conftest import D_MLP
 

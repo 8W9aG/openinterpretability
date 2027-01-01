@@ -3,7 +3,7 @@ import torch
 
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.patchscope import patchscope, write_direction
+from openinterpretability.harness.patching.patchscope import patchscope, write_direction
 from openinterpretability.harness.units import HeadUnit, NeuronUnit
 from tests.conftest import N_LAYERS, FakeTokenizer
 from tests.site_pages import unit_pages

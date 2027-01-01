@@ -132,8 +132,11 @@ def push_unit(runner, encoded, layer: int, idx: int, pole: str, start: float) ->
     import torch
 
     from openinterpretability.core.identifiers import NeuronIdentifier
-    from openinterpretability.harness.kl_steering import calibrate_offsets, offset_interventions
-    from openinterpretability.harness.steering import _continue
+    from openinterpretability.harness.patching.kl_steering import (
+        calibrate_offsets,
+        offset_interventions,
+    )
+    from openinterpretability.harness.patching.steering import _continue
     from openinterpretability.harness.units import NeuronUnit
 
     ident = NeuronIdentifier(model_name=MODEL, layer=layer, neuron_idx=idx, pole=pole)
@@ -209,7 +212,7 @@ def open_rows(out: Path, runner, encoded, verified_count: int) -> tuple[dict, se
     Returns:
         The metadata row, and the groups that the file holds in full.
     """
-    from openinterpretability.harness.steering import _continue
+    from openinterpretability.harness.patching.steering import _continue
 
     if not out.exists():
         baseline = _continue(runner, [list(i) for i in encoded], {}, MAX_NEW_TOKENS)

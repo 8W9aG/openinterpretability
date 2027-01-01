@@ -2,7 +2,7 @@
 
 Run on 2026-12-17 for issue #7084, with `scripts/judge_order.py`. The sample is in `judge-order-sample.jsonl`, the rows in `judge-order.jsonl` and the numbers in `judge-order.json`.
 
-The detection judge reads about 50 held-out windows in one prompt. The score's seed sets their order (`openinterpretability/harness/explanation_scores.py`). LLM judges can change their verdict when two answers swap places (`docs/literature/llm-as-a-judge-mt-bench.md`). This matters for the even-split rule (`docs/PROTOCOL.md` §3, *Standing*, step 4). Under that rule, the newest reading of one side settles a split when its score is 0.05 or more above the other side's. If the order of the windows alone moved a score by 0.05, the rule could settle a split by chance.
+The detection judge reads about 50 held-out windows in one prompt. The score's seed sets their order (`openinterpretability/harness/scoring/explanation_scores.py`). LLM judges can change their verdict when two answers swap places (`docs/literature/llm-as-a-judge-mt-bench.md`). This matters for the even-split rule (`docs/PROTOCOL.md` §3, *Standing*, step 4). Under that rule, the newest reading of one side settles a split when its score is 0.05 or more above the other side's. If the order of the windows alone moved a score by 0.05, the rule could settle a split by chance.
 
 ## Method
 

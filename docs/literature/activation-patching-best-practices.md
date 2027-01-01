@@ -45,7 +45,7 @@
 
 ## Use in this repo
 
-- **The causal metrics use STR-like pairs.** `causal_metrics` patches between a submission's minimal pairs, the base and counterfactual prompts (`harness/causal.py`). Those are written to change little but the feature, which is STR's aim. The repo uses no Gaussian-noise corruption.
+- **The causal metrics use STR-like pairs.** `causal_metrics` patches between a submission's minimal pairs, the base and counterfactual prompts (`harness/patching/causal.py`). Those are written to change little but the feature, which is STR's aim. The repo uses no Gaussian-noise corruption.
 - **Unequal lengths weaken the match.** STR keeps the sequence length. When a pair's lengths differ, `causal.py` patches only the final position, which the skill already flags. The paper's advice applies: prefer pairs of equal token length.
 - **The causal scores keep negative effects.** The paper's failure with probability is a floor at zero. `causal.py` ranks each pole's |effect| against matched neurons, so a pole that harms the target still ranks high. The claimed-token target is a centred logit, not a probability.
 - **The circuit rule uses logit difference.** Circuit experiments score logit(clean target) − logit(corrupted target) (`docs/PROTOCOL.md` §4, *Circuits*), as the paper recommends.

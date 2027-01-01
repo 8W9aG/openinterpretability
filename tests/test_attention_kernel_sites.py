@@ -11,8 +11,8 @@ from contextlib import contextmanager
 
 import torch
 
-from openinterpretability.harness import dreaming, input_attribution
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.patching import dreaming, input_attribution
 from openinterpretability.interference import fisher, tuning
 from tests.conftest import FakeTokenizer
 from tests.test_interference_fisher import qwen_runner  # noqa: F401  (fixture)

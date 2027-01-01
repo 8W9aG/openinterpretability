@@ -107,7 +107,7 @@ def circuits(model: str, folder: Path | None = None) -> list[GroupDef]:
     """
     from openinterpretability import circuit_ids
     from openinterpretability.core.identifiers import model_slug
-    from openinterpretability.harness.circuit_measures import MEMBER, Member
+    from openinterpretability.harness.patching.circuit_measures import MEMBER, Member
 
     path = circuit_ids.path_for(model_slug(model), folder or circuit_ids.CIRCUITS_DIR)
     if not path.exists():

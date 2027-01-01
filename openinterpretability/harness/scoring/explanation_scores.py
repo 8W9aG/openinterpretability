@@ -1,0 +1,461 @@
+"""Held-out windows and the arithmetic of detection, fuzzing and embedding scores.
+
+The judge only ever sees a window's text. So each window is measured on its own, as
+probes are, not inside the snippet that it was cut from. Labels always come from a new
+measurement. So a task handed to a judge carries no activations, and a stored score can
+be checked again (`open-interpretability reproduce`).
+"""
+
+from __future__ import annotations
+
+import bisect
+import random
+from collections.abc import Callable, Sequence
+from dataclasses import replace
+
+import torch
+
+from openinterpretability.core.analysis.explanation import (
+    ControlScore,
+    ExplanationScores,
+    ScoredWindow,
+)
+from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.scoring.heldout_windows import (  # noqa: F401  (re-exported)
+    HeldOutSample,
+    Window,
+    placed,
+)
+from openinterpretability.harness.scoring.importance_sampling import draw_inactive
+from openinterpretability.harness.scoring.judge_scores import (  # noqa: F401  (re-exported)
+    auroc,
+    judge_score,
+    probability_auroc,
+)
+from openinterpretability.harness.scoring.rule_baseline import explanation_free_baseline
+from openinterpretability.harness.units import Unit
+
+DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+
+
+def cut_windows(runner: NeuronHookRunner, texts: Sequence[str], window_tokens: int) -> list[str]:
+    """Split each text into consecutive ``window_tokens``-token pieces, decoded back to text.
+
+    A trailing piece shorter than half a window is dropped, as are blank pieces.
+
+    Args:
+        runner: Hook runner providing the tokenizer.
+        texts: Source documents to slice into fixed-length token windows.
+        window_tokens: Number of tokens in each window.
+
+    Returns:
+        The windows' texts.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> tokenizer = SimpleNamespace(
+        ...     encode=lambda text, add_special_tokens: list(text), decode="".join
+        ... )
+        >>> cut_windows(SimpleNamespace(tokenizer=tokenizer), ["abcdefghi"], window_tokens=4)
+        ['abcd', 'efgh']
+    """
+    tok = runner.tokenizer
+    pieces = []
+    for text in texts:
+        ids = tok.encode(text, add_special_tokens=False)
+        for start in range(0, len(ids), window_tokens):
+            chunk = ids[start : start + window_tokens]
+            if len(chunk) * 2 < window_tokens and start > 0:
+                continue
+            piece = tok.decode(chunk)
+            if piece.strip():
+                pieces.append(piece)
+    return pieces
+
+
+@torch.no_grad()
+def measure_windows(
+    runner: NeuronHookRunner,
+    texts: Sequence[str],
+    unit: Unit,
+    *,
+    batch_size: int = 16,
+) -> list[Window]:
+    """Measure per-token strengths of each text on its own, without surrounding context.
+
+    Args:
+        runner: Hook runner holding the target model and tokenizer.
+        texts: Window texts to run independently through the model.
+        unit: Audited unit whose per-token activation strengths to record.
+        batch_size: Number of windows scored in one forward pass.
+
+    Returns:
+        One window for each text.
+    """
+    windows = []
+    for start in range(0, len(texts), batch_size):
+        batch = list(texts[start : start + batch_size])
+        encoded = runner.encode(batch)
+        strengths = unit.strengths(runner, encoded).float()
+        ids = encoded["input_ids"]
+        mask = encoded.get("attention_mask", torch.ones_like(ids)).bool()
+        for row, text in enumerate(batch):
+            keep = mask[row]
+            windows.append(
+                Window(
+                    text=text,
+                    tokens=[runner.tokenizer.decode([i]) for i in ids[row][keep].tolist()],
+                    activations=[round(v, 5) for v in strengths[row][keep].cpu().tolist()],
+                    start=int(unit.skip_first),
+                )
+            )
+    return windows
+
+
+# How sample_heldout marks fuzzing decoys; recorded in each ExplanationScores.
+DECOYS = "matched-shape"
+
+
+def _normalize_window(text: str) -> str:
+    """Collapse whitespace and strip boundary replacement characters from ``text``.
+
+    Args:
+        text: Raw window text to normalise.
+
+    Returns:
+        Normalised text for containment matching.
+    """
+    return " ".join(text.strip("\ufffd").split())
+
+
+def _drop_excluded_windows(candidates: Sequence[str], exclude_windows: Sequence[str]) -> list[str]:
+    """Return ``candidates`` without windows matching ``exclude_windows`` (#15369).
+
+    A candidate matches an excluded window when its normalised text contains, or is
+    contained in, the excluded window's normalised text.
+
+    Args:
+        candidates: Candidate held-out window texts cut from the corpus.
+        exclude_windows: Previously shown window texts (such as mined near misses) to drop.
+
+    Returns:
+        Candidate windows that do not match any excluded window.
+    """
+    excluded = [norm for text in exclude_windows if (norm := _normalize_window(text))]
+    if not excluded:
+        return list(candidates)
+    return [
+        window
+        for window in candidates
+        if not (
+            (norm := _normalize_window(window)) and any(ex in norm or norm in ex for ex in excluded)
+        )
+    ]
+
+
+def _cut_heldout(
+    runner: NeuronHookRunner,
+    texts: Sequence[str],
+    exclude: Sequence[str],
+    exclude_windows: Sequence[str],
+    window_tokens: int,
+) -> list[str]:
+    """Return candidate windows from ``texts``, leaving out excluded documents and windows.
+
+    Args:
+        runner: Hook runner holding the tokenizer.
+        texts: Corpus documents to cut into windows.
+        exclude: Substrings whose containing documents are dropped.
+        exclude_windows: Window texts dropped at the window level.
+        window_tokens: Number of tokens per cut window.
+
+    Returns:
+        Filtered candidate window texts.
+    """
+    # A top example may be a window of a longer document: leave out the whole document.
+    held_out = [t for t in texts if not any(e in t for e in exclude)]
+    return _drop_excluded_windows(cut_windows(runner, held_out, window_tokens), exclude_windows)
+
+
+def sample_heldout(
+    runner: NeuronHookRunner,
+    texts: Sequence[str],
+    unit: Unit,
+    threshold: float,
+    *,
+    seed: int,
+    exclude: Sequence[str] = (),
+    exclude_windows: Sequence[str] = (),
+    window_tokens: int = 32,
+    max_windows: int = 4000,
+    quantiles: int = 5,
+    per_quantile: int = 5,
+    inactive_proxy: Callable[[Sequence[str]], Sequence[float]] | None = None,
+    inactive_sampling: str = "uniform",
+) -> HeldOutSample:
+    """Draw detection and fuzzing windows from ``texts`` containing no ``exclude``.
+
+    Active windows (peak ≥ ``threshold``) are sorted by peak and split into ``quantiles``
+    equal bins. Each bin gives ``per_quantile`` windows to detection and as many to
+    fuzzing. So the weakest activations count as much as the top ones. Detection gets as
+    many inactive windows as active ones. In half its active windows, fuzzing marks the
+    active tokens. In the other half, it marks inactive tokens in the same shape: the same
+    count and spacing, moved (:func:`placed`). It also adds half as many inactive windows,
+    each marked in the shape of a random active window's tokens. With no active window at all,
+    detection gets ``quantiles × per_quantile`` inactive ones and fuzzing none.
+
+    With ``inactive_proxy``, detection's inactive windows come from an importance draw and
+    carry their weights (#3595). The aim is to show the judge more windows that the
+    explanation can wrongly call active. Fuzzing's inactive windows stay uniform.
+
+    Args:
+        runner: Hook runner holding the target model and tokenizer.
+        texts: Corpus documents to cut into held-out candidate windows.
+        unit: Audited unit whose activation strengths define active windows.
+        threshold: Peak activation threshold separating active and inactive windows.
+        seed: Random seed for shuffling candidates and drawing window samples.
+        exclude: Substrings (such as top examples) whose containing documents are skipped.
+        exclude_windows: Window texts (such as mined near misses) dropped at the window
+            level on whitespace-normalised containment (#15369).
+        window_tokens: Number of tokens per cut window.
+        max_windows: Maximum number of shuffled candidate windows to measure.
+        quantiles: Number of equal-count peak-activation bins for stratified sampling.
+        per_quantile: Target number of active windows per quantile for each task.
+        inactive_proxy: Scores window texts for the explanation, or ``None`` to draw
+            detection's inactive windows uniformly.
+        inactive_sampling: The label recorded for the draw of the inactive windows.
+
+    Returns:
+        The windows of both tasks.
+
+    Raises:
+        ValueError: Every text holds an ``exclude``.
+    """
+    rng = random.Random(seed)
+    candidates = _cut_heldout(runner, texts, exclude, exclude_windows, window_tokens)
+    rng.shuffle(candidates)
+    measured = measure_windows(runner, candidates[:max_windows], unit)
+    active = sorted((w for w in measured if w.peak >= threshold), key=lambda w: w.peak)
+    inactive = [w for w in measured if w.peak < threshold]
+    if not measured:
+        raise ValueError("no held-out windows: every corpus snippet is a top example")
+    if not active:  # the explanation can still be scored on false positives
+        drawn = draw_inactive(rng, inactive, quantiles * per_quantile, inactive_proxy)
+        return HeldOutSample(drawn, [], [], len(measured), 0, inactive_sampling)
+    n = len(active)
+    bins = [active[i * n // quantiles : (i + 1) * n // quantiles] for i in range(quantiles)]
+    edges = [b[0].peak for b in bins[1:] if b]
+    detect_active, fuzz_active = [], []
+    for members in bins:
+        drawn = rng.sample(members, min(len(members), 2 * per_quantile))
+        half = (len(drawn) + 1) // 2
+        detect_active += drawn[:half]
+        fuzz_active += drawn[half:]
+    detection = detect_active + draw_inactive(rng, inactive, len(detect_active), inactive_proxy)
+    chosen = {w.text for w in detection}
+    fuzzing = []
+    shapes = [w.hot(threshold) for w in fuzz_active]
+    for n, w in enumerate(fuzz_active):
+        hot, cold = w.hot(threshold), w.cold(threshold)
+        marks = hot if n % 2 == 0 or len(cold) < len(hot) else placed(rng, hot, cold)
+        fuzzing.append(replace(w, highlighted=tuple(sorted(marks))))
+    rest = [w for w in inactive if w.text not in chosen]
+    for w in rng.sample(rest, min(len(rest), len(fuzz_active) // 2)):
+        cold = list(range(w.start, len(w.tokens)))
+        marks = placed(rng, rng.choice(shapes), cold)
+        fuzzing.append(replace(w, highlighted=tuple(sorted(marks))))
+    rng.shuffle(detection)
+    rng.shuffle(fuzzing)
+    return HeldOutSample(detection, fuzzing, edges, len(measured), len(active), inactive_sampling)
+
+
+def label_windows(
+    windows: Sequence[Window],
+    threshold: float,
+    edges: Sequence[float],
+    *,
+    fuzzing: bool,
+    judged: Sequence[bool | None] | None = None,
+    similarities: Sequence[float | None] | None = None,
+    weights: Sequence[float | None] | None = None,
+    probabilities: Sequence[float | None] | None = None,
+) -> list[ScoredWindow]:
+    """Label each window as the judge should answer it, attaching answers if given.
+
+    Args:
+        windows: Measured windows to label.
+        threshold: Activation threshold defining hot tokens.
+        edges: Quantile boundary peaks used to assign each active window's quantile.
+        fuzzing: Whether labels test exact highlight matches rather than window activity.
+        judged: Optional judge decisions aligned with ``windows``.
+        similarities: Optional embedding similarities aligned with ``windows``.
+        weights: Optional importance weights aligned with ``windows``.
+        probabilities: Optional judge probabilities aligned with ``windows``.
+
+    Returns:
+        The labelled windows, in the same order.
+
+    Examples:
+        >>> window = Window("a cat", ["a", " cat"], [0.1, 2.0])
+        >>> [scored] = label_windows([window], 0.5, edges=[1.0], fuzzing=False, judged=[True])
+        >>> scored.label, scored.quantile, scored.judged
+        (True, 1, True)
+    """
+    out = []
+    for n, w in enumerate(windows):
+        hot = set(w.hot(threshold))
+        label = bool(hot) and set(w.highlighted) == hot if fuzzing else bool(hot)
+        out.append(
+            ScoredWindow(
+                text=w.text,
+                tokens=w.tokens,
+                activations=w.activations,
+                quantile=bisect.bisect_right(edges, w.peak) if hot else None,
+                highlighted=list(w.highlighted),
+                label=label,
+                judged=judged[n] if judged is not None else None,
+                similarity=similarities[n] if similarities is not None else None,
+                weight=weights[n] if weights is not None else None,
+                probability=probabilities[n] if probabilities is not None else None,
+            )
+        )
+    return out
+
+
+def finalize_scores(scores: ExplanationScores) -> ExplanationScores:
+    """Recompute the summary scores from the stored windows, labels, and answers.
+
+    Args:
+        scores: Explanation-score record whose stored windows to summarize.
+
+    Returns:
+        A copy with the summary scores.
+    """
+    det = scores.detection_windows
+    sims = [w.similarity for w in det]
+    emb = auroc(sims, [w.label for w in det]) if det and None not in sims else None
+    return scores.model_copy(
+        update={
+            "detection": judge_score(det, scores.quantiles),
+            "fuzzing": judge_score(scores.fuzzing_windows, scores.quantiles),
+            "embedding_auroc": emb,
+            "controls": [_control_scores(c, scores) for c in scores.controls],
+            "rule_baseline": explanation_free_baseline(det, scores.fuzzing_windows),
+        }
+    )
+
+
+def _control_scores(control: ControlScore, scores: ExplanationScores) -> ControlScore:
+    """Score a control's answers against the real windows' labels.
+
+    Args:
+        control: Control arm holding detection and fuzzing judge decisions.
+        scores: Parent explanation-score record supplying the ground-truth windows.
+    """
+
+    def judged(windows: Sequence[ScoredWindow], answers: Sequence[bool]):
+        """Score one task's control answers against ``windows``.
+
+        Args:
+            windows: Real scored windows providing ground-truth labels and quantiles.
+            answers: Control judge decisions aligned with ``windows``.
+        """
+        # Skip scoring when a control omitted a task or has a mismatched answer count.
+        if len(answers) != len(windows):
+            return None
+        marked = [w.model_copy(update={"judged": a}) for w, a in zip(windows, answers, strict=True)]
+        return judge_score(marked, scores.quantiles)
+
+    return control.model_copy(
+        update={
+            "detection": judged(scores.detection_windows, control.detection_judged),
+            "fuzzing": judged(scores.fuzzing_windows, control.fuzzing_judged),
+        }
+    )
+
+
+def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
+    """Re-measure every window and re-derive labels and scores, keeping judge answers.
+
+    Args:
+        scores: Stored explanation-score record to re-measure.
+        runner: Hook runner holding the model under reproduction.
+        unit: Audited unit whose per-token activations to re-measure.
+
+    Returns:
+        A copy with the new windows and scores.
+    """
+
+    def redo(windows: Sequence[ScoredWindow], fuzzing: bool) -> list[ScoredWindow]:
+        """Re-measure and re-label one task's windows while preserving highlights.
+
+        Args:
+            windows: Stored windows for detection or fuzzing.
+            fuzzing: Whether labels check highlighted tokens rather than peak activity.
+        """
+        fresh = measure_windows(runner, [w.text for w in windows], unit)
+        pairs = zip(fresh, windows, strict=True)  # pragma: no mutate, equivalent: one per text
+        # Preserve stored highlights so fuzzing labels check the exact marks the judge saw.
+        fresh = [replace(f, highlighted=tuple(w.highlighted)) for f, w in pairs]
+        return label_windows(
+            fresh,
+            scores.threshold,
+            scores.quantile_edges,
+            fuzzing=fuzzing,
+            judged=[w.judged for w in windows],
+            similarities=[w.similarity for w in windows],
+            weights=[w.weight for w in windows],
+            probabilities=[w.probability for w in windows],
+        )
+
+    # None for False is falsy too.
+    detection = redo(scores.detection_windows, False)  # pragma: no mutate, equivalent
+    return finalize_scores(
+        scores.model_copy(
+            update={
+                "detection_windows": detection,
+                "fuzzing_windows": redo(scores.fuzzing_windows, True),
+            }
+        )
+    )
+
+
+def embedding_similarities(model_name: str, query: str, texts: Sequence[str]) -> list[float]:
+    """Return cosine similarity between ``query`` and each text from a sentence encoder.
+
+    Args:
+        model_name: Hugging Face repository id of the sentence encoder.
+        query: Explanation text to compare against each window.
+        texts: Window texts to score against ``query``.
+
+    Returns:
+        One cosine for each text.
+    """
+    emb = embed(model_name, [query, *texts])
+    return [round(float(v), 6) for v in emb[1:] @ emb[0]]
+
+
+@torch.no_grad()
+def embed(model_name: str, texts: Sequence[str]) -> torch.Tensor:
+    """Return the unit-length, mean-pooled sentence-encoder vector of each text.
+
+    Args:
+        model_name: The Hugging Face repo of the encoder.
+        texts: The texts, encoded in batches of 32.
+
+    Returns:
+        One row for each text. The dot product of two rows is their cosine.
+    """
+    from transformers import AutoModel, AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModel.from_pretrained(model_name).eval()
+    vectors = []
+    for start in range(0, len(texts), 32):
+        enc = tokenizer(
+            list(texts[start : start + 32]), padding=True, truncation=True, return_tensors="pt"
+        )
+        hidden = model(**enc).last_hidden_state
+        mask = enc["attention_mask"].unsqueeze(-1).to(hidden.dtype)
+        vectors.append((hidden * mask).sum(1) / mask.sum(1).clamp(min=1))
+    return torch.nn.functional.normalize(torch.cat(vectors), dim=-1)

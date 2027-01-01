@@ -8,16 +8,16 @@ from types import SimpleNamespace
 import torch
 
 from openinterpretability import evidence_lenses
-from openinterpretability.harness import input_attribution as ia
-from openinterpretability.harness import jlens
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.patching import input_attribution as ia
+from openinterpretability.harness.readouts import jlens
 from tests.conftest import N_LAYERS, FakeTokenizer
 from tests.test_input_attribution import TEXT, example, peak_pole
 
 
 def test_evidence_lenses_caps_prompts_and_window_tokens(monkeypatch):
     """read_lenses caps corpus slice to LENS_PROMPTS and window to LENS_MAX_TOKENS."""
-    from openinterpretability.harness import scan
+    from openinterpretability.harness.scanning import scan
 
     seen = []
     monkeypatch.setattr(

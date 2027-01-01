@@ -1,6 +1,7 @@
 """A scan's forward pass on Apple's Neural Engine (ANE), through Core ML.
 
-:class:`AneScan` gives the same :class:`~openinterpretability.harness.scan.Chunk` objects as the
+:class:`AneScan` gives the same :class:`~openinterpretability.harness.scanning.scan.Chunk` objects
+as the
 torch pass. It reads the same batches (``batches`` in ``harness/scan.py``), so the
 tokens, padding and counted tokens are the same. The ANE needs input shapes that do not
 change. So each batch goes in the smallest of :data:`SEQS` tokens that holds its longest
@@ -44,7 +45,7 @@ from openinterpretability.harness.ane.qualified import qualified, too_deep
 
 if TYPE_CHECKING:
     from openinterpretability.harness.hooks import NeuronHookRunner
-    from openinterpretability.harness.scan import Chunk, Piece
+    from openinterpretability.harness.scanning.scan import Chunk, Piece
 
 NAME = "coreml-ane"  # recorded as the scan's backend
 SEQS = (128, 256, 512, 1024, 2048)
@@ -249,7 +250,7 @@ class AneScan:
         Args:
             layer: Zero-based target decoder layer whose chunk chain is sized.
         """
-        from openinterpretability.harness.memory import available_bytes
+        from openinterpretability.harness.runtime.memory import available_bytes
 
         links = chunks.chain(self.model, layer)
         largest = max(chunks.chunk_bytes(self.model, start, last) for start, last, _ in links)
@@ -271,9 +272,9 @@ class AneScan:
             batch_tokens: Token budget per scan batch.
 
         Yields:
-            One :class:`~openinterpretability.harness.scan.Chunk` per scan batch.
+            One :class:`~openinterpretability.harness.scanning.scan.Chunk` per scan batch.
         """
-        from openinterpretability.harness.scan import Chunk, batches
+        from openinterpretability.harness.scanning.scan import Chunk, batches
 
         for batch in batches(runner, pieces, batch_tokens):
             acts = self.batch_acts(batch, layer)
@@ -309,7 +310,7 @@ class AneScan:
         if shape is None:
             raise ValueError(f"no ANE shape holds {width} tokens")
         rows, seq = shape
-        from openinterpretability.harness.scan_backend import AneError
+        from openinterpretability.harness.scanning.scan_backend import AneError
 
         try:
             models = self.compiled(layer, rows, seq)
@@ -462,7 +463,7 @@ def needed_shapes(lengths: Sequence[int], batch_tokens: int, longest: int) -> se
         >>> sorted(needed_shapes([100, 200], 512, 1024))
         [(8, 256)]
     """
-    from openinterpretability.harness.scan import plan_batches
+    from openinterpretability.harness.scanning.scan import plan_batches
 
     shapes, start = set(), 0
     for size in plan_batches(list(lengths), batch_tokens):

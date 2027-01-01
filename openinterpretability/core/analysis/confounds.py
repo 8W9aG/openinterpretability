@@ -4,8 +4,8 @@ A confound profile says how much trivial explanations (token identity, position,
 per-token labels such as language) account for a unit's activation.
 
 Recorded in every scan, never gated (docs/PROTOCOL.md §4). The harness that measures
-them is ``openinterpretability.harness.confounds`` and, for labels,
-``openinterpretability.harness.annotations``.
+them is ``openinterpretability.harness.scanning.confounds`` and, for labels,
+``openinterpretability.harness.scanning.annotations``.
 """
 
 from __future__ import annotations

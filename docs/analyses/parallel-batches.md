@@ -6,7 +6,7 @@ The question: what concurrency gives the highest experiment throughput and lowes
 
 ## Method
 
-Each level ran `open-interpretability loop --provider deepseek --judge-model typesafe/jev-latest --no-until-verified --max 8 --parallel K` on `Qwen/Qwen2.5-0.5B` for `K` in `{2, 4, 6, 8}`. One shared worker (`model_worker.shared_worker`) served every `audit`, `review`, `score`, and `verify` call. Each run sampled free memory (`harness.memory.available_bytes`) every 5 seconds.
+Each level ran `open-interpretability loop --provider deepseek --judge-model typesafe/jev-latest --no-until-verified --max 8 --parallel K` on `Qwen/Qwen2.5-0.5B` for `K` in `{2, 4, 6, 8}`. One shared worker (`model_worker.shared_worker`) served every `audit`, `review`, `score`, and `verify` call. Each run sampled free memory (`harness.runtime.memory.available_bytes`) every 5 seconds.
 
 The first sweep uncovered a startup race at 4, 6, and 8 slots. Parallel slots called `loop_worktree()` and `configure_git_signing()` at the same instant and crashed on `.git/config: File exists` (2/4 at 4 slots, 3/6 at 6 slots, 3/8 at 8 slots). Adding an `fcntl.flock` lock (`oi-worktree.lock`) inside `loop_worktree()` removed every startup crash (0/18 across 4, 6, and 8 slots).
 

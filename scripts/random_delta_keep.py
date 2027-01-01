@@ -175,7 +175,7 @@ def first_position_activations(runner, records, batch_size: int | None = None) -
     Returns:
         Each neuron's raw activation on each token of ``first_position.vocabulary``.
     """
-    from openinterpretability.harness.first_position import vocabulary
+    from openinterpretability.harness.scanning.first_position import vocabulary
 
     batch_size = batch_size or pass_tokens(runner, records)
     by_layer: dict[int, set[int]] = defaultdict(set)
@@ -224,7 +224,7 @@ def settle_cached(record, runner, policy, firsts: dict):
         ``(unit, scale)``, as ``settle_first_token_floor`` returns them.
     """
     from openinterpretability.agents.review_measurements import settle_first_token_floor
-    from openinterpretability.harness.scan import has_first_token_floor
+    from openinterpretability.harness.scanning.scan import has_first_token_floor
 
     submission = record.submission
     if submission.first_token_floor is not None or not submission.max_activation:

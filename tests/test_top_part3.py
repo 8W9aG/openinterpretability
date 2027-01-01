@@ -25,7 +25,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
     from openinterpretability import cli as cli_mod
     from openinterpretability.core.analysis import probing as core_probing
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness import probing as harness_probing
+    from openinterpretability.harness.scoring import probing as harness_probing
 
     assert cli_probing.probe_compare.name == "probe-compare"
     params = {p.name: p for p in cli_probing.probe_compare.params}

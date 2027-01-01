@@ -2,7 +2,7 @@
 
 import torch
 
-from openinterpretability.harness import cpu_speed
+from openinterpretability.harness.runtime import cpu_speed
 
 
 def test_a_new_thread_count_is_set_and_returned(monkeypatch):

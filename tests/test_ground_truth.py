@@ -436,7 +436,7 @@ def test_fit_plants_reuses_precomputed_inputs(monkeypatch):
     fit = torch.tensor([True, True, True, False, False, False])
     monkeypatch.setattr(helpers, "unstudied", lambda layer, rng: 0)
     monkeypatch.setattr(
-        "openinterpretability.harness.probing.fit_logistic",
+        "openinterpretability.harness.scoring.probing.fit_logistic",
         lambda x, y: (torch.tensor([1.0, 0.0]), torch.tensor(0.0)),
     )
     plants, weights = fit_plants(

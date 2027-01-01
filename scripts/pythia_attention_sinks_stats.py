@@ -12,7 +12,7 @@ from collections.abc import Callable, Sequence
 
 import torch
 
-from openinterpretability.harness.float32_floor import FLOAT32_STEP
+from openinterpretability.harness.runtime.float32_floor import FLOAT32_STEP
 
 # Peak |score| cutoff separating the giant-score heads in L3-L5 from ordinary heads.
 LARGE_SCORE_THRESHOLD = 1000.0

@@ -51,8 +51,8 @@ def test_recompute_measures_each_field_as_the_audit_did(monkeypatch, record):
     from openinterpretability.core.analysis.attribution import InputAttribution
     from openinterpretability.core.schemas import ReviewPolicy
     from openinterpretability.core.wiring import Wiring
-    from openinterpretability.harness import input_attribution as ia
-    from openinterpretability.harness import wiring_activations as wa
+    from openinterpretability.harness.patching import input_attribution as ia
+    from openinterpretability.harness.readouts import wiring_activations as wa
 
     attribution = InputAttribution(baseline_token="_", tolerance=0.1, examples=[], distances=[])
     calls = []

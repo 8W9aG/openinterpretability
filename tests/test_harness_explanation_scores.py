@@ -12,7 +12,7 @@ from openinterpretability.core.analysis.explanation import (
     ExplanationScores,
     ScoredWindow,
 )
-from openinterpretability.harness.explanation_scores import (
+from openinterpretability.harness.scoring.explanation_scores import (
     cut_windows,
     embedding_similarities,
     finalize_scores,

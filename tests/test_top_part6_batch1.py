@@ -87,9 +87,9 @@ def test_head_sisters_verified_heads_measure_pair_rows_and_run(tmp_path, record,
     assert vh[head_id.slug][1]["rev1"] == 2
     assert vh[head_id.slug][1]["rev2"] == 1
 
-    import openinterpretability.harness.head_sisters as h_hs
-    import openinterpretability.harness.sister_passes as h_sp
-    import openinterpretability.harness.sisters as h_sis
+    import openinterpretability.harness.readouts.head_sisters as h_hs
+    import openinterpretability.harness.readouts.sister_passes as h_sp
+    import openinterpretability.harness.readouts.sisters as h_sis
 
     fake_runner = SimpleNamespace(n_layers=1, n_heads=2)
     monkeypatch.setattr(h_sis, "tokenize", lambda _r, t: [1, 2])
@@ -164,7 +164,7 @@ def test_head_sisters_verified_heads_measure_pair_rows_and_run(tmp_path, record,
 
 
 def test_model_check_probes_layout_ablation_final_read_and_check(monkeypatch):
-    import openinterpretability.harness.wiring as wiring_mod
+    import openinterpretability.harness.readouts.wiring as wiring_mod
 
     assert model_check._probe("item", lambda: "ok") == model_check.Finding("item", "pass", "ok")
 

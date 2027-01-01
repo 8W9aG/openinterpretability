@@ -59,7 +59,7 @@ def _draw_task(  # long-function: one ScoringTask with a field for each part of 
     """
     from openinterpretability.agents.judge import ScoringTask
     from openinterpretability.cli_evidence import read_corpus
-    from openinterpretability.harness.explanation_scores import DECOYS
+    from openinterpretability.harness.scoring.explanation_scores import DECOYS
     from openinterpretability.score_controls import control_tasks
 
     texts, corpus_name, corpus_sha, _ = read_corpus(corpus)
@@ -148,12 +148,12 @@ def _sample(
     from functools import partial
 
     from openinterpretability.core import costs
-    from openinterpretability.harness.explanation_scores import (
+    from openinterpretability.harness.scoring.explanation_scores import (
         DEFAULT_EMBEDDING_MODEL,
         embedding_similarities,
         sample_heldout,
     )
-    from openinterpretability.harness.importance_sampling import importance_sampling
+    from openinterpretability.harness.scoring.importance_sampling import importance_sampling
     from openinterpretability.harness.units import submission_unit
 
     proxy, label = None, "uniform"
@@ -197,7 +197,7 @@ def _with_first_token_floor(runner, submission):
     from functools import partial
 
     from openinterpretability.core.schemas import ReviewPolicy
-    from openinterpretability.harness.scan import has_first_token_floor
+    from openinterpretability.harness.scanning.scan import has_first_token_floor
     from openinterpretability.harness.units import submission_unit
 
     read = partial(submission_unit(submission).strengths, runner)
@@ -264,7 +264,7 @@ def _score_task(task, runner, detection, fuzzing, judge_model, embedding_model, 
     """
     from openinterpretability.core import costs
     from openinterpretability.core.analysis.explanation import ExplanationScores
-    from openinterpretability.harness.explanation_scores import embedding_similarities
+    from openinterpretability.harness.scoring.explanation_scores import embedding_similarities
     from openinterpretability.harness.units import submission_unit
 
     det, fuz, det_probs, fuz_probs = _read_answers(task, detection, fuzzing)
@@ -310,8 +310,8 @@ def _measure(scores, runner, unit):
         The scores with measured windows, labels and the ``scrubbing`` result.
     """
     from openinterpretability.core import costs
-    from openinterpretability.harness.explanation_scores import remeasure
-    from openinterpretability.harness.scrubbing import causal_scrub
+    from openinterpretability.harness.patching.scrubbing import causal_scrub
+    from openinterpretability.harness.scoring.explanation_scores import remeasure
 
     with costs.stage("remeasure"):
         scores = remeasure(scores, runner, unit)

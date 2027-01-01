@@ -192,7 +192,7 @@ def push_unit(runner, encoded, layer: int, idx: int, pole: str, unit: float) -> 
     """
     import torch
 
-    from openinterpretability.harness.steering import _continue
+    from openinterpretability.harness.patching.steering import _continue
 
     amounts = [0.0] + [k * s * direction(pole) * unit for k, s in settings()]
     rows = [ids for ids in encoded for _ in amounts]

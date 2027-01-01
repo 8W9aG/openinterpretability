@@ -768,7 +768,7 @@ def test_input_attribution_rendered(tmp_path, record):
         DistanceShare,
         InputAttribution,
     )
-    from openinterpretability.harness.input_attribution import DISTANCE_BANDS
+    from openinterpretability.harness.patching.input_attribution import DISTANCE_BANDS
 
     shares = [0.5, 0.1, 0.1, 0.1, 0.2, 0.0]
     attribution = InputAttribution(
@@ -867,7 +867,7 @@ def test_home_lists_most_recent_experiments_newest_first(tmp_path, records):
 
 def test_explanation_scores_rendered_mistakes_first(tmp_path, record):
     from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
-    from openinterpretability.harness.explanation_scores import finalize_scores
+    from openinterpretability.harness.scoring.explanation_scores import finalize_scores
 
     def window(text, acts, label, judged, marks=()):
         return ScoredWindow(text=text, tokens=list(text), activations=acts, label=label,

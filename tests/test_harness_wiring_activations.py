@@ -1,4 +1,4 @@
-"""A unit's wiring by attribution (openinterpretability/harness/wiring_activations.py)."""
+"""A unit's wiring by attribution (openinterpretability/harness/readouts/wiring_activations.py)."""
 
 from dataclasses import replace
 
@@ -8,8 +8,8 @@ from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.schemas import FeatureIdentifier, NeuronIdentifier
 from openinterpretability.harness.features import scan_feature
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.readouts.wiring_activations import activation_wiring
 from openinterpretability.harness.units import FeatureUnit, NeuronUnit, peak_strength
-from openinterpretability.harness.wiring_activations import activation_wiring
 from tests.conftest import FakeTokenizer
 from tests.test_feature_audit import TEXTS, spec  # noqa: F401  (fixture)
 from tests.test_wiring import head

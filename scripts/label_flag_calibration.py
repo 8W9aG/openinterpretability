@@ -27,7 +27,7 @@ import click
 sys.path.insert(0, str(Path(__file__).parent))
 
 from openinterpretability.agents import jev, token_check  # noqa: E402
-from openinterpretability.harness.explanation_scores import auroc  # noqa: E402
+from openinterpretability.harness.scoring.explanation_scores import auroc  # noqa: E402
 
 PROBE_LINE = re.compile(r"^(\d+)\. expected (active|inactive): (.*)$")
 NOUNS = {"Neuron": "neuron", "Head": "head", "Latent": "latent"}

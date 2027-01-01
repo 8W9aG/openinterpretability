@@ -1,6 +1,6 @@
 """Calibrate causal scrubbing on the stored VERIFIED and REJECTED records (#8747).
 
-Causal scrubbing (#3210, ``openinterpretability/harness/scrubbing.py``) is a diagnostic.
+Causal scrubbing (#3210, ``openinterpretability/harness/patching/scrubbing.py``) is a diagnostic.
 This script finds whether it separates VERIFIED records from REJECTED ones. If it does,
 it could become a gate. For each neuron-pole record with judged detection windows, it
 runs ``causal_scrub`` on the stored windows with the stored seed. It makes no LLM call
@@ -363,7 +363,7 @@ def scrub_record(path: Path, runner):
         The record's verdict and the ``CausalScrub`` result, which can be ``None``.
     """
     from openinterpretability.core.schemas import AuditRecord
-    from openinterpretability.harness.scrubbing import causal_scrub
+    from openinterpretability.harness.patching.scrubbing import causal_scrub
     from openinterpretability.harness.units import submission_unit
 
     record = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))

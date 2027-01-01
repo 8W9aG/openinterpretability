@@ -18,8 +18,8 @@ from collections.abc import Sequence
 import torch
 
 from openinterpretability.coverage import mean_loss, pole_means
-from openinterpretability.harness.attribution import _corrupted_grads
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.patching.attribution import _corrupted_grads
 
 POLES = ("positive", "negative")
 

@@ -7,7 +7,7 @@ from click.testing import CliRunner
 from openinterpretability.cli import cli
 from openinterpretability.core.analysis.probing import ProbeComparison
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.probing import (
+from openinterpretability.harness.scoring.probing import (
     Window,
     auroc,
     balanced_accuracy,
@@ -156,7 +156,7 @@ def test_a_concept_source_names_its_dataset_commit_label_and_counts():
 
 
 def test_edits_project_out_add_and_subtract_one_unit_direction():
-    from openinterpretability.harness.probe_steering import edits
+    from openinterpretability.harness.scoring.probe_steering import edits
 
     unit = torch.tensor([0.6, 0.8])
     fns = edits(unit, size=2.0)
@@ -169,7 +169,7 @@ def test_edits_project_out_add_and_subtract_one_unit_direction():
 
 
 def test_an_edit_replaces_a_tuple_output_first_item_only():
-    from openinterpretability.harness.probe_steering import _replace_output
+    from openinterpretability.harness.scoring.probe_steering import _replace_output
 
     hook = _replace_output(lambda x: x + 1)
     extra = object()
@@ -179,7 +179,7 @@ def test_an_edit_replaces_a_tuple_output_first_item_only():
 
 
 def test_an_edit_before_the_last_block_changes_the_readout_and_kl(toy_model):
-    from openinterpretability.harness.probe_steering import readout_scores
+    from openinterpretability.harness.scoring.probe_steering import readout_scores
 
     runner = NeuronHookRunner(toy_model, OffsetTokenizer())
     wins = [Window([1, 2, 3, 4], [False, True, False, True], 0)]
@@ -207,7 +207,7 @@ def test_an_edit_before_the_last_block_changes_the_readout_and_kl(toy_model):
 
 
 def test_next_token_shift_is_none_without_a_next_token_in_a_class():
-    from openinterpretability.harness.probe_steering import next_token_shift
+    from openinterpretability.harness.scoring.probe_steering import next_token_shift
 
     nan = float("nan")
     clean, edited = torch.tensor([-1.0, nan, -2.0]), torch.tensor([-1.5, nan, -2.0])
@@ -218,7 +218,7 @@ def test_next_token_shift_is_none_without_a_next_token_in_a_class():
 
 
 def test_random_directions_are_seeded_unit_vectors():
-    from openinterpretability.harness.probe_steering import random_directions
+    from openinterpretability.harness.scoring.probe_steering import random_directions
 
     got = random_directions(16, [0, 1, 2])
     assert list(got) == ["random:0", "random:1", "random:2"]
@@ -231,7 +231,7 @@ def test_random_directions_are_seeded_unit_vectors():
 
 def test_covariance_directions_follow_the_activations_spread():
     """Each draw is a seeded unit vector in the span of the centred activations."""
-    from openinterpretability.harness.probe_steering import covariance_directions
+    from openinterpretability.harness.scoring.probe_steering import covariance_directions
 
     gen = torch.Generator().manual_seed(0)
     # 200 tokens that vary along two axes only, around a large mean on a third axis.
@@ -254,8 +254,8 @@ def test_covariance_directions_follow_the_activations_spread():
 
 def test_residual_tests_draw_the_covariance_control_from_the_training_tokens(monkeypatch):
     """The covariance control follows the training set's spread, not the held-out set's."""
-    from openinterpretability.harness import probe_steering
-    from openinterpretability.harness.probing import TokenSet
+    from openinterpretability.harness.scoring import probe_steering
+    from openinterpretability.harness.scoring.probing import TokenSet
 
     seen = {}
     monkeypatch.setattr(
@@ -278,7 +278,7 @@ def test_residual_tests_draw_the_covariance_control_from_the_training_tokens(mon
 
 
 def test_next_logp_reads_token_zero_and_marks_no_next_token():
-    from openinterpretability.harness.probe_gradients import _next_logp
+    from openinterpretability.harness.scoring.probe_gradients import _next_logp
 
     logp = torch.tensor([[-1.0, -2.0], [-3.0, -4.0], [-5.0, -6.0]])
     got = _next_logp(logp, torch.tensor([0, 1, -1]))
@@ -286,7 +286,7 @@ def test_next_logp_reads_token_zero_and_marks_no_next_token():
 
 
 def test_direction_effect_shares_are_of_the_right_class():
-    from openinterpretability.harness.probe_steering import Measured, direction_effect
+    from openinterpretability.harness.scoring.probe_steering import Measured, direction_effect
 
     t, lp = torch.tensor, torch.tensor([-1.0, -1.0])
     got = {"clean": Measured(t([4.0, 0.0]), 0.0, lp)}
@@ -335,7 +335,7 @@ class TupleModel(torch.nn.Module):
 
 def test_readout_scores_read_blocks_that_return_tuples(toy_model):
     """Hugging Face blocks return a tuple whose first item is the hidden state."""
-    from openinterpretability.harness.probe_steering import readout_scores
+    from openinterpretability.harness.scoring.probe_steering import readout_scores
 
     wins = [Window([1, 2, 3, 4], [False, True, False, True], 0)]
     args = (wins, [[1, 2, 3]], 0, torch.ones(8), {"big": lambda x: x + 5.0})
@@ -368,8 +368,8 @@ def _means(got, labels):
 @pytest.mark.parametrize("tupled", [False, True])
 def test_outcome_gradients_match_finite_differences(toy_model, tupled):
     """Each gradient predicts the change of its measure under a small step on every token."""
-    from openinterpretability.harness.probe_gradients import outcome_gradients
-    from openinterpretability.harness.probe_steering import readout_scores
+    from openinterpretability.harness.scoring.probe_gradients import outcome_gradients
+    from openinterpretability.harness.scoring.probe_steering import readout_scores
 
     torch.set_default_dtype(torch.float64)
     try:
@@ -403,7 +403,7 @@ def test_outcome_gradients_match_finite_differences(toy_model, tupled):
 
 def test_outcome_gradients_split_the_positives_by_document(toy_model):
     """The even and odd documents' gradients are the means over their own positives."""
-    from openinterpretability.harness.probe_gradients import outcome_gradients
+    from openinterpretability.harness.scoring.probe_gradients import outcome_gradients
 
     runner = NeuronHookRunner(toy_model, OffsetTokenizer())
     readout = torch.ones(8)
@@ -423,7 +423,7 @@ def test_batches_pad_and_mask_each_window():
     """A short window gets pad ids and a mask of 0 after its own tokens, 1 on them."""
     from types import SimpleNamespace
 
-    from openinterpretability.harness.probe_gradients import _batches
+    from openinterpretability.harness.scoring.probe_gradients import _batches
 
     runner = SimpleNamespace(tokenizer=SimpleNamespace(pad_token_id=9))
     wins = [Window([1, 2, 3], [False] * 3, 0), Window([4], [True], 1)]
@@ -436,7 +436,7 @@ def test_batches_pad_and_mask_each_window():
 
 
 def test_outcome_sums_and_counts_split_by_class_and_document():
-    from openinterpretability.harness.probe_gradients import _outcome_counts, _outcome_sums
+    from openinterpretability.harness.scoring.probe_gradients import _outcome_counts, _outcome_sums
 
     t, nan = torch.tensor, float("nan")
     labels = t([True, True, True, False, False, False])
@@ -452,7 +452,7 @@ def test_outcome_sums_and_counts_split_by_class_and_document():
 
 def test_outcome_gradients_are_means_over_the_tokens(toy_model):
     """At the last block the readout is linear in the edit: each token's gradient is the readout."""
-    from openinterpretability.harness.probe_gradients import outcome_gradients
+    from openinterpretability.harness.scoring.probe_gradients import outcome_gradients
 
     runner = NeuronHookRunner(toy_model, OffsetTokenizer())
     readout = torch.arange(8.0)

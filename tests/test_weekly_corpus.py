@@ -334,7 +334,9 @@ def test_provenance_blend_and_rebuild_preserve_corpus_week(tmp_path, monkeypatch
         torch_version="2.0",
         model_revision="rev1",
     )
-    monkeypatch.setattr("openinterpretability.harness.environment.run_environment", lambda _r: env)
+    monkeypatch.setattr(
+        "openinterpretability.harness.runtime.environment.run_environment", lambda _r: env
+    )
     monkeypatch.setattr(evidence, "_scan_environment", lambda _r: env)
     req = evidence.ScanRequest(model_name="m/a", dtype="float32")
     texts_weekly = evidence._Texts(

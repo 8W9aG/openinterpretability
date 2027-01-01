@@ -28,7 +28,7 @@ def read_patchscope(runner, submission):
         The ``PatchscopeReadout``, or ``None``.
     """
     from openinterpretability.core import costs
-    from openinterpretability.harness.patchscope import patchscope, write_direction
+    from openinterpretability.harness.patching.patchscope import patchscope, write_direction
     from openinterpretability.harness.units import submission_unit
 
     direction = write_direction(runner, submission_unit(submission))
@@ -81,8 +81,8 @@ def read_steering(runner, submission):
         The steering samples, or ``None``.
     """
     from openinterpretability.core import costs
-    from openinterpretability.harness.kl_steering import kl_steered_texts
-    from openinterpretability.harness.steering import steering_samples
+    from openinterpretability.harness.patching.kl_steering import kl_steered_texts
+    from openinterpretability.harness.patching.steering import steering_samples
     from openinterpretability.harness.steering_units.head import head_direction
     from openinterpretability.harness.units import HeadUnit, submission_unit
 
@@ -125,7 +125,7 @@ def read_specificity(runner, submission, draft):
     """
     from openinterpretability import wordnet
     from openinterpretability.core import costs
-    from openinterpretability.harness.specificity import specificity
+    from openinterpretability.harness.scoring.specificity import specificity
     from openinterpretability.harness.units import submission_unit
 
     lex = wordnet.lexicon()
@@ -161,8 +161,8 @@ def read_wiring(runner, submission):
     """
     from openinterpretability.core import costs
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
+    from openinterpretability.harness.readouts.wiring import weight_wiring
     from openinterpretability.harness.units import submission_unit
-    from openinterpretability.harness.wiring import weight_wiring
 
     click.echo("Reading the unit's wiring from the weights…", err=True)
     with costs.stage("wiring"):

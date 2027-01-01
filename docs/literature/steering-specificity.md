@@ -72,7 +72,7 @@ The percentages in §7 are relative to the baseline. For example, −0.30 / 0.55
 
 ## Use in this repo
 
-**The repo's steering check tests only the first dimension, and only by eye.** `openinterpretability/harness/steering.py` continues 5 fixed neutral prompts for 24 tokens. It does this at baseline, ablated, and clamped at ×1, ×2 and ×4 `max_activation`. `docs/PROTOCOL.md` §4 (*What is not evidence (yet)*) says the samples are "reported, not gated". That is a form of general specificity: does text stay fluent and on topic? Nothing in the samples tests a related behaviour, or the same behaviour under a shift.
+**The repo's steering check tests only the first dimension, and only by eye.** `openinterpretability/harness/patching/steering.py` continues 5 fixed neutral prompts for 24 tokens. It does this at baseline, ablated, and clamped at ×1, ×2 and ×4 `max_activation`. `docs/PROTOCOL.md` §4 (*What is not evidence (yet)*) says the samples are "reported, not gated". That is a form of general specificity: does text stay fluent and on topic? Nothing in the samples tests a related behaviour, or the same behaviour under a shift.
 
 **The #4781 route has a clear control property, and the shortlist already holds it.** The route copies the noun after the first count word (`wiki/answers/EleutherAI--pythia-70m/970a91e11d8c/20261118T234629Z.json`). For " days" that copy is wrong. In the same frame it is often right. `docs/analyses/hallucination-shortlist.jsonl` records these top tokens:
 

@@ -237,9 +237,9 @@ def _fake_record(slug="org--m/L1/N0-positive"):
 @pytest.fixture
 def harness(monkeypatch):
     """Stub the model-facing functions that :func:`unit_row` calls."""
+    import openinterpretability.harness.readouts.wiring as wiring
+    import openinterpretability.harness.readouts.wiring_activations as wa
     import openinterpretability.harness.units as units
-    import openinterpretability.harness.wiring as wiring
-    import openinterpretability.harness.wiring_activations as wa
     import openinterpretability.wiring_backfill as wb
 
     state = {

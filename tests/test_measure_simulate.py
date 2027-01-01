@@ -19,7 +19,7 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     ScanEvidence,
 )
-from openinterpretability.harness.explanation_scores import Window
+from openinterpretability.harness.scoring.explanation_scores import Window
 from openinterpretability.measure_simulate import (
     _balance_buckets,
     _bucket_recall,

@@ -41,7 +41,7 @@ class _Texts:
             PROGRAMMING_LANGUAGE,
             TOXICITY,
         )
-        from openinterpretability.harness.annotations import DocumentLabels, MatchTagger
+        from openinterpretability.harness.scanning.annotations import DocumentLabels, MatchTagger
 
         languages = self.labels.get(PROGRAMMING_LANGUAGE)
         return [
@@ -62,7 +62,7 @@ def _scan_environment(runner):
     Args:
         runner: Loaded model runner whose environment and scan backend to record.
     """
-    from openinterpretability.harness.environment import run_environment
+    from openinterpretability.harness.runtime.environment import run_environment
 
     environment = run_environment(runner)
     backend = getattr(runner, "scan_backend", None)
@@ -78,13 +78,13 @@ def _scan_batch_tokens(runner) -> int:
     """The scan's batch: the usual one, or a larger one when the model streams from disk.
 
     A streamed scan reads its layers once per batch, so fewer, larger batches read them
-    fewer times (:func:`openinterpretability.harness.memory.stream_batch_tokens`).
+    fewer times (:func:`openinterpretability.harness.runtime.memory.stream_batch_tokens`).
 
     Args:
         runner: Loaded model runner checked for streamed layer execution.
     """
-    from openinterpretability.harness import memory
-    from openinterpretability.harness.scan import BATCH_TOKENS
+    from openinterpretability.harness.runtime import memory
+    from openinterpretability.harness.scanning.scan import BATCH_TOKENS
 
     if not memory.is_streamed(runner.model):
         return BATCH_TOKENS
@@ -174,7 +174,7 @@ def _dispatch_scan(
     """
     from openinterpretability.harness.features import scan_feature
     from openinterpretability.harness.heads import scan_head
-    from openinterpretability.harness.scan import scan_neuron
+    from openinterpretability.harness.scanning.scan import scan_neuron
     from openinterpretability.harness.superpositions import scan_superposition
 
     texts, unit, top_k = corpus.texts, request.unit, request.top_k

@@ -11,7 +11,7 @@ from openinterpretability.core.analysis.explanation import (
     ExplanationScores,
     ScoredWindow,
 )
-from openinterpretability.harness.explanation_scores import finalize_scores
+from openinterpretability.harness.scoring.explanation_scores import finalize_scores
 from openinterpretability.score_controls import BROAD_DECOY, gap_summary, other_unit_explanation
 from tests.test_explanation_scores import flow, run, toy_record  # noqa: F401, F811  (fixtures)
 from tests.test_reproduce import draft  # noqa: F401  (fixture)

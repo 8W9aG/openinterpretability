@@ -115,7 +115,7 @@ def _readouts(records, directory: Path, device: str) -> dict:
     """
     from openinterpretability.cli import _load_unit_runner
     from openinterpretability.core.analysis.patchscope import PatchscopeReadout
-    from openinterpretability.harness.patchscope import patchscope, write_direction
+    from openinterpretability.harness.patching.patchscope import patchscope, write_direction
     from openinterpretability.harness.units import submission_unit
     from openinterpretability.reproduce import pinned_environment
 
@@ -213,7 +213,7 @@ def _graph_key(record) -> tuple[str, str]:
     Returns:
         (the unit's slug, the hash of its top examples' texts).
     """
-    from openinterpretability.harness.n2g import examples_sha256
+    from openinterpretability.harness.scanning.n2g import examples_sha256
 
     sub = record.submission
     return sub.identifier.slug, examples_sha256([e.text for e in sub.top_examples])
@@ -235,7 +235,7 @@ def _graphs(records, directory: Path, device: str) -> dict:
     import gc
 
     from openinterpretability.cli import _load_unit_runner
-    from openinterpretability.harness.n2g import build_graph
+    from openinterpretability.harness.scanning.n2g import build_graph
     from openinterpretability.harness.units import submission_unit
     from openinterpretability.n2g import Graph
     from openinterpretability.reproduce import pinned_environment

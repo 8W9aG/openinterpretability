@@ -8,11 +8,12 @@ from pathlib import Path
 import pytest
 import torch
 
-from openinterpretability.harness import devices, scan_backend
 from openinterpretability.harness.ane import backend, cache, forward
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.layer_cache import LayerCache
-from openinterpretability.harness.scan import (
+from openinterpretability.harness.runtime import devices
+from openinterpretability.harness.scanning import scan_backend
+from openinterpretability.harness.scanning.layer_cache import LayerCache
+from openinterpretability.harness.scanning.scan import (
     Piece,
     TopExamples,
     cut_pieces,
@@ -348,7 +349,7 @@ def _run_ane_subprocess(tmp_path: Path, body: str) -> None:
         "from transformers import Qwen2Config, Qwen2ForCausalLM\n"
         "from openinterpretability.harness.ane import backend, cache, chunks, convert, forward\n"
         "from openinterpretability.harness.hooks import NeuronHookRunner\n"
-        "from openinterpretability.harness.scan import cut_pieces, layer_chunks\n"
+        "from openinterpretability.harness.scanning.scan import cut_pieces, layer_chunks\n"
         "from tests.conftest import VOCAB, FakeTokenizer\n"
         "from tests.test_agents import TEXTS\n"
         "torch.manual_seed(0)\n"
@@ -444,7 +445,7 @@ def _ane(model, monkeypatch, tmp_path, compiled=None):
 def test_a_conversion_that_wont_fit_in_memory_keeps_the_scan_on_torch(
     tiny_qwen2, monkeypatch, tmp_path
 ):
-    import openinterpretability.harness.memory as memory
+    import openinterpretability.harness.runtime.memory as memory
 
     monkeypatch.setattr(memory, "available_bytes", lambda device=None: 1000)
     ane, calls = _ane(tiny_qwen2, monkeypatch, tmp_path)

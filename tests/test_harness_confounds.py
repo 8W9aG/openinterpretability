@@ -5,7 +5,7 @@ import torch
 
 from openinterpretability.core.schemas import ConfoundProfile, TokenStat
 from openinterpretability.core.stats import spearman
-from openinterpretability.harness.confounds import (
+from openinterpretability.harness.scanning.confounds import (
     LENGTH_RATIO_WARN,
     LENGTH_SEPARATION_WARN,
     ConfoundAccumulator,

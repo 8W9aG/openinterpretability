@@ -78,7 +78,7 @@ def dead_unit(runner, ident, provenance) -> Unauditable:
         'dead'
     """
     from openinterpretability.core.identifiers import NeuronIdentifier
-    from openinterpretability.harness.dead import prove_dead
+    from openinterpretability.harness.readouts.dead import prove_dead
 
     stop = draw(ident, "dead", None, provenance)
     if not isinstance(ident, NeuronIdentifier):
@@ -115,7 +115,7 @@ def check_ceiling(runner, ident, peak: float) -> None:
         >>> check_ceiling(None, unit, 50.0)  # only a negative pole has a ceiling
     """
     from openinterpretability.core.identifiers import NeuronIdentifier
-    from openinterpretability.harness.dead import negative_pole_ceiling
+    from openinterpretability.harness.readouts.dead import negative_pole_ceiling
 
     if not isinstance(ident, NeuronIdentifier) or ident.pole != "negative":
         return

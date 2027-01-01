@@ -29,7 +29,7 @@ from openinterpretability.agents.proposer_format import (
 from openinterpretability.core.analysis.rivals import rival_prompt
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import MAX_PROBES, NeuronAuditSubmission
-from openinterpretability.harness.confounds import length_warning
+from openinterpretability.harness.scanning.confounds import length_warning
 from openinterpretability.inverse_claims import count_line
 
 if TYPE_CHECKING:

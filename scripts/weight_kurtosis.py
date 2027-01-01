@@ -5,7 +5,7 @@ a high kurtosis of the vocabulary projection of their weights, ``z = wU``. This 
 computes that kurtosis from the weights alone, with no forward pass:
 
 * the output kurtosis: ``w_out`` through the final norm and ``U``. This is the
-  ``logit_kurtosis`` of :func:`openinterpretability.harness.jlens._decode`.
+  ``logit_kurtosis`` of :func:`openinterpretability.harness.readouts.jlens._decode`.
 * the input kurtosis: the read vector of ``wiring.mlp_reads``, through ``U``. The read
   vector is ``gate`` for a gated MLP and ``in`` for GPT-2, with the pre-MLP norm folded in.
 
@@ -69,7 +69,7 @@ def write_rows(runner, layer: int) -> torch.Tensor:
         runner: Loaded model runner.
         layer: Target layer index.
     """
-    from openinterpretability.harness import wiring
+    from openinterpretability.harness.readouts import wiring
 
     w = wiring._matrix(runner.down_proj(layer)).T  # [width, d_model]
     norm = runner.final_norm()
@@ -86,7 +86,7 @@ def read_rows(runner, layer: int) -> torch.Tensor:
         runner: Loaded model runner.
         layer: Target layer index.
     """
-    from openinterpretability.harness import wiring
+    from openinterpretability.harness.readouts import wiring
 
     reads = wiring.mlp_reads(runner, layer)
     return reads.get("gate", reads.get("in", next(iter(reads.values()))))

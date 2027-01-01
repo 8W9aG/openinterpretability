@@ -94,7 +94,7 @@ def test_a_corpus_of_only_top_examples_has_no_held_out_windows(flow):  # noqa: F
 def test_score_excludes_mined_near_miss_windows_but_keeps_their_documents(flow, toy_runner):  # noqa: F811
     from openinterpretability.agents.judge import ScoringTask
     from openinterpretability.core.analysis.examples import ActivatingExample, NearMiss, NearMisses
-    from openinterpretability.harness.explanation_scores import cut_windows
+    from openinterpretability.harness.scoring.explanation_scores import cut_windows
     from tests.test_explanation_scores import CORPUS
 
     def _miss(text: str) -> NearMiss:

@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Sequence
 from itertools import accumulate, groupby
 
-from openinterpretability.harness.annotations import Span
+from openinterpretability.harness.scanning.annotations import Span
 
 DEFAULT_INDENT = 4  # the columns of one level, in a document whose lines don't show it
 

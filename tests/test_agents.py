@@ -37,14 +37,14 @@ from openinterpretability.core.schemas import (
     CounterfactualPair,
     NeuronIdentifier,
 )
-from openinterpretability.harness.causal import (
+from openinterpretability.harness.patching.causal import (
     _matched_units,
     _percentile,
     causal_metrics,
     claimed_token_weights,
 )
-from openinterpretability.harness.jlens import vocabulary_lens
-from openinterpretability.harness.scan import top_activating_examples
+from openinterpretability.harness.readouts.jlens import vocabulary_lens
+from openinterpretability.harness.scanning.scan import top_activating_examples
 from openinterpretability.harness.units import NeuronUnit, max_strength, peak_strength
 from tests.test_fence import PLANTED
 
@@ -223,7 +223,7 @@ def test_probe_prompt_asks_for_the_split():
 
 
 def _submission(ident, toy_runner, draft, *, honest: bool):
-    from openinterpretability.harness.scan import scan_neuron
+    from openinterpretability.harness.scanning.scan import scan_neuron
 
     scan = scan_neuron(toy_runner, TEXTS, 1, 2, "positive")
     sub = ProposerAgent("openai/test").build_submission(
@@ -266,7 +266,7 @@ def test_review_verifies_accurate_hypothesis(ident, toy_runner, draft):
     sub = _submission(ident, toy_runner, draft, honest=True)
     probes = _probes(toy_runner, ident, sub, honest=True)
     # Lookahead claim matches whatever is measured, so every component passes.
-    from openinterpretability.harness.lookahead import measure_lookahead
+    from openinterpretability.harness.readouts.lookahead import measure_lookahead
 
     measured = measure_lookahead(
         toy_runner, [c.base_prompt for c in sub.counterfactuals], 1, 2, "positive"
@@ -710,7 +710,7 @@ class _LogitWatch:
 
 
 def test_a_scan_and_the_lens_compute_no_logits(toy_runner):
-    from openinterpretability.harness.scan import scan_neuron
+    from openinterpretability.harness.scanning.scan import scan_neuron
 
     with _LogitWatch(toy_runner.model) as watch:
         scan_neuron(toy_runner, TEXTS, 1, 2, "positive")

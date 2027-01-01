@@ -4,9 +4,9 @@ import pytest
 import torch
 
 from openinterpretability.agents.proposer_profiles import format_head_profile
-from openinterpretability.harness import ov_lens as ov
 from openinterpretability.harness.heads import scan_head
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.readouts import ov_lens as ov
 from tests.conftest import FakeTokenizer
 from tests.test_head_audit import HEAD
 

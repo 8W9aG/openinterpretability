@@ -45,10 +45,10 @@ from pathlib import Path
 from openinterpretability.core.schemas import PROTOCOL_VERSION, AuditRecord, RunEnvironment
 from openinterpretability.half_precision import HALF, compare_dtype
 from openinterpretability.harness.ane.backend import NAME as ANE_BACKEND
-from openinterpretability.harness.environment import run_environment
-from openinterpretability.harness.float32_floor import unit_floors
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
+from openinterpretability.harness.runtime.environment import run_environment
+from openinterpretability.harness.runtime.float32_floor import unit_floors
+from openinterpretability.harness.runtime.layer_major import map_layer_major, prompt_tokens
 from openinterpretability.reproduce_helpers import (  # noqa: F401  (re-exported)
     _check_example,
     _check_examples,

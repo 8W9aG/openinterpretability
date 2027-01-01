@@ -21,7 +21,7 @@ T is zero when the two effects add, whatever their directions.
 ## Method
 
 - **Sample.** Fixed before the run, seed 9978. For each of Pythia-70m, GPT-2 and Qwen2.5-0.5B, 10 records with a stored ratio above 1.5, 10 below 0.5, and 10 within 0.1 of 1. Qwen2.5-1.5B is left out: the GPU was in use and the model is slow on this CPU.
-- **Corners.** The script rebuilds the prompts of the review (the counterfactuals' base prompts and the probes expected to fire) and takes the partners from the record. It uses the hooks of `joint_ablation` (`harness/covariance.py`): the pole zero-ablated, the partners mean-ablated over the prompts. CPU, float32. The KLs from these runs match the stored ones within 6.4% for every KL above 10⁻⁵, and most within 1%. So the rebuilt prompts and partners are the ones that the review used.
+- **Corners.** The script rebuilds the prompts of the review (the counterfactuals' base prompts and the probes expected to fire) and takes the partners from the record. It uses the hooks of `joint_ablation` (`harness/readouts/covariance.py`): the pole zero-ablated, the partners mean-ablated over the prompts. CPU, float32. The KLs from these runs match the stored ones within 6.4% for every KL above 10⁻⁵, and most within 1%. So the rebuilt prompts and partners are the ones that the review used.
 - **Statistics,** pooled over every token of every prompt of a record. Logits are centred over the vocabulary, because a constant shift has no effect on the output.
   - *interaction* = Σ‖T‖ / Σ‖a‖, L2 over the vocabulary per token.
   - *floor* = Σ‖T₄ − T₁‖ / Σ‖a‖. T₄ comes from the four corners in one 4-row batch, T₁ from four 1-row batches. Only the batch composition changes, as in the paper. A contrast at or below 3 floors is *unresolved*.

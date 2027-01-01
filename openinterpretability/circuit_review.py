@@ -1,7 +1,8 @@
 """Propose and review a circuit's task hypothesis (docs/circuits-and-hubs.md, issue #4284).
 
 * :func:`propose` grows a circuit's wiring cluster by attribution on the task's pairs
-  (:func:`~openinterpretability.harness.circuit_measures.grow`). The hypothesis then names the
+  (:func:`~openinterpretability.harness.patching.circuit_measures.grow`). The hypothesis then names
+  the
   members that carry the task.
 * :func:`review` measures the hypothesis on the reviewer's holdouts and other tasks. It
   compares it with random member sets, and judges it with
@@ -25,7 +26,7 @@ from openinterpretability.core.records.circuit_records import (
     PromptPair,
     decide,
 )
-from openinterpretability.harness import circuit_measures as cm
+from openinterpretability.harness.patching import circuit_measures as cm
 
 MAX_MEMBERS_MEASURED = 50  # beyond this, each member's own necessity is not measured
 
@@ -38,7 +39,7 @@ def pair_task(runner, pairs: list[PromptPair]) -> cm.PairTask:
         pairs: Clean and corrupted prompt pairs with target tokens.
 
     Returns:
-        Tokenized :class:`~openinterpretability.harness.circuit_measures.PairTask`.
+        Tokenized :class:`~openinterpretability.harness.patching.circuit_measures.PairTask`.
 
     Raises:
         ValueError: When clean and corrupted prompts do not share one token count.

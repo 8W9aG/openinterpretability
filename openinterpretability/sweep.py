@@ -276,7 +276,7 @@ def weight_stats(
     Returns:
         ``{"output_norm": [width], "logit_kurtosis": [width]}``.
     """
-    from openinterpretability.harness.memory import loaded
+    from openinterpretability.harness.runtime.memory import loaded
 
     proj = runner.down_proj(layer)
     with loaded(proj):  # streamed: the weights are real only inside this block

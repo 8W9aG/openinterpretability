@@ -32,7 +32,7 @@ import torch
 
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
-from openinterpretability.harness.float32_floor import score_sizes, scores_seen
+from openinterpretability.harness.runtime.float32_floor import score_sizes, scores_seen
 
 sys.path.insert(0, str(Path(__file__).parent))
 from float64_parts import Float32, Float64, _cast, in_float64, module_at  # noqa: E402,F401  (a script beside this one)

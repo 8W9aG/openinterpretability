@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability.harness import causal
 from openinterpretability.harness.heads import head_write_norms
 from openinterpretability.harness.hooks import NeuronHookRunner, pole_strength
+from openinterpretability.harness.patching import causal
 from tests.conftest import FakeTokenizer
 
 IDENT = SimpleNamespace(layer=1, pole="positive", neuron_idx=3, head_idx=1)

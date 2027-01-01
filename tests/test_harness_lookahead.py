@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.lookahead import output_token_projection
+from openinterpretability.harness.readouts.lookahead import output_token_projection
 
 
 def test_output_token_projection_defaults_to_ten_and_casts_direction_dtype(toy_model):
@@ -22,7 +22,7 @@ def _profile(clean, ablated, **kwargs):
     """Profile an ablation that changes next-token logits ``clean`` into ``ablated``."""
     from types import SimpleNamespace
 
-    from openinterpretability.harness.lookahead import ablation_profile
+    from openinterpretability.harness.readouts.lookahead import ablation_profile
 
     runner = SimpleNamespace(
         encode=lambda p: {"input_ids": torch.tensor([[0]])},

@@ -166,14 +166,14 @@ def prepare(wiki, models, n, seed, corpus, device):  # long-function: one ordere
         verified_units,
     )
 
-    import openinterpretability.harness.scan
+    import openinterpretability.harness.scanning.scan
     from openinterpretability.cli import _load_runner
     from openinterpretability.cli_evidence import open_scan_cache
     from openinterpretability.cli_review import write_review_prompt
     from openinterpretability.evidence import Unauditable, check_default_on, read_corpus, run_scan
 
     # A's stored partners pick B, so the scan of B must not search for partners again.
-    openinterpretability.harness.scan.PartnerSearch = _NoPartners
+    openinterpretability.harness.scanning.scan.PartnerSearch = _NoPartners
     pairs = [(p, r) for p, r in verified_units(wiki, set(models)) if partner_of(r.submission)]
     random.Random(seed).shuffle(pairs)
     builtin = read_corpus(None)[2]

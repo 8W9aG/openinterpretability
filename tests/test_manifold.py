@@ -11,7 +11,7 @@ from openinterpretability.core.analysis.manifold import (
     format_for_proposer,
 )
 from openinterpretability.core.schemas import ActivatingExample
-from openinterpretability.harness import manifold
+from openinterpretability.harness.scoring import manifold
 
 
 def circle_rows(n: int, phase: float = 0.0) -> torch.Tensor:

@@ -1,7 +1,7 @@
 """Test P1 of #8936: do heads that took more rounds to verify split into clusters more?
 
 The script reads each head in the registry that has a VERIFIED record. It runs the
-measure of :mod:`openinterpretability.harness.head_clusters` on the head's first record.
+measure of :mod:`openinterpretability.harness.readouts.head_clusters` on the head's first record.
 Those are the top examples that the first proposer saw. Then it compares two groups of
 heads: those VERIFIED in round one, and those that needed more rounds.
 
@@ -134,7 +134,7 @@ def measure(records: Sequence[Path], device: str, runners: dict) -> dict | None:
         runners: The loaded model, by name. It holds one model at a time.
     """
     from openinterpretability.cli import _load_unit_runner
-    from openinterpretability.harness.head_clusters import head_clusters
+    from openinterpretability.harness.readouts.head_clusters import head_clusters
 
     loaded = [AuditRecord.model_validate_json(resolved_text(p.read_text())) for p in records]
     rounds = rounds_to_verified([r.verdict.status if r.verdict else None for r in loaded])

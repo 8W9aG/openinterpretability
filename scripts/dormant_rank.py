@@ -184,7 +184,7 @@ def main(corpus, windows, window_tokens, device, steps, out):  # pragma: no cove
         out: The JSONL file for the rows.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.explanation_scores import cut_windows
+    from openinterpretability.harness.scoring.explanation_scores import cut_windows
 
     steps = tuple(sorted(steps)) or STEPS
     docs = [json.loads(line)["text"] for line in corpus.read_text().splitlines()[-200:]]

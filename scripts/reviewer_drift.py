@@ -163,14 +163,14 @@ def swap_submissions(swaps: list[dict], corpus: Path):
     """
     from null_calibration import _NoPartners, null_submission, scan_request, scan_texts
 
-    import openinterpretability.harness.scan
+    import openinterpretability.harness.scanning.scan
     from openinterpretability.cli import _load_runner
     from openinterpretability.cli_evidence import open_scan_cache
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.evidence import read_corpus, run_scan
 
     # The partner search feeds only joint ablation, which the review doesn't gate.
-    openinterpretability.harness.scan.PartnerSearch = _NoPartners
+    openinterpretability.harness.scanning.scan.PartnerSearch = _NoPartners
     builtin = read_corpus(None)[2]
     cache, samples, runners = open_scan_cache(True), {}, {}
     for row in swaps:

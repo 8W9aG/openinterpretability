@@ -72,7 +72,7 @@ def _load_runner(
 
     hold_for_process()  # with OPENINTERPRETABILITY_HEAVY_LOCK=1, wait for any other heavy job first
     device = resolve_device(device)
-    from openinterpretability.harness.cpu_speed import apply_cpu_threads
+    from openinterpretability.harness.runtime.cpu_speed import apply_cpu_threads
 
     if device == "cpu" and (threads := apply_cpu_threads()):
         click.echo(f"The CPU is oversubscribed, so torch uses {threads} threads.", err=True)
@@ -84,16 +84,16 @@ def _load_runner(
     }[dtype]
     click.echo(f"Loading {model_name} on {device}…", err=True)
     from openinterpretability.core.heavy_lock import memory_slot
-    from openinterpretability.harness import memory
+    from openinterpretability.harness.runtime import memory
 
     budget = lambda: memory.load_budget(model_name, torch_dtype, revision, device)  # noqa: E731
     # With OPENINTERPRETABILITY_HEAVY_LOCK=memory, wait until the model fits in free memory.
     with memory_slot(budget, lambda: memory.available_bytes(device)), costs.stage("model_load"):
         runner = _load(model_name, device, torch_dtype, revision, attn_implementation)
-    from openinterpretability.harness import devices
+    from openinterpretability.harness.runtime import devices
 
     if devices.scans_on_ane():
-        from openinterpretability.harness.memory import is_streamed
+        from openinterpretability.harness.runtime.memory import is_streamed
 
         if is_streamed(runner.model) and (why := devices.streamed_scans_skip_ane()):
             click.echo(f"Scans run on the CPU, not the ANE, because {why}.", err=True)
@@ -106,7 +106,8 @@ def _load_runner(
 def resolve_device(device: str) -> str:
     """Resolve ``auto`` to a free CUDA GPU, else Apple's GPU (MPS) if it is free, else the CPU.
 
-    The device planner (``openinterpretability/harness/devices.py``) decides if the GPU is free.
+    The device planner (``openinterpretability/harness/runtime/devices.py``) decides if the GPU is
+    free.
     A process that uses a GPU keeps a lease on it, so other processes see that it is busy.
     float32 activations on MPS match the CPU's to about 1e-4 of a neuron's peak. That is
     inside the tolerance of ``open-interpretability reproduce``.
@@ -121,7 +122,7 @@ def resolve_device(device: str) -> str:
         >>> resolve_device("cpu")
         'cpu'
     """
-    from openinterpretability.harness import devices
+    from openinterpretability.harness.runtime import devices
 
     if devices.forced():  # a retry after a GPU failure: scans on the ANE if they can be
         if devices.ane_possible():
@@ -179,8 +180,8 @@ def _load(model_name, device, torch_dtype, revision, attn_implementation):
     from transformers import AutoTokenizer
 
     from openinterpretability.harness.hooks import NeuronHookRunner
-    from openinterpretability.harness.memory import load_causal_lm
-    from openinterpretability.harness.prepare import prepare_model
+    from openinterpretability.harness.runtime.memory import load_causal_lm
+    from openinterpretability.harness.runtime.prepare import prepare_model
 
     commit = _resolve_revision(model_name, revision)
     tokenizer = AutoTokenizer.from_pretrained(model_name, revision=commit)
@@ -398,7 +399,7 @@ def main() -> None:
     Raises:
         SystemExit: The command failed with an error of this project, or of labinacan.
     """
-    from openinterpretability.harness import devices
+    from openinterpretability.harness.runtime import devices
 
     _enable_faulthandler()
     try:

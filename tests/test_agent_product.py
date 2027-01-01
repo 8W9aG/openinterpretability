@@ -2,7 +2,7 @@
 
 import pytest
 
-from openinterpretability.harness import environment
+from openinterpretability.harness.runtime import environment
 
 
 @pytest.fixture(autouse=True)

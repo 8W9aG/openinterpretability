@@ -10,7 +10,7 @@ import pytest
 import torch
 
 from openinterpretability.core.schemas import WordStrength
-from openinterpretability.harness import specificity
+from openinterpretability.harness.scoring import specificity
 
 
 class WordTokenizer:

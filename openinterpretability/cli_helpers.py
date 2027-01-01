@@ -13,8 +13,8 @@ def _attach_ane(runner) -> None:
     Args:
         runner: Loaded model runner to configure for ANE scans.
     """
-    from openinterpretability.harness import devices
     from openinterpretability.harness.ane.backend import AneScan
+    from openinterpretability.harness.runtime import devices
 
     backend = AneScan.for_model(runner.model, runner.model_name, runner.model_revision)
     if backend is None:

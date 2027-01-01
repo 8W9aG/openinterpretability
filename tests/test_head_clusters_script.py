@@ -87,7 +87,7 @@ def test_head_units_group_each_heads_records_in_time_order(tmp_path):
 
 def test_measure_reads_the_first_record_and_loads_each_model_once(tmp_path, monkeypatch):
     import openinterpretability.cli as cli
-    import openinterpretability.harness.head_clusters as hc
+    import openinterpretability.harness.readouts.head_clusters as hc
 
     loads, calls = [], []
     monkeypatch.setattr(
@@ -109,7 +109,7 @@ def test_measure_reads_the_first_record_and_loads_each_model_once(tmp_path, monk
 
 def test_measure_uses_bfloat16_on_the_gpu_and_frees_the_last_model(tmp_path, monkeypatch):
     import openinterpretability.cli as cli
-    import openinterpretability.harness.head_clusters as hc
+    import openinterpretability.harness.readouts.head_clusters as hc
 
     freed = []
     monkeypatch.setattr(hcs.torch.cuda, "empty_cache", lambda: freed.append(True))
@@ -123,7 +123,7 @@ def test_measure_uses_bfloat16_on_the_gpu_and_frees_the_last_model(tmp_path, mon
 
 def test_measure_skips_an_unverified_head_and_one_without_clusters(tmp_path, monkeypatch):
     import openinterpretability.cli as cli
-    import openinterpretability.harness.head_clusters as hc
+    import openinterpretability.harness.readouts.head_clusters as hc
 
     monkeypatch.setattr(cli, "_load_unit_runner", lambda *a: "run")
     monkeypatch.setattr(hc, "head_clusters", lambda *a: None)

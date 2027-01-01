@@ -11,7 +11,7 @@ import pyarrow.parquet as pq
 
 from openinterpretability import concepts, syntax, wordnet
 from openinterpretability.core.analysis.examples import ActivatingExample
-from openinterpretability.harness.annotations import Span
+from openinterpretability.harness.scanning.annotations import Span
 
 
 def _ex(tokens: list[str], peak: int) -> ActivatingExample:

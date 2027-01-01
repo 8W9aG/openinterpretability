@@ -2,7 +2,7 @@
 
 **Citation.** Jack Lindsey, for the Anthropic interpretability team. "Interpretability team priorities update". Transformer Circuits Thread, published 3 December 2026. [Post](https://transformer-circuits.pub/2026/priorities-update/index.html). The post thanks Joshua Batson, Chris Olah, Kelley Rivoire, Sam Zimmerman "and many others on the interpretability team". It links no code and no data, and states no licence. The venue is the Transformer Circuits Thread, an Anthropic web publication without peer review. It is a statement of plans, not a paper, and it reports no experiment of its own. One link has a mismatch: the text cites the system card of "Claude Mythos 5.2", but the link's address names "claude-fable-5-2-mythos-5-2".
 
-**Status.** Used. The post argues for this repo's method: AI agents explain and test native neurons and attention heads (`docs/research-questions.md`, questions 0 and 3). Its Jacobian lens is in `openinterpretability/harness/jlens.py`. The post changes no code here. It does raise a question for the maintainer about the north star, which *Use in this repo* records.
+**Status.** Used. The post argues for this repo's method: AI agents explain and test native neurons and attention heads (`docs/research-questions.md`, questions 0 and 3). Its Jacobian lens is in `openinterpretability/harness/readouts/jlens.py`. The post changes no code here. It does raise a question for the maintainer about the north star, which *Use in this repo* records.
 
 **Read.** On 2026-12-03, for this page's author, a model (Claude Opus 5.5). A `web-fetch` subagent read the page first. We then downloaded the HTML, removed the markup and read all of the post's text in the source's own words. The post is about 1,700 words, with no figures, no footnotes and no section headings. We did not read the pages that it links. They include the interference-weights post, the attention-head post, the natural language autoencoder post and the system card.
 
@@ -59,7 +59,7 @@
 
 **A mitigation is a check the repo already plans.** The campaign of #5220 edits weights where an explanation points, and tests whether the edits generalise. The post's "measurable check" is that same idea. This page adds no issue for it. The post's example of broad generalization, emergent misalignment, has no page here, and #8898 reviews it.
 
-**The lenses.** The repo uses the Jacobian lens for a pole's output (`openinterpretability/harness/jlens.py`, [Verbalizable Representations Form a Global Workspace](verbalizable-global-workspace.md)). The template and oracle lenses are in appendix A.9 of the same paper, which that page now covers. Natural language autoencoders have no page. #8894 reviews NLAs.
+**The lenses.** The repo uses the Jacobian lens for a pole's output (`openinterpretability/harness/readouts/jlens.py`, [Verbalizable Representations Form a Global Workspace](verbalizable-global-workspace.md)). The template and oracle lenses are in appendix A.9 of the same paper, which that page now covers. Natural language autoencoders have no page. #8894 reviews NLAs.
 
 **Monitorability is out of the repo's scope, but has a review queued.** The repo studies small open models, not chain-of-thought monitoring. The literature issue #8853 reviews a monitorability paper.
 

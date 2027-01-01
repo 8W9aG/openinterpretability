@@ -50,7 +50,7 @@ from default_on_poles import STUDIED_LAYER, batched, load_split, write_row
 from openinterpretability.cli import _load, resolve_device
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.hooks import ablate_pole
-from openinterpretability.harness.wiring import _project
+from openinterpretability.harness.readouts.wiring import _project
 
 SIDES = ("negative", "positive")
 BOOTSTRAPS = 1000

@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from openinterpretability.cli import resolve_device
-from openinterpretability.harness import devices
+from openinterpretability.harness.runtime import devices
 from tests.conftest import CHILD_SECONDS, FakeTokenizer, child_env, on_apple_accelerator
 
 REAL_GPU_UTILIZATION = devices.gpu_utilization  # conftest replaces it for every test
@@ -197,7 +197,7 @@ def test_an_mps_scan_reproduces_on_the_cpu(tmp_path):
         "import copy, torch; "
         "from transformers import GPT2Config, GPT2LMHeadModel; "
         "from openinterpretability.harness.hooks import NeuronHookRunner; "
-        "from openinterpretability.harness.scan import scan_neuron; "
+        "from openinterpretability.harness.scanning.scan import scan_neuron; "
         "from openinterpretability.reproduce import DEFAULT_TOLERANCE; "
         "from tests.conftest import CHILD_SECONDS, FakeTokenizer, child_env, on_apple_accelerator; "
         "from tests.test_agents import TEXTS; "
@@ -254,7 +254,10 @@ def test_a_first_mps_operation_that_fails_is_reported_at_once(monkeypatch):
 @on_apple_accelerator
 def test_a_working_gpu_starts_in_time(tmp_path):
     # Run in a fresh subprocess so Metal is not initialised in a parent that mutmut forks.
-    code = "from openinterpretability.harness import devices; assert devices._probe_mps(60) is None"
+    code = (
+        "from openinterpretability.harness.runtime import devices; "
+        "assert devices._probe_mps(60) is None"
+    )
     done = subprocess.run(
         [sys.executable, "-c", code],
         capture_output=True,
@@ -270,8 +273,8 @@ def test_a_working_gpu_starts_in_time(tmp_path):
 
 
 def _environment(tiny_gpt2):
-    from openinterpretability.harness.environment import run_environment
     from openinterpretability.harness.hooks import NeuronHookRunner
+    from openinterpretability.harness.runtime.environment import run_environment
 
     return run_environment(NeuronHookRunner(tiny_gpt2, FakeTokenizer()))
 
@@ -336,14 +339,14 @@ def test_device_ane_keeps_a_streamed_scan_on_the_ane(monkeypatch):
 
 
 def test_nvidia_smi_output_gives_each_gpus_utilization():
-    from openinterpretability.harness.cuda_devices import parse_nvidia_smi
+    from openinterpretability.harness.runtime.cuda_devices import parse_nvidia_smi
 
     assert parse_nvidia_smi("0, 3\n1, 97\n") == {0: 3.0, 1: 97.0}
     assert parse_nvidia_smi("No devices were found") == {}
 
 
 def test_the_first_free_cuda_gpu_is_chosen():
-    from openinterpretability.harness.cuda_devices import choose_cuda
+    from openinterpretability.harness.runtime.cuda_devices import choose_cuda
 
     plan = choose_cuda(3, {0: [11]}, {1: 95.0, 2: 4.0}, 50.0)
     assert (plan.device, plan.fallback) == ("cuda:2", False)
@@ -351,7 +354,7 @@ def test_the_first_free_cuda_gpu_is_chosen():
 
 
 def test_every_busy_cuda_gpu_sends_the_job_to_the_cpu_with_a_cuda_hint():
-    from openinterpretability.harness.cuda_devices import choose_cuda
+    from openinterpretability.harness.runtime.cuda_devices import choose_cuda
 
     plan = choose_cuda(2, {0: [11]}, {1: 99.0}, 50.0)
     assert (plan.device, plan.fallback, plan.hint) == ("cpu", True, "cuda")
@@ -359,7 +362,7 @@ def test_every_busy_cuda_gpu_sends_the_job_to_the_cpu_with_a_cuda_hint():
 
 
 def test_auto_on_cuda_skips_a_gpu_another_job_holds(monkeypatch, capsys):
-    from openinterpretability.harness import cuda_devices
+    from openinterpretability.harness.runtime import cuda_devices
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)

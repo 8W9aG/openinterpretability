@@ -194,7 +194,7 @@ def emit(wiki_dir, corpus, results, device, models, out):  # pragma: no cover - 
         out: The folder for the prompts and ``state.json``.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness.explanation_scores import cut_windows
+    from openinterpretability.harness.scoring.explanation_scores import cut_windows
 
     rows = [json.loads(line) for line in results.read_text().splitlines()]
     paper = {r["slug"]: r for r in rows if r["table"] == "pole"}

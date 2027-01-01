@@ -151,7 +151,7 @@ def test_compare_signs_the_pole_basis_and_write(setup, monkeypatch, pole):
     """The pole's basis vector and write carry its sign, and its score is of that pole."""
     import torch
 
-    from openinterpretability.harness import probing
+    from openinterpretability.harness.scoring import probing
 
     tmp_path, record, sub = setup
     ident = sub.identifier.model_copy(update={"pole": pole})
@@ -221,7 +221,9 @@ def test_random_init_probes_a_fresh_copy_on_the_same_tokens(setup, monkeypatch):
         torch.manual_seed(seed + 100)
         return NeuronHookRunner(ToyModel().eval(), tokenizer)
 
-    monkeypatch.setattr("openinterpretability.harness.random_init.random_init_runner", fresh)
+    monkeypatch.setattr(
+        "openinterpretability.harness.runtime.random_init.random_init_runner", fresh
+    )
     result = _run(record, train, fresh_out, "--random-init", "7")
     assert result.exit_code == 0, result.output
     assert asked == [("toy", 7, torch.device("cpu"), "rev9", None)]

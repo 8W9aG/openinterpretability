@@ -11,13 +11,13 @@ from functools import partial
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.schemas import AdversarialTestResult, ReviewPolicy
-from openinterpretability.harness.causal import causal_metrics
-from openinterpretability.harness.covariance import joint_ablation
-from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
-from openinterpretability.harness.lookahead import ablation_profile
-from openinterpretability.harness.scan import has_first_token_floor
+from openinterpretability.harness.patching.causal import causal_metrics
+from openinterpretability.harness.readouts.covariance import joint_ablation
+from openinterpretability.harness.readouts.lookahead import ablation_profile
+from openinterpretability.harness.readouts.wiring_activations import activation_wiring
+from openinterpretability.harness.runtime.layer_major import map_layer_major, prompt_tokens
+from openinterpretability.harness.scanning.scan import has_first_token_floor
 from openinterpretability.harness.units import peak_strength, submission_unit
-from openinterpretability.harness.wiring_activations import activation_wiring
 from openinterpretability.inverse_claims import probe_kind
 
 

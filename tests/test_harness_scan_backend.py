@@ -1,7 +1,7 @@
 import pytest
 
-from openinterpretability.harness import scan_backend
-from openinterpretability.harness.scan import Piece, TopExamples
+from openinterpretability.harness.scanning import scan_backend
+from openinterpretability.harness.scanning.scan import Piece, TopExamples
 
 
 def _top(peaks):
@@ -147,7 +147,7 @@ def test_rescore_and_rescore_scan_check_lengths_and_forward_arguments(monkeypatc
 def test_measure_uses_default_mask_and_passes_tokens_and_logits_false(monkeypatch):
     import torch
 
-    from openinterpretability.harness import layer_major
+    from openinterpretability.harness.runtime import layer_major
 
     captured = {}
 
@@ -215,7 +215,7 @@ def test_kept_checks_token_zero_token_one_and_skips_one_token_pieces():
 def test_rescore_restricts_top_to_rescored_candidates_and_keeps_weak_band():
     from types import SimpleNamespace
 
-    from openinterpretability.harness.weak_band import weak_band_sample
+    from openinterpretability.harness.scanning.weak_band import weak_band_sample
 
     # 300 pieces tie at the fp16 GELU ceiling (0.170044), which drops to 0.17004 in fp32.
     # Five weak-band pieces sit at 0.05 and are never rescored.

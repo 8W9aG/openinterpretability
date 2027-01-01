@@ -296,7 +296,7 @@ def load_texts(runner, request: ScanRequest) -> _Texts:
     Returns:
         The texts, with what names them, their labels and the stride.
     """
-    from openinterpretability.harness.scan import default_stride
+    from openinterpretability.harness.scanning.scan import default_stride
 
     corpus = request.corpus
     texts, corpus_name, corpus_sha, corpus_source = read_corpus(corpus)
@@ -355,7 +355,7 @@ def scan_provenance(runner, request: ScanRequest, seed, corpus: _Texts, tokens_s
     from openinterpretability import __version__, names, syntax, toxicity
     from openinterpretability.core.analysis.confounds import PII_DETECTOR, PROGRAMMING_LANGUAGE
     from openinterpretability.core.schemas import ExperimentProvenance
-    from openinterpretability.harness.environment import run_environment
+    from openinterpretability.harness.runtime.environment import run_environment
 
     return ExperimentProvenance(
         model_revision=run_environment(runner).model_revision,

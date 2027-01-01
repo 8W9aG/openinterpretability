@@ -193,9 +193,9 @@ def wire(runner, record: AuditRecord) -> WiringRow:
         :class:`WiringRow` holding both weight and activation wiring readings.
     """
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
+    from openinterpretability.harness.readouts.wiring import weight_wiring
+    from openinterpretability.harness.readouts.wiring_activations import activation_wiring
     from openinterpretability.harness.units import submission_unit
-    from openinterpretability.harness.wiring import weight_wiring
-    from openinterpretability.harness.wiring_activations import activation_wiring
 
     sub, verdict = record.submission, record.verdict
     slug, eid = row_key(record)

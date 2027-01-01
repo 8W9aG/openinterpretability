@@ -60,7 +60,7 @@ def test_explain_slots_alive_and_run_slots(tmp_path, monkeypatch):
         yield {}
 
     monkeypatch.setattr("openinterpretability.model_worker.shared_worker", no_worker)
-    monkeypatch.setattr("openinterpretability.harness.memory.available_bytes", lambda: None)
+    monkeypatch.setattr("openinterpretability.harness.runtime.memory.available_bytes", lambda: None)
 
     class FakeProc:
         def wait(self):

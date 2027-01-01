@@ -27,7 +27,7 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
 )
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.lookahead import ablation_profile
+from openinterpretability.harness.readouts.lookahead import ablation_profile
 from openinterpretability.harness.units import peak_strength, unit_of
 
 # The maximum number of measure-and-refine calls for one draft (#7005).

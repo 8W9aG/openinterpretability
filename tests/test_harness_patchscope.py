@@ -4,9 +4,9 @@ import pytest
 import torch
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.harness import patchscope as ps
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.patchscope import patchscope
+from openinterpretability.harness.patching import patchscope as ps
+from openinterpretability.harness.patching.patchscope import patchscope
 from tests.conftest import N_LAYERS, FakeTokenizer, ToyModel
 
 PROMPTS = {"short": "ab{x}c"}

@@ -18,7 +18,7 @@ from openinterpretability.cli_score_helpers import (
     _threshold,
     _write_task,
 )
-from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL
+from openinterpretability.harness.scoring.explanation_scores import DEFAULT_EMBEDDING_MODEL
 
 
 def _load_submission(path: Path):

@@ -352,7 +352,7 @@ def member_notes(members, labels: dict, model: str) -> str:
     """
     from openinterpretability.explain import _slug
     from openinterpretability.explain_groups import HEAD
-    from openinterpretability.harness.circuit_measures import MEMBER, Member
+    from openinterpretability.harness.patching.circuit_measures import MEMBER, Member
 
     lines = []
     for m in (Member.parse(h) for h in sorted(members) if MEMBER.search(h)):

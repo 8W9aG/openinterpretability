@@ -58,7 +58,7 @@ def length_baseline(record: AuditRecord, today: ReviewPolicy) -> tuple[str, floa
         today: Current review policy that scores candidate baselines.
     """
     from openinterpretability.agents.reviewer import AdversarialProbe, best_baseline
-    from openinterpretability.harness.confounds import length_predictions
+    from openinterpretability.harness.scanning.confounds import length_predictions
 
     rows = [
         r

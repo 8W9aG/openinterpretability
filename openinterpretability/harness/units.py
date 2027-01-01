@@ -20,7 +20,8 @@ A unit with a *first-token floor* (protocol 0.8) is not measured at a text's fir
 token. The first token has no context and is the attention sink. Some early-layer units
 sit above their line there whatever the token, so every probe would fire. A unit
 has the floor if it is active at the first position on at least half the vocabulary
-(:func:`openinterpretability.harness.scan.first_position_share`). A prompt's peak is then over
+(:func:`openinterpretability.harness.scanning.scan.first_position_share`). A prompt's peak is then
+over
 its other tokens (``skip_first``). Every other unit is measured at every token, so one
 that detects *which* token opens a text can still be audited.
 

@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 import torch
 
-from openinterpretability.harness import memory
 from openinterpretability.harness.ane import chunks
+from openinterpretability.harness.runtime import memory
 from tests.conftest import VOCAB
 
 

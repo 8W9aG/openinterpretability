@@ -21,7 +21,7 @@ from openinterpretability import (
 from openinterpretability.core.fence import FENCE_RULE
 from openinterpretability.core.identifiers import HubIdentifier
 from openinterpretability.core.records.answer_records import AnswerClaim, Counterfactual
-from openinterpretability.harness.layer_cache import LayerCache
+from openinterpretability.harness.scanning.layer_cache import LayerCache
 
 
 def test_planner_states_studied_unions_states_and_stops(tmp_path, monkeypatch):
@@ -340,7 +340,7 @@ def test_hubs_identifier_layer_norms_norm_row_and_hub_line(monkeypatch):
         loaded_seen.append(mod)
         yield
 
-    import openinterpretability.harness.memory as mem_mod
+    import openinterpretability.harness.runtime.memory as mem_mod
 
     monkeypatch.setattr(mem_mod, "loaded", spy_loaded)
     runner = SimpleNamespace(down_proj=lambda _l: linear)

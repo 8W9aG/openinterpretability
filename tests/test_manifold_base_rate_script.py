@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from openinterpretability.core.analysis.manifold import ManifoldPole
-from openinterpretability.harness import manifold
+from openinterpretability.harness.scoring import manifold
 from scripts import manifold_base_rate as br
 from scripts import manifold_base_rate_math as bm
 
@@ -178,7 +178,7 @@ def test_random_rows_scans_in_layer_order_and_passes_cache(monkeypatch):
         ex = [SimpleNamespace(max_activation=2.0)]
         return SimpleNamespace(correlated=corr, examples=ex, first_token_floor=False)
 
-    monkeypatch.setattr("openinterpretability.harness.scan.scan_neuron", fake_scan)
+    monkeypatch.setattr("openinterpretability.harness.scanning.scan.scan_neuron", fake_scan)
     monkeypatch.setattr(br, "_scales", lambda r, la, poles, ex, skip: torch.ones(len(poles)))
     runner = SimpleNamespace(n_layers=6, mlp_width=lambda layer: 10)
     sentinel = object()

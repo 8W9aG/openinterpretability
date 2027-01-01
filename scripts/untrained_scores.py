@@ -102,7 +102,7 @@ def auroc_interval(trained: list[float], untrained: list[float], seed: int = 0) 
         untrained: The score of each untrained unit.
         seed: Seed of the resamples.
     """
-    from openinterpretability.harness.explanation_scores import auroc
+    from openinterpretability.harness.scoring.explanation_scores import auroc
 
     def area(t: list[float], u: list[float]) -> float:
         """The AUROC of ``t`` over ``u``.
@@ -209,7 +209,7 @@ def collect(rows_file, work_dir, judge_model, out, device):
     """
     import openinterpretability.cli as oi_cli
     from openinterpretability.cli_score import _score_answers
-    from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL
+    from openinterpretability.harness.scoring.explanation_scores import DEFAULT_EMBEDDING_MODEL
 
     rows = []
     for row in load_rows(rows_file):

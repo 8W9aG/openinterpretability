@@ -30,7 +30,7 @@ from openinterpretability.core.analysis.examples import (
 )
 from openinterpretability.core.runtime.cache_dirs import cache_root
 from openinterpretability.core.schemas import ReviewPolicy
-from openinterpretability.harness.explanation_scores import (
+from openinterpretability.harness.scoring.explanation_scores import (
     Window,
     cut_windows,
     embed,

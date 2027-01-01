@@ -14,9 +14,9 @@ from openinterpretability import cli_sisters, head_sister_null, head_sisters
 from openinterpretability.builder import wiki as wiki_module
 from openinterpretability.cli import cli
 from openinterpretability.core.identifiers import HeadIdentifier
-from openinterpretability.harness import head_sisters as hs
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.sisters import Tokens, tokenize
+from openinterpretability.harness.readouts import head_sisters as hs
+from openinterpretability.harness.readouts.sisters import Tokens, tokenize
 from tests.conftest import FakeTokenizer
 
 TEXTS = ["abcabcabc hello", "hello hello world", "zyxw vut", "mixed case 123", "aaaa bbbb"]

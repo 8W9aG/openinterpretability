@@ -151,7 +151,7 @@ def test_batches_hold_at_most_the_given_number_of_predictions():
 
 
 def test_batches_are_smaller_after_the_gpu_ran_out_of_memory(monkeypatch):
-    from openinterpretability.harness import devices
+    from openinterpretability.harness.runtime import devices
 
     monkeypatch.setattr(run, "BATCH_TOKENS", 24)
     monkeypatch.setattr(run, "BATCH_PREDICTIONS", 16)

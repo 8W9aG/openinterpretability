@@ -162,7 +162,7 @@ def paired_row(
     """
     from openinterpretability.baseline import METRICS, BaselineRow, metric, rescored
     from openinterpretability.builder.wiki import experiment_id
-    from openinterpretability.harness.explanation_scores import embedding_similarities
+    from openinterpretability.harness.scoring.explanation_scores import embedding_similarities
 
     scores = record.verdict.explanation_scores
     eid, slug = experiment_id(record), record.submission.identifier.slug

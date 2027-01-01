@@ -11,7 +11,10 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import _load_runner, cli, with_model_options
-from openinterpretability.harness.head_program import HeadProgramReport, evaluate_head_program
+from openinterpretability.harness.patching.head_program import (
+    HeadProgramReport,
+    evaluate_head_program,
+)
 from openinterpretability.head_program import BUILTINS, DEFAULT_MAX_STEPS
 
 DEFAULT_TEXTS = (

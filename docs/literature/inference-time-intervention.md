@@ -69,7 +69,7 @@ The authors name the trade-off. Truthfulness goes up and informativeness goes do
 
 ## Use in this repo
 
-**Our steering harness skips heads, and ITI shows a way to steer one.** `openinterpretability/harness/steering.py` says: "A head writes a subspace with no "high" setting, so heads get no samples." ITI gives a head a "high" setting. It adds α standard deviations of a class-mean direction to the head's output. That would let the copy heads L3/H3, L4/H0 and L4/H7 of the #4781 route have steering samples. The follow-up below proposes it.
+**Our steering harness skips heads, and ITI shows a way to steer one.** `openinterpretability/harness/patching/steering.py` says: "A head writes a subspace with no "high" setting, so heads get no samples." ITI gives a head a "high" setting. It adds α standard deviations of a class-mean direction to the head's output. That would let the copy heads L3/H3, L4/H0 and L4/H7 of the #4781 route have steering samples. The follow-up below proposes it.
 
 **The repo already computes the same direction for other units.** `openinterpretability/core/analysis/probing.py` fits mass-mean probes (Marks and Tegmark, 2023) on MLP hidden activations and the residual stream. `docs/analyses/probe-comparison.md` finds that "Every cosine between a dense probe's direction and the pole's basis vector is at most 0.19 on Qwen for mass-mean". So a mass-mean direction and a VERIFIED pole are different objects. An ITI-style fix along a concept's direction is not the same as a fix at the explained unit.
 

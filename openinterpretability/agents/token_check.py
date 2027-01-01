@@ -261,7 +261,7 @@ def skip_reason(submission, probes, tokenizer, flags) -> str | None:
         >>> skip_reason(unit, probes, tok, [False, False]) is None
         True
     """
-    from openinterpretability.harness.confounds import length_warning
+    from openinterpretability.harness.scanning.confounds import length_warning
 
     if submission.identifier.kind == "attn_head" or has_pos_labels(submission):
         return None

@@ -64,7 +64,7 @@ def members_of(hrefs) -> frozenset[str]:
         >>> sorted(members_of(["L4/N2999", "models/toy--m/L2/H3.html"]))
         ['L2/H3', 'L4/N2999']
     """
-    from openinterpretability.harness.circuit_measures import MEMBER, Member
+    from openinterpretability.harness.patching.circuit_measures import MEMBER, Member
 
     return frozenset(str(Member.parse(h)) for h in hrefs if MEMBER.search(h))
 

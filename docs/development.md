@@ -153,17 +153,17 @@ A step that can run for minutes reports its progress, so a slow run doesn't look
 | --- | --- |
 | `openinterpretability/core/schemas.py` | Strict Pydantic v2 models: `NeuronIdentifier` / `HeadIdentifier` / `FeatureIdentifier` (in `core/identifiers.py`), `HeadProfile` / `DictionaryProfile` (in `core/profiles.py`), `CounterfactualPair` / `LookaheadProfile` (in `core/analysis/claim_tests.py`), `CausalMetrics`, `NeuronAuditSubmission`, `VerificationVerdict`, `AuditRecord` |
 | `openinterpretability/harness/hooks.py` | `NeuronHookRunner`: forward hooks on the MLP down-projection input (the neuron basis) for Llama/Qwen/Mistral/GPT-2/NeoX/OPT/Phi, pole isolation and corpus scanning |
-| `openinterpretability/harness/scan.py` | The audit's corpus scan: windows, top examples, partners and confounds in one pass, over chunks of whole-layer activations |
-| `openinterpretability/harness/layer_cache.py` | On-disk cache of those chunks per model, layer and corpus sample, which later scans and `open-interpretability activations` replay |
+| `openinterpretability/harness/scanning/scan.py` | The audit's corpus scan: windows, top examples, partners and confounds in one pass, over chunks of whole-layer activations |
+| `openinterpretability/harness/scanning/layer_cache.py` | On-disk cache of those chunks per model, layer and corpus sample, which later scans and `open-interpretability activations` replay |
 | `openinterpretability/harness/units.py` | What strength and ablation mean for each unit: a neuron pole, an attention head measured from its mean output, or a dictionary latent |
 | `openinterpretability/harness/heads.py` | Head scan (mean output, top examples with peak attention, pattern scores) and head patching |
 | `openinterpretability/harness/dictionaries.py` | Published transcoders/SAEs (presets, pinned weights, how each is read) |
 | `openinterpretability/harness/sites.py` | Where a dictionary reads its input and writes its output: the hooks behind `dictionary_interventions` |
-| `openinterpretability/harness/environment.py` | The device, dtype, model revision and library versions recorded with each run |
+| `openinterpretability/harness/runtime/environment.py` | The device, dtype, model revision and library versions recorded with each run |
 | `openinterpretability/harness/features.py` | Dictionary-latent scan (with the dictionary's fit) and latent patching |
-| `openinterpretability/harness/patcher.py` | Denoising/noising activation patching and resample ablation per neuron pole, optionally freezing downstream MLPs |
-| `openinterpretability/harness/attribution.py` | Attribution patching (Δactivation × gradient) for whole layers in one backward pass |
-| `openinterpretability/harness/lookahead.py` | Pole-ablation KL profile and unembedding projection of the neuron's output direction |
+| `openinterpretability/harness/patching/patcher.py` | Denoising/noising activation patching and resample ablation per neuron pole, optionally freezing downstream MLPs |
+| `openinterpretability/harness/patching/attribution.py` | Attribution patching (Δactivation × gradient) for whole layers in one backward pass |
+| `openinterpretability/harness/readouts/lookahead.py` | Pole-ablation KL profile and unembedding projection of the neuron's output direction |
 | `openinterpretability/agents/` | `ProposerAgent` and `ReviewerAgent` (structured outputs from LiteLLM or any external LLM via prompt files), and deterministic `evaluate_submission` |
 | `papers/` | Papers, one folder each: the write-up as `README.md`, its results and its media. The site publishes them as its Research section |
 | `posts/` | Posts, one folder each, in the form of a paper with no fixed sections ([`posts.md`](posts.md)). The site publishes them as its Posts section |

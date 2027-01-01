@@ -85,7 +85,11 @@ def test_the_floor_is_the_share_of_the_agents_lead_over_chance():
     page = report(rows, patterns=7, empty=1)
     assert "| Held-out experiments | detection | 3 |" in page
     assert "3 experiments, 7 patterns in all. 1 experiments" in page
-    assert "detection 33%" in page and "fuzzing" not in page.split("**Floor.**")[1]
+    assert (
+        "\n**Floor.** Over VERIFIED experiments, N2G reaches this share of the "
+        "agent's lead over chance (0.5): detection 33%."
+    ) in page
+    assert "fuzzing" not in page.split("**Floor.**")[1]
     assert "**Floor.**" not in report([_row("REJECTED", 0.9, 0.5)], patterns=0, empty=0)
 
 
@@ -93,7 +97,9 @@ def test_the_report_states_its_method():
     page = report([_row("VERIFIED", 0.9, 0.7, fuzzing=(0.7, 0.6))], patterns=1, empty=0)
     lines = page.splitlines()
     assert lines[0] == "# Neuron to Graph (N2G) as a non-LLM explainer baseline"
-    method = "`openinterpretability/n2g.py`, `openinterpretability/harness/n2g.py` and docs/"
+    method = (
+        "`openinterpretability/n2g.py`, `openinterpretability/harness/scanning/n2g.py` and docs/"
+    )
     assert f"Method: {method}PROTOCOL.md" in page
     assert "detection 50%, fuzzing 50%." in page
     for phrase in (
@@ -134,7 +140,11 @@ class ToyUnit:
 def test_an_example_is_pruned_and_masked_into_a_pattern(toy_runner):
     # "aYaX": "X" and "aX" hold 0.4 of 1.0, under half; "YaX" holds it all.
     # Masking Y drops X to 0.4 (importance 0.6); masking a changes nothing.
-    from openinterpretability.harness.n2g import build_graph, example_pattern, examples_sha256
+    from openinterpretability.harness.scanning.n2g import (
+        build_graph,
+        example_pattern,
+        examples_sha256,
+    )
 
     assert examples_sha256(["a"]) != examples_sha256(["b"])
     p = example_pattern(toy_runner, ToyUnit(), "aYaX")
@@ -150,7 +160,7 @@ def test_an_example_is_pruned_and_masked_into_a_pattern(toy_runner):
 
 
 def test_a_context_longer_than_the_cap_is_cut_and_kept_whole(toy_runner, monkeypatch):
-    from openinterpretability.harness import n2g
+    from openinterpretability.harness.scanning import n2g
 
     monkeypatch.setattr(n2g, "MAX_CONTEXT", 2)
     # No context of at most 2 tokens holds half of 1.0, so the longest (2 tokens) is kept.
@@ -162,7 +172,7 @@ def test_a_context_longer_than_the_cap_is_cut_and_kept_whole(toy_runner, monkeyp
 
 
 def test_the_pad_token_masks(toy_runner, monkeypatch):
-    from openinterpretability.harness.n2g import _pad_id
+    from openinterpretability.harness.scanning.n2g import _pad_id
 
     assert _pad_id(toy_runner) == 0  # the fake tokenizer has neither id
     monkeypatch.setattr(toy_runner.tokenizer, "eos_token_id", 5, raising=False)
@@ -190,11 +200,12 @@ def test_the_command_builds_each_graph_once_and_scores_the_stored_windows(
         built.append(slug)
         return Graph(slug=slug, examples_sha256="h", patterns=[Pattern(tokens=["t"], activation=1)])
 
-    monkeypatch.setattr("openinterpretability.harness.n2g.build_graph", build)
+    monkeypatch.setattr("openinterpretability.harness.scanning.n2g.build_graph", build)
     wiki = _archive(tmp_path, _record(record, neuron=2), _record(record, neuron=2, hours=1),
                     _record(record, neuron=3))  # fmt: skip
     args = ["n2g-baseline", "--wiki-dir", wiki, "--work-dir", wiki / "work",
             "--out", wiki / "out" / "n2g"]  # fmt: skip
+    (wiki / "work" / "toy" / "L1" / "N2-positive").mkdir(parents=True)
 
     def run():
         result = CliRunner().invoke(cli, [str(a) for a in args])

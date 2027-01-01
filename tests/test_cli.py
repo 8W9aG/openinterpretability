@@ -12,7 +12,7 @@ from openinterpretability import cli as cli_module
 from openinterpretability.cli import cli
 from openinterpretability.core.exceptions import OpenInterpretabilityError
 from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
-from openinterpretability.harness import devices
+from openinterpretability.harness.runtime import devices
 from tests.conftest import FakeTokenizer
 from tests.test_signing import auto_signing, keys  # noqa: F401  (fixtures)
 
@@ -57,11 +57,15 @@ def test_a_hub_model_pins_the_commit_of_its_snapshot(monkeypatch, tmp_path):
 
 
 def test_an_oversubscribed_cpu_is_told_how_many_threads_torch_uses(local_gpt2, monkeypatch, capsys):
-    monkeypatch.setattr("openinterpretability.harness.cpu_speed.apply_cpu_threads", lambda: 3)
+    monkeypatch.setattr(
+        "openinterpretability.harness.runtime.cpu_speed.apply_cpu_threads", lambda: 3
+    )
     cli_module._load_runner(local_gpt2, "cpu", "float32")
     assert "The CPU is oversubscribed, so torch uses 3 threads." in capsys.readouterr().err
 
-    monkeypatch.setattr("openinterpretability.harness.cpu_speed.apply_cpu_threads", lambda: None)
+    monkeypatch.setattr(
+        "openinterpretability.harness.runtime.cpu_speed.apply_cpu_threads", lambda: None
+    )
     cli_module._load_runner(local_gpt2, "cpu", "float32")
     assert "The CPU is oversubscribed" not in capsys.readouterr().err
 
@@ -88,7 +92,9 @@ def test_a_streamed_model_scans_on_a_free_cpu_not_the_planned_ane(local_gpt2, mo
         devices, "_planned", devices.DevicePlan("cpu", "the GPU is busy", scan="ane")
     )
     monkeypatch.setattr(devices, "cpu_load_percent", lambda: 10.0)
-    monkeypatch.setattr("openinterpretability.harness.memory.is_streamed", lambda model: True)
+    monkeypatch.setattr(
+        "openinterpretability.harness.runtime.memory.is_streamed", lambda model: True
+    )
     runner = cli_module._load_runner(local_gpt2, "cpu", "float32")
     why = "the model streams and the CPU is free (load 10% of its cores)"
     assert f"Scans run on the CPU, not the ANE, because {why}." in capsys.readouterr().err

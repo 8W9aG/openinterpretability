@@ -211,7 +211,7 @@ def judge_with(record, scale: float, histogram, confounds, tokenizer) -> dict:
     """
     import openinterpretability.agents.reviewer as rv
     from openinterpretability.agents.review_measurements import _delta_agrees
-    from openinterpretability.harness.confounds import baseline_predictions
+    from openinterpretability.harness.scanning.confounds import baseline_predictions
 
     verdict, sub = record.verdict, record.submission
     policy, stored = verdict.policy, verdict.metrics

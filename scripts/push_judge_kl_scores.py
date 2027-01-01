@@ -25,7 +25,7 @@ from push_judge_scores import (  # noqa: E402  (a script beside this one)
     null_share,
 )
 
-from openinterpretability.harness.kl_steering import TARGET_KLS  # noqa: E402
+from openinterpretability.harness.patching.kl_steering import TARGET_KLS  # noqa: E402
 
 TARGET_KL = max(TARGET_KLS)  # nats, toward the pole only (the maintainer chose option 4)
 SECOND_SHARE = 0.2  # the share of the items that the second judge also scores

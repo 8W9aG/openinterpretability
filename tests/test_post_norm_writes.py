@@ -8,13 +8,24 @@ from openinterpretability import embedding_space, sweep
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.identifiers import HeadIdentifier, NeuronIdentifier
 from openinterpretability.core.profiles import SuperpositionMember, SuperpositionProfile
-from openinterpretability.harness import jlens, wiring
 from openinterpretability.harness.features import patch_features
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.layout.write_directions import _gain_and_bias, rmsnorm_scale
-from openinterpretability.harness.lookahead import output_token_projection
-from openinterpretability.harness.ov_lens import ov_circuit
-from openinterpretability.harness.patchscope import write_direction
+from openinterpretability.harness.patching.patchscope import write_direction
+from openinterpretability.harness.readouts import jlens, wiring
+from openinterpretability.harness.readouts.lookahead import output_token_projection
+from openinterpretability.harness.readouts.ov_lens import ov_circuit
+from openinterpretability.harness.readouts.wiring_activations import (
+    _clean_pass,
+    _head_strength,
+    _peak_gradient,
+    activation_wiring,
+)
+from openinterpretability.harness.readouts.wiring_helpers import (
+    _attn_read_point,
+    _head_outputs,
+    _mlp_outputs,
+)
 from openinterpretability.harness.superpositions import (
     SuperpositionUnit,
     hidden_change,
@@ -22,17 +33,6 @@ from openinterpretability.harness.superpositions import (
     superposition_write,
 )
 from openinterpretability.harness.units import HeadUnit, NeuronUnit
-from openinterpretability.harness.wiring_activations import (
-    _clean_pass,
-    _head_strength,
-    _peak_gradient,
-    activation_wiring,
-)
-from openinterpretability.harness.wiring_helpers import (
-    _attn_read_point,
-    _head_outputs,
-    _mlp_outputs,
-)
 from tests.test_memory import _runner
 
 IDS = torch.arange(1, 9)[None]
@@ -189,7 +189,7 @@ def test_a_head_target_writes_the_gained_weights_but_keeps_its_strength(olmo2, m
     seen = []
     # OLMo 2 has no norm before attention, so its attention is the read point.
     monkeypatch.setattr(
-        "openinterpretability.harness.wiring_activations._attn_read_point",
+        "openinterpretability.harness.readouts.wiring_activations._attn_read_point",
         lambda runner, layer: runner.layers[layer].input_layernorm,
     )
     attn = olmo2.layers[1].self_attn

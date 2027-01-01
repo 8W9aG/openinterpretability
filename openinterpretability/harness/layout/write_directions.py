@@ -15,7 +15,7 @@ from openinterpretability.harness.hook_helpers import (
     POST_MLP_NORM_PATHS,
     _try_path,
 )
-from openinterpretability.harness.memory import loaded
+from openinterpretability.harness.runtime.memory import loaded
 
 
 def _gain_and_bias(norm: nn.Module, width: int, device) -> tuple[torch.Tensor, torch.Tensor]:

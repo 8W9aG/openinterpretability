@@ -5,9 +5,9 @@ import sys
 
 import torch
 
-from openinterpretability.harness import environment
-from openinterpretability.harness.environment import device_name, run_environment
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.runtime import environment
+from openinterpretability.harness.runtime.environment import device_name, run_environment
 from tests.conftest import FakeTokenizer
 
 

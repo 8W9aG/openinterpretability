@@ -303,7 +303,7 @@ def separation(pairs: list[tuple[float, bool]], seed: int = 0) -> dict:
         pairs: The ``(score, is_verified)`` pairs to evaluate.
         seed: The random seed for bootstrap resampling.
     """
-    from openinterpretability.harness.explanation_scores import auroc
+    from openinterpretability.harness.scoring.explanation_scores import auroc
 
     def stats(sample: list[tuple[float, bool]]) -> tuple[float | None, float | None]:
         """Compute AUROC and mean difference for ``sample``.

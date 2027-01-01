@@ -2,7 +2,7 @@ from click.testing import CliRunner
 
 from openinterpretability.cli import cli
 from openinterpretability.core.analysis.probing import ConceptSource
-from openinterpretability.harness.probing import read_labels
+from openinterpretability.harness.scoring.probing import read_labels
 from tests.test_concepts import hub  # noqa: F401  (the fake Hub fixture)
 
 

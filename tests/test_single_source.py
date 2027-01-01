@@ -31,7 +31,7 @@ from openinterpretability.core.schemas import (
     VerdictStatus,
 )
 from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
-from openinterpretability.harness.layer_cache import DEFAULT_GB
+from openinterpretability.harness.scanning.layer_cache import DEFAULT_GB
 from openinterpretability.mock_review import MAX_MOCK_REVIEW_ROUNDS, MOCK_REVIEWER_MODEL
 from openinterpretability.planner import BASE_WEIGHTS, DEFAULT_EPSILON, configured_windows
 from openinterpretability.reproduce import Tolerance

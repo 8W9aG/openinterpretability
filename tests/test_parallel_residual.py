@@ -5,8 +5,7 @@ from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
 
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.units import unit_of
-from openinterpretability.harness.wiring import (
+from openinterpretability.harness.readouts.wiring import (
     _downstream_layers,
     _upstream_layers,
     attention_reads,
@@ -14,6 +13,7 @@ from openinterpretability.harness.wiring import (
     target_of,
     weight_wiring,
 )
+from openinterpretability.harness.units import unit_of
 from tests.conftest import FakeTokenizer
 
 HEADS, HEAD_DIM = 4, 8

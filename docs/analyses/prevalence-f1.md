@@ -4,7 +4,7 @@ Run on 2026-12-19 for issue #14537, with `scripts/prevalence_f1.py`. One row per
 
 ## The question
 
-`open-interpretability score` draws detection windows half active by construction (`sample_heldout`, `openinterpretability/harness/explanation_scores.py`). So its detection score is a balanced score. Singh (2026, [`docs/literature/executable-annotations.md`](../literature/executable-annotations.md)) found that LLM descriptions of SAE features with balanced accuracy 0.70–0.85 have F1 0.01–0.05 at each feature's natural prevalence. The false-positive rate is the cause: about 0.07–0.10, against a prevalence near 1e-3. This page asks the same question of the registry's stored scores.
+`open-interpretability score` draws detection windows half active by construction (`sample_heldout`, `openinterpretability/harness/scoring/explanation_scores.py`). So its detection score is a balanced score. Singh (2026, [`docs/literature/executable-annotations.md`](../literature/executable-annotations.md)) found that LLM descriptions of SAE features with balanced accuracy 0.70–0.85 have F1 0.01–0.05 at each feature's natural prevalence. The false-positive rate is the cause: about 0.07–0.10, against a prevalence near 1e-3. This page asks the same question of the registry's stored scores.
 
 ## Method
 

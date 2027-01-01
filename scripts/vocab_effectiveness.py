@@ -62,7 +62,7 @@ from vocab_effectiveness_stats import (  # noqa: E402, F401  (a sibling script; 
 )
 
 from openinterpretability.harness.hook_helpers import isolate_pole, pole_strength  # noqa: E402
-from openinterpretability.harness.steering import PROMPTS  # noqa: E402
+from openinterpretability.harness.patching.steering import PROMPTS  # noqa: E402
 
 MODELS = ("EleutherAI/pythia-70m", "openai-community/gpt2", "Qwen/Qwen2.5-0.5B")
 
@@ -373,7 +373,7 @@ def main(
         memory: The model loading mode, as ``--memory`` elsewhere.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.harness import memory as memory_mode
+    from openinterpretability.harness.runtime import memory as memory_mode
     from openinterpretability.interference.keep import sample_windows, verified_records
 
     memory_mode.request(memory)

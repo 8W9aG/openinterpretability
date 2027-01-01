@@ -1,7 +1,7 @@
 """Schemas for causal metrics: how much patching a unit moves the model's prediction.
 
 Recorded in every verdict, never gated (docs/PROTOCOL.md §4). The harness that
-measures them is ``openinterpretability.harness.causal``.
+measures them is ``openinterpretability.harness.patching.causal``.
 """
 
 from __future__ import annotations

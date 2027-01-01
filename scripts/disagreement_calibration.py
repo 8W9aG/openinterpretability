@@ -32,7 +32,7 @@ from openinterpretability.agents import jev  # noqa: E402
 from openinterpretability.core.identifiers import NeuronIdentifier  # noqa: E402
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir  # noqa: E402
 from openinterpretability.core.schemas import ReviewPolicy  # noqa: E402
-from openinterpretability.harness.explanation_scores import auroc  # noqa: E402
+from openinterpretability.harness.scoring.explanation_scores import auroc  # noqa: E402
 from openinterpretability.measure_disagreements import (  # noqa: E402
     LISTED,
     measured_change,

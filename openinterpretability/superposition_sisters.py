@@ -4,7 +4,7 @@ This takes each studied superposition of a model. Its strength at a token is
 ``max(0, ŵ · a)`` (``docs/PROTOCOL.md`` §1). It finds the poles of another model whose
 activity over the corpus tracks that strength best. :mod:`openinterpretability.sisters`
 does the same for poles, with
-:func:`~openinterpretability.harness.sisters.find_sisters`. Rows go to
+:func:`~openinterpretability.harness.readouts.sisters.find_sisters`. Rows go to
 ``docs/analyses/sister-superpositions.jsonl``. There is one row per superposition and
 other model.
 
@@ -172,8 +172,8 @@ def _pair_rows(found: dict, source: str, load_runner, texts, k: int, echo, field
     Returns:
         One :class:`SuperpositionSisterRow` per superposition, by slug.
     """
-    from openinterpretability.harness.sister_passes import _revision
-    from openinterpretability.harness.sisters import find_sisters
+    from openinterpretability.harness.readouts.sister_passes import _revision
+    from openinterpretability.harness.readouts.sisters import find_sisters
 
     revision = _pinned(sum((v[3] for v in found.values()), Counter()))
     runner, partner = load_runner(source, revision), load_runner(fields["other"], None)
@@ -206,6 +206,6 @@ def _readable(runner, texts: Sequence[str]) -> int:
         runner: The model's runner.
         texts: The corpus.
     """
-    from openinterpretability.harness.sisters import tokenize
+    from openinterpretability.harness.readouts.sisters import tokenize
 
     return sum(max(len(tokenize(runner, t).ids) - 1, 0) for t in texts)

@@ -7,7 +7,7 @@ test session hides the GPU otherwise (tests/conftest.py, #8326). CI's runners ha
 import pytest
 import torch
 
-from openinterpretability.harness import memory
+from openinterpretability.harness.runtime import memory
 
 pytestmark = pytest.mark.skipif(
     not torch.cuda.is_available(), reason="needs a CUDA GPU and OPENINTERPRETABILITY_TEST_GPU=1"
@@ -33,8 +33,8 @@ def test_a_model_streamed_onto_the_gpu_measures_what_a_loaded_one_does(
     saved_gpt2, monkeypatch, tmp_path
 ):
     from openinterpretability.harness.hooks import NeuronHookRunner
-    from openinterpretability.harness.layer_major import map_layer_major
-    from openinterpretability.harness.scan import scan_neuron
+    from openinterpretability.harness.runtime.layer_major import map_layer_major
+    from openinterpretability.harness.scanning.scan import scan_neuron
     from tests.conftest import FakeTokenizer
 
     whole = NeuronHookRunner(_load(saved_gpt2, "normal", monkeypatch, tmp_path), FakeTokenizer())

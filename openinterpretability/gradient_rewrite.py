@@ -82,9 +82,9 @@ def recompute(runner, record: AuditRecord, fields: tuple[str, ...]) -> dict[str,
         ``{dotted field: JSON value}``, for each field in ``fields`` that it knows.
     """
     from openinterpretability.core.schemas import ReviewPolicy
-    from openinterpretability.harness.input_attribution import input_attribution
+    from openinterpretability.harness.patching.input_attribution import input_attribution
+    from openinterpretability.harness.readouts.wiring_activations import activation_wiring
     from openinterpretability.harness.units import submission_unit
-    from openinterpretability.harness.wiring_activations import activation_wiring
 
     sub, values = record.submission, {}
     # The same calls and arguments as the audit (evidence_lenses.py) and the review

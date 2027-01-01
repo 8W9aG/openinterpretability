@@ -2,7 +2,7 @@
 
 Some stored sister rows don't reproduce on the CPU. ``docs/analyses/rotation-formula.md``
 found this for a pair of Qwen and GPT-2. This script runs
-:func:`~openinterpretability.harness.sisters.find_sisters` for the same poles. That is the
+:func:`~openinterpretability.harness.readouts.sisters.find_sisters` for the same poles. That is the
 search that wrote those rows. It uses the rows' revisions, float32 and ``--device``. It
 writes one JSON line per row, with the stored and the new values side by side::
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.harness import sisters as harness
+from openinterpretability.harness.readouts import sisters as harness
 from openinterpretability.sisters import SisterRow
 
 # The fields of a row that every row of one pair shares, and that a rerun keeps.
@@ -105,7 +105,7 @@ def main(source, other, device, rows_path, corpus, out, seed_text, docs):
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.evidence import read_corpus
-    from openinterpretability.harness.sisters import find_sisters
+    from openinterpretability.harness.readouts.sisters import find_sisters
     from openinterpretability.sisters import _row
 
     prefix = model_slug(source)

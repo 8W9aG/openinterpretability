@@ -9,9 +9,9 @@ import pytest
 import torch
 
 from openinterpretability import planner, planner_steered
-from openinterpretability.harness.confounds import ConfoundAccumulator
 from openinterpretability.harness.hook_helpers import activation_histogram, pole_strength
-from openinterpretability.harness.layer_cache import ENV, LayerCache
+from openinterpretability.harness.scanning.confounds import ConfoundAccumulator
+from openinterpretability.harness.scanning.layer_cache import ENV, LayerCache
 from openinterpretability.planner_steered import (
     FEATURES,
     FEATURES_FILE,

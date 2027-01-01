@@ -27,7 +27,7 @@ import click
 from openinterpretability.core.errata import load_errata
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.core.schemas import AuditRecord
-from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL, embed
+from openinterpretability.harness.scoring.explanation_scores import DEFAULT_EMBEDDING_MODEL, embed
 from openinterpretability.planner import candidates_for
 from openinterpretability.planner_states import states_of, studied
 from openinterpretability.repeat_check import EXEMPT, REJECTED, REPEAT_THRESHOLD

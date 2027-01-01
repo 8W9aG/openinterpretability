@@ -91,7 +91,7 @@ def test_the_proposer_prompt_shows_each_cluster_and_the_answer_path():
 
 def test_write_prompts_loads_each_model_once_and_reports_other_sizes(tmp_path, monkeypatch):
     import openinterpretability.cli as cli
-    import openinterpretability.harness.head_clusters as hc
+    import openinterpretability.harness.readouts.head_clusters as hc
 
     loads = []
     monkeypatch.setattr(cli, "_load_unit_runner", lambda i, d, t, r: loads.append((d, t)) or "run")
@@ -107,7 +107,7 @@ def test_write_prompts_loads_each_model_once_and_reports_other_sizes(tmp_path, m
 
 def test_write_prompts_on_the_cpu_uses_float32(tmp_path, monkeypatch):
     import openinterpretability.cli as cli
-    import openinterpretability.harness.head_clusters as hc
+    import openinterpretability.harness.readouts.head_clusters as hc
 
     loads = []
     monkeypatch.setattr(cli, "_load_unit_runner", lambda i, d, t, r: loads.append((d, t)) or "run")

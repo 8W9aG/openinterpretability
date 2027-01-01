@@ -79,7 +79,7 @@ The model also gave Appendix Tables 10 and 11 as a summary, so we did not verify
 
 ## Use in this repo
 
-**Our steering is one neuron, clamped, and never scored for side effects.** `openinterpretability/harness/steering.py` continues five fixed neutral prompts for 24 tokens, greedy. It ablates the pole, or clamps it at 1, 2 and 4 times `max_activation`. The `neuron-steering-tests` skill reads the text by eye. It calls drift only at 4× "off-distribution and weak evidence". The paper measures what our samples leave unmeasured: fluency and instruction relevance against the unsteered model. Its Table 1 shows that these two can degrade while the target effect holds.
+**Our steering is one neuron, clamped, and never scored for side effects.** `openinterpretability/harness/patching/steering.py` continues five fixed neutral prompts for 24 tokens, greedy. It ablates the pole, or clamps it at 1, 2 and 4 times `max_activation`. The `neuron-steering-tests` skill reads the text by eye. It calls drift only at 4× "off-distribution and weak evidence". The paper measures what our samples leave unmeasured: fluency and instruction relevance against the unsteered model. Its Table 1 shows that these two can degrade while the target effect holds.
 
 **We set our multiples before we see the data.** The paper chooses each factor on its own evaluation set. Our 1, 2 and 4 multiples are constants in `steering.py`, the same for every unit. So our samples do not have the paper's selection problem. The cost is that one multiple can be too weak for one unit and too strong for another.
 

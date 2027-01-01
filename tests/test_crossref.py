@@ -32,10 +32,10 @@ from openinterpretability.crossref import (
     user_agent,
 )
 from openinterpretability.harness import dictionaries
-from openinterpretability.harness.crossref import align_layer
 from openinterpretability.harness.dictionaries import DictionarySpec
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.wiring import _matrix
+from openinterpretability.harness.readouts.crossref import align_layer
+from openinterpretability.harness.readouts.wiring import _matrix
 from tests.conftest import FakeTokenizer
 from tests.test_wiring import qwen_runner  # noqa: F401  (fixture)
 

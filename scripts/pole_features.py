@@ -202,7 +202,7 @@ def scan(runner, texts, wanted: dict[int, dict]) -> dict[int, dict]:
         texts: The corpus sample's documents.
         wanted: By layer, ``{"dictionary": d, "latents": [f], "pairs": [(f, neuron, pole)]}``.
     """
-    from openinterpretability.harness.scan import batches, cut_pieces
+    from openinterpretability.harness.scanning.scan import batches, cut_pieces
 
     pieces = list(cut_pieces(runner.tokenizer, texts, WINDOW, STRIDE))
     out = {layer: {"max": torch.zeros(len(w["latents"])), "acts": [], "poles": []}

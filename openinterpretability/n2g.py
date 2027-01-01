@@ -2,7 +2,7 @@
 
 N2G (Foote et al., 2023, arXiv 2305.19911) turns a unit's top examples into token
 patterns that predict its activation. This module holds the patterns and the
-prediction. The harness side, :mod:`openinterpretability.harness.n2g`, builds the
+prediction. The harness side, :mod:`openinterpretability.harness.scanning.n2g`, builds the
 patterns with the model. The command `open-interpretability n2g-baseline` scores them
 on the held-out windows that each record already stores.
 
@@ -295,7 +295,7 @@ def report(rows, *, patterns: int, empty: int) -> str:
         rows,
         title="Neuron to Graph (N2G) as a non-LLM explainer baseline",
         generated_by="`open-interpretability n2g-baseline`",
-        method="`openinterpretability/n2g.py`, `openinterpretability/harness/n2g.py` and "
+        method="`openinterpretability/n2g.py`, `openinterpretability/harness/scanning/n2g.py` and "
         "docs/PROTOCOL.md §4",
         intro=_intro(),
         after=after,
