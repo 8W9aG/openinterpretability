@@ -102,7 +102,7 @@ def test_typical_activations_medians_the_magnitude_of_each_pole():
     from types import SimpleNamespace
 
     acts = torch.tensor([[[1.0, -2.0], [3.0, -4.0]]])
-    runner = SimpleNamespace(layer_activations=lambda ids, layers: {0: acts})
+    runner = SimpleNamespace(layer_activations=lambda ids, layers: {0: acts, 1: acts})
     found = {
         (0, 0, "positive"): ("", 1.0),
         (0, 1, "negative"): ("", 1.0),
@@ -110,6 +110,8 @@ def test_typical_activations_medians_the_magnitude_of_each_pole():
     }
     got = typical_activations(runner, torch.tensor([[5, 6]]), 0, found, 1)
     assert got == {(0, 0, "positive"): 2.0, (0, 1, "negative"): 3.0}
+    got = typical_activations(runner, torch.tensor([[5, 6]]), 1, found, 1)
+    assert got == {(1, 0, "positive"): 2.0}
 
 
 def test_simulated_layer_averages_answers_and_fills_the_typical_value(tmp_path):
@@ -171,13 +173,15 @@ def test_simulating_every_pole_with_its_real_value_recovers_everything(toy_runne
 def test_layer_row_keeps_each_named_simulation_arm(toy_runner):
     fit, test = windows(toy_runner, TEXTS, 4, 16, seed=0)
     keep = {(0, "positive")}
-    real = toy_runner.layer_activations(test, [1])[1].float().cpu()
+    real = toy_runner.layer_activations(test, [0])[0].float().cpu()
     clean = mean_loss(toy_runner, test, batch=2)
-    row = layer_row(toy_runner, fit, test, 1, keep, clean, 2, 0, draws=1,
+    row = layer_row(toy_runner, fit, test, 0, keep, clean, 2, 0, draws=1,
                     ablation="mean", simulated={"simulated": real, "mean": real,
                                                 "typical": torch.zeros_like(real)})  # fmt: skip
     assert row["loss_kept_simulated"] == pytest.approx(row["loss_kept_simulated_mean"])
     assert row["loss_kept_simulated_typical"] != pytest.approx(row["loss_kept_simulated"])
+    assert row["recovered_simulated"] == pytest.approx(row["recovered_simulated_mean"])
+    assert row["recovered_simulated_typical"] != pytest.approx(row["recovered_simulated"])
 
 
 def test_verified_explanations_come_from_the_lead_record(tmp_path, record):
