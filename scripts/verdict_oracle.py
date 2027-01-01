@@ -75,23 +75,73 @@ def chance(label: int, auc: float, base: float, rng: random.Random) -> float:
     return min(max(odds / (1 + odds), 0.001), 0.999)
 
 
+def eventual_chances(rows: list[dict]) -> dict[str, list[float]]:
+    """Chances of a perfect eventual oracle: 0.999 until the unit passes, else 0.001.
+
+    An attempt's chance is 0.999 when its unit verifies at that attempt or a later one,
+    and 0.001 otherwise.
+
+    Args:
+        rows: ``replay_draws.py outcomes``'s rows.
+
+    Returns:
+        ``{slug: [p, ...]}``, one per counted attempt.
+
+    Examples:
+        >>> eventual_chances([{"slug": "u", "status": "NEEDS_REVISION"},
+        ...                   {"slug": "u", "status": "VERIFIED"},
+        ...                   {"slug": "v", "status": "REJECTED"}])["u"]
+        [0.999, 0.999]
+        >>> eventual_chances([{"slug": "v", "status": "REJECTED"}])["v"]
+        [0.001]
+    """
+    labels = attempts(rows)
+    result = {}
+    for slug, ys in labels.items():
+        first = next((i for i, y in enumerate(ys) if y), None)
+        result[slug] = [
+            0.999 if first is not None and i <= first else 0.001 for i in range(len(ys))
+        ]
+    return result
+
+
 @click.command()
 @click.option(
     "--outcomes", type=click.Path(exists=True, dir_okay=False, path_type=Path), required=True
 )
-@click.option("--auc", type=click.FloatRange(0.5, 1.0), required=True)
+@click.option("--auc", type=click.FloatRange(0.5, 1.0), default=None)
+@click.option(
+    "--eventual",
+    is_flag=True,
+    help="Write the perfect eventual-unit oracle instead of an AUC's chances.",
+)
 @click.option("--seed", default=0, show_default=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
-def main(outcomes: Path, auc: float, seed: int, out: Path) -> None:
+def main(outcomes: Path, auc: float | None, eventual: bool, seed: int, out: Path) -> None:
     """Write ``{slug: [[p, alpha, beta], ...]}`` for the pilot's attempts at a fixed AUC.
 
     \f
     Args:
         outcomes: ``replay_draws.py outcomes``'s output.
         auc: The chances' AUC.
+        eventual: Write the perfect eventual-unit oracle instead of an AUC's chances.
         seed: The noise's seed.
         out: The chances, for ``replay_draws.py replay --calibrated``.
+
+    Raises:
+        click.UsageError: Neither or both of ``--auc`` and ``--eventual`` are given.
     """
+    if eventual:
+        # The eventual oracle gives a pass chance until the unit's pass, else a fail chance.
+        if auc is not None:
+            raise click.UsageError("give --auc or --eventual")
+        result = eventual_chances(json.loads(outcomes.read_text()))
+        out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+        click.echo(f"{sum(map(len, result.values()))} eventual chances -> {out}")
+        return
+    if auc is None:
+        raise click.UsageError("give --auc or --eventual")
+    # One score per attempt, calibrated at the base rate over every attempt.
     labels = attempts(json.loads(outcomes.read_text()))
     every = [y for ys in labels.values() for y in ys]
     base = sum(every) / len(every)
@@ -99,6 +149,7 @@ def main(outcomes: Path, auc: float, seed: int, out: Path) -> None:
     result = {}
     for slug, ys in labels.items():
         ps = [chance(y, auc, base, rng) for y in ys]
+        # Carry the Beta concentration of the calibrated chances, as replay_rules reads it.
         result[slug] = [
             [round(p, 4), round(CONCENTRATION * p, 3), round(CONCENTRATION * (1 - p), 3)]
             for p in ps
