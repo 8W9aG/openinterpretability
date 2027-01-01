@@ -36,3 +36,4 @@ def test_a_curve_is_the_percent_fall_from_each_checkpoints_own_start():
 def test_the_figure_draws_a_line_for_each_checkpoint():
     fig = fp.figure(_rows())
     assert "4k" in str(fig.__dict__) and "143k" in str(fig.__dict__)
+    assert "a rise in held-out loss on the original corpus" in str(fig.__dict__)
