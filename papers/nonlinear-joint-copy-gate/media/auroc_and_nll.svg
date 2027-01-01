@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 416" width="760" height="416" role="img">
+<title>Three panels (Pythia-70m, GPT-2, Qwen2.5-0.5B) showing missed-copy AUROC from 0.50 to 0.88 across five architectures. Moving from linear distribution features to a two-layer MLP with local-scope distance features lifts WikiText-2 missed-copy AUROC from 0.630 to 0.665 (Pythia-70m), 0.684 to 0.741 (GPT-2), and 0.695 to 0.761 (Qwen2.5-0.5B), while combined-feature MLPs drop below linear.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}</style>
+<rect class="bg" width="760" height="416" rx="10"/>
+<text x="20.0" y="30.0" class="title">Two-layer MLPs over local-scope features sharpen missed-copy AUROC on WikiText-2</text>
+<text x="20.0" y="50.0" class="sub">Missed-copy AUROC on corpus validation (open square), held-out LAMBADA (open circle)</text>
+<text x="20.0" y="68.0" class="sub">and fresh WikiText-2 (filled circle) across five missed-copy gate architectures.</text>
+<text x="110.0" y="112.0" class="head">Pythia-70m</text>
+<path class="grid" d="M126.0 120.0L126.0 306.0"/>
+<text x="126.0" y="321.0" class="small" text-anchor="middle">0.55</text>
+<path class="grid" d="M179.3 120.0L179.3 306.0"/>
+<text x="179.3" y="321.0" class="small" text-anchor="middle">0.65</text>
+<path class="grid" d="M232.7 120.0L232.7 306.0"/>
+<text x="232.7" y="321.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M286.0 120.0L286.0 306.0"/>
+<text x="286.0" y="321.0" class="small" text-anchor="middle">0.85</text>
+<text x="100.0" y="145.5" class="small" text-anchor="end">Lin. dist</text>
+<path class="line sneutral" d="M167.0 141.5L229.1 141.5"/>
+<rect class="sneutral open" x="225.5" y="137.9" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="167.0" cy="141.5" r="4.2"/>
+<circle class="ink" cx="168.4" cy="141.5" r="4.2"/>
+<text x="100.0" y="181.2" class="small" text-anchor="end">Lin. scope</text>
+<path class="line sneutral" d="M175.1 177.2L233.8 177.2"/>
+<rect class="sneutral open" x="230.2" y="173.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="177.2" cy="177.2" r="4.2"/>
+<circle class="ink" cx="175.1" cy="177.2" r="4.2"/>
+<text x="100.0" y="217.0" class="small" text-anchor="end">MLP scope</text>
+<path class="line sneutral" d="M174.1 213.0L256.8 213.0"/>
+<rect class="sneutral open" x="253.2" y="209.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="174.1" cy="213.0" r="4.2"/>
+<circle class="ink" cx="187.1" cy="213.0" r="4.2"/>
+<text x="100.0" y="252.8" class="small" text-anchor="end">Lin. comb.</text>
+<path class="line sneutral" d="M154.0 248.8L214.2 248.8"/>
+<rect class="sneutral open" x="210.6" y="245.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="158.4" cy="248.8" r="4.2"/>
+<circle class="ink" cx="154.0" cy="248.8" r="4.2"/>
+<text x="100.0" y="288.5" class="small" text-anchor="end">MLP comb.</text>
+<path class="line sneutral" d="M131.1 284.5L182.9 284.5"/>
+<rect class="sneutral open" x="179.3" y="280.9" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="137.2" cy="284.5" r="4.2"/>
+<circle class="ink" cx="131.1" cy="284.5" r="4.2"/>
+<text x="326.0" y="112.0" class="head">GPT-2</text>
+<path class="grid" d="M342.0 120.0L342.0 306.0"/>
+<text x="342.0" y="321.0" class="small" text-anchor="middle">0.55</text>
+<path class="grid" d="M395.3 120.0L395.3 306.0"/>
+<text x="395.3" y="321.0" class="small" text-anchor="middle">0.65</text>
+<path class="grid" d="M448.7 120.0L448.7 306.0"/>
+<text x="448.7" y="321.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M502.0 120.0L502.0 306.0"/>
+<text x="502.0" y="321.0" class="small" text-anchor="middle">0.85</text>
+<path class="line sneutral" d="M412.8 141.5L436.8 141.5"/>
+<rect class="sneutral open" x="433.2" y="137.9" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="412.8" cy="141.5" r="4.2"/>
+<circle class="ink" cx="413.3" cy="141.5" r="4.2"/>
+<path class="line sneutral" d="M416.3 177.2L446.8 177.2"/>
+<rect class="sneutral open" x="443.2" y="173.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="416.3" cy="177.2" r="4.2"/>
+<circle class="ink" cx="422.7" cy="177.2" r="4.2"/>
+<path class="line sneutral" d="M425.0 213.0L462.7 213.0"/>
+<rect class="sneutral open" x="459.1" y="209.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="425.0" cy="213.0" r="4.2"/>
+<circle class="ink" cx="443.9" cy="213.0" r="4.2"/>
+<path class="line sneutral" d="M366.0 248.8L436.8 248.8"/>
+<rect class="sneutral open" x="433.2" y="245.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="366.0" cy="248.8" r="4.2"/>
+<circle class="ink" cx="377.0" cy="248.8" r="4.2"/>
+<path class="line sneutral" d="M337.9 284.5L416.0 284.5"/>
+<rect class="sneutral open" x="412.4" y="280.9" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="337.9" cy="284.5" r="4.2"/>
+<circle class="ink" cx="350.8" cy="284.5" r="4.2"/>
+<text x="542.0" y="112.0" class="head">Qwen2.5-0.5B</text>
+<path class="grid" d="M558.0 120.0L558.0 306.0"/>
+<text x="558.0" y="321.0" class="small" text-anchor="middle">0.55</text>
+<path class="grid" d="M611.3 120.0L611.3 306.0"/>
+<text x="611.3" y="321.0" class="small" text-anchor="middle">0.65</text>
+<path class="grid" d="M664.7 120.0L664.7 306.0"/>
+<text x="664.7" y="321.0" class="small" text-anchor="middle">0.75</text>
+<path class="grid" d="M718.0 120.0L718.0 306.0"/>
+<text x="718.0" y="321.0" class="small" text-anchor="middle">0.85</text>
+<path class="line sneutral" d="M635.5 141.5L686.7 141.5"/>
+<rect class="sneutral open" x="683.1" y="137.9" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="655.7" cy="141.5" r="4.2"/>
+<circle class="ink" cx="635.5" cy="141.5" r="4.2"/>
+<path class="line sneutral" d="M644.9 177.2L688.8 177.2"/>
+<rect class="sneutral open" x="685.2" y="173.6" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="662.9" cy="177.2" r="4.2"/>
+<circle class="ink" cx="644.9" cy="177.2" r="4.2"/>
+<path class="line sneutral" d="M658.1 213.0L713.6 213.0"/>
+<rect class="sneutral open" x="710.0" y="209.4" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="658.1" cy="213.0" r="4.2"/>
+<circle class="ink" cx="670.5" cy="213.0" r="4.2"/>
+<path class="line sneutral" d="M602.0 248.8L664.1 248.8"/>
+<rect class="sneutral open" x="660.5" y="245.2" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="602.0" cy="248.8" r="4.2"/>
+<circle class="ink" cx="620.5" cy="248.8" r="4.2"/>
+<path class="line sneutral" d="M592.7 284.5L647.0 284.5"/>
+<rect class="sneutral open" x="643.4" y="280.9" width="7.2" height="7.2" rx="1.5"/>
+<circle class="sneutral open" cx="592.7" cy="284.5" r="4.2"/>
+<circle class="ink" cx="596.9" cy="284.5" r="4.2"/>
+<rect class="sneutral open" x="148.0" y="342.4" width="7.2" height="7.2" rx="1.5"/>
+<text x="162.0" y="350.0" class="small">Corpus validation</text>
+<circle class="sneutral open" cx="316.0" cy="346.0" r="4.2"/>
+<text x="326.0" y="350.0" class="small">Held-out LAMBADA</text>
+<circle class="ink" cx="486.0" cy="346.0" r="4.2"/>
+<text x="496.0" y="350.0" class="small">Fresh WikiText-2</text>
+</svg>

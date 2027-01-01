@@ -1,0 +1,28 @@
+{
+ "source": "media/auroc_and_nll.svg",
+ "sha256": "f6bd6d8025961ca72efb7e65a1c2ebdb8bfc606b94781a2202dd226d3d4f03c4",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "auroc_and_nll": {
+   "sha256": "f6bd6d8025961ca72efb7e65a1c2ebdb8bfc606b94781a2202dd226d3d4f03c4",
+   "files": [
+    "social-auroc_and_nll.png"
+   ]
+  },
+  "scale_and_pareto": {
+   "sha256": "870636ed6d995c95dd39e9d910481099500f07ac8da4250b9e54cb0f81f5e7ad",
+   "files": [
+    "social-scale_and_pareto.mp4",
+    "social-scale_and_pareto.png"
+   ]
+  },
+  "wikitext_and_lambada": {
+   "sha256": "b2fe73409919b999925e69cae3d3b5a87c818180f7ac1be2d96ce72ee872874e",
+   "files": [
+    "social-wikitext_and_lambada.png"
+   ]
+  }
+ }
+}
