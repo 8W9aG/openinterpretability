@@ -125,7 +125,7 @@ def test_matrix_rows_give_both_ranks_and_norms(toy):
 
 def test_the_plan_has_one_name_for_each_edit():
     names = [edit.name for edit in scn.plan()]
-    assert len(set(names)) == len(names) == 16
+    assert len(set(names)) == len(names) == 21
     assert {"wise_ft:0.5", "threshold:1.5", "random_matched:0"} <= set(names)
 
 
@@ -167,3 +167,22 @@ def test_remaining_refuses_an_unknown_edit():
     """A misspelt edit stops the sweep, because it would otherwise run nothing."""
     with pytest.raises(ValueError, match="finetune"):
         scn.remaining([], ("finetune",))
+
+
+def test_leading_takes_the_fewest_directions_that_reach_the_share():
+    """The direction that crosses the share is kept, and a first one that does stands alone."""
+    s = torch.tensor([3.0, 2.0, 1.0])  # energies 9, 4, 1 of 14
+    assert scn.leading(s, 0.15).tolist() == [True, False, False]
+    assert scn.leading(s, 9 / 14).tolist() == [True, False, False]
+    assert scn.leading(s, 0.65).tolist() == [True, True, False]
+    assert scn.leading(torch.zeros(2), 0.15).tolist() == [False, False]
+
+
+def test_the_energy_cut_and_its_rest_add_up_to_the_change():
+    """The control holds each direction that the cut drops, unscaled."""
+    s = torch.tensor([3.0, 2.0, 1.0])
+    generator = torch.Generator()
+    cut = scn.edited_values(scn.Edit("energy", 0.65), s, 3, 3, generator)
+    rest = scn.edited_values(scn.Edit("energy_rest", 0.65), s, 3, 3, generator)
+    assert cut.tolist() == [3.0, 2.0, 0.0]
+    assert torch.equal(cut + rest, s)

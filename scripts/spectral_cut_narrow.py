@@ -43,6 +43,10 @@ from spectral_cut_math import (  # noqa: E402
 )
 
 THRESHOLDS = (0.5, 0.75, 1.5, 2.0, 4.0)  # multiples of the DG-Hard threshold
+# The stronger cuts, added after the first sweep (#16312). Version 2 of Abro and Tahir (2026)
+# reports cuts that keep about 15% of each matrix's energy, its squared norm.
+STRONG_THRESHOLDS = (8.0, 16.0)
+ENERGIES = (0.15, 0.25)
 ALPHAS = (0.25, 0.5, 0.75, 0.9)  # the WiSE-FT steps
 DRAWS = (0, 1, 2)  # the seeds of the norm-matched random cuts
 STAGE = 1  # SST-2 comes first, so its pairs have the order of sequential_seeds.py
@@ -73,7 +77,26 @@ def plan() -> list[Edit]:
         *(Edit("random_matched", draw) for draw in DRAWS),
         *(Edit("wise_ft", alpha) for alpha in ALPHAS),
         *(Edit("threshold", multiple) for multiple in THRESHOLDS),
+        *(Edit("energy", share) for share in ENERGIES),
+        Edit("energy_rest", ENERGIES[0]),
+        *(Edit("threshold", multiple) for multiple in STRONG_THRESHOLDS),
     ]
+
+
+def leading(s: torch.Tensor, share: float) -> torch.Tensor:
+    """The fewest leading directions that hold ``share`` of the energy, as a mask.
+
+    Args:
+        s: The singular values, largest first.
+        share: The share of the sum of the squared singular values, between 0 and 1.
+
+    Examples:
+        >>> leading(torch.tensor([3.0, 2.0, 1.0]), 0.7).tolist()
+        [True, True, False]
+    """
+    energy = s.double() ** 2
+    before = energy.cumsum(0) - energy  # the energy of the directions ahead of each one
+    return before < share * energy.sum()
 
 
 def edited_values(
@@ -103,6 +126,9 @@ def edited_values(
         return s * ~kept
     if edit.kind == "threshold":
         return s * (s > edit.value * cut)
+    if edit.kind in ("energy", "energy_rest"):
+        lead = leading(s, edit.value)
+        return s * (lead if edit.kind == "energy" else ~lead)
     if edit.kind == "random_matched":
         chosen = torch.zeros_like(kept)
         chosen[torch.randperm(len(s), generator=generator)[: int(kept.sum())]] = True

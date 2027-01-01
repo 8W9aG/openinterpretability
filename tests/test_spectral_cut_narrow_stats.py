@@ -96,7 +96,7 @@ def test_matched_compares_at_the_same_kl_and_at_the_same_accuracy():
     rows = stats.matched(stats.join([results()]))
     assert [r["condition"] for r in rows] == ["dg_hard", "random_matched:0"]
     hard, drawn = rows
-    assert hard["wise_keeps_at_kl"] == pytest.approx(4.7)  # 8 - 5 * 2/3
+    assert hard["wise_keeps_at_kl"] == pytest.approx(4.67)  # 8 - 5 * 2/3
     assert (hard["nearest_step"], hard["nearest"]["only_first_keeps"]) == ("fine_tune", 1)
     assert (hard["accuracy_step"], hard["accuracy"]["only_second_keeps"]) == ("wise_ft:0.5", 4)
     assert (drawn["accuracy_step"], drawn["accuracy"]) == (None, None)  # no step scores 95
@@ -108,6 +108,21 @@ def test_spectrum_pools_the_squared_norms_of_each_seed():
     assert (rows[0]["matrices"], rows[0]["directions"]) == (2, 20)
     assert (rows[0]["kept_hard"], rows[0]["kept_shrinkage"]) == (4, 6)
     assert (rows[0]["norm_share_hard"], rows[0]["norm_share_shrinkage"]) == (0.8, 0.6)
+
+
+def test_seed_pairs_count_the_poles_on_which_two_seeds_disagree():
+    other = {**EDITS, "fine_tune": ("56789", 80, 0.4)}
+    (row,) = stats.seed_pairs(stats.join([results(0), results(1, other)]))
+    assert row == {"table": "seed_pair", "seeds": [0, 1], "differ": 8, "both_fail": 2}
+
+
+def test_a_repeat_is_compared_with_the_run_of_its_own_seed():
+    rows = stats.join([results(0, {**EDITS, "fine_tune": ("9", 80, 0.4)}), results(1)])
+    row = stats.repeat_row(rows, results(1, {"fine_tune": ("12345678", 81, 0.5)}), "second")
+    assert (row["seed"], row["run"], row["keeps"], row["of"]) == (1, "second", 2, 10)
+    assert (row["only_main_keeps"], row["only_run_keeps"], row["differ"]) == (2, 1, 3)
+    assert row["p"] == 1.0
+    assert row["failed"] == [f"p{i}" for i in range(1, 9)]
 
 
 def test_join_refuses_a_repeated_seed_and_a_partial_file():
@@ -124,10 +139,12 @@ def test_main_writes_the_joined_rows_and_the_tables(tmp_path):
         paths.append(tmp_path / f"seed{seed}.jsonl")
         paths[-1].write_text("".join(json.dumps(r) + "\n" for r in results(seed)))
     out = tmp_path / "results.jsonl"
-    ran = CliRunner().invoke(stats.main, [*map(str, paths), "--out", str(out)])
+    ran = CliRunner().invoke(
+        stats.main, [*map(str, paths), "--repeat", str(paths[0]), "--out", str(out)]
+    )
     assert ran.exit_code == 0, ran.output
     rows = [json.loads(line) for line in out.read_text().splitlines()]
     assert rows[0] == {"table": "run", "seed": 0}
-    added = {"condition_stats", "paired", "matched", "spectrum"}
+    added = {"condition_stats", "paired", "matched", "spectrum", "seed_pair", "repeat"}
     assert added <= {r["table"] for r in rows}
     assert len(ran.output.splitlines()) == sum(r["table"] in added for r in rows)

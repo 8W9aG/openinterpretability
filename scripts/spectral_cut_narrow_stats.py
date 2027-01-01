@@ -8,6 +8,8 @@ into one file. It then adds these tables:
 * ``paired``: the exact McNemar test between two edits of one fine-tune, over the same poles.
 * ``matched``: each spectral edit against the WiSE-FT steps of the same fine-tune, first at
   the same corpus KL, then at the same SST-2 accuracy or higher.
+* ``seed_pair``: the poles on which the fine-tunes of two training seeds disagree.
+* ``repeat``: the same for two runs of one seed, from the files of ``--repeat``.
 * ``spectrum``: the directions and the norm that each estimator keeps, over all matrices.
 
     uv run python scripts/spectral_cut_narrow_stats.py papers/spectral-cut-narrow/seed*.jsonl \\
@@ -160,7 +162,7 @@ def at_kl(curve: list[tuple[float, dict]], kl: float, field: str) -> float | Non
         a, b = low["kl_from_base"], high["kl_from_base"]
         if a <= kl <= b:
             share = (kl - a) / (b - a) if b > a else 0.0
-            return round(low[field] + share * (high[field] - low[field]), 1)
+            return round(low[field] + share * (high[field] - low[field]), 2)
     return None
 
 
@@ -219,6 +221,42 @@ def spectrum(rows: list[dict]) -> list[dict]:
     return out
 
 
+def seed_pairs(rows: list[dict]) -> list[dict]:
+    """The poles on which the fine-tunes of each two training seeds disagree.
+
+    Args:
+        rows: The joined rows.
+    """
+    failed = {seed: flips(rows, seed)[TUNED] for seed in seeds(rows)}
+    return [
+        {"table": "seed_pair", "seeds": [a, b], "differ": len(failed[a] ^ failed[b]),
+         "both_fail": len(failed[a] & failed[b])}
+        for a in failed for b in failed if a < b
+    ]  # fmt: skip
+
+
+def repeat_row(rows: list[dict], run: list[dict], name: str) -> dict:
+    """One ``repeat`` row: another training run of a seed, beside the run in the study.
+
+    Args:
+        rows: The joined rows.
+        run: The rows of the other run. They hold at least the ``fine_tune`` edit.
+        name: The name of the other run.
+    """
+    seed = run[0]["seed"]
+    main, other = flips(rows, seed)[TUNED], flips(run, seed)[TUNED]
+    row = summaries(run, seed)[TUNED]
+    return {
+        "table": "repeat", "seed": seed, "run": name, "keeps": row["keeps"],
+        "of": row["reproduced_on_base"], "differ": len(main ^ other),
+        "only_main_keeps": len(other - main), "only_run_keeps": len(main - other),
+        "p": float(f"{mcnemar(len(other - main), len(main - other)):.3g}"),
+        "change_norm": row["change_norm"], "kl_from_base": row["kl_from_base"],
+        "sst2_correct": row["sst2_correct"], "sst2_items": row["sst2_items"],
+        "failed": sorted(other),
+    }  # fmt: skip
+
+
 def join(files: list[list[dict]]) -> list[dict]:
     """The rows of every results file in seed order, each with its training ``seed``.
 
@@ -238,18 +276,31 @@ def join(files: list[list[dict]]) -> list[dict]:
     return [{**row, "seed": rows[0]["seed"]} for rows in files for row in rows]
 
 
+def read(path: Path) -> list[dict]:
+    """The rows of one JSON Lines file.
+
+    Args:
+        path: The file.
+    """
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
 @click.command()
 @click.argument("files", nargs=-1, required=True, type=click.Path(exists=True, path_type=Path))
+@click.option("--repeat", multiple=True, type=click.Path(exists=True, path_type=Path),
+              help="The results of another training run of a seed. Repeatable.")  # fmt: skip
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def main(files: tuple[Path, ...], out: Path) -> None:
+def main(files: tuple[Path, ...], repeat: tuple[Path, ...], out: Path) -> None:
     """Join the results files, add the derived tables, and print them.
 
     Args:
         files: The results file of each training seed.
+        repeat: The results files of other runs, which hold the ``fine_tune`` edit.
         out: The joined results file.
     """
-    rows = join([[json.loads(line) for line in f.read_text().splitlines()] for f in files])
+    rows = join([read(f) for f in files])
     added = condition_stats(rows) + paired(rows) + matched(rows) + spectrum(rows)
+    added += seed_pairs(rows) + [repeat_row(rows, read(f), f.stem) for f in repeat]
     out.write_text("".join(json.dumps(row) + "\n" for row in rows + added), encoding="utf-8")
     for row in added:
         click.echo(json.dumps(row))

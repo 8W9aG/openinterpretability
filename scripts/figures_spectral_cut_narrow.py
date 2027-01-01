@@ -27,12 +27,14 @@ STYLES = {
     "dg_hard": ("diamond", "fc3 ring", "sc3", "DG-Hard"),
     "shrinkage": ("diamond", "open sc3", "sc3", "smooth shrinkage"),
     "threshold": ("circle", "open sc3", "sc3", "other thresholds"),
+    "energy": ("square", "fc3 ring", "sc3", "top share of energy"),
+    "energy_rest": ("square", "open sc2", "sc2", "the rest of the energy"),
     "random_matched": ("tri_up", "fc2 ring", "sc2", "norm-matched random cut"),
     "bulk": ("tri_down", "open sc2", "sc2", "dropped bulk"),
 }
 # The stage of the build-up in which each kind appears.
-STAGES = (("wise_ft", "fine_tune"), ("dg_hard", "shrinkage", "threshold"),
-          ("random_matched", "bulk"))  # fmt: skip
+STAGES = (("wise_ft", "fine_tune"), ("dg_hard", "shrinkage", "threshold", "energy"),
+          ("random_matched", "bulk", "energy_rest"))  # fmt: skip
 STAGE_NAMES = ("1/3 WiSE-FT", "2/3 + spectral thresholds", "3/3 + random cut and bulk")
 
 
@@ -105,12 +107,12 @@ def tradeoff(rows: list[dict]) -> Figure:
         f"at {hard['sst2']:.1f}%, the random cut {drawn['keep']:.1f}% at {drawn['sst2']:.1f}%, and "
         f"WiSE-FT at 0.5 {half['keep']:.1f}% at {half['sst2']:.1f}%.",
     )
-    top, height, y_range = fig.body_top + 34, 270, (78.0, 100.0)
-    left = Panel(fig, (56, top, 318, height), (55.0, 95.0), y_range)
+    top, height, y_range = fig.body_top + 34, 270, (76.0, 100.0)
+    left = Panel(fig, (56, top, 318, height), (70.0, 94.0), y_range)
     right = Panel(fig, (420, top, 318, height), (-3.0, 0.0), y_range)
     for panel in (left, right):
         panel.grid_y([80, 85, 90, 95, 100], 0)
-    left.grid_x([60, 70, 80, 90], 0)
+    left.grid_x([70, 75, 80, 85, 90], 0)
     left.x_title("SST-2 accuracy (%)")
     for tick in (0.001, 0.01, 0.1, 1.0):
         x = right.x(math.log10(tick))
@@ -126,6 +128,17 @@ def tradeoff(rows: list[dict]) -> Figure:
 
     stage = {kind: f"st{i}" for i, kinds in enumerate(STAGES) for kind in kinds}
 
+    bulk, mark = edits["bulk"], stage["bulk"]
+    _draw_mark(fig, "tri_down", left.left + 8, left.y(bulk["keep"]), 5.0, f"open sc2 {mark}")
+    fig.text(left.left + 20, left.y(bulk["keep"]) + 4,
+             f"← dropped bulk, at {bulk['sst2']:.0f}% accuracy", f"small ink {mark}")  # fmt: skip
+    for alpha in ("0.25", "0.5", "0.75"):
+        v = edits[f"wise_ft:{alpha}"]
+        fig.text(right.x(math.log10(v["kl"])) - 9, right.y(v["keep"]) + 13,
+                 f"step {alpha}", "small ink st0", "end")  # fmt: skip
+    fig.text(left.x(hard["sst2"]) - 14, left.y(hard["keep"]) + 4, "DG-Hard",
+             f"small ink {stage['dg_hard']}", "end")  # fmt: skip
+
     def place(panel: Panel, sst2: float, kl: float) -> float:
         """The pixel of an edit on a panel's x axis."""
         return panel.x(sst2) if panel is left else panel.x(math.log10(kl))
@@ -138,10 +151,15 @@ def tradeoff(rows: list[dict]) -> Figure:
             fig.path(points, f"line {STYLES[kind][2]} {stage[kind]}")
         for r in single:
             kind = kind_of(r["condition"])
+            if kind == "bulk" and panel is left:
+                continue  # far left of this panel, so a label stands for it
             x = place(panel, 100 * r["sst2_share"], r["kl_from_base"])
             fill = STYLES[kind][2].replace("sc", "fc")
             fig.dot(x, panel.y(100 * r["keeps"] / r["of"]), 1.8, f"{fill} {stage[kind]}")
-        for name, v in edits.items():
+        # DG-Hard and the shrinker go last, so that the other thresholds do not hide them.
+        for name, v in sorted(edits.items(), key=lambda e: e[0] in ("dg_hard", "shrinkage")):
+            if name == "bulk" and panel is left:
+                continue
             shape, fill, _, _ = STYLES[kind_of(name)]
             x, y = place(panel, v["sst2"], v["kl"]), panel.y(v["keep"])
             _draw_mark(fig, shape, x, y, 5.0, f"{fill} {stage[kind_of(name)]}")
@@ -197,7 +215,7 @@ def recovered(rows: list[dict]) -> Figure:
         ),
     )
     step = 27
-    panel = Panel(fig, (190, fig.body_top + 22, 540, step * len(BARS)), (-20.0, 80.0), (0, 1))
+    panel = Panel(fig, (190, fig.body_top + 22, 540, step * len(BARS)), (-20.0, 92.0), (0, 1))
     for tick in (-20, 0, 20, 40, 60, 80):
         fig.line(panel.x(tick), panel.top, panel.x(tick), panel.top + panel.height, "grid")
         fig.text(panel.x(tick), panel.top + panel.height + 15, str(abs(tick)), "small", "middle")
